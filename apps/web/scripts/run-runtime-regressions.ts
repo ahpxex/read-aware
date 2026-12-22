@@ -87,16 +87,18 @@ async function main(): Promise<number> {
     const suites = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
     if (suites.length > 0) page.searchParams.set("suite", suites.join(","));
     if (only) page.searchParams.set("only", only);
-    await devtools.send("Page.navigate", { url: page.href }, sessionId);
+    const opened = await devtools.send<{ errorText?: string }>("Page.navigate", { url: page.href }, sessionId);
+    if (opened.errorText) throw new Error(`The test page did not open: ${opened.errorText}`);
 
     const deadline = Date.now() + TIMEOUT_MS;
     let report: RuntimeReport | undefined;
+    let arrived = false;
     while (Date.now() < deadline) {
       const answer = await answerWithin(
-        devtools.send<{ result: { value?: string } }>(
+        devtools.send<{ result: { value: string } }>(
           "Runtime.evaluate",
           {
-            expression: "JSON.stringify(window.__runtimeRegressions ?? null)",
+            expression: "JSON.stringify({ at: location.href, report: window.__runtimeRegressions ?? null })",
             returnByValue: true,
           },
           sessionId,
@@ -113,8 +115,20 @@ async function main(): Promise<number> {
           `The test page stopped responding${where}: a progress check got no answer within ${RESPONSE_TIMEOUT_MS} ms`,
         );
       }
-      const { result } = answer;
-      report = result.value ? ((JSON.parse(result.value) as RuntimeReport | null) ?? undefined) : undefined;
+      const seen = JSON.parse(answer.result.value) as { at: string; report: RuntimeReport | null };
+      if (!arrived && seen.at === page.href) {
+        arrived = true;
+        // On Linux a finger swiped to the right over the page is Chrome's own gesture for
+        // going back, and it would leave the tests for the blank page they opened from.
+        // The app's windows have no such gesture; with nothing behind it, neither does this.
+        await devtools.send("Page.resetNavigationHistory", {}, sessionId);
+      }
+      if (arrived && seen.at !== page.href) {
+        if (report) printResults(report);
+        const where = report?.running ? ` during the ${report.running} suite` : "";
+        throw new Error(`The test page was left for ${seen.at}${where}`);
+      }
+      report = seen.report ?? undefined;
       if (report?.done) break;
       await Bun.sleep(500);
     }

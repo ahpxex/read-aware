@@ -20,7 +20,7 @@ import {
   toolResult,
 } from "./fake-model";
 import { launchReadAware } from "./readaware";
-import { BOOKS, backToShelf, bookPage, goTo, goToChapter3, openBook, showReaderControls } from "./ui";
+import { BOOKS, backToShelf, bookPage, goTo, goToChapter3, openBook, openReaderPanel, showReaderControls } from "./ui";
 
 /** The books a `list_books` result names. */
 function listedBooks(request: ChatRequest): { id: string; title: string; author?: string }[] {
@@ -267,7 +267,7 @@ describe("the agent, with a model connected", () => {
     // Words of an answer can be marked, in the chat only.
     await chat.getByText("Grandma Beck, on child-rearing.").selectText({ text: "child-rearing" });
     await chat.getByRole("button", { name: "Highlight" }).click();
-    await expect(chat.locator("mark", { hasText: "child-rearing" })).toBeVisible();
+    await expect(chat.locator("mark").filter({ hasText: "child-rearing" })).toBeVisible();
 
     // The passage asked about opens its note card: both questions, with their answers.
     await chat.getByRole("button", { name: "Close chat" }).click();
@@ -277,7 +277,7 @@ describe("the agent, with a model connected", () => {
     const card = app.getByRole("group", { name: "Notes on this passage" });
     await expect(card.getByText("Who said this?")).toBeVisible();
     await expect(card.getByText("Grandma Beck, on child-rearing.")).toBeVisible();
-    await expect(card.locator("mark", { hasText: "child-rearing" })).toBeVisible();
+    await expect(card.locator("mark").filter({ hasText: "child-rearing" })).toBeVisible();
     await expect(card.getByText(followUp)).toBeVisible();
 
     // Deleting a question there deletes it from the conversation.
@@ -305,7 +305,7 @@ describe("the agent, with a model connected", () => {
     await expect(chat.getByText("Who said this?")).toBeVisible();
     await expect(chat.getByRole("paragraph").filter({ hasText: "Grandma Beck, on child-rearing." })).toBeVisible();
     // The reader's mark on the answer is the conversation's, and stays with it.
-    await expect(chat.locator("mark", { hasText: "child-rearing" })).toBeVisible();
+    await expect(chat.locator("mark").filter({ hasText: "child-rearing" })).toBeVisible();
   });
 
   test("does not bring back a passage already asked about when the book is reopened", async () => {
@@ -349,6 +349,37 @@ describe("the agent, with a model connected", () => {
       chat.getByRole("paragraph").filter({ hasText: "Code smells tell you when to refactor." }),
     ).toBeVisible();
     await expect(failure).toHaveCount(0);
+    await backToShelf(app);
+  });
+
+  test("lists the book's questions among its notes, and opens them where they were asked", async () => {
+    // The book's chat closed, so that opening a chapter's questions is what opens it.
+    await openBook(app, BOOKS.refactoring.title);
+    const chat = app.getByRole("region", { name: "AI chat" });
+    if ((await chat.count()) > 0) await chat.getByRole("button", { name: "Close chat" }).click();
+    await expect(chat).toHaveCount(0);
+    await backToShelf(app);
+
+    // Each place asked about is one note: its passage, first question and the start of the answer.
+    await goTo(app, "Notes");
+    const page = app.getByRole("region", { name: "All books" });
+    const onPassage = page.getByRole("button", { name: /Who said this\?/ });
+    await expect(onPassage).toContainText("If it stinks, change it.");
+    await expect(onPassage).toContainText("Grandma Beck, on child-rearing.");
+    const onChapter = page.getByRole("button", { name: /Summarize this chapter in one line\./ });
+    await expect(onChapter).toContainText("Code smells tell you when to refactor.");
+
+    // A chapter's questions open the chapter, with the conversation they were asked in beside it.
+    await onChapter.click();
+    await expect(bookPage(app).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ })).toBeInViewport();
+    await expect(chat.getByText("Summarize this chapter in one line.")).toBeVisible();
+
+    // The reader's notes list them too.
+    await chat.getByRole("button", { name: "Close chat" }).click();
+    const notes = await openReaderPanel(app, "Notes");
+    await expect(notes.getByRole("button", { name: /Summarize this chapter in one line\./ })).toBeVisible();
+    await notes.getByRole("button", { name: /Who said this\?/ }).click();
+    await expect(bookPage(app).getByText(/^“If it stinks, change it\.”/)).toBeInViewport();
     await backToShelf(app);
   });
 

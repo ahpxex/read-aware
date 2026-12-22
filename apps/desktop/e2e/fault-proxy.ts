@@ -303,7 +303,7 @@ export class ProxyLane {
   /** @internal Which fault, if any, this request meets. */
   draw(method: string, path: string): { fault: Fault; injection: Injection | null } | null {
     const injection = this.injections.find(
-      (candidate) => candidate.remaining > 0 && matches(candidate.match, method, path),
+      (candidate) => candidate.remaining > 0 && applies(candidate, method, path),
     );
     if (injection) {
       injection.recordHit();
@@ -729,6 +729,17 @@ function matches(match: RequestMatch, method: string, path: string): boolean {
   if (match.method && match.method !== method) return false;
   if (match.path && !match.path.test(path)) return false;
   return true;
+}
+
+/**
+ * An injected status is the server's answer to the app's own request. The
+ * webview asks a preflight (`OPTIONS`) first, unless it remembers the last one;
+ * a status there would never reach the app, which sees a broken network. An
+ * injection that names the method means what it says.
+ */
+function applies(injection: Injection, method: string, path: string): boolean {
+  if (injection.fault.kind === "status" && method === "OPTIONS" && injection.match.method !== "OPTIONS") return false;
+  return matches(injection.match, method, path);
 }
 
 function describeMatch(match: RequestMatch): string {

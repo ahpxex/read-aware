@@ -32,6 +32,7 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
 
 #[path = "book_text_prefilter.rs"]
 pub mod prefilter;
@@ -93,13 +94,36 @@ pub fn remove_files(data_dir: &Path, book_id: &str) -> Result<(), CommandError> 
     delete_files(&path)
 }
 
+/// How long a removal waits for a reader of the file on Windows.
+const READER_WAIT: Duration = Duration::from_secs(3);
+
+/// Remove a file once no one has it open. Windows refuses to remove a file
+/// that is open, and a search or a scan reads a book's text on a connection of
+/// its own (`open_reader`) for as long as its query runs.
+fn remove_released(path: &Path) -> std::io::Result<()> {
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let deadline = Instant::now() + READER_WAIT;
+    loop {
+        match std::fs::remove_file(path) {
+            Err(error)
+                if cfg!(windows)
+                    && error.raw_os_error() == Some(ERROR_SHARING_VIOLATION)
+                    && Instant::now() < deadline =>
+            {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            outcome => return outcome,
+        }
+    }
+}
+
 /// Delete a book's file and its journals. The process must hold no
 /// connection to it (`close`).
 fn delete_files(path: &Path) -> Result<(), CommandError> {
     for suffix in ["", "-wal", "-shm", "-journal"] {
         let mut name = path.to_path_buf().into_os_string();
         name.push(suffix);
-        match std::fs::remove_file(PathBuf::from(name)) {
+        match remove_released(&PathBuf::from(name)) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(CommandError::context("removing derived book text", error)),

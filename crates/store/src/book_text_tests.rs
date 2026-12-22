@@ -344,6 +344,28 @@ fn removing_deletes_the_file_and_a_foreign_file_is_rebuilt() {
     }
     close_all(dir.path()).unwrap();
 
+    // A search that is still reading lets go first (Windows keeps an open file).
+    {
+        let conn = connection(dir.path(), "book-4").unwrap();
+        begin(
+            &mut conn.lock().unwrap(),
+            "book-4",
+            "sha256:a",
+            1,
+            &[0],
+            false,
+        )
+        .unwrap();
+    }
+    let reader = open_reader(dir.path(), "book-4").unwrap().unwrap();
+    let reading = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        drop(reader);
+    });
+    remove_files(dir.path(), "book-4").unwrap();
+    assert!(!file_path(dir.path(), "book-4").exists());
+    reading.join().unwrap();
+
     std::fs::write(file_path(dir.path(), "book-3"), b"not a database").unwrap();
     let conn = open(dir.path(), "book-3").unwrap();
     assert!(state(&conn).unwrap().is_none());

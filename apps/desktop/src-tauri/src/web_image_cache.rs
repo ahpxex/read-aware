@@ -191,6 +191,10 @@ mod tests {
             &vec![0; MAX_IMAGE as usize + 1]
         )
         .is_err());
+        // The largest the webview sends (`web-image-cache.ts`) is kept and found.
+        let largest = vec![7; 4 * 1024 * 1024];
+        put(root.path(), &key, "image/png", &largest).unwrap();
+        assert_eq!(get(root.path(), &key).unwrap()[1..], largest);
         std::fs::write(root.path().join(format!("{key}.v1")), [99, 1]).unwrap();
         assert!(get(root.path(), &key).unwrap().is_empty());
     }

@@ -57,6 +57,8 @@ fn a_resource_is_written_in_order_sealed_and_then_read() {
     for carrier in CARRIERS {
         let shell = Shell::new();
         let id = create(&shell);
+        // Kept in the app's private cache, never where the process happens to run.
+        assert!(shell.cache_dir().join("resources").is_dir());
         assert_eq!(append(&shell, carrier, &id, 0, b"hello ").unwrap(), 6);
         // A repeated or skipped chunk is refused, and what is there stays.
         for offset in [0, 5, 7] {

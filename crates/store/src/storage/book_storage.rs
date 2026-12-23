@@ -840,26 +840,16 @@ pub fn next_book_move(conn: &Connection, after: &str) -> Result<Option<BookMove>
 pub fn copy_book_file(
     data_dir: &Path,
     book: &BookMove,
-    mut going: impl FnMut(u64) -> bool,
+    going: impl FnMut(u64) -> bool,
 ) -> Result<(), MoveFailure> {
     book.to.require().map_err(MoveFailure::Target)?;
-    let target = |error: std::io::Error| {
-        let error = CommandError::from(error);
-        MoveFailure::Target(if error.code == CODE_FS_NO_SPACE {
-            CommandError::new(CODE_BOOK_STORAGE_FULL, error.message)
-        } else if !book.to.reachable() {
-            CommandError::new(CODE_BOOK_STORAGE_UNAVAILABLE, error.message)
-        } else {
-            error
-        })
-    };
-    let source = |error: std::io::Error| MoveFailure::Source(error.into());
+    let target = |error| book.target_failure(error);
     fs::create_dir_all(book.to.directory(data_dir)).map_err(target)?;
     let from = book.from.file(data_dir, &book.key);
     let staged = book.to.staged(data_dir, &book.key);
     remove_if_present(&staged).map_err(target)?;
     if !fs::symlink_metadata(&from)
-        .map_err(source)?
+        .map_err(source_failure)?
         .file_type()
         .is_file()
     {
@@ -871,46 +861,73 @@ pub fn copy_book_file(
     if fs::hard_link(&from, &staged).is_ok() {
         return Ok(());
     }
-    let copied = (|| {
-        let mut input = File::open(&from).map_err(source)?;
-        let mut output = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&staged)
-            .map_err(target)?;
-        let mut hash = Sha256::new();
-        let mut buffer = vec![0; 1024 * 1024];
-        let mut copied = 0u64;
-        loop {
-            if !going(copied) {
-                return Err(MoveFailure::Stopped);
-            }
-            let read = input.read(&mut buffer).map_err(source)?;
-            if read == 0 {
-                break;
-            }
-            output.write_all(&buffer[..read]).map_err(target)?;
-            hash.update(&buffer[..read]);
-            copied += read as u64;
-        }
-        output.sync_all().map_err(target)?;
-        let digest = format!("{:x}", hash.finalize());
-        // A file that is not what the registry says is moved as it is, but
-        // only once a second reading shows the difference is in the file.
-        if book.sha256.as_deref().is_some_and(|sha| sha != digest) {
-            let (again, _) = crate::import::hash_file(&from).map_err(MoveFailure::Source)?;
-            if again != digest {
-                return Err(MoveFailure::Source(CommandError::internal(
-                    "Book file reads differently every time",
-                )));
-            }
-        }
-        Ok(())
-    })();
+    let copied = copy_bytes(book, &from, &staged, going);
     if copied.is_err() {
         let _ = fs::remove_file(&staged);
     }
     copied
+}
+
+fn source_failure(error: std::io::Error) -> MoveFailure {
+    MoveFailure::Source(error.into())
+}
+
+impl BookMove {
+    fn target_failure(&self, error: std::io::Error) -> MoveFailure {
+        let error = CommandError::from(error);
+        MoveFailure::Target(if error.code == CODE_FS_NO_SPACE {
+            CommandError::new(CODE_BOOK_STORAGE_FULL, error.message)
+        } else if !self.to.reachable() {
+            CommandError::new(CODE_BOOK_STORAGE_UNAVAILABLE, error.message)
+        } else {
+            error
+        })
+    }
+}
+
+/// The move between volumes: every byte, read, written and on the disk before
+/// anything counts on it.
+fn copy_bytes(
+    book: &BookMove,
+    from: &Path,
+    staged: &Path,
+    mut going: impl FnMut(u64) -> bool,
+) -> Result<(), MoveFailure> {
+    let target = |error| book.target_failure(error);
+    let mut input = File::open(from).map_err(source_failure)?;
+    let mut output = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(staged)
+        .map_err(target)?;
+    let mut hash = Sha256::new();
+    let mut buffer = vec![0; 1024 * 1024];
+    let mut copied = 0u64;
+    loop {
+        if !going(copied) {
+            return Err(MoveFailure::Stopped);
+        }
+        let read = input.read(&mut buffer).map_err(source_failure)?;
+        if read == 0 {
+            break;
+        }
+        output.write_all(&buffer[..read]).map_err(target)?;
+        hash.update(&buffer[..read]);
+        copied += read as u64;
+    }
+    output.sync_all().map_err(target)?;
+    let digest = format!("{:x}", hash.finalize());
+    // A file that is not what the registry says is moved as it is, but
+    // only once a second reading shows the difference is in the file.
+    if book.sha256.as_deref().is_some_and(|sha| sha != digest) {
+        let (again, _) = crate::import::hash_file(from).map_err(MoveFailure::Source)?;
+        if again != digest {
+            return Err(MoveFailure::Source(CommandError::internal(
+                "Book file reads differently every time",
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Make the copy the book's file, if the book and the location are still what
@@ -1062,3 +1079,7 @@ pub(super) const KEPT_BY_WIPE: [&str; 2] = ["book_roots", "book_leftovers"];
 #[cfg(test)]
 #[path = "book_storage_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "book_storage_volume_tests.rs"]
+mod volume_tests;

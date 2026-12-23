@@ -4,14 +4,14 @@ use crate::storage::{
     Wait,
 };
 
-struct Library {
-    data: tempfile::TempDir,
+pub(super) struct Library {
+    pub(super) data: tempfile::TempDir,
     drive: tempfile::TempDir,
-    conn: Connection,
+    pub(super) conn: Connection,
     _lock: StoreLock,
 }
 
-fn library() -> Library {
+pub(super) fn library() -> Library {
     let data = tempfile::tempdir().unwrap();
     let lock = StoreLock::acquire(data.path(), Wait::Fail).unwrap();
     let conn = init_db(data.path(), &lock, Wait::Fail).unwrap();
@@ -24,10 +24,10 @@ fn library() -> Library {
 }
 
 impl Library {
-    fn put(&self, key: &str, bytes: &[u8]) {
+    pub(super) fn put(&self, key: &str, bytes: &[u8]) {
         put_blob_inner(&self.conn, self.data.path(), key, None, bytes).unwrap();
     }
-    fn read(&self, key: &str) -> Result<Vec<u8>, CommandError> {
+    pub(super) fn read(&self, key: &str) -> Result<Vec<u8>, CommandError> {
         get_blob_inner(&self.conn, self.data.path(), key)
     }
     fn choose(&mut self) {
@@ -36,13 +36,13 @@ impl Library {
     fn folder(&self) -> PathBuf {
         self.drive.path().join(FOLDER_NAME)
     }
-    fn built_in(&self, key: &str) -> PathBuf {
+    pub(super) fn built_in(&self, key: &str) -> PathBuf {
         self.data.path().join("blobs").join(blob_file_name(key))
     }
     fn chosen(&self, key: &str) -> PathBuf {
         self.folder().join(blob_file_name(key))
     }
-    fn move_all(&mut self) -> usize {
+    pub(super) fn move_all(&mut self) -> usize {
         let mut after = String::new();
         let mut moved = 0;
         while let Some(book) = next_book_move(&self.conn, &after).unwrap() {
@@ -54,10 +54,10 @@ impl Library {
         }
         moved
     }
-    fn sweep(&mut self) -> Option<i64> {
+    pub(super) fn sweep(&mut self) -> Option<i64> {
         sweep_leftovers(&mut self.conn, self.data.path(), true).unwrap()
     }
-    fn status(&self) -> BookStorageStatus {
+    pub(super) fn status(&self) -> BookStorageStatus {
         book_storage_status(&self.conn).unwrap()
     }
     fn leftovers(&self) -> i64 {
@@ -76,8 +76,8 @@ impl Library {
     }
 }
 
-const A: &str = "bookfile:a";
-const B: &str = "bookfile:b";
+pub(super) const A: &str = "bookfile:a";
+pub(super) const B: &str = "bookfile:b";
 
 #[test]
 fn new_books_go_to_the_chosen_folder_and_everything_else_stays() {

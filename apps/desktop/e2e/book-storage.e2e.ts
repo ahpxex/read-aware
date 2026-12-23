@@ -1,5 +1,5 @@
 /**
- * Books kept in a folder the reader chose, on a drive that is not always
+ * Books kept in a folder the reader chose, on another drive that is not always
  * there: the files move while the app is used, open from their new place,
  * wait for the drive when it is away, and come back to the data folder.
  */
@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware, raBinary, REPO_ROOT, run } from "./readaware";
+import { type OtherVolume, otherVolume } from "./volume";
 import { BOOKS, closeSettings, coverOf, leaveReader, openBook, openSettings } from "./ui";
 
 /** The mover leaves the launch to the shelf for a few seconds, and then has two small books to move. */
@@ -26,9 +27,10 @@ const MOVED = { timeout: 45_000 };
 describe("a folder for book files", () => {
   let app: LaunchedApp;
   const files = realpathSync.native(mkdtempSync(join(tmpdir(), "readaware-e2e-storage-")));
-  const drive = join(files, "drive");
-  const elsewhere = join(files, "drive at another path");
-  const folder = join(drive, "ReadAware Books");
+  let volume: OtherVolume;
+  let drive: string;
+  let elsewhere: string;
+  let folder: string;
 
   /** The book files a folder holds; the marker and the covers are not among them. */
   const booksIn = (directory: string) =>
@@ -44,11 +46,16 @@ describe("a folder for book files", () => {
   };
 
   beforeAll(async () => {
+    volume = await otherVolume();
+    drive = join(volume.folder, "drive");
+    elsewhere = join(volume.folder, "drive at another path");
+    folder = join(drive, "ReadAware Books");
     mkdirSync(drive);
     app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] });
   });
   afterAll(async () => {
     await app?.close();
+    await volume?.release();
     rmSync(files, { recursive: true, force: true });
   });
 

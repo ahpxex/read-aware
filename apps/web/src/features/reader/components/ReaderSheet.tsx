@@ -96,7 +96,6 @@ export function ReaderSheet<K extends string>({
               <div
                 style={
                   {
-                    height: content.tall ? "calc(100dvh - var(--ra-safe-top) - 0.75rem)" : undefined,
                     paddingLeft: "var(--ra-safe-left)",
                     paddingRight: "var(--ra-safe-right)",
                     paddingBottom: "var(--ra-safe-bottom)",
@@ -107,7 +106,7 @@ export function ReaderSheet<K extends string>({
                 }
                 className={cn(
                   "flex flex-col rounded-t-surface border-t border-border/70",
-                  !content.tall && "max-h-[min(56dvh,30rem)]",
+                  content.tall ? "h-[calc(100dvh-var(--ra-safe-top)-0.75rem)]" : "max-h-[min(56dvh,30rem)]",
                 )}
               >
                 <span

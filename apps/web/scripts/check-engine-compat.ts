@@ -25,6 +25,10 @@
 // stylesheet written into a string or template literal of a dist script
 // (`<style>` templates, `replaceSync` arguments); see css-nesting.ts.
 //
+// Older-engine fallbacks (issue #70): those same WebViews can be as old as 101,
+// which knows neither `oklch()` nor the `translate`/`scale`/`rotate` properties.
+// build/older-webviews.ts writes what they need; this checks it ran.
+//
 // Run via `bun run check:engine` after `vite build`.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -73,7 +77,16 @@ const reportNesting = (where: string, css: string) => {
     );
 };
 
-for (const file of stylesheets) reportNesting(relative(web, file), readFileSync(file, "utf8"));
+const unsupported: string[] = [];
+for (const file of stylesheets) {
+  const css = readFileSync(file, "utf8");
+  reportNesting(relative(web, file), css);
+  if (/\bokl(?:ch|ab)\(/.test(css)) unsupported.push(`${relative(web, file)}  an oklch()/oklab() colour`);
+  if (/[{;]\s*(?:translate|scale|rotate)\s*:/.test(css) && !/@supports not \(translate:\s*none\)/.test(css))
+    unsupported.push(`${relative(web, file)}  translate/scale/rotate without a transform fallback`);
+  if (/var\(--[\w-]+,\)/.test(css))
+    unsupported.push(`${relative(web, file)}  an empty var() fallback without its space`);
+}
 
 /** The text of a string or template literal, `${…}` substituted by `0`. */
 const literalText = (node: ts.Node): string | undefined => {
@@ -188,7 +201,11 @@ if (nesting.length)
   console.error(
     `engine-compat: CSS nesting shipped outside Vite's CSS pipeline — Chrome < 112 drops these rules (issue #59):\n\n${nesting.join("\n")}\n`,
   );
-if (findings.length || nesting.length) process.exit(1);
+if (unsupported.length)
+  console.error(
+    `engine-compat: styles older Android WebViews drop, not lowered by build/older-webviews.ts (issue #70):\n\n${unsupported.join("\n")}\n`,
+  );
+if (findings.length || nesting.length || unsupported.length) process.exit(1);
 console.log(
-  `engine-compat: no regex lookbehind in ${scripts.length} dist scripts; no CSS nesting in ${stylesheets.length} dist stylesheets or their stylesheet literals`,
+  `engine-compat: no regex lookbehind in ${scripts.length} dist scripts; no CSS nesting in ${stylesheets.length} dist stylesheets or their stylesheet literals; colours and transforms lowered`,
 );

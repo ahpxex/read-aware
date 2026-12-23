@@ -4,6 +4,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { execFileSync } from "node:child_process";
 import { defineConfig, type UserConfig } from "vite";
 import { archiveSourcemaps } from "./build/archive-sourcemaps";
+import { olderWebViews } from "./build/older-webviews";
 import { pathAliases } from "./build/path-aliases";
 import { pluginSandboxPolicy, workerEntryFileName } from "./build/plugin-sandbox-policy";
 
@@ -53,6 +54,7 @@ export function readAwareViteConfig({ storybook: isStorybook }: { storybook: boo
     // Maps for exactly the bytes that ship, written beside them and moved out of
     // dist/ before anything can bundle it (build/archive-sourcemaps.ts).
     build: { sourcemap: isStorybook ? false : "hidden" },
+    css: { postcss: { plugins: olderWebViews() } },
     plugins: [
       pluginSandboxPolicy(!isStorybook),
       tailwindcss(),

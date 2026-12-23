@@ -62,6 +62,7 @@
     "streamdown": "^2.7.1"
   },
   "devDependencies": {
+    "@csstools/postcss-oklab-function": "^5.0.17",
     "@read-aware/plugin-webdav-sync": "workspace:*",
     "@read-aware/relay": "workspace:*",
     "@storybook/addon-a11y": "^10.6.5",
@@ -88,6 +89,7 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "5.5.207",
     "playwright": "1.65.2",
+    "postcss": "^8.5.23",
     "storybook": "^10.6.5",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.8.3",

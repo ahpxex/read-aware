@@ -37,16 +37,14 @@ pub async fn book_records_open<R: tauri::Runtime>(
 ) -> Result<Option<OpenedRecords>, CommandError> {
     crate::storage::blocking("book_records_open", move || {
         let books = app.state::<PalmBooks>();
-        let Some((book, sha256)) = books.get(&app, &book_id, None, PalmBook::open)? else {
-            return Ok(None);
-        };
-        let mut book = book.lock()?;
-        Ok(Some(OpenedRecords {
-            content_version: format!("sha256:{sha256}"),
-            lengths: book.record_lengths(),
-            magics: book.record_magics()?,
-            head: base64::engine::general_purpose::STANDARD.encode(book.record(0)?),
-        }))
+        books.read(&app, &book_id, None, PalmBook::open, |book, sha256| {
+            Ok(OpenedRecords {
+                content_version: format!("sha256:{sha256}"),
+                lengths: book.record_lengths(),
+                magics: book.record_magics()?,
+                head: base64::engine::general_purpose::STANDARD.encode(book.record(0)?),
+            })
+        })
     })
     .await
 }
@@ -100,12 +98,7 @@ pub fn serve_palm_resource<R: tauri::Runtime>(
     };
     let books = app.state::<PalmBooks>();
     let read = books
-        .get(app, book_id, Some(sha256), PalmBook::open)
-        .and_then(|opened| {
-            let Some((book, _)) = opened else {
-                return Ok(None);
-            };
-            let mut book = book.lock()?;
+        .read(app, book_id, Some(sha256), PalmBook::open, |book, _| {
             Ok(match kind {
                 "records" => match span(target) {
                     Some((first, last)) => Some((
@@ -131,7 +124,8 @@ pub fn serve_palm_resource<R: tauri::Runtime>(
                 },
                 _ => None,
             })
-        });
+        })
+        .map(Option::flatten);
     match read {
         Ok(Some(response)) => Ok(response),
         Ok(None) => Err(NOT_FOUND),

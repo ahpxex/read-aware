@@ -1,7 +1,8 @@
 //! A book's file as the reader reads it: the directory and documents the
 //! engine asks for (`book_archive.rs`, `palm_book.rs`) and the
 //! `rablob://localhost/{book,palm}/…` resources a page loads.
-use super::OPEN_BOOKS;
+use super::{OpenBooks, IDLE, OPEN_BOOKS};
+use crate::error::CommandError;
 use crate::test_shell::{archive, epub, Shell};
 use serde_json::{json, Value};
 
@@ -298,8 +299,12 @@ fn only_the_books_in_use_stay_open() {
         .collect();
     let held = || -> Vec<String> {
         let archives = tauri::Manager::state::<crate::book_archive::BookArchives>(shell.app());
-        let books = archives.0.lock().unwrap();
-        books.iter().map(|open| open.book_id.clone()).collect()
+        let state = archives.0.lock().unwrap();
+        state
+            .books
+            .iter()
+            .map(|open| open.book_id.clone())
+            .collect()
     };
     let ids: Vec<String> = books.iter().map(|(id, _)| id.clone()).collect();
     assert_eq!(held(), ids[1..]);
@@ -309,4 +314,76 @@ fn only_the_books_in_use_stay_open() {
     let (id, hash) = &books[0];
     assert_eq!(status(&shell, &format!("book/{id}/{hash}/mimetype")), 200);
     assert_eq!(held(), [&ids[3], &ids[1], &ids[0]].map(String::clone));
+}
+
+/// Books may be on a drive the reader ejects once done with them.
+#[test]
+fn a_file_no_longer_read_is_closed_and_opens_again_for_the_page_still_showing() {
+    let shell = Shell::new();
+    let book = shell.import("shelf.epub", &epub("Shelf"));
+    let opened = shell
+        .call("book_archive_open", json!({ "bookId": book }))
+        .unwrap();
+    let (_, hash) = revision(&opened);
+    let page = format!("book/{book}/{hash}/mimetype");
+    let is_open = || {
+        let archives = tauri::Manager::state::<crate::book_archive::BookArchives>(shell.app());
+        let state = archives.0.lock().unwrap();
+        state.books.iter().any(|open| open.reader.is_some())
+    };
+    let closes = || {
+        let deadline = std::time::Instant::now() + IDLE * 10;
+        while is_open() {
+            assert!(std::time::Instant::now() < deadline, "the file stays open");
+            std::thread::sleep(IDLE / 10);
+        }
+    };
+    assert!(is_open());
+    closes();
+    // The page asks for more, while the database is busy with something else.
+    let served = shell.db(|_| status(&shell, &page));
+    assert_eq!(served, 200);
+    assert!(is_open());
+    closes();
+    // Replaced meanwhile, the address names a file that is gone.
+    replace_file(&shell, &book, &epub("Another"));
+    assert_eq!(status(&shell, &page), 404);
+}
+
+/// A file open on a drive that was pulled out and plugged in again fails
+/// every read, while the file itself is fine.
+#[test]
+fn a_reader_whose_drive_came_back_is_opened_again() {
+    let shell = Shell::new();
+    let book = shell.import("shelf.epub", &epub("Shelf"));
+    let books = OpenBooks::<u32>::default();
+    let opened = std::cell::Cell::new(0);
+    let drive_lost_with = std::cell::Cell::new(0);
+    let read = || {
+        books.read(
+            shell.app(),
+            &book,
+            None,
+            |_| {
+                opened.set(opened.get() + 1);
+                Ok(opened.get())
+            },
+            |reader, _| {
+                if *reader <= drive_lost_with.get() {
+                    return Err(CommandError::internal("device not configured"));
+                }
+                Ok(*reader)
+            },
+        )
+    };
+    assert_eq!(read().unwrap(), Some(1));
+    assert_eq!(read().unwrap(), Some(1));
+    drive_lost_with.set(1);
+    assert_eq!(read().unwrap(), Some(2));
+    // One that cannot be read when just opened is not tried forever.
+    drive_lost_with.set(9);
+    assert!(read().is_err());
+    assert_eq!(opened.get(), 3);
+    assert!(read().is_err());
+    assert_eq!(opened.get(), 4);
 }

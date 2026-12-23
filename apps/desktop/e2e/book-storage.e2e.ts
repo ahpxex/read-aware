@@ -4,16 +4,7 @@
  * wait for the drive when it is away, and come back to the data folder.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
@@ -28,8 +19,6 @@ describe("a folder for book files", () => {
   let app: LaunchedApp;
   const files = realpathSync.native(mkdtempSync(join(tmpdir(), "readaware-e2e-storage-")));
   let volume: OtherVolume;
-  let drive: string;
-  let elsewhere: string;
   let folder: string;
 
   /** The book files a folder holds; the marker and the covers are not among them. */
@@ -47,10 +36,7 @@ describe("a folder for book files", () => {
 
   beforeAll(async () => {
     volume = await otherVolume();
-    drive = join(volume.folder, "drive");
-    elsewhere = join(volume.folder, "drive at another path");
-    folder = join(drive, "ReadAware Books");
-    mkdirSync(drive);
+    folder = join(volume.folder, "ReadAware Books");
     app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] });
   });
   afterAll(async () => {
@@ -61,7 +47,7 @@ describe("a folder for book files", () => {
 
   test("choosing a folder moves the books there and nothing else", async () => {
     assert(booksIn(dataFolder())).toHaveLength(2);
-    await app.standIns.queue("dialog.open", [drive]);
+    await app.standIns.queue("dialog.open", [volume.folder]);
     const settings = await storage();
     await expect(settings.getByText("Kept in the ReadAware data folder.")).toBeVisible();
     await settings.getByRole("button", { name: "Change…" }).click();
@@ -97,7 +83,8 @@ describe("a folder for book files", () => {
   });
 
   test("with the drive away the shelf stays, a book says why it does not open, and the folder can be pointed to", async () => {
-    renameSync(drive, elsewhere);
+    // A book was read from it a moment ago; the app must not keep the drive from being ejected.
+    const elsewhere = await volume.moveElsewhere();
     app = await app.restart();
     await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible();
     await coverOf(app, BOOKS.berger.title).click();
@@ -122,7 +109,7 @@ describe("a folder for book files", () => {
     await settings.getByRole("button", { name: "Use the data folder" }).click();
     await expect(settings.getByText("Kept in the ReadAware data folder.")).toBeVisible();
     await eventually(() => booksIn(dataFolder()).length === 3, "every book is in the data folder");
-    await eventually(() => booksIn(join(elsewhere, "ReadAware Books")).length === 0, "the folder holds no book");
+    await eventually(() => booksIn(join(volume.folder, "ReadAware Books")).length === 0, "the folder holds no book");
     await closeSettings(app);
     await openBook(app, BOOKS.refactoring.title);
   }, 120_000);

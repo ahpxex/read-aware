@@ -34,14 +34,18 @@ pub async fn book_archive_open<R: tauri::Runtime>(
 ) -> Result<Option<OpenedArchive>, CommandError> {
     crate::storage::blocking("book_archive_open", move || {
         let archives = app.state::<BookArchives>();
-        let Some((archive, sha256)) = archives.get(&app, &book_id, None, BookArchive::open)? else {
-            return Ok(None);
-        };
-        let entries = archive.lock()?.entries();
-        Ok(Some(OpenedArchive {
-            content_version: format!("sha256:{sha256}"),
-            entries,
-        }))
+        archives.read(
+            &app,
+            &book_id,
+            None,
+            BookArchive::open,
+            |archive, sha256| {
+                Ok(OpenedArchive {
+                    content_version: format!("sha256:{sha256}"),
+                    entries: archive.entries(),
+                })
+            },
+        )
     })
     .await
 }
@@ -60,14 +64,15 @@ pub async fn book_archive_texts<R: tauri::Runtime>(
     crate::storage::blocking("book_archive_texts", move || {
         let expected = pinned_revision(&content_version)?;
         let archives = app.state::<BookArchives>();
-        let (archive, _) = archives
-            .get(&app, &book_id, Some(expected), BookArchive::open)?
-            .ok_or_else(|| unavailable("Book file is not on this device"))?;
-        let mut archive = archive.lock()?;
-        names
-            .iter()
-            .map(|name| archive.read_text(name))
-            .collect::<Result<Vec<_>, _>>()
+        archives
+            .read(
+                &app,
+                &book_id,
+                Some(expected),
+                BookArchive::open,
+                |archive, _| names.iter().map(|name| archive.read_text(name)).collect(),
+            )?
+            .ok_or_else(|| unavailable("Book file is not on this device"))
     })
     .await
 }
@@ -84,14 +89,14 @@ pub fn serve_book_resource<R: tauri::Runtime>(app: &tauri::AppHandle<R>, path: &
     let name = entry_name_from_url_path(entry).ok_or(NOT_FOUND)?;
     let archives = app.state::<BookArchives>();
     let read = archives
-        .get(app, book_id, Some(sha256), BookArchive::open)
-        .and_then(|opened| {
-            let Some((archive, _)) = opened else {
-                return Ok(None);
-            };
-            let mut archive = archive.lock()?;
-            archive.read(&name)
-        });
+        .read(
+            app,
+            book_id,
+            Some(sha256),
+            BookArchive::open,
+            |archive, _| archive.read(&name),
+        )
+        .map(Option::flatten);
     match read {
         Ok(Some(bytes)) => {
             let media_type = entry_media_type(&name, &bytes);

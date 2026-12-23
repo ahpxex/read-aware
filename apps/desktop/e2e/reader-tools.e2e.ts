@@ -192,9 +192,18 @@ describe("the reader's tools", () => {
     await openBook(app, BOOKS.refactoring.title);
     await goToChapter3(app);
     // A page in the middle of the chapter: text runs from its very top.
-    await app.keyboard.press("ArrowRight");
-    await app.keyboard.press("ArrowRight");
-    // The turns put away the controls the contents panel was opened from.
+    const chapterLeft = () =>
+      app
+        .locator("iframe")
+        .first()
+        .evaluate((frame) => frame.getBoundingClientRect().left);
+    for (let turn = 0; turn < 2; turn++) {
+      const before = await chapterLeft();
+      await app.keyboard.press("ArrowRight");
+      await expect(async () => assert(await chapterLeft()).toBeLessThan(before)).toPass();
+    }
+    // A turn puts the controls away as it lands, a moment after the page has moved.
+    await Bun.sleep(1000);
     const back = app.getByRole("button", { name: "Back to shelf" });
     await expect(back).toBeHidden();
     await showReaderControls(app);

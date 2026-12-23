@@ -280,13 +280,18 @@ export function Select({
                 ...(position.placeBelow ? { top: position.offset } : { bottom: position.offset }),
                 left: position.left,
                 width: position.width,
+                // The whole surface, its frame and header included, has to fit the room.
+                maxHeight: position.maxHeight,
                 zIndex: 80,
               }}
-              className={cn("ra-motion-overlay-pop", position.placeBelow ? "origin-top" : "origin-bottom")}
+              className={cn(
+                "ra-motion-overlay-pop flex flex-col",
+                position.placeBelow ? "origin-top" : "origin-bottom",
+              )}
             >
-              <div className="w-full rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1">
+              <div className="flex min-h-0 w-full flex-col rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1">
                 {popupHeader?.(() => setOpen(false))}
-                <ScrollArea style={{ maxHeight: position.maxHeight }} className="w-full">
+                <ScrollArea className="min-h-0 w-full">
                   <ul ref={listboxRef} id={`${id}-listbox`} role="listbox" aria-labelledby={`${id}-label`}>
                     {options.map((opt, i) => (
                       <li

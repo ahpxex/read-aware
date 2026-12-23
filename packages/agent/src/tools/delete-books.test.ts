@@ -100,7 +100,7 @@ test("pending cleanup remains explicit and retry never invokes record deletion",
   deps.library.removeBooks = async () => {
     throw Error("Must not delete records on cleanup");
   };
-  deps.library.listBooks = async () => [];
+  deps.library.getBooks = async () => [];
   const retry = await buildDeleteBooksTool(scope, deps).execute("cleanup", { bookIds: ["a", "b"], cleanupOnly: true });
   expect(retry.content[0]).toMatchObject({
     text: JSON.stringify({ bookIds: ["a", "b"], files: { status: "pending", errorCode: "library/book-reappeared" } }),

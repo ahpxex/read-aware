@@ -1,5 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, MAX_BOOK_EXPORT_BATCH, normalizeBookExportIds } from "@read-aware/core";
+import { AppError, MAX_BOOK_EXPORT_BATCH, normalizeBookExportIds, type Id } from "@read-aware/core";
 import { arr, obj, opt, str } from "@earendil-works/pi-schema";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
@@ -35,7 +35,7 @@ export function buildExportBookFilesTool(scope: ThreadScope, deps: RuntimeDeps):
       // A book thread acts on its own book only, as open_book_resource does.
       if (scope.kind === "book" && ids.some((id) => id !== String(scope.bookId)))
         throw new AppError("memory/forbidden", "A book thread exports only its own book");
-      const titles = new Map((await deps.library.listBooks()).map((book) => [String(book.id), book.title]));
+      const titles = new Map((await deps.library.getBooks(ids as Id[])).map((book) => [String(book.id), book.title]));
       const missing = ids.filter((id) => !titles.has(id));
       if (missing.length) throw new AppError("library/book-not-found", `Unknown book IDs: ${missing.join(", ")}`);
       signal?.throwIfAborted();

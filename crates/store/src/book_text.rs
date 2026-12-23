@@ -40,6 +40,8 @@ pub mod prefilter;
 mod scan;
 #[path = "book_text_search.rs"]
 pub mod search;
+#[path = "book_text_shelf.rs"]
+pub mod shelf;
 
 /// The stored layout. A file of another format is discarded and rebuilt.
 pub const FORMAT: i64 = 12;
@@ -399,6 +401,18 @@ pub fn state(conn: &Connection) -> Result<Option<TextRun>, CommandError> {
     run_row(conn)
 }
 
+/// A book's run by its id. Asking about a book without a file creates none:
+/// a shelf's worth of questions must not leave a shelf's worth of empty files.
+pub fn state_of(data_dir: &Path, book_id: &str) -> Result<Option<TextRun>, CommandError> {
+    validate_book_id(book_id)?;
+    if !file_path(data_dir, book_id).exists() {
+        return Ok(None);
+    }
+    let conn = connection(data_dir, book_id)?;
+    let conn = conn.lock()?;
+    state(&conn)
+}
+
 /// The published generation of a book's text for this content version, read
 /// without opening a writer: the token a book-context snapshot captures and
 /// its later chapter reads must match.
@@ -412,8 +426,9 @@ pub fn published_generation(
     };
     let found = conn
         .query_row(
-            "SELECT generation FROM run WHERE id = 1 AND finalized = 1 AND content_version = ?1",
-            [content_version],
+            "SELECT generation FROM run WHERE id = 1 AND finalized = 1 AND content_version = ?1
+               AND (SELECT user_version FROM pragma_user_version) = ?2",
+            params![content_version, FORMAT],
             |row| row.get::<_, String>(0),
         )
         .optional();

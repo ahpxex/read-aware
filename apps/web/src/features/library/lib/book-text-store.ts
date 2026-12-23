@@ -8,6 +8,7 @@ import {
   type ChapterHit,
   type ChapterLayout,
   type ReadingTextQuote,
+  type ShelfTextSearchResult,
 } from "@read-aware/core";
 import { createTextTaskHistory } from "./book-text-history-storage";
 import { readingRuntime } from "@/domain/reading-runtime";
@@ -22,8 +23,8 @@ import { getBookRecord, getStoredBookFile } from "./library-db";
 import { locateBookRange } from "./book-range";
 import { sectionTextRange } from "./book-text-layout";
 import { BookTextRepository, type BookTextIndex, type CapturedGeneration } from "./book-text-repository";
-import { createNativeBookTextStorage, type BookTextSearchInput } from "./book-text-storage";
-import { getVirtualTextSource, forgetVirtualTextSource } from "./virtual-text-source";
+import { createNativeBookTextStorage, type BookTextSearchInput, type ShelfTextSearchInput } from "./book-text-storage";
+import { forgetVirtualTextSource, getVirtualTextSource, knownVirtualVersions } from "./virtual-text-source";
 import { BookTextTaskOwner } from "./book-text-tasks";
 import { getRemoteBlobFetchConditions } from "@/platform/sync/sync-scheduler";
 import { yieldTask } from "@foliate/cooperative";
@@ -147,12 +148,12 @@ export const searchBookTextChapters = (
   signal?: AbortSignal,
   origin?: DomainActor,
 ): Promise<ChapterHit[]> => repository.search(bookId, input, signal, origin);
-/** Search a book's published chapters, if it has any. */
-export const searchPersistedBookText = (
-  bookId: string,
-  input: BookTextSearchInput,
+/** Search the stored texts of the shelf, or of the books named; never extracts one. */
+export const searchShelfTexts = (
+  input: Omit<ShelfTextSearchInput, "virtualVersions">,
   signal?: AbortSignal,
-): Promise<ChapterHit[]> => repository.searchPersisted(bookId, input, signal);
+): Promise<ShelfTextSearchResult> =>
+  repository.searchShelf({ ...input, virtualVersions: knownVirtualVersions() }, signal);
 
 /**
  * Where a reader CFI (a viewport or a selection) lies in the book's extracted

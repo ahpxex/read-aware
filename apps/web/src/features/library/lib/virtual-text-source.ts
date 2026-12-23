@@ -36,6 +36,16 @@ export async function getVirtualTextSource(bookId: string, load: boolean): Promi
   return { ...result, contentVersion: version };
 }
 
+/** The version each plugin book is known to hold now, by book, without asking its plugin for the content. */
+export function knownVirtualVersions(): Record<string, string> {
+  const versions: Record<string, string> = {};
+  for (const [bookId, source] of known) {
+    const { binding, provider, revision } = identity(bookId);
+    if (binding && provider && source.revision === revision) versions[bookId] = source.contentVersion;
+  }
+  return versions;
+}
+
 export function forgetVirtualTextSource(bookId: string): void {
   known.delete(bookId);
 }

@@ -18,6 +18,8 @@ import type {
   BookTextPrepareOptions,
   BookTextTaskSnapshot,
   BookTextSearch,
+  ShelfTextSearch,
+  ShelfTextSearchResult,
   BookTextHit,
   BookRemovalReceipt,
   BookRemovalCleanupQuery,
@@ -31,6 +33,7 @@ import {
   deleteCollection,
   listCollections,
   getBookRecord,
+  getBookRecords,
   listLibraryBooks,
   removeLibraryBook,
   removeLibraryBooks,
@@ -48,7 +51,7 @@ import { getBookEnrichment, retryBookEnrichment, createEnrichmentObserver } from
 import { getBookContentState, createContentStateObserver } from "./book-content-state";
 import { listDuplicateBooks, previewBookMerge, mergeDuplicateBooks, resolveMergedBook } from "./book-merge";
 import { listBookFormats } from "./book-inspection";
-import { searchBookText } from "../features/library/lib/book-text-search";
+import { searchBookText, searchShelfText, type BookTextSearchSource } from "../features/library/lib/book-text-search";
 import { getBookNavigationToc, searchBookLocations } from "../features/library/lib/book-content-navigation";
 import { listBookNavigationTargets } from "../features/library/lib/book-navigation-targets";
 import { readBookRange } from "../features/library/lib/book-range";
@@ -60,7 +63,7 @@ import {
   getBookTextChapters,
   readBookTextChapter,
   searchBookTextChapters,
-  searchPersistedBookText,
+  searchShelfTexts,
   locateBookText,
   getBookTextSnapshot,
   createBookTextTaskOwner,
@@ -305,6 +308,21 @@ const agentTextTasks = createBookTextTaskOwner(undefined, "agent");
 export const agentTextPreparationConditions = (bookId: string, options: BookTextPrepareOptions, signal?: AbortSignal) =>
   agentTextTasks.conditions(bookId, options, signal);
 
+// Host composition for the Agent; the library surface plugins receive has none of these.
+
+/** Search the texts stored on this device, of the shelf or of the books named, and say what that covered. */
+export const searchShelfBooks = (input: ShelfTextSearch, signal?: AbortSignal): Promise<ShelfTextSearchResult> =>
+  searchShelfText({ searchShelf: searchShelfTexts }, input, signal);
+export { getLibraryCounts } from "../features/library/lib/library-db";
+/** The books of these ids that are in the library, in the order asked. */
+export async function getBookSummaries(bookIds: readonly string[]): Promise<BookSummary[]> {
+  const books = new Map((await getBookRecords([...new Set(bookIds)])).map((book) => [book.id, book]));
+  return bookIds.flatMap((bookId) => {
+    const book = books.get(bookId);
+    return book ? [toBookSummary(book)] : [];
+  });
+}
+
 export function createLibraryDomain(
   origin: DomainActor,
   lifetime?: AbortSignal,
@@ -313,6 +331,10 @@ export function createLibraryDomain(
 ): LibraryDomain {
   const textTasks = (owners.textTasks ??=
     actorOrigin(origin) === "agent" ? agentTextTasks : createBookTextTaskOwner(lifetime, origin, trackCleanup));
+  const textSearch: BookTextSearchSource = {
+    search: (bookId, input, signal) => searchBookTextChapters(bookId, input, signal, origin),
+    searchShelf: searchShelfTexts,
+  };
   const queries: LibraryQueries = {
     books: {
       getNavigationToc: getBookNavigationToc,
@@ -333,16 +355,7 @@ export function createLibraryDomain(
       listReferences: listBookReferences,
       listImages: listBookImages,
       readReference: readBookReference,
-      searchText: (input, signal) =>
-        searchBookText(
-          {
-            list: listLibraryBooks,
-            search: (bookId, search, searchSignal) => searchBookTextChapters(bookId, search, searchSignal, origin),
-            searchPersisted: searchPersistedBookText,
-          },
-          input,
-          signal ?? lifetime,
-        ),
+      searchText: (input, signal) => searchBookText(textSearch, input, signal ?? lifetime),
       list: async () => (await listLibraryBooks()).map(toBookSummary),
       get: async (bookId) => {
         const book = await getBookRecord(String(bookId));

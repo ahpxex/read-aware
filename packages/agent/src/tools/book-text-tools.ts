@@ -22,6 +22,7 @@ import { chapterLayout, type ChapterRange } from "../runtime/reading-position";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { normalizeBookIdParam, resolveBookId as resolveScopedBookId } from "./current-book";
+import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
 import { BEYOND_READER_POSITION, readingFence } from "./spoiler-access";
@@ -34,6 +35,10 @@ const READ_BUDGET_CHARS = 12000;
 const AROUND_CONTEXT_BLOCKS = 2;
 const MAX_AROUND_CONTEXT_BLOCKS = 20;
 const MAX_OUTLINE_HEADINGS = 40;
+/** Hits one search_book_text call returns. */
+const MAX_SEARCH_HITS = 16;
+/** Books one shelf search may name. */
+const MAX_SEARCH_BOOKS = 500;
 /**
  * A table of contents up to this size (serialized) is returned whole, as it
  * always was; a longer one (a collected works can list tens of thousands of
@@ -69,22 +74,6 @@ function titleHasTerms(path: string, terms: readonly string[]): boolean {
     at = found + term.length;
   }
   return true;
-}
-
-/**
- * One page of `entries` from position `from`: as many whole entries as fit
- * the page budget (at least one), and where the next page starts.
- */
-function tocPage<T>(entries: readonly T[], from: number): { page: T[]; next: number | null } {
-  const page: T[] = [];
-  let size = 0;
-  for (let index = from; index < entries.length; index++) {
-    const cost = JSON.stringify(entries[index]).length + 1;
-    if (page.length && size + cost > TOC_PAGE_CHARS) return { page, next: index };
-    page.push(entries[index]!);
-    size += cost;
-  }
-  return { page, next: null };
 }
 
 type FlatTocEntry = Omit<BookTocEntry, "children"> & { depth: number };
@@ -205,7 +194,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
        */
       const paged = <T>(key: string, all: readonly T[], whole: () => unknown, note: string) => {
         if (!needle && from === 0 && JSON.stringify(all).length <= TOC_WHOLE_CHARS) return textResult(whole());
-        const { page, next } = tocPage(all, Math.min(from, all.length));
+        const { page, nextOffset: next } = pageOf(all, { offset: Math.min(from, all.length), chars: TOC_PAGE_CHARS });
         return textResult({
           [key]: page,
           total: all.length,
@@ -444,7 +433,10 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
     name: "search_book_text",
     label: "Search book text",
     description:
-      "Full-text search inside the books' actual prose. For who/what/relation/arc questions, query_book_graph first — it answers those directly and names the provenance chapters, turning this from a blind sweep into a targeted fetch; use THIS tool for exact wording, quotes, and anything the graph does not carry. Pass SEVERAL phrasings/synonyms in `queries` in this ONE call (results are merged and deduped) instead of retrying one query at a time — recall depends on wording and each retry costs a whole round trip. Exact matches come first; token-level fallback matches are marked \"partial\". Each hit reports the `paragraph` it falls in, so read_chapter(chapterIndex, paragraph) jumps straight to it. throughChapterIndex is an inclusive chapter ceiling, but it cannot hide unread text later inside that same chapter. When a narrative book has cursor.visible_text and the reader has not approved request_spoiler_access in this reply, NEVER search the current or later chapters, even to gather or verify clues the reader has already seen; read the current chapter with read_chapter (it stops at the reader's position) and search only earlier chapters. bookId defaults to the current book; omit bookId in the global thread to search the whole shelf.",
+      "Full-text search inside the books' actual prose. For who/what/relation/arc questions, query_book_graph first — it answers those directly and names the provenance chapters, turning this from a blind sweep into a targeted fetch; use THIS tool for exact wording, quotes, and anything the graph does not carry. Pass SEVERAL phrasings/synonyms in `queries` in this ONE call (results are merged and deduped) instead of retrying one query at a time — recall depends on wording and each retry costs a whole round trip. Exact matches come first; token-level fallback matches are marked \"partial\". Each hit reports the `paragraph` it falls in, so read_chapter(chapterIndex, paragraph) jumps straight to it. throughChapterIndex is an inclusive chapter ceiling, but it cannot hide unread text later inside that same chapter. When a narrative book has cursor.visible_text and the reader has not approved request_spoiler_access in this reply, NEVER search the current or later chapters, even to gather or verify clues the reader has already seen; read the current chapter with read_chapter (it stops at the reader's position) and search only earlier chapters. bookId defaults to the current book." +
+      (scope.kind === "global"
+        ? " Without bookId it searches every book whose text is already on this device, most recently opened first, and a few hits from each book come before more from any; bookIds narrows that to the books named (list_books finds them by title, author, tag or collection). coverage tells what was read: a book counted in withoutText was NOT searched, so no hit there says nothing about it. Pass its bookId alone to have its text extracted and searched."
+        : ""),
     parameters: obj({
       queries: arr(str({ minLength: 1, maxLength: 1024 }), {
         minItems: 1,
@@ -452,6 +444,17 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
           "Query variants, searched together. 2-5 focused variants beat a broad sweep; anything past 12 is ignored.",
       }),
       bookId: opt(str()),
+      ...(scope.kind === "global"
+        ? {
+            bookIds: opt(
+              arr(str({ minLength: 1, maxLength: 256 }), {
+                minItems: 1,
+                maxItems: MAX_SEARCH_BOOKS,
+                description: "Search only these books' stored texts; not together with bookId",
+              }),
+            ),
+          }
+        : {}),
       throughChapterIndex: opt(
         num({
           minimum: 0,
@@ -464,16 +467,19 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       const {
         queries: rawQueries,
         bookId,
+        bookIds,
         ...rest
       } = params as {
         queries: string[];
         bookId?: string;
+        bookIds?: string[];
         throughChapterIndex?: unknown;
       };
       let throughChapterIndex = asIndex(rest.throughChapterIndex);
       // 变体轰炸（25 个查询）就地截断，别让 schema 报错烧掉一轮往返
       const queries = rawQueries.slice(0, 12);
       const target = normalizeBookIdParam(bookId) ?? defaultBookId;
+      if (bookIds !== undefined && target) throw new Error("Pass either bookId or bookIds");
       if (throughChapterIndex !== undefined && !target) {
         throw new Error("throughChapterIndex requires bookId in the global thread");
       }
@@ -482,14 +488,26 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       if (fence) {
         throughChapterIndex = Math.min(throughChapterIndex ?? fence.throughChapterIndex, fence.throughChapterIndex);
       }
-      const hits = await deps.bookText.searchText(
-        {
-          queries,
-          bookId: target as Id | undefined,
-          throughChapterIndex,
-          limit: 16,
-        },
-        signal,
+      // One hit more than shown tells whether there are more.
+      const found = target
+        ? await deps.bookText.searchText(
+            { queries, bookId: target, throughChapterIndex, limit: MAX_SEARCH_HITS + 1 },
+            signal,
+          )
+        : undefined;
+      const shelf = target
+        ? undefined
+        : await deps.bookText.searchShelf({ queries, bookIds, limit: MAX_SEARCH_HITS }, signal);
+      const hits = found?.slice(0, MAX_SEARCH_HITS) ?? shelf!.hits;
+      const truncated = found ? found.length > MAX_SEARCH_HITS : shelf!.truncated || shelf!.notReached > 0;
+      // A shelf hit names its book: the reader is told titles, never ids.
+      const titles = new Map(
+        shelf
+          ? (await deps.library.getBooks([...new Set(hits.map((hit) => hit.bookId))])).map((book) => [
+              book.id,
+              book.title,
+            ])
+          : [],
       );
       // Each hit's block, so the model can read on from it. A host without layouts reports none.
       const layouts = new Map<string, Promise<ChapterLayout | undefined>>();
@@ -506,13 +524,25 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
         return layout;
       };
       return textResult({
-        totalHits: hits.length,
+        ...(truncated
+          ? { truncated: true, note: "More matches exist than are shown. Use more specific wording or fewer books." }
+          : {}),
+        ...(shelf
+          ? {
+              coverage: {
+                searchedBooks: shelf.searched,
+                withoutText: shelf.withoutText,
+                ...(shelf.notReached ? { notReached: shelf.notReached } : {}),
+              },
+            }
+          : {}),
         ...(throughChapterIndex !== undefined ? { throughChapterIndex } : {}),
         hits: await Promise.all(
           hits.map(async (hit) => {
             const layout = await layoutOf(hit.bookId, hit.chapterIndex);
             return {
               bookId: hit.bookId,
+              ...(titles.has(hit.bookId) ? { bookTitle: titles.get(hit.bookId) } : {}),
               chapterIndex: hit.chapterIndex,
               chapterTitle: hit.chapterTitle,
               citationLabel: hit.chapterTitle ?? null,

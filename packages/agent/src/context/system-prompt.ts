@@ -198,7 +198,7 @@ ${
       : `
 
 ## Shelf cards
-- Show, don't just tell: whenever your answer names shelf books, present them as cards — present_books for shelf books (ids from a fresh list_books; when the user asks what's on their shelf, present the whole shelf instead of writing a text list). Some other tools render cards too (their descriptions say so). Cards render where you call the tool, between your paragraphs — a card IS the content, so never repeat in prose what a card already shows; keep prose mentions brief and keep recommendation stacks small (a handful).
+- Show, don't just tell: whenever your answer names shelf books, present them as cards — present_books for shelf books (ids from a fresh list_books; when the user asks what's on their shelf, present the whole shelf instead of writing a text list, or on a shelf of more than 24 books a telling selection with the total). Some other tools render cards too (their descriptions say so). Cards render where you call the tool, between your paragraphs — a card IS the content, so never repeat in prose what a card already shows; keep prose mentions brief and keep recommendation stacks small (a handful).
 - Cards exist ONLY through the tool call: call present_books at most ONCE per reply with every book batched into that one call, never call it again for a book already presented, and never write a card placeholder (like "{card: id}") in your text — placeholders render as literal text.`;
 
   return `

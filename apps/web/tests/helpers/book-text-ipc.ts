@@ -23,6 +23,7 @@ export const BOOK_TEXT_COMMANDS = [
   "book_text_read_chapter",
   "book_text_outline",
   "book_text_search",
+  "book_text_search_shelf",
   "book_text_fold_locales",
   "book_text_search_candidates",
   "book_text_cancel_search",
@@ -192,6 +193,13 @@ export function createBookTextIpc(): BookTextIpc {
           queries: args.queries as string[],
           limit: Number(args.limit),
           ...(args.through === null ? {} : { throughChapterIndex: Number(args.through) }),
+        });
+      case "book_text_search_shelf":
+        return text.searchShelf({
+          bookIds: args.bookIds as string[] | null,
+          virtualVersions: args.virtualVersions as Record<string, string>,
+          queries: args.queries as string[],
+          limit: Number(args.limit),
         });
       case "book_text_fold_locales":
         return text.foldLocales(bookId, generation);

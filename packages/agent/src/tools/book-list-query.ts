@@ -4,6 +4,7 @@
  */
 import { authorOrderKey, tagKey, type BookFormat, type ReadingStatus } from "@read-aware/core";
 import type { BookOverview } from "../ports";
+import { pageOf } from "./paging";
 
 export const BOOK_LIST_SORTS = ["recent", "added", "title", "author", "progress", "size", "rating"] as const;
 export type BookListSort = (typeof BOOK_LIST_SORTS)[number];
@@ -29,14 +30,15 @@ export interface BookListQuery {
 }
 
 export interface BookListPage {
-  books: BookOverview[];
+  /** Without the file name: it mostly repeats the title and is a row's longest field; search still matches it. */
+  books: Omit<BookOverview, "fileName">[];
   /** Books matching the filters, before paging. */
   total: number;
   /** Pass as offset to continue; null when this page ends the list. */
   nextOffset: number | null;
 }
 
-/** Large enough for an ordinary shelf in one call, small enough to bound a huge one. */
+/** Books a page may name; its size in characters (`PAGE_CHARS`) usually ends it first. */
 export const BOOK_LIST_DEFAULT_LIMIT = 200;
 export const BOOK_LIST_MAX_LIMIT = 500;
 
@@ -78,7 +80,9 @@ export function queryBookList(books: readonly BookOverview[], query: BookListQue
   const order = query.sort ? ORDER[query.sort] : undefined;
   const ordered = order ? [...matching].sort((a, b) => order(a, b) || a.id.localeCompare(b.id)) : matching;
   const offset = query.offset ?? 0;
-  const page = ordered.slice(offset, offset + (query.limit ?? BOOK_LIST_DEFAULT_LIMIT));
+  const limit = query.limit ?? BOOK_LIST_DEFAULT_LIMIT;
+  const rows = ordered.slice(offset, offset + limit).map(({ fileName: _fileName, ...book }) => book);
+  const { page } = pageOf(rows);
   const next = offset + page.length;
   return { books: page, total: ordered.length, nextOffset: next < ordered.length ? next : null };
 }

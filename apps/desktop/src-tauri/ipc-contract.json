@@ -5302,6 +5302,28 @@
         ],
         "type": "object"
       },
+      "LibraryCounts": {
+        "properties": {
+          "books": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "collections": {
+            "additionalProperties": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "books",
+          "collections"
+        ],
+        "type": "object"
+      },
       "LocalCoverRestore": {
         "oneOf": [
           {
@@ -7215,6 +7237,80 @@
           "reminderId",
           "title",
           "at"
+        ],
+        "type": "object"
+      },
+      "ShelfHit": {
+        "properties": {
+          "bookId": {
+            "type": "string"
+          },
+          "chapterIndex": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "chapterTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "match": {
+            "type": "string"
+          },
+          "offset": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "snippet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookId",
+          "chapterIndex",
+          "snippet",
+          "offset",
+          "match"
+        ],
+        "type": "object"
+      },
+      "ShelfSearch": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/$defs/results/ShelfHit",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "notReached": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "searched": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "withoutText": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hits",
+          "searched",
+          "withoutText",
+          "notReached",
+          "truncated"
         ],
         "type": "object"
       },
@@ -10076,6 +10172,56 @@
         "unevaluatedProperties": false
       }
     },
+    "book_text_search_shelf": {
+      "arguments": {
+        "properties": {
+          "bookIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "limit": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "queries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "searchId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "virtualVersions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "virtualVersions",
+          "queries",
+          "limit"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/ShelfSearch",
+        "unevaluatedProperties": false
+      }
+    },
     "book_text_state": {
       "arguments": {
         "properties": {
@@ -11217,6 +11363,19 @@
       "failure": "coded",
       "result": {
         "$ref": "#/$defs/results/CoverChange",
+        "unevaluatedProperties": false
+      }
+    },
+    "library_counts": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/LibraryCounts",
         "unevaluatedProperties": false
       }
     },

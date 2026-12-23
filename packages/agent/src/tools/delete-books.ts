@@ -1,5 +1,6 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
+  type Id,
   AppError,
   MAX_BOOK_REMOVAL_BATCH,
   normalizeBookRemovalIds,
@@ -53,7 +54,7 @@ export function buildDeleteBooksTool(scope: ThreadScope, deps: RuntimeDeps): Age
       signal?.throwIfAborted();
       const ids = normalizeBookRemovalIds((params as { bookIds: unknown }).bookIds);
       const cleanupOnly = (params as { cleanupOnly?: boolean }).cleanupOnly === true;
-      const books = new Map((await deps.library.listBooks()).map((book) => [book.id, book]));
+      const books = new Map((await deps.library.getBooks(ids as Id[])).map((book) => [book.id, book]));
       const missing = ids.filter((id) => !books.has(id));
       if (!cleanupOnly && missing.length)
         throw new AppError("library/book-not-found", `Unknown book IDs: ${missing.join(", ")}`);

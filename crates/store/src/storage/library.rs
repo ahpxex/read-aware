@@ -10,6 +10,7 @@ use super::*;
 use crate::error::CommandError;
 use rusqlite::OptionalExtension;
 use schemars::JsonSchema;
+use std::collections::HashMap;
 
 // --- Library projection (books + collections; book-file bytes via blob store) ---
 
@@ -274,6 +275,56 @@ pub fn get_books_inner(
         *BOOK_SELECT
     ))?;
     let rows = statement.query_map(params![ids_json], row_to_library_book)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// How many books the library holds: all of them, and those of each
+/// collection that has any.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct LibraryCounts {
+    pub books: u32,
+    pub collections: HashMap<String, u32>,
+}
+
+pub fn library_counts_inner(conn: &Connection) -> Result<LibraryCounts, CommandError> {
+    let books = conn.query_row("SELECT COUNT(*) FROM books", [], |row| row.get(0))?;
+    let collections = conn
+        .prepare(
+            "SELECT collection_id, COUNT(*) FROM books
+              WHERE collection_id IS NOT NULL GROUP BY collection_id",
+        )?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    Ok(LibraryCounts { books, collections })
+}
+
+/// What a search of the shelf's stored texts reads, the most recently opened
+/// books first: every book, or those of `ids`. `virtual_versions` says what a
+/// plugin's book currently holds; the store itself knows no version of it.
+pub fn list_text_sources_inner(
+    conn: &Connection,
+    ids: Option<&[String]>,
+    virtual_versions: &HashMap<String, String>,
+) -> Result<Vec<crate::book_text::shelf::ShelfSource>, CommandError> {
+    let ids = ids.map(serde_json::to_string).transpose()?;
+    let mut statement = conn.prepare(
+        "SELECT b.id, bf.sha256 FROM books b
+           LEFT JOIN blob_objects bf ON bf.key = 'bookfile:' || b.id
+            AND bf.deleted_at IS NULL AND bf.storage_uri IS NOT NULL AND bf.sha256 <> ''
+          WHERE ?1 IS NULL OR b.id IN (SELECT value FROM json_each(?1))
+          ORDER BY COALESCE(b.last_opened_at, b.updated_at) DESC, b.id",
+    )?;
+    let rows = statement.query_map(params![ids], |row| {
+        let book_id: String = row.get(0)?;
+        let sha256: Option<String> = row.get(1)?;
+        let content_version = sha256
+            .map(|sha256| format!("sha256:{sha256}"))
+            .or_else(|| virtual_versions.get(&book_id).cloned());
+        Ok(crate::book_text::shelf::ShelfSource {
+            book_id,
+            content_version,
+        })
+    })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 

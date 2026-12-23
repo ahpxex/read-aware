@@ -185,8 +185,11 @@ export interface LibraryPort {
     query?: import("@read-aware/core").BookRemovalCleanupQuery,
   ): Promise<import("@read-aware/core").BookRemovalCleanupPage>;
   getBook(bookId: Id): Promise<BookOverview | undefined>;
+  /** These books, those of them that exist: what a tool that names its books reads instead of the whole shelf. */
+  getBooks(bookIds: readonly Id[]): Promise<BookOverview[]>;
+  /** How many books the shelf holds, in all and in each collection that has any, without reading them. */
+  countBooks(): Promise<{ books: number; collections: Record<string, number> }>;
   listCollections(): Promise<CollectionSummary[]>;
-  booksInCollection(collectionId: string): Promise<Id[]>;
   getBookStats(bookId: Id): Promise<BookStats | undefined>;
   getReadingTime(
     query?: import("@read-aware/core").ReadingTimeQuery,
@@ -730,7 +733,15 @@ export interface BookTextPort {
     signal?: AbortSignal,
   ): Promise<{ text: string; title?: string; hrefs?: string[] } | undefined>;
   /** 一次接收多个查询变体，合并去重后的命中（减少模型的换词重试往返）。 */
-  searchText(filter: import("@read-aware/core").BookTextSearch, signal?: AbortSignal): Promise<BookTextHit[]>;
+  searchText(
+    filter: import("@read-aware/core").BookTextSearch & { bookId: string },
+    signal?: AbortSignal,
+  ): Promise<BookTextHit[]>;
+  /** Search the texts already on this device, of the whole shelf or of the books named, and say what that covered. */
+  searchShelf(
+    filter: import("@read-aware/core").ShelfTextSearch,
+    signal?: AbortSignal,
+  ): Promise<import("@read-aware/core").ShelfTextSearchResult>;
 }
 
 /**

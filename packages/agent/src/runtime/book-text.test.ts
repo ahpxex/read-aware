@@ -123,11 +123,10 @@ describe("book text tools", () => {
 
     const message = JSON.parse(payload) as { content?: Array<{ text?: string }> };
     const result = JSON.parse(message.content?.[0]?.text ?? "{}") as {
-      totalHits?: number;
       throughChapterIndex?: number;
       hits?: unknown[];
     };
-    expect(result).toEqual({ totalHits: 0, throughChapterIndex: 0, hits: [] });
+    expect(result).toEqual({ throughChapterIndex: 0, hits: [] });
     expect(payload).not.toContain("田野记录");
   });
 });

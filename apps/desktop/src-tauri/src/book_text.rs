@@ -6,8 +6,10 @@
 //! database's: a long write or scan of one book holds neither the library nor
 //! another book. A search reads on a connection of its own and can be
 //! cancelled by the id its caller gave it.
-use read_aware_store::book_text::{self, prefilter, search};
-use read_aware_store::storage::{context_bundle_publication::advance_context_source, DataDir, Db};
+use read_aware_store::book_text::{self, prefilter, search, shelf};
+use read_aware_store::storage::{
+    context_bundle_publication::advance_context_source, list_text_sources_inner, DataDir, Db,
+};
 use serde_json::value::RawValue;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -45,7 +47,7 @@ pub async fn book_text_state<R: tauri::Runtime>(
     book_id: String,
 ) -> Result<Option<book_text::TextRun>, CommandError> {
     crate::storage::blocking("book_text_state", move || {
-        with_book(&app, &book_id, |conn| book_text::state(conn))
+        book_text::state_of(&app.state::<DataDir>().0, &book_id)
     })
     .await
 }
@@ -301,6 +303,49 @@ pub async fn book_text_search<R: tauri::Runtime>(
             &queries,
             limit.min(100),
             through,
+            &|| flag.load(Ordering::Relaxed),
+        )
+    })
+    .await;
+    if let Some(id) = &search_id {
+        app.state::<Searches>().0.lock()?.remove(id);
+    }
+    result
+}
+
+/// Search the stored texts of the shelf, or of the books of `book_ids`, in
+/// one call: a shelf of thousands would otherwise be thousands of round trips.
+/// `virtual_versions` is what each plugin book the caller knows now holds.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn book_text_search_shelf<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    book_ids: Option<Vec<String>>,
+    virtual_versions: HashMap<String, String>,
+    queries: Vec<String>,
+    limit: usize,
+    search_id: Option<String>,
+) -> Result<shelf::ShelfSearch, CommandError> {
+    let cancelled = Arc::new(AtomicBool::new(false));
+    if let Some(id) = &search_id {
+        app.state::<Searches>()
+            .0
+            .lock()?
+            .insert(id.clone(), cancelled.clone());
+    }
+    let task_app = app.clone();
+    let flag = cancelled.clone();
+    let result = crate::storage::blocking("book_text_search_shelf", move || {
+        let sources = {
+            let db = task_app.state::<Db>();
+            let conn = db.0.lock()?;
+            list_text_sources_inner(&conn, book_ids.as_deref(), &virtual_versions)?
+        };
+        shelf::search_shelf(
+            &task_app.state::<DataDir>().0,
+            &sources,
+            &queries,
+            limit.min(100),
             &|| flag.load(Ordering::Relaxed),
         )
     })

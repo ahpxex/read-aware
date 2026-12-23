@@ -9,7 +9,13 @@
  * megabytes, and an Android WebView message must stay small); this module
  * splits and joins them, so its callers deal in whole texts.
  */
-import { AppError, searchChapters, type ChapterHit, type ChapterLayout } from "@read-aware/core";
+import {
+  AppError,
+  searchChapters,
+  type ChapterHit,
+  type ChapterLayout,
+  type ShelfTextSearchResult,
+} from "@read-aware/core";
 import { invoke } from "@/platform/ipc";
 import type { SectionOutline } from "@/features/reader";
 import {
@@ -31,6 +37,14 @@ import {
 } from "./book-text-record";
 
 export type BookTextSearchInput = { queries: string[]; limit: number; throughChapterIndex?: number };
+/** A search of many books' stored texts at once; all of them when `bookIds` is null. */
+export type ShelfTextSearchInput = {
+  queries: string[];
+  limit: number;
+  bookIds: readonly string[] | null;
+  /** What each plugin book now holds; the native store knows only the versions of files. */
+  virtualVersions: Record<string, string>;
+};
 /**
  * The sections an in-book search reads from `from` on (see
  * book_text_prefilter.rs): the query folded per locale (`foldSearchQuery`),
@@ -83,6 +97,8 @@ export interface BookTextStorage {
   ): Promise<{ text?: string; layout?: ChapterLayout } | null>;
   outline(bookId: string, generation: string): Promise<NavigationItem[] | null>;
   search(bookId: string, generation: string, input: BookTextSearchInput, signal?: AbortSignal): Promise<ChapterHit[]>;
+  /** Search the current text of every book, or of those named, the most recently opened first. */
+  searchShelf(input: ShelfTextSearchInput, signal?: AbortSignal): Promise<ShelfTextSearchResult>;
   /** The locales the stored sections' search indexes were folded in, of the current generation. */
   foldLocales(bookId: string, generation: string): Promise<string[]>;
   /** The sections of the current generation an in-book search cannot skip. */
@@ -375,6 +391,16 @@ export function createNativeBookTextStorage(call: typeof invoke = invoke): BookT
           searchId,
         }),
       ),
+    searchShelf: (input, signal) =>
+      cancellable<ShelfTextSearchResult>(signal, (searchId) =>
+        call("book_text_search_shelf", {
+          bookIds: input.bookIds,
+          virtualVersions: input.virtualVersions,
+          queries: input.queries,
+          limit: input.limit,
+          searchId,
+        }),
+      ),
     foldLocales: (bookId, generation) => call<string[]>("book_text_fold_locales", { bookId, generation }),
     searchCandidates: (bookId, generation, input, signal) =>
       cancellable<SearchCandidates>(signal, (searchId) =>
@@ -554,6 +580,24 @@ export function createMemoryBookTextStorage(): BookTextStorage & { books: Map<st
         .filter(([index]) => input.throughChapterIndex === undefined || index <= input.throughChapterIndex)
         .map(([, chapter]) => chapter);
       return searchChapters(chapters, input.queries, input.limit);
+    },
+    // Of the books it was given text for, each as current; which books the shelf
+    // holds and how their hits share the answer is the native store's to know.
+    searchShelf: async (input, signal) => {
+      signal?.throwIfAborted();
+      const named = input.bookIds ?? [...books.keys()];
+      const read = named.filter((bookId) => books.get(bookId)?.run.finalized);
+      const hits = read.flatMap((bookId) => {
+        const chapters = [...books.get(bookId)!.chapters.entries()].sort(([a], [b]) => a - b).map(([, value]) => value);
+        return searchChapters(chapters, input.queries, input.limit).map((hit) => ({ ...hit, bookId }));
+      });
+      return {
+        hits: hits.slice(0, input.limit),
+        searched: read.length,
+        withoutText: named.length - read.length,
+        notReached: 0,
+        truncated: hits.length > input.limit,
+      };
     },
     foldLocales: async (bookId, generation) => {
       const book = current(bookId, generation);

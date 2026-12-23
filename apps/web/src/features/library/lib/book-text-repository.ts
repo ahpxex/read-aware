@@ -9,6 +9,7 @@ import {
   type BookTextPriority,
   type BookTextWaitReason,
   type BookTextSnapshot,
+  type ShelfTextSearchResult,
 } from "@read-aware/core";
 import type { ChapterMap, FoliateBook } from "@/features/reader/lib/foliate-engine";
 import { extractBookText, type ExtractionStore } from "./book-text-extraction";
@@ -26,6 +27,7 @@ import type {
   BookTextStorage,
   SearchCandidates,
   SearchCandidatesInput,
+  ShelfTextSearchInput,
 } from "./book-text-storage";
 
 import { BookTextScheduler } from "./book-text-scheduler";
@@ -231,19 +233,17 @@ export class BookTextRepository {
     return state;
   }
 
-  /** The published chapters of the current source, without starting an extraction. */
+  /**
+   * The published chapters of the current source, without starting an
+   * extraction; null while it is being prepared.
+   */
   async persisted(bookId: string): Promise<BookTextIndex | null> {
-    const run = await this.publishedRun(bookId);
-    return run ? this.index(bookId, run) : null;
-  }
-  /** The current source's published run, without its chapter list; null while it is being prepared. */
-  private async publishedRun(bookId: string): Promise<TextRun | null> {
     const source = await this.source(bookId);
     if (!source.contentVersion) return null;
     const run = await this.run(bookId, source.contentVersion);
     await this.checkSource(bookId, source.contentVersion, undefined, source.revision);
     if (this.jobs.has(bookId) || !run || !textComplete(run)) return null;
-    return run;
+    return this.index(bookId, run);
   }
 
   /**
@@ -435,18 +435,9 @@ export class BookTextRepository {
     };
   }
 
-  /** Search a book's published chapters, if any, without starting an extraction. */
-  async searchPersisted(bookId: string, input: BookTextSearchInput, signal?: AbortSignal): Promise<ChapterHit[]> {
-    // A shelf search reads each book's run, not its chapter list.
-    const run = await this.publishedRun(bookId);
-    signal?.throwIfAborted();
-    if (!run?.chapterCount) return [];
-    try {
-      return await this.storage.search(bookId, run.generation, input, signal);
-    } catch (error) {
-      if (isStale(error)) return [];
-      throw error;
-    }
+  /** Search the stored texts of the shelf, or of the books named, without starting an extraction. */
+  searchShelf(input: ShelfTextSearchInput, signal?: AbortSignal): Promise<ShelfTextSearchResult> {
+    return this.storage.searchShelf(input, signal);
   }
 
   async prepare(bookId: string, options: TextPreparationOptions = {}): Promise<BookTextSnapshot> {

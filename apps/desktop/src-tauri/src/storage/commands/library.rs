@@ -131,6 +131,20 @@ pub async fn library_put_book<R: tauri::Runtime>(
     .await
 }
 
+/// The size of the library and of its collections, without reading the books.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn library_counts<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<LibraryCounts, CommandError> {
+    crate::storage::blocking("library_counts", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        library_counts_inner(&conn)
+    })
+    .await
+}
+
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn library_list_collections<R: tauri::Runtime>(

@@ -5,13 +5,14 @@ import type { ThreadScope } from "../thread-scope";
 import { threadScopeKey } from "../thread-scope";
 import { normalizeBookIdParam, resolveBookId } from "./current-book";
 import { presentBookStats, presentStatsOverview } from "./format-stats";
+import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import { requestUserInteraction } from "./user-interaction";
 import { buildDeleteBooksTool, buildListBookRemovalCleanupTool } from "./delete-books";
 import { buildExportBookFilesTool } from "./export-book-files";
 import { buildReadingTimeTool } from "./reading-time";
 import { buildReadingInsightsTool } from "./reading-insights";
-import { arr, bool, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
+import { arr, bool, int, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 
 /** Books one update may name; each is its own committed change. */
 const MAX_BOOKS_PER_UPDATE = 100;
@@ -20,17 +21,16 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
   const listCollections: AgentTool = {
     name: "list_collections",
     label: "List collections",
-    description: "List the user's shelf collections and the book ids currently assigned to each one.",
-    parameters: obj({}),
-    execute: async () => {
-      const collections = await deps.library.listCollections();
-      const memberships = await Promise.all(
-        collections.map(async (collection) => ({
-          ...collection,
-          bookIds: await deps.library.booksInCollection(String(collection.id)),
-        })),
+    description:
+      "List the user's shelf collections with how many books each holds: {collections,total,nextOffset}. list_books(collectionId) gives a collection's books.",
+    parameters: obj({ offset: opt(int({ minimum: 0 })) }),
+    execute: async (_id, params) => {
+      const [collections, counts] = await Promise.all([deps.library.listCollections(), deps.library.countBooks()]);
+      const { page, ...rest } = pageOf(
+        collections.map((collection) => ({ ...collection, bookCount: counts.collections[collection.id] ?? 0 })),
+        params as { offset?: number },
       );
-      return textResult(memberships);
+      return textResult({ collections: page, ...rest });
     },
   };
 
@@ -38,13 +38,22 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
     name: "get_reading_stats",
     label: "Reading stats",
     description:
-      "Get SETTLED reading history and progress, with durations already formatted for the reader. For current time including unfinished sessions, use query_reading_stats(request.operation=time) instead. Quote formatted durations as given. Call only for reading time, streaks, or progress, not content questions. With bookId returns that book; otherwise the whole-shelf aggregate and every book's stats. In a book thread defaults to the current book; allBooks=true requests the aggregate.",
+      "Get SETTLED reading history and progress, with durations already formatted for the reader. For current time including unfinished sessions, use query_reading_stats(request.operation=time) instead. Quote formatted durations as given. Call only for reading time, streaks, or progress, not content questions. With bookId returns that book; otherwise the whole-shelf aggregate with a page of the books that have been read or started: {overview,books,total,nextOffset}, last read first, or sort=time for the longest read first. Books never opened are left out. In a book thread defaults to the current book; allBooks=true requests the aggregate.",
     parameters: obj({
       bookId: opt(str()),
       allBooks: opt(bool({ description: "Return the whole-shelf aggregate even in a book thread" })),
+      sort: opt(oneOf(["recent", "time"], { description: "Order of the books in the whole-shelf answer" })),
+      offset: opt(int({ minimum: 0 })),
+      limit: opt(int({ minimum: 1, maximum: 100, description: "Books per page, default 20" })),
     }),
     execute: async (_id, params) => {
-      const { bookId, allBooks = false } = params as { bookId?: string; allBooks?: boolean };
+      const {
+        bookId,
+        allBooks = false,
+        sort = "recent",
+        offset,
+        limit = 20,
+      } = params as { bookId?: string; allBooks?: boolean; sort?: "recent" | "time"; offset?: number; limit?: number };
       const target = allBooks
         ? undefined
         : (normalizeBookIdParam(bookId) ?? (scope.kind === "book" ? String(scope.bookId) : undefined));
@@ -63,10 +72,14 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
         });
       }
       const [overview, books] = await Promise.all([deps.library.getStatsOverview(), deps.library.listBookStats()]);
-      return textResult({
-        overview: presentStatsOverview(overview),
-        books: books.map(presentBookStats),
-      });
+      const read = books
+        .filter((book) => book.totalMs > 0 || book.status !== "unread")
+        .sort(
+          (a, b) =>
+            (sort === "time" ? b.totalMs - a.totalMs : 0) || (b.lastReadAt ?? "").localeCompare(a.lastReadAt ?? ""),
+        );
+      const { page, ...rest } = pageOf(read, { offset, limit });
+      return textResult({ overview: presentStatsOverview(overview), books: page.map(presentBookStats), ...rest });
     },
   };
 
@@ -130,7 +143,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
         if (title !== undefined || author !== undefined)
           throw new AppError("ui/invalid-target", "Titles and authors change one book at a time");
         const targets = [...new Set(bookIds)] as Id[];
-        const shelf = new Set((await deps.library.listBooks()).map((book) => book.id));
+        const shelf = new Set((await deps.library.getBooks(targets)).map((book) => book.id));
         const unknown = targets.filter((id) => !shelf.has(id));
         // Nothing is written when any named book does not exist.
         if (unknown.length) throw new AppError("library/book-not-found", `Unknown book IDs: ${unknown.join(", ")}`);
@@ -147,7 +160,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
             failed.push({ bookId: target, errorCode: errorCode(error) ?? "internal" });
           }
         }
-        const saved = new Map((await deps.library.listBooks()).map((book) => [book.id, book]));
+        const saved = new Map((await deps.library.getBooks(targets)).map((book) => [book.id, book]));
         const books = targets.map((target) => {
           const book = saved.get(target);
           return {
@@ -245,7 +258,7 @@ export function buildShelfTools(scope: ThreadScope, deps: RuntimeDeps): AgentToo
         throw new Error("assign requires collectionId (null to ungroup)");
       }
       const uniqueBookIds = [...new Set(bookIds)] as Id[];
-      const knownBooks = new Set((await deps.library.listBooks()).map((book) => String(book.id)));
+      const knownBooks = new Set((await deps.library.getBooks(uniqueBookIds)).map((book) => String(book.id)));
       const unknown = uniqueBookIds.filter((bookId) => !knownBooks.has(String(bookId)));
       if (unknown.length) throw new Error(`unknown book(s): ${unknown.join(", ")}`);
       if (

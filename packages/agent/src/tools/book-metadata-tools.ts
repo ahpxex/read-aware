@@ -7,11 +7,12 @@
  * `library:metadata` consent.
  */
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, errorCode, type BookMetadataRecord, type Id } from "@read-aware/core";
-import { arr, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
+import { AppError, errorCode, tagKey, type BookMetadataRecord, type Id } from "@read-aware/core";
+import { arr, int, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { normalizeBookIdParam, resolveBookId } from "./current-book";
+import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 
 /** Books one tagging call may name, as the host's tagging command takes them. */
@@ -153,12 +154,12 @@ export function buildBookMetadataTools(scope: ThreadScope, deps: RuntimeDeps): A
       const { bookIds, add, remove } = params as { bookIds?: string[]; add?: string[]; remove?: string[] };
       if (!add?.length && !remove?.length) throw new AppError("library/invalid-tag", "Pass tags to add or remove");
       const targets = (scope.kind === "book" ? [scope.bookId] : [...new Set(bookIds)]) as Id[];
-      const shelf = new Set((await deps.library.listBooks()).map((book) => book.id));
+      const shelf = new Set((await deps.library.getBooks(targets)).map((book) => book.id));
       const unknown = targets.filter((id) => !shelf.has(id));
       // Nothing is written when any named book does not exist.
       if (unknown.length) throw new AppError("library/book-not-found", `Unknown book IDs: ${unknown.join(", ")}`);
       await deps.library.changeBookTags(targets, { add, remove });
-      const after = new Map((await deps.library.listBooks()).map((book) => [book.id, book.tags ?? []]));
+      const after = new Map((await deps.library.getBooks(targets)).map((book) => [book.id, book.tags ?? []]));
       return textResult({ books: targets.map((bookId) => ({ bookId, tags: after.get(bookId) ?? [] })) });
     },
   };
@@ -167,22 +168,38 @@ export function buildBookMetadataTools(scope: ThreadScope, deps: RuntimeDeps): A
     name: "manage_tags",
     label: "Manage tags",
     description:
-      "The shelf's tags across all books. action=list returns every tag with how many books carry it. action=rename (name, to) renames a tag on every book, and renaming onto an existing tag merges the two. action=remove (name) takes the tag off every book; books themselves are untouched. Rename and remove only when the user asks or agrees.",
+      "The shelf's tags across all books. action=list returns the tags with how many books carry each: {tags,total,nextOffset}; search narrows them by part of the name. action=rename (name, to) renames a tag on every book, and renaming onto an existing tag merges the two. action=remove (name) takes the tag off every book; books themselves are untouched. Rename and remove only when the user asks or agrees.",
     parameters: obj({
       action: oneOf(["list", "rename", "remove"]),
       name: opt(str({ minLength: 1, maxLength: 64 })),
       to: opt(str({ minLength: 1, maxLength: 64 })),
+      search: opt(str({ minLength: 1, maxLength: 64, description: "Part of the tag names to list" })),
+      offset: opt(int({ minimum: 0 })),
     }),
     executionMode: "sequential",
     execute: async (_id, params) => {
-      const { action, name, to } = params as { action: "list" | "rename" | "remove"; name?: string; to?: string };
-      if (action === "list") return textResult({ tags: await deps.library.listTags() });
+      const { action, name, to, search, offset } = params as {
+        action: "list" | "rename" | "remove";
+        name?: string;
+        to?: string;
+        search?: string;
+        offset?: number;
+      };
+      if (action === "list") {
+        const part = search && tagKey(search);
+        const tags = (await deps.library.listTags()).filter((tag) => !part || tagKey(tag.name).includes(part));
+        const { page, ...rest } = pageOf(tags, { offset });
+        return textResult({ tags: page, ...rest });
+      }
       if (!name) throw new AppError("library/invalid-tag", `${action} needs name`);
       if (action === "rename") {
         if (!to) throw new AppError("library/invalid-tag", "rename needs to");
         await deps.library.renameTag(name, to);
       } else await deps.library.removeTag(name);
-      return textResult({ updated: true, tags: await deps.library.listTags() });
+      // What the change left of the tags it named, not the shelf's whole list.
+      const named = [name, to].flatMap((tag) => (tag ? [tagKey(tag)] : []));
+      const left = (await deps.library.listTags()).filter((tag) => named.includes(tagKey(tag.name)));
+      return textResult({ updated: true, tags: left });
     },
   };
 

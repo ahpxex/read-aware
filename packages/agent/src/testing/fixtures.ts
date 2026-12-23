@@ -709,8 +709,13 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
       // A copy, as the host port returns one: later writes never reach a snapshot already read.
       getBook: async (id) => structuredClone(books.find((book) => book.id === id)),
       listCollections: async () => collections,
-      booksInCollection: async (collectionId) =>
-        books.filter((book) => book.collectionId === collectionId).map((book) => book.id),
+      getBooks: async (ids) => structuredClone(books.filter((book) => ids.includes(book.id))),
+      countBooks: async () => {
+        const collections: Record<string, number> = {};
+        for (const { collectionId } of books)
+          if (collectionId) collections[collectionId] = (collections[collectionId] ?? 0) + 1;
+        return { books: books.length, collections };
+      },
       getBookStats: async (bookId) => bookStats.find((stats) => stats.bookId === bookId),
       listBookStats: async () => bookStats,
       getStatsOverview: async () =>
@@ -1179,6 +1184,23 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
           }
         }
         return results.slice(0, limit ?? 16);
+      },
+      searchShelf: async ({ queries, bookIds, limit = 16 }) => {
+        const wanted = bookIds ?? books.map((book) => String(book.id));
+        const read = wanted.filter((id) => stores.chapters.has(id as Id));
+        const hits = read.flatMap((id) =>
+          searchChapters(stores.chapters.get(id as Id)!, queries, limit + 1).map((hit) => ({
+            bookId: id as Id,
+            ...hit,
+          })),
+        );
+        return {
+          hits: hits.slice(0, limit),
+          searched: read.length,
+          withoutText: wanted.length - read.length,
+          notReached: 0,
+          truncated: hits.length > limit,
+        };
       },
     },
     bookMemory: createBookMemoryFixture(stores.chapterDigests, bookClassification),

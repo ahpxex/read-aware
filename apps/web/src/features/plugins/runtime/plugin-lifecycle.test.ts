@@ -20,8 +20,7 @@ describe("plugin lifecycle barrier", () => {
       (signal) =>
         searchBookText(
           {
-            list: async () => [],
-            searchPersisted: async () => [],
+            searchShelf: async () => ({ hits: [], searched: 0, withoutText: 0, notReached: 0, truncated: false }),
             search: async () => {
               entered();
               await gate;

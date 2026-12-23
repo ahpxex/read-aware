@@ -41,9 +41,10 @@ import { visibleScopes } from "../tools/memory-tools";
 import { referenceFromToolDetails } from "../tools/present-tools";
 import { buildModelTools, createAgentTurnState } from "../tools/registry";
 import { beginLoadoutTurn, noteToolUse, resetToolLoadout } from "../tools/tool-loadout";
+import { limitToolResults } from "../tools/tool-result-limit";
 import { interactionFromToolDetails } from "../tools/user-interaction";
 import { AsyncQueue } from "./async-queue";
-import { elideStaleToolResults, releaseToolImages } from "./context-slim";
+import { contextTokenBudget, elideStaleToolResults, fitContextWindow, releaseToolImages } from "./context-slim";
 import { formatUserTurn, historyBeforeTurn, lastAssistantText, lastTurnTail, turnRecordsToMessages } from "./history";
 import { resolveReadingPosition, type ChapterRange, type TurnReadingPosition } from "./reading-position";
 import { renderExtensionContext } from "./extension-context";
@@ -287,7 +288,11 @@ export class AgentThread {
       // pi's Agent attributes requests to pi by default; they are ReadAware's.
       identity: READAWARE_IDENTITY,
       transformContext: async (messages) => {
-        const context = elideStaleToolResults(windowByTurns(messages, this.maxWindowTurns));
+        const { model } = agent.state;
+        const context = fitContextWindow(
+          elideStaleToolResults(windowByTurns(messages, this.maxWindowTurns)),
+          contextTokenBudget(model),
+        );
         // Also applies to a retry checkpoint captured with a different model.
         return this.turnState.modelSupportsImages
           ? context
@@ -325,7 +330,10 @@ export class AgentThread {
 
   /** The tools the model may call in its next request, each keeping what it threw (see `recordToolFailures`). */
   private modelTools(): AgentTool[] {
-    return recordToolFailures(buildModelTools(this.scope, this.deps, this.turnState), this.toolErrors);
+    return recordToolFailures(
+      limitToolResults(buildModelTools(this.scope, this.deps, this.turnState)),
+      this.toolErrors,
+    );
   }
 
   private async refreshSystemPrompt(
@@ -335,7 +343,7 @@ export class AgentThread {
   ): Promise<boolean> {
     let digestsUnavailable = false;
     const [shelf, memories, conversationSummary, digests] = await Promise.all([
-      this.scope.kind === "global" ? this.deps.library.listBooks() : undefined,
+      this.scope.kind === "global" ? this.deps.library.countBooks() : undefined,
       this.deps.memory.searchMemories({ scopes: visibleScopes(this.scope), limit: 8 }),
       this.deps.conversations.getInsights(this.key),
       this.scope.kind === "book"
@@ -351,7 +359,7 @@ export class AgentThread {
       currentChapter: bookContext?.chapter,
       chapterDigests: digests,
       profile: profileContextText(profile),
-      shelfSize: shelf?.length,
+      shelfSize: shelf?.books,
       memories,
       conversationSummary,
       // 全局线程首次使用且画像为空 → 访谈模式（onboarding 的对话半场，doc §9）

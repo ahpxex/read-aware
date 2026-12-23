@@ -167,3 +167,60 @@ fn a_search_is_forgotten_when_it_ends_and_one_that_is_over_can_still_be_called_o
         [true, false]
     );
 }
+
+/// The shelf's own search: which version of each book is current comes from
+/// the library, and of a plugin's book from the caller.
+#[test]
+fn the_shelf_is_searched_in_one_call_by_what_each_book_now_holds() {
+    let shell = Shell::new();
+    let generation = begin(&shell, "sha256:abc");
+    publish(&shell, &generation, "On capital");
+    shell.db(|conn| {
+        conn.execute_batch(
+            "INSERT INTO books(id,title,author,format,file_name,file_size,created_at,updated_at)
+               VALUES ('book','T','A','epub','t.epub',1,'2026-01-01','2026-01-01'),
+                      ('unread','T','A','epub','u.epub',1,'2026-01-02','2026-01-02');
+             INSERT INTO blob_objects(key,kind,byte_size,sha256,storage_uri,sync_required,created_at)
+               VALUES ('bookfile:book','book_source',1,'abc','blobs/a',1,'now'),
+                      ('bookfile:unread','book_source',1,'def','blobs/b',1,'now');",
+        )
+        .unwrap()
+    });
+    let search = |ids: Value, versions: Value| {
+        shell
+            .call(
+                "book_text_search_shelf",
+                json!({
+                    "bookIds": ids, "virtualVersions": versions,
+                    "queries": ["capital"], "limit": 10, "searchId": "shelf",
+                }),
+            )
+            .unwrap()
+    };
+    let found = search(Value::Null, json!({}));
+    assert_eq!(found["hits"][0]["bookId"], "book");
+    assert_eq!(found["hits"][0]["match"], "exact");
+    assert_eq!(
+        (&found["searched"], &found["withoutText"]),
+        (&json!(1), &json!(1))
+    );
+    assert_eq!(search(json!(["unread"]), json!({}))["hits"], json!([]));
+
+    // Another file under the same book: the text is of the one before.
+    shell.db(|conn| {
+        conn.execute(
+            "UPDATE blob_objects SET sha256='new' WHERE key='bookfile:book'",
+            [],
+        )
+        .unwrap()
+    });
+    assert_eq!(search(Value::Null, json!({}))["withoutText"], 2);
+    // A plugin's book has no file; the caller knows what it holds.
+    shell.db(|conn| {
+        conn.execute("DELETE FROM blob_objects WHERE key='bookfile:book'", [])
+            .unwrap()
+    });
+    let found = search(json!(["book"]), json!({ "book": "sha256:abc" }));
+    assert_eq!(found["searched"], 1);
+    assert_eq!(shell.app().state::<Searches>().0.lock().unwrap().len(), 0);
+}

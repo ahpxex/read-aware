@@ -14,3 +14,27 @@ export interface BookTextSearch {
   /** 1-100, default 16. This caps results, not total scanning work. */
   limit?: number;
 }
+
+/** A search of the texts stored on this device, across the shelf or the books named. */
+export interface ShelfTextSearch {
+  /** As in `BookTextSearch`. */
+  queries: string[];
+  /** Only these books, at most 1000; omit for the whole shelf. */
+  bookIds?: string[];
+  /** 1-100, default 16. */
+  limit?: number;
+}
+
+/** What a shelf search found, and what it covered: no hit means nothing about a book that was not read. */
+export interface ShelfTextSearchResult {
+  /** Exact hits first; every book with a match gets a few before any book gets more. */
+  hits: BookTextHit[];
+  /** Books whose text was read. */
+  searched: number;
+  /** Books with no current text on this device; it is made when a book is opened, prepared or searched by itself. */
+  withoutText: number;
+  /** Books left unread because the answer was already full. */
+  notReached: number;
+  /** The books read hold more hits than were returned. */
+  truncated: boolean;
+}

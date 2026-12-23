@@ -13,7 +13,12 @@ import { readingRuntime } from "./reading-runtime";
 import { readingEmphasis, agentEmphasisOwner } from "./reading-emphasis";
 import { queryReadingTime, readingTimeObserver } from "./reading-time";
 import { queryReadingInsights } from "./reading-insights";
-import { getBookRecord, listLibraryBooks, setLibraryBookFinished } from "../features/library/lib/library-db";
+import {
+  getBookRecord,
+  getBookRecords,
+  listLibraryBooks,
+  setLibraryBookFinished,
+} from "../features/library/lib/library-db";
 import type { LibraryBook } from "../features/library/lib/library-types";
 import { loadReadingStatsStore, type BookReadingStats } from "../features/reader/lib/reading-stats";
 import { announceBooksChanged } from "./library-announcements";
@@ -118,6 +123,12 @@ export type ReadingDomain = {
     ): () => void;
   };
 };
+
+/** Several books' reading state at once. Host composition for the Agent, not part of the surface plugins receive. */
+export async function getBookStatsFor(bookIds: readonly string[]): Promise<BookStats[]> {
+  const [books, store] = await Promise.all([getBookRecords(bookIds), loadReadingStatsStore()]);
+  return books.map((book) => toBookStats(book, store[book.id]));
+}
 
 export function createReadingDomain(
   origin: DomainActor,

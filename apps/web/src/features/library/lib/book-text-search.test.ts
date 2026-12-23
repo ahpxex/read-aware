@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { AppError, searchChaptersAsync, type BookTextSearch, type ChapterLike } from "@read-aware/core";
-import { searchBookText, type BookTextSearchSource } from "./book-text-search";
-import type { BookTextSearchInput } from "./book-text-storage";
+import { MAX_SHELF_SEARCH_BOOKS, searchBookText, searchShelfText, type BookTextSearchSource } from "./book-text-search";
+import type { BookTextSearchInput, ShelfTextSearchInput } from "./book-text-storage";
 
 const scan = (chapters: ChapterLike[], input: BookTextSearchInput, signal?: AbortSignal) =>
   searchChaptersAsync(
@@ -18,23 +18,21 @@ function fixture() {
     { title: "Second", text: "alpha beta belong to the second chapter." },
   ];
   const inputs: BookTextSearchInput[] = [];
+  const shelfInputs: Omit<ShelfTextSearchInput, "virtualVersions">[] = [];
   const source: BookTextSearchSource = {
-    list: async () => {
-      calls.push("list");
-      return [{ id: "cold" }, { id: "a" }, { id: "b" }];
-    },
     search: async (id, input, signal) => {
       calls.push(`search:${id}`);
       inputs.push(input);
       return scan(chapters, input, signal);
     },
-    searchPersisted: async (id, input, signal) => {
-      calls.push(`persisted:${id}`);
-      inputs.push(input);
-      return id === "cold" ? [] : scan(chapters, input, signal);
+    searchShelf: async (input, signal) => {
+      calls.push("shelf");
+      shelfInputs.push(input);
+      const hits = (await scan(chapters, input, signal)).map((hit) => ({ ...hit, bookId: "a" }));
+      return { hits, searched: 1, withoutText: 2, notReached: 0, truncated: false };
     },
   };
-  return { source, calls, inputs };
+  return { source, calls, inputs, shelfInputs };
 }
 
 test("single-book variants, chapter ceilings and empty safe range share matching", async () => {
@@ -50,16 +48,21 @@ test("single-book variants, chapter ceilings and empty safe range share matching
   expect(calls).toEqual(["search:a", "search:a"]);
 });
 
-test("shelf uses persisted text only, carries the remaining limit, and stops further reads", async () => {
-  const { source, calls, inputs } = fixture();
-  expect(await searchBookText(source, { queries: ["alpha"], limit: 1 })).toMatchObject([
+test("a shelf search is one call that prepares no text, and reports what it covered", async () => {
+  const { source, calls, shelfInputs } = fixture();
+  expect(await searchBookText(source, { queries: ["alpha", " alpha "], limit: 4 })).toMatchObject([
     { bookId: "a", chapterIndex: 0 },
+    { bookId: "a", chapterIndex: 1 },
   ]);
-  expect(calls).toEqual(["list", "persisted:cold", "persisted:a"]);
-  inputs.length = 0;
-  const all = await searchBookText(source, { queries: ["alpha"], limit: 4 });
-  expect(all.map((hit) => hit.bookId)).toEqual(["a", "a", "b", "b"]);
-  expect(inputs.map((input) => input.limit)).toEqual([4, 4, 2]);
+  expect(await searchShelfText(source, { queries: ["alpha"], bookIds: ["b", "a", "b"] })).toMatchObject({
+    searched: 1,
+    withoutText: 2,
+  });
+  expect(shelfInputs).toEqual([
+    { queries: ["alpha"], limit: 4, bookIds: null },
+    { queries: ["alpha"], limit: 16, bookIds: ["b", "a"] },
+  ]);
+  expect(calls).toEqual(["shelf", "shelf"]);
 });
 
 test("rejects malformed and oversized requests before reading storage", async () => {
@@ -80,6 +83,10 @@ test("rejects malformed and oversized requests before reading storage", async ()
     await expect(searchBookText(source, input as BookTextSearch)).rejects.toMatchObject({
       code: "library/invalid-query",
     });
+  for (const bookIds of [[], [""], "a", Array(MAX_SHELF_SEARCH_BOOKS + 1).fill("a")])
+    await expect(
+      searchShelfText(source, { queries: ["a"], bookIds } as Parameters<typeof searchShelfText>[1]),
+    ).rejects.toMatchObject({ code: "library/invalid-query" });
   expect(calls).toEqual([]);
 });
 
@@ -90,9 +97,8 @@ test("read failures are not empty results or partially successful shelf searches
     throw failure;
   };
   await expect(searchBookText(source, { queries: ["a"], bookId: "a" })).rejects.toBe(failure);
-  source.searchPersisted = async (id, input) => {
-    if (id === "b") throw failure;
-    return scan([{ text: "alpha" }], input);
+  source.searchShelf = async () => {
+    throw failure;
   };
   await expect(searchBookText(source, { queries: ["alpha"] })).rejects.toBe(failure);
 });
@@ -104,9 +110,10 @@ test("abort before work or during an awaited read rejects without publishing lat
   });
   expect(calls).toEqual([]);
   const controller = new AbortController();
-  source.searchPersisted = async (_id, input) => {
+  const { searchShelf } = source;
+  source.searchShelf = async (input) => {
     controller.abort();
-    return scan([{ text: "alpha" }], input);
+    return searchShelf(input);
   };
   await expect(searchBookText(source, { queries: ["alpha"] }, controller.signal)).rejects.toMatchObject({
     code: "library/cancelled",
@@ -121,9 +128,10 @@ test("single-book and shelf scans receive cancellation inside matching without s
       const { source, calls } = fixture();
       const huge = [{ text: "x".repeat(1000000) }];
       source.search = async (_id, input, signal) => scan(huge, input, signal);
-      source.searchPersisted = async (id, input, signal) => {
-        calls.push(id);
-        return scan(huge, input, signal);
+      source.searchShelf = async (input, signal) => {
+        calls.push("shelf");
+        await scan(huge, input, signal);
+        throw new Error("finished");
       };
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 0);
@@ -131,7 +139,7 @@ test("single-book and shelf scans receive cancellation inside matching without s
         await expect(searchBookText(source, { queries: ["missing"], bookId }, controller.signal)).rejects.toMatchObject(
           { code: "library/cancelled" },
         );
-        expect(calls).toEqual(bookId ? [] : ["list", "cold"]);
+        expect(calls).toEqual(bookId ? [] : ["shelf"]);
       } finally {
         clearTimeout(timer);
       }

@@ -54,7 +54,7 @@ describe("spoiler fence", () => {
     const clamped = JSON.parse(
       text(await search_book_text!.execute("s", { queries: ["killer"], confirmSpoiler: true })),
     );
-    expect(clamped.totalHits).toBe(0);
+    expect(clamped.hits).toEqual([]);
   });
 
   test("a viewport boundary closes the unread remainder of the current chapter", async () => {
@@ -63,7 +63,7 @@ describe("spoiler fence", () => {
       "beyond the reader's position",
     );
     const clamped = JSON.parse(text(await search_book_text!.execute("s-current", { queries: ["lighthouse"] })));
-    expect(clamped.totalHits).toBe(0);
+    expect(clamped.hits).toEqual([]);
     expect(clamped.throughChapterIndex).toBe(-1);
   });
 
@@ -85,7 +85,7 @@ describe("request_spoiler_access", () => {
     expect(state.spoilersAllowed).toBe(true);
     expect(text(await tools.read_chapter!.execute("r", { chapterIndex: 2 }))).toContain("secret killer");
     const open = JSON.parse(text(await tools.search_book_text!.execute("s", { queries: ["killer"] })));
-    expect(open.totalHits).toBeGreaterThan(0);
+    expect(open.hits.length).toBeGreaterThan(0);
   });
 
   test("a declined card keeps the fence and is not raised again in the same reply", async () => {

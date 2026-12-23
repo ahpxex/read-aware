@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import { elideStaleToolResults } from "./context-slim";
+import { contextTokenBudget, elideStaleToolResults, estimateTextTokens, fitContextWindow } from "./context-slim";
 
 const user = (text: string) => ({ role: "user", content: text, timestamp: 0 }) as unknown as AgentMessage;
 const toolResult = (text: string, toolName = "read_chapter") =>
@@ -107,4 +107,57 @@ test("a result split over several blocks is measured whole and joined by line", 
   );
   expect((whole as unknown as { content: unknown[] }).content).toHaveLength(2);
   expect(resultText(split!).startsWith(`${"a".repeat(50)}\n${"b".repeat(49)}\n…[1 chars`)).toBe(true);
+});
+
+describe("fitContextWindow", () => {
+  const assistant = (text: string) =>
+    ({ role: "assistant", content: [{ type: "text", text }], timestamp: 0 }) as unknown as AgentMessage;
+  const cost = (messages: AgentMessage[]) => estimateTextTokens(JSON.stringify(messages));
+
+  test("a request within the window is sent as it is", () => {
+    const messages = [user("q"), toolResult("章".repeat(20_000)), assistant("a")];
+    expect(fitContextWindow(messages, 100_000)).toBe(messages);
+  });
+
+  test("the turn's own tool results are trimmed oldest first, only as far as needed", () => {
+    const chapter = (mark: string) => toolResult(mark + "章".repeat(10_000));
+    const messages = [user("q"), chapter("一"), assistant("a"), chapter("二"), assistant("b"), chapter("三")];
+    const fitted = fitContextWindow(messages, 25_000);
+    expect(cost(fitted)).toBeLessThanOrEqual(25_000);
+    expect(resultText(fitted[1]!).length).toBeLessThan(1_000);
+    expect(resultText(fitted[1]!)).toContain("read_chapter");
+    expect(fitted[3]).toBe(messages[3]!);
+    expect(fitted[5]).toBe(messages[5]!);
+  });
+
+  test("a result the model has not read yet keeps as much as fits", () => {
+    const messages = [user("q"), assistant("a"), toolResult("章".repeat(50_000))];
+    const fitted = fitContextWindow(messages, 20_000);
+    expect(cost(fitted)).toBeLessThanOrEqual(20_000);
+    expect(resultText(fitted[2]!).length).toBeGreaterThan(15_000);
+    expect(resultText(fitted[2]!)).toContain("ask for less");
+  });
+
+  test("earlier turns go once trimming is not enough; the current message never does", () => {
+    const long = "字".repeat(10_000);
+    const messages = [user(long), assistant(long), user(long), assistant(long), user("now")];
+    const fitted = fitContextWindow(messages, 25_000);
+    expect(fitted).toEqual([messages[2]!, messages[3]!, messages[4]!]);
+    expect(fitContextWindow([user(long)], 10)).toEqual([user(long)]);
+  });
+
+  test("an image counts as an image, not as its bytes", () => {
+    const image = {
+      ...toolResult(""),
+      content: [{ type: "image", mimeType: "image/png", data: "A".repeat(4_000_000) }],
+    } as AgentMessage;
+    const messages = [user("q"), image];
+    expect(fitContextWindow(messages, 5_000)).toBe(messages);
+  });
+
+  test("the budget leaves room for the reply", () => {
+    expect(contextTokenBudget({ contextWindow: 128_000, maxTokens: 8_000 })).toBe(108_000);
+    // A model that may answer with its whole window still gets a prompt.
+    expect(contextTokenBudget({ contextWindow: 128_000, maxTokens: 128_000 })).toBe(86_400);
+  });
 });

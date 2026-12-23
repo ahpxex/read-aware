@@ -6,7 +6,7 @@ import { BOOK_LIST_DEFAULT_LIMIT, queryBookList } from "./book-list-query";
 import { buildThreadTools } from "./library-tools";
 
 const book = (id: string, extra: Partial<BookOverview> = {}): BookOverview => ({ id: id as Id, title: id, ...extra });
-const ids = (books: BookOverview[]) => books.map((item) => item.id as string);
+const ids = (books: Pick<BookOverview, "id">[]) => books.map((item) => item.id as string);
 
 const shelf = [
   book("karamazov-old", {
@@ -44,8 +44,9 @@ const shelf = [
   book("unread", { fileOnDevice: true, addedAt: "2026-10-01T00:00:00Z" }),
 ];
 
-test("no filter returns the shelf as the port gave it, with the total", () => {
-  expect(queryBookList(shelf)).toEqual({ books: shelf, total: 5, nextOffset: null });
+test("no filter returns the shelf as the port gave it, less the file names, with the total", () => {
+  const rows = shelf.map(({ fileName: _fileName, ...row }) => row);
+  expect(queryBookList(shelf)).toEqual({ books: rows, total: 5, nextOffset: null });
 });
 
 test("books whose file is not on this device are one filter away; a virtual book is neither", () => {

@@ -67,6 +67,12 @@ export async function getBookRecords(bookIds: readonly string[]): Promise<Librar
   return (await invoke<LibraryBookRow[]>("library_get_books", { ids: [...bookIds] })).map(withCoverUrl);
 }
 
+/** How many books the library holds, in all and in each collection that has any. */
+export async function getLibraryCounts(): Promise<LibraryCounts> {
+  if (!isTauri()) return { books: 0, collections: {} };
+  return invoke<LibraryCounts>("library_counts");
+}
+
 /** The book a command changes; one no longer in the library fails the command rather than doing nothing. */
 async function requireBookRecord(bookId: string): Promise<LibraryBook> {
   const book = await getBookRecord(bookId);
@@ -93,6 +99,8 @@ async function getAllCollectionRecords(): Promise<Collection[]> {
   if (!isTauri()) return [];
   return invoke<Collection[]>("library_list_collections");
 }
+
+export type LibraryCounts = { books: number; collections: Record<string, number> };
 
 // --- Pure helpers (backend-agnostic) ----------------------------------------
 

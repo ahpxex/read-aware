@@ -69,6 +69,9 @@ fn a_library_from_before_sqlite_lands_as_it_was_and_again_after_a_failure() {
     let collections = call("library_list_collections", json!({}));
     assert_eq!(collections[0]["name"], "Desert");
     assert_eq!(collections[0]["createdAt"], "2024-01-01T00:00:00.000Z");
+    let counts = call("library_counts", json!({}));
+    assert_eq!(counts["books"], 2);
+    assert_eq!(counts["collections"], json!({ "c": 2 }));
 }
 
 #[test]

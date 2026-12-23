@@ -292,12 +292,15 @@ test("a plugin limited to the open book keeps nothing it asked for once the read
   expect((await books(open).list()).map((book) => book.id)).toEqual([MINE]);
   for (const read of [() => books(open).get(MINE), () => books(open).list()]) {
     readingRuntime.begin(MINE);
-    native.answer("library_load", () => {
+    const movesOn = <T>(answer: T): T => {
       readingRuntime.begin(THEIRS);
-      return [...store.books.values()];
-    });
+      return answer;
+    };
+    native.answer("library_load", () => movesOn([...store.books.values()]));
+    native.answer("library_get_book", ({ id }: { id: string }) => movesOn(store.books.get(id) ?? null));
     expect(await code(read)).toBe(outside.code);
   }
+  native.answer("library_get_book", ({ id }: { id: string }) => store.books.get(id) ?? null);
   // A write cannot be taken back when the reader moves on mid-way, so the open book is not written to.
   for (const id of [MINE, THEIRS]) expect(await code(() => commands(open).rate(id, 3))).toBe(outside.code);
   expect(events).toEqual([]);

@@ -6,6 +6,7 @@
  * 端口之上的本地函数，不走网络，执行近乎即时（UI 侧抑制其活动行）。
  */
 import type { AgentTool } from "@earendil-works/pi-agent-core";
+import type { Id } from "@read-aware/core";
 import type { BookReference, ReferencePayload } from "../chunks";
 import type { RuntimeDeps } from "../ports";
 import { arr, obj, str } from "@earendil-works/pi-schema";
@@ -64,7 +65,7 @@ export function buildPresentTools(deps: RuntimeDeps, turnState?: PresentTurnStat
     name: "present_books",
     label: "Show books",
     description:
-      "Show the reader books from their shelf as visual cards inside your reply. Use it whenever your answer lists, recommends, or discusses shelf books — including \"what's on my shelf\", where you present the whole shelf in one call. Get ids from a fresh list_books call in this conversation (ids remembered from earlier go stale). The cards render at the point of the call, between your paragraphs — keep prose mentions brief; don't repeat the list as text. Call it at most once per reply with every book batched in; a book already presented this reply is dropped automatically (skippedRepeat).",
+      "Show the reader books from their shelf as visual cards inside your reply. Use it whenever your answer lists, recommends, or discusses shelf books — including \"what's on my shelf\", where you present the whole shelf in one call when it has at most 24 books, and otherwise a telling selection (recently read, starred, unfinished) with the total in prose. Get ids from a fresh list_books call in this conversation (ids remembered from earlier go stale). The cards render at the point of the call, between your paragraphs — keep prose mentions brief; don't repeat the list as text. Call it at most once per reply with every book batched in; a book already presented this reply is dropped automatically (skippedRepeat).",
     parameters: obj({
       bookIds: arr(str({ description: "Book id, as returned by list_books / get_book_overview" }), {
         minItems: 1,
@@ -73,8 +74,7 @@ export function buildPresentTools(deps: RuntimeDeps, turnState?: PresentTurnStat
     execute: async (_id, params) => {
       const { bookIds } = params as { bookIds: string[] };
       const unique = [...new Set(bookIds.map((id) => id.trim()).filter(Boolean))];
-      const shelf = await deps.library.listBooks();
-      const byId = new Map(shelf.map((book) => [book.id as string, book]));
+      const byId = new Map((await deps.library.getBooks(unique as Id[])).map((book) => [book.id as string, book]));
       const known = unique.filter((id) => byId.has(id));
       // 未知 id 走正常 ack 而不是 throw —— 模型看到 skippedUnknown 可自纠
       const skippedUnknown = unique.filter((id) => !byId.has(id));

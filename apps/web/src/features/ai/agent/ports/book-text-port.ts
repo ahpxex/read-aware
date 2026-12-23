@@ -10,6 +10,7 @@ import {
   getTextChapters,
   locateExtractedText,
   readTextChapter,
+  searchShelfBooks,
 } from "@/domain/library";
 import { openBookImageResource } from "@/domain/library-book-images";
 import { agentResources } from "@/services/resources";
@@ -94,5 +95,6 @@ export function createBookTextPort(origin: DomainActor = "agent"): BookTextPort 
       (await readTextChapter(String(bookId), chapterIndex, { text: false, layout: true }, origin))?.layout,
     locate: (bookId, target, signal) => locateExtractedText(String(bookId), target, signal, origin),
     searchText: library.searchText,
+    searchShelf: searchShelfBooks,
   };
 }

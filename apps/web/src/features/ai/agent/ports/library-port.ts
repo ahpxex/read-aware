@@ -6,6 +6,8 @@
 import type { BookOverview, LibraryPort } from "@read-aware/agent";
 import type { BookStats, BookSummary, Id } from "@read-aware/core";
 import { createDomainApi } from "@/domain";
+import { getBookSummaries, getLibraryCounts } from "@/domain/library";
+import { getBookStatsFor } from "@/domain/reading";
 import { classifyBookIfUnclassified } from "@/domain/book-classification";
 import { checkBookFiles, exportBookOriginals } from "@/features/library";
 import { agentBookImportTasks } from "@/domain/library-import-tasks";
@@ -74,9 +76,14 @@ export function createLibraryPort(): LibraryPort {
       const book = await library.queries.books.get(String(bookId));
       return book ? toOverview(book, (await reading.queries.stats.forBook(book.id)) ?? undefined) : undefined;
     },
+    getBooks: async (bookIds) => {
+      const ids = bookIds.map(String);
+      const [books, states] = await Promise.all([getBookSummaries(ids), getBookStatsFor(ids)]);
+      const stateByBook = new Map(states.map((state) => [state.bookId, state]));
+      return books.map((book) => toOverview(book, stateByBook.get(book.id)));
+    },
+    countBooks: getLibraryCounts,
     listCollections: () => library.queries.collections.list(),
-    booksInCollection: async (collectionId) =>
-      (await library.queries.collections.booksIn(collectionId)).map((bookId) => bookId as Id),
     getBookStats: async (bookId) => (await reading.queries.stats.forBook(String(bookId))) ?? undefined,
     listBookStats: () => reading.queries.stats.list(),
     getStatsOverview: () => reading.queries.stats.overview(),

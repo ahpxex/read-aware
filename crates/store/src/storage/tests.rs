@@ -476,15 +476,16 @@ fn blob_file_import_uses_native_copy_and_registers_hash() {
 
     // The import path: hash the source once, then copy without re-reading.
     let (sha256, hashed_size) = crate::import::hash_file(&source_path).expect("hash");
-    let (byte_size, file_name) =
-        copy_blob_file(data_dir.path(), "bookfile:streamed", &source_path).expect("copy");
+    let place = new_blob_place(&conn, data_dir.path(), "bookfile:streamed").expect("place");
+    let byte_size =
+        copy_blob_file(data_dir.path(), &place, "bookfile:streamed", &source_path).expect("copy");
     let result = register_blob_inner(
         &conn,
         "bookfile:streamed",
         Some("application/epub+zip"),
         byte_size,
         sha256,
-        file_name,
+        &place,
     )
     .expect("register");
 

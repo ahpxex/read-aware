@@ -4,13 +4,13 @@
 //! CLI may both be importing into the same library, and the current process
 //! may still be copying bytes while startup recovery runs.
 use super::{
-    events::projections_stale_conn, library_cleanup::release_book_files_inner, process_alive, Db,
-    ProcessPresence,
+    book_storage, events::projections_stale_conn, library_cleanup::release_book_files_inner,
+    process_alive, Db, ProcessPresence,
 };
 use crate::error::CommandError;
 use rusqlite::{params, Connection};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// This process's identity on the import intents it records: its presence
 /// lock, held until the process exits.
@@ -24,17 +24,9 @@ impl ImportSession {
     }
 }
 
-fn paths(dir: &Path, id: &str) -> Vec<PathBuf> {
+/// The blobs an import writes before its book exists.
+fn keys(id: &str) -> [String; 2] {
     [format!("bookfile:{id}"), format!("cover:{id}")]
-        .into_iter()
-        .flat_map(|key| {
-            let name = super::blob_file_name(&key);
-            [
-                dir.join("blobs").join(&name),
-                dir.join("blobs").join(format!("{name}.tmp")),
-            ]
-        })
-        .collect()
 }
 
 pub fn begin_inner(
@@ -62,16 +54,12 @@ pub fn begin_inner(
             "Import ID already owns data",
         ));
     }
-    for path in paths(dir, id) {
-        match std::fs::symlink_metadata(path) {
-            Ok(_) => {
-                return Err(CommandError::new(
-                    "library/book-reappeared",
-                    "Import ID already has files",
-                ))
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error.into()),
+    for key in keys(id) {
+        if book_storage::has_file(conn, dir, &key)? {
+            return Err(CommandError::new(
+                "library/book-reappeared",
+                "Import ID already has files",
+            ));
         }
     }
     conn.execute(
@@ -110,12 +98,8 @@ pub fn finish_inner(
         release_book_files_inner(conn, dir, &[id.to_owned()])?;
         // A crash can precede registration, leaving the copied file or its
         // .tmp without a blob row. The prior intent owns these exact paths.
-        for path in paths(dir, id) {
-            match std::fs::remove_file(path) {
-                Ok(()) => {}
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                Err(error) => return Err(error.into()),
-            }
+        for key in keys(id) {
+            book_storage::discard_unregistered(conn, dir, &key)?;
         }
     }
     // Retain the intent across any file/metadata failure. Repeating an already

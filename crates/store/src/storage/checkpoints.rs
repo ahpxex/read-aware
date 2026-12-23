@@ -600,7 +600,7 @@ pub fn create_checkpoint(
         Some("application/vnd.sqlite3"),
         byte_size,
         sha256,
-        file_name,
+        &BlobPlace::Library,
     )?;
     tx.execute(
         "INSERT INTO projection_checkpoints

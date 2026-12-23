@@ -1,7 +1,8 @@
 //! The blob store: book files and derivatives.
 //!
-//! BYTES live on the filesystem under `<app_data>/blobs/`; SQLite holds only
-//! the `blob_objects` registry (key, kind, sha256, size, storage_uri). Also
+//! BYTES live on the filesystem under `<app_data>/blobs/`, book files possibly
+//! in a folder the reader chose (`book_storage.rs`); SQLite holds only the
+//! `blob_objects` registry (key, kind, sha256, size, storage_uri). Also
 //! carries the staged chunked transfers mobile needs, where the IPC bridge
 //! cannot move multi-megabyte payloads in one response.
 //!
@@ -84,31 +85,32 @@ pub fn put_blob_inner(
     mime_type: Option<&str>,
     data: &[u8],
 ) -> Result<BlobPutResult, CommandError> {
-    let blobs_dir = data_dir.join("blobs");
-    std::fs::create_dir_all(&blobs_dir)?;
-    let file_name = blob_file_name(key);
+    let place = new_blob_place(conn, data_dir, key)?;
     // Write-then-rename so a crash mid-write never leaves a torn blob behind
     // a committed registry row.
-    let tmp_path = blobs_dir.join(format!("{file_name}.tmp"));
-    let final_path = blobs_dir.join(&file_name);
+    let tmp_path = place.staged(data_dir, key);
+    let final_path = place.file(data_dir, key);
     std::fs::write(&tmp_path, data)?;
     std::fs::rename(&tmp_path, &final_path)?;
 
     let sha256 = format!("{:x}", Sha256::digest(data));
     let byte_size = data.len() as i64;
-    register_blob_inner(conn, key, mime_type, byte_size, sha256, file_name)
+    register_blob_inner(conn, key, mime_type, byte_size, sha256, &place)
 }
 
+/// Record that this device holds the bytes of `key`, in the file `place`
+/// names for it.
 pub fn register_blob_inner(
     conn: &Connection,
     key: &str,
     mime_type: Option<&str>,
     byte_size: i64,
     sha256: String,
-    file_name: String,
+    place: &BlobPlace,
 ) -> Result<BlobPutResult, CommandError> {
     let (kind, sync_required) = blob_kind(key);
-    let storage_uri = format!("blobs/{file_name}");
+    let storage_uri = format!("blobs/{}", blob_file_name(key));
+    super::book_storage::settle_place(conn, key, place)?;
     // What the registry already says about this key — the bytes may not be
     // new to the RELAY even when they are new to this device: a manifest row
     // (replayed from another device's import, sha known, no bytes) that a
@@ -178,32 +180,31 @@ pub fn register_blob_inner(
     Ok(BlobPutResult { sha256, byte_size })
 }
 
-/// Copy a file into the managed blob directory under `key` and return its
-/// size plus the file name it landed as. `std::fs::copy` deliberately stays
+/// Copy a file to `place` (from `new_blob_place`) under `key` and return its
+/// size. `std::fs::copy` deliberately stays
 /// intact: it uses fclonefileat/fcopyfile on macOS, copy_file_range on Linux,
 /// and CopyFileEx on Windows instead of forcing every platform through a
 /// userspace read/write loop. Hashing is the caller's business (the import
 /// path hashes the SOURCE once, before deciding whether to copy at all).
 pub fn copy_blob_file(
     data_dir: &Path,
+    place: &BlobPlace,
     key: &str,
     source_path: &Path,
-) -> Result<(i64, String), CommandError> {
-    let blobs_dir = data_dir.join("blobs");
-    std::fs::create_dir_all(&blobs_dir)?;
-    let file_name = blob_file_name(key);
-    let tmp_path = blobs_dir.join(format!("{file_name}.tmp"));
-    let final_path = blobs_dir.join(&file_name);
+) -> Result<i64, CommandError> {
+    let tmp_path = place.staged(data_dir, key);
+    let final_path = place.file(data_dir, key);
     let staged = std::fs::copy(source_path, &tmp_path)
         .and_then(|byte_size| std::fs::rename(&tmp_path, &final_path).map(|()| byte_size));
     match staged {
-        Ok(byte_size) => Ok((byte_size as i64, file_name)),
+        Ok(byte_size) => Ok(byte_size as i64),
         Err(error) => {
             let _ = std::fs::remove_file(&tmp_path);
-            Err(CommandError::from(format!(
-                "Failed to copy selected book {}: {error}",
-                source_path.display()
-            )))
+            place.require()?;
+            Err(CommandError::context(
+                &format!("Failed to copy selected book {}", source_path.display()),
+                error,
+            ))
         }
     }
 }
@@ -245,11 +246,21 @@ pub fn get_blob_record_inner(
         )));
     }
 
-    let path = data_dir.join(relative);
+    let place = blob_place(conn, key)?;
+    let path = match &place {
+        BlobPlace::Library => data_dir.join(relative),
+        BlobPlace::Folder(_) => place.file(data_dir, key),
+    };
     let metadata = match std::fs::metadata(&path) {
         Ok(metadata) => metadata,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(e.into()),
+        Err(e) => {
+            // A drive that is away is not a missing file.
+            place.require()?;
+            if e.kind() == std::io::ErrorKind::NotFound {
+                return Ok(None);
+            }
+            return Err(e.into());
+        }
     };
     // Older registry rows may lack a digest. Establish their immutable content
     // revision with the same streaming hasher used during import.
@@ -330,10 +341,14 @@ pub fn delete_blob_inner(
             other => Err(CommandError::from(other)),
         })?;
     if let Some(uri) = storage_uri {
-        match std::fs::remove_file(data_dir.join(&uri)) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.into()),
+        if is_book_file(key) {
+            super::book_storage::release_file(conn, data_dir, key)?;
+        } else {
+            match std::fs::remove_file(data_dir.join(&uri)) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e.into()),
+            }
         }
     }
     conn.execute(

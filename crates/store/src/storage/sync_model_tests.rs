@@ -1877,7 +1877,7 @@ impl World {
                     Some("application/vnd.sqlite3"),
                     bytes.len() as i64,
                     sha,
-                    name,
+                    &BlobPlace::Library,
                 ),
                 "register snapshot",
             )?;

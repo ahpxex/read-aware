@@ -1307,6 +1307,44 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // hook in `run_migrations_up_to`).
         "SELECT 1;",
     ),
+    (
+        83,
+        "book_storage_location",
+        // Book files may live in a folder the reader chose instead of the
+        // library's own `blobs/` (`book_storage.rs`). `blob_objects` stays as
+        // it was: its `storage_uri` names the file inside the library, which
+        // is what a backup and an older build compare. Where the file is on
+        // this device is device state of its own:
+        // - `book_roots`: every folder book files were ever kept in.
+        // - `book_placements`: files that are in one of them. No row: the
+        //   file is in `blobs/`.
+        // - `book_leftovers`: copies a move, a deletion or a replacement left
+        //   behind, removed once nothing reads them and their folder can be
+        //   reached (`root_id` '' is `blobs/`).
+        // - `book_storage`: where new book files go (NULL: `blobs/`).
+        "CREATE TABLE IF NOT EXISTS book_roots (
+            id         TEXT PRIMARY KEY,
+            path       TEXT NOT NULL,
+            created_at TEXT NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS book_placements (
+            blob_key TEXT PRIMARY KEY,
+            root_id  TEXT NOT NULL
+         ) WITHOUT ROWID;
+         CREATE INDEX IF NOT EXISTS ix_book_placements_root
+            ON book_placements (root_id);
+         CREATE TABLE IF NOT EXISTS book_leftovers (
+            root_id  TEXT NOT NULL,
+            blob_key TEXT NOT NULL,
+            due_ms   INTEGER NOT NULL,
+            PRIMARY KEY (root_id, blob_key)
+         ) WITHOUT ROWID;
+         CREATE TABLE IF NOT EXISTS book_storage (
+            id      INTEGER PRIMARY KEY CHECK (id = 1),
+            root_id TEXT,
+            paused  INTEGER NOT NULL DEFAULT 0
+         );",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1325,7 +1363,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 82;
+pub const SCHEMA_VERSION: i64 = 83;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1873,7 +1911,9 @@ pub fn wipe_all_data_inner(conn: &mut Connection, data_dir: &Path) -> Result<(),
             0
         }
     });
+    tables.retain(|table| !super::book_storage::KEPT_BY_WIPE.contains(&table.as_str()));
     let tx = conn.transaction()?;
+    super::book_storage::abandon_all(&tx)?;
     // FK order problems are sidestepped wholesale: defer enforcement to commit,
     // by which point every referencing row is gone too.
     tx.execute_batch("PRAGMA defer_foreign_keys = ON;")?;
@@ -1901,6 +1941,7 @@ pub fn wipe_all_data_inner(conn: &mut Connection, data_dir: &Path) -> Result<(),
             std::fs::remove_dir_all(&blobs_dir)
                 .map_err(|e| CommandError::context("removing blobs", e))?;
         }
+        super::book_storage::sweep_leftovers(conn, data_dir, true)?;
         let text_dir = crate::book_text::directory(data_dir);
         if text_dir.exists() {
             std::fs::remove_dir_all(&text_dir)

@@ -368,7 +368,14 @@ pub fn store_inner(
     };
     let decision = (|| {
         let tx = conn.transaction()?;
-        register_blob_inner(&tx, &blob, Some(mime), size as i64, sha256, file)?;
+        register_blob_inner(
+            &tx,
+            &blob,
+            Some(mime),
+            size as i64,
+            sha256,
+            &super::BlobPlace::Library,
+        )?;
         plugin_docs::plugin_docs_put_inner(
             &tx,
             id,

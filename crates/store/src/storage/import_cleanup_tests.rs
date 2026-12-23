@@ -5,6 +5,18 @@ use super::super::{
 };
 use super::*;
 
+/// Every path an import of `id` may have written, in `blobs/`.
+fn paths(dir: &Path, id: &str) -> Vec<std::path::PathBuf> {
+    keys(id)
+        .iter()
+        .map(|key| crate::storage::blob_file_name(key))
+        .flat_map(|name| {
+            let blobs = dir.join("blobs");
+            [blobs.join(&name), blobs.join(format!("{name}.tmp"))]
+        })
+        .collect()
+}
+
 fn open(path: &Path) -> Connection {
     let mut conn = Connection::open(path).unwrap();
     apply_connection_pragmas(&conn).unwrap();

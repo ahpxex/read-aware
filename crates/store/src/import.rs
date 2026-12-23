@@ -21,9 +21,10 @@ use crate::error::CommandError;
 use crate::file_name::parse_file_name;
 use crate::metadata::BookMetadata;
 use crate::storage::{
-    begin_inner, blob_file_name, commit_events_in_transaction, copy_blob_file, delete_blob_inner,
-    find_book_by_sha_inner, finish_inner, get_blob_record_inner, get_book_inner, next_local_stamps,
-    register_blob_inner, Db, EventRow, LibraryBook,
+    begin_inner, commit_events_in_transaction, copy_blob_file, delete_blob_inner,
+    find_book_by_sha_inner, finish_inner, forget_place, get_blob_record_inner, get_book_inner,
+    new_blob_place, next_local_stamps, register_blob_inner, relocate_file, Db, EventRow,
+    LibraryBook,
 };
 
 /// What each format can get natively. `None` = the format carries no cover
@@ -153,38 +154,31 @@ pub fn stage_inner(
             };
             if let Some(existing_id) = existing {
                 let existing_key = format!("bookfile:{existing_id}");
-                let has_bytes = {
+                let lacking = {
                     let conn = db.0.lock()?;
-                    get_blob_record_inner(&conn, data_dir, &existing_key)?.is_some()
+                    match get_blob_record_inner(&conn, data_dir, &existing_key)? {
+                        Some(_) => None,
+                        None => Some(new_blob_place(&conn, data_dir, &existing_key)?),
+                    }
                 };
-                if !has_bytes {
+                if let Some(place) = lacking {
                     // A synced-in shell: the picked file is exactly what it lacks.
-                    let (size, file_name) = copy_blob_file(data_dir, &existing_key, source)?;
+                    let size = copy_blob_file(data_dir, &place, &existing_key, source)?;
                     let conn = db.0.lock()?;
-                    register_blob_inner(
-                        &conn,
-                        &existing_key,
-                        mime,
-                        size,
-                        sha256.clone(),
-                        file_name,
-                    )?;
+                    register_blob_inner(&conn, &existing_key, mime, size, sha256.clone(), &place)?;
                 }
                 return Ok(duplicate(sha256, byte_size, existing_id));
             }
-            let (size, file_name) = copy_blob_file(data_dir, &own_key, source)?;
+            let place = {
+                let conn = db.0.lock()?;
+                new_blob_place(&conn, data_dir, &own_key)?
+            };
+            let size = copy_blob_file(data_dir, &place, &own_key, source)?;
             {
                 let conn = db.0.lock()?;
-                register_blob_inner(
-                    &conn,
-                    &own_key,
-                    mime,
-                    size,
-                    sha256.clone(),
-                    file_name.clone(),
-                )?;
+                register_blob_inner(&conn, &own_key, mime, size, sha256.clone(), &place)?;
             }
-            (sha256, byte_size, data_dir.join("blobs").join(file_name))
+            (sha256, byte_size, place.file(data_dir, &own_key))
         }
         StageFrom::Staged => {
             let conn = db.0.lock()?;
@@ -207,16 +201,15 @@ pub fn stage_inner(
                 let existing_key = format!("bookfile:{existing_id}");
                 if get_blob_record_inner(&conn, data_dir, &existing_key)?.is_none() {
                     // Move our staged file under the existing record's key.
-                    let target_name = blob_file_name(&existing_key);
-                    let target = data_dir.join("blobs").join(&target_name);
-                    std::fs::rename(&path, &target)?;
+                    let place = new_blob_place(&conn, data_dir, &existing_key)?;
+                    relocate_file(&path, &place.file(data_dir, &existing_key))?;
                     register_blob_inner(
                         &conn,
                         &existing_key,
                         mime,
                         byte_size,
                         sha256.clone(),
-                        target_name,
+                        &place,
                     )?;
                     // Our own row now points at a file that moved away.
                     conn.execute(
@@ -224,6 +217,7 @@ pub fn stage_inner(
                         params![own_key],
                     )?;
                     conn.execute("DELETE FROM blob_objects WHERE key = ?1", params![own_key])?;
+                    forget_place(&conn, &own_key)?;
                 } else {
                     delete_blob_inner(&conn, data_dir, &own_key)?;
                 }

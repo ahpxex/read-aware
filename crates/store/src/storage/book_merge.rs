@@ -1,6 +1,7 @@
 use super::revision::content_revision;
 use super::{
     blobs::{copy_blob_file, get_blob_record_inner, register_blob_inner},
+    book_storage::new_blob_place,
     events::{commit_events_in_transaction, projections_stale_conn},
     EventRow,
 };
@@ -193,14 +194,15 @@ pub fn merge_commit(
             if let Some((path, info)) =
                 get_blob_record_inner(&tx, data_dir, &format!("bookfile:{}", member.id))?
             {
-                let (size, filename) = copy_blob_file(data_dir, &keeper_key, &path)?;
+                let place = new_blob_place(&tx, data_dir, &keeper_key)?;
+                let size = copy_blob_file(data_dir, &place, &keeper_key, &path)?;
                 register_blob_inner(
                     &tx,
                     &keeper_key,
                     info.mime_type.as_deref(),
                     size,
                     info.sha256.ok_or_else(invalid)?,
-                    filename,
+                    &place,
                 )?;
                 break;
             }

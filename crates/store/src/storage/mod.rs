@@ -111,6 +111,8 @@ pub mod schema;
 pub use schema::*;
 pub mod blobs;
 pub use blobs::*;
+pub mod book_storage;
+pub use book_storage::*;
 pub mod blob_downloads;
 pub use blob_downloads::*;
 pub mod blob_reclaim;

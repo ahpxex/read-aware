@@ -247,13 +247,11 @@ impl BlobDownloads {
             )));
         }
         let (sha256, byte_size) = crate::import::hash_file(&part_path)?;
-        let blobs_dir = data_dir.join("blobs");
-        std::fs::create_dir_all(&blobs_dir)?;
-        let file_name = blob_file_name(key);
-        std::fs::rename(&part_path, blobs_dir.join(&file_name))?;
+        let place = new_blob_place(conn, data_dir, key)?;
+        super::book_storage::relocate_file(&part_path, &place.file(data_dir, key))?;
         remove_if_present(&progress_path)?;
         sessions.remove(key);
-        register_blob_inner(conn, key, mime_type, byte_size, sha256, file_name)
+        register_blob_inner(conn, key, mime_type, byte_size, sha256, &place)
     }
 
     /// Drop the staged download of `key`, whoever holds it.

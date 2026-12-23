@@ -259,6 +259,9 @@ fn the_upgrade_queues_files_released_before_the_queue_existed() {
     apply_connection_pragmas(&conn).unwrap();
     register_sql_functions(&conn).unwrap();
     run_migrations_up_to(&mut conn, 69).unwrap();
+    // This build's blob store writes the files; it needs its own tables (v83).
+    let (_, _, placement) = MIGRATIONS.iter().find(|(v, _, _)| *v == 83).unwrap();
+    conn.execute_batch(placement).unwrap();
     put_blob_inner(&conn, dir.path(), "bookfile:old", None, b"bytes").unwrap();
     put_blob_inner(&conn, dir.path(), "booktext:old", None, b"bytes").unwrap();
     put_blob_inner(&conn, dir.path(), "bookfile:kept", None, b"bytes").unwrap();

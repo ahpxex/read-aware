@@ -146,7 +146,7 @@ mod tests {
             None,
             12,
             "old".into(),
-            "book.epub".into(),
+            &super::super::BlobPlace::Library,
         )
         .unwrap();
         conn

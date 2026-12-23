@@ -48,6 +48,7 @@ unicode-width = "0.2.3"
 # derived from their serde shape (the IPC contract, apps/desktop/src-tauri/src/ipc.rs).
 # `raw_value`: commands that pass JSON through untouched take a RawValue.
 schemars = { version = "1.2.3", features = ["raw_value"] }
+fs4 = { version = "1.1.1", default-features = false, features = ["sync"] }
 
 # macOS only: PDF covers render through PDFKit (pdf_metadata.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

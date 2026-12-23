@@ -1,5 +1,5 @@
 use super::*;
-use crate::storage::{init_db, put_blob_inner, StoreLock, Wait};
+use crate::storage::{blob_file_name, init_db, put_blob_inner, StoreLock, Wait};
 
 struct Library {
     dir: tempfile::TempDir,

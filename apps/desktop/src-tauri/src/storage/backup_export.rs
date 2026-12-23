@@ -38,6 +38,9 @@ fn missing_sources(
     conn: &rusqlite::Connection,
     data_dir: &Path,
 ) -> Result<Vec<String>, CommandError> {
+    // Fails when the folder books are kept in cannot be reached: those files
+    // are not missing, and downloading them again would not help.
+    let placed = super::placed_files(conn)?;
     let mut statement = conn.prepare("SELECT key,storage_uri FROM blob_objects WHERE deleted_at IS NULL ORDER BY key LIMIT 100001")?;
     let rows = statement.query_map([], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
@@ -63,7 +66,11 @@ fn missing_sources(
             missing.push(key);
             continue;
         }
-        match std::fs::symlink_metadata(data_dir.join(expected)) {
+        let path = match placed.get(&expected) {
+            Some(path) => path.clone(),
+            None => data_dir.join(expected),
+        };
+        match std::fs::symlink_metadata(path) {
             Ok(metadata) if metadata.file_type().is_file() => {}
             Ok(_) => {
                 return Err(CommandError::new(

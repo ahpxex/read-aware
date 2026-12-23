@@ -3271,6 +3271,94 @@
         ],
         "type": "object"
       },
+      "BookStorage": {
+        "properties": {
+          "copiedBytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "location": {
+            "$ref": "#/$defs/results/BookStorageStatus",
+            "unevaluatedProperties": false
+          },
+          "moving": {
+            "type": "boolean"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "location",
+          "moving",
+          "copiedBytes",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "BookStorageStatus": {
+        "properties": {
+          "books": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "folder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "reachable": {
+            "type": "boolean"
+          },
+          "unreachableBooks": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unreachableFolder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "waitingBooks": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "waitingBytes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "reachable",
+          "books",
+          "bytes",
+          "waitingBooks",
+          "waitingBytes",
+          "unreachableBooks",
+          "unreachableFolder",
+          "paused"
+        ],
+        "type": "object"
+      },
       "BookmarkRow": {
         "properties": {
           "bookId": {
@@ -9312,6 +9400,102 @@
         "unevaluatedProperties": false
       }
     },
+    "book_storage_choose": {
+      "arguments": {
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/BookStorage"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "book_storage_give_up": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/BookStorage",
+        "unevaluatedProperties": false
+      }
+    },
+    "book_storage_pause": {
+      "arguments": {
+        "properties": {
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/BookStorage",
+        "unevaluatedProperties": false
+      }
+    },
+    "book_storage_read": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/BookStorage",
+        "unevaluatedProperties": false
+      }
+    },
+    "book_storage_reveal": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
+    "book_storage_use_library": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/BookStorage",
+        "unevaluatedProperties": false
+      }
+    },
     "book_text_begin": {
       "arguments": {
         "properties": {
@@ -15035,6 +15219,9 @@
     "jobs/quota-exceeded",
     "library/book-not-found",
     "library/book-reappeared",
+    "library/book-storage-full",
+    "library/book-storage-invalid",
+    "library/book-storage-unavailable",
     "library/cancelled",
     "library/cleanup-stale",
     "library/content-unavailable",

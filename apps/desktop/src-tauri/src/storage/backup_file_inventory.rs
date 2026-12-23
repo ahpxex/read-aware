@@ -33,6 +33,8 @@ pub(crate) struct BlobBinding {
 pub(super) struct Inventory {
     pub files: BTreeMap<String, CapturedFile>,
     pub blobs: BTreeMap<String, BlobBinding>,
+    /// The files that are in a folder the reader chose, not under the root.
+    pub placed: BTreeSet<String>,
 }
 fn invalid(message: &str) -> CommandError {
     CommandError::new("backup/incomplete", message)
@@ -48,7 +50,11 @@ pub(super) fn read(
         return Err(invalid("backup target root is not an owned directory"));
     }
     let mut progress = |_| check();
-    let mut collector = FileCollector::inspect(root, &mut progress).with_bundled(bundled);
+    let placed = storage::placed_files(conn)?;
+    let placed_names = placed.keys().cloned().collect();
+    let mut collector = FileCollector::inspect(root, &mut progress)
+        .with_bundled(bundled)
+        .with_placed(placed);
     collector.blobs()?;
     collector.plugins("plugins")?;
     collector.plugins("bundled-plugins")?;
@@ -133,5 +139,9 @@ pub(super) fn read(
         check()?;
         let _ = crate::secrets::decrypt_existing(root, &row.get::<_, String>(0)?)?;
     }
-    Ok(Inventory { files, blobs })
+    Ok(Inventory {
+        files,
+        blobs,
+        placed: placed_names,
+    })
 }

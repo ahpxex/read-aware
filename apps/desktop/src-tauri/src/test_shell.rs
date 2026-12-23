@@ -94,6 +94,10 @@ impl Shell {
                 fonts::font_import_stage,
                 fonts::user_fonts_list,
                 fonts::user_fonts_release_files,
+                crate::book_storage::book_storage_give_up,
+                crate::book_storage::book_storage_pause,
+                crate::book_storage::book_storage_read,
+                crate::book_storage::book_storage_use_library,
                 import::library_import,
                 library_export::library_export_books,
                 palm_book::book_records_open,
@@ -176,6 +180,7 @@ impl Shell {
         app.manage(storage::ImportSession::claim(&data).unwrap());
         app.manage(lock);
         app.manage(storage::DataDir(data));
+        app.manage(crate::book_storage::BookMover::default());
         let window = WebviewWindowBuilder::new(&app, "main", Default::default())
             .build()
             .unwrap();

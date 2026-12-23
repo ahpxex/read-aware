@@ -113,6 +113,9 @@ pub(in crate::storage) struct FileCollector<'a, F> {
     source: &'a Path,
     destination: &'a Path,
     bundled: Option<&'a BundledPrograms>,
+    /// Members that are not under `source`: book files in a chosen folder,
+    /// by their registered name.
+    placed: BTreeMap<String, PathBuf>,
     progress: &'a mut F,
     copied_bytes: u64,
     copy_files: bool,
@@ -125,6 +128,7 @@ impl<'a, F: FnMut(CaptureProgress) -> Result<(), CommandError>> FileCollector<'a
             source,
             destination,
             bundled: None,
+            placed: BTreeMap::new(),
             progress,
             copied_bytes: 0,
             copy_files: true,
@@ -136,7 +140,14 @@ impl<'a, F: FnMut(CaptureProgress) -> Result<(), CommandError>> FileCollector<'a
         self.bundled = Some(bundled);
         self
     }
+    pub fn with_placed(mut self, placed: BTreeMap<String, PathBuf>) -> Self {
+        self.placed = placed;
+        self
+    }
     fn source_path(&self, relative: &str) -> Result<PathBuf, CommandError> {
+        if let Some(path) = self.placed.get(relative) {
+            return Ok(path.clone());
+        }
         source_path(self.source, self.bundled, relative)
     }
     /// Inspect the same owned files without creating a second copy. Restore
@@ -147,6 +158,9 @@ impl<'a, F: FnMut(CaptureProgress) -> Result<(), CommandError>> FileCollector<'a
         collector
     }
     pub fn blobs(&mut self) -> Result<(), CommandError> {
+        for name in self.placed.keys().cloned().collect::<Vec<_>>() {
+            self.copy(&name, None, None)?;
+        }
         let path = self.source.join("blobs");
         match fs::symlink_metadata(&path) {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -168,7 +182,12 @@ impl<'a, F: FnMut(CaptureProgress) -> Result<(), CommandError>> FileCollector<'a
                 .file_name()
                 .into_string()
                 .map_err(|_| CommandError::new(CODE_INCOMPLETE, "non-UTF8 managed blob"))?;
-            self.copy(&format!("blobs/{name}"), None, None)?;
+            let relative = format!("blobs/{name}");
+            // The copy a move left behind; the book's file is the placed one.
+            if self.placed.contains_key(&relative) {
+                continue;
+            }
+            self.copy(&relative, None, None)?;
         }
         Ok(())
     }
@@ -286,6 +305,65 @@ impl<'a, F: FnMut(CaptureProgress) -> Result<(), CommandError>> FileCollector<'a
             },
         );
         Ok(())
+    }
+    /// A book file that stays where it is: the archive writer reads it there
+    /// and checks it against `digest` as it goes. Returns its path.
+    pub fn reference(
+        &mut self,
+        relative: &str,
+        size: Option<u64>,
+        digest: Option<&str>,
+    ) -> Result<PathBuf, CommandError> {
+        (self.progress)(CaptureProgress::Files {
+            copied_bytes: self.copied_bytes,
+        })?;
+        let path = self.source_path(relative).map_err(|error| {
+            CommandError::context_coded(CODE_INCOMPLETE, "backup source unavailable", error)
+        })?;
+        let Some(digest) = digest.filter(|digest| !digest.is_empty()) else {
+            // An older row without a digest: read it once here.
+            let copying = std::mem::replace(&mut self.copy_files, false);
+            let inspected = self.copy(relative, size, None);
+            self.copy_files = copying;
+            return inspected.map(|()| path);
+        };
+        if self.files.len() >= MAX_FILES || self.files.contains_key(relative) {
+            return Err(CommandError::new(
+                CODE_INCOMPLETE,
+                "too many or duplicate backup members",
+            ));
+        }
+        let metadata = fs::symlink_metadata(&path).map_err(|error| {
+            CommandError::context_coded(CODE_INCOMPLETE, "backup source unavailable", error)
+        })?;
+        if !metadata.file_type().is_file() {
+            return Err(CommandError::new(
+                CODE_INCOMPLETE,
+                "backup source is not a regular file",
+            ));
+        }
+        if size.is_some_and(|size| size != metadata.len()) {
+            return Err(CommandError::new(
+                CODE_CHANGED,
+                "backup source size differs from registry",
+            ));
+        }
+        if metadata.len() > MAX_BYTES.saturating_sub(self.copied_bytes) {
+            return Err(CommandError::new(
+                CODE_INCOMPLETE,
+                "backup exceeds the native 512 GiB capture limit",
+            ));
+        }
+        self.copied_bytes += metadata.len();
+        self.files.insert(
+            relative.into(),
+            CapturedFile {
+                path: relative.into(),
+                byte_size: metadata.len(),
+                sha256: digest.into(),
+            },
+        );
+        Ok(path)
     }
     pub fn record_created(&mut self, relative: &str) -> Result<(), CommandError> {
         self.transfer(relative, true, None, None)

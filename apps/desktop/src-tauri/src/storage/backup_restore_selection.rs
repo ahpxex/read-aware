@@ -97,6 +97,9 @@ pub(super) fn files(
         if before == after.map(digest) {
             continue;
         }
+        // A book file kept in a chosen folder is replaced by one in `blobs/`,
+        // where the restore can undo itself; the mover takes it from there.
+        let before = before.filter(|_| !plan.target.placed.contains(&path));
         changes.push(FileChange {
             path,
             before,

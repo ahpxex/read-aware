@@ -518,3 +518,78 @@ fn backup_restore_apply_data_only_retains_code_but_disables_it_atomically() {
         Some("\"source\"")
     );
 }
+
+/// A target whose book is in a chosen folder, and the plan of restoring
+/// `incoming` over it.
+fn placed_target(incoming: &[u8]) -> (tempfile::TempDir, tempfile::TempDir, Connection, FilePlan) {
+    let source = source(|conn, root| book(conn, root, "Restored book", incoming, 2000));
+    let (root, drive, stage) = (
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+    );
+    let mut target = db(root.path());
+    storage::choose_book_folder(&mut target, root.path(), drive.path()).unwrap();
+    book(&target, root.path(), "Target book", b"target bytes", 1000);
+    let plan = rows(source, &mut target, stage.path())
+        .plan_fixture_files(&mut target, root.path(), || Ok(()))
+        .unwrap();
+    (root, drive, target, plan)
+}
+fn placed(drive: &Path) -> PathBuf {
+    drive
+        .join("ReadAware Books")
+        .join(storage::blob_file_name("bookfile:book"))
+}
+fn read_book(conn: &Connection, root: &Path) -> Vec<u8> {
+    storage::get_blob_inner(conn, root, "bookfile:book").unwrap()
+}
+
+#[test]
+fn backup_restore_apply_replaces_a_book_in_a_chosen_folder() {
+    let (root, drive, mut target, plan) = placed_target(b"source bytes");
+    let request = request(&plan, &mut target, root.path());
+    plan.restore(&mut target, root.path(), request, || Ok(()))
+        .unwrap();
+    assert_eq!(read_book(&target, root.path()), b"source bytes");
+    // Restored into the library, for the mover to take over; the replaced
+    // file goes once nothing needs it.
+    assert!(original(root.path()).exists());
+    storage::sweep_leftovers(&mut target, root.path(), true).unwrap();
+    assert!(!placed(drive.path()).exists());
+    assert_eq!(
+        storage::book_storage_status(&target).unwrap().waiting_books,
+        1
+    );
+}
+
+#[test]
+fn backup_restore_apply_leaves_the_same_book_in_its_folder() {
+    let (root, drive, mut target, plan) = placed_target(b"target bytes");
+    let request = request(&plan, &mut target, root.path());
+    plan.restore(&mut target, root.path(), request, || Ok(()))
+        .unwrap();
+    assert_eq!(read_book(&target, root.path()), b"target bytes");
+    assert!(!original(root.path()).exists());
+    assert!(placed(drive.path()).exists());
+}
+
+#[test]
+fn backup_restore_apply_cancelled_keeps_the_chosen_folder_as_it_was() {
+    let (root, drive, mut target, plan) = placed_target(b"source bytes");
+    let request = request(&plan, &mut target, root.path());
+    let blobs = original(root.path());
+    let error = plan
+        .restore(&mut target, root.path(), request, || {
+            // Late enough that the restored file is already in place.
+            if blobs.exists() {
+                return Err(CommandError::new("backup/cancelled", "cancel"));
+            }
+            Ok(())
+        })
+        .unwrap_err();
+    assert_eq!(error.code, "backup/cancelled");
+    assert_eq!(read_book(&target, root.path()), b"target bytes");
+    assert!(!original(root.path()).exists());
+    assert!(placed(drive.path()).exists());
+}

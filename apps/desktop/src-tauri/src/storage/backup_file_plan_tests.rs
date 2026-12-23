@@ -28,7 +28,7 @@ pub(super) fn source(edit: impl FnOnce(&Connection, &Path)) -> backup_archive::P
     for file in &snapshot.manifest.files {
         let to = directory.path().join(&file.path);
         fs::create_dir_all(to.parent().unwrap()).unwrap();
-        fs::copy(snapshot.directory().join(&file.path), to).unwrap();
+        fs::copy(snapshot.member(&file.path), to).unwrap();
     }
     backup_archive::preflight(
         AuthenticatedBackup {

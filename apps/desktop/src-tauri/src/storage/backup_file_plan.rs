@@ -86,8 +86,13 @@ pub(crate) struct FilePlan {
     bundled: crate::plugins::BundledPrograms,
     matches: BTreeMap<String, FileMatch>,
     pub programs: Vec<ProgramMatch>,
+    hold: Option<crate::storage::BookFilesHold>,
 }
 impl FilePlan {
+    /// Keep book files where the plan found them for as long as it lives.
+    pub(crate) fn keep_files_still(&mut self, hold: crate::storage::BookFilesHold) {
+        self.hold = Some(hold);
+    }
     pub(crate) fn program_facts(
         &self,
         tx: &Transaction<'_>,
@@ -372,6 +377,7 @@ pub(super) fn plan(
         bundled,
         matches,
         programs,
+        hold: None,
     })
 }
 #[cfg(test)]

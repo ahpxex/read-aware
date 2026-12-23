@@ -2,9 +2,15 @@
 //! not an IPC/export API: the directory contains the credential key and must only
 //! leave the host through the authenticated encrypted archive writer.
 //! It preserves the actual DB (including legacy projection drift), not just replay.
+//!
+//! Book files are the exception to "a private copy of everything": they never
+//! change under their key and can be tens of gigabytes, so the snapshot names
+//! them where they are and keeps them there (`BookFilesHold`) until the archive
+//! is written. The writer checks every byte against the manifest as it reads.
 use super::*;
 use rusqlite::backup::{Backup, StepResult};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 #[cfg(test)]
 use tempfile::TempDir;
 
@@ -56,10 +62,25 @@ pub(crate) struct BackupManifest {
 pub(crate) struct BackupSnapshot {
     directory: super::backup_staging::BackupDirectory,
     pub manifest: BackupManifest,
+    /// Members read where they are, by manifest path.
+    referenced: BTreeMap<String, PathBuf>,
+    _hold: BookFilesHold,
 }
 impl BackupSnapshot {
     pub fn directory(&self) -> &Path {
         self.directory.path()
+    }
+    /// Where a book file the archive writer reads in place is; `None` for a
+    /// member that was copied into the private directory.
+    pub fn referenced(&self, member: &str) -> Option<&Path> {
+        self.referenced.get(member).map(PathBuf::as_path)
+    }
+    #[cfg(test)]
+    pub fn member(&self, member: &str) -> PathBuf {
+        self.referenced
+            .get(member)
+            .cloned()
+            .unwrap_or_else(|| self.directory().join(member))
     }
 }
 
@@ -172,8 +193,11 @@ pub(crate) fn capture(
     }
     let tables = table_counts(&copied)?;
     let programs_before = program_inventory(data_dir, bundled, &mut progress)?;
-    let mut collector =
-        FileCollector::new(data_dir, directory.path(), &mut progress).with_bundled(bundled);
+    let hold = hold_book_files(data_dir);
+    let mut referenced = BTreeMap::new();
+    let mut collector = FileCollector::new(data_dir, directory.path(), &mut progress)
+        .with_bundled(bundled)
+        .with_placed(placed_files(&copied)?);
     collector.record_created("database.sqlite")?;
     {
         let mut rows = copied.prepare("SELECT key,storage_uri,byte_size,sha256 FROM blob_objects WHERE deleted_at IS NULL ORDER BY key")?;
@@ -190,7 +214,13 @@ pub(crate) fn capture(
                     "registered blob is unavailable or has an invalid path/size",
                 ));
             }
-            collector.copy(&expected, size.map(|value| value as u64), hash.as_deref())?;
+            let size = size.map(|value| value as u64);
+            if is_book_file(&key) {
+                let path = collector.reference(&expected, size, hash.as_deref())?;
+                referenced.insert(expected, path);
+            } else {
+                collector.copy(&expected, size, hash.as_deref())?;
+            }
         }
     }
     // Map the actual runtime bundled trees into portable paths. Staging, rollback, logs
@@ -246,7 +276,7 @@ pub(crate) fn capture(
         .collect(),
     };
     drop(copied);
-    // End the pinned view only after every referenced file was copied/verified.
+    // End the pinned view only after every other file was copied/verified.
     tx.commit()?;
     let manifest_path = directory.path().join("manifest.json");
     let mut manifest_file = std::fs::OpenOptions::new()
@@ -260,6 +290,8 @@ pub(crate) fn capture(
     let snapshot = BackupSnapshot {
         directory,
         manifest,
+        referenced,
+        _hold: hold,
     };
     Ok(snapshot)
 }

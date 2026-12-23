@@ -122,7 +122,7 @@ pub async fn backup_import_apply<R: tauri::Runtime>(
     super::blocking("backup_import_apply", move || {
         // A full restore replaces rows, blob files, plugins and the secret
         // key; no other process may hold the library open meanwhile.
-        app.state::<super::StoreLock>().with_exclusive(|| {
+        let receipt = app.state::<super::StoreLock>().with_exclusive(|| {
             let db = app.state::<Db>();
             let mut conn = db.0.lock()?;
             let data_dir = app.state::<DataDir>();
@@ -135,7 +135,10 @@ pub async fn backup_import_apply<R: tauri::Runtime>(
                 request,
                 |phase| progress.send(phase).map_err(|_| cancelled()),
             )
-        })
+        })?;
+        // Restored book files are in `blobs/`; they belong where the others are.
+        app.state::<crate::book_storage::BookMover>().poke();
+        Ok(receipt)
     })
     .await
 }
@@ -304,15 +307,20 @@ fn build_plan(
         return Err(missing());
     };
     let mut progress = Reporter::new(send);
+    // The plan names the exact files and rows it compared. Finish what a move
+    // of the books left to do, then let none start until the plan is gone.
+    super::sweep_leftovers(conn, data_dir, true)?;
+    let hold = super::hold_book_files(data_dir);
     let events = backup_archive::plan_events(*source, conn, staging, || {
         progress.update(&lease, ImportProgress::ComparingEvents)
     })?;
     let rows = events.plan_rows(conn, || {
         progress.update(&lease, ImportProgress::ComparingRows)
     })?;
-    let files = rows.plan_files(conn, data_dir, bundled, || {
+    let mut files = rows.plan_files(conn, data_dir, bundled, || {
         progress.update(&lease, ImportProgress::ComparingFiles)
     })?;
+    files.keep_files_still(hold);
     {
         let target = conn.transaction()?;
         files.prepare_review(&target, data_dir, || {

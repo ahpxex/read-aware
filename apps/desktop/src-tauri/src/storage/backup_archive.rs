@@ -264,17 +264,30 @@ pub(crate) fn encrypt_archive(
         )?;
         for entry in members.values() {
             check()?;
-            let path = snapshot.directory().join(&entry.path);
-            // Host-created staging has no symlinks; recheck each component before
-            // opening so later tampering does not export an unrelated path.
-            let mut at = snapshot.directory().to_path_buf();
-            for part in entry.path.split('/') {
-                at.push(part);
-                if fs::symlink_metadata(&at)?.file_type().is_symlink() {
-                    return Err(invalid("snapshot symlink"));
+            let file = match snapshot.referenced(&entry.path) {
+                // A book file read where it is. The digest below is what makes
+                // it the file that was captured.
+                Some(path) => File::open(path).map_err(|error| {
+                    CommandError::context_coded(
+                        "backup/changed",
+                        "a book file went away while the backup was written",
+                        error,
+                    )
+                })?,
+                None => {
+                    // Host-created staging has no symlinks; recheck each component
+                    // before opening so later tampering does not export an
+                    // unrelated path.
+                    let mut at = snapshot.directory().to_path_buf();
+                    for part in entry.path.split('/') {
+                        at.push(part);
+                        if fs::symlink_metadata(&at)?.file_type().is_symlink() {
+                            return Err(invalid("snapshot symlink"));
+                        }
+                    }
+                    File::open(at)?
                 }
-            }
-            let file = File::open(path)?;
+            };
             if !file.metadata()?.is_file() || file.metadata()?.len() != entry.byte_size {
                 return Err(CommandError::new(
                     "backup/changed",

@@ -80,7 +80,7 @@ fn backup_archive_real_password_roundtrip_authenticates_all_members_and_preserve
     for member in &snapshot.manifest.files {
         assert_eq!(
             fs::read(restored.directory().join(&member.path)).unwrap(),
-            fs::read(snapshot.directory().join(&member.path)).unwrap()
+            fs::read(snapshot.member(&member.path)).unwrap()
         );
     }
     let copied = rusqlite::Connection::open(restored.directory().join("database.sqlite")).unwrap();
@@ -440,4 +440,37 @@ fn read_archive(
         &crate::storage::backup_staging::BackupStaging::fixture(staging),
         check,
     )
+}
+
+#[test]
+fn backup_archive_refuses_a_book_file_that_changed_since_the_capture() {
+    let source = tempfile::tempdir().unwrap();
+    let staging = tempfile::tempdir().unwrap();
+    let snapshot = snapshot(source.path(), staging.path());
+    let member = snapshot
+        .manifest
+        .files
+        .iter()
+        .find(|file| snapshot.referenced(&file.path).is_some())
+        .unwrap();
+    let path = snapshot.referenced(&member.path).unwrap().to_owned();
+    let bytes = fs::read(&path).unwrap();
+    let out = staging.path().join("out.age");
+    let mut changed = bytes.clone();
+    changed[0] ^= 1;
+    fs::write(&path, &changed).unwrap();
+    assert_eq!(
+        write_archive(&snapshot, password(), &out, || Ok(()))
+            .unwrap_err()
+            .code,
+        "backup/changed"
+    );
+    fs::remove_file(&path).unwrap();
+    assert_eq!(
+        write_archive(&snapshot, password(), &out, || Ok(()))
+            .unwrap_err()
+            .code,
+        "backup/changed"
+    );
+    assert!(!out.exists());
 }

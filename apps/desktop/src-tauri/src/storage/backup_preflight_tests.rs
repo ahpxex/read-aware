@@ -42,7 +42,7 @@ fn fixture() -> AuthenticatedBackup {
     for file in &snapshot.manifest.files {
         let to = directory.path().join(&file.path);
         fs::create_dir_all(to.parent().unwrap()).unwrap();
-        fs::copy(snapshot.directory().join(&file.path), to).unwrap();
+        fs::copy(snapshot.member(&file.path), to).unwrap();
     }
     AuthenticatedBackup {
         directory: crate::storage::backup_staging::BackupDirectory::fixture(directory),
@@ -336,12 +336,15 @@ fn older_archive(version: i64) -> AuthenticatedBackup {
     storage::run_migrations_up_to(&mut conn, version).unwrap();
     conn.execute_batch("INSERT INTO memories(id,scope,kind,content,importance,evidence_count,created_at,updated_at) VALUES ('kept','global','fact','written before the upgrade',1,1,'now','now');").unwrap();
     // The archive's file members stay registered, as the older build left them.
-    storage::put_blob_inner(
-        &conn,
-        archive.directory(),
-        "bookfile:one",
-        None,
-        b"book contents",
+    let book = archive
+        .manifest
+        .files
+        .iter()
+        .find(|file| file.path == format!("blobs/{}", storage::blob_file_name("bookfile:one")))
+        .unwrap();
+    conn.execute(
+        "INSERT INTO blob_objects(key,kind,byte_size,sha256,storage_uri,sync_required,created_at) VALUES ('bookfile:one','book_source',?1,?2,?3,1,'now')",
+        rusqlite::params![book.byte_size as i64, book.sha256, book.path],
     )
     .unwrap();
     drop(conn);

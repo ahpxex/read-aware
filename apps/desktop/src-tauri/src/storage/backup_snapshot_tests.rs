@@ -23,7 +23,7 @@ fn verify_capture(
         return Err(CommandError::new(CODE_CHANGED, "backup manifest changed"));
     }
     for entry in &manifest.files {
-        files::verify_file(snapshot.directory(), entry, &mut check)?;
+        files::verify_path(&snapshot.member(&entry.path), entry, &mut check)?;
     }
     Ok(())
 }
@@ -203,7 +203,7 @@ fn full_backup_snapshot_is_one_pinned_wal_view_despite_a_second_connection_commi
 
 #[test]
 fn full_backup_snapshot_missing_or_changed_blob_never_publishes_partial_preparation() {
-    for mode in ["missing", "hash", "path", "remote", "concurrent"] {
+    for mode in ["missing", "size", "path", "remote", "concurrent"] {
         let (data, staging) = roots();
         let mut conn = database(&data.path().join("db"));
         put_blob_inner(&conn, data.path(), "bookfile:proof", None, b"original").unwrap();
@@ -213,7 +213,7 @@ fn full_backup_snapshot_missing_or_changed_blob_never_publishes_partial_preparat
             .join(blob_file_name("bookfile:proof"));
         match mode {
             "missing" => fs::remove_file(&path).unwrap(),
-            "hash" => fs::write(&path, b"modified").unwrap(),
+            "size" => fs::write(&path, b"cut").unwrap(),
             "path" => {
                 conn.execute("UPDATE blob_objects SET storage_uri='../outside'", [])
                     .unwrap();
@@ -234,7 +234,7 @@ fn full_backup_snapshot_missing_or_changed_blob_never_publishes_partial_preparat
                     }
                 )
             {
-                fs::write(&path, b"modified").unwrap();
+                fs::write(&path, b"modified and longer").unwrap();
             }
             Ok(())
         });
@@ -336,4 +336,50 @@ fn full_backup_snapshot_rejects_symlink_sources_and_never_reads_the_target() {
             .count(),
         1
     ); // only the original outside file
+}
+
+#[test]
+fn full_backup_reads_book_files_where_they_are_and_keeps_them_there() {
+    let (data, staging) = roots();
+    let drive = tempfile::tempdir().unwrap();
+    let mut conn = database(&data.path().join("db"));
+    put_blob_inner(&conn, data.path(), "bookfile:built-in", None, b"built in").unwrap();
+    choose_book_folder(&mut conn, data.path(), drive.path()).unwrap();
+    put_blob_inner(&conn, data.path(), "bookfile:chosen", None, b"chosen").unwrap();
+    put_blob_inner(&conn, data.path(), "cover:chosen", None, b"cover").unwrap();
+    let snapshot = capture_fixture(&mut conn, data.path(), staging.path(), |_| Ok(())).unwrap();
+    verify_capture(&snapshot, || Ok(())).unwrap();
+    for (key, copied) in [
+        ("bookfile:built-in", false),
+        ("bookfile:chosen", false),
+        ("cover:chosen", true),
+    ] {
+        let member = format!("blobs/{}", blob_file_name(key));
+        assert_eq!(snapshot.directory().join(&member).exists(), copied, "{key}");
+        assert_eq!(snapshot.referenced(&member).is_none(), copied, "{key}");
+    }
+    // Deleting a book while the backup is written leaves its bytes readable.
+    delete_blob_inner(&conn, data.path(), "bookfile:chosen").unwrap();
+    delete_blob_inner(&conn, data.path(), "bookfile:built-in").unwrap();
+    verify_capture(&snapshot, || Ok(())).unwrap();
+    let chosen = snapshot.member(&format!("blobs/{}", blob_file_name("bookfile:chosen")));
+    drop(snapshot);
+    sweep_leftovers(&mut conn, data.path(), true).unwrap();
+    assert!(!chosen.exists());
+}
+
+#[test]
+fn full_backup_refuses_a_book_folder_that_is_away() {
+    let (data, staging) = roots();
+    let drive = tempfile::tempdir().unwrap();
+    let mut conn = database(&data.path().join("db"));
+    choose_book_folder(&mut conn, data.path(), drive.path()).unwrap();
+    put_blob_inner(&conn, data.path(), "bookfile:chosen", None, b"chosen").unwrap();
+    fs::remove_dir_all(drive.path().join("ReadAware Books")).unwrap();
+    assert_eq!(
+        capture_fixture(&mut conn, data.path(), staging.path(), |_| Ok(()))
+            .unwrap_err()
+            .code,
+        CODE_BOOK_STORAGE_UNAVAILABLE
+    );
 }

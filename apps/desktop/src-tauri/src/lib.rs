@@ -9,6 +9,7 @@ mod background;
 mod book_archive;
 mod book_files;
 mod book_folders;
+mod book_storage;
 mod book_text;
 mod covers;
 mod desktop_preferences;
@@ -1226,6 +1227,12 @@ macro_rules! ipc_commands {
             read_book_head,
             export_file::export_choose_target,
             export_file::write_export_file,
+            book_storage::book_storage_read,
+            book_storage::book_storage_choose,
+            book_storage::book_storage_use_library,
+            book_storage::book_storage_pause,
+            book_storage::book_storage_give_up,
+            book_storage::book_storage_reveal,
             library_export::library_export_book,
             library_export::export_choose_folder,
             library_export::library_export_books,
@@ -1549,6 +1556,8 @@ pub fn run() {
             app.manage(storage::DataDir(data_dir));
             app.manage(import_session);
             app.manage(store_lock);
+            app.manage(book_storage::BookMover::default());
+            book_storage::start(app.handle().clone());
             #[cfg(desktop)]
             store_watch::start(app.handle().clone());
             reminders::start(app.handle().clone());

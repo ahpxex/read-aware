@@ -23,13 +23,19 @@ pub(super) fn blobs(
         let file = plan.matches[&path].source.as_ref().ok_or_else(|| {
             CommandError::new("backup/incomplete", "Selected blob bytes are missing")
         })?;
+        // The same bytes stay where they are; restored ones are in `blobs/`.
+        let place = if plan.target.files.get(&path) == Some(file) {
+            storage::blob_place(tx, &key)?
+        } else {
+            storage::BlobPlace::Library
+        };
         storage::register_blob_inner(
             tx,
             &key,
             mime.as_deref(),
             file.byte_size as i64,
             file.sha256.clone(),
-            storage::blob_file_name(&key),
+            &place,
         )?;
         tx.execute(
             "UPDATE blob_objects SET created_at=?2,last_accessed_at=?3,mime_type=?4 WHERE key=?1",

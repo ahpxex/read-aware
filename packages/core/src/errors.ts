@@ -211,6 +211,10 @@ export const ERR_JOBS_QUOTA_EXCEEDED = "jobs/quota-exceeded";
 /** Library reads and writes: books, covers, tags, metadata, file cleanup and exports (`storage/library*`, `book_metadata`, `book_export`). */
 export const ERR_LIBRARY_BOOK_NOT_FOUND = "library/book-not-found";
 export const ERR_LIBRARY_BOOK_REAPPEARED = "library/book-reappeared";
+/** Where book files are kept (`storage/book_storage`): the folder is away, cannot be used, or has no room. */
+export const ERR_LIBRARY_BOOK_STORAGE_FULL = "library/book-storage-full";
+export const ERR_LIBRARY_BOOK_STORAGE_INVALID = "library/book-storage-invalid";
+export const ERR_LIBRARY_BOOK_STORAGE_UNAVAILABLE = "library/book-storage-unavailable";
 export const ERR_LIBRARY_CANCELLED = "library/cancelled";
 export const ERR_LIBRARY_CLEANUP_STALE = "library/cleanup-stale";
 export const ERR_LIBRARY_CONTENT_UNAVAILABLE = "library/content-unavailable";
@@ -310,6 +314,9 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_JOBS_QUOTA_EXCEEDED,
   ERR_LIBRARY_BOOK_NOT_FOUND,
   ERR_LIBRARY_BOOK_REAPPEARED,
+  ERR_LIBRARY_BOOK_STORAGE_FULL,
+  ERR_LIBRARY_BOOK_STORAGE_INVALID,
+  ERR_LIBRARY_BOOK_STORAGE_UNAVAILABLE,
   ERR_LIBRARY_CANCELLED,
   ERR_LIBRARY_CLEANUP_STALE,
   ERR_LIBRARY_CONTENT_UNAVAILABLE,

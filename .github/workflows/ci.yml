@@ -128,12 +128,12 @@ jobs:
     # The Understudy suites (apps/desktop/e2e) drive the real app: an isolated
     # instance per test file, books imported with `ra`, and local fakes for the
     # model, the web and WebDAV. Each system brings its own webview (WebKit on
-    # macOS, WebKitGTK on Linux), so the same journeys run on each. The phone
+    # macOS, WebKitGTK on Linux, WebView2 on Windows), so the same journeys run on each. The phone
     # suites need simulators and stay local.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-24.04]
+        os: [macos-latest, ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -159,12 +159,15 @@ jobs:
       # Builds the plugins, the reader engine, the frontend and the e2e
       # binaries that embed them, then runs every desktop suite, two files at a
       # time: a file starts up to three apps and a runner has 3 or 4 vCPUs.
-      # Each instance's profile stays behind in a known TMPDIR, so a failed run
-      # can upload its app.log.
+      # Each instance's profile stays behind in a known temporary directory
+      # (Windows reads TEMP and TMP), so a failed run can upload its app.log.
       - name: Run the desktop end-to-end suites
+        shell: bash
         env:
           READAWARE_E2E_KEEP_PROFILES: "1"
           TMPDIR: ${{ runner.temp }}/e2e
+          TEMP: ${{ runner.temp }}/e2e
+          TMP: ${{ runner.temp }}/e2e
         run: |
           mkdir -p "$TMPDIR"
           display=()

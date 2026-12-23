@@ -23,7 +23,7 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 对应平台的 debug 包（带 `understudy` feature，前端打进包里，不需要 dev server），不要同时跑：两边的构建
 写同一份前端产物。
 
-CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS 和 Linux runner 上对每个 PR 和 `main` 跑全部桌面套件，
+CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS、Linux 和 Windows runner 上对每个 PR 和 `main` 跑全部桌面套件，
 命令与本机相同。每个 runner 同时跑两个文件（`--parallel=2`）。Linux 上没有桌面会话，套件跑在虚拟显示和一条临时会话总线里
 （`dbus-run-session -- xvfb-run … bun run test:e2e`），在自己的 Linux 机器上也可以这样跑。它设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
 各实例的 `app.log` 作为 artifact `e2e-app-logs-<runner>` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
@@ -381,7 +381,7 @@ stand-in，由用例代答：选了哪些文件、哪个文件夹、存到哪里
   `createHlcClock()` 建好时钟，拿的是原来的 `Date.now`；原生侧暂缓超前过多的事件时用的是系统时钟。这样写出的
   用例证明不了它想证明的事。时钟回拨、超前和校正由 `hlc.test.ts` 和 `crates/store` 的同步模型测试
   （`sync_model_tests.rs`，每台设备有自己的时钟偏移，可以中途改）覆盖。
-- 真机和 Windows 上的运行：CI 在 macOS 和 Linux 上跑桌面套件，手机套件和三端同步套件只在本机跑。iPhone 的
+- 真机上的运行：CI 在 macOS、Linux 和 Windows 上跑桌面套件，手机套件和三端同步套件只在本机跑。iPhone 的
   锁屏没有覆盖（模拟器不能锁屏，用切到后台代替），真机上系统挂起应用的时机也和模拟器不同。
 
 ## 符合设计、用例绕开的行为

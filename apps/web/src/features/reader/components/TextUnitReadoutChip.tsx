@@ -55,7 +55,7 @@ export function TextUnitReadoutChip({
         className={
           float.style
             ? "absolute w-max max-w-full -translate-x-1/2 -translate-y-1/2"
-            : "absolute right-4 top-[calc(0.875rem+var(--ra-safe-top))] flex justify-end"
+            : "absolute right-[calc(1rem+var(--ra-safe-right))] top-[calc(0.875rem+var(--ra-safe-top))] flex justify-end"
         }
         style={float.style ?? undefined}
       >

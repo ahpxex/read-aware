@@ -187,20 +187,25 @@ export class Paginator extends HTMLElement {
             --_max-height: var(--_max-block-size);
             /* ReadAware patch: a host that already keeps an edge of the view
                clear (a phone's safe-area padding around the reader) declares
-               it through the inherited --foliate-reserved-top / -bottom. The
+               it through the inherited --foliate-reserved-top / -bottom, and
+               the room to keep beside the text through -left / -right. The
                page margin is then measured from the outer edge of that
                reserved space, so the reservation counts toward the margin
                instead of stacking on it: a 48px margin over a 34px
                home-indicator inset adds 14px, not 48px. */
             --_margin-top: max(0px, calc(var(--_margin) - var(--foliate-reserved-top, 0px)));
             --_margin-bottom: max(0px, calc(var(--_margin) - var(--foliate-reserved-bottom, 0px)));
+            /* The text starts half a gap inside the container, which starts
+               this far inside the view. */
+            --_side-left: max(var(--_half-gap), calc(var(--foliate-reserved-left, 0px) - var(--_half-gap)));
+            --_side-right: max(var(--_half-gap), calc(var(--foliate-reserved-right, 0px) - var(--_half-gap)));
             display: grid;
             grid-template-columns:
-                minmax(var(--_half-gap), 1fr)
+                minmax(var(--_side-left), 1fr)
                 var(--_half-gap)
                 minmax(0, calc(var(--_max-width) - var(--_gap)))
                 var(--_half-gap)
-                minmax(var(--_half-gap), 1fr);
+                minmax(var(--_side-right), 1fr);
             grid-template-rows:
                 minmax(var(--_margin-top), 1fr)
                 minmax(0, var(--_max-height))
@@ -214,6 +219,10 @@ export class Paginator extends HTMLElement {
             --_max-column-count-spread: var(--_max-column-count-portrait);
             --_max-width: var(--_max-block-size);
             --_max-height: calc(var(--_max-inline-size) * var(--_max-column-count-spread));
+            /* Lines run down the page: the gap pads them above and below, and
+               the first line sits at the container's own side. */
+            --_side-left: max(var(--_half-gap), var(--foliate-reserved-left, 0px));
+            --_side-right: max(var(--_half-gap), var(--foliate-reserved-right, 0px));
         }
         @container (orientation: portrait) {
             #top {
@@ -242,10 +251,16 @@ export class Paginator extends HTMLElement {
             overflow: hidden scroll;
             display: flex;
             flex-direction: column;
+            /* The section pads its text by the gap; what is reserved past that
+               narrows the scroller. */
+            margin-left: max(0px, calc(var(--foliate-reserved-left, 0px) - var(--_gap)));
+            margin-right: max(0px, calc(var(--foliate-reserved-right, 0px) - var(--_gap)));
         }
         :host([flow="scrolled"]) #top.vertical #container {
             overflow: scroll hidden;
             flex-direction: row;
+            margin-left: var(--foliate-reserved-left, 0px);
+            margin-right: var(--foliate-reserved-right, 0px);
         }
         /* ReadAware patch: the scroll-mode scroller lives in this closed shadow
            root, out of reach of the app's global scrollbar CSS — so mirror that

@@ -1138,7 +1138,8 @@ export function ReaderShellOverlay({
           style={{
             width: isPhone ? undefined : sizes.chat,
             backgroundColor: "var(--ra-main-surface-color)",
-            ...(isPhone ? phoneSheetInsets : { paddingRight: "var(--ra-safe-right)" }),
+            paddingRight: "var(--ra-safe-right)",
+            ...(isPhone ? { ...phoneSheetInsets, paddingLeft: "var(--ra-safe-left)" } : {}),
           }}
         >
           {!isPhone && (

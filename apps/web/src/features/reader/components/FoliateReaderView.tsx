@@ -2955,12 +2955,18 @@ export function FoliateReaderView({
           // it, which left a phone's paginated pages ~80px of blank below the
           // last line. The strips borrow the same margin seam: reserved space
           // on their side grows by the strip height, so enabling one never
-          // reflows text that already fit.
+          // reflows text that already fit. Beside the text there is only the
+          // reservation: the page's own surface, its taps and its swipes reach
+          // the window's edge. A fixed page has no margin to give, so it is
+          // held clear by padding.
           {
             paddingTop: pageInsets.top,
             paddingBottom: pageInsets.bottom,
+            ...(isFixedLayout ? { paddingLeft: pageInsets.left, paddingRight: pageInsets.right } : {}),
             "--foliate-reserved-top": pageInsets.top,
+            "--foliate-reserved-right": pageInsets.right,
             "--foliate-reserved-bottom": pageInsets.bottom,
+            "--foliate-reserved-left": pageInsets.left,
           } as CSSProperties
         }
       />

@@ -265,6 +265,9 @@ export function ReaderWorkspace({
           {
             left: docks.left,
             right: docks.right,
+            // A dock beside the page covers the inset on its side as well.
+            ...(docks.left ? { "--ra-safe-left": "0px" } : {}),
+            ...(docks.right ? { "--ra-safe-right": "0px" } : {}),
             // The pinned bar already clears the status bar above the column,
             // so nothing inside the column has that inset left to clear.
             ...(headerPinned

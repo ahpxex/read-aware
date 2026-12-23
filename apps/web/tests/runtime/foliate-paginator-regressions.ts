@@ -563,6 +563,59 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
     }
   });
 
+  await check("text keeps clear of the room the host reserves beside it, in every flow and direction", async () => {
+    // A turned phone: a notch at the left, a navigation bar at the right.
+    const [left, right] = [150, 110];
+    const urls = [
+      page("Clear of the notch ".repeat(400)),
+      page("纵向排版测试。".repeat(250), "body { writing-mode: vertical-rl; line-height: 2; }"),
+    ];
+    const renderer = mount();
+    /** How near the text on screen comes to the view's left and right sides. */
+    const sides = () => {
+      const doc = renderer.getContents()[0]?.doc;
+      const frame = doc?.defaultView?.frameElement;
+      const scroller = frame?.parentElement?.parentElement;
+      if (!doc || !frame || !scroller) throw new Error("Missing section frame");
+      const host = renderer.getBoundingClientRect();
+      const shown = scroller.getBoundingClientRect();
+      const origin = frame.getBoundingClientRect();
+      const range = doc.createRange();
+      range.selectNodeContents(doc.body);
+      const lines = Array.from(range.getClientRects(), (line) => ({
+        left: Math.max(line.left + origin.left, shown.left),
+        right: Math.min(line.right + origin.left, shown.right),
+      })).filter((line) => line.right > line.left);
+      if (!lines.length) throw new Error("No text on screen");
+      return {
+        left: Math.round(Math.min(...lines.map((line) => line.left)) - host.left),
+        right: Math.round(host.right - Math.max(...lines.map((line) => line.right))),
+      };
+    };
+    try {
+      renderer.open({ sections: urls.map((url, index) => ({ id: index, size: 1000, load: () => url })) });
+      for (const flow of ["paginated", "scrolled"])
+        for (const index of [0, 1]) {
+          renderer.style.removeProperty("--foliate-reserved-left");
+          renderer.style.removeProperty("--foliate-reserved-right");
+          renderer.setAttribute("flow", flow);
+          await renderer.goTo({ index });
+          const free = sides();
+          if (free.left >= left) throw new Error(`${flow} ${index}: the text starts ${free.left}px in on its own`);
+          renderer.style.setProperty("--foliate-reserved-left", `${left}px`);
+          renderer.style.setProperty("--foliate-reserved-right", `${right}px`);
+          renderer.render();
+          await renderer.goTo({ index });
+          const kept = sides();
+          // Half a pixel of rounding, and the gap's own share of a narrower container.
+          if (kept.left < left - 8 || kept.right < right - 8)
+            throw new Error(`${flow} ${index}: text ${kept.left}/${kept.right}px from the sides, not ${left}/${right}`);
+        }
+    } finally {
+      dispose(renderer, urls);
+    }
+  });
+
   await check("scrolled images have finite limits and vertical/RTL pages retain readable geometry", async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 1000;

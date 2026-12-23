@@ -30,7 +30,7 @@ export function ReaderPageTurnControls({ visible, onPrev, onNext }: ReaderPageTu
 
   return (
     <>
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-30 flex items-center pl-1 sm:pl-3 pointer-coarse:hidden">
+      <div className="pointer-events-none absolute inset-y-0 left-[var(--ra-safe-left)] z-30 flex items-center pl-1 sm:pl-3 pointer-coarse:hidden">
         <IconButton
           size="md"
           label={t("previousPage")}
@@ -39,7 +39,7 @@ export function ReaderPageTurnControls({ visible, onPrev, onNext }: ReaderPageTu
           icon={<CaretLeft size={24} weight="regular" aria-hidden="true" />}
         />
       </div>
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-30 flex items-center pr-1 sm:pr-3 pointer-coarse:hidden">
+      <div className="pointer-events-none absolute inset-y-0 right-[var(--ra-safe-right)] z-30 flex items-center pr-1 sm:pr-3 pointer-coarse:hidden">
         <IconButton
           size="md"
           label={t("nextPage")}

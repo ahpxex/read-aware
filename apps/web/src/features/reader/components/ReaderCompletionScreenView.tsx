@@ -195,13 +195,13 @@ export function ReaderCompletionScreenView({
         label={t("completion.backToBook")}
         size="sm"
         onClick={onDismiss}
-        className="absolute right-4 z-10 transition-[top] duration-250 ease-out"
+        className="absolute right-[calc(1rem+var(--ra-safe-right))] z-10 transition-[top] duration-250 ease-out"
         style={{
           color: palette.muted,
           // The top bar is `fixed` and paints over this screen. Sitting under it
           // left the button visible but unclickable — the bar's own icons won
           // every hit test. Step below the bar while it is showing.
-          top: shellVisible ? "calc(var(--ra-reader-bar-height) + 0.5rem)" : "1rem",
+          top: shellVisible ? "calc(var(--ra-reader-bar-height) + 0.5rem)" : "calc(1rem + var(--ra-safe-top))",
         }}
       />
 

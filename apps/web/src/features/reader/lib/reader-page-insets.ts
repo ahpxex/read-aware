@@ -10,8 +10,8 @@ export type ReaderPageInsetsInput = {
 };
 
 /**
- * What the page keeps clear above and below its text, as CSS lengths: the safe
- * area and the strips.
+ * What the page keeps clear around its text, as CSS lengths: the safe area and,
+ * above and below, the strips.
  *
  * Reflowable pages take the top inset of a shown status bar even while it is
  * hidden. The bar comes and goes with the chrome, and a page whose height
@@ -27,11 +27,15 @@ export type ReaderPageInsetsInput = {
  */
 export function readerPageInsets({ strips, reflowsInPages, floatingTopBar }: ReaderPageInsetsInput): {
   top: string;
+  right: string;
   bottom: string;
+  left: string;
 } {
   const inset = (safe: string, strip: boolean) => (strip ? `calc(${safe} + ${READER_STRIP_HEIGHT_PX}px)` : safe);
   const bottom = inset("var(--ra-safe-bottom)", strips.bottom);
-  if (!reflowsInPages) return { top: inset("var(--ra-safe-top)", strips.top), bottom };
+  // A display cutout or navigation bar beside a landscape page.
+  const sides = { right: "var(--ra-safe-right)", left: "var(--ra-safe-left)" };
+  if (!reflowsInPages) return { top: inset("var(--ra-safe-top)", strips.top), bottom, ...sides };
   const top = inset("var(--ra-safe-top-full)", strips.top);
-  return { top: floatingTopBar ? `max(${top}, var(--ra-reader-bar-height-full))` : top, bottom };
+  return { top: floatingTopBar ? `max(${top}, var(--ra-reader-bar-height-full))` : top, bottom, ...sides };
 }

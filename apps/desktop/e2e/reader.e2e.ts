@@ -45,8 +45,7 @@ describe("reading an imported book", () => {
     await expect(foreword).not.toBeInViewport();
   });
 
-  // Understudy 0.2 captures on macOS only; 0.3 brings Linux and Windows, and removes this condition.
-  test.skipIf(process.platform !== "darwin")("captures the reader", async () => {
+  test("captures the reader", async () => {
     const png = await app.screenshot();
     // PNG signature and a full-resolution frame of the viewport. That is
     // 1280 x 800 unless the screen is smaller: the window cannot be taller

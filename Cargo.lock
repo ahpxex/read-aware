@@ -6396,9 +6396,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-understudy"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "daf43e176934d0d012e06bd5d2913977a2e149a9d3f6f5748b59233efd137d7a"
+checksum = "4c03f60bf3ca9a3c1779a04b1dde8209d4e31a437727d8bf70b36f541bf065f0"
 dependencies = [
  "axum",
  "block",
@@ -6412,6 +6412,8 @@ dependencies = [
  "tauri-plugin",
  "tokio",
  "uuid",
+ "webview2-com",
+ "windows 0.62.2",
 ]
 
 [[package]]

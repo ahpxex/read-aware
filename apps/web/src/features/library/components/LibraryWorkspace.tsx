@@ -4,7 +4,7 @@ import { Books } from "@phosphor-icons/react";
 import { Body, Button, EmptyState, InlineError, Skeleton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, useTranslation } from "@/i18n";
-import { Shelf } from "@/features/shelf/components/Shelf";
+import { Shelf, SHELF_GRID } from "@/features/shelf/components/Shelf";
 import { AddToCollectionDialog } from "@/features/shelf";
 import { BooksRemoveDialog } from "@/features/shelf/components/BookDialogs";
 import { CollectionHeader } from "@/features/shelf/components/CollectionHeader";
@@ -190,7 +190,10 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
     return collections.map((collection) => ({ collection, members: members.get(collection.id) ?? [] }));
   }, [activeCollectionId, books, collections]);
 
-  const sections = deriveShelfView(visible, shelfCollections, shelfView, t);
+  const sections = useMemo(
+    () => deriveShelfView(visible, shelfCollections, shelfView, t),
+    [visible, shelfCollections, shelfView, t],
+  );
 
   const collectionCount = activeCollection ? books.filter((b) => b.collectionId === activeCollection.id).length : 0;
 
@@ -251,7 +254,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
       ) : !isReady ? (
         // Skeleton shelf mirroring the real grid (see Shelf.tsx), so the load
         // reads as the shelf taking shape rather than a bare loading notice.
-        <div className="grid grid-cols-3 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-5 md:grid-cols-5 md:gap-x-6 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
+        <div className={SHELF_GRID}>
           {Array.from({ length: 12 }).map((_, index) => (
             <div key={index} className="space-y-2.5">
               <Skeleton variant="rectangular" className="aspect-[2/3] w-full rounded-mark" />

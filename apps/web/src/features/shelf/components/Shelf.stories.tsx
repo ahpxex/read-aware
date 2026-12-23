@@ -1,6 +1,9 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Button, ScrollArea } from "@read-aware/ui";
 import { Shelf } from "./Shelf";
-import type { LibraryBook, ShelfEntry } from "@/features/library/lib/library-types";
+import type { LibraryBook, ShelfEntry, ShelfSection } from "@/features/library/lib/library-types";
 
 const currentlyReading: LibraryBook[] = [
   {
@@ -383,5 +386,108 @@ export const OpeningBook: Story = {
     layout: "grid",
     sections: [{ label: "", entries: asEntries(allBooks) }],
     openingBookId: "1",
+  },
+};
+
+const THOUSANDS: LibraryBook[] = Array.from({ length: 5_000 }, (_, index) => ({
+  ...upNext[0]!,
+  id: `many-${index}`,
+  title: `Volume ${String(index).padStart(4, "0")}`,
+  author: `Author ${String(index % 1_700).padStart(4, "0")}`,
+}));
+const byAuthor: ShelfSection[] = Array.from({ length: 1_700 }, (_, author) => ({
+  label: `Author ${String(author).padStart(4, "0")}`,
+  entries: THOUSANDS.filter((_, index) => index % 1_700 === author).map((book) => ({ kind: "book", book })),
+}));
+
+/** The shelf on the app's scrolling surface, as the window holds it. */
+function ScrollingShelf({ sections, layout }: { sections: ShelfSection[]; layout: "grid" | "list" }) {
+  const [shown, setShown] = useState(sections);
+  return (
+    <>
+      {/* What a new title does under the title order: the book moves to another row. */}
+      <Button
+        size="sm"
+        onClick={() =>
+          setShown(([only, ...rest]) => [
+            { ...only!, entries: [...only!.entries.slice(1, 40), only!.entries[0]!, ...only!.entries.slice(40)] },
+            ...rest,
+          ])
+        }
+      >
+        Move the first book down
+      </Button>
+      <ScrollArea className="h-[600px]" aria-label="Shelf">
+        <Shelf sections={shown} layout={layout} />
+      </ScrollArea>
+    </>
+  );
+}
+
+const cards = (element: HTMLElement) => element.querySelectorAll("[data-shelf-entry]").length;
+const book = (canvasElement: HTMLElement, title: string) =>
+  within(canvasElement).queryByRole("button", { name: `Info about ${title}`, hidden: true });
+
+/** Scrolls the shelf and checks that `title` is in view then, and that few cards exist. */
+async function scrollTo(canvasElement: HTMLElement, where: number, title: string) {
+  const scroller = within(canvasElement).getByRole("region", { name: "Shelf" });
+  scroller.scrollTop = where * scroller.scrollHeight;
+  await waitFor(async () => {
+    const card = book(canvasElement, title)?.closest("[data-shelf-entry]")?.firstElementChild?.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    if (!card) throw new Error(`${title} is not rendered`);
+    await expect(card.bottom).toBeGreaterThan(view.top);
+    await expect(card.top).toBeLessThan(view.bottom);
+  });
+  await expect(cards(canvasElement)).toBeLessThan(300);
+}
+
+/** Thousands of books: only the covers around the view exist, each at its place on the whole shelf. */
+export const ThousandsOfBooks: Story = {
+  render: () => <ScrollingShelf sections={[{ label: "", entries: asEntries(THOUSANDS) }]} layout="grid" />,
+  play: async ({ canvasElement }) => {
+    await scrollTo(canvasElement, 0, "Volume 0000");
+    await scrollTo(canvasElement, 1, "Volume 4999");
+    await scrollTo(canvasElement, 0, "Volume 0000");
+  },
+};
+
+/** The same in the list, whose rows are as evenly spaced as those of a short shelf. */
+export const ThousandsInTheList: Story = {
+  render: () => <ScrollingShelf sections={[{ label: "", entries: asEntries(THOUSANDS) }]} layout="list" />,
+  play: async ({ canvasElement }) => {
+    await scrollTo(canvasElement, 1, "Volume 4999");
+    await scrollTo(canvasElement, 0.5, "Volume 2502");
+  },
+};
+
+/** Grouped by author, a large shelf is thousands of small sections. */
+export const ThousandsOfAuthors: Story = {
+  render: () => <ScrollingShelf sections={byAuthor} layout="grid" />,
+  play: async ({ canvasElement }) => {
+    await scrollTo(canvasElement, 1, "Volume 3399");
+    // The card names its author too, so the section's own label is asked for.
+    await expect(
+      within(canvasElement).getByText("Author 1699", { selector: "[data-shelf-label], [data-shelf-label] *" }),
+    ).toBeInTheDocument();
+    await scrollTo(canvasElement, 0, "Volume 0000");
+  },
+};
+
+/** A book that moves out of the rendered rows keeps the dialog the reader has open on it. */
+export const MovedWithItsDialogOpen: Story = {
+  render: () => <ScrollingShelf sections={[{ label: "", entries: asEntries(THOUSANDS) }]} layout="list" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const remove = canvas.getByRole("button", { name: "Remove Volume 0000", hidden: true });
+    remove.focus();
+    await userEvent.click(remove, { pointerEventsCheck: 0 });
+    const dialog = await body.findByRole("dialog", { name: "Remove book?" });
+    // The write lands behind the dialog.
+    canvas.getByRole("button", { name: "Move the first book down", hidden: true }).click();
+    await waitFor(() => expect(book(canvasElement, "Volume 0001")).not.toBeNull());
+    await expect(dialog).toBeInTheDocument();
+    await expect(dialog).toHaveTextContent("Volume 0000");
   },
 };

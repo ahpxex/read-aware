@@ -36,25 +36,38 @@ const entryProgress = (entry: Entry) =>
     : Math.max(0, ...entry.members.map((book) => book.progressPercent));
 const entryStarred = (entry: Entry) => entry.kind === "book" && Boolean(entry.book.starred);
 
-/** Starred books sort ahead of the rest, then fall back to the chosen order. */
-function withStarredFirst(next: (a: Entry, b: Entry) => number): (a: Entry, b: Entry) => number {
-  return (a, b) => Number(entryStarred(b)) - Number(entryStarred(a)) || next(a, b);
-}
+/** What an entry sorts by, worked out once: comparisons outnumber entries by far. */
+type SortKeys = { starred: number; amount: number; text: string; tie: string };
 
-function comparator(sort: ShelfSort): (a: Entry, b: Entry) => number {
+function sortKeys(entry: Entry, sort: ShelfSort): SortKeys {
+  const starred = Number(entryStarred(entry));
   switch (sort) {
     case "added":
-      return (a, b) => entryAdded(b) - entryAdded(a);
+      return { starred, amount: entryAdded(entry), text: "", tie: "" };
     case "title":
-      return (a, b) => entryTitle(a).localeCompare(entryTitle(b));
+      return { starred, amount: 0, text: entryTitle(entry), tie: "" };
     case "author":
-      return (a, b) => entryAuthor(a).localeCompare(entryAuthor(b)) || entryTitle(a).localeCompare(entryTitle(b));
+      return { starred, amount: 0, text: entryAuthor(entry), tie: entryTitle(entry) };
     case "progress":
-      return (a, b) => entryProgress(b) - entryProgress(a);
+      return { starred, amount: entryProgress(entry), text: "", tie: "" };
     case "recent":
     default:
-      return (a, b) => entryRecent(b) - entryRecent(a);
+      return { starred, amount: entryRecent(entry), text: "", tie: "" };
   }
+}
+
+const collator = new Intl.Collator();
+const compareText = (a: string, b: string) => (a === b ? 0 : collator.compare(a, b));
+
+/** The entries in the chosen order, starred books ahead of the rest. */
+function sortEntries(entries: Entry[], sort: ShelfSort): Entry[] {
+  return entries
+    .map((entry) => ({ entry, keys: sortKeys(entry, sort) }))
+    .sort(
+      ({ keys: a }, { keys: b }) =>
+        b.starred - a.starred || b.amount - a.amount || compareText(a.text, b.text) || compareText(a.tie, b.tie),
+    )
+    .map(({ entry }) => entry);
 }
 
 const STATUS_ORDER: LibraryBook["readingStatus"][] = ["reading", "unread", "finished"];
@@ -90,25 +103,25 @@ export function deriveShelfView(
   view: ShelfView,
   t: TFunction<"shelf">,
 ): ShelfSection[] {
-  const order = withStarredFirst(comparator(view.sort));
-  const byOrder = (a: LibraryBook, b: LibraryBook) => order({ kind: "book", book: a }, { kind: "book", book: b });
+  const asEntry = (book: LibraryBook): Entry => ({ kind: "book", book });
+  const sortBooks = (list: LibraryBook[]) =>
+    sortEntries(list.map(asEntry), view.sort).flatMap((entry) => (entry.kind === "book" ? [entry.book] : []));
   // Members follow the shelf's order too, so the stack's front cover is the
   // member this view would show first.
   const collectionEntries: Entry[] = collections.map(({ collection, members }) => ({
     kind: "collection",
     collection,
-    members: [...members].sort(byOrder),
+    members: sortBooks(members),
   }));
 
   if (view.group === "none") {
-    const entries = [...collectionEntries, ...books.map((book): Entry => ({ kind: "book", book }))].sort(order);
+    const entries = sortEntries([...collectionEntries, ...books.map(asEntry)], view.sort);
     return entries.length ? [{ label: "", entries }] : [];
   }
 
-  const sorted = [...books].sort(byOrder);
-  const asEntry = (book: LibraryBook): Entry => ({ kind: "book", book });
+  const sorted = sortBooks(books);
   const lead: ShelfSection[] = collectionEntries.length
-    ? [{ label: t("groupSection.collections"), entries: [...collectionEntries].sort(order) }]
+    ? [{ label: t("groupSection.collections"), entries: sortEntries(collectionEntries, view.sort) }]
     : [];
 
   if (view.group === "status") {
@@ -132,6 +145,6 @@ export function deriveShelfView(
 
   return [
     ...lead,
-    ...[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([label, entries]) => ({ label, entries })),
+    ...[...groups.entries()].sort(([a], [b]) => compareText(a, b)).map(([label, entries]) => ({ label, entries })),
   ];
 }

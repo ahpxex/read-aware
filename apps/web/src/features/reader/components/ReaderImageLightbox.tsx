@@ -16,6 +16,7 @@ import { nativeResourceFiles } from "@/platform/resource-files";
 import { createLogger } from "@/platform/logger";
 import { useZoomPan } from "../hooks/useZoomPan";
 import { useImageControls } from "../hooks/useImageControls";
+import { useBackInterceptor } from "@/hooks/useBackInterceptor";
 import type { DomainActor } from "@/platform/domain-actor";
 import type { ImageViewLifetime } from "../hooks/useImageViewer";
 import { focusWithReadingSource } from "../lib/reading-document-input";
@@ -42,6 +43,11 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
   const { t } = useTranslation("reader");
   const zoom = useZoomPan(lifetime?.opening);
   useImageControls(zoom, session, onClose, undefined, viewerId, lifetime);
+  // The viewer is the layer on top, so Android's back closes it, not the book.
+  useBackInterceptor(() => {
+    onClose();
+    return true;
+  });
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   // The section's blob URL dies when foliate unloads the page under the open
@@ -165,7 +171,9 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
       aria-modal="true"
       aria-label={alt ?? t("imageViewer.label")}
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex flex-col bg-stone-950/90 outline-none"
+      // Above the reader's chrome (z-50): a top bar or dock left over the
+      // viewer looks live, yet no tap on the picture puts it away.
+      className="fixed inset-0 z-[60] flex flex-col bg-stone-950/90 outline-none"
       onKeyDown={(event) => {
         if (event.key === "+" || event.key === "=") zoom.zoomIn();
         else if (event.key === "-") zoom.zoomOut();
@@ -198,7 +206,7 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
           style={zoom.style}
         />
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-5">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-5 pb-[calc(1.25rem+var(--ra-safe-bottom))]">
         {alt && <Caption className="max-w-xl truncate text-stone-400">{alt}</Caption>}
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-surface bg-stone-900/95 px-1.5 py-1">
           <IconButton

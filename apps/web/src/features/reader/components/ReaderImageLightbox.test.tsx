@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test"
 import { act } from "react";
 import { placeAt } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { BACK_REQUEST_EVENT, claimBackRequest } from "@/platform/back-navigation";
 import { ReaderImageLightbox } from "./ReaderImageLightbox";
 
 let app: AppDom;
@@ -200,4 +201,12 @@ test("dragging a zoomed picture by the empty stage beside it does not close it",
 test("a picture without a description is named for what it is", async () => {
   await open(null);
   expect(app.screen.getByRole("dialog", { name: "Image viewer" })).toBeDefined();
+});
+
+test("Android's back closes the viewer, and nothing behind it takes the gesture", async () => {
+  const { closed } = await open();
+  const back = new app.window.Event(BACK_REQUEST_EVENT, { cancelable: true });
+  await act(async () => claimBackRequest(back));
+  expect(closed).toHaveLength(1);
+  expect(back.defaultPrevented).toBe(true);
 });

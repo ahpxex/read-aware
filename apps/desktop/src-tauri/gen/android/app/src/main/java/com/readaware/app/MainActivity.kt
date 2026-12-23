@@ -854,9 +854,11 @@ class MainActivity : TauriActivity() {
 
   /** Push the system-bar + cutout insets into the web layer's CSS variables. */
   private fun applySafeAreaToWebView(insets: WindowInsetsCompat) {
-    val bars = insets.getInsets(
-      WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-    )
+    val barTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+    val bars = insets.getInsets(barTypes)
+    // The top inset with the status bar shown, hidden or not: the reader lays
+    // its pages out against it, so hiding the bar does not reflow the book.
+    val fullTop = insets.getInsetsIgnoringVisibility(barTypes).top
     // While the IME is up, the content view is already padded past it (see the
     // insets listener), so the webview's bottom edge sits above the keyboard —
     // and above the nav bar the keyboard covers. Keeping the nav-bar value in
@@ -869,6 +871,7 @@ class MainActivity : TauriActivity() {
       (function () {
         var s = document.documentElement.style;
         s.setProperty('--ra-safe-top', '${bars.top / density}px');
+        s.setProperty('--ra-safe-top-full', '${maxOf(bars.top, fullTop) / density}px');
         s.setProperty('--ra-safe-right', '${bars.right / density}px');
         s.setProperty('--ra-safe-bottom', '${safeBottom / density}px');
         s.setProperty('--ra-safe-left', '${bars.left / density}px');

@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Spinner } from "@read-aware/ui";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "@/i18n";
@@ -19,6 +19,7 @@ import { FoliateReaderView } from "./FoliateReaderView";
 import { ReaderShellOverlay } from "./ReaderShellOverlay";
 import { useReaderDockReservation } from "../hooks/useReaderDockReservation";
 import { useReaderHeaderPinned } from "../hooks/useReaderPins";
+import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
 import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
 import { ReaderFailureView } from "./ReaderFailureView";
 import { resolveHeaderFooterLayout } from "../lib/header-footer-layout";
@@ -128,6 +129,7 @@ export function ReaderWorkspace({
   // A pinned top bar stays on screen, so the page starts below it; known
   // before the chrome mounts for the same reason as the docks' room.
   const headerPinned = useReaderHeaderPinned();
+  const { exclusive: isPhone } = useReaderResponsiveLayout();
   const { effective: readerSettings } = useReaderAppearance(selectedBook.id);
   const readerPalette = useReaderPalette(readerSettings.theme);
   const themeBg = readerPalette.bg;
@@ -258,7 +260,17 @@ export function ReaderWorkspace({
           text once instead of hiding part of it. */}
       <div
         className="absolute bottom-0"
-        style={{ top: headerPinned ? "var(--ra-reader-bar-height)" : 0, left: docks.left, right: docks.right }}
+        style={
+          {
+            left: docks.left,
+            right: docks.right,
+            // The pinned bar already clears the status bar above the column,
+            // so nothing inside the column has that inset left to clear.
+            ...(headerPinned
+              ? { top: "var(--ra-reader-bar-height)", "--ra-safe-top": "0px", "--ra-safe-top-full": "0px" }
+              : { top: 0 }),
+          } as CSSProperties
+        }
       >
         {readerSource ? (
           <FoliateReaderView
@@ -267,6 +279,7 @@ export function ReaderWorkspace({
             readerSettings={readerSettings}
             shellVisible={overlayVisible}
             stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
+            floatingTopBar={!headerPinned && !isPhone}
             onCloseReader={closeReader}
             onRetryOpen={() => onRetryOpen(selectedBook)}
             onContentClick={onToggleShell}

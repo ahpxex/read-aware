@@ -152,7 +152,7 @@ import {
   visibleFrameRectInRoot,
 } from "../lib/frame-geometry";
 import { resolvePageTurnTap, type PageTurnTap } from "../lib/page-turn-tap";
-import { READER_STRIP_HEIGHT_PX } from "../lib/header-footer-layout";
+import { readerPageInsets } from "../lib/reader-page-insets";
 import { useVolumeKeySteps } from "../hooks/useVolumeKeySteps";
 import type { ReadingModeSupport } from "../hooks/useReadingModeSupport";
 import type { ReaderEngineSession } from "../lib/reader-engine-session";
@@ -171,6 +171,8 @@ type FoliateReaderViewProps = {
    *  the viewport padding AND the paginator's reserved margin so they borrow
    *  from the page margin instead of reflowing or covering text. */
   stripSpace?: { top: boolean; bottom: boolean };
+  /** The reader's top bar floats over the page when it shows (see readerPageInsets). */
+  floatingTopBar?: boolean;
   /** Leave the reader for the shelf — offered on the end-of-book screen. */
   onCloseReader?: () => void;
   onRetryOpen?: () => void;
@@ -338,6 +340,7 @@ export function FoliateReaderView({
   readerSettings = DEFAULT_READER_SETTINGS,
   shellVisible = false,
   stripSpace = { top: false, bottom: false },
+  floatingTopBar = false,
   onCloseReader,
   onRetryOpen,
   onContentClick,
@@ -2920,15 +2923,14 @@ export function FoliateReaderView({
   // Single-page mode retains its explicit edge controls.
   const showPageTurnControls = readingMode === "paginated-single" && !isLoading && !error;
 
-  // Each strip adds its height to the side it sits on — padding holds the
-  // content back while the matching `--foliate-reserved-*` lets the paginator
-  // take the space out of the page margin instead of the text column.
-  const stripTopInset = stripSpace.top
-    ? `calc(var(--ra-safe-top) + ${READER_STRIP_HEIGHT_PX}px)`
-    : "var(--ra-safe-top)";
-  const stripBottomInset = stripSpace.bottom
-    ? `calc(var(--ra-safe-bottom) + ${READER_STRIP_HEIGHT_PX}px)`
-    : "var(--ra-safe-bottom)";
+  // Padding holds the content back while the matching `--foliate-reserved-*`
+  // lets the paginator take the space out of the page margin instead of the
+  // text column.
+  const pageInsets = readerPageInsets({
+    strips: stripSpace,
+    reflowsInPages: !isFixedLayout && readingMode !== "scroll",
+    floatingTopBar,
+  });
 
   return (
     <section ref={readerRootRef} className="relative h-full w-full overflow-hidden">
@@ -2955,10 +2957,10 @@ export function FoliateReaderView({
           // on their side grows by the strip height, so enabling one never
           // reflows text that already fit.
           {
-            paddingTop: stripTopInset,
-            paddingBottom: stripBottomInset,
-            "--foliate-reserved-top": stripTopInset,
-            "--foliate-reserved-bottom": stripBottomInset,
+            paddingTop: pageInsets.top,
+            paddingBottom: pageInsets.bottom,
+            "--foliate-reserved-top": pageInsets.top,
+            "--foliate-reserved-bottom": pageInsets.bottom,
           } as CSSProperties
         }
       />

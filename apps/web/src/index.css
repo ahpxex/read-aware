@@ -132,12 +132,20 @@
   --ra-safe-right: env(safe-area-inset-right, 0px);
   --ra-safe-bottom: env(safe-area-inset-bottom, 0px);
   --ra-safe-left: env(safe-area-inset-left, 0px);
+  /* The top inset with the status bar shown, whether or not it is. Immersive
+     reading hides the bar and gives --ra-safe-top back; a page laid out against
+     that would reflow each time the reader's chrome comes or goes. Android sets
+     it with the insets (MainActivity), iOS as the bar hides (status-bar.ts). */
+  --ra-safe-top-full: var(--ra-safe-top);
 
   /* Height of the reader's top bar: a 3rem content band that grows downward
      past a mobile status bar. Anything that has to sit CLEAR of that bar reads
      it from here rather than restating the sum — the end-of-book screen's close
      button does, since the bar is `fixed` and would otherwise cover it. */
   --ra-reader-bar-height: calc(3rem + var(--ra-safe-top));
+  /* The bar as it stands while on screen, when the status bar is too: what a
+     page has to keep clear so that the bar never covers a line of it. */
+  --ra-reader-bar-height-full: calc(3rem + var(--ra-safe-top-full));
 }
 
 /* Dark app theme. Flips the token-driven surfaces (paper canvas, main surface,

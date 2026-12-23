@@ -1,5 +1,21 @@
 import { invoke } from "./ipc";
-import { isMobileOS, isTauri } from "./environment";
+import { isIOS, isMobileOS, isTauri } from "./environment";
+
+let hiddenNow = false;
+/** The top inset last seen with the status bar shown, by the window's orientation. */
+const shownInset: { portrait: number; landscape: number } = { portrait: 0, landscape: 0 };
+
+/**
+ * Keep `--ra-safe-top-full` (see index.css) at the inset the shown status bar
+ * takes while the bar is hidden. Android's shell reports that inset itself;
+ * iOS only changes `env(safe-area-inset-top)`, so it is read as the bar goes.
+ */
+function holdTopInset(): void {
+  const root = document.documentElement;
+  const orientation = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+  if (!hiddenNow) shownInset[orientation] = parseFloat(getComputedStyle(root).getPropertyValue("--ra-safe-top")) || 0;
+  root.style.setProperty("--ra-safe-top-full", `max(var(--ra-safe-top), ${shownInset[orientation]}px)`);
+}
 
 /**
  * Show/hide the mobile system status bar (immersive reading). Android goes
@@ -8,6 +24,14 @@ import { isMobileOS, isTauri } from "./environment";
  */
 export async function setStatusBarHidden(hidden: boolean): Promise<void> {
   if (!isTauri() || !isMobileOS()) return;
+  if (isIOS()) {
+    if (hidden) holdTopInset();
+    if (hidden !== hiddenNow) {
+      if (hidden) window.addEventListener("resize", holdTopInset);
+      else window.removeEventListener("resize", holdTopInset);
+    }
+    hiddenNow = hidden;
+  }
   try {
     await invoke("set_status_bar_hidden", { hidden });
   } catch {

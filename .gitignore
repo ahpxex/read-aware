@@ -44,6 +44,9 @@ target
 demo
 .devin/
 
+# Sandboxes: app instances with their data (apps/desktop/sandbox)
+/.sandbox/
+
 # Source maps of the last production build, archived per release by CI
 # (build/archive-sourcemaps.ts); never part of dist/.
 /apps/web/sourcemaps/

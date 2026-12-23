@@ -146,6 +146,11 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   instance: the test answers them through Understudy's stand-ins, so open new
   dialogs through `apps/web/src/platform/native-dialog.ts` or, natively,
   `src-tauri/src/stand_ins.rs`.
+- `bun run sandbox` ([sandbox](docs/development/sandbox.md)) runs any number of
+  instances side by side, each with its own data, around a local relay whose
+  network can be broken per device, with a fake model and WebDAV server, and
+  makes libraries of thousands of books for load tests. Use it for manual and
+  exploratory checks, sync between devices, and anything that must stay open.
 - [Test layers](docs/development/testing.md): unit, component, story, integration,
   reader runtime and e2e, and what each proves. Integration tests
   (`installAppDom`) stand in only for the native side, below `platform/ipc`.

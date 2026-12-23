@@ -9,13 +9,14 @@
  * launches.
  */
 import { Database } from "bun:sqlite";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   type LaunchedApp,
   launch,
   PREPARED_ENV,
   type Prepared,
+  type Profile,
   type ReadyCheck,
   type Viewport,
 } from "@ahpx/understudy";
@@ -28,7 +29,7 @@ const EXE = process.platform === "win32" ? ".exe" : "";
 /** Cargo profile of the e2e build: its own output directory beside `bun run dev`'s. */
 const PROFILE = "e2e";
 export const APP_BINARY = join(REPO_ROOT, "target", PROFILE, `read-aware-desktop${EXE}`);
-const RA_BINARY = join(REPO_ROOT, "target", PROFILE, `ra${EXE}`);
+export const RA_BINARY = join(REPO_ROOT, "target", PROFILE, `ra${EXE}`);
 
 /**
  * Where the e2e frontend finds the first-party sync relay: `LocalRelay`
@@ -136,6 +137,14 @@ export interface ReadAwareLaunchOptions {
    * from its settings store (`read-aware-sync-relay-url`, sync-scheduler.ts).
    */
   relay?: string;
+  /**
+   * The root of a closed instance's profile (`keepProfile`) to go on from: its
+   * home moves into the new profile and the old root is removed, so the app
+   * starts as that device, with its library, settings and webview storage.
+   */
+  resume?: string;
+  /** Hears of the new profile as soon as it holds the resumed device, before the app starts. */
+  onProfile?: (profile: Profile) => void;
 }
 
 /** The app's settings key for the developer relay override (sync-scheduler.ts). */
@@ -157,8 +166,12 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     keepProfile: options.keepProfile ?? process.env[KEEP_PROFILES_ENV] === "1",
     locale: options.locale ?? "en-US",
     seed: async (profile) => {
+      if (options.resume) resumeProfile(options.resume, profile);
+      options.onProfile?.(profile);
       if (!options.library?.length && !options.relay) return;
-      await run([RA_BINARY, "--data-dir", profile.dataDir, "init"], REPO_ROOT);
+      if (!existsSync(join(profile.dataDir, "read-aware.db"))) {
+        await run([RA_BINARY, "--data-dir", profile.dataDir, "init"], REPO_ROOT);
+      }
       if (options.library?.length) {
         await run(
           [RA_BINARY, "--data-dir", profile.dataDir, "import", ...options.library.map((file) => resolve(file))],
@@ -169,6 +182,15 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     },
     ready: frontendMounted,
   });
+}
+
+/** Moves the home and the log of a closed instance's profile into `profile`, in place of the old root. */
+function resumeProfile(root: string, profile: Profile): void {
+  rmSync(profile.home, { recursive: true, force: true });
+  renameSync(join(root, "home"), profile.home);
+  const log = join(root, "app.log");
+  if (existsSync(log)) renameSync(log, profile.logFile);
+  rmSync(root, { recursive: true, force: true });
 }
 
 /** Writes the developer relay override into a library's device-local settings (`app_kv`). */

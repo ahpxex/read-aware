@@ -16,6 +16,7 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 | 在 Android 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:android` |
 | 桌面、iPhone、Android 三端同一账号同步 | `bun run --filter @read-aware/desktop test:e2e:devices` |
 | 驱动正在运行的 `bun run dev` | `bun run understudy snapshot`、`bun run understudy click ref=e5` 等，完整命令见 `bun run understudy --help` |
+| 多开实例、断网、长期保留数据 | `bun run sandbox up laptop phone`，见 [沙箱](sandbox.md) |
 | 启动一个隔离实例 | `bun run understudy launch -- --library book.epub`，之后的命令加 `--session <打印出的文件>`，用完 `bun run understudy close --session <文件>` |
 
 在 `apps/desktop` 里也可以直接用 `bun run test:e2e`、`bun run test:e2e:ios`、`bun run test:e2e:android`
@@ -87,6 +88,7 @@ ReadAware 的源码和构建环境，所以每个 release 附带一个**测试�
 
 | 文件 | 覆盖内容 |
 | --- | --- |
+| `sandbox.e2e.ts` | `bun run sandbox`：设备互不相通、断网后补上、崩溃和整体关闭后数据与登录都在 |
 | `shelf.e2e.ts` | 空书库的导入引导、主导航切换、空的阅读统计，未配置 API key 时 Agent 报错并能跳到 AI 设置 |
 | `library.e2e.ts` | 书架列出书和作者、星标、列表视图与阅读状态、按书名和作者排序名排序、命令面板按作者找书并打开 |
 | `book-details.e2e.ts` | 详情里的文件元数据、编辑书名后书架跟着变、取消编辑、删除前确认 |

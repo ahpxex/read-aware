@@ -35,20 +35,24 @@ export class LocalRelay {
     /** Where the relay listens. */
     readonly origin: string,
     private readonly inspectorPort: number,
+    /** The directory outlives the relay: `stop` leaves it, and a later start finds what it stored. */
+    private readonly keepsState: boolean,
   ) {}
 
   /**
-   * Applies the relay's migrations to a fresh state directory and starts the
-   * Worker on it, on `E2E_RELAY_ORIGIN` unless `origin` says otherwise.
+   * Applies the relay's pending migrations and starts the Worker, on
+   * `E2E_RELAY_ORIGIN` unless `origin` says otherwise. Its state goes into a
+   * throwaway directory, or into `root`, which is kept (a sandbox's relay,
+   * ../sandbox, remembers its accounts from one run to the next).
    */
-  static async start(options: { origin?: string } = {}): Promise<LocalRelay> {
+  static async start(options: { origin?: string; root?: string } = {}): Promise<LocalRelay> {
     const origin = options.origin ?? E2E_RELAY_ORIGIN;
     if (await answers(origin)) {
       throw new Error(`Something already answers on ${origin}; the e2e relay needs that address.`);
     }
-    const root = mkdtempSync(join(tmpdir(), "readaware-e2e-relay-"));
+    const root = options.root ?? mkdtempSync(join(tmpdir(), "readaware-e2e-relay-"));
     const state = join(root, "state");
-    mkdirSync(state);
+    mkdirSync(state, { recursive: true });
     // An empty env file in place of .dev.vars: no secret of the developer's.
     const envFile = join(root, "empty.env");
     writeFileSync(envFile, "");
@@ -65,7 +69,12 @@ export class LocalRelay {
       console.warn("applying the relay's migrations again:", error);
       return migrate();
     });
-    const relay = new LocalRelay(root, origin, origin === E2E_RELAY_ORIGIN ? INSPECTOR_PORT : await freePort());
+    const relay = new LocalRelay(
+      root,
+      origin,
+      origin === E2E_RELAY_ORIGIN ? INSPECTOR_PORT : await freePort(),
+      options.root !== undefined,
+    );
     await relay.serve();
     return relay;
   }
@@ -186,10 +195,10 @@ export class LocalRelay {
     return row.used;
   }
 
-  /** Stops the Worker and removes its state. */
+  /** Stops the Worker and removes its state, unless it was started on a directory of the caller's. */
   async stop(): Promise<void> {
     await this.halt();
-    await removeReleased(this.root);
+    if (!this.keepsState) await removeReleased(this.root);
   }
 }
 
@@ -197,7 +206,7 @@ export class LocalRelay {
  * Removes a directory a process that just ended kept files open in. Windows
  * lets go of them a moment after the exit, and refuses the removal until then.
  */
-async function removeReleased(path: string): Promise<void> {
+export async function removeReleased(path: string): Promise<void> {
   const deadline = Date.now() + 15_000;
   for (;;) {
     try {

@@ -58,12 +58,12 @@ export class FakeModel {
 
   private constructor(private readonly server: ReturnType<typeof Bun.serve>) {}
 
-  /** Listens on a free loopback port. */
-  static start(): FakeModel {
+  /** Listens on a free loopback port, or on `port`. */
+  static start(port = 0): FakeModel {
     let model: FakeModel | undefined;
     const server = Bun.serve({
       hostname: "127.0.0.1",
-      port: 0,
+      port,
       fetch: (request) => {
         if (!model) return new Response("Starting", { status: 503 });
         return model.handle(request);

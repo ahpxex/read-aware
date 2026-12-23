@@ -29,11 +29,11 @@ export class FakeWebdav {
     private readonly moves: boolean,
   ) {}
 
-  static start(username: string, password: string, options: { move?: boolean } = {}): FakeWebdav {
+  static start(username: string, password: string, options: { move?: boolean; port?: number } = {}): FakeWebdav {
     let dav: FakeWebdav | undefined;
     const server = Bun.serve({
       hostname: "127.0.0.1",
-      port: 0,
+      port: options.port ?? 0,
       // A held request (see `hold`) is silent until released; Bun's default
       // 10-second idle cut must not end it first.
       idleTimeout: 60,

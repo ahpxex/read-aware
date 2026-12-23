@@ -26,6 +26,7 @@
     "test:repo": "bun test --parallel --timeout=30000 ./scripts",
     "test:e2e": "bun run --cwd apps/desktop test:e2e",
     "understudy": "bun run --cwd apps/desktop understudy",
+    "sandbox": "bun apps/desktop/sandbox/cli.ts",
     "typecheck": "turbo run typecheck && bun run typecheck:repo",
     "typecheck:repo": "tsc --noEmit -p scripts",
     "eval:agent": "bun apps/web/scripts/agent-evals.ts",

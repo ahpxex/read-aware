@@ -360,12 +360,15 @@ export class FaultProxy {
     return new FaultProxy(new URL(upstream));
   }
 
-  /** Opens a lane for one device, on a port of its own. */
-  lane(name: string): ProxyLane {
+  /**
+   * Opens a lane for one device, on a port of its own: a free one, or `port`
+   * for a device that must find its lane where it was in an earlier run.
+   */
+  lane(name: string, port = 0): ProxyLane {
     const lane = new ProxyLane(name, this.upstream);
     const listener = Bun.listen<SocketData>({
       hostname: "127.0.0.1",
-      port: 0,
+      port,
       socket: {
         open(socket) {
           socket.data = newSocketData(lane, socket);

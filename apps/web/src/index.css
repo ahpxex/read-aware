@@ -284,12 +284,8 @@ html[data-tauri="true"] {
    to the visual viewport so that surplus can never exist; the app shell is
    fixed-viewport by design and every surface scrolls internally. */
 html[data-tauri="true"][data-os="ios"] {
-  /* A fixed body contributes no document height. With viewport-fit=cover,
-     WebKit can then resolve the visual/dynamic viewport to the safe rectangle
-     (subtracting BOTH insets), despite its native view filling the screen.
-     Give the root a full-screen layout floor independently of that viewport,
-     without adding the safe-area insets to the app's height a second time. */
-  min-height: 100svh;
+  /* A fixed body gives the root no height of its own. */
+  height: 100%;
 }
 html[data-tauri="true"][data-os="ios"] body {
   position: fixed;

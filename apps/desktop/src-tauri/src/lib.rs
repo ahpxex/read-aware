@@ -27,6 +27,8 @@ mod file_associations;
 mod folder_dialog;
 mod fonts;
 mod import;
+#[cfg(target_os = "ios")]
+mod ios_webview;
 mod ipc;
 #[cfg(test)]
 mod ipc_error_codes;
@@ -1646,6 +1648,10 @@ pub fn run() {
                     .background_color(paper_color(theme == "dark"));
             }
             let window = builder.build()?;
+            #[cfg(target_os = "ios")]
+            if let Err(error) = ios_webview::fill_window(&window) {
+                log::error!("The webview keeps its own safe-area margins: {error}");
+            }
 
             // macOS: real trackpad gesture phases for the reader's wheel
             // gestures (one page turn per physical swipe).

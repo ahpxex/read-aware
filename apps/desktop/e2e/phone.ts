@@ -69,6 +69,25 @@ export function phoneSuite(platform: string, launch: (options?: MobileLaunchOpti
       await expect(settings).toHaveCount(0);
     });
 
+    test("lays the page out over the whole screen", async () => {
+      // The webview runs edge to edge and the page clears the bars itself. An
+      // iOS webview starts out keeping clear of them too, and the page then
+      // stayed short of the screen by both insets until the phone was turned.
+      const page = await app.evaluate(() => {
+        const root = document.documentElement;
+        const body = document.body.getBoundingClientRect();
+        return {
+          layout: [root.clientWidth, root.clientHeight],
+          body: [Math.round(body.width), Math.round(body.height)],
+          visible: [window.innerWidth, window.innerHeight],
+          screen: [screen.width, screen.height],
+        };
+      });
+      assert(page.visible).toEqual(page.screen);
+      assert(page.layout).toEqual(page.screen);
+      assert(page.body).toEqual(page.screen);
+    });
+
     test("captures the device's screen", async () => {
       const png = await app.screenshot();
       // PNG signature, and the full screen: the page's width and at least its

@@ -91,9 +91,9 @@ test("an import records recovery ownership before bytes and releases it after a 
     order.push("bytes");
     return { sha256: "content-hash", byteSize: 7 };
   });
-  await expect(
-    importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t }),
-  ).rejects.toMatchObject({ code: "fs/no-space" });
+  await expect(importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t })).rejects.toMatchObject({
+    code: "fs/no-space",
+  });
   const commands = f.native.calls.map((call) => call.command);
   // The bytes are written between beginning the import and importing them.
   expect(commands).toEqual(["library_begin_import", "library_import", "library_finish_import"]);
@@ -105,9 +105,9 @@ test("cleanup failure cannot hide the original import failure and leaves the nat
   const f = setup();
   f.native.fail("library_finish_import", "fs/permission", "file release failed");
   f.native.fail("library_import", "fs/no-space", "import failed");
-  await expect(
-    importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t }),
-  ).rejects.toMatchObject({ code: "fs/no-space" });
+  await expect(importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t })).rejects.toMatchObject({
+    code: "fs/no-space",
+  });
 });
 
 test("resource imports run natively and use content deduplication even with matching name and size", async () => {
@@ -192,9 +192,7 @@ test("a cancelled file read writes no blob; cancellation during the accepted blo
     return new ArrayBuffer(7);
   });
   try {
-    await expect(
-      importBook({ kind: "file", file }, { t, signal: controller.signal }),
-    ).rejects.toBeDefined();
+    await expect(importBook({ kind: "file", file }, { t, signal: controller.signal })).rejects.toBeDefined();
     expect(put).not.toHaveBeenCalled();
     expect(native.calls).toEqual([]);
     expect(broadcast).not.toHaveBeenCalled();
@@ -206,9 +204,7 @@ test("a cancelled file read writes no blob; cancellation during the accepted blo
     accepted.abort();
     return { sha256: "content-hash", byteSize: 7 };
   });
-  expect((await importBook({ kind: "file", file }, { t, signal: accepted.signal })).status).toBe(
-    "imported",
-  );
+  expect((await importBook({ kind: "file", file }, { t, signal: accepted.signal })).status).toBe("imported");
   expect(broadcast).toHaveBeenCalledTimes(1);
 });
 

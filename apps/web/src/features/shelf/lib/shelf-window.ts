@@ -1,4 +1,4 @@
-import type { ShelfSection } from "@/features/library/lib/library-types";
+import type { ShelfSection } from "@/features/library";
 
 /**
  * Which part of a long shelf is rendered. Every card of a layout has the same

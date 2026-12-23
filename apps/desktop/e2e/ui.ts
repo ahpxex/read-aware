@@ -311,6 +311,25 @@ export function highlightListed(app: App, text: string): Locator {
 const PHONE_PAGE_TURNS = 6;
 
 /**
+ * Selects `text` in the paragraph matching `passage` of the open chapter. At a
+ * phone's width the passage may lie a page or two further on: turn until its
+ * words can be selected, one turn at a time (a phone animates each turn and
+ * drops a key pressed during it).
+ */
+export async function selectPassage(app: App, passage: RegExp, text: string): Promise<void> {
+  const paragraph = bookPage(app).getByText(passage);
+  for (let turn = 0; ; turn += 1) {
+    try {
+      await paragraph.selectText({ text, timeout: 2_000 });
+      return;
+    } catch (error) {
+      if (turn >= PHONE_PAGE_TURNS) throw error;
+    }
+    await app.keyboard.press("ArrowRight");
+  }
+}
+
+/**
  * Highlights `text` in the paragraph matching `passage` on the first page of
  * Refactoring's chapter 3, with a note when one is given, and leaves the book.
  */
@@ -318,19 +337,7 @@ export async function highlight(app: App, passage: RegExp, text: string, note?: 
   await goTo(app, "Library");
   await openBook(app, BOOKS.refactoring.title);
   await goToChapter3(app);
-  // At a phone's width the passage may lie a page or two further on: turn
-  // until its words can be selected, one turn at a time (a phone animates
-  // each turn and drops a key pressed during it).
-  const paragraph = bookPage(app).getByText(passage);
-  for (let turn = 0; ; turn += 1) {
-    try {
-      await paragraph.selectText({ text, timeout: 2_000 });
-      break;
-    } catch (error) {
-      if (turn >= PHONE_PAGE_TURNS) throw error;
-    }
-    await app.keyboard.press("ArrowRight");
-  }
+  await selectPassage(app, passage, text);
   if (note === undefined) {
     await app.getByRole("button", { name: "Highlight", exact: true }).click();
   } else {

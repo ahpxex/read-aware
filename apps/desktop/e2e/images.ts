@@ -1,10 +1,10 @@
 /**
  * Small real images for tests that hand the app a picture: a picked
  * background, a cover a catalogue serves. Encoded here so no binary fixture
- * has to be kept in the repository.
+ * has to be kept in the repository. `readPng` reads a screenshot back.
  */
 import { writeFileSync } from "node:fs";
-import { deflateSync } from "node:zlib";
+import { deflateSync, inflateSync } from "node:zlib";
 
 /**
  * A PNG of `width` × `height` filled with one colour. Covers must be at least
@@ -30,6 +30,61 @@ export function png(width: number, height: number, [r, g, b]: [number, number, n
 export function writePng(path: string, width: number, height: number, colour: [number, number, number]): string {
   writeFileSync(path, png(width, height, colour));
   return path;
+}
+
+export interface Pixels {
+  width: number;
+  height: number;
+  /** The colour at a point, each channel 0–255. */
+  at(x: number, y: number): [number, number, number];
+}
+
+/** Reads a device's screenshot: PNG with 8-bit RGB or RGBA pixels, not interlaced. */
+export function readPng(bytes: Uint8Array): Pixels {
+  const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const width = file.readUInt32BE(16);
+  const height = file.readUInt32BE(20);
+  const [depth, colour, , , interlace] = file.subarray(24, 29);
+  if (depth !== 8 || (colour !== 2 && colour !== 6) || interlace !== 0) {
+    throw new Error(`Unexpected PNG: depth ${depth}, colour type ${colour}, interlace ${interlace}`);
+  }
+  const data: Buffer[] = [];
+  for (let at = 8; at < file.length; ) {
+    const length = file.readUInt32BE(at);
+    if (file.toString("latin1", at + 4, at + 8) === "IDAT") data.push(file.subarray(at + 8, at + 8 + length));
+    at += length + 12;
+  }
+  const raw = inflateSync(Buffer.concat(data));
+  const size = colour === 6 ? 4 : 3;
+  const stride = width * size;
+  const pixels = Buffer.alloc(stride * height);
+  // Each row is stored as differences from its neighbours (PNG, section 9).
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const left = x >= size ? pixels[y * stride + x - size] : 0;
+      const up = y > 0 ? pixels[(y - 1) * stride + x] : 0;
+      const corner = x >= size && y > 0 ? pixels[(y - 1) * stride + x - size] : 0;
+      let predicted = 0;
+      if (filter === 1) predicted = left;
+      else if (filter === 2) predicted = up;
+      else if (filter === 3) predicted = (left + up) >> 1;
+      else if (filter === 4) {
+        const estimate = left + up - corner;
+        const [a, b, c] = [Math.abs(estimate - left), Math.abs(estimate - up), Math.abs(estimate - corner)];
+        predicted = a <= b && a <= c ? left : b <= c ? up : corner;
+      }
+      pixels[y * stride + x] = raw[y * (stride + 1) + 1 + x] + predicted;
+    }
+  }
+  return {
+    width,
+    height,
+    at(x, y) {
+      const start = y * stride + x * size;
+      return [pixels[start], pixels[start + 1], pixels[start + 2]];
+    },
+  };
 }
 
 function chunk(type: string, data: Buffer): Buffer {

@@ -115,6 +115,7 @@ ReadAware 的源码和构建环境，所以每个 release 附带一个**测试�
 | `pages.e2e.ts` | 阅读统计计入在书里停留的时间、关于页的版本、数据与同步页显示书库位置；设置里的下拉菜单按 Escape 只关菜单 |
 | `devices/sync.e2e.ts` | 桌面、iOS 模拟器和 Android 模拟器同时登录一个账号，经本机中继同步，全程不按 Sync now：两台手机收到书架并下载书文件；阅读位置在三端之间来回（在哪台读到哪，另一台就从哪打开）；两台手机开着书时桌面翻回别处，手机提示另一台设备的位置，只在点「Go there」时跳过去；三台同时划线互相收到；改完马上切到后台（iPhone）或锁屏（Android）仍然发出；两台手机在后台时桌面写下上千条改动，回到前台后追上；Android 开飞行模式时两边各自改动，联网后汇合；手机带着发不出去的改动被关掉（Android 飞行模式、iPhone 中继不可达），重开并联网后发出；桌面删掉的书从两台手机消失 |
 | `ios/phone.e2e.ts`、`android/phone.e2e.ts` | 手机构建（`phone.ts` 的同一组用例）：全新安装的空书架、手机宽度下的布局和设置、内置插件全部启用且代码在运行（编辑主题出现在设置里）、页面铺满整个屏幕、整屏截图；书从原生资源协议加载图片、键盘翻页、阅读器顶栏在状态栏下方、重启后阅读位置保留。Android 另有：系统返回键先从设置子页回到列表再关闭设置，软键盘弹出时页面缩到键盘上方、输入框不被挡住 |
+| `ios/safe-areas.e2e.ts`、`android/safe-areas.e2e.ts` | 状态栏、刘海、底部横条和 Android 导航栏挡不挡得到界面（`safe-areas.ts` 的同一组用例，深色应用配浅色系统，竖屏和横屏各走一遍，Android 用三键导航）：页面铺满整个屏幕；状态栏时钟在深色页面上看得清（读截图像素）；书架、Agent、笔记、阅读统计；多选栏和批量编辑；More 菜单、标签管理、搜索面板、书的菜单和详情；设置、设置里的下拉菜单、导出备份；阅读器的正文、顶栏和底栏、提示消息、目录、笔记、外观、聊天、选中文字后的菜单；逐句阅读的进度标签；读完页；书开着时转屏，正文仍避开两侧 |
 
 AI、插件和同步的用例不连外网，换成本机的假服务：
 
@@ -204,6 +205,12 @@ stand-in，由用例代答：选了哪些文件、哪个文件夹、存到哪里
 - Understudy 的点击是页面里合成的事件，不会弹出软键盘，也按不到系统按键。Android 上要真实触摸或系统返回键时，
   用 `mobile.ts` 的 `tapAndroidScreen`（`adb shell input tap`，按页面的 CSS 像素乘设备像素比换算）和
   `pressAndroidBack`（`KEYCODE_BACK`）。
+- 按钮被状态栏或刘海挡住时，合成的点击照样点得到，所以遮挡不能靠点击发现。`safe-areas.ts` 的 `coveredBySystem`
+  改为量位置：列出当前画面上伸进安全区的按钮、文字和浮层，要求一个都没有。新增一个手机上能到的画面时，在这组
+  用例里打开它并调用 `expectClear`。
+- 转屏用 `turnIos`、`turnAndroid`。`simctl` 没有转屏命令，所以 iOS 上启动时带 `turns: true`，把 `ios/turn.m`
+  编成的动态库载入应用，由它在收到通知后请求系统转屏；Android 改系统的 `user_rotation`，应用要在前台。
+  转过屏的用例结束时要转回竖屏。
 - Android 构建需要 SDK、NDK 和 JDK 21：取 `ANDROID_HOME`、`NDK_HOME`、`JAVA_HOME`，没设时用 Homebrew 的
   默认位置（`/opt/homebrew/share/android-commandlinetools`、其中最新的 NDK、`/opt/homebrew/opt/openjdk@21`）。
 - 手机上连按两次方向键只翻了一页（推测是翻页动画期间的按键被丢弃，没有核实），用例每按一次就等新的一页

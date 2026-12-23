@@ -51,7 +51,11 @@ export interface MobileLaunchOptions {
    * there before the app starts.
    */
   relay?: string;
+  /** Whether the test turns the phone, with `turnIos` or `turnAndroid`. */
+  turns?: boolean;
 }
+
+export type Orientation = "portrait" | "landscape";
 
 /** The host's `LocalRelay` from the iOS simulator, which shares the Mac's loopback. */
 export const IOS_RELAY_ORIGIN = E2E_RELAY_ORIGIN;
@@ -143,6 +147,20 @@ export async function prepareIos(log: (line: string) => void = () => {}): Promis
 
 const prepareIosOnce = prepareOnce(prepareIos);
 
+/** Compiles `ios/turn.m`, the library that turns the phone from inside the app. */
+async function buildTurnLibrary(): Promise<string> {
+  const library = join(REPO_ROOT, "target", "e2e", "turn-ios.dylib");
+  await run(
+    [
+      ...["xcrun", "-sdk", "iphonesimulator", "clang", "-arch", "arm64", "-mios-simulator-version-min=16.0"],
+      ...["-fobjc-arc", "-dynamiclib", "-framework", "UIKit", "-framework", "Foundation"],
+      ...[join(DESKTOP, "e2e/ios/turn.m"), "-o", library],
+    ],
+    REPO_ROOT,
+  );
+  return library;
+}
+
 /** Installs ReadAware afresh on the test simulator, with `library` on its shelf, and starts it in English. */
 export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): Promise<DeviceApp> {
   await prepareIosOnce();
@@ -160,6 +178,7 @@ export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): P
   return launchOnSimulator({
     simulator,
     bundleId: MOBILE_IDENTIFIER,
+    env: options.turns ? { DYLD_INSERT_LIBRARIES: await buildTurnLibrary() } : undefined,
     args: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
     ready: frontendMounted,
   });
@@ -285,6 +304,25 @@ export async function tapAndroidScreen(point: { x: number; y: number; scale: num
   await (await testEmulator()).shell("input", "tap", String(x), String(y));
 }
 
+/**
+ * Turns the phone while ReadAware is in front. Sensors stay off, so it keeps
+ * the orientation until the next call: a suite that turns it turns it back.
+ */
+export async function turnAndroid(orientation: Orientation): Promise<void> {
+  const emulator = await testEmulator();
+  await emulator.shell("settings", "put", "system", "accelerometer_rotation", "0");
+  await emulator.shell("settings", "put", "system", "user_rotation", orientation === "landscape" ? "1" : "0");
+}
+
+/**
+ * Switches between gestures, the phone's default, and the three navigation
+ * buttons, whose bar is taller and stands at the side of a landscape screen.
+ */
+export async function setAndroidNavigation(mode: "gestural" | "threebutton"): Promise<void> {
+  const overlay = `com.android.internal.systemui.navbar.${mode}`;
+  await (await testEmulator()).shell("cmd", "overlay", "enable-exclusive", "--category", overlay);
+}
+
 // Leaving and coming back: what a phone does to a running app between uses.
 
 /** Sends ReadAware to the background with the Home button: the app stays alive but stops being shown. */
@@ -329,4 +367,13 @@ export async function sendIosAppHome(): Promise<void> {
 export async function bringIosAppBack(): Promise<void> {
   const simulator = await testSimulator();
   await run(["xcrun", "simctl", "launch", simulator.udid, MOBILE_IDENTIFIER], REPO_ROOT);
+}
+
+/** Turns the phone; the app has to be launched with `turns` (see ios/turn.m). */
+export async function turnIos(orientation: Orientation): Promise<void> {
+  const simulator = await testSimulator();
+  await run(
+    ["xcrun", "simctl", "spawn", simulator.udid, "notifyutil", "-p", `com.readaware.e2e.turn.${orientation}`],
+    REPO_ROOT,
+  );
 }

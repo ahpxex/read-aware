@@ -126,20 +126,53 @@ describe("the agent, with a model connected", () => {
     await expect(app.getByRole("paragraph").filter({ hasText: "It is open." })).toBeVisible();
   });
 
+  test("searches the text of every book opened here, and says which it could not speak for", async () => {
+    // The previous test opened one of the two books; its text is stored in the background.
+    await expect(async () => {
+      const books = await app.invoke<{ id: string; title: string }[]>("library_load");
+      const opened = books.find((book) => book.title === BOOKS.refactoring.title);
+      const state = await app.invoke<{ sectionCount: number } | null>("book_text_state", { bookId: opened?.id });
+      assert(state?.sectionCount).toBeGreaterThan(0);
+    }).toPass({ timeout: 30_000 });
+
+    const question = "Which of my books talk about code smells?";
+    const asks = turn(isLibrarian, question);
+    model.respond((request) => asks(request) && !hasToolResult(request, "search_book_text"), {
+      toolCalls: [{ name: "search_book_text", arguments: { queries: ["bad smells", "duplicated code"] } }],
+    });
+    model.respond((request) => asks(request) && hasToolResult(request, "search_book_text"), {
+      text: "Fowler's does; the other one has not been opened here.",
+    });
+    await startNewConversation(app);
+    await app.getByRole("textbox", { name: "Message" }).fill(question);
+    await app.getByRole("button", { name: "Send" }).click();
+    await expect(app.getByRole("paragraph").filter({ hasText: "the other one has not been opened" })).toBeVisible();
+
+    const answered = model.requests.filter(asks).at(-1);
+    const found = JSON.parse((answered && toolResult(answered, "search_book_text")) ?? "{}") as {
+      hits: { bookTitle: string; snippet: string }[];
+      coverage: { searchedBooks: number; withoutText: number };
+    };
+    assert(found.coverage).toMatchObject({ searchedBooks: 1, withoutText: 1 });
+    assert(new Set(found.hits.map((hit) => hit.bookTitle))).toEqual(new Set([BOOKS.refactoring.title]));
+    assert(found.hits[0]?.snippet.toLowerCase()).toMatch(/smell|duplicated/);
+  });
+
   test("keeps a message typed right after New conversation in the new conversation", async () => {
     const question = "Which of my books is the shortest?";
+    const before = "the other one has not been opened here.";
     model.respond(turn(isLibrarian, question), { text: "There is only the one." });
 
     await goTo(app, "Agent");
-    await expect(app.getByRole("paragraph").filter({ hasText: "It is open." })).toBeVisible();
+    await expect(app.getByRole("paragraph").filter({ hasText: before })).toBeVisible();
     // No pause for the switch: the reader types and sends at once.
     await app.getByRole("button", { name: "New conversation" }).click();
     await app.getByRole("textbox", { name: "Message" }).fill(question);
     await app.getByRole("button", { name: "Send" }).click();
     await expect(app.getByRole("paragraph").filter({ hasText: "There is only the one." })).toBeVisible();
-    await expect(app.getByRole("paragraph").filter({ hasText: "It is open." })).toHaveCount(0);
+    await expect(app.getByRole("paragraph").filter({ hasText: before })).toHaveCount(0);
     const request = model.requests.filter(turn(isLibrarian, question)).at(-1);
-    assert(request?.messages.some((message) => message.text.includes("Open the refactoring book for me."))).toBe(false);
+    assert(request?.messages.some((message) => message.text.includes("talk about code smells"))).toBe(false);
   });
 
   test("says a tool call failed, and why in its own words, instead of calling it done", async () => {

@@ -28,6 +28,7 @@
 - [阅读 AI 动作](./features/reading-ai-actions.md)：解释、查词、翻译和章节总结。
 - [书籍元数据、标签与评分](./features/book-metadata.md)：按来源解析的描述字段、插件扩展字段、标签和评分。
 - [从其他阅读应用导入标注](./features/annotation-import.md)：Kindle、KOReader、Kobo 的划线与笔记如何读取、对应到书、定位到正文并去重。
+- [书籍文件的存放位置](./features/book-storage.md)：把书籍原文件放到别的文件夹或磁盘。
 - [完整备份](./features/full-backup.md)：数据覆盖、选择、合并及失败恢复。
 - [桌面系统集成](./features/desktop-integration.md)：开机启动、文件关联和系统文件接收。
 - [提醒、闹钟与系统通知](./features/reminders.md)：谁能设置提醒、同步后各设备如何响铃、移动端系统闹钟与桌面后台常驻。

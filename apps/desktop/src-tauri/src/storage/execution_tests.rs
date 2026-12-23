@@ -84,6 +84,10 @@ const SYNC_COMMANDS: &[(&str, &str)] = &[
         "iOS: the ObjC bridge hops to the main queue itself",
     ),
     (
+        "set_system_bars_dark",
+        "iOS: the ObjC bridge hops to the main queue itself",
+    ),
+    (
         "battery_status",
         "iOS: a UIDevice property read via the ObjC bridge, kept on the main thread",
     ),

@@ -14280,6 +14280,24 @@
         "type": "null"
       }
     },
+    "set_system_bars_dark": {
+      "arguments": {
+        "properties": {
+          "dark": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dark"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
     "set_traffic_lights_visible": {
       "arguments": {
         "properties": {

@@ -178,19 +178,20 @@ fn inherit_system_proxy() {
     std::env::set_var("NO_PROXY", "localhost,127.0.0.1,::1");
 }
 
-/// Show or hide the Android system status bar for the reader's immersive
-/// view. Calls into `MainActivity.setStatusBarHidden` over JNI (which hops to
-/// the UI thread itself); the webview's safe-area insets update automatically,
-/// so the reader chrome reclaims the space. Off Android it is a no-op so the
-/// command still resolves for `generate_handler!`.
+/// Call a `MainActivity` method that takes one boolean and hops to the UI thread
+/// itself. Callers spell out its name and signature together, which is how
+/// android_jni_keep_tests.rs finds the methods a release build has to keep.
 #[cfg(target_os = "android")]
-#[crate::ipc::contract]
-#[tauri::command]
-async fn set_status_bar_hidden(app: tauri::AppHandle, hidden: bool) -> Result<(), CommandError> {
+async fn set_main_activity_flag(
+    app: tauri::AppHandle,
+    method: &'static str,
+    signature: &'static str,
+    value: bool,
+) -> Result<(), CommandError> {
     on_main_thread(&app, move || {
         use tao::platform::android::prelude::main_android_context;
         let Some(ctx) = main_android_context() else {
-            log::warn!("setStatusBarHidden: no android context yet");
+            log::warn!("{method}: no android context yet");
             return;
         };
         let Ok(vm) = (unsafe { jni::JavaVM::from_raw(ctx.java_vm.cast()) }) else {
@@ -202,15 +203,38 @@ async fn set_status_bar_hidden(app: tauri::AppHandle, hidden: bool) -> Result<()
         let activity = unsafe { jni::objects::JObject::from_raw(ctx.context_jobject.cast()) };
         if let Err(err) = env.call_method(
             &activity,
-            "setStatusBarHidden",
-            "(Z)V",
-            &[jni::objects::JValue::Bool(hidden as u8)],
+            method,
+            signature,
+            &[jni::objects::JValue::Bool(value as u8)],
         ) {
             let failure = crate::android_jni::take_failure(&mut env, err);
-            log::error!("setStatusBarHidden JNI call failed: {failure}");
+            log::error!("{method} JNI call failed: {failure}");
         }
     })
     .await
+}
+
+/// Show or hide the Android system status bar for the reader's immersive
+/// view. Calls into `MainActivity.setStatusBarHidden` over JNI (which hops to
+/// the UI thread itself); the webview's safe-area insets update automatically,
+/// so the reader chrome reclaims the space. Off Android it is a no-op so the
+/// command still resolves for `generate_handler!`.
+#[cfg(target_os = "android")]
+#[crate::ipc::contract]
+#[tauri::command]
+async fn set_status_bar_hidden(app: tauri::AppHandle, hidden: bool) -> Result<(), CommandError> {
+    set_main_activity_flag(app, "setStatusBarHidden", "(Z)V", hidden).await
+}
+
+/// Draw the system bars' content (clock, icons, navigation buttons) for a dark
+/// or a light page under them. The app draws edge to edge, so what lies behind
+/// the bars is the app's own theme, which need not be the system's. Android
+/// restyles both bars, iOS the status bar; desktop has none.
+#[cfg(target_os = "android")]
+#[crate::ipc::contract]
+#[tauri::command]
+async fn set_system_bars_dark(app: tauri::AppHandle, dark: bool) -> Result<(), CommandError> {
+    set_main_activity_flag(app, "setSystemBarsDark", "(Z)V", dark).await
 }
 
 /// Ask `MainActivity` to re-dispatch the window insets, pushing the Android
@@ -501,12 +525,24 @@ fn font_pick_poll() -> Result<Option<String>, CommandError> {
 /// executable's export table), so the bridge hands its entry point over from a
 /// load-time constructor instead — a link-time reference into this crate.
 #[cfg(target_os = "ios")]
-static STATUS_BAR_BRIDGE: std::sync::OnceLock<extern "C" fn(bool)> = std::sync::OnceLock::new();
+struct StatusBarBridge {
+    set_hidden: extern "C" fn(bool),
+    set_dark: extern "C" fn(bool),
+}
+
+#[cfg(target_os = "ios")]
+static STATUS_BAR_BRIDGE: std::sync::OnceLock<StatusBarBridge> = std::sync::OnceLock::new();
 
 #[cfg(target_os = "ios")]
 #[no_mangle]
-pub extern "C" fn ra_register_status_bar_bridge(bridge: extern "C" fn(bool)) {
-    let _ = STATUS_BAR_BRIDGE.set(bridge);
+pub extern "C" fn ra_register_status_bar_bridge(
+    set_hidden: extern "C" fn(bool),
+    set_dark: extern "C" fn(bool),
+) {
+    let _ = STATUS_BAR_BRIDGE.set(StatusBarBridge {
+        set_hidden,
+        set_dark,
+    });
 }
 
 #[cfg(target_os = "ios")]
@@ -514,8 +550,19 @@ pub extern "C" fn ra_register_status_bar_bridge(bridge: extern "C" fn(bool)) {
 #[tauri::command]
 fn set_status_bar_hidden(hidden: bool) -> Result<(), CommandError> {
     match STATUS_BAR_BRIDGE.get() {
-        Some(bridge) => bridge(hidden),
+        Some(bridge) => (bridge.set_hidden)(hidden),
         None => log::error!("set_status_bar_hidden: StatusBarBridge was not registered"),
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "ios")]
+#[crate::ipc::contract]
+#[tauri::command]
+fn set_system_bars_dark(dark: bool) -> Result<(), CommandError> {
+    match STATUS_BAR_BRIDGE.get() {
+        Some(bridge) => (bridge.set_dark)(dark),
+        None => log::error!("set_system_bars_dark: StatusBarBridge was not registered"),
     }
     Ok(())
 }
@@ -524,6 +571,13 @@ fn set_status_bar_hidden(hidden: bool) -> Result<(), CommandError> {
 #[crate::ipc::contract]
 #[tauri::command]
 fn set_status_bar_hidden(_hidden: bool) -> Result<(), CommandError> {
+    Ok(())
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[crate::ipc::contract]
+#[tauri::command]
+fn set_system_bars_dark(_dark: bool) -> Result<(), CommandError> {
     Ok(())
 }
 
@@ -1273,6 +1327,7 @@ macro_rules! ipc_commands {
             exit_coordination::app_exit_confirm,
             desktop_update::desktop_update_install,
             set_status_bar_hidden,
+            set_system_bars_dark,
             sync_safe_area,
             battery_status,
             text_services::text_services_list,

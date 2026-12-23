@@ -9,6 +9,7 @@ import { hydrateAppIdentity } from "./platform/app-identity";
 import { hydrateRoamingPreferences } from "./platform/roaming-preferences";
 import { installGlobalErrorLogging } from "./platform/global-error-log";
 import { createLogger } from "./platform/logger";
+import { setSystemBarSurface } from "./platform/status-bar";
 import {
   applyDisplayAttributes,
   getAppSettings,
@@ -81,6 +82,7 @@ void (async () => {
   const theme = resolveAppTheme(appSettings);
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
+  void setSystemBarSurface({ app: theme === "dark" });
   applyDisplayAttributes(document.documentElement, appSettings);
   if (!isEinkActive(appSettings)) bootAppSkin(appSettings.theme);
 

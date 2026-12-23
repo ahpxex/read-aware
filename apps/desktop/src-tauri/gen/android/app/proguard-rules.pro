@@ -36,6 +36,7 @@
     public java.lang.String replaceReminderAlarms(java.lang.String);
     public java.lang.String replaceReadingNotifications(java.lang.String);
     public void setStatusBarHidden(boolean);
+    public void setSystemBarsDark(boolean);
     public void syncSafeArea();
     public void setVolumeKeyCapture(boolean);
     public void startBookPick(int);

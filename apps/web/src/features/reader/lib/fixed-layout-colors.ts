@@ -107,6 +107,13 @@ function luminance(color: string): number | null {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** Whether a page in this palette is dark paper with light ink. */
+export function isDarkPalette(palette: Pick<ReaderPalette, "bg" | "text">): boolean {
+  const paper = luminance(palette.bg);
+  const ink = luminance(palette.text);
+  return paper != null && ink != null && paper < ink;
+}
+
 export function fixedLayoutPageColors(palette: ReaderPalette, setting: FixedLayoutColor): FixedLayoutPageColors {
   if (setting === "original") return null;
 

@@ -1,19 +1,21 @@
 /**
  * Hiding the status bar must not move the page (issue #70): should iOS take
  * back `env(safe-area-inset-top)` with the bar, the inset it had is held in
- * `--ra-safe-top-full`.
+ * `--ra-safe-top-full`. And the system bars' icons suit the surface behind them.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
-import { setStatusBarHidden } from "./status-bar";
+import { setStatusBarHidden, setSystemBarSurface } from "./status-bar";
 
 let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
   app.native.answer("set_status_bar_hidden", null);
+  app.native.answer("set_system_bars_dark", null);
 });
 afterEach(async () => {
   await setStatusBarHidden(false);
+  await setSystemBarSurface({ app: false, page: null });
   await app.cleanup();
 });
 
@@ -57,4 +59,27 @@ test("Android's shell reports the inset itself", async () => {
   turn(1194, 834, 24);
   await setStatusBarHidden(true);
   expect(held()).toBe("");
+});
+
+test("the bars follow the app's theme, and the book page's paper while it fills the screen", async () => {
+  device(ANDROID);
+  const styles = () =>
+    app.native.calls.filter((call) => call.command === "set_system_bars_dark").map((call) => call.args);
+  await setSystemBarSurface({ app: true });
+  // A light page read immersively under a dark app, then the controls again.
+  await setSystemBarSurface({ page: false });
+  await setSystemBarSurface({ page: null });
+  // The theme settles again without changing: nothing to tell the shell.
+  await setSystemBarSurface({ app: true });
+  expect(styles()).toEqual([{ dark: true }, { dark: false }, { dark: true }]);
+});
+
+test("a style the shell refused is sent again next time", async () => {
+  device(ANDROID);
+  await setSystemBarSurface({ app: false });
+  app.native.fail("set_system_bars_dark", "internal");
+  await setSystemBarSurface({ app: true });
+  app.native.answer("set_system_bars_dark", null);
+  await setSystemBarSurface({ app: true });
+  expect(app.native.calls.at(-1)).toMatchObject({ command: "set_system_bars_dark", args: { dark: true } });
 });

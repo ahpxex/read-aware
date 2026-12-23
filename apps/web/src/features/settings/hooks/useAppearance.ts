@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from "react";
+import { setSystemBarSurface } from "@/platform/status-bar";
 import { actorFromEvent, causalActor, type DomainActor } from "@/platform/domain-actor";
 import { useAtomValue, useSetAtom } from "jotai";
 import { appSettingsAtom, resolvedAppThemeAtom } from "@/state/ui";
@@ -77,6 +78,7 @@ export function useAppearance(): void {
       root.dataset.theme = resolved;
       root.style.colorScheme = resolved;
       setResolvedTheme(resolved, origin);
+      void setSystemBarSurface({ app: resolved === "dark" });
       if (eink) suspendAppSkin();
       else applyAppSkin(skin, bootPending, origin);
     };

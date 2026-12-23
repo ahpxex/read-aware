@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -17,6 +18,7 @@ import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
@@ -177,6 +179,27 @@ class MainActivity : TauriActivity() {
       } else {
         controller.show(WindowInsetsCompat.Type.statusBars())
       }
+    }
+  }
+
+  /**
+   * Draw the system bars' icons and buttons for a dark or a light page under
+   * them. Called from Rust (the `set_system_bars_dark` command) whenever that
+   * page changes: the window is edge-to-edge, so the app's own theme shows
+   * behind the bars, while `enableEdgeToEdge()` in onCreate can only go by the
+   * system's. The scrims are androidx's defaults; three-button navigation
+   * draws one behind its buttons.
+   */
+  fun setSystemBarsDark(dark: Boolean) {
+    runOnUiThread {
+      enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+        navigationBarStyle =
+          SystemBarStyle.auto(
+            Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
+            Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+          ) { dark },
+      )
     }
   }
 

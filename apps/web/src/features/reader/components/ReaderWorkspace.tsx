@@ -6,6 +6,7 @@ import type { BookFormat, LibraryBook, ReaderProgress } from "@/features/library
 import type { ReaderLoadError } from "../hooks/useReaderSession";
 import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
+import { isDarkPalette } from "../lib/fixed-layout-colors";
 import { SLOW_OPEN_MS } from "../lib/slow-open";
 import { useReadingModeControl } from "../hooks/useReadingModeControl";
 import { useReadingModeSupport } from "../hooks/useReadingModeSupport";
@@ -167,7 +168,7 @@ export function ReaderWorkspace({
   // Hide the native traffic lights only during true immersive reading (book
   // rendered, header dismissed). While the book is still loading or errored
   // there's no immersive view yet, so keep the window controls reachable.
-  useImmersiveWindowControls(standby || overlayVisible || headerPinned || !readerSource);
+  useImmersiveWindowControls(standby || overlayVisible || headerPinned || !readerSource, isDarkPalette(readerPalette));
 
   // The official plugin supplies unit segmentation; the host still owns
   // the engine bridge and every control. State lives here so the shell header

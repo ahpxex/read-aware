@@ -162,12 +162,15 @@ pub fn search_shelf(
     Ok(result)
 }
 
+/// One book's best hits; `None` for a book without readable text here.
+type BookHits = Option<Vec<Hit>>;
+
 /// Each book of a turn searched, in order, on `workers` threads.
 fn search_turn(
     turn: &[&ShelfSource],
     workers: usize,
-    search: &(dyn Fn(&ShelfSource) -> Result<Option<Vec<Hit>>, CommandError> + Sync),
-) -> Result<Vec<Option<Vec<Hit>>>, CommandError> {
+    search: &(dyn Fn(&ShelfSource) -> Result<BookHits, CommandError> + Sync),
+) -> Result<Vec<BookHits>, CommandError> {
     if workers < 2 || turn.len() < 2 {
         return turn.iter().map(|source| search(source)).collect();
     }

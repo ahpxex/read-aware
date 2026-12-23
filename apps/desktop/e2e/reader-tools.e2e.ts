@@ -6,6 +6,7 @@ import {
   backToShelf,
   bookPage,
   closeReaderPanel,
+  goToChapter3,
   leaveReader,
   openBook,
   openReaderPanel,
@@ -49,6 +50,24 @@ function wheelBelowSection(app: App): Promise<boolean> {
         target.dispatchEvent(new WheelEvent("wheel", init));
       }
       return true;
+    });
+}
+
+/** Where the highest line of text on the page starts, in the app window's own coordinates. */
+function firstLineTop(app: App): Promise<number> {
+  return bookPage(app)
+    .locator("body")
+    .evaluate((body) => {
+      const document = body.ownerDocument;
+      const frame = document.defaultView!.frameElement!.getBoundingClientRect();
+      const width = document.defaultView!.parent.innerWidth;
+      const text = document.createRange();
+      text.selectNodeContents(body);
+      // Every column of the chapter is laid out in the frame; the page is the part in the window.
+      const tops = Array.from(text.getClientRects())
+        .filter((line) => line.height > 0 && line.left + frame.left >= 0 && line.right + frame.left <= width)
+        .map((line) => line.top + frame.top);
+      return Math.min(...tops);
     });
 }
 
@@ -166,6 +185,21 @@ describe("the reader's tools", () => {
     const finished = app.locator("section").filter({ has: app.getByText("Finished", { exact: true }) });
     await expect(finished.getByRole("button", { name: `${BOOKS.refactoring.title} cover` })).toBeVisible();
     await groupBy("None");
+  });
+
+  test("the controls cover no line of a two-page spread", async () => {
+    await leaveReader(app);
+    await openBook(app, BOOKS.refactoring.title);
+    await goToChapter3(app);
+    // A page in the middle of the chapter: text runs from its very top.
+    await app.keyboard.press("ArrowRight");
+    await app.keyboard.press("ArrowRight");
+    // The turns put away the controls the contents panel was opened from.
+    const back = app.getByRole("button", { name: "Back to shelf" });
+    await expect(back).toBeHidden();
+    await showReaderControls(app);
+    const barBottom = await back.evaluate((button) => button.getBoundingClientRect().bottom);
+    await expect(async () => assert(await firstLineTop(app)).toBeGreaterThanOrEqual(barBottom)).toPass();
   });
 
   test("opens an illustration in the image viewer and zooms it", async () => {

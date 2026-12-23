@@ -35,7 +35,7 @@ bun run sandbox rm                       # 连同数据一起删掉
 | | `net phone log` / `clear` | 最近的请求和它们遇到的事 / 恢复干净的网络 |
 | relay | `relay halt` / `resume` | 服务器整个消失再回来，存的数据不丢 |
 | WebDAV | `connect phone --to webdav`，`net webdav …`，`webdav down` | 所有设备共用一条 WebDAV 网络；内容在内存里，`down` 之后清空 |
-| 模型 | `connect laptop --to model`，`model reply <文字>`、`tool <名字> <json>`、`fail 429` | 决定下一个提问得到的回答；`model log` 显示请求有多大 |
+| 模型 | `connect laptop --to model`，`model reply <文字>`、`tool <名字> <json>`、`fail 429` | 决定下一个提问得到的回答；`model log` 显示请求有多大，以及工具返回了多少、花了多久 |
 | 界面 | `ui laptop snapshot`、`ui laptop click …` | 经 Understudy 操作界面 |
 | 书库 | `ra laptop books list` | 对这台设备的书库运行 `ra` |
 
@@ -45,9 +45,12 @@ bun run sandbox rm                       # 连同数据一起删掉
 ## 大书库
 
 ```sh
-bun run sandbox --in big up shelf --no-relay
+bun run sandbox --in big up shelf --no-relay --optimized
 bun run sandbox --in big import shelf --books 10000
 ```
+
+量速度要用 `--optimized`：默认的 e2e 构建没有优化，读一次 1 万本书的书库要 1.2 秒，优化后 0.3 秒，拿前者的
+数字会误判。沙箱记得自己用哪种构建，`--no-optimized` 换回去；换之前先 `down`。
 
 `--books` 当场生成互不相同的 EPUB：中英文书名、作者、主题、系列、封面和正文，同样的参数得到同样的书。
 `--kilobytes` 是每本的正文量，`--megabytes` 加上不可压缩的数据模拟扫描版。生成的文件缓存在

@@ -26,10 +26,17 @@ const DESKTOP = join(REPO_ROOT, "apps/desktop");
 const WEB = join(REPO_ROOT, "apps/web");
 const E2E_CONFIG = join(DESKTOP, "src-tauri/tauri.e2e.conf.json");
 const EXE = process.platform === "win32" ? ".exe" : "";
-/** Cargo profile of the e2e build: its own output directory beside `bun run dev`'s. */
-const PROFILE = "e2e";
-export const APP_BINARY = join(REPO_ROOT, "target", PROFILE, `read-aware-desktop${EXE}`);
-export const RA_BINARY = join(REPO_ROOT, "target", PROFILE, `ra${EXE}`);
+/** Set to 1: build and run the app optimized like a release, for measuring (`sandbox up --optimized`). */
+export const OPTIMIZED_ENV = "READAWARE_E2E_OPTIMIZED";
+/**
+ * Cargo profile of the e2e build: its own output directory beside `bun run
+ * dev`'s. The optimized one is what plugin authors test on
+ * (scripts/build-test-runtime.ts): the same app, compiled like a release.
+ */
+const cargoProfile = () => (process.env[OPTIMIZED_ENV] === "1" ? "test-runtime" : "e2e");
+const binary = (name: string) => join(REPO_ROOT, "target", cargoProfile(), `${name}${EXE}`);
+export const appBinary = () => binary("read-aware-desktop");
+export const raBinary = () => binary("ra");
 
 /**
  * Where the e2e frontend finds the first-party sync relay: `LocalRelay`
@@ -89,13 +96,13 @@ export async function buildFrontend(): Promise<void> {
 export async function prepare(log: (line: string) => void = () => {}): Promise<Prepared> {
   log("Building the bundled plugins, the reader engine and the frontend…");
   await buildFrontend();
-  log(`Building the desktop app and \`ra\` (cargo profile ${PROFILE})…`);
+  log(`Building the desktop app and \`ra\` (cargo profile ${cargoProfile()})…`);
   await run(
     [
       "cargo",
       "build",
       "--profile",
-      PROFILE,
+      cargoProfile(),
       "-p",
       "read-aware-desktop",
       "-p",
@@ -160,7 +167,7 @@ export const KEEP_PROFILES_ENV = "READAWARE_E2E_KEEP_PROFILES";
 export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Promise<LaunchedApp> {
   await prepareOnce();
   return launch({
-    binary: APP_BINARY,
+    binary: appBinary(),
     identifier: E2E_IDENTIFIER,
     viewport: options.viewport,
     keepProfile: options.keepProfile ?? process.env[KEEP_PROFILES_ENV] === "1",
@@ -170,11 +177,11 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
       options.onProfile?.(profile);
       if (!options.library?.length && !options.relay) return;
       if (!existsSync(join(profile.dataDir, "read-aware.db"))) {
-        await run([RA_BINARY, "--data-dir", profile.dataDir, "init"], REPO_ROOT);
+        await run([raBinary(), "--data-dir", profile.dataDir, "init"], REPO_ROOT);
       }
       if (options.library?.length) {
         await run(
-          [RA_BINARY, "--data-dir", profile.dataDir, "import", ...options.library.map((file) => resolve(file))],
+          [raBinary(), "--data-dir", profile.dataDir, "import", ...options.library.map((file) => resolve(file))],
           REPO_ROOT,
         );
       }

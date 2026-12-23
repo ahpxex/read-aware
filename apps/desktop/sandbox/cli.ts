@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { Viewport } from "@ahpx/understudy";
 import { freePort } from "../e2e/local-relay";
-import { packageBin, prepare, RA_BINARY, REPO_ROOT } from "../e2e/readaware";
+import { OPTIMIZED_ENV, packageBin, prepare, raBinary, REPO_ROOT } from "../e2e/readaware";
 import { DEFAULT_LIBRARY, type LibraryOptions } from "./books";
 import type { HostCommands, SandboxStatus } from "./host";
 import {
@@ -34,6 +34,8 @@ run side by side.
                                (those it has, or "one"); options for new devices:
                                --locale <tag>  --viewport <w>x<h>  --no-relay
                                --no-build uses the app as it was last built
+                               --optimized runs it compiled like a release, for
+                               measuring; --no-optimized goes back
   down                         quit its apps and servers; the data stays
   rm                           down, and delete it with everything in it
   list                         every sandbox
@@ -67,6 +69,8 @@ const OPTIONS = {
   viewport: { type: "string" },
   "no-relay": { type: "boolean" },
   "no-build": { type: "boolean" },
+  optimized: { type: "boolean" },
+  "no-optimized": { type: "boolean" },
   books: { type: "string" },
   chapters: { type: "string" },
   kilobytes: { type: "string" },
@@ -196,8 +200,13 @@ async function main(): Promise<void> {
 
   switch (command) {
     case "up": {
-      if (!flags["no-build"]) await prepare(console.log);
       let manifest = readManifest(sandbox);
+      const optimized = flags.optimized ?? (flags["no-optimized"] ? false : (manifest?.optimized ?? false));
+      if (runningHost(sandbox) && optimized !== (manifest?.optimized ?? false)) {
+        throw new UsageError(`${sandbox} runs the other build; \`down\` first`);
+      }
+      process.env[OPTIMIZED_ENV] = optimized ? "1" : "0";
+      if (!flags["no-build"]) await prepare(console.log);
       if (!manifest) {
         const [relay, model, webdav, webdavLane] = [
           await freePort(),
@@ -208,6 +217,7 @@ async function main(): Promise<void> {
         manifest = {
           version: 1,
           relay: !flags["no-relay"],
+          optimized,
           ports: { relay, model, webdav, webdavLane },
           account: false,
           devices: {},
@@ -216,6 +226,9 @@ async function main(): Promise<void> {
         writeManifest(sandbox, manifest);
       } else if (flags["no-relay"] && manifest.relay) {
         throw new UsageError(`${sandbox} already has a relay; --no-relay is for a new sandbox`);
+      } else if (optimized !== (manifest.optimized ?? false)) {
+        manifest.optimized = optimized;
+        writeManifest(sandbox, manifest);
       }
       if (!runningHost(sandbox)) await startHost(sandbox);
       const known = Object.keys(manifest.devices);
@@ -286,7 +299,8 @@ async function main(): Promise<void> {
     }
     case "ra": {
       const { dataDir } = await runningDevice(sandbox, need(0, "a device"));
-      return handOver([RA_BINARY, "--data-dir", dataDir, ...passed]);
+      process.env[OPTIMIZED_ENV] = readManifest(sandbox)?.optimized ? "1" : "0";
+      return handOver([raBinary(), "--data-dir", dataDir, ...passed]);
     }
     case "logs": {
       const name = need(0, "a device");

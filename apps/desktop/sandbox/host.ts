@@ -17,7 +17,7 @@ import { FakeWebdav } from "../e2e/fake-webdav";
 import { FaultProxy, type ProxyLane } from "../e2e/fault-proxy";
 import { accountPage, dataAndSync } from "../e2e/faulty-sync";
 import { freePort, LocalRelay, removeReleased } from "../e2e/local-relay";
-import { launchReadAware, RA_BINARY, REPO_ROOT, run } from "../e2e/readaware";
+import { launchReadAware, OPTIMIZED_ENV, raBinary, REPO_ROOT, run } from "../e2e/readaware";
 import { ACCOUNT_EMAIL, connectRelayAccount, PASSPHRASE, syncNow } from "../e2e/sync";
 import { connectWebdav, installWebdav, PASSWORD, syncWebdav, USERNAME } from "../e2e/webdav";
 import { type LibraryOptions, writeLibrary } from "./books";
@@ -185,7 +185,7 @@ class Host implements HostCommands {
       ];
       const started = performance.now();
       for (let at = 0; at < files.length; at += IMPORT_BATCH) {
-        await run([RA_BINARY, "--data-dir", dataDir, "import", ...files.slice(at, at + IMPORT_BATCH)], REPO_ROOT);
+        await run([raBinary(), "--data-dir", dataDir, "import", ...files.slice(at, at + IMPORT_BATCH)], REPO_ROOT);
         console.log(`${args.device}: imported ${Math.min(at + IMPORT_BATCH, files.length)} of ${files.length}`);
       }
       return `${args.device}: ${files.length} books in ${((performance.now() - started) / 1_000).toFixed(1)} s`;
@@ -278,7 +278,12 @@ class Host implements HostCommands {
         return `${next} will fail with ${status}`;
       }
       case "log":
-        return this.modelServer.requests.slice(-20).map(describeRequest).join("\n") || "No requests yet";
+        return (
+          this.modelServer.requests
+            .map((request, index, all) => describeRequest(request, all.slice(0, index)))
+            .slice(-20)
+            .join("\n") || "No requests yet"
+        );
       default:
         throw new Error("Expected: model reply <text> | tool <name> [json] | fail <status> | log");
     }
@@ -383,9 +388,21 @@ class Host implements HostCommands {
 /** A reader's question, as against the work the app gives the model by itself. */
 const isQuestion = (request: ChatRequest) => isLibrarian(request) || isCompanion(request);
 
-function describeRequest(request: ChatRequest): string {
+/** One line for `model log`: how big the request is, what was asked, and what the tools it called gave back. */
+function describeRequest(request: ChatRequest, earlier: readonly ChatRequest[]): string {
   const characters = JSON.stringify(request.body).length;
-  return `${request.messages.length} messages, ${request.tools.length} tools, ${characters} characters: ${lastUserText(request).slice(0, 100)}`;
+  const question = lastUserText(request);
+  const line = `${request.messages.length} messages, ${request.tools.length} tools, ${characters} characters: ${question.trim().split("\n", 1)[0]?.slice(0, 100)}`;
+  const calls =
+    request.messages.at(-1)?.role === "tool" ? request.messages.findLast((m) => m.toolCalls.length > 0) : null;
+  if (!calls) return line;
+  const asked = earlier.findLast((other) => lastUserText(other) === question);
+  const took = asked ? ` after ${request.receivedAt - asked.receivedAt} ms` : "";
+  const results = calls.toolCalls.map((call) => {
+    const text = request.messages.find((m) => m.role === "tool" && m.toolCallId === call.id)?.text ?? "";
+    return `\n  ${call.name} gave ${text.length} characters${took}: ${text.slice(0, 300).replace(/\s+/g, " ")}`;
+  });
+  return line + results.join("");
 }
 
 async function main(name: string): Promise<void> {
@@ -399,6 +416,7 @@ async function main(name: string): Promise<void> {
   for (const variable of ["TMPDIR", "TEMP", "TMP"]) process.env[variable] = profiles;
   // `sandbox up` has built the app.
   process.env[PREPARED_ENV] = "1";
+  process.env[OPTIMIZED_ENV] = manifest.optimized ? "1" : "0";
 
   const model = FakeModel.start(manifest.ports.model);
   model.respond(isQuestion, (request) => ({ text: `The fake model read: ${lastUserText(request).slice(0, 200)}` }));

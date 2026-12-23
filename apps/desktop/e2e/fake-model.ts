@@ -23,6 +23,8 @@ export interface ChatRequest {
   /** Names of the tools the request offers. */
   tools: string[];
   stream: boolean;
+  /** When it arrived (`Date.now()`). */
+  receivedAt: number;
   body: Record<string, unknown>;
 }
 
@@ -246,6 +248,7 @@ function parseRequest(body: Record<string, unknown>): ChatRequest {
   return {
     model: typeof body.model === "string" ? body.model : "",
     stream: body.stream === true,
+    receivedAt: Date.now(),
     tools: tools.flatMap((tool) => {
       const name = (tool as { function?: { name?: unknown } }).function?.name;
       return typeof name === "string" ? [name] : [];

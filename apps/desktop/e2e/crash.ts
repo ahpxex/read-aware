@@ -9,7 +9,7 @@
  */
 import { realpathSync } from "node:fs";
 import { isRunning, type LaunchedApp } from "@ahpx/understudy";
-import { APP_BINARY } from "./readaware";
+import { appBinary } from "./readaware";
 
 /** Kills the app of `app` without letting it quit, and waits until it is gone. */
 export async function crash(app: LaunchedApp): Promise<void> {
@@ -19,7 +19,7 @@ export async function crash(app: LaunchedApp): Promise<void> {
     throw new Error(`pid ${pid} is not the isolated instance of ${app.profile.root}; refusing to kill it`);
   }
   const command = await processCommand(pid);
-  if (!command.startsWith(realpathSync.native(APP_BINARY))) {
+  if (!command.startsWith(realpathSync.native(appBinary()))) {
     throw new Error(`pid ${pid} runs ${command}, not the e2e app; refusing to kill it`);
   }
   process.kill(pid, "SIGKILL");

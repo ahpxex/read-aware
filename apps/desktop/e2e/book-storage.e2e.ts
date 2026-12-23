@@ -17,7 +17,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
-import { launchReadAware, RA_BINARY, REPO_ROOT, run } from "./readaware";
+import { launchReadAware, raBinary, REPO_ROOT, run } from "./readaware";
 import { BOOKS, closeSettings, coverOf, leaveReader, openBook, openSettings } from "./ui";
 
 /** The mover leaves the launch to the shelf for a few seconds, and then has two small books to move. */
@@ -83,7 +83,7 @@ describe("a folder for book files", () => {
   test("`ra` finds the books where they are", async () => {
     const exported = join(files, "exported");
     mkdirSync(exported);
-    await run([RA_BINARY, "--data-dir", app.profile.dataDir, "books", "export", "--all", "--to", exported], REPO_ROOT);
+    await run([raBinary(), "--data-dir", app.profile.dataDir, "books", "export", "--all", "--to", exported], REPO_ROOT);
     assert(readdirSync(exported)).toHaveLength(3);
     const original = readFileSync(BOOKS.refactoring.file);
     assert(readdirSync(exported).some((name) => readFileSync(join(exported, name)).equals(original))).toBe(true);

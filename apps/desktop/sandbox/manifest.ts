@@ -22,6 +22,8 @@ export interface SandboxManifest {
   version: 1;
   /** Whether it has a relay; without one its devices reach no sync server at all. */
   relay: boolean;
+  /** Whether it runs the app as optimized as a release, rather than the e2e build. */
+  optimized?: boolean;
   ports: { relay: number; model: number; webdav: number; webdavLane: number };
   /** Whether the relay's account has its passphrase: later devices connect to an existing one. */
   account: boolean;

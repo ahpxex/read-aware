@@ -63,7 +63,7 @@
       // bun-types 1.3 declares `expect(promise).rejects/.resolves` matchers as
       // returning void although they return promises that must be awaited, so
       // await-thenable reports every correct async assertion in bun tests.
-      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.test.js"],
       "rules": {
         "typescript/await-thenable": "off"
       }

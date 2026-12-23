@@ -131,8 +131,8 @@ describe("the agent, with a model connected", () => {
     await expect(async () => {
       const books = await app.invoke<{ id: string; title: string }[]>("library_load");
       const opened = books.find((book) => book.title === BOOKS.refactoring.title);
-      const state = await app.invoke<{ sectionCount: number } | null>("book_text_state", { bookId: opened?.id });
-      assert(state?.sectionCount).toBeGreaterThan(0);
+      const state = await app.invoke<{ finalized: boolean } | null>("book_text_state", { bookId: opened?.id });
+      assert(state?.finalized).toBe(true);
     }).toPass({ timeout: 30_000 });
 
     const question = "Which of my books talk about code smells?";

@@ -528,6 +528,25 @@
       "loadFailed": "データフォルダを読み取れませんでした。",
       "revealFailed": "データフォルダを表示できませんでした。"
     },
+    "bookFiles": {
+      "title": "本のファイル",
+      "inLibrary": "ReadAware のデータフォルダに保存しています。",
+      "total_other": "{{count, number}} 冊、{{size}}",
+      "choose": "変更…",
+      "chooseTitle": "本のファイルの保存先を選択",
+      "useLibrary": "データフォルダに戻す",
+      "moving_other": "本を移動中：残り {{count, number}} 冊、{{size}}",
+      "paused_other": "移動を一時停止中：残り {{count, number}} 冊、{{size}}",
+      "pause": "一時停止",
+      "resume": "再開",
+      "moveFailed": "移動できなかった本があります。元の場所からそのまま開けます。",
+      "unreachable_other": "{{count, number}} 冊が {{folder}} にありますが、このフォルダにアクセスできません。ドライブを接続するか、「変更…」で現在の場所を指定してください。",
+      "giveUp": "探すのをやめる",
+      "giveUpTitle": "これらのファイルを探すのをやめますか？",
+      "giveUpBody_other": "{{count, number}} 冊はメモや進捗とともに本棚に残りますが、このデバイスにはファイルがない状態になります。同期で再ダウンロードするか、もう一度読み込めます。見つからないドライブ上のファイルは削除されません。",
+      "loadFailed": "本のファイルの保存先を読み取れませんでした。",
+      "changeFailed": "本のファイルの保存先を変更できませんでした。"
+    },
     "desktopBadge": "デスクトップ",
     "reveal": "表示",
     "backup": {

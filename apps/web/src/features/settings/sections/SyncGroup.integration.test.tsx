@@ -21,6 +21,7 @@ import { localDeviceId } from "@/platform/domain-events";
 import type { PlainEvent } from "@/platform/sync-envelope";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { SettingsDialog } from "../SettingsDialog";
+import { bookStorage } from "./book-storage.fixtures";
 
 let app: AppDom;
 let relay: TestRelay;
@@ -38,6 +39,7 @@ beforeEach(async () => {
     .answer("desktop_startup_enabled", false)
     .answer("library_load", [])
     .answer("plugin:path|resolve_directory", "/Users/reader/Library/Application Support/ReadAware")
+    .answer("book_storage_read", bookStorage())
     .answer("ai_chat_list", [])
     .answer("context_bundle_history", ({ query }: { query: { kind: string; scope: unknown } }) => ({
       selector: { kind: query.kind, scope: query.scope },

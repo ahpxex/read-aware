@@ -528,6 +528,25 @@
       "loadFailed": "无法读取数据目录。",
       "revealFailed": "无法在文件管理器中显示数据目录。"
     },
+    "bookFiles": {
+      "title": "书籍文件",
+      "inLibrary": "保存在 ReadAware 数据文件夹中。",
+      "total_other": "共 {{count, number}} 本，{{size}}",
+      "choose": "更改…",
+      "chooseTitle": "选择存放书籍文件的位置",
+      "useLibrary": "改回数据文件夹",
+      "moving_other": "正在移动书籍：还剩 {{count, number}} 本，{{size}}",
+      "paused_other": "移动已暂停：还剩 {{count, number}} 本，{{size}}",
+      "pause": "暂停",
+      "resume": "继续",
+      "moveFailed": "有些书没能移动。它们仍可从原来的位置打开。",
+      "unreachable_other": "有 {{count, number}} 本书在 {{folder}} 中，但现在无法访问这个文件夹。请连接它所在的磁盘；如果文件夹换了地方，点“更改…”指给 ReadAware。",
+      "giveUp": "不再寻找",
+      "giveUpTitle": "不再寻找这些文件？",
+      "giveUpBody_other": "这 {{count, number}} 本书会连同笔记和进度留在书架上，但本设备上不再有它们的文件。可以通过同步重新下载，也可以重新导入。那块磁盘上的文件不会被删除。",
+      "loadFailed": "无法读取书籍文件的位置。",
+      "changeFailed": "无法更改书籍文件的位置。"
+    },
     "desktopBadge": "桌面版",
     "reveal": "在文件夹中显示",
     "backup": {

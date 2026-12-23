@@ -528,6 +528,25 @@
       "loadFailed": "無法讀取資料目錄。",
       "revealFailed": "無法在檔案管理員中顯示資料目錄。"
     },
+    "bookFiles": {
+      "title": "書籍檔案",
+      "inLibrary": "儲存在 ReadAware 資料檔案夾中。",
+      "total_other": "共 {{count, number}} 本，{{size}}",
+      "choose": "更改…",
+      "chooseTitle": "選擇存放書籍檔案的位置",
+      "useLibrary": "改回資料檔案夾",
+      "moving_other": "正在移動書籍：還剩 {{count, number}} 本，{{size}}",
+      "paused_other": "移動已暫停：還剩 {{count, number}} 本，{{size}}",
+      "pause": "暫停",
+      "resume": "繼續",
+      "moveFailed": "有些書未能移動。它們仍可從原來的位置開啟。",
+      "unreachable_other": "有 {{count, number}} 本書在 {{folder}} 中，但目前無法存取這個檔案夾。請連接它所在的磁碟；如果檔案夾換了地方，點「更改…」指給 ReadAware。",
+      "giveUp": "不再尋找",
+      "giveUpTitle": "不再尋找這些檔案？",
+      "giveUpBody_other": "這 {{count, number}} 本書會連同筆記和進度留在書架上，但本裝置上不再有它們的檔案。可以透過同步重新下載，也可以重新匯入。那個磁碟上的檔案不會被刪除。",
+      "loadFailed": "無法讀取書籍檔案的位置。",
+      "changeFailed": "無法更改書籍檔案的位置。"
+    },
     "desktopBadge": "桌面版",
     "reveal": "顯示位置",
     "backup": {

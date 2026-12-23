@@ -8,6 +8,7 @@ import { nativeDataLocation } from "@/platform/data-location";
 import { initI18n } from "@/i18n";
 import { workspace } from "@/services/workspace";
 import { hostMaintenance } from "@/services/maintenance";
+import { bookStorage } from "@/features/settings/sections/book-storage.fixtures";
 import { DataLocationGroup } from "@/features/settings/sections/DataLocationGroup";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { installNativeShell } from "./helpers/native-shell";
@@ -30,6 +31,7 @@ if (process.env.DATA_LOCATION_CASE === "1") {
     const adapter = { read: async () => "/private/user/ReadAware", reveal: async () => {} };
     // The adapter is the native side's answer; each call is recorded where it lands.
     const native = installNativeShell()
+      .answer("book_storage_read", bookStorage())
       .answer("plugin:path|resolve_directory", (args: unknown) => {
         calls.push({ command: "plugin:path|resolve_directory", args });
         return adapter.read();

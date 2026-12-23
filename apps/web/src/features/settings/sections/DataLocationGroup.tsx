@@ -2,9 +2,11 @@ import { FolderOpen } from "@phosphor-icons/react";
 import { Button, InlineError, SettingsRow, Spinner } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
+import { nativeBookStorage } from "@/platform/book-storage";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { useDataLocation } from "../hooks/useDataLocation";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
+import { BookStorageRow } from "./BookStorageRow";
 
 export function DataLocationGroup() {
   const { t } = useTranslation(["settings", "common"]);
@@ -53,6 +55,7 @@ export function DataLocationGroup() {
             </Button>
           }
         />
+        {nativeBookStorage.supported() && <BookStorageRow />}
       </SettingsGroup>
     </div>
   );

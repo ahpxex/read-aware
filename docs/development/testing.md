@@ -202,7 +202,7 @@ fixture 由 `crates/store/tests/upgrade/generate.sh <tag> [--backup]` 生成：�
 - **旧版本自己的规则**：同一个版本的两台设备也会遇到的拉取停顿，写在该时代入口文件的 `ALLOWED_STALLS` 里并说明原因，更新后自然恢复。目前有两条：v0.7.0 应用标签事件时自己检查每本书 64 个标签的上限，两台设备一起加过上限时它的拉取停在 `library/too-many-tags`；v0.6.12 和 v0.7.0 要求划线范围里的书和事件的书一致，在被合并掉的副本上写的划线改到保留的书上之后，它们的拉取停在 `annotations/invalid-input`。v0.7.1 起，应用不了的事件进休眠，拉取不再停住，更新后唤醒。别为了让测试过而往这里加东西：只有旧版本两台设备之间也会发生、并且更新后能恢复的才算。
 - **设计如此的差异**：聊天的呈现（`parts_json`、出错回合的说明和错误码）是设备本地的，不进事件，所以永远不会到另一台设备（`assert_presentation_stays_home`）；在本机它跨过每次重放保留（[本地数据与持久化](../architecture/data-model.md#写入重建和故障)）；早于 v0.7.1 的客户端不认识 v2 的事件引用记录（超过 64 KiB 的事件），遇到它会明确报错，不合并半个事件，更新后从同一个位置继续（`client-relay.compat.ts` 的最后一个测试）。
 - **客户端组**按导出的函数判断一个版本有什么（`listDevices`、`latestSnapshot`、`openEventEnvelope`），所以同一个文件跑所有版本。v0.5.0 还没有 `sync-test-kit.ts`（v0.5.1 才有），`run.sh` 给它放 v0.5.1 的那份（本地存储接口相同）。不带环境变量直接跑 `bun test ./compat/client-relay.compat.ts`（在 `apps/relay`）就是当前客户端连当前中继。
-- **已部署的中继**：中继是手动部署的（`cd apps/relay && bun run deploy`），不打 tag。`compat` workflow 里 `client: current` 那一行的 `relay` 是最后一次部署的 `apps/relay` 所在的发布版，每次部署中继后改成新的那个（部署的是 main 上未发布的提交时，写那个提交）。
+- **已部署的中继**：推送到 `main` 的提交改到中继时，Cloudflare Workers Builds 自动部署它（提交上的检查 `Workers Builds: read-aware-relay`），所以线上的中继通常就是 `main` 上的。`compat` workflow 里 `client: current` 那一行连的是上一个发布版的中继：自动部署失败或回滚之后，线上可能还是旧中继，当前客户端也要能用。每次发版后改成新的版本。
 
 失败怎么修：存储组失败说明当前版本的迁移、投影规则或事件读不进旧版本的数据，在当前版本修（加迁移、改应用规则），不改发布版的代码，也不改 fixture；客户端组失败说明中继会弄坏已经装着的应用，修中继，保持对旧客户端兼容，永远不改旧客户端。
 

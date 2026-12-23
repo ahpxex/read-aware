@@ -9,7 +9,7 @@
 #   both converge (crates/store/tests/mixed_version/run.sh);
 # - relay: a release's own web sync client against this relay in process, next
 #   to a device on this build (apps/relay/compat/run.sh), and this client
-#   against the relay that is deployed.
+#   against the last release's relay.
 # Each pairing builds a release from source, so the matrix runs every night
 # and on pull requests that touch sync, not on every change.
 #
@@ -79,9 +79,10 @@ jobs:
         client: [v0.5.0, v0.5.4, v0.6.5, v0.6.12, v0.7.0, v0.7.1]
         relay: [current]
         include:
-          # This client against the deployed relay. Deploys are manual and
-          # untagged (`cd apps/relay && bun run deploy`); this is the release
-          # whose apps/relay was last deployed. Move it on each relay deploy.
+          # This client against the last release's relay. A push to main that
+          # touches the relay deploys it (Cloudflare Workers Builds), but a
+          # failed or rolled back deploy leaves an older one serving. Move it
+          # to each new release.
           - client: current
             relay: v0.7.1
     steps:

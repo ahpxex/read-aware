@@ -321,8 +321,8 @@ apps/relay/compat/run.sh vX.Y.Z
 - 存储那组失败说明当前版本读不进旧版本的数据或收敛不了：在当前版本修，不改 fixture；
   客户端那组失败说明中继会弄坏已装的应用：修中继，保持兼容。
 - 和 fixture 一起或单独提交（`ci: add vX.Y.Z to the mixed-version matrix`）。
-- 这次发版前后部署过中继（`cd apps/relay && bun run deploy`）时，把 `compat.yml` 里
-  `client: current` 那行的 `relay` 改成部署的那个版本。
+- 把 `compat.yml` 里 `client: current` 那行的 `relay` 改成这个版本。中继不用在这里部署：推送到
+  `main` 的提交改到它时 Cloudflare 自动部署（提交上的检查 `Workers Builds: read-aware-relay`）。
 
 ## 7. 收尾汇报
 

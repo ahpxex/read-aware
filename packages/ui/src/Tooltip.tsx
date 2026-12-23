@@ -1,4 +1,15 @@
-import { useEffect, useId, useRef, useState, type ReactNode, Children, cloneElement, isValidElement } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent,
+  type ReactNode,
+  Children,
+  cloneElement,
+  isValidElement,
+} from "react";
 import { cn } from "./lib/cn";
 
 const sideClasses = {
@@ -39,9 +50,10 @@ type TooltipProps = {
 export function Tooltip({ content, side = "top", align = "center", children, className }: TooltipProps) {
   const id = useId();
   const tooltipId = `${id}-tooltip`;
-  // Hover visibility is state-driven (it carries the delay); keyboard focus
-  // keeps the pure-CSS group-focus-within path below and shows immediately.
   const [hoverOpen, setHoverOpen] = useState(false);
+  // Keyboard focus shows the label at once. Focus a tap or click leaves behind
+  // does not: it would keep the label over whatever the press opened.
+  const [focusOpen, setFocusOpen] = useState(false);
   const showTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -50,7 +62,10 @@ export function Tooltip({ content, side = "top", align = "center", children, cla
     };
   }, []);
 
-  function handleMouseEnter() {
+  // Judged by the pointer in use, not by `pointer: coarse`: a large touch screen
+  // can report a fine primary pointer, and after a tap the hover never ends.
+  function handlePointerEnter(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
     if (showTimerRef.current != null) window.clearTimeout(showTimerRef.current);
     if (Date.now() < warmUntil) {
       setHoverOpen(true);
@@ -62,13 +77,17 @@ export function Tooltip({ content, side = "top", align = "center", children, cla
     }, SHOW_DELAY_MS);
   }
 
-  function handleMouseLeave() {
+  function handlePointerLeave() {
     if (showTimerRef.current != null) {
       window.clearTimeout(showTimerRef.current);
       showTimerRef.current = null;
     }
     if (hoverOpen) warmUntil = Date.now() + WARM_GRACE_MS;
     setHoverOpen(false);
+  }
+
+  function handleFocus(event: FocusEvent) {
+    setFocusOpen(event.target.matches(":focus-visible"));
   }
 
   // Clone the child to inject aria-describedby
@@ -80,18 +99,18 @@ export function Tooltip({ content, side = "top", align = "center", children, cla
   return (
     <span
       className={cn("group relative inline-flex", className)}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onFocus={handleFocus}
+      onBlur={() => setFocusOpen(false)}
     >
       {trigger}
       <span
         id={tooltipId}
         role="tooltip"
         className={cn(
-          // pointer-coarse: touch has no hover, and a tap's lingering focus
-          // would pin the tooltip open — suppress it entirely there.
-          "pointer-events-none absolute z-50 whitespace-nowrap rounded-mark bg-fg px-2 py-1 text-xs text-inverse-fg opacity-0 transition-opacity group-focus-within:opacity-100 pointer-coarse:hidden",
-          hoverOpen && "opacity-100",
+          "pointer-events-none absolute z-50 whitespace-nowrap rounded-mark bg-fg px-2 py-1 text-xs text-inverse-fg opacity-0 transition-opacity",
+          (hoverOpen || focusOpen) && "opacity-100",
           sideClasses[side],
           (side === "top" || side === "bottom") && alignClasses[align],
         )}

@@ -314,6 +314,17 @@ export function safeAreaSuite(phone: TurnablePhone): void {
       }).toPass({ timeout: 8_000 });
     }
 
+    /** The top bar shows over the page without covering any of its lines. */
+    async function expectBookBelowBar(): Promise<void> {
+      await expect(async () => {
+        const bar = await app.getByRole("slider", { name: "Reading position" }).boundingBox();
+        assert(bar).not.toBeNull();
+        const { lines, covered } = await bookLines(app, { ...(await safeAreas(app)), top: bar!.y + bar!.height });
+        assert(covered).toEqual([]);
+        assert(lines).toBeGreaterThan(3);
+      }).toPass({ timeout: 8_000 });
+    }
+
     async function closeDialogs(): Promise<void> {
       const dialogs = app.getByRole("dialog");
       await expect(async () => {
@@ -436,6 +447,28 @@ export function safeAreaSuite(phone: TurnablePhone): void {
           await goTo(app, "Library");
         });
 
+        test.if(orientation === "portrait")("the header stays put from page to page", async () => {
+          const measured: { page: string; start: number; gap: number }[] = [];
+          for (const page of ["Library", "Agent", "Notes"] as const) {
+            await goTo(app, page);
+            // The Agent page has an action between the two; the others must not keep its room.
+            if (page === "Agent") await expect(button("New conversation")).toBeVisible();
+            else await expect(button("New conversation")).toHaveCount(0);
+            const [first, search, more] = [
+              await button("Library").boundingBox(),
+              await button("Search").boundingBox(),
+              await button("More").boundingBox(),
+            ];
+            assert([first, search, more]).not.toContain(null);
+            measured.push({ page, start: first!.x, gap: Math.round(more!.x - search!.x - search!.width) });
+          }
+          const [library, agent, notes] = measured;
+          assert([agent!.start, notes!.start]).toEqual([library!.start, library!.start]);
+          assert(library!.gap).toBeLessThan(10);
+          assert(notes!.gap).toBe(library!.gap);
+          await goTo(app, "Library");
+        });
+
         test("selected books and their dialog", async () => {
           await selectBook();
           await expectClear("the selection's bar");
@@ -502,6 +535,7 @@ export function safeAreaSuite(phone: TurnablePhone): void {
           await expectBookClear();
           await showReaderControls(app);
           await expectClear("the reader's controls");
+          await expectBookBelowBar();
           if (orientation === "portrait") {
             await button("More").click();
             await expect(button("Bookmark this page")).toBeVisible();

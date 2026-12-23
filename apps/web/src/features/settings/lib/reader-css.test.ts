@@ -11,6 +11,7 @@ import {
   computeReaderMaxInlineSize,
   getReaderPreviewStyle,
   readerLayoutSpacing,
+  readerTextMargins,
   resolveReaderTypography,
 } from "./reader-css";
 
@@ -230,5 +231,23 @@ describe("readerLayoutSpacing / computeReaderMaxInlineSize custom margins", () =
     expect(computeReaderMaxInlineSize(CUSTOM, 1200, 1)).toBe(1200);
     expect(computeReaderMaxInlineSize(CUSTOM, 1200, 2)).toBe(600);
     expect(computeReaderMaxInlineSize(CUSTOM, 2000, 1)).toBe(84 * 16);
+  });
+});
+
+describe("readerTextMargins", () => {
+  test("adds the gap or the safe area to the body's padding", () => {
+    const narrow = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "narrow" as const };
+    expect(readerTextMargins(narrow, "paginated-single")).toEqual({
+      left: "calc(max(3%, var(--ra-safe-left), (100% - min(100%, 84rem) + 3%) / 2) + 0.75rem)",
+      right: "calc(max(3%, var(--ra-safe-right), (100% - min(100%, 84rem) + 3%) / 2) + 0.75rem)",
+    });
+  });
+
+  test("follows a column narrower than the page, and leaves a spread its full width", () => {
+    const medium = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "medium" as const };
+    expect(readerTextMargins(medium, "paginated-single").left).toBe(
+      "calc(max(5%, var(--ra-safe-left), (100% - min(100%, clamp(32rem, 90%, 84rem)) + 5%) / 2) + 1rem)",
+    );
+    expect(readerTextMargins(medium, "paginated-double").left).toBe("calc(max(2%, var(--ra-safe-left)) + 0.5rem)");
   });
 });

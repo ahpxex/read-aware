@@ -54,6 +54,13 @@ test("a strip without items is not there, and an item with nothing to say leaves
   expect(footer().textContent).toBe("");
 });
 
+test("a page below the top bar's room has its header strip in the middle of that room", async () => {
+  await app.render(strips({ headerInBarRoom: true }));
+  expect(header().style.top).toBe("var(--ra-safe-top-full)");
+  expect(header().style.bottom).toBe("calc(100% - var(--ra-reader-bar-height-full))");
+  expect(footer().style.height).toBe("24px");
+});
+
 test("under the controls the strips fade and keep their place", async () => {
   await app.render(strips({ dimmed: true }));
   expect([header().style.opacity, footer().style.opacity]).toEqual(["0", "0"]);

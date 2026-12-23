@@ -16,6 +16,11 @@ import { READER_STRIP_HEIGHT_PX, type HeaderFooterBand, type HeaderFooterLayout 
 import { useReaderHeaderFooter } from "../hooks/useReaderHeaderFooter";
 import type { BatteryStatus } from "@/platform/battery";
 
+const WINDOW_SIDE_MARGINS = {
+  left: "max(1.25rem, var(--ra-safe-left))",
+  right: "max(1.25rem, var(--ra-safe-right))",
+};
+
 type ReaderHeaderFooterProps = {
   layout: HeaderFooterLayout;
   /** The reader page palette — the strips paint with the page, not the chrome. */
@@ -23,6 +28,12 @@ type ReaderHeaderFooterProps = {
   /** The shell's overlay toolbars are up: the strips fade out but keep their
    *  reserved space, so the page never reflows on a chrome toggle. */
   dimmed: boolean;
+  /** The page starts below the room of the top bar: the header strip stands in
+   *  the middle of that room instead of against the page's top edge. */
+  headerInBarRoom?: boolean;
+  /** Where the strips start and end beside the page: in line with its text on
+   *  phones and tablets, near the window's edges when left out. */
+  sideMargins?: { left: string; right: string };
   bookTitle: string;
   chapterTitle: string | null;
   /** Engine reading fraction, 0..1. */
@@ -49,6 +60,8 @@ export function ReaderHeaderFooter({
   layout,
   palette,
   dimmed,
+  headerInBarRoom = false,
+  sideMargins = WINDOW_SIDE_MARGINS,
   bookTitle,
   chapterTitle,
   progress,
@@ -94,41 +107,49 @@ export function ReaderHeaderFooter({
       className="pointer-events-none absolute inset-x-0 flex items-center font-sans text-caption tabular-nums transition-opacity duration-200"
       style={
         {
-          ...(side === "header" ? { top: "var(--ra-safe-top)" } : { bottom: "var(--ra-safe-bottom)" }),
-          height: READER_STRIP_HEIGHT_PX,
-          paddingLeft: "max(1.25rem, var(--ra-safe-left))",
-          paddingRight: "max(1.25rem, var(--ra-safe-right))",
+          ...(side === "footer"
+            ? { bottom: "var(--ra-safe-bottom)", height: READER_STRIP_HEIGHT_PX }
+            : headerInBarRoom
+              ? { top: "var(--ra-safe-top-full)", bottom: "calc(100% - var(--ra-reader-bar-height-full))" }
+              : { top: "var(--ra-safe-top)", height: READER_STRIP_HEIGHT_PX }),
+          paddingLeft: sideMargins.left,
+          paddingRight: sideMargins.right,
           color: palette.muted,
           opacity: dimmed ? 0 : 1,
         } satisfies CSSProperties
       }
     >
-      {(["left", "center", "right"] as const).map((slot) => (
-        <div
-          key={slot}
-          className={`flex items-center ${
-            slot === "center"
-              ? // Capped, not fixed: a long item shrinks and truncates instead
-                // of colliding with the flanks; equal flex-1 flanks keep it centered.
-                "min-w-0 max-w-[60%] justify-center"
-              : `min-w-0 flex-1 ${slot === "left" ? "justify-start" : "justify-end"}`
-          }`}
-        >
-          {band[slot]
-            .map((item) => ({ item, node: content(item) }))
-            .filter(({ node }) => node != null)
-            .map(({ item, node }, index) => (
-              <span key={item} className="flex min-w-0 items-center">
-                {index > 0 && (
-                  <span aria-hidden="true" className="mx-1.5 shrink-0 opacity-60">
-                    ·
-                  </span>
-                )}
-                <StripItem>{node}</StripItem>
-              </span>
-            ))}
-        </div>
-      ))}
+      {(["left", "center", "right"] as const).map((slot) => {
+        // Both flanks are there to keep the center centered; with nothing in
+        // the center, one that holds nothing leaves its half to the other.
+        if (slot !== "center" && band[slot].length === 0 && band.center.length === 0) return null;
+        return (
+          <div
+            key={slot}
+            className={`flex items-center ${
+              slot === "center"
+                ? // Capped, not fixed: a long item shrinks and truncates instead
+                  // of colliding with the flanks; equal flex-1 flanks keep it centered.
+                  "min-w-0 max-w-[60%] justify-center"
+                : `min-w-0 flex-1 ${slot === "left" ? "justify-start" : "justify-end"}`
+            }`}
+          >
+            {band[slot]
+              .map((item) => ({ item, node: content(item) }))
+              .filter(({ node }) => node != null)
+              .map(({ item, node }, index) => (
+                <span key={item} className="flex min-w-0 items-center">
+                  {index > 0 && (
+                    <span aria-hidden="true" className="mx-1.5 shrink-0 opacity-60">
+                      ·
+                    </span>
+                  )}
+                  <StripItem>{node}</StripItem>
+                </span>
+              ))}
+          </div>
+        );
+      })}
     </div>
   );
 

@@ -5,6 +5,7 @@ import { useTranslation } from "@/i18n";
 import type { BookFormat, LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
 import type { ReaderLoadError } from "../hooks/useReaderSession";
 import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
+import { readerTextMargins } from "@/features/settings/lib/reader-css";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { isDarkPalette } from "../lib/fixed-layout-colors";
 import { SLOW_OPEN_MS } from "../lib/slow-open";
@@ -141,6 +142,12 @@ export function ReaderWorkspace({
   const headerFooterLayout = useMemo(
     () => resolveHeaderFooterLayout(headerFooterSettings, { batteryAvailable: isMobileOS() }),
     [headerFooterSettings],
+  );
+  // On a phone or tablet the text's own margin is close enough to the strips'
+  // for a few pixels between them to look like a mistake.
+  const stripMargins = useMemo(
+    () => (isMobileOS() ? readerTextMargins(readerSettings, readerSettings.readingMode) : undefined),
+    [readerSettings],
   );
   const headerFooterChapterTitle = useMemo(() => {
     const index = findTocIndexForHref(readerToc, currentChapterHref);
@@ -283,7 +290,7 @@ export function ReaderWorkspace({
             readerSettings={readerSettings}
             shellVisible={overlayVisible}
             stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
-            floatingTopBar={!headerPinned && !isPhone}
+            floatingTopBar={!headerPinned && (!isPhone || headerFooterLayout.header != null)}
             onCloseReader={closeReader}
             onRetryOpen={() => onRetryOpen(selectedBook)}
             onContentClick={onToggleShell}
@@ -346,6 +353,8 @@ export function ReaderWorkspace({
             palette={readerPalette}
             // The bar covers the page's header strip only when it is not pinned above the page.
             dimmed={headerVisible && !headerPinned}
+            headerInBarRoom={isMobileOS() && !headerPinned && !isFixedLayout && readerSettings.readingMode !== "scroll"}
+            sideMargins={stripMargins}
             bookTitle={selectedBook.title}
             chapterTitle={headerFooterChapterTitle}
             progress={readerProgress}

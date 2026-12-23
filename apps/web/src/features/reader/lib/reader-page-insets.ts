@@ -5,7 +5,7 @@ export type ReaderPageInsetsInput = {
   strips: { top: boolean; bottom: boolean };
   /** A reflowable book laid out in pages: any change of its height re-breaks them. */
   reflowsInPages: boolean;
-  /** The top bar floats over the page when it shows: a docked layout with the bar not pinned. */
+  /** The page keeps the room of the top bar that floats over it when it shows. */
   floatingTopBar: boolean;
 };
 
@@ -19,9 +19,9 @@ export type ReaderPageInsetsInput = {
  * just turned to could fall back onto the page before it, and the turn looked
  * undone (issue #70). They also start below the floating top bar, which
  * otherwise covers the first line of every column; the end of one page and the
- * start of the next then read as if a sentence were missing. A phone's bars
- * cover the page they were called up over, as its short screen has no room to
- * keep free for them.
+ * start of the next then read as if a sentence were missing. On a phone, whose
+ * screen is short, they do so only with a header strip: the strip stands in the
+ * bar's room, and without one the bar covers the page it was called up over.
  *
  * Scrolled text passes under the bar, and a fixed page is scaled, not broken.
  */

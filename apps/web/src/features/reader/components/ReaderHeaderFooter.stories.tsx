@@ -165,3 +165,19 @@ export const Dimmed: Story = {
     await expect(canvas.getByLabelText("Footer")).toHaveStyle({ opacity: "0" });
   },
 };
+
+/** A long chapter with nothing beside it runs the page's full width before it is cut. */
+export const LongChapterAlone: Story = {
+  args: {
+    layout: layoutFor({ "header-left": ["chapter"] }),
+    chapterTitle:
+      "In which the travellers, having lost the road, ask the way of a stranger who has also lost it, twice, and is no better for it",
+  },
+  play: async ({ canvasElement }) => {
+    const strip = within(canvasElement).getByLabelText("Header");
+    const chapter = within(strip).getByText(/^In which the travellers/);
+    const { paddingLeft, paddingRight } = getComputedStyle(strip);
+    const room = strip.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    await expect(chapter.getBoundingClientRect().width).toBeGreaterThan(room * 0.95);
+  },
+};

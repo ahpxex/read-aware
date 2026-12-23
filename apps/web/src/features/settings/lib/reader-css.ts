@@ -267,6 +267,29 @@ export function readerLayoutSpacing(settings: ReaderTypographySettings, mode: Re
 }
 
 /**
+ * How far the text starts from the page's side edges, as CSS lengths against
+ * the reader's width, for what is set in line with it (the header and footer
+ * strips on phones and tablets). It adds up what the paginator and the injected
+ * stylesheet do: the gap or the safe area, whichever is wider; on a page wider
+ * than the measure, half of what the centered column leaves over; and the
+ * body's own padding.
+ */
+export function readerTextMargins(settings: ReaderTypographySettings, mode: ReadingMode) {
+  const { measureFraction, horizontalPadding, spreadHorizontalPadding } = resolveReaderTypography(settings).margins;
+  const { gap } = readerLayoutSpacing(settings, mode);
+  const spread = mode === "paginated-double";
+  const measure =
+    measureFraction === "fill"
+      ? `min(100%, ${MEASURE_MAX_REM}rem)`
+      : `min(100%, clamp(${MEASURE_MIN_REM}rem, ${measureFraction * 100}%, ${MEASURE_MAX_REM}rem))`;
+  // Two columns of the preset measures always fill the page.
+  const centered = spread ? "" : `, (100% - ${measure} + ${gap}) / 2`;
+  const edge = (safe: string) =>
+    `calc(max(${gap}, ${safe}${centered}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
+  return { left: edge("var(--ra-safe-left)"), right: edge("var(--ra-safe-right)") };
+}
+
+/**
  * Text measure (px) for foliate's `max-inline-size` attribute, derived from the
  * live reader width so the column is responsive. Capped to the container so it
  * never overflows a small window.

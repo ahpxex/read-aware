@@ -1,8 +1,8 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Provider } from "jotai";
 import { ArrowsClockwise, Export, Trash } from "@phosphor-icons/react";
-import { Button, IconButton } from "@read-aware/ui";
+import { Button, IconButton, ScrollArea } from "@read-aware/ui";
 import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { buildStore, seed, withAtoms } from "@/story-support/atoms";
@@ -429,5 +429,77 @@ export const PhoneNavigationRearranged: Story = {
     const order = ["Reading stats", "Notes", "Agent", "Library"];
     await expect(navLabels(canvasElement)).toEqual(order.slice(0, navLabels(canvasElement).length));
     await expectEachPlacedOnce(canvasElement, order);
+  },
+};
+
+/** The header over a page column that scrolls, as App lays them out. */
+function HeaderOverPage(props: ComponentProps<typeof AppHeader>) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(props.activeTopNav);
+  return (
+    <div className="flex h-96 flex-col">
+      <AppHeader {...props} activeTopNav={page} onTopNavChange={setPage} contentRef={contentRef} />
+      <div ref={contentRef} className="flex min-h-0 flex-1 flex-col">
+        <ScrollArea aria-label="Page" className="h-full min-h-0 flex-1">
+          {page === "agent" ? (
+            <ScrollArea aria-label="Conversation" className="h-full">
+              <div className="h-[60rem] px-6 pt-5">A conversation that scrolls by itself.</div>
+            </ScrollArea>
+          ) : page === "shelf" ? (
+            <div className="h-[60rem] px-6 pt-5">A shelf longer than the window.</div>
+          ) : (
+            <div className="px-6 pt-5">
+              <p>A list below controls of its own.</p>
+              <ScrollArea aria-label="List" className="h-40">
+                <div className="h-[60rem]" />
+              </ScrollArea>
+            </div>
+          )}
+        </ScrollArea>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * On a phone the page and the bar are one surface: the line under the bar
+ * shows only while something has scrolled under it, whichever element of the
+ * page scrolls. The navigation starts at the page's margin and stays there.
+ */
+export const PhoneLineOnScroll: Story = {
+  globals: PhoneWidth.globals,
+  decorators: [narrowPhone],
+  render: (args) => <HeaderOverPage {...args} />,
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    const canvas = within(canvasElement);
+    const header = canvas.getByRole("banner");
+    const line = (shown: boolean) =>
+      waitFor(() =>
+        expect(getComputedStyle(header).borderBottomColor === "rgba(0, 0, 0, 0)" ? "hidden" : "shown").toBe(
+          shown ? "shown" : "hidden",
+        ),
+      );
+    const scroll = (name: string, top: number) => canvas.getByRole("region", { name }).scrollTo({ top });
+    const navStart = () => canvas.getByRole("button", { name: "Library" }).getBoundingClientRect().left;
+
+    const start = navStart();
+    await line(false);
+    scroll("Page", 200);
+    await line(true);
+    scroll("Page", 0);
+    await line(false);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Agent" }));
+    scroll("Conversation", 200);
+    await line(true);
+    await expect(navStart()).toBe(start);
+
+    // The conversation leaves with its page, without a last scroll event.
+    await userEvent.click(canvas.getByRole("button", { name: "Notes" }));
+    await line(false);
+    scroll("List", 200);
+    await line(false);
+    await expect(navStart()).toBe(start);
   },
 };

@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { Fragment, type ReactNode, type RefObject } from "react";
 import { useAtom } from "jotai";
 import { CaretLeft, MagnifyingGlass } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
@@ -9,6 +9,7 @@ import { desktopChromeKind, type DesktopChromeKind } from "@/platform/environmen
 import { activeCollectionAtom, type TopNav } from "@/state/ui";
 import { MenuOverflow, type MenuOverflowAction, type MenuOverflowEntry } from "@/features/menus";
 import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
+import { useScrolledUnder } from "../hooks/useScrolledUnder";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
 import type { HeaderActionEntry, HeaderViewControl } from "../lib/header-actions";
@@ -45,10 +46,13 @@ type AppHeaderProps = {
    * top-right, so the utility cluster moves to the LEFT.
    */
   chrome?: DesktopChromeKind;
+  /** The page area right below the header. On phones the header's line shows
+   *  only while something in it has scrolled under the header. */
+  contentRef?: RefObject<HTMLElement | null>;
 };
 
 /**
- * A single, draggable top bar. The center holds the user-arranged primary
+ * A single, draggable top bar. The center (on phones, the start) holds the user-arranged primary
  * destinations (Settings → Customize, `primaryNav` surface — Library, Agent
  * and Notes by default); contextual and utility actions — and the pages the
  * navigation does not hold — stay at the edges instead of competing with it.
@@ -69,9 +73,11 @@ export function AppHeader({
   moreCommands,
   actions,
   chrome = desktopChromeKind(),
+  contentRef,
 }: AppHeaderProps) {
   const { t } = useTranslation("nav");
   const isPhone = usePhoneViewport();
+  const contentScrolled = useScrolledUnder(isPhone ? contentRef : undefined, activeTopNav);
   // Frameless Windows/Linux: the caption controls own the top-right corner, so
   // the icon cluster moves to the LEFT (the platform-native arrangement).
   // macOS keeps it on the right, mirroring the traffic lights.
@@ -100,7 +106,7 @@ export function AppHeader({
   const actionCount = actions?.length ?? 0;
   // On phones a contextual surface keeps ONE inline action — its primary —
   // no matter how many it supplies or how much width the measurement finds:
-  // the centered navigation owns a phone header, and a row of surface icons
+  // the navigation owns a phone header, and a row of surface icons
   // visibly squeezes it. Everything else stays reachable from the dots menu.
   const phoneActionCap = Math.min(actionCount, 1);
   // Desktop: the surface's actions, then the shelf items — one row that
@@ -156,40 +162,38 @@ export function AppHeader({
   if (isPhone) {
     return (
       <header
-        className="relative shrink-0 border-b border-border bg-[var(--ra-main-surface-color)]"
+        className={cn(
+          "relative shrink-0 border-b bg-[var(--ra-main-surface-color)] transition-colors duration-150",
+          // The page and the bar are one surface; the line only tells what has scrolled under it.
+          contentScrolled ? "border-border" : "border-transparent",
+        )}
         // Keep the bar clear of the status bar / notch and display cutouts.
         style={{ paddingTop: "var(--ra-safe-top)" }}
       >
         <div
-          // Three tracks, equal sides, so the navigation is truly centered yet
-          // stays IN FLOW — it can never overlap the edge clusters the way the
-          // old absolutely-positioned center could. Destinations that do not
-          // fit fold into the dots menu; should even the one left not fit, the
-          // middle track scrolls instead of stacking. Display
-          // cutouts and caption controls clear via in-track spacers, keeping
-          // the container padding symmetric so the center stays centered.
+          // The navigation starts at the page's own margin and stays there on
+          // every page, whatever the icons at the other end are; centered, it
+          // moved with them. Destinations that do not fit fold into the dots
+          // menu; should even the one left not fit, the navigation scrolls
+          // instead of stacking.
           ref={containerRef}
-          className="grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-3"
+          className="flex h-12 items-center gap-1.5 pr-1.5"
+          // The page's 1.5rem margin, less the gap after the (often empty)
+          // fixed part and the first item's own padding.
+          style={{ paddingLeft: "calc(0.875rem + var(--ra-safe-left))" }}
         >
-          <div className="flex items-center gap-1.5">
-            <span ref={fixedLeftRef} className="flex items-center gap-1.5">
-              <div
-                aria-hidden="true"
-                className="shrink-0"
-                style={{ width: "max(0px, calc(var(--ra-safe-left) - 0.75rem))" }}
+          <span ref={fixedLeftRef} className="flex shrink-0 items-center gap-1.5">
+            {showBack && (
+              <IconButton
+                label={backLabel}
+                size="sm"
+                onClick={handleBack}
+                className={cn(headerIconButtonClass, "shrink-0")}
+                icon={<CaretLeft size={18} weight="regular" aria-hidden="true" />}
               />
-              {showBack && (
-                <IconButton
-                  label={backLabel}
-                  size="sm"
-                  onClick={handleBack}
-                  className={cn(headerIconButtonClass, "shrink-0")}
-                  icon={<CaretLeft size={18} weight="regular" aria-hidden="true" />}
-                />
-              )}
-              {leadingStatus}
-            </span>
-          </div>
+            )}
+            {leadingStatus}
+          </span>
           <div
             ref={navBoxRef}
             className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -203,7 +207,7 @@ export function AppHeader({
               />
             )}
           </div>
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {/* Search yields to the overflow menu first; contextual actions
                 collapse next, from the tail; the navigation's tail last. */}
             {showSearchInline && (
@@ -215,10 +219,10 @@ export function AppHeader({
                 icon={<MagnifyingGlass size={18} weight="regular" aria-hidden="true" />}
               />
             )}
+            {/* Fragments, not `display: contents` wrappers: WebKit keeps the
+                room of a removed one, and the icons stay apart around it. */}
             {inlineActionEntries.map((entry) => (
-              <span key={entry.id} className="contents">
-                {entry.inline}
-              </span>
+              <Fragment key={entry.id}>{entry.inline}</Fragment>
             ))}
             <MenuOverflow
               entries={[
@@ -249,7 +253,7 @@ export function AppHeader({
               // A narrow desktop window uses this layout too — keep clear of
               // display cutouts and self-drawn caption controls.
               style={{
-                width: "calc(max(0px, calc(var(--ra-safe-right) - 0.75rem)) + var(--ra-window-controls-inset))",
+                width: "calc(var(--ra-safe-right) + var(--ra-window-controls-inset))",
               }}
             />
           </div>
@@ -286,9 +290,7 @@ export function AppHeader({
       {inlineEntries.map((entry, index) => (
         // Keyed by source as well: a surface action and a shelf item are
         // separate entries even if their ids coincide.
-        <span key={`${index < actionCount ? "action" : "shelf"}:${entry.id}`} className="contents">
-          {entry.inline}
-        </span>
+        <Fragment key={`${index < actionCount ? "action" : "shelf"}:${entry.id}`}>{entry.inline}</Fragment>
       ))}
       <MenuOverflow entries={clusterOverflowRows} fixedEntries={moreCommands} />
     </div>

@@ -1,4 +1,4 @@
-import { Activity, Suspense, useCallback, useEffect, useState } from "react";
+import { Activity, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { ScrollArea, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -91,6 +91,7 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useAtom(settingsOpenAtom);
   const generalSettings = useAtomValue(generalSettingsAtom);
   const pluginsReady = useAtomValue(pluginsReadyAtom);
+  const pageAreaRef = useRef<HTMLDivElement>(null);
   const { loadCurrentVersion, checkForUpdates } = useSoftwareUpdate();
   // Latch: mount the (lazy) settings dialog on first open and keep it mounted,
   // preserving the always-mounted dialog's state/exit-animation behavior while
@@ -511,11 +512,15 @@ function App() {
             }
             moreCommands={activeTopNav === "shelf" ? shelfCommands : undefined}
             actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
+            contentRef={pageAreaRef}
           />
 
           {/* The page column clears a display cutout or navigation bar at the
               window's sides; nothing inside it has those insets left to clear. */}
-          <div className="flex min-h-0 flex-1 flex-col pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]">
+          <div
+            ref={pageAreaRef}
+            className="flex min-h-0 flex-1 flex-col pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]"
+          >
             <ScrollArea className="h-full min-h-0 flex-1 [--ra-safe-left:0px] [--ra-safe-right:0px]">
               {/* The shelf stays mounted while another page shows, hidden in an
                 Activity: coming back reveals the shelf already built instead

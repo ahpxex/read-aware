@@ -148,7 +148,7 @@ export function AnnotationsWorkspaceView({
 
   if (isPhone) {
     return (
-      <div className="ra-motion-page-enter flex h-full min-h-0 flex-col px-4 pt-4">
+      <div className="ra-motion-page-enter flex h-full min-h-0 flex-col px-6 pt-4">
         <div className="mb-3 flex items-end gap-2">
           <Select
             ariaLabel={t("marks.books")}

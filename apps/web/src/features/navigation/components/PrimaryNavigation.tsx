@@ -18,12 +18,12 @@ export function PrimaryNavigation({
 }) {
   const { t } = useTranslation("nav");
 
-  const itemClass = cn("-mb-0 h-12 px-1 pb-0", compact && "text-xs");
+  const itemClass = cn("-mb-0 h-12 px-1 pb-0", compact && "text-[15px]");
 
   return (
     <nav
       aria-label={t("header.primaryNavigation")}
-      // w-max: inside the header's scrollable center track the nav must keep
+      // w-max: inside the header's scrollable track the nav must keep
       // its natural width — otherwise labels wrap instead of scrolling.
       className={cn("flex h-12 w-max shrink-0 items-center", compact ? "gap-2" : "gap-3")}
     >
@@ -32,7 +32,7 @@ export function PrimaryNavigation({
           {index > 0 && (
             <span
               aria-hidden="true"
-              className={cn("select-none font-sans text-fg-subtle/50", compact ? "text-xs" : "text-sm")}
+              className={cn("select-none font-sans text-fg-subtle/50", compact ? "text-[15px]" : "text-sm")}
             >
               /
             </span>

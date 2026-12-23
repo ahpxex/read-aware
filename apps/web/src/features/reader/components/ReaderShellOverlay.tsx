@@ -1123,7 +1123,7 @@ export function ReaderShellOverlay({
         {/* AI conversation (right) */}
         <section
           ref={chatSheetRef}
-          aria-label={t("aiChat")}
+          aria-label={t("chat")}
           // Hidden via transforms (still in the DOM), so without `inert` a focused
           // composer would keep receiving keystrokes off-screen; `inert` also
           // blurs it and drops the panel out of the tab order while closed.
@@ -1150,7 +1150,7 @@ export function ReaderShellOverlay({
                 onCommit={persistPanelSizes}
               />
               <DockBand
-                title={t("aiChat")}
+                title={t("chat")}
                 closeLabel={t("closeChat")}
                 onClose={() => setNotesOpen(false)}
                 pinned={pins.right}

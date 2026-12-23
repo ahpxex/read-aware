@@ -419,7 +419,7 @@ export const FloatingChatPin: Story = {
   },
   play: async ({ canvasElement }) => {
     await userEvent.click(await control(canvasElement, "Chat"));
-    const dock = await openSidePanel(canvasElement, "AI chat");
+    const dock = await openSidePanel(canvasElement, "Chat");
     const pin = within(dock).getByRole("button", { name: "Pin beside the page" });
     await expect(pin).toHaveAttribute("aria-pressed", "false");
     await reachable(canvasElement, pin);
@@ -448,7 +448,7 @@ export const ReservedChatDock: Story = {
   beforeEach: closedPanels,
   play: async ({ canvasElement }) => {
     await userEvent.click(await control(canvasElement, "Chat"));
-    const dock = await openSidePanel(canvasElement, "AI chat");
+    const dock = await openSidePanel(canvasElement, "Chat");
     const { sessionId } = readingRuntime.snapshot();
     if (!sessionId) throw new Error("the story's reading session is not open");
     await readingRuntime.setControls(false, undefined, { sessionId });

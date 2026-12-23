@@ -186,10 +186,10 @@ test("a dock's own close button, and the way back to the shelf", async () => {
   await installWindow();
   await openReader();
   await press("Chat");
-  await eventually(() => expect(shown(dock("AI chat"))).toBe(true));
+  await eventually(() => expect(shown(dock("Chat"))).toBe(true));
   expect(button("Chat").getAttribute("aria-pressed")).toBe("true");
   await press("Close chat");
-  await eventually(() => expect(shown(dock("AI chat"))).toBe(false));
+  await eventually(() => expect(shown(dock("Chat"))).toBe(false));
   expect(button("Chat").getAttribute("aria-pressed")).toBe("false");
   await press("Notes");
   await eventually(() => expect(shown(dock("Notes"))).toBe(true));
@@ -254,7 +254,7 @@ test("actions arranged into More run from it, plugins' own ones too", async () =
 
     await press("More");
     await press("Chat");
-    await eventually(() => expect(shown(dock("AI chat"))).toBe(true));
+    await eventually(() => expect(shown(dock("Chat"))).toBe(true));
 
     // Without a button in the bar to hang from, the search and appearance open as dialogs.
     await press("More");
@@ -295,9 +295,9 @@ test("a phone's back gesture closes the panel over the page before it leaves the
   await eventually(() => expect(button("Reading appearance").getAttribute("aria-expanded")).toBe("false"));
 
   await press("Chat");
-  await eventually(() => expect(shown(dock("AI chat"))).toBe(true));
+  await eventually(() => expect(shown(dock("Chat"))).toBe(true));
   expect(await back()).toBe(true);
-  await eventually(() => expect(shown(dock("AI chat"))).toBe(false));
+  await eventually(() => expect(shown(dock("Chat"))).toBe(false));
 
   // Nothing over the page: back is the app's, to leave the book.
   expect(await back()).toBe(false);

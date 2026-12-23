@@ -245,7 +245,7 @@ describe("the agent, with a model connected", () => {
       .getByText(/^“If it stinks, change it\.”/)
       .selectText({ text: passage });
     await app.getByRole("button", { name: "Ask AI about this" }).click();
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     await expect(chat.getByText(passage)).toBeVisible();
     await chat.getByRole("textbox", { name: "Message" }).fill(question);
     await chat.getByRole("button", { name: "Send" }).click();
@@ -269,7 +269,7 @@ describe("the agent, with a model connected", () => {
     const passage = "“If it stinks, change it.”";
     const followUp = "Whose grandmother was she?";
     model.respond(turn(isCompanion, followUp), { text: "Kent Beck's grandmother." });
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     await chat.getByRole("textbox", { name: "Message" }).fill(followUp);
     await chat.getByRole("button", { name: "Send" }).click();
     await expect(chat.getByRole("paragraph").filter({ hasText: "Kent Beck's grandmother." })).toBeVisible();
@@ -311,7 +311,7 @@ describe("the agent, with a model connected", () => {
     const question = "Which grandmother?";
     const asks = turn(isCompanion, question);
     model.respond(asks, { text: "Kent Beck's own." });
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     const message = chat.getByRole("textbox", { name: "Message" });
     const reply = chat.getByRole("paragraph").filter({ hasText: "Grandma Beck, on child-rearing." });
 
@@ -359,7 +359,7 @@ describe("the agent, with a model connected", () => {
   });
 
   test("keeps the book's conversation with the book", async () => {
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     await chat.getByRole("button", { name: "Close chat" }).click();
     await backToShelf(app);
     await openBook(app, BOOKS.refactoring.title);
@@ -375,14 +375,14 @@ describe("the agent, with a model connected", () => {
 
   test("does not bring back a passage already asked about when the book is reopened", async () => {
     // The previous test reopened the book and opened its chat.
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     await expect(chat.getByText("Who said this?")).toBeVisible();
     await expect(chat.getByRole("button", { name: "Remove passage" })).toHaveCount(0);
   });
 
   test("does not take the caret again when the reader's controls come back", async () => {
     // On a phone the caret raises the keyboard over the page; only opening the chat earns it.
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     const message = chat.getByRole("textbox", { name: "Message" });
     await message.blur();
     await expect(message).not.toBeFocused();
@@ -404,7 +404,7 @@ describe("the agent, with a model connected", () => {
     model.respond(asks, { text: "Code smells tell you when to refactor." });
     model.respond(asks, { error: { status: 500, message: "Internal server error" } }, { times: 1 });
 
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     await chat.getByRole("textbox", { name: "Message" }).fill(question);
     await chat.getByRole("button", { name: "Send" }).click();
     const failure = chat.getByRole("alert");
@@ -420,7 +420,7 @@ describe("the agent, with a model connected", () => {
   test("lists the book's questions among its notes, and opens them where they were asked", async () => {
     // The book's chat closed, so that opening a chapter's questions is what opens it.
     await openBook(app, BOOKS.refactoring.title);
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     if ((await chat.count()) > 0) await chat.getByRole("button", { name: "Close chat" }).click();
     await expect(chat).toHaveCount(0);
     await backToShelf(app);
@@ -466,7 +466,7 @@ describe("the agent, with a model connected", () => {
     // The card's follow-up opens the chat on the passage, ready to type.
     await card.getByRole("button", { name: "Ask a follow-up" }).click();
     await expect(card).toHaveCount(0);
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     const message = chat.getByRole("textbox", { name: "Message" });
     await expect(chat.getByRole("button", { name: "Remove passage" })).toBeVisible();
     await expect(message).toBeFocused();
@@ -485,7 +485,7 @@ describe("the agent, with a model connected", () => {
     const byline = "Kent Beck and Martin Fowler";
     const question = "Who are they?";
     model.respond(turn(isCompanion, question), { text: "The book's two authors." });
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
 
     // Another passage replaces the one the composer held: what is asked now is about it.
     await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: byline });

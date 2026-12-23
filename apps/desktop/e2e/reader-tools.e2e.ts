@@ -136,7 +136,7 @@ describe("the reader's tools", () => {
     // stays. Wait out the screen's exit fade, which would otherwise still show
     // it for a moment after a dismissal.
     await app.getByRole("button", { name: "Look back on this book" }).click();
-    const chat = app.getByRole("region", { name: "AI chat" });
+    const chat = app.getByRole("region", { name: "Chat" });
     await expect(chat).toBeVisible();
     await Bun.sleep(1000);
     await expect(completion).toBeVisible();

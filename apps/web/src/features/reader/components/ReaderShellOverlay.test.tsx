@@ -74,7 +74,7 @@ if (process.env.READER_SHELL_INERT_CASE === "1") {
     act(async () => {
       for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 20));
     });
-  const chat = () => doc.querySelector<HTMLElement>('section[aria-label="AI chat"]')!;
+  const chat = () => doc.querySelector<HTMLElement>('section[aria-label="Chat"]')!;
   const contents = () => doc.querySelector<HTMLElement>('section[aria-label="Table of contents"]')!;
   const topBar = () => doc.querySelector<HTMLElement>('[data-tauri-drag-region="deep"]')!;
   const composer = () => chat().querySelector<HTMLTextAreaElement>("textarea")!;

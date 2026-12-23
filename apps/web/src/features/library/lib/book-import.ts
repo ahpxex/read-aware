@@ -9,6 +9,7 @@ import { isTauri } from "@/platform/environment";
 import { createLogger } from "@/platform/logger";
 import { parseFileName } from "./book-file-name";
 import { scheduleBookEnrichment } from "./book-enrichment";
+import type { KnownFiles } from "./import-shelf";
 import { detectBookFormat, sourceFileInfo } from "./import-format";
 import { bookFileKey, getBookRecord } from "./library-db";
 import type { BookFormat, BookImportSource, LibraryBook } from "./library-types";
@@ -72,8 +73,12 @@ export function pendingImportPlaceholder(bookId: string, source: BookImportSourc
 
 export type ImportBookOptions = {
   t: TFunction<"shelf">;
-  /** Shelf books already loaded — the free name+size duplicate check. */
-  knownBooks: readonly LibraryBook[];
+  /**
+   * The files of a shelf already in memory: a free duplicate check before the
+   * placeholder shows. The native pipeline checks the store either way, so an
+   * importer without a shelf at hand leaves this out rather than load one.
+   */
+  knownFiles?: KnownFiles;
   origin?: DomainActor;
   /** Cancellation before the first durable write; accepted imports are finalized. */
   signal?: AbortSignal;
@@ -111,9 +116,8 @@ export async function importBook(source: BookImportSource, options: ImportBookOp
   };
   progress("preparing");
 
-  // Cheap pass over the shelf already in memory: the identical file (same
-  // name + size) is already imported. The native pipeline checks again.
-  const byFile = options.knownBooks.find((entry) => entry.fileName === file.name && entry.fileSize === file.size);
+  // The identical file (same name + size) is already on the shelf.
+  const byFile = options.knownFiles?.find(file.name, file.size);
   if (byFile && source.kind !== "native-resource") return { status: "duplicate", book: byFile };
 
   const startedAt = performance.now();
@@ -169,8 +173,7 @@ export async function importBook(source: BookImportSource, options: ImportBookOp
         // The native gate caught what the shelf list couldn't: this exact file
         // is already on the shelf (possibly synced in under a different title,
         // or sitting there as a shell whose bytes the pick just supplied).
-        const existing =
-          options.knownBooks.find((entry) => entry.id === outcome.book.id) ?? (await getBookRecord(outcome.book.id));
+        const existing = await getBookRecord(outcome.book.id);
         if (!existing) throw new Error(`Duplicate of an unknown book ${outcome.book.id}`);
         return { status: "duplicate", book: existing };
       }

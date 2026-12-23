@@ -2,7 +2,6 @@ import { causalActor, type DomainActor } from "../platform/domain-actor";
 import { AppError, type BookImportRequest } from "@read-aware/core";
 import { BookImportTaskOwner } from "../features/library/lib/book-import-tasks";
 import { importBook } from "../features/library/lib/book-import";
-import { listLibraryBooks } from "../features/library/lib/library-db";
 import { ResourceOwner, resourceName } from "../services/resource-owner";
 import { agentResources } from "../services/resources";
 import { createLogger } from "../platform/logger";
@@ -57,10 +56,9 @@ export function createBookImportTasks(
       return owner.start(
         name,
         async (taskSignal, progress) => {
-          const knownBooks = await listLibraryBooks();
           const outcome = await importBook(
             { kind: "file", file },
-            { t: i18n.getFixedT(null, "shelf"), knownBooks, origin: actor, signal: taskSignal, onProgress: progress },
+            { t: i18n.getFixedT(null, "shelf"), origin: actor, signal: taskSignal, onProgress: progress },
           );
           announceBooksChanged([outcome.book.id], actor);
           return { status: outcome.status, book: toBookSummary(outcome.book) };

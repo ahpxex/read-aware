@@ -67,11 +67,7 @@ const attempted = new Set<string>();
 /** Queue a book; a request already queued for the same id merges into it. */
 export function scheduleBookEnrichment(request: EnrichmentRequest): void {
   if (!isTauri()) return;
-  try {
-    enrichmentQueue.enqueue(request);
-  } catch (error) {
-    log.warn("Unable to schedule enrichment", error);
-  }
+  enrichmentQueue.enqueue(request);
 }
 
 /**
@@ -141,7 +137,7 @@ export function scheduleCatchUpEnrichment(books: readonly LibraryBook[]): void {
     if (attempted.has(book.id)) continue;
     const cover = book.coverStatus === "unchecked";
     const metadata = metadataPending(book);
-    if (cover || metadata) scheduleBookEnrichment({ bookId: book.id, cover, metadata });
+    if (cover || metadata) scheduleBookEnrichment({ bookId: book.id, cover, metadata, idle: true });
   }
 }
 
@@ -236,7 +232,7 @@ export async function scheduleMetadataBackfill(): Promise<void> {
   for (const bookId of await booksNeedingExtraction()) {
     if (backfillTried.has(bookId)) continue;
     backfillTried.add(bookId);
-    scheduleBookEnrichment({ bookId, cover: false, metadata: false, fields: true });
+    scheduleBookEnrichment({ bookId, cover: false, metadata: false, fields: true, idle: true });
   }
 }
 

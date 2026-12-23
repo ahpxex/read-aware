@@ -39,7 +39,7 @@ class MainActivity : TauriActivity() {
     /** The folder (SAF tree) picker for bulk book exports. */
     private const val EXPORT_FOLDER_PICK_REQUEST = 51737
     /** Mirrors `MAX_FOLDER_BOOKS` / `MAX_FOLDER_DEPTH` in book_folders.rs. */
-    private const val FOLDER_PICK_MAX_BOOKS = 5000
+    private const val FOLDER_PICK_MAX_BOOKS = 50000
     private const val FOLDER_PICK_MAX_DEPTH = 32
     /** Importable suffixes — mirror `is_book_path` in external_open.rs (the
      *  real book formats, not the picker's broader ZIP candidates). */

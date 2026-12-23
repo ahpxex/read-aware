@@ -7,6 +7,7 @@ import * as blobs from "@/platform/blob-store";
 import * as events from "@/platform/domain-events";
 import * as library from "./library-db";
 import { importBook, pendingImportPlaceholder } from "./book-import";
+import { KnownFiles } from "./import-shelf";
 import type { BookImportSource } from "./library-types";
 import { ResourceOwner, type ResourceAdapter } from "@/services/resource-owner";
 import { importResourceBook } from "@/domain/library-resource-import";
@@ -91,7 +92,7 @@ test("an import records recovery ownership before bytes and releases it after a 
     return { sha256: "content-hash", byteSize: 7 };
   });
   await expect(
-    importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t, knownBooks: [] }),
+    importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t }),
   ).rejects.toMatchObject({ code: "fs/no-space" });
   const commands = f.native.calls.map((call) => call.command);
   // The bytes are written between beginning the import and importing them.
@@ -105,13 +106,13 @@ test("cleanup failure cannot hide the original import failure and leaves the nat
   f.native.fail("library_finish_import", "fs/permission", "file release failed");
   f.native.fail("library_import", "fs/no-space", "import failed");
   await expect(
-    importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t, knownBooks: [] }),
+    importBook({ kind: "file", file: new File(["content"], "book.txt") }, { t }),
   ).rejects.toMatchObject({ code: "fs/no-space" });
 });
 
 test("resource imports run natively and use content deduplication even with matching name and size", async () => {
   const { native, put, broadcast, observe, book } = setup();
-  const result = await importBook(source, { t, knownBooks: [book], origin: "plugin:fixture" });
+  const result = await importBook(source, { t, knownFiles: new KnownFiles([book]), origin: "plugin:fixture" });
   expect(result.status).toBe("imported");
   expect(lastImport(native)).toEqual({
     bookId: expect.any(String),
@@ -134,7 +135,7 @@ test("resource imports run natively and use content deduplication even with matc
 test("native resource duplicate receipt points to the existing book without another import event", async () => {
   const { native, put, broadcast, book } = setup();
   native.answer("library_import", { status: "duplicate", book: libraryBookRow(book.id) });
-  expect(await importBook(source, { t, knownBooks: [book] })).toEqual({ status: "duplicate", book });
+  expect(await importBook(source, { t, knownFiles: new KnownFiles([book]) })).toEqual({ status: "duplicate", book });
   expect(broadcast).not.toHaveBeenCalled();
   expect(put).not.toHaveBeenCalled();
 });
@@ -142,7 +143,7 @@ test("native resource duplicate receipt points to the existing book without anot
 test("external paths carry native admission epochs while manual paths do not", async () => {
   const { native } = setup();
   const path: BookImportSource = { kind: "native-path", path: "/books/book.txt", name: "book.txt", size: 7 };
-  await importBook({ ...path, externalOpenEpoch: "accepted-batch" }, { t, knownBooks: [] });
+  await importBook({ ...path, externalOpenEpoch: "accepted-batch" }, { t });
   expect(lastImport(native)).toEqual({
     bookId: expect.any(String),
     fileName: "book.txt",
@@ -153,7 +154,7 @@ test("external paths carry native admission epochs while manual paths do not", a
     externalOpenEpoch: "accepted-batch",
     source: { kind: "path", path: path.path },
   });
-  await importBook(path, { t, knownBooks: [] });
+  await importBook(path, { t });
   expect(lastImport(native)).not.toHaveProperty("externalOpenEpoch");
 });
 
@@ -163,7 +164,7 @@ test("revoked native admission cannot announce an import event", async () => {
   await expect(
     importBook(
       { kind: "native-path", path: "/books/book.txt", name: "book.txt", size: 7, externalOpenEpoch: "revoked-batch" },
-      { t, knownBooks: [] },
+      { t },
     ),
   ).rejects.toMatchObject({ code: "ui/unavailable" });
   expect(broadcast).not.toHaveBeenCalled();
@@ -171,14 +172,14 @@ test("revoked native admission cannot announce an import event", async () => {
 
 test("cancellation prevents the native import but does not abandon an already accepted one", async () => {
   const { native, broadcast } = setup();
-  await expect(importBook(source, { t, knownBooks: [], signal: AbortSignal.abort() })).rejects.toBeDefined();
+  await expect(importBook(source, { t, signal: AbortSignal.abort() })).rejects.toBeDefined();
   expect(native.calls).toEqual([]);
   const controller = new AbortController();
   native.answer("library_import", () => {
     controller.abort();
     return imported;
   });
-  expect((await importBook(source, { t, knownBooks: [], signal: controller.signal })).status).toBe("imported");
+  expect((await importBook(source, { t, signal: controller.signal })).status).toBe("imported");
   expect(broadcast).toHaveBeenCalledTimes(1);
 });
 
@@ -192,7 +193,7 @@ test("a cancelled file read writes no blob; cancellation during the accepted blo
   });
   try {
     await expect(
-      importBook({ kind: "file", file }, { t, knownBooks: [], signal: controller.signal }),
+      importBook({ kind: "file", file }, { t, signal: controller.signal }),
     ).rejects.toBeDefined();
     expect(put).not.toHaveBeenCalled();
     expect(native.calls).toEqual([]);
@@ -205,7 +206,7 @@ test("a cancelled file read writes no blob; cancellation during the accepted blo
     accepted.abort();
     return { sha256: "content-hash", byteSize: 7 };
   });
-  expect((await importBook({ kind: "file", file }, { t, knownBooks: [], signal: accepted.signal })).status).toBe(
+  expect((await importBook({ kind: "file", file }, { t, signal: accepted.signal })).status).toBe(
     "imported",
   );
   expect(broadcast).toHaveBeenCalledTimes(1);
@@ -215,13 +216,12 @@ test("prepared UI cancellation and resource admission failure prevent the first 
   const { native, put, broadcast } = setup(),
     controller = new AbortController();
   await expect(
-    importBook(source, { t, knownBooks: [], signal: controller.signal, onPrepared: () => controller.abort() }),
+    importBook(source, { t, signal: controller.signal, onPrepared: () => controller.abort() }),
   ).rejects.toBeDefined();
   const failure = new Error("Resource lease retired");
   await expect(
     importBook(source, {
       t,
-      knownBooks: [],
       beforeWrite: () => {
         throw failure;
       },
@@ -291,14 +291,14 @@ test("backup drains an accepted import through its book event and rejects a fres
     await release.promise;
     return imported;
   });
-  const work = importBook(source, { t, knownBooks: [] });
+  const work = importBook(source, { t });
   await entered.promise;
   let captured = false;
   const backup = withDomainBackup(async () => {
     captured = true;
     expect(f.broadcast).toHaveBeenCalled();
     const before = f.native.calls.length;
-    await expect(importBook(source, { t, knownBooks: [] })).rejects.toMatchObject({ code: "backup/busy" });
+    await expect(importBook(source, { t })).rejects.toMatchObject({ code: "backup/busy" });
     expect(f.native.calls).toHaveLength(before);
   });
   await Bun.sleep(0);
@@ -311,8 +311,8 @@ test("backup drains an accepted import through its book event and rejects a fres
 test("folder imports record where the file was found; single files record nothing", async () => {
   const { native } = setup();
   const path: BookImportSource = { kind: "native-path", path: "/books/Sci-fi/book.txt", name: "book.txt", size: 7 };
-  await importBook({ ...path, sourcePath: "books/Sci-fi/book.txt" }, { t, knownBooks: [] });
+  await importBook({ ...path, sourcePath: "books/Sci-fi/book.txt" }, { t });
   expect(lastImport(native)).toMatchObject({ fileName: "book.txt", sourcePath: "books/Sci-fi/book.txt" });
-  await importBook(path, { t, knownBooks: [] });
+  await importBook(path, { t });
   expect(lastImport(native)?.sourcePath).toBeNull();
 });

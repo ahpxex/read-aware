@@ -20,7 +20,7 @@
 #include <string.h>
 
 // Mirror MAX_FOLDER_BOOKS / MAX_FOLDER_DEPTH in book_folders.rs.
-static const NSUInteger RAFolderMaxBooks = 5000;
+static const NSUInteger RAFolderMaxBooks = 50000;
 static const NSUInteger RAFolderMaxDepth = 32;
 
 static NSObject *raFolderPickLock;

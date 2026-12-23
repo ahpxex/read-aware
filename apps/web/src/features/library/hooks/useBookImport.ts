@@ -15,6 +15,7 @@ import {
   isSkippedFolderEntry,
   MAX_FOLDER_BOOKS,
 } from "../lib/folder-import";
+import { ImportShelf, KnownFiles } from "../lib/import-shelf";
 import type { BookImportSource, LibraryBook } from "../lib/library-types";
 import {
   importingCountAtom,
@@ -22,6 +23,7 @@ import {
   pendingImportsAtom,
   removeBooks,
   upsertBook,
+  upsertBooks,
 } from "../state/library-store";
 
 export type { ImportOutcome };
@@ -84,37 +86,44 @@ export function useBookImport({ reportError }: BookImportOptions) {
       const outcomes: ImportOutcome[] = [];
       // Books landed by this batch count as known for the next source, so a
       // batch containing the same file twice dedupes against itself.
-      const knownBooks: LibraryBook[] = [...booksRef.current];
+      const knownFiles = new KnownFiles(booksRef.current);
+      let placeholder: LibraryBook | null = null;
+      const shelf = new ImportShelf(({ landed, pending, settled }) => {
+        const shown = placeholder;
+        placeholder = pending;
+        if (shown !== pending) {
+          setPendingBooks((current) => {
+            const others = shown ? removeBooks(current, [shown.id]) : current;
+            return pending ? upsertBook(others, pending) : others;
+          });
+        }
+        setBooks((current) => upsertBooks(current, landed));
+        if (settled > 0) setImportingCount((current) => Math.max(0, current - settled));
+      });
       for (const source of sources) {
-        let placeholderId: string | null = null;
+        let landed: LibraryBook | undefined;
         try {
           const outcome = await importBook(source, {
             t: tRef.current,
-            knownBooks,
-            onPrepared: (placeholder) => {
-              placeholderId = placeholder.id;
-              setPendingBooks((current) => upsertBook(current, placeholder));
-            },
+            knownFiles,
+            onPrepared: (book) => shelf.copying(book),
           });
           outcomes.push(outcome);
           if (outcome.status === "duplicate") {
             duplicates.push(outcome.book.title);
           } else {
             imported += 1;
-            knownBooks.unshift(outcome.book);
+            knownFiles.add(outcome.book);
             // Same id and sort fields as the placeholder: the slot does not move.
-            setBooks((current) => upsertBook(current, outcome.book));
+            landed = outcome.book;
           }
         } catch (error) {
           failures.push({ name: sourceName(source), error });
         } finally {
-          if (placeholderId) {
-            const id = placeholderId;
-            setPendingBooks((current) => removeBooks(current, [id]));
-          }
-          setImportingCount((current) => Math.max(0, current - 1));
+          shelf.settle(landed);
         }
       }
+      shelf.flush();
 
       const t = tRef.current;
       if (sources.length === 1 && failures[0]) {

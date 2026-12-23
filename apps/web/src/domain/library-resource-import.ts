@@ -4,7 +4,6 @@ import type { ResourceOwner } from "../services/resource-owner";
 import { i18n } from "../i18n";
 import { announceBooksChanged } from "./library-announcements";
 import { importBook } from "../features/library/lib/book-import";
-import { listLibraryBooks } from "../features/library/lib/library-db";
 import { toBookSummary } from "./library";
 import { createLogger } from "../platform/logger";
 
@@ -22,7 +21,6 @@ export function importResourceBook(
     .useForWrite(
       id,
       async (resource, beforeWrite) => {
-        const knownBooks = await listLibraryBooks();
         const outcome = await importBook(
           {
             kind: "native-resource",
@@ -31,7 +29,7 @@ export function importResourceBook(
             size: resource.size,
             type: resource.mimeType,
           },
-          { t: i18n.getFixedT(null, "shelf"), knownBooks, origin, signal, beforeWrite, onProgress },
+          { t: i18n.getFixedT(null, "shelf"), origin, signal, beforeWrite, onProgress },
         );
         // Duplicates may have repaired a synced-in book's missing local original.
         announceBooksChanged([outcome.book.id], origin);

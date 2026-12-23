@@ -273,7 +273,7 @@
     "searchTooLarge": "此網頁過大，請嘗試更小的資料來源。",
     "localApiBind": "本機 API 連接埠已被占用。請關閉占用此連接埠的服務，然後重新啟動 API。",
     "localApiUnavailable": "本機 API 尚未就緒。請保持 ReadAware 開啟後重試。",
-    "bookFolderTooLarge": "這個資料夾裡的書超過 5000 本，請選擇較小的資料夾分批匯入。",
+    "bookFolderTooLarge": "這個資料夾裡的書超過 50000 本，請選擇較小的資料夾分批匯入。",
     "fontInvalid": "這個檔案不是受支援的字體（TTF、OTF、TTC、WOFF 或 WOFF2）。",
     "fontTooLarge": "這個字體檔案過大（上限為 128 MB）。",
     "fontStillPresent": "這個字體仍在使用中。",

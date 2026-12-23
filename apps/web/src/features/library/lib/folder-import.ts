@@ -13,7 +13,7 @@ import type { BookImportSource } from "./library-types";
  */
 
 /** Mirror `MAX_FOLDER_BOOKS` / `MAX_FOLDER_DEPTH` in book_folders.rs. */
-export const MAX_FOLDER_BOOKS = 5000;
+export const MAX_FOLDER_BOOKS = 50_000;
 export const MAX_FOLDER_DEPTH = 32;
 
 /** A folder holding more books than `MAX_FOLDER_BOOKS`: refused, not half-imported. */

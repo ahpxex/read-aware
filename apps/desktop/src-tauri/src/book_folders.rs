@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 /// More books than this in one folder is refused rather than half-imported.
 #[cfg(any(desktop, test))]
 /// Mirrored by `MainActivity.FOLDER_PICK_MAX_BOOKS` and `FolderPickBridge.m`.
-pub(crate) const MAX_FOLDER_BOOKS: usize = 5000;
+pub(crate) const MAX_FOLDER_BOOKS: usize = 50_000;
 /// Nesting deeper than this is not a book library; deeper folders are skipped.
 #[cfg(any(desktop, test))]
 const MAX_FOLDER_DEPTH: usize = 32;
@@ -62,6 +62,11 @@ fn is_skipped_name(name: &str) -> bool {
 
 #[cfg(any(desktop, test))]
 fn scan_folder(root: &Path) -> Result<FolderScan, CommandError> {
+    scan_folder_up_to(root, MAX_FOLDER_BOOKS)
+}
+
+#[cfg(any(desktop, test))]
+fn scan_folder_up_to(root: &Path, max_books: usize) -> Result<FolderScan, CommandError> {
     let metadata = std::fs::metadata(root).map_err(|err| {
         CommandError::context(&format!("Failed to open folder {}", root.display()), err)
     })?;
@@ -134,7 +139,7 @@ fn scan_folder(root: &Path) -> Result<FolderScan, CommandError> {
             if !kind.is_file() || !is_book_path(&path) {
                 continue;
             }
-            if files.len() == MAX_FOLDER_BOOKS {
+            if files.len() == max_books {
                 truncated = true;
                 break 'walk;
             }

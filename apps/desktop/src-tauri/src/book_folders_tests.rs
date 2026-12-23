@@ -98,17 +98,17 @@ fn scan_stops_at_the_depth_limit() {
 fn scan_reports_a_folder_with_more_books_than_the_limit() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    for index in 0..MAX_FOLDER_BOOKS {
+    for index in 0..20 {
         touch(root, &format!("book-{index:05}.txt"), b"");
     }
-    let exact = scan_folder(root).unwrap();
+    let exact = scan_folder_up_to(root, 20).unwrap();
     assert!(!exact.truncated);
-    assert_eq!(exact.files.len(), MAX_FOLDER_BOOKS);
+    assert_eq!(exact.files.len(), 20);
 
     touch(root, "one-more.txt", b"");
-    let over = scan_folder(root).unwrap();
+    let over = scan_folder_up_to(root, 20).unwrap();
     assert!(over.truncated);
-    assert_eq!(over.files.len(), MAX_FOLDER_BOOKS);
+    assert_eq!(over.files.len(), 20);
 }
 
 #[test]

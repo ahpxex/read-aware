@@ -402,7 +402,7 @@ export function createLibraryDomain(
         const file = new File([input.data], String(input.fileName));
         const outcome = await importBook(
           { kind: "file", file },
-          { t: i18n.getFixedT(null, "shelf"), knownBooks: await listLibraryBooks(), origin, signal: inputSignal },
+          { t: i18n.getFixedT(null, "shelf"), origin, signal: inputSignal },
         );
         if (outcome.status === "imported") announceBooksChanged([outcome.book.id], origin);
         return toBookSummary(outcome.book);

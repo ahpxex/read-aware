@@ -273,7 +273,7 @@
     "searchTooLarge": "Esta página es demasiado grande. Prueba una fuente más pequeña.",
     "localApiBind": "El puerto de la API local está en uso. Cierra el otro servicio que usa este puerto y vuelve a iniciar la API.",
     "localApiUnavailable": "La API local aún no está lista. Mantén ReadAware abierto y vuelve a intentarlo.",
-    "bookFolderTooLarge": "Esta carpeta tiene más de 5000 libros. Elige una carpeta más pequeña e impórtala por partes.",
+    "bookFolderTooLarge": "Esta carpeta tiene más de 50 000 libros. Elige una carpeta más pequeña e impórtala por partes.",
     "fontInvalid": "Este archivo no es una fuente compatible (TTF, OTF, TTC, WOFF o WOFF2).",
     "fontTooLarge": "Este archivo de fuente es demasiado grande (el límite es 128 MB).",
     "fontStillPresent": "Esta fuente sigue importada.",

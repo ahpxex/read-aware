@@ -95,3 +95,33 @@ test("an already-parsed reader does not wait behind unrelated parsing or create 
   gate.resolve();
   await background.done;
 });
+
+test("a library of thousands queues whole, and what someone waits for goes ahead of the pass over all of it", async () => {
+  const gate = Promise.withResolvers<void>();
+  const ran: string[] = [];
+  const errors: unknown[] = [];
+  const queue = new EnrichmentQueue(
+    async ({ bookId }) => {
+      ran.push(bookId);
+      if (ran.length === 1) await gate.promise;
+      return { reason: null };
+    },
+    (error) => errors.push(error),
+  );
+  const pass = Array.from({ length: 3_000 }, (_, index) =>
+    queue.enqueue({ bookId: `old-${index}`, cover: true, metadata: false, idle: true }),
+  );
+  await Bun.sleep(0);
+  expect(ran).toEqual(["old-0"]);
+  const imported = queue.enqueue({ bookId: "new", cover: true, metadata: false });
+  // Asked for by name while its turn in the pass was far off.
+  expect(queue.enqueue({ bookId: "old-2999", cover: true, metadata: false })).toBe(pass[2_999]!);
+  gate.resolve();
+  await Promise.all([imported.done, ...pass.map((entry) => entry.done)]);
+  expect(ran.slice(0, 4)).toEqual(["old-0", "new", "old-2999", "old-1"]);
+  expect(ran).toHaveLength(3_001);
+  expect(errors).toEqual([]);
+  // The last ones done are still known; the first have been let go of.
+  expect(queue.snapshot("old-2998").phase).toBe("completed");
+  expect(queue.snapshot("old-0").phase).toBe("idle");
+});

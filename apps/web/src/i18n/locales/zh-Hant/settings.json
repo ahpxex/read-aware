@@ -529,7 +529,7 @@
       "revealFailed": "無法在檔案管理員中顯示資料目錄。"
     },
     "bookFiles": {
-      "title": "書籍檔案",
+      "title": "書籍存放位置",
       "inLibrary": "儲存在 ReadAware 資料檔案夾中。",
       "total_other": "共 {{count, number}} 本，{{size}}",
       "choose": "更改…",

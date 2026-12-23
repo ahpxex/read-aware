@@ -529,7 +529,7 @@
       "revealFailed": "无法在文件管理器中显示数据目录。"
     },
     "bookFiles": {
-      "title": "书籍文件",
+      "title": "书籍存放位置",
       "inLibrary": "保存在 ReadAware 数据文件夹中。",
       "total_other": "共 {{count, number}} 本，{{size}}",
       "choose": "更改…",

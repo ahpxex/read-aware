@@ -529,7 +529,7 @@
       "revealFailed": "データフォルダを表示できませんでした。"
     },
     "bookFiles": {
-      "title": "本のファイル",
+      "title": "本の保存場所",
       "inLibrary": "ReadAware のデータフォルダに保存しています。",
       "total_other": "{{count, number}} 冊、{{size}}",
       "choose": "変更…",

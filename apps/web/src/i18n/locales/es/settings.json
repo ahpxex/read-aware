@@ -533,7 +533,7 @@
       "revealFailed": "No se pudo mostrar la carpeta de datos."
     },
     "bookFiles": {
-      "title": "Archivos de libros",
+      "title": "Ubicación de los libros",
       "inLibrary": "Se guardan en la carpeta de datos de ReadAware.",
       "total_one": "{{count, number}} libro, {{size}}",
       "total_many": "{{count, number}} de libros, {{size}}",

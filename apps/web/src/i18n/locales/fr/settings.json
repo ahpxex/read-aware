@@ -533,7 +533,7 @@
       "revealFailed": "Impossible d’afficher le dossier de données."
     },
     "bookFiles": {
-      "title": "Fichiers des livres",
+      "title": "Emplacement des livres",
       "inLibrary": "Conservés dans le dossier de données de ReadAware.",
       "total_one": "{{count, number}} livre, {{size}}",
       "total_many": "{{count, number}} de livres, {{size}}",

@@ -531,7 +531,7 @@
       "revealFailed": "Der Datenordner konnte nicht angezeigt werden."
     },
     "bookFiles": {
-      "title": "Buchdateien",
+      "title": "Speicherort der Bücher",
       "inLibrary": "Im ReadAware-Datenordner gespeichert.",
       "total_one": "{{count, number}} Buch, {{size}}",
       "total_other": "{{count, number}} Bücher, {{size}}",

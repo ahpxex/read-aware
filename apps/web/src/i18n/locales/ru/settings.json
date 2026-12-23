@@ -535,7 +535,7 @@
       "revealFailed": "Не удалось показать папку данных."
     },
     "bookFiles": {
-      "title": "Файлы книг",
+      "title": "Расположение книг",
       "inLibrary": "Хранятся в папке данных ReadAware.",
       "total_one": "{{count, number}} книга, {{size}}",
       "total_few": "{{count, number}} книги, {{size}}",

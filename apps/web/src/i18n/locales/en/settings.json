@@ -531,7 +531,7 @@
       "revealFailed": "Could not reveal the data directory."
     },
     "bookFiles": {
-      "title": "Book files",
+      "title": "Book location",
       "inLibrary": "Kept in the ReadAware data folder.",
       "total_one": "{{count, number}} book, {{size}}",
       "total_other": "{{count, number}} books, {{size}}",

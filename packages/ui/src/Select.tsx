@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { CaretDown } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { safeViewport } from "./lib/safe-viewport";
 import { resolveVerticalPlacement } from "./lib/useVerticalPlacement";
 import { ScrollArea } from "./ScrollArea";
 
@@ -137,7 +138,7 @@ export function Select({
     // AND above actually offers more room.
     const { side, space } = resolveVerticalPlacement({
       anchor: rect,
-      viewport: { top: 0, bottom: window.innerHeight },
+      viewport: safeViewport(),
       margin: MENU_GAP,
       desired: MENU_CAP,
       side: "auto",

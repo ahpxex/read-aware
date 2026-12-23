@@ -159,7 +159,7 @@ export function Palette({
   return createPortal(
     <div
       data-ui-portal=""
-      className="ra-scrim fixed inset-0 z-50 flex items-start justify-center bg-stone-950/35 px-4 py-[15vh] backdrop-blur-sm"
+      className="ra-scrim fixed inset-0 z-50 flex items-start justify-center bg-stone-950/35 pt-[max(15vh,calc(1rem+var(--ra-safe-top,0px)))] pr-[calc(1rem+var(--ra-safe-right,0px))] pb-[max(15vh,calc(1rem+var(--ra-safe-bottom,0px)))] pl-[calc(1rem+var(--ra-safe-left,0px))] backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

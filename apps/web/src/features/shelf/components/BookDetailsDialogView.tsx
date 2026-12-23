@@ -353,7 +353,7 @@ export function BookDetailsPanel({
           backRef={backRef}
         />
       ) : (
-        <ScrollArea className="max-h-[85vh]">
+        <ScrollArea className="max-h-[min(85vh,var(--ra-overlay-room))]">
           <div className="space-y-5 p-6">
             {/* Cover + identity (editable) */}
             <div className="flex gap-4">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, RefObject } from "react";
+import { safeViewport } from "@read-aware/ui";
 import { readFloatPosition, writeFloatPosition, type FloatPosition } from "../lib/text-unit-mode-state";
 
 // A pointer that travels this far is a drag; anything shorter stays a tap, so
@@ -8,18 +9,6 @@ const DRAG_START_THRESHOLD_PX = 6;
 // Keep at least this much of the control's center away from the container edge
 // so a drag can never strand it beyond reach.
 const EDGE_MARGIN_PX = 24;
-
-/** The `--ra-safe-top` / `--ra-safe-bottom` insets (see index.css), in px. */
-export function safeAreaInsets(element: Element): { top: number; bottom: number } {
-  const win = element.ownerDocument.defaultView;
-  if (!win) return { top: 0, bottom: 0 };
-  const style = win.getComputedStyle(element.ownerDocument.documentElement);
-  const px = (name: string) => {
-    const value = Number.parseFloat(style.getPropertyValue(name));
-    return Number.isFinite(value) && value > 0 ? value : 0;
-  };
-  return { top: px("--ra-safe-top"), bottom: px("--ra-safe-bottom") };
-}
 
 export type DraggableFloat = {
   /** Center position as fractions of the container; null = untouched default. */
@@ -73,16 +62,19 @@ export function useDraggableFloat({
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
       const half = halfSizeRef.current;
-      // The reader root is full-bleed; the status bar and the system gesture
-      // strip overlay its top and bottom by the safe-area insets. A control
-      // parked under them is unreachable, so the insets shrink the drag box.
-      const safe = safeAreaInsets(container);
+      // The reader root is full-bleed; the system's bars and a display cutout
+      // overlay its edges by the safe-area insets. A control parked under them
+      // is unreachable, so the insets shrink the drag box.
+      const safe = safeViewport();
+      const marginX = Math.max(half.x, EDGE_MARGIN_PX);
+      const marginY = Math.max(half.y, EDGE_MARGIN_PX);
       // A control wider than the container still clamps sanely: the min bound
       // wins, pinning it to the leading edge.
-      const minX = Math.min(Math.max(half.x, EDGE_MARGIN_PX), rect.width / 2);
-      const minY = Math.min(Math.max(half.y, EDGE_MARGIN_PX) + safe.top, rect.height / 2);
-      const maxY = Math.max(rect.height - Math.max(half.y, EDGE_MARGIN_PX) - safe.bottom, minY);
-      const x = Math.min(rect.width - minX, Math.max(minX, centerX));
+      const minX = Math.min(marginX + Math.max(0, safe.left - rect.left), rect.width / 2);
+      const maxX = Math.max(Math.min(rect.width, safe.right - rect.left) - marginX, minX);
+      const minY = Math.min(marginY + Math.max(0, safe.top - rect.top), rect.height / 2);
+      const maxY = Math.max(Math.min(rect.height, safe.bottom - rect.top) - marginY, minY);
+      const x = Math.min(maxX, Math.max(minX, centerX));
       const y = Math.min(maxY, Math.max(minY, centerY));
       return { x: x / rect.width, y: y / rect.height };
     },

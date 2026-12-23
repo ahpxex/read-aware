@@ -11,6 +11,7 @@ import {
   useFloating,
   useInteractions,
 } from "@floating-ui/react";
+import { safeAreaInsets } from "./safe-viewport";
 
 export type SearchSelectOption = {
   value: string;
@@ -65,17 +66,17 @@ export function useSearchSelect(
     whileElementsMounted: (reference, panel, update) => autoUpdate(reference, panel, update, { animationFrame: true }),
     middleware: [
       offset(6),
-      flip({ padding: 8 }),
-      shift({ padding: 8 }),
-      size({
-        padding: 8,
+      flip(viewportPadding),
+      shift(viewportPadding),
+      size(() => ({
+        ...viewportPadding(),
         apply: ({ rects, availableWidth, availableHeight, elements }) => {
           Object.assign(elements.floating.style, {
             width: `${Math.max(0, Math.min(Math.max(rects.reference.width, 288), availableWidth))}px`,
             maxHeight: `${Math.max(0, Math.min(360, availableHeight))}px`,
           });
         },
-      }),
+      })),
     ],
   });
   const click = useClick(floating.context);
@@ -145,6 +146,12 @@ export function useSearchSelect(
     ...floating,
     ...interactions,
   };
+}
+
+/** The room the panel keeps to the window's edges: 8px past any safe area. */
+function viewportPadding() {
+  const { top, right, bottom, left } = safeAreaInsets();
+  return { padding: { top: top + 8, right: right + 8, bottom: bottom + 8, left: left + 8 } };
 }
 
 /** Whether the element lies entirely outside the viewport or a clipping ancestor. */

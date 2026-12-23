@@ -82,7 +82,11 @@ export function Sidebar({ side = "left", open, onClose, children, width = "w-72"
         aria-modal={open || undefined}
         className={cn(
           "fixed top-0 z-50 h-full border-border bg-paper outline-none transition-transform duration-200",
-          side === "left" ? "left-0 border-r" : "right-0 border-l",
+          // The panel runs to the window's edges; its content stays clear of the safe areas.
+          "pt-[var(--ra-safe-top,0px)] pb-[var(--ra-safe-bottom,0px)]",
+          side === "left"
+            ? "left-0 border-r pl-[var(--ra-safe-left,0px)]"
+            : "right-0 border-l pr-[var(--ra-safe-right,0px)]",
           open ? "translate-x-0" : side === "left" ? "-translate-x-full" : "translate-x-full",
           width,
           className,

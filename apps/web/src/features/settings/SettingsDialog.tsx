@@ -16,7 +16,14 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { Divider, IconButton, ScrollArea, useBodyScrollLock, useEscapeLayer } from "@read-aware/ui";
+import {
+  Divider,
+  IconButton,
+  overlayInsetClassName,
+  ScrollArea,
+  useBodyScrollLock,
+  useEscapeLayer,
+} from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
@@ -442,7 +449,10 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
             />
           </div>
 
-          <ScrollArea ref={pageViewportRef} className="min-h-0 flex-1">
+          <ScrollArea
+            ref={pageViewportRef}
+            className="min-h-0 flex-1 pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]"
+          >
             {phonePage ? (
               <div
                 key={pageKey(phonePage)}
@@ -492,7 +502,8 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   return (
     <div
       className={cn(
-        "ra-scrim fixed inset-0 z-[60] flex items-center justify-center bg-stone-950/35 backdrop-blur-sm px-4 py-6 sm:p-8",
+        "ra-scrim fixed inset-0 z-[60] flex items-center justify-center bg-stone-950/35 backdrop-blur-sm",
+        overlayInsetClassName,
         "transition-[opacity,backdrop-filter] duration-220 ease-[var(--ra-ease-out-quart)] motion-reduce:transition-none",
         isVisible ? "opacity-100" : "opacity-0",
       )}
@@ -507,7 +518,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          "flex h-[min(85vh,42rem)] w-full max-w-3xl overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)] text-fg",
+          "flex h-[min(85vh,42rem)] max-h-full w-full max-w-3xl overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)] text-fg",
           "transition-[opacity,translate,scale] duration-260 ease-[var(--ra-ease-out-quint)] motion-reduce:transition-none",
           isVisible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[0.985] opacity-0",
         )}

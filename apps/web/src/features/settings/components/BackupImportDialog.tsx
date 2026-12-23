@@ -13,7 +13,7 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
       open={view !== null && view.step !== "consent"}
       onClose={flow.cancel}
       title={t("dataSync.importDialog.title")}
-      className="w-full max-w-lg max-h-[calc(100dvh-3rem)] overflow-y-auto"
+      className="w-full max-w-lg max-h-full overflow-y-auto"
     >
       {view?.step === "form" ? (
         <form

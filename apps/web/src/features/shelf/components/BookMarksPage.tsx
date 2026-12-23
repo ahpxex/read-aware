@@ -65,7 +65,7 @@ export function BookMarksPage({
 }: BookMarksPageProps) {
   const { t } = useTranslation(["shelf", "reader"]);
   return (
-    <div className="flex h-[calc(min(34rem,70vh)_+_3rem)] flex-col">
+    <div className="flex h-[min(calc(min(34rem,70vh)_+_3rem),var(--ra-overlay-room))] flex-col">
       <BookDetailsPageHeader title={t("details.annotations")} onBack={onBack} backRef={backRef} />
       <MarksBrowser
         className="flex-1"

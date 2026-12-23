@@ -134,9 +134,10 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
       open={open}
       onClose={close}
       title={t("tagManager.title")}
-      className="max-w-sm max-h-[85vh] [--ra-surface-inset:1.5rem]"
+      bounded
+      className="max-w-sm [--ra-surface-inset:1.5rem]"
     >
-      <div className="space-y-4">
+      <div className="flex min-h-0 flex-col gap-4">
         {manager.loadFailure ? (
           <InlineError
             onRetry={manager.loadFailure.retryable ? manager.retry : undefined}
@@ -148,11 +149,11 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
           <Body className="text-sm text-fg-muted">{t("tagManager.empty")}</Body>
         ) : (
           // Bleeds to the dialog's sides so the scrollbar sits at its border.
-          <ScrollArea className={cn("max-h-[60vh]", surfaceBleedClassName)}>
+          <ScrollArea className={cn("min-h-0 max-h-[60vh]", surfaceBleedClassName)}>
             <div className="divide-y divide-border">{(manager.tags ?? []).map(row)}</div>
           </ScrollArea>
         )}
-        <div className="flex justify-end">
+        <div className="flex shrink-0 justify-end">
           <Button variant="ghost" size="sm" onClick={close}>
             {t("actions.close")}
           </Button>

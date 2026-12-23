@@ -30,7 +30,13 @@ export function AnnotationImportDialog({
 }: AnnotationImportDialogProps) {
   const { t } = useTranslation("reader");
   return (
-    <Dialog open={state.step !== "closed"} onClose={onClose} title={t("marks.import.title")} className="max-w-xl">
+    <Dialog
+      open={state.step !== "closed"}
+      onClose={onClose}
+      title={t("marks.import.title")}
+      bounded
+      className="max-w-xl"
+    >
       {state.step === "choose" && (
         <>
           <p className="mt-2">{t("marks.import.intro")}</p>
@@ -105,7 +111,7 @@ function Review({
   return (
     <>
       {/* Bleeds to the dialog's sides so the scrollbar sits at its border. */}
-      <ScrollArea className={cn("mt-4 max-h-[50vh]", surfaceBleedClassName)}>
+      <ScrollArea className={cn("mt-4 min-h-0 max-h-[50vh]", surfaceBleedClassName)}>
         <ul className="flex flex-col divide-y divide-border">
           {state.rows.map((row) => (
             <li key={row.key} className="flex flex-col gap-3 py-4 first:pt-0">

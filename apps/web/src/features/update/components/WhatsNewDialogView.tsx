@@ -80,7 +80,7 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
       // padding — each section below carries its own padding instead.
       className="max-w-lg p-0"
     >
-      <div className="flex max-h-[calc(100dvh-4rem)] flex-col">
+      <div className="flex max-h-[var(--ra-overlay-room)] flex-col">
         <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-6 pb-3 pt-6 sm:px-8 sm:pt-8">
           <Heading as="h2" size="xl">
             {t("update.whatsNewTitle", { version })}

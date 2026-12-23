@@ -23,7 +23,7 @@ export function BackupExportDialog({
       open={view !== null}
       onClose={flow.cancel}
       title={t("dataSync.exportDialog.title")}
-      className="max-h-[calc(100dvh-3rem)] overflow-y-auto"
+      className="max-h-full overflow-y-auto"
     >
       {view?.step === "form" ? (
         <form

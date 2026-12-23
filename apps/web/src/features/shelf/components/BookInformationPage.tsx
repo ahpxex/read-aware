@@ -79,7 +79,7 @@ export function BookInformationPage({
   return (
     // The dialog's frame has no padding: the fields scroll to its edge, and
     // each part insets itself (its height is the 34rem page plus that inset).
-    <div className="flex max-h-[calc(min(34rem,70vh)_+_3rem)] flex-col">
+    <div className="flex max-h-[min(calc(min(34rem,70vh)_+_3rem),var(--ra-overlay-room))] flex-col">
       <BookDetailsPageHeader title={t("metadata.information")} onBack={onBack} backRef={backRef} />
       <ScrollArea className="min-h-0 flex-1">
         <div className={cn("px-6", lookups.length === 0 && "pb-6")}>

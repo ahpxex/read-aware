@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
 import { useBodyScrollLock } from "./lib/scroll-lock";
+import { overlayInsetClassName } from "./overlay-inset";
 
 type DialogProps = {
   open: boolean;
@@ -13,7 +14,7 @@ type DialogProps = {
   className?: string;
   backdrop?: "blur" | "dim";
   /**
-   * Caps the panel to the viewport and lays its body out as a column, so a
+   * Caps the panel to the window, clear of the safe areas, and lays its body out as a column, so a
    * child given `min-h-0 flex-1` scrolls inside the dialog rather than the
    * dialog outgrowing the window. The panel still hugs shorter content.
    */
@@ -110,7 +111,7 @@ export function Dialog({
   if (!open && !isPresent) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center px-4 py-6 sm:p-8">
+    <div className={cn("fixed inset-0 z-[70] flex items-center justify-center", overlayInsetClassName)}>
       <button
         type="button"
         aria-hidden="true"

@@ -4,18 +4,19 @@ import { act, createElement, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { type DraggableFloat, useDraggableFloat } from "./useDraggableFloat";
 
-// The reader root is full-bleed: the status bar and the system gesture strip
-// overlay its top and bottom by the safe-area insets, so a control dragged
-// under them is out of reach.
-test("a dragged control stops short of the safe-area insets at the top and the bottom", async () => {
+// The reader root is full-bleed: the status bar, the system gesture strip and,
+// on a turned phone, the notch and the navigation bar overlay its edges by the
+// safe-area insets, so a control dragged under them is out of reach.
+test("a dragged control stops short of the safe-area insets on every side", async () => {
   const dom = new JSDOM(
-    "<html style='--ra-safe-top: 52px; --ra-safe-bottom: 24px'><body><div id='root'></div></body></html>",
+    "<html style='--ra-safe-top: 52px; --ra-safe-bottom: 24px; --ra-safe-left: 62px; --ra-safe-right: 48px'><body><div id='root'></div></body></html>",
     { url: "http://localhost" },
   );
   const globals = {
     window: dom.window,
     document: dom.window.document,
     localStorage: dom.window.localStorage,
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   const saved = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
@@ -25,6 +26,12 @@ test("a dragged control stops short of the safe-area insets at the top and the b
   // A 400×800 reader root at the origin; the control is 100×40, so its
   // half-height (20) is under the 24px edge margin and the margin decides.
   const HEIGHT = 800;
+  const WIDTH = 400;
+  Object.defineProperties(dom.window, {
+    innerHeight: { configurable: true, value: HEIGHT },
+    innerWidth: { configurable: true, value: WIDTH },
+  });
+  Object.defineProperty(dom.window.document.documentElement, "clientWidth", { value: WIDTH });
   let float!: DraggableFloat;
   function Harness() {
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -34,7 +41,7 @@ test("a dragged control stops short of the safe-area insets at the top and the b
       {
         ref: (node: HTMLDivElement | null) => {
           containerRef.current = node;
-          if (node) node.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: HEIGHT }) as DOMRect;
+          if (node) node.getBoundingClientRect = () => ({ left: 0, top: 0, width: WIDTH, height: HEIGHT }) as DOMRect;
         },
       },
       createElement("div", { "data-ra-float": "", id: "control" }),
@@ -42,6 +49,7 @@ test("a dragged control stops short of the safe-area insets at the top and the b
   }
   const root = createRoot(dom.window.document.getElementById("root")!);
   const control = () => dom.window.document.getElementById("control")!;
+  const centerX = () => Math.round((float.position?.x ?? Number.NaN) * WIDTH);
   const centerY = () => (float.position?.y ?? Number.NaN) * HEIGHT;
 
   function pointer(type: string, clientX: number, clientY: number) {
@@ -49,7 +57,7 @@ test("a dragged control stops short of the safe-area insets at the top and the b
     Object.defineProperty(event, "pointerId", { value: 1 });
     dom.window.dispatchEvent(event);
   }
-  function drag(toY: number) {
+  function drag(toY: number, toX = 200) {
     // Grab the control at its current center, then drag it to `toY`.
     const y = float.position ? centerY() : 400;
     control().getBoundingClientRect = () => ({ left: 150, top: y - 20, width: 100, height: 40 }) as DOMRect;
@@ -66,8 +74,8 @@ test("a dragged control stops short of the safe-area insets at the top and the b
     );
     act(() => {
       pointer("pointermove", 200, y + (toY > y ? 10 : -10));
-      pointer("pointermove", 200, toY);
-      pointer("pointerup", 200, toY);
+      pointer("pointermove", toX, toY);
+      pointer("pointerup", toX, toY);
     });
   }
 
@@ -79,6 +87,11 @@ test("a dragged control stops short of the safe-area insets at the top and the b
     drag(HEIGHT);
     // The bottom inset (24) plus the edge margin (24).
     expect(centerY()).toBe(HEIGHT - 48);
+    // The side insets (62 and 48) plus the control's half-width (50).
+    drag(400, 0);
+    expect(centerX()).toBe(112);
+    drag(400, WIDTH);
+    expect(centerX()).toBe(WIDTH - 98);
     await act(async () => root.unmount());
   } finally {
     for (const [key, descriptor] of saved) {

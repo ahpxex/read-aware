@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useState, type RefObject } from "react";
+import { safeViewport } from "./safe-viewport";
 
 /** Gap between the anchor and the panel (mt-2 / mb-2) plus viewport breathing room. */
 const PANEL_GAP = 8;
@@ -39,7 +40,7 @@ export function resolveVerticalPlacement({
 
 /**
  * The side and height an open panel can actually use, measured against the
- * visible viewport — Popover's and DropdownMenu's shared rule. With "auto" the
+ * visible viewport clear of the safe areas — Popover's and DropdownMenu's shared rule. With "auto" the
  * panel prefers below its anchor and flips up only when its content cannot
  * fit below and the space above is larger.
  *
@@ -63,16 +64,13 @@ export function useVerticalPlacement(
     const panel = panelRef.current;
     if (!anchor || !panel) return;
     const rect = anchor.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
     // What the panel wants: content height bounded by any max-h the caller
     // put on it — the wrapper constraint never reaches this property.
     const classCap = Number.parseFloat(getComputedStyle(panel).maxHeight);
     const desired = Math.min(panel.scrollHeight, Number.isFinite(classCap) ? classCap : Infinity);
     const next = resolveVerticalPlacement({
       anchor: rect,
-      viewport: { top: viewportTop, bottom: viewportBottom },
+      viewport: safeViewport(),
       margin: PANEL_GAP + VIEWPORT_EDGE_GAP,
       desired,
       side,

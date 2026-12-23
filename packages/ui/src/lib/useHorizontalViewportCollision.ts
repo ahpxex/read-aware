@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { safeViewport } from "./safe-viewport";
 
 const VIEWPORT_EDGE_GAP = 8;
 
@@ -24,7 +25,7 @@ export function viewportShift(
   return 0;
 }
 
-/** Keep an anchored floating surface inside the visible viewport horizontally. */
+/** Keep an anchored floating surface inside the visible viewport, clear of the safe areas, horizontally. */
 export function useHorizontalViewportCollision(
   open: boolean,
   align: HorizontalAlignment,
@@ -41,10 +42,7 @@ export function useHorizontalViewportCollision(
     if (!floating) return;
 
     const rect = floating.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth);
-    const nextShift = viewportShift(rect, appliedShiftRef.current, { left: viewportLeft, right: viewportRight });
+    const nextShift = viewportShift(rect, appliedShiftRef.current, safeViewport());
     appliedShiftRef.current = nextShift;
     setHorizontalShift((current) => (Math.abs(current - nextShift) < 0.5 ? current : nextShift));
   }, []);

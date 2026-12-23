@@ -65,5 +65,7 @@ export { Slider } from "./Slider";
 export { SwatchGroup, type SwatchColors } from "./SwatchGroup";
 export { ScrollArea } from "./ScrollArea";
 export { surfaceBleedClassName } from "./surface-inset";
+export { overlayInsetClassName } from "./overlay-inset";
+export { safeViewport, type ViewportBounds } from "./lib/safe-viewport";
 export { VirtualRows, type VirtualRow, type VirtualRowsHandle } from "./VirtualRows";
 export { SearchSelect, type SearchSelectProps } from "./SearchSelect";

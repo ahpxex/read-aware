@@ -85,6 +85,24 @@ test("a selection by the page's side keeps the menu 10 px inside it", async () =
   expect(await placed(anchor(300, 380, 20))).toEqual([290, 238]);
 });
 
+test("a menu stays 10 px inside what a turned phone's notch, bars and navigation bar leave of the page", async () => {
+  // The page fills a 400 × 600 window with the status bar on top (24), a notch
+  // at the left (62), the navigation bar at the right (48) and the home
+  // indicator below (34).
+  Object.defineProperties(dom.window, {
+    innerWidth: { configurable: true, value: 400 },
+    innerHeight: { configurable: true, value: 600 },
+  });
+  const root = dom.document.documentElement;
+  for (const [side, inset] of Object.entries({ top: 24, left: 62, right: 48, bottom: 34 }))
+    root.style.setProperty(`--ra-safe-${side}`, `${inset}px`);
+  expect(await placed(anchor(300, 0, 20))).toEqual([72, 238]);
+  expect(await placed(anchor(300, 380, 20))).toEqual([242, 238]);
+  // 95 leaves 33 above, less than the status bar and the gap: below instead.
+  expect(await placed(anchor(95))).toEqual([150, 127]);
+  expect(await placed(anchor(500), "below")).toEqual([150, 438]);
+});
+
 test("a menu larger than the page starts at its top-left corner", async () => {
   menuSize = { width: 500, height: 700 };
   expect(await placed(anchor(300))).toEqual([10, 10]);

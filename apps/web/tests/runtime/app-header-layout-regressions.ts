@@ -1,6 +1,6 @@
 /**
- * The app header's layout at real widths: the centred primary navigation must
- * never overlap the icon groups at the edges, and it keeps its natural width,
+ * The app header's layout at real widths: the primary navigation (centred, or
+ * at the start of a phone's header) must never overlap the icon groups at the edges, and it keeps its natural width,
  * the edge icons folding into the dots menu instead (see
  * `useHeaderClusterCapacity`). Each case loads `app-header.html`, the header
  * at its most crowded, into an iframe that is the window at that width.
@@ -54,17 +54,17 @@ const describeBox = (box: Box) => `${box.label} [${box.left.toFixed(1)}, ${box.r
 function measure(doc: Document): string[] {
   const problems: string[] = [];
   const header = doc.querySelector("header");
-  const row = header?.querySelector<HTMLElement>(":scope > div.grid");
-  if (!header || !row || row.children.length !== 3) return ["the header's three-track row was not found"];
-  const [, center] = [...row.children] as HTMLElement[];
-  const nav = center!.querySelector("nav");
-  if (!nav || nav.querySelectorAll("button").length === 0) problems.push("the centre track shows no destination");
+  const row = header?.querySelector<HTMLElement>(":scope > div:not([aria-hidden])");
+  const nav = row?.querySelector("nav");
+  const track = nav && [...row!.children].find((child): child is HTMLElement => child.contains(nav));
+  if (!header || !row || !nav || !track) return ["the header's navigation was not found"];
+  if (nav.querySelectorAll("button").length === 0) problems.push("the navigation shows no destination");
 
-  const centerRect = center!.getBoundingClientRect();
-  const centerBox: Box = { label: "centre track", left: centerRect.left, right: centerRect.right };
-  // Every visible control at the edges: both side tracks and the caption controls.
+  const trackRect = track.getBoundingClientRect();
+  const trackBox: Box = { label: "navigation", left: trackRect.left, right: trackRect.right };
+  // Every visible control at the edges: both sides of the navigation and the caption controls.
   const edgeControls = [...header.querySelectorAll<HTMLElement>("button")].filter(
-    (button) => !center!.contains(button) && !button.closest('[aria-hidden="true"]'),
+    (button) => !track.contains(button) && !button.closest('[aria-hidden="true"]'),
   );
   if (edgeControls.length === 0) problems.push("no edge control rendered");
   const rowRect = row.getBoundingClientRect();
@@ -73,14 +73,14 @@ function measure(doc: Document): string[] {
     if (rect.width === 0) continue;
     const label = control.getAttribute("aria-label") ?? control.textContent?.trim() ?? "button";
     const box: Box = { label, left: rect.left, right: rect.right };
-    if (box.left < centerBox.right - 0.5 && centerBox.left < box.right - 0.5)
-      problems.push(`${describeBox(box)} overlaps the ${describeBox(centerBox)}`);
+    if (box.left < trackBox.right - 0.5 && trackBox.left < box.right - 0.5)
+      problems.push(`${describeBox(box)} overlaps the ${describeBox(trackBox)}`);
     if (box.left < rowRect.left - 0.5 || box.right > rowRect.right + 0.5)
       problems.push(`${describeBox(box)} lies outside the header [${rowRect.left}, ${rowRect.right}]`);
   }
   // The navigation is canonical: never clipped or scrolled to make room.
-  if (center!.scrollWidth > center!.clientWidth + 1)
-    problems.push(`the navigation is clipped: ${center!.scrollWidth}px wide in a ${center!.clientWidth}px track`);
+  if (track.scrollWidth > track.clientWidth + 1)
+    problems.push(`the navigation is clipped: ${track.scrollWidth}px wide in a ${track.clientWidth}px box`);
   return problems;
 }
 
@@ -88,7 +88,7 @@ export async function runAppHeaderLayoutRegressions(): Promise<Result[]> {
   const results: Result[] = [];
   for (const chrome of CHROMES) {
     for (const width of WIDTHS) {
-      const name = `${chrome} header at ${width}px keeps the centred navigation whole and clear of the edge icons`;
+      const name = `${chrome} header at ${width}px keeps the navigation whole and clear of the edge icons`;
       const frame = await loadHeader(width, chrome);
       try {
         const problems = measure(frame.contentDocument!);

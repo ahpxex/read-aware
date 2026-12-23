@@ -1,7 +1,7 @@
 /**
- * Hiding the status bar must not move the page (issue #70): on iOS the only
- * trace of the bar is `env(safe-area-inset-top)`, which goes with it, so the
- * inset it had is held in `--ra-safe-top-full`.
+ * Hiding the status bar must not move the page (issue #70): should iOS take
+ * back `env(safe-area-inset-top)` with the bar, the inset it had is held in
+ * `--ra-safe-top-full`.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
@@ -36,7 +36,7 @@ test("an iPad keeps the room of the status bar it hides", async () => {
   turn(834, 1194, 24);
   await setStatusBarHidden(true);
   expect(app.native.calls.at(-1)).toMatchObject({ command: "set_status_bar_hidden", args: { hidden: true } });
-  // The inset goes with the bar, and the resize that brings must not drop what is held.
+  // Where the inset goes with the bar, the resize that brings must not drop what is held.
   turn(834, 1194, 0);
   expect(held()).toBe("max(var(--ra-safe-top), 24px)");
 });

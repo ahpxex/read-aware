@@ -7,8 +7,10 @@ const shownInset: { portrait: number; landscape: number } = { portrait: 0, lands
 
 /**
  * Keep `--ra-safe-top-full` (see index.css) at the inset the shown status bar
- * takes while the bar is hidden. Android's shell reports that inset itself;
- * iOS only changes `env(safe-area-inset-top)`, so it is read as the bar goes.
+ * takes while the bar is hidden. Android's shell reports that inset itself. On
+ * iOS there is only `env(safe-area-inset-top)`: iOS 26 keeps it when the bar
+ * goes, with or without a notch, but UIKit does not promise that for the older
+ * versions the app runs on, so the value is read before the bar is hidden.
  */
 function holdTopInset(): void {
   const root = document.documentElement;

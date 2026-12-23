@@ -36,14 +36,14 @@ async function ownerWithImage() {
 
 test("an actor's own image resource becomes the cover through the native id, and the library hears of it", async () => {
   const { owner, ref } = await ownerWithImage();
-  let changed = 0;
-  cleanups.push(onAppEvent("library-changed", () => changed++));
+  const changed: string[] = [];
+  cleanups.push(onAppEvent("book-changed", ({ bookId }) => changed.push(bookId)));
   await chooseBookCoverResource(owner, "b1", ref.id, "plugin:calibre-import");
   expect(native.callsTo("library_choose_cover_resource")).toEqual([
     // The plugin's public reference never reaches the native side, only the host's own id.
     { bookId: "b1", resourceId: "native-image", origin: "plugin:calibre-import" },
   ]);
-  expect(changed).toBe(1);
+  expect(changed).toEqual(["b1"]);
   // The resource stays the actor's to release.
   expect((await owner.stat(ref.id)).state).toBe("ready");
 });

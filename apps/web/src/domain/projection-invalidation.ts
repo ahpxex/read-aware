@@ -80,7 +80,7 @@ export function createProjectionInvalidationObserver(
 
 export const observeLibraryInvalidation = createProjectionInvalidationObserver(
   (type) => type.startsWith("book.") || type.startsWith("collection."),
-  ["library-changed", "book-changed", "book-removed"],
+  ["library-changed", "collections-changed", "book-changed", "book-removed"],
 );
 export const observeConversationInvalidation = createProjectionInvalidationObserver(
   (type) =>

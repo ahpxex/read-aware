@@ -70,7 +70,10 @@ export function createLibraryPort(): LibraryPort {
     listImportTasks: async (threadKey) => agentBookImportTasks(threadKey).list(),
     cancelImportTask: async (threadKey, id) => agentBookImportTasks(threadKey).cancel(id),
     listBookRemovalCleanup: (query) => library.queries.books.listRemovalCleanup(query),
-    getBook: async (bookId) => (await listOverviews()).find((book) => book.id === String(bookId)),
+    getBook: async (bookId) => {
+      const book = await library.queries.books.get(String(bookId));
+      return book ? toOverview(book, (await reading.queries.stats.forBook(book.id)) ?? undefined) : undefined;
+    },
     listCollections: () => library.queries.collections.list(),
     booksInCollection: async (collectionId) =>
       (await library.queries.collections.booksIn(collectionId)).map((bookId) => bookId as Id),

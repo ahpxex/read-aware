@@ -350,6 +350,8 @@ export async function reloadReadingStats(): Promise<void> {
 // its next restart. Reload whenever merged events repaint the library.
 // (Momentarily un-flushed tracker minutes re-appear on the next tick.)
 onAppEvent("library-changed", () => void reloadReadingStats());
+// A removed book takes its reading time with it.
+onAppEvent("book-removed", () => void reloadReadingStats());
 
 /**
  * Per-book reading-time stats, seeded from the SQLite projection at boot.

@@ -6,7 +6,7 @@ import { listLibraryBooks } from "../features/library/lib/library-db";
 import { ResourceOwner, resourceName } from "../services/resource-owner";
 import { agentResources } from "../services/resources";
 import { createLogger } from "../platform/logger";
-import { emitAppEvent } from "../platform/app-events";
+import { announceBooksChanged } from "./library-announcements";
 import { i18n } from "../i18n";
 import { importResourceBook } from "./library-resource-import";
 import { toBookSummary } from "./library";
@@ -62,7 +62,7 @@ export function createBookImportTasks(
             { kind: "file", file },
             { t: i18n.getFixedT(null, "shelf"), knownBooks, origin: actor, signal: taskSignal, onProgress: progress },
           );
-          emitAppEvent("library-changed", {}, actor);
+          announceBooksChanged([outcome.book.id], actor);
           return { status: outcome.status, book: toBookSummary(outcome.book) };
         },
         actor,

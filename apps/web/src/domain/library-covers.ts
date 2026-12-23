@@ -13,7 +13,7 @@ import { inAggregateWriteOrder } from "../platform/aggregate-write-order";
 import { broadcastDomainEventDrafts, observeCommittedStamps, type DomainEventDraft } from "../platform/domain-events";
 import { isTauri } from "../platform/environment";
 import { invoke } from "../platform/ipc";
-import { emitAppEvent } from "../platform/app-events";
+import { announceBooksChanged } from "./library-announcements";
 import type { ResourceOwner } from "../services/resource-owner";
 
 /** A file the native picker returned: a path (or Android content URI) and its name. */
@@ -72,7 +72,7 @@ export function chooseBookCoverResource(
           origin: actorOrigin(origin),
         });
         announce(change, origin);
-        emitAppEvent("library-changed", {}, origin);
+        announceBooksChanged([bookId], origin);
       }),
     signal,
   );

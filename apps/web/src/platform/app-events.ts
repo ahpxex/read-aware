@@ -32,12 +32,18 @@ export type AppEventMap = {
   "reader-demand-activity": { sessionId: string; reason: "render" | "relocate" };
   /** A book row was deleted (any path — shelf UI included). */
   "book-removed": { bookId: string };
-  /** Library contents changed outside the controller (e.g. plugin import). */
-  "library-changed": Record<string, never>;
   /**
-   * One book's projection row changed through background work — its cover
-   * bytes arrived from the relay, the engine cover job finished, metadata
-   * was filled in. The shelf re-reads that row alone; no full reload.
+   * More of the library changed than its writer can name: a sync pull, a merge,
+   * a restore. Everything is read again, so a change to known books announces
+   * those instead (`domain/library-announcements.ts`).
+   */
+  "library-changed": Record<string, never>;
+  /** Collections were made, renamed or opened; no book changed. */
+  "collections-changed": Record<string, never>;
+  /**
+   * One book's projection row changed: a command edited it, its cover bytes
+   * arrived from the relay, the engine cover job finished, metadata was filled
+   * in. The shelf re-reads that row alone; no full reload.
    */
   "book-changed": { bookId: string };
   /** Derived text availability changed, including shared extraction lease transitions. */

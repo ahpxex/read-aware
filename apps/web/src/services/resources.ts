@@ -12,7 +12,7 @@ import { nativeResourceFiles } from "../platform/resource-files";
 import { invoke } from "../platform/ipc";
 import { isTauri, isMobileOS } from "../platform/environment";
 import { createLogger } from "../platform/logger";
-import { listLibraryBooks } from "../features/library/lib/library-db";
+import { getBookRecord } from "../features/library/lib/library-db";
 import { fileNameFromPath } from "../features/library/lib/pick-book-files";
 import { ResourceOwner, type ResourceAdapter, type NativeResource } from "./resource-owner";
 import { openAssociatedResource } from "../platform/resource-external";
@@ -84,7 +84,7 @@ export const resourceAdapter: ResourceAdapter = {
   async openBook(bookId, signal) {
     desktop();
     signal?.throwIfAborted();
-    const book = (await listLibraryBooks()).find((book) => book.id === bookId);
+    const book = await getBookRecord(bookId);
     if (!book) throw new AppError("reader/book-not-found", "Book not found");
     signal?.throwIfAborted();
     const info = await invoke<NativeInfo | null>("resource_open_book", { bookId });

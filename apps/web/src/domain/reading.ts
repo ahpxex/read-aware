@@ -13,10 +13,10 @@ import { readingRuntime } from "./reading-runtime";
 import { readingEmphasis, agentEmphasisOwner } from "./reading-emphasis";
 import { queryReadingTime, readingTimeObserver } from "./reading-time";
 import { queryReadingInsights } from "./reading-insights";
-import { listLibraryBooks, setLibraryBookFinished } from "../features/library/lib/library-db";
+import { getBookRecord, listLibraryBooks, setLibraryBookFinished } from "../features/library/lib/library-db";
 import type { LibraryBook } from "../features/library/lib/library-types";
 import { loadReadingStatsStore, type BookReadingStats } from "../features/reader/lib/reading-stats";
-import { emitAppEvent } from "../platform/app-events";
+import { announceBooksChanged } from "./library-announcements";
 import { READING_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
 
 function toBookStats(book: LibraryBook, time: BookReadingStats | undefined): BookStats {
@@ -137,7 +137,7 @@ export function createReadingDomain(
       time: queryReadingTime,
       insights: queryReadingInsights,
       forBook: async (bookId) => {
-        const book = (await listLibraryBooks()).find((entry) => entry.id === String(bookId));
+        const book = await getBookRecord(String(bookId));
         if (!book) return null;
         const store = await loadReadingStatsStore();
         return toBookStats(book, store[book.id]);
@@ -195,7 +195,7 @@ export function createReadingDomain(
     close: (signal, guard) => readingRuntime.close(signal, guard, origin),
     setFinished: async (bookId, finished) => {
       await setLibraryBookFinished(String(bookId), finished === true, origin);
-      emitAppEvent("library-changed", {}, origin);
+      announceBooksChanged([String(bookId)], origin);
     },
   };
 

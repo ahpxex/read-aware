@@ -78,6 +78,18 @@ export function upsertBook(books: LibraryBook[], next: LibraryBook): LibraryBook
     : [next, ...books];
 }
 
+/** Several books read again: each takes its place, the new ones go to the front. */
+export function upsertBooks(books: LibraryBook[], next: readonly LibraryBook[]): LibraryBook[] {
+  if (next.length === 0) return books;
+  const fresh = new Map(next.map((book) => [book.id, book]));
+  const kept = books.map((book) => {
+    const replacement = fresh.get(book.id);
+    fresh.delete(book.id);
+    return replacement ?? book;
+  });
+  return [...fresh.values(), ...kept];
+}
+
 export function patchBook(
   books: LibraryBook[],
   bookId: string,

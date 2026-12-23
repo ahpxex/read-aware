@@ -67,8 +67,7 @@ test("exporting one book's context gives its conversation no way to another book
     }),
   ).rejects.toThrow();
   app.native
-    .answer("library_load", [libraryBookRow("emma")])
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("library_get_book", libraryBookRow("emma"))
     .fail("resource_open_book", "fs/not-found", "gone");
   await expect((async () => agentResources("global-thread").openBook("emma"))()).rejects.toMatchObject({
     code: "fs/not-found",

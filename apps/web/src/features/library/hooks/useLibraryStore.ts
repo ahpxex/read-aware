@@ -10,7 +10,7 @@ import {
 import { onAppEvent } from "@/platform/app-events";
 import { createLogger } from "@/platform/logger";
 import { scheduleCatchUpEnrichment, scheduleMetadataBackfill } from "../lib/book-enrichment";
-import { getBookRecord, listCollections, listLibraryBooks } from "../lib/library-db";
+import { getBookRecords, listCollections, listLibraryBooks } from "../lib/library-db";
 import { createProgressPatch } from "../lib/library-progress";
 import type { BookProgress, LibraryBook } from "../lib/library-types";
 import {
@@ -21,6 +21,7 @@ import {
   patchBook,
   removeBooks,
   upsertBook,
+  upsertBooks,
 } from "../state/library-store";
 
 const log = createLogger("library");
@@ -33,8 +34,9 @@ type LibraryStoreOptions = {
  * Loads the shelf and keeps it current:
  * - a full reload at mount and on `library-changed` (sync pulls, plugin
  *   imports, merges — anything that rewrote rows wholesale);
- * - a single-row refresh on `book-changed` (a cover landed, the engine job
- *   filled metadata), so one tile repaints without re-reading the library;
+ * - a refresh of the named rows on `book-changed` (a command edited them, a
+ *   cover landed, the engine job filled metadata), so a tile repaints without
+ *   re-reading the library; the collections alone on `collections-changed`;
  * - removal on `book-removed` from any path.
  *
  * Every load also queues engine jobs for books with an open question (no
@@ -62,64 +64,86 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
     causes: new ObservationCauses(),
     needsFull: false,
     full: false,
+    collections: false,
     ids: new Set<string>(),
     running: null as Promise<void> | null,
   });
   const mounted = useRef(true);
-  // Serialize reads. A notification during a query invalidates that sample;
-  // resample the full projection with all pending causes before publishing.
+  // Reads run one after the other. What is asked for during a read is the
+  // next one's work, so a steady stream of changes never keeps the shelf from
+  // being published: the read under way is still a true past state, except for
+  // the books named meanwhile, which keep what they show until their own read.
   const refresh = useCallback(
-    (bookId: string | null, origin: DomainActor): Promise<void> => {
+    (what: { bookId: string } | "library" | "collections", origin: DomainActor): Promise<void> => {
       const queue = reads.current;
       queue.causes.add(stampEventCause({}, causalActor(origin)));
-      if (bookId === null || queue.needsFull) queue.full = true;
-      else queue.ids.add(bookId);
+      if (what === "library" || queue.needsFull) queue.full = true;
+      else if (what === "collections") queue.collections = true;
+      else queue.ids.add(what.bookId);
       if (queue.running) return queue.running;
       queue.running = (async () => {
-        while (mounted.current && (queue.full || queue.ids.size)) {
-          const full = queue.full,
-            ids = [...queue.ids],
-            revision = queue.causes.revision;
+        // A command that changes several books names them one after the other.
+        await Promise.resolve();
+        while (mounted.current && (queue.full || queue.collections || queue.ids.size)) {
+          const { full, causes } = queue;
+          const ids = [...queue.ids];
+          const collections = full || queue.collections;
           queue.full = false;
+          queue.collections = false;
           queue.needsFull = false;
           queue.ids.clear();
+          queue.causes = new ObservationCauses();
           try {
-            const [loadedBooks, loadedCollections] = full
-              ? await Promise.all([listLibraryBooks(), listCollections()])
-              : ([await Promise.all(ids.map(getBookRecord)), null] as const);
+            const [loadedBooks, loadedCollections] = await Promise.all([
+              full ? listLibraryBooks() : getBookRecords(ids),
+              collections ? listCollections() : null,
+            ]);
             if (!mounted.current) return;
-            if (revision !== queue.causes.revision) {
-              queue.full = true;
+            // The whole library changed meanwhile: this read is out of date throughout.
+            if (queue.full) {
+              queue.causes.add(causes.take({}));
               continue;
             }
-            const source = actorFromEvent(queue.causes.take({}));
-            if (loadedCollections) {
-              const books = loadedBooks as LibraryBook[];
-              setBooks(books, source);
-              setCollections(loadedCollections, source);
-              setLoadFailure(null);
-              setLibraryReady(true);
-              scheduleCatchUpEnrichment(books);
-              scheduleMetadataBackfill().catch((error: unknown) =>
-                log.warn("Unable to schedule metadata extraction", error),
-              );
-            } else {
+            const source = actorFromEvent(causes.take({}));
+            const again = queue.ids;
+            if (full) {
+              setBooks((current) => {
+                if (again.size === 0) return loadedBooks;
+                const shown = current.filter((book) => again.has(book.id));
+                return upsertBooks(
+                  loadedBooks.filter((book) => !again.has(book.id) || shown.some(({ id }) => id === book.id)),
+                  shown,
+                );
+              }, source);
+            } else if (ids.length > 0) {
+              const read = new Set(loadedBooks.map((book) => book.id));
               setBooks(
                 (current) =>
-                  loadedBooks.reduce(
-                    (result, book, index) => (book ? upsertBook(result, book) : removeBooks(result, [ids[index]!])),
-                    current,
+                  upsertBooks(
+                    removeBooks(
+                      current,
+                      ids.filter((id) => !read.has(id) && !again.has(id)),
+                    ),
+                    loadedBooks.filter((book) => !again.has(book.id)),
                   ),
                 source,
               );
             }
+            if (loadedCollections && !queue.collections) setCollections(loadedCollections, source);
+            if (full) {
+              setLoadFailure(null);
+              setLibraryReady(true);
+              scheduleCatchUpEnrichment(loadedBooks);
+              scheduleMetadataBackfill().catch((error: unknown) =>
+                log.warn("Unable to schedule metadata extraction", error),
+              );
+            }
           } catch (error) {
             if (!mounted.current) return;
-            if (revision !== queue.causes.revision) {
-              queue.full = true;
-              continue;
-            }
-            // Leave causes pending for the next real refresh, without a retry loop.
+            const superseded = queue.full;
+            // The causes stay pending for the next read, which is a full one, without a retry loop.
+            queue.causes.add(causes.take({}));
+            if (superseded) continue;
             queue.needsFull = true;
             if (atoms.get(libraryReadyAtom)) reportError(error);
             else {
@@ -138,9 +162,9 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
     },
     [atoms, reportError, setBooks, setCollections, setLibraryReady, setLoadFailure],
   );
-  const loadLibrary = useCallback((origin: DomainActor = "system") => refresh(null, origin), [refresh]);
+  const loadLibrary = useCallback((origin: DomainActor = "system") => refresh("library", origin), [refresh]);
   const refreshBook = useCallback(
-    (bookId: string, origin: DomainActor = "system") => refresh(bookId, origin),
+    (bookId: string, origin: DomainActor = "system") => refresh({ bookId }, origin),
     [refresh],
   );
 
@@ -157,6 +181,10 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
 
   useEffect(() => onAppEvent("library-changed", (event) => void loadLibrary(actorFromEvent(event))), [loadLibrary]);
   useEffect(
+    () => onAppEvent("collections-changed", (event) => void refresh("collections", actorFromEvent(event))),
+    [refresh],
+  );
+  useEffect(
     () => onAppEvent("book-changed", (event) => void refreshBook(event.bookId, actorFromEvent(event))),
     [refreshBook],
   );
@@ -165,9 +193,10 @@ export function useLibraryStore({ reportError }: LibraryStoreOptions) {
       onAppEvent("book-removed", (event) => {
         const source = actorFromEvent(event);
         setBooks((current) => removeBooks(current, [event.bookId]), source);
-        if (reads.current.running) void loadLibrary(source);
+        // A read under way may still hold the row.
+        if (reads.current.running) void refreshBook(event.bookId, source);
       }),
-    [setBooks, loadLibrary],
+    [setBooks, refreshBook],
   );
 
   const replaceBookInState = useCallback(

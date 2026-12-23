@@ -25,12 +25,12 @@ import type {
   BookFileReleaseReceipt,
 } from "@read-aware/core";
 import { i18n } from "../i18n";
-import { emitAppEvent } from "../platform/app-events";
 import {
   addVirtualLibraryBook,
   createCollection,
   deleteCollection,
   listCollections,
+  getBookRecord,
   listLibraryBooks,
   removeLibraryBook,
   removeLibraryBooks,
@@ -66,6 +66,7 @@ import {
   createBookTextTaskOwner,
   type ChapterMeta,
 } from "../features/library/lib/book-text-store";
+import { announceBooksChanged, announceCollectionsChanged, announceLibraryChanged } from "./library-announcements";
 import { LIBRARY_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
 import { chooseBookCover, resetBookCover, type PickedImage } from "./library-covers";
 import {
@@ -104,8 +105,6 @@ export function toBookSummary(book: LibraryBook): BookSummary {
     authorSort: book.authorSort ?? undefined,
   };
 }
-
-const notifyLibraryChanged = (actor: DomainActor): void => emitAppEvent("library-changed", {}, actor);
 
 /**
  * The extracted chapters of a book's current source, extracting them first
@@ -346,7 +345,7 @@ export function createLibraryDomain(
         ),
       list: async () => (await listLibraryBooks()).map(toBookSummary),
       get: async (bookId) => {
-        const book = (await listLibraryBooks()).find((entry) => entry.id === String(bookId));
+        const book = await getBookRecord(String(bookId));
         return book ? toBookSummary(book) : null;
       },
       getToc: async (bookId) =>
@@ -392,51 +391,47 @@ export function createLibraryDomain(
           { kind: "file", file },
           { t: i18n.getFixedT(null, "shelf"), knownBooks: await listLibraryBooks(), origin, signal: inputSignal },
         );
-        if (outcome.status === "imported") notifyLibraryChanged(origin);
+        if (outcome.status === "imported") announceBooksChanged([outcome.book.id], origin);
         return toBookSummary(outcome.book);
       },
       editMetadata: async (bookId, patch) => {
         await updateBookMetadata(String(bookId), { title: patch.title, author: patch.author }, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged([String(bookId)], origin);
       },
       editFields: async (bookId, change) => {
         const record = await editBookMetadataFields(String(bookId), change, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged([String(bookId)], origin);
         return record;
       },
       changeTags: async (bookIds, change) => {
         await changeBookTags(bookIds.map(String), change, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged(bookIds.map(String), origin);
       },
       editMany: async (bookIds, edit) => {
         await editBooks(bookIds.map(String), edit, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged(bookIds.map(String), origin);
       },
       chooseCover: async (bookId, image) => {
         await chooseBookCover(String(bookId), image, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged([String(bookId)], origin);
       },
       resetCover: async (bookId) => {
         await resetBookCover(String(bookId), origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged([String(bookId)], origin);
       },
       rate: async (bookId, rating) => {
         await rateBook(String(bookId), rating, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged([String(bookId)], origin);
       },
       setStarred: async (bookId, starred) => {
         await setLibraryBookStarred(String(bookId), starred === true, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged([String(bookId)], origin);
       },
+      // Removal announces each book it took out (`book-removed`).
       remove: async (bookId) => {
         await removeLibraryBook(String(bookId), origin);
-        notifyLibraryChanged(origin);
       },
-      removeMany: async (bookIds) => {
-        const receipt = await removeLibraryBooks(bookIds, origin);
-        notifyLibraryChanged(origin);
-        return receipt;
-      },
+      removeMany: (bookIds) => removeLibraryBooks(bookIds, origin),
       retryRemovalCleanup: retryLibraryBookFileRelease,
       addVirtualBook: async (input) => {
         const book = await addVirtualLibraryBook(
@@ -444,45 +439,45 @@ export function createLibraryDomain(
           origin,
           lifetime,
         );
-        notifyLibraryChanged(origin);
+        announceBooksChanged([book.id], origin);
         return toBookSummary(book);
       },
       updateVirtualBookTitle: async (bookId, title, author) => {
         await updateVirtualLibraryBookTitle(String(bookId), String(title), author, origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged([String(bookId)], origin);
       },
     },
     tags: {
       rename: async (from, to) => {
         await renameTag(String(from), String(to), origin);
-        notifyLibraryChanged(origin);
+        announceLibraryChanged(origin);
       },
       remove: async (name) => {
         await removeTag(String(name), origin);
-        notifyLibraryChanged(origin);
+        announceLibraryChanged(origin);
       },
     },
     collections: {
       create: async (name) => {
         const collection = await createCollection(String(name), origin);
-        notifyLibraryChanged(origin);
+        announceCollectionsChanged(origin);
         return { id: collection.id, name: collection.name, createdAt: collection.createdAt };
       },
       rename: async (collectionId, name) => {
         await renameCollection(String(collectionId), String(name), origin);
-        notifyLibraryChanged(origin);
+        announceCollectionsChanged(origin);
       },
       open: async (collectionId) => {
         await markCollectionOpened(String(collectionId), origin);
-        notifyLibraryChanged(origin);
+        announceCollectionsChanged(origin);
       },
       remove: async (collectionId) => {
         await deleteCollection(String(collectionId), origin);
-        notifyLibraryChanged(origin);
+        announceLibraryChanged(origin);
       },
       assignBooks: async (bookIds, collectionId) => {
         await setBooksCollection(bookIds.map(String), collectionId == null ? null : String(collectionId), origin);
-        notifyLibraryChanged(origin);
+        announceBooksChanged(bookIds.map(String), origin);
       },
     },
   };

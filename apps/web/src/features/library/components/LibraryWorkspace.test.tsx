@@ -244,6 +244,7 @@ async function openPhilosophy() {
 
 /** The store refuses the next write, and the library can't be read again either. */
 function storeLocked() {
+  app.native.fail("library_get_book", "db/locked", "database is locked");
   app.native.fail("commit_events", "db/locked", "database is locked");
   app.native.fail("library_load", "db/locked", "database is locked");
   app.native.fail("library_list_collections", "db/locked", "database is locked");

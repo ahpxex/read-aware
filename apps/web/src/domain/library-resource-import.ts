@@ -2,7 +2,7 @@ import type { DomainActor } from "../platform/domain-actor";
 import { AppError, errorCode, type BookImportReceipt, type BookImportPhase } from "@read-aware/core";
 import type { ResourceOwner } from "../services/resource-owner";
 import { i18n } from "../i18n";
-import { emitAppEvent } from "../platform/app-events";
+import { announceBooksChanged } from "./library-announcements";
 import { importBook } from "../features/library/lib/book-import";
 import { listLibraryBooks } from "../features/library/lib/library-db";
 import { toBookSummary } from "./library";
@@ -34,7 +34,7 @@ export function importResourceBook(
           { t: i18n.getFixedT(null, "shelf"), knownBooks, origin, signal, beforeWrite, onProgress },
         );
         // Duplicates may have repaired a synced-in book's missing local original.
-        emitAppEvent("library-changed", {}, origin);
+        announceBooksChanged([outcome.book.id], origin);
         return { status: outcome.status, book: toBookSummary(outcome.book) };
       },
       signal,

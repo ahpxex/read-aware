@@ -124,9 +124,10 @@ test("a retitle refused before a later one was kept leaves the later title", asy
 
   await eventually(() => expect(held).toHaveLength(2));
   store.book = row("Walden Pond");
+  const reads = app.native.callsTo("library_get_book").length;
   await act(async () => held[1]!.resolve({ appended: 1, applied: 1 }));
 
-  await eventually(() => expect(app.native.callsTo("library_load").length).toBeGreaterThanOrEqual(2));
+  await eventually(() => expect(app.native.callsTo("library_get_book").length).toBeGreaterThan(reads));
   expect(shelf()).toBe("Walden Pond");
 });
 
@@ -216,10 +217,11 @@ test("a retitle undone before the store kept it leaves the title the reader chos
   await act(async () => held[0]!.land());
   // The second retitle is written after the first, from what the store then has.
   await eventually(() => expect(held).toHaveLength(2));
+  const reads = app.native.callsTo("library_get_book").length;
   await act(async () => held[1]!.land());
 
   await eventually(() => expect(store.book.title).toBe("Walden"));
-  await eventually(() => expect(app.native.callsTo("library_load").length).toBeGreaterThanOrEqual(3));
+  await eventually(() => expect(app.native.callsTo("library_get_book").length).toBeGreaterThan(reads));
   expect(shelf()).toBe("Walden");
 });
 

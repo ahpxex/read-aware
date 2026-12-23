@@ -57,6 +57,16 @@ export async function getBookRecord(bookId: string): Promise<LibraryBook | null>
   return row ? withCoverUrl(row) : null;
 }
 
+/** The records of these books; the ones no longer in the library are left out. */
+export async function getBookRecords(bookIds: readonly string[]): Promise<LibraryBook[]> {
+  if (!isTauri() || bookIds.length === 0) return [];
+  if (bookIds.length === 1) {
+    const book = await getBookRecord(bookIds[0]!);
+    return book ? [book] : [];
+  }
+  return (await invoke<LibraryBookRow[]>("library_get_books", { ids: [...bookIds] })).map(withCoverUrl);
+}
+
 /** The book a command changes; one no longer in the library fails the command rather than doing nothing. */
 async function requireBookRecord(bookId: string): Promise<LibraryBook> {
   const book = await getBookRecord(bookId);
@@ -87,11 +97,11 @@ async function getAllCollectionRecords(): Promise<Collection[]> {
 // --- Pure helpers (backend-agnostic) ----------------------------------------
 
 export function sortBooks(books: LibraryBook[]) {
-  return [...books].sort((left, right) => {
-    const leftTime = new Date(left.lastOpenedAt ?? left.updatedAt).getTime();
-    const rightTime = new Date(right.lastOpenedAt ?? right.updatedAt).getTime();
-    return rightTime - leftTime;
-  });
+  // The times are read once per book, not once per comparison.
+  return books
+    .map((book) => ({ book, time: new Date(book.lastOpenedAt ?? book.updatedAt).getTime() }))
+    .sort((left, right) => right.time - left.time)
+    .map(({ book }) => book);
 }
 
 // --- Public API --------------------------------------------------------------
@@ -398,8 +408,7 @@ export async function setBooksCollection(bookIds: string[], collectionId: string
   const idSet = new Set(bookIds);
   // The books' memberships are read as the moves before this one left them.
   await inAggregateWriteOrder("book", idSet, async () => {
-    const all = await getAllBookRecords();
-    const affected = all.filter((book) => idSet.has(book.id) && book.collectionId !== collectionId);
+    const affected = (await getBookRecords([...idSet])).filter((book) => book.collectionId !== collectionId);
     await commitDomainEvents(
       ...affected.map((book) =>
         collectionId

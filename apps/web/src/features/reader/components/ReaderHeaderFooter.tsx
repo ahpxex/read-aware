@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {
   BatteryCharging,
   BatteryEmpty,
@@ -14,6 +14,7 @@ import type { ReaderPalette } from "@/features/settings";
 import type { HeaderFooterItem } from "@/domain/settings/header-footer-settings";
 import { READER_STRIP_HEIGHT_PX, type HeaderFooterBand, type HeaderFooterLayout } from "../lib/header-footer-layout";
 import { useReaderHeaderFooter } from "../hooks/useReaderHeaderFooter";
+import type { PageTurns } from "../lib/turning-pages";
 import type { BatteryStatus } from "@/platform/battery";
 
 const WINDOW_SIDE_MARGINS = {
@@ -40,7 +41,23 @@ type ReaderHeaderFooterProps = {
   progress: number | undefined;
   currentPage: number;
   totalPages: number;
+  /** The open book's pages. While they slide sideways the strips are part of
+   *  them: each page has its own, and they turn together with the text. */
+  pageTurns?: PageTurns;
+  /** The chapter title of a page, by its table of contents entry. */
+  chapterTitleAt?: (href: string | null) => string | null;
 };
+
+/** What a page's strips say about it. */
+type StripPage = {
+  chapterTitle: string | null;
+  progress: number | undefined;
+  currentPage: number;
+  totalPages: number;
+};
+
+const noPages = () => null;
+const neverChanges = () => () => {};
 
 function batteryIcon({ level, charging }: BatteryStatus): Icon {
   if (charging) return BatteryCharging;
@@ -67,6 +84,8 @@ export function ReaderHeaderFooter({
   progress,
   currentPage,
   totalPages,
+  pageTurns,
+  chapterTitleAt,
 }: ReaderHeaderFooterProps) {
   const { t } = useTranslation("reader");
   // Formatted values follow the app language; subscribing re-renders on switch.
@@ -76,7 +95,24 @@ export function ReaderHeaderFooter({
   );
   const { now, battery } = useReaderHeaderFooter({ time: wants.has("time"), battery: wants.has("battery") });
 
-  const content = (item: HeaderFooterItem): ReactNode => {
+  const turning = useSyncExternalStore(pageTurns?.subscribe ?? neverChanges, pageTurns?.current ?? noPages);
+  const pagesRef = useRef<HTMLDivElement>(null);
+  // Moved without rendering, in the frame the engine moves the text in; and
+  // placed anew with every page that comes to rest, before it is painted.
+  useLayoutEffect(() => {
+    if (!turning || !pageTurns) return;
+    const place = () => {
+      const shift = pageTurns.shift();
+      if (pagesRef.current) pagesRef.current.style.transform = shift ? `translateX(${shift}px)` : "";
+    };
+    place();
+    return pageTurns.follow(place);
+  }, [turning, pageTurns]);
+
+  const content = (
+    item: HeaderFooterItem,
+    { chapterTitle, progress, currentPage, totalPages }: StripPage,
+  ): ReactNode => {
     switch (item) {
       case "chapter":
         return chapterTitle || null;
@@ -101,7 +137,7 @@ export function ReaderHeaderFooter({
     }
   };
 
-  const renderBand = (band: HeaderFooterBand, side: "header" | "footer") => (
+  const renderBand = (band: HeaderFooterBand, side: "header" | "footer", page: StripPage) => (
     <div
       aria-label={side === "header" ? t("headerFooter.headerLabel") : t("headerFooter.footerLabel")}
       className="pointer-events-none absolute inset-x-0 flex items-center font-sans text-caption tabular-nums transition-opacity duration-200"
@@ -135,7 +171,7 @@ export function ReaderHeaderFooter({
             }`}
           >
             {band[slot]
-              .map((item) => ({ item, node: content(item) }))
+              .map((item) => ({ item, node: content(item, page) }))
               .filter(({ node }) => node != null)
               .map(({ item, node }, index) => (
                 <span key={item} className="flex min-w-0 items-center">
@@ -153,10 +189,44 @@ export function ReaderHeaderFooter({
     </div>
   );
 
-  return (
+  const strips = (page: StripPage) => (
     <>
-      {layout.header && renderBand(layout.header, "header")}
-      {layout.footer && renderBand(layout.footer, "footer")}
+      {layout.header && renderBand(layout.header, "header", page)}
+      {layout.footer && renderBand(layout.footer, "footer", page)}
     </>
+  );
+  if (!turning) return strips({ chapterTitle, progress, currentPage, totalPages });
+
+  const { page, size, dir, left, right } = turning;
+  const pages = [
+    { at: page - 1, place: turning.before },
+    { at: page, place: turning.shown },
+    { at: page + 1, place: turning.after },
+  ];
+  return (
+    // Cut off where the text is, so nothing slides on beside it.
+    <div className="pointer-events-none absolute inset-y-0 overflow-hidden" style={{ left, right }}>
+      <div ref={pagesRef} className="absolute inset-y-0" style={{ left: -left, right: -right }}>
+        {pages.map(
+          ({ at, place }) =>
+            place && (
+              <div
+                // A page that comes to rest keeps the strips it arrived with.
+                key={at}
+                aria-hidden={at !== page || undefined}
+                className="absolute inset-y-0 w-full"
+                style={{ left: (at - page) * dir * size }}
+              >
+                {strips({
+                  chapterTitle: chapterTitleAt?.(place.href) ?? null,
+                  progress: place.fraction,
+                  currentPage: place.current,
+                  totalPages: place.total,
+                })}
+              </div>
+            ),
+        )}
+      </div>
+    </div>
   );
 }

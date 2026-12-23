@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Spinner } from "@read-aware/ui";
+import { useMediaQuery } from "@read-aware/ui/media";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "@/i18n";
 import type { BookFormat, LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
@@ -26,6 +27,7 @@ import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
 import { ReaderFailureView } from "./ReaderFailureView";
 import { resolveHeaderFooterLayout } from "../lib/header-footer-layout";
 import { findTocIndexForHref } from "../lib/epub-utils";
+import { createPageTurns } from "../lib/turning-pages";
 import { headerFooterSettingsAtom } from "@/state/ui";
 import { isMobileOS } from "@/platform/environment";
 import { readerRecoveryAction } from "../lib/reader-failure";
@@ -143,16 +145,14 @@ export function ReaderWorkspace({
     () => resolveHeaderFooterLayout(headerFooterSettings, { batteryAvailable: isMobileOS() }),
     [headerFooterSettings],
   );
-  // On a phone or tablet the text's own margin is close enough to the strips'
-  // for a few pixels between them to look like a mistake.
-  const stripMargins = useMemo(
-    () => (isMobileOS() ? readerTextMargins(readerSettings, readerSettings.readingMode) : undefined),
-    [readerSettings],
+  const chapterTitleAt = useCallback(
+    (href: string | null) => {
+      const index = findTocIndexForHref(readerToc, href);
+      return index >= 0 ? (readerToc[index]?.label ?? null) : null;
+    },
+    [readerToc],
   );
-  const headerFooterChapterTitle = useMemo(() => {
-    const index = findTocIndexForHref(readerToc, currentChapterHref);
-    return index >= 0 ? (readerToc[index]?.label ?? null) : null;
-  }, [readerToc, currentChapterHref]);
+  const [pageTurns] = useState(createPageTurns);
   const recovery = readerLoadError ? readerRecoveryAction(readerLoadError) : null;
   const recoveryAction =
     recovery === "retry"
@@ -186,6 +186,18 @@ export function ReaderWorkspace({
   // It needs running text: a PDF with a text layer has it, a scan or a comic
   // does not (see useReadingModeSupport).
   const [isFixedLayout, setIsFixedLayout] = useState(false);
+  // The strips stand in line with the text where they turn with it, and on a
+  // phone or tablet always: its margin is close enough to theirs for a few
+  // pixels between them to look like a mistake.
+  const reflowsInPages = !isFixedLayout && readerSettings.readingMode !== "scroll";
+  const portrait = useMediaQuery("(orientation: portrait)");
+  const stripMargins = useMemo(
+    () =>
+      reflowsInPages || isMobileOS()
+        ? readerTextMargins(readerSettings, readerSettings.readingMode, portrait)
+        : undefined,
+    [readerSettings, reflowsInPages, portrait],
+  );
   const modeSupport = useReadingModeSupport(selectedBook.id, selectedBook.format, isFixedLayout);
   // The open book's page count by position, for the progress bar's readout.
   const [pageLocator, setPageLocator] = useState<ReadingPageLocator | null>(null);
@@ -290,6 +302,7 @@ export function ReaderWorkspace({
             readerSettings={readerSettings}
             shellVisible={overlayVisible}
             stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
+            pageTurns={pageTurns}
             floatingTopBar={!headerPinned && (!isPhone || headerFooterLayout.header != null)}
             onCloseReader={closeReader}
             onRetryOpen={() => onRetryOpen(selectedBook)}
@@ -353,10 +366,12 @@ export function ReaderWorkspace({
             palette={readerPalette}
             // The bar covers the page's header strip only when it is not pinned above the page.
             dimmed={headerVisible && !headerPinned}
-            headerInBarRoom={isMobileOS() && !headerPinned && !isFixedLayout && readerSettings.readingMode !== "scroll"}
+            headerInBarRoom={isMobileOS() && !headerPinned && reflowsInPages}
             sideMargins={stripMargins}
             bookTitle={selectedBook.title}
-            chapterTitle={headerFooterChapterTitle}
+            chapterTitle={chapterTitleAt(currentChapterHref)}
+            chapterTitleAt={chapterTitleAt}
+            pageTurns={pageTurns}
             progress={readerProgress}
             currentPage={currentPage}
             totalPages={totalPages}

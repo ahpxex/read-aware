@@ -1,3 +1,9 @@
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { ReaderHeaderFooter } from "@/features/reader/components/ReaderHeaderFooter";
+import type { FoliateRelocateDetail } from "@/features/reader/lib/foliate-engine";
+import { createPageTurns, type PagePlace } from "@/features/reader/lib/turning-pages";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import { NOVEL_CHAPTERS, novelFile } from "./books";
 import type { TestCase } from "./cases";
 import { assert, equal, quiet, until } from "./checks";
@@ -251,6 +257,142 @@ export const turningTests: TestCase[] = [
         await act();
         await until(() => assert(reader.told.activity > before, `${what} did not count as reading`));
       }
+    },
+  },
+  {
+    name: "the header and footer strips turn with the page, each page with its own",
+    async run() {
+      const pageTurns = createPageTurns();
+      const reader = await openReader({ file: novelFile(), props: { pageTurns } });
+      // The strips lie over the reader's own box, as the workspace puts them.
+      const over = reader.view().parentElement!.getBoundingClientRect();
+      const host = document.createElement("div");
+      host.style.cssText = `position:fixed;left:${over.left}px;top:${over.top}px;width:${over.width}px;height:${over.height}px`;
+      document.body.append(host);
+      const root = createRoot(host);
+      try {
+        root.render(
+          createElement(ReaderHeaderFooter, {
+            layout: { header: { left: ["pages"], center: [], right: [] }, footer: null },
+            palette: BUILTIN_READER_PALETTES.light,
+            dimmed: false,
+            bookTitle: "",
+            chapterTitle: null,
+            progress: undefined,
+            currentPage: 0,
+            totalPages: 0,
+            pageTurns,
+          }),
+        );
+        const strips = () =>
+          [...host.querySelectorAll<HTMLElement>("[aria-label]")].map((strip) => ({
+            text: strip.textContent,
+            left: strip.getBoundingClientRect().left,
+          }));
+        const text = () => reader.page().defaultView!.frameElement!.getBoundingClientRect().left;
+        await until(() => equal(strips().length, 1, "strips at rest"));
+
+        for (const key of ["ArrowRight", "ArrowRight", "ArrowLeft"]) {
+          await quiet();
+          const [rest] = strips();
+          const textAtRest = text();
+          const frames: { strips: ReturnType<typeof strips>; moved: number }[] = [];
+          let watching = true;
+          const watch = () => {
+            frames.push({ strips: strips(), moved: text() - textAtRest });
+            if (watching) requestAnimationFrame(watch);
+          };
+          requestAnimationFrame(watch);
+          await turns(reader, key === "ArrowRight" ? 1 : -1, () => keys.press(key), key);
+          await quiet();
+          watching = false;
+
+          const size = Math.abs(text() - textAtRest);
+          const [landed] = strips();
+          equal(landed!.left, rest!.left, "place of the strip at rest");
+          const midway = frames.filter(({ moved }) => Math.abs(moved) > 1 && Math.abs(moved) < size - 1);
+          assert(midway.length > 2, `Only ${midway.length} frames of the turn were seen`);
+          for (const { strips: seen, moved } of midway) {
+            const leaving = seen.find((strip) => Math.abs(strip.left - (rest!.left + moved)) < 1);
+            const arriving = seen.find(
+              (strip) => Math.abs(strip.left - (rest!.left + moved - Math.sign(moved) * size)) < 1,
+            );
+            equal(leaving?.text, rest!.text, `strip leaving with the text at ${moved}`);
+            equal(arriving?.text, landed!.text, `strip arriving with the text at ${moved}`);
+          }
+        }
+      } finally {
+        root.unmount();
+        host.remove();
+      }
+    },
+  },
+  {
+    name: "a page is announced before the turn as it is reported after it",
+    async run() {
+      const pageTurns = createPageTurns();
+      const reader = await openReader({ file: novelFile(), props: { pageTurns } });
+      const announced: { before: PagePlace | null; after: PagePlace | null }[] = [];
+      pageTurns.subscribe(() => {
+        const pages = pageTurns.current();
+        if (pages && (pages.before || pages.after)) announced.push({ before: pages.before, after: pages.after });
+      });
+      const shown = () => pageTurns.current()!.shown;
+      let compared = 0;
+      for (const [key, side] of [
+        ...Array.from({ length: 6 }, () => ["ArrowRight", "after"] as const),
+        ...Array.from({ length: 6 }, () => ["ArrowLeft", "before"] as const),
+      ]) {
+        announced.length = 0;
+        await turns(reader, key === "ArrowRight" ? 1 : -1, () => keys.press(key), key);
+        await quiet();
+        const promised = announced[0]?.[side];
+        // The next chapter's pages are not laid out: there is nothing to announce.
+        if (!promised) continue;
+        equal(promised, shown(), `page announced for ${key}`);
+        compared += 1;
+      }
+      assert(compared > 3, `Only ${compared} turns stayed in a chapter`);
+    },
+  },
+  {
+    name: "scrolled text has no pages for the strips to turn with",
+    async run() {
+      const pageTurns = createPageTurns();
+      const reader = await openReader({ file: novelFile(), settings: { readingMode: "scroll" }, props: { pageTurns } });
+      await mouse.wheel(MIDDLE, { y: 200 });
+      await quiet();
+      equal(pageTurns.current(), null, "pages");
+      equal(reader.told.fractions.length > 0, true, "place reported");
+    },
+  },
+  {
+    name: "a turn into another chapter reports that chapter, and nothing on the way",
+    async run() {
+      const pageTurns = createPageTurns();
+      const reader = await openReader({ file: novelFile(), props: { pageTurns } });
+      const places: number[] = [];
+      const chapters = new Set<string | null>();
+      let blank = 0;
+      reader.view().addEventListener("relocate", (event) => {
+        const { fraction, tocItem, range } = (event as CustomEvent<FoliateRelocateDetail>).detail;
+        places.push(fraction);
+        if (!range?.toString().trim()) blank += 1;
+        chapters.add(tocItem?.href ?? null);
+      });
+      for (let press = 0; press < 40 && reader.told.chapters.at(-1) !== NOVEL_CHAPTERS.two.href; press++) {
+        await turns(reader, 1, () => keys.press("ArrowRight"), "ArrowRight");
+        await quiet();
+      }
+      await inChapter(reader, "two");
+      equal(
+        places,
+        places.toSorted((a, b) => a - b),
+        "places on the way",
+      );
+      equal(blank, 0, "pages without a word reported");
+      equal([...chapters], [NOVEL_CHAPTERS.one.href, NOVEL_CHAPTERS.two.href], "chapters on the way");
+      equal(pageTurns.current()?.shown.href, NOVEL_CHAPTERS.two.href, "chapter on the strips");
     },
   },
 ];

@@ -272,9 +272,9 @@ export function readerLayoutSpacing(settings: ReaderTypographySettings, mode: Re
  * strips on phones and tablets). It adds up what the paginator and the injected
  * stylesheet do: the gap or the safe area, whichever is wider; on a page wider
  * than the measure, half of what the centered column leaves over; and the
- * body's own padding.
+ * body's own padding. An upright page shows a spread's text in one column.
  */
-export function readerTextMargins(settings: ReaderTypographySettings, mode: ReadingMode) {
+export function readerTextMargins(settings: ReaderTypographySettings, mode: ReadingMode, portrait: boolean) {
   const { measureFraction, horizontalPadding, spreadHorizontalPadding } = resolveReaderTypography(settings).margins;
   const { gap } = readerLayoutSpacing(settings, mode);
   const spread = mode === "paginated-double";
@@ -282,8 +282,11 @@ export function readerTextMargins(settings: ReaderTypographySettings, mode: Read
     measureFraction === "fill"
       ? `min(100%, ${MEASURE_MAX_REM}rem)`
       : `min(100%, clamp(${MEASURE_MIN_REM}rem, ${measureFraction * 100}%, ${MEASURE_MAX_REM}rem))`;
-  // Two columns of the preset measures always fill the page.
-  const centered = spread ? "" : `, (100% - ${measure} + ${gap}) / 2`;
+  // Two columns of the preset measures always fill the page. The column's own
+  // gap counts against its measure, scaled as the paginator scales it.
+  const g = Number.parseFloat(gap) / 100;
+  const inner = Number((g / (1 - g) / 2).toFixed(5));
+  const centered = spread && !portrait ? "" : `, (100% - ${measure}) / 2 + ${measure} * ${inner}`;
   const edge = (safe: string) =>
     `calc(max(${gap}, ${safe}${centered}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
   return { left: edge("var(--ra-safe-left)"), right: edge("var(--ra-safe-right)") };

@@ -9,6 +9,10 @@ export type RelocateDetail = {
   size?: number;
   context?: object;
 };
+/** READAWARE: a page of the laid-out section, as a relocation to it would describe it. */
+export type PagePlace = { index: number; range: Range; fraction: number; size: number };
+/** READAWARE: where paginated text's pages are (see `Paginator.pageStage`). */
+export type PageStage = { position: number; size: number; dir: -1 | 1; left: number; right: number };
 /** READAWARE: a turn that found nothing beyond the book's first or last page. */
 export type EdgeDetail = { dir: -1 | 1; context?: object };
 export type Content = { doc: Document; index: number; overlayer?: Overlayer };

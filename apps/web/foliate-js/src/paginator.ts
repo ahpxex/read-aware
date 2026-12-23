@@ -19,6 +19,8 @@ import type {
   EdgeDetail,
   EnterLayoutDetail,
   LoadDetail,
+  PagePlace,
+  PageStage,
   RelocateDetail,
   RelocateReason,
   NativeInputBridge,
@@ -1035,6 +1037,50 @@ export class Paginator extends HTMLElement {
     const min = rtl ? offset - b : offset - a;
     const max = rtl ? offset + a : offset + b;
     element[scrollProp] = Math.max(min, Math.min(max, element[scrollProp] + delta));
+    this.#pageMoved();
+  }
+  /** READAWARE: tell the host, in the same frame, that the page moved under a
+   * drag or a turn's animation, so what it draws around the text can move with
+   * it. The browser's own scroll event comes a frame late. */
+  #pageMoved() {
+    if (!this.scrolled) this.dispatchEvent(new Event("page-move"));
+  }
+  /**
+   * READAWARE: where the pages are, for a host that draws around them; null
+   * where they do not lie side by side (scrolled flow, vertical text).
+   * `position` counts in pages and is whole at rest; pages follow each other
+   * `size` pixels apart towards `dir`, and show between `left` and `right`,
+   * pixels off the renderer's own sides.
+   */
+  get pageStage(): PageStage | null {
+    if (this.scrolled || this.#vertical || !this.#view) return null;
+    const { size } = this;
+    if (!size) return null;
+    const outer = this.getBoundingClientRect();
+    const inner = this.#container.getBoundingClientRect();
+    return {
+      position: this.start / size,
+      size,
+      dir: this.#rtl ? -1 : 1,
+      left: inner.left - outer.left,
+      right: outer.right - inner.right,
+    };
+  }
+  /** READAWARE: what a relocation to the page `step` pages from this one would
+   * report; null when the laid-out section has no such page. */
+  getPagePlace(step: number): PagePlace | null {
+    if (this.scrolled) return null;
+    const page = this.page + step;
+    if (page < 1 || page > this.pages - 2) return null;
+    const range = this.#getVisibleRange(step);
+    return range && { index: this.#index, range, ...this.#pageFraction(page) };
+  }
+  #pageFraction(page: number) {
+    // Positions in the source: estimates while a long section is still being
+    // laid out, corrected by the relocation that follows its completion.
+    const offset = this.#view?.sourceOffset ?? 0;
+    const fullContentSize = this.#view?.sourceSize || (this.pages - 2) * this.size;
+    return { fraction: (offset + (page - 1) * this.size) / fullContentSize, size: this.size / fullContentSize };
   }
   /** READAWARE: with `discrete-swipe` a drag does not move the page; the
    * release turns once (see {@link discreteSwipeStep}). An e-ink panel
@@ -1176,6 +1222,7 @@ export class Paginator extends HTMLElement {
       return animate(element[scrollProp], offset, 300, easeOutQuad, (x) => {
         element[scrollProp] = x;
         this.#scrollFeedback = { position: element[scrollProp], context };
+        this.#pageMoved();
       }).then(() => {
         this.#scrollBounds = [offset, this.atStart ? 0 : size, this.atEnd ? 0 : size];
         this.#afterScroll(reason, context);
@@ -1246,13 +1293,20 @@ export class Paginator extends HTMLElement {
     const newPage = Math.round(anchor * (textPages - 1));
     await this.#scrollToPage(newPage + 1, reason, false, context);
   }
-  #getVisibleRange() {
+  /** What shows of the section now, or `step` pages on (paginated flow). */
+  #getVisibleRange(step = 0) {
     const doc = this.#view?.document;
     if (!doc) return null;
-    const size = this.#rtl ? -this.size : this.size;
-    const range = this.scrolled
-      ? getVisibleRange(doc, this.start + this.#margin, this.end - this.#margin, this.#getRectMapper())
-      : getVisibleRange(doc, this.start - size, this.end - size, this.#getRectMapper());
+    let range: Range;
+    if (this.scrolled)
+      range = getVisibleRange(doc, this.start + this.#margin, this.end - this.#margin, this.#getRectMapper());
+    else {
+      const { size } = this;
+      // The page at rest: mid-turn the pages lie across the view.
+      const start = step ? (this.page + step) * size : this.start;
+      const lead = this.#rtl ? -size : size;
+      range = getVisibleRange(doc, start - lead, start + size - lead, this.#getRectMapper());
+    }
     return this.#view?.clampRange(range) ?? range;
   }
   getVisibleRanges(): { index: number; range: Range }[] {
@@ -1288,22 +1342,24 @@ export class Paginator extends HTMLElement {
       this.#anchorContext = context;
     } else this.#justAnchored = true;
     this.#anchoredScroll = this.start;
+    // READAWARE: the blank page past either end of a section is no place in
+    // the book: a turn rests there only until the next section is shown, which
+    // reports itself. Reported, its empty range read as the start of the
+    // section, or as the chapter before it.
+    if (!this.scrolled && this.pages > 2 && (this.page < 1 || this.page > this.pages - 2)) return;
 
     const index = this.#index;
     const detail: RelocateDetail = { reason, range, index, context };
-    // Positions in the source: estimates while a long section is still being
-    // laid out, corrected by the relocation that follows its completion.
-    const offset = this.#view?.sourceOffset ?? 0;
     if (this.scrolled)
+      // An estimate while a long section is still being laid out, as in #pageFraction.
       detail.fraction =
-        Math.max(0, offset + this.start - this.#viewOffset()) / (this.#view?.sourceFullSize || this.viewSize);
+        Math.max(0, (this.#view?.sourceOffset ?? 0) + this.start - this.#viewOffset()) /
+        (this.#view?.sourceFullSize || this.viewSize);
     else if (this.pages > 0) {
-      const { page, pages } = this;
+      const { page } = this;
       // Hidden on the first page only; otherwise inherit, so a hidden host hides it too.
       this.#header.style.visibility = page > 1 ? "" : "hidden";
-      const fullContentSize = this.#view?.sourceSize || (pages - 2) * this.size;
-      detail.fraction = (offset + (page - 1) * this.size) / fullContentSize;
-      detail.size = this.size / fullContentSize;
+      Object.assign(detail, this.#pageFraction(page));
     }
     this.dispatchEvent(new CustomEvent("relocate", { detail }));
     this.#layOutWhenIdle();

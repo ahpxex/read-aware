@@ -409,6 +409,19 @@ export class View extends HTMLElement {
     const { section, location } = progress.getProgress(...progress.getSection(fraction));
     return { section, location };
   }
+  /** READAWARE: where the page `step` pages from the shown one is in the book,
+   * counted exactly as a relocation to it reports it. Null when the section
+   * laid out has no such page, or its pages are not turned. */
+  getPageLocation(step: number) {
+    const renderer = this.#renderer;
+    const place = renderer && "getPagePlace" in renderer ? renderer.getPagePlace(step) : null;
+    if (!place || !this.#sectionProgress) return null;
+    const { index, range, fraction, size } = place;
+    return {
+      ...this.#sectionProgress.getProgress(index, fraction, size),
+      tocItem: this.#tocProgress?.getProgress(index, range),
+    };
+  }
   getSectionFractions() {
     return (this.#sectionProgress?.sectionFractions ?? []).map((value) => value + Number.EPSILON);
   }

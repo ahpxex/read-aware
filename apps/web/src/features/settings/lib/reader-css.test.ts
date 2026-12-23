@@ -237,17 +237,21 @@ describe("readerLayoutSpacing / computeReaderMaxInlineSize custom margins", () =
 describe("readerTextMargins", () => {
   test("adds the gap or the safe area to the body's padding", () => {
     const narrow = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "narrow" as const };
-    expect(readerTextMargins(narrow, "paginated-single")).toEqual({
-      left: "calc(max(3%, var(--ra-safe-left), (100% - min(100%, 84rem) + 3%) / 2) + 0.75rem)",
-      right: "calc(max(3%, var(--ra-safe-right), (100% - min(100%, 84rem) + 3%) / 2) + 0.75rem)",
+    expect(readerTextMargins(narrow, "paginated-single", true)).toEqual({
+      left: "calc(max(3%, var(--ra-safe-left), (100% - min(100%, 84rem)) / 2 + min(100%, 84rem) * 0.01546) + 0.75rem)",
+      right:
+        "calc(max(3%, var(--ra-safe-right), (100% - min(100%, 84rem)) / 2 + min(100%, 84rem) * 0.01546) + 0.75rem)",
     });
   });
 
-  test("follows a column narrower than the page, and leaves a spread its full width", () => {
+  test("follows a column narrower than the page, and leaves a spread its full width unless it is upright", () => {
     const medium = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "medium" as const };
-    expect(readerTextMargins(medium, "paginated-single").left).toBe(
-      "calc(max(5%, var(--ra-safe-left), (100% - min(100%, clamp(32rem, 90%, 84rem)) + 5%) / 2) + 1rem)",
+    expect(readerTextMargins(medium, "paginated-single", false).left).toBe(
+      "calc(max(5%, var(--ra-safe-left), (100% - min(100%, clamp(32rem, 90%, 84rem))) / 2 + min(100%, clamp(32rem, 90%, 84rem)) * 0.02632) + 1rem)",
     );
-    expect(readerTextMargins(medium, "paginated-double").left).toBe("calc(max(2%, var(--ra-safe-left)) + 0.5rem)");
+    expect(readerTextMargins(medium, "paginated-double", false).left).toBe(
+      "calc(max(2%, var(--ra-safe-left)) + 0.5rem)",
+    );
+    expect(readerTextMargins(medium, "paginated-double", true).left).toContain("(100% - min(100%, clamp(32rem, 90%");
   });
 });

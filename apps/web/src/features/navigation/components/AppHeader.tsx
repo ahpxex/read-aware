@@ -318,8 +318,12 @@ export function AppHeader({
               aria-hidden="true"
               className="shrink-0"
               style={{
-                // Clear the macOS traffic lights whenever left content renders.
-                width: showBack || leadingStatus ? "max(0px, calc(var(--ra-traffic-light-inset) - 1.25rem))" : 0,
+                // Clear the macOS traffic lights, or a tablet's or a turned
+                // phone's display cutout, whenever left content renders.
+                width:
+                  showBack || leadingStatus
+                    ? "max(0px, calc(max(var(--ra-traffic-light-inset), var(--ra-safe-left)) - 1.25rem))"
+                    : 0,
               }}
             />
             {showBack && (
@@ -357,8 +361,11 @@ export function AppHeader({
             ref={rightSpacerRef}
             aria-hidden="true"
             className="shrink-0"
-            // Clear the self-drawn caption controls on frameless platforms.
-            style={{ width: "var(--ra-window-controls-inset)" }}
+            // Clear the self-drawn caption controls on frameless platforms, and
+            // a cutout or navigation bar at the window's right.
+            style={{
+              width: "calc(max(0px, calc(var(--ra-safe-right) - 1.25rem)) + var(--ra-window-controls-inset))",
+            }}
           />
         </div>
       </div>

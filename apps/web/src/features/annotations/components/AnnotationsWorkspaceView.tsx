@@ -110,7 +110,7 @@ export function AnnotationsWorkspaceView({
       // centred on the section, so it stays under the filters.
       filtersClassName={isPhone ? undefined : COLUMN}
       listClassName={isPhone ? "-mx-4" : "[scrollbar-gutter:stable_both-edges]"}
-      listContentClassName={isPhone ? undefined : LIST_COLUMN}
+      listContentClassName={cn("pb-[var(--ra-safe-bottom)]", !isPhone && LIST_COLUMN)}
       marks={scopeMarks}
       isLoading={isLoading}
       loadFailed={loadFailed}
@@ -182,7 +182,7 @@ export function AnnotationsWorkspaceView({
           <h1 className="min-w-0 truncate font-serif text-xl leading-display text-fg">{t("marks.title")}</h1>
           {importButton}
         </div>
-        <ScrollArea className="min-h-0 flex-1 px-2 pb-6">
+        <ScrollArea className="min-h-0 flex-1 px-2 pb-[calc(1.5rem+var(--ra-safe-bottom))]">
           <ul className="flex flex-col gap-px">
             <BookRow
               active={selectedBookId === null}

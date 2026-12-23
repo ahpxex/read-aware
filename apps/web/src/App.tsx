@@ -513,65 +513,69 @@ function App() {
             actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
           />
 
-          <ScrollArea className="h-full min-h-0 flex-1">
-            {/* The shelf stays mounted while another page shows, hidden in an
+          {/* The page column clears a display cutout or navigation bar at the
+              window's sides; nothing inside it has those insets left to clear. */}
+          <div className="flex min-h-0 flex-1 flex-col pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]">
+            <ScrollArea className="h-full min-h-0 flex-1 [--ra-safe-left:0px] [--ra-safe-right:0px]">
+              {/* The shelf stays mounted while another page shows, hidden in an
                 Activity: coming back reveals the shelf already built instead
                 of rebuilding every cover. Hidden, it holds its effects
                 (shortcuts, observers, the workspace commit) and re-renders
                 only at low priority when the library changes. */}
-            <Activity mode={activeTopNav === "shelf" ? "visible" : "hidden"}>
-              <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
-                <LibraryWorkspace
-                  isReady={library.libraryReady}
-                  loadFailure={library.loadFailure}
-                  onRetryLoad={library.retryLoad}
-                  books={heldShelfBooks ?? library.books}
-                  pendingBooks={heldShelfBooks ? [] : library.pendingBooks}
-                  collections={library.collections}
-                  openingBookId={openingBookId}
-                  importingCount={library.importingCount}
-                  onImport={library.openImportPicker}
-                  onOpenBook={handleOpenBook}
-                  onRemoveBook={library.handleRemoveBook}
-                  onToggleStar={library.handleToggleStar}
-                  onUpdateBookMetadata={library.handleUpdateBookMetadata}
-                  onBulkRemove={library.handleRemoveMany}
-                  onCreateCollection={library.handleCreateCollection}
-                  onRenameCollection={library.handleRenameCollection}
-                  onOpenCollection={library.handleOpenCollection}
-                  onDeleteCollection={library.handleDeleteCollection}
-                  onSetBooksCollection={library.handleSetBooksCollection}
-                />
-                {library.libraryReady && <WorkspaceCommit surface="shelf" token={workspaceToken} />}
-              </FeatureErrorBoundary>
-            </Activity>
-            {activeTopNav === "shelf" ? null : activeTopNav === "agent" ? (
-              <FeatureErrorBoundary surface="agent" resetKey={activeTopNav}>
-                <Suspense fallback={<SurfaceFallback />}>
-                  <AgentWorkspace />
-                  <WorkspaceCommit surface="agent" token={workspaceToken} />
-                </Suspense>
-              </FeatureErrorBoundary>
-            ) : activeTopNav === "stats" ? (
-              <FeatureErrorBoundary surface="stats" resetKey={activeTopNav}>
-                <Suspense fallback={<SurfaceFallback />}>
-                  <StatsWorkspace books={library.books} onOpenBook={handleOpenBook} />
-                  <WorkspaceCommit surface="stats" token={workspaceToken} />
-                </Suspense>
-              </FeatureErrorBoundary>
-            ) : activeTopNav === "annotations" ? (
-              <FeatureErrorBoundary surface="annotations" resetKey={activeTopNav}>
-                <Suspense fallback={<SurfaceFallback />}>
-                  <AnnotationsWorkspace books={library.books} />
-                  <WorkspaceCommit surface="annotations" token={workspaceToken} />
-                </Suspense>
-              </FeatureErrorBoundary>
-            ) : (
-              <FeatureErrorBoundary surface="plugin-page" resetKey={activeTopNav}>
-                <PluginPageHost navKey={activeTopNav} onExit={() => setActiveTopNav("shelf")} />
-              </FeatureErrorBoundary>
-            )}
-          </ScrollArea>
+              <Activity mode={activeTopNav === "shelf" ? "visible" : "hidden"}>
+                <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
+                  <LibraryWorkspace
+                    isReady={library.libraryReady}
+                    loadFailure={library.loadFailure}
+                    onRetryLoad={library.retryLoad}
+                    books={heldShelfBooks ?? library.books}
+                    pendingBooks={heldShelfBooks ? [] : library.pendingBooks}
+                    collections={library.collections}
+                    openingBookId={openingBookId}
+                    importingCount={library.importingCount}
+                    onImport={library.openImportPicker}
+                    onOpenBook={handleOpenBook}
+                    onRemoveBook={library.handleRemoveBook}
+                    onToggleStar={library.handleToggleStar}
+                    onUpdateBookMetadata={library.handleUpdateBookMetadata}
+                    onBulkRemove={library.handleRemoveMany}
+                    onCreateCollection={library.handleCreateCollection}
+                    onRenameCollection={library.handleRenameCollection}
+                    onOpenCollection={library.handleOpenCollection}
+                    onDeleteCollection={library.handleDeleteCollection}
+                    onSetBooksCollection={library.handleSetBooksCollection}
+                  />
+                  {library.libraryReady && <WorkspaceCommit surface="shelf" token={workspaceToken} />}
+                </FeatureErrorBoundary>
+              </Activity>
+              {activeTopNav === "shelf" ? null : activeTopNav === "agent" ? (
+                <FeatureErrorBoundary surface="agent" resetKey={activeTopNav}>
+                  <Suspense fallback={<SurfaceFallback />}>
+                    <AgentWorkspace />
+                    <WorkspaceCommit surface="agent" token={workspaceToken} />
+                  </Suspense>
+                </FeatureErrorBoundary>
+              ) : activeTopNav === "stats" ? (
+                <FeatureErrorBoundary surface="stats" resetKey={activeTopNav}>
+                  <Suspense fallback={<SurfaceFallback />}>
+                    <StatsWorkspace books={library.books} onOpenBook={handleOpenBook} />
+                    <WorkspaceCommit surface="stats" token={workspaceToken} />
+                  </Suspense>
+                </FeatureErrorBoundary>
+              ) : activeTopNav === "annotations" ? (
+                <FeatureErrorBoundary surface="annotations" resetKey={activeTopNav}>
+                  <Suspense fallback={<SurfaceFallback />}>
+                    <AnnotationsWorkspace books={library.books} />
+                    <WorkspaceCommit surface="annotations" token={workspaceToken} />
+                  </Suspense>
+                </FeatureErrorBoundary>
+              ) : (
+                <FeatureErrorBoundary surface="plugin-page" resetKey={activeTopNav}>
+                  <PluginPageHost navKey={activeTopNav} onExit={() => setActiveTopNav("shelf")} />
+                </FeatureErrorBoundary>
+              )}
+            </ScrollArea>
+          </div>
         </main>
       )}
 

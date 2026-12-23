@@ -209,7 +209,9 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
         // measure instead of stretching across an ultra-wide monitor.
         shelfView.layout === "list" && "max-w-screen-2xl",
         // Extra bottom room so the floating selection bar never covers the last row.
-        active ? "pb-28" : "pb-8 sm:pb-10",
+        active
+          ? "pb-[calc(7rem+var(--ra-safe-bottom))]"
+          : "pb-[max(2rem,calc(1rem+var(--ra-safe-bottom)))] sm:pb-[max(2.5rem,calc(1rem+var(--ra-safe-bottom)))]",
       )}
     >
       {/* While a drag is in flight the dock takes the toolbar's spot — both

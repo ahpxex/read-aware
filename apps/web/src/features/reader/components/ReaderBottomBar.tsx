@@ -14,6 +14,8 @@ export type ReaderBottomBarDrawer = {
 type ReaderBottomBarProps<K extends string> = {
   /** Revealed with the rest of the reader chrome. */
   visible: boolean;
+  /** A page lies over the bar, which waits under it out of reach. */
+  covered?: boolean;
   /** Measured by useToolbarSlotCapacity; spans the bar's full width. */
   slotRowRef: Ref<HTMLDivElement>;
   /** One node per slot, in order; each fills an equal column. */
@@ -41,6 +43,7 @@ type ReaderBottomBarProps<K extends string> = {
  */
 export function ReaderBottomBar<K extends string>({
   visible,
+  covered = false,
   slotRowRef,
   slots,
   drawerId,
@@ -60,11 +63,11 @@ export function ReaderBottomBar<K extends string>({
 
   return (
     <div
-      inert={!visible}
+      inert={!visible || covered}
       style={{ paddingBottom: "var(--ra-safe-bottom)" }}
       className={cn(
         // z-20 like the top bar: popovers opening upward from a slot paint
-        // over the sheets in the middle zone (z-10).
+        // over what floats above the page.
         "pointer-events-auto relative z-20 shrink-0 border-t border-border/70 bg-fill transition-all duration-250 ease-out",
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0",
       )}

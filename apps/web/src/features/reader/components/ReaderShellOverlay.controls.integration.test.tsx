@@ -303,6 +303,23 @@ test("a phone's back gesture closes the panel over the page before it leaves the
   expect(await back()).toBe(false);
 });
 
+test("a phone's chat is a page over the reader's bars, with its own way back to the book", async () => {
+  await installWindow(390);
+  await openReader();
+  await press("Chat");
+  await eventually(() => expect(shown(dock("Chat"))).toBe(true));
+  // The bars wait under it, out of reach.
+  expect(shown(button("Back to shelf"))).toBe(false);
+  expect(shown(button("Table of contents"))).toBe(false);
+  expect(app.within(dock("Chat")).getByText(book.title)).toBeDefined();
+
+  await app.user.click(app.within(dock("Chat")).getByRole("button", { name: "Back to the book" }));
+  await eventually(() => expect(shown(dock("Chat"))).toBe(false));
+  expect(shown(button("Back to shelf"))).toBe(true);
+  expect(shown(button("Table of contents"))).toBe(true);
+  expect(asked).toEqual([]);
+});
+
 test("a wide window's back gesture leaves the book with its docks as they are", async () => {
   await installWindow();
   await openReader();

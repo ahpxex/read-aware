@@ -3,7 +3,7 @@
  * goes with a tap on the page, but parts of it stay without it: a pinned top
  * bar, and a side dock pinned beside the page. A phone instead shows one tall
  * sheet at a time, rising from the bottom edge, and the bars step aside for
- * it. Panels that only work while seen (the book search, revealing the current
+ * it; its chat is a page of its own, over the bars. Panels that only work while seen (the book search, revealing the current
  * chapter), and the header buttons that show or hide a panel, ask here rather
  * than reading `visible` or whether a panel is open.
  */
@@ -43,6 +43,9 @@ export type ReaderChrome<View extends string> = {
   sideShown: (view: View) => boolean;
   /** The chat is on screen. */
   chatShown: boolean;
+  /** The chat is on screen as a phone's page, which covers the bars: they stay
+   *  where they are under it, out of reach. */
+  chatPageShown: boolean;
 };
 
 export function readerChrome<View extends string>(input: ReaderChromeInput<View>): ReaderChrome<View> {
@@ -58,6 +61,7 @@ export function readerChrome<View extends string>(input: ReaderChromeInput<View>
   const barsVisible = input.visible && (phoneSheet === null || phoneSheet === "appearance");
   // A pinned top bar (never on a phone) stays while the chrome comes and goes.
   const topBarShown = barsVisible || input.headerPinned;
+  const chatShown = input.rightShown && input.chatOpen;
   return {
     phoneSheet,
     barsVisible,
@@ -66,6 +70,7 @@ export function readerChrome<View extends string>(input: ReaderChromeInput<View>
     searchShown: input.searchOpen && (input.isPhone || input.searchDialog || topBarShown),
     sideShown: (view) =>
       input.isPhone ? phoneSheet === view : input.leftShown && input.sideOpen && input.sideView === view,
-    chatShown: input.rightShown && input.chatOpen,
+    chatShown,
+    chatPageShown: input.isPhone && chatShown,
   };
 }

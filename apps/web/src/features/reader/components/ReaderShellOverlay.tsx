@@ -1,5 +1,5 @@
 import type { DomainActor } from "@/platform/domain-actor";
-import { useCallback, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import type { ReadingModeSnapshot } from "@read-aware/core";
 import {
@@ -217,7 +217,7 @@ export function ReaderShellOverlay({
   const { sizes, adjust: adjustPanel, persist: persistPanelSizes } = useReaderPanelSizes();
   const { pins, headerPinned, togglePin } = useReaderPins(bookId, visible);
 
-  // Phone-width: the side docks become full-screen sheets (below the top bar),
+  // Phone-width: the side docks become sheets and the chat a page of its own,
   // so only one can be open at a time and resizing is meaningless.
   // Left panel: the contents ("toc" panel) or the book's notes ("annotations"
   // panel, so agents and plugins opening the notes land there; it wins while
@@ -338,8 +338,9 @@ export function ReaderShellOverlay({
   // Phone sheets rise from the bottom edge: the contents, the notes and the
   // book search are tall, and the reader's bars step aside for them;
   // appearance is the bottom bar's own drawer, or a short sheet when the
-  // toolbar sits at the top. A pinned top bar or dock stays without the chrome.
-  const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown, chatShown } = readerChrome({
+  // toolbar sits at the top. The chat is a page of its own that slides in over
+  // the bars. A pinned top bar or dock stays without the chrome.
+  const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown, chatShown, chatPageShown } = readerChrome({
     isPhone,
     visible,
     headerPinned,
@@ -758,14 +759,14 @@ export function ReaderShellOverlay({
     ),
   });
 
-  // Phone sheets close by swipe as well as from the toolbar: the iOS back
-  // swipe from the left edge, or a drag toward the side each one leaves by.
+  // The phone's chat page goes back by the iOS swipe from the left edge too.
   const tocSheetRef = useRef<HTMLElement | null>(null);
-  const chatSheetRef = useRef<HTMLElement | null>(null);
-  usePanelSwipeDismiss(chatSheetRef, {
+  const chatRef = useRef<HTMLElement | null>(null);
+  usePanelSwipeDismiss(chatRef, {
     open: notesOpen,
-    enabled: isPhone && visible && notesOpen,
+    enabled: chatPageShown,
     exit: "right",
+    edgeOnly: true,
     onDismiss: () => setNotesOpen(false),
   });
   // A full-screen sheet would hide the jump it just made.
@@ -782,9 +783,6 @@ export function ReaderShellOverlay({
     }
     closeTocSheetOnPhone();
   };
-  // A phone sheet ends at the bottom toolbar, which already clears the home
-  // indicator, so nothing inside it should pad for that inset again.
-  const phoneSheetInsets = isPhone ? ({ "--ra-safe-bottom": "0px" } as CSSProperties) : undefined;
 
   return (
     // overflow-clip (not -hidden): clips the off-screen panels the same way, but
@@ -817,7 +815,7 @@ export function ReaderShellOverlay({
           Left padding clears the macOS traffic lights when present. */}
       <div
         data-tauri-drag-region="deep"
-        inert={!topBarShown}
+        inert={!topBarShown || chatPageShown}
         style={{
           // Left clears the macOS traffic lights (zero on Windows/Linux, where
           // the frameless reader keeps no window controls at all — immersive
@@ -1028,9 +1026,13 @@ export function ReaderShellOverlay({
           dock fills the window's height and its content never moves as the
           chrome toggles: the bar covers the dock's top, and the dock's band
           (title, pin and close) sits just below the bar, reachable whether
-          the bar shows or not. */}
+          the bar shows or not. On a phone the zone is no layer of its own, so
+          that the chat page in it can lie over both bars. */}
       <div
-        className="pointer-events-none relative z-10 flex min-h-0 flex-1 items-stretch justify-between"
+        className={cn(
+          "pointer-events-none relative flex min-h-0 flex-1 items-stretch justify-between",
+          !isPhone && "z-10",
+        )}
         style={isPhone ? undefined : { marginTop: "calc(-1 * var(--ra-reader-bar-height))" }}
       >
         {/* While the bottom bar's drawer is open, a tap on the page closes
@@ -1120,9 +1122,9 @@ export function ReaderShellOverlay({
           </section>
         )}
 
-        {/* AI conversation (right) */}
+        {/* AI conversation: docked at the right, or a phone's page */}
         <section
-          ref={chatSheetRef}
+          ref={chatRef}
           aria-label={t("chat")}
           // Hidden via transforms (still in the DOM), so without `inert` a focused
           // composer would keep receiving keystrokes off-screen; `inert` also
@@ -1130,19 +1132,24 @@ export function ReaderShellOverlay({
           inert={!chatShown}
           className={cn(
             "flex min-h-0 flex-col transition-[translate,opacity,visibility] duration-200 ease-out",
-            isPhone ? "absolute inset-0" : "relative h-full shrink-0 border-l border-border-strong/70",
+            isPhone
+              ? // Its edge shows only as it slides: at rest the line lies outside the window.
+                "fixed inset-0 z-30 shadow-[-1px_0_0_var(--color-border-strong)]"
+              : "relative h-full shrink-0 border-l border-border-strong/70",
             chatShown
               ? "pointer-events-auto visible translate-x-0 opacity-100"
-              : "invisible translate-x-full opacity-0 pointer-events-none",
+              : cn("invisible translate-x-full pointer-events-none", !isPhone && "opacity-0"),
           )}
           style={{
             width: isPhone ? undefined : sizes.chat,
             backgroundColor: "var(--ra-main-surface-color)",
             paddingRight: "var(--ra-safe-right)",
-            ...(isPhone ? { ...phoneSheetInsets, paddingLeft: "var(--ra-safe-left)" } : {}),
+            paddingLeft: isPhone ? "var(--ra-safe-left)" : undefined,
           }}
         >
-          {!isPhone && (
+          {isPhone ? (
+            <ChatPageBar bookTitle={title} onBack={() => setNotesOpen(false)} />
+          ) : (
             <>
               <ReaderResizeHandle
                 edge="left"
@@ -1175,6 +1182,7 @@ export function ReaderShellOverlay({
       {isPhone && !toolbarOnTop && (
         <ReaderBottomBar
           visible={barsVisible}
+          covered={chatPageShown}
           drawerId={drawerId}
           drawer={drawer}
           renderDrawer={renderDrawer}
@@ -1184,6 +1192,32 @@ export function ReaderShellOverlay({
         />
       )}
       {isPhone && <ReaderSheet active={phoneSheet} render={renderPhoneSheet} onClose={closePhoneSheet} />}
+    </div>
+  );
+}
+
+/** The top of a phone's chat page: the way back to the book, where the reader's
+ * own bar has the way back to the shelf, and which book the chat is about. */
+function ChatPageBar({ bookTitle, onBack }: { bookTitle: string; onBack: () => void }) {
+  const { t } = useTranslation("reader");
+  return (
+    <div
+      className="flex shrink-0 items-center gap-3 border-b border-border/70 bg-fill px-5"
+      style={{ height: "var(--ra-reader-bar-height)", paddingTop: "var(--ra-safe-top)" }}
+    >
+      <div className="flex w-9 shrink-0 items-center">
+        <IconButton
+          label={t("completion.backToBook")}
+          onClick={onBack}
+          icon={<CaretLeft size={20} weight="regular" aria-hidden="true" />}
+        />
+      </div>
+      <div className="min-w-0 flex-1 px-2 text-center">
+        <Body className="truncate text-[15px] font-semibold leading-tight text-fg">{t("chat")}</Body>
+        <span className="mt-0.5 block truncate font-sans text-[11px] leading-none text-fg-subtle">{bookTitle}</span>
+      </div>
+      {/* As wide as the way back, so that the title stays centered. */}
+      <div aria-hidden="true" className="w-9 shrink-0" />
     </div>
   );
 }

@@ -60,4 +60,14 @@ describe("readerChrome", () => {
     expect(appearance.phoneSheet).toBe("appearance");
     expect(appearance.barsVisible).toBe(true);
   });
+
+  it("gives a phone's chat a page over the bars, which stay under it", () => {
+    const chat = { ...desktop, visible: true, rightShown: true, chatOpen: true };
+    expect(readerChrome({ ...chat, isPhone: true })).toMatchObject({
+      chatShown: true,
+      chatPageShown: true,
+      barsVisible: true,
+    });
+    expect(readerChrome(chat)).toMatchObject({ chatShown: true, chatPageShown: false });
+  });
 });

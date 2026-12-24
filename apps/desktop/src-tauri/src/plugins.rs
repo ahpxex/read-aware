@@ -266,6 +266,16 @@ fn list_plugin_dirs(dir: &Path, builtin: bool, entries: &mut Vec<PluginEntry>) {
 use read_aware_store::plugin_id::retired_plugin_id;
 pub(crate) use read_aware_store::plugin_id::valid_plugin_id;
 
+/// Built-in plugins that do nothing on a phone, which does not list them:
+/// Calibre Import reads a Calibre library's folder, and a phone has neither.
+/// Their files stay with the bundled set, so a backup made on a computer and
+/// restored on a phone finds the same built-ins on both.
+const DESKTOP_ONLY_PLUGIN_IDS: &[&str] = &["calibre-import"];
+
+fn listed_here(id: &str, mobile: bool) -> bool {
+    !mobile || !DESKTOP_ONLY_PLUGIN_IDS.contains(&id)
+}
+
 fn is_bundled<R: tauri::Runtime>(app: &tauri::AppHandle<R>, id: &str) -> bool {
     is_bundled_at(bundled_root(app), id)
 }
@@ -313,6 +323,7 @@ pub async fn plugins_list<R: tauri::Runtime>(
             .into_iter()
             .map(PluginListEntry::Installed)
             .chain(leftovers.into_iter().map(PluginListEntry::FilesRemoved))
+            .filter(|entry| listed_here(entry.id(), cfg!(mobile)))
             .collect();
         listed.sort_by(|a, b| a.id().cmp(b.id()));
         Ok(listed)
@@ -1244,6 +1255,13 @@ mod tests {
             serve("alpha/linked/chunk.js", &root, &plugins).unwrap(),
             "// chunk"
         );
+    }
+
+    #[test]
+    fn a_phone_does_not_list_the_plugins_that_need_a_computer() {
+        assert!(!listed_here("calibre-import", true));
+        assert!(listed_here("calibre-import", false));
+        assert!(listed_here("reminders", true));
     }
 
     #[test]

@@ -67,6 +67,25 @@ const FADE = 24;
 /** Longer than a scroll takes to come to rest and its edges to be covered again. */
 const AT_REST_MS = 1200;
 
+/** With a book open in scroll mode, without its header and footer: checks that its text has the whole window at rest too. */
+export async function expectTextToTheEdges(app: App): Promise<void> {
+  await app.keyboard.press("PageDown");
+  await Bun.sleep(AT_REST_MS);
+  await expect(app.getByLabel("Header", { exact: true })).toHaveCount(0);
+  await expect(app.getByLabel("Footer", { exact: true })).toHaveCount(0);
+  const { top, bottom } = await readingArea(app);
+  assert({ top, bottom }).toEqual({ top: 0, bottom: await app.evaluate(() => window.innerHeight) });
+  const engine = await app.locator("foliate-paginator").evaluate((book) => {
+    const box = book.getBoundingClientRect();
+    // Within the rounding of CSS pixels.
+    return [box.top, window.innerHeight - box.bottom].map((side) => Math.abs(Math.round(side)));
+  });
+  assert(engine).toEqual([0, 0]);
+  // Back where it was: what scrolls on from the end of a chapter jumps to the next.
+  await app.keyboard.press("PageUp");
+  await Bun.sleep(AT_REST_MS);
+}
+
 /** With a book open in scroll mode: checks its edges somewhere in the middle of its text. */
 export async function expectSoftPageEdges(app: App): Promise<void> {
   // Somewhere with text cut off above as well as below.
@@ -81,7 +100,17 @@ export async function expectSoftPageEdges(app: App): Promise<void> {
   await blacken(app, true);
   try {
     const area = await readingArea(app);
-    const screen = readPng(await app.screenshot());
+    // A screenshot can be ahead of the page's own painting.
+    const painted = async () => {
+      const shot = readPng(await app.screenshot());
+      const middle = shot.at(Math.round(shot.width / 2), Math.round(shot.height / 2));
+      assert(Math.max(...middle.slice(0, 3))).toBeLessThan(10);
+      return shot;
+    };
+    let screen!: Awaited<ReturnType<typeof painted>>;
+    await expect(async () => {
+      screen = await painted();
+    }).toPass();
     const scale = screen.width / area.width;
     /** How light the middle of the screen is at a height, 0 black to 1 the page's paper. */
     const light = (y: number) => {

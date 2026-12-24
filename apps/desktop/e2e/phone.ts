@@ -4,13 +4,13 @@
  * They cover what a phone build changes: that the app starts and draws at
  * phone width, reads a book through the native resource scheme, turns its
  * pages, keeps the reading position across a restart, and scrolls a book with
- * its header and footer out of the way. The desktop suites cover the features
+ * its header and footer gone or out of the way. The desktop suites cover the features
  * themselves.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
-import { expectSoftPageEdges } from "./page-edges";
+import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
 import { BOOKS, BUILT_IN_PLUGINS, bookPage, openBook, openPhoneSettings, showReaderControls } from "./ui";
 
 /** Scrolls the open book on by some lines, as this platform's tests can: a finger, or a key. */
@@ -180,12 +180,31 @@ export function phoneSuite(
       await expect(bookPage(app).getByRole("img", { name: "cover" })).toHaveCount(0);
     });
 
-    test("a scrolled book's header and footer step aside while it scrolls, and leave their room to the text", async () => {
+    const stripsInScroll = () => app.getByRole("switch", { name: "Header and footer in scroll mode" });
+
+    test("a scrolled book has the whole screen, without the header and footer its pages have", async () => {
+      await expect(app.getByLabel("Header", { exact: true })).toHaveCount(1);
+      await expect(app.getByLabel("Footer", { exact: true })).toHaveCount(1);
       await showReaderControls(app);
       await app.getByRole("button", { name: "Reading appearance" }).click();
-      await app.getByRole("button", { name: "Scroll", exact: true }).click();
+      const scroll = app.getByRole("button", { name: "Scroll", exact: true });
+      await expect(scroll).toBeVisible();
+      await expect(stripsInScroll()).toHaveCount(0);
+      await scroll.click();
+      await expect(stripsInScroll()).toHaveAttribute("aria-checked", "false");
       await app.keyboard.press("Escape");
+      await expect(stripsInScroll()).toHaveCount(0);
       await expect(app.locator("foliate-paginator")).toHaveAttribute("flow", "scrolled");
+      await expectTextToTheEdges(app);
+    });
+
+    test("a scrolled book's header and footer, once asked for, step aside while it scrolls and leave their room to the text", async () => {
+      await showReaderControls(app);
+      await app.getByRole("button", { name: "Reading appearance" }).click();
+      await stripsInScroll().click();
+      await expect(stripsInScroll()).toHaveAttribute("aria-checked", "true");
+      await app.keyboard.press("Escape");
+      await expect(stripsInScroll()).toHaveCount(0);
       const strips = () =>
         app.evaluate(() =>
           ["Header", "Footer"].map((name) => {

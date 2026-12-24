@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
-import { expectSoftPageEdges } from "./page-edges";
+import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
@@ -275,16 +275,27 @@ describe("the reader's tools", () => {
     await expect(mode).toHaveCount(0);
   });
 
-  test("a scrolled book fades out at its header and footer, and no line stays faded", async () => {
+  test("a scrolled book has no header and footer until asked for, then fades out at them, and no line stays faded", async () => {
     const settings = await openSettings(app, "Customize");
     await settings.getByRole("switch", { name: "Show header and footer" }).click();
     await app.keyboard.press("Escape");
     await expect(settings).toHaveCount(0);
-    const mode = await openAppearance(app);
+    await expect(app.getByLabel("Header", { exact: true })).toHaveCount(1);
+    let mode = await openAppearance(app);
+    const strips = app.getByRole("switch", { name: "Header and footer in scroll mode" });
+    await expect(strips).toHaveCount(0);
     await mode.getByRole("button", { name: "Scroll" }).click();
+    await expect(strips).toHaveAttribute("aria-checked", "false");
     await app.keyboard.press("Escape");
     await expect(mode).toHaveCount(0);
     await expect(app.locator("foliate-paginator")).toHaveAttribute("flow", "scrolled");
+    await expectTextToTheEdges(app);
+
+    mode = await openAppearance(app);
+    await strips.click();
+    await expect(strips).toHaveAttribute("aria-checked", "true");
+    await app.keyboard.press("Escape");
+    await expect(mode).toHaveCount(0);
     await expectSoftPageEdges(app);
   });
 });

@@ -161,6 +161,14 @@ const ASYNC_ONLY: &[(&str, &str)] = &[
         "Android: JNI attach plus BatteryManager property reads; no UI-thread state",
     ),
     (
+        "set_status_bar_hidden",
+        "Android: one JNI call through on_main_thread in set_main_activity_flag",
+    ),
+    (
+        "set_system_bars_dark",
+        "Android: one JNI call through on_main_thread in set_main_activity_flag",
+    ),
+    (
         "local_api_status",
         "awaits an async mutex and pooled secret reads",
     ),

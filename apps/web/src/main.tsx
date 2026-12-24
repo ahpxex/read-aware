@@ -2,6 +2,7 @@
 // before any module — ours or a dependency's — can evaluate against them.
 import { installedPolyfills } from "./platform/polyfills";
 import { applyPlatformAttributes, disableNativeContextMenu, isIsolatedInstance } from "./platform/environment";
+import { keepFocusedFieldInView } from "./platform/keyboard-room";
 import { syncAndroidSafeArea } from "./platform/safe-area";
 import { recoverPluginUpdates } from "./platform/plugin-update-recovery";
 import { hydrateLocalStore } from "./platform/local-store";
@@ -27,6 +28,7 @@ import "./index.css";
 applyPlatformAttributes();
 disableNativeContextMenu();
 syncAndroidSafeArea();
+keepFocusedFieldInView();
 // Before anything can fail: uncaught errors and unhandled rejections must
 // reach the file log even when they happen mid-boot.
 installGlobalErrorLogging();

@@ -11,7 +11,9 @@ import { tapZones } from "./touching";
 
 const MIDDLE = { x: 500, y: 350 };
 
-export const openComic = async (options: OpenOptions = {}) => openReader({ file: await comicFile(), ...options });
+// The library knows a comic by its format, and it takes a comic's reading mode for one.
+export const openComic = async (options: OpenOptions = {}) =>
+  openReader({ file: await comicFile(), ...options, book: { format: "cbz", ...options.book } });
 
 /** Where the page being read stands in the window. */
 export function sheet(reader: Reader): DOMRect {
@@ -257,6 +259,7 @@ export const pageTests: TestCase[] = [
     async run() {
       const reader = await openComic({ settings: { fixedLayoutReadingMode: "scroll" } });
       const start = reader.place();
+      assert(reader.view().renderer?.getAttribute("flow") === "scrolled", "The comic opened in pages");
       for (let push = 0; push < 4; push++) await mouse.wheel(MIDDLE, { y: 400 });
       await until(() => assert(reader.place() > start, "The book did not scroll on"));
     },

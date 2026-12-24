@@ -77,18 +77,23 @@ export function ReaderNoteCard({
 
   if (phone) {
     return (
-      <ReaderSheet
-        active={open ? "note" : null}
-        onClose={onDone}
-        render={() => ({
-          title: t("note.cardLabel"),
-          body: (
-            <div className="overflow-y-auto px-4 pt-1 pb-4">
-              <NoteCard {...card} passage={passage} />
-            </div>
-          ),
-        })}
-      />
+      // Above the reader's chrome (z-50), whose own sheets cover what floats over
+      // the page too: the way back after a jump lay across the note's field once
+      // the keyboard had taken the bottom of the page.
+      <div className="pointer-events-none fixed inset-0 z-[60]">
+        <ReaderSheet
+          active={open ? "note" : null}
+          onClose={onDone}
+          render={() => ({
+            title: t("note.cardLabel"),
+            body: (
+              <div className="overflow-y-auto px-4 pt-1 pb-4">
+                <NoteCard {...card} passage={passage} />
+              </div>
+            ),
+          })}
+        />
+      </div>
     );
   }
 

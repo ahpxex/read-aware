@@ -83,10 +83,11 @@ export const MoreThanItHolds: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(labels(canvasElement)).toEqual(["Library", "Agent", "Notes", "Reading stats", "Feeds"]);
-    const widths = within(canvasElement)
-      .getAllByRole("button")
-      .map((button) => Math.round(button.getBoundingClientRect().width));
-    await expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+    // Each has the room its name needs, and a finger's.
+    for (const button of within(canvasElement).getAllByRole("button")) {
+      await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+      await expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    }
   },
 };
 

@@ -7,9 +7,8 @@ import type { TopNav } from "@/state/ui";
 import { useContinuesBelow } from "../hooks/useContinuesBelow";
 import { splitBottomNav } from "../lib/bottom-nav";
 
-/** The bar's icons are larger than the header's, as a thumb aims at them, and
- *  in the light weight, which at this size draws the header's own line. */
-const ICON_SIZE = 24;
+/** As many as stand in equal slots, below a shelf's columns. More take the room their names need. */
+const EQUAL_SLOTS = 3;
 
 type BottomNavigationProps = {
   destinations: Destination[];
@@ -25,8 +24,8 @@ type BottomNavigationProps = {
 
 /**
  * A phone's primary navigation at the bottom of the screen, within a thumb's
- * reach: an icon and a name for each destination, in the user's order. The
- * header's row of words (`PrimaryNavigation`) is the other place it can have.
+ * reach: the destinations' names, in the user's order. The header
+ * (`PrimaryNavigation`) is the other place it can have.
  */
 export function BottomNavigation({
   destinations,
@@ -59,16 +58,21 @@ export function BottomNavigation({
             paddingRight: "calc(1rem + var(--ra-safe-right))",
           }}
         >
-          <ul className="grid h-14" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+          <ul className="flex h-12">
             {items.map((destination) => {
               const active = destination.topNav === activeTopNav;
               return (
-                <li key={destination.id} className="min-w-0">
+                <li
+                  key={destination.id}
+                  className={cn("min-w-0", items.length <= EQUAL_SLOTS ? "flex-1" : "flex-auto")}
+                >
                   <NavItem
                     active={active}
                     disabled={!destination.enabled}
-                    icon={destination.icon(ICON_SIZE, active ? "duotone" : "light")}
                     onClick={() => onNavigate(destination.topNav)}
+                    // The words of the header's navigation, each filling its slot. The bar has
+                    // no line or mark for the page you are on, so its name is heavier as well.
+                    className={cn("-mb-0 h-full w-full truncate px-1 pb-0 text-[15px]", !active && "font-normal")}
                   >
                     {destination.label}
                   </NavItem>

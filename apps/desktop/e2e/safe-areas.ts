@@ -352,13 +352,17 @@ export function safeAreaSuite(phone: TurnablePhone): void {
       return opened;
     }
 
-    /** Closes a panel: a sheet with Escape, which reaches it from the controls it holds, a dock with its toggle. */
+    /** Closes a panel: a sheet with Escape, which reaches it from the controls it holds, the chat's page with
+     * its way back, a dock with its toggle. */
     async function closePanel(name: string, opened: Locator): Promise<void> {
       if ((await app.getByRole("dialog").count()) > 0) {
         await opened.getByRole("button").first().press("Escape");
         await expect(app.getByRole("dialog")).toHaveCount(0);
         // The controls stepped aside for the sheet and come back on their own.
         await expect(button("Back to shelf")).toBeVisible();
+      } else if ((await opened.getByRole("button", { name: "Back to the book" }).count()) > 0) {
+        await opened.getByRole("button", { name: "Back to the book" }).click();
+        await expect(opened).not.toBeInViewport();
       } else {
         await showReaderControls(app);
         await button(name).click();

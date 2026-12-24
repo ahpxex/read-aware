@@ -173,6 +173,37 @@ export function phoneSuite(
       }).toPass();
     });
 
+    test("the chat is a page of its own, over the reader's bars, and leads back to the book", async () => {
+      await showReaderControls(app);
+      await app.getByRole("button", { name: "Chat", exact: true }).click();
+      const chat = app.getByRole("region", { name: "Chat" });
+      const message = chat.getByRole("textbox", { name: "Message" });
+      await expect(message).toBeInViewport();
+      // The whole screen is the chat's, from the status bar to the home indicator.
+      const foreign = () =>
+        app.evaluate(() => {
+          const page = document.querySelector('section[aria-label="Chat"]')!;
+          return [1, 0.25, 0.5, 0.75, 0].filter((down) => {
+            const y = Math.min(window.innerHeight - 1, Math.max(1, window.innerHeight * down));
+            return ![0.1, 0.5, 0.9].every((across) =>
+              page.contains(document.elementFromPoint(window.innerWidth * across, y)),
+            );
+          });
+        });
+      await expect(async () => assert(await foreign()).toEqual([])).toPass();
+      // Nothing between what is typed and the screen's end but the safe area.
+      const below = await app.evaluate(() => {
+        const send = document.querySelector('section[aria-label="Chat"] textarea')!;
+        return window.innerHeight - send.getBoundingClientRect().bottom;
+      });
+      assert(below).toBeLessThan(80);
+
+      await chat.getByRole("button", { name: "Back to the book" }).click();
+      await expect(chat).not.toBeInViewport();
+      await expect(app.getByRole("button", { name: "Back to shelf" })).toBeInViewport();
+      await expect(app.getByRole("button", { name: "Table of contents", exact: true })).toBeInViewport();
+    });
+
     test("keeps the reading position across a restart", async () => {
       app = await app.restart();
       await openBook(app, BOOKS.karamazov.title);

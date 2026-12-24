@@ -6,6 +6,7 @@ import { buildCommands, type CommandContext, type CommandItem } from "../lib/bui
 import { filterCommands } from "../lib/filter-commands";
 import { availableCommandIndex, nextCommandIndex } from "../lib/command-selection";
 import { useAtom } from "jotai";
+import { isMobileOS } from "@/platform/environment";
 import { commandQueryAtom } from "@/state/ui";
 import { WorkspaceCommit } from "@/components/WorkspaceCommit";
 import { useCommandExecution, type NativeCommandExecutor } from "../hooks/useCommandExecution";
@@ -101,11 +102,14 @@ export function CommandPalette({
         footer={
           <>
             <span>{t("results", { count: flat.length })}</span>
-            <div className="flex gap-3">
-              <span>{t("footer.navigate")}</span>
-              <span>{t("footer.run")}</span>
-              <span>{t("footer.close")}</span>
-            </div>
+            {/* The keyboard's ways: a phone has none of these keys. */}
+            {!isMobileOS() && (
+              <div className="flex gap-3">
+                <span>{t("footer.navigate")}</span>
+                <span>{t("footer.run")}</span>
+                <span>{t("footer.close")}</span>
+              </div>
+            )}
           </>
         }
         status={

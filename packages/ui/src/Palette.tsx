@@ -256,7 +256,8 @@ type PaletteOptionProps = Omit<HTMLAttributes<HTMLDivElement>, "onClick" | "chil
 
 /**
  * One option: highlighted with a bar at its start, ↵ at its end when it can
- * run (the remove control takes that place when given). The pointer runs it with a click;
+ * run (the remove control takes that place when given; a touch screen has no
+ * key to name). The pointer runs it with a click;
  * the keyboard with Enter in the search.
  */
 export function PaletteOption({
@@ -301,7 +302,7 @@ export function PaletteOption({
         {selected && <span className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-fg" aria-hidden="true" />}
         {children}
         {selected && !disabled && !remove && (
-          <span className="shrink-0 text-xs text-fg-subtle" aria-hidden="true">
+          <span className="shrink-0 text-xs text-fg-subtle pointer-coarse:hidden" aria-hidden="true">
             ↵
           </span>
         )}

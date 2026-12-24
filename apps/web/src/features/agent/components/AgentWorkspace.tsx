@@ -16,6 +16,7 @@ import { activeGlobalThreadAtom } from "@/features/ai/state/global-thread";
 import { ChatTurnRequest } from "@/features/ai/components/ChatTurnRequest";
 import { useConversationTurnRequests } from "@/features/ai/hooks/useConversationTurnRequests";
 import { chordToTokens, resolveBinding } from "@/features/settings";
+import { isMobileOS } from "@/platform/environment";
 import { shortcutBindingsAtom } from "@/state/ui";
 import { useAgentWelcome } from "../hooks/useAgentWelcome";
 import { AgentWelcome } from "./AgentWelcome";
@@ -65,8 +66,14 @@ export function AgentWorkspace() {
             greeting={welcome.greeting}
             suggestions={welcome.suggestions}
             onSuggest={(prompt) => composerRef.current?.adoptDraft(prompt)}
-            searchKeys={chordToTokens(resolveBinding("search", bindings))}
-            newConversationKeys={chordToTokens(resolveBinding("new-conversation", bindings))}
+            shortcuts={
+              isMobileOS()
+                ? null
+                : {
+                    search: chordToTokens(resolveBinding("search", bindings)),
+                    newConversation: chordToTokens(resolveBinding("new-conversation", bindings)),
+                  }
+            }
           />
         }
       />

@@ -16,12 +16,11 @@ export type AgentWelcomeProps = {
   suggestions: WelcomeSuggestionKey[];
   /** Put a prompt in the composer. */
   onSuggest: (prompt: string) => void;
-  /** The live keys of the search (here: the thread palette) and new-conversation shortcuts. */
-  searchKeys: string[];
-  newConversationKeys: string[];
+  /** The live keys of the search (here: the thread palette) and new-conversation shortcuts; null on a phone, which has no keys for them. */
+  shortcuts: { search: string[]; newConversation: string[] } | null;
 };
 
-export function AgentWelcome({ greeting, suggestions, onSuggest, searchKeys, newConversationKeys }: AgentWelcomeProps) {
+export function AgentWelcome({ greeting, suggestions, onSuggest, shortcuts }: AgentWelcomeProps) {
   const { t } = useTranslation("ai");
   return (
     <EmptyState
@@ -48,10 +47,12 @@ export function AgentWelcome({ greeting, suggestions, onSuggest, searchKeys, new
               );
             })}
           </ul>
-          <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-sans text-xs text-fg-subtle">
-            <Hint keys={searchKeys}>{t("agent.threads.search")}</Hint>
-            <Hint keys={newConversationKeys}>{t("agent.threads.new")}</Hint>
-          </p>
+          {shortcuts && (
+            <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-sans text-xs text-fg-subtle">
+              <Hint keys={shortcuts.search}>{t("agent.threads.search")}</Hint>
+              <Hint keys={shortcuts.newConversation}>{t("agent.threads.new")}</Hint>
+            </p>
+          )}
         </div>
       }
     />

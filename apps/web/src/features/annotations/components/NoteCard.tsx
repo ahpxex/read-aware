@@ -39,8 +39,8 @@ export type NoteCardProps = {
   lead?: ReactNode;
   /** The passage itself, for a surface that covers it (the phone sheet). */
   passage?: string;
-  /** Keys of the save-and-close shortcut, e.g. `["⌘", "Enter"]`. */
-  doneShortcut: string[];
+  /** Keys of the save-and-close shortcut, e.g. `["⌘", "Enter"]`; null where there is no keyboard to press them on. */
+  doneShortcut: string[] | null;
   /**
    * The draft cannot be saved for now (its book was removed while it was
    * written): the card says so and keeps the text, closing does not save,
@@ -240,13 +240,15 @@ export function NoteCard({
         </div>
       ) : (
         <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
-            {doneShortcut.map((key) => (
-              <Kbd key={key}>{key}</Kbd>
-            ))}
-            <span className="ml-0.5">{t("note.doneHint")}</span>
-          </span>
-          <div className="flex items-center gap-1">
+          {doneShortcut && (
+            <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
+              {doneShortcut.map((key) => (
+                <Kbd key={key}>{key}</Kbd>
+              ))}
+              <span className="ml-0.5">{t("note.doneHint")}</span>
+            </span>
+          )}
+          <div className="ml-auto flex items-center gap-1">
             {onFollowUp && (
               <Button variant="ghost" size="sm" onClick={onFollowUp} disabled={isSaving}>
                 {t("note.followUp")}

@@ -17,6 +17,7 @@ import { InlineError, Palette, PaletteGroup, PaletteOption, Spinner } from "@rea
 import { cn } from "@read-aware/ui/cn";
 import type { ThreadSummary } from "@read-aware/core";
 import { formatDate, useTranslation, type ErrorDescription } from "@/i18n";
+import { isMobileOS } from "@/platform/environment";
 import { groupThreadsByDate, type ThreadGroup } from "../lib/thread-groups";
 
 export type ThreadsPaletteViewProps = {
@@ -116,12 +117,15 @@ export function ThreadsPaletteView({
       footer={
         <>
           <span>{t("command:results", { count: flat.length })}</span>
-          <div className="flex gap-3">
-            <span>{t("command:footer.navigate")}</span>
-            <span>{t("agent.threads.footerOpen")}</span>
-            <span>{t("agent.threads.footerDelete")}</span>
-            <span>{t("command:footer.close")}</span>
-          </div>
+          {/* The keyboard's ways: a phone has none of these keys. */}
+          {!isMobileOS() && (
+            <div className="flex gap-3">
+              <span>{t("command:footer.navigate")}</span>
+              <span>{t("agent.threads.footerOpen")}</span>
+              <span>{t("agent.threads.footerDelete")}</span>
+              <span>{t("command:footer.close")}</span>
+            </div>
+          )}
         </>
       }
       status={

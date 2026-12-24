@@ -16,8 +16,7 @@ const meta = {
     greeting: "explore",
     suggestions: ["readingMonth", "disagree", "organize", "reviews"],
     onSuggest: fn(),
-    searchKeys: ["⌘", "K"],
-    newConversationKeys: ["⌘", "N"],
+    shortcuts: { search: ["⌘", "K"], newConversation: ["⌘", "N"] },
   },
 } satisfies Meta<typeof AgentWelcome>;
 

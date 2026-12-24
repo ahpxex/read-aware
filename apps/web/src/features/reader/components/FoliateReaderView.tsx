@@ -88,7 +88,7 @@ import {
   type ReaderConversationNotes,
 } from "../lib/observe-reader-annotations";
 import { usePassageQuestions } from "../hooks/usePassageQuestions";
-import { hasCoarsePointer, isIOS, suppressNativeContextMenu } from "@/platform/environment";
+import { hasCoarsePointer, isIOS, isMobileOS, suppressNativeContextMenu } from "@/platform/environment";
 import { localKV } from "@/platform/local-store";
 import { ReaderHoldMenu } from "./ReaderHoldMenu";
 import { useReaderHoldMenu } from "../hooks/useReaderHoldMenu";
@@ -1285,7 +1285,7 @@ export function FoliateReaderView({
     return notes.filter((note) => note.cfiRange === cfi).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }, [notes, noteEditor.target?.cfiRange]);
   const passageQuestions = usePassageQuestions(selectedBook?.id, questions, noteEditor.target?.cfiRange ?? null);
-  const noteDoneShortcut = useMemo(() => chordToTokens({ key: "Enter", mod: true }), []);
+  const noteDoneShortcut = useMemo(() => (isMobileOS() ? null : chordToTokens({ key: "Enter", mod: true })), []);
   // The passage's mark, as the page draws it: the first mark on its range.
   const passageMark = useMemo(() => {
     const cfi = noteEditor.target?.cfiRange;

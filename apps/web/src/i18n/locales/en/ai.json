@@ -275,6 +275,10 @@
       "title": "Explore your library",
       "description": "Ask about your books, connect ideas across them, or revisit earlier conversations."
     },
+    "setup": {
+      "title": "AI isn’t set up yet",
+      "description": "To chat here, choose an AI service and add its key in Settings. Reading, notes and search work without it."
+    },
     "empty": {
       "title": "Ask about this book",
       "description": "Select a passage and choose Ask AI, or just start typing. This conversation stays with the book."

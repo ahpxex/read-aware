@@ -17,12 +17,11 @@
  * says it would fail again.
  */
 import { ArrowsClockwise, Check, Copy, PencilSimple } from "@phosphor-icons/react";
-import { useSetAtom } from "jotai";
 import { Button, IconButton, InlineError, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { describeErrorCode, useTranslation } from "@/i18n";
-import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
+import { useOpenAISettings } from "../hooks/useOpenAISettings";
 
 export function ChatMessageActions({
   text,
@@ -53,7 +52,7 @@ export function ChatMessageActions({
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5",
+        "flex items-center gap-0.5 pointer-coarse:gap-4 pointer-coarse:py-1",
         !persistent &&
           "opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100 pointer-coarse:opacity-100",
         align === "end" && "justify-end",
@@ -105,8 +104,7 @@ export function ChatMessageError({
   onRetry?: () => void;
 }) {
   const { t } = useTranslation(["ai", "common"]);
-  const setSettingsOpen = useSetAtom(settingsOpenAtom);
-  const setSettingsSection = useSetAtom(settingsSectionRequestAtom);
+  const openSettings = useOpenAISettings();
   const described = describeErrorCode(code);
   return (
     <InlineError
@@ -117,10 +115,7 @@ export function ChatMessageError({
         described?.action === "open-ai-settings" ? (
           <Button
             variant="link"
-            onClick={() => {
-              setSettingsSection("ai");
-              setSettingsOpen(true);
-            }}
+            onClick={openSettings}
             className="h-auto p-0 align-baseline text-xs underline underline-offset-2"
           >
             {t("common:actions.openSettings")}

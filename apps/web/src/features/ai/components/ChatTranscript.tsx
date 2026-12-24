@@ -12,6 +12,7 @@ import { passageOf, quoteOf } from "../lib/message-attachments";
 import { quotedRange } from "../lib/reply-selection";
 import { ChatActivityStatus } from "./ChatActivityStatus";
 import { ChatMessageItem } from "./ChatMessageItem";
+import { ChatSetupGate } from "./ChatSetupGate";
 import { ReplyMenus } from "./ReplyMenus";
 
 type ChatTranscriptProps = {
@@ -164,13 +165,15 @@ export function ChatTranscript({
   if (messages.length === 0 && !isStreaming) {
     return (
       <div className="flex flex-1 items-center justify-center px-6 py-10">
-        {emptyState ?? (
-          <EmptyState
-            icon={<ChatCircleDots size={28} weight="regular" />}
-            title={t(scope === "global" ? "chat.globalEmpty.title" : "chat.empty.title")}
-            description={t(scope === "global" ? "chat.globalEmpty.description" : "chat.empty.description")}
-          />
-        )}
+        <ChatSetupGate size={scope === "global" ? "display" : "default"}>
+          {emptyState ?? (
+            <EmptyState
+              icon={<ChatCircleDots size={28} weight="regular" />}
+              title={t(scope === "global" ? "chat.globalEmpty.title" : "chat.empty.title")}
+              description={t(scope === "global" ? "chat.globalEmpty.description" : "chat.empty.description")}
+            />
+          )}
+        </ChatSetupGate>
       </div>
     );
   }

@@ -244,6 +244,10 @@
       "title": "Entdecke deine Bibliothek",
       "description": "Stelle Fragen zu deinen Büchern, verbinde Gedanken aus verschiedenen Werken oder greife frühere Gespräche wieder auf."
     },
+    "setup": {
+      "title": "KI ist noch nicht eingerichtet",
+      "description": "Um hier zu chatten, wähle in den Einstellungen einen KI-Dienst und trage seinen Schlüssel ein. Lesen, Notizen und Suche funktionieren auch ohne."
+    },
     "empty": {
       "title": "Frag zu diesem Buch",
       "description": "Wähle eine Passage aus und wähle „KI fragen“, oder tippe einfach los. Diese Unterhaltung bleibt beim Buch."

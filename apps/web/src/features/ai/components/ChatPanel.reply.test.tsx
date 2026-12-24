@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { getDefaultStore } from "jotai";
 import { AppError } from "@read-aware/core";
+import { connectAI, disconnectAI } from "@tests/helpers/ai-connection";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { conversationSnapshot } from "@/domain/conversation-control";
@@ -32,9 +33,11 @@ beforeEach(async () => {
     appended: args.events.length,
     applied: args.events.length,
   }));
+  await connectAI(app);
 });
 afterEach(async () => {
   setChatTransport(original);
+  await disconnectAI();
   await app.cleanup();
 });
 
@@ -335,7 +338,9 @@ test("a message carries up to four images; a fifth is refused in words and keeps
   await eventually(() => expect(app.screen.getAllByRole("img")).toHaveLength(4));
 
   await app.user.upload(picker(), [picture("e.png")]);
-  expect(await app.screen.findByText("The image input limit was reached. Use fewer or smaller images.")).toBeDefined();
+  expect(
+    await app.screen.findByText("That's more pictures than the AI can look at. Use fewer or smaller ones."),
+  ).toBeDefined();
   expect(app.screen.getAllByRole("img")).toHaveLength(4);
 
   await app.user.click(button("Send")!);
@@ -358,4 +363,12 @@ test("a closed chat is no longer a conversation the app can act on, and another 
   expect(bound()).toEqual([second]);
   await app.render(null);
   expect(bound()).toEqual([]);
+});
+
+test("a book's empty chat says that AI is not set up, and where to do it", async () => {
+  await disconnectAI();
+  await app.render(<ChatPanel bookId="walden" bookTitle="Walden" />);
+  expect(await app.screen.findByRole("heading", { name: "AI isn’t set up yet" })).toBeDefined();
+  expect(app.screen.getByRole("button", { name: "Open settings" })).toBeDefined();
+  expect(app.screen.queryByText("Ask about this book")).toBeNull();
 });

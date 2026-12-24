@@ -29,6 +29,17 @@ describe("a fresh install", () => {
     await expect(app.getByRole("heading", { name: "No reading yet" })).toHaveCount(0);
   });
 
+  test("says that the agent needs an AI, with the way to choose one, before anything is asked", async () => {
+    await goTo(app, "Agent");
+    await expect(app.getByText("AI isn’t set up yet")).toBeVisible();
+    await app.getByRole("main").getByRole("button", { name: "Open settings" }).click();
+    const settings = app.getByRole("dialog", { name: "Settings" });
+    await expect(settings.getByRole("heading", { name: "AI", level: 1 })).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+    await goTo(app, "Library");
+  });
+
   test("asks for an API key before the agent can answer", async () => {
     await goTo(app, "Agent");
     const message = app.getByRole("textbox", { name: "Message" });

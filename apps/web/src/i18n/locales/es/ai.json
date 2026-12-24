@@ -247,6 +247,10 @@
       "title": "Explora tu biblioteca",
       "description": "Pregunta sobre tus libros, relaciona sus ideas o retoma conversaciones anteriores."
     },
+    "setup": {
+      "title": "La IA aún no está configurada",
+      "description": "Para conversar aquí, elige un servicio de IA y añade su clave en Ajustes. Leer, tomar notas y buscar funcionan sin ella."
+    },
     "empty": {
       "title": "Pregunta sobre este libro",
       "description": "Selecciona un pasaje y elige «Preguntar a la IA», o simplemente empieza a escribir. Esta conversación se queda con el libro."

@@ -247,6 +247,10 @@
       "title": "Explorez votre bibliothèque",
       "description": "Posez des questions sur vos livres, reliez leurs idées ou revenez sur vos conversations précédentes."
     },
+    "setup": {
+      "title": "L’IA n’est pas encore configurée",
+      "description": "Pour discuter ici, choisissez un service d’IA et ajoutez sa clé dans les réglages. La lecture, les notes et la recherche fonctionnent sans elle."
+    },
     "empty": {
       "title": "Posez une question sur ce livre",
       "description": "Sélectionnez un passage et choisissez Demander à l’IA, ou commencez simplement à écrire. Cette conversation reste liée au livre."

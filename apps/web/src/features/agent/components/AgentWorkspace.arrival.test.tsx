@@ -6,11 +6,13 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
+import { connectAI, disconnectAI } from "@tests/helpers/ai-connection";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { activeGlobalThreadAtom } from "@/features/ai";
 import { composerDraftsAtom } from "@/features/ai/state/composer-drafts";
 import { MenuOverflow } from "@/features/menus/components/MenuOverflow";
+import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { useAgentHeaderActions } from "../hooks/useAgentHeaderActions";
 import { threadsPaletteOpenAtom } from "../state/threads-palette";
 import { AgentWorkspace } from "./AgentWorkspace";
@@ -25,8 +27,12 @@ beforeEach(async () => {
   store.set(threadsPaletteOpenAtom, false);
   app.native.answer("ai_chat_marks", []);
   app.native.answer("ai_chat_load", []).answer("ai_chat_list", []);
+  await connectAI(app);
 });
-afterEach(() => app.cleanup());
+afterEach(async () => {
+  await disconnectAI();
+  await app.cleanup();
+});
 
 const composer = () => app.screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
 const focused = () => app.document.activeElement === composer();
@@ -72,6 +78,26 @@ test("a way in fills the composer to be edited, sends nothing, and leaves what t
   await app.user.click(app.screen.getByRole("button", { name: second! }));
   expect(composer().value).toBe(first!);
   expect(app.native.callsTo("ai_chat_commit")).toEqual([]);
+});
+
+test("before AI is set up the page says so and leads to its settings, and offers its ways in once it is", async () => {
+  await disconnectAI();
+  store.set(settingsOpenAtom, false);
+  store.set(activeGlobalThreadAtom, "thread-arrival-5");
+  await app.render(<AgentWorkspace />);
+
+  expect(await app.screen.findByRole("heading", { name: "AI isn’t set up yet" })).toBeDefined();
+  expect(app.screen.queryByRole("listitem")).toBeNull();
+  await app.user.click(app.screen.getByRole("button", { name: "Open settings" }));
+  expect(store.get(settingsOpenAtom)).toBe(true);
+  expect(store.get(settingsSectionRequestAtom)).toBe("ai");
+
+  // Set up in the settings over it, the page follows without being reopened.
+  await act(() => connectAI(app));
+  expect(await waysIn()).toHaveLength(4);
+  expect(app.screen.queryByRole("heading", { name: "AI isn’t set up yet" })).toBeNull();
+  store.set(settingsOpenAtom, false);
+  store.set(settingsSectionRequestAtom, null);
 });
 
 function Header({ onNew }: { onNew: () => void }) {

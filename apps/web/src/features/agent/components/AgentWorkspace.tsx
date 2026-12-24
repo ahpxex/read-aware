@@ -34,7 +34,12 @@ export function AgentWorkspace() {
 
   // The page IS the chat — focus the composer on entry and on thread switch
   // (a frame later, after the surface has rendered so focus lands cleanly).
+  // Not on entry to it on a phone: the caret brings Android's keyboard up over
+  // the page and its navigation before anything was asked of either.
+  const arrivedAt = useRef(isMobileOS() ? activeThreadId : null);
   useEffect(() => {
+    if (arrivedAt.current === activeThreadId) return;
+    arrivedAt.current = null;
     const frame = requestAnimationFrame(() => composerRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [activeThreadId]);

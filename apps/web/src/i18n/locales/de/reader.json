@@ -96,6 +96,8 @@
   "paragraphSpacing": "Absatzabstand",
   "textAlign": "Textausrichtung",
   "readingMode": "Lesemodus",
+  "scrollHeaderFooter": "Kopf- und Fußzeile im Scrollmodus",
+  "scrollHeaderFooterHint": "Nur sichtbar, wenn der Text stillsteht.",
   "appearanceMoreLayout": "Weitere Layout-Einstellungen",
   "scopeBookOnly": "Nur für dieses Buch",
   "fontSizeSmaller": "Kleinere Schrift",

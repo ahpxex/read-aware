@@ -97,6 +97,8 @@
   "paragraphSpacing": "Espacement des paragraphes",
   "textAlign": "Alignement",
   "readingMode": "Mode de lecture",
+  "scrollHeaderFooter": "En-tête et pied de page en défilement",
+  "scrollHeaderFooterHint": "Visibles seulement à l'arrêt.",
   "appearanceMoreLayout": "Plus de réglages de mise en page",
   "scopeBookOnly": "Uniquement ce livre",
   "fontSizeSmaller": "Texte plus petit",

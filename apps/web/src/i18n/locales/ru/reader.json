@@ -98,6 +98,8 @@
   "paragraphSpacing": "Интервал между абзацами",
   "textAlign": "Выравнивание",
   "readingMode": "Режим чтения",
+  "scrollHeaderFooter": "Колонтитулы в режиме прокрутки",
+  "scrollHeaderFooterHint": "Видны, только когда текст не движется.",
   "appearanceMoreLayout": "Другие настройки макета",
   "scopeBookOnly": "Только эта книга",
   "fontSizeSmaller": "Уменьшить шрифт",

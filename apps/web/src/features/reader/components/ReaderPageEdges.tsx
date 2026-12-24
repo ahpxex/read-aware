@@ -5,7 +5,8 @@ import type { ScrollMotion } from "../lib/scroll-motion";
 
 type ReaderPageEdgesProps = {
   palette: ReaderPalette;
-  /** What the page keeps clear above and below its text, as CSS lengths. */
+  /** What is covered at rest above and below the text, as CSS lengths: the room
+   *  of a strip that comes back there. An edge without one stays the text's. */
   insets: { top: string; bottom: string };
   pageCut: PageCut;
   scrollMotion?: ScrollMotion;

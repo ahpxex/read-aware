@@ -96,6 +96,8 @@
   "paragraphSpacing": "Paragraph Spacing",
   "textAlign": "Text Alignment",
   "readingMode": "Reading Mode",
+  "scrollHeaderFooter": "Header and footer in scroll mode",
+  "scrollHeaderFooterHint": "Shown only while the text is still.",
   "appearanceMoreLayout": "More layout settings",
   "scopeBookOnly": "Only this book",
   "fontSizeSmaller": "Smaller text",

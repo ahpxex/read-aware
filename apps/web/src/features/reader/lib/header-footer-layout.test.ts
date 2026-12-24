@@ -21,6 +21,13 @@ const EMPTY_SLOTS: HeaderFooterSettings["slots"] = {
   "footer-right": [],
 };
 
+test("a book that reads without strips has neither, whatever is configured", () => {
+  expect(resolveHeaderFooterLayout(settings(), { batteryAvailable: true, without: true })).toEqual({
+    header: null,
+    footer: null,
+  });
+});
+
 test("normalize keeps valid lists, drops unknown ids and non-arrays", () => {
   const defaults = settings({ enabled: false });
   expect(

@@ -2948,8 +2948,10 @@ export function FoliateReaderView({
     floatingTopBar,
   });
   // Scrolled content runs to the edges of the window; the engine keeps the
-  // reserved room itself, and ReaderPageEdges covers it at rest.
+  // reserved room itself, and ReaderPageEdges covers it at rest where a strip
+  // comes back. Without the strips nothing changes when the text stops.
   const scrollsThroughEdges = readingMode === "scroll";
+  const coversEdges = scrollsThroughEdges && (stripSpace.top || stripSpace.bottom);
 
   return (
     <section ref={readerRootRef} className="relative h-full w-full overflow-hidden">
@@ -2986,7 +2988,7 @@ export function FoliateReaderView({
             "--foliate-reserved-bottom": pageInsets.bottom,
             "--foliate-reserved-left": pageInsets.left,
             // How far those edges fade over scrolled text (see ReaderPageEdges).
-            "--foliate-edge-fade": `${PAGE_EDGE_FADE_PX}px`,
+            "--foliate-edge-fade": coversEdges ? `${PAGE_EDGE_FADE_PX}px` : "0px",
           } as CSSProperties
         }
       />
@@ -3005,11 +3007,14 @@ export function FoliateReaderView({
         />
       )}
       {isIOS() && <ReaderSelectionHighlight selection={selection} />}
-      {scrollsThroughEdges && (
+      {coversEdges && (
         <ReaderPageEdges
           ref={pageEdgesRef}
           palette={readerPalette}
-          insets={pageInsets}
+          insets={{
+            top: stripSpace.top ? pageInsets.top : "0px",
+            bottom: stripSpace.bottom ? pageInsets.bottom : "0px",
+          }}
           pageCut={pageCut}
           scrollMotion={scrollMotion}
         />

@@ -7,13 +7,13 @@ import {
   pageColorOptions,
   readingModeOptions,
 } from "@/features/settings/lib/reader-setting-options";
-import type { ReaderThemePreference } from "@/features/settings/lib/reader-settings";
+import { readingModeForBook, type ReaderThemePreference } from "@/features/settings/lib/reader-settings";
 import { applyReaderThemeSelection } from "@/features/settings/lib/reader-theme";
 import { usePluginReaderThemeOptions } from "@/features/settings/hooks/usePluginReaderThemeOptions";
 import { useDisplayMode } from "@/features/settings";
 import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import { FontField } from "@/features/settings/components/FontField";
-import { ReaderTypographyControls } from "@/features/settings";
+import { ReaderTypographyControls, ScrollHeaderFooterRow } from "@/features/settings";
 import { useReaderAppearance, type ReaderAppearanceScope } from "../hooks/useReaderAppearance";
 import { FixedLayoutFitChoice } from "./FixedLayoutZoomControls";
 
@@ -153,6 +153,11 @@ export function ReaderAppearanceFields({
           onChange={(readingMode) => updatePrefs({ ...prefs, readingMode })}
         />
       )}
+      <ScrollHeaderFooterRow
+        prefs={prefs}
+        readingMode={readingModeForBook(prefs, fixedLayout)}
+        onChange={updatePrefs}
+      />
     </div>
   );
 }

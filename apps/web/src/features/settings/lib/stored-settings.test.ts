@@ -79,6 +79,7 @@ const READER: Record<string, Field> = {
   readingMode: oneOf("paginated-double", "scroll", "paginated-single"),
   fixedLayoutReadingMode: oneOf("scroll", "paginated-single", "paginated-double"),
   fixedLayoutColor: oneOf("theme", "original"),
+  scrollHeaderFooter: toggle(false),
 };
 
 const APP: Record<string, Field> = {

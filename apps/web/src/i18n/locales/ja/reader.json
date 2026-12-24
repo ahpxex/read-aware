@@ -95,6 +95,8 @@
   "paragraphSpacing": "段落間隔",
   "textAlign": "行揃え",
   "readingMode": "読書モード",
+  "scrollHeaderFooter": "スクロール時のヘッダーとフッター",
+  "scrollHeaderFooterHint": "スクロール中は隠れ、止まると戻ります。",
   "appearanceMoreLayout": "その他のレイアウト設定",
   "scopeBookOnly": "この本だけに適用",
   "fontSizeSmaller": "文字を小さく",

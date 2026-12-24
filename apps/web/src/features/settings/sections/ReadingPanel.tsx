@@ -10,6 +10,7 @@ import {
 } from "@/state/ui";
 import { isAndroid } from "@/platform/environment";
 import { FontField } from "../components/FontField";
+import { ScrollHeaderFooterRow } from "../components/ScrollHeaderFooterRow";
 import { ReaderTypographyControls } from "../components/ReaderTypographyControls";
 import { ReaderBackgroundLayer } from "../components/ReaderBackgroundLayer";
 import { SettingsGroup } from "../components/SettingsGroup";
@@ -72,6 +73,7 @@ export function ReadingPanel() {
             options={readingModeOptions(tReader)}
             onChange={(readingMode) => setPrefs({ ...prefs, readingMode })}
           />
+          <ScrollHeaderFooterRow prefs={prefs} readingMode={prefs.readingMode} onChange={setPrefs} />
         </Stack>
       </SettingsGroup>
 

@@ -943,6 +943,17 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
         },
       }),
     ),
+    readingDefinition({
+      path: "reading.scrollHeaderFooter",
+      label: "Header and footer in scroll mode",
+      description:
+        "Show the header and footer strips in books read in scroll mode, PDFs and comics included. Off: scrolled text has the whole window. On: the strips step aside while the text scrolls and return at rest. No effect in paginated modes or while menus.headerFooter.enabled is off.",
+      kind: "boolean",
+      read: (state, target) => readingPrefs(state, target).scrollHeaderFooter,
+      write: (state, value, target) => {
+        writeReading(state, target, (current) => ({ ...current, scrollHeaderFooter: value as boolean }));
+      },
+    }),
     // Exact typography values: applied only while reading.typographyMode is
     // "custom" — writing one seeds the custom object from the live presets
     // when absent, but never flips the mode itself.

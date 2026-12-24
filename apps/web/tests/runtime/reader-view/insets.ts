@@ -177,4 +177,43 @@ export const insetTests: TestCase[] = [
         }
       }),
   },
+  {
+    name: "without a header and footer a scrolled page is never covered, and still starts clear of the status bar",
+    run: () =>
+      withStatusBar(async () => {
+        const middle = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        for (const [what, open] of [
+          [
+            "a novel",
+            async (props: object) => openReader({ file: novelFile(), settings: { readingMode: "scroll" }, props }),
+          ],
+          ["a comic", (props: object) => openComic({ settings: { fixedLayoutReadingMode: "scroll" }, props })],
+        ] as const) {
+          const scrollMotion = createScrollMotion();
+          const reader = await open({ scrollMotion, stripSpace: { top: false, bottom: false } });
+          await quiet(500);
+          const start = topOfPage(reader);
+          assert(start >= STATUS_BAR, `${what} starts at ${start}, under the status bar`);
+          let moved = false;
+          const off = scrollMotion.subscribe(() => (moved ||= scrollMotion.current()));
+          await mouse.wheel(middle, { y: 300 });
+          await until(() => assert(moved && !scrollMotion.current(), `${what} did not scroll and come to rest`));
+          off();
+          assert(topOfPage(reader) < 0, `${what} did not move up through the edge`);
+          equal(document.querySelectorAll("[data-ra-page-edges]").length, 0, `covers over ${what} at rest`);
+          // A strip on one side covers that side alone.
+          await reader.set({ stripSpace: { top: false, bottom: true } });
+          await until(() => {
+            const edges = document.querySelector("[data-ra-page-edges]");
+            assert(edges, `The footer of ${what} covers nothing`);
+            equal(
+              [2, window.innerHeight - 2].map((y) => edges.contains(document.elementFromPoint(middle.x, y))),
+              [false, true],
+              `covered ends of ${what} with a footer alone`,
+            );
+          });
+          await reader.unmount();
+        }
+      }),
+  },
 ];

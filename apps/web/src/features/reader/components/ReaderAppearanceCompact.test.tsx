@@ -8,7 +8,7 @@ import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { DEFAULT_READER_PREFERENCES, type ReaderSettingsPreferences } from "@/features/settings/lib/reader-settings";
-import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
+import { headerFooterSettingsAtom, readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
 import { ReaderAppearanceCompact } from "./ReaderAppearanceCompact";
 
 let app: AppDom;
@@ -24,9 +24,12 @@ afterEach(async () => {
 const store = getDefaultStore();
 // A font of the system: the default's sample would be downloaded.
 const PREFERENCES: ReaderSettingsPreferences = { ...DEFAULT_READER_PREFERENCES, fontFamily: "system:Georgia" };
+const showStrips = (enabled: boolean) =>
+  store.set(headerFooterSettingsAtom, { ...store.get(headerFooterSettingsAtom), enabled });
 function reset() {
   store.set(readerPreferencesAtom, PREFERENCES);
   store.set(readerOverridesAtom, {});
+  showStrips(true);
 }
 const prefs = () => store.get(readerPreferencesAtom);
 
@@ -104,4 +107,17 @@ test("a book of fixed pages keeps the controls that still change it, on its own 
   expect(app.screen.getByText(/Fixed-layout books \(PDF, comics\)/)).toBeDefined();
   await app.user.click(button("Scroll"));
   expect(prefs()).toMatchObject({ fixedLayoutReadingMode: "scroll", readingMode: "paginated-double" });
+});
+
+test("the header and footer are a choice in scroll mode alone, for this book too", async () => {
+  const offered = () => app.screen.queryByRole("switch", { name: "Header and footer in scroll mode" });
+  await show({ readingMode: "paginated-single" });
+  expect(offered()).toBeNull();
+  await app.user.click(button("Scroll"));
+  await app.user.click(app.screen.getByRole("switch", { name: "Only this book" }));
+  await app.user.click(offered()!);
+  expect(prefs().scrollHeaderFooter).toBe(false);
+  expect(store.get(readerOverridesAtom).dune).toMatchObject({ settings: { scrollHeaderFooter: true } });
+  await act(async () => showStrips(false));
+  expect(offered()).toBeNull();
 });

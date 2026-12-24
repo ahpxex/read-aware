@@ -335,6 +335,12 @@ export type ReaderSettings = {
    */
   fixedLayoutReadingMode: ReadingMode;
   fixedLayoutColor: FixedLayoutColor;
+  /**
+   * Whether a scrolled book has the reader's header and footer (when they are
+   * on at all, see header-footer-settings). They step aside while it scrolls
+   * and come back at rest; without them the text has the whole window.
+   */
+  scrollHeaderFooter: boolean;
 };
 
 export type ReaderFontPreferences = Pick<ReaderSettings, "fontFamily" | "fontWeight">;
@@ -417,6 +423,7 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   // the whole point of choosing one; readers of photography and art books can
   // turn it off per book.
   fixedLayoutColor: "theme",
+  scrollHeaderFooter: false,
 };
 
 export const DEFAULT_READER_PREFERENCES: ReaderSettingsPreferences = {
@@ -565,6 +572,10 @@ export function normalizeReaderPreferences(
     fixedLayoutReadingMode:
       normalizeReadingMode(stored.fixedLayoutReadingMode) ?? DEFAULT_READER_PREFERENCES.fixedLayoutReadingMode,
     fixedLayoutColor: stored.fixedLayoutColor === "original" ? "original" : DEFAULT_READER_PREFERENCES.fixedLayoutColor,
+    scrollHeaderFooter:
+      typeof stored.scrollHeaderFooter === "boolean"
+        ? stored.scrollHeaderFooter
+        : DEFAULT_READER_PREFERENCES.scrollHeaderFooter,
   };
 }
 

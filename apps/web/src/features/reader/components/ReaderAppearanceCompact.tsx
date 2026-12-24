@@ -10,12 +10,16 @@ import {
   readingModeOptions,
 } from "@/features/settings/lib/reader-setting-options";
 import { applyReaderThemeSelection, readerThemeSwatch } from "@/features/settings/lib/reader-theme";
-import { customTypographyFromPresets, READER_CUSTOM_TYPOGRAPHY_LIMITS } from "@/features/settings/lib/reader-settings";
+import {
+  customTypographyFromPresets,
+  READER_CUSTOM_TYPOGRAPHY_LIMITS,
+  readingModeForBook,
+} from "@/features/settings/lib/reader-settings";
 import { readerFontLabel } from "@/features/settings/lib/reader-font-label";
 import { usePluginReaderThemeOptions } from "@/features/settings/hooks/usePluginReaderThemeOptions";
 import { useDisplayMode } from "@/features/settings";
 import { pluginFontsAtom, pluginThemesAtom } from "@/features/plugins/state/plugin-store";
-import { ReaderTypographyControls, userFontsAtom } from "@/features/settings";
+import { ReaderTypographyControls, userFontsAtom, useScrollHeaderFooterOffered } from "@/features/settings";
 import { FontList } from "@/features/settings/components/FontList";
 import { useReaderAppearance } from "../hooks/useReaderAppearance";
 import { FixedLayoutFitChoice } from "./FixedLayoutZoomControls";
@@ -51,6 +55,8 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
   const pluginThemeOptions = usePluginReaderThemeOptions();
   const { eink } = useDisplayMode();
   const [page, setPage] = useState<Page>("main");
+  const readingMode = readingModeForBook(prefs, fixedLayout);
+  const scrollHeaderFooterOffered = useScrollHeaderFooterOffered(readingMode);
 
   if (page === "font") {
     return (
@@ -149,7 +155,7 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
             // Fixed-layout books read on their own mode axis (see ReaderAppearanceFields).
             <ChoiceGroup
               ariaLabel={t("readingMode")}
-              value={fixedLayout ? prefs.fixedLayoutReadingMode : prefs.readingMode}
+              value={readingMode}
               options={readingModeOptions(t)}
               onChange={(mode) =>
                 updatePrefs(fixedLayout ? { ...prefs, fixedLayoutReadingMode: mode } : { ...prefs, readingMode: mode })
@@ -158,6 +164,20 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
             />
           }
         />
+        {scrollHeaderFooterOffered && (
+          <ItemList.Item
+            title={t("scrollHeaderFooter")}
+            subtitle={t("scrollHeaderFooterHint")}
+            disclosure="none"
+            accessories={
+              <Toggle
+                aria-label={t("scrollHeaderFooter")}
+                checked={prefs.scrollHeaderFooter}
+                onChange={(scrollHeaderFooter) => updatePrefs({ ...prefs, scrollHeaderFooter })}
+              />
+            }
+          />
+        )}
         {fixedLayout ? (
           <>
             <ItemList.Item

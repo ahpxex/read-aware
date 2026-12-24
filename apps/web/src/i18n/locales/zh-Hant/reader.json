@@ -95,6 +95,8 @@
   "paragraphSpacing": "段落間距",
   "textAlign": "對齊方式",
   "readingMode": "閱讀模式",
+  "scrollHeaderFooter": "捲動模式下顯示頁首頁尾",
+  "scrollHeaderFooterHint": "捲動時隱去，停下後再出現。",
   "appearanceMoreLayout": "更多排版設定",
   "scopeBookOnly": "僅用於這本書",
   "fontSizeSmaller": "縮小字級",

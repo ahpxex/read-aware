@@ -4,16 +4,19 @@ import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { DEFAULT_READER_PREFERENCES, type ReaderSettingsPreferences } from "@/features/settings/lib/reader-settings";
-import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
+import { headerFooterSettingsAtom, readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
 import { ReaderAppearanceMenu } from "./ReaderAppearanceMenu";
 
 let app: AppDom;
 const store = getDefaultStore();
 // A font of the system: the default's sample would be downloaded.
 const PREFERENCES: ReaderSettingsPreferences = { ...DEFAULT_READER_PREFERENCES, fontFamily: "system:Georgia" };
+const showStrips = (enabled: boolean) =>
+  store.set(headerFooterSettingsAtom, { ...store.get(headerFooterSettingsAtom), enabled });
 function reset() {
   store.set(readerPreferencesAtom, PREFERENCES);
   store.set(readerOverridesAtom, {});
+  showStrips(true);
 }
 beforeEach(async () => {
   app = await installAppDom();
@@ -62,3 +65,26 @@ test("a comic has its own reading mode and page rendering, and no typography to 
   expect(app.document.body.textContent).toContain("font and spacing cannot be changed here");
   expect(app.screen.queryAllByRole("group", { name: "Font Size" })).toHaveLength(0);
 });
+
+test.each([
+  ["a novel", false],
+  ["a comic", true],
+])(
+  "the header and footer of %s are a choice in scroll mode alone, and only where they are on at all",
+  async (_, fixed) => {
+    const offered = () => app.screen.queryByRole("switch", { name: "Header and footer in scroll mode" });
+    await open(fixed);
+    await choose("Reading Mode", "Two Pages");
+    expect(offered()).toBeNull();
+    await choose("Reading Mode", "Scroll");
+    expect(offered()?.getAttribute("aria-checked")).toBe("false");
+    await app.user.click(offered()!);
+    expect(every().scrollHeaderFooter).toBe(true);
+    await choose("Reading Mode", "Two Pages");
+    expect(offered()).toBeNull();
+    await choose("Reading Mode", "Scroll");
+    expect(offered()?.getAttribute("aria-checked")).toBe("true");
+    await act(async () => showStrips(false));
+    expect(offered()).toBeNull();
+  },
+);

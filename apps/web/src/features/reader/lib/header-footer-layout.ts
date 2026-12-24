@@ -20,17 +20,18 @@ export type HeaderFooterLayout = {
 /**
  * Read the configured slots into the six strip positions, keeping each slot's
  * stored order. `battery` silently drops where the platform can't report it,
- * and a band with no items reserves no space at all.
+ * and a band with no items reserves no space at all. A book that reads without
+ * strips (scrolled, unless the reader asked for them there) has neither band.
  */
 export function resolveHeaderFooterLayout(
   settings: HeaderFooterSettings,
-  { batteryAvailable }: { batteryAvailable: boolean },
+  { batteryAvailable, without = false }: { batteryAvailable: boolean; without?: boolean },
 ): HeaderFooterLayout {
   const bands: Record<"header" | "footer", HeaderFooterBand> = {
     header: { left: [], center: [], right: [] },
     footer: { left: [], center: [], right: [] },
   };
-  if (settings.enabled) {
+  if (settings.enabled && !without) {
     for (const position of HEADER_FOOTER_POSITIONS) {
       const [band, column] = position.split("-") as ["header" | "footer", "left" | "center" | "right"];
       bands[band][column] = settings.slots[position].filter((item) => item !== "battery" || batteryAvailable);

@@ -95,6 +95,8 @@
   "paragraphSpacing": "段间距",
   "textAlign": "对齐方式",
   "readingMode": "阅读模式",
+  "scrollHeaderFooter": "滚动模式下显示页眉页脚",
+  "scrollHeaderFooterHint": "滚动时隐去，停下后再出现。",
   "appearanceMoreLayout": "更多排版设置",
   "scopeBookOnly": "仅用于这本书",
   "fontSizeSmaller": "缩小字号",

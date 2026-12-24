@@ -6,7 +6,7 @@ import { useTranslation } from "@/i18n";
 import type { BookFormat, LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
 import type { ReaderLoadError } from "../hooks/useReaderSession";
 import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
-import { readerTextMargins } from "@/features/settings/lib/reader-css";
+import { readerTextMargins, readingModeForBook } from "@/features/settings";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { isDarkPalette } from "../lib/fixed-layout-colors";
 import { SLOW_OPEN_MS } from "../lib/slow-open";
@@ -34,7 +34,7 @@ import { isMobileOS } from "@/platform/environment";
 import { readerRecoveryAction } from "../lib/reader-failure";
 import type { LoadedBook, ReadingCursor, TocEntry } from "../lib/reader-types";
 import type { ReadingPageLocator } from "../lib/reading-pagination";
-import type { FoliateBook } from "../lib/foliate-engine";
+import { isFixedLayoutFormat, type FoliateBook } from "../lib/foliate-engine";
 import type { DomainActor } from "@/platform/domain-actor";
 
 type ReaderWorkspaceProps = {
@@ -142,9 +142,13 @@ export function ReaderWorkspace({
   // status bar the immersive mobile reader hides. Battery is offered only
   // where the host can report one.
   const headerFooterSettings = useAtomValue(headerFooterSettingsAtom);
+  // A scrolled book gives them up for the text unless the reader wants them there.
+  const withoutStrips =
+    readingModeForBook(readerSettings, isFixedLayoutFormat(selectedBook.format)) === "scroll" &&
+    !readerSettings.scrollHeaderFooter;
   const headerFooterLayout = useMemo(
-    () => resolveHeaderFooterLayout(headerFooterSettings, { batteryAvailable: isMobileOS() }),
-    [headerFooterSettings],
+    () => resolveHeaderFooterLayout(headerFooterSettings, { batteryAvailable: isMobileOS(), without: withoutStrips }),
+    [headerFooterSettings, withoutStrips],
   );
   const chapterTitleAt = useCallback(
     (href: string | null) => {

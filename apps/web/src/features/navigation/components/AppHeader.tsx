@@ -148,7 +148,7 @@ export function AppHeader({
   const foldedDestinationRows: MenuOverflowEntry[] = foldedDestinations.map((destination) => ({
     id: destination.id,
     label: destination.label,
-    icon: destination.icon(16, false),
+    icon: destination.icon(16),
     disabled: !destination.enabled,
     run: () => onTopNavChange(destination.topNav),
   }));

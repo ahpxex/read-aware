@@ -25,7 +25,7 @@ export function useDestinationCommands(openPage: (topNav: TopNav) => void): Comm
           title: destination.label,
           subtitle: destination.pluginAction ? contributionText(destination.pluginAction.pluginName) : undefined,
           keywords: destination.core ? t(`destinations.${destination.core.labelKey}.keywords`) : undefined,
-          icon: destination.icon(16, false),
+          icon: destination.icon(16),
           disabled: !destination.enabled,
         };
         const hostCommand = hostCommandForPage(destination.topNav);

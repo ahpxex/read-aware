@@ -26,7 +26,7 @@ export const NavItem = forwardRef<HTMLButtonElement, NavItemProps>(function NavI
       className={cn(
         "bg-transparent font-sans font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
         icon
-          ? "flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-eyebrow"
+          ? "flex h-full w-full min-w-0 flex-col items-center justify-center gap-1 px-1 text-eyebrow"
           : "p-0 pb-[calc(theme(spacing.4)+1px)] -mb-[calc(theme(spacing.4)+1px)] text-sm",
         active ? "text-fg" : disabled ? "cursor-default opacity-50 text-fg-subtle" : "text-fg-subtle hover:text-fg",
         className,

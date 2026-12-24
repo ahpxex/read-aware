@@ -603,6 +603,7 @@ function App() {
               activeTopNav={activeTopNav}
               shown={bottomNavShown}
               keyboardOpen={keyboardOpen}
+              contentRef={pageAreaRef}
               onNavigate={(topNav) => {
                 // Pressed again, the page's own entry leads back to its start.
                 if (topNav === "shelf" && activeTopNav === "shelf") setActiveCollectionId(null);

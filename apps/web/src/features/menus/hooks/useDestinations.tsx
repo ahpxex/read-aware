@@ -3,6 +3,7 @@
  * way wherever they are offered: the primary navigation, the shelf header
  * and its "More" menu, and the command palette's "Go to" section.
  */
+import type { IconWeight } from "@phosphor-icons/react";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "@/i18n";
@@ -24,7 +25,7 @@ export type Destination = {
   id: string;
   topNav: TopNav;
   label: string;
-  icon: (size: number, active: boolean) => ReactNode;
+  icon: (size: number, weight?: IconWeight) => ReactNode;
   /** A built-in page: its registry entry (for copy keyed by page). */
   core?: CoreDestinationMeta;
   /** A plugin page: its contribution, which carries the plugin's state. */
@@ -50,7 +51,7 @@ export function useDestination(): (id: string) => Destination | null {
           id,
           topNav: core.topNav,
           label: t(`header.${core.labelKey}`),
-          icon: (size, active) => <core.Icon size={size} weight={active ? "fill" : "regular"} aria-hidden="true" />,
+          icon: (size, weight = "regular") => <core.Icon size={size} weight={weight} aria-hidden="true" />,
           core,
           enabled: true,
         };
@@ -62,7 +63,7 @@ export function useDestination(): (id: string) => Destination | null {
         // pluginMenuId(key) and the plugin TopNav share the `plugin:<key>` shape.
         topNav: `plugin:${action.key}`,
         label: contributionText(action.title),
-        icon: (size) => renderPluginIcon(action.icon, size),
+        icon: (size, weight) => renderPluginIcon(action.icon, size, weight),
         pluginAction: action,
         enabled: actionEnabled(action),
       };

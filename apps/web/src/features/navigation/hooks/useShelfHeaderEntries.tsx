@@ -124,11 +124,16 @@ export function useShelfHeaderEntries({
             aria-pressed={active}
             onClick={run}
             className={active ? "text-fg" : "text-fg-muted hover:text-fg"}
-            icon={destination.icon(16, active)}
+            icon={destination.icon(16, active ? "fill" : "regular")}
           />
         </Tooltip>
       ),
-      overflow: { id: destination.id, label: destination.label, icon: destination.icon(16, active), run },
+      overflow: {
+        id: destination.id,
+        label: destination.label,
+        icon: destination.icon(16, active ? "fill" : "regular"),
+        run,
+      },
     };
   };
 

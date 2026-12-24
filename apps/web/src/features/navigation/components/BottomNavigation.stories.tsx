@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState, type ComponentProps } from "react";
+import { Button, ScrollArea } from "@read-aware/ui";
+import { useRef, useState, type ComponentProps } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Destination } from "@/features/menus";
 import { CORE_DESTINATIONS } from "@/features/menus";
@@ -11,7 +12,7 @@ const pages: Destination[] = CORE_DESTINATIONS.map((core) => ({
   id: core.id,
   topNav: core.topNav,
   label: LABELS[core.labelKey],
-  icon: (size, active) => <core.Icon size={size} weight={active ? "fill" : "regular"} aria-hidden="true" />,
+  icon: (size, weight) => <core.Icon size={size} weight={weight} aria-hidden="true" />,
   core,
   enabled: true,
 }));
@@ -43,6 +44,7 @@ const meta = {
     activeTopNav: "shelf",
     shown: true,
     keyboardOpen: false,
+    contentRef: { current: null },
     onNavigate: () => {},
   },
   decorators: [
@@ -100,5 +102,95 @@ export const PutAway: Story = {
     await expect(within(canvasElement).queryByRole("navigation")).toBeNull();
     const bar = canvasElement.querySelector("nav")!.closest("[inert]")!;
     await waitFor(() => expect(bar.getBoundingClientRect().height).toBeLessThan(1));
+  },
+};
+
+const COVERS = ["First", "Second", "Third"];
+
+/** The bar under a page column, as App lays them out. */
+function BarUnderPage(props: ComponentProps<typeof BottomNavigation>) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(props.activeTopNav);
+  const [books, setBooks] = useState(3);
+  return (
+    <div className="flex h-96 flex-col">
+      <div ref={contentRef} className="flex min-h-0 flex-1 flex-col">
+        <ScrollArea aria-label="Page" className="h-full min-h-0 flex-1">
+          {page === "shelf" ? (
+            // As tall as the page and shifted while it comes in, as the shelf is.
+            <div className="ra-motion-page-enter min-h-full px-6 pt-5 pb-8">
+              <Button size="sm" onClick={() => setBooks(18)}>
+                Add books
+              </Button>
+              <ul className="grid grid-cols-3 gap-4">
+                {Array.from({ length: books }, (_, index) => (
+                  <li key={index} aria-label={COVERS[index]} className="h-32 rounded-mark bg-fg/10" />
+                ))}
+              </ul>
+            </div>
+          ) : page === "agent" ? (
+            <div className="flex h-full flex-col">
+              <ScrollArea aria-label="Conversation" className="min-h-0 flex-1">
+                <div className="h-[60rem] px-6 pt-5">A conversation above its message field.</div>
+              </ScrollArea>
+              <p className="h-16 px-6">The message field.</p>
+            </div>
+          ) : (
+            <ScrollArea aria-label="List" className="h-full">
+              <div className="h-[60rem] px-6 pt-5">A list that scrolls by itself.</div>
+            </ScrollArea>
+          )}
+        </ScrollArea>
+      </div>
+      <BottomNavigation {...props} activeTopNav={page} onNavigate={setPage} contentRef={contentRef} />
+    </div>
+  );
+}
+
+/**
+ * The page and the bar are one surface, as with the header: the line over the
+ * bar shows only while something continues under it, whichever element of the
+ * page scrolls. Three destinations stand centered below a shelf's three covers.
+ */
+export const LineOverMore: Story = {
+  render: (args) => <BarUnderPage {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = canvas.getByRole("navigation");
+    const line = (shown: boolean) =>
+      waitFor(() =>
+        expect(getComputedStyle(nav).borderTopColor === "rgba(0, 0, 0, 0)" ? "hidden" : "shown").toBe(
+          shown ? "shown" : "hidden",
+        ),
+      );
+    const scrollToEnd = (name: string) => {
+      const scroller = canvas.getByRole("region", { name });
+      scroller.scrollTo({ top: scroller.scrollHeight });
+    };
+
+    const center = (element: Element) => {
+      const { left, width } = element.getBoundingClientRect();
+      return left + width / 2;
+    };
+    const destinations = within(nav).getAllByRole("button");
+    for (const [index, name] of COVERS.entries()) {
+      const cover = canvas.getByRole("listitem", { name });
+      await expect(Math.abs(center(cover) - center(destinations[index]!))).toBeLessThan(1);
+    }
+
+    await line(false);
+    await userEvent.click(canvas.getByRole("button", { name: "Add books" }));
+    await line(true);
+    scrollToEnd("Page");
+    await line(false);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Notes" }));
+    await line(true);
+    scrollToEnd("List");
+    await line(false);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Agent" }));
+    await expect(canvas.getByRole("region", { name: "Conversation" })).toBeVisible();
+    await line(false);
   },
 };

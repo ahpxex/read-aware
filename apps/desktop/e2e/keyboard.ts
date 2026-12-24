@@ -16,6 +16,7 @@ import type { MobileLaunchOptions } from "./mobile";
 import {
   BOOKS,
   closeSettings,
+  goTo,
   goToChapter3,
   openBook,
   openPhoneSettings,
@@ -28,7 +29,7 @@ export interface KeyboardPhone {
   launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>;
   /** Touches the screen at a point in the page's CSS pixels. */
   tap: (point: { x: number; y: number; scale: number }) => Promise<void>;
-  /** Puts the keyboard away as this phone's owner does, with the chat of a book open. */
+  /** Puts the keyboard away as this phone's owner does, with a chat open. */
   putAway: (app: DeviceApp) => Promise<void>;
 }
 
@@ -125,6 +126,28 @@ export function keyboardSuite(phone: KeyboardPhone): void {
       await expectUncovered(app, field, "the key's field");
       await closeSettings(app);
       await expect(async () => assert(await height()).toBe(full)).toPass();
+    });
+
+    test("the Agent page's message has the keyboard right below it, and the navigation back after it", async () => {
+      const navigation = app.getByRole("navigation", { name: "Primary navigation" });
+      await goTo(app, "Agent");
+      const message = app.getByRole("textbox", { name: "Message" });
+      // Arriving asks for nothing to be typed: the navigation stays in reach.
+      await Bun.sleep(1_000);
+      assert(await height()).toBe(full);
+      await expect(navigation).toBeInViewport();
+
+      await typeInto(message);
+      await expect(navigation).not.toBeInViewport();
+      await expectUncovered(app, message, "the message");
+      const box = await message.boundingBox();
+      assert((await height()) - ((box?.y ?? 0) + (box?.height ?? 0))).toBeLessThan(40);
+
+      await phone.putAway(app);
+      await expect(async () => assert(await height()).toBe(full)).toPass();
+      await expect(navigation).toBeInViewport();
+      await expectUncovered(app, message, "the message above the navigation");
+      await goTo(app, "Library");
     });
 
     test("a book's chat ends at the keyboard, with its bar in place and the book where it was", async () => {

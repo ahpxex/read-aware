@@ -295,8 +295,12 @@ export function safeAreaSuite(phone: TurnablePhone): void {
 
     // A test that stopped halfway leaves its book, dialog or selection: the next one starts from the shelf.
     beforeEach(async () => {
+      // A selection has the navigation's place, by which the shelf is told from the reader.
+      if (await button("Done").isVisible()) {
+        await closeDialogs();
+        await button("Done").click();
+      }
       await leaveReader(app);
-      if (await button("Done").isVisible()) await button("Done").click();
     });
 
     /** Fails with the name of the screen and what is covered on it, once the screen has come to rest. */
@@ -455,16 +459,16 @@ export function safeAreaSuite(phone: TurnablePhone): void {
           const measured: { page: string; start: number; gap: number }[] = [];
           for (const page of ["Library", "Agent", "Notes"] as const) {
             await goTo(app, page);
-            // The Agent page has an action between the two; the others must not keep its room.
+            // The Agent page has actions between the two; the others must not keep its room.
             if (page === "Agent") await expect(button("New conversation")).toBeVisible();
             else await expect(button("New conversation")).toHaveCount(0);
-            const [first, search, more] = [
-              await button("Library").boundingBox(),
+            const [title, search, more] = [
+              await app.getByRole("heading", { name: page, level: 1 }).boundingBox(),
               await button("Search").boundingBox(),
               await button("More").boundingBox(),
             ];
-            assert([first, search, more]).not.toContain(null);
-            measured.push({ page, start: first!.x, gap: Math.round(more!.x - search!.x - search!.width) });
+            assert([title, search, more]).not.toContain(null);
+            measured.push({ page, start: title!.x, gap: Math.round(more!.x - search!.x - search!.width) });
           }
           const [library, agent, notes] = measured;
           assert([agent!.start, notes!.start]).toEqual([library!.start, library!.start]);

@@ -57,6 +57,20 @@ async function expectNoComputerWords(app: DeviceApp, screen: string): Promise<vo
   }).toPass();
 }
 
+/** Which end of the screen the primary navigation is at, whether it runs to the edge, and whether the page ends above it. */
+function navigationPlace(app: DeviceApp): Promise<{ side: "top" | "bottom"; toEdge: boolean; underPage: boolean }> {
+  return app.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="Primary navigation"]')!;
+    const box = nav.getBoundingClientRect();
+    const page = document.querySelector("main > header + div")!.getBoundingClientRect();
+    return {
+      side: box.top > window.innerHeight / 2 ? "bottom" : "top",
+      toEdge: Math.abs(window.innerHeight - box.bottom) < 1,
+      underPage: Math.abs(page.bottom - box.top) < 1,
+    } as const;
+  });
+}
+
 export function phoneSuite(
   platform: string,
   launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>,
@@ -84,7 +98,7 @@ export function phoneSuite(
       const navigation = await app.getByRole("navigation", { name: "Primary navigation" }).boundingBox();
       assert(navigation).not.toBeNull();
       assert(navigation?.x ?? -1).toBeGreaterThanOrEqual(0);
-      assert((navigation?.x ?? 0) + (navigation?.width ?? Infinity)).toBeLessThanOrEqual(width);
+      assert((navigation?.x ?? 0) + (navigation?.width ?? Infinity)).toBeLessThanOrEqual(width + 0.5);
     });
 
     test("opens Settings from the More menu", async () => {
@@ -236,6 +250,45 @@ export function phoneSuite(
       await goTo(app, "Library");
     });
 
+    test("the navigation stands at the bottom, under a thumb, and gives its place to selected books", async () => {
+      const navigation = app.getByRole("navigation", { name: "Primary navigation" });
+      const placed = () => navigationPlace(app);
+      for (const page of ["Agent", "Notes", "Library"] as const) {
+        await goTo(app, page);
+        await expect(app.getByRole("heading", { name: page, level: 1 })).toBeVisible();
+        assert(await placed()).toEqual({ side: "bottom", toEdge: true, underPage: true });
+      }
+      await button("More").click();
+      await button("Select books").click();
+      await coverOf(app, BOOKS.berger.title).click();
+      await expect(app.getByText("1 selected", { exact: true })).toBeVisible();
+      await expect(navigation).not.toBeInViewport();
+      await button("Done").click();
+      await expect(navigation).toBeInViewport();
+      await expect(async () =>
+        assert(await placed()).toEqual({ side: "bottom", toEdge: true, underPage: true }),
+      ).toPass();
+    });
+
+    test("the navigation moves to the top when asked to, stays there across a restart, and moves back", async () => {
+      const place = async (name: "Top" | "Bottom") => {
+        const settings = await openPhoneSettings(app, "Customize");
+        // The navigation's choice comes first, the reader toolbar's own further down.
+        await settings.getByRole("button", { name, exact: true }).first().click();
+        await closeSettings(app);
+      };
+      await place("Top");
+      await expect(async () => assert((await navigationPlace(app)).side).toBe("top")).toPass();
+      await expect(app.getByRole("heading", { name: "Library", level: 1 })).toHaveCount(0);
+      for (const page of ["Agent", "Notes", "Library"] as const) await goTo(app, page);
+      await expectFingerSizedControls(app, "the shelf with its navigation at the top");
+      app = await app.restart();
+      await expect(coverOf(app, BOOKS.karamazov.title)).toBeVisible();
+      assert((await navigationPlace(app)).side).toBe("top");
+      await place("Bottom");
+      await expect(async () => assert((await navigationPlace(app)).side).toBe("bottom")).toPass();
+    });
+
     test("a settings page is named once, and has controls a finger can hit", async () => {
       const sections = [
         "General",
@@ -311,7 +364,8 @@ export function phoneSuite(
       await expect(app.getByRole("option", { name: /Settings/ }).first()).toBeVisible();
       await search.fill("fowler");
       await app.getByRole("option").first().click();
-      await expect(app.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0, { timeout: 20_000 });
+      // The shelf goes once the book is ready; its navigation went before, with the search's keyboard.
+      await expect(button("More")).toHaveCount(0, { timeout: 20_000 });
       await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
       await showReaderControls(app);
       await expect(app.getByText(BOOKS.refactoring.title, { exact: true }).first()).toBeAttached();

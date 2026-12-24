@@ -1,8 +1,12 @@
 import type { ReactNode, Ref, CSSProperties, MouseEvent } from "react";
 import { cn } from "@read-aware/ui/cn";
+import { FINGER_SIZE } from "@/features/menus";
 
 /** Quiet, monochrome ghost button — matches the design system's menu surfaces. */
-export const menuActionClass = "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:ring-fg";
+export const menuActionClass = cn(
+  "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:ring-fg",
+  FINGER_SIZE,
+);
 
 /** Hairline divider separating action groups within the bar. */
 export function MenuDivider() {
@@ -39,7 +43,7 @@ export function FloatingBar({
         aria-label={label}
         onMouseDown={keepSelection}
         className={cn(
-          "ra-motion-overlay-pop pointer-events-auto absolute flex items-center gap-0.5 rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1 shadow-[0_4px_16px_-6px_rgba(28,25,23,0.25)]",
+          "ra-motion-overlay-pop pointer-events-auto absolute flex max-w-[calc(100%-1.25rem)] flex-wrap items-center gap-0.5 rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1 pointer-coarse:gap-0 shadow-[0_4px_16px_-6px_rgba(28,25,23,0.25)]",
           className,
         )}
         style={position}

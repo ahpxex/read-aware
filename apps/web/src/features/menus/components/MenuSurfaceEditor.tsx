@@ -235,7 +235,8 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
                 )}
                 {arrangeable(item, "visible", {
                   trigger: item.label,
-                  className: "whitespace-nowrap px-1.5 py-1 font-sans text-sm font-medium text-fg hover:bg-fg/5",
+                  className:
+                    "whitespace-nowrap px-1.5 py-1 pointer-coarse:py-3 font-sans text-sm font-medium text-fg hover:bg-fg/5",
                 })}
               </Fragment>
             );
@@ -244,7 +245,8 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
             trigger: item.icon,
             label: item.label,
             tooltip: item.caption ? `${item.label} · ${item.caption}` : item.label,
-            className: "h-8 w-8 shrink-0 items-center justify-center text-fg-muted hover:bg-fg/5 hover:text-fg",
+            className:
+              "h-8 w-8 shrink-0 pointer-coarse:h-11 pointer-coarse:w-10 items-center justify-center text-fg-muted hover:bg-fg/5 hover:text-fg",
           });
         })}
         {!labelBar && (
@@ -300,7 +302,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
                   </span>
                 </>
               ),
-              className: "w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-fg/5",
+              className: "w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-fg/5 pointer-coarse:py-3",
             });
           })}
           {layout.overflow.length === 0 && (

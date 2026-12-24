@@ -33,7 +33,7 @@ export function MarkdownLinkDialog({ isOpen, onClose, url }: { isOpen: boolean; 
         >
           {url}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pointer-coarse:gap-y-3">
           <Button variant="outline" onClick={() => void copy(url)}>
             {copied ? <Check size={16} /> : <Copy size={16} />}
             {t(copied ? "chat.message.copied" : "chat.externalLink.copy")}

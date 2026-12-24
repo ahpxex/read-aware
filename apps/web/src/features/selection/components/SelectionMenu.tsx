@@ -236,13 +236,7 @@ export function SelectionMenu({
   let renderedPluginBoundary = false;
 
   return (
-    <FloatingBar
-      containerRef={containerRef}
-      menuRef={menuRef}
-      position={position}
-      label={t("menu.selectionActions")}
-      className="max-w-[calc(100%-1.25rem)] flex-wrap"
-    >
+    <FloatingBar containerRef={containerRef} menuRef={menuRef} position={position} label={t("menu.selectionActions")}>
       {layout.visible.map((id) => {
         if (id.startsWith("plugin:")) {
           const action = pluginActions.find((entry) => pluginMenuId(entry.key) === id);

@@ -179,7 +179,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             }
             // Sized with the transcript: what you type should read the same
             // as what comes back.
-            className="ra-content-type block max-h-40 min-h-8 w-full resize-none bg-transparent py-1 pr-16 text-fg outline-none placeholder:text-fg-subtle"
+            className="ra-content-type block max-h-40 min-h-8 w-full resize-none bg-transparent py-1 pr-16 text-fg pointer-coarse:pr-22 outline-none placeholder:text-fg-subtle"
           />
           <IconButton
             label={t("chat.attachImage")}
@@ -187,7 +187,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             icon={<ImageSquare size={16} />}
             disabled={disabled || isStreaming || imageInput.loading}
             onClick={() => fileRef.current?.click()}
-            className="absolute bottom-1 right-9 text-fg-muted"
+            className="absolute right-9 bottom-1 text-fg-muted pointer-coarse:right-12"
           />
           {isStreaming ? (
             <IconButton

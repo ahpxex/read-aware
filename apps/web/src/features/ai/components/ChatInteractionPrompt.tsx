@@ -197,7 +197,7 @@ function PermissionPrompt({ part, onRespond }: { part: ChatInteractionPart; onRe
           ))}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 pointer-coarse:gap-y-3">
         <Button
           size="sm"
           variant={consentDeclineKey ? "solid" : "danger"}

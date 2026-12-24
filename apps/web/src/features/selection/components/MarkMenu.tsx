@@ -3,6 +3,7 @@ import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { HIGHLIGHT_COLORS, MARK_COLORS, type Highlight } from "@/features/annotations";
+import { FINGER_SIZE } from "@/features/menus";
 import { PluginSelectionCluster, type SelectionActionInput } from "@/features/plugins";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import { useCopiedFeedback, type CopyAction } from "../hooks/useCopiedFeedback";
@@ -65,7 +66,10 @@ export function MarkMenu({
             type="button"
             aria-label={t("recolor", { color: t(`colors.${color}`) })}
             onClick={() => onRecolor(color)}
-            className="flex h-7 w-7 items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+              FINGER_SIZE,
+            )}
           >
             <span
               className={cn(

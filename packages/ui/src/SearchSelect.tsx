@@ -103,7 +103,7 @@ export function SearchSelect({
         aria-expanded={picker.open}
         aria-controls={picker.open ? `${picker.id}-popup` : undefined}
         aria-describedby={helperText ? `${picker.id}-helper` : undefined}
-        className="flex w-full items-center justify-between gap-2 border-b border-border bg-transparent pb-2 text-left text-base text-fg outline-none focus-visible:border-fg"
+        className="flex w-full touch-target items-center justify-between gap-2 border-b border-border bg-transparent pb-2 text-left text-base text-fg outline-none focus-visible:border-fg"
         {...picker.getReferenceProps()}
       >
         <span id={`${picker.id}-value`} className="min-w-0 truncate">

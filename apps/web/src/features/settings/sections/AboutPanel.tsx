@@ -152,7 +152,7 @@ export function AboutPanel() {
       <DiagnosticsGroup />
 
       <SettingsGroup title={t("about.links")}>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
           {[
             { href: PROJECT_REPOSITORY_URL, icon: Star, label: t("common:community.star") },
             { href: PROJECT_DISCORD_URL, icon: DiscordLogo, label: t("common:community.discord") },

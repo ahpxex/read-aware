@@ -58,7 +58,9 @@ export function ChoiceGroup<T extends string>({
       <div
         className={cn(
           "clear-both",
-          layout === "list" ? "-mx-1.5 flex flex-col" : "flex flex-wrap items-center gap-x-6 gap-y-2",
+          layout === "list"
+            ? "-mx-1.5 flex flex-col"
+            : "flex flex-wrap items-center gap-x-6 gap-y-2 pointer-coarse:gap-y-0",
         )}
       >
         {options.map((option) => {
@@ -71,7 +73,7 @@ export function ChoiceGroup<T extends string>({
                 aria-pressed={active}
                 onClick={() => onChange(option.value)}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-control px-1.5 py-1.5 text-left font-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                  "flex items-center justify-between gap-2 rounded-control px-1.5 py-1.5 text-left font-sans text-sm transition-colors pointer-coarse:py-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                   active ? "font-medium text-fg" : "text-fg-muted hover:bg-fg/5 hover:text-fg",
                 )}
               >
@@ -93,7 +95,7 @@ export function ChoiceGroup<T extends string>({
               aria-pressed={active}
               onClick={() => onChange(option.value)}
               className={cn(
-                "group/choice relative inline-flex items-center gap-1.5 pb-1.5 font-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                "group/choice relative inline-flex items-center gap-1.5 pb-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 font-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                 active ? "text-fg" : "text-fg-subtle hover:text-fg-muted",
                 // Hairline underline that only renders under the active choice.
                 "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:rounded-full after:transition-colors",

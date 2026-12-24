@@ -8,7 +8,8 @@
     "./cn": "./src/lib/cn.ts",
     "./media": "./src/lib/useMediaQuery.ts",
     "./testing": "./tests/helpers/dom.ts",
-    "./radius.css": "./src/radius.css"
+    "./radius.css": "./src/radius.css",
+    "./touch-target.css": "./src/touch-target.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

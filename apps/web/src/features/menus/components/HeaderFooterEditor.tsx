@@ -76,7 +76,7 @@ export function HeaderFooterEditor() {
       data-hf-item={item}
       role="listitem"
       className={cn(
-        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-xs text-fg",
+        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-xs text-fg pointer-coarse:py-2",
         "[touch-action:none]",
         draggingItem === item && "opacity-40",
         disabled && "cursor-default",
@@ -105,7 +105,7 @@ export function HeaderFooterEditor() {
         onClick={() =>
           arrange(item, shown ? hideHeaderFooterItem(settings, item) : showHeaderFooterItem(settings, item))
         }
-        className="-my-0.5 -mr-1 h-5 w-5 shrink-0"
+        className="-my-0.5 -mr-1 h-5 w-5 shrink-0 pointer-coarse:ml-2 pointer-coarse:mr-0.5"
       />
     </span>
   );

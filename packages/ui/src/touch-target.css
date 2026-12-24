@@ -1,0 +1,49 @@
+/*
+ * `touch-target`: a control smaller than a fingertip takes touches in the room
+ * around it, up to the 44px both phone platforms ask for, and looks the same.
+ *
+ * The reach is a pseudo-element centred on the control. `contain: layout` makes
+ * the control its containing block without positioning it (a class of the
+ * caller may place it absolutely) and keeps the reach out of the scrollable
+ * size of whatever holds it; an engine without it gets no reach rather than
+ * one spread over the page.
+ *
+ * Two controls side by side need 44px from centre to centre, or the reach of
+ * the second lies over the first: space them out for a coarse pointer (`pointer-coarse:gap-4` between 28px ones).
+ *
+ * `touch-target-inline` is for a control in a line of text (a link), which
+ * containment would take off the text's baseline.
+ */
+@utility touch-target {
+  @media (pointer: coarse) {
+    @supports (contain: layout) {
+      contain: layout;
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: max(100%, 2.75rem);
+        height: max(100%, 2.75rem);
+        transform: translate(-50%, -50%);
+      }
+    }
+  }
+}
+
+@utility touch-target-inline {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+  }
+}

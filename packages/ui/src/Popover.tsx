@@ -119,7 +119,7 @@ export function Popover({
       aria-expanded={open}
       aria-controls={open ? panelId : undefined}
       onClick={() => setOpen((o) => !o)}
-      className={cn("inline-flex disabled:cursor-default disabled:opacity-50", triggerClassName)}
+      className={cn("inline-flex touch-target disabled:cursor-default disabled:opacity-50", triggerClassName)}
     >
       {trigger}
     </button>

@@ -245,7 +245,7 @@ export function Select({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "flex w-full items-center justify-between bg-transparent text-left font-sans text-base outline-none",
+            "flex w-full touch-target items-center justify-between bg-transparent text-left font-sans text-base outline-none",
             isPlaceholder ? "text-fg-subtle" : "text-fg",
             disabled && "cursor-not-allowed opacity-50",
             variant === "underline" &&
@@ -302,7 +302,7 @@ export function Select({
                         onMouseEnter={() => setActiveIndex(i)}
                         onClick={() => select(opt.value)}
                         className={cn(
-                          "flex cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-sm transition-colors",
+                          "flex cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-sm transition-colors pointer-coarse:py-3",
                           i === activeIndex && "bg-fill",
                           opt.value === currentValue ? "font-medium text-fg" : "text-fg-muted",
                         )}

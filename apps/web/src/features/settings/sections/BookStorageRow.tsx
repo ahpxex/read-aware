@@ -107,7 +107,7 @@ export function BookStorageRowView({
           </>
         }
         control={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pointer-coarse:gap-y-3">
             {location.folder && (
               <>
                 {location.reachable && (

@@ -44,7 +44,7 @@ export function LocalApiPanel() {
                 </Button>
               </div>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
               <Button variant="outline" size="sm" disabled={state.busy} onClick={() => void state.copyConnection()}>
                 {t("localApi.copyConnection")}
               </Button>
@@ -55,7 +55,7 @@ export function LocalApiPanel() {
           </>
         )}
         <Caption>{t("localApi.skillHint")}</Caption>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
           <Button variant="outline" size="sm" disabled={state.busy} onClick={() => void state.copyInstallPrompt()}>
             {t("localApi.copyInstallPrompt")}
           </Button>

@@ -2,8 +2,8 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "./lib/cn";
 
 const sizeClasses = {
-  sm: "h-7 w-7",
-  md: "h-9 w-9",
+  sm: "h-7 w-7 touch-target",
+  md: "h-9 w-9 touch-target",
   // An equal-width slot of a phone toolbar: the whole slot is the target,
   // at least 44px tall (the platform's minimum touch target).
   toolbar: "h-11 w-full min-w-0",

@@ -172,7 +172,8 @@ export function Tabs({
           aria-label={ariaLabel ?? t("tabs")}
           onKeyDown={handleKeyDown}
           className={cn(
-            "flex",
+            // Over the panel, which animates in and would cover the room a finger has below a tab.
+            "flex pointer-coarse:relative pointer-coarse:z-[1]",
             stretch && "min-w-0 flex-1",
             usesUnderlineIndicator && "gap-6",
             variant === "pill" && "gap-1",
@@ -197,7 +198,7 @@ export function Tabs({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => activateIndex(i)}
                 className={cn(
-                  "inline-flex items-center whitespace-nowrap font-sans text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                  "inline-flex touch-target items-center whitespace-nowrap font-sans text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                   stretch && "flex-1 justify-center text-center",
                   variant === "underline" && cn("pb-3", isActive ? "text-fg" : "text-fg-muted hover:text-fg"),
                   variant === "nav" && cn("pb-3", isActive ? "text-fg" : "text-fg-subtle hover:text-fg"),

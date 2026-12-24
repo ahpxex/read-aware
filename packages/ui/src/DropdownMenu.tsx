@@ -225,7 +225,7 @@ export function DropdownMenu({
       onKeyDown={handleTriggerKeyDown}
       // The trigger content is a span, so it cannot see this button's
       // disabled state; the dimming Button gives a disabled button lives here.
-      className={cn("inline-flex disabled:pointer-events-none disabled:opacity-40", triggerClassName)}
+      className={cn("inline-flex touch-target disabled:pointer-events-none disabled:opacity-40", triggerClassName)}
     >
       {trigger}
     </button>
@@ -286,7 +286,7 @@ export function DropdownMenu({
                 }}
                 onMouseEnter={() => setActiveIndex(i)}
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-sm outline-none transition-colors",
+                  "flex w-full items-center gap-2.5 rounded-control px-2.5 py-1.5 text-left text-sm outline-none transition-colors pointer-coarse:py-3",
                   item.destructive
                     ? cn("text-danger", i === activeIndex ? "bg-danger/10" : "hover:bg-danger/10 focus:bg-danger/10")
                     : cn("text-fg-muted", i === activeIndex ? "bg-fill text-fg" : "hover:bg-fill focus:bg-fill"),

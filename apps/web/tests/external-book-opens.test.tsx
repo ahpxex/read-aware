@@ -28,7 +28,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
     let epoch = "first";
     const outcome: ImportOutcome[] = [{ status: "imported", book: { id: "imported-book" } as LibraryBook }];
     const adapter = {
-      take: async (): Promise<ExternalOpenBatch> => batches.shift() ?? { epoch, paths: [] },
+      take: async (): Promise<ExternalOpenBatch> => batches.shift() ?? { epoch, files: [] },
       size: async () => 123,
       import: async (): Promise<ImportOutcome[]> => outcome,
       current: async (value: string) => value === epoch,
@@ -73,7 +73,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
       listeners: () => native.listeners("external-open-request"),
       render,
       outcome,
-      queue: (path: string) => batches.push({ epoch, paths: [path] }),
+      queue: (path: string) => batches.push({ epoch, files: [{ path, name: null, size: null }] }),
       revoke: () => {
         epoch = `${epoch}-changed`;
       },
@@ -198,7 +198,7 @@ if (process.env.EXTERNAL_OPEN_CASE === "1") {
       expect(f.errors).toHaveLength(1);
       expect(f.errors[0]).toMatchObject({ code: "settings/unavailable" });
       expect(f.imports).toEqual([]);
-      f.adapter.take = async () => f.batches.shift() ?? { epoch: "first", paths: [] };
+      f.adapter.take = async () => f.batches.shift() ?? { epoch: "first", files: [] };
       f.queue("/books/recovered.epub");
       await act(async () => {
         await f.emit();

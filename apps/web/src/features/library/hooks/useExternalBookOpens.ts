@@ -3,8 +3,8 @@ import { isTauri } from "@/platform/environment";
 import {
   onExternalOpenRequest,
   isExternalOpenBatchCurrent,
-  sourcesFromNativePaths,
-  takeExternalOpenPaths,
+  sourcesFromExternalFiles,
+  takeExternalOpenFiles,
 } from "../lib/external-open";
 import type { BookImportSource, LibraryBook } from "../lib/library-types";
 import type { ImportOutcome } from "./useLibraryController";
@@ -24,10 +24,10 @@ type ExternalBookOpensOptions = {
 };
 
 /**
- * OS "open with ReadAware" requests: drain the Rust-parked path queue once on
+ * OS "open with ReadAware" requests: drain the Rust-parked queue once on
  * mount and again on every ping, run each batch through the normal import
  * pipeline (a duplicate resolves to the existing shelf book), then open the
- * batch's last book in the reader — double-clicking a book file means "read
+ * batch's last book in the reader — double-clicking a book file, or choosing ReadAware for one on a phone, means "read
  * this now", not just "add it to the shelf".
  */
 export function useExternalBookOpens({
@@ -63,9 +63,9 @@ export function useExternalBookOpens({
       try {
         do {
           pinged = false;
-          const batch = await takeExternalOpenPaths();
-          if (disposed || batch.paths.length === 0) continue;
-          const sources = await sourcesFromNativePaths(batch.paths, batch.epoch);
+          const batch = await takeExternalOpenFiles();
+          if (disposed || batch.files.length === 0) continue;
+          const sources = await sourcesFromExternalFiles(batch.files, batch.epoch);
           if (disposed) continue;
           if (!(await isExternalOpenBatchCurrent(batch)) || disposed) continue;
           const outcomes = await importRef.current(sources);

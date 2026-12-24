@@ -7,15 +7,18 @@ import { createLogger } from "@/platform/logger";
 const log = createLogger("external-open");
 
 /**
- * OS "open with ReadAware" seam. Rust parks incoming document paths — launch
- * argv, second-instance argv, macOS Apple Events — in a queue
+ * OS "open with ReadAware" seam. Rust parks incoming documents — launch argv,
+ * second-instance argv, macOS Apple Events, files opened in or shared to the
+ * app on a phone — in a queue
  * (`external_open.rs`) because they can arrive before the webview mounts.
- * These wrappers drain that queue and subscribe to its "new paths parked" ping.
+ * These wrappers drain that queue and subscribe to its "new files parked" ping.
  */
 
-export type ExternalOpenBatch = { epoch: string; paths: string[] };
+/** A parked document: a path (Android: a `content://` URI), with its name and size where the path does not tell them. */
+export type ExternalOpenFile = { path: string; name: string | null; size: number | null };
+export type ExternalOpenBatch = { epoch: string; files: ExternalOpenFile[] };
 
-export async function takeExternalOpenPaths(): Promise<ExternalOpenBatch> {
+export async function takeExternalOpenFiles(): Promise<ExternalOpenBatch> {
   return await invoke<ExternalOpenBatch>("external_open_take");
 }
 
@@ -38,15 +41,15 @@ export function onExternalOpenRequest(handler: () => void, onError: (error: unkn
   };
 }
 
-/** Lift drained paths into import sources (size via Rust; bytes stay native). */
-export async function sourcesFromNativePaths(paths: string[], epoch: string): Promise<BookImportSource[]> {
+/** Lift drained files into import sources (size via Rust; bytes stay native). */
+export async function sourcesFromExternalFiles(files: ExternalOpenFile[], epoch: string): Promise<BookImportSource[]> {
   return Promise.all(
-    paths.map(async (path) => ({
+    files.map(async ({ path, name, size }) => ({
       kind: "native-path" as const,
       path,
       externalOpenEpoch: epoch,
-      name: fileNameFromPath(path),
-      size: await invoke<number>("book_file_size", { path }),
+      name: name ?? fileNameFromPath(path),
+      size: size ?? (await invoke<number>("book_file_size", { path })),
     })),
   );
 }

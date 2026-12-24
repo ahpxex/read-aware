@@ -1,6 +1,6 @@
 # 桌面系统集成
 
-这里集中说明开机启动，以及从 Finder / 文件管理器打开书籍的行为。两个开关都涉及
+这里集中说明开机启动，以及从 Finder / 文件管理器和手机上的其他应用打开书籍的行为。两个开关都涉及
 操作系统状态与应用设置，必须报告真实结果，补偿失败不能称为已回滚。
 
 2026-09-13 的隔离 macOS 验收覆盖开机启动注册和 Finder 文件接收。
@@ -50,8 +50,9 @@ one does not prove the other.
 
 ### Intake Boundary
 
-- Cold argv, second-instance argv and macOS RunEvent::Opened share one native
-  queue. It starts with unknown policy until SQLite preferences are read. No
+- Cold argv, second-instance argv and RunEvent::Opened (macOS Apple Events, a
+  file shared to or opened in the app on iOS, an open or share intent on
+  Android) share one native queue. It starts with unknown policy until SQLite preferences are read. No
   unknown/failed read is treated as an empty successful queue.
 - A general-preferences commit validates both OS-related booleans. Startup
   registration is applied before SQLite as before. The queue policy is published
@@ -68,8 +69,33 @@ one does not prove the other.
   startup registration work. Native intake failures use CommandError and logging.
 - Manual file picking, drag/drop and readaware:// authentication are separate
   user actions, not gated by this setting.
+- iOS copies a shared file into an inbox of the app (`tmp/<bundle id>-Inbox` or
+  `Documents/Inbox`). The copy moves to a cache directory on arrival, which every
+  launch empties.
+- Android hands over a `content://` address without a file name: its provider is
+  asked for the name and size (`MainActivity.describeDocument`). A task restored
+  from the recent apps comes with the intent it was first started with, which is
+  dropped: that book was opened then.
 
 ### Platform Registration
+
+#### Phones
+
+Whether the system offers ReadAware for a book depends on the type it gives the
+file, not on its extension. The checks in `external_open.rs` hold the lists
+together; `e2e/open-with.ts` hands books over from the systems' own Files apps.
+
+- iOS goes by content types alone and knows only EPUB, PDF and the text and
+  document formats. `src-tauri/Info.ios.plist` lists the types ReadAware opens and
+  declares the others (Kindle, FB2, comics); `tauri.ios.conf.json` empties
+  `fileAssociations` for iOS, whose generated list would replace it. macOS keeps
+  the list of tauri.conf.json: it goes by the extensions of an entry only as long
+  as the entry has no content types.
+- Android calls some formats by other names than the registered ones
+  (`application/x-cbz`, `text/rtf`) and most Kindle, FB2 and comic files
+  `application/octet-stream`. An intent filter of our own beside Tauri's generated
+  block takes those, and the book picker lists them too. ReadAware is therefore
+  offered for unknown files as well; one that is not a book is refused at import.
 
 #### Linux Ownership And Commit
 

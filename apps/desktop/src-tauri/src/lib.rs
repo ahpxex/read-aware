@@ -1415,7 +1415,7 @@ pub fn run() {
 
     // Cold-start file association (Windows/Linux): the OS hands the document
     // path over as a plain launch argument. macOS delivers documents through
-    // RunEvent::Opened instead — see the run-loop callback at the bottom.
+    // RunEvent::Opened instead, and so do phones — see the run-loop callback at the bottom.
     #[cfg(desktop)]
     let launch_open_paths = external_open::collect_book_paths(
         std::env::args_os().skip(1),
@@ -1435,7 +1435,7 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = if !understudy_isolated() {
         builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
-            external_open::park(
+            external_open::park_paths(
                 app,
                 external_open::collect_book_paths(
                     args.iter().skip(1),
@@ -1526,6 +1526,8 @@ pub fn run() {
             app.handle().plugin(tauri_plugin_autostart::Builder::new()
                 .app_name(app.config().identifier.clone())
                 .build())?;
+            #[cfg(target_os = "ios")]
+            external_open::ios_inbox::empty(app.handle());
             // A deep link landing while the app runs should bring the window
             // forward — the user just clicked a sign-in link in their browser
             // or mail client. The URLs themselves are consumed by the
@@ -1821,18 +1823,12 @@ pub fn run() {
             }
         }
 
-        // macOS file associations deliver documents as Apple Events (cold and
-        // warm start alike), never as argv — park them like every other path.
-        #[cfg(target_os = "macos")]
+        // macOS file associations, iOS "open in"/share and Android open and
+        // share intents deliver documents here (cold and warm start alike),
+        // never as argv — park them like every other path.
+        #[cfg(any(target_os = "macos", mobile))]
         if let tauri::RunEvent::Opened { urls } = &_event {
-            external_open::park(
-                _app_handle,
-                urls.iter()
-                    .filter_map(|url| url.to_file_path().ok())
-                    .filter(|path| external_open::is_book_path(path))
-                    .map(|path| path.to_string_lossy().into_owned())
-                    .collect(),
-            );
+            external_open::park_opened(_app_handle, urls);
         }
     });
 }

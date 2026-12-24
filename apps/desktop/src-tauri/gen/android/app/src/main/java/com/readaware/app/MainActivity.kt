@@ -95,6 +95,13 @@ class MainActivity : TauriActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
+    // The shell reads the documents to open from the intent the activity is
+    // created with. A task brought back from Recents, or rebuilt by the system,
+    // comes with the intent it was first started with: that book was opened
+    // then, and the permission to read it is gone.
+    if (savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
+      intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
+    }
     super.onCreate(savedInstanceState)
     // A force stop clears the app's alarms and tells nobody: re-arm the
     // reminders' and reading notifications' stored plans (Rust replaces them
@@ -435,18 +442,25 @@ class MainActivity : TauriActivity() {
             // pick-book-files.ts): SAF greys out anything not listed here.
             // txt/html/cbz/cbr were missing for months after those formats
             // landed — "Android can't import TXT" was this list, not the app.
+            // Android's own names for some (application/x-cbz) differ from the
+            // registered ones and stand beside them, as in the manifest.
             arrayOf(
               "application/epub+zip",
               "application/pdf",
               "application/x-mobipocket-ebook",
               "application/vnd.amazon.ebook",
+              "application/vnd.amazon.mobi8-ebook",
               "application/x-fictionbook+xml",
+              "application/x-fictionbook",
               "application/vnd.comicbook+zip",
+              "application/x-cbz",
               "application/vnd.comicbook-rar",
+              "application/x-cbr",
               "application/x-cb7",
               "application/x-cbt",
               "text/plain",
               "text/html",
+              "application/xhtml+xml",
               "text/markdown",
               "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
               "application/vnd.oasis.opendocument.text",
@@ -805,6 +819,10 @@ class MainActivity : TauriActivity() {
     bookPickResult = (listOf(bookPickGeneration.toString()) + picks).joinToString("\n")
     bookPickGeneration = 0
   }
+
+  /** [describePick] for a document another app opened in ReadAware or shared
+   *  to it. Called from Rust's pool (external_open.rs), never the UI thread. */
+  fun describeDocument(uri: String): String = describePick(Uri.parse(uri))
 
   /** "<uri>\t<displayName>\t<size>" — name empty / size -1 when the provider
    *  won't say. Tabs cannot survive inside either field: URIs are encoded,

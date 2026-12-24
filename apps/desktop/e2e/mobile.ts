@@ -59,6 +59,11 @@ export interface MobileLaunchOptions {
    * ios/soft-keyboard.m). The Android emulator always shows its own.
    */
   screenKeyboard?: boolean;
+  /**
+   * What starts the app, instead of its icon: another app handing it a book
+   * (hand-over.ts). It has to end with ReadAware starting.
+   */
+  startedBy?: () => Promise<void>;
 }
 
 export type Orientation = "portrait" | "landscape";
@@ -167,6 +172,28 @@ async function buildInjectedLibrary(name: "turn" | "soft-keyboard"): Promise<str
   return library;
 }
 
+/**
+ * `simulator`, with ReadAware started by `start` instead of simctl. simctl
+ * hands an app its environment, which names the file the driver finds it by;
+ * an app the system starts gets the simulator's own, so it goes there.
+ */
+function startedByAnotherApp(simulator: IosSimulator, start: () => Promise<void>): IosSimulator {
+  const launchd = (...args: string[]) =>
+    run(["xcrun", "simctl", "spawn", simulator.udid, "launchctl", ...args], REPO_ROOT);
+  return Object.create(simulator, {
+    launch: {
+      value: async (_bundleId: string, { env = {} }: { env?: Record<string, string> } = {}) => {
+        for (const [name, value] of Object.entries(env)) await launchd("setenv", name, value);
+        try {
+          await start();
+        } finally {
+          for (const name of Object.keys(env)) await launchd("unsetenv", name);
+        }
+      },
+    },
+  }) as IosSimulator;
+}
+
 /** Installs ReadAware afresh on the test simulator, with `library` on its shelf, and starts it in English. */
 export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): Promise<DeviceApp> {
   await prepareIosOnce();
@@ -186,7 +213,7 @@ export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): P
     ...(options.screenKeyboard ? [await buildInjectedLibrary("soft-keyboard")] : []),
   ];
   return launchOnSimulator({
-    simulator,
+    simulator: options.startedBy ? startedByAnotherApp(simulator, options.startedBy) : simulator,
     bundleId: MOBILE_IDENTIFIER,
     env: libraries.length > 0 ? { DYLD_INSERT_LIBRARIES: libraries.join(":") } : undefined,
     args: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
@@ -278,6 +305,8 @@ export async function launchReadAwareOnAndroid(options: MobileLaunchOptions = {}
   const emulator = await AndroidEmulator.start(androidDevice());
   await emulator.forceStop(MOBILE_IDENTIFIER);
   await emulator.clearData(MOBILE_IDENTIFIER);
+  // A run that was cut short leaves the emulator offline for every one after it.
+  await setAndroidAirplaneMode(false);
   if (seedsLibrary(options)) {
     // The app keeps its data at the root of its data directory
     // (`app_data_dir`), inside the emulator: make the library here and copy it in.
@@ -290,7 +319,9 @@ export async function launchReadAwareOnAndroid(options: MobileLaunchOptions = {}
     }
   }
   return launchOnEmulator({
-    emulator,
+    emulator: options.startedBy
+      ? (Object.create(emulator, { launch: { value: options.startedBy } }) as AndroidEmulator)
+      : emulator,
     packageName: MOBILE_IDENTIFIER,
     activity: ".MainActivity",
     ready: frontendMounted,
@@ -298,7 +329,7 @@ export async function launchReadAwareOnAndroid(options: MobileLaunchOptions = {}
 }
 
 /** The test emulator, already started by `launchReadAwareOnAndroid`. */
-function testEmulator(): Promise<AndroidEmulator> {
+export function testEmulator(): Promise<AndroidEmulator> {
   return AndroidEmulator.start(androidDevice());
 }
 
@@ -373,7 +404,7 @@ export async function setAndroidAirplaneMode(on: boolean): Promise<void> {
 }
 
 /** The test simulator, already booted by `launchReadAwareOnIos`. */
-function testSimulator(): Promise<IosSimulator> {
+export function testSimulator(): Promise<IosSimulator> {
   return IosSimulator.ensure(IOS_DEVICE);
 }
 

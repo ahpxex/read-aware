@@ -18,6 +18,12 @@ fn stored_file_associations(value: Option<&str>) -> bool {
     }
 }
 
+/// Whether documents the OS hands over are taken in. Only a computer has a
+/// switch for it; on a phone the reader chose ReadAware for the file each time.
+fn takes_files(stored: bool) -> bool {
+    cfg!(mobile) || stored
+}
+
 fn stored_general(conn: &Connection) -> Result<Option<String>, CommandError> {
     Ok(conn
         .query_row(
@@ -42,7 +48,7 @@ fn stored_launch_at_startup(stored: Option<&str>) -> Option<bool> {
 
 pub(crate) fn initialize(app: &tauri::AppHandle, conn: &Connection) -> Result<(), CommandError> {
     let stored = stored_general(conn)?;
-    let enabled = stored_file_associations(stored.as_deref());
+    let enabled = takes_files(stored_file_associations(stored.as_deref()));
     let queue = app.state::<crate::external_open::ExternalOpenQueue>();
     // OS registration must not hold boot hostage: a registry/conflict failure
     // leaves our ProgID unwritten, but external opens can still arrive through
@@ -88,7 +94,11 @@ fn commit_os_preferences<T>(
     let stored = stored_launch_at_startup(stored_general(conn)?.as_deref());
     let publish = || {
         app.state::<crate::external_open::ExternalOpenQueue>()
-            .commit(desired.file_associations, value.is_none(), || persist(conn))
+            .commit(
+                takes_files(desired.file_associations),
+                value.is_none(),
+                || persist(conn),
+            )
     };
     #[cfg(desktop)]
     return crate::desktop_startup::commit(

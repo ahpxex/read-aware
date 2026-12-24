@@ -1,10 +1,11 @@
 //! "Open with ReadAware" requests arriving from the OS: file paths in the
 //! launch argv (Windows/Linux file associations), the argv of a second-instance
-//! launch relayed by the single-instance plugin, and macOS Apple Events
-//! (`RunEvent::Opened`). Paths park in a queue because the webview may not be
-//! mounted yet when they arrive; the frontend drains the queue once on boot and
-//! again on every `external-open-request` ping, so no ordering between the two
-//! sides can drop a request.
+//! launch relayed by the single-instance plugin, macOS Apple Events, the files
+//! iOS copies into the app and the intents Android sends it (both, like the
+//! Apple Events, `RunEvent::Opened`). Files park in a queue because the webview
+//! may not be mounted yet when they arrive; the frontend drains the queue once
+//! on boot and again on every `external-open-request` ping, so no ordering
+//! between the two sides can drop a request.
 
 use schemars::JsonSchema;
 use std::ffi::OsStr;
@@ -25,13 +26,36 @@ pub(crate) const BOOK_EXTENSIONS: [&str; 23] = [
 #[serde(rename_all = "camelCase")]
 pub struct ExternalOpenBatch {
     epoch: String,
-    paths: Vec<String>,
+    files: Vec<ExternalOpenFile>,
+}
+
+/// One document the OS handed over.
+#[derive(serde::Serialize, Clone, Debug, PartialEq, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalOpenFile {
+    /// A file path, or on Android the `content://` URI of a document.
+    path: String,
+    /// What to call it when the path does not say: a `content://` URI names
+    /// nothing, its provider does.
+    name: Option<String>,
+    /// Its size, when whoever handed it over knew.
+    size: Option<u64>,
+}
+
+impl From<String> for ExternalOpenFile {
+    fn from(path: String) -> Self {
+        Self {
+            path,
+            name: None,
+            size: None,
+        }
+    }
 }
 
 struct QueueState {
     enabled: Option<bool>,
     epoch: String,
-    paths: Vec<String>,
+    files: Vec<ExternalOpenFile>,
 }
 
 impl QueueState {
@@ -41,7 +65,7 @@ impl QueueState {
             self.enabled = Some(enabled);
         }
         if !enabled {
-            self.paths.clear();
+            self.files.clear();
         }
     }
 }
@@ -54,7 +78,7 @@ impl ExternalOpenQueue {
         Self(Mutex::new(QueueState {
             enabled: None,
             epoch: uuid::Uuid::new_v4().to_string(),
-            paths,
+            files: paths.into_iter().map(ExternalOpenFile::from).collect(),
         }))
     }
 
@@ -73,18 +97,18 @@ impl ExternalOpenQueue {
         let result = persist()?;
         state.publish(enabled);
         if reset {
-            state.paths.clear();
+            state.files.clear();
             state.epoch = uuid::Uuid::new_v4().to_string();
         }
         Ok(result)
     }
 
-    fn park(&self, paths: Vec<String>) -> Result<bool, CommandError> {
+    fn park(&self, files: Vec<ExternalOpenFile>) -> Result<bool, CommandError> {
         let mut state = self.0.lock()?;
-        if paths.is_empty() || state.enabled == Some(false) {
+        if files.is_empty() || state.enabled == Some(false) {
             return Ok(false);
         }
-        state.paths.extend(paths);
+        state.files.extend(files);
         Ok(state.enabled == Some(true))
     }
 
@@ -98,7 +122,7 @@ impl ExternalOpenQueue {
         }
         Ok(ExternalOpenBatch {
             epoch: state.epoch.clone(),
-            paths: std::mem::take(&mut state.paths),
+            files: std::mem::take(&mut state.files),
         })
     }
 
@@ -179,14 +203,168 @@ where
         .collect()
 }
 
-/// Park paths for the webview and ping it. Also surfaces the main window —
-/// every caller is a "user just asked the OS to open a book" moment.
-/// (Desktop only: mobile WebviewWindow has no show/unminimize/set_focus, and
-/// nothing calls park there anyway — the module compiles everywhere because
-/// its command is registered unconditionally.)
-pub fn park(app: &AppHandle, paths: Vec<String>) {
+/// The documents of a `RunEvent::Opened`: macOS file associations, a file
+/// opened in or shared to ReadAware on iOS, an open or share intent on Android
+/// (cold and warm start alike). Links to the app itself arrive the same way and
+/// belong to the deep-link plugin.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub fn park_opened(app: &AppHandle, urls: &[tauri::Url]) {
+    let files = urls
+        .iter()
+        .filter_map(|url| url.to_file_path().ok())
+        .filter(|path| is_book_path(path));
+    #[cfg(target_os = "ios")]
+    let files = files.map(|path| ios_inbox::take_over(app, path));
+    park(
+        app,
+        files
+            .map(|path| ExternalOpenFile::from(path.to_string_lossy().into_owned()))
+            .collect(),
+    );
+}
+
+/// Android names a document by its provider's URI, so what it is called and how
+/// big it is are asked for here, off the event loop: a provider answers in its
+/// own time. The intent filters already said it is a book; one whose provider
+/// does not name it is judged by its content, like any import.
+#[cfg(target_os = "android")]
+pub fn park_opened(app: &AppHandle, urls: &[tauri::Url]) {
+    let documents: Vec<String> = urls
+        .iter()
+        .filter(|url| matches!(url.scheme(), "content" | "file"))
+        .map(ToString::to_string)
+        .collect();
+    if documents.is_empty() {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let files = documents.into_iter().map(describe_document).collect();
+        park(&app, files);
+    });
+}
+
+#[cfg(target_os = "android")]
+fn describe_document(uri: String) -> ExternalOpenFile {
+    let described = crate::android_jni::with_activity(|env, activity| {
+        let argument = jni::objects::JObject::from(env.new_string(&uri).ok()?);
+        let line = env
+            .call_method(
+                activity,
+                "describeDocument",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                &[jni::objects::JValue::Object(&argument)],
+            )
+            .and_then(|value| value.l())
+            .and_then(|text| Ok(String::from(env.get_string(&text.into())?)));
+        line.map_err(|error| {
+            let failure = crate::android_jni::take_failure(env, error);
+            log::warn!("Describing an opened document failed: {failure}");
+        })
+        .ok()
+    });
+    match described {
+        Some(line) => parse_described(uri, &line),
+        None => ExternalOpenFile::from(uri),
+    }
+}
+
+/// `MainActivity.describePick`'s line, "<uri>\t<name>\t<size>": an empty name
+/// and a negative size are what the provider would not say.
+#[cfg(any(target_os = "android", test))]
+fn parse_described(uri: String, line: &str) -> ExternalOpenFile {
+    let mut fields = line.split('\t').skip(1);
+    ExternalOpenFile {
+        path: uri,
+        name: fields
+            .next()
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned),
+        size: fields.next().and_then(|size| size.parse().ok()),
+    }
+}
+
+/// iOS copies a document opened from or shared by another app into an inbox of
+/// the app's container, which is the app's to empty: `tmp/<bundle id>-Inbox`
+/// from the share sheet, `Documents/Inbox` from "Open in". Each copy moves to a cache directory on arrival, and
+/// that directory is emptied at every launch, before anything can arrive: a
+/// book is in the library by then, or its import failed and was reported.
+#[cfg(any(target_os = "ios", test))]
+pub mod ios_inbox {
+    use std::path::{Path, PathBuf};
+
+    #[cfg(target_os = "ios")]
+    const DIR: &str = "opened-books";
+
+    #[cfg(target_os = "ios")]
+    pub fn empty(app: &tauri::AppHandle) {
+        match crate::native_path::private_cache_dir(app, DIR) {
+            Ok(dir) => empty_dir(&dir),
+            Err(error) => log::warn!("Emptying the opened books' cache failed: {error}"),
+        }
+    }
+
+    #[cfg(target_os = "ios")]
+    pub fn take_over(app: &tauri::AppHandle, path: PathBuf) -> PathBuf {
+        match crate::native_path::private_cache_dir(app, DIR) {
+            Ok(dir) => move_out(&path, &dir),
+            Err(error) => {
+                log::warn!("Locating the opened books' cache failed: {error}");
+                path
+            }
+        }
+    }
+
+    pub(super) fn empty_dir(dir: &Path) {
+        match std::fs::remove_dir_all(dir) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => log::warn!("Emptying the opened books' cache failed: {error}"),
+        }
+    }
+
+    fn is_inbox(dir: &Path) -> bool {
+        let in_tmp = dir
+            .parent()
+            .is_some_and(|container| container.ends_with("tmp"));
+        let name = dir.file_name().and_then(std::ffi::OsStr::to_str);
+        dir.ends_with("Documents/Inbox")
+            || (in_tmp && name.is_some_and(|name| name.ends_with("-Inbox")))
+    }
+
+    /// Where the file is from now on; where it was, if it is not a copy in the
+    /// app's inbox or would not move.
+    pub(super) fn move_out(path: &Path, dir: &Path) -> PathBuf {
+        let in_inbox = path.parent().is_some_and(is_inbox);
+        let Some(name) = path.file_name().filter(|_| in_inbox) else {
+            return path.to_path_buf();
+        };
+        // A directory of its own keeps its name, which the book is called by.
+        let target = dir.join(uuid::Uuid::new_v4().to_string());
+        let moved = std::fs::create_dir_all(&target)
+            .and_then(|()| std::fs::rename(path, target.join(name)));
+        match moved {
+            Ok(()) => target.join(name),
+            Err(error) => {
+                log::warn!("Moving an opened book out of the inbox failed: {error}");
+                path.to_path_buf()
+            }
+        }
+    }
+}
+
+/// `park` for launch arguments, which are always file paths.
+#[cfg(desktop)]
+pub fn park_paths(app: &AppHandle, paths: Vec<String>) {
+    park(app, paths.into_iter().map(ExternalOpenFile::from).collect());
+}
+
+/// Park files for the webview and ping it. Also surfaces the main window —
+/// every caller is a "user just asked the OS to open a book" moment. (A phone
+/// brings the app forward itself; its WebviewWindow has no show/set_focus.)
+fn park(app: &AppHandle, files: Vec<ExternalOpenFile>) {
     let queue = app.state::<ExternalOpenQueue>();
-    match queue.park(paths) {
+    match queue.park(files) {
         Ok(true) => {}
         Ok(false) => return,
         Err(error) => {
@@ -226,6 +404,10 @@ pub fn external_open_is_current(
 mod tests {
     use super::*;
 
+    fn file(path: &str) -> ExternalOpenFile {
+        ExternalOpenFile::from(path.to_string())
+    }
+
     #[test]
     fn desktop_url_field_codes_deliver_decoded_local_file_paths() {
         let dir = tempfile::tempdir().unwrap();
@@ -262,6 +444,50 @@ mod tests {
     }
 
     #[test]
+    fn an_android_document_carries_what_its_provider_says_of_it() {
+        let uri = "content://provider/document/31";
+        let described = |line: &str| parse_described(uri.into(), line);
+        assert_eq!(
+            described(&format!("{uri}\tWalden.epub\t2048")),
+            ExternalOpenFile {
+                path: uri.into(),
+                name: Some("Walden.epub".into()),
+                size: Some(2048),
+            }
+        );
+        assert_eq!(
+            described(&format!("{uri}\t\t-1")),
+            ExternalOpenFile::from(uri.to_string())
+        );
+    }
+
+    #[test]
+    fn a_book_copied_into_the_ios_inbox_moves_out_and_is_gone_after_the_next_launch() {
+        let root = tempfile::tempdir().unwrap();
+        let cache = root.path().join("cache");
+        for inbox in ["Documents/Inbox", "tmp/com.readaware.app-Inbox"] {
+            let inbox = root.path().join(inbox);
+            std::fs::create_dir_all(&inbox).unwrap();
+            let copied = inbox.join("Walden.epub");
+            std::fs::write(&copied, b"book").unwrap();
+
+            let moved = ios_inbox::move_out(&copied, &cache);
+            assert!(!copied.exists());
+            assert_eq!(moved.file_name().unwrap(), "Walden.epub");
+            assert_eq!(std::fs::read(&moved).unwrap(), b"book");
+        }
+        // A file that is not a copy of the app's own stays where it is.
+        let elsewhere = root.path().join("Emma.epub");
+        std::fs::write(&elsewhere, b"book").unwrap();
+        assert_eq!(ios_inbox::move_out(&elsewhere, &cache), elsewhere);
+        assert!(elsewhere.exists());
+
+        ios_inbox::empty_dir(&cache);
+        assert!(!cache.exists());
+        ios_inbox::empty_dir(&cache);
+    }
+
+    #[test]
     fn file_urls_cannot_use_the_auth_link_focus_path() {
         assert!(is_app_link_scheme("readaware"));
         assert!(is_app_link_scheme("readaware-dev"));
@@ -271,8 +497,8 @@ mod tests {
 
     /// The book types the OS may hand ReadAware are declared once, in
     /// tauri.conf.json's `bundle.fileAssociations`; Tauri regenerates the
-    /// macOS and iOS plists and the Android manifest from it, and the
-    /// committed mobile projects must match. They drifted twice: TXT was
+    /// macOS plist and the Android manifest from it, iOS has a list of its own
+    /// (Info.ios.plist), and the committed mobile projects must match. They drifted twice: TXT was
     /// missing from every mobile surface (62da7081), and the Markdown, Word
     /// and ODT content types vanished from iOS on each regeneration because
     /// only the committed plist carried them (9b8e56a1).
@@ -380,8 +606,9 @@ mod tests {
         let list = &list[list.find("arrayOf(").unwrap()..];
         let list = &list[..list.find(')').unwrap()];
         let offered: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
-        for association in bundle_associations() {
-            let mime = association_mime(&association);
+        let associations = bundle_associations();
+        let associated = associations.iter().map(association_mime);
+        for mime in associated.chain(ANDROID_TYPES) {
             assert!(
                 offered.contains(&mime),
                 "the Android book picker greys out {mime}: {offered:?}"
@@ -389,65 +616,116 @@ mod tests {
         }
     }
 
-    /// The committed iOS Info.plist must equal what Tauri generates from the
-    /// associations, content types included; otherwise the next
-    /// `tauri ios dev` silently rewrites it.
+    /// The types Android's media store gives files of the book formats (read on
+    /// an Android 16 emulator), where they differ from the associations' own.
+    const ANDROID_TYPES: [&str; 5] = [
+        "application/octet-stream",
+        "application/x-cbz",
+        "application/x-cbr",
+        "application/xhtml+xml",
+        "text/rtf",
+    ];
+
+    /// A file manager offers only the apps that name a file's type.
     #[test]
-    fn ios_document_types_match_what_tauri_generates() {
-        let committed = plist::Value::from_file(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("gen/apple/read-aware-desktop_iOS/Info.plist"),
-        )
-        .unwrap();
-        let generated =
-            tauri::utils::config::file_associations_plist(&bundle_associations()).unwrap();
-        // LSItemContentTypes comes from a set: compare it in sorted order.
-        let normalized = |root: &plist::Value, key: &str| -> Vec<plist::Dictionary> {
-            root.as_dictionary()
-                .and_then(|root| root.get(key))
-                .and_then(plist::Value::as_array)
-                .unwrap_or_else(|| panic!("no {key}"))
-                .iter()
-                .map(|entry| {
-                    let mut entry = entry.as_dictionary().unwrap().clone();
-                    if let Some(plist::Value::Array(types)) = entry.get_mut("LSItemContentTypes") {
-                        types.sort_by_key(|value| value.as_string().unwrap().to_string());
-                    }
-                    entry.sort_keys();
-                    entry
-                })
+    fn android_opens_books_by_the_types_the_system_gives_them() {
+        let manifest = generated_project_file("gen/android/app/src/main/AndroidManifest.xml");
+        let marker = "<!-- tauri-file-associations. AUTO-GENERATED. DO NOT REMOVE. -->";
+        // Outside the block Tauri writes, which it moves to the end.
+        let own: String = manifest.split(marker).step_by(2).collect();
+        for mime in ANDROID_TYPES {
+            assert!(
+                own.contains(&format!("<data android:mimeType=\"{mime}\" />")),
+                "no intent filter takes {mime}"
+            );
+        }
+    }
+
+    /// iOS goes by content types alone, so its document types are written out
+    /// in Info.ios.plist. They must stand for every associated extension, by a
+    /// type the system knows or one declared there, and the committed project
+    /// must carry them, or the next `tauri ios dev` rewrites it.
+    #[test]
+    fn ios_document_types_cover_the_bundle_associations() {
+        let read = |path: &str| {
+            plist::Value::from_file(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
+                .unwrap()
+                .into_dictionary()
+                .unwrap()
+        };
+        let strings = |value: Option<&plist::Value>| -> Vec<String> {
+            let values = value.and_then(plist::Value::as_array);
+            let values = values.into_iter().flatten();
+            values
+                .map(|value| value.as_string().unwrap().to_string())
                 .collect()
         };
-        assert_eq!(
-            normalized(&committed, "CFBundleDocumentTypes"),
-            normalized(&generated, "CFBundleDocumentTypes")
-        );
-        assert!(
-            generated
-                .as_dictionary()
-                .unwrap()
-                .get("UTExportedTypeDeclarations")
-                .is_none()
-                && committed
-                    .as_dictionary()
-                    .unwrap()
-                    .get("UTExportedTypeDeclarations")
-                    .is_none()
-        );
+        let source = read("Info.ios.plist");
+        let committed = read("gen/apple/read-aware-desktop_iOS/Info.plist");
+        for key in ["CFBundleDocumentTypes", "UTImportedTypeDeclarations"] {
+            assert_eq!(committed.get(key), source.get(key), "{key}");
+        }
+
+        // The types iOS declares itself, by the extensions it gives them.
+        let mut known: Vec<(String, String)> = [
+            ("epub", "org.idpf.epub-container"),
+            ("pdf", "com.adobe.pdf"),
+            ("txt", "public.plain-text"),
+            ("text", "public.plain-text"),
+            ("html", "public.html"),
+            ("htm", "public.html"),
+            ("xhtml", "public.xhtml"),
+            ("md", "net.daringfireball.markdown"),
+            ("docx", "org.openxmlformats.wordprocessingml.document"),
+            ("odt", "org.oasis-open.opendocument.text"),
+            ("rtf", "public.rtf"),
+        ]
+        .map(|(extension, id)| (extension.to_string(), id.to_string()))
+        .to_vec();
+        for declared in source["UTImportedTypeDeclarations"].as_array().unwrap() {
+            let declared = declared.as_dictionary().unwrap();
+            let id = declared["UTTypeIdentifier"].as_string().unwrap();
+            let tags = declared["UTTypeTagSpecification"].as_dictionary().unwrap();
+            // A document type also takes what conforms to its types.
+            for name in
+                std::iter::once(id.to_string()).chain(strings(declared.get("UTTypeConformsTo")))
+            {
+                for extension in strings(tags.get("public.filename-extension")) {
+                    known.push((extension, name.clone()));
+                }
+            }
+        }
+        let opened: Vec<String> = source["CFBundleDocumentTypes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|entry| strings(entry.as_dictionary().unwrap().get("LSItemContentTypes")))
+            .collect();
+        for extension in bundle_associations()
+            .iter()
+            .flat_map(association_extensions)
+        {
+            assert!(
+                known
+                    .iter()
+                    .any(|(known, id)| *known == extension && opened.contains(id)),
+                "iOS does not offer ReadAware for .{extension}"
+            );
+        }
     }
 
     #[test]
     fn cold_and_warm_requests_wait_for_policy_and_disabled_files_never_replay() {
         let queue = ExternalOpenQueue::new(vec!["cold.epub".into()]);
         assert_eq!(queue.take().unwrap_err().code, "settings/unavailable");
-        assert!(!queue.park(vec!["before-ready.epub".into()]).unwrap());
+        assert!(!queue.park(vec![file("before-ready.epub")]).unwrap());
         queue.publish(false).unwrap();
-        assert!(queue.take().unwrap().paths.is_empty());
-        assert!(!queue.park(vec!["disabled.epub".into()]).unwrap());
+        assert!(queue.take().unwrap().files.is_empty());
+        assert!(!queue.park(vec![file("disabled.epub")]).unwrap());
         queue.publish(true).unwrap();
-        assert!(queue.take().unwrap().paths.is_empty());
-        assert!(queue.park(vec!["new.epub".into()]).unwrap());
-        assert_eq!(queue.take().unwrap().paths, ["new.epub"]);
+        assert!(queue.take().unwrap().files.is_empty());
+        assert!(queue.park(vec![file("new.epub")]).unwrap());
+        assert_eq!(queue.take().unwrap().files, [file("new.epub")]);
     }
 
     #[test]
@@ -456,12 +734,12 @@ mod tests {
         queue.publish(true).unwrap();
         let batch = queue.take().unwrap();
         assert!(queue.is_current(&batch.epoch).unwrap());
-        queue.park(vec!["parked.epub".into()]).unwrap();
+        queue.park(vec![file("parked.epub")]).unwrap();
         queue.commit(false, false, || Ok(())).unwrap();
         queue.commit(true, false, || Ok(())).unwrap();
         assert!(!queue.is_current(&batch.epoch).unwrap());
-        assert!(queue.take().unwrap().paths.is_empty());
-        queue.park(vec!["new.epub".into()]).unwrap();
+        assert!(queue.take().unwrap().files.is_empty());
+        queue.park(vec![file("new.epub")]).unwrap();
         let next = queue.take().unwrap();
         assert!(queue.is_current(&next.epoch).unwrap());
     }
@@ -471,7 +749,7 @@ mod tests {
         let queue = ExternalOpenQueue::new(vec![]);
         queue.publish(true).unwrap();
         let epoch = queue.take().unwrap().epoch;
-        queue.park(vec!["kept.epub".into()]).unwrap();
+        queue.park(vec![file("kept.epub")]).unwrap();
         let conn = rusqlite::Connection::open_in_memory().unwrap();
         conn.execute_batch("CREATE TABLE app_kv (value TEXT); CREATE TRIGGER reject BEFORE INSERT ON app_kv BEGIN SELECT RAISE(ABORT, 'injected'); END;").unwrap();
         let result = queue.commit(false, false, || {
@@ -480,7 +758,7 @@ mod tests {
         });
         assert_eq!(result.unwrap_err().code, "db/error");
         assert!(queue.is_current(&epoch).unwrap());
-        assert_eq!(queue.take().unwrap().paths, ["kept.epub"]);
+        assert_eq!(queue.take().unwrap().files, [file("kept.epub")]);
     }
 
     #[test]
@@ -497,10 +775,10 @@ mod tests {
         let queue = ExternalOpenQueue::new(vec![]);
         queue.publish(true).unwrap();
         let epoch = queue.take().unwrap().epoch;
-        queue.park(vec!["before-reset.epub".into()]).unwrap();
+        queue.park(vec![file("before-reset.epub")]).unwrap();
         queue.commit(true, true, || Ok(())).unwrap();
         assert!(!queue.is_current(&epoch).unwrap());
-        assert!(queue.take().unwrap().paths.is_empty());
+        assert!(queue.take().unwrap().files.is_empty());
     }
 
     #[test]

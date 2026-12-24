@@ -41,6 +41,7 @@
     public void setVolumeKeyCapture(boolean);
     public void startBookPick(int);
     public java.lang.String takeBookPickResult();
+    public java.lang.String describeDocument(java.lang.String);
     public void startFontPick(int);
     public java.lang.String takeFontPickResult();
     public void startFolderPick(int);

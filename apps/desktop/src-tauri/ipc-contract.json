@@ -4455,16 +4455,44 @@
           "epoch": {
             "type": "string"
           },
-          "paths": {
+          "files": {
             "items": {
-              "type": "string"
+              "$ref": "#/$defs/results/ExternalOpenFile",
+              "unevaluatedProperties": false
             },
             "type": "array"
           }
         },
         "required": [
           "epoch",
-          "paths"
+          "files"
+        ],
+        "type": "object"
+      },
+      "ExternalOpenFile": {
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "size"
         ],
         "type": "object"
       },

@@ -10,12 +10,14 @@ import { act, StrictMode } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
+import type { ExternalOpenFile } from "../lib/external-open";
 import type { BookImportSource, LibraryBook } from "../lib/library-types";
 import type { ImportOutcome } from "./useBookImport";
 import { useExternalBookOpens } from "./useExternalBookOpens";
 
 let app: AppDom;
-let queue: string[][];
+/** The batches waiting: a path, as a computer hands one over, or a document as a phone does. */
+let queue: (string | ExternalOpenFile)[][];
 let imported: BookImportSource[][];
 let opened: string[];
 let errors: unknown[];
@@ -35,7 +37,12 @@ beforeEach(async () => {
   [queue, imported, opened, errors] = [[], [], [], []];
   importing = async (sources) => sources.map(asBook);
   app.native
-    .answer("external_open_take", () => ({ epoch: "epoch-1", paths: queue.shift() ?? [] }))
+    .answer("external_open_take", () => ({
+      epoch: "epoch-1",
+      files: (queue.shift() ?? []).map((file) =>
+        typeof file === "string" ? { path: file, name: null, size: null } : file,
+      ),
+    }))
     .answer("external_open_is_current", true)
     .answer("book_file_size", ({ path }: { path: string }) => path.length);
 });
@@ -89,6 +96,17 @@ test("an app opened by itself imports and opens nothing", async () => {
   await eventually(() => expect(taken()).toBe(1));
   await act(async () => {});
   expect([imported, opened, errors]).toEqual([[], [], []]);
+});
+
+test("a document a phone names by its provider keeps the name and size the provider gave", async () => {
+  const path = "content://com.android.providers.downloads.documents/document/31";
+  queue = [[{ path, name: "walden.epub", size: 2048 }]];
+  await app.render(<Opens />);
+  await eventually(() => expect(opened).toEqual(["walden.epub"]));
+  expect(imported).toEqual([
+    [{ kind: "native-path", path, name: "walden.epub", size: 2048, externalOpenEpoch: "epoch-1" }],
+  ]);
+  expect(app.native.callsTo("book_file_size")).toEqual([]);
 });
 
 test("a file opened while the app runs is taken at the ping", async () => {
@@ -154,7 +172,12 @@ test("a queue that can't be read is reported, and the next file still opens", as
   await app.render(<Opens />);
   await eventually(() => expect(errors).toMatchObject([{ code: "db/locked" }]));
 
-  app.native.answer("external_open_take", () => ({ epoch: "epoch-1", paths: queue.shift() ?? [] }));
+  app.native.answer("external_open_take", () => ({
+    epoch: "epoch-1",
+    files: (queue.shift() ?? []).map((file) =>
+      typeof file === "string" ? { path: file, name: null, size: null } : file,
+    ),
+  }));
   queue = [["/books/walden.epub"]];
   await app.emit("external-open-request");
   await eventually(() => expect(opened).toEqual(["walden.epub"]));

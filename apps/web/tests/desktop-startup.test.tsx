@@ -16,6 +16,13 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
   const tick = () => Bun.sleep(0);
   function environment() {
     const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost" });
+    // jsdom has no media queries; these panels are the desktop's.
+    dom.window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof dom.window.matchMedia;
     const globals = {
       window: dom.window,
       document: dom.window.document,

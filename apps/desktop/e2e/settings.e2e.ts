@@ -23,7 +23,7 @@ describe("settings", () => {
   test("switch the app between light and dark", async () => {
     const root = app.locator("html");
     await app.getByRole("button", { name: "Settings", exact: true }).click();
-    await section("Theme").click();
+    await section("Appearance").click();
     await expect(settings().getByRole("heading", { name: "Appearance", level: 1 })).toBeVisible();
     await settings().getByRole("button", { name: "Dark", exact: true }).click();
     await expect(root).toHaveAttribute("data-theme", "dark");

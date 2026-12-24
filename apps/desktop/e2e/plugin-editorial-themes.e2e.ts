@@ -11,7 +11,7 @@ describe("the Editorial Themes plugin", () => {
   afterAll(() => app?.close());
 
   test("dresses the app in an editorial theme", async () => {
-    const settings = await openSettings(app, "Theme");
+    const settings = await openSettings(app, "Appearance");
     await settings.getByRole("button", { name: "Gutenberg", exact: true }).click();
     await expect(settings.getByRole("button", { name: "Gutenberg", exact: true })).toHaveAttribute(
       "aria-pressed",

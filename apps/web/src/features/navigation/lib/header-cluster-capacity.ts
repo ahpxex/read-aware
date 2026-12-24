@@ -1,6 +1,8 @@
 /** Uniform header icon geometry: size-sm IconButton + the cluster's gap. */
 export const HEADER_ITEM_WIDTH = 32;
 export const HEADER_ITEM_GAP = 6;
+/** The gap on a touch screen, which keeps the icons a fingertip apart (the clusters' `pointer-coarse:gap-3`). */
+export const HEADER_TOUCH_GAP = 12;
 export const HEADER_DOTS_WIDTH = 32;
 /** Breathing room so items collapse a step before they would touch. */
 export const HEADER_SAFETY_MARGIN = 12;
@@ -30,7 +32,12 @@ export function headerClusterRoom({ content, fixedLeft, rightSpacer }: HeaderRow
  * collapse into the dots menu from the tail until what is left fits, down to
  * none at all.
  */
-export function headerClusterCapacity(room: number, navWidth: number, itemCount: number): number {
-  const fits = Math.floor((room - navWidth + HEADER_ITEM_GAP) / (HEADER_ITEM_WIDTH + HEADER_ITEM_GAP));
+export function headerClusterCapacity(
+  room: number,
+  navWidth: number,
+  itemCount: number,
+  gap: number = HEADER_ITEM_GAP,
+): number {
+  const fits = Math.floor((room - navWidth + gap) / (HEADER_ITEM_WIDTH + gap));
   return Math.max(0, Math.min(itemCount, fits));
 }

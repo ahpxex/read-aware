@@ -12,7 +12,7 @@ import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { useScrolledUnder } from "../hooks/useScrolledUnder";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
-import type { HeaderActionEntry, HeaderViewControl } from "../lib/header-actions";
+import { headerMenuGroups, type HeaderActionEntry, type HeaderViewControl } from "../lib/header-actions";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { WindowCaptionControls } from "./WindowCaptionControls";
 
@@ -31,8 +31,8 @@ type AppHeaderProps = {
    *  cluster, or as a full-width row when it sits in the dots menu. */
   viewControl?: HeaderViewControl;
   /** The surface's fixed commands (the shelf's "Select books" and "Manage
-   *  tags"): always in the dots menu, after the arranged items and set apart
-   *  from them — not header items, so the Menus editor never offers them. */
+   *  tags"): always in the dots menu, closing its library group — not header
+   *  items, so the Menus editor never offers them. */
   moreCommands?: MenuOverflowAction[];
   /** The surface's own actions (the Agent page's conversation controls),
    *  shown ahead of the user-arranged shelf items. Atomized so narrow
@@ -143,7 +143,6 @@ export function AppHeader({
   const inlineActionEntries = actions?.slice(0, inlineActionCap) ?? [];
   const collapsedActionEntries = (actions?.slice(inlineActionCap) ?? []).map((entry) => entry.overflow);
   const showSearchInline = capacity >= inlineActionCap + 1;
-  const overflowRows = (entries: HeaderActionEntry[]): MenuOverflowEntry[] => entries.map((entry) => entry.overflow);
 
   // An open collection reads as a pushed view. So does any surface the center
   // navigation cannot round-trip: the back button appears unless BOTH the
@@ -160,6 +159,15 @@ export function AppHeader({
   };
 
   if (isPhone) {
+    const [ownRows = [], ...phoneGroups] = headerMenuGroups({
+      own: collapsedActionEntries,
+      // Every shelf item: the phone header keeps only search inline, never the shelf icons.
+      shelf: [...shelfEntries.visible, ...shelfEntries.overflow].filter(
+        (entry) => entry.id !== "core:search" || !showSearchInline,
+      ),
+      pages: foldedDestinationRows,
+      commands: moreCommands ?? [],
+    });
     return (
       <header
         className={cn(
@@ -207,7 +215,7 @@ export function AppHeader({
               />
             )}
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 pointer-coarse:gap-3">
             {/* Search yields to the overflow menu first; contextual actions
                 collapse next, from the tail; the navigation's tail last. */}
             {showSearchInline && (
@@ -224,28 +232,7 @@ export function AppHeader({
             {inlineActionEntries.map((entry) => (
               <Fragment key={entry.id}>{entry.inline}</Fragment>
             ))}
-            <MenuOverflow
-              entries={[
-                ...foldedDestinationRows,
-                ...(!showSearchInline
-                  ? [
-                      {
-                        id: "core:search",
-                        label: t("header.search"),
-                        icon: <MagnifyingGlass size={16} weight="regular" aria-hidden="true" />,
-                        run: onOpenSearch,
-                      },
-                    ]
-                  : []),
-                ...collapsedActionEntries,
-                // Every shelf item, in the user's order: the phone header
-                // keeps only search inline (above), never the shelf icons.
-                ...overflowRows([...shelfEntries.visible, ...shelfEntries.overflow]).filter(
-                  (entry) => entry.id !== "core:search",
-                ),
-              ]}
-              fixedEntries={moreCommands}
-            />
+            <MenuOverflow entries={ownRows} moreGroups={phoneGroups} />
             <div
               ref={rightSpacerRef}
               aria-hidden="true"
@@ -279,20 +266,25 @@ export function AppHeader({
   }
 
   // Entries past the current capacity collapse into the dots menu, ahead of
-  // the shelf items the user parked there deliberately.
+  // the shelf items of their kind the user parked there deliberately.
   const inlineEntries = clusterEntries.slice(0, capacity);
-  const clusterOverflowRows = overflowRows([...clusterEntries.slice(capacity), ...shelfEntries.overflow]);
+  const [ownRows = [], ...clusterGroups] = headerMenuGroups({
+    own: collapsedActionEntries,
+    shelf: [...shelfEntries.visible.slice(Math.max(0, capacity - actionCount)), ...shelfEntries.overflow],
+    pages: [],
+    commands: moreCommands ?? [],
+  });
 
   // The utility cluster: the surface's actions and the user-arranged shelf
   // items, with a dots menu holding whatever the current width cannot show.
   const headerCluster = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5 pointer-coarse:gap-3">
       {inlineEntries.map((entry, index) => (
         // Keyed by source as well: a surface action and a shelf item are
         // separate entries even if their ids coincide.
         <Fragment key={`${index < actionCount ? "action" : "shelf"}:${entry.id}`}>{entry.inline}</Fragment>
       ))}
-      <MenuOverflow entries={clusterOverflowRows} fixedEntries={moreCommands} />
+      <MenuOverflow entries={ownRows} moreGroups={clusterGroups} />
     </div>
   );
 

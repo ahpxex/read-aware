@@ -32,12 +32,12 @@ afterAll(() => {
 
 const action = (id: string, run: () => void = () => {}): MenuOverflowAction => ({ id, label: id, run });
 
-async function openMenu(entries: MenuOverflowEntry[], fixedEntries: MenuOverflowAction[]) {
+async function openMenu(entries: MenuOverflowEntry[], ...moreGroups: MenuOverflowEntry[][]) {
   const container = dom.window.document.getElementById("root")!;
   let root!: Root;
   await act(async () => {
     root = createRoot(container);
-    root.render(createElement(MenuOverflow, { entries, fixedEntries }));
+    root.render(createElement(MenuOverflow, { entries, moreGroups }));
   });
   const trigger = container.querySelector("button[aria-label='More']") as HTMLElement | null;
   if (trigger) await act(async () => trigger.click());
@@ -51,7 +51,7 @@ function rows(container: Element) {
   );
 }
 
-test("fixed commands follow the arranged items, set apart by a divider", async () => {
+test("further groups follow the entries, each set apart by a divider", async () => {
   let ran = "";
   const { container, root } = await openMenu(
     [action("import"), action("stats")],
@@ -67,11 +67,11 @@ test("fixed commands follow the arranged items, set apart by a divider", async (
   }
 });
 
-test("with nothing arranged, the menu still holds the fixed commands, without a divider", async () => {
-  const { container, root, trigger } = await openMenu([], [action("select"), action("tags")]);
+test("an empty group leaves no divider", async () => {
+  const { container, root, trigger } = await openMenu([], [action("select"), action("tags")], [], [action("settings")]);
   try {
     expect(trigger).not.toBeNull();
-    expect(rows(container)).toEqual(["select", "tags"]);
+    expect(rows(container)).toEqual(["select", "tags", "—", "settings"]);
   } finally {
     await act(async () => root.unmount());
   }

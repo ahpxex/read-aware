@@ -4,6 +4,7 @@ import {
   HEADER_ITEM_GAP,
   HEADER_ITEM_WIDTH,
   HEADER_SAFETY_MARGIN,
+  HEADER_TOUCH_GAP,
   headerClusterCapacity,
   headerClusterRoom,
 } from "./header-cluster-capacity";
@@ -46,6 +47,13 @@ describe("headerClusterCapacity", () => {
       expect(headerClusterCapacity(exact, NAV, 5)).toBe(kept);
       expect(headerClusterCapacity(exact - 1, NAV, 5)).toBe(kept - 1);
     }
+  });
+
+  test("a touch screen's wider gaps leave room for fewer icons", () => {
+    const three = NAV + 3 * HEADER_ITEM_WIDTH + 2 * HEADER_ITEM_GAP;
+    expect(headerClusterCapacity(three, NAV, 5)).toBe(3);
+    expect(headerClusterCapacity(three, NAV, 5, HEADER_TOUCH_GAP)).toBe(2);
+    expect(headerClusterCapacity(three + 2 * (HEADER_TOUCH_GAP - HEADER_ITEM_GAP), NAV, 5, HEADER_TOUCH_GAP)).toBe(3);
   });
 
   test("collapses every icon, never below none, once the navigation fills the room", () => {

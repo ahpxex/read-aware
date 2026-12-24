@@ -1,5 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { headerClusterCapacity, headerClusterRoom } from "../lib/header-cluster-capacity";
+import { useMediaQuery } from "@read-aware/ui/media";
+import {
+  HEADER_ITEM_GAP,
+  HEADER_TOUCH_GAP,
+  headerClusterCapacity,
+  headerClusterRoom,
+} from "../lib/header-cluster-capacity";
 import { fitPrimaryNav } from "../lib/primary-nav-fit";
 
 /** Phones fold the primary navigation once the icons are gone. */
@@ -41,6 +47,7 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
   const rightSpacerRef = useRef<HTMLDivElement | null>(null);
   const [capacity, setCapacity] = useState(itemCount);
   const [fold, setFold] = useState<Fold | null>(null);
+  const gap = useMediaQuery("(pointer: coarse)") ? HEADER_TOUCH_GAP : HEADER_ITEM_GAP;
   const folding = navFolding !== undefined;
   // A string key, so the effect re-measures when the list or its order changes
   // (a reorder keeps the copy's total width, so no resize would report it)
@@ -72,7 +79,7 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
           ? Math.max(navBox.scrollWidth, navBox.clientWidth)
           : 0;
 
-      const nextCapacity = headerClusterCapacity(room, nav, itemCount);
+      const nextCapacity = headerClusterCapacity(room, nav, itemCount, gap);
       setCapacity((current) => (current === nextCapacity ? current : nextCapacity));
 
       let nextFold: Fold | null = null;
@@ -102,7 +109,7 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
       if (ref.current) observer.observe(ref.current);
     }
     return () => observer.disconnect();
-  }, [itemCount, folding, idsKey, activeId]);
+  }, [itemCount, gap, folding, idsKey, activeId]);
 
   const navVisible = fold !== null && fold.key === idsKey ? fold.visible : null;
   return { containerRef, fixedLeftRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible };

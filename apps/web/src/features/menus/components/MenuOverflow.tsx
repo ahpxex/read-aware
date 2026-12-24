@@ -6,7 +6,7 @@
  * into a layout it was not built for.
  */
 import { Check, DotsThreeVertical } from "@phosphor-icons/react";
-import { useState, type ReactElement, type ReactNode } from "react";
+import { Fragment, useState, type ReactElement, type ReactNode } from "react";
 import { Button, buttonClassName, Divider, Popover } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
@@ -55,7 +55,10 @@ export type MenuOverflowAccessory = {
 
 export type MenuOverflowEntry = MenuOverflowAction | MenuOverflowRow | MenuOverflowAccessory;
 
-const ROW_CLASS = "w-full justify-start rounded-control px-2 text-left";
+const ROW_CLASS = "w-full justify-start rounded-control px-2 text-left pointer-coarse:h-11";
+
+/** An action of a dense bar (the selection menu) on a touch screen: as tall as a fingertip, a full bar of them as wide as a phone. */
+export const FINGER_SIZE = "pointer-coarse:h-11 pointer-coarse:w-10 pointer-coarse:[&_svg]:size-[18px]";
 
 /** The plain action row's button styling, for a `row` widget's trigger. Lay
  *  out the trigger content like a plain row — the icon in a `text-fg-muted`
@@ -65,12 +68,8 @@ export const menuOverflowRowClass = buttonClassName({ variant: "ghost", size: "s
 type MenuOverflowProps = {
   /** The user-arranged items that do not show inline (and, at narrow widths, those that no longer fit). */
   entries: MenuOverflowEntry[];
-  /**
-   * The surface's own fixed commands (the shelf's "Select books", "Manage
-   * tags"): listed after the arranged items, set apart by a divider. They
-   * live only here — never inline, never in the Menus editor.
-   */
-  fixedEntries?: MenuOverflowAction[];
+  /** Further groups, listed after `entries` in turn, each set apart by a divider; an empty one leaves none. */
+  moreGroups?: MenuOverflowEntry[][];
   /** Extra classes on the Popover root (e.g. pointer-events fixes). */
   className?: string;
   align?: "left" | "right";
@@ -78,16 +77,11 @@ type MenuOverflowProps = {
   size?: "sm" | "md";
 };
 
-export function MenuOverflow({
-  entries,
-  fixedEntries = [],
-  className,
-  align = "right",
-  size = "md",
-}: MenuOverflowProps) {
+export function MenuOverflow({ entries, moreGroups = [], className, align = "right", size = "md" }: MenuOverflowProps) {
   const { t } = useTranslation("settings");
   const [open, setOpen] = useState(false);
-  if (entries.length === 0 && fixedEntries.length === 0) return null;
+  const groups = [entries, ...moreGroups].filter((group) => group.length > 0);
+  if (groups.length === 0) return null;
 
   const actionRow = (entry: MenuOverflowAction) => (
     <Button
@@ -108,6 +102,22 @@ export function MenuOverflow({
     </Button>
   );
 
+  const entryRow = (entry: MenuOverflowEntry) => {
+    if (entry.row !== undefined) return entry.row;
+    if (entry.accessory === undefined) return actionRow(entry);
+    return (
+      // The control keeps its own trigger, visible and keyboard
+      // reachable; the label beside it only names it.
+      <div className="flex h-8 items-center justify-between gap-2 rounded-control px-2 text-sm text-fg-muted pointer-coarse:h-11">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {entry.icon}
+          <span className="truncate">{entry.label}</span>
+        </span>
+        <div className="shrink-0">{entry.accessory}</div>
+      </div>
+    );
+  };
+
   return (
     <Popover
       open={open}
@@ -120,7 +130,7 @@ export function MenuOverflow({
         <span
           className={cn(
             "flex items-center justify-center rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg",
-            size === "md" ? "h-8 w-8" : "h-7 w-7",
+            size === "md" ? "h-8 w-8" : cn("h-7 w-7", FINGER_SIZE),
           )}
         >
           <DotsThreeVertical size={size === "md" ? 18 : 16} weight="bold" aria-hidden="true" />
@@ -130,38 +140,23 @@ export function MenuOverflow({
       // the nested panel grows outward past the menu bounds. Scroll capping
       // only applies to plain action lists.
       panelClassName={
-        entries.some((entry) => entry.run === undefined)
+        groups.some((group) => group.some((entry) => entry.run === undefined))
           ? "w-56 overflow-visible p-1"
-          : "max-h-72 w-56 overflow-y-auto p-1"
+          : "max-h-[min(28rem,70dvh)] w-56 overflow-y-auto p-1"
       }
     >
       <ul className="flex flex-col">
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            {entry.row !== undefined ? (
-              entry.row
-            ) : entry.accessory !== undefined ? (
-              // The control keeps its own trigger, visible and keyboard
-              // reachable; the label beside it only names it.
-              <div className="flex h-8 items-center justify-between gap-2 rounded-control px-2 text-sm text-fg-muted">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  {entry.icon}
-                  <span className="truncate">{entry.label}</span>
-                </span>
-                <div className="shrink-0">{entry.accessory}</div>
-              </div>
-            ) : (
-              actionRow(entry)
+        {groups.map((group, index) => (
+          <Fragment key={group[0]!.id}>
+            {index > 0 && (
+              <li role="none">
+                <Divider className="-mx-1 my-1" />
+              </li>
             )}
-          </li>
-        ))}
-        {entries.length > 0 && fixedEntries.length > 0 && (
-          <li role="none">
-            <Divider className="-mx-1 my-1" />
-          </li>
-        )}
-        {fixedEntries.map((entry) => (
-          <li key={entry.id}>{actionRow(entry)}</li>
+            {group.map((entry) => (
+              <li key={entry.id}>{entryRow(entry)}</li>
+            ))}
+          </Fragment>
         ))}
       </ul>
     </Popover>

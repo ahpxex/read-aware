@@ -14,6 +14,7 @@ export { readerToolbarPlacementAtom, type ReaderToolbarPlacement } from "./state
 // The app header renders the primary navigation and the shelf header from
 // the resolved layouts, and shares the generic dots menu.
 export {
+  FINGER_SIZE,
   MenuOverflow,
   menuOverflowRowClass,
   type MenuOverflowAction,

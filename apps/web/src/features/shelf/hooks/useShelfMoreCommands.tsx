@@ -7,7 +7,7 @@ import { useEnterShelfSelection } from "./useShelfSelection";
 /**
  * The shelf's fixed commands for the header's dots menu: selecting books for
  * batch actions and managing tags. Shelf-wide management, not header items —
- * they always sit at the end of that menu and are never user-arranged.
+ * they always close that menu's library group and are never user-arranged.
  */
 export function useShelfMoreCommands(onManageTags: () => void): MenuOverflowAction[] {
   const { t } = useTranslation("shelf");

@@ -354,7 +354,7 @@ export const PhoneNavigationFolds: Story = {
   play: async ({ canvasElement }) => {
     await expectPhoneWidth(canvasElement);
     await expect(navLabels(canvasElement)).not.toContain("Reading stats");
-    await expect((await moreRows(canvasElement))[0]).toBe("Reading stats");
+    await expect(await moreRows(canvasElement)).toContain("Reading stats");
     await expectEachPlacedOnce(canvasElement, ["Library", "Agent", "Notes", "Reading stats"]);
   },
 };

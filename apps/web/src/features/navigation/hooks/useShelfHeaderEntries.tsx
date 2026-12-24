@@ -10,7 +10,6 @@
  */
 import { FolderPlus, GearSix, MagnifyingGlass, Plus, type Icon } from "@phosphor-icons/react";
 import { IconButton, Tooltip } from "@read-aware/ui";
-import { cn } from "@read-aware/ui/cn";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "@/i18n";
 import type { TopNav } from "@/state/ui";
@@ -25,10 +24,9 @@ import {
   renderPluginIcon,
   type RegisteredHeaderAction,
 } from "@/features/plugins";
-import type { HeaderActionEntry, HeaderViewControl } from "../lib/header-actions";
+import type { HeaderViewControl, ShelfHeaderEntry } from "../lib/header-actions";
 
-export const headerIconButtonClass =
-  "relative text-fg-muted hover:text-fg before:absolute before:-inset-1 before:content-['']";
+export const headerIconButtonClass = "text-fg-muted hover:text-fg";
 
 type ShelfHeaderOptions = {
   activeTopNav: TopNav;
@@ -46,9 +44,9 @@ type CoreAction = { label: string; tooltip?: string; Icon: Icon; run: () => void
 
 export type ShelfHeaderEntries = {
   /** The user's inline items, in order. */
-  visible: HeaderActionEntry[];
+  visible: ShelfHeaderEntry[];
   /** The items the user placed in the "More" menu. */
-  overflow: HeaderActionEntry[];
+  overflow: ShelfHeaderEntry[];
 };
 
 export function useShelfHeaderEntries({
@@ -87,8 +85,9 @@ export function useShelfHeaderEntries({
     "core:settings": { label: t("header.settings"), Icon: GearSix, run: onOpenSettings },
   };
 
-  const coreActionEntry = (id: string, action: CoreAction): HeaderActionEntry => ({
+  const coreActionEntry = (id: string, action: CoreAction): ShelfHeaderEntry => ({
     id,
+    kind: id === "core:settings" ? "settings" : "library",
     inline: (
       <Tooltip content={action.tooltip ?? action.label} side="bottom">
         <IconButton
@@ -110,12 +109,13 @@ export function useShelfHeaderEntries({
     },
   });
 
-  const destinationEntry = (destination: Destination): HeaderActionEntry => {
+  const destinationEntry = (destination: Destination): ShelfHeaderEntry => {
     const active = activeTopNav === destination.topNav;
     // Pressing the page you are on returns to the shelf, like a toggle.
     const run = () => onTopNavChange(active ? "shelf" : destination.topNav);
     return {
       id: destination.id,
+      kind: "page",
       inline: (
         <Tooltip content={destination.label} side="bottom">
           <IconButton
@@ -123,10 +123,7 @@ export function useShelfHeaderEntries({
             size="sm"
             aria-pressed={active}
             onClick={run}
-            className={cn(
-              "relative before:absolute before:-inset-1 before:content-['']",
-              active ? "text-fg" : "text-fg-muted hover:text-fg",
-            )}
+            className={active ? "text-fg" : "text-fg-muted hover:text-fg"}
             icon={destination.icon(16, active)}
           />
         </Tooltip>
@@ -135,8 +132,9 @@ export function useShelfHeaderEntries({
     };
   };
 
-  const pluginEntry = (id: string, action: RegisteredHeaderAction): HeaderActionEntry => ({
+  const pluginEntry = (id: string, action: RegisteredHeaderAction): ShelfHeaderEntry => ({
     id,
+    kind: isPluginPage(action) ? "page" : "library",
     inline: <PluginHeaderItem action={action} onOpenPage={(key) => onTopNavChange(`plugin:${key}`)} />,
     overflow: {
       id,
@@ -151,12 +149,12 @@ export function useShelfHeaderEntries({
     },
   });
 
-  const entryFor = (id: string): HeaderActionEntry | null => {
+  const entryFor = (id: string): ShelfHeaderEntry | null => {
     const coreAction = coreActions[id];
     if (coreAction) return coreActionEntry(id, coreAction);
     if (id === "core:viewControl") {
       if (!viewControl) return null;
-      return { id, inline: viewControl.inline, overflow: { id, row: viewControl.menuRow } };
+      return { id, kind: "library", inline: viewControl.inline, overflow: { id, row: viewControl.menuRow } };
     }
     if (id.startsWith("plugin:")) {
       const action = headerActions.find((entry) => pluginMenuId(entry.key) === id);
@@ -169,6 +167,6 @@ export function useShelfHeaderEntries({
   };
 
   const entries = (ids: readonly string[]) =>
-    ids.map(entryFor).filter((entry): entry is HeaderActionEntry => entry !== null);
+    ids.map(entryFor).filter((entry): entry is ShelfHeaderEntry => entry !== null);
   return { visible: entries(layout.visible), overflow: entries(layout.overflow) };
 }

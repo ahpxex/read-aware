@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act, useState } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
+import type { MenuOverflowAction } from "@/features/menus";
 import { MENU_CONFIG_KEY, type MenuConfig } from "@/features/menus/state/menu-config";
 import { contributionKey } from "@/features/plugins/lib/plugin-types";
 import { registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
@@ -55,7 +56,7 @@ async function arrangeNavigation() {
 }
 
 /** The header as App renders it, following the page it navigates to. */
-function Header() {
+function Header({ moreCommands }: { moreCommands?: MenuOverflowAction[] } = {}) {
   const [page, setPage] = useState<TopNav>("shelf");
   return (
     <>
@@ -68,6 +69,7 @@ function Header() {
         onOpenSettings={() => {}}
         onOpenSearch={() => {}}
         onTopNavChange={setPage}
+        moreCommands={moreCommands}
       />
       <p>{`Showing ${page}`}</p>
     </>
@@ -120,4 +122,36 @@ test("a stored page whose plugin is gone is skipped, and the navigation still le
   expect(pages()).toEqual(["Library", "Agent", "Notes"]);
   await app.user.click(app.screen.getByRole("button", { name: "Agent" }));
   expect(app.screen.getByText("Showing agent")).toBeDefined();
+});
+
+test("the More menu lists what works on the library, then the other pages, then Settings", async () => {
+  // Arranged by the reader in another order, which holds within each group.
+  const config: Partial<MenuConfig> = {
+    shelfHeader: {
+      visible: ["core:search"],
+      overflow: ["core:settings", "core:importFolder", "core:stats", `plugin:${FEEDS}`, "core:import"],
+    },
+  };
+  await seedLocalKV({ [MENU_CONFIG_KEY]: JSON.stringify(config) });
+  registerFeeds();
+  await app.render(<Header moreCommands={[{ id: "shelf:selectBooks", label: "Select books", run: () => {} }]} />);
+  await app.user.click(app.screen.getByRole("button", { name: "More" }));
+
+  const menu = app.screen.getByRole("button", { name: "Import folder" }).closest("ul")!;
+  const rows = [...menu.querySelectorAll(":scope > li")].map((row) =>
+    row.querySelector("hr") ? "—" : row.textContent!.trim(),
+  );
+  expect(rows).toEqual([
+    // jsdom measures no room for an icon, so search is in the menu as well.
+    "Search",
+    // Together, whatever the order the reader keeps the icons in.
+    "Import",
+    "Import folder",
+    "Select books",
+    "—",
+    "Reading stats",
+    "Feeds",
+    "—",
+    "Settings",
+  ]);
 });

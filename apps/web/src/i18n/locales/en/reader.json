@@ -305,6 +305,7 @@
   "marks": {
     "title": "Highlights & notes",
     "allBooks": "All books",
+    "allNotes": "All notes",
     "books": "Books",
     "removedBook": "Removed book",
     "empty": "No highlights or notes yet. Select text while reading to mark it.",
@@ -318,6 +319,7 @@
     "noMatches": "Nothing matches “{{query}}”.",
     "nothingToShow": "Nothing to show.",
     "import": {
+      "menu": "Import notes",
       "action": "Import from another app",
       "title": "Import highlights and notes",
       "intro": "Choose Kindle's “My Clippings.txt”, a KOReader book settings file (metadata.*.lua) or Kobo's “KoboReader.sqlite”.",

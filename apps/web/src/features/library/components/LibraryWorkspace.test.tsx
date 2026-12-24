@@ -15,6 +15,7 @@ import { eventually } from "@tests/helpers/eventually";
 import { emitAppEvent } from "@/platform/app-events";
 import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
 import { BOOK_DRAG_TYPE } from "@/features/shelf/lib/book-drag";
+import { PageTitleSlot } from "@/features/navigation/components/PageTitle";
 import { useLibraryController } from "../hooks/useLibraryController";
 import type { Collection, LibraryBookRow } from "../lib/library-types";
 import {
@@ -415,4 +416,47 @@ test("a selected book drags the whole selection; any other book drags only itsel
   await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden", "emma"] }));
   expect(await dragged("Emma")).toEqual(["walden", "emma"]);
   expect(await dragged("Persuasion")).toEqual(["persuasion"]);
+});
+
+test("the title in a phone's header says what the shelf shows, and opens a collection or every book", async () => {
+  const essays: Collection = {
+    id: "essays",
+    name: "Essays",
+    createdAt: "2026-12-01T10:00:00.000Z",
+    lastOpenedAt: null,
+  };
+  storeLibrary([row("walden", "Walden", { collectionId: "essays" }), row("cape-cod", "Cape Cod")], [essays]);
+  // Opening one is recorded, which the shelf does not wait for.
+  app.native.answer("commit_events", { appended: 1, applied: 1 });
+  await app.render(
+    <>
+      <PageTitleSlot page="shelf" />
+      <Shelf />
+    </>,
+  );
+  const title = await app.screen.findByRole("combobox", { name: "Collections" });
+  expect(title.textContent).toBe("All books");
+
+  await app.user.click(title);
+  expect(app.screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["All books2", "Essays1"]);
+  await app.user.click(app.screen.getByRole("option", { name: /^Essays/ }));
+  expect(title.textContent).toBe("Essays");
+  expect(await app.screen.findByRole("button", { name: "Info about Walden" })).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Info about Cape Cod" })).toBeNull();
+
+  await app.user.click(title);
+  await app.user.click(app.screen.getByRole("option", { name: /^All books/ }));
+  expect(await app.screen.findByRole("button", { name: "Info about Cape Cod" })).toBeDefined();
+});
+
+test("without collections the title in a phone's header is only text", async () => {
+  storeLibrary([row("walden", "Walden")]);
+  await app.render(
+    <>
+      <PageTitleSlot page="shelf" />
+      <Shelf />
+    </>,
+  );
+  expect(await app.screen.findByText("All books")).toBeDefined();
+  expect(app.screen.queryByRole("combobox")).toBeNull();
 });

@@ -305,6 +305,7 @@
   "marks": {
     "title": "Markierungen & Notizen",
     "allBooks": "Alle Bücher",
+    "allNotes": "Alle Notizen",
     "books": "Bücher",
     "removedBook": "Entferntes Buch",
     "empty": "Noch keine Markierungen oder Notizen. Wähle beim Lesen Text aus, um ihn zu markieren.",
@@ -318,6 +319,7 @@
     "noMatches": "Keine Treffer für „{{query}}“.",
     "nothingToShow": "Nichts anzuzeigen.",
     "import": {
+      "menu": "Notizen importieren",
       "action": "Aus einer anderen App importieren",
       "title": "Markierungen und Notizen importieren",
       "intro": "Wähle Kindles „My Clippings.txt“, eine KOReader-Buchdatei (metadata.*.lua) oder Kobos „KoboReader.sqlite“.",

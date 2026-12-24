@@ -302,6 +302,7 @@
   "marks": {
     "title": "高亮與筆記",
     "allBooks": "所有書籍",
+    "allNotes": "所有筆記",
     "books": "書籍",
     "removedBook": "已移除的書",
     "empty": "還沒有螢光標示或筆記。閱讀時選取文字即可標註。",
@@ -315,6 +316,7 @@
     "noMatches": "沒有與「{{query}}」相符的內容。",
     "nothingToShow": "沒有可顯示的內容。",
     "import": {
+      "menu": "匯入筆記",
       "action": "從其他應用程式匯入",
       "title": "匯入標註與筆記",
       "intro": "選擇 Kindle 的「My Clippings.txt」、KOReader 的書籍設定檔（metadata.*.lua）或 Kobo 的「KoboReader.sqlite」。",

@@ -10,6 +10,7 @@ import {
   sampleQuestions,
 } from "@/features/shelf/components/book-dialogs.fixtures";
 import { groupMarksByBook } from "../lib/marks-by-book";
+import { PageTitleSlot } from "@/features/navigation/components/PageTitle";
 import type { Highlight, Note } from "../lib/annotation-types";
 import { AnnotationsWorkspaceView, type AnnotationsWorkspaceViewProps } from "./AnnotationsWorkspaceView";
 import { expectScrollsToEdge, findScroller, textStart } from "@/story-support/surface-edge";
@@ -69,6 +70,11 @@ function Interactive(props: Partial<AnnotationsWorkspaceViewProps>) {
   const [query, setQuery] = useState(props.query ?? "");
   return (
     <div className="h-[40rem] w-full bg-[var(--ra-main-surface-color)]">
+      {props.titleInHeader && (
+        <div className="flex h-12 items-center px-5">
+          <PageTitleSlot page="annotations" />
+        </div>
+      )}
       <AnnotationsWorkspaceView
         books={allBooks}
         isLoading={false}
@@ -207,4 +213,19 @@ export const Failed: Story = {
 /** On a phone the book list becomes a menu above the marks. */
 export const Phone: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** With the navigation at the bottom, the page's title in the header is that menu, and the marks start a row higher. */
+export const PhoneTitleInHeader: Story = {
+  globals: Phone.globals,
+  args: { titleInHeader: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = await canvas.findByRole("combobox", { name: "Books" });
+    await expect(title).toHaveTextContent("All notes");
+    await userEvent.click(title);
+    await userEvent.click(within(document.body).getByRole("option", { name: /^Walden/ }));
+    await expect(title).toHaveTextContent("Walden");
+    await expect(canvas.queryByText(/waxwing/)).toBeNull();
+  },
 };

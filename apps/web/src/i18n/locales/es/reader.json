@@ -308,6 +308,7 @@
   "marks": {
     "title": "Subrayados y notas",
     "allBooks": "Todos los libros",
+    "allNotes": "Todas las notas",
     "books": "Libros",
     "removedBook": "Libro eliminado",
     "empty": "Aún no hay subrayados ni notas. Selecciona texto mientras lees para marcarlo.",
@@ -321,6 +322,7 @@
     "noMatches": "Nada coincide con «{{query}}».",
     "nothingToShow": "No hay nada que mostrar.",
     "import": {
+      "menu": "Importar notas",
       "action": "Importar desde otra app",
       "title": "Importar subrayados y notas",
       "intro": "Elige «My Clippings.txt» de Kindle, un archivo de ajustes de libro de KOReader (metadata.*.lua) o «KoboReader.sqlite» de Kobo.",

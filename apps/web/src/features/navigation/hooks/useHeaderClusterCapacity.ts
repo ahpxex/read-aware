@@ -8,7 +8,7 @@ import {
 } from "../lib/header-cluster-capacity";
 import { fitPrimaryNav } from "../lib/primary-nav-fit";
 
-/** Phones fold the primary navigation once the icons are gone. */
+/** Phones fold the primary navigation once the icons are gone. No ids when a page's title stands in its place. */
 type NavFolding = {
   /** The navigation's destination ids, in the order the measuring copy renders them. */
   ids: readonly string[];
@@ -42,6 +42,7 @@ type Fold = { key: string; visible: string[] };
 export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFolding) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fixedLeftRef = useRef<HTMLSpanElement | null>(null);
+  const statusRef = useRef<HTMLSpanElement | null>(null);
   const navBoxRef = useRef<HTMLDivElement | null>(null);
   const navMeasureRef = useRef<HTMLDivElement | null>(null);
   const rightSpacerRef = useRef<HTMLDivElement | null>(null);
@@ -64,9 +65,11 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
       const styles = getComputedStyle(container);
       const content = container.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
       const fixedLeft = fixedLeftRef.current?.getBoundingClientRect().width ?? 0;
+      // The status chips beside a page's title; with the navigation in the header they are in the fixed part.
+      const status = statusRef.current?.getBoundingClientRect().width ?? 0;
       const rightSpacer = rightSpacerRef.current?.getBoundingClientRect().width ?? 0;
       // Room for the navigation and the icons together, the dots menu aside.
-      const room = headerClusterRoom({ content, fixedLeft, rightSpacer });
+      const room = headerClusterRoom({ content, fixedLeft: fixedLeft + status, rightSpacer });
 
       const measured = folding ? navMeasureRef.current : null;
       const items = measured ? [...measured.querySelectorAll<HTMLElement>("button")] : [];
@@ -105,12 +108,12 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(container);
-    for (const ref of [fixedLeftRef, navBoxRef, navMeasureRef]) {
+    for (const ref of [fixedLeftRef, statusRef, navBoxRef, navMeasureRef]) {
       if (ref.current) observer.observe(ref.current);
     }
     return () => observer.disconnect();
   }, [itemCount, gap, folding, idsKey, activeId]);
 
   const navVisible = fold !== null && fold.key === idsKey ? fold.visible : null;
-  return { containerRef, fixedLeftRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible };
+  return { containerRef, fixedLeftRef, statusRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible };
 }

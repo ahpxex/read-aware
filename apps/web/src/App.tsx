@@ -23,6 +23,7 @@ import { useScreenKeyboard } from "./features/navigation/hooks/useScreenKeyboard
 import { usePrimaryNavPlacement, usePrimaryNavPlacementOffered } from "./features/menus";
 import { useAgentHeaderActions } from "./features/agent/hooks/useAgentHeaderActions";
 import { threadsPaletteOpenAtom } from "./features/agent/state/threads-palette";
+import { useAnnotationsMoreCommands } from "./features/annotations/hooks/useAnnotationsMoreCommands";
 import { usePluginAgentHeaderEntries } from "./features/plugins/hooks/usePluginAgentHeaderEntries";
 import { SyncIndicator } from "./features/sync";
 import { UpdateIndicator, useSoftwareUpdate, WhatsNewDialog } from "./features/update";
@@ -174,6 +175,7 @@ function App() {
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
   const openTagManager = useCallback(() => setTagManagerOpen(true), []);
   const shelfCommands = useShelfMoreCommands(openTagManager);
+  const annotationsCommands = useAnnotationsMoreCommands();
   const library = useLibraryController();
   const reader = useReaderSession({
     applyOptimisticProgress: library.applyOptimisticProgress,
@@ -576,7 +578,13 @@ function App() {
             viewControl={
               activeTopNav === "shelf" ? { inline: <ShelfViewMenu />, menuRow: <ShelfViewMenu menuItem /> } : undefined
             }
-            moreCommands={activeTopNav === "shelf" ? shelfCommands : undefined}
+            moreCommands={
+              activeTopNav === "shelf"
+                ? shelfCommands
+                : activeTopNav === "annotations" && navigationPlacement === "bottom"
+                  ? annotationsCommands
+                  : undefined
+            }
             actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
             contentRef={pageAreaRef}
             navigationPlacement={navigationPlacement}

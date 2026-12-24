@@ -302,6 +302,7 @@
   "marks": {
     "title": "ハイライトとメモ",
     "allBooks": "すべての本",
+    "allNotes": "すべてのメモ",
     "books": "本",
     "removedBook": "削除された本",
     "empty": "まだハイライトやメモはありません。読書中にテキストを選択するとマークできます。",
@@ -315,6 +316,7 @@
     "noMatches": "「{{query}}」に一致するものはありません。",
     "nothingToShow": "表示するものがありません。",
     "import": {
+      "menu": "メモを読み込む",
       "action": "ほかのアプリから読み込む",
       "title": "ハイライトとメモを読み込む",
       "intro": "Kindle の「My Clippings.txt」、KOReader の本の設定ファイル（metadata.*.lua）、Kobo の「KoboReader.sqlite」を選んでください。",

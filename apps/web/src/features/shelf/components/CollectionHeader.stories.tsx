@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import type { Collection } from "@/features/library/lib/library-types";
 import { CollectionHeader } from "./CollectionHeader";
 
@@ -50,6 +50,18 @@ export const LongName: Story = {
   args: {
     collection: { ...collection, name: "Twentieth-century continental philosophy and its critics" },
     count: 41,
+  },
+};
+
+/** On a phone whose header names the collection: the count and the actions, on one line. */
+export const NameInHeader: Story = {
+  args: { nameInHeader: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText("Philosophy")).toBeNull();
+    await expect(canvas.getByText("12 books")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Rename collection" }));
+    await expect(canvas.getByRole("textbox", { name: "Collection name" })).toHaveValue("Philosophy");
   },
 };
 

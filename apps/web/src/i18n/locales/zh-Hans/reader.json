@@ -302,6 +302,7 @@
   "marks": {
     "title": "高亮与笔记",
     "allBooks": "所有书籍",
+    "allNotes": "所有笔记",
     "books": "书籍",
     "removedBook": "已移除的书",
     "empty": "还没有高亮或笔记。阅读时选中文字即可标注。",
@@ -315,6 +316,7 @@
     "noMatches": "没有与“{{query}}”匹配的内容。",
     "nothingToShow": "暂无内容。",
     "import": {
+      "menu": "导入笔记",
       "action": "从其他应用导入",
       "title": "导入标注与笔记",
       "intro": "选择 Kindle 的“My Clippings.txt”、KOReader 的书籍设置文件（metadata.*.lua）或 Kobo 的“KoboReader.sqlite”。",

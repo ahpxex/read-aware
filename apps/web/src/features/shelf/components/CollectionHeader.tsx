@@ -8,6 +8,8 @@ import { PluginContextMenu } from "@/features/plugins/components/PluginContextMe
 type CollectionHeaderProps = {
   collection: Collection;
   count: number;
+  /** The app header already says which collection this is: only its count and its actions stand here. */
+  nameInHeader?: boolean;
   onRename: (name: string) => void;
   onDelete: () => void;
 };
@@ -17,7 +19,13 @@ type CollectionHeaderProps = {
  * book count, and a delete action. Back to the shelf lives in the app header.
  * Mount with a `key` of the collection id so the inline draft resets per group.
  */
-export function CollectionHeader({ collection, count, onRename, onDelete }: CollectionHeaderProps) {
+export function CollectionHeader({
+  collection,
+  count,
+  nameInHeader = false,
+  onRename,
+  onDelete,
+}: CollectionHeaderProps) {
   const { t } = useTranslation("shelf");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(collection.name);
@@ -29,8 +37,12 @@ export function CollectionHeader({ collection, count, onRename, onDelete }: Coll
     setEditing(false);
   }
 
+  // At the end of the row their tooltips would reach past the page, which could then scroll sideways.
+  const tooltipAlign = nameInHeader ? "end" : undefined;
+  const countLine = <Body className="text-sm tabular-nums text-fg-muted">{t("books", { count })}</Body>;
+
   return (
-    <div className="mb-8">
+    <div className={nameInHeader ? "mb-4" : "mb-8"}>
       <div className="flex items-center gap-2">
         {editing ? (
           <TextField
@@ -50,13 +62,15 @@ export function CollectionHeader({ collection, count, onRename, onDelete }: Coll
             }}
             className="min-w-0 flex-1"
           />
+        ) : nameInHeader ? (
+          <div className="min-w-0 flex-1">{countLine}</div>
         ) : (
           <Heading size="2xl" className="min-w-0 truncate">
             {collection.name}
           </Heading>
         )}
         {!editing && (
-          <Tooltip content={t("collection.rename")} side="bottom">
+          <Tooltip content={t("collection.rename")} side="bottom" align={tooltipAlign}>
             <IconButton
               label={t("collection.renameAction")}
               size="sm"
@@ -68,7 +82,7 @@ export function CollectionHeader({ collection, count, onRename, onDelete }: Coll
             />
           </Tooltip>
         )}
-        <Tooltip content={t("collection.deleteTooltip")} side="bottom">
+        <Tooltip content={t("collection.deleteTooltip")} side="bottom" align={tooltipAlign}>
           <IconButton
             label={t("collection.deleteAction")}
             size="sm"
@@ -80,7 +94,7 @@ export function CollectionHeader({ collection, count, onRename, onDelete }: Coll
         <PluginContextMenu input={{ surface: "collection", collection }} />
       </div>
 
-      <Body className="mt-1 text-sm tabular-nums text-fg-muted">{t("books", { count })}</Body>
+      {!nameInHeader && <div className="mt-1">{countLine}</div>}
 
       <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)} title={t("collection.deleteTitle")}>
         <div className="space-y-4">

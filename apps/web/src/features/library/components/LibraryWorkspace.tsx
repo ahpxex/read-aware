@@ -16,6 +16,8 @@ import { useShelfBookDrag } from "@/features/shelf/hooks/useShelfBookDrag";
 import { useShelfSelection } from "@/features/shelf/hooks/useShelfSelection";
 import { useBookExport } from "../hooks/useBookExport";
 import { useCollectionLevel } from "../hooks/useCollectionLevel";
+import { usePageTitleInHeader } from "@/features/navigation";
+import { ShelfPageTitle } from "./ShelfPageTitle";
 import { activeCollectionAtom, shelfViewAtom } from "@/state/ui";
 import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-types";
 
@@ -195,6 +197,12 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
     [visible, shelfCollections, shelfView, t],
   );
 
+  const openCollection = (id: string | null) => {
+    setActiveCollectionId(id);
+    if (id) onOpenCollection(id);
+  };
+
+  const titleInHeader = usePageTitleInHeader();
   const collectionCount = activeCollection ? books.filter((b) => b.collectionId === activeCollection.id).length : 0;
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -214,6 +222,16 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
           : "pb-[max(2rem,calc(1rem+var(--ra-safe-bottom)))] sm:pb-[max(2.5rem,calc(1rem+var(--ra-safe-bottom)))]",
       )}
     >
+      <ShelfPageTitle
+        books={books}
+        collections={collections}
+        activeCollection={activeCollection}
+        onOpen={(id) => {
+          // What is selected here is out of sight there.
+          if (active) exit();
+          openCollection(id);
+        }}
+      />
       {/* While a drag is in flight the dock takes the toolbar's spot — both
           are fixed bottom-center, and mid-drag the drop zones are the only
           actionable surface anyway. */}
@@ -288,6 +306,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
               key={activeCollection.id}
               collection={activeCollection}
               count={collectionCount}
+              nameInHeader={titleInHeader}
               onRename={(name) => onRenameCollection(activeCollection.id, name)}
               onDelete={() => {
                 onDeleteCollection(activeCollection.id);
@@ -313,10 +332,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
               onDropBooksOnBook={activeCollection ? undefined : mergeDraggedBooks}
               onAddToCollection={addBookToCollection}
               onStartSelection={startSelectionWith}
-              onOpenCollection={(id) => {
-                setActiveCollectionId(id);
-                onOpenCollection(id);
-              }}
+              onOpenCollection={openCollection}
               selecting={active}
               selectedIds={selectedIds}
               onSelect={onOpenBook}

@@ -4,18 +4,30 @@
  * (`useAnnotationsWorkspace`) and the import from other reading apps
  * (`useAnnotationImport`); the page itself is `AnnotationsWorkspaceView`.
  */
+import { useEffect } from "react";
+import { useAtom } from "jotai";
+import { usePageTitleInHeader } from "@/features/navigation";
 import type { LibraryBook } from "@/features/library";
 import { useAnnotationImport } from "../hooks/useAnnotationImport";
 import { useAnnotationsWorkspace } from "../hooks/useAnnotationsWorkspace";
+import { annotationImportRequestedAtom } from "../state/import-request";
 import { AnnotationImportDialog } from "./AnnotationImportDialog";
 import { AnnotationsWorkspaceView } from "./AnnotationsWorkspaceView";
 
 export function AnnotationsWorkspace({ books }: { books: LibraryBook[] }) {
   const state = useAnnotationsWorkspace(books);
   const importer = useAnnotationImport(books);
+  const [importRequested, setImportRequested] = useAtom(annotationImportRequestedAtom);
+  const { open: openImport } = importer;
+  useEffect(() => {
+    if (!importRequested) return;
+    setImportRequested(false);
+    openImport();
+  }, [importRequested, setImportRequested, openImport]);
   return (
     <>
       <AnnotationsWorkspaceView
+        titleInHeader={usePageTitleInHeader()}
         books={state.books}
         selectedBookId={state.selectedBookId}
         selectedBook={state.selectedBook}

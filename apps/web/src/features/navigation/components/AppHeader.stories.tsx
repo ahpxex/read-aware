@@ -22,6 +22,7 @@ import { UpdateIndicator } from "@/features/update/components/UpdateIndicator";
 import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import type { HeaderActionEntry } from "../lib/header-actions";
 import { AppHeader } from "./AppHeader";
+import { PageTitle, type PageTitleChoice } from "./PageTitle";
 import { shelfViewControl } from "./header.fixtures";
 
 const pluginActions: RegisteredHeaderAction[] = [
@@ -505,17 +506,27 @@ export const PhoneLineOnScroll: Story = {
 };
 
 /**
- * A phone whose navigation is a bar at the bottom: the header names the page,
- * at the page's margin, and keeps two of the page's own actions.
+ * A phone whose navigation is a bar at the bottom: the header says what the
+ * page shows, at the page's margin, and keeps two of the page's own actions.
+ * A long title is cut short; it takes no icon's place.
  */
 export const PhoneNavigationAtBottom: Story = {
   globals: PhoneWidth.globals,
   args: { activeTopNav: "agent", actions: conversationActions, navigationPlacement: "bottom" },
+  render: (args) => (
+    <>
+      <AppHeader {...args} />
+      <PageTitle page="agent" text="What the Karamazov brothers owe their father" />
+    </>
+  ),
   decorators: [...(PhoneWidth.decorators as Decorator[]), withAtoms(seed(headerActionsAtom, pluginActions))],
   play: async ({ canvasElement }) => {
     await expectPhoneWidth(canvasElement);
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
+    const title = await canvas.findByRole("heading", { level: 1, name: /^Agent, What the Karamazov/ });
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvas.getByRole("button", { name: "Search" }).getBoundingClientRect().left,
+    );
     await expect(canvas.queryByRole("navigation")).toBeNull();
     // A menu's trigger and a plain icon button stand on one line.
     const middle = (name: string) => {
@@ -529,10 +540,48 @@ export const PhoneNavigationAtBottom: Story = {
   },
 };
 
-/** The same header with both status chips beside the page's name. */
+const collections: PageTitleChoice = {
+  label: "Collections",
+  value: "",
+  options: [
+    { value: "", label: "All books", count: 128 },
+    { value: "russian", label: "Russian novels", count: 9 },
+    { value: "essays", label: "Essays", count: 14 },
+  ],
+  onChange: () => {},
+};
+function ShelfTitle() {
+  const [value, setValue] = useState("");
+  return <PageTitle page="shelf" text="All books" choice={{ ...collections, value, onChange: setValue }} />;
+}
+
+/** The shelf's title opens its collections. */
+export const PhoneNavigationAtBottomOnShelf: Story = {
+  globals: PhoneWidth.globals,
+  args: { navigationPlacement: "bottom" },
+  render: (args) => (
+    <>
+      <AppHeader {...args} />
+      <ShelfTitle />
+    </>
+  ),
+  decorators: PhoneWidth.decorators,
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    const title = await within(canvasElement).findByRole("combobox", { name: "Collections" });
+    await userEvent.click(title);
+    const list = within(document.body).getByRole("listbox", { name: "Collections" });
+    await expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+    await userEvent.click(within(list).getByRole("option", { name: /^Russian novels/ }));
+    await expect(title).toHaveTextContent("Russian novels");
+  },
+};
+
+/** The same header with both status chips beside the title. */
 export const PhoneNavigationAtBottomWithSyncAndUpdate: Story = {
   ...PhoneWithSyncAndUpdate,
   args: { leadingStatus: syncAndUpdate, navigationPlacement: "bottom" },
+  render: PhoneNavigationAtBottomOnShelf.render,
 };
 
 /** The statistics open with a heading of their own, so the header only leads back. */

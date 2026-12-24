@@ -19,6 +19,7 @@ import {
   annotationsWorkspaceFilterAtom,
   annotationsWorkspaceQueryAtom,
 } from "../state/annotations-workspace";
+import { annotationImportRequestedAtom } from "../state/import-request";
 import { AnnotationsWorkspace } from "./AnnotationsWorkspace";
 
 let app: AppDom;
@@ -270,4 +271,15 @@ test("two books of the same title that both fail to import are each reported, on
   } finally {
     console.error = consoleError;
   }
+});
+
+test("the import asked for from the header's menu opens on the page, once", async () => {
+  app.native.answer("annotations_list", []);
+  getDefaultStore().set(annotationImportRequestedAtom, true);
+  await app.render(<AnnotationsWorkspace books={books} />);
+
+  expect(await app.screen.findByRole("dialog", { name: "Import highlights and notes" })).toBeDefined();
+  expect(getDefaultStore().get(annotationImportRequestedAtom)).toBe(false);
+  await app.user.click(app.screen.getByRole("button", { name: "Cancel" }));
+  await eventually(() => expect(app.screen.queryByRole("dialog")).toBeNull());
 });

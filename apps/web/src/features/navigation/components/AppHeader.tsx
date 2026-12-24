@@ -1,25 +1,20 @@
 import { Fragment, type ReactNode, type RefObject } from "react";
 import { useAtom } from "jotai";
 import { CaretLeft, MagnifyingGlass } from "@phosphor-icons/react";
-import { Heading, IconButton, Tooltip } from "@read-aware/ui";
+import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useTranslation } from "@/i18n";
 import { desktopChromeKind, type DesktopChromeKind } from "@/platform/environment";
 import { activeCollectionAtom, type TopNav } from "@/state/ui";
-import {
-  CORE_DESTINATIONS,
-  MenuOverflow,
-  type BarPlacement,
-  type MenuOverflowAction,
-  type MenuOverflowEntry,
-} from "@/features/menus";
+import { MenuOverflow, type BarPlacement, type MenuOverflowAction, type MenuOverflowEntry } from "@/features/menus";
 import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { useScrolledUnder } from "../hooks/useScrolledUnder";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
 import { headerMenuGroups, type HeaderActionEntry, type HeaderViewControl } from "../lib/header-actions";
 import { PrimaryNavigation } from "./PrimaryNavigation";
+import { PageTitleSlot } from "./PageTitle";
 import { WindowCaptionControls } from "./WindowCaptionControls";
 
 type AppHeaderProps = {
@@ -68,8 +63,8 @@ type AppHeaderProps = {
  *
  * Phone widths retain the compact primary navigation and search, while the
  * rest of the utility cluster moves into one overflow menu. A phone may have
- * its navigation at the bottom instead (`navigationPlacement`): the page's name
- * then takes its place here, and the page's own actions have more of the row.
+ * its navigation at the bottom instead (`navigationPlacement`): what the page
+ * shows (`PageTitle`) then takes its place here, and the page's own actions have more of the row.
  */
 export function AppHeader({
   activeTopNav,
@@ -120,7 +115,7 @@ export function AppHeader({
   // On phones a contextual surface keeps ONE inline action — its primary —
   // no matter how many it supplies or how much width the measurement finds:
   // the navigation owns a phone header, and a row of surface icons
-  // visibly squeezes it. A page's name leaves room for a second one.
+  // visibly squeezes it. A page's title leaves room for a second one.
   // Everything else stays reachable from the dots menu.
   const phoneActionCap = Math.min(actionCount, navAtBottom ? 2 : 1);
   // Desktop: the surface's actions, then the shelf items — one row that
@@ -128,11 +123,14 @@ export function AppHeader({
   const clusterEntries = [...(actions ?? []), ...shelfEntries.visible];
   const activeDestinationId =
     primaryDestinations.find((destination) => destination.topNav === activeTopNav)?.id ?? null;
-  const { containerRef, fixedLeftRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible } =
+  const { containerRef, fixedLeftRef, statusRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible } =
     useHeaderClusterCapacity(
       isPhone ? 1 + phoneActionCap : clusterEntries.length,
-      isPhone && !navAtBottom
-        ? { ids: primaryDestinations.map((destination) => destination.id), activeId: activeDestinationId }
+      isPhone
+        ? {
+            ids: navAtBottom ? [] : primaryDestinations.map((destination) => destination.id),
+            activeId: activeDestinationId,
+          }
         : undefined,
     );
   // Phones: what the navigation cannot fit once the icons are gone joins the
@@ -179,11 +177,6 @@ export function AppHeader({
       pages: foldedDestinationRows,
       commands: moreCommands ?? [],
     });
-    // The statistics, like a plugin's page, open with a heading of their own.
-    const page =
-      navAtBottom &&
-      activeTopNav !== "stats" &&
-      CORE_DESTINATIONS.find((destination) => destination.topNav === activeTopNav);
     return (
       <header
         className={cn(
@@ -219,14 +212,13 @@ export function AppHeader({
             {!navAtBottom && leadingStatus}
           </span>
           {navAtBottom ? (
-            // The status chips follow the name, which starts at the page's margin like the page itself.
+            // The status chips follow the title, which starts at the page's margin like the page itself.
             <div ref={navBoxRef} className="flex h-full min-w-0 items-center gap-2 overflow-hidden">
-              {page && (
-                <Heading as="h1" size="xl" className="pl-1 font-serif font-normal whitespace-nowrap">
-                  {t(`header.${page.labelKey}`)}
-                </Heading>
-              )}
-              {leadingStatus}
+              {/* The statistics, like a plugin's page, open with a heading of their own. */}
+              <PageTitleSlot key={activeTopNav} page={activeTopNav} />
+              <span ref={statusRef} className="flex shrink-0 items-center gap-2">
+                {leadingStatus}
+              </span>
             </div>
           ) : (
             <div
@@ -275,9 +267,12 @@ export function AppHeader({
         </div>
         {/* The full navigation at its natural width, invisible and clipped to
             nothing: what the fold is measured against (see
-            useHeaderClusterCapacity), so folding never feeds back into it. */}
+            useHeaderClusterCapacity), so folding never feeds back into it. A
+            page's title is cut short to the room it finds, so the icons leave
+            it a set width whatever it says. */}
         <div aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden">
           <div ref={navMeasureRef} className="w-max">
+            {navAtBottom && <div className="w-30" />}
             {!navAtBottom && primaryDestinations.length > 0 && (
               <PrimaryNavigation
                 compact

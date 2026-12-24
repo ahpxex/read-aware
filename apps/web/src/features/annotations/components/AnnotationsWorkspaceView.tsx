@@ -1,7 +1,8 @@
 /**
  * The highlights & notes page: every book's marks in one place. A wide screen
  * lists the marked books down the left edge (every book first), the way the
- * Agent page docks its threads; a phone picks the book from a menu instead.
+ * Agent page docks its threads; a phone picks the book from a menu instead,
+ * which is the page's title when the header shows one.
  * Either way the marks take the shared filters and search (`MarksBrowser`),
  * and list by chapter for one book, by book for all of them. A row opens the
  * book at its passage; a chapter's questions open with the book's
@@ -16,6 +17,7 @@ import { Body, IconButton, ScrollArea, Select } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { formatNumber, useTranslation } from "@/i18n";
+import { PageTitle } from "@/features/navigation";
 import type { LibraryBook } from "@/features/library";
 import {
   MarksBrowser,
@@ -35,6 +37,8 @@ const COLUMN = "mx-auto w-[min(48rem,calc(100%-4rem))]";
 const LIST_COLUMN = "mx-auto w-[min(50rem,calc(100%-2rem))]";
 
 export type AnnotationsWorkspaceViewProps = {
+  /** The app header shows the page's title, and has the import in its menu. */
+  titleInHeader?: boolean;
   books: BookMarks<LibraryBook>[];
   selectedBookId: string | null;
   /** The shown book's library record, which outlasts its last mark; null when it left the library. */
@@ -58,6 +62,7 @@ export type AnnotationsWorkspaceViewProps = {
 };
 
 export function AnnotationsWorkspaceView({
+  titleInHeader = false,
   books,
   selectedBookId,
   selectedBook = null,
@@ -147,26 +152,36 @@ export function AnnotationsWorkspaceView({
   );
 
   if (isPhone) {
+    const scopes = [
+      { value: "", label: titleInHeader ? t("marks.allNotes") : t("marks.allBooks"), count: allMarks.length },
+      ...books.map((entry) => ({ value: entry.bookId, label: titleOf(entry), count: entry.marks.length })),
+      // The shown book stays choosable after its last mark went.
+      ...(selectedBookId && !selected ? [{ value: selectedBookId, label: selectedTitle, count: 0 }] : []),
+    ];
+    const scope = {
+      value: selectedBookId ?? "",
+      onChange: (value: string) => onSelectBook(value || null),
+    };
+    if (titleInHeader) {
+      return (
+        <div className="ra-motion-page-enter flex h-full min-h-0 flex-col px-6 pt-2">
+          <PageTitle
+            page="annotations"
+            text={selectedBookId ? selectedTitle : t("marks.allNotes")}
+            choice={{ ...scope, label: t("marks.books"), options: scopes }}
+          />
+          {browser}
+        </div>
+      );
+    }
     return (
       <div className="ra-motion-page-enter flex h-full min-h-0 flex-col px-6 pt-4">
         <div className="mb-3 flex items-end gap-2">
           <Select
             ariaLabel={t("marks.books")}
             className="min-w-0 flex-1"
-            value={selectedBookId ?? ""}
-            onChange={(value) => onSelectBook(value || null)}
-            options={[
-              { value: "", label: t("marks.allBooks"), accessory: <Count value={allMarks.length} /> },
-              ...books.map((entry) => ({
-                value: entry.bookId,
-                label: titleOf(entry),
-                accessory: <Count value={entry.marks.length} />,
-              })),
-              // The shown book stays choosable after its last mark went.
-              ...(selectedBookId && !selected
-                ? [{ value: selectedBookId, label: selectedTitle, accessory: <Count value={0} /> }]
-                : []),
-            ]}
+            {...scope}
+            options={scopes.map(({ value, label, count }) => ({ value, label, accessory: <Count value={count} /> }))}
           />
           {importButton}
         </div>

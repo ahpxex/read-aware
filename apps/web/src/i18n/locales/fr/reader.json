@@ -308,6 +308,7 @@
   "marks": {
     "title": "Surlignages et notes",
     "allBooks": "Tous les livres",
+    "allNotes": "Toutes les notes",
     "books": "Livres",
     "removedBook": "Livre supprimé",
     "empty": "Aucun surlignage ni aucune note pour l’instant. Sélectionnez du texte pendant la lecture pour le marquer.",
@@ -321,6 +322,7 @@
     "noMatches": "Aucun résultat pour « {{query}} ».",
     "nothingToShow": "Rien à afficher.",
     "import": {
+      "menu": "Importer des notes",
       "action": "Importer depuis une autre app",
       "title": "Importer des surlignements et des notes",
       "intro": "Choisissez « My Clippings.txt » de Kindle, un fichier de réglages de livre KOReader (metadata.*.lua) ou « KoboReader.sqlite » de Kobo.",

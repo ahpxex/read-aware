@@ -19,6 +19,8 @@ import { chordToTokens, resolveBinding } from "@/features/settings";
 import { isMobileOS } from "@/platform/environment";
 import { shortcutBindingsAtom } from "@/state/ui";
 import { useAgentWelcome } from "../hooks/useAgentWelcome";
+import { usePageTitleInHeader } from "@/features/navigation";
+import { AgentPageTitle } from "./AgentPageTitle";
 import { AgentWelcome } from "./AgentWelcome";
 import { ThreadsPalette } from "./ThreadsPalette";
 
@@ -31,6 +33,7 @@ export function AgentWorkspace() {
   const quoteReply = useQuoteReply({ kind: "global", id: activeThreadId }, conversation.messages, composerRef);
   const bindings = useAtomValue(shortcutBindingsAtom);
   const welcome = useAgentWelcome(activeThreadId);
+  const titleInHeader = usePageTitleInHeader();
 
   // The page IS the chat — focus the composer on entry and on thread switch
   // (a frame later, after the surface has rendered so focus lands cleanly).
@@ -51,6 +54,7 @@ export function AgentWorkspace() {
     // content typography setting (a book's face and size, by default) is for
     // reading, so only the reader's chat follows it.
     <div className="ra-motion-page-enter ra-app-content-type flex h-full min-h-0 flex-col">
+      {titleInHeader && <AgentPageTitle />}
       <ChatTranscript
         scope="global"
         messages={conversation.messages}

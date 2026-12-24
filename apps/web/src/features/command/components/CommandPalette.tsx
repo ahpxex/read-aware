@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check } from "@phosphor-icons/react";
-import { Palette, PaletteGroup, PaletteOption } from "@read-aware/ui";
+import { Palette, PaletteGroup, PaletteOption, Spinner } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { buildCommands, type CommandContext, type CommandItem } from "../lib/build-commands";
 import { filterCommands } from "../lib/filter-commands";
@@ -10,6 +10,7 @@ import { isMobileOS } from "@/platform/environment";
 import { commandQueryAtom } from "@/state/ui";
 import { WorkspaceCommit } from "@/components/WorkspaceCommit";
 import { useCommandExecution, type NativeCommandExecutor } from "../hooks/useCommandExecution";
+import { useNoteSearchCommands } from "../hooks/useNoteSearchCommands";
 import { useReadingAiCommands } from "../hooks/useReadingAiCommands";
 import { useReadingHistoryCommands } from "../hooks/useReadingHistoryCommands";
 
@@ -26,7 +27,8 @@ type CommandPaletteProps = {
 /**
  * Command center (⌘K): one search box over books, collections, navigation, and
  * shelf controls. The available commands are built dynamically from the current
- * context, ranked by query relevance, and grouped into sections.
+ * context, ranked by query relevance, and grouped into sections. On a phone it
+ * is the library's search: books, collections and the reader's notes first.
  */
 export function CommandPalette({
   isOpen,
@@ -45,6 +47,11 @@ export function CommandPalette({
   const { run, dismiss, busy } = useCommandExecution(isOpen, onClose, executeHost);
   const readingAiCommands = useReadingAiCommands(isOpen);
   const readingHistoryCommands = useReadingHistoryCommands(isOpen);
+
+  // A phone has no command key: its search is opened to find something to read.
+  const contentFirst = isMobileOS();
+  const notes = useNoteSearchCommands(isOpen && contentFirst, query, ctx.books);
+  const searchLabel = t(contentFirst ? "search.libraryPlaceholder" : "search.placeholder");
 
   const items = useMemo(
     () =>
@@ -67,7 +74,10 @@ export function CommandPalette({
       t,
     ],
   );
-  const groups = useMemo(() => filterCommands(items, query), [items, query]);
+  const groups = useMemo(
+    () => filterCommands([...items, ...notes.items], query, { contentFirst }),
+    [items, notes.items, query, contentFirst],
+  );
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   useEffect(() => {
@@ -89,7 +99,7 @@ export function CommandPalette({
       <Palette
         open={isOpen}
         onClose={dismiss}
-        searchLabel={t("search.placeholder")}
+        searchLabel={searchLabel}
         query={query}
         onQueryChange={setQuery}
         selectedIndex={selectedIndex}
@@ -101,7 +111,11 @@ export function CommandPalette({
         busy={busy}
         footer={
           <>
-            <span>{t("results", { count: flat.length })}</span>
+            {notes.failure && flat.length > 0 ? (
+              <span role="alert">{notes.failure.body}</span>
+            ) : (
+              <span>{t("results", { count: flat.length })}</span>
+            )}
             {/* The keyboard's ways: a phone has none of these keys. */}
             {!isMobileOS() && (
               <div className="flex gap-3">
@@ -114,7 +128,16 @@ export function CommandPalette({
         }
         status={
           flat.length === 0 ? (
-            <div className="px-4 py-12 text-center text-sm text-fg-muted">{t("noMatches", { query })}</div>
+            <div className="px-4 py-12 text-center text-sm text-fg-muted">
+              {/* The notes may still have it: "no matches" waits for them, and is not said for a failed read. */}
+              {notes.failure ? (
+                <p role="alert">{notes.failure.body}</p>
+              ) : notes.pending ? (
+                <Spinner size="sm" label={searchLabel} className="mx-auto" />
+              ) : (
+                t("noMatches", { query })
+              )}
+            </div>
           ) : undefined
         }
       >

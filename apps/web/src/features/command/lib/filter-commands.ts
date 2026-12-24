@@ -2,8 +2,15 @@ import { GROUP_ORDER, type CommandGroupKey, type CommandItem } from "./build-com
 
 /** Books shown under an empty query (most-recent first); the rest on demand. */
 const EMPTY_BOOK_LIMIT = 5;
+/** The same on a phone, where they stand in for the commands. */
+const EMPTY_BOOK_LIMIT_CONTENT_FIRST = 10;
 /** Cap matched books so a large library can't flood the list. */
 const MATCH_BOOK_LIMIT = 30;
+
+/** What the reader's own library holds, in the order a phone lists it. */
+const CONTENT_ORDER: readonly CommandGroupKey[] = ["books", "collections", "notes"];
+/** A score that is a real match: the words are there, not just their letters in order. */
+const WORD_MATCH = 30;
 
 export type CommandGroup = { group: CommandGroupKey; items: CommandItem[] };
 
@@ -17,17 +24,23 @@ function isSubsequence(needle: string, hay: string): boolean {
 
 /** Higher is better; null means no match. Prefix > substring > field > fuzzy. */
 function score(item: CommandItem, q: string): number | null {
+  // The store's own search found it, in words the title may cut off.
+  if (item.kind === "note") return WORD_MATCH;
   const title = item.title.toLowerCase();
   const idx = title.indexOf(q);
   if (idx === 0) return 100 - title.length * 0.01;
   if (idx > 0) return 60 - idx * 0.1;
   const hay = `${title} ${item.subtitle ?? ""} ${item.keywords ?? ""} ${item.group}`.toLowerCase();
-  if (hay.includes(q)) return 30;
+  if (hay.includes(q)) return WORD_MATCH;
   if (isSubsequence(q, hay)) return 10;
   return null;
 }
 
-function bucket(items: CommandItem[], orderByScore: Map<CommandGroupKey, number> | null): CommandGroup[] {
+function bucket(
+  items: CommandItem[],
+  orderByScore: Map<CommandGroupKey, number> | null,
+  contentFirst: boolean,
+): CommandGroup[] {
   const groups = new Map<CommandGroupKey, CommandItem[]>();
   for (const item of items) {
     const list = groups.get(item.group) ?? [];
@@ -40,11 +53,19 @@ function bucket(items: CommandItem[], orderByScore: Map<CommandGroupKey, number>
   }));
   if (orderByScore) {
     // Query active: surface the section with the strongest match first.
-    result.sort((a, b) => (orderByScore.get(b.group) ?? 0) - (orderByScore.get(a.group) ?? 0));
+    // A phone lists what is in the library ahead of any command that matches.
+    const lead = (group: CommandGroupKey) => {
+      const content = contentFirst && (orderByScore.get(group) ?? 0) >= WORD_MATCH ? CONTENT_ORDER.indexOf(group) : -1;
+      return content === -1 ? CONTENT_ORDER.length : content;
+    };
+    result.sort(
+      (a, b) => lead(a.group) - lead(b.group) || (orderByScore.get(b.group) ?? 0) - (orderByScore.get(a.group) ?? 0),
+    );
   } else {
+    const order: readonly string[] = contentFirst ? CONTENT_ORDER : GROUP_ORDER;
     const rank = (group: string) => {
-      const i = (GROUP_ORDER as readonly string[]).indexOf(group);
-      return i === -1 ? GROUP_ORDER.length : i;
+      const i = order.indexOf(group);
+      return i === -1 ? order.length : i;
     };
     result.sort((a, b) => rank(a.group) - rank(b.group));
   }
@@ -56,18 +77,29 @@ function bucket(items: CommandItem[], orderByScore: Map<CommandGroupKey, number>
  * fixed `GROUP_ORDER` and books are limited to the most recent few. With a query,
  * items are scored, sections are ordered by their best match, and matched books
  * are capped.
+ *
+ * `contentFirst` is the phone's search, opened by a magnifier rather than a
+ * command key: with no query it offers the books last read and the
+ * collections, and the commands only to a library with neither; with one, what
+ * matches in the library comes ahead of the commands that match.
  */
-export function filterCommands(items: CommandItem[], rawQuery: string): CommandGroup[] {
+export function filterCommands(
+  items: CommandItem[],
+  rawQuery: string,
+  { contentFirst = false }: { contentFirst?: boolean } = {},
+): CommandGroup[] {
   const q = rawQuery.trim().toLowerCase();
 
   if (!q) {
+    const content = contentFirst ? items.filter((item) => item.kind !== "action") : [];
+    const limit = contentFirst ? EMPTY_BOOK_LIMIT_CONTENT_FIRST : EMPTY_BOOK_LIMIT;
     let books = 0;
-    const visible = items.filter((item) => {
+    const visible = (content.length ? content : items).filter((item) => {
       if (item.kind !== "book") return true;
       books += 1;
-      return books <= EMPTY_BOOK_LIMIT;
+      return books <= limit;
     });
-    return bucket(visible, null);
+    return bucket(visible, null, contentFirst);
   }
 
   const scored = items
@@ -87,5 +119,5 @@ export function filterCommands(items: CommandItem[], rawQuery: string): CommandG
     if (!bestByGroup.has(item.group)) bestByGroup.set(item.group, value);
   }
 
-  return bucket(visible, bestByGroup);
+  return bucket(visible, bestByGroup, contentFirst);
 }

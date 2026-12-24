@@ -1,7 +1,8 @@
 {
   "partial": "設定は保存されましたが、画面の移動は完了しませんでした",
   "search": {
-    "placeholder": "本、コレクション、コマンドを検索…"
+    "placeholder": "本、コレクション、コマンドを検索…",
+    "libraryPlaceholder": "本とノートを検索…"
   },
   "noMatches": "「{{query}}」に一致するものがありません",
   "results_other": "{{count}}件の結果",
@@ -15,6 +16,7 @@
     "shelf": "本棚",
     "collections": "コレクション",
     "books": "本",
+    "notes": "ハイライトとメモ",
     "plugins": "プラグイン"
   },
   "actions": {

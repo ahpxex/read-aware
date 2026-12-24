@@ -1,7 +1,8 @@
 {
   "partial": "設定已儲存，介面切換未完成",
   "search": {
-    "placeholder": "搜尋書籍、收藏、指令…"
+    "placeholder": "搜尋書籍、收藏、指令…",
+    "libraryPlaceholder": "搜尋書籍和筆記…"
   },
   "noMatches": "找不到「{{query}}」的相符結果",
   "results_other": "{{count}} 項結果",
@@ -15,6 +16,7 @@
     "shelf": "書架",
     "collections": "收藏",
     "books": "書籍",
+    "notes": "高亮與筆記",
     "plugins": "外掛"
   },
   "actions": {

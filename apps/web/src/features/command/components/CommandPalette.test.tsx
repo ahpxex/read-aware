@@ -217,7 +217,7 @@ test("a command that fails keeps the palette open and says why in the app's word
   command.runs[0]!.reject(new AppError(ERR_DB_LOCKED, "database is locked", { retryable: true }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   // Done running: the options can be run again.
   await eventually(() => expect(app.screen.getByRole("dialog").getAttribute("aria-busy")).toBe("false"));
@@ -302,4 +302,99 @@ test("reopening the palette starts from an empty search with the first option hi
 
   expect((search() as HTMLInputElement).value).toBe("");
   expect(highlighted() === app.screen.getAllByRole("option")[0]).toBe(true);
+});
+
+/** The phone the app runs on, for the length of a test. */
+function onPhone(): () => void {
+  const saved = Object.getOwnPropertyDescriptor(app.window.navigator, "userAgent");
+  Object.defineProperty(app.window.navigator, "userAgent", {
+    configurable: true,
+    value: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15",
+  });
+  return () => {
+    if (saved) Object.defineProperty(app.window.navigator, "userAgent", saved);
+    else Reflect.deleteProperty(app.window.navigator, "userAgent");
+  };
+}
+const phoneSearch = () => app.screen.getByRole("combobox", { name: "Search books and notes…" });
+const optionTexts = () => app.screen.getAllByRole("option").map((option) => option.textContent?.replace("↵", ""));
+
+/** The store's search over the reader's marks, answering what `find` does for a query. */
+function marks(find: (query: string, kind: "highlight" | "note") => unknown[]) {
+  app.native.answer("annotations_page", ({ input }: { input: { query: string; kind: "highlight" | "note" } }) => ({
+    items: find(input.query, input.kind),
+    nextCursor: null,
+    consistency: "live",
+  }));
+}
+const mark = (id: string, type: "highlight" | "note", bookId: string, text: string, content?: string) => ({
+  id,
+  type,
+  bookId,
+  text,
+  ...(type === "note" ? { content } : { color: "yellow", style: "highlight" }),
+  cfiRange: `epubcfi(/6/4!/${id})`,
+  chapterHref: null,
+  createdAt: `2026-12-0${id}T10:00:00.000Z`,
+  updatedAt: `2026-12-0${id}T10:00:00.000Z`,
+});
+
+test("a phone's search opens on the books last read and the collections, without a list of commands", async () => {
+  const restore = onPhone();
+  try {
+    await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+    await app.user.click(app.screen.getByRole("button", { name: "Search" }));
+    expect(phoneSearch()).toBeDefined();
+    expect(optionTexts()).toEqual(["WaldenHenry David Thoreau", "EmmaJane Austen", "EssaysCollection"]);
+
+    // A library with nothing in it still offers what fills it.
+    await app.render(<Palette ctx={{ ...context({ imports: 0, folderImports: 0 }), books: [], collections: [] }} />);
+    expect(optionTexts()).toContain("Import book");
+  } finally {
+    restore();
+  }
+});
+
+test("a phone's search finds books, then notes, ahead of the commands that match", async () => {
+  const restore = onPhone();
+  marks((query, kind) =>
+    query !== "walden"
+      ? []
+      : kind === "note"
+        ? [mark("2", "note", "emma", "a quoted line", "Compare with Walden"), mark("3", "note", "gone", "", "Walden")]
+        : [mark("1", "highlight", "walden", "I went to the woods")],
+  );
+  const command = heldCommand("Export Walden");
+  try {
+    await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} extraItems={[command.item]} />);
+    await app.user.click(app.screen.getByRole("button", { name: "Search" }));
+    await app.user.type(phoneSearch(), "walden");
+
+    // The mark of a book no longer in the library is left out.
+    await eventually(() =>
+      expect(optionTexts()).toEqual([
+        "WaldenHenry David Thoreau",
+        "Compare with WaldenEmma",
+        "I went to the woodsWalden",
+        "Export Walden",
+      ]),
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("a phone's search that could not read the notes says so beside what it found, never as no matches", async () => {
+  const restore = onPhone();
+  app.native.fail("annotations_page", "db/locked", "database is locked");
+  try {
+    await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+    await app.user.click(app.screen.getByRole("button", { name: "Search" }));
+    await app.user.type(phoneSearch(), "zzzzqx");
+    const alert = await app.screen.findByRole("alert");
+    expect(alert.textContent).toBe("ReadAware is busy with your library. Try again in a moment.");
+    expect(app.screen.queryByText("No matches for “zzzzqx”")).toBeNull();
+  } finally {
+    restore();
+  }
 });

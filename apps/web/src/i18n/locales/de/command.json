@@ -1,7 +1,8 @@
 {
   "partial": "Einstellung gespeichert; Ansicht nicht gewechselt",
   "search": {
-    "placeholder": "Bücher, Sammlungen, Befehle suchen…"
+    "placeholder": "Bücher, Sammlungen, Befehle suchen…",
+    "libraryPlaceholder": "Bücher und Notizen suchen…"
   },
   "noMatches": "Keine Treffer für „{{query}}“",
   "results_one": "{{count}} Ergebnis",
@@ -16,6 +17,7 @@
     "shelf": "Regal",
     "collections": "Sammlungen",
     "books": "Bücher",
+    "notes": "Markierungen & Notizen",
     "plugins": "Plugins"
   },
   "actions": {

@@ -1,7 +1,8 @@
 {
   "partial": "设置已保存，界面切换未完成",
   "search": {
-    "placeholder": "搜索书籍、收藏集、命令…"
+    "placeholder": "搜索书籍、收藏集、命令…",
+    "libraryPlaceholder": "搜索书籍和笔记…"
   },
   "noMatches": "没有匹配“{{query}}”的结果",
   "results_other": "{{count}} 条结果",
@@ -15,6 +16,7 @@
     "shelf": "书架",
     "collections": "收藏集",
     "books": "书籍",
+    "notes": "高亮与笔记",
     "plugins": "插件"
   },
   "actions": {

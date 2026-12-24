@@ -1,7 +1,8 @@
 {
   "partial": "Setting saved; navigation did not complete",
   "search": {
-    "placeholder": "Search books, collections, commands…"
+    "placeholder": "Search books, collections, commands…",
+    "libraryPlaceholder": "Search books and notes…"
   },
   "noMatches": "No matches for “{{query}}”",
   "results_one": "{{count}} result",
@@ -16,6 +17,7 @@
     "shelf": "Shelf",
     "collections": "Collections",
     "books": "Books",
+    "notes": "Highlights & notes",
     "plugins": "Plugins"
   },
   "actions": {

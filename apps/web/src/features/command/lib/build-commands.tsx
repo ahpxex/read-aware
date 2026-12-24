@@ -18,10 +18,10 @@ import type { Collection, LibraryBook } from "@/features/library/lib/library-typ
 import type { ShelfLayout, ShelfView } from "@/features/shelf/lib/shelf-view";
 import type { TopNav } from "@/state/ui";
 
-export type CommandKind = "action" | "collection" | "book";
+export type CommandKind = "action" | "collection" | "book" | "note";
 
 /** Stable section identity (kept out of copy so it survives translation). */
-export type CommandGroupKey = "goto" | "shelf" | "collections" | "books" | "plugins";
+export type CommandGroupKey = "goto" | "shelf" | "collections" | "books" | "notes" | "plugins";
 
 export type CommandItem = {
   id: string;
@@ -43,7 +43,7 @@ export type CommandItem = {
 );
 
 /** Fixed section order in the palette. */
-export const GROUP_ORDER: readonly CommandGroupKey[] = ["goto", "shelf", "plugins", "collections", "books"];
+export const GROUP_ORDER: readonly CommandGroupKey[] = ["goto", "shelf", "plugins", "collections", "books", "notes"];
 
 export type CommandActions = {
   importBook: () => void;

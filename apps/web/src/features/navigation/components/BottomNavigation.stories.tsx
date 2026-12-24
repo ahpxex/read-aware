@@ -75,18 +75,28 @@ export const Default: Story = {
   },
 };
 
-/** Five are as many as it holds; a longer name is cut short, and the rest are in the header's More menu. */
-export const MoreThanItHolds: Story = {
-  args: {
-    destinations: [...pages, pluginPage("Vocabulary notebook"), pluginPage("Feeds")],
-    activeTopNav: "plugin:Feeds",
-  },
+/** Four are as many as Settings lets it hold; past three, each takes the room its name needs. */
+export const Four: Story = {
+  args: { destinations: pages },
   play: async ({ canvasElement }) => {
-    await expect(labels(canvasElement)).toEqual(["Library", "Agent", "Notes", "Reading stats", "Feeds"]);
+    await expect(labels(canvasElement)).toEqual(["Library", "Agent", "Notes", "Reading stats"]);
     // Each has the room its name needs, and a finger's.
     for (const button of within(canvasElement).getAllByRole("button")) {
       await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
       await expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    }
+  },
+};
+
+/** A plugin's long name is cut short rather than pushing the others out. */
+export const LongName: Story = {
+  args: { destinations: [...pages.slice(0, 3), pluginPage("Vocabulary notebook and word lists")] },
+  play: async ({ canvasElement }) => {
+    const bar = within(canvasElement).getByRole("navigation").getBoundingClientRect();
+    for (const button of within(canvasElement).getAllByRole("button")) {
+      const { left, right } = button.getBoundingClientRect();
+      await expect(left).toBeGreaterThanOrEqual(bar.left);
+      await expect(right).toBeLessThanOrEqual(bar.right);
     }
   },
 };

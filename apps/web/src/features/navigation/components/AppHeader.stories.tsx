@@ -506,8 +506,7 @@ export const PhoneLineOnScroll: Story = {
 
 /**
  * A phone whose navigation is a bar at the bottom: the header names the page,
- * at the page's margin, and keeps two of the page's own actions. The
- * destinations the bar has no slot for are in the dots menu.
+ * at the page's margin, and keeps two of the page's own actions.
  */
 export const PhoneNavigationAtBottom: Story = {
   globals: PhoneWidth.globals,

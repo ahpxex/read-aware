@@ -10,6 +10,7 @@ export { HeaderFooterEditor, HeaderFooterEnabledToggle } from "./components/Head
 // Settings → Menus offers, and a phone's shell and reader follow, where their bars sit.
 export { BarPlacementChoice } from "./components/BarPlacementChoice";
 export { usePrimaryNavPlacement, usePrimaryNavPlacementOffered } from "./hooks/usePrimaryNavPlacement";
+export { bottomNavNameClass, bottomNavSlotClass } from "./lib/bottom-nav-slots";
 export { readerToolbarPlacementAtom, type BarPlacement } from "./state/bar-placement";
 
 // The app header renders the primary navigation and the shelf header from

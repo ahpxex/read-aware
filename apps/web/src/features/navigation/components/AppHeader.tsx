@@ -18,7 +18,6 @@ import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { useScrolledUnder } from "../hooks/useScrolledUnder";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
-import { splitBottomNav } from "../lib/bottom-nav";
 import { headerMenuGroups, type HeaderActionEntry, type HeaderViewControl } from "../lib/header-actions";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { WindowCaptionControls } from "./WindowCaptionControls";
@@ -137,14 +136,11 @@ export function AppHeader({
         : undefined,
     );
   // Phones: what the navigation cannot fit once the icons are gone joins the
-  // dots menu, first in it — never a scroll area with no visible edge. So does
-  // what the bottom bar has no slot for.
+  // dots menu, first in it — never a scroll area with no visible edge.
   const shownDestinations = navVisible
     ? primaryDestinations.filter((destination) => navVisible.includes(destination.id))
     : primaryDestinations;
-  const foldedDestinations = navAtBottom
-    ? splitBottomNav(primaryDestinations, activeTopNav).folded
-    : primaryDestinations.filter((destination) => !shownDestinations.includes(destination));
+  const foldedDestinations = primaryDestinations.filter((destination) => !shownDestinations.includes(destination));
   const foldedDestinationRows: MenuOverflowEntry[] = foldedDestinations.map((destination) => ({
     id: destination.id,
     label: destination.label,

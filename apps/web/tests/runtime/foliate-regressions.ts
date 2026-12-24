@@ -176,7 +176,7 @@ export async function runFoliateRegressions(cfi: typeof CFI, foundation?: Founda
     });
   }
 
-  await check("default scrolled next/prev move a viewport; explicit distances stay pixels", async () => {
+  await check("default scrolled next/prev move a viewport less a line; explicit distances stay pixels", async () => {
     const view = document.createElement("foliate-view") as View;
     view.style.cssText =
       "display:block;position:fixed;left:0;top:0;width:640px;height:480px;opacity:0;pointer-events:none;z-index:-1";
@@ -209,8 +209,10 @@ export async function runFoliateRegressions(cfi: typeof CFI, foundation?: Founda
       const start = renderer.start;
       const height = renderer.size;
       if (height <= 0 || renderer.viewSize <= height) throw new Error("Fixture did not lay out");
+      // The line cut off at the foot of one screen is whole at the head of the next.
+      const LINE = 24;
       await view.next();
-      equal(renderer.start - start, height);
+      equal(renderer.start - start, height - LINE);
       await view.prev();
       equal(renderer.start, start);
       await view.next(200);

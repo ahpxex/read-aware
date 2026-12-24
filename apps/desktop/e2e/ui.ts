@@ -2,6 +2,7 @@
  * Fixture books and the ReadAware UI steps several end-to-end files share.
  * Names are the English UI's; `launchReadAware` starts the app in English.
  */
+import { expect as assert } from "bun:test";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, Locator } from "@ahpx/understudy";
 import { REPO_ROOT } from "./readaware";
@@ -202,6 +203,24 @@ export async function goToChapter3(app: App) {
   await contents.getByRole("button", { name: "Chapter 3 Bad Smells in Code", exact: true }).click();
   await expect(contents).not.toBeInViewport();
   await expect(bookPage(app).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ })).toBeInViewport();
+  await expectLayoutToRest(app);
+}
+
+/**
+ * A chapter just opened is laid out once more when its fonts arrive, a tenth of
+ * a second later. Words selected before that are let go of as they move: no
+ * reader is so quick, but a test is.
+ */
+async function expectLayoutToRest(app: App): Promise<void> {
+  const pages = () =>
+    app
+      .locator("foliate-view")
+      .evaluate((view) => (view as HTMLElement & { renderer: { pages: number } }).renderer.pages);
+  await expect(async () => {
+    const before = await pages();
+    await Bun.sleep(400);
+    assert(await pages()).toBe(before);
+  }).toPass();
 }
 
 /**

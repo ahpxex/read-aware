@@ -518,6 +518,12 @@ export const PhoneNavigationAtBottom: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
     await expect(canvas.queryByRole("navigation")).toBeNull();
+    // A menu's trigger and a plain icon button stand on one line.
+    const middle = (name: string) => {
+      const { top, height } = canvas.getByRole("button", { name }).getBoundingClientRect();
+      return top + height / 2;
+    };
+    await expect(Math.abs(middle("Search") - middle("More"))).toBeLessThan(1);
     for (const name of ["Search", "New conversation", "Export conversation"])
       await expect(canvas.getByRole("button", { name })).toBeVisible();
     await expect(await moreRows(canvasElement)).toContain("Clear conversation");

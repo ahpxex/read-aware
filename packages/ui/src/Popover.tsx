@@ -41,7 +41,7 @@ type PopoverProps = {
   side?: "bottom" | "top" | "auto";
   className?: string;
   /** Extra classes for the floating panel itself (the `role="dialog"` element),
-   *  as opposed to `className` which styles the inline-block trigger wrapper.
+   *  as opposed to `className` which styles the inline-flex trigger wrapper.
    *  Use this to make the panel the scroll container so its scrollbar sits at the
    *  panel edge rather than on an inset child. */
   panelClassName?: string;
@@ -126,7 +126,7 @@ export function Popover({
   );
 
   return (
-    <div ref={containerRef} className={cn("relative inline-block", className)}>
+    <div ref={containerRef} className={cn("relative inline-flex", className)}>
       {triggerTooltip ? (
         <Tooltip content={triggerTooltip} side={triggerTooltipSide} align={triggerTooltipAlign}>
           {triggerButton}
@@ -140,7 +140,7 @@ export function Popover({
           style={{ ...positionStyle, maxHeight: placement ? `${placement.space}px` : undefined }}
           className={cn(
             "absolute z-50 flex w-max max-w-[calc(100vw-1rem)] flex-col",
-            resolvedSide === "top" ? "bottom-full mb-2" : "mt-2",
+            resolvedSide === "top" ? "bottom-full mb-2" : "top-full mt-2",
             align === "center" && "-translate-x-1/2",
           )}
         >

@@ -153,6 +153,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             value={value}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={handleKeyDown}
+            // Enter sends, and a phone's keyboard says so on the key.
+            enterKeyHint="send"
             onPaste={(event) => {
               if (isStreaming || disabled || imageInput.loading) return;
               const files = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith("image/"));

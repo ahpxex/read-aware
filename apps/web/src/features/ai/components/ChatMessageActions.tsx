@@ -37,7 +37,7 @@ export function ChatMessageActions({
   onEdit?: () => void;
   /** Regenerate the reply; only passed on the transcript's last message. */
   onRetry?: () => void;
-  /** Keep the row on screen instead of revealing it on hover (the last message). */
+  /** Keep the row on screen instead of revealing it on hover (the last message; on a touch screen, every one). */
   persistent?: boolean;
   align?: "start" | "end";
 }) {
@@ -54,7 +54,8 @@ export function ChatMessageActions({
     <div
       className={cn(
         "flex items-center gap-0.5",
-        !persistent && "opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100",
+        !persistent &&
+          "opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100 pointer-coarse:opacity-100",
         align === "end" && "justify-end",
       )}
     >

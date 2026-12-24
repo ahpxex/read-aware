@@ -74,6 +74,8 @@ export function ChatMessageEditor({
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={handleKeyDown}
+        // Enter sends, and a phone's keyboard says so on the key.
+        enterKeyHint="send"
         onCompositionStart={() => {
           composingRef.current = true;
         }}

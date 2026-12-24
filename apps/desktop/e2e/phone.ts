@@ -179,7 +179,7 @@ export function phoneSuite(
       await expect(bookPage(app).getByRole("img", { name: "cover" })).toHaveCount(0);
     });
 
-    test("a scrolled book's header and footer step aside while it scrolls", async () => {
+    test("a scrolled book's header and footer step aside while it scrolls, and leave their room to the text", async () => {
       await showReaderControls(app);
       await app.getByRole("button", { name: "Reading appearance" }).click();
       await app.getByRole("button", { name: "Scroll", exact: true }).click();
@@ -207,8 +207,8 @@ export function phoneSuite(
         const watch = () => {
           if (!("stripsSeen" in window)) return;
           seen.push(
-            ["Header", "Footer"].map((name) =>
-              Number(getComputedStyle(document.querySelector(`[aria-label="${name}"]`)!).opacity),
+            ['[aria-label="Header"]', '[aria-label="Footer"]', "[data-ra-page-edges]"].map((part) =>
+              Number(getComputedStyle(document.querySelector(part)!).opacity),
             ),
           );
           requestAnimationFrame(watch);
@@ -223,7 +223,20 @@ export function phoneSuite(
         Reflect.deleteProperty(window, "stripsSeen");
         return frames;
       });
-      assert(seen.some(([header, footer]) => header === 0 && footer === 0)).toBe(true);
+      assert(seen.some((parts) => parts.every((opacity) => opacity === 0))).toBe(true);
+      // The book itself lies behind what steps aside, from edge to edge of the
+      // screen; at rest the page's paper is back over its ends.
+      const page = await app.locator("foliate-paginator").evaluate((book) => {
+        const box = book.getBoundingClientRect();
+        const edges = document.querySelector("[data-ra-page-edges]")!;
+        const covered = [1, window.innerHeight / 2, window.innerHeight - 1].map((y) =>
+          edges.contains(document.elementFromPoint(window.innerWidth / 2, y)),
+        );
+        // Within the rounding of CSS pixels.
+        const near = (side: number) => Math.abs(Math.round(side));
+        return { above: near(box.top), below: near(window.innerHeight - box.bottom), covered };
+      });
+      assert(page).toEqual({ above: 0, below: 0, covered: [true, false, true] });
     });
   });
 }

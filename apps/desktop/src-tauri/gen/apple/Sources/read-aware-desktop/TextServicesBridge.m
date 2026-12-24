@@ -19,15 +19,6 @@
 extern void ra_register_text_look_up_bridge(bool (*bridge)(const char *, double, double, double,
                                                            double));
 
-static WKWebView *ra_text_find_webview(UIView *view) {
-  if ([view isKindOfClass:[WKWebView class]]) return (WKWebView *)view;
-  for (UIView *child in view.subviews) {
-    WKWebView *found = ra_text_find_webview(child);
-    if (found != nil) return found;
-  }
-  return nil;
-}
-
 static bool ra_text_look_up_on_main(NSString *term, CGRect anchor) {
   UIWindow *window = ra_presenting_window();
   UIViewController *presenter = window.rootViewController;
@@ -38,7 +29,7 @@ static bool ra_text_look_up_on_main(NSString *term, CGRect anchor) {
       [[UIReferenceLibraryViewController alloc] initWithTerm:term];
   if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
     // A popover needs a source; without one UIKit raises on iPad.
-    UIView *source = ra_text_find_webview(window) ?: presenter.view;
+    UIView *source = ra_find_webview(window) ?: presenter.view;
     dictionary.modalPresentationStyle = UIModalPresentationPopover;
     dictionary.popoverPresentationController.sourceView = source;
     dictionary.popoverPresentationController.sourceRect = anchor;

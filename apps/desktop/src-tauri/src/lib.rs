@@ -1693,6 +1693,13 @@ pub fn run() {
             {
                 builder = builder.decorations(false);
             }
+            // The bar WebKit puts over the iOS keyboard (previous, next, done)
+            // steps through the fields of a web form; over a chat it is one more
+            // row between the text and its keys.
+            #[cfg(target_os = "ios")]
+            {
+                builder = builder.with_input_accessory_view_builder(|_| None);
+            }
             if let Some(theme) = boot_theme {
                 // Stamp <html data-theme> before the document parses so the
                 // splash CSS (keyed on the attribute) applies the forced theme

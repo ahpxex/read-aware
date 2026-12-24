@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import <WebKit/WebKit.h>
 
 // The window native sheets present from: a foreground scene's key window, else
 // its visible window with a root controller. The app's window is not key while
@@ -26,4 +27,14 @@ static inline UIViewController *ra_presenting_controller(void) {
   UIViewController *controller = ra_presenting_window().rootViewController;
   while (controller.presentedViewController != nil) controller = controller.presentedViewController;
   return controller;
+}
+
+// The app's page: the webview in `view`, or nil.
+static inline WKWebView *ra_find_webview(UIView *view) {
+  if ([view isKindOfClass:[WKWebView class]]) return (WKWebView *)view;
+  for (UIView *child in view.subviews) {
+    WKWebView *found = ra_find_webview(child);
+    if (found != nil) return found;
+  }
+  return nil;
 }

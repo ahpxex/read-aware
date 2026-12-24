@@ -15,6 +15,7 @@
 		4A12475C1416AB923AD065D4 /* ExportPickBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */; };
 		4A12475C1416AB923AD065D5 /* BatteryBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */; };
 		4A12475C1416AB923AD065D6 /* TextServicesBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */; };
+		4A12475C1416AB923AD065DB /* KeyboardBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD5 /* KeyboardBridge.m */; };
 		4A12475C1416AB923AD065D9 /* ReminderAlarms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD3 /* ReminderAlarms.swift */; };
 		4A12475C1416AB923AD065DA /* ReminderAlarmBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD4 /* ReminderAlarmBridge.m */; };
 		4CDC2CA84B7E28E5F01ACE05 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = E9E54330BBC53503FC062EB8 /* main.mm */; };
@@ -43,6 +44,7 @@
 		8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ExportPickBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BatteryBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TextServicesBridge.m; sourceTree = "<group>"; };
+		8EB76D97869CAEE9CE62CCD5 /* KeyboardBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KeyboardBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD1 /* PresentingWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PresentingWindow.h; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD3 /* ReminderAlarms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderAlarms.swift; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD4 /* ReminderAlarmBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ReminderAlarmBridge.m; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 				8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */,
 				8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */,
 				8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */,
+				8EB76D97869CAEE9CE62CCD5 /* KeyboardBridge.m */,
 				8EB76D97869CAEE9CE62CCD1 /* PresentingWindow.h */,
 				8EB76D97869CAEE9CE62CCD3 /* ReminderAlarms.swift */,
 				8EB76D97869CAEE9CE62CCD4 /* ReminderAlarmBridge.m */,
@@ -272,6 +275,7 @@
 				4A12475C1416AB923AD065D4 /* ExportPickBridge.m in Sources */,
 				4A12475C1416AB923AD065D5 /* BatteryBridge.m in Sources */,
 				4A12475C1416AB923AD065D6 /* TextServicesBridge.m in Sources */,
+				4A12475C1416AB923AD065DB /* KeyboardBridge.m in Sources */,
 				4A12475C1416AB923AD065D9 /* ReminderAlarms.swift in Sources */,
 				4A12475C1416AB923AD065DA /* ReminderAlarmBridge.m in Sources */,
 				4A12475C1416AB923AD065D2 /* StatusBarBridge.m in Sources */,

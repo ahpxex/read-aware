@@ -21,8 +21,10 @@ const SCROLLERS = ".ra-scrollarea";
  * their size and their content's are watched, not only their scrolling. One
  * that ends higher up, above controls of its own (a conversation above its
  * message field), never reaches the bar and does not count.
+ *
+ * `pageKey` names the page shown: all is read again on a switch.
  */
-export function useContinuesBelow(contentRef: RefObject<HTMLElement | null>): boolean {
+export function useContinuesBelow(contentRef: RefObject<HTMLElement | null>, pageKey: string): boolean {
   const [continues, setContinues] = useState(false);
 
   useEffect(() => {
@@ -34,6 +36,8 @@ export function useContinuesBelow(contentRef: RefObject<HTMLElement | null>): bo
       setContinues(
         [...content.querySelectorAll(SCROLLERS)].some(
           (scroller) =>
+            // A page a swipe is taking away says nothing about the one that shows.
+            !scroller.closest("[inert]") &&
             scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > REMAINING_PX &&
             bottom - scroller.getBoundingClientRect().bottom < TOUCHING_PX,
         ),
@@ -75,7 +79,7 @@ export function useContinuesBelow(contentRef: RefObject<HTMLElement | null>): bo
       structure.disconnect();
       sizes.disconnect();
     };
-  }, [contentRef]);
+  }, [contentRef, pageKey]);
 
   return continues;
 }

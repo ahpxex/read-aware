@@ -1,6 +1,6 @@
 import { Activity, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { ScrollArea, Spinner } from "@read-aware/ui";
+import { Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { scheduleIdleWarmup } from "./app-warmup";
 import { agentWorkspace, annotationsWorkspace, readerWorkspace, settingsDialog, statsWorkspace } from "./app-surfaces";
@@ -16,9 +16,11 @@ import { BOOK_FILE_ACCEPT } from "./features/library/lib/pick-book-files";
 import type { LibraryBook } from "./features/library/lib/library-types";
 import { AppHeader } from "./features/navigation/components/AppHeader";
 import { BottomNavigation } from "./features/navigation/components/BottomNavigation";
+import { PagePane } from "./features/navigation/components/PagePane";
+import { usePageSwipe } from "./features/navigation/hooks/usePageSwipe";
 import { usePrimaryDestinations } from "./features/navigation/hooks/usePrimaryDestinations";
 import { useScreenKeyboard } from "./features/navigation/hooks/useScreenKeyboard";
-import { usePrimaryNavPlacement } from "./features/menus";
+import { usePrimaryNavPlacement, usePrimaryNavPlacementOffered } from "./features/menus";
 import { useAgentHeaderActions } from "./features/agent/hooks/useAgentHeaderActions";
 import { threadsPaletteOpenAtom } from "./features/agent/state/threads-palette";
 import { usePluginAgentHeaderEntries } from "./features/plugins/hooks/usePluginAgentHeaderEntries";
@@ -280,6 +282,19 @@ function App() {
     release: reader.dropStandby,
   });
 
+  // On a phone the primary pages lie side by side, and a swipe turns to the next.
+  const pageTrackRef = useRef<HTMLDivElement>(null);
+  const swipeable = usePrimaryNavPlacementOffered() && !reader.selectedBook && shelfHandoff === "idle";
+  const { swipe, slidIn } = usePageSwipe(pageTrackRef, {
+    // What is selected on the shelf, or being typed, is left before the page is.
+    enabled: swipeable && bottomNavShown && !keyboardOpen,
+    pages: primaryDestinations.filter(({ enabled }) => enabled).map(({ topNav }) => topNav),
+    current: activeTopNav,
+    onNavigate: setActiveTopNav,
+  });
+  const shownPages = swipe ? [swipe.from, swipe.to] : [activeTopNav];
+  const paneProps = { current: activeTopNav, swipe, slidIn, swipeable };
+
   // The Agent page's header actions: its own (New conversation, the thread
   // switcher), then the plugins'.
   const agentHeaderActions = [
@@ -404,6 +419,47 @@ function App() {
       openAppSurface("shelf");
       library.openFolderImportPicker();
     },
+  };
+
+  // A page other than the shelf, which is always there. One being swiped in is
+  // not the workspace's answer to anything yet.
+  const renderPage = (page: Exclude<TopNav, "shelf">) => {
+    const commit = page === activeTopNav && <WorkspaceCommit surface={page} token={workspaceToken} />;
+    switch (page) {
+      case "agent":
+        return (
+          <FeatureErrorBoundary surface="agent">
+            <Suspense fallback={<SurfaceFallback />}>
+              <AgentWorkspace />
+              {commit}
+            </Suspense>
+          </FeatureErrorBoundary>
+        );
+      case "stats":
+        return (
+          <FeatureErrorBoundary surface="stats">
+            <Suspense fallback={<SurfaceFallback />}>
+              <StatsWorkspace books={library.books} onOpenBook={handleOpenBook} />
+              {commit}
+            </Suspense>
+          </FeatureErrorBoundary>
+        );
+      case "annotations":
+        return (
+          <FeatureErrorBoundary surface="annotations">
+            <Suspense fallback={<SurfaceFallback />}>
+              <AnnotationsWorkspace books={library.books} />
+              {commit}
+            </Suspense>
+          </FeatureErrorBoundary>
+        );
+      default:
+        return (
+          <FeatureErrorBoundary surface="plugin-page">
+            <PluginPageHost navKey={page} onExit={() => setActiveTopNav("shelf")} />
+          </FeatureErrorBoundary>
+        );
+    }
   };
 
   return (
@@ -531,70 +587,57 @@ function App() {
           <div
             ref={pageAreaRef}
             className={cn(
-              "flex min-h-0 flex-1 flex-col pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]",
+              "flex min-h-0 flex-1 flex-col overflow-hidden pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]",
               // The navigation below the page clears the home indicator for it.
               bottomNavStands && "[--ra-safe-bottom:0px]",
             )}
           >
-            <ScrollArea className="h-full min-h-0 flex-1 [--ra-safe-left:0px] [--ra-safe-right:0px]">
+            {/* The track a swipe moves: the page that shows, and beside it the one being swiped in. */}
+            <div ref={pageTrackRef} className="relative min-h-0 flex-1">
               {/* The shelf stays mounted while another page shows, hidden in an
                 Activity: coming back reveals the shelf already built instead
                 of rebuilding every cover. Hidden, it holds its effects
                 (shortcuts, observers, the workspace commit) and re-renders
                 only at low priority when the library changes. */}
-              <Activity mode={activeTopNav === "shelf" ? "visible" : "hidden"}>
-                <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
-                  <LibraryWorkspace
-                    isReady={library.libraryReady}
-                    loadFailure={library.loadFailure}
-                    onRetryLoad={library.retryLoad}
-                    books={heldShelfBooks ?? library.books}
-                    pendingBooks={heldShelfBooks ? [] : library.pendingBooks}
-                    collections={library.collections}
-                    openingBookId={openingBookId}
-                    importingCount={library.importingCount}
-                    onImport={library.openImportPicker}
-                    onOpenBook={handleOpenBook}
-                    onRemoveBook={library.handleRemoveBook}
-                    onToggleStar={library.handleToggleStar}
-                    onUpdateBookMetadata={library.handleUpdateBookMetadata}
-                    onBulkRemove={library.handleRemoveMany}
-                    onCreateCollection={library.handleCreateCollection}
-                    onRenameCollection={library.handleRenameCollection}
-                    onOpenCollection={library.handleOpenCollection}
-                    onDeleteCollection={library.handleDeleteCollection}
-                    onSetBooksCollection={library.handleSetBooksCollection}
-                  />
-                  {library.libraryReady && <WorkspaceCommit surface="shelf" token={workspaceToken} />}
-                </FeatureErrorBoundary>
+              <Activity mode={shownPages.includes("shelf") ? "visible" : "hidden"}>
+                <PagePane page="shelf" {...paneProps}>
+                  <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
+                    <LibraryWorkspace
+                      isReady={library.libraryReady}
+                      loadFailure={library.loadFailure}
+                      onRetryLoad={library.retryLoad}
+                      books={heldShelfBooks ?? library.books}
+                      pendingBooks={heldShelfBooks ? [] : library.pendingBooks}
+                      collections={library.collections}
+                      openingBookId={openingBookId}
+                      importingCount={library.importingCount}
+                      onImport={library.openImportPicker}
+                      onOpenBook={handleOpenBook}
+                      onRemoveBook={library.handleRemoveBook}
+                      onToggleStar={library.handleToggleStar}
+                      onUpdateBookMetadata={library.handleUpdateBookMetadata}
+                      onBulkRemove={library.handleRemoveMany}
+                      onCreateCollection={library.handleCreateCollection}
+                      onRenameCollection={library.handleRenameCollection}
+                      onOpenCollection={library.handleOpenCollection}
+                      onDeleteCollection={library.handleDeleteCollection}
+                      onSetBooksCollection={library.handleSetBooksCollection}
+                    />
+                    {library.libraryReady && activeTopNav === "shelf" && (
+                      <WorkspaceCommit surface="shelf" token={workspaceToken} />
+                    )}
+                  </FeatureErrorBoundary>
+                </PagePane>
               </Activity>
-              {activeTopNav === "shelf" ? null : activeTopNav === "agent" ? (
-                <FeatureErrorBoundary surface="agent" resetKey={activeTopNav}>
-                  <Suspense fallback={<SurfaceFallback />}>
-                    <AgentWorkspace />
-                    <WorkspaceCommit surface="agent" token={workspaceToken} />
-                  </Suspense>
-                </FeatureErrorBoundary>
-              ) : activeTopNav === "stats" ? (
-                <FeatureErrorBoundary surface="stats" resetKey={activeTopNav}>
-                  <Suspense fallback={<SurfaceFallback />}>
-                    <StatsWorkspace books={library.books} onOpenBook={handleOpenBook} />
-                    <WorkspaceCommit surface="stats" token={workspaceToken} />
-                  </Suspense>
-                </FeatureErrorBoundary>
-              ) : activeTopNav === "annotations" ? (
-                <FeatureErrorBoundary surface="annotations" resetKey={activeTopNav}>
-                  <Suspense fallback={<SurfaceFallback />}>
-                    <AnnotationsWorkspace books={library.books} />
-                    <WorkspaceCommit surface="annotations" token={workspaceToken} />
-                  </Suspense>
-                </FeatureErrorBoundary>
-              ) : (
-                <FeatureErrorBoundary surface="plugin-page" resetKey={activeTopNav}>
-                  <PluginPageHost navKey={activeTopNav} onExit={() => setActiveTopNav("shelf")} />
-                </FeatureErrorBoundary>
+              {shownPages.map(
+                (page) =>
+                  page !== "shelf" && (
+                    <PagePane key={page} page={page} {...paneProps}>
+                      {renderPage(page)}
+                    </PagePane>
+                  ),
               )}
-            </ScrollArea>
+            </div>
           </div>
 
           {navigationPlacement === "bottom" && (

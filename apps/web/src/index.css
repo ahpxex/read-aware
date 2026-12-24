@@ -405,6 +405,12 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
     will-change: transform, opacity;
   }
 
+  /* A page a swipe brought in is there already. No duration rather than no
+     animation: taking the class off again then starts nothing. */
+  .ra-page-slid-in > .ra-motion-page-enter {
+    animation-duration: 0s;
+  }
+
   .ra-motion-tab-panel-in-forward {
     animation: ra-tab-panel-in-forward 240ms var(--ra-ease-out-quint);
     will-change: opacity;

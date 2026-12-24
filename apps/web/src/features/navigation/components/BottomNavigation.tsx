@@ -36,7 +36,7 @@ export function BottomNavigation({
   contentRef,
 }: BottomNavigationProps) {
   const { t } = useTranslation("nav");
-  const continuesBelow = useContinuesBelow(contentRef);
+  const continuesBelow = useContinuesBelow(contentRef, activeTopNav);
   const items = splitBottomNav(destinations, activeTopNav).shown;
   if (items.length === 0) return null;
 

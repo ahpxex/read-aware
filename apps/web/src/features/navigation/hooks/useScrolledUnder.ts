@@ -13,8 +13,8 @@ const TOUCHING_PX = 16;
  * from their common ancestor. A list that starts further down, below controls
  * of its own, never reaches the header and does not count.
  *
- * `pageKey` names the page shown: the column that scrolls outlives a page
- * switch, and is read again on one.
+ * `pageKey` names the page shown: a page kept while another shows (the shelf)
+ * comes back scrolled where it was, so all is read again on a switch.
  */
 export function useScrolledUnder(contentRef: RefObject<HTMLElement | null> | undefined, pageKey: string): boolean {
   const [scrolled, setScrolled] = useState(false);
@@ -27,13 +27,15 @@ export function useScrolledUnder(contentRef: RefObject<HTMLElement | null> | und
     const read = (scroller: Element) => {
       const passes =
         scroller.scrollTop > 0 &&
+        // A page a swipe is taking away says nothing about the one that shows.
+        !scroller.closest("[inert]") &&
         scroller.getBoundingClientRect().top - content.getBoundingClientRect().top < TOUCHING_PX;
       if (passes) under.add(scroller);
       else under.delete(scroller);
     };
     const publish = () => setScrolled(under.size > 0);
 
-    if (content.firstElementChild) read(content.firstElementChild);
+    for (const scroller of content.querySelectorAll(".ra-scrollarea")) read(scroller);
     publish();
 
     // Scroll events do not bubble, but they are captured on the way down.

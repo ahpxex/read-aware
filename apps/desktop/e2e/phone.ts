@@ -3,7 +3,8 @@
  * emulator's: e2e/ios and e2e/android call `phoneSuite` with their launcher.
  * They cover what a phone build changes: that the app starts and draws at
  * phone width, reads a book through the native resource scheme, turns its
- * pages and keeps the reading position across a restart. The desktop suites cover the features
+ * pages, keeps the reading position across a restart, and scrolls a book with
+ * its header and footer out of the way. The desktop suites cover the features
  * themselves.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
@@ -11,7 +12,14 @@ import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
 import { BOOKS, BUILT_IN_PLUGINS, bookPage, openBook, openPhoneSettings, showReaderControls } from "./ui";
 
-export function phoneSuite(platform: string, launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>): void {
+/** Scrolls the open book on by some lines, as this platform's tests can: a finger, or a key. */
+export type ScrollOn = (app: DeviceApp) => Promise<void>;
+
+export function phoneSuite(
+  platform: string,
+  launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>,
+  scrollOn: ScrollOn = (app) => app.keyboard.press("PageDown"),
+): void {
   describe(`a fresh install on ${platform}`, () => {
     let app: DeviceApp;
     beforeAll(async () => {
@@ -169,6 +177,53 @@ export function phoneSuite(platform: string, launch: (options?: MobileLaunchOpti
       await openBook(app, BOOKS.karamazov.title);
       await expect(bookPage(app).getByRole("heading", { name: "作者的话" })).toBeInViewport({ timeout: 20_000 });
       await expect(bookPage(app).getByRole("img", { name: "cover" })).toHaveCount(0);
+    });
+
+    test("a scrolled book's header and footer step aside while it scrolls", async () => {
+      await showReaderControls(app);
+      await app.getByRole("button", { name: "Reading appearance" }).click();
+      await app.getByRole("button", { name: "Scroll", exact: true }).click();
+      await app.keyboard.press("Escape");
+      await expect(app.locator("foliate-paginator")).toHaveAttribute("flow", "scrolled");
+      const strips = () =>
+        app.evaluate(() =>
+          ["Header", "Footer"].map((name) => {
+            const strip = document.querySelector(`[aria-label="${name}"]`);
+            return strip ? Number(getComputedStyle(strip).opacity) : null;
+          }),
+        );
+      const shown = () => expect(async () => assert(await strips()).toEqual([1, 1])).toPass();
+      await expect(async () => {
+        // The controls cover the strips, and go with a scroll.
+        if ((await strips()).includes(0)) await scrollOn(app);
+        await Bun.sleep(900);
+        assert(await strips()).toEqual([1, 1]);
+      }).toPass();
+
+      // What each frame of the scroll showed, read back once it is over.
+      await app.evaluate(() => {
+        const seen: number[][] = [];
+        Object.assign(window, { stripsSeen: seen });
+        const watch = () => {
+          if (!("stripsSeen" in window)) return;
+          seen.push(
+            ["Header", "Footer"].map((name) =>
+              Number(getComputedStyle(document.querySelector(`[aria-label="${name}"]`)!).opacity),
+            ),
+          );
+          requestAnimationFrame(watch);
+        };
+        watch();
+      });
+      await scrollOn(app);
+      await Bun.sleep(300);
+      await shown();
+      const seen = await app.evaluate(() => {
+        const frames = (window as unknown as { stripsSeen: number[][] }).stripsSeen;
+        Reflect.deleteProperty(window, "stripsSeen");
+        return frames;
+      });
+      assert(seen.some(([header, footer]) => header === 0 && footer === 0)).toBe(true);
     });
   });
 }

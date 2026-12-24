@@ -304,6 +304,16 @@ export async function tapAndroidScreen(point: { x: number; y: number; scale: num
   await (await testEmulator()).shell("input", "tap", String(x), String(y));
 }
 
+/** Swipes a finger over the screen between two points in the page's CSS pixels, and lets go with that speed. */
+export async function swipeAndroidScreen(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  { scale, ms = 250 }: { scale: number; ms?: number },
+): Promise<void> {
+  const pixels = [from.x, from.y, to.x, to.y].map((length) => String(Math.round(length * scale)));
+  await (await testEmulator()).shell("input", "swipe", ...pixels, String(ms));
+}
+
 /**
  * Turns the phone while ReadAware is in front. Sensors stay off, so it keeps
  * the orientation until the next call: a suite that turns it turns it back.

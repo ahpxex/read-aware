@@ -83,6 +83,9 @@ function navigationPlace(app: DeviceApp): Promise<{ side: "top" | "bottom"; toEd
   });
 }
 
+/** The header's title, which a screen reader hears with the page's name first ("Library, All books"). */
+const pageTitle = (page: "Library" | "Agent" | "Notes") => new RegExp(`^${page}\\b`);
+
 export function phoneSuite(
   platform: string,
   launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>,
@@ -268,7 +271,7 @@ export function phoneSuite(
       const placed = () => navigationPlace(app);
       for (const page of ["Agent", "Notes", "Library"] as const) {
         await goTo(app, page);
-        await expect(app.getByRole("heading", { name: page, level: 1 })).toBeVisible();
+        await expect(app.getByRole("heading", { name: pageTitle(page), level: 1 })).toBeVisible();
         assert(await placed()).toEqual({ side: "bottom", toEdge: true, underPage: true });
         // None of these pages is longer than the screen: nothing continues under the bar.
         await expect(async () => assert(await navigationLine(app)).toBe(false)).toPass();
@@ -285,6 +288,66 @@ export function phoneSuite(
       ).toPass();
     });
 
+    test("the header says what the page shows, and the shelf's opens a collection", async () => {
+      const title = app.getByRole("heading", { level: 1 });
+      const collections = app.getByRole("combobox", { name: "Collections" });
+      await goTo(app, "Agent");
+      await expect(title).toContainText("New conversation");
+      await goTo(app, "Notes");
+      await expect(title).toContainText("All notes");
+      // What the page's own row held is in the menu.
+      await button("More").click();
+      await button("Import notes").click();
+      const importing = app.getByRole("dialog", { name: "Import highlights and notes" });
+      await expect(importing).toBeVisible();
+      await importing.getByRole("button", { name: "Cancel" }).click();
+      await expect(importing).toHaveCount(0);
+      await goTo(app, "Library");
+      await expect(title).toContainText("All books");
+      // With no collection there is nothing to choose from.
+      await expect(collections).toHaveCount(0);
+
+      await button("More").click();
+      await button("Select books").click();
+      await coverOf(app, BOOKS.berger.title).click();
+      await button("Add selected to collection").click();
+      const add = app.getByRole("dialog", { name: "Add 1 book to…" });
+      await add.getByRole("textbox", { name: "New collection" }).fill("Questions");
+      await add.getByRole("button", { name: "Create" }).click();
+      await expect(add).toHaveCount(0);
+
+      await collections.click();
+      await expectFingerSizedControls(app, "the shelf's collections");
+      await app.getByRole("option", { name: /^Questions/ }).click();
+      await expect(collections).toContainText("Questions");
+      await expect(coverOf(app, BOOKS.berger.title)).toBeVisible();
+      await expect(coverOf(app, BOOKS.karamazov.title)).toHaveCount(0);
+      // The header has the name; the page keeps the count and what can be done.
+      await expect(app.getByRole("heading", { name: "Questions", level: 2 })).toHaveCount(0);
+      await expect(app.getByText("1 book", { exact: true })).toBeVisible();
+      await expectFingerSizedControls(app, "a collection");
+      // Nothing reaches past the page's side, which would take a swipe's movement for scrolling.
+      const sideways = await app.getByText("1 book", { exact: true }).evaluate((count) => {
+        const page = count.closest(".ra-scrollarea")!;
+        return page.scrollWidth - page.clientWidth;
+      });
+      assert(sideways).toBe(0);
+
+      await collections.click();
+      await app.getByRole("option", { name: /^All books/ }).click();
+      await expect(coverOf(app, BOOKS.karamazov.title)).toBeVisible();
+      await expect(coverOf(app, BOOKS.berger.title)).toHaveCount(0);
+
+      // Gone, it leaves the shelf as it was.
+      await collections.click();
+      await app.getByRole("option", { name: /^Questions/ }).click();
+      await button("Delete collection").click();
+      await app.getByRole("dialog", { name: "Delete collection?" }).getByRole("button", { name: "Delete" }).click();
+      await expect(coverOf(app, BOOKS.berger.title)).toBeVisible();
+      await expect(collections).toHaveCount(0);
+      await expect(title).toContainText("All books");
+    });
+
     test("a swipe turns to the page beside, and the pages end where the navigation does", async () => {
       const screen = await app.evaluate(() => ({
         width: window.innerWidth,
@@ -297,7 +360,7 @@ export function phoneSuite(
         return swipe({ x: screen.width * from, y }, { x: screen.width * to, y }, { scale: screen.scale, ms });
       };
       const shows = async (page: "Library" | "Agent" | "Notes") => {
-        await expect(app.getByRole("heading", { name: page, level: 1 })).toBeVisible();
+        await expect(app.getByRole("heading", { name: pageTitle(page), level: 1 })).toBeVisible();
         const link = app
           .getByRole("navigation", { name: "Primary navigation" })
           .getByRole("button", { name: page, exact: true });
@@ -345,7 +408,7 @@ export function phoneSuite(
       };
       await place("Top");
       await expect(async () => assert((await navigationPlace(app)).side).toBe("top")).toPass();
-      await expect(app.getByRole("heading", { name: "Library", level: 1 })).toHaveCount(0);
+      await expect(app.getByRole("heading", { name: pageTitle("Library"), level: 1 })).toHaveCount(0);
       for (const page of ["Agent", "Notes", "Library"] as const) await goTo(app, page);
       await expectFingerSizedControls(app, "the shelf with its navigation at the top");
       app = await app.restart();

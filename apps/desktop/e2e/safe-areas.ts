@@ -463,7 +463,7 @@ export function safeAreaSuite(phone: TurnablePhone): void {
             if (page === "Agent") await expect(button("New conversation")).toBeVisible();
             else await expect(button("New conversation")).toHaveCount(0);
             const [title, search, more] = [
-              await app.getByRole("heading", { name: page, level: 1 }).boundingBox(),
+              await app.getByRole("heading", { name: new RegExp(`^${page}\\b`), level: 1 }).boundingBox(),
               await button("Search").boundingBox(),
               await button("More").boundingBox(),
             ];

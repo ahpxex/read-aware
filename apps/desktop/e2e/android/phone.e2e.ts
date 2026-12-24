@@ -4,7 +4,7 @@ import { launchReadAwareOnAndroid, pressAndroidBack, swipeAndroidScreen, tapAndr
 import { phoneSuite } from "../phone";
 import { goTo, openPhoneSettings } from "../ui";
 
-phoneSuite("the Android emulator", launchReadAwareOnAndroid, async (app) => {
+phoneSuite("the Android emulator", launchReadAwareOnAndroid, swipeAndroidScreen, async (app) => {
   const page = await app.evaluate(() => ({
     width: window.innerWidth,
     height: window.innerHeight,

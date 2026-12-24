@@ -33,6 +33,11 @@ import {
 /** Scrolls the open book on by some lines, as this platform's tests can: a finger, or a key. */
 export type ScrollOn = (app: DeviceApp) => Promise<void>;
 
+type Point = { x: number; y: number };
+
+/** Swipes a real finger between two points in the page's CSS pixels. */
+export type Swipe = (from: Point, to: Point, options: { scale: number; ms?: number }) => Promise<void>;
+
 /** Keys a phone does not have, and what only a computer has: windows, a pointer, a desktop. */
 const COMPUTER_WORDS =
   /\b(?:ctrl|cmd|esc|shortcuts?|keyboard|mouse|click|hover|drag|windows?|desktop|computer|tray|menu bar)\b|[⌘⌥⇧⌫⌦↵↑↓]/i;
@@ -81,6 +86,7 @@ function navigationPlace(app: DeviceApp): Promise<{ side: "top" | "bottom"; toEd
 export function phoneSuite(
   platform: string,
   launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>,
+  swipe: Swipe,
   scrollOn: ScrollOn = (app) => app.keyboard.press("PageDown"),
 ): void {
   describe(`a fresh install on ${platform}`, () => {
@@ -277,6 +283,57 @@ export function phoneSuite(
       await expect(async () =>
         assert(await placed()).toEqual({ side: "bottom", toEdge: true, underPage: true }),
       ).toPass();
+    });
+
+    test("a swipe turns to the page beside, and the pages end where the navigation does", async () => {
+      const screen = await app.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        scale: window.devicePixelRatio,
+      }));
+      // Clear of the screen's edges, which are the system's, and of the header and the bar.
+      const across = (from: number, to: number, ms?: number) => {
+        const y = screen.height * 0.6;
+        return swipe({ x: screen.width * from, y }, { x: screen.width * to, y }, { scale: screen.scale, ms });
+      };
+      const shows = async (page: "Library" | "Agent" | "Notes") => {
+        await expect(app.getByRole("heading", { name: page, level: 1 })).toBeVisible();
+        const link = app
+          .getByRole("navigation", { name: "Primary navigation" })
+          .getByRole("button", { name: page, exact: true });
+        await expect(link).toHaveAttribute("aria-current", "page");
+        // At rest: one page, in its place.
+        await expect(async () => {
+          const panes = await app.evaluate(() =>
+            [...document.querySelectorAll("main > header + div > div > .ra-scrollarea")]
+              .filter((pane) => pane.checkVisibility())
+              .map((pane) => Math.round(pane.getBoundingClientRect().left)),
+          );
+          assert(panes).toEqual([0]);
+        }).toPass();
+      };
+      await goTo(app, "Library");
+      await across(0.8, 0.2);
+      await shows("Agent");
+      await across(0.8, 0.2);
+      await shows("Notes");
+      await across(0.8, 0.2);
+      await shows("Notes");
+      await across(0.2, 0.8);
+      await shows("Agent");
+      // Barely moved, and not flicked: the page stays.
+      await across(0.5, 0.65, 900);
+      await shows("Agent");
+      await across(0.2, 0.8);
+      await shows("Library");
+      await expect(coverOf(app, BOOKS.berger.title)).toBeInViewport();
+
+      // Selecting books holds the shelf where it is.
+      await button("More").click();
+      await button("Select books").click();
+      await across(0.8, 0.2);
+      await button("Done").click();
+      await shows("Library");
     });
 
     test("the navigation moves to the top when asked to, stays there across a restart, and moves back", async () => {

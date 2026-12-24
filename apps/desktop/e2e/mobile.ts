@@ -422,6 +422,21 @@ export async function tapIosScreen({ x, y }: { x: number; y: number }): Promise<
   await run(["axe", "tap", "-x", String(Math.round(x)), "-y", String(Math.round(y)), "--udid", udid], REPO_ROOT);
 }
 
+/** Swipes a finger over the simulator's screen between two points in the page's CSS pixels, and lets go with that speed. */
+export async function swipeIosScreen(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  { ms = 250 }: { ms?: number } = {},
+): Promise<void> {
+  if (!Bun.which("axe")) throw new Error("Touches on the iOS simulator need AXe: brew install cameroncooke/axe/axe");
+  const { udid } = await testSimulator();
+  const points = { "--start-x": from.x, "--start-y": from.y, "--end-x": to.x, "--end-y": to.y };
+  const places = Object.entries(points).flatMap(([name, at]) => [name, String(Math.round(at))]);
+  // A move for every frame, as a finger makes them.
+  const pace = ["--duration", String(ms / 1000), "--steps", String(Math.max(2, Math.round(ms / 16)))];
+  await run(["axe", "drag", ...places, ...pace, "--udid", udid], REPO_ROOT);
+}
+
 /** Sends ReadAware to the background by opening another app (the simulator has no Home button to press). */
 export async function sendIosAppHome(): Promise<void> {
   const simulator = await testSimulator();

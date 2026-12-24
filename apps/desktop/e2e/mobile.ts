@@ -307,6 +307,9 @@ export async function launchReadAwareOnAndroid(options: MobileLaunchOptions = {}
   await emulator.clearData(MOBILE_IDENTIFIER);
   // A run that was cut short leaves the emulator offline for every one after it.
   await setAndroidAirplaneMode(false);
+  // The emulator's screen is a stylus's too, and its keyboard may take a tap for
+  // one: it then teaches handwriting, and shows a strip of buttons instead of keys.
+  await emulator.shell("settings", "put", "secure", "stylus_handwriting_enabled", "0");
   if (seedsLibrary(options)) {
     // The app keeps its data at the root of its data directory
     // (`app_data_dir`), inside the emulator: make the library here and copy it in.

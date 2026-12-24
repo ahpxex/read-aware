@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { expectSoftPageEdges } from "./page-edges";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
@@ -10,6 +11,7 @@ import {
   leaveReader,
   openBook,
   openReaderPanel,
+  openSettings,
   readerPosition,
   showReaderControls,
 } from "./ui";
@@ -271,5 +273,18 @@ describe("the reader's tools", () => {
     await expect(mode.getByRole("button", { name: "Two Pages" })).toHaveAttribute("aria-pressed", "true");
     await app.keyboard.press("Escape");
     await expect(mode).toHaveCount(0);
+  });
+
+  test("a scrolled book fades out at its header and footer, and no line stays faded", async () => {
+    const settings = await openSettings(app, "Customize");
+    await settings.getByRole("switch", { name: "Show header and footer" }).click();
+    await app.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+    const mode = await openAppearance(app);
+    await mode.getByRole("button", { name: "Scroll" }).click();
+    await app.keyboard.press("Escape");
+    await expect(mode).toHaveCount(0);
+    await expect(app.locator("foliate-paginator")).toHaveAttribute("flow", "scrolled");
+    await expectSoftPageEdges(app);
   });
 });

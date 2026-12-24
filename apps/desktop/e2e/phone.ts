@@ -10,6 +10,7 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
+import { expectSoftPageEdges } from "./page-edges";
 import { BOOKS, BUILT_IN_PLUGINS, bookPage, openBook, openPhoneSettings, showReaderControls } from "./ui";
 
 /** Scrolls the open book on by some lines, as this platform's tests can: a finger, or a key. */
@@ -237,6 +238,10 @@ export function phoneSuite(
         return { above: near(box.top), below: near(window.innerHeight - box.bottom), covered };
       });
       assert(page).toEqual({ above: 0, below: 0, covered: [true, false, true] });
+    });
+
+    test("a scrolled book fades out at its header and footer, and no line stays faded", async () => {
+      await expectSoftPageEdges(app);
     });
   });
 }

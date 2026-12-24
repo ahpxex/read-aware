@@ -225,14 +225,17 @@ export function DropdownMenu({
       onKeyDown={handleTriggerKeyDown}
       // The trigger content is a span, so it cannot see this button's
       // disabled state; the dimming Button gives a disabled button lives here.
-      className={cn("inline-flex touch-target disabled:pointer-events-none disabled:opacity-40", triggerClassName)}
+      className={cn(
+        "inline-flex min-w-0 touch-target disabled:pointer-events-none disabled:opacity-40",
+        triggerClassName,
+      )}
     >
       {trigger}
     </button>
   );
 
   return (
-    <div ref={containerRef} className={cn("relative inline-block", className)}>
+    <div ref={containerRef} className={cn("relative inline-flex", className)}>
       {trigger != null &&
         (triggerTooltip ? (
           <Tooltip content={triggerTooltip} side={triggerTooltipSide}>

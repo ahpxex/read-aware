@@ -165,6 +165,8 @@ export function keyboardSuite(phone: KeyboardPhone): void {
       const editor = app.getByRole("group", { name: "Notes on this passage" });
       const note = editor.getByRole("textbox", { name: "Your note" });
       await expect(note).toBeInViewport();
+      // No shortcut to save it with: there is no Ctrl on these keys.
+      await expect(editor.locator("kbd")).toHaveCount(0);
       await typeInto(note);
       await expectUncovered(app, note, "the note");
       await note.press("Escape");

@@ -11,10 +11,43 @@ import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test"
 import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
-import { BOOKS, BUILT_IN_PLUGINS, bookPage, openBook, openPhoneSettings, showReaderControls } from "./ui";
+import {
+  BOOKS,
+  bookPage,
+  closeSettings,
+  goTo,
+  openBook,
+  openPhoneSettings,
+  PHONE_PLUGINS,
+  showReaderControls,
+} from "./ui";
 
 /** Scrolls the open book on by some lines, as this platform's tests can: a finger, or a key. */
 export type ScrollOn = (app: DeviceApp) => Promise<void>;
+
+/** Keys a phone does not have, and what only a computer has: windows, a pointer, a desktop. */
+const COMPUTER_WORDS =
+  /\b(?:ctrl|cmd|esc|shortcuts?|keyboard|mouse|click|hover|drag|windows?|desktop|computer|tray|menu bar)\b|[⌘⌥⇧⌫⌦↵↑↓]/i;
+
+/** Checks that nothing on the screen, scrolled out of sight or not, speaks of keys or of a computer. */
+async function expectNoComputerWords(app: DeviceApp, screen: string): Promise<void> {
+  await expect(async () => {
+    const texts = await app.evaluate(() => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const found: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const element = node.parentElement;
+        const text = node.textContent?.trim();
+        if (!text || !element || element.closest("[inert], script, style, [role=tooltip]")) continue;
+        if (element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) found.push(text);
+      }
+      return found;
+    });
+    assert(texts.length).toBeGreaterThan(0);
+    assert(texts.filter((text) => COMPUTER_WORDS.test(text)).map((text) => `${screen}: ${text}`)).toEqual([]);
+    await expect(app.locator("kbd")).toHaveCount(0);
+  }).toPass();
+}
 
 export function phoneSuite(
   platform: string,
@@ -66,9 +99,10 @@ export function phoneSuite(
       // manifests whose code could not load.
       let settings = await openPhoneSettings(app, "Plugins");
       const installed = settings.getByRole("tabpanel", { name: "Installed" });
-      for (const name of BUILT_IN_PLUGINS) {
+      for (const name of PHONE_PLUGINS) {
         await expect(installed.getByRole("switch", { name: `Enable ${name}`, exact: true })).toBeChecked();
       }
+      await expect(installed.getByRole("switch", { name: /^Enable / })).toHaveCount(PHONE_PLUGINS.length);
       await settings.getByRole("button", { name: "Close settings" }).click();
       await expect(settings).toHaveCount(0);
       // Their code runs, too: the themes one of them registers are offered.
@@ -76,6 +110,61 @@ export function phoneSuite(
       await expect(settings.getByRole("button", { name: "Gutenberg", exact: true })).toBeVisible();
       await settings.getByRole("button", { name: "Close settings" }).click();
       await expect(settings).toHaveCount(0);
+    });
+
+    test("speaks of no keys, pointer or windows", async () => {
+      await goTo(app, "Agent");
+      await expect(app.getByRole("textbox", { name: "Message" })).toBeVisible();
+      await expectNoComputerWords(app, "Agent");
+      await app.getByRole("button", { name: "More" }).click();
+      await app.getByRole("button", { name: "Threads", exact: true }).click();
+      await expect(app.getByRole("combobox", { name: "Search conversations" })).toBeVisible();
+      await expectNoComputerWords(app, "the conversations");
+      await app.keyboard.press("Escape");
+      await goTo(app, "Library");
+      await expectNoComputerWords(app, "the shelf");
+      await app.getByRole("button", { name: "Search" }).click();
+      await expect(app.getByRole("option").first()).toBeVisible();
+      await expectNoComputerWords(app, "the search");
+      await app.keyboard.press("Escape");
+      const sections = [
+        ...["General", "Reading", "AI", "Plugins", "Theme", "Customize", "Account", "Data & Sync", "About"],
+        "Reminders",
+      ];
+      for (const section of sections) {
+        const settings = await openPhoneSettings(app, section === "Reminders" ? "Plugins" : section);
+        if (section === "Reminders") await settings.getByRole("button", { name: /^Reminders/ }).click();
+        await expect(settings.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectNoComputerWords(app, `Settings, ${section}`);
+        await closeSettings(app);
+      }
+    });
+
+    test("arranges the bars it has, each within the page", async () => {
+      const settings = await openPhoneSettings(app, "Customize");
+      await expect(settings.getByRole("heading", { name: "Reader toolbar", exact: true })).toBeVisible();
+      await expect(settings.getByRole("heading", { name: "Reader header", exact: true })).toHaveCount(0);
+      // A full bar once ran on under the button that resets it.
+      const overlaps = await settings.evaluate((dialog) => {
+        const boxes = [...dialog.querySelectorAll("button")]
+          .filter((button) => button.checkVisibility())
+          .map((button) => ({
+            name: button.getAttribute("aria-label") ?? button.innerText,
+            box: button.getBoundingClientRect(),
+          }));
+        return boxes.flatMap((a, index) =>
+          boxes
+            .slice(index + 1)
+            .filter(
+              ({ box }) =>
+                Math.min(a.box.right, box.right) - Math.max(a.box.left, box.left) > 1 &&
+                Math.min(a.box.bottom, box.bottom) - Math.max(a.box.top, box.top) > 1,
+            )
+            .map((b) => `${a.name} / ${b.name}`),
+        );
+      });
+      assert(overlaps.filter((pair) => pair.includes("Reset to defaults"))).toEqual([]);
+      await closeSettings(app);
     });
 
     test("lays the page out over the whole screen", async () => {

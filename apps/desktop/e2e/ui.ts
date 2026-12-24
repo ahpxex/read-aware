@@ -243,6 +243,9 @@ export const BUILT_IN_PLUGINS = [
   "TTS Voices",
 ];
 
+/** The built-in plugins a phone lists: Calibre Import reads a folder only a computer has. */
+export const PHONE_PLUGINS = BUILT_IN_PLUGINS.filter((name) => name !== "Calibre Import");
+
 /**
  * Settings on a phone. The dialog is named after the page it shows, the
  * section list ("Settings") or a section's page, so it is found by its close

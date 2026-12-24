@@ -53,6 +53,12 @@ export interface MobileLaunchOptions {
   relay?: string;
   /** Whether the test turns the phone, with `turnIos` or `turnAndroid`. */
   turns?: boolean;
+  /**
+   * Whether the test types on the iOS simulator's screen keyboard, which stays
+   * away while the simulator is connected to the Mac's (see
+   * ios/soft-keyboard.m). The Android emulator always shows its own.
+   */
+  screenKeyboard?: boolean;
 }
 
 export type Orientation = "portrait" | "landscape";
@@ -147,14 +153,14 @@ export async function prepareIos(log: (line: string) => void = () => {}): Promis
 
 const prepareIosOnce = prepareOnce(prepareIos);
 
-/** Compiles `ios/turn.m`, the library that turns the phone from inside the app. */
-async function buildTurnLibrary(): Promise<string> {
-  const library = join(REPO_ROOT, "target", "e2e", "turn-ios.dylib");
+/** Compiles a library of `e2e/ios` that is loaded into the app under test. */
+async function buildInjectedLibrary(name: "turn" | "soft-keyboard"): Promise<string> {
+  const library = join(REPO_ROOT, "target", "e2e", `${name}-ios.dylib`);
   await run(
     [
       ...["xcrun", "-sdk", "iphonesimulator", "clang", "-arch", "arm64", "-mios-simulator-version-min=16.0"],
       ...["-fobjc-arc", "-dynamiclib", "-framework", "UIKit", "-framework", "Foundation"],
-      ...[join(DESKTOP, "e2e/ios/turn.m"), "-o", library],
+      ...[join(DESKTOP, `e2e/ios/${name}.m`), "-o", library],
     ],
     REPO_ROOT,
   );
@@ -175,10 +181,14 @@ export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): P
     const container = await simulator.dataContainer(MOBILE_IDENTIFIER);
     await makeLibrary(join(container, "Library", "Application Support", MOBILE_IDENTIFIER), options);
   }
+  const libraries = [
+    ...(options.turns ? [await buildInjectedLibrary("turn")] : []),
+    ...(options.screenKeyboard ? [await buildInjectedLibrary("soft-keyboard")] : []),
+  ];
   return launchOnSimulator({
     simulator,
     bundleId: MOBILE_IDENTIFIER,
-    env: options.turns ? { DYLD_INSERT_LIBRARIES: await buildTurnLibrary() } : undefined,
+    env: libraries.length > 0 ? { DYLD_INSERT_LIBRARIES: libraries.join(":") } : undefined,
     args: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
     ready: frontendMounted,
   });
@@ -365,6 +375,17 @@ export async function setAndroidAirplaneMode(on: boolean): Promise<void> {
 /** The test simulator, already booted by `launchReadAwareOnIos`. */
 function testSimulator(): Promise<IosSimulator> {
   return IosSimulator.ensure(IOS_DEVICE);
+}
+
+/**
+ * Taps the simulator's screen at a point in the page's CSS pixels, which are
+ * its points. simctl has no touches; AXe sends them to the simulator without
+ * bringing its window forward.
+ */
+export async function tapIosScreen({ x, y }: { x: number; y: number }): Promise<void> {
+  if (!Bun.which("axe")) throw new Error("Touches on the iOS simulator need AXe: brew install cameroncooke/axe/axe");
+  const { udid } = await testSimulator();
+  await run(["axe", "tap", "-x", String(Math.round(x)), "-y", String(Math.round(y)), "--udid", udid], REPO_ROOT);
 }
 
 /** Sends ReadAware to the background by opening another app (the simulator has no Home button to press). */

@@ -355,6 +355,35 @@ export function phoneSuite(
       await expect(async () => assert((await navigationPlace(app)).side).toBe("bottom")).toPass();
     });
 
+    test("a page is added to the navigation where it is arranged, which shows it as it will stand", async () => {
+      const names = (scope: string) =>
+        app.evaluate(
+          (selector) => [...document.querySelectorAll(selector)].map((button) => button.textContent!.trim()),
+          scope,
+        );
+      const bar = () => names('nav[aria-label="Primary navigation"] button');
+      const preview = () => names('[role=list][aria-label="Primary navigation"] > [role=listitem] button');
+
+      const settings = await openPhoneSettings(app, "Customize");
+      const arranged = settings.getByRole("list", { name: "Primary navigation", exact: true });
+      await expect(arranged).not.toContainText("/");
+      await settings.getByRole("button", { name: "Add Reading stats to the navigation" }).click();
+      await expect(arranged.getByRole("button", { name: "Reading stats", exact: true })).toBeVisible();
+      const shown = ["Library", "Agent", "Notes", "Reading stats"];
+      assert(await preview()).toEqual(shown);
+      // Full: the plugins' pages wait.
+      await expect(settings.getByRole("button", { name: /^Add .* to the navigation$/ }).first()).toBeDisabled();
+      await expectFingerSizedControls(app, "the arrangement of a full navigation");
+      await closeSettings(app);
+      await expect(async () => assert(await bar()).toEqual(shown)).toPass();
+
+      await openPhoneSettings(app, "Customize");
+      await settings.getByRole("button", { name: "Reset to defaults" }).first().click();
+      await expect(arranged.getByRole("button")).toHaveCount(3);
+      await closeSettings(app);
+      await expect(app.getByRole("navigation", { name: "Primary navigation" }).getByRole("button")).toHaveCount(3);
+    });
+
     test("a settings page is named once, and has controls a finger can hit", async () => {
       const sections = [
         "General",

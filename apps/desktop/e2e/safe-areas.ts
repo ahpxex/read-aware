@@ -272,7 +272,7 @@ export function safeAreaSuite(phone: TurnablePhone): void {
 
     beforeAll(async () => {
       app = await phone.launch({ library: [BOOKS.refactoring.file, ...writeShelf(books)], turns: true });
-      const settings = await openPhoneSettings(app, "Theme");
+      const settings = await openPhoneSettings(app, "Appearance");
       await settings.getByRole("button", { name: "Dark", exact: true }).click();
       await closeSettings(app);
       // Enough tags for their dialog to scroll.
@@ -468,7 +468,8 @@ export function safeAreaSuite(phone: TurnablePhone): void {
           }
           const [library, agent, notes] = measured;
           assert([agent!.start, notes!.start]).toEqual([library!.start, library!.start]);
-          assert(library!.gap).toBeLessThan(10);
+          // One gap of the row, 12px for a finger; the room of a gone icon would double it.
+          assert(library!.gap).toBeLessThanOrEqual(12);
           assert(notes!.gap).toBe(library!.gap);
           await goTo(app, "Library");
         });

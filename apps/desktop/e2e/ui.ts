@@ -138,6 +138,23 @@ export async function closeReaderPanel(app: App, panel: "Table of contents" | "N
   await expect(region).not.toBeInViewport();
 }
 
+/** The way back a jump in the open book offers, over the page. */
+export function jumpReturn(app: App): Locator {
+  return app.getByRole("group", { name: "Return to where you were" });
+}
+
+/**
+ * The way back lies over the text, so it goes by itself, with nothing pressed
+ * and nothing touched; the book stays where the jump led.
+ */
+export async function expectJumpReturnToLeave(app: App): Promise<void> {
+  await expect(jumpReturn(app)).toBeVisible();
+  // It stays long enough to be read and pressed (8 s), and no longer.
+  await Bun.sleep(3_000);
+  await expect(jumpReturn(app)).toBeVisible();
+  await expect(jumpReturn(app)).toHaveCount(0, { timeout: 15_000 });
+}
+
 /** The reader's "page / pages · percent" line of the top bar. */
 export async function readerPosition(app: App): Promise<{ page: number; pages: number }> {
   await showReaderControls(app);
@@ -189,8 +206,7 @@ export async function goToChapter3(app: App) {
 
 /**
  * Opens Settings at one of its sections, by its name in the section list, and
- * waits for the section's page. A page's heading may differ from its name in
- * the list (Theme opens Appearance), so the list's current entry tells.
+ * waits for the section's page, which the list's current entry tells.
  */
 export async function openSettings(app: App, section: string): Promise<Locator> {
   await app.keyboard.press("ControlOrMeta+,");
@@ -317,18 +333,26 @@ const PHONE_PAGE_TURNS = 6;
  * Selects `text` in the paragraph matching `passage` of the open chapter. At a
  * phone's width the passage may lie a page or two further on: turn until its
  * words can be selected, one turn at a time (a phone animates each turn and
- * drops a key pressed during it).
+ * drops a key pressed during it). The way back from a jump may lie over the
+ * words for a while: a reader who wants to mark them sends it away.
  */
 export async function selectPassage(app: App, passage: RegExp, text: string): Promise<void> {
   const paragraph = bookPage(app).getByText(passage);
-  for (let turn = 0; ; turn += 1) {
+  const stay = jumpReturn(app).getByRole("button", { name: "Stay here" });
+  for (let turn = 0; ; ) {
     try {
       await paragraph.selectText({ text, timeout: 2_000 });
       return;
     } catch (error) {
+      if (await stay.isVisible()) {
+        await stay.click();
+        await expect(jumpReturn(app)).toHaveCount(0);
+        continue;
+      }
       if (turn >= PHONE_PAGE_TURNS) throw error;
     }
     await app.keyboard.press("ArrowRight");
+    turn += 1;
   }
 }
 

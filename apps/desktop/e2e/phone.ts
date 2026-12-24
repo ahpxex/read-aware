@@ -2,23 +2,31 @@
  * The end-to-end tests every phone runs, the iOS simulator's and the Android
  * emulator's: e2e/ios and e2e/android call `phoneSuite` with their launcher.
  * They cover what a phone build changes: that the app starts and draws at
- * phone width, reads a book through the native resource scheme, turns its
- * pages, keeps the reading position across a restart, and scrolls a book with
- * its header and footer gone or out of the way. The desktop suites cover the features
+ * phone width with controls a finger can hit, finds books first in its search,
+ * reads a book through the native resource scheme, turns its pages, keeps the
+ * reading position across a restart, and scrolls a book with its header and
+ * footer gone or out of the way. The desktop suites cover the features
  * themselves.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
+import { expectFingerSizedControls } from "./touch-targets";
 import {
   BOOKS,
   bookPage,
   closeSettings,
+  coverOf,
+  expectJumpReturnToLeave,
   goTo,
+  goToChapter3,
+  jumpReturn,
+  leaveReader,
   openBook,
   openPhoneSettings,
   PHONE_PLUGINS,
+  selectPassage,
   showReaderControls,
 } from "./ui";
 
@@ -106,7 +114,7 @@ export function phoneSuite(
       await settings.getByRole("button", { name: "Close settings" }).click();
       await expect(settings).toHaveCount(0);
       // Their code runs, too: the themes one of them registers are offered.
-      settings = await openPhoneSettings(app, "Theme");
+      settings = await openPhoneSettings(app, "Appearance");
       await expect(settings.getByRole("button", { name: "Gutenberg", exact: true })).toBeVisible();
       await settings.getByRole("button", { name: "Close settings" }).click();
       await expect(settings).toHaveCount(0);
@@ -128,7 +136,7 @@ export function phoneSuite(
       await expectNoComputerWords(app, "the search");
       await app.keyboard.press("Escape");
       const sections = [
-        ...["General", "Reading", "AI", "Plugins", "Theme", "Customize", "Account", "Data & Sync", "About"],
+        ...["General", "Reading", "AI", "Plugins", "Appearance", "Customize", "Account", "Data & Sync", "About"],
         "Reminders",
       ];
       for (const section of sections) {
@@ -199,6 +207,159 @@ export function phoneSuite(
       }));
       assert(Math.abs(view.getUint32(16) - page.width * page.scale)).toBeLessThan(page.scale);
       assert(view.getUint32(20)).toBeGreaterThan((page.height - 1) * page.scale);
+    });
+  });
+
+  describe(`a small library on ${platform}`, () => {
+    let app: DeviceApp;
+    const button = (name: string) => app.getByRole("button", { name, exact: true });
+    beforeAll(async () => {
+      app = await launch({ library: [BOOKS.refactoring.file, BOOKS.karamazov.file, BOOKS.berger.file] });
+    });
+    afterAll(() => app?.close());
+
+    test("the library's pages have controls a finger can hit", async () => {
+      await expect(coverOf(app, BOOKS.karamazov.title)).toBeVisible();
+      await expectFingerSizedControls(app, "the shelf");
+      await button("More").click();
+      await expect(button("Settings")).toBeVisible();
+      await expectFingerSizedControls(app, "the More menu");
+      await app.keyboard.press("Escape");
+      await button("Search").click();
+      await expect(app.getByRole("option").first()).toBeVisible();
+      await expectFingerSizedControls(app, "the search");
+      await app.keyboard.press("Escape");
+      for (const section of ["Agent", "Notes"] as const) {
+        await goTo(app, section);
+        await expectFingerSizedControls(app, section);
+      }
+      await goTo(app, "Library");
+    });
+
+    test("a settings page is named once, and has controls a finger can hit", async () => {
+      const sections = [
+        "General",
+        "Reading",
+        "AI",
+        "Plugins",
+        "Appearance",
+        "Customize",
+        "Account",
+        "Data & Sync",
+        "About",
+      ];
+      for (const section of sections) {
+        const settings = await openPhoneSettings(app, section);
+        await expect(settings.getByRole("heading", { level: 1 })).toBeAttached();
+        const names = await settings.evaluate((dialog) => {
+          const title = dialog.querySelector("h1")!.textContent!.trim();
+          const walker = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT);
+          let shown = 0;
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const box = node.parentElement!.getBoundingClientRect();
+            // What only assistive technology reads is a pixel in size.
+            if (node.textContent?.trim() === title && box.width > 1 && box.height > 1) shown += 1;
+          }
+          return { title, shown };
+        });
+        assert({ section, ...names }).toEqual({ section, title: section, shown: 1 });
+        await expectFingerSizedControls(app, `Settings, ${section}`);
+        await closeSettings(app);
+      }
+    });
+
+    test("a book without a cover image has its title on one, each word whole", async () => {
+      const cover = coverOf(app, BOOKS.refactoring.title).getByRole("img");
+      await expect(cover).toBeVisible();
+      const { broken, overlaps } = await cover.evaluate((element) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const broken: string[] = [];
+        const blocks: DOMRect[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node.textContent ?? "";
+          if (!text.trim()) continue;
+          blocks.push(node.parentElement!.getBoundingClientRect());
+          for (const word of text.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const lines = new Set([...range.getClientRects()].map((line) => Math.round(line.top)));
+            if (lines.size > 1) broken.push(word[0]);
+          }
+        }
+        return {
+          broken,
+          overlaps: blocks.filter((block, index) => blocks.slice(index + 1).some((next) => next.top < block.bottom - 1))
+            .length,
+        };
+      });
+      assert(broken).toEqual([]);
+      assert(overlaps).toBe(0);
+    });
+
+    test("the search finds something to read before it offers a command", async () => {
+      await button("Search").click();
+      const search = app.getByRole("combobox");
+      await expect(search).toBeVisible();
+      await expect(app.getByRole("option")).toHaveCount(3);
+      await search.fill("refactoring");
+      await expect(app.getByRole("option").first()).toContainText(BOOKS.refactoring.title);
+      await search.fill("");
+      await expect(app.getByRole("option")).toHaveCount(3);
+      // The commands are still there for whoever types one.
+      await search.fill("settings");
+      await expect(app.getByRole("option", { name: /Settings/ }).first()).toBeVisible();
+      await search.fill("fowler");
+      await app.getByRole("option").first().click();
+      await expect(app.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0, { timeout: 20_000 });
+      await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
+      await showReaderControls(app);
+      await expect(app.getByText(BOOKS.refactoring.title, { exact: true }).first()).toBeAttached();
+      await leaveReader(app);
+    });
+
+    test("a chat says that it needs an AI, with the way to choose one, before anything is asked", async () => {
+      const notice = app.getByText("AI isn’t set up yet");
+      const settings = app.getByRole("dialog").filter({ has: button("Close settings") });
+      const leadsToSettings = async () => {
+        await expect(notice).toBeVisible();
+        await button("Open settings").click();
+        await expect(settings.getByRole("heading", { name: "AI", level: 1 })).toBeAttached();
+        await closeSettings(app);
+        await expect(notice).toBeVisible();
+      };
+      await goTo(app, "Agent");
+      await leadsToSettings();
+      await goTo(app, "Library");
+      await openBook(app, BOOKS.refactoring.title);
+      await showReaderControls(app);
+      await button("Chat").click();
+      await leadsToSettings();
+      await expectFingerSizedControls(app, "a book's chat");
+      await button("Back to the book").click();
+      await expect(app.getByRole("region", { name: "Chat" })).not.toBeInViewport();
+    });
+
+    test("the way back from a jump leaves the page by itself, and returns with the reader's bars", async () => {
+      await goToChapter3(app);
+      await expectFingerSizedControls(app, "the way back");
+      await expectJumpReturnToLeave(app);
+      await showReaderControls(app);
+      await expect(jumpReturn(app)).toBeVisible();
+      await expectFingerSizedControls(app, "the reader's bars");
+      await jumpReturn(app).getByRole("button", { name: "Stay here" }).click();
+      await expect(jumpReturn(app)).toHaveCount(0);
+    });
+
+    test("a book's contents and a selection's menu have controls a finger can hit", async () => {
+      await showReaderControls(app);
+      await button("Table of contents").click();
+      await expect(app.getByRole("dialog", { name: "Table of contents" })).toBeVisible();
+      await expectFingerSizedControls(app, "the contents");
+      await goToChapter3(app);
+      await selectPassage(app, /^“If it stinks, change it\.”/, "stinks");
+      await expect(button("Highlight")).toBeVisible();
+      await expectFingerSizedControls(app, "a selection's menu");
     });
   });
 

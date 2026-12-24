@@ -6,7 +6,9 @@ import {
   backToShelf,
   bookPage,
   closeReaderPanel,
+  expectJumpReturnToLeave,
   goTo,
+  jumpReturn,
   openBook,
   openReaderPanel,
   readerPosition,
@@ -49,10 +51,7 @@ describe("reading, annotating and coming back", () => {
     chapterPage = (await readerPosition(app)).page;
 
     // A jump offers the way back to where the reader was.
-    await app
-      .getByRole("group", { name: "Return to where you were" })
-      .getByRole("button", { name: "Back to page 1" })
-      .click();
+    await jumpReturn(app).getByRole("button", { name: "Back to page 1" }).click();
     await expect(chapterHeading()).not.toBeInViewport();
     await expectPage(app, (page) => assert(page).toBe(1));
 
@@ -67,6 +66,28 @@ describe("reading, annotating and coming back", () => {
     await app.keyboard.press("Alt+ArrowLeft");
     await expect(chapterHeading()).toBeInViewport();
     await expectPage(app, (page) => assert(page).toBe(chapterPage));
+  });
+
+  test("the way back from a jump leaves the page by itself, and returns with the controls", async () => {
+    // Back to page 1 as a reader goes, so that the jump is one of its own.
+    await showReaderControls(app);
+    await app.getByRole("slider", { name: "Reading position" }).press("Home");
+    await expectPage(app, (page) => assert(page).toBe(1));
+    const contents = await openReaderPanel(app, "Table of contents");
+    await contents.getByRole("button", { name: "Chapter 3 Bad Smells in Code", exact: true }).click();
+    await expect(chapterHeading()).toBeInViewport();
+    await expectJumpReturnToLeave(app);
+    await expect(chapterHeading()).toBeInViewport();
+    // The controls bring it back for as long as it is worth something.
+    const back = app.getByRole("button", { name: "Back to shelf" });
+    if (await back.isVisible()) {
+      await app.keyboard.press(" ");
+      await expect(back).toHaveCount(0);
+    }
+    await showReaderControls(app);
+    await expect(jumpReturn(app).getByRole("button", { name: "Back to page 1" })).toBeVisible();
+    await jumpReturn(app).getByRole("button", { name: "Stay here" }).click();
+    await expect(jumpReturn(app)).toHaveCount(0);
   });
 
   test("turns pages with the keyboard", async () => {

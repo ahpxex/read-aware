@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import {
+  isTextEntry,
+  lockSwipe,
+  releaseVelocity,
+  shouldDismiss,
+  swipeOffset,
+  touchOf,
+  type SwipeLock,
+} from "@read-aware/ui/swipe";
 import { prefersReducedMotion } from "@/features/settings";
-import { lockSwipe, releaseVelocity, shouldDismiss, swipeOffset, type SwipeLock } from "../lib/panel-swipe";
 
 /** How long the drawer takes to close, or to settle back open, after release. */
 const SETTLE_MS = 200;
@@ -23,10 +31,6 @@ type Gesture = {
   offset: number;
   samples: { t: number; at: number }[];
 };
-
-function isTextEntry(target: Element | null): boolean {
-  return !!target?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']");
-}
 
 /** The nearest element between the touch and the drawer that scrolls vertically. */
 function verticalScroller(target: Element | null, root: Element): Element | null {
@@ -91,10 +95,6 @@ export function useDrawerDragDismiss<T extends HTMLElement>(
       el.removeEventListener("transitioncancel", settling);
       settling = null;
     };
-
-    const touchOf = (event: TouchEvent, id: number) =>
-      Array.from(event.changedTouches).find((touch) => touch.identifier === id) ??
-      Array.from(event.touches).find((touch) => touch.identifier === id);
 
     const settle = (to: number, done: () => void) => {
       if (el.style.height === `${to}px`) {

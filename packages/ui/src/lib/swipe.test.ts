@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { AXIS_LOCK_SLOP_PX, lockSwipe, releaseVelocity, shouldDismiss, swipeOffset } from "./panel-swipe";
+import { AXIS_LOCK_SLOP_PX, lockSwipe, releaseVelocity, shouldDismiss, swipeOffset } from "./swipe";
 
 test("a touch commits to an axis only after the slop", () => {
   expect(lockSwipe(AXIS_LOCK_SLOP_PX - 1, 0, "left", false)).toEqual({ kind: "pending" });

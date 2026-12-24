@@ -1,14 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { prefersReducedMotion } from "@/features/settings";
 import {
   EDGE_BACK_ZONE_PX,
+  hasSelectionIn,
+  isTextEntry,
   lockSwipe,
   releaseVelocity,
+  scrollsHorizontally,
   shouldDismiss,
+  slideTo,
   swipeOffset,
+  touchOf,
   type SwipeExit,
   type SwipeLock,
-} from "../lib/panel-swipe";
+} from "@read-aware/ui/swipe";
+import { prefersReducedMotion } from "@/features/settings";
 
 /** How long the sheet takes to leave, or to settle back, after release. */
 const SETTLE_MS = 200;
@@ -41,28 +46,6 @@ type Gesture = {
   samples: { t: number; at: number }[];
 };
 
-function isTextEntry(target: Element | null): boolean {
-  return !!target?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']");
-}
-
-function hasSelectionIn(root: Element): boolean {
-  const selection = root.ownerDocument.getSelection();
-  return !!selection && !selection.isCollapsed && !!selection.anchorNode && root.contains(selection.anchorNode);
-}
-
-/** Whether something between the touch and the sheet scrolls sideways in this direction. */
-function scrollsHorizontally(target: Element | null, root: Element, dx: number): boolean {
-  for (let node = target; node && node !== root; node = node.parentElement) {
-    if (node.scrollWidth <= node.clientWidth + 1) continue;
-    const overflow = getComputedStyle(node).overflowX;
-    if (overflow !== "auto" && overflow !== "scroll") continue;
-    // A finger moving left reveals content to the right, and vice versa.
-    if (dx < 0 && node.scrollLeft + node.clientWidth < node.scrollWidth - 1) return true;
-    if (dx > 0 && node.scrollLeft > 0) return true;
-  }
-  return false;
-}
-
 function clearInlineMotion(el: HTMLElement): void {
   el.style.transform = "";
   el.style.opacity = "";
@@ -71,8 +54,8 @@ function clearInlineMotion(el: HTMLElement): void {
 }
 
 /**
- * Swipe-to-dismiss for a phone sheet (see lib/panel-swipe.ts for the
- * gesture rules). While a gesture holds the sheet, it moves by inline
+ * Swipe-to-dismiss for a phone sheet (see `@read-aware/ui/swipe` for
+ * the gesture rules). While a gesture holds the sheet, it moves by inline
  * transform. The sheet's own open/closed classes keep owning its resting
  * state, and the inline motion is cleared once that state has taken over.
  *
@@ -112,36 +95,17 @@ export function usePanelSwipeDismiss<T extends HTMLElement>(
     let settling = false;
     let cancelSettle = () => {};
 
-    const touchOf = (event: TouchEvent, id: number) =>
-      Array.from(event.changedTouches).find((touch) => touch.identifier === id) ??
-      Array.from(event.touches).find((touch) => touch.identifier === id);
-
     const settle = (to: number, done: () => void) => {
       cancelSettle();
-      // Already there (released at rest, or dragged fully out): no transition
-      // would run, so no transitionend would ever arrive.
-      if (el.style.transform === `translateX(${to}px)` || prefersReducedMotion()) {
-        done();
-        return;
-      }
       settling = true;
-      const finish = (event?: TransitionEvent) => {
-        if (event && (event.target !== el || event.propertyName !== "transform")) return;
-        cancelSettle();
+      const stop = slideTo(el, to, prefersReducedMotion() ? 0 : SETTLE_MS, () => {
+        settling = false;
         done();
-      };
-      // A backgrounded WebView can omit transitionend. Never strand navigation.
-      const timer = window.setTimeout(() => finish(), SETTLE_MS + 50);
+      });
       cancelSettle = () => {
-        window.clearTimeout(timer);
-        el.removeEventListener("transitionend", finish);
-        el.removeEventListener("transitioncancel", finish);
+        stop();
         settling = false;
       };
-      el.addEventListener("transitionend", finish);
-      el.addEventListener("transitioncancel", finish);
-      el.style.transition = `transform ${SETTLE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-      el.style.transform = `translateX(${to}px)`;
     };
 
     const onStart = (event: TouchEvent) => {

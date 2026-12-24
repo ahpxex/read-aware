@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { lockSwipe, releaseVelocity, type SwipeLock } from "@/features/reader/lib/panel-swipe";
+import { lockSwipe, releaseVelocity, touchOf, type SwipeLock } from "@read-aware/ui/swipe";
 import { revealOffset, settlesRevealed } from "../lib/swipe-reveal";
 
 type Gesture = {
@@ -15,7 +15,7 @@ type Gesture = {
  * Swipe a list row left to reveal an action behind its right edge, as in iOS
  * Mail; swipe it back, or touch anywhere else, to close it. Touch only: a
  * mouse keeps whatever hover affordance the row has. The axis rules are the
- * reader panels' (lib/panel-swipe), so vertical movement stays the list's
+ * reader panels' (`@read-aware/ui/swipe`), so vertical movement stays the list's
  * scrolling and a surrounding pull-down drawer is left alone.
  */
 export function useSwipeReveal<T extends HTMLElement>(
@@ -42,9 +42,6 @@ export function useSwipeReveal<T extends HTMLElement>(
     const el = ref.current;
     if (!el) return;
     let gesture: Gesture | null = null;
-    const touchOf = (event: TouchEvent, id: number) =>
-      Array.from(event.changedTouches).find((touch) => touch.identifier === id) ??
-      Array.from(event.touches).find((touch) => touch.identifier === id);
 
     const onStart = (event: TouchEvent) => {
       if (event.touches.length !== 1) {

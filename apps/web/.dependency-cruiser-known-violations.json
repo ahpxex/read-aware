@@ -446,40 +446,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/annotations/hooks/useSwipeReveal.ts",
-    "to": "src/features/reader/lib/panel-swipe.ts",
-    "unresolvedTo": "@/features/reader/lib/panel-swipe",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/annotations/lib/swipe-reveal.ts",
-    "to": "src/features/reader/lib/panel-swipe.ts",
-    "unresolvedTo": "@/features/reader/lib/panel-swipe",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/command/hooks/useReadingAiCommands.tsx",
     "to": "src/features/ai/hooks/useReadingAiControls.ts",
     "unresolvedTo": "@/features/ai/hooks/useReadingAiControls",

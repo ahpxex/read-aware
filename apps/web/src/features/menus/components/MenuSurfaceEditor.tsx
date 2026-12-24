@@ -14,10 +14,11 @@
  * Destinations (pages) are shared by the primary navigation and the shelf
  * header and live in one of them, so they also drag between those two
  * editors. The primary navigation has no hidden zone: dragging a page out of
- * it means placing it in the shelf header. Every drop and every move goes
+ * it means placing it in the shelf header. The pages it does not hold are
+ * listed below it, each a button that adds it. Every drop and every move goes
  * through `moveMenuItem`, the rule the live header and the settings tool share.
  */
-import { DotsThreeVertical } from "@phosphor-icons/react";
+import { DotsThreeVertical, Plus } from "@phosphor-icons/react";
 import { Fragment, useId, type ReactNode } from "react";
 import { atom, useAtom, useAtomValue } from "jotai";
 import { Button, Caption, DropdownMenu } from "@read-aware/ui";
@@ -34,8 +35,11 @@ import {
 import { TextAppIcon } from "@/components/TextAppIcon";
 import { useTextServices } from "@/hooks/useTextServices";
 import { hasCoarsePointer } from "@/platform/environment";
+import { activeTopNavAtom } from "@/state/ui";
 import { useMenuCatalog } from "../hooks/useMenuLayouts";
 import { useMenuItemMoves } from "../hooks/useMenuItemMoves";
+import { usePrimaryNavPlacement, usePrimaryNavPlacementOffered } from "../hooks/usePrimaryNavPlacement";
+import { bottomNavNameClass, bottomNavSlotClass } from "../lib/bottom-nav-slots";
 import { CORE_MENU_ITEMS, coreDestination } from "../lib/menu-registry";
 import {
   canMoveMenuItem,
@@ -124,13 +128,21 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
   const [config, setConfig] = useAtom(menuConfigAtom);
   const catalog = useMenuCatalog();
   const [drag, setDrag] = useAtom(menuDragAtom);
-  const { moveActions, triggerRef, announcement, zoneName } = useMenuItemMoves(surface);
+  const { moveActions, addAction, triggerRef, announcement, zoneName } = useMenuItemMoves(surface);
   const captionIds = useId();
   // primaryNav is a row of text destinations, not icon buttons — the bar
-  // renders labels with slash separators (the live look) and has no dots.
+  // renders labels with slash separators (the live look) and has no dots. A
+  // phone's stands at the start of its header, or at the bottom of the screen,
+  // where the names share the width and the page you are on is the darker one.
   const labelBar = surface === "primaryNav";
+  const onPhone = usePrimaryNavPlacementOffered();
+  const bottomBar = usePrimaryNavPlacement() === "bottom" && labelBar;
+  const activeTopNav = useAtomValue(activeTopNavAtom);
   const layout: SurfaceLayout = resolveMenuLayouts(config, catalog)[surface];
   const itemById = useEditorItems(surface, catalog.known[surface]);
+  // The primary navigation's resolved overflow is the pages the shelf header holds.
+  const addable = labelBar ? layout.overflow.flatMap((id) => itemById.get(id) ?? []) : [];
+  const full = addable.some((item) => addAction(item).disabled);
 
   const accepts = (zone: keyof SurfaceLayout) =>
     drag !== null && canMoveMenuItem(catalog, drag, { surface, zone, beforeId: null });
@@ -183,13 +195,14 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
       label?: string;
       describedBy?: string;
       wide?: boolean;
+      slot?: string;
     },
   ) => (
     <div
       role="listitem"
       key={item.id}
       {...dropTarget(zone, item.id)}
-      className={cn("flex", button.wide ? "min-w-0" : "shrink-0")}
+      className={cn("flex", button.slot ?? (button.wide ? "min-w-0" : "shrink-0"))}
     >
       <DropdownMenu
         trigger={button.trigger}
@@ -219,12 +232,24 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
         {...dropTarget("visible", null)}
         className={cn(
           "flex min-h-[2.5rem] min-w-0 flex-wrap items-center rounded-surface border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-1",
-          labelBar ? "justify-center gap-1" : "gap-0.5",
+          bottomBar ? "flex-nowrap" : labelBar ? cn("gap-1", !onPhone && "justify-center") : "gap-0.5",
         )}
       >
         {layout.visible.map((id, index) => {
           const item = itemById.get(id);
           if (!item) return null;
+          if (bottomBar) {
+            const current = (coreDestination(id)?.topNav ?? id) === activeTopNav;
+            return arrangeable(item, "visible", {
+              wide: true,
+              slot: bottomNavSlotClass(layout.visible.length),
+              trigger: <span className="truncate">{item.label}</span>,
+              className: cn(
+                "h-12 w-full min-w-0 items-center justify-center px-1 font-sans hover:bg-fg/5",
+                bottomNavNameClass(current),
+              ),
+            });
+          }
           if (labelBar) {
             return (
               <Fragment key={id}>
@@ -265,9 +290,34 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
       </Button>
 
       {labelBar ? (
-        <Caption className="text-fg-subtle sm:col-span-2">
-          {t(hasCoarsePointer() ? "menus.primaryNavHintTouch" : "menus.primaryNavHint")}
-        </Caption>
+        <div className="flex flex-col gap-3 sm:col-span-2">
+          {addable.length > 0 && (
+            <div>
+              <Caption id={`${captionIds}-add`} className="text-fg-subtle">
+                {t(full ? "menus.addPage.full" : "menus.addPage.label")}
+              </Caption>
+              <div role="list" aria-labelledby={`${captionIds}-add`} className="-ml-2 flex flex-wrap gap-x-1">
+                {addable.map((item) => (
+                  <div role="listitem" key={item.id}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1.5 px-2 pointer-coarse:h-11"
+                      aria-label={t("menus.addPage.add", { page: item.label })}
+                      {...addAction(item)}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      {item.label}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <Caption className="text-fg-subtle">
+            {t(hasCoarsePointer() ? "menus.primaryNavHintTouch" : "menus.primaryNavHint")}
+          </Caption>
+        </div>
       ) : (
         // The overflow menu, opened beneath the dots — drop here to tuck away.
         <div

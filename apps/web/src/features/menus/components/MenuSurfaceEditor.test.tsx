@@ -308,6 +308,55 @@ test("a page moved by the keyboard crosses from the navigation to the shelf head
   expectItems("Primary navigation", ["Agent"]);
 });
 
+test("the pages the navigation does not hold are listed below it, and one press adds one, until it is full", async () => {
+  app.native.answer("set_kv", null);
+  for (const [id, title] of [
+    ["feeds", "Feeds"],
+    ["words", "Words"],
+  ] as const) {
+    registrations.push(
+      registerHeaderActionContribution({
+        key: contributionKey(id, "page"),
+        pluginId: id,
+        pluginName: title,
+        id: "page",
+        title,
+        surface: "shelf",
+        presentation: "page",
+        view: () => ({ type: "text", text: "" }) as never,
+      }),
+    );
+  }
+  await app.render(
+    <>
+      <MenuSurfaceEditor surface="primaryNav" />
+      <MenuSurfaceEditor surface="shelfHeader" />
+    </>,
+  );
+  const add = (page: string) => app.screen.queryByRole("button", { name: `Add ${page} to the navigation` });
+  expect(itemsIn("Pages you can add")).toHaveLength(3);
+
+  await app.user.click(add("Reading stats")!);
+  expectItems("Primary navigation", ["Library", "Agent", "Notes", "Reading stats"]);
+  // It left the shelf header, and focus is on it in its new place, which is announced.
+  expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Settings"]);
+  expect(app.document.activeElement).toBe(app.screen.getByRole("button", { name: "Reading stats" }));
+  expect(announced("Reading stats moved to Primary navigation, position 4 of 4.")).toBeDefined();
+  await eventually(() => expect(lastSaved().primaryNav.visible.at(-1)).toBe("core:stats"));
+
+  // Four are all it holds: the others wait, and the list says why.
+  expect(add("Reading stats")).toBeNull();
+  const full = "The navigation is full. Move a page out of it to add another.";
+  expect(itemsIn(full)).toHaveLength(2);
+  for (const button of itemsIn(full)) expect(button.hasAttribute("disabled")).toBe(true);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Notes" }));
+  await app.user.click(app.screen.getByRole("menuitem", { name: "Move to Shelf header" }));
+  expect(itemsIn("Pages you can add")).toHaveLength(3);
+  await app.user.click(add("Feeds")!);
+  expectItems("Primary navigation", ["Library", "Agent", "Reading stats", "Feeds"]);
+});
+
 test("a keyboard move the store refuses goes back, and says it was not saved", async () => {
   const arranged: Partial<MenuConfig> = {
     readerHeader: {

@@ -122,10 +122,20 @@ export const ShelfHeader: Story = {};
 /**
  * The primary navigation is a row of text destinations rather than icon
  * buttons, so the bar renders labels with slash separators and has no dots
- * trigger at all.
+ * trigger at all. The pages it does not hold are listed below it, to add.
  */
 export const PrimaryNav: Story = {
   args: { surface: "primaryNav" },
+  play: async ({ canvasElement }) => {
+    const bar = within(canvasElement).getByRole("list", { name: "Primary navigation" });
+    const middle = (element: Element) => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    };
+    // The words and the slashes between them stand on one line.
+    const word = within(bar).getByRole("button", { name: "Library" });
+    await expect(Math.abs(middle(word) - middle(within(bar).getAllByText("/")[0]!))).toBeLessThan(1);
+  },
 };
 
 /** The reader header, whose plugin contributions are a different set. */
@@ -168,7 +178,7 @@ export const WithPluginItemsPinned: Story = {
 };
 
 /**
- * The primary nav at its cap (four visible). It also has a floor of one — it
+ * The primary nav at its cap (four visible), so no page can be added. It also has a floor of one — it
  * is the only way between Library and Agent — so the last item cannot be
  * dragged out.
  */

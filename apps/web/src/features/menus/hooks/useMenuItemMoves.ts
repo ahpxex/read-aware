@@ -2,7 +2,14 @@ import { useState } from "react";
 import { useAtom } from "jotai";
 import { useTranslation } from "@/i18n";
 import { menuItemMoves, menuItemPlacement, type MenuItemMove } from "../lib/menu-item-moves";
-import { menuConfigAtom, type MenuSurface, type SurfaceLayout } from "../state/menu-config";
+import {
+  menuConfigAtom,
+  moveMenuItem,
+  type MenuArrangement,
+  type MenuDropTarget,
+  type MenuSurface,
+  type SurfaceLayout,
+} from "../state/menu-config";
 import { menuMoveFocusAtom } from "../state/menu-editor";
 import { useMenuCatalog } from "./useMenuLayouts";
 import { useMenuSurfaces } from "./useMenuSurfaces";
@@ -47,7 +54,7 @@ export function useMenuItemMoves(surface: MenuSurface) {
     }
   };
 
-  function run(item: { id: string; label: string }, move: MenuItemMove) {
+  function run(item: { id: string; label: string }, move: { target: MenuDropTarget; arrangement: MenuArrangement }) {
     if (!move.arrangement.ok) return;
     const next = move.arrangement.config;
     setConfig(next);
@@ -73,5 +80,15 @@ export function useMenuItemMoves(surface: MenuSurface) {
       onClick: () => run(item, move),
     }));
 
-  return { moveActions, triggerRef, announcement, zoneName };
+  /** Brings a page that is elsewhere to the end of this surface's bar. */
+  const addAction = (item: { id: string; label: string }): Omit<MenuItemMoveAction, "label"> => {
+    const target: MenuDropTarget = { surface, zone: "visible", beforeId: null };
+    const arrangement = moveMenuItem(config, catalog, { surface: "shelfHeader", id: item.id }, target);
+    return {
+      disabled: !arrangement?.ok,
+      onClick: () => arrangement && run(item, { target, arrangement }),
+    };
+  };
+
+  return { moveActions, addAction, triggerRef, announcement, zoneName };
 }

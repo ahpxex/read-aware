@@ -37,13 +37,6 @@ export function ProjectionRepair() {
                   state.report.consistent
                     ? "settings:about.diagnostics.repair.consistent"
                     : "settings:about.diagnostics.repair.preview",
-                  {
-                    tables: t("settings:about.diagnostics.repair.tables", { count: state.report.driftedTables }),
-                    live: t("settings:about.diagnostics.repair.liveRows", { count: state.report.onlyLiveRows }),
-                    replay: t("settings:about.diagnostics.repair.replayRows", {
-                      count: state.report.onlyReplayedRows,
-                    }),
-                  },
                 )}
               </Body>
               {!state.report.consistent && <Body>{t("settings:about.diagnostics.repair.warning")}</Body>}

@@ -73,7 +73,7 @@ test("a delete the store refuses keeps the thread and says why", async () => {
   // Told in the app's words, not the store's.
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Delete thread");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.screen.getByRole("option", { name: /Books by Martin Fowler/ })).toBeDefined();
 });

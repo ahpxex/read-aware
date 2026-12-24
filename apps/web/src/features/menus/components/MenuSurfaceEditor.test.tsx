@@ -149,7 +149,7 @@ test("an arrangement the store refuses goes back to the saved one, and says it w
   await app.user.click(app.screen.getByRole("button", { name: "Reset to defaults" }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expectItems("Primary navigation", ["Agent", "Library", "Notes"]);
   expect(getDefaultStore().get(menuConfigAtom).primaryNav.visible).toEqual([
@@ -331,7 +331,7 @@ test("a keyboard move the store refuses goes back, and says it was not saved", a
   await app.user.keyboard("{Enter}{End}{Enter}");
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   await eventually(() => expectItems("Reader header", saved));
   expectItems("Reader header: More menu", []);

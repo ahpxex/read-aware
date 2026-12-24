@@ -89,7 +89,7 @@ test("a library the store cannot read is an error with a retry, never the empty 
   const alert = await app.screen.findByRole("alert");
   expect(alert.textContent).toContain("Couldn't read your library");
   // In the app's words, not the store's.
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
   expect(app.screen.queryByText("Import your first book")).toBeNull();
   // The failure is on the page; a toast on top would say it twice.
@@ -225,7 +225,7 @@ test("a collection delete the store refuses brings the collection back with its 
 
   const toast = await app.screen.findByRole("status");
   expect(committed().slice(1)).toEqual([["collection.removed", { collectionId: "philosophy" }]]);
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   // Read again, the shelf is the store's: the collection stands with Walden in it.
   expect(await app.screen.findByRole("button", { name: /Philosophy/ })).toBeDefined();
@@ -260,7 +260,7 @@ test("a collection delete the store refuses comes back even when the library can
   await app.user.click(app.screen.getByRole("button", { name: "Delete" }));
 
   expect((await app.screen.findAllByRole("status"))[0]!.textContent).toContain(
-    "The local database is busy. Try again in a moment.",
+    "ReadAware is busy with your library. Try again in a moment.",
   );
   // The store still has the collection, with Walden in it: so does the shelf.
   expect(await app.screen.findByRole("button", { name: /Philosophy/ })).toBeDefined();
@@ -314,7 +314,7 @@ test("a star the store refuses comes off again, and says why", async () => {
 
   const toast = await app.screen.findByRole("status");
   expect(committed()).toEqual([["book.starred", { bookId: "walden", starred: true }]]);
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(app.screen.getByRole("button", { name: "Star Walden" })).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Unstar Walden" })).toBeNull();
 });
@@ -387,7 +387,7 @@ test("opening a collection moves it, and only it, to the front of the shelf; ref
   expect(order()).toEqual([essaysTile!, philosophyTile!]);
 
   await act(async () => commit.reject({ code: "db/locked", message: "database is locked" }));
-  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy.");
+  expect((await app.screen.findByRole("status")).textContent).toContain("ReadAware is busy with your library.");
   await eventually(() => expect(order()).toEqual([philosophyTile!, essaysTile!]));
 });
 

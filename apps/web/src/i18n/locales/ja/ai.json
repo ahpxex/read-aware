@@ -23,15 +23,15 @@
       "calls_other": "ツール呼び出し {{count}} 回",
       "failures_other": "失敗 {{count}} 件",
       "interruptions_other": "中断 {{count}} 件",
-      "list_host_commands": "ホストコマンド",
-      "execute_host_command": "ホストコマンドを実行",
+      "list_host_commands": "アプリでできることを確認しています",
+      "execute_host_command": "アプリの機能を使っています",
       "get_workspace": "現在の画面",
       "navigate_app": "画面を移動",
       "get_reading_time": "現在の読書時間を確認しています",
       "get_reading_insights": "読書傾向",
       "delete_books": "本を削除しています",
       "export_book_files": "本のファイルを書き出しています",
-      "list_book_removal_cleanup": "未完了のファイル削除を確認しています",
+      "list_book_removal_cleanup": "削除待ちのファイルを確認しています",
       "check_book_files": "書籍ファイルを確認しています",
       "search_memory": "記憶を呼び出しています",
       "remember": "記憶を保存しています",
@@ -72,7 +72,13 @@
       "interrupted": "中断",
       "failedReason": "この手順を完了できませんでした。",
       "web_search": "ウェブを検索",
-      "web_fetch": "ページを読み取り"
+      "web_fetch": "ページを読み取り",
+      "query_book_text_tasks": "本文の準備状況を確認しています",
+      "manage_book_text_task": "本文を準備しています",
+      "model_catalog": "使えるモデルを確認しています",
+      "resource_directory": "フォルダーを確認しています",
+      "query_context_bundles": "ほかの AI アプリ用のファイルを確認しています",
+      "manage_context_bundle": "ほかの AI アプリ用のファイルを準備しています"
     },
     "interaction": {
       "form": {
@@ -104,53 +110,53 @@
           "approve": "本を削除"
         },
         "manageEntity": {
-          "question": "この識別情報を変更しますか？",
-          "description": "以下の変更内容を適用します。解決は指定した元のメンバーを編集し、統合は表示された正規の識別情報を保持します。元の定義と別名は残りますが、ここでは統合を分割できません。この変更は全体に適用され、他のデバイスにも同期される場合があります。確認できた識別情報のみ承認してください。\n\n{{subject}}",
-          "approve": "変更を適用"
+          "question": "この人物や事柄の扱いを変更しますか？",
+          "description": "{{subject}}\n\n同じ人物や事柄を指す名前を、すべての場所と同期中のデバイスで 1 つとして扱います。統合はここでは元に戻せないため、同じものだと確信できる場合だけ許可してください。",
+          "approve": "適用"
         },
         "updateProfile": {
           "question": "プロフィールを置き換えますか？",
-          "description": "プロフィールの要約を下のテキストに置き換えます。空のテキストは要約を消去します。以降の会話に反映され、同期が有効な場合は他の端末にも反映されます。記憶、会話履歴、バックアップは削除されません。\n\n{{subject}}",
+          "description": "以下の文章でプロフィールの要約を置き換えます。空の場合は要約を消去します。同期中のデバイスも含め、今後の会話で使われます。記憶や過去の会話は残ります。\n\n{{subject}}",
           "approve": "プロフィールを保存"
         },
         "downloadResource": {
           "question": "このファイルをダウンロードしますか？",
-          "description": "以下のURLから最大64 MiBをこの会話に一時保存します。認証情報は送信せず、リダイレクトには再承認が必要です。内容は後でこの会話に読み込むか、別のダイアログで保存できます。\n\n{{subject}}",
+          "description": "このアドレスのファイル（最大 64 MB）を、この会話のためにダウンロードします。ログイン情報は送信されません。別の場所に転送される場合は、もう一度確認します。\n\n{{subject}}",
           "approve": "ダウンロード"
         },
         "pluginTool": {
-          "question": "このプラグインツールを実行しますか？",
-          "description": "データが変更または削除される可能性があります。以下の引数による今回の実行のみを承認します。追加の権限は付与されません。\n\n{{subject}}",
-          "approve": "ツールを実行"
+          "question": "プラグインにこの操作を許可しますか？",
+          "description": "データが変更または削除されることがあります。許可は今回だけで、表示どおりの内容に限られます。\n\n{{subject}}",
+          "approve": "今回だけ許可"
         },
         "mergeBooks": {
           "question": "重複した本を統合しますか？",
-          "description": "最初のレコードを残します。注釈と読書データはアプリのルールで統合され、チャットは元の参照を保持します。元に戻すことはできず、ファイルの容量もすぐには解放されません。\n\n{{subject}}",
-          "approve": "レコードを統合"
+          "description": "最初の本が残り、ほかの本のハイライト、ノート、読書時間を引き継ぎます。過去の会話はそのままです。元に戻せません。\n\n{{subject}}",
+          "approve": "本を統合"
         },
         "importResource": {
           "question": "このファイルを本棚に追加しますか？",
-          "description": "通常の書庫処理で {{subject}} をインポートします。元ファイルは変更されません。現在の同期設定が適用されます。",
+          "description": "{{subject}} をライブラリにコピーします。元のファイルは変わりません。同期を使っている場合は、この本も同期されます。",
           "approve": "書籍をインポート"
         },
         "accessBookFile": {
-          "question": "書籍の元ファイルを準備しますか？",
-          "description": "{{subject}} の一時的なエクスポート参照を作成します。元ファイルは変更されません。保存先は別途選択し、書籍データはモデルに送信されません。",
-          "approve": "ファイルを準備"
+          "question": "この本のファイルのコピーを保存しますか？",
+          "description": "次に「{{subject}}」の保存先を選びます。本そのものは変わらず、ファイルが AI に送られることもありません。",
+          "approve": "続ける"
         },
         "manageSchedule": {
-          "question": "このスケジュール操作を実行しますか？",
-          "description": "{{subject}}。一時停止と再開はこのデバイスに保存されます。実行時にはプラグインの通常の通信やデータ操作が行われ、完了済みの処理は元に戻りません。",
+          "question": "このプラグインの実行を変更しますか？",
+          "description": "{{subject}}。このデバイスに適用されます。プラグインが実行した内容は、ここから元に戻せません。",
           "approve": "許可"
         },
         "syncNow": {
           "question": "今すぐ同期しますか？",
-          "description": "設定済みの暗号化アカウントとこのデバイスを同期します。キャンセルしても完了済みの転送は元に戻りません。",
+          "description": "このデバイスをアカウントの最新の状態にします。途中で止めても、同期済みの分はそのままです。",
           "approve": "今すぐ同期"
         },
         "clearConversation": {
           "question": "この会話を消去しますか？",
-          "description": "{{subject}}\n\n現在の応答を停止し、会話履歴とキャッシュされた要約を消去します。長期記憶、イベント履歴、完了した操作は削除されません。",
+          "description": "{{subject}}\n\n進行中の返信を止め、メッセージを削除します。ReadAware があなたについて覚えていることと、エージェントがすでに行ったことは残ります。",
           "approve": "会話を消去"
         },
         "deleteCollection": {
@@ -159,23 +165,23 @@
           "approve": "コレクションを削除"
         },
         "generateBookGraph": {
-          "question": "この本のグラフを生成しますか？",
-          "description": "{{subject}}\n\n空の章や失敗した章を含め、最大 {{maxChapters}} 章を試行します。分類でモデルを追加で呼び出す場合があります。トークン数や料金の上限ではありません。\n\n対象の章本文を設定済みモデルに送信し、料金が発生する場合があります。再構築は生成成功後に要約を置き換えます。キャンセルしても保存済みの内容は元に戻りません。",
-          "approve": "グラフを生成"
+          "question": "この本の章のメモを作成しますか？",
+          "description": "{{subject}}\n\n最大 {{maxChapters}} 章を AI モデルに送ります。料金がかかることがあります。今ある章のメモは、新しいものができてから置き換わります。途中で止めても、できた章は残ります。",
+          "approve": "作成"
         },
         "classifyBook": {
-          "question": "この本の分類を変更しますか？",
-          "description": "{{subject}}\n\n解説文の分類では章のネタバレ境界を設けず、グラフの種類が変わります。既存の要約は順次再生成されます。過去の回答や進行中の処理は取り消されません。",
-          "approve": "分類を変更"
+          "question": "この本の種類を変更しますか？",
+          "description": "{{subject}}\n\nノンフィクションでは、エージェントは先の内容を伏せません。章のメモは少しずつ書き直され、以前の回答はそのまま残ります。",
+          "approve": "変更"
         },
         "manageMemory": {
-          "question": "この記憶の変更を確認しますか？",
-          "description": "{{subject}}\n\n表示された変更のみを適用します。忘却後は検索対象外になりますが、イベント履歴は保持されます。",
+          "question": "この記憶を変更しますか？",
+          "description": "{{subject}}\n\nこの変更だけを行います。忘れた記憶は使われなくなります。",
           "approve": "変更を適用"
         },
         "deleteAnnotation": {
           "question": "この注釈を削除しますか？",
-          "description": "「{{subject}}」は読書コンテキストから完全に削除されます。",
+          "description": "「{{subject}}」を完全に削除します。",
           "approve": "注釈を削除"
         },
         "deleteBookmark": {
@@ -187,18 +193,18 @@
           "question": "読書プロフィールを保存しますか？",
           "description": "以下のプロフィール全文と記憶をこの端末にまとめて保存します。他の端末にも同期される場合があります。承認するまで保存されません。\n\n{{subject}}",
           "approve": "プロフィールと記憶を保存",
-          "memories": "初期の記憶",
+          "memories": "覚えておくこと",
           "fact": "事実",
           "preference": "好み"
         },
         "manageJob": {
-          "question": "保存タスクを実行しますか？",
-          "description": "表示された手順を順に実行し、再起動後も続行する場合があります。キャンセルしても完了済みの変更は戻りません。",
-          "approve": "タスクを承認"
+          "question": "このタスクを開始しますか？",
+          "description": "表示された手順を順番に実行し、ReadAware を再起動しても続けます。いつでもキャンセルできますが、終わった手順は元に戻りません。",
+          "approve": "開始"
         },
         "atomicTransaction": {
-          "question": "この変更を適用しますか？",
-          "description": "表示されたローカルの変更は、プレビューが有効な場合にまとめて確定します。取り消しも条件を確認し、その後の変更を上書きしません。",
+          "question": "これらの変更を行いますか？",
+          "description": "すべてまとめて行います。その間に何かが変わっていた場合は何も行いません。同じ箇所に新しい変更がないうちは、元に戻せます。",
           "approve": "変更を適用"
         },
         "revealSpoilers": {
@@ -252,6 +258,7 @@
     "error": {
       "generic": "返信の取得中に問題が発生しました。"
     },
+    "localImageUnavailable": "この画像はもうこのデバイスにありません。",
     "markFailed": "マークできませんでした",
     "unmarkFailed": "マークを削除できませんでした",
     "marksLoadFailed": "回答に付けたマークを読み込めませんでした。",

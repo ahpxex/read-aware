@@ -48,24 +48,22 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
       await Bun.sleep(0);
     });
     expect(writes).toBe(0);
-    expect(document.body.textContent).toContain("2 rows only in current data");
-    const confirm = Array.from(document.querySelectorAll("button")).find(
-      (button) => button.textContent === "Confirm repair",
-    )!;
+    expect(document.body.textContent).toContain("doesn't match the history of your changes");
+    const confirm = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Repair")!;
     expect(confirm).toBeDefined();
     await act(async () => {
       confirm.click();
       await Bun.sleep(0);
     });
     expect(writes).toBe(1);
-    expect(document.body.textContent).toContain("Rebuilding local projections");
+    expect(document.body.textContent).toContain("Repairing your library…");
     await act(async () => {
       caller.abort();
       native.resolve();
       await request;
       await Bun.sleep(0);
     });
-    expect(document.body.textContent).toContain("Writes remain paused");
+    expect(document.body.textContent).toContain("new changes aren't saved until you do");
     expect(document.body.textContent).toContain("Reload app");
     await act(async () => {
       root.unmount();

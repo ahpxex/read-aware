@@ -69,7 +69,7 @@ test("a pin the store cannot save springs back and is reported once, in the app'
   await eventually(() => expect(pinButton().getAttribute("aria-pressed")).toBe("false"));
   expect(toasts).toHaveLength(1);
   expect(toasts[0]!.textContent).toContain("Change not saved");
-  expect(toasts[0]!.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toasts[0]!.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toasts[0]!.textContent).not.toContain("database is locked");
 });
 

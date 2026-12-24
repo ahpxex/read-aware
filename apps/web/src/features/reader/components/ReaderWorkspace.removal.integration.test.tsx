@@ -326,7 +326,9 @@ test("keeping fails in a way trying again cannot fix: the notice says why in pla
   await app.user.click(app.screen.getByRole("button", { name: "Keep on this device" }));
 
   const removed = await app.screen.findByRole("group", { name: "Removed on another device" });
-  await eventually(() => expect(removed.textContent).toContain("The local database ran into a problem"));
+  await eventually(() =>
+    expect(removed.textContent).toContain("ReadAware had a problem reading or saving your library"),
+  );
   expect(removed.textContent).not.toContain("malformed");
   expect(app.screen.queryByRole("button", { name: "Keep on this device" })).toBeNull();
 });

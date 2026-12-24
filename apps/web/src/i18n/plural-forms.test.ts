@@ -106,7 +106,7 @@ test("AI credits agree with the number they count", () => {
   );
 });
 
-test("a context bundle's and a repair preview's counts each take their own form", () => {
+test("a saved file's counts each take their own form", () => {
   const captured = (locale: string, items: number, omitted: number) => {
     const t = fixed(locale, "settings");
     return t("dataSync.contextBundles.captured", {
@@ -115,28 +115,13 @@ test("a context bundle's and a repair preview's counts each take their own form"
       omitted: t("dataSync.contextBundles.omitted", { count: omitted }),
     });
   };
-  expect(captured("en", 1, 0)).toBe("Published version v1: 1 item, 0 omitted.");
-  expect(captured("en", 12, 2)).toBe("Published version v1: 12 items, 2 omitted.");
-  expect(captured("ru", 1, 5)).toBe("Опубликована версия v1: 1 элемент, пропущено: 5.");
-  expect(captured("ru", 4, 0)).toBe("Опубликована версия v1: 4 элемента, пропущено: 0.");
-  expect(captured("ru", 11, 0)).toBe("Опубликована версия v1: 11 элементов, пропущено: 0.");
-  expect(captured("fr", 0, 1)).toBe("Version v1 publiée : 0 élément, 1 omis.");
-  expect(captured("fr", 1_000_000, 2)).toBe("Version v1 publiée : 1000000 d’éléments, 2 omis.");
-
-  const preview = (locale: string, tables: number, live: number, replay: number) => {
-    const t = fixed(locale, "settings");
-    return t("about.diagnostics.repair.preview", {
-      tables: t("about.diagnostics.repair.tables", { count: tables }),
-      live: t("about.diagnostics.repair.liveRows", { count: live }),
-      replay: t("about.diagnostics.repair.replayRows", { count: replay }),
-    });
-  };
-  expect(preview("en", 1, 1, 3)).toBe(
-    "Differences: 1 table, 1 row only in current data, 3 rows only in replayed data.",
-  );
-  expect(preview("ru", 2, 21, 5)).toBe(
-    "Различия: 2 таблицы, 21 строка только в текущих данных, 5 строк только в воспроизведённых данных.",
-  );
+  expect(captured("en", 1, 0)).toBe("Version v1 created: 1 item, 0 omitted.");
+  expect(captured("en", 12, 2)).toBe("Version v1 created: 12 items, 2 omitted.");
+  expect(captured("ru", 1, 5)).toBe("Версия v1 создана: 1 элемент, пропущено: 5.");
+  expect(captured("ru", 4, 0)).toBe("Версия v1 создана: 4 элемента, пропущено: 0.");
+  expect(captured("ru", 11, 0)).toBe("Версия v1 создана: 11 элементов, пропущено: 0.");
+  expect(captured("fr", 0, 1)).toBe("Version v1 créée : 0 élément, 1 omis.");
+  expect(captured("fr", 1_000_000, 2)).toBe("Version v1 créée : 1000000 d’éléments, 2 omis.");
 });
 
 test("the reader's finishing summary and search cap agree with their numbers", () => {

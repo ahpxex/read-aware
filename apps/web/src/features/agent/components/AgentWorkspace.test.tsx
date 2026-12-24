@@ -112,7 +112,7 @@ test("a conversation the store cannot read is an error with a retry, never an em
   await openThread("thread-shelf");
 
   const retry = await app.screen.findByRole("button", { name: "Try again" });
-  expect(app.document.body.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(app.document.body.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(app.document.body.textContent).not.toContain("database is locked");
   expect(app.screen.queryByRole("status", { name: "Loading conversation" })).toBeNull();
   // Nothing can be sent into a conversation that could not be read.
@@ -154,7 +154,7 @@ test("a reply the store refuses stays on screen marked as not saved, and saving 
 
   const notice = await app.screen.findByRole("alert");
   expect(notice.textContent).toContain("Not saved yet");
-  expect(notice.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(notice.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(notice.textContent).not.toContain("database is locked");
   expect(await app.screen.findByText("Martin Fowler wrote it.")).toBeDefined();
   expect(committed()).toEqual([
@@ -700,7 +700,7 @@ test("a saved key the store could not read at launch is a passing failure with a
     await send("Who wrote Refactoring?");
 
     const notice = await app.screen.findByRole("alert");
-    expect(notice.textContent).toContain("The local database is busy. Try again in a moment.");
+    expect(notice.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
     expect(notice.textContent).not.toContain("isn't set up");
     expect(notice.textContent).not.toContain("database is locked");
     // The turn asked the store again before it gave up on the key.
@@ -900,7 +900,7 @@ test("deleting a thread drops its draft; a delete the store refuses keeps it", a
   app.native.fail("commit_events", "db/locked", "database is locked");
   await deleteWalden();
   expect((await app.screen.findByRole("status")).textContent).toContain(
-    "The local database is busy. Try again in a moment.",
+    "ReadAware is busy with your library. Try again in a moment.",
   );
   // The palette stays open on a delete: the thread is still listed, and opened its draft is there.
   await pickThread(/Where is Walden Pond/, "In Concord.");

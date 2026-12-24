@@ -15,7 +15,7 @@
   "unpinPanel": "取消固定",
   "pinHeader": "固定顶栏",
   "unpinHeader": "取消固定顶栏",
-  "noToc": "此文件未提供可导航的目录。",
+  "noToc": "这本书没有目录。",
   "tocExpand": "展开 {{label}}",
   "tocCollapse": "收起 {{label}}",
   "historyBack": "返回上一个位置",

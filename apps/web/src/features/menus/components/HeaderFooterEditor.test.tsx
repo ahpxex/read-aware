@@ -122,7 +122,7 @@ test("a keyboard move the store refuses goes back, and says it was not saved", a
   await app.user.keyboard("{Enter}{Enter}");
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   await eventually(() => expectChips("Footer right", ["Reading progress"]));
   expectChips("Header left", ["Chapter title"]);

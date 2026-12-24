@@ -26,15 +26,15 @@
       "failures_other": "{{count}} failed",
       "interruptions_one": "{{count}} interrupted",
       "interruptions_other": "{{count}} interrupted",
-      "list_host_commands": "Host commands",
-      "execute_host_command": "Run host command",
+      "list_host_commands": "Looking up what the app can do",
+      "execute_host_command": "Using an app feature",
       "get_workspace": "Workspace",
       "navigate_app": "Navigate app",
       "get_reading_time": "Reading current active time",
       "get_reading_insights": "Reading trends",
       "delete_books": "Removing books",
       "export_book_files": "Exporting book files",
-      "list_book_removal_cleanup": "Checking pending file cleanup",
+      "list_book_removal_cleanup": "Checking for files still to be deleted",
       "check_book_files": "Checking book files",
       "search_memory": "Recalling memories",
       "remember": "Saving a memory",
@@ -78,19 +78,19 @@
       "web_fetch": "Reading web page",
       "query_conversation": "Reading conversation history",
       "query_reading_stats": "Checking reading statistics",
-      "query_book_text_tasks": "Checking text preparation",
-      "manage_book_text_task": "Managing text preparation",
+      "query_book_text_tasks": "Checking whether the book's text is ready",
+      "manage_book_text_task": "Preparing the book's text",
       "reader_panels": "Managing reader panels",
-      "model_catalog": "Checking model catalog",
+      "model_catalog": "Checking the available models",
       "acquire_resource": "Preparing a file",
       "manage_resource": "Working with a file",
-      "resource_directory": "Working with a directory",
+      "resource_directory": "Looking in a folder",
       "query_book_imports": "Checking book imports",
       "manage_book_import": "Managing book import",
       "query_durable_jobs": "Checking saved tasks",
       "manage_durable_job": "Managing a saved task",
-      "query_context_bundles": "Reading saved context",
-      "manage_context_bundle": "Saving or exporting context",
+      "query_context_bundles": "Looking at saved files for other AI apps",
+      "manage_context_bundle": "Preparing a file for other AI apps",
       "query_book_references": "Reading book references",
       "control_book_reference": "Showing a book reference",
       "reading_action": "Starting a reading task",
@@ -126,53 +126,53 @@
           "approve": "Delete book"
         },
         "manageEntity": {
-          "question": "Change this identity?",
-          "description": "Apply the exact entity decision below. Resolve edits the named original member; merge keeps the displayed canonical identity. Original definitions and aliases remain, and merges cannot be split here. These global changes may sync to your other devices. Approve only identities you recognize.\n\n{{subject}}",
-          "approve": "Apply entity change"
+          "question": "Change who or what this is?",
+          "description": "{{subject}}\n\nReadAware will treat names that mean the same person or thing as one, everywhere and on your synced devices. Joining two can't be undone here, so approve only if you're sure they are the same.",
+          "approve": "Apply"
         },
         "updateProfile": {
           "question": "Replace your profile?",
-          "description": "Replace your profile summary with the text below. Empty text clears the summary. This affects future conversations and, when sync is enabled, your other devices. It does not remove memories, transcripts or backups.\n\n{{subject}}",
+          "description": "The text below replaces your profile summary; if it's empty, the summary is cleared. Your future conversations will use it, also on your synced devices. Memories and past conversations stay.\n\n{{subject}}",
           "approve": "Save profile"
         },
         "downloadResource": {
           "question": "Download this file?",
-          "description": "Request the URL below and store up to 64 MiB temporarily in this conversation. No credentials are sent and redirects require another approval. The content may later be read into this conversation or saved through a separate dialog.\n\n{{subject}}",
+          "description": "The file at this address (up to 64 MB) is downloaded for this conversation. None of your sign-ins are sent. If the address leads somewhere else, you're asked again.\n\n{{subject}}",
           "approve": "Download file"
         },
         "pluginTool": {
-          "question": "Run this plugin tool?",
-          "description": "The plugin may change or delete data. Approve only this call with the arguments shown below; this does not grant additional permissions.\n\n{{subject}}",
-          "approve": "Run tool"
+          "question": "Let this plugin do this?",
+          "description": "It may change or delete data. You're allowing it this once, exactly as shown.\n\n{{subject}}",
+          "approve": "Allow once"
         },
         "mergeBooks": {
           "question": "Merge these duplicate books?",
-          "description": "The first record is kept. Annotations and reading data follow the host's merge rules; chat transcripts keep their original references. This cannot be undone and does not reclaim files immediately.\n\n{{subject}}",
-          "approve": "Merge records"
+          "description": "The first book stays and takes over the others' highlights, notes and reading time. Past conversations stay as they are. This can't be undone.\n\n{{subject}}",
+          "approve": "Merge books"
         },
         "importResource": {
           "question": "Add this file to your shelf?",
-          "description": "Import {{subject}} through the normal library pipeline. The original stays unchanged. Library data follows your existing sync settings.",
+          "description": "{{subject}} is copied into your library; the original file isn't changed. If you sync, the book syncs too.",
           "approve": "Import book"
         },
         "accessBookFile": {
-          "question": "Prepare the original book file?",
-          "description": "Create a temporary export reference for {{subject}}. The original stays unchanged. You will choose the save destination separately; book bytes are not sent to the model.",
-          "approve": "Prepare file"
+          "question": "Save a copy of this book's file?",
+          "description": "You'll choose where to save “{{subject}}” next. The book itself isn't changed, and its file isn't sent to the AI.",
+          "approve": "Continue"
         },
         "manageSchedule": {
-          "question": "Apply this schedule action?",
-          "description": "{{subject}}. Pause and resume persist on this device. Running may perform the plugin's normal network or data operations; completed effects are not undone.",
+          "question": "Change when this plugin runs?",
+          "description": "{{subject}}. This applies to this device. If the plugin runs, what it does can't be undone from here.",
           "approve": "Approve"
         },
         "syncNow": {
           "question": "Sync now?",
-          "description": "Sync this device with the configured encrypted account. Cancelling the request will not undo completed transfers.",
+          "description": "Bring this device up to date with your account. If you stop partway, what has already synced stays synced.",
           "approve": "Sync now"
         },
         "clearConversation": {
           "question": "Clear this conversation?",
-          "description": "{{subject}}\n\nStops its current reply and removes the transcript and cached conversation insights. Long-term memories, event history and completed actions are not erased.",
+          "description": "{{subject}}\n\nThis stops the reply in progress and deletes the messages. What ReadAware remembers about you stays, and so does everything the Agent already did.",
           "approve": "Clear conversation"
         },
         "deleteCollection": {
@@ -181,23 +181,23 @@
           "approve": "Delete collection"
         },
         "generateBookGraph": {
-          "question": "Generate this book's graph?",
-          "description": "{{subject}}\n\nAt most {{maxChapters}} chapter attempts, including empty or failed chapters. Classification may use an extra model request. This is not a token or spending limit.\n\nThis sends eligible chapter text to your configured model and may incur charges. Rebuild replaces digests only after successful generation. Cancellation does not undo committed work.",
-          "approve": "Generate graph"
+          "question": "Make chapter notes for this book?",
+          "description": "{{subject}}\n\nThe text of this book's chapters is sent to your AI model, which may cost money (chapters at most: {{maxChapters}}). Existing chapter notes are replaced only when the new ones are ready. If you stop, finished chapters stay.",
+          "approve": "Make notes"
         },
         "classifyBook": {
-          "question": "Change this book's classification?",
-          "description": "{{subject}}\n\nExpository classification removes chapter spoiler boundaries and changes the graph style. Existing digests rebuild lazily; past answers and in-flight work are not undone.",
-          "approve": "Change classification"
+          "question": "Change what kind of book this is?",
+          "description": "{{subject}}\n\nFor non-fiction the Agent doesn't hold back what comes later in the book. The book's chapter notes are rewritten over time; earlier answers stay as they are.",
+          "approve": "Change"
         },
         "manageMemory": {
-          "question": "Review this memory change?",
-          "description": "{{subject}}\n\nOnly the shown change will be applied. Forgetting stops active retrieval; event history is retained.",
+          "question": "Change this memory?",
+          "description": "{{subject}}\n\nOnly this change is made. A forgotten memory is no longer used.",
           "approve": "Apply change"
         },
         "deleteAnnotation": {
           "question": "Delete this annotation?",
-          "description": "“{{subject}}” will be permanently removed from your reading context.",
+          "description": "“{{subject}}” will be deleted for good.",
           "approve": "Delete annotation"
         },
         "deleteBookmark": {
@@ -209,18 +209,18 @@
           "question": "Save your reading profile?",
           "description": "The complete profile below and the listed memories will be saved together on this device and may sync to your other devices. Nothing is saved until you approve.\n\n{{subject}}",
           "approve": "Save profile and memories",
-          "memories": "Seed memories",
+          "memories": "Things to remember",
           "fact": "Fact",
           "preference": "Preference"
         },
         "manageJob": {
-          "question": "Run this saved task?",
-          "description": "The displayed steps execute in order and may continue after restart. Cancellation stops later work; it does not undo completed changes.",
-          "approve": "Approve task"
+          "question": "Start this task?",
+          "description": "The steps shown run one after another, and carry on after ReadAware restarts. You can cancel at any time; steps already done stay done.",
+          "approve": "Start"
         },
         "atomicTransaction": {
-          "question": "Apply this transaction?",
-          "description": "The displayed local changes commit together only if the preview is still current. Undo is also conditional and will not overwrite later changes.",
+          "question": "Make these changes?",
+          "description": "They are made together, or not at all if something has changed since. You can undo them as long as nothing newer has touched the same things.",
           "approve": "Apply changes"
         },
         "revealSpoilers": {
@@ -288,7 +288,7 @@
     },
     "attachImage": "Attach image",
     "removeImage": "Remove image",
-    "localImageUnavailable": "Image is no longer cached on this device.",
+    "localImageUnavailable": "This image is no longer on this device.",
     "markFailed": "Couldn’t mark this",
     "unmarkFailed": "Couldn’t remove the mark",
     "marksLoadFailed": "Your marks on these replies couldn’t be loaded.",

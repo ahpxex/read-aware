@@ -117,7 +117,7 @@ test("a mark the store refuses keeps the selection, and says why", async () => {
   await run((actions) => actions.handleHighlight());
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't save the highlight");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(told).toEqual([]);
 });
 

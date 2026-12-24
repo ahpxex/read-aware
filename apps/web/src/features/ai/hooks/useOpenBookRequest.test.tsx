@@ -99,7 +99,7 @@ test("a book card clicked on a shelf that could not be read says why instead of 
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't open the book");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.screen.queryByText("Reading Walden")).toBeNull();
 });

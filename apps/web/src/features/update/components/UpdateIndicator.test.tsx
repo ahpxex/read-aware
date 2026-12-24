@@ -151,7 +151,7 @@ test("an install the release itself fails offers no retry and points to where th
 
   const failed = await app.screen.findByRole("button", {
     name: "Update failed",
-    description: "The update failed verification and wasn't installed.",
+    description: "The update may have been damaged or altered, so it wasn't installed.",
   });
   expect(app.document.body.textContent).not.toContain("minisign");
   await app.user.click(failed);

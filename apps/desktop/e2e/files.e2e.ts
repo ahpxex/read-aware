@@ -150,11 +150,11 @@ describe("data saved and loaded through the system's panels", () => {
     const target = join(files, "diagnostics.json");
     await app.standIns.queue("dialog.save", target);
     const settings = await openSettings(app, "About");
-    await settings.getByRole("button", { name: "Export", exact: true }).click();
-    const preview = app.getByRole("dialog", { name: "Export diagnostics" });
-    await preview.getByRole("button", { name: "Export", exact: true }).click();
+    await settings.getByRole("button", { name: "Save…", exact: true }).click();
+    const preview = app.getByRole("dialog", { name: "Save a report" });
+    await preview.getByRole("button", { name: "Save…", exact: true }).click();
 
-    await expect(app.getByRole("status").filter({ hasText: "Diagnostics bundle saved." })).toBeVisible();
+    await expect(app.getByRole("status").filter({ hasText: "Report saved." })).toBeVisible();
     const bundle = JSON.parse(readFileSync(target, "utf8")) as Record<string, unknown>;
     assert(Object.keys(bundle)).toEqual(assert.arrayContaining(["appVersion", "platform", "plugins", "logs"]));
     const { request } = await app.standIns.waitForRequest("dialog.save");
@@ -165,7 +165,7 @@ describe("data saved and loaded through the system's panels", () => {
   test("a captured context bundle is saved as its published version", async () => {
     const target = join(files, "profile.json");
     const settings = await openSettings(app, "Data & Sync");
-    await settings.getByRole("button", { name: "Capture", exact: true }).click();
+    await settings.getByRole("button", { name: "Create", exact: true }).click();
     const save = settings.getByRole("list", { name: "Versions" }).getByRole("button", { name: "Save…" });
     await expect(save).toHaveCount(1);
     await app.standIns.queue("dialog.save", target);

@@ -75,7 +75,7 @@ test("a removal the store refuses keeps the tag and the confirmation, and says w
   // Told in the app's words, not the store's.
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't remove the tag");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   // Nothing was removed, so the choice is still there to make again.
   expect(app.screen.getByText("Take “Sci-fi” off every book that has it?")).toBeDefined();

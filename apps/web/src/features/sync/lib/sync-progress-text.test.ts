@@ -38,10 +38,10 @@ test("a count of one reads in the singular and any other count in the plural", (
   expect(pendingText(t, { events: 1, blobs: 1 })).toBe("Waiting to send: 1 change, 1 file");
   expect(pendingText(t, { events: 3, blobs: 5 })).toBe("Waiting to send: 3 changes, 5 files");
   expect(pendingText(t, { events: 1, blobs: 0 })).toBe("Waiting to send: 1 change, 0 files");
-  expect(lastCycleText(t, { pulled: 1, pushed: 1, blobs: 1 })).toBe("Last cycle: 1 received · 1 sent · 1 file");
-  expect(lastCycleText(t, { pulled: 12, pushed: 4, blobs: 2 })).toBe("Last cycle: 12 received · 4 sent · 2 files");
-  expect(backfillRemainingText(t, 1)).toBe("History still filling in: 1 change to go");
-  expect(backfillRemainingText(t, 40)).toBe("History still filling in: 40 changes to go");
+  expect(lastCycleText(t, { pulled: 1, pushed: 1, blobs: 1 })).toBe("Last sync: 1 received · 1 sent · 1 file");
+  expect(lastCycleText(t, { pulled: 12, pushed: 4, blobs: 2 })).toBe("Last sync: 12 received · 4 sent · 2 files");
+  expect(backfillRemainingText(t, 1)).toBe("Older history is still coming in: 1 change to go");
+  expect(backfillRemainingText(t, 40)).toBe("Older history is still coming in: 40 changes to go");
 });
 
 test("Russian picks one, few or many by the number's ending", () => {

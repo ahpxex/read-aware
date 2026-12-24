@@ -87,7 +87,7 @@ test("a registry the store cannot read is said under the picker, with a retry, n
 
   const alert = await app.screen.findByRole("alert");
   expect(alert.textContent).toContain("Could not read your imported fonts.");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
 
   app.native.answer("user_fonts_list", [garamond]);

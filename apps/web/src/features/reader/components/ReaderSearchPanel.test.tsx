@@ -87,7 +87,7 @@ test("bookmarks the store cannot read are a failure in the search, in the app's 
 
   const alert = await app.screen.findByRole("alert");
   expect(alert.textContent).toContain("Your bookmarks couldn't be searched.");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
 
   // Read again, the bookmark is found.
@@ -117,7 +117,7 @@ test("highlights and notes the store cannot read are a failure in the search, ne
 
   const alert = await app.screen.findByRole("alert");
   expect(alert.textContent).toContain("Your highlights and notes couldn't be searched.");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
 
   // Read again, the note is found.

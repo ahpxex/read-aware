@@ -15,7 +15,7 @@
   "unpinPanel": "Dejar de fijar junto al texto",
   "pinHeader": "Fijar la barra superior",
   "unpinHeader": "Dejar de fijar la barra superior",
-  "noToc": "Este archivo no incluye un índice navegable.",
+  "noToc": "Este libro no tiene índice.",
   "tocExpand": "Expandir {{label}}",
   "tocCollapse": "Contraer {{label}}",
   "historyBack": "Volver a la ubicación anterior",

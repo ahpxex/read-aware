@@ -27,8 +27,8 @@ test("an attached image the store could not read in passing says why and shows i
   await app.render(<ChatImageAttachment attachment={attachment} />);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
-  expect(alert.textContent).not.toContain("no longer cached");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
+  expect(alert.textContent).not.toContain("no longer on this device");
   expect(alert.textContent).not.toContain("database is locked");
 
   app.native.answer("web_image_cache_get", cached);
@@ -44,6 +44,6 @@ test("an attached image the device no longer holds says so, with nothing to try 
   await app.render(<ChatImageAttachment attachment={attachment} />);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toBe("Image is no longer cached on this device.");
+  expect(alert.textContent).toBe("This image is no longer on this device.");
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });

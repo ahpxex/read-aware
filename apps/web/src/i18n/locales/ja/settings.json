@@ -29,7 +29,7 @@
     },
     "desktopIntegration": {
       "title": "デスクトップ連携",
-      "description": "ここに保存され、デスクトップアプリで適用されます。ブラウザのプレビューでは効果がありません。",
+      "description": "ReadAware とコンピューターの連携を設定します。",
       "launchAtStartup": {
         "title": "起動時に自動で開く",
         "description": "サインイン時にReadAwareを自動的に開きます。"
@@ -212,7 +212,7 @@
     "connection": "接続",
     "features": {
       "title": "機能",
-      "description": "リーダーの補助機能。各機能が提供され次第、個別にオンにできます。"
+      "description": "読書中に AI に手伝ってほしいことをオンにします。"
     },
     "featureList": {
       "explainSelection": {
@@ -555,34 +555,34 @@
       "description": "完全な暗号化バックアップを保存・復元します。"
     },
     "contextBundles": {
-      "title": "コンテキストバンドル",
-      "description": "外部エージェント向けの、バージョン管理された再現可能なコンテキスト成果物：読者プロフィール、宣言済みの読書意図、現在のネタバレ境界内にある一冊の本の記憶、または一つの会話の保存済み要約。キャプチャするたびに新しいバージョンがライブラリに保存され、ほかのデータと同じように同期されます。保存時には選択した JSON ファイルへ書き出します。",
-      "descWeb": "コンテキストバンドルはデスクトップアプリで利用できます。",
-      "recipe": "レシピ",
+      "title": "ほかの AI アプリ用のファイル",
+      "description": "ReadAware が知っていることを、ほかの AI アプリが読めるファイルに保存します。読者プロフィール、読書の目的、読んだところまでの 1 冊の記憶、または会話の要約を選べます。各バージョンはライブラリにも残ります。",
+      "descWeb": "ReadAware アプリで利用できます。",
+      "recipe": "保存する内容",
       "recipes": {
         "user_profile_context": "読者プロフィール",
-        "reading_intent_context": "読書意図",
+        "reading_intent_context": "読書の目的",
         "book_memory_context": "本の記憶",
         "conversation_insights_context": "会話の要約"
       },
       "scope": "対象",
-      "scopeReader": "この読者",
+      "scopeReader": "あなた",
       "scopeBook": "本：{{title}}",
       "scopeThread": "会話：{{title}}",
       "untitledThread": "無題の会話",
-      "noScope": "本を取り込むか会話を始めると、このレシピを使えます。",
+      "noScope": "先に本を読み込むか、会話を始めてください。",
       "scopesFailed": "本と会話の一覧を読み込めませんでした。",
-      "capture": "キャプチャ",
-      "capturing": "キャプチャ中…",
-      "captureTitle": "今すぐキャプチャ",
-      "captureDescription": "現在のソースを読み取り、内容が変わった場合にのみ新しいバージョンを公開します。",
-      "captured": "バージョン {{version}} を公開しました：{{items}}、{{omitted}}。",
+      "capture": "作成",
+      "capturing": "作成中…",
+      "captureTitle": "バージョンを作成",
+      "captureDescription": "前回から変化がなければ、新しいバージョンは追加されません。",
+      "captured": "バージョン {{version}} を作成しました：{{items}}、{{omitted}}。",
       "items_other": "{{count}} 項目",
       "omitted_other": "{{count}} 項目を省略",
-      "unchanged": "内容に変更はありません。バージョン {{version}} は既に存在します。",
-      "captureFailed": "コンテキストバンドルをキャプチャできませんでした。",
+      "unchanged": "バージョン {{version}} から変化はありません。",
+      "captureFailed": "このバージョンを作成できませんでした。",
       "history": "バージョン",
-      "historyDescription": "新しい順。保存すると公開された成果物そのものを書き出します。",
+      "historyDescription": "新しい順に表示します。",
       "noVersions": "まだバージョンがありません。",
       "shownOf_other": "{{count}} 件中 {{shown}} 件のバージョンを表示",
       "showMore": "以前のバージョンを表示",
@@ -591,7 +591,7 @@
       "save": "保存…",
       "saving": "保存中…",
       "saved": "{{name}} を保存しました。",
-      "saveFailed": "コンテキストバンドルを保存できませんでした。"
+      "saveFailed": "ファイルを保存できませんでした。"
     },
     "import": "インポート",
     "export": "エクスポート",
@@ -668,7 +668,7 @@
       "verifying_other": "サーバー側の保有状況を確認中… {{count}} 件確認済み",
       "backfillRemaining_other": "履歴を補完中：残り {{count}} 件",
       "pending": "送信待ち：{{changes}}、{{files}}",
-      "lastCycle": "前回の同期：{{received}} · {{sent}} · {{files}}",
+      "lastCycle": "前回の同期：{{received}}・{{sent}}・{{files}}",
       "blobs": "ファイルを転送中… {{done}}/{{total}}",
       "pendingUnknown": "同期待ちの件数を取得できませんでした",
       "pendingNone": "送信待ちはありません",
@@ -676,9 +676,9 @@
       "bookDown": "「{{title}}」をダウンロード中",
       "bookUpParts": "「{{title}}」をアップロード中（{{done}}/{{total}}）",
       "bookDownParts": "「{{title}}」をダウンロード中（{{done}}/{{total}}）",
-      "bootstrap": "アカウントのスナップショットからライブラリを復元中…",
-      "backfill": "履歴を補完中… {{done}}/{{total}}",
-      "checkpoint": "チェックポイントを保存中…"
+      "bootstrap": "ライブラリをこのデバイスに取り込んでいます…",
+      "backfill": "以前の読書履歴を取り込んでいます… {{done}}/{{total}}",
+      "checkpoint": "仕上げています…"
     },
     "counts": {
       "changes_other": "変更 {{count}} 件",
@@ -687,8 +687,8 @@
       "sent_other": "送信 {{count}} 件",
       "historyEntries_other": "履歴 {{count}} 件",
       "plugins_other": "プラグイン {{count}} 個",
-      "pluginNamespaces_other": "プラグインのデータ領域 {{count}} 個",
-      "credentials_other": "認証情報 {{count}} 件"
+      "pluginNamespaces_other": "プラグイン {{count}} 個のデータ",
+      "credentials_other": "保存したキー {{count}} 件"
     },
     "indicator": {
       "uploading": "アップロード中 {{current}}/{{total}}",
@@ -723,19 +723,19 @@
     "exportDialog": {
       "title": "バックアップを書き出す",
       "full": "完全な暗号化バックアップ",
-      "fullDescription": "書籍、注釈、会話、記憶、設定、プラグイン、認証情報をパスワードで暗号化して保存します。",
+      "fullDescription": "本、注釈、会話、記憶、設定、プラグイン、保存したキーを、パスワードで保護した 1 つのファイルにまとめます。",
       "password": "バックアップのパスワード",
       "passwordHint": "復元時に必要です。パスワードを大切に保管してください。",
-      "passwordError": "12文字以上、UTF-8で1024バイト以内にしてください。",
+      "passwordError": "12 文字以上にしてください。極端に長いパスワードも使えません。",
       "confirmation": "パスワードの確認",
       "confirmationError": "パスワードが一致しません。",
       "save": "保存先を選ぶ…",
-      "cancelling": "キャンセル中 — 後処理を待っています…",
+      "cancelling": "キャンセルしています…",
       "success": "完全な暗号化バックアップを保存しました。",
       "phases": {
         "choosing": "保存先を選んでください…",
         "preparing": "ファイルを準備中…",
-        "database": "データを取得中…",
+        "database": "データを集めています…",
         "files": "ファイルをコピー中…",
         "verifyingPrograms": "プラグインを確認中…",
         "encrypting": "暗号化して保存中…"
@@ -743,26 +743,26 @@
     },
     "importDialog": {
       "title": "バックアップを復元",
-      "description": "暗号化された完全バックアップを開き、このライブラリに統合します。この端末の識別情報とアカウントのセッションはそのまま残ります。",
+      "description": "完全バックアップを開いて、このライブラリに追加します。このデバイスのサインイン状態は変わりません。",
       "open": "バックアップファイルを選択",
       "close": "閉じる",
       "summary": "バックアップから{{entries}}、{{files}}、{{plugins}}、{{credentials}}が追加されます。",
       "success": "{{entries}}、{{files}}、{{namespaces}}、{{credentials}}を統合しました。",
-      "eventConflict_other": "イベント識別子の衝突が {{count}} 件あるため、このバックアップは復元できません。",
-      "mergeNotice": "復元はバックアップをこのライブラリに統合します。バックアップの履歴はこちらの履歴と合わさり、バックアップにしかないものだけが追加され、このライブラリにあるものは置き換えられません。バックアップにしかないプラグインは、コードを実行する前に許可を求めます。拒否した場合はデータだけを復元し、プラグインは無効のままです。",
+      "eventConflict_other": "このライブラリと食い違う変更が {{count}} 件あるため、このバックアップはここに復元できません。",
+      "mergeNotice": "復元すると、バックアップの内容がこのライブラリに追加されます。今あるものはすべてそのまま残り、バックアップにしかないものが加わります。持っていないプラグインが含まれる場合は、動かす前に確認します。断るとデータだけが戻ります。",
       "restore": "このライブラリに統合",
-      "cleanupPending": "復元は確定しました。一時的な復元ファイルは起動時に削除されます。",
-      "reloadNotice": "古い画面が復元したデータを上書きしないよう、再読み込みまで書き込みを止めています。",
+      "cleanupPending": "バックアップを復元しました。残った一時ファイルは次回の起動時に削除されます。",
+      "reloadNotice": "復元したライブラリを表示するには再読み込みしてください。それまでは新しい変更は保存されません。",
       "reload": "復元したライブラリを再読み込み",
       "phases": {
         "choosing": "バックアップを選択しています…",
         "decrypting": "バックアップを復号しています…",
-        "checkingSource": "バックアップの整合性を確認しています…",
+        "checkingSource": "バックアップに欠けがないか確認しています…",
         "comparingEvents": "履歴を比較しています…",
         "comparingRows": "レコードを比較しています…",
         "comparingFiles": "ファイルを比較しています…",
         "preparingReview": "概要をまとめています…",
-        "migrating": "プラグインを確認・移行しています…",
+        "migrating": "プラグインを確認しています…",
         "restoring": "バックアップを統合しています…"
       }
     },
@@ -905,48 +905,45 @@
     "links": "リンク",
     "diagnostics": {
       "title": "診断",
-      "description": "問題が起きたときは、診断パッケージを送信するかファイルに保存できます。個人データが含まれる場合があるため、送信・保存の前に内容をすべて確認できます。",
+      "description": "問題が起きたら、レポートを送信するかファイルに保存してください。個人データが含まれる場合がありますが、送信や保存の前に全内容を確認できます。",
       "exportRow": {
-        "title": "診断バンドルを書き出す",
-        "description": "メールや issue に添付できる JSON ファイルとして保存します。",
-        "button": "書き出す"
+        "title": "レポートを保存",
+        "description": "メールに添付できるファイルとして保存します。",
+        "button": "保存…"
       },
       "reportRow": {
         "title": "問題を報告",
-        "description": "バンドルの内容を確認してから開発者に送信します。",
+        "description": "内容を確認してから開発者に送信します。",
         "button": "報告を送信…"
       },
       "logsRow": {
         "title": "ログファイル",
-        "description": "診断バンドルの元になるローテーションログです。",
+        "description": "ReadAware が行ったことや起きた問題の記録です。",
         "button": "フォルダで表示"
       },
-      "dialogTitle": "診断報告を送信",
-      "previewBody": "書き出しや送信の前に、以下の診断内容全体をご確認ください。ログや検査サンプルには個人データが含まれる場合があります。端末のモデル、システムのバージョン、インストール済みのプラグインも含まれます。",
+      "dialogTitle": "レポートを送信",
+      "previewBody": "レポートの全内容です。個人データが含まれる場合があり、デバイスの機種、システムのバージョン、インストール済みのプラグインも含まれます。",
       "send": "送信",
       "cancel": "キャンセル",
       "done": "完了",
       "sentBody": "送信しました。ありがとうございます。この問題についてお問い合わせの際は、次の受付 ID をお知らせください:",
       "noticeDone": "完了",
       "noticeError": "エラーが発生しました",
-      "exportSuccess": "診断バンドルを保存しました。",
-      "exportError": "診断バンドルの作成または保存に失敗しました。",
-      "reportError": "報告を送信できませんでした。代わりにバンドルを書き出してメールで送ることもできます。",
+      "exportSuccess": "レポートを保存しました。",
+      "exportError": "レポートを保存できませんでした。",
+      "reportError": "レポートを送信できませんでした。保存してメールで送ることもできます。",
       "repair": {
-        "title": "ローカル投影を修復",
-        "description": "修復前にローカルデータとイベントログを比較します。",
-        "check": "差分を確認",
-        "checking": "ローカル投影を確認中…",
-        "working": "ローカル投影を再構築中…",
-        "consistent": "投影はイベントログと一致しています。修復は不要です。",
-        "preview": "差分：{{tables}}、{{live}}、{{replay}}。",
-        "tables_other": "{{count}} テーブル",
-        "liveRows_other": "現在のデータのみに {{count}} 行",
-        "replayRows_other": "再生データのみに {{count}} 行",
-        "warning": "確認時点の完全なイベントログから投影を再構築します。ログにない変更は失われます。原本ファイル、バックアップ、他の端末は修復されません。再読み込みまで書き込みを停止します。",
-        "done": "投影を再構築しました。アプリの再読み込みまで書き込みを停止します。",
+        "title": "ライブラリの点検と修復",
+        "description": "足りないものやおかしな点があるときに、変更の履歴と照らし合わせます。",
+        "check": "点検",
+        "checking": "ライブラリを点検しています…",
+        "working": "ライブラリを修復しています…",
+        "consistent": "ライブラリに問題はありません。修復は不要です。",
+        "preview": "ライブラリの一部が変更の履歴と一致していません。",
+        "warning": "修復すると、その履歴をもとにライブラリを作り直します。履歴にないものは失われます。本のファイル、バックアップ、ほかのデバイスには影響しません。再読み込みするまで新しい変更は保存されません。",
+        "done": "ライブラリを修復しました。続けるには再読み込みしてください。それまで新しい変更は保存されません。",
         "reload": "アプリを再読み込み",
-        "confirm": "修復を確定"
+        "confirm": "修復する"
       }
     }
   },
@@ -1036,9 +1033,12 @@
     }
   },
   "search": {
+    "braveFetchHint": "Brave がエージェントに渡すのはページの抜粋で、全文や最新の内容とは限りません。",
+    "noFetchHint": "このプロバイダーでは検索はできますが、ページを開くことはできません。",
+    "testSearchSuccess": "検索は使えます。このプロバイダーはページを開けません。",
     "title": "ウェブ検索",
     "enabled": "ウェブ検索を許可",
-    "description": "必要に応じて公開情報を検索し、ページを読み取ります。検索語と URL は、自分のキーを使って選択したサービスに送信されます。",
+    "description": "質問に必要なとき、エージェントがウェブを検索してページを読めるようにします。検索内容は、あなたのキーを使って選んだプロバイダーに送られます。",
     "provider": "検索プロバイダー",
     "apiKey": "検索 API キー",
     "keyPlaceholder": "検索サービスの API キーを入力",
@@ -1046,7 +1046,7 @@
     "getKey": "API キーを取得",
     "test": "Search と Fetch をテスト",
     "testing": "テスト中…",
-    "testSuccess": "Search と Fetch の接続に成功しました。"
+    "testSuccess": "検索もページの読み取りも使えます。"
   },
   "reminders": {
     "reading": {

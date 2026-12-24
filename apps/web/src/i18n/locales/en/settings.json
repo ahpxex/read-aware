@@ -29,7 +29,7 @@
     },
     "desktopIntegration": {
       "title": "Desktop integration",
-      "description": "Stored here and applied by the desktop app. No effect in the browser preview.",
+      "description": "How ReadAware works with your computer.",
       "launchAtStartup": {
         "title": "Launch at startup",
         "description": "Open ReadAware automatically when you sign in."
@@ -212,7 +212,7 @@
     "connection": "Connection",
     "features": {
       "title": "Features",
-      "description": "Reader assistance, switched on per capability as each one ships."
+      "description": "Turn on the ways AI can help while you read."
     },
     "featureList": {
       "explainSelection": {
@@ -562,36 +562,36 @@
       "description": "Save and restore complete encrypted backups."
     },
     "contextBundles": {
-      "title": "Context bundles",
-      "description": "Versioned, reproducible context artifacts for external agents: the reader profile, declared reading intentions, one book's memory behind the current spoiler boundary, or one conversation's stored summary. Each capture saves a new version with your library, which syncs like the rest of it; saving writes a JSON file you choose.",
-      "descWeb": "Context bundles are available in the desktop app.",
-      "recipe": "Recipe",
+      "title": "Files for other AI apps",
+      "description": "Save what ReadAware knows as a file another AI app can read: your reader profile, what you want from your reading, what it remembers of one book up to where you've read, or one conversation's summary. Each version is also kept in your library.",
+      "descWeb": "This is available in the ReadAware app.",
+      "recipe": "What to save",
       "recipes": {
         "user_profile_context": "Reader profile",
-        "reading_intent_context": "Reading intentions",
+        "reading_intent_context": "Reading goals",
         "book_memory_context": "Book memory",
         "conversation_insights_context": "Conversation summary"
       },
-      "scope": "Scope",
-      "scopeReader": "This reader",
+      "scope": "About",
+      "scopeReader": "You",
       "scopeBook": "Book: {{title}}",
       "scopeThread": "Conversation: {{title}}",
       "untitledThread": "Untitled conversation",
-      "noScope": "Import a book or start a conversation to use this recipe.",
+      "noScope": "Import a book or start a conversation first.",
       "scopesFailed": "Could not list your books and conversations.",
-      "capture": "Capture",
-      "capturing": "Capturing…",
-      "captureTitle": "Capture now",
-      "captureDescription": "Reads the current sources and publishes a new version only when the content changed.",
-      "captured": "Published version {{version}}: {{items}}, {{omitted}}.",
+      "capture": "Create",
+      "capturing": "Creating…",
+      "captureTitle": "Create a version",
+      "captureDescription": "If nothing has changed since the last version, no new one is added.",
+      "captured": "Version {{version}} created: {{items}}, {{omitted}}.",
       "items_one": "{{count}} item",
       "items_other": "{{count}} items",
       "omitted_one": "{{count}} omitted",
       "omitted_other": "{{count}} omitted",
-      "unchanged": "Content unchanged — version {{version}} already exists.",
-      "captureFailed": "Could not capture the context bundle.",
+      "unchanged": "Nothing has changed since version {{version}}.",
+      "captureFailed": "Couldn't create this version.",
       "history": "Versions",
-      "historyDescription": "Newest first. Saving writes the exact published artifact.",
+      "historyDescription": "Newest first.",
       "noVersions": "No versions yet.",
       "shownOf_one": "Showing {{shown}} of {{count}} version",
       "shownOf_other": "Showing {{shown}} of {{count}} versions",
@@ -601,7 +601,7 @@
       "save": "Save…",
       "saving": "Saving…",
       "saved": "Saved {{name}}.",
-      "saveFailed": "Could not save the context bundle."
+      "saveFailed": "Couldn't save the file."
     },
     "import": "Import",
     "export": "Export",
@@ -679,10 +679,10 @@
       "pushing_other": "Sending changes… {{count}} sent",
       "verifying_one": "Checking what the server already has… {{count}} confirmed",
       "verifying_other": "Checking what the server already has… {{count}} confirmed",
-      "backfillRemaining_one": "History still filling in: {{count}} change to go",
-      "backfillRemaining_other": "History still filling in: {{count}} changes to go",
+      "backfillRemaining_one": "Older history is still coming in: {{count}} change to go",
+      "backfillRemaining_other": "Older history is still coming in: {{count}} changes to go",
       "pending": "Waiting to send: {{changes}}, {{files}}",
-      "lastCycle": "Last cycle: {{received}} · {{sent}} · {{files}}",
+      "lastCycle": "Last sync: {{received}} · {{sent}} · {{files}}",
       "blobs": "Transferring files… {{done}}/{{total}}",
       "pendingUnknown": "Couldn't count what's waiting to sync",
       "pendingNone": "Nothing waiting to send",
@@ -690,9 +690,9 @@
       "bookDown": "Downloading “{{title}}”",
       "bookUpParts": "Uploading “{{title}}” ({{done}}/{{total}})",
       "bookDownParts": "Downloading “{{title}}” ({{done}}/{{total}})",
-      "bootstrap": "Restoring the library from the account snapshot…",
-      "backfill": "Filling in history… {{done}}/{{total}}",
-      "checkpoint": "Saving a checkpoint…"
+      "bootstrap": "Bringing your library to this device…",
+      "backfill": "Bringing in older reading history… {{done}}/{{total}}",
+      "checkpoint": "Finishing up…"
     },
     "counts": {
       "changes_one": "{{count}} change",
@@ -707,10 +707,10 @@
       "historyEntries_other": "{{count}} history entries",
       "plugins_one": "{{count}} plugin",
       "plugins_other": "{{count}} plugins",
-      "pluginNamespaces_one": "{{count}} plugin namespace",
-      "pluginNamespaces_other": "{{count}} plugin namespaces",
-      "credentials_one": "{{count}} credential",
-      "credentials_other": "{{count}} credentials"
+      "pluginNamespaces_one": "data from {{count}} plugin",
+      "pluginNamespaces_other": "data from {{count}} plugins",
+      "credentials_one": "{{count}} saved key",
+      "credentials_other": "{{count}} saved keys"
     },
     "indicator": {
       "uploading": "Uploading {{current}} of {{total}}",
@@ -745,19 +745,19 @@
     "exportDialog": {
       "title": "Export a backup",
       "full": "Complete encrypted backup",
-      "fullDescription": "Books, annotations, conversations, memory, settings, plugins and credentials, saved with password encryption.",
+      "fullDescription": "Books, annotations, conversations, memory, settings, plugins and saved keys, in one file protected by a password.",
       "password": "Backup password",
       "passwordHint": "Keep this password: you will need it to restore the backup.",
-      "passwordError": "Use at least 12 characters and no more than 1024 UTF-8 bytes.",
+      "passwordError": "Use at least 12 characters. Very long passwords don't work either.",
       "confirmation": "Confirm password",
       "confirmationError": "The passwords do not match.",
       "save": "Choose where to save…",
-      "cancelling": "Cancelling — waiting for cleanup…",
+      "cancelling": "Cancelling…",
       "success": "Complete encrypted backup saved.",
       "phases": {
         "choosing": "Choose where to save…",
         "preparing": "Preparing files…",
-        "database": "Capturing data…",
+        "database": "Collecting your data…",
         "files": "Copying files…",
         "verifyingPrograms": "Checking plugins…",
         "encrypting": "Encrypting and saving…"
@@ -765,27 +765,27 @@
     },
     "importDialog": {
       "title": "Restore a backup",
-      "description": "Open an encrypted full backup and merge it into this library. Your device identity and account session stay on this device.",
+      "description": "Open a full backup and add it to this library. This device stays signed in to its own account.",
       "open": "Choose backup file",
       "close": "Close",
       "summary": "The backup adds {{entries}}, {{files}}, {{plugins}} and {{credentials}}.",
       "success": "Merged {{entries}}, {{files}}, {{namespaces}} and {{credentials}}.",
-      "eventConflict_one": "{{count}} conflicting event identity prevents this backup from being restored.",
-      "eventConflict_other": "{{count}} conflicting event identities prevent this backup from being restored.",
-      "mergeNotice": "Restoring merges the backup into this library: its history joins yours, anything only the backup has is added, and nothing this library already has is replaced. Plugins that only the backup has ask for your permission before their code runs; if you decline, only their data is restored and they stay inactive.",
+      "eventConflict_one": "This backup can't be restored here: {{count}} change in it contradicts this library.",
+      "eventConflict_other": "This backup can't be restored here: {{count}} changes in it contradict this library.",
+      "mergeNotice": "Restoring adds the backup to this library. You keep everything you have, and anything only the backup has is added. If the backup brings plugins you don't have, ReadAware asks before running them; say no and only their data comes back.",
       "restore": "Merge into this library",
-      "cleanupPending": "The restore committed. Temporary recovery files will be cleaned up at startup.",
-      "reloadNotice": "Writes are paused until reload so older screens cannot overwrite restored data.",
+      "cleanupPending": "Your backup is restored. A few leftover files will be cleared the next time ReadAware starts.",
+      "reloadNotice": "Reload to see the restored library. Until then, new changes aren't saved.",
       "reload": "Reload restored library",
       "phases": {
         "choosing": "Choosing backup…",
         "decrypting": "Decrypting backup…",
-        "checkingSource": "Checking backup integrity…",
+        "checkingSource": "Checking the backup is complete…",
         "comparingEvents": "Comparing history…",
         "comparingRows": "Comparing records…",
         "comparingFiles": "Comparing files…",
         "preparingReview": "Preparing summary…",
-        "migrating": "Checking and migrating plugins…",
+        "migrating": "Checking plugins…",
         "restoring": "Merging the backup…"
       }
     },
@@ -934,51 +934,45 @@
     "links": "Links",
     "diagnostics": {
       "title": "Diagnostics",
-      "description": "If something goes wrong, send us a report or save it to a file. The bundle can include personal data, and you see all of it before anything is sent or saved.",
+      "description": "If something goes wrong, send us a report or save it to a file. It can include personal data, and you see all of it before anything is sent or saved.",
       "exportRow": {
-        "title": "Export diagnostics",
-        "description": "Save the bundle as a JSON file to attach to an email or issue.",
-        "button": "Export"
+        "title": "Save a report",
+        "description": "Save it as a file you can attach to an email.",
+        "button": "Save…"
       },
       "reportRow": {
         "title": "Report a problem",
-        "description": "Review the bundle, then send it to the developers.",
+        "description": "Look it over, then send it to the developers.",
         "button": "Send report…"
       },
       "logsRow": {
         "title": "Log files",
-        "description": "The rotating log files the bundle is built from.",
+        "description": "Where ReadAware writes down what it did and what went wrong.",
         "button": "Reveal"
       },
-      "dialogTitle": "Send diagnostics report",
-      "previewBody": "Review the complete bundle below before exporting or sending. Logs and integrity-check samples may contain personal data. It also includes your device model, system version and installed plugins.",
+      "dialogTitle": "Send a report",
+      "previewBody": "This is everything in the report. It may contain personal data, and it includes your device model, system version and installed plugins.",
       "send": "Send",
       "cancel": "Cancel",
       "done": "Done",
       "sentBody": "Sent — thank you. Quote this receipt id if you contact us about the problem:",
       "noticeDone": "Done",
       "noticeError": "Something went wrong",
-      "exportSuccess": "Diagnostics bundle saved.",
-      "exportError": "The bundle could not be assembled or saved.",
-      "reportError": "The report could not be sent. You can export the bundle and email it instead.",
+      "exportSuccess": "Report saved.",
+      "exportError": "The report couldn't be saved.",
+      "reportError": "The report couldn't be sent. You can save it and email it to us instead.",
       "repair": {
-        "title": "Repair local projections",
-        "description": "Compare local data with the event log before repairing.",
-        "check": "Check for differences",
-        "checking": "Checking local projections…",
-        "working": "Rebuilding local projections…",
-        "consistent": "Local projections match the event log. No repair is needed.",
-        "preview": "Differences: {{tables}}, {{live}}, {{replay}}.",
-        "tables_one": "{{count}} table",
-        "tables_other": "{{count}} tables",
-        "liveRows_one": "{{count}} row only in current data",
-        "liveRows_other": "{{count}} rows only in current data",
-        "replayRows_one": "{{count}} row only in replayed data",
-        "replayRows_other": "{{count}} rows only in replayed data",
-        "warning": "Repair rebuilds local projections from the complete event log at confirmation time. Edits absent from the log will be discarded. Original files, backups and other devices are not repaired. Writes pause until you reload.",
-        "done": "Projections rebuilt. Writes remain paused until you reload the app.",
+        "title": "Check and repair your library",
+        "description": "If something looks missing or wrong, compare it with the history of your changes.",
+        "check": "Check",
+        "checking": "Checking your library…",
+        "working": "Repairing your library…",
+        "consistent": "Your library is fine. Nothing needs repairing.",
+        "preview": "Some of your library doesn't match the history of your changes.",
+        "warning": "Repairing rebuilds your library from that history. Anything the history doesn't mention is lost. Your book files, backups and other devices aren't touched. New changes aren't saved until you reload.",
+        "done": "Your library is repaired. Reload to continue; new changes aren't saved until you do.",
         "reload": "Reload app",
-        "confirm": "Confirm repair"
+        "confirm": "Repair"
       }
     }
   },
@@ -1068,12 +1062,12 @@
     }
   },
   "search": {
-    "braveFetchHint": "Brave reads extracted text for the requested URL when available. It does not guarantee the complete page or a fresh crawl.",
-    "noFetchHint": "This provider supports search only. Page reading will not use another provider.",
-    "testSearchSuccess": "Search connected. This provider does not support page reading.",
+    "braveFetchHint": "Brave gives the Agent excerpts of a web page, not always the whole page or its latest version.",
+    "noFetchHint": "With this provider the Agent can search, but can't open web pages.",
+    "testSearchSuccess": "Search works. This provider can't open web pages.",
     "title": "Web search",
     "enabled": "Allow web search",
-    "description": "The agent can search public sources and read web pages when needed. Queries and URLs are sent to the selected provider using your own key. Search and page reading use the same provider and API key.",
+    "description": "Let the Agent search the web and read pages when a question needs it. What it searches for goes to the provider you choose, with your own key.",
     "provider": "Search provider",
     "apiKey": "Search API key",
     "keyPlaceholder": "Enter your search provider key",
@@ -1081,7 +1075,7 @@
     "getKey": "Get an API key",
     "test": "Test connection",
     "testing": "Testing…",
-    "testSuccess": "Search and Fetch both connected successfully."
+    "testSuccess": "Searching and reading web pages both work."
   },
   "localApi": {
     "title": "Local API",

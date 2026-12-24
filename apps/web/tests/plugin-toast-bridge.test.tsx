@@ -42,7 +42,7 @@ if (process.env.PLUGIN_TOAST_BRIDGE_CASE === "1") {
           },
         }),
       );
-      expect(dom.window.document.body.textContent).toContain("The local database is busy");
+      expect(dom.window.document.body.textContent).toContain("ReadAware is busy with your library");
       const retry = [...dom.window.document.querySelectorAll("button")].find(
         (button) => button.textContent === "Try again",
       )!;

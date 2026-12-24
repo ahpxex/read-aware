@@ -103,7 +103,7 @@ test("a retitle refused after the shelf read the store again leaves the store's 
 
   await act(async () => held[0]!.reject(locked));
 
-  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy");
+  expect((await app.screen.findByRole("status")).textContent).toContain("ReadAware is busy with your library");
   expect(shelf()).toBe("Walden (1854)");
 });
 
@@ -118,7 +118,7 @@ test("a retitle refused before a later one was kept leaves the later title", asy
   // The later retitle waits for the earlier one: one write of the book at a time.
   await eventually(() => expect(held).toHaveLength(1));
   await act(async () => held[0]!.reject(locked));
-  expect((await app.screen.findByRole("status")).textContent).toContain("The local database is busy");
+  expect((await app.screen.findByRole("status")).textContent).toContain("ReadAware is busy with your library");
   // While the later one is on its way, it is what the shelf shows.
   expect(shelf()).toBe("Walden Pond");
 

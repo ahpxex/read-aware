@@ -23,15 +23,15 @@
       "calls_other": "{{count}} 次工具呼叫",
       "failures_other": "{{count}} 次失敗",
       "interruptions_other": "{{count}} 次中斷",
-      "list_host_commands": "宿主命令",
-      "execute_host_command": "執行宿主命令",
+      "list_host_commands": "正在查看應用程式能做什麼",
+      "execute_host_command": "正在使用應用程式功能",
       "get_workspace": "目前介面",
       "navigate_app": "切換介面",
       "get_reading_time": "正在查看目前閱讀時間",
       "get_reading_insights": "閱讀趨勢",
       "delete_books": "正在移除書籍",
       "export_book_files": "正在匯出書籍檔案",
-      "list_book_removal_cleanup": "正在查詢待清理檔案",
+      "list_book_removal_cleanup": "正在查看還沒刪完的檔案",
       "check_book_files": "正在檢查書籍檔案",
       "search_memory": "正在回憶",
       "remember": "正在記下這一點",
@@ -75,19 +75,19 @@
       "web_fetch": "讀取網頁",
       "query_conversation": "正在查詢對話記錄",
       "query_reading_stats": "正在查詢閱讀統計",
-      "query_book_text_tasks": "正在查詢正文準備進度",
-      "manage_book_text_task": "正在管理正文準備工作",
+      "query_book_text_tasks": "正在查看書的正文是否準備好",
+      "manage_book_text_task": "正在準備書的正文",
       "reader_panels": "正在調整閱讀器側欄",
-      "model_catalog": "正在查詢模型目錄",
+      "model_catalog": "正在查看可用的模型",
       "acquire_resource": "正在準備檔案",
       "manage_resource": "正在處理檔案",
-      "resource_directory": "正在存取檔案目錄",
+      "resource_directory": "正在查看資料夾",
       "query_book_imports": "正在檢查書籍匯入",
       "manage_book_import": "正在處理書籍匯入",
       "query_durable_jobs": "正在查詢工作進度",
       "manage_durable_job": "正在管理工作",
-      "query_context_bundles": "正在讀取已存上下文",
-      "manage_context_bundle": "正在儲存或匯出上下文",
+      "query_context_bundles": "正在查看給其他 AI 應用程式的資料",
+      "manage_context_bundle": "正在準備給其他 AI 應用程式的資料",
       "query_book_references": "正在讀取書中引用",
       "control_book_reference": "正在顯示書中引用",
       "reading_action": "正在啟動閱讀工作",
@@ -123,53 +123,53 @@
           "approve": "刪除書籍"
         },
         "manageEntity": {
-          "question": "變更這個實體身分？",
-          "description": "套用下方的確切實體決定。解析會修改指定原成員；合併保留所示的標準身分。原始定義與別名仍會保留，此處無法拆分合併。這是全域變更，可能同步至其他裝置。僅核准你確認無誤的身分。\n\n{{subject}}",
-          "approve": "套用實體變更"
+          "question": "變更這個人物或事物的歸屬？",
+          "description": "{{subject}}\n\nReadAware 會把指同一個人或同一事物的名字當成一個，對所有書和同步的裝置都生效。合併後在這裡無法拆開，請確定是同一個再同意。",
+          "approve": "套用"
         },
         "updateProfile": {
           "question": "取代使用者畫像？",
-          "description": "以下方文字取代完整畫像摘要。空白文字會清空摘要。這會影響之後的對話；啟用同步時，變更也會同步至其他裝置，但不會刪除記憶、對話記錄或備份。\n\n{{subject}}",
+          "description": "下面的文字會取代你的畫像摘要；如果是空的，就清空摘要。以後的對話都會用到它，同步的裝置也一樣。記憶和過去的對話會保留。\n\n{{subject}}",
           "approve": "儲存畫像"
         },
         "downloadResource": {
           "question": "下載這個檔案？",
-          "description": "請求下方網址，將最多 64 MiB 暫存於目前對話。不傳送登入憑證，重新導向需要再次確認。之後可以在目前對話中讀取內容，或透過另一個對話框儲存。\n\n{{subject}}",
+          "description": "為這次對話下載這個位址上的檔案（最大 64 MB），不會傳送你的登入資訊。如果位址轉到別處，會再問你一次。\n\n{{subject}}",
           "approve": "下載檔案"
         },
         "pluginTool": {
-          "question": "執行這個外掛工具？",
-          "description": "外掛可能修改或刪除資料。僅確認下列參數對應的本次呼叫，不授予額外權限。\n\n{{subject}}",
-          "approve": "執行工具"
+          "question": "讓這個外掛執行下面的操作？",
+          "description": "可能會修改或刪除資料。只允許這一次，且僅限下面顯示的內容。\n\n{{subject}}",
+          "approve": "允許這一次"
         },
         "mergeBooks": {
           "question": "合併這些重複書籍？",
-          "description": "保留下方第一筆記錄。標註與閱讀資料按宿主規則合併，聊天記錄保留原參照。合併無法復原，也不會立即回收檔案空間。\n\n{{subject}}",
-          "approve": "合併記錄"
+          "description": "保留下面第一本，其他幾本的畫線、筆記和閱讀時間都併給它。過去的對話保持原樣。此操作無法復原。\n\n{{subject}}",
+          "approve": "合併書籍"
         },
         "importResource": {
           "question": "將這個檔案加入書架？",
-          "description": "透過正常書庫流程匯入 {{subject}}，原檔案不會改變。書庫資料沿用你現有的同步設定。",
+          "description": "把 {{subject}} 複製到書庫，原檔案不變。如果開啟了同步，這本書也會同步。",
           "approve": "匯入書籍"
         },
         "accessBookFile": {
-          "question": "準備匯出原書檔案？",
-          "description": "為《{{subject}}》建立暫時匯出參照，原檔案不會改變。儲存位置由你另行選擇，書籍位元組不會傳送給模型。",
-          "approve": "準備檔案"
+          "question": "儲存這本書檔案的副本？",
+          "description": "接下來由你選擇《{{subject}}》儲存到哪裡。書本身不變，檔案也不會傳給 AI。",
+          "approve": "繼續"
         },
         "manageSchedule": {
-          "question": "執行此排程操作？",
-          "description": "{{subject}}。暫停和恢復會儲存在此裝置。執行可能進行此外掛原有的網路或資料操作，已完成的效果不會撤銷。",
+          "question": "變更這個外掛的定時執行？",
+          "description": "{{subject}}。僅對本裝置生效。外掛執行後做的事無法在這裡復原。",
           "approve": "批准"
         },
         "syncNow": {
           "question": "立即同步？",
-          "description": "將此裝置與已設定的加密帳號同步。取消請求不會撤回已完成的傳輸。",
+          "description": "讓本裝置和你的帳號保持一致。中途停下的話，已經同步的內容不會退回。",
           "approve": "立即同步"
         },
         "clearConversation": {
           "question": "清空這段對話？",
-          "description": "{{subject}}\n\n停止目前回覆，清除聊天記錄及快取的對話摘要。不會刪除長期記憶、事件歷史或撤銷已完成的操作。",
+          "description": "{{subject}}\n\n會停止正在進行的回覆，並刪除這些訊息。ReadAware 對你的記憶、伴讀已經做過的事都會保留。",
           "approve": "清空對話"
         },
         "deleteCollection": {
@@ -178,23 +178,23 @@
           "approve": "刪除分類"
         },
         "generateBookGraph": {
-          "question": "產生這本書的圖譜？",
-          "description": "{{subject}}\n\n最多嘗試 {{maxChapters}} 章，空章與失敗章節也計入。分類可能額外呼叫一次模型。這不是 token 或費用上限。\n\n會將閱讀邊界內的章節正文傳送給已設定的模型，可能產生費用。重建僅在產生成功後替換摘要；取消不會撤銷已提交的內容。",
-          "approve": "產生圖譜"
+          "question": "為這本書產生章節筆記？",
+          "description": "{{subject}}\n\n最多會把 {{maxChapters}} 章傳送給你的 AI 模型，可能產生費用。已有的章節筆記要等新的寫好才會取代。中途停下的話，已完成的章節會保留。",
+          "approve": "產生"
         },
         "classifyBook": {
-          "question": "變更這本書的分類？",
-          "description": "{{subject}}\n\n說明性分類不設章節劇透邊界，並改變圖譜風格。舊摘要會逐步重建；歷史回覆和進行中的工作不會撤銷。",
-          "approve": "變更分類"
+          "question": "變更這本書的類型？",
+          "description": "{{subject}}\n\n對於非虛構類的書，伴讀不會迴避後面的內容。這本書的章節筆記會逐步重寫，之前的回答保持不變。",
+          "approve": "變更"
         },
         "manageMemory": {
-          "question": "確認這項記憶變更？",
-          "description": "{{subject}}\n\n僅套用上方變更。遺忘會停止檢索此記憶，但保留事件歷史。",
+          "question": "變更這條記憶？",
+          "description": "{{subject}}\n\n只做上面這一項變更。忘掉的記憶不會再被用到。",
           "approve": "套用變更"
         },
         "deleteAnnotation": {
           "question": "要刪除這則標註嗎？",
-          "description": "「{{subject}}」會從你的閱讀上下文中永久移除。",
+          "description": "「{{subject}}」會被永久刪除。",
           "approve": "刪除標註"
         },
         "deleteBookmark": {
@@ -206,18 +206,18 @@
           "question": "儲存閱讀畫像？",
           "description": "以下完整畫像與列出的記憶將一起儲存在本機，並可能同步到其他裝置。確認之前不會儲存。\n\n{{subject}}",
           "approve": "儲存畫像與記憶",
-          "memories": "初始記憶",
+          "memories": "要記住的內容",
           "fact": "事實",
           "preference": "偏好"
         },
         "manageJob": {
-          "question": "執行這個持久任務？",
-          "description": "所示步驟依次執行，重新啟動後可能繼續。取消會停止後續工作，不會撤銷已完成的修改。",
-          "approve": "核准任務"
+          "question": "開始這個任務？",
+          "description": "上面的步驟會依次進行，重新啟動 ReadAware 後也會接著做。隨時可以取消，已經完成的步驟不會退回。",
+          "approve": "開始"
         },
         "atomicTransaction": {
-          "question": "提交這組變更？",
-          "description": "顯示的本機變更只會在預覽仍有效時一起提交。復原同樣檢查條件，不會覆蓋後續修改。",
+          "question": "進行這些變更？",
+          "description": "這些變更會一起完成；如果期間有內容變了，就都不做。只要之後沒有再改動同樣的內容，都可以復原。",
           "approve": "提交變更"
         },
         "revealSpoilers": {
@@ -285,7 +285,7 @@
     },
     "attachImage": "加入圖片",
     "removeImage": "移除圖片",
-    "localImageUnavailable": "圖片已不在這台裝置的快取中。",
+    "localImageUnavailable": "這張圖片已經不在本裝置上了。",
     "markFailed": "無法標註",
     "unmarkFailed": "無法移除標註",
     "marksLoadFailed": "無法讀取你在這些回答中的標註。",

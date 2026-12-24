@@ -29,7 +29,7 @@
     },
     "desktopIntegration": {
       "title": "Integración con el escritorio",
-      "description": "Se guarda aquí y lo aplica la app de escritorio. No tiene efecto en la vista previa del navegador.",
+      "description": "Cómo funciona ReadAware con tu ordenador.",
       "launchAtStartup": {
         "title": "Iniciar al arrancar",
         "description": "Abre ReadAware automáticamente al iniciar sesión."
@@ -212,7 +212,7 @@
     "connection": "Conexión",
     "features": {
       "title": "Funciones",
-      "description": "Asistencia de lectura, que se activa por función a medida que cada una está disponible."
+      "description": "Activa las formas en que la IA te ayuda mientras lees."
     },
     "featureList": {
       "explainSelection": {
@@ -569,38 +569,38 @@
       "description": "Guarda y restaura copias completas cifradas."
     },
     "contextBundles": {
-      "title": "Paquetes de contexto",
-      "description": "Artefactos de contexto versionados y reproducibles para agentes externos: el perfil del lector, las intenciones de lectura declaradas, la memoria de un libro dentro del límite de spoilers actual o el resumen guardado de una conversación. Cada captura guarda una nueva versión con tu biblioteca, que se sincroniza como el resto; al guardar se escribe un archivo JSON que tú eliges.",
-      "descWeb": "Los paquetes de contexto están disponibles en la aplicación de escritorio.",
-      "recipe": "Receta",
+      "title": "Archivos para otras apps de IA",
+      "description": "Guarda lo que sabe ReadAware en un archivo que otra app de IA pueda leer: tu perfil de lector, lo que buscas al leer, lo que recuerda de un libro hasta donde has leído o el resumen de una conversación. Cada versión también se conserva en tu biblioteca.",
+      "descWeb": "Disponible en la aplicación ReadAware.",
+      "recipe": "Qué guardar",
       "recipes": {
         "user_profile_context": "Perfil del lector",
-        "reading_intent_context": "Intenciones de lectura",
+        "reading_intent_context": "Objetivos de lectura",
         "book_memory_context": "Memoria del libro",
         "conversation_insights_context": "Resumen de conversación"
       },
-      "scope": "Ámbito",
-      "scopeReader": "Este lector",
+      "scope": "Sobre",
+      "scopeReader": "Ti",
       "scopeBook": "Libro: {{title}}",
       "scopeThread": "Conversación: {{title}}",
       "untitledThread": "Conversación sin título",
-      "noScope": "Importa un libro o inicia una conversación para usar esta receta.",
+      "noScope": "Primero importa un libro o inicia una conversación.",
       "scopesFailed": "No se pudieron listar tus libros y conversaciones.",
-      "capture": "Capturar",
-      "capturing": "Capturando…",
-      "captureTitle": "Capturar ahora",
-      "captureDescription": "Lee las fuentes actuales y publica una versión nueva solo si el contenido cambió.",
-      "captured": "Versión {{version}} publicada: {{items}}, {{omitted}}.",
+      "capture": "Crear",
+      "capturing": "Creando…",
+      "captureTitle": "Crear una versión",
+      "captureDescription": "Si nada ha cambiado desde la última versión, no se añade otra.",
+      "captured": "Versión {{version}} creada: {{items}}, {{omitted}}.",
       "items_one": "{{count}} elemento",
       "items_many": "{{count}} de elementos",
       "items_other": "{{count}} elementos",
       "omitted_one": "{{count}} omitido",
       "omitted_many": "{{count}} omitidos",
       "omitted_other": "{{count}} omitidos",
-      "unchanged": "Contenido sin cambios: la versión {{version}} ya existe.",
-      "captureFailed": "No se pudo capturar el paquete de contexto.",
+      "unchanged": "Nada ha cambiado desde la versión {{version}}.",
+      "captureFailed": "No se pudo crear esta versión.",
       "history": "Versiones",
-      "historyDescription": "Las más recientes primero. Al guardar se escribe exactamente el artefacto publicado.",
+      "historyDescription": "Las más recientes primero.",
       "noVersions": "Todavía no hay versiones.",
       "shownOf_one": "Se muestra {{shown}} de {{count}} versión",
       "shownOf_many": "Se muestran {{shown}} de {{count}} de versiones",
@@ -611,7 +611,7 @@
       "save": "Guardar…",
       "saving": "Guardando…",
       "saved": "{{name}} guardado.",
-      "saveFailed": "No se pudo guardar el paquete de contexto."
+      "saveFailed": "No se pudo guardar el archivo."
     },
     "import": "Importar",
     "export": "Exportar",
@@ -696,7 +696,7 @@
       "backfillRemaining_many": "El historial sigue completándose: quedan {{count}} de cambios",
       "backfillRemaining_other": "El historial sigue completándose: quedan {{count}} cambios",
       "pending": "Pendiente de envío: {{changes}}, {{files}}",
-      "lastCycle": "Último ciclo: {{received}} · {{sent}} · {{files}}",
+      "lastCycle": "Última sincronización: {{received}} · {{sent}} · {{files}}",
       "blobs": "Transfiriendo archivos… {{done}}/{{total}}",
       "pendingUnknown": "No se pudo contar lo pendiente de sincronizar",
       "pendingNone": "Nada pendiente de envío",
@@ -704,9 +704,9 @@
       "bookDown": "Descargando «{{title}}»",
       "bookUpParts": "Subiendo «{{title}}» ({{done}}/{{total}})",
       "bookDownParts": "Descargando «{{title}}» ({{done}}/{{total}})",
-      "bootstrap": "Restaurando la biblioteca desde la instantánea de la cuenta…",
-      "backfill": "Completando el historial… {{done}}/{{total}}",
-      "checkpoint": "Guardando un punto de control…"
+      "bootstrap": "Trayendo tu biblioteca a este dispositivo…",
+      "backfill": "Trayendo el historial de lectura anterior… {{done}}/{{total}}",
+      "checkpoint": "Terminando…"
     },
     "counts": {
       "changes_one": "{{count}} cambio",
@@ -727,12 +727,12 @@
       "plugins_one": "{{count}} complemento",
       "plugins_many": "{{count}} de complementos",
       "plugins_other": "{{count}} complementos",
-      "pluginNamespaces_one": "{{count}} espacio de datos de complementos",
-      "pluginNamespaces_many": "{{count}} de espacios de datos de complementos",
-      "pluginNamespaces_other": "{{count}} espacios de datos de complementos",
-      "credentials_one": "{{count}} credencial",
-      "credentials_many": "{{count}} de credenciales",
-      "credentials_other": "{{count}} credenciales"
+      "pluginNamespaces_one": "datos de {{count}} complemento",
+      "pluginNamespaces_many": "datos de {{count}} de complementos",
+      "pluginNamespaces_other": "datos de {{count}} complementos",
+      "credentials_one": "{{count}} clave guardada",
+      "credentials_many": "{{count}} de claves guardadas",
+      "credentials_other": "{{count}} claves guardadas"
     },
     "indicator": {
       "uploading": "Subiendo {{current}} de {{total}}",
@@ -767,19 +767,19 @@
     "exportDialog": {
       "title": "Exportar una copia de seguridad",
       "full": "Copia completa cifrada",
-      "fullDescription": "Libros, anotaciones, conversaciones, memoria, ajustes, complementos y credenciales, cifrados con contraseña.",
+      "fullDescription": "Libros, anotaciones, conversaciones, memoria, ajustes, complementos y claves guardadas, en un archivo protegido con contraseña.",
       "password": "Contraseña de la copia",
       "passwordHint": "Guarda esta contraseña: la necesitarás para restaurar la copia.",
-      "passwordError": "Usa al menos 12 caracteres y un máximo de 1024 bytes UTF-8.",
+      "passwordError": "Usa al menos 12 caracteres. Las contraseñas larguísimas tampoco sirven.",
       "confirmation": "Confirmar contraseña",
       "confirmationError": "Las contraseñas no coinciden.",
       "save": "Elegir dónde guardar…",
-      "cancelling": "Cancelando — esperando la limpieza…",
+      "cancelling": "Cancelando…",
       "success": "Copia completa cifrada guardada.",
       "phases": {
         "choosing": "Elige dónde guardar…",
         "preparing": "Preparando archivos…",
-        "database": "Capturando datos…",
+        "database": "Reuniendo tus datos…",
         "files": "Copiando archivos…",
         "verifyingPrograms": "Comprobando complementos…",
         "encrypting": "Cifrando y guardando…"
@@ -787,28 +787,28 @@
     },
     "importDialog": {
       "title": "Restaurar una copia de seguridad",
-      "description": "Abre una copia de seguridad completa cifrada y fusiónala con esta biblioteca. La identidad del dispositivo y la sesión de la cuenta se mantienen en este dispositivo.",
+      "description": "Abre una copia completa y añádela a esta biblioteca. Este dispositivo sigue con su propia cuenta.",
       "open": "Elegir archivo de copia",
       "close": "Cerrar",
       "summary": "La copia añade {{entries}}, {{files}}, {{plugins}} y {{credentials}}.",
       "success": "Se fusionaron {{entries}}, {{files}}, {{namespaces}} y {{credentials}}.",
-      "eventConflict_one": "{{count}} identidad de evento en conflicto impide restaurar esta copia.",
-      "eventConflict_many": "{{count}} de identidades de evento en conflicto impiden restaurar esta copia.",
-      "eventConflict_other": "{{count}} identidades de evento en conflicto impiden restaurar esta copia.",
-      "mergeNotice": "Restaurar fusiona la copia con esta biblioteca: su historial se une al tuyo, solo se añade lo que únicamente tiene la copia y no se reemplaza nada de lo que esta biblioteca ya tiene. Los complementos que solo están en la copia piden tu permiso antes de ejecutar su código; si lo rechazas, solo se restauran sus datos y quedan inactivos.",
+      "eventConflict_one": "Esta copia no se puede restaurar aquí: {{count}} cambio contradice esta biblioteca.",
+      "eventConflict_many": "Esta copia no se puede restaurar aquí: {{count}} de cambios contradicen esta biblioteca.",
+      "eventConflict_other": "Esta copia no se puede restaurar aquí: {{count}} cambios contradicen esta biblioteca.",
+      "mergeNotice": "Al restaurar, la copia se añade a esta biblioteca. Conservas todo lo que tienes y se agrega lo que solo está en la copia. Si trae complementos que no tienes, ReadAware pregunta antes de ejecutarlos; si dices que no, solo vuelven sus datos.",
       "restore": "Fusionar con esta biblioteca",
-      "cleanupPending": "La restauración se confirmó. Los archivos temporales de recuperación se limpiarán al iniciar.",
-      "reloadNotice": "Las escrituras quedan en pausa hasta recargar para que pantallas antiguas no sobrescriban los datos restaurados.",
+      "cleanupPending": "Tu copia se ha restaurado. Algunos archivos sobrantes se borrarán la próxima vez que se inicie ReadAware.",
+      "reloadNotice": "Recarga para ver la biblioteca restaurada. Hasta entonces, los cambios nuevos no se guardan.",
       "reload": "Recargar la biblioteca restaurada",
       "phases": {
         "choosing": "Eligiendo la copia…",
         "decrypting": "Descifrando la copia…",
-        "checkingSource": "Comprobando la integridad…",
+        "checkingSource": "Comprobando que la copia está completa…",
         "comparingEvents": "Comparando el historial…",
         "comparingRows": "Comparando registros…",
         "comparingFiles": "Comparando archivos…",
         "preparingReview": "Preparando el resumen…",
-        "migrating": "Comprobando y migrando complementos…",
+        "migrating": "Comprobando complementos…",
         "restoring": "Fusionando la copia…"
       }
     },
@@ -963,54 +963,45 @@
     "links": "Enlaces",
     "diagnostics": {
       "title": "Diagnóstico",
-      "description": "Si algo falla, envíanos un informe o guárdalo en un archivo. El paquete puede incluir datos personales; lo verás completo antes de enviarlo o guardarlo.",
+      "description": "Si algo va mal, envíanos un informe o guárdalo en un archivo. Puede incluir datos personales; lo verás todo antes de enviar o guardar nada.",
       "exportRow": {
-        "title": "Exportar diagnóstico",
-        "description": "Guardar el paquete como archivo JSON para adjuntarlo a un correo o un issue.",
-        "button": "Exportar"
+        "title": "Guardar un informe",
+        "description": "Guárdalo en un archivo que puedas adjuntar a un correo.",
+        "button": "Guardar…"
       },
       "reportRow": {
         "title": "Informar de un problema",
-        "description": "Revisa el paquete y envíalo a los desarrolladores.",
+        "description": "Revísalo y envíalo a los desarrolladores.",
         "button": "Enviar informe…"
       },
       "logsRow": {
         "title": "Archivos de registro",
-        "description": "Los registros rotatorios con los que se construye el paquete.",
+        "description": "Donde ReadAware anota lo que hizo y lo que falló.",
         "button": "Mostrar en la carpeta"
       },
-      "dialogTitle": "Enviar informe de diagnóstico",
-      "previewBody": "Revisa el paquete completo antes de exportarlo o enviarlo. Los registros y muestras pueden contener datos personales. También incluye el modelo de tu dispositivo, la versión del sistema y los complementos instalados.",
+      "dialogTitle": "Enviar un informe",
+      "previewBody": "Esto es todo lo que contiene el informe. Puede haber datos personales, e incluye el modelo del dispositivo, la versión del sistema y los complementos instalados.",
       "send": "Enviar",
       "cancel": "Cancelar",
       "done": "Hecho",
       "sentBody": "Enviado, gracias. Cita este identificador si nos contactas sobre el problema:",
       "noticeDone": "Hecho",
       "noticeError": "Algo ha salido mal",
-      "exportSuccess": "Paquete de diagnóstico guardado.",
-      "exportError": "No se pudo crear o guardar el paquete.",
-      "reportError": "No se pudo enviar el informe. Puedes exportar el paquete y enviarlo por correo.",
+      "exportSuccess": "Informe guardado.",
+      "exportError": "No se pudo guardar el informe.",
+      "reportError": "No se pudo enviar el informe. Puedes guardarlo y mandárnoslo por correo.",
       "repair": {
-        "title": "Reparar proyecciones locales",
-        "description": "Comparar los datos locales con el registro de eventos antes de reparar.",
-        "check": "Comprobar diferencias",
-        "checking": "Comprobando proyecciones locales…",
-        "working": "Reconstruyendo proyecciones locales…",
-        "consistent": "Las proyecciones coinciden con el registro. No es necesario repararlas.",
-        "preview": "Diferencias: {{tables}}, {{live}} y {{replay}}.",
-        "tables_one": "{{count}} tabla",
-        "tables_many": "{{count}} de tablas",
-        "tables_other": "{{count}} tablas",
-        "liveRows_one": "{{count}} fila solo en los datos actuales",
-        "liveRows_many": "{{count}} de filas solo en los datos actuales",
-        "liveRows_other": "{{count}} filas solo en los datos actuales",
-        "replayRows_one": "{{count}} fila solo en los datos reproducidos",
-        "replayRows_many": "{{count}} de filas solo en los datos reproducidos",
-        "replayRows_other": "{{count}} filas solo en los datos reproducidos",
-        "warning": "La reparación reconstruye las proyecciones desde el registro completo al confirmar. Los cambios ausentes del registro se perderán. No repara archivos originales, copias de seguridad ni otros dispositivos. La escritura se pausa hasta recargar.",
-        "done": "Proyecciones reconstruidas. La escritura seguirá pausada hasta recargar la aplicación.",
+        "title": "Comprobar y reparar la biblioteca",
+        "description": "Si falta algo o no cuadra, compáralo con el historial de tus cambios.",
+        "check": "Comprobar",
+        "checking": "Comprobando la biblioteca…",
+        "working": "Reparando la biblioteca…",
+        "consistent": "Tu biblioteca está bien. No hay nada que reparar.",
+        "preview": "Parte de tu biblioteca no coincide con el historial de tus cambios.",
+        "warning": "La reparación reconstruye tu biblioteca a partir de ese historial. Lo que no figure en él se pierde. Los archivos de tus libros, las copias y los demás dispositivos no se tocan. Los cambios nuevos no se guardan hasta que recargues.",
+        "done": "Tu biblioteca está reparada. Recarga para continuar; hasta entonces, los cambios nuevos no se guardan.",
         "reload": "Recargar aplicación",
-        "confirm": "Confirmar reparación"
+        "confirm": "Reparar"
       }
     }
   },
@@ -1100,9 +1091,12 @@
     }
   },
   "search": {
+    "braveFetchHint": "Brave da al agente fragmentos de una página, no siempre completa ni en su última versión.",
+    "noFetchHint": "Con este proveedor el agente puede buscar, pero no abrir páginas web.",
+    "testSearchSuccess": "La búsqueda funciona. Este proveedor no puede abrir páginas web.",
     "title": "Búsqueda web",
     "enabled": "Permitir búsqueda web",
-    "description": "El agente puede buscar fuentes públicas y leer páginas web. Las consultas y URL se envían al proveedor elegido con tu propia clave.",
+    "description": "Deja que el agente busque en la web y lea páginas cuando una pregunta lo necesite. Lo que busca se envía al proveedor que elijas, con tu propia clave.",
     "provider": "Proveedor de búsqueda",
     "apiKey": "Clave API de búsqueda",
     "keyPlaceholder": "Introduce tu clave API de búsqueda",
@@ -1110,7 +1104,7 @@
     "getKey": "Obtener una clave API",
     "test": "Probar Search y Fetch",
     "testing": "Probando…",
-    "testSuccess": "Search y Fetch se conectaron correctamente."
+    "testSuccess": "Buscar y leer páginas web funciona."
   },
   "reminders": {
     "reading": {

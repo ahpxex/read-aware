@@ -72,7 +72,7 @@ test("a model the store refuses to keep goes back and says why", async () => {
   await wait(400);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect((app.screen.getByLabelText("Primary model") as HTMLInputElement).value).toBe("model-one");
 });
@@ -113,7 +113,7 @@ test("a key the credential store refuses to keep is taken back out of the field"
   await wait(400);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect((app.screen.getByLabelText("API Key") as HTMLInputElement).value).toBe("");
   // The rest of the form, saved beside it, stays as it is.
   expect((app.screen.getByLabelText("Primary model") as HTMLInputElement).value).toBe("model-one");
@@ -131,7 +131,7 @@ test("a saved key the store could not read at launch says so, not an empty key f
 
     const alert = await app.screen.findByRole("alert");
     expect(alert.textContent).toContain("Your saved key couldn't be read.");
-    expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+    expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
     expect(alert.textContent).not.toContain("database is locked");
 
     // The store answers now: trying again reads the key into the field.

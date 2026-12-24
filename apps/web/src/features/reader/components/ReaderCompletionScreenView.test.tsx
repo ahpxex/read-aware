@@ -118,7 +118,9 @@ test("marks that could not be read say so, with a retry only where trying again 
     marksError: failure("db/locked", true),
     onRetryMarks: () => asked.push("retry"),
   });
-  expect(app.screen.getByRole("alert").textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(app.screen.getByRole("alert").textContent).toContain(
+    "ReadAware is busy with your library. Try again in a moment.",
+  );
   await app.user.click(button("Try again"));
   expect(asked).toEqual(["retry"]);
   await show({ marks: null, marksFailed: true, marksError: failure("db/error", false), onRetryMarks: () => {} });

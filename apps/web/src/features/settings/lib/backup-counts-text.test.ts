@@ -17,29 +17,29 @@ const settings = (locale: string) => i18n.getFixedT(locale, "settings");
 test("a restore's counts read in the singular for one and the plural for more", () => {
   const t = settings("en");
   expect(backupAddsText(t, { entries: 1, files: 1, plugins: 1, credentials: 1 })).toBe(
-    "The backup adds 1 history entry, 1 file, 1 plugin and 1 credential.",
+    "The backup adds 1 history entry, 1 file, 1 plugin and 1 saved key.",
   );
   expect(backupAddsText(t, { entries: 240, files: 3, plugins: 0, credentials: 2 })).toBe(
-    "The backup adds 240 history entries, 3 files, 0 plugins and 2 credentials.",
+    "The backup adds 240 history entries, 3 files, 0 plugins and 2 saved keys.",
   );
   expect(backupMergedText(t, { entries: 1, files: 1, namespaces: 1, credentials: 1 })).toBe(
-    "Merged 1 history entry, 1 file, 1 plugin namespace and 1 credential.",
+    "Merged 1 history entry, 1 file, data from 1 plugin and 1 saved key.",
   );
   expect(backupMergedText(t, { entries: 240, files: 3, namespaces: 2, credentials: 0 })).toBe(
-    "Merged 240 history entries, 3 files, 2 plugin namespaces and 0 credentials.",
+    "Merged 240 history entries, 3 files, data from 2 plugins and 0 saved keys.",
   );
-  expect(t("dataSync.importDialog.eventConflict", { count: 1 })).toContain("1 conflicting");
+  expect(t("dataSync.importDialog.eventConflict", { count: 1 })).toContain("1 change in it contradicts");
 });
 
 test("a restore's counts follow each language's plural forms", () => {
   expect(backupMergedText(settings("ru"), { entries: 1, files: 3, namespaces: 5, credentials: 21 })).toBe(
-    "Объединено: 1 запись истории, 3 файла, 5 пространств данных плагинов и 21 набор учётных данных.",
+    "Объединено: 1 запись истории, 3 файла, данные 5 плагинов и 21 сохранённый ключ.",
   );
   expect(backupAddsText(settings("ru"), { entries: 2, files: 1, plugins: 11, credentials: 1 })).toBe(
-    "Копия добавит 2 записи истории, 1 файл, 11 плагинов и 1 набор учётных данных.",
+    "Копия добавит 2 записи истории, 1 файл, 11 плагинов и 1 сохранённый ключ.",
   );
   expect(backupAddsText(settings("de"), { entries: 2, files: 1, plugins: 11, credentials: 1 })).toBe(
-    "Die Sicherung fügt 2 Verlaufseinträge, 1 Datei, 11 Plugins und 1 Zugangsdatensatz hinzu.",
+    "Die Sicherung fügt 2 Verlaufseinträge, 1 Datei, 11 Plugins und 1 gespeicherter Schlüssel hinzu.",
   );
   for (const locale of LOCALES) {
     const t = settings(locale);

@@ -46,7 +46,7 @@ test("a search switch the store refuses to keep goes back on and says why", asyn
   await wait(400);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.screen.getByRole("switch", { name: "Allow web search" }).getAttribute("aria-checked")).toBe("true");
 });
@@ -83,7 +83,7 @@ test("a key the credential store refuses to keep is taken back out of the field"
   await wait(400);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect((app.screen.getByLabelText("Search API key") as HTMLInputElement).value).toBe("");
 });
 

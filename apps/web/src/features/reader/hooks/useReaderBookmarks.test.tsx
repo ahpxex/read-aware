@@ -75,21 +75,21 @@ test("bookmarks the store cannot read are an error in the app's words with a ret
   app.native.fail("bookmarks_list", "db/locked", "database is locked");
   await app.render(<BookmarksHarness bookId="book-dune" />);
 
-  await app.screen.findByText(/The local database is busy/);
+  await app.screen.findByText(/ReadAware is busy with your library/);
   expect(app.screen.queryByText(/database is locked/)).toBeNull();
   expect(app.screen.queryByText(/No bookmarks, highlights or notes yet/)).toBeNull();
 
   storeBookmarks({ "book-dune": [sietch] });
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   expect(await app.screen.findByRole("button", { name: /^Sietch Tabr/ })).toBeDefined();
-  expect(app.screen.queryByText(/The local database is busy/)).toBeNull();
+  expect(app.screen.queryByText(/ReadAware is busy with your library/)).toBeNull();
 });
 
 test("a bookmark read that cannot succeed by trying again offers no retry", async () => {
   app.native.fail("bookmarks_list", "db/error", "database disk image is malformed");
   await app.render(<BookmarksHarness bookId="book-dune" />);
 
-  await app.screen.findByText(/The local database ran into a problem/);
+  await app.screen.findByText(/ReadAware had a problem reading or saving your library/);
   expect(app.screen.queryByText(/malformed/)).toBeNull();
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });
@@ -122,7 +122,7 @@ test("a removal the store refuses keeps the bookmark and says why", async () => 
   await app.user.click(await app.screen.findByRole("menuitem", { name: "Delete" }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(toast.textContent).not.toContain("Bookmark removed");
   expect(app.screen.getByRole("button", { name: /^Arrakeen/ })).toBeDefined();
@@ -173,7 +173,7 @@ test("a rename the store refuses keeps the name that was typed, to save again, a
   expect(committed()).toEqual([
     ["bookmark.renamed", { bookmarkId: "bm-sietch", bookId: "book-dune", name: "The cave of birds" }],
   ]);
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   // Nothing was renamed: what was typed is still there to save again.
   expect((app.screen.getByRole("textbox", { name: "Bookmark name" }) as HTMLInputElement).value).toBe(

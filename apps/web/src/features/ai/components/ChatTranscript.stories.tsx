@@ -230,7 +230,7 @@ export const LoadFailed: Story = {
   args: {
     messages: [],
     isLoading: true,
-    loadFailure: { body: "The local database is busy. Try again in a moment.", retryable: true },
+    loadFailure: { body: "ReadAware is busy with your library. Try again in a moment.", retryable: true },
     onRetryLoad: () => {},
   },
 };
@@ -248,7 +248,7 @@ export const SaveFailed: Story = {
         createdAt: askedAt,
       },
     ],
-    saveFailure: { body: "The local database is busy. Try again in a moment.", retryable: true },
+    saveFailure: { body: "ReadAware is busy with your library. Try again in a moment.", retryable: true },
     onRetrySave: () => {},
     onRetry: () => {},
   },

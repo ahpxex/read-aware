@@ -75,7 +75,7 @@ test("an edit the store refuses keeps the form open with what was typed, and say
     ["book.metadataEdited", { bookId: "walden", fields: { publisher: "Princeton University Press" } }],
   ]);
   expect(toast.textContent).toContain("Couldn't save the book information");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   // Nothing was saved, so the edit is still there to save again.
   expect((app.screen.getByRole("textbox", { name: "Publisher" }) as HTMLInputElement).value).toBe(
@@ -134,7 +134,7 @@ test("a rating the store refuses goes back to the store's, and says why", async 
   const toast = await app.screen.findByRole("status");
   expect(committed()).toEqual([["book.rated", { bookId: "walden", rating: 5 }]]);
   expect(toast.textContent).toContain("Couldn't save the rating");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   // Read again, the stars are the store's: nothing was rated.
   await wait(0);
   expect(app.screen.getByRole("slider", { name: "Your rating" }).getAttribute("aria-valuenow")).toBe("3");

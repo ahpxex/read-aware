@@ -15,7 +15,7 @@
   "unpinPanel": "Unpin from beside the page",
   "pinHeader": "Pin the top bar",
   "unpinHeader": "Unpin the top bar",
-  "noToc": "This file does not expose a navigable table of contents.",
+  "noToc": "This book has no table of contents.",
   "tocExpand": "Expand {{label}}",
   "tocCollapse": "Collapse {{label}}",
   "historyBack": "Back to previous location",

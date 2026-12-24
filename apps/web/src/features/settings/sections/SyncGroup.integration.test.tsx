@@ -176,7 +176,7 @@ test("the header popover kept open through a run says what the run moved", async
 
   // The pull brings this device's own change back with the phone's two;
   // only the phone's are something it received.
-  expect(await app.screen.findByText("Last cycle: 2 received · 1 sent · 0 files")).toBeDefined();
+  expect(await app.screen.findByText("Last sync: 2 received · 1 sent · 0 files")).toBeDefined();
   expect(device.applied.map((event) => event.id)).toEqual(expect.arrayContaining(["evt-a", "evt-b"]));
   expect(app.screen.getByText(/^Last synced /)).toBeDefined();
 });
@@ -234,7 +234,7 @@ const failures: Array<{
     name: "the server limits requests",
     route: PULL,
     fault: { kind: "status", status: 429, code: "relay/rate-limited", retryAfterSeconds: 600 },
-    says: "Syncing is being rate-limited. It will retry automatically.",
+    says: "Sync is taking a short break because of too many requests. It will continue by itself.",
     offers: "Sync now",
   },
   {
@@ -343,7 +343,7 @@ test("a rate-limited sync comes back when the server said it could", async () =>
   });
   await launchSignedIn();
   await openDataSync();
-  await app.screen.findByText("Syncing is being rate-limited. It will retry automatically.");
+  await app.screen.findByText("Sync is taking a short break because of too many requests. It will continue by itself.");
   undo();
 
   // No click: the scheduler waits out the server's Retry-After, then runs.

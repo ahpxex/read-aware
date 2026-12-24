@@ -33,7 +33,7 @@ function emptyHistory() {
 }
 
 async function chooseRecipe(name: string) {
-  await app.user.click(await app.screen.findByRole("combobox", { name: "Recipe" }));
+  await app.user.click(await app.screen.findByRole("combobox", { name: "What to save" }));
   await app.user.click(await app.screen.findByRole("option", { name }));
 }
 
@@ -48,13 +48,13 @@ test("a library the store cannot list is an error with a retry, never “import 
   await chooseRecipe("Book memory");
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
-  expect(app.screen.queryByText("Import a book or start a conversation to use this recipe.")).toBeNull();
+  expect(app.screen.queryByText("Import a book or start a conversation first.")).toBeNull();
 
   app.native.answer("library_load", [book]);
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
-  expect(await app.screen.findByRole("combobox", { name: "Scope" })).toBeDefined();
+  expect(await app.screen.findByRole("combobox", { name: "About" })).toBeDefined();
   expect(app.screen.queryByRole("alert")).toBeNull();
 });
 
@@ -67,6 +67,6 @@ test("a library that is really empty says to import a book", async () => {
 
   await chooseRecipe("Book memory");
 
-  expect(await app.screen.findByText("Import a book or start a conversation to use this recipe.")).toBeDefined();
+  expect(await app.screen.findByText("Import a book or start a conversation first.")).toBeDefined();
   expect(app.screen.queryByRole("alert")).toBeNull();
 });

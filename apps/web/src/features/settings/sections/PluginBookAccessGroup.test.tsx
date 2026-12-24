@@ -122,7 +122,7 @@ test("keeps the draft and reports a failed save", async () => {
   await act(async () => button("One specific book").click());
   await act(async () => saveButton().click());
 
-  expect(dom.window.document.body.textContent).toContain("Could not update book access");
+  expect(dom.window.document.body.textContent).toContain("Couldn't change which books this plugin can use");
   expect(pressed()).toEqual(["One specific book"]);
   expect(saveButton().disabled).toBe(false);
 });
@@ -148,5 +148,5 @@ test("discloses a legacy grant", async () => {
   await act(async () =>
     root.render(<PluginBookAccessGroup plugin={installed({ mode: "all" }, "legacy-domain")} books={books} />),
   );
-  expect(dom.window.document.body.textContent).toContain("legacy domain authorization");
+  expect(dom.window.document.body.textContent).toContain("installed before you could choose its books");
 });

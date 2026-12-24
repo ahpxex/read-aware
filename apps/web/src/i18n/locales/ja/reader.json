@@ -15,7 +15,7 @@
   "unpinPanel": "固定を解除",
   "pinHeader": "上部バーを固定",
   "unpinHeader": "上部バーの固定を解除",
-  "noToc": "このファイルには操作可能な目次がありません。",
+  "noToc": "この本には目次がありません。",
   "tocExpand": "{{label}}を展開",
   "tocCollapse": "{{label}}を折りたたむ",
   "historyBack": "前の位置に戻る",

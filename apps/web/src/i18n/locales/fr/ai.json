@@ -29,15 +29,15 @@
       "interruptions_one": "{{count}} interrompu",
       "interruptions_many": "{{count}} interrompus",
       "interruptions_other": "{{count}} interrompus",
-      "list_host_commands": "Commandes hôte",
-      "execute_host_command": "Exécuter une commande hôte",
+      "list_host_commands": "Recherche de ce que l’application peut faire",
+      "execute_host_command": "Utilisation d’une fonction de l’application",
       "get_workspace": "Espace de travail",
       "navigate_app": "Changer de vue",
       "get_reading_time": "Consultation du temps de lecture actuel",
       "get_reading_insights": "Tendances de lecture",
       "delete_books": "Suppression des livres",
       "export_book_files": "Exportation des fichiers des livres",
-      "list_book_removal_cleanup": "Vérification du nettoyage en attente",
+      "list_book_removal_cleanup": "Recherche de fichiers restant à supprimer",
       "check_book_files": "Vérification des fichiers des livres",
       "search_memory": "Rappel des souvenirs",
       "remember": "Enregistrement d'un souvenir",
@@ -78,7 +78,13 @@
       "interrupted": "Interrompu",
       "failedReason": "Cette étape n’a pas pu aboutir.",
       "web_search": "Recherche web",
-      "web_fetch": "Lecture de la page"
+      "web_fetch": "Lecture de la page",
+      "query_book_text_tasks": "Vérification du texte du livre",
+      "manage_book_text_task": "Préparation du texte du livre",
+      "model_catalog": "Consultation des modèles disponibles",
+      "resource_directory": "Consultation d’un dossier",
+      "query_context_bundles": "Consultation des fichiers pour d’autres apps d’IA",
+      "manage_context_bundle": "Préparation d’un fichier pour d’autres apps d’IA"
     },
     "interaction": {
       "form": {
@@ -110,53 +116,53 @@
           "approve": "Supprimer le livre"
         },
         "manageEntity": {
-          "question": "Modifier cette identité ?",
-          "description": "Appliquer la décision exacte ci-dessous. Résoudre modifie le membre original indiqué ; fusionner conserve l’identité canonique affichée. Les définitions et alias d’origine sont conservés ; les fusions ne peuvent pas être séparées ici. Ces changements globaux peuvent être synchronisés avec vos autres appareils. N’approuvez que les identités que vous reconnaissez.\n\n{{subject}}",
-          "approve": "Appliquer la modification"
+          "question": "Modifier de qui ou de quoi il s’agit ?",
+          "description": "{{subject}}\n\nReadAware traitera comme un seul les noms désignant la même personne ou chose, partout et sur vos appareils synchronisés. Une fusion ne peut pas être annulée ici : n’acceptez que si vous êtes sûr qu’il s’agit bien de la même.",
+          "approve": "Appliquer"
         },
         "updateProfile": {
           "question": "Remplacer votre profil ?",
-          "description": "Remplacez le résumé du profil par le texte ci-dessous. Un texte vide efface le résumé. Cela affecte les prochaines conversations et, si la synchronisation est activée, vos autres appareils, sans supprimer les souvenirs, les historiques ni les sauvegardes.\n\n{{subject}}",
+          "description": "Le texte ci-dessous remplace le résumé de votre profil ; s’il est vide, le résumé est effacé. Vos prochaines conversations l’utiliseront, y compris sur vos appareils synchronisés. Les souvenirs et les conversations passées restent.\n\n{{subject}}",
           "approve": "Enregistrer le profil"
         },
         "downloadResource": {
           "question": "Télécharger ce fichier ?",
-          "description": "Récupérer l’URL ci-dessous et conserver temporairement jusqu’à 64 MiB dans cette conversation. Aucun identifiant envoyé ; toute redirection nécessite une nouvelle autorisation. Le contenu pourra ensuite être lu dans la conversation ou enregistré via une autre boîte de dialogue.\n\n{{subject}}",
+          "description": "Le fichier à cette adresse (64 Mo maximum) est téléchargé pour cette conversation. Aucun de vos identifiants n’est envoyé. Si l’adresse mène ailleurs, on vous redemande.\n\n{{subject}}",
           "approve": "Télécharger"
         },
         "pluginTool": {
-          "question": "Exécuter cet outil de l’extension ?",
-          "description": "L’extension peut modifier ou supprimer des données. L’autorisation concerne uniquement cet appel avec les paramètres ci-dessous, sans accorder de permissions supplémentaires.\n\n{{subject}}",
-          "approve": "Exécuter l’outil"
+          "question": "Autoriser l’extension à faire ceci ?",
+          "description": "Des données peuvent être modifiées ou supprimées. Vous l’autorisez une seule fois, exactement comme indiqué.\n\n{{subject}}",
+          "approve": "Autoriser une fois"
         },
         "mergeBooks": {
           "question": "Fusionner ces livres en double ?",
-          "description": "Le premier enregistrement est conservé. Les annotations et données de lecture suivent les règles de fusion de l’app ; les conversations gardent leurs références d’origine. Cette action est irréversible et ne libère pas immédiatement d’espace.\n\n{{subject}}",
-          "approve": "Fusionner"
+          "description": "Le premier livre reste et reprend les surlignages, les notes et le temps de lecture des autres. Les conversations passées ne changent pas. C’est irréversible.\n\n{{subject}}",
+          "approve": "Fusionner les livres"
         },
         "importResource": {
           "question": "Ajouter ce fichier à votre bibliothèque ?",
-          "description": "Importer {{subject}} via le processus habituel. L’original reste inchangé. Vos paramètres de synchronisation actuels s’appliquent.",
+          "description": "{{subject}} est copié dans votre bibliothèque ; le fichier d’origine ne change pas. Si vous synchronisez, le livre l’est aussi.",
           "approve": "Importer le livre"
         },
         "accessBookFile": {
-          "question": "Préparer le fichier original du livre ?",
-          "description": "Créer une référence temporaire d’exportation pour {{subject}}. L’original reste inchangé. Vous choisirez la destination séparément ; les octets du livre ne sont pas envoyés au modèle.",
-          "approve": "Préparer le fichier"
+          "question": "Enregistrer une copie du fichier de ce livre ?",
+          "description": "Vous choisirez ensuite où enregistrer « {{subject}} ». Le livre ne change pas et son fichier n’est pas envoyé à l’IA.",
+          "approve": "Continuer"
         },
         "manageSchedule": {
-          "question": "Appliquer cette action planifiée ?",
-          "description": "{{subject}}. La pause et la reprise sont enregistrées sur cet appareil. L’exécution peut utiliser le réseau ou modifier des données ; les effets terminés ne sont pas annulés.",
+          "question": "Modifier quand cette extension s’exécute ?",
+          "description": "{{subject}}. Cela s’applique à cet appareil. Si l’extension s’exécute, ce qu’elle fait ne peut pas être annulé d’ici.",
           "approve": "Autoriser"
         },
         "syncNow": {
           "question": "Synchroniser maintenant ?",
-          "description": "Synchroniser cet appareil avec le compte chiffré configuré. L’annulation ne supprime pas les transferts terminés.",
+          "description": "Met cet appareil à jour avec votre compte. Si vous arrêtez en cours de route, ce qui est déjà synchronisé le reste.",
           "approve": "Synchroniser"
         },
         "clearConversation": {
           "question": "Effacer cette conversation ?",
-          "description": "{{subject}}\n\nArrête la réponse en cours et efface la transcription et les résumés en cache. Les souvenirs à long terme, l’historique des événements et les actions terminées sont conservés.",
+          "description": "{{subject}}\n\nLa réponse en cours s’arrête et les messages sont supprimés. Ce que ReadAware retient de vous reste, tout comme ce que l’agent a déjà fait.",
           "approve": "Effacer la conversation"
         },
         "deleteCollection": {
@@ -165,23 +171,23 @@
           "approve": "Supprimer la collection"
         },
         "generateBookGraph": {
-          "question": "Générer le graphe de ce livre ?",
-          "description": "{{subject}}\n\nAu plus {{maxChapters}} tentatives de chapitres, y compris vides ou en échec. La classification peut nécessiter un appel supplémentaire au modèle. Ce n'est pas une limite de jetons ou de dépenses.\n\nLe texte des chapitres autorisés sera envoyé au modèle configuré, avec des frais possibles. La reconstruction remplace les résumés après une génération réussie. L'annulation ne supprime pas le travail enregistré.",
-          "approve": "Générer le graphe"
+          "question": "Créer des notes de chapitre pour ce livre ?",
+          "description": "{{subject}}\n\nJusqu’à {{maxChapters}} chapitres sont envoyés à votre modèle d’IA, ce qui peut être payant. Les notes de chapitre existantes ne sont remplacées qu’une fois les nouvelles prêtes. Si vous arrêtez, les chapitres terminés restent.",
+          "approve": "Créer"
         },
         "classifyBook": {
-          "question": "Modifier la classification de ce livre ?",
-          "description": "{{subject}}\n\nLa classification explicative supprime les limites de divulgation par chapitre et change le type de graphe. Les résumés existants seront reconstruits progressivement. Les réponses passées et les opérations en cours ne sont pas annulées.",
-          "approve": "Modifier la classification"
+          "question": "Modifier le type de ce livre ?",
+          "description": "{{subject}}\n\nPour un ouvrage documentaire, l’agent ne cache pas la suite du livre. Les notes de chapitre sont réécrites peu à peu ; les réponses précédentes ne changent pas.",
+          "approve": "Modifier"
         },
         "manageMemory": {
-          "question": "Confirmer cette modification ?",
-          "description": "{{subject}}\n\nSeule cette modification sera appliquée. L'oubli exclut le souvenir des recherches ; l'historique des événements est conservé.",
+          "question": "Modifier ce souvenir ?",
+          "description": "{{subject}}\n\nSeule cette modification est faite. Un souvenir oublié n’est plus utilisé.",
           "approve": "Appliquer"
         },
         "deleteAnnotation": {
           "question": "Supprimer cette annotation ?",
-          "description": "« {{subject}} » sera définitivement retiré de votre contexte de lecture.",
+          "description": "« {{subject}} » sera supprimé définitivement.",
           "approve": "Supprimer l’annotation"
         },
         "deleteBookmark": {
@@ -193,18 +199,18 @@
           "question": "Enregistrer votre profil de lecture ?",
           "description": "Le profil complet ci-dessous et les souvenirs indiqués seront enregistrés ensemble sur cet appareil et pourront être synchronisés avec vos autres appareils. Rien ne sera enregistré sans votre accord.\n\n{{subject}}",
           "approve": "Enregistrer le profil et les souvenirs",
-          "memories": "Souvenirs initiaux",
+          "memories": "À retenir",
           "fact": "Fait",
           "preference": "Préférence"
         },
         "manageJob": {
-          "question": "Exécuter cette tâche enregistrée ?",
-          "description": "Les étapes se suivent et peuvent reprendre après redémarrage. L’annulation ne restaure pas les modifications déjà effectuées.",
-          "approve": "Autoriser la tâche"
+          "question": "Lancer cette tâche ?",
+          "description": "Les étapes affichées s’enchaînent et reprennent après un redémarrage de ReadAware. Vous pouvez annuler à tout moment ; les étapes terminées le restent.",
+          "approve": "Lancer"
         },
         "atomicTransaction": {
-          "question": "Appliquer ces modifications ?",
-          "description": "Les modifications locales sont validées ensemble si l’aperçu est toujours à jour. L’annulation vérifie aussi les conditions et n’écrase pas les modifications ultérieures.",
+          "question": "Effectuer ces modifications ?",
+          "description": "Elles sont faites ensemble, ou pas du tout si quelque chose a changé entre-temps. Vous pouvez les annuler tant que rien de plus récent n’a touché aux mêmes éléments.",
           "approve": "Appliquer"
         },
         "revealSpoilers": {
@@ -258,6 +264,7 @@
     "error": {
       "generic": "Une erreur s’est produite lors de l’obtention d’une réponse."
     },
+    "localImageUnavailable": "Cette image n’est plus sur cet appareil.",
     "markFailed": "Impossible de marquer ce passage",
     "unmarkFailed": "Impossible de retirer la marque",
     "marksLoadFailed": "Impossible de charger vos marques dans ces réponses.",

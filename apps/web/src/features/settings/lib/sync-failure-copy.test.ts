@@ -13,7 +13,7 @@ test("a failed manual sync names the classified cause and falls back only for un
   );
   expect(describeSyncNowFailure(new RelayError(503, "down"), "relay", fallback)).toContain("temporarily unavailable");
   expect(describeSyncNowFailure(new RelayError(401, "expired"), "relay", fallback)).toContain("Sign in again");
-  expect(describeSyncNowFailure(new RelayError(429, "slow down"), "relay", fallback)).toContain("rate-limited");
+  expect(describeSyncNowFailure(new RelayError(429, "slow down"), "relay", fallback)).toContain("too many requests");
   // Unclassifiable: other 4xx and plain errors keep the caller's copy, never raw text.
   expect(describeSyncNowFailure(new RelayError(418, "PRIVATE"), "relay", fallback)).toBe(fallback);
   expect(describeSyncNowFailure(new Error("PRIVATE"), "relay", fallback)).toBe(fallback);

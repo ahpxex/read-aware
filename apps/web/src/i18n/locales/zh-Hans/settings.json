@@ -29,7 +29,7 @@
     },
     "desktopIntegration": {
       "title": "桌面集成",
-      "description": "保存在此处，由桌面应用生效。在浏览器预览中无效。",
+      "description": "ReadAware 如何与你的电脑配合。",
       "launchAtStartup": {
         "title": "开机启动",
         "description": "登录时自动打开 ReadAware。"
@@ -212,7 +212,7 @@
     "connection": "连接",
     "features": {
       "title": "功能",
-      "description": "阅读辅助功能，随各项能力上线逐一开启。"
+      "description": "选择阅读时希望 AI 帮你做什么。"
     },
     "featureList": {
       "explainSelection": {
@@ -555,34 +555,34 @@
       "description": "保存和恢复完整的加密备份。"
     },
     "contextBundles": {
-      "title": "上下文包",
-      "description": "面向外部智能体的可版本化、可复现上下文产物：读者画像、已声明的阅读意图、某本书在当前剧透边界内的记忆，或某个对话的已存摘要。每次捕获都会随书库保存一个新版本，并像其他内容一样同步；保存时会写出你选定的 JSON 文件。",
-      "descWeb": "上下文包仅在桌面应用中可用。",
-      "recipe": "配方",
+      "title": "给其他 AI 应用的资料",
+      "description": "把 ReadAware 了解到的内容存成其他 AI 应用能读的文件：你的读者画像、你想从阅读中得到什么、它对某本书（截至你读到之处）的记忆，或某个对话的摘要。每个版本也会留在书库里。",
+      "descWeb": "此功能在 ReadAware 应用中可用。",
+      "recipe": "保存什么",
       "recipes": {
         "user_profile_context": "读者画像",
-        "reading_intent_context": "阅读意图",
+        "reading_intent_context": "阅读目标",
         "book_memory_context": "书内记忆",
         "conversation_insights_context": "对话摘要"
       },
-      "scope": "范围",
-      "scopeReader": "当前读者",
+      "scope": "关于",
+      "scopeReader": "你",
       "scopeBook": "书：{{title}}",
       "scopeThread": "对话：{{title}}",
       "untitledThread": "未命名对话",
-      "noScope": "导入一本书或开始一个对话后即可使用此配方。",
+      "noScope": "请先导入一本书或开始一个对话。",
       "scopesFailed": "无法列出你的书和对话。",
-      "capture": "捕获",
-      "capturing": "捕获中…",
-      "captureTitle": "立即捕获",
-      "captureDescription": "读取当前来源，仅在内容变化时发布新版本。",
-      "captured": "已发布版本 {{version}}：{{items}}，{{omitted}}。",
+      "capture": "生成",
+      "capturing": "正在生成…",
+      "captureTitle": "生成一个版本",
+      "captureDescription": "如果和上一个版本相比没有变化，就不会新增版本。",
+      "captured": "已生成版本 {{version}}：{{items}}，{{omitted}}。",
       "items_other": "{{count}} 个条目",
       "omitted_other": "{{count}} 个被省略",
-      "unchanged": "内容未变化，版本 {{version}} 已存在。",
-      "captureFailed": "无法捕获上下文包。",
+      "unchanged": "和版本 {{version}} 相比没有变化。",
+      "captureFailed": "没能生成这个版本。",
       "history": "版本",
-      "historyDescription": "最新在前。保存会写出与已发布完全一致的产物。",
+      "historyDescription": "最新的在前。",
       "noVersions": "还没有版本。",
       "shownOf_other": "显示 {{shown}} / {{count}} 个版本",
       "showMore": "显示更早的版本",
@@ -591,7 +591,7 @@
       "save": "保存…",
       "saving": "保存中…",
       "saved": "已保存 {{name}}。",
-      "saveFailed": "无法保存上下文包。"
+      "saveFailed": "没能保存文件。"
     },
     "import": "导入",
     "export": "导出",
@@ -666,7 +666,7 @@
       "pulling_other": "正在接收更改… 已合并 {{count}} 条",
       "pushing_other": "正在发送更改… 已发送 {{count}} 条",
       "verifying_other": "正在核对服务器已有内容… 已确认 {{count}} 项",
-      "backfillRemaining_other": "历史仍在补齐：剩余 {{count}} 条变更",
+      "backfillRemaining_other": "更早的记录还在取回：还剩 {{count}} 条",
       "pending": "待发送：{{changes}}、{{files}}",
       "lastCycle": "上次同步：{{received}} · {{sent}} · {{files}}",
       "blobs": "正在传输文件… {{done}}/{{total}}",
@@ -676,9 +676,9 @@
       "bookDown": "正在下载《{{title}}》",
       "bookUpParts": "正在上传《{{title}}》（{{done}}/{{total}}）",
       "bookDownParts": "正在下载《{{title}}》（{{done}}/{{total}}）",
-      "bootstrap": "正在从账号快照恢复书库…",
-      "backfill": "正在补齐历史… {{done}}/{{total}}",
-      "checkpoint": "正在保存检查点…"
+      "bootstrap": "正在把你的书库搬到这台设备…",
+      "backfill": "正在取回更早的阅读记录… {{done}}/{{total}}",
+      "checkpoint": "正在收尾…"
     },
     "counts": {
       "changes_other": "{{count}} 条更改",
@@ -687,8 +687,8 @@
       "sent_other": "发送 {{count}} 条",
       "historyEntries_other": "{{count}} 条历史记录",
       "plugins_other": "{{count}} 个插件",
-      "pluginNamespaces_other": "{{count}} 个插件数据空间",
-      "credentials_other": "{{count}} 项凭据"
+      "pluginNamespaces_other": "{{count}} 个插件的数据",
+      "credentials_other": "{{count}} 个已保存的密钥"
     },
     "indicator": {
       "uploading": "正在上传 {{current}}/{{total}}",
@@ -723,19 +723,19 @@
     "exportDialog": {
       "title": "导出备份",
       "full": "完整加密备份",
-      "fullDescription": "包含书籍、批注、对话、记忆、设置、插件及凭据，使用密码加密保存。",
+      "fullDescription": "书籍、批注、对话、记忆、设置、插件和已保存的密钥，存成一个用密码保护的文件。",
       "password": "备份密码",
       "passwordHint": "请妥善保存密码，恢复备份时需要它。",
-      "passwordError": "请使用至少 12 个字符，且不超过 1024 个 UTF-8 字节。",
+      "passwordError": "请至少使用 12 个字符，也不要过长。",
       "confirmation": "确认密码",
       "confirmationError": "两次输入的密码不一致。",
       "save": "选择保存位置…",
-      "cancelling": "正在取消，等待清理完成…",
+      "cancelling": "正在取消…",
       "success": "完整加密备份已保存。",
       "phases": {
         "choosing": "选择保存位置…",
         "preparing": "正在准备文件…",
-        "database": "正在捕获数据…",
+        "database": "正在收集数据…",
         "files": "正在复制文件…",
         "verifyingPrograms": "正在检查插件…",
         "encrypting": "正在加密并保存…"
@@ -743,26 +743,26 @@
     },
     "importDialog": {
       "title": "恢复备份",
-      "description": "打开加密完整备份，并把它合并进当前资料库。本机设备身份和账户会话将保留。",
+      "description": "打开一份完整备份，并把它加进当前书库。本设备的登录状态不变。",
       "open": "选择备份文件",
       "close": "关闭",
       "summary": "备份将新增 {{entries}}、{{files}}、{{plugins}}和 {{credentials}}。",
       "success": "已合并 {{entries}}、{{files}}、{{namespaces}}和 {{credentials}}。",
-      "eventConflict_other": "存在 {{count}} 个事件身份冲突，无法恢复此备份。",
-      "mergeNotice": "恢复会把备份合并进当前资料库：它的历史与你的历史合在一起，只有备份里才有的内容会补进来，资料库已有的内容一律保留不覆盖。只在备份里有的插件，运行代码前会先征得你的同意；若你拒绝，只恢复它的数据并保持停用。",
+      "eventConflict_other": "这份备份无法在这里恢复：其中有 {{count}} 处更改和当前书库矛盾。",
+      "mergeNotice": "恢复会把备份加进当前书库：你现有的内容全部保留，只有备份里才有的会补进来。如果备份带来了你没有的插件，运行前会先问你；你不同意的话，只恢复它们的数据。",
       "restore": "合并进当前资料库",
-      "cleanupPending": "恢复已提交，启动时将清理临时恢复文件。",
-      "reloadNotice": "重载前暂停写入，避免旧界面覆盖恢复后的数据。",
+      "cleanupPending": "备份已恢复。少量残留的临时文件会在下次启动时清理。",
+      "reloadNotice": "重新载入后就能看到恢复的书库。在那之前，新的修改不会保存。",
       "reload": "重载资料库",
       "phases": {
         "choosing": "正在选择备份…",
         "decrypting": "正在解密备份…",
-        "checkingSource": "正在检查备份完整性…",
+        "checkingSource": "正在检查备份是否完整…",
         "comparingEvents": "正在比较历史…",
         "comparingRows": "正在比较记录…",
         "comparingFiles": "正在比较文件…",
         "preparingReview": "正在汇总…",
-        "migrating": "正在检查并迁移插件…",
+        "migrating": "正在检查插件…",
         "restoring": "正在合并备份…"
       }
     },
@@ -905,48 +905,45 @@
     "links": "相关链接",
     "diagnostics": {
       "title": "诊断",
-      "description": "遇到问题时，可以把诊断包发给我们或存成文件。诊断包可能包含个人数据，发送或保存前你会看到完整内容。",
+      "description": "遇到问题时，可以把报告发给我们或存成文件。报告可能包含个人数据，发送或保存前你会看到全部内容。",
       "exportRow": {
-        "title": "导出诊断包",
-        "description": "保存为 JSON 文件，便于附在邮件或 issue 里。",
-        "button": "导出"
+        "title": "保存报告",
+        "description": "存成文件，方便附在邮件里。",
+        "button": "保存…"
       },
       "reportRow": {
         "title": "报告问题",
-        "description": "先查看诊断包内容，再发送给开发者。",
+        "description": "先看一遍内容，再发送给开发者。",
         "button": "发送报告…"
       },
       "logsRow": {
         "title": "日志文件",
-        "description": "诊断包所依据的滚动日志文件。",
+        "description": "ReadAware 记录自己做了什么、哪里出了错的文件。",
         "button": "在文件夹中显示"
       },
-      "dialogTitle": "发送诊断报告",
-      "previewBody": "请在导出或发送前检查下方完整诊断包。日志和一致性检查样本可能包含个人数据。诊断包还包含设备型号、系统版本和已安装的插件。",
+      "dialogTitle": "发送报告",
+      "previewBody": "以下就是报告的全部内容，可能包含个人数据，也包含设备型号、系统版本和已安装的插件。",
       "send": "发送",
       "cancel": "取消",
       "done": "完成",
       "sentBody": "已发送，谢谢。若就此问题联系我们，请附上这个回执编号：",
       "noticeDone": "完成",
       "noticeError": "出错了",
-      "exportSuccess": "诊断包已保存。",
-      "exportError": "诊断包生成或保存失败。",
-      "reportError": "报告发送失败。你可以改为导出诊断包并通过邮件发送。",
+      "exportSuccess": "报告已保存。",
+      "exportError": "没能保存报告。",
+      "reportError": "报告没能发出去。你可以先保存，再用邮件发给我们。",
       "repair": {
-        "title": "修复本机投影",
-        "description": "先对比本机数据与事件日志，再确认是否修复。",
-        "check": "检查差异",
-        "checking": "正在检查本机投影…",
-        "working": "正在重建本机投影…",
-        "consistent": "本机投影与事件日志一致，无需修复。",
-        "preview": "差异：{{tables}}，{{live}}，{{replay}}。",
-        "tables_other": "{{count}} 张表",
-        "liveRows_other": "{{count}} 行仅存在于当前数据",
-        "replayRows_other": "{{count}} 行仅存在于重放数据",
-        "warning": "修复将按确认时的完整事件日志重建本机投影；日志中没有记录的修改将被丢弃。此操作不修复原文件、备份或其他设备。重新载入前会暂停写入。",
-        "done": "投影已重建。重新载入应用前，写入保持暂停。",
+        "title": "检查并修复书库",
+        "description": "如果觉得有内容丢失或不对，可以和你的修改记录核对一下。",
+        "check": "检查",
+        "checking": "正在检查书库…",
+        "working": "正在修复书库…",
+        "consistent": "书库一切正常，不需要修复。",
+        "preview": "书库里有些内容和你的修改记录对不上。",
+        "warning": "修复会按这份记录重建书库，记录里没有的内容会丢失。书籍文件、备份和其他设备不受影响。重新载入之前，新的修改不会保存。",
+        "done": "书库已修复。请重新载入后继续使用，在那之前新的修改不会保存。",
         "reload": "重新载入应用",
-        "confirm": "确认修复"
+        "confirm": "修复"
       }
     }
   },
@@ -1036,12 +1033,12 @@
     }
   },
   "search": {
-    "braveFetchHint": "Brave 读取指定网址可用的提取片段，不保证完整正文或实时抓取。",
-    "noFetchHint": "此服务商仅支持搜索，正文读取不会改用其他服务商。",
-    "testSearchSuccess": "搜索连接成功。此服务商不支持正文读取。",
+    "braveFetchHint": "Brave 提供给伴读的是网页节选，不一定是全文，也不一定是最新内容。",
+    "noFetchHint": "用这家服务商时，伴读可以搜索，但不能打开网页。",
+    "testSearchSuccess": "搜索可以用了。这家服务商不能打开网页。",
     "title": "联网搜索",
     "enabled": "允许联网搜索",
-    "description": "伴读可按需搜索公开资料、读取网页。查询词和网址会使用你自己的 key 发送给所选服务商。 搜索和正文读取使用同一家服务商和同一个 API Key。",
+    "description": "允许伴读在需要时上网搜索、阅读网页。搜索内容会用你自己的 Key 发送给所选服务商。",
     "provider": "搜索服务商",
     "apiKey": "搜索 API Key",
     "keyPlaceholder": "输入搜索服务商的 API Key",
@@ -1049,7 +1046,7 @@
     "getKey": "获取 API Key",
     "test": "测试连接",
     "testing": "正在测试…",
-    "testSuccess": "Search 和 Fetch 均连接成功。"
+    "testSuccess": "搜索和读网页都可以用了。"
   },
   "localApi": {
     "title": "本地 API",

@@ -201,7 +201,9 @@ test("a search that failed says so in the app's words, and keeps the hits it had
       },
     },
   });
-  expect(app.screen.getByRole("alert").textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(app.screen.getByRole("alert").textContent).toContain(
+    "ReadAware is busy with your library. Try again in a moment.",
+  );
   expect(rows()).toEqual(["The road"]);
 });
 

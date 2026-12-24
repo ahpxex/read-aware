@@ -50,7 +50,7 @@ test("a channel the store refuses to keep goes back to Stable and says why", asy
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Change not saved");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.screen.getByRole("button", { name: "Stable" }).getAttribute("aria-pressed")).toBe("true");
 });

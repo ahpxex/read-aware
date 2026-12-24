@@ -120,7 +120,7 @@ test("an uninstall whose data the store will not clear leaves the plugin stopped
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't uninstall Word Count");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   // Its files are gone: it is stopped for good and shown as such, never as on and running.
   expect(sandboxes.running("word-count")).toBe(false);
   const [plugin] = getDefaultStore().get(installedPluginsAtom);

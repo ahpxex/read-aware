@@ -167,7 +167,7 @@ test("a book dropped on a library the store cannot read is not imported, and say
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("The dropped books weren't imported because your library couldn't be read.");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.native.callsTo("library_begin_import")).toEqual([]);
 });

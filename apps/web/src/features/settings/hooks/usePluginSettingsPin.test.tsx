@@ -67,6 +67,6 @@ test("a pin the native store refuses is reported once, in the app's words", asyn
 
   const toasts = app.screen.getAllByRole("status");
   expect(toasts).toHaveLength(1);
-  expect(toasts[0]!.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toasts[0]!.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toasts[0]!.textContent).not.toContain("database is locked");
 });

@@ -29,7 +29,7 @@
     },
     "desktopIntegration": {
       "title": "Intégration au bureau",
-      "description": "Enregistré ici et appliqué par l’application de bureau. Sans effet dans l’aperçu navigateur.",
+      "description": "Comment ReadAware s’intègre à votre ordinateur.",
       "launchAtStartup": {
         "title": "Lancer au démarrage",
         "description": "Ouvrir ReadAware automatiquement à votre connexion."
@@ -212,7 +212,7 @@
     "connection": "Connexion",
     "features": {
       "title": "Fonctionnalités",
-      "description": "Assistance à la lecture, activée par capacité au fur et à mesure de leur déploiement."
+      "description": "Choisissez comment l’IA vous aide pendant la lecture."
     },
     "featureList": {
       "explainSelection": {
@@ -569,38 +569,38 @@
       "description": "Enregistrez et restaurez des sauvegardes complètes chiffrées."
     },
     "contextBundles": {
-      "title": "Lots de contexte",
-      "description": "Artefacts de contexte versionnés et reproductibles pour des agents externes : le profil du lecteur, les intentions de lecture déclarées, la mémoire d’un livre derrière la limite de divulgation actuelle, ou le résumé enregistré d’une conversation. Chaque capture enregistre une nouvelle version avec votre bibliothèque, synchronisée comme le reste ; l’enregistrement écrit un fichier JSON que vous choisissez.",
-      "descWeb": "Les lots de contexte sont disponibles dans l’application de bureau.",
-      "recipe": "Recette",
+      "title": "Fichiers pour d’autres apps d’IA",
+      "description": "Enregistrez ce que ReadAware sait dans un fichier lisible par une autre app d’IA : votre profil de lecteur, ce que vous attendez de vos lectures, ce qu’il retient d’un livre jusqu’où vous avez lu ou le résumé d’une conversation. Chaque version reste aussi dans votre bibliothèque.",
+      "descWeb": "Disponible dans l’application ReadAware.",
+      "recipe": "Quoi enregistrer",
       "recipes": {
         "user_profile_context": "Profil du lecteur",
-        "reading_intent_context": "Intentions de lecture",
+        "reading_intent_context": "Objectifs de lecture",
         "book_memory_context": "Mémoire du livre",
         "conversation_insights_context": "Résumé de conversation"
       },
-      "scope": "Portée",
-      "scopeReader": "Ce lecteur",
+      "scope": "À propos de",
+      "scopeReader": "Vous",
       "scopeBook": "Livre : {{title}}",
       "scopeThread": "Conversation : {{title}}",
       "untitledThread": "Conversation sans titre",
-      "noScope": "Importez un livre ou démarrez une conversation pour utiliser cette recette.",
+      "noScope": "Importez d’abord un livre ou commencez une conversation.",
       "scopesFailed": "Impossible de lister vos livres et conversations.",
-      "capture": "Capturer",
-      "capturing": "Capture…",
-      "captureTitle": "Capturer maintenant",
-      "captureDescription": "Lit les sources actuelles et ne publie une nouvelle version que si le contenu a changé.",
-      "captured": "Version {{version}} publiée : {{items}}, {{omitted}}.",
+      "capture": "Créer",
+      "capturing": "Création…",
+      "captureTitle": "Créer une version",
+      "captureDescription": "Si rien n’a changé depuis la dernière version, aucune n’est ajoutée.",
+      "captured": "Version {{version}} créée : {{items}}, {{omitted}}.",
       "items_one": "{{count}} élément",
       "items_many": "{{count}} d’éléments",
       "items_other": "{{count}} éléments",
       "omitted_one": "{{count}} omis",
       "omitted_many": "{{count}} omis",
       "omitted_other": "{{count}} omis",
-      "unchanged": "Contenu inchangé — la version {{version}} existe déjà.",
-      "captureFailed": "Impossible de capturer le lot de contexte.",
+      "unchanged": "Rien n’a changé depuis la version {{version}}.",
+      "captureFailed": "Impossible de créer cette version.",
       "history": "Versions",
-      "historyDescription": "Les plus récentes d’abord. L’enregistrement écrit exactement l’artefact publié.",
+      "historyDescription": "Les plus récentes d’abord.",
       "noVersions": "Aucune version pour l’instant.",
       "shownOf_one": "{{shown}} version sur {{count}}",
       "shownOf_many": "{{shown}} versions sur {{count}}",
@@ -611,7 +611,7 @@
       "save": "Enregistrer…",
       "saving": "Enregistrement…",
       "saved": "{{name}} enregistré.",
-      "saveFailed": "Impossible d’enregistrer le lot de contexte."
+      "saveFailed": "Impossible d’enregistrer le fichier."
     },
     "import": "Importer",
     "export": "Exporter",
@@ -696,7 +696,7 @@
       "backfillRemaining_many": "Historique en cours de récupération : {{count}} de modifications restantes",
       "backfillRemaining_other": "Historique en cours de récupération : {{count}} modifications restantes",
       "pending": "En attente d'envoi : {{changes}}, {{files}}",
-      "lastCycle": "Dernier cycle : {{received}} · {{sent}} · {{files}}",
+      "lastCycle": "Dernière synchronisation : {{received}} · {{sent}} · {{files}}",
       "blobs": "Transfert des fichiers… {{done}}/{{total}}",
       "pendingUnknown": "Impossible de compter ce qui attend la synchronisation",
       "pendingNone": "Rien en attente d'envoi",
@@ -704,9 +704,9 @@
       "bookDown": "Téléchargement de « {{title}} »",
       "bookUpParts": "Envoi de « {{title}} » ({{done}}/{{total}})",
       "bookDownParts": "Téléchargement de « {{title}} » ({{done}}/{{total}})",
-      "bootstrap": "Restauration de la bibliothèque depuis l’instantané du compte…",
-      "backfill": "Récupération de l’historique… {{done}}/{{total}}",
-      "checkpoint": "Enregistrement d’un point de contrôle…"
+      "bootstrap": "Récupération de votre bibliothèque sur cet appareil…",
+      "backfill": "Récupération de l’historique de lecture plus ancien… {{done}}/{{total}}",
+      "checkpoint": "Finalisation…"
     },
     "counts": {
       "changes_one": "{{count}} modification",
@@ -727,12 +727,12 @@
       "plugins_one": "{{count}} extension",
       "plugins_many": "{{count}} d’extensions",
       "plugins_other": "{{count}} extensions",
-      "pluginNamespaces_one": "{{count}} espace de données d’extension",
-      "pluginNamespaces_many": "{{count}} d’espaces de données d’extensions",
-      "pluginNamespaces_other": "{{count}} espaces de données d’extensions",
-      "credentials_one": "{{count}} identifiant",
-      "credentials_many": "{{count}} d’identifiants",
-      "credentials_other": "{{count}} identifiants"
+      "pluginNamespaces_one": "données de {{count}} extension",
+      "pluginNamespaces_many": "données de {{count}} d’extensions",
+      "pluginNamespaces_other": "données de {{count}} extensions",
+      "credentials_one": "{{count}} clé enregistrée",
+      "credentials_many": "{{count}} de clés enregistrées",
+      "credentials_other": "{{count}} clés enregistrées"
     },
     "indicator": {
       "uploading": "Envoi {{current}} sur {{total}}",
@@ -767,19 +767,19 @@
     "exportDialog": {
       "title": "Exporter une sauvegarde",
       "full": "Sauvegarde complète chiffrée",
-      "fullDescription": "Livres, annotations, conversations, mémoire, réglages, extensions et identifiants, chiffrés par mot de passe.",
+      "fullDescription": "Livres, annotations, conversations, mémoire, réglages, extensions et clés enregistrées, dans un fichier protégé par mot de passe.",
       "password": "Mot de passe de la sauvegarde",
       "passwordHint": "Conservez ce mot de passe : il sera nécessaire pour restaurer la sauvegarde.",
-      "passwordError": "Utilisez au moins 12 caractères et au maximum 1024 octets UTF-8.",
+      "passwordError": "Utilisez au moins 12 caractères. Les mots de passe extrêmement longs ne conviennent pas non plus.",
       "confirmation": "Confirmer le mot de passe",
       "confirmationError": "Les mots de passe ne correspondent pas.",
       "save": "Choisir l’emplacement…",
-      "cancelling": "Annulation — nettoyage en cours…",
+      "cancelling": "Annulation…",
       "success": "Sauvegarde complète chiffrée enregistrée.",
       "phases": {
         "choosing": "Choisissez l’emplacement…",
         "preparing": "Préparation des fichiers…",
-        "database": "Capture des données…",
+        "database": "Collecte de vos données…",
         "files": "Copie des fichiers…",
         "verifyingPrograms": "Vérification des extensions…",
         "encrypting": "Chiffrement et enregistrement…"
@@ -787,28 +787,28 @@
     },
     "importDialog": {
       "title": "Restaurer une sauvegarde",
-      "description": "Ouvrez une sauvegarde complète chiffrée et fusionnez-la avec cette bibliothèque. L’identité de l’appareil et la session du compte restent sur cet appareil.",
+      "description": "Ouvrez une sauvegarde complète et ajoutez-la à cette bibliothèque. Cet appareil reste connecté à son propre compte.",
       "open": "Choisir le fichier de sauvegarde",
       "close": "Fermer",
       "summary": "La sauvegarde ajoute {{entries}}, {{files}}, {{plugins}} et {{credentials}}.",
       "success": "Fusionnés : {{entries}}, {{files}}, {{namespaces}} et {{credentials}}.",
-      "eventConflict_one": "{{count}} identité d’événement en conflit empêche la restauration de cette sauvegarde.",
-      "eventConflict_many": "{{count}} d’identités d’événement en conflit empêchent la restauration de cette sauvegarde.",
-      "eventConflict_other": "{{count}} identités d’événement en conflit empêchent la restauration de cette sauvegarde.",
-      "mergeNotice": "La restauration fusionne la sauvegarde avec cette bibliothèque : son historique rejoint le vôtre, seul ce que la sauvegarde est seule à contenir est ajouté, et rien de ce que cette bibliothèque possède déjà n’est remplacé. Les extensions présentes uniquement dans la sauvegarde demandent votre autorisation avant d’exécuter leur code ; si vous refusez, seules leurs données sont restaurées et elles restent inactives.",
+      "eventConflict_one": "Cette sauvegarde ne peut pas être restaurée ici : {{count}} modification contredit cette bibliothèque.",
+      "eventConflict_many": "Cette sauvegarde ne peut pas être restaurée ici : {{count}} de modifications contredisent cette bibliothèque.",
+      "eventConflict_other": "Cette sauvegarde ne peut pas être restaurée ici : {{count}} modifications contredisent cette bibliothèque.",
+      "mergeNotice": "La restauration ajoute la sauvegarde à cette bibliothèque. Vous gardez tout ce que vous avez, et ce que seule la sauvegarde contient est ajouté. Si elle apporte des extensions que vous n’avez pas, ReadAware demande avant de les lancer ; si vous refusez, seules leurs données reviennent.",
       "restore": "Fusionner avec cette bibliothèque",
-      "cleanupPending": "La restauration est validée. Les fichiers de récupération temporaires seront supprimés au démarrage.",
-      "reloadNotice": "Les écritures sont suspendues jusqu’au rechargement pour que d’anciens écrans n’écrasent pas les données restaurées.",
+      "cleanupPending": "Votre sauvegarde est restaurée. Quelques fichiers restants seront supprimés au prochain démarrage de ReadAware.",
+      "reloadNotice": "Rechargez pour voir la bibliothèque restaurée. D’ici là, les nouvelles modifications ne sont pas enregistrées.",
       "reload": "Recharger la bibliothèque restaurée",
       "phases": {
         "choosing": "Choix de la sauvegarde…",
         "decrypting": "Déchiffrement de la sauvegarde…",
-        "checkingSource": "Vérification de l’intégrité…",
+        "checkingSource": "Vérification de l’intégralité de la sauvegarde…",
         "comparingEvents": "Comparaison de l’historique…",
         "comparingRows": "Comparaison des enregistrements…",
         "comparingFiles": "Comparaison des fichiers…",
         "preparingReview": "Préparation du résumé…",
-        "migrating": "Vérification et migration des extensions…",
+        "migrating": "Vérification des extensions…",
         "restoring": "Fusion de la sauvegarde…"
       }
     },
@@ -963,54 +963,45 @@
     "links": "Liens",
     "diagnostics": {
       "title": "Diagnostic",
-      "description": "En cas de problème, envoyez-nous un rapport ou enregistrez-le dans un fichier. Le paquet peut contenir des données personnelles ; vous le voyez en entier avant tout envoi ou enregistrement.",
+      "description": "En cas de problème, envoyez-nous un rapport ou enregistrez-le dans un fichier. Il peut contenir des données personnelles ; vous voyez tout avant l’envoi ou l’enregistrement.",
       "exportRow": {
-        "title": "Exporter le diagnostic",
-        "description": "Enregistrer le paquet en JSON pour le joindre à un e-mail ou à un ticket.",
-        "button": "Exporter"
+        "title": "Enregistrer un rapport",
+        "description": "L’enregistrer dans un fichier à joindre à un e-mail.",
+        "button": "Enregistrer…"
       },
       "reportRow": {
         "title": "Signaler un problème",
-        "description": "Vérifiez le paquet, puis envoyez-le aux développeurs.",
+        "description": "Relisez-le, puis envoyez-le aux développeurs.",
         "button": "Envoyer un rapport…"
       },
       "logsRow": {
         "title": "Fichiers journaux",
-        "description": "Les journaux rotatifs à partir desquels le paquet est construit.",
+        "description": "Là où ReadAware note ce qu’il a fait et ce qui a échoué.",
         "button": "Afficher dans le dossier"
       },
-      "dialogTitle": "Envoyer le rapport de diagnostic",
-      "previewBody": "Vérifiez le paquet complet ci-dessous avant export ou envoi. Les journaux et échantillons peuvent contenir des données personnelles. Il contient aussi le modèle de votre appareil, la version du système et les plugins installés.",
+      "dialogTitle": "Envoyer un rapport",
+      "previewBody": "Voici tout le contenu du rapport. Il peut contenir des données personnelles et indique le modèle de l’appareil, la version du système et les extensions installées.",
       "send": "Envoyer",
       "cancel": "Annuler",
       "done": "Terminé",
       "sentBody": "Envoyé — merci. Mentionnez cet identifiant si vous nous contactez à propos du problème :",
       "noticeDone": "Terminé",
       "noticeError": "Une erreur est survenue",
-      "exportSuccess": "Paquet de diagnostic enregistré.",
-      "exportError": "Le paquet n'a pas pu être créé ou enregistré.",
-      "reportError": "Le rapport n'a pas pu être envoyé. Vous pouvez exporter le paquet et l'envoyer par e-mail.",
+      "exportSuccess": "Rapport enregistré.",
+      "exportError": "Impossible d’enregistrer le rapport.",
+      "reportError": "Impossible d’envoyer le rapport. Vous pouvez l’enregistrer et nous l’envoyer par e-mail.",
       "repair": {
-        "title": "Réparer les projections locales",
-        "description": "Comparer les données locales au journal des événements avant de réparer.",
-        "check": "Vérifier les différences",
-        "checking": "Vérification des projections locales…",
-        "working": "Reconstruction des projections locales…",
-        "consistent": "Les projections correspondent au journal. Aucune réparation nécessaire.",
-        "preview": "Différences : {{tables}}, {{live}} et {{replay}}.",
-        "tables_one": "{{count}} table",
-        "tables_many": "{{count}} de tables",
-        "tables_other": "{{count}} tables",
-        "liveRows_one": "{{count}} ligne uniquement dans les données actuelles",
-        "liveRows_many": "{{count}} de lignes uniquement dans les données actuelles",
-        "liveRows_other": "{{count}} lignes uniquement dans les données actuelles",
-        "replayRows_one": "{{count}} ligne uniquement dans les données rejouées",
-        "replayRows_many": "{{count}} de lignes uniquement dans les données rejouées",
-        "replayRows_other": "{{count}} lignes uniquement dans les données rejouées",
-        "warning": "La réparation reconstruit les projections à partir du journal complet au moment de la confirmation. Les modifications absentes du journal seront perdues. Les fichiers originaux, sauvegardes et autres appareils ne sont pas réparés. Les écritures sont suspendues jusqu’au rechargement.",
-        "done": "Projections reconstruites. Les écritures restent suspendues jusqu’au rechargement de l’application.",
+        "title": "Vérifier et réparer la bibliothèque",
+        "description": "Si quelque chose manque ou semble faux, comparez avec l’historique de vos modifications.",
+        "check": "Vérifier",
+        "checking": "Vérification de la bibliothèque…",
+        "working": "Réparation de la bibliothèque…",
+        "consistent": "Votre bibliothèque est en ordre. Rien à réparer.",
+        "preview": "Une partie de votre bibliothèque ne correspond pas à l’historique de vos modifications.",
+        "warning": "La réparation reconstruit votre bibliothèque à partir de cet historique. Ce qui n’y figure pas est perdu. Vos fichiers de livres, vos sauvegardes et vos autres appareils ne sont pas modifiés. Les nouvelles modifications ne sont pas enregistrées avant le rechargement.",
+        "done": "Votre bibliothèque est réparée. Rechargez pour continuer ; d’ici là, les nouvelles modifications ne sont pas enregistrées.",
         "reload": "Recharger l’application",
-        "confirm": "Confirmer la réparation"
+        "confirm": "Réparer"
       }
     }
   },
@@ -1100,9 +1091,12 @@
     }
   },
   "search": {
+    "braveFetchHint": "Brave fournit à l’agent des extraits de page, pas toujours la page entière ni sa dernière version.",
+    "noFetchHint": "Avec ce fournisseur, l’agent peut chercher, mais pas ouvrir de pages web.",
+    "testSearchSuccess": "La recherche fonctionne. Ce fournisseur ne peut pas ouvrir de pages web.",
     "title": "Recherche web",
     "enabled": "Autoriser la recherche web",
-    "description": "L’agent peut rechercher des sources publiques et lire des pages web. Les requêtes et URL sont envoyées au fournisseur choisi avec votre propre clé.",
+    "description": "L’agent peut chercher sur le web et lire des pages quand une question le demande. Ses recherches sont envoyées au fournisseur choisi, avec votre propre clé.",
     "provider": "Fournisseur de recherche",
     "apiKey": "Clé API de recherche",
     "keyPlaceholder": "Saisissez votre clé API de recherche",
@@ -1110,7 +1104,7 @@
     "getKey": "Obtenir une clé API",
     "test": "Tester Search et Fetch",
     "testing": "Test en cours…",
-    "testSuccess": "Search et Fetch se sont connectés."
+    "testSuccess": "La recherche et la lecture de pages web fonctionnent."
   },
   "reminders": {
     "reading": {

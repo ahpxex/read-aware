@@ -15,7 +15,7 @@
   "unpinPanel": "Ne plus épingler à côté du texte",
   "pinHeader": "Épingler la barre supérieure",
   "unpinHeader": "Ne plus épingler la barre supérieure",
-  "noToc": "Ce fichier ne propose pas de table des matières navigable.",
+  "noToc": "Ce livre n’a pas de table des matières.",
   "tocExpand": "Développer {{label}}",
   "tocCollapse": "Réduire {{label}}",
   "historyBack": "Revenir à l’emplacement précédent",

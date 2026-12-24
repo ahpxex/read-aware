@@ -26,15 +26,15 @@
       "failures_other": "{{count}} fehlgeschlagen",
       "interruptions_one": "{{count}} unterbrochen",
       "interruptions_other": "{{count}} unterbrochen",
-      "list_host_commands": "Host-Befehle",
-      "execute_host_command": "Host-Befehl ausführen",
+      "list_host_commands": "Sieht nach, was die App kann",
+      "execute_host_command": "Nutzt eine App-Funktion",
       "get_workspace": "Arbeitsbereich",
       "navigate_app": "Ansicht wechseln",
       "get_reading_time": "Prüft die aktuelle Lesezeit",
       "get_reading_insights": "Lesetrends",
       "delete_books": "Bücher werden entfernt",
       "export_book_files": "Buchdateien werden exportiert",
-      "list_book_removal_cleanup": "Ausstehende Dateibereinigung prüfen",
+      "list_book_removal_cleanup": "Prüft, welche Dateien noch zu löschen sind",
       "check_book_files": "Buchdateien prüfen",
       "search_memory": "Ruft Erinnerungen ab",
       "remember": "Speichert eine Erinnerung",
@@ -75,7 +75,13 @@
       "interrupted": "Unterbrochen",
       "failedReason": "Dieser Schritt konnte nicht abgeschlossen werden.",
       "web_search": "Websuche",
-      "web_fetch": "Webseite lesen"
+      "web_fetch": "Webseite lesen",
+      "query_book_text_tasks": "Prüft, ob der Buchtext bereit ist",
+      "manage_book_text_task": "Bereitet den Buchtext vor",
+      "model_catalog": "Prüft die verfügbaren Modelle",
+      "resource_directory": "Sieht in einem Ordner nach",
+      "query_context_bundles": "Sieht Dateien für andere KI-Apps an",
+      "manage_context_bundle": "Bereitet eine Datei für andere KI-Apps vor"
     },
     "interaction": {
       "form": {
@@ -107,53 +113,53 @@
           "approve": "Buch löschen"
         },
         "manageEntity": {
-          "question": "Diese Identität ändern?",
-          "description": "Die unten gezeigte Änderung anwenden. Auflösen bearbeitet das genannte ursprüngliche Mitglied; Zusammenführen behält die angezeigte kanonische Identität. Ursprüngliche Definitionen und Aliasse bleiben erhalten. Zusammenführungen lassen sich hier nicht aufteilen. Diese globalen Änderungen können mit anderen Geräten synchronisiert werden. Nur bekannte Identitäten bestätigen.\n\n{{subject}}",
-          "approve": "Identität ändern"
+          "question": "Ändern, wer oder was das ist?",
+          "description": "{{subject}}\n\nReadAware behandelt Namen, die dieselbe Person oder Sache meinen, überall und auf deinen synchronisierten Geräten als eins. Das Zusammenlegen lässt sich hier nicht rückgängig machen; stimme nur zu, wenn du sicher bist.",
+          "approve": "Übernehmen"
         },
         "updateProfile": {
           "question": "Profil ersetzen?",
-          "description": "Die Profilzusammenfassung durch den folgenden Text ersetzen. Leerer Text löscht die Zusammenfassung. Dies gilt für künftige Gespräche und bei aktivierter Synchronisierung auch für andere Geräte. Erinnerungen, Gesprächsverläufe und Backups bleiben erhalten.\n\n{{subject}}",
+          "description": "Der folgende Text ersetzt deine Profilzusammenfassung; ist er leer, wird sie gelöscht. Künftige Unterhaltungen verwenden ihn, auch auf synchronisierten Geräten. Erinnerungen und frühere Unterhaltungen bleiben.\n\n{{subject}}",
           "approve": "Profil speichern"
         },
         "downloadResource": {
           "question": "Diese Datei herunterladen?",
-          "description": "Die folgende URL abrufen und bis zu 64 MiB vorübergehend in dieser Unterhaltung speichern. Keine Anmeldedaten; Weiterleitungen erfordern eine neue Zustimmung. Der Inhalt kann später in die Unterhaltung eingelesen oder über einen separaten Dialog gespeichert werden.\n\n{{subject}}",
+          "description": "Die Datei unter dieser Adresse (bis 64 MB) wird für diese Unterhaltung heruntergeladen. Deine Anmeldedaten werden nicht gesendet. Führt die Adresse woandershin, wirst du erneut gefragt.\n\n{{subject}}",
           "approve": "Datei herunterladen"
         },
         "pluginTool": {
-          "question": "Dieses Plugin-Werkzeug ausführen?",
-          "description": "Das Plugin kann Daten ändern oder löschen. Die Zustimmung gilt nur für diesen Aufruf mit den gezeigten Argumenten und erteilt keine zusätzlichen Berechtigungen.\n\n{{subject}}",
-          "approve": "Werkzeug ausführen"
+          "question": "Darf das Plugin das tun?",
+          "description": "Dabei können Daten geändert oder gelöscht werden. Du erlaubst es nur dieses eine Mal, genau wie gezeigt.\n\n{{subject}}",
+          "approve": "Einmal erlauben"
         },
         "mergeBooks": {
           "question": "Diese doppelten Bücher zusammenführen?",
-          "description": "Der erste Eintrag bleibt erhalten. Anmerkungen und Lesedaten werden nach den Regeln der App zusammengeführt; Chats behalten ihre ursprünglichen Referenzen. Dies ist nicht rückgängig zu machen und gibt nicht sofort Speicher frei.\n\n{{subject}}",
-          "approve": "Einträge zusammenführen"
+          "description": "Das erste Buch bleibt und übernimmt Markierungen, Notizen und Lesezeit der anderen. Frühere Unterhaltungen bleiben, wie sie sind. Das lässt sich nicht rückgängig machen.\n\n{{subject}}",
+          "approve": "Bücher zusammenführen"
         },
         "importResource": {
           "question": "Diese Datei zum Bücherregal hinzufügen?",
-          "description": "{{subject}} über den normalen Bibliotheksablauf importieren. Das Original bleibt unverändert. Ihre bisherigen Synchronisierungseinstellungen gelten weiterhin.",
+          "description": "{{subject}} wird in deine Bibliothek kopiert; die Originaldatei bleibt unverändert. Wenn du synchronisierst, wird auch das Buch synchronisiert.",
           "approve": "Buch importieren"
         },
         "accessBookFile": {
-          "question": "Originaldatei des Buchs vorbereiten?",
-          "description": "Eine temporäre Exportreferenz für {{subject}} erstellen. Das Original bleibt unverändert. Den Speicherort wählen Sie separat; Buchdaten werden nicht an das Modell gesendet.",
-          "approve": "Datei vorbereiten"
+          "question": "Eine Kopie der Buchdatei speichern?",
+          "description": "Als Nächstes wählst du, wo „{{subject}}“ gespeichert wird. Das Buch selbst bleibt unverändert, und seine Datei wird nicht an die KI gesendet.",
+          "approve": "Weiter"
         },
         "manageSchedule": {
-          "question": "Diese Zeitplanaktion ausführen?",
-          "description": "{{subject}}. Pause und Fortsetzung werden lokal gespeichert. Eine Ausführung kann Netzwerk- oder Datenzugriffe des Plugins auslösen; abgeschlossene Aktionen werden nicht rückgängig gemacht.",
+          "question": "Ändern, wann dieses Plugin läuft?",
+          "description": "{{subject}}. Das gilt für dieses Gerät. Was das Plugin beim Ausführen tut, lässt sich hier nicht rückgängig machen.",
           "approve": "Genehmigen"
         },
         "syncNow": {
           "question": "Jetzt synchronisieren?",
-          "description": "Dieses Gerät mit dem eingerichteten verschlüsselten Konto synchronisieren. Abbrechen macht abgeschlossene Übertragungen nicht rückgängig.",
+          "description": "Dieses Gerät mit deinem Konto abgleichen. Brichst du ab, bleibt bereits Synchronisiertes erhalten.",
           "approve": "Jetzt synchronisieren"
         },
         "clearConversation": {
           "question": "Diese Unterhaltung leeren?",
-          "description": "{{subject}}\n\nStoppt die aktuelle Antwort und entfernt den Verlauf sowie zwischengespeicherte Zusammenfassungen. Langzeitgedächtnis, Ereignisverlauf und abgeschlossene Aktionen bleiben erhalten.",
+          "description": "{{subject}}\n\nDie laufende Antwort wird gestoppt und die Nachrichten werden gelöscht. Was ReadAware sich über dich gemerkt hat, bleibt, ebenso alles, was der Agent bereits getan hat.",
           "approve": "Unterhaltung leeren"
         },
         "deleteCollection": {
@@ -162,23 +168,23 @@
           "approve": "Sammlung löschen"
         },
         "generateBookGraph": {
-          "question": "Graph dieses Buchs erzeugen?",
-          "description": "{{subject}}\n\nHöchstens {{maxChapters}} Kapitelversuche, einschließlich leerer oder fehlgeschlagener Kapitel. Die Klassifizierung kann einen zusätzlichen Modellaufruf erfordern. Dies ist kein Token- oder Kostenlimit.\n\nZulässige Kapiteltexte werden an das konfigurierte Modell gesendet. Dabei können Kosten entstehen. Neuaufbau ersetzt Zusammenfassungen erst nach erfolgreicher Generierung. Abbrechen macht gespeicherte Änderungen nicht rückgängig.",
-          "approve": "Graph erzeugen"
+          "question": "Kapitelnotizen für dieses Buch erstellen?",
+          "description": "{{subject}}\n\nBis zu {{maxChapters}} Kapitel werden an dein KI-Modell gesendet; das kann Geld kosten. Vorhandene Kapitelnotizen werden erst ersetzt, wenn die neuen fertig sind. Brichst du ab, bleiben fertige Kapitel erhalten.",
+          "approve": "Erstellen"
         },
         "classifyBook": {
-          "question": "Die Klassifizierung dieses Buchs ändern?",
-          "description": "{{subject}}\n\nSachtexte haben keine kapitelbezogene Spoilergrenze und verwenden einen anderen Graphtyp. Bestehende Zusammenfassungen werden schrittweise erneuert. Frühere Antworten und laufende Vorgänge werden nicht rückgängig gemacht.",
-          "approve": "Klassifizierung ändern"
+          "question": "Ändern, was für ein Buch das ist?",
+          "description": "{{subject}}\n\nBei Sachbüchern hält der Agent spätere Inhalte nicht zurück. Die Kapitelnotizen werden nach und nach neu geschrieben; frühere Antworten bleiben, wie sie sind.",
+          "approve": "Ändern"
         },
         "manageMemory": {
-          "question": "Diese Erinnerungsänderung prüfen?",
-          "description": "{{subject}}\n\nNur diese Änderung wird angewendet. Vergessen beendet den Abruf; der Ereignisverlauf bleibt erhalten.",
+          "question": "Diese Erinnerung ändern?",
+          "description": "{{subject}}\n\nNur diese Änderung wird vorgenommen. Eine vergessene Erinnerung wird nicht mehr verwendet.",
           "approve": "Änderung anwenden"
         },
         "deleteAnnotation": {
           "question": "Diese Annotation löschen?",
-          "description": "„{{subject}}“ wird dauerhaft aus deinem Lesekontext entfernt.",
+          "description": "„{{subject}}“ wird endgültig gelöscht.",
           "approve": "Annotation löschen"
         },
         "deleteBookmark": {
@@ -190,18 +196,18 @@
           "question": "Leseprofil speichern?",
           "description": "Das vollständige Profil und die aufgeführten Erinnerungen werden gemeinsam auf diesem Gerät gespeichert und eventuell mit anderen Geräten synchronisiert. Ohne Bestätigung wird nichts gespeichert.\n\n{{subject}}",
           "approve": "Profil und Erinnerungen speichern",
-          "memories": "Erste Erinnerungen",
+          "memories": "Zu merken",
           "fact": "Fakt",
           "preference": "Präferenz"
         },
         "manageJob": {
-          "question": "Gespeicherte Aufgabe ausführen?",
-          "description": "Die Schritte laufen nacheinander und können nach einem Neustart fortgesetzt werden. Abbrechen macht abgeschlossene Änderungen nicht rückgängig.",
-          "approve": "Aufgabe genehmigen"
+          "question": "Diese Aufgabe starten?",
+          "description": "Die gezeigten Schritte laufen nacheinander und werden nach einem Neustart von ReadAware fortgesetzt. Du kannst jederzeit abbrechen; erledigte Schritte bleiben erledigt.",
+          "approve": "Starten"
         },
         "atomicTransaction": {
-          "question": "Diese Änderungen anwenden?",
-          "description": "Die lokalen Änderungen werden gemeinsam übernommen, sofern die Vorschau noch aktuell ist. Auch das Rückgängigmachen prüft die Bedingungen und überschreibt keine späteren Änderungen.",
+          "question": "Diese Änderungen vornehmen?",
+          "description": "Sie werden gemeinsam vorgenommen, oder gar nicht, falls sich inzwischen etwas geändert hat. Du kannst sie rückgängig machen, solange nichts Neueres dieselben Dinge verändert hat.",
           "approve": "Änderungen anwenden"
         },
         "revealSpoilers": {
@@ -255,6 +261,7 @@
     "error": {
       "generic": "Beim Abrufen einer Antwort ist etwas schiefgelaufen."
     },
+    "localImageUnavailable": "Dieses Bild ist nicht mehr auf diesem Gerät.",
     "markFailed": "Markieren fehlgeschlagen",
     "unmarkFailed": "Markierung konnte nicht entfernt werden",
     "marksLoadFailed": "Deine Markierungen in diesen Antworten konnten nicht geladen werden.",

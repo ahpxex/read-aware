@@ -30,7 +30,7 @@ test("a setting the store refuses to keep goes back to its old value and says wh
   await app.user.click(toggle);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.screen.getByRole("switch", { name: WHATS_NEW }).getAttribute("aria-checked")).toBe("true");
 });
@@ -40,7 +40,7 @@ test("a startup registration the shell cannot read is an error with a retry, not
   await app.render(<GeneralPanel />);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect((app.screen.getByRole("switch", { name: "Launch at startup" }) as HTMLButtonElement).disabled).toBe(true);
 
   app.native.answer("desktop_startup_enabled", true);

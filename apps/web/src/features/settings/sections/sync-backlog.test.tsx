@@ -51,7 +51,7 @@ test("counts the store cannot read are said, not shown as nothing waiting", asyn
 
   await app.screen.findByText(/Couldn't count what's waiting to sync/);
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
 });
 

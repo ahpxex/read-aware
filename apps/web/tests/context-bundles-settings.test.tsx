@@ -171,14 +171,14 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await flow.capture();
         await tick();
       });
-      expect(body()).toContain("Published version");
+      expect(body()).toContain("Version df80c6e13d6b created");
       expect(body()).toContain("1 item, 0 omitted");
       expect(flow.history).toMatchObject({ status: "ready", page: { total: 1 } });
       await act(async () => {
         await flow.capture();
         await tick();
       });
-      expect(body()).toContain("Content unchanged");
+      expect(body()).toContain("Nothing has changed since version");
       expect(f.calls.filter((call) => call.op === "capture")).toHaveLength(2);
 
       await act(async () => {
@@ -310,7 +310,7 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await tick();
       });
       expect(body()).not.toContain("PRIVATE UNKNOWN ERROR");
-      expect(body()).toContain("Could not save the context bundle.");
+      expect(body()).toContain("Couldn't save the file.");
       f.controls.saveFailure = null;
 
       await act(async () => {
@@ -358,9 +358,9 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await tick();
       });
       await until(() => body().includes("No versions yet."), "the empty history");
-      expect(body()).toContain("Context bundles");
+      expect(body()).toContain("Files for other AI apps");
       const capture = [...f.dom.window.document.querySelectorAll("button")].find(
-        (button) => button.textContent === "Capture",
+        (button) => button.textContent === "Create",
       )!;
       expect(capture.disabled).toBe(false);
       await act(async () => {
@@ -394,10 +394,10 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         );
         await tick();
       });
-      await until(() => body().includes("available in the desktop app"), "the desktop-only notice");
-      expect(body()).toContain("Context bundles are available in the desktop app.");
+      await until(() => body().includes("available in the ReadAware app"), "the desktop-only notice");
+      expect(body()).toContain("This is available in the ReadAware app.");
       expect(
-        [...f.dom.window.document.querySelectorAll("button")].find((button) => button.textContent === "Capture")!
+        [...f.dom.window.document.querySelectorAll("button")].find((button) => button.textContent === "Create")!
           .disabled,
       ).toBe(true);
       expect(f.calls).toHaveLength(0);

@@ -123,7 +123,7 @@ if (process.env.COMMAND_EXECUTION_CASE === "1") {
         await run;
       });
       expect(closed).toBe(1);
-      expect(dom.window.document.body.textContent).toContain("Setting saved");
+      expect(dom.window.document.body.textContent).toContain("The setting was saved");
 
       await act(async () => {
         run = api.run(item);

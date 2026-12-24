@@ -236,7 +236,7 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       expect(fullSignal?.aborted).toBe(true);
       expect(settled).toBe(false);
       expect(flow.busy).toBe(true);
-      expect(dom.window.document.body.textContent).toContain("waiting for cleanup");
+      expect(dom.window.document.body.textContent).toContain("Cancelling…");
       await act(async () => {
         fullResult.reject(new DOMException("Aborted", "AbortError"));
         await submitted;

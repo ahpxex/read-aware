@@ -41,7 +41,7 @@ export const Keeping: Story = {
 /** Keeping failed in a way pressing it again cannot fix: the reason takes the action's place. */
 export const KeepFailed: Story = {
   args: {
-    failure: "The local database ran into a problem.",
+    failure: "ReadAware had a problem reading or saving your library.",
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByRole("button", { name: "Keep on this device" })).toBeNull();

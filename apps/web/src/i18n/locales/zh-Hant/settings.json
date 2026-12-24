@@ -29,7 +29,7 @@
     },
     "desktopIntegration": {
       "title": "桌面整合",
-      "description": "設定儲存於此，由桌面應用程式套用。對瀏覽器預覽無效。",
+      "description": "ReadAware 如何與你的電腦配合。",
       "launchAtStartup": {
         "title": "開機時啟動",
         "description": "登入時自動開啟 ReadAware。"
@@ -212,7 +212,7 @@
     "connection": "連線",
     "features": {
       "title": "功能",
-      "description": "閱讀輔助功能，隨各項功能推出逐一啟用。"
+      "description": "選擇閱讀時希望 AI 幫你做什麼。"
     },
     "featureList": {
       "explainSelection": {
@@ -555,34 +555,34 @@
       "description": "儲存和還原完整的加密備份。"
     },
     "contextBundles": {
-      "title": "上下文包",
-      "description": "面向外部智慧代理的可版本化、可重現上下文產物：讀者輪廓、已宣告的閱讀意圖、某本書在目前劇透邊界內的記憶，或某個對話的已存摘要。每次擷取都會隨書庫儲存一個新版本，並像其他內容一樣同步；儲存時會寫出你選定的 JSON 檔案。",
-      "descWeb": "上下文包僅在桌面應用程式中可用。",
-      "recipe": "配方",
+      "title": "給其他 AI 應用程式的資料",
+      "description": "把 ReadAware 了解到的內容存成其他 AI 應用程式能讀的檔案：你的讀者畫像、你想從閱讀中得到什麼、它對某本書（截至你讀到之處）的記憶，或某個對話的摘要。每個版本也會留在書庫裡。",
+      "descWeb": "此功能在 ReadAware 應用程式中可用。",
+      "recipe": "儲存什麼",
       "recipes": {
         "user_profile_context": "讀者輪廓",
-        "reading_intent_context": "閱讀意圖",
+        "reading_intent_context": "閱讀目標",
         "book_memory_context": "書內記憶",
         "conversation_insights_context": "對話摘要"
       },
-      "scope": "範圍",
-      "scopeReader": "目前讀者",
+      "scope": "關於",
+      "scopeReader": "你",
       "scopeBook": "書：{{title}}",
       "scopeThread": "對話：{{title}}",
       "untitledThread": "未命名對話",
-      "noScope": "匯入一本書或開始一個對話後即可使用此配方。",
+      "noScope": "請先匯入一本書或開始一個對話。",
       "scopesFailed": "無法列出你的書和對話。",
-      "capture": "擷取",
-      "capturing": "擷取中…",
-      "captureTitle": "立即擷取",
-      "captureDescription": "讀取目前來源，僅在內容變化時發布新版本。",
-      "captured": "已發布版本 {{version}}：{{items}}，{{omitted}}。",
+      "capture": "產生",
+      "capturing": "正在產生…",
+      "captureTitle": "產生一個版本",
+      "captureDescription": "如果和上一個版本相比沒有變化，就不會新增版本。",
+      "captured": "已產生版本 {{version}}：{{items}}，{{omitted}}。",
       "items_other": "{{count}} 個條目",
       "omitted_other": "{{count}} 個被省略",
-      "unchanged": "內容未變化，版本 {{version}} 已存在。",
-      "captureFailed": "無法擷取上下文包。",
+      "unchanged": "和版本 {{version}} 相比沒有變化。",
+      "captureFailed": "沒能產生這個版本。",
       "history": "版本",
-      "historyDescription": "最新在前。儲存會寫出與已發布完全一致的產物。",
+      "historyDescription": "最新的在前。",
       "noVersions": "還沒有版本。",
       "shownOf_other": "顯示 {{shown}} / {{count}} 個版本",
       "showMore": "顯示更早的版本",
@@ -591,7 +591,7 @@
       "save": "儲存…",
       "saving": "儲存中…",
       "saved": "已儲存 {{name}}。",
-      "saveFailed": "無法儲存上下文包。"
+      "saveFailed": "沒能儲存檔案。"
     },
     "import": "匯入",
     "export": "匯出",
@@ -666,7 +666,7 @@
       "pulling_other": "正在接收變更… 已合併 {{count}} 條",
       "pushing_other": "正在傳送變更… 已傳送 {{count}} 條",
       "verifying_other": "正在核對伺服器已有內容… 已確認 {{count}} 項",
-      "backfillRemaining_other": "歷史仍在補齊：剩餘 {{count}} 筆變更",
+      "backfillRemaining_other": "更早的記錄還在取回：還剩 {{count}} 筆",
       "pending": "待傳送：{{changes}}、{{files}}",
       "lastCycle": "上次同步：{{received}} · {{sent}} · {{files}}",
       "blobs": "正在傳輸檔案… {{done}}/{{total}}",
@@ -676,9 +676,9 @@
       "bookDown": "正在下載《{{title}}》",
       "bookUpParts": "正在上傳《{{title}}》（{{done}}/{{total}}）",
       "bookDownParts": "正在下載《{{title}}》（{{done}}/{{total}}）",
-      "bootstrap": "正在從帳號快照還原書庫…",
-      "backfill": "正在補齊歷史… {{done}}/{{total}}",
-      "checkpoint": "正在儲存檢查點…"
+      "bootstrap": "正在把你的書庫搬到這台裝置…",
+      "backfill": "正在取回更早的閱讀記錄… {{done}}/{{total}}",
+      "checkpoint": "正在收尾…"
     },
     "counts": {
       "changes_other": "{{count}} 條變更",
@@ -687,8 +687,8 @@
       "sent_other": "傳送 {{count}} 條",
       "historyEntries_other": "{{count}} 筆歷史紀錄",
       "plugins_other": "{{count}} 個外掛",
-      "pluginNamespaces_other": "{{count}} 個外掛資料空間",
-      "credentials_other": "{{count}} 項憑證"
+      "pluginNamespaces_other": "{{count}} 個外掛的資料",
+      "credentials_other": "{{count}} 個已儲存的金鑰"
     },
     "indicator": {
       "uploading": "正在上傳 {{current}}/{{total}}",
@@ -723,19 +723,19 @@
     "exportDialog": {
       "title": "匯出備份",
       "full": "完整加密備份",
-      "fullDescription": "包含書籍、註記、對話、記憶、設定、外掛及憑證，使用密碼加密儲存。",
+      "fullDescription": "書籍、批註、對話、記憶、設定、外掛和已儲存的金鑰，存成一個用密碼保護的檔案。",
       "password": "備份密碼",
       "passwordHint": "請妥善保存密碼，還原備份時需要它。",
-      "passwordError": "請使用至少 12 個字元，且不超過 1024 個 UTF-8 位元組。",
+      "passwordError": "請至少使用 12 個字元，也不要過長。",
       "confirmation": "確認密碼",
       "confirmationError": "兩次輸入的密碼不一致。",
       "save": "選擇儲存位置…",
-      "cancelling": "正在取消，等待清理完成…",
+      "cancelling": "正在取消…",
       "success": "完整加密備份已儲存。",
       "phases": {
         "choosing": "選擇儲存位置…",
         "preparing": "正在準備檔案…",
-        "database": "正在擷取資料…",
+        "database": "正在收集資料…",
         "files": "正在複製檔案…",
         "verifyingPrograms": "正在檢查外掛…",
         "encrypting": "正在加密並儲存…"
@@ -743,26 +743,26 @@
     },
     "importDialog": {
       "title": "還原備份",
-      "description": "開啟加密完整備份，並將它合併進目前的資料庫。本機裝置身分和帳戶工作階段將保留。",
+      "description": "開啟一份完整備份，並把它加進目前的書庫。本裝置的登入狀態不變。",
       "open": "選擇備份檔案",
       "close": "關閉",
       "summary": "備份將新增 {{entries}}、{{files}}、{{plugins}}和 {{credentials}}。",
       "success": "已合併 {{entries}}、{{files}}、{{namespaces}}和 {{credentials}}。",
-      "eventConflict_other": "存在 {{count}} 個事件身分衝突，無法還原此備份。",
-      "mergeNotice": "還原會把備份合併進目前的資料庫：它的歷史與你的歷史合在一起，只有備份裡才有的內容會補進來，資料庫已有的內容一律保留不覆蓋。只在備份裡有的外掛，執行程式碼前會先徵得你的同意；若你拒絕，只還原它的資料並保持停用。",
+      "eventConflict_other": "這份備份無法在這裡還原：其中有 {{count}} 處變更和目前書庫矛盾。",
+      "mergeNotice": "還原會把備份加進目前的書庫：你現有的內容全部保留，只有備份裡才有的會補進來。如果備份帶來了你沒有的外掛，執行前會先問你；你不同意的話，只還原它們的資料。",
       "restore": "合併進目前的資料庫",
-      "cleanupPending": "還原已提交，啟動時將清理暫時的還原檔案。",
-      "reloadNotice": "重新載入前暫停寫入，避免舊畫面覆蓋還原後的資料。",
+      "cleanupPending": "備份已還原。少量殘留的暫存檔會在下次啟動時清理。",
+      "reloadNotice": "重新載入後就能看到還原的書庫。在那之前，新的修改不會儲存。",
       "reload": "重新載入資料庫",
       "phases": {
         "choosing": "正在選擇備份…",
         "decrypting": "正在解密備份…",
-        "checkingSource": "正在檢查備份完整性…",
+        "checkingSource": "正在檢查備份是否完整…",
         "comparingEvents": "正在比較歷史…",
         "comparingRows": "正在比較紀錄…",
         "comparingFiles": "正在比較檔案…",
         "preparingReview": "正在彙整…",
-        "migrating": "正在檢查並遷移外掛…",
+        "migrating": "正在檢查外掛…",
         "restoring": "正在合併備份…"
       }
     },
@@ -905,48 +905,45 @@
     "links": "相關連結",
     "diagnostics": {
       "title": "診斷",
-      "description": "遇到問題時，可以把診斷包傳給我們或存成檔案。診斷包可能包含個人資料，傳送或儲存前你會看到完整內容。",
+      "description": "遇到問題時，可以把報告傳給我們或存成檔案。報告可能包含個人資料，傳送或儲存前你會看到全部內容。",
       "exportRow": {
-        "title": "匯出診斷包",
-        "description": "儲存為 JSON 檔案，方便附在郵件或 issue 裡。",
-        "button": "匯出"
+        "title": "儲存報告",
+        "description": "存成檔案，方便附在郵件裡。",
+        "button": "儲存…"
       },
       "reportRow": {
         "title": "回報問題",
-        "description": "先檢視診斷包內容，再傳送給開發者。",
+        "description": "先看一遍內容，再傳送給開發者。",
         "button": "傳送回報…"
       },
       "logsRow": {
         "title": "日誌檔案",
-        "description": "診斷包所依據的滾動日誌檔案。",
+        "description": "ReadAware 記錄自己做了什麼、哪裡出了錯的檔案。",
         "button": "在資料夾中顯示"
       },
-      "dialogTitle": "傳送診斷回報",
-      "previewBody": "請在匯出或傳送前檢查下方完整診斷包。日誌和一致性檢查樣本可能包含個人資料。診斷包還包含裝置型號、系統版本和已安裝的外掛。",
+      "dialogTitle": "傳送報告",
+      "previewBody": "以下就是報告的全部內容，可能包含個人資料，也包含裝置型號、系統版本和已安裝的外掛。",
       "send": "傳送",
       "cancel": "取消",
       "done": "完成",
       "sentBody": "已傳送，謝謝。若就此問題聯絡我們，請附上這個回執編號：",
       "noticeDone": "完成",
       "noticeError": "發生錯誤",
-      "exportSuccess": "診斷包已儲存。",
-      "exportError": "診斷包產生或儲存失敗。",
-      "reportError": "回報傳送失敗。你可以改為匯出診斷包並透過郵件傳送。",
+      "exportSuccess": "報告已儲存。",
+      "exportError": "沒能儲存報告。",
+      "reportError": "報告沒能送出。你可以先儲存，再用郵件傳給我們。",
       "repair": {
-        "title": "修復本機投影",
-        "description": "先比對本機資料與事件日誌，再確認是否修復。",
-        "check": "檢查差異",
-        "checking": "正在檢查本機投影…",
-        "working": "正在重建本機投影…",
-        "consistent": "本機投影與事件日誌一致，無需修復。",
-        "preview": "差異：{{tables}}，{{live}}，{{replay}}。",
-        "tables_other": "{{count}} 張表",
-        "liveRows_other": "{{count}} 列僅存在於目前資料",
-        "replayRows_other": "{{count}} 列僅存在於重放資料",
-        "warning": "修復將依確認時的完整事件日誌重建本機投影；日誌中未記錄的修改將被捨棄。此操作不修復原始檔案、備份或其他裝置。重新載入前會暫停寫入。",
-        "done": "投影已重建。重新載入應用程式前，寫入保持暫停。",
+        "title": "檢查並修復書庫",
+        "description": "如果覺得有內容遺失或不對，可以和你的修改記錄核對一下。",
+        "check": "檢查",
+        "checking": "正在檢查書庫…",
+        "working": "正在修復書庫…",
+        "consistent": "書庫一切正常，不需要修復。",
+        "preview": "書庫裡有些內容和你的修改記錄對不上。",
+        "warning": "修復會按這份記錄重建書庫，記錄裡沒有的內容會遺失。書籍檔案、備份和其他裝置不受影響。重新載入之前，新的修改不會儲存。",
+        "done": "書庫已修復。請重新載入後繼續使用，在那之前新的修改不會儲存。",
         "reload": "重新載入應用程式",
-        "confirm": "確認修復"
+        "confirm": "修復"
       }
     }
   },
@@ -1036,12 +1033,12 @@
     }
   },
   "search": {
-    "braveFetchHint": "Brave 讀取指定網址可用的擷取片段，不保證完整正文或即時抓取。",
-    "noFetchHint": "此服務商僅支援搜尋，正文讀取不會改用其他服務商。",
-    "testSearchSuccess": "搜尋連線成功。此服務商不支援正文讀取。",
+    "braveFetchHint": "Brave 提供給伴讀的是網頁節選，不一定是全文，也不一定是最新內容。",
+    "noFetchHint": "使用這家服務商時，伴讀可以搜尋，但不能開啟網頁。",
+    "testSearchSuccess": "搜尋可以用了。這家服務商不能開啟網頁。",
     "title": "聯網搜尋",
     "enabled": "允許聯網搜尋",
-    "description": "伴讀可按需搜尋公開資料、讀取網頁。查詢詞和網址會使用你自己的 key 傳送給所選服務商。 搜尋和正文讀取使用同一家服務商和同一個 API Key。",
+    "description": "允許伴讀在需要時上網搜尋、閱讀網頁。搜尋內容會用你自己的 Key 傳送給所選服務商。",
     "provider": "搜尋服務商",
     "apiKey": "搜尋 API Key",
     "keyPlaceholder": "輸入搜尋服務商的 API Key",
@@ -1049,7 +1046,7 @@
     "getKey": "取得 API Key",
     "test": "測試連線",
     "testing": "正在測試…",
-    "testSuccess": "Search 和 Fetch 均連線成功。"
+    "testSuccess": "搜尋和讀網頁都可以用了。"
   },
   "reminders": {
     "reading": {

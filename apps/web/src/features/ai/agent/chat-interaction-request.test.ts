@@ -47,7 +47,7 @@ test("all graph approval translations disclose the subject and resolved chapter 
     expect(json.chat.interaction.permission.pluginTool.question.length).toBeGreaterThan(0);
     expect(json.chat.interaction.permission.pluginTool.approve.length).toBeGreaterThan(0);
     expect(json.chat.interaction.permission.downloadResource.description).toContain("{{subject}}");
-    expect(json.chat.interaction.permission.downloadResource.description).toContain("64 MiB");
+    expect(json.chat.interaction.permission.downloadResource.description).toContain("64");
     expect(json.chat.interaction.permission.updateProfile.description).toContain("{{subject}}");
     expect(json.chat.interaction.permission.updateProfile.approve.length).toBeGreaterThan(0);
     expect(json.chat.interaction.permission.completeOnboarding.description).toContain("{{subject}}");

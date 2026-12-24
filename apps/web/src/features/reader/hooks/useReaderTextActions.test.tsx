@@ -161,7 +161,7 @@ test("a note the store refuses as the book closes is reported in the app's words
   // There is no card left to keep the text in, so the failure is said, not swallowed.
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't save the note");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
 });
 

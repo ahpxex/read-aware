@@ -57,6 +57,8 @@ test("a status that cannot be read for a reason asking again cannot fix says so,
   app.native.fail("local_api_status", "secrets/unavailable", "Invalid local API credentials");
   await app.render(<LocalApiPanel />);
 
-  await app.screen.findByText("The credential store can't be opened, so keys can't be saved or read.");
+  await app.screen.findByText(
+    "ReadAware can't reach this device's password storage, so your keys can't be saved or read.",
+  );
   expect(app.screen.queryByRole("button", { name: "Reload status" })).toBeNull();
 });

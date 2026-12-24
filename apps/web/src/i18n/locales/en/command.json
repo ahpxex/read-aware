@@ -1,5 +1,5 @@
 {
-  "partial": "Setting saved; navigation did not complete",
+  "partial": "The setting was saved, but its page didn't open",
   "search": {
     "placeholder": "Search books, collections, commands…",
     "libraryPlaceholder": "Search books and notes…"

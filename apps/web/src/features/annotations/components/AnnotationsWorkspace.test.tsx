@@ -63,7 +63,7 @@ test("marks the store cannot read are an error with a retry, never 'no highlight
   await app.render(<AnnotationsWorkspace books={books} />);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
   expect(app.screen.queryByText(/No highlights or notes yet/)).toBeNull();
 
@@ -83,7 +83,7 @@ test("a delete the store refuses keeps the mark and says why", async () => {
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't delete the annotation");
-  expect(toast.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.screen.getByRole("button", { name: /Simplify, simplify/ })).toBeDefined();
   // The delete was conditioned on the revision the page showed.
@@ -182,7 +182,7 @@ test("questions the store cannot read are an error above the marks, which still 
 
   expect(await app.screen.findByRole("button", { name: /Simplify, simplify/ })).toBeDefined();
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("The local database is busy. Try again in a moment.");
+  expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
 
   app.native.answer("ai_chat_book_threads", askedAboutWalden);

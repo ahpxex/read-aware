@@ -216,7 +216,9 @@ test("a registry the app cannot read is an error without a retry, which would fe
   await openMarketplace();
 
   expect(
-    await app.screen.findByText("The plugin marketplace sent a listing this version of ReadAware can't read."),
+    await app.screen.findByText(
+      "The plugin marketplace needs a newer version of ReadAware. Update ReadAware, then try again.",
+    ),
   ).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Retry" })).toBeNull();
   expect(app.screen.queryByText("No plugins published yet.")).toBeNull();

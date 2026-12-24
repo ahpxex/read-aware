@@ -1047,6 +1047,22 @@ export class Paginator extends HTMLElement {
   get size() {
     return this.readingArea[this.sideProp];
   }
+  /** READAWARE: how much scrolled text runs on beyond the reading area, above and below. */
+  get cutOff() {
+    if (!this.scrolled || this.#vertical) return { top: 0, bottom: 0 };
+    return { top: this.start, bottom: Math.max(0, this.viewSize - this.end) };
+  }
+  /** READAWARE: how far scrolled text moves for a screen: less than the whole
+   * of it, by a line and by what the host fades at either edge
+   * (`--foliate-edge-fade`), so a line cut or faded at one is whole after it. */
+  get #screenful() {
+    const { size } = this;
+    const body = this.#view?.document?.body;
+    const text = body && body.ownerDocument.defaultView?.getComputedStyle(body);
+    const line = text ? parseFloat(text.lineHeight) || parseFloat(text.fontSize) * 1.5 : 0;
+    const fade = parseFloat(getComputedStyle(this).getPropertyValue("--foliate-edge-fade")) || 0;
+    return Math.max(size / 2, size - line - fade * 2);
+  }
   get viewSize() {
     if (this.scrolled)
       return this.#entries.reduce((size, { view }) => size + view.element.getBoundingClientRect()[this.sideProp], 0);
@@ -1886,7 +1902,9 @@ export class Paginator extends HTMLElement {
     if (!this.#view) return true;
     if (this.scrolled) {
       if (this.start > 0)
-        return this.#scrollTo(Math.max(0, this.start - (distance ?? this.size)), null, true, context).then(() => false);
+        return this.#scrollTo(Math.max(0, this.start - (distance ?? this.#screenful)), null, true, context).then(
+          () => false,
+        );
       // The chapter continues above but is not resident yet: bring it
       // in and keep scrolling instead of leaving the chapter.
       if (this.#growEdge(-1)) return this.#scrollPrev(distance, context);
@@ -1905,7 +1923,7 @@ export class Paginator extends HTMLElement {
     if (this.scrolled) {
       if (this.viewSize - this.end > 2)
         return this.#scrollTo(
-          Math.min(this.viewSize, distance ? this.start + distance : this.end),
+          Math.min(this.viewSize, this.start + (distance || this.#screenful)),
           null,
           true,
           context,

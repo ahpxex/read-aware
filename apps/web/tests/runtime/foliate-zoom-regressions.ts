@@ -146,6 +146,15 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
         await both((renderer) => renderer.goTo({ index: 1 }));
         same("gone to", 1);
         near(through.box(1).top, top, "top of a page gone to");
+        near(through.renderer.cutOff.top, 0, "cut off a page gone to");
+        near(
+          through.renderer.cutOff.bottom,
+          through.box(1).bottom - (HEIGHT - bottom),
+          "cut off its foot, below the area",
+        );
+        through.renderer.scrollTop += 40;
+        near(through.renderer.cutOff.top, 40, "cut off a page scrolled on");
+        through.renderer.scrollTop -= 40;
         equal(through.host().height, HEIGHT, "height of the view");
         for (const live of [false, true]) {
           await both((renderer, offset) =>
@@ -179,6 +188,7 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
         // In pages none of it is the engine's.
         through.renderer.setLayout("paginated", 1);
         equal(through.renderer.readingArea.height, HEIGHT, "height of the area in pages");
+        equal(through.renderer.cutOff.top + through.renderer.cutOff.bottom, 0, "cut off in pages");
       } finally {
         await through.close();
         await between.close();

@@ -1888,6 +1888,19 @@ export class FixedLayout extends HTMLElement {
   get end() {
     return this.scrollTop + this.#readingHeight;
   }
+  /** How much of the page of a stack at either edge of the reading area lies beyond it. */
+  get cutOff() {
+    const none = { top: 0, bottom: 0 };
+    if (!this.scrolled || !this.#stack?.length) return none;
+    const { top, height } = this.#stackView();
+    // Half a pixel of rounding is no cut.
+    const first = this.#stack[this.#stackIndexAt(top + 0.5)];
+    const last = this.#stack[this.#stackIndexAt(top + height - 0.5)];
+    return {
+      top: Math.max(0, top - first.top),
+      bottom: Math.max(0, last.top + last.pixelHeight - top - height),
+    };
+  }
   get viewSize() {
     return this.scrollHeight - this.#reserved;
   }

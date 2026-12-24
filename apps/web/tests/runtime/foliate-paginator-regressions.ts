@@ -649,6 +649,28 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
         return renderer.goTo({ index: 0 });
       });
       same("at the start");
+      equal(through.cutOff.top, 0);
+      equal(through.cutOff.bottom > 0, true);
+      // A screen on: all of it but a line, and what the host fades at either edge.
+      const body = through.getContents()[0]?.doc.body;
+      if (!body) throw new Error("Missing section");
+      body.style.setProperty("line-height", "30px");
+      // The new lines are laid out, and the place found again among them, a frame later.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await both((renderer) => renderer.goTo({ index: 0 }));
+      await through.next();
+      equal(Math.round(through.start), 600 - top - bottom - 30);
+      through.style.setProperty("--foliate-edge-fade", "24px");
+      await through.goTo({ index: 0 });
+      await through.next();
+      equal(Math.round(through.start), 600 - top - bottom - 30 - 48);
+      equal(Math.round(through.cutOff.top), Math.round(through.start));
+      await through.next(100);
+      equal(Math.round(through.start), 600 - top - bottom - 30 - 48 + 100);
+      through.style.removeProperty("--foliate-edge-fade");
+      body.style.removeProperty("line-height");
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await both((renderer) => renderer.goTo({ index: 0 }));
       await both((renderer) => renderer.next());
       same("a screen on");
       equal(through.start > 0, true);
@@ -662,6 +684,7 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
         while (renderer.viewSize - renderer.end > 2) await renderer.next();
       });
       same("at the end");
+      equal(through.cutOff.bottom <= 2, true);
       equal(Math.round(frameOf(through).getBoundingClientRect().bottom) <= 600 - bottom, true);
       await both((renderer) => renderer.goTo({ index: 1 }));
       same("in the next chapter");

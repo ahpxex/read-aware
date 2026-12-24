@@ -156,6 +156,7 @@ import {
 } from "../lib/frame-geometry";
 import { resolvePageTurnTap, type PageTurnTap } from "../lib/page-turn-tap";
 import { readerPageInsets } from "../lib/reader-page-insets";
+import { createPageCut, PAGE_EDGE_FADE_PX } from "../lib/page-cut";
 import { useVolumeKeySteps } from "../hooks/useVolumeKeySteps";
 import type { ReadingModeSupport } from "../hooks/useReadingModeSupport";
 import type { ReaderEngineSession } from "../lib/reader-engine-session";
@@ -395,6 +396,7 @@ export function FoliateReaderView({
   const readerRootRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const pageEdgesRef = useRef<HTMLDivElement | null>(null);
+  const [pageCut] = useState(createPageCut);
   const viewRef = useRef<FoliateView | null>(null);
   /** Documents that already carry the reader's listeners — the fixed-layout
    *  spread cache re-announces 'load' for a document every time its page
@@ -2662,6 +2664,7 @@ export function FoliateReaderView({
 
         if (pageTurns) defer(pageTurns.attach(view));
         if (scrollMotion) defer(scrollMotion.attach(view));
+        defer(pageCut.attach(view));
         view.addEventListener("relocate", onRelocate);
         view.addEventListener("load", onLoad);
         view.addEventListener("enter-layout", onEnterLayout);
@@ -2982,6 +2985,8 @@ export function FoliateReaderView({
             "--foliate-reserved-right": pageInsets.right,
             "--foliate-reserved-bottom": pageInsets.bottom,
             "--foliate-reserved-left": pageInsets.left,
+            // How far those edges fade over scrolled text (see ReaderPageEdges).
+            "--foliate-edge-fade": `${PAGE_EDGE_FADE_PX}px`,
           } as CSSProperties
         }
       />
@@ -3001,7 +3006,13 @@ export function FoliateReaderView({
       )}
       {isIOS() && <ReaderSelectionHighlight selection={selection} />}
       {scrollsThroughEdges && (
-        <ReaderPageEdges ref={pageEdgesRef} palette={readerPalette} insets={pageInsets} scrollMotion={scrollMotion} />
+        <ReaderPageEdges
+          ref={pageEdgesRef}
+          palette={readerPalette}
+          insets={pageInsets}
+          pageCut={pageCut}
+          scrollMotion={scrollMotion}
+        />
       )}
       <ReaderSelectionMenu
         // The note card stands in for the menu while it is open on the passage.

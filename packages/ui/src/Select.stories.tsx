@@ -81,6 +81,16 @@ export const OutlinedWithError: Story = {
   },
 };
 
+/** A page's title that says which of the options the page shows; the list is wider than a short title. */
+export const Title: Story = {
+  args: {
+    ariaLabel: "Sort by",
+    options: sampleOptions,
+    defaultValue: "date",
+    variant: "title",
+  },
+};
+
 export const Controlled: Story = {
   render: () => <ControlledSelect />,
   args: {

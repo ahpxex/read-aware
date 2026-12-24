@@ -45,3 +45,14 @@ test("the list keeps a usable height when neither side has much room", async () 
   const { popup } = await openAt(80);
   expect(popup.style.maxHeight).toBe("96px");
 });
+
+test("a title's list is as wide as its options need, from a readable least to the window's edge", async () => {
+  await dom.render(<Select variant="title" ariaLabel="Collections" options={options} defaultValue="serif" />);
+  const trigger = dom.screen.getByRole("combobox", { name: "Collections" });
+  placeAt(trigger, { top: 40, left: 40, width: 90, height: 32 });
+  await dom.user.click(trigger);
+  const popup = dom.screen.getByRole("listbox", { name: "Collections" }).closest<HTMLElement>("[data-ui-portal]")!;
+  expect(popup.style.width).toBe("");
+  expect(popup.style.minWidth).toBe("208px");
+  expect(Number.parseFloat(popup.style.maxWidth)).toBeLessThanOrEqual(dom.window.innerWidth - 40);
+});

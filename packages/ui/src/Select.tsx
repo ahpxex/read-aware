@@ -12,6 +12,8 @@ import { ScrollArea } from "./ScrollArea";
 const MENU_GAP = 6;
 /** The listbox's full height; it flips above only when this does not fit below. */
 const MENU_CAP = 240;
+/** A title's listbox is as wide as its options, between this and the room beside it. */
+const TITLE_MENU_MIN_WIDTH = 208;
 /** The listbox never shrinks below this, even with less room on both sides. */
 const MENU_MIN_HEIGHT = 96;
 
@@ -21,6 +23,8 @@ type MenuPosition = {
   fontFamily: string;
   left: number;
   width: number;
+  /** From the trigger's left edge to the end of the window. */
+  room: number;
   maxHeight: number;
   placeBelow: boolean;
   /**
@@ -54,7 +58,8 @@ type SelectProps = {
   helperText?: string;
   error?: string;
   placeholder?: string;
-  variant?: "underline" | "outlined";
+  /** "title" is a page's title that says which of the options the page shows: display type, as wide as its text. */
+  variant?: "underline" | "outlined" | "title";
   disabled?: boolean;
   name?: string;
   className?: string;
@@ -134,11 +139,12 @@ export function Select({
     const button = buttonRef.current;
     if (!button) return;
     const rect = button.getBoundingClientRect();
+    const viewport = safeViewport();
     // Prefer below; flip above only when a full-height menu can't fit below
     // AND above actually offers more room.
     const { side, space } = resolveVerticalPlacement({
       anchor: rect,
-      viewport: safeViewport(),
+      viewport,
       margin: MENU_GAP,
       desired: MENU_CAP,
       side: "auto",
@@ -150,6 +156,7 @@ export function Select({
     setPosition({
       left: rect.left,
       width: rect.width,
+      room: viewport.right - MENU_GAP - rect.left,
       maxHeight,
       placeBelow,
       offset,
@@ -245,7 +252,10 @@ export function Select({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "flex w-full touch-target items-center justify-between bg-transparent text-left font-sans text-base outline-none",
+            "flex touch-target items-center bg-transparent text-left outline-none",
+            variant === "title"
+              ? "h-9 max-w-full rounded-control font-serif text-xl focus-visible:ring-1 focus-visible:ring-fg"
+              : "w-full justify-between font-sans text-base",
             isPlaceholder ? "text-fg-subtle" : "text-fg",
             disabled && "cursor-not-allowed opacity-50",
             variant === "underline" &&
@@ -259,7 +269,7 @@ export function Select({
         >
           <span className="truncate">{displayText}</span>
           <CaretDown
-            size={16}
+            size={variant === "title" ? 14 : 16}
             weight="bold"
             className={cn("ml-2 shrink-0 text-fg-subtle transition-transform", open && "rotate-180")}
           />
@@ -276,10 +286,13 @@ export function Select({
               data-ui-portal=""
               style={{
                 position: "fixed",
-                fontFamily: position.fontFamily,
+                // A title's display type is the title's own.
+                fontFamily: variant === "title" ? undefined : position.fontFamily,
                 ...(position.placeBelow ? { top: position.offset } : { bottom: position.offset }),
                 left: position.left,
-                width: position.width,
+                ...(variant === "title"
+                  ? { minWidth: Math.max(position.width, TITLE_MENU_MIN_WIDTH), maxWidth: position.room }
+                  : { width: position.width }),
                 // The whole surface, its frame and header included, has to fit the room.
                 maxHeight: position.maxHeight,
                 zIndex: 80,
@@ -292,7 +305,13 @@ export function Select({
               <div className="flex min-h-0 w-full flex-col rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1">
                 {popupHeader?.(() => setOpen(false))}
                 <ScrollArea className="min-h-0 w-full">
-                  <ul ref={listboxRef} id={`${id}-listbox`} role="listbox" aria-labelledby={`${id}-label`}>
+                  <ul
+                    ref={listboxRef}
+                    id={`${id}-listbox`}
+                    role="listbox"
+                    aria-labelledby={label !== undefined ? `${id}-label` : undefined}
+                    aria-label={label === undefined ? ariaLabel : undefined}
+                  >
                     {options.map((opt, i) => (
                       <li
                         key={opt.value}

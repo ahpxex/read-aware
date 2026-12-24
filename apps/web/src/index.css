@@ -363,6 +363,13 @@ html[data-tauri="true"][data-os="ios"] #root {
   border: 0;
 }
 
+/* A scrolled book of fixed pages is its own scroll container and runs through
+   the room kept above and below the reading area; its bar measures the area. */
+foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
+  margin-top: var(--foliate-reserved-top, 0px);
+  margin-bottom: var(--foliate-reserved-bottom, 0px);
+}
+
 *::-webkit-scrollbar-thumb {
   background-color: var(--ra-scrollbar-color);
   border: 0;

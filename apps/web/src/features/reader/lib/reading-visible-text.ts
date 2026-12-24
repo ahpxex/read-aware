@@ -47,7 +47,7 @@ function read(view: FoliateView): ReadingVisibleText {
   const renderer = view.renderer;
   if (!view.lastLocation || !renderer) return unavailable("not-ready");
   if (!view.isFixedLayout) return unavailable("not-ready");
-  const rect = renderer.getBoundingClientRect();
+  const rect = renderer.readingArea;
   const window = renderer.ownerDocument.defaultView;
   if (!renderer.isConnected || !window) return unavailable("not-visible");
   const viewport = clip(rect, { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight });

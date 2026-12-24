@@ -1,4 +1,5 @@
-const size = (element: HTMLElement) => ({ width: element.clientWidth, height: element.clientHeight });
+const size = (element: HTMLElement, spacers: HTMLElement[]) =>
+  [element.clientWidth, element.clientHeight, ...spacers.map((spacer) => spacer.offsetHeight)].join(" ");
 
 /** Lays the content out again as soon as its box changes size, in the
  * observer callback itself: a window drag reflows in the same frame. The
@@ -6,26 +7,31 @@ const size = (element: HTMLElement) => ({ width: element.clientWidth, height: el
 export class RendererResizeObserver {
   #observer: ResizeObserver;
   #element: HTMLElement | undefined;
-  #size: { width: number; height: number } | undefined;
+  #spacers: HTMLElement[] = [];
+  #size: string | undefined;
   constructor(context: () => object | undefined, render: (context?: object) => void) {
     this.#observer = new ResizeObserver(() => {
       const element = this.#element,
         before = this.#size;
       if (!element || !before) return;
-      const next = size(element);
-      if (next.width === before.width && next.height === before.height) return;
+      const next = size(element, this.#spacers);
+      if (next === before) return;
       this.#size = next;
       render(context());
     });
   }
-  observe(element: HTMLElement) {
+  /** `spacers` stand inside `element` and take their height off the room it
+   * has for content: one changing size lays out again like the box itself. */
+  observe(element: HTMLElement, spacers: HTMLElement[] = []) {
     this.disconnect();
     this.#element = element;
-    this.#size = size(element);
-    this.#observer.observe(element);
+    this.#spacers = spacers;
+    this.#size = size(element, spacers);
+    for (const observed of [element, ...spacers]) this.#observer.observe(observed);
   }
   disconnect() {
     this.#element = undefined;
+    this.#spacers = [];
     this.#size = undefined;
     this.#observer.disconnect();
   }

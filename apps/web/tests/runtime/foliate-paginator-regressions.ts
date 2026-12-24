@@ -616,6 +616,70 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
     }
   });
 
+  await check("scrolled text runs through the room above and below, and is read as in the area between", async () => {
+    const [top, bottom] = [62, 34];
+    const urls = [page("Up to the very edge ".repeat(900)), page("Und so weiter ".repeat(300))];
+    // One view with the room reserved in it, one that has only the area between.
+    const through = mount(),
+      between = mount();
+    through.style.setProperty("--foliate-reserved-top", `${top}px`);
+    through.style.setProperty("--foliate-reserved-bottom", `${bottom}px`);
+    between.style.top = `${top}px`;
+    between.style.height = `${600 - top - bottom}px`;
+    const frameOf = (renderer: Paginator) => {
+      const frame = renderer.getContents()[0]?.doc.defaultView?.frameElement;
+      if (!frame) throw new Error("Missing section frame");
+      return frame;
+    };
+    const place = (renderer: Paginator) => {
+      const { top, bottom } = frameOf(renderer).getBoundingClientRect();
+      return [renderer.start, renderer.end, renderer.viewSize, top, bottom].map(Math.round).join(" ");
+    };
+    const same = (when: string) => {
+      if (place(through) !== place(between))
+        throw new Error(`${when}: ${place(through)} with the room, ${place(between)} between`);
+    };
+    const both = async (act: (renderer: Paginator) => unknown) => {
+      for (const renderer of [through, between]) await act(renderer);
+    };
+    try {
+      await both((renderer) => {
+        renderer.setAttribute("flow", "scrolled");
+        renderer.open({ sections: urls.map((url, id) => ({ id, size: 1000, load: () => url })) });
+        return renderer.goTo({ index: 0 });
+      });
+      same("at the start");
+      await both((renderer) => renderer.next());
+      same("a screen on");
+      equal(through.start > 0, true);
+      // The text is there to be seen in the whole of the view.
+      const scroller = frameOf(through).parentElement?.parentElement?.getBoundingClientRect();
+      equal(`${scroller?.top} ${scroller?.bottom}`, "0 600");
+      await both((renderer) => renderer.goTo({ index: 0, anchor: 0.6 }));
+      same("within the chapter");
+      await both((renderer) => renderer.goTo({ index: 0, anchor: 1 }));
+      await both(async (renderer) => {
+        while (renderer.viewSize - renderer.end > 2) await renderer.next();
+      });
+      same("at the end");
+      equal(Math.round(frameOf(through).getBoundingClientRect().bottom) <= 600 - bottom, true);
+      await both((renderer) => renderer.goTo({ index: 1 }));
+      same("in the next chapter");
+
+      // The room may change under the reader: a status bar that comes or goes.
+      await both((renderer) => renderer.goTo({ index: 0, anchor: 0.5 }));
+      through.style.setProperty("--foliate-reserved-top", "0px");
+      between.style.top = "0px";
+      between.style.height = `${600 - bottom}px`;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      same("without the room above");
+    } finally {
+      between.destroy();
+      between.remove();
+      dispose(through, urls);
+    }
+  });
+
   await check("scrolled images have finite limits and vertical/RTL pages retain readable geometry", async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 1000;

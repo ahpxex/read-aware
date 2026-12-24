@@ -72,6 +72,7 @@ import { useImageViewer } from "../hooks/useImageViewer";
 import { ReaderAnnotationMenu } from "./ReaderAnnotationMenu";
 import { ReaderFootnotePopover } from "./ReaderFootnotePopover";
 import { ReaderImageLightbox } from "./ReaderImageLightbox";
+import { ReaderPageEdges } from "./ReaderPageEdges";
 import { TextUnitNavigatorBar } from "./TextUnitNavigatorBar";
 import { TextUnitReadoutChip } from "./TextUnitReadoutChip";
 import { ReaderPageTurnControls } from "./ReaderPageTurnControls";
@@ -393,6 +394,7 @@ export function FoliateReaderView({
   tRef.current = t;
   const readerRootRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const pageEdgesRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<FoliateView | null>(null);
   /** Documents that already carry the reader's listeners — the fixed-layout
    *  spread cache re-announces 'load' for a document every time its page
@@ -2128,9 +2130,10 @@ export function FoliateReaderView({
     // React-level stopPropagation can't help, React 19 listens at the app
     // root, ABOVE this native listener on the bubble path. Scrolling, pinch-
     // zooming, or dragging inside an overlay must not move the book under it.
+    // The covered edges of a scrolled page belong to the page like its margins.
     const insideViewport = (event: Event): boolean => {
       const target = event.target as Node | null;
-      return target != null && !!viewportRef.current?.contains(target);
+      return [viewportRef, pageEdgesRef].some((page) => target != null && !!page.current?.contains(target));
     };
 
     const onWheel = (event: WheelEvent) => {
@@ -2941,6 +2944,9 @@ export function FoliateReaderView({
     reflowsInPages: !isFixedLayout && readingMode !== "scroll",
     floatingTopBar,
   });
+  // Scrolled content runs to the edges of the window; the engine keeps the
+  // reserved room itself, and ReaderPageEdges covers it at rest.
+  const scrollsThroughEdges = readingMode === "scroll";
 
   return (
     <section ref={readerRootRef} className="relative h-full w-full overflow-hidden">
@@ -2970,8 +2976,7 @@ export function FoliateReaderView({
           // the window's edge. A fixed page has no margin to give, so it is
           // held clear by padding.
           {
-            paddingTop: pageInsets.top,
-            paddingBottom: pageInsets.bottom,
+            ...(scrollsThroughEdges ? {} : { paddingTop: pageInsets.top, paddingBottom: pageInsets.bottom }),
             ...(isFixedLayout ? { paddingLeft: pageInsets.left, paddingRight: pageInsets.right } : {}),
             "--foliate-reserved-top": pageInsets.top,
             "--foliate-reserved-right": pageInsets.right,
@@ -2995,6 +3000,9 @@ export function FoliateReaderView({
         />
       )}
       {isIOS() && <ReaderSelectionHighlight selection={selection} />}
+      {scrollsThroughEdges && (
+        <ReaderPageEdges ref={pageEdgesRef} palette={readerPalette} insets={pageInsets} scrollMotion={scrollMotion} />
+      )}
       <ReaderSelectionMenu
         // The note card stands in for the menu while it is open on the passage.
         selection={noteEditor.isOpen ? null : selection}

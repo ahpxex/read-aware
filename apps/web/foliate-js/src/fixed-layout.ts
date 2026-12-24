@@ -222,6 +222,13 @@ export class FixedLayout extends HTMLElement {
   // past the viewport overflows to the right, where scrolling reaches it
   // (flex centering on the host would push it off the left edge for good).
   #stackColumn: HTMLDivElement | null = null;
+  // READAWARE: the pages of the stack run through the room the host reserves
+  // above and below the reading area (`--foliate-reserved-*`), to the edges of
+  // the view. These stand before and after the column for that room, so the
+  // first and last page still clear it, and stack positions stay those of the
+  // reading area: scrolled to 0, the first page starts at its top.
+  #lead = document.createElement("div");
+  #trail = document.createElement("div");
   #stackCurrent = 0;
   #stackLive = new Set<number>();
   #stackWanted = new Set<number>();
@@ -270,6 +277,12 @@ export class FixedLayout extends HTMLElement {
         :host([flow="scrolled"]) {
             flex-direction: column;
             overscroll-behavior: contain;
+            /* The stack keeps the reader's place itself, in every engine: what
+               Blink would hold still is the page on screen, which leaves its
+               place when the room above it changes. */
+            overflow-anchor: none;
+            scroll-padding-top: var(--foliate-reserved-top, 0px);
+            scroll-padding-bottom: var(--foliate-reserved-bottom, 0px);
         }
         :host([view-locked="x"]) {
             overflow-x: hidden;
@@ -278,7 +291,12 @@ export class FixedLayout extends HTMLElement {
             overflow-y: hidden;
         }`);
 
-    this.#observer.observe(this);
+    for (const [spacer, side] of [
+      [this.#lead, "top"],
+      [this.#trail, "bottom"],
+    ] as const)
+      Object.assign(spacer.style, { flex: "none", height: `var(--foliate-reserved-${side}, 0px)` });
+    this.#observeSize();
     this.addEventListener("scroll", this.#onStackScroll, { passive: true });
     this.addEventListener("scroll", this.#onScrollMove, { passive: true });
     this.addEventListener("scroll", this.#onScrollDetail, { passive: true });
@@ -832,7 +850,22 @@ export class FixedLayout extends HTMLElement {
   }
   /** The reading area the stack fits pages to. Each read forces layout — see `#stackScale`'s batch callers. */
   #stackViewport(): Dimensions {
-    return { width: this.clientWidth, height: this.clientHeight };
+    return { width: this.clientWidth, height: this.#readingHeight };
+  }
+  /** The view's height less the room a stack only runs through; a paged spread has the whole of it. */
+  get #readingHeight() {
+    return Math.max(0, this.clientHeight - this.#reserved);
+  }
+  get #reserved() {
+    return this.#lead.getBoundingClientRect().height + this.#trail.getBoundingClientRect().height;
+  }
+  /** Where the pages are read, in the window's coordinates. */
+  get readingArea(): DOMRect {
+    const { left, top } = this.getBoundingClientRect();
+    return new DOMRect(left, top + this.#lead.getBoundingClientRect().height, this.clientWidth, this.#readingHeight);
+  }
+  #observeSize() {
+    this.#observer.observe(this, [this.#lead, this.#trail]);
   }
   #buildStack() {
     this.#teardownStack();
@@ -858,6 +891,8 @@ export class FixedLayout extends HTMLElement {
     });
     column.style.setProperty("--fxl-zoom", String(this.#laidFactor));
     this.#stackColumn = column;
+    this.#root.append(this.#lead, this.#trail);
+    this.#observeSize();
     // One viewport read and one DOM insertion for the whole stack.
     const viewport = this.#stackViewport();
     const fragment = document.createDocumentFragment();
@@ -871,7 +906,7 @@ export class FixedLayout extends HTMLElement {
       fragment.append(entry.slot);
     }
     column.append(fragment);
-    this.#root.append(column);
+    this.#trail.before(column);
     this.#restackTops();
   }
   // READAWARE: a slot is sized at the fit, times the column's `--fxl-zoom`,
@@ -905,6 +940,9 @@ export class FixedLayout extends HTMLElement {
     for (const entry of this.#stack) entry.slot.remove();
     this.#stackColumn?.remove();
     this.#stackColumn = null;
+    this.#lead.remove();
+    this.#trail.remove();
+    this.#observeSize();
     this.#stack = null;
     this.#stackLive.clear();
     this.#stackWanted.clear();
@@ -1317,8 +1355,8 @@ export class FixedLayout extends HTMLElement {
   }
   /** Read the geometry a preview is worked out from; null when no page is laid out. */
   #beginPreview(): ZoomPreview | null {
-    const host = this.getBoundingClientRect();
-    const view = { width: this.clientWidth, height: this.clientHeight };
+    const host = this.readingArea;
+    const view = { width: host.width, height: host.height };
     if (!view.width || !view.height) return null;
     const scroll = { left: this.scrollLeft, top: this.scrollTop };
     const base = { host, view, ratio: 1, scroll, scrollAt: scroll, anchor: undefined };
@@ -1397,7 +1435,7 @@ export class FixedLayout extends HTMLElement {
    */
   #stackView(): { top: number; height: number } {
     const preview = this.#preview;
-    if (!preview) return { top: this.scrollTop, height: this.clientHeight };
+    if (!preview) return { top: this.scrollTop, height: this.#readingHeight };
     const top = preview.scroll.top + this.scrollTop - preview.scrollAt.top;
     return { top: top / preview.ratio, height: preview.view.height / preview.ratio };
   }
@@ -1412,13 +1450,13 @@ export class FixedLayout extends HTMLElement {
     return slot ? slot.getBoundingClientRect() : this.#spreadBox();
   }
   #captureZoomAnchor(anchor?: ZoomAnchor): ZoomHold | null {
-    const host = this.getBoundingClientRect();
-    const point = anchor ?? { x: host.left + this.clientWidth / 2, y: host.top + this.clientHeight / 2 };
+    const area = this.readingArea;
+    const point = anchor ?? { x: area.left + area.width / 2, y: area.top + area.height / 2 };
     let slot: HTMLElement | null = null;
     if (this.scrolled) {
       if (!this.#stack?.length) return null;
       const view = this.#stackView();
-      const y = view.top + ((point.y - host.top) / this.clientHeight) * view.height;
+      const y = view.top + ((point.y - area.top) / area.height) * view.height;
       slot = this.#stack[this.#stackIndexAt(y)]?.slot ?? null;
       if (!slot) return null;
     }
@@ -1466,11 +1504,11 @@ export class FixedLayout extends HTMLElement {
     const index = section && this.book ? this.book.sections.indexOf(section) : this.index;
     const box = this.#pageBox(index);
     if (!box?.width || !box.height) return null;
-    const host = this.getBoundingClientRect();
+    const area = this.readingArea;
     return {
       index,
-      x: (host.left + this.clientWidth / 2 - box.left) / box.width,
-      y: (host.top + this.clientHeight / 2 - box.top) / box.height,
+      x: (area.left + area.width / 2 - box.left) / box.width,
+      y: (area.top + area.height / 2 - box.top) / box.height,
     };
   }
   /** Scroll `focus` back to the viewport's center; false when its page is not the one shown. */
@@ -1479,9 +1517,9 @@ export class FixedLayout extends HTMLElement {
     if (focus.index !== this.index) return false;
     const box = this.#pageBox(focus.index);
     if (!box?.width || !box.height) return false;
-    const host = this.getBoundingClientRect();
-    this.scrollLeft += box.left + focus.x * box.width - (host.left + this.clientWidth / 2);
-    this.scrollTop += box.top + focus.y * box.height - (host.top + this.clientHeight / 2);
+    const area = this.readingArea;
+    this.scrollLeft += box.left + focus.x * box.width - (area.left + area.width / 2);
+    this.scrollTop += box.top + focus.y * box.height - (area.top + area.height / 2);
     if (this.scrolled) this.#stackScrollFeedback = { position: this.scrollTop, context: this.#positionContext };
     return true;
   }
@@ -1848,10 +1886,10 @@ export class FixedLayout extends HTMLElement {
     return this.scrollTop;
   }
   get end() {
-    return this.scrollTop + this.clientHeight;
+    return this.scrollTop + this.#readingHeight;
   }
   get viewSize() {
-    return this.scrollHeight;
+    return this.scrollHeight - this.#reserved;
   }
   get index() {
     const spread = this.#spreads?.[this.#index];
@@ -1989,14 +2027,14 @@ export class FixedLayout extends HTMLElement {
     const left = box.left + Math.min(...rects.map((rect) => rect.left)) * scaleX;
     const right = box.left + Math.max(...rects.map((rect) => rect.right)) * scaleX;
     const top = box.top + Math.min(...rects.map((rect) => rect.top)) * scaleY;
-    const host = this.getBoundingClientRect();
-    const margin = Math.min(this.clientHeight * RANGE_LEAD_SHARE, RANGE_LEAD_MAX_PX);
+    const area = this.readingArea;
+    const margin = Math.min(area.height * RANGE_LEAD_SHARE, RANGE_LEAD_MAX_PX);
     // A locked view stays where it is held: what it clips that way is the
     // reader's choice, and showing a place does not undo it.
-    if (this.#lockedAxis !== "y") this.scrollTop += top - host.top - margin;
+    if (this.#lockedAxis !== "y") this.scrollTop += top - area.top - margin;
     if (this.#lockedAxis !== "x") {
-      const viewRight = host.left + this.clientWidth;
-      if (left < host.left || right - left > this.clientWidth) this.scrollLeft += left - host.left;
+      const viewRight = area.left + area.width;
+      if (left < area.left || right - left > area.width) this.scrollLeft += left - area.left;
       else if (right > viewRight) this.scrollLeft += right - viewRight;
     }
     return true;
@@ -2071,12 +2109,13 @@ export class FixedLayout extends HTMLElement {
     return [...current, ...cached].flatMap(({ doc, index, overlayer }) => (doc ? [{ doc, index, overlayer }] : []));
   }
   destroy() {
-    this.#observer.disconnect();
     this.inputBridge = undefined;
     this.removeEventListener("scroll", this.#onStackScroll);
     this.removeEventListener("scroll", this.#onScrollMove);
     this.removeEventListener("scroll", this.#onScrollDetail);
     this.#clearFrameCache();
+    // Last: taking the stack down watches the size anew.
+    this.#observer.disconnect();
   }
 }
 

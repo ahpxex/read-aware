@@ -21,7 +21,6 @@ const rect = (left: number, top: number, width: number, height: number) => ({
 function fixture() {
   const dom = new JSDOM("<main><iframe></iframe><iframe></iframe></main>");
   const renderer = dom.window.document.querySelector("main")!;
-  renderer.getBoundingClientRect = () => rect(0, 0, 300, 200);
   const frames = [...renderer.querySelectorAll("iframe")];
   const contents = frames.map((frame, index) => {
     frame.getBoundingClientRect = () => rect(0, index * 300, 300, 200);
@@ -41,7 +40,7 @@ function fixture() {
     };
     return { doc, index };
   });
-  Object.assign(renderer, { getContents: () => contents, scrolled: true });
+  Object.assign(renderer, { getContents: () => contents, readingArea: rect(0, 0, 300, 200), scrolled: true });
   const view = Object.assign(new EventTarget(), {
     renderer,
     isFixedLayout: true,

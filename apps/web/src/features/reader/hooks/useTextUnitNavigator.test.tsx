@@ -233,7 +233,9 @@ test("navigator handles both event orders, same-index replacements, provider fai
       },
     });
     options.readerRootRef.current = readerRoot;
-    Object.assign(view, { renderer: { scrolled: true } });
+    Object.assign(view, {
+      renderer: { scrolled: true, readingArea: new dom.window.DOMRect(0, 0, 400, 800) },
+    });
     await act(async () => {
       void state.handleSectionLoad(two, 0);
       relocate(two);

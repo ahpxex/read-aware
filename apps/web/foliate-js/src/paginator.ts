@@ -100,6 +100,12 @@ export class Paginator extends HTMLElement {
   #top: HTMLElement;
   #background: HTMLElement;
   #container: HTMLElement;
+  // READAWARE: scrolled text runs through the room the host reserves above and
+  // below the reading area, to the edges of the view. These stand in the
+  // surface for that room, so a chapter still starts and ends clear of it, and
+  // positions stay those of the reading area: 0 is the chapter's start at its top.
+  #lead: HTMLElement;
+  #trail: HTMLElement;
   #header: HTMLElement;
   #footer: HTMLElement;
   #view: SectionView | null = null;
@@ -263,6 +269,22 @@ export class Paginator extends HTMLElement {
             flex-direction: row;
             margin-left: var(--foliate-reserved-left, 0px);
             margin-right: var(--foliate-reserved-right, 0px);
+            /* This text runs sideways, not through the room above and below. */
+            margin-top: var(--foliate-reserved-top, 0px);
+            margin-bottom: var(--foliate-reserved-bottom, 0px);
+        }
+        #lead, #trail {
+            display: none;
+            flex: none;
+        }
+        :host([flow="scrolled"]) #top:not(.vertical) :is(#lead, #trail) {
+            display: block;
+        }
+        #lead {
+            height: var(--foliate-reserved-top, 0px);
+        }
+        #trail {
+            height: var(--foliate-reserved-bottom, 0px);
         }
         /* ReadAware patch: the scroll-mode scroller lives in this closed shadow
            root, out of reach of the app's global scrollbar CSS — so mirror that
@@ -280,6 +302,11 @@ export class Paginator extends HTMLElement {
         #container::-webkit-scrollbar-corner {
             background: transparent;
             border: 0;
+        }
+        /* The bar measures the reading area, not the room around it. */
+        :host([flow="scrolled"]) #top:not(.vertical) #container::-webkit-scrollbar-track {
+            margin-top: var(--foliate-reserved-top, 0px);
+            margin-bottom: var(--foliate-reserved-bottom, 0px);
         }
         #container::-webkit-scrollbar-thumb {
             background-color: var(--ra-scrollbar-color, rgb(28 25 23 / 0.42));
@@ -318,7 +345,7 @@ export class Paginator extends HTMLElement {
         <div id="top">
             <div id="background" part="filter"></div>
             <div id="header"></div>
-            <div id="container"></div>
+            <div id="container"><div id="lead"></div><div id="trail"></div></div>
             <div id="footer"></div>
         </div>
         `;
@@ -331,10 +358,12 @@ export class Paginator extends HTMLElement {
     this.#top = templateElement("top");
     this.#background = templateElement("background");
     this.#container = templateElement("container");
+    this.#lead = templateElement("lead");
+    this.#trail = templateElement("trail");
     this.#header = templateElement("header");
     this.#footer = templateElement("footer");
 
-    this.#observer.observe(this.#container);
+    this.#observer.observe(this.#container, [this.#lead, this.#trail]);
     this.#container.addEventListener("scroll", () => {
       this.dispatchEvent(new Event("scroll"));
       if (this.#scrolledByReader) this.#moved();
@@ -642,7 +671,7 @@ export class Paginator extends HTMLElement {
     });
     const entry = { index, view, release };
     const next = this.#entries.find((item) => item.index > index);
-    this.#container.insertBefore(view.element, next?.view.element ?? null);
+    this.#container.insertBefore(view.element, next?.view.element ?? this.#trail);
     this.#entries.push(entry);
     this.#entries.sort((a, b) => a.index - b.index);
     return entry;
@@ -823,7 +852,7 @@ export class Paginator extends HTMLElement {
       this.#pendingResize = { context };
       return;
     }
-    const { width, height } = this.#container.getBoundingClientRect();
+    const { width, height } = this.readingArea;
     if (this.#view && width === this.#renderedSize.width && height === this.#renderedSize.height) return;
     this.render(context);
   }
@@ -836,7 +865,7 @@ export class Paginator extends HTMLElement {
     // this is needed because the iframe does not fill the whole element
     if (background !== undefined) this.#background.style.background = background;
 
-    const { width, height } = this.#container.getBoundingClientRect();
+    const { width, height } = this.readingArea;
     this.#renderedSize = { width, height };
     const size = vertical ? height : width;
 
@@ -1007,8 +1036,16 @@ export class Paginator extends HTMLElement {
     const { scrolled } = this;
     return this.#vertical ? (scrolled ? "width" : "height") : scrolled ? "height" : "width";
   }
+  /** READAWARE: where the text is read, in the window's coordinates: the
+   * container, less the room scrolled text only runs through. */
+  get readingArea(): DOMRect {
+    const { left, top, width, height } = this.#container.getBoundingClientRect();
+    const lead = this.#lead.getBoundingClientRect().height,
+      trail = this.#trail.getBoundingClientRect().height;
+    return new DOMRect(left, top + lead, width, Math.max(0, height - lead - trail));
+  }
   get size() {
-    return this.#container.getBoundingClientRect()[this.sideProp];
+    return this.readingArea[this.sideProp];
   }
   get viewSize() {
     if (this.scrolled)

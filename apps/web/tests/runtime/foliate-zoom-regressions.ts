@@ -112,6 +112,80 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
     return canvas.getBoundingClientRect().width / PAGE.width;
   };
 
+  await check(
+    "a stack runs through the room above and below, and is read and zoomed as in the area between",
+    async () => {
+      const [top, bottom] = [62, 34];
+      const through = await open("scrolled", 1, {
+        scrollbars: "none",
+        prepare: (renderer) => {
+          renderer.style.setProperty("--foliate-reserved-top", `${top}px`);
+          renderer.style.setProperty("--foliate-reserved-bottom", `${bottom}px`);
+        },
+      });
+      const between = await open("scrolled", 1, { scrollbars: "none" });
+      try {
+        between.resize(WIDTH, HEIGHT - top - bottom);
+        await waitFor("the smaller view", () => between.host().height === HEIGHT - top - bottom);
+        const same = (when: string, index: number) => {
+          const [a, b] = [through, between];
+          near(a.renderer.start, b.renderer.start, `start ${when}`);
+          near(a.renderer.end, b.renderer.end, `end ${when}`);
+          // A pinch is shown by transform; the stack has its new size once it settles.
+          if (when !== "in a pinch") near(a.renderer.viewSize, b.renderer.viewSize, `size ${when}`);
+          near(a.box(index).top - top, b.box(index).top, `top of the page ${when}`);
+          near(a.box(index).height, b.box(index).height, `height of the page ${when}`);
+          const [at, expected] = [a.renderer.viewFocus, b.renderer.viewFocus];
+          equal(at?.index, expected?.index, `page in the middle ${when}`);
+          near((at?.y ?? NaN) * 100, (expected?.y ?? NaN) * 100, `place in the page ${when}`);
+        };
+        const both = async (act: (renderer: FixedLayout, offset: number) => unknown) => {
+          await act(through.renderer, top);
+          await act(between.renderer, 0);
+        };
+        await both((renderer) => renderer.goTo({ index: 1 }));
+        same("gone to", 1);
+        near(through.box(1).top, top, "top of a page gone to");
+        equal(through.host().height, HEIGHT, "height of the view");
+        for (const live of [false, true]) {
+          await both((renderer, offset) =>
+            renderer.setZoom({ fit: "width", factor: live ? 1.6 : 1.3 }, { anchor: { x: 300, y: 200 + offset }, live }),
+          );
+          same(live ? "in a pinch" : "zoomed", 1);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        same("after the pinch", 1);
+        await both((renderer) => {
+          const focus = renderer.viewFocus;
+          renderer.scrollTop += 90;
+          if (!focus || !renderer.showFocus(focus)) throw new Error("The focus was not shown");
+        });
+        same("back at the focus", 1);
+        await both((renderer) => {
+          renderer.scrollTop = 0;
+        });
+        equal(through.renderer.atStart, true, "at the start");
+        near(through.box(0).top, top, "top of the first page");
+        await both((renderer) => {
+          renderer.scrollTop = renderer.scrollHeight;
+        });
+        equal(through.renderer.atEnd, true, "at the end");
+        near(through.renderer.end, through.renderer.viewSize, "end of the stack");
+
+        // The room may change under the reader: a status bar that comes or goes.
+        await both((renderer) => renderer.goTo({ index: 1 }));
+        through.renderer.style.setProperty("--foliate-reserved-top", "0px");
+        await waitFor("the room above to go", () => Math.abs(through.box(1).top) < 1.5);
+        // In pages none of it is the engine's.
+        through.renderer.setLayout("paginated", 1);
+        equal(through.renderer.readingArea.height, HEIGHT, "height of the area in pages");
+      } finally {
+        await through.close();
+        await between.close();
+      }
+    },
+  );
+
   await check("scrolled fit-width pages zoom by the factor and stay reachable from their left edge", async () => {
     const reader = await open("scrolled");
     try {

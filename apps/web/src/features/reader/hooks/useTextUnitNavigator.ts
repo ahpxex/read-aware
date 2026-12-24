@@ -316,7 +316,7 @@ export function useTextUnitNavigator({
     (units: Range[]): number => {
       const renderer = viewRef.current?.renderer;
       return viewRef.current?.isFixedLayout && renderer
-        ? firstUnitInView(units, renderer.getBoundingClientRect())
+        ? firstUnitInView(units, renderer.readingArea)
         : anchorTextUnitIndex(units, visibleRangeRef.current);
     },
     [viewRef],
@@ -543,6 +543,8 @@ export function useTextUnitNavigator({
       // clips that way is not something a step should try to bring in.
       const renderer = viewRef.current?.renderer;
       const lockedAxis = renderer && "lockedAxis" in renderer ? renderer.lockedAxis : null;
+      // Above and below the reading area scrolled text is covered at rest.
+      const { top, bottom } = renderer?.scrolled ? renderer.readingArea : rootRect;
       const comfortBottom = renderer?.scrolled
         ? Math.min(
             SCROLL_COMFORT_BOTTOM_MAX_PX,
@@ -552,8 +554,7 @@ export function useTextUnitNavigator({
       return rects.every(
         (rect) =>
           (lockedAxis === "y" ||
-            (frameRect.top + rect.top >= rootRect.top - 1 &&
-              frameRect.top + rect.bottom <= rootRect.bottom - comfortBottom + 1)) &&
+            (frameRect.top + rect.top >= top - 1 && frameRect.top + rect.bottom <= bottom - comfortBottom + 1)) &&
           (lockedAxis === "x" ||
             (frameRect.left + rect.left >= rootRect.left - 1 && frameRect.left + rect.right <= rootRect.right + 1)),
       );

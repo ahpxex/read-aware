@@ -3,10 +3,12 @@
  * status bar that a phone or tablet shows with it. The shell reports the
  * status bar through the `--ra-safe-*` variables, set here as it does.
  */
+import { createScrollMotion } from "@/features/reader/lib/scroll-motion";
 import { novelFile } from "./books";
 import type { TestCase } from "./cases";
 import { assert, equal, quiet, until } from "./checks";
-import { keys } from "./input";
+import { keys, mouse } from "./input";
+import { openComic } from "./pages";
 import { openReader, type Reader } from "./reader";
 
 const STATUS_BAR = 24;
@@ -110,6 +112,67 @@ export const insetTests: TestCase[] = [
               `With the bar out of the way the text still starts at ${top} (${readingMode})`,
             ),
           );
+          await reader.unmount();
+        }
+      }),
+  },
+  {
+    name: "scrolled pages run to the window's edges, which the page covers again where they come to rest",
+    run: () =>
+      withStatusBar(async () => {
+        const STRIP = 24;
+        const middle = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        for (const [what, open] of [
+          [
+            "a novel",
+            async (props: object) => openReader({ file: novelFile(), settings: { readingMode: "scroll" }, props }),
+          ],
+          ["a comic", (props: object) => openComic({ settings: { fixedLayoutReadingMode: "scroll" }, props })],
+        ] as const) {
+          const scrollMotion = createScrollMotion();
+          const reader = await open({ scrollMotion, stripSpace: { top: true, bottom: true } });
+          await quiet(500);
+          const edges = document.querySelector<HTMLElement>("[data-ra-page-edges]");
+          assert(edges, `${what} has no covered edges`);
+          const opacity = () => Number(getComputedStyle(edges).opacity);
+          /** Whether what is under this point of the window belongs to the cover rather than to the page. */
+          const covered = (y: number) => edges.contains(document.elementFromPoint(middle.x, y));
+          const [first, last] = [2, window.innerHeight - 2];
+          const atRest = () => {
+            equal(opacity(), 1, `cover of ${what} at rest`);
+            equal(
+              [first, STATUS_BAR + STRIP - 2, STATUS_BAR + STRIP + 2, window.innerHeight - STRIP - 2, last].map(
+                covered,
+              ),
+              [true, true, false, false, true],
+              `covered heights of ${what}`,
+            );
+          };
+          atRest();
+          // The page starts below the edge, and none of its room is lost to it.
+          const start = topOfPage(reader);
+          assert(start >= STATUS_BAR + STRIP, `${what} starts at ${start}, under its header`);
+
+          let moved = false;
+          const off = scrollMotion.subscribe(() => (moved ||= scrollMotion.current()));
+          await mouse.wheel(middle, { y: 300 });
+          await until(() => assert(moved, `${what} did not scroll`));
+          await until(() => {
+            if (scrollMotion.current())
+              equal([first, last].map(covered), [false, false], `covered edges of moving ${what}`);
+            assert(!scrollMotion.current() || opacity() < 1, `The edges of ${what} stay covered while it scrolls`);
+            assert(topOfPage(reader) < STATUS_BAR, `${what} did not move up through its edge`);
+          });
+          await until(() => {
+            assert(!scrollMotion.current(), `${what} is still scrolling`);
+            atRest();
+          });
+          off();
+
+          // The covered edge is the page's margin: a tap there calls up the controls.
+          equal(reader.shell.visible, false, "controls before the tap");
+          await mouse.click({ x: middle.x, y: last });
+          await until(() => assert(reader.shell.visible, `A tap on the edge of ${what} did nothing`));
           await reader.unmount();
         }
       }),

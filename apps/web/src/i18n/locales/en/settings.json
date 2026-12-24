@@ -20,6 +20,7 @@
   "general": {
     "title": "General",
     "description": "App-wide behavior — what opens on launch, language, and desktop integration.",
+    "descriptionMobile": "App-wide behavior — what opens on launch, updates, and language.",
     "onLaunch": "On launch",
     "startView": "Start view",
     "startViewOptions": {
@@ -41,7 +42,7 @@
       },
       "autoUpdate": {
         "title": "Automatically check for updates",
-        "description": "Show a quiet notice in the main window when a new version is available."
+        "description": "Show a quiet notice when a new version is available."
       },
       "whatsNewDialog": {
         "title": "Show the \"what's new\" notice after updates",
@@ -984,11 +985,13 @@
   "menus": {
     "title": "Customize",
     "description": "Arrange the header bars, the selection menu, and the reader header & footer: drag items into position, reorder them, or tuck them away.",
+    "descriptionTouch": "Arrange the header bars, the selection menu, and the reader header & footer: tap an item to move it, reorder it, or tuck it away.",
     "more": "More",
     "shown": "Shown",
     "overflow": "Overflow menu",
     "reset": "Reset to defaults",
     "primaryNavHint": "Each page appears in one place: here or in the shelf header. Drag a page into the shelf header to take it out of the navigation.",
+    "primaryNavHintTouch": "Each page appears in one place: here or in the shelf header. Tap a page to move it to the shelf header and out of the navigation.",
     "dragHint": "Drag to reorder or move between zones. Widget items stay inline.",
     "surface": {
       "primaryNav": "Primary navigation",
@@ -997,6 +1000,7 @@
       "readerToolbar": "Reader toolbar (phone)",
       "selection": "Selection menu"
     },
+    "readerToolbar": "Reader toolbar",
     "items": {
       "search": "Search",
       "import": "Import book",

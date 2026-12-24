@@ -20,6 +20,7 @@
   "general": {
     "title": "一般",
     "description": "全應用程式的行為 — 啟動時開啟的內容、語言與桌面整合。",
+    "descriptionMobile": "全應用程式的行為 — 啟動時開啟的內容、更新與語言。",
     "onLaunch": "啟動時",
     "startView": "起始畫面",
     "startViewOptions": {
@@ -41,7 +42,7 @@
       },
       "autoUpdate": {
         "title": "自動檢查更新",
-        "description": "發現新版本時，在主介面安靜地顯示提示。"
+        "description": "發現新版本時，安靜地顯示提示。"
       },
       "whatsNewDialog": {
         "title": "更新後顯示「新內容」提示",
@@ -952,11 +953,13 @@
   "menus": {
     "title": "自訂",
     "description": "自訂頂欄、選取選單與頁首頁尾：拖曳項目到指定位置、調整順序或將其隱藏。",
+    "descriptionTouch": "自訂頂欄、選取選單與頁首頁尾：輕觸項目即可移動位置、調整順序或將其隱藏。",
     "more": "更多",
     "shown": "顯示",
     "overflow": "更多選單",
     "reset": "恢復預設",
     "primaryNavHint": "每個頁面只出現在一處：這裡或書架頂欄。把頁面拖到書架頂欄，它就會從主導覽移出。",
+    "primaryNavHintTouch": "每個頁面只出現在一處：這裡或書架頂欄。輕觸頁面，可以把它移到書架頂欄，它就會從主導覽移出。",
     "dragHint": "拖曳可排序或在區域間移動。小工具類項目固定內聯顯示。",
     "surface": {
       "primaryNav": "主導覽",
@@ -965,6 +968,7 @@
       "readerToolbar": "閱讀器底欄（手機）",
       "selection": "選取選單"
     },
+    "readerToolbar": "閱讀器底欄",
     "items": {
       "search": "搜尋",
       "import": "匯入書籍",

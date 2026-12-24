@@ -1,7 +1,8 @@
 import { ChoiceGroup, InlineError, Select, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
 import { describeError } from "@/i18n/describe-error";
 import { useGeneralSettings } from "../hooks/useGeneralSettings";
-import { isLinux, isMacOS, isWindows } from "@/platform/environment";
+import { isLinux, isMacOS, isMobileOS, isTauri, isWindows } from "@/platform/environment";
+import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
 import { LOCALES, LOCALE_LABELS, useLocale, useTranslation } from "@/i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
@@ -19,6 +20,10 @@ export function GeneralPanel() {
   const { settings, startup, busy, update, retry } = useGeneralSettings();
   const failure = startup.status === "failed" ? describeError(startup.error) : null;
   const activeLocale = useLocale();
+  // A phone has no desktop to integrate with: what is left of the group is
+  // about new versions.
+  const mobile = isMobileOS();
+  const updates = unavailableMaintenanceSurface("updates") === null;
 
   const startViewOptions = START_VIEW_VALUES.map((value) => ({
     value,
@@ -26,7 +31,10 @@ export function GeneralPanel() {
   }));
 
   return (
-    <SettingsPage title={t("general.title")} description={t("general.description")}>
+    <SettingsPage
+      title={t("general.title")}
+      description={t(mobile ? "general.descriptionMobile" : "general.description")}
+    >
       <SettingsGroup title={t("general.onLaunch")}>
         <ChoiceGroup
           label={t("general.startView")}
@@ -38,8 +46,8 @@ export function GeneralPanel() {
       </SettingsGroup>
 
       <SettingsGroup
-        title={t("general.desktopIntegration.title")}
-        description={t("general.desktopIntegration.description")}
+        title={t(mobile ? "about.updates.title" : "general.desktopIntegration.title")}
+        description={isTauri() ? undefined : t("general.desktopIntegration.description")}
       >
         {/* Mobile and browser shells have no startup registration at all. */}
         {startup.status !== "unsupported" && (
@@ -92,37 +100,45 @@ export function GeneralPanel() {
             }
           />
         )}
+        {/* Only a computer's shell takes in the files the system hands over. */}
+        {!mobile && (
+          <SettingsRow
+            title={t("general.desktopIntegration.fileAssociations.title")}
+            description={
+              isMacOS()
+                ? t("general.desktopIntegration.fileAssociations.descriptionMac")
+                : isWindows() || isLinux()
+                  ? t("general.desktopIntegration.fileAssociations.descriptionRegistration")
+                  : t("general.desktopIntegration.fileAssociations.description")
+            }
+            control={
+              <Toggle
+                aria-label={t("general.desktopIntegration.fileAssociations.title")}
+                checked={settings.fileAssociations}
+                disabled={busy}
+                onChange={(fileAssociations) => void update("fileAssociations", fileAssociations)}
+              />
+            }
+          />
+        )}
+        {/* Where the store updates the app there is nothing for it to check. */}
+        {updates && (
+          <SettingsRow
+            borderless={mobile}
+            title={t("general.desktopIntegration.autoUpdate.title")}
+            description={t("general.desktopIntegration.autoUpdate.description")}
+            control={
+              <Toggle
+                aria-label={t("general.desktopIntegration.autoUpdate.title")}
+                checked={settings.autoUpdate}
+                disabled={busy}
+                onChange={(autoUpdate) => void update("autoUpdate", autoUpdate)}
+              />
+            }
+          />
+        )}
         <SettingsRow
-          title={t("general.desktopIntegration.fileAssociations.title")}
-          description={
-            isMacOS()
-              ? t("general.desktopIntegration.fileAssociations.descriptionMac")
-              : isWindows() || isLinux()
-                ? t("general.desktopIntegration.fileAssociations.descriptionRegistration")
-                : t("general.desktopIntegration.fileAssociations.description")
-          }
-          control={
-            <Toggle
-              aria-label={t("general.desktopIntegration.fileAssociations.title")}
-              checked={settings.fileAssociations}
-              disabled={busy}
-              onChange={(fileAssociations) => void update("fileAssociations", fileAssociations)}
-            />
-          }
-        />
-        <SettingsRow
-          title={t("general.desktopIntegration.autoUpdate.title")}
-          description={t("general.desktopIntegration.autoUpdate.description")}
-          control={
-            <Toggle
-              aria-label={t("general.desktopIntegration.autoUpdate.title")}
-              checked={settings.autoUpdate}
-              disabled={busy}
-              onChange={(autoUpdate) => void update("autoUpdate", autoUpdate)}
-            />
-          }
-        />
-        <SettingsRow
+          borderless={mobile && !updates}
           title={t("general.desktopIntegration.whatsNewDialog.title")}
           description={t("general.desktopIntegration.whatsNewDialog.description")}
           control={

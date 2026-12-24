@@ -1988,7 +1988,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "type-only",
       "import"
     ],
     "rule": {
@@ -4375,24 +4374,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/MenusPanel.tsx",
-    "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "@/features/menus/state/menu-config",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {

@@ -5,6 +5,7 @@ import { menuItemMoves, menuItemPlacement, type MenuItemMove } from "../lib/menu
 import { menuConfigAtom, type MenuSurface, type SurfaceLayout } from "../state/menu-config";
 import { menuMoveFocusAtom } from "../state/menu-editor";
 import { useMenuCatalog } from "./useMenuLayouts";
+import { useMenuSurfaces } from "./useMenuSurfaces";
 import { useMovedItemFocus } from "./useMovedItemFocus";
 
 /** One entry of an item's move menu. */
@@ -26,7 +27,7 @@ export function useMenuItemMoves(surface: MenuSurface) {
     setFocusRequest(null),
   );
 
-  const surfaceName = (target: MenuSurface) => t(`menus.surface.${target}`);
+  const { surfaceName } = useMenuSurfaces();
   /** A zone's name, as its list is labelled. */
   const zoneName = (target: MenuSurface, zone: keyof SurfaceLayout) =>
     zone === "overflow" ? t("menus.zones.overflow", { surface: surfaceName(target) }) : surfaceName(target);

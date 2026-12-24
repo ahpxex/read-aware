@@ -6,20 +6,27 @@
  * (docs/plugins/plugin-system.md §7).
  */
 import { useTranslation } from "@/i18n";
-import { HeaderFooterEditor, HeaderFooterEnabledToggle, ReaderToolbarPlacementChoice } from "@/features/menus";
+import {
+  HeaderFooterEditor,
+  HeaderFooterEnabledToggle,
+  ReaderToolbarPlacementChoice,
+  useMenuSurfaces,
+} from "@/features/menus";
 import { MenuSurfaceEditor } from "@/features/menus/components/MenuSurfaceEditor";
-import type { MenuSurface } from "@/features/menus/state/menu-config";
+import { hasCoarsePointer } from "@/platform/environment";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 
-const SURFACES: MenuSurface[] = ["primaryNav", "shelfHeader", "readerHeader", "readerToolbar", "selection"];
-
 export function MenusPanel() {
   const { t } = useTranslation("settings");
+  const { surfaces, surfaceName } = useMenuSurfaces();
   return (
-    <SettingsPage title={t("menus.title")} description={t("menus.description")}>
-      {SURFACES.map((surface) => (
-        <SettingsGroup key={surface} title={t(`menus.surface.${surface}` as never)}>
+    <SettingsPage
+      title={t("menus.title")}
+      description={t(hasCoarsePointer() ? "menus.descriptionTouch" : "menus.description")}
+    >
+      {surfaces.map((surface) => (
+        <SettingsGroup key={surface} title={surfaceName(surface)}>
           {surface === "readerToolbar" && (
             <div className="mb-4">
               <ReaderToolbarPlacementChoice />

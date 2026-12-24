@@ -20,6 +20,7 @@
   "general": {
     "title": "通用",
     "description": "全局行为——启动时打开的内容、语言以及桌面集成。",
+    "descriptionMobile": "全局行为——启动时打开的内容、更新和语言。",
     "onLaunch": "启动时",
     "startView": "起始视图",
     "startViewOptions": {
@@ -41,7 +42,7 @@
       },
       "autoUpdate": {
         "title": "自动检查更新",
-        "description": "发现新版本时，在主界面安静地显示提示。"
+        "description": "发现新版本时，安静地显示提示。"
       },
       "whatsNewDialog": {
         "title": "更新后显示“新内容”提示",
@@ -952,11 +953,13 @@
   "menus": {
     "title": "自定义",
     "description": "自定义顶栏、选区菜单与页眉页脚：拖动条目到指定位置、调整顺序或将其隐藏。",
+    "descriptionTouch": "自定义顶栏、选区菜单与页眉页脚：轻点条目即可移动位置、调整顺序或将其隐藏。",
     "more": "更多",
     "shown": "显示",
     "overflow": "更多菜单",
     "reset": "恢复默认",
     "primaryNavHint": "每个页面只出现在一处：这里或书架顶栏。把页面拖到书架顶栏，它就会从主导航移出。",
+    "primaryNavHintTouch": "每个页面只出现在一处：这里或书架顶栏。轻点页面，可以把它移到书架顶栏，它就会从主导航移出。",
     "dragHint": "拖动可排序或在区域间移动。挂件类条目固定内联显示。",
     "surface": {
       "primaryNav": "主导航",
@@ -965,6 +968,7 @@
       "readerToolbar": "阅读器底栏（手机）",
       "selection": "选区菜单"
     },
+    "readerToolbar": "阅读器底栏",
     "items": {
       "search": "搜索",
       "import": "导入书籍",

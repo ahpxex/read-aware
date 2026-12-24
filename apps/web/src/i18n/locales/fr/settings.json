@@ -20,6 +20,7 @@
   "general": {
     "title": "Général",
     "description": "Comportement global de l’application — ce qui s’ouvre au démarrage, la langue et l’intégration au bureau.",
+    "descriptionMobile": "Comportement global de l’application — ce qui s’ouvre au démarrage, les mises à jour et la langue.",
     "onLaunch": "Au démarrage",
     "startView": "Vue de démarrage",
     "startViewOptions": {
@@ -41,7 +42,7 @@
       },
       "autoUpdate": {
         "title": "Rechercher automatiquement les mises à jour",
-        "description": "Afficher un avis discret dans la fenêtre principale lorsqu’une nouvelle version est disponible."
+        "description": "Afficher un avis discret lorsqu’une nouvelle version est disponible."
       },
       "whatsNewDialog": {
         "title": "Afficher la note « nouveautés » après les mises à jour",
@@ -1016,11 +1017,13 @@
   "menus": {
     "title": "Personnaliser",
     "description": "Personnalisez les barres, le menu de sélection et l'en-tête/pied de page : glissez les éléments en place, réordonnez-les ou masquez-les.",
+    "descriptionTouch": "Personnalisez les barres, le menu de sélection et l'en-tête/pied de page : touchez un élément pour le déplacer, le réordonner ou le masquer.",
     "more": "Plus",
     "shown": "Affichés",
     "overflow": "Menu de dépassement",
     "reset": "Rétablir",
     "primaryNavHint": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque. Faites glisser une page dans la barre de la bibliothèque pour la retirer de la navigation.",
+    "primaryNavHintTouch": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque. Touchez une page pour la déplacer dans la barre de la bibliothèque et la retirer de la navigation.",
     "dragHint": "Glissez pour réordonner ou déplacer. Les widgets restent en ligne.",
     "surface": {
       "primaryNav": "Navigation principale",
@@ -1029,6 +1032,7 @@
       "readerToolbar": "Barre d’outils du lecteur (mobile)",
       "selection": "Menu de sélection"
     },
+    "readerToolbar": "Barre d’outils du lecteur",
     "items": {
       "search": "Rechercher",
       "import": "Importer",

@@ -20,6 +20,8 @@ export {
   type MenuOverflowEntry,
 } from "./components/MenuOverflow";
 export { useMenuCatalog, useMenuLayouts } from "./hooks/useMenuLayouts";
+// Settings → Customize lists the surfaces this device has.
+export { useMenuSurfaces } from "./hooks/useMenuSurfaces";
 // Pages are described once for the navigation, the shelf header and the
 // command palette's "Go to" section.
 export { useDestination, useDestinations, type Destination } from "./hooks/useDestinations";

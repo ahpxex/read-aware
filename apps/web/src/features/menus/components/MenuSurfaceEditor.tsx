@@ -33,6 +33,7 @@ import {
 } from "@/features/plugins";
 import { TextAppIcon } from "@/components/TextAppIcon";
 import { useTextServices } from "@/hooks/useTextServices";
+import { hasCoarsePointer } from "@/platform/environment";
 import { useMenuCatalog } from "../hooks/useMenuLayouts";
 import { useMenuItemMoves } from "../hooks/useMenuItemMoves";
 import { CORE_MENU_ITEMS, coreDestination } from "../lib/menu-registry";
@@ -208,59 +209,63 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
   );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        {/* The bar, as it renders live: icon buttons + the dots trigger. */}
-        <div
-          role="list"
-          aria-label={zoneName(surface, "visible")}
-          {...dropTarget("visible", null)}
-          className={cn(
-            "flex min-h-[2.5rem] min-w-0 flex-1 items-center rounded-surface border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-1",
-            labelBar ? "justify-center gap-1" : "gap-0.5",
-          )}
-        >
-          {layout.visible.map((id, index) => {
-            const item = itemById.get(id);
-            if (!item) return null;
-            if (labelBar) {
-              return (
-                <Fragment key={id}>
-                  {index > 0 && (
-                    <span aria-hidden="true" className="select-none font-sans text-sm text-fg-subtle/50">
-                      /
-                    </span>
-                  )}
-                  {arrangeable(item, "visible", {
-                    trigger: item.label,
-                    className: "whitespace-nowrap px-1.5 py-1 font-sans text-sm font-medium text-fg hover:bg-fg/5",
-                  })}
-                </Fragment>
-              );
-            }
-            return arrangeable(item, "visible", {
-              trigger: item.icon,
-              label: item.label,
-              tooltip: item.caption ? `${item.label} · ${item.caption}` : item.label,
-              className: "h-8 w-8 shrink-0 items-center justify-center text-fg-muted hover:bg-fg/5 hover:text-fg",
-            });
-          })}
-          {!labelBar && (
-            <span
-              aria-hidden="true"
-              className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center text-fg-subtle"
-            >
-              <DotsThreeVertical size={18} weight="bold" />
-            </span>
-          )}
-        </div>
-        <Button size="sm" variant="ghost" onClick={() => resetSurfaceLayout(surface)}>
-          {t("menus.reset")}
-        </Button>
+    // A phone's bar takes the whole width, its reset button a line of its own:
+    // beside each other they leave no room for a full bar.
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      {/* The bar, as it renders live: icon buttons + the dots trigger. */}
+      <div
+        role="list"
+        aria-label={zoneName(surface, "visible")}
+        {...dropTarget("visible", null)}
+        className={cn(
+          "flex min-h-[2.5rem] min-w-0 flex-wrap items-center rounded-surface border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-1",
+          labelBar ? "justify-center gap-1" : "gap-0.5",
+        )}
+      >
+        {layout.visible.map((id, index) => {
+          const item = itemById.get(id);
+          if (!item) return null;
+          if (labelBar) {
+            return (
+              <Fragment key={id}>
+                {index > 0 && (
+                  <span aria-hidden="true" className="select-none font-sans text-sm text-fg-subtle/50">
+                    /
+                  </span>
+                )}
+                {arrangeable(item, "visible", {
+                  trigger: item.label,
+                  className: "whitespace-nowrap px-1.5 py-1 font-sans text-sm font-medium text-fg hover:bg-fg/5",
+                })}
+              </Fragment>
+            );
+          }
+          return arrangeable(item, "visible", {
+            trigger: item.icon,
+            label: item.label,
+            tooltip: item.caption ? `${item.label} · ${item.caption}` : item.label,
+            className: "h-8 w-8 shrink-0 items-center justify-center text-fg-muted hover:bg-fg/5 hover:text-fg",
+          });
+        })}
+        {!labelBar && (
+          <span aria-hidden="true" className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center text-fg-subtle">
+            <DotsThreeVertical size={18} weight="bold" />
+          </span>
+        )}
       </div>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="order-last justify-self-end sm:order-none"
+        onClick={() => resetSurfaceLayout(surface)}
+      >
+        {t("menus.reset")}
+      </Button>
 
       {labelBar ? (
-        <Caption className="text-fg-subtle">{t("menus.primaryNavHint")}</Caption>
+        <Caption className="text-fg-subtle sm:col-span-2">
+          {t(hasCoarsePointer() ? "menus.primaryNavHintTouch" : "menus.primaryNavHint")}
+        </Caption>
       ) : (
         // The overflow menu, opened beneath the dots — drop here to tuck away.
         <div
@@ -268,7 +273,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
           aria-label={zoneName(surface, "overflow")}
           {...dropTarget("overflow", null)}
           className={cn(
-            "ml-auto mr-12 w-56 rounded-surface border bg-[var(--ra-main-surface-color)] p-1",
+            "ml-auto mr-2 w-56 rounded-surface border bg-[var(--ra-main-surface-color)] p-1 sm:col-span-2 sm:mr-12",
             layout.overflow.length === 0
               ? "border-dashed border-border"
               : "border-border shadow-[0_4px_16px_-6px_rgba(28,25,23,0.15)]",

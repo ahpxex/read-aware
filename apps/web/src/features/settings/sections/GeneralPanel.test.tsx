@@ -81,3 +81,22 @@ test("a general setting saves while the startup registration cannot be read, and
   expect(app.screen.queryByRole("status")).toBeNull();
   expect(app.screen.getByRole("alert").textContent).not.toContain("denied");
 });
+
+const PHONES = {
+  "an iPhone": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
+  "an Android phone": "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36",
+};
+for (const [phone, userAgent] of Object.entries(PHONES)) {
+  test(`${phone} is offered only what it can do`, async () => {
+    Object.defineProperty(app.window.navigator, "userAgent", { configurable: true, value: userAgent });
+    await app.render(<GeneralPanel />);
+    await app.screen.findByRole("switch", { name: WHATS_NEW });
+    expect(app.screen.queryByText(/desktop/i)).toBeNull();
+    // Nothing takes in a file another app hands over, and there is no window to close.
+    for (const name of ["File associations", "Launch at startup", "Keep running in the background"])
+      expect(app.screen.queryByRole("switch", { name })).toBeNull();
+    // The App Store updates the iPhone's app.
+    const updates = app.screen.queryByRole("switch", { name: "Automatically check for updates" });
+    expect(updates !== null).toBe(phone === "an Android phone");
+  });
+}

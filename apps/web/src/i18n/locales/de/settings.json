@@ -20,6 +20,7 @@
   "general": {
     "title": "Allgemein",
     "description": "App-weites Verhalten — was beim Start geöffnet wird, Sprache und Desktop-Integration.",
+    "descriptionMobile": "App-weites Verhalten — was beim Start geöffnet wird, Updates und Sprache.",
     "onLaunch": "Beim Start",
     "startView": "Startansicht",
     "startViewOptions": {
@@ -41,7 +42,7 @@
       },
       "autoUpdate": {
         "title": "Automatisch nach Updates suchen",
-        "description": "Bei einer neuen Version einen dezenten Hinweis im Hauptfenster anzeigen."
+        "description": "Bei einer neuen Version einen dezenten Hinweis anzeigen."
       },
       "whatsNewDialog": {
         "title": "Hinweis nach Updates anzeigen",
@@ -984,11 +985,13 @@
   "menus": {
     "title": "Anpassen",
     "description": "Kopfleisten, Auswahlmenü und Kopf-/Fußzeile anpassen: Einträge an Position ziehen, ordnen oder ausblenden.",
+    "descriptionTouch": "Kopfleisten, Auswahlmenü und Kopf-/Fußzeile anpassen: Tippe auf einen Eintrag, um ihn zu verschieben, neu zu ordnen oder auszublenden.",
     "more": "Mehr",
     "shown": "Sichtbar",
     "overflow": "Überlaufmenü",
     "reset": "Zurücksetzen",
     "primaryNavHint": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste. Zieh eine Seite in die Regal-Kopfleiste, um sie aus der Hauptnavigation zu nehmen.",
+    "primaryNavHintTouch": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste. Tippe auf eine Seite, um sie aus der Hauptnavigation in die Regal-Kopfleiste zu verschieben.",
     "dragHint": "Ziehen zum Ordnen oder Verschieben. Widgets bleiben inline.",
     "surface": {
       "primaryNav": "Hauptnavigation",
@@ -997,6 +1000,7 @@
       "readerToolbar": "Reader-Werkzeugleiste (Smartphone)",
       "selection": "Auswahlmenü"
     },
+    "readerToolbar": "Reader-Werkzeugleiste",
     "items": {
       "search": "Suche",
       "import": "Importieren",

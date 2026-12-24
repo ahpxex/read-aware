@@ -4,7 +4,7 @@ import { ReaderJumpReturn } from "./ReaderJumpReturn";
 /**
  * The way back offered after a jump in the open book — from a search hit, a
  * note, the contents, a link or the progress bar. It floats over the bottom
- * of the page until taken or dismissed.
+ * of the page for a while, unless it is taken or dismissed first.
  */
 const meta = {
   title: "Interface/Reader/ReaderJumpReturn",

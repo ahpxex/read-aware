@@ -20,6 +20,7 @@ import { MENU_CONFIG_KEY } from "@/features/menus/state/menu-config";
 import { READER_TOOLBAR_PLACEMENT_KEY } from "@/features/menus/state/reader-toolbar-placement";
 import { pluginDialogAtom, registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
 import { BACK_REQUEST_EVENT, claimBackRequest } from "@/platform/back-navigation";
+import { JUMP_RETURN_SHOWN_MS } from "../hooks/useJumpReturn";
 import { useReaderControls } from "../hooks/useReaderControls";
 import { DEFAULT_PANEL_LAYOUT, updateReaderPanelLayout } from "../lib/reader-panel-layout";
 import { setReaderPinned } from "../lib/reader-pins";
@@ -420,6 +421,71 @@ test("a jump offers the way back to the page it left, until it is taken or dismi
   expect(offered()).toBe(false);
   expect(jumps).toHaveLength(before);
   expect(readingRuntime.snapshot().sessionId).toBe(sessionId);
+});
+
+/** Holds the window's timers of `delay`, to pass at the test's word; every other one runs as it does. */
+function holdTimers(delay: number) {
+  const { setTimeout: set, clearTimeout: clear } = app.window;
+  const held = new Map<number, { left: number; run: () => void }>();
+  let next = -1;
+  app.window.setTimeout = ((run: () => void, ms?: number, ...args: unknown[]) => {
+    if (ms !== delay) return set.call(app.window, run, ms, ...args);
+    held.set(next, { left: delay, run });
+    return next--;
+  }) as typeof set;
+  app.window.clearTimeout = ((id?: number) => {
+    if (id === undefined || !held.delete(id)) clear.call(app.window, id);
+  }) as typeof clear;
+  return {
+    pass(ms: number) {
+      for (const [id, timer] of [...held]) {
+        timer.left -= ms;
+        if (timer.left > 0) continue;
+        held.delete(id);
+        timer.run();
+      }
+    },
+    restore() {
+      app.window.setTimeout = set;
+      app.window.clearTimeout = clear;
+    },
+  };
+}
+
+test("the way back leaves the page by itself, comes back with the controls, and stays under a pointer", async () => {
+  await installWindow();
+  const cursor = { anchor: "epubcfi(/6/4!/4/2)", location: { current: 298, total: 480 } } as ReadingCursor;
+  const { sessionId } = await openReader({ readingCursor: cursor });
+  const clock = holdTimers(JUMP_RETURN_SHOWN_MS);
+  try {
+    const group = () => app.screen.queryByRole("group", { name: "Return to where you were", hidden: true });
+    // Faded out it is invisible, so neither a press nor the keyboard finds it.
+    const over = () => group() !== null && !group()!.classList.contains("invisible");
+    const controls = (shown: boolean) =>
+      act(async () => void (await readingRuntime.setControls(shown, undefined, { sessionId })));
+    await controls(false);
+    await act(async () => {
+      await readingRuntime.navigate({ cfi: "epubcfi(/6/8!/4/2)" }, undefined, "user");
+    });
+    expect(over()).toBe(true);
+    await act(async () => clock.pass(JUMP_RETURN_SHOWN_MS - 1));
+    expect(over()).toBe(true);
+    await act(async () => clock.pass(1));
+    expect(over()).toBe(false);
+
+    // Called up again, the controls bring it with them, for as long again.
+    await controls(true);
+    expect(over()).toBe(true);
+    // A pointer resting on it keeps it, however long, and leaving starts the time over.
+    await app.user.hover(group()!);
+    await act(async () => clock.pass(JUMP_RETURN_SHOWN_MS * 3));
+    expect(over()).toBe(true);
+    await app.user.unhover(group()!);
+    await act(async () => clock.pass(JUMP_RETURN_SHOWN_MS));
+    expect(over()).toBe(false);
+  } finally {
+    clock.restore();
+  }
 });
 
 test("a book removed from the library takes no new bookmarks, and offers to keep it", async () => {

@@ -183,7 +183,7 @@ export function ReaderShellOverlay({
   const progressMarks = useMemo(() => buildProgressMarks(tocEntries), [tocEntries]);
   // After a jump (a search hit, a note, a chapter, a link, the progress bar):
   // the way back to where the reading stopped.
-  const jumpReturn = useJumpReturn(readingCursor);
+  const jumpReturn = useJumpReturn(readingCursor, visible);
 
   // Docked TOC + chat panels persist per book (restored when the book reopens).
   // Phone-width sheets and the appearance popover are transient: they close
@@ -1078,7 +1078,13 @@ export function ReaderShellOverlay({
             )}
           </div>
           {jumpReturn.origin && (
-            <ReaderJumpReturn page={jumpReturn.origin.page} onBack={jumpReturn.goBack} onDismiss={jumpReturn.dismiss} />
+            <ReaderJumpReturn
+              page={jumpReturn.origin.page}
+              shown={jumpReturn.shown}
+              onHold={jumpReturn.hold}
+              onBack={jumpReturn.goBack}
+              onDismiss={jumpReturn.dismiss}
+            />
           )}
         </div>
         {/* Side panel (left): the contents or the notes. A phone shows them in

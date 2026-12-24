@@ -5020,7 +5020,7 @@ catalog used by product Agent tools and granted plugins:
 
 | Path | Values | Effect |
 | --- | --- | --- |
-| `general.receiveReminders` | boolean | Whether this device rings reminders. Reminders themselves are synced library data; this only decides whether this device notifies, so a second computer can keep them silently. Default true |
+| `general.receiveReminders` | boolean | Whether this device rings reminders. Reminders themselves are synced library data; this only decides whether this device notifies, so a second device can keep them silently. Default true |
 | `general.keepRunningInBackground` | boolean | Desktop: closing the main window hides it, and ReadAware stays in the menu bar / system tray (Open, Quit) so reminders still ring; the Dock icon reopens it on macOS. Quitting still flushes first. Default false; read-only elsewhere, and a write there rejects `platform/desktop-only` |
 
 Book and `all-books` targets reject. The native shell reads `receiveReminders`

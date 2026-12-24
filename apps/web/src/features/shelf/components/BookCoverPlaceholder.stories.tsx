@@ -42,6 +42,22 @@ export const LongTitle: Story = {
   ),
 };
 
+/** Covers as narrow as a phone's shelf and the book's details draw them: a long word still stands on one line. */
+export const Narrow: Story = {
+  args: { title: "Refactoring: Improving the Design of Existing Code", author: "Martin Fowler", format: "epub" },
+  render: (args) => (
+    <div className="flex gap-4">
+      {["w-[113px]", "w-24"].map((width) => (
+        <div key={width} className={width}>
+          <div className="aspect-[2/3] w-full overflow-hidden rounded-mark">
+            <BookCoverPlaceholder {...args} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
 /** Title only — no author or format metadata. */
 export const NoAuthor: Story = {
   args: { title: "Invisible Cities" },

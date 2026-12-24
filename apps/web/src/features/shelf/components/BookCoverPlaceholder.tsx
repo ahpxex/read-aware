@@ -2,6 +2,7 @@ import { cn } from "@read-aware/ui/cn";
 import { BookOpen } from "@phosphor-icons/react";
 import { useTranslation } from "@/i18n";
 import type { BookFormat } from "@/features/library/lib/library-types";
+import { coverTitleSize } from "../lib/cover-title-size";
 
 type BookCoverPlaceholderProps = {
   title: string;
@@ -62,32 +63,45 @@ export function BookCoverPlaceholder({ title, author, format, className, compact
     <div
       role="img"
       aria-label={t("book.cover", { title })}
-      className={cn("flex h-full w-full select-none flex-col justify-between p-4", surface.bg, className)}
+      // A size container: the text fits itself to the cover, from a wide
+      // desktop shelf to three books across a phone.
+      className={cn("@container h-full w-full overflow-hidden select-none", surface.bg, className)}
     >
-      {format && (
-        <span className={cn("font-sans text-[10px] font-medium uppercase tracking-wide", surface.meta)}>{format}</span>
-      )}
+      <div className="flex h-full flex-col justify-between p-[10%]">
+        {format && (
+          <span className={cn("font-sans text-[10px] font-medium uppercase tracking-wide", surface.meta)}>
+            {format}
+          </span>
+        )}
 
-      <div className="flex min-h-0 flex-1 items-center">
-        <span
-          className={cn(
-            "line-clamp-5 break-words font-serif font-medium leading-snug [text-wrap:balance]",
-            // A long title (an uncleaned file name at worst) steps down a
-            // size instead of shouting five clipped lines.
-            title.length > 48 ? "text-sm" : "text-base",
-            surface.title,
-          )}
-        >
-          {title}
-        </span>
-      </div>
-
-      {author && (
-        <div className="space-y-2">
-          <div className={cn("h-px w-8", surface.rule)} />
-          <span className={cn("line-clamp-2 block font-sans text-[11px] leading-tight", surface.meta)}>{author}</span>
+        <div className="flex min-h-0 flex-1 items-center">
+          <span
+            className={cn(
+              "line-clamp-5 min-w-0 break-words font-serif font-medium leading-snug [text-wrap:balance]",
+              // Where the engine has no container units, and the size below is dropped.
+              title.length > 48 ? "text-sm" : "text-base",
+              surface.title,
+            )}
+            style={{ fontSize: coverTitleSize(title) }}
+          >
+            {title}
+          </span>
         </div>
-      )}
+
+        {author && (
+          <div className="space-y-2 @max-[8rem]:space-y-1">
+            <div className={cn("h-px w-8", surface.rule)} />
+            <span
+              className={cn(
+                "line-clamp-2 block font-sans text-[11px] leading-tight @max-[8rem]:line-clamp-1",
+                surface.meta,
+              )}
+            >
+              {author}
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

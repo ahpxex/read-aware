@@ -57,6 +57,13 @@ async function expectNoComputerWords(app: DeviceApp, screen: string): Promise<vo
   }).toPass();
 }
 
+/** Whether a line parts the navigation at the bottom from the page above it. */
+function navigationLine(app: DeviceApp): Promise<boolean> {
+  return app
+    .getByRole("navigation", { name: "Primary navigation" })
+    .evaluate((nav) => getComputedStyle(nav).borderTopColor !== "rgba(0, 0, 0, 0)");
+}
+
 /** Which end of the screen the primary navigation is at, whether it runs to the edge, and whether the page ends above it. */
 function navigationPlace(app: DeviceApp): Promise<{ side: "top" | "bottom"; toEdge: boolean; underPage: boolean }> {
   return app.evaluate(() => {
@@ -257,6 +264,8 @@ export function phoneSuite(
         await goTo(app, page);
         await expect(app.getByRole("heading", { name: page, level: 1 })).toBeVisible();
         assert(await placed()).toEqual({ side: "bottom", toEdge: true, underPage: true });
+        // None of these pages is longer than the screen: nothing continues under the bar.
+        await expect(async () => assert(await navigationLine(app)).toBe(false)).toPass();
       }
       await button("More").click();
       await button("Select books").click();

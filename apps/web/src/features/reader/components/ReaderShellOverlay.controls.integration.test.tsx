@@ -17,7 +17,7 @@ import { seedLocalKV } from "@tests/helpers/local-kv";
 import { readingRuntime } from "@/domain/reading-runtime";
 import type { LibraryBook } from "@/features/library";
 import { MENU_CONFIG_KEY } from "@/features/menus/state/menu-config";
-import { READER_TOOLBAR_PLACEMENT_KEY } from "@/features/menus/state/reader-toolbar-placement";
+import { READER_TOOLBAR_PLACEMENT_KEY } from "@/features/menus/state/bar-placement";
 import { pluginDialogAtom, registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
 import { BACK_REQUEST_EVENT, claimBackRequest } from "@/platform/back-navigation";
 import { JUMP_RETURN_SHOWN_MS } from "../hooks/useJumpReturn";

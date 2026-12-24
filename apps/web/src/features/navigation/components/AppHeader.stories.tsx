@@ -503,3 +503,41 @@ export const PhoneLineOnScroll: Story = {
     await expect(navStart()).toBe(start);
   },
 };
+
+/**
+ * A phone whose navigation is a bar at the bottom: the header names the page,
+ * at the page's margin, and keeps two of the page's own actions. The
+ * destinations the bar has no slot for are in the dots menu.
+ */
+export const PhoneNavigationAtBottom: Story = {
+  globals: PhoneWidth.globals,
+  args: { activeTopNav: "agent", actions: conversationActions, navigationPlacement: "bottom" },
+  decorators: [...(PhoneWidth.decorators as Decorator[]), withAtoms(seed(headerActionsAtom, pluginActions))],
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { level: 1, name: "Agent" })).toBeVisible();
+    await expect(canvas.queryByRole("navigation")).toBeNull();
+    for (const name of ["Search", "New conversation", "Export conversation"])
+      await expect(canvas.getByRole("button", { name })).toBeVisible();
+    await expect(await moreRows(canvasElement)).toContain("Clear conversation");
+  },
+};
+
+/** The same header with both status chips beside the page's name. */
+export const PhoneNavigationAtBottomWithSyncAndUpdate: Story = {
+  ...PhoneWithSyncAndUpdate,
+  args: { leadingStatus: syncAndUpdate, navigationPlacement: "bottom" },
+};
+
+/** The statistics open with a heading of their own, so the header only leads back. */
+export const PhoneNavigationAtBottomOnStats: Story = {
+  globals: PhoneWidth.globals,
+  args: { activeTopNav: "stats", navigationPlacement: "bottom" },
+  decorators: PhoneWidth.decorators,
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    await expect(within(canvasElement).queryByRole("heading")).toBeNull();
+    await expect(within(canvasElement).getByRole("button", { name: "Back to shelf" })).toBeVisible();
+  },
+};

@@ -7,10 +7,11 @@
  */
 import { useTranslation } from "@/i18n";
 import {
+  BarPlacementChoice,
   HeaderFooterEditor,
   HeaderFooterEnabledToggle,
-  ReaderToolbarPlacementChoice,
   useMenuSurfaces,
+  usePrimaryNavPlacementOffered,
 } from "@/features/menus";
 import { MenuSurfaceEditor } from "@/features/menus/components/MenuSurfaceEditor";
 import { hasCoarsePointer } from "@/platform/environment";
@@ -20,6 +21,7 @@ import { SettingsPage } from "../components/SettingsPage";
 export function MenusPanel() {
   const { t } = useTranslation("settings");
   const { surfaces, surfaceName } = useMenuSurfaces();
+  const navPlacementOffered = usePrimaryNavPlacementOffered();
   return (
     <SettingsPage
       title={t("menus.title")}
@@ -27,9 +29,9 @@ export function MenusPanel() {
     >
       {surfaces.map((surface) => (
         <SettingsGroup key={surface} title={surfaceName(surface)}>
-          {surface === "readerToolbar" && (
+          {(surface === "readerToolbar" || (surface === "primaryNav" && navPlacementOffered)) && (
             <div className="mb-4">
-              <ReaderToolbarPlacementChoice />
+              <BarPlacementChoice surface={surface} />
             </div>
           )}
           <MenuSurfaceEditor surface={surface} />

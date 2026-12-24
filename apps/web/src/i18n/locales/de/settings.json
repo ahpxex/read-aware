@@ -1041,7 +1041,7 @@
       "hideItem": "{{item}} ausblenden",
       "showItem": "{{item}} anzeigen"
     },
-    "toolbarPlacement": {
+    "barPlacement": {
       "label": "Position",
       "bottom": "Unten",
       "top": "Oben"

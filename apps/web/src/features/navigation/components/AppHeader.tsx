@@ -1,17 +1,24 @@
 import { Fragment, type ReactNode, type RefObject } from "react";
 import { useAtom } from "jotai";
 import { CaretLeft, MagnifyingGlass } from "@phosphor-icons/react";
-import { IconButton, Tooltip } from "@read-aware/ui";
+import { Heading, IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useTranslation } from "@/i18n";
 import { desktopChromeKind, type DesktopChromeKind } from "@/platform/environment";
 import { activeCollectionAtom, type TopNav } from "@/state/ui";
-import { MenuOverflow, type MenuOverflowAction, type MenuOverflowEntry } from "@/features/menus";
+import {
+  CORE_DESTINATIONS,
+  MenuOverflow,
+  type BarPlacement,
+  type MenuOverflowAction,
+  type MenuOverflowEntry,
+} from "@/features/menus";
 import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { useScrolledUnder } from "../hooks/useScrolledUnder";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
+import { splitBottomNav } from "../lib/bottom-nav";
 import { headerMenuGroups, type HeaderActionEntry, type HeaderViewControl } from "../lib/header-actions";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { WindowCaptionControls } from "./WindowCaptionControls";
@@ -49,6 +56,9 @@ type AppHeaderProps = {
   /** The page area right below the header. On phones the header's line shows
    *  only while something in it has scrolled under the header. */
   contentRef?: RefObject<HTMLElement | null>;
+  /** "bottom" on a phone whose primary navigation is a bar of its own
+   *  (`BottomNavigation`): the header then names the page instead. */
+  navigationPlacement?: BarPlacement;
 };
 
 /**
@@ -58,7 +68,9 @@ type AppHeaderProps = {
  * navigation does not hold — stay at the edges instead of competing with it.
  *
  * Phone widths retain the compact primary navigation and search, while the
- * rest of the utility cluster moves into one overflow menu.
+ * rest of the utility cluster moves into one overflow menu. A phone may have
+ * its navigation at the bottom instead (`navigationPlacement`): the page's name
+ * then takes its place here, and the page's own actions have more of the row.
  */
 export function AppHeader({
   activeTopNav,
@@ -74,6 +86,7 @@ export function AppHeader({
   actions,
   chrome = desktopChromeKind(),
   contentRef,
+  navigationPlacement = "top",
 }: AppHeaderProps) {
   const { t } = useTranslation("nav");
   const isPhone = usePhoneViewport();
@@ -104,11 +117,13 @@ export function AppHeader({
   // inline search icon, then the surface's one inline action, and only then
   // the navigation's own tail (the current page stays).
   const actionCount = actions?.length ?? 0;
+  const navAtBottom = isPhone && navigationPlacement === "bottom";
   // On phones a contextual surface keeps ONE inline action — its primary —
   // no matter how many it supplies or how much width the measurement finds:
   // the navigation owns a phone header, and a row of surface icons
-  // visibly squeezes it. Everything else stays reachable from the dots menu.
-  const phoneActionCap = Math.min(actionCount, 1);
+  // visibly squeezes it. A page's name leaves room for a second one.
+  // Everything else stays reachable from the dots menu.
+  const phoneActionCap = Math.min(actionCount, navAtBottom ? 2 : 1);
   // Desktop: the surface's actions, then the shelf items — one row that
   // collapses from its tail, so the page's own controls stay inline longest.
   const clusterEntries = [...(actions ?? []), ...shelfEntries.visible];
@@ -117,26 +132,26 @@ export function AppHeader({
   const { containerRef, fixedLeftRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible } =
     useHeaderClusterCapacity(
       isPhone ? 1 + phoneActionCap : clusterEntries.length,
-      isPhone
+      isPhone && !navAtBottom
         ? { ids: primaryDestinations.map((destination) => destination.id), activeId: activeDestinationId }
         : undefined,
     );
   // Phones: what the navigation cannot fit once the icons are gone joins the
-  // dots menu, first in it — never a scroll area with no visible edge.
+  // dots menu, first in it — never a scroll area with no visible edge. So does
+  // what the bottom bar has no slot for.
   const shownDestinations = navVisible
     ? primaryDestinations.filter((destination) => navVisible.includes(destination.id))
     : primaryDestinations;
-  const foldedDestinationRows: MenuOverflowEntry[] = navVisible
-    ? primaryDestinations
-        .filter((destination) => !navVisible.includes(destination.id))
-        .map((destination) => ({
-          id: destination.id,
-          label: destination.label,
-          icon: destination.icon(16, false),
-          disabled: !destination.enabled,
-          run: () => onTopNavChange(destination.topNav),
-        }))
-    : [];
+  const foldedDestinations = navAtBottom
+    ? splitBottomNav(primaryDestinations, activeTopNav).folded
+    : primaryDestinations.filter((destination) => !shownDestinations.includes(destination));
+  const foldedDestinationRows: MenuOverflowEntry[] = foldedDestinations.map((destination) => ({
+    id: destination.id,
+    label: destination.label,
+    icon: destination.icon(16, false),
+    disabled: !destination.enabled,
+    run: () => onTopNavChange(destination.topNav),
+  }));
   // Contextual actions collapse from the tail; on phones the search icon
   // folds FIRST (it stays reachable from the dots menu either way).
   const inlineActionCap = isPhone ? Math.min(phoneActionCap, capacity) : Math.min(actionCount, capacity);
@@ -168,6 +183,11 @@ export function AppHeader({
       pages: foldedDestinationRows,
       commands: moreCommands ?? [],
     });
+    // The statistics, like a plugin's page, open with a heading of their own.
+    const page =
+      navAtBottom &&
+      activeTopNav !== "stats" &&
+      CORE_DESTINATIONS.find((destination) => destination.topNav === activeTopNav);
     return (
       <header
         className={cn(
@@ -200,21 +220,33 @@ export function AppHeader({
                 icon={<CaretLeft size={18} weight="regular" aria-hidden="true" />}
               />
             )}
-            {leadingStatus}
+            {!navAtBottom && leadingStatus}
           </span>
-          <div
-            ref={navBoxRef}
-            className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {shownDestinations.length > 0 && (
-              <PrimaryNavigation
-                compact
-                destinations={shownDestinations}
-                activeTopNav={activeTopNav}
-                onNavigate={onTopNavChange}
-              />
-            )}
-          </div>
+          {navAtBottom ? (
+            // The status chips follow the name, which starts at the page's margin like the page itself.
+            <div ref={navBoxRef} className="flex h-full min-w-0 items-center gap-2 overflow-hidden">
+              {page && (
+                <Heading as="h1" size="xl" className="pl-1 font-serif font-normal whitespace-nowrap">
+                  {t(`header.${page.labelKey}`)}
+                </Heading>
+              )}
+              {leadingStatus}
+            </div>
+          ) : (
+            <div
+              ref={navBoxRef}
+              className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {shownDestinations.length > 0 && (
+                <PrimaryNavigation
+                  compact
+                  destinations={shownDestinations}
+                  activeTopNav={activeTopNav}
+                  onNavigate={onTopNavChange}
+                />
+              )}
+            </div>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 pointer-coarse:gap-3">
             {/* Search yields to the overflow menu first; contextual actions
                 collapse next, from the tail; the navigation's tail last. */}
@@ -250,7 +282,7 @@ export function AppHeader({
             useHeaderClusterCapacity), so folding never feeds back into it. */}
         <div aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden">
           <div ref={navMeasureRef} className="w-max">
-            {primaryDestinations.length > 0 && (
+            {!navAtBottom && primaryDestinations.length > 0 && (
               <PrimaryNavigation
                 compact
                 destinations={primaryDestinations}

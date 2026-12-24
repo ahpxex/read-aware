@@ -1012,7 +1012,7 @@
       "hideItem": "{{item}}を非表示",
       "showItem": "{{item}}を表示"
     },
-    "toolbarPlacement": {
+    "barPlacement": {
       "label": "位置",
       "bottom": "下部",
       "top": "上部"

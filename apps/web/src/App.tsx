@@ -15,7 +15,10 @@ import { useStartupBook } from "./features/library/hooks/useStartupBook";
 import { BOOK_FILE_ACCEPT } from "./features/library/lib/pick-book-files";
 import type { LibraryBook } from "./features/library/lib/library-types";
 import { AppHeader } from "./features/navigation/components/AppHeader";
+import { BottomNavigation } from "./features/navigation/components/BottomNavigation";
 import { usePrimaryDestinations } from "./features/navigation/hooks/usePrimaryDestinations";
+import { useScreenKeyboard } from "./features/navigation/hooks/useScreenKeyboard";
+import { usePrimaryNavPlacement } from "./features/menus";
 import { useAgentHeaderActions } from "./features/agent/hooks/useAgentHeaderActions";
 import { threadsPaletteOpenAtom } from "./features/agent/state/threads-palette";
 import { usePluginAgentHeaderEntries } from "./features/plugins/hooks/usePluginAgentHeaderEntries";
@@ -189,6 +192,13 @@ function App() {
   }, [closeBook, reader.selectedBook, setActiveGlobalThreadId, setActiveTopNav]);
 
   const primaryDestinations = usePrimaryDestinations();
+  // A phone's navigation at the bottom gives its place to the bar of what is
+  // selected on the shelf, and to the keyboard.
+  const navigationPlacement = usePrimaryNavPlacement();
+  const keyboardOpen = useScreenKeyboard();
+  const bottomNavShown = !(activeTopNav === "shelf" && shelfSelecting);
+  const bottomNavStands =
+    navigationPlacement === "bottom" && primaryDestinations.length > 0 && bottomNavShown && !keyboardOpen;
   const selectPrimaryDestination = useCallback(
     (index: number) => {
       // The reader owns the screen; surface switching underneath it would be
@@ -513,13 +523,18 @@ function App() {
             moreCommands={activeTopNav === "shelf" ? shelfCommands : undefined}
             actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
             contentRef={pageAreaRef}
+            navigationPlacement={navigationPlacement}
           />
 
           {/* The page column clears a display cutout or navigation bar at the
               window's sides; nothing inside it has those insets left to clear. */}
           <div
             ref={pageAreaRef}
-            className="flex min-h-0 flex-1 flex-col pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]"
+            className={cn(
+              "flex min-h-0 flex-1 flex-col pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]",
+              // The navigation below the page clears the home indicator for it.
+              bottomNavStands && "[--ra-safe-bottom:0px]",
+            )}
           >
             <ScrollArea className="h-full min-h-0 flex-1 [--ra-safe-left:0px] [--ra-safe-right:0px]">
               {/* The shelf stays mounted while another page shows, hidden in an
@@ -581,6 +596,20 @@ function App() {
               )}
             </ScrollArea>
           </div>
+
+          {navigationPlacement === "bottom" && (
+            <BottomNavigation
+              destinations={primaryDestinations}
+              activeTopNav={activeTopNav}
+              shown={bottomNavShown}
+              keyboardOpen={keyboardOpen}
+              onNavigate={(topNav) => {
+                // Pressed again, the page's own entry leads back to its start.
+                if (topNav === "shelf" && activeTopNav === "shelf") setActiveCollectionId(null);
+                setActiveTopNav(topNav);
+              }}
+            />
+          )}
         </main>
       )}
 

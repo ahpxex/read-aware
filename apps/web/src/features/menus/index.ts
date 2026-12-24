@@ -7,9 +7,10 @@
 // Settings → Customize embeds the header/footer strip arrangement editor.
 export { HeaderFooterEditor, HeaderFooterEnabledToggle } from "./components/HeaderFooterEditor";
 
-// Settings → Menus offers, and the phone reader follows, the toolbar's placement.
-export { ReaderToolbarPlacementChoice } from "./components/ReaderToolbarPlacementChoice";
-export { readerToolbarPlacementAtom, type ReaderToolbarPlacement } from "./state/reader-toolbar-placement";
+// Settings → Menus offers, and a phone's shell and reader follow, where their bars sit.
+export { BarPlacementChoice } from "./components/BarPlacementChoice";
+export { usePrimaryNavPlacement, usePrimaryNavPlacementOffered } from "./hooks/usePrimaryNavPlacement";
+export { readerToolbarPlacementAtom, type BarPlacement } from "./state/bar-placement";
 
 // The app header renders the primary navigation and the shelf header from
 // the resolved layouts, and shares the generic dots menu.

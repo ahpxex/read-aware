@@ -1041,7 +1041,7 @@
       "hideItem": "Hide {{item}}",
       "showItem": "Show {{item}}"
     },
-    "toolbarPlacement": {
+    "barPlacement": {
       "label": "Position",
       "bottom": "Bottom",
       "top": "Top"

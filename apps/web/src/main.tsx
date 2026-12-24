@@ -3,6 +3,7 @@
 import { installedPolyfills } from "./platform/polyfills";
 import { applyPlatformAttributes, disableNativeContextMenu, isIsolatedInstance } from "./platform/environment";
 import { keepFocusedFieldInView } from "./platform/keyboard-room";
+import { watchScreenKeyboard } from "./platform/screen-keyboard";
 import { syncAndroidSafeArea } from "./platform/safe-area";
 import { recoverPluginUpdates } from "./platform/plugin-update-recovery";
 import { hydrateLocalStore } from "./platform/local-store";
@@ -29,6 +30,7 @@ applyPlatformAttributes();
 disableNativeContextMenu();
 syncAndroidSafeArea();
 keepFocusedFieldInView();
+watchScreenKeyboard();
 // Before anything can fail: uncaught errors and unhandled rejections must
 // reach the file log even when they happen mid-boot.
 installGlobalErrorLogging();

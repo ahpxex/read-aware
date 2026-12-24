@@ -1070,7 +1070,7 @@
       "hideItem": "Ocultar {{item}}",
       "showItem": "Mostrar {{item}}"
     },
-    "toolbarPlacement": {
+    "barPlacement": {
       "label": "Posición",
       "bottom": "Abajo",
       "top": "Arriba"

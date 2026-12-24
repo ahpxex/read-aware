@@ -1099,7 +1099,7 @@
       "hideItem": "Скрыть {{item}}",
       "showItem": "Показать {{item}}"
     },
-    "toolbarPlacement": {
+    "barPlacement": {
       "label": "Расположение",
       "bottom": "Внизу",
       "top": "Вверху"

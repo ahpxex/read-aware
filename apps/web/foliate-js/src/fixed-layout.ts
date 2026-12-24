@@ -240,6 +240,13 @@ export class FixedLayout extends HTMLElement {
       this.#updateStackWindow("scroll", feedback?.position === this.scrollTop ? feedback.context : {});
     }, 32);
   };
+  // The pages of the stack run past under the reader's hand (see the
+  // paginator's `scroll-move`); a position set here is a jump, or the stack
+  // settling around a reader who stays where they are.
+  #onScrollMove = () => {
+    if (this.scrolled && this.#stackScrollFeedback?.position !== this.scrollTop)
+      this.dispatchEvent(new Event("scroll-move"));
+  };
   // A zoomed page's sharp overlay follows the viewport, in either flow.
   #onScrollDetail = () => this.#scheduleDetail();
   constructor() {
@@ -273,6 +280,7 @@ export class FixedLayout extends HTMLElement {
 
     this.#observer.observe(this);
     this.addEventListener("scroll", this.#onStackScroll, { passive: true });
+    this.addEventListener("scroll", this.#onScrollMove, { passive: true });
     this.addEventListener("scroll", this.#onScrollDetail, { passive: true });
     for (const name of ["wheel", "touchstart", "keydown"])
       this.addEventListener(name, this.#clearScrollFeedback, { capture: true, passive: true });
@@ -2066,6 +2074,7 @@ export class FixedLayout extends HTMLElement {
     this.#observer.disconnect();
     this.inputBridge = undefined;
     this.removeEventListener("scroll", this.#onStackScroll);
+    this.removeEventListener("scroll", this.#onScrollMove);
     this.removeEventListener("scroll", this.#onScrollDetail);
     this.#clearFrameCache();
   }

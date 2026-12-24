@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { ReaderHeaderFooter } from "@/features/reader/components/ReaderHeaderFooter";
 import type { FoliateRelocateDetail } from "@/features/reader/lib/foliate-engine";
+import { createScrollMotion } from "@/features/reader/lib/scroll-motion";
 import { createPageTurns, type PagePlace } from "@/features/reader/lib/turning-pages";
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import { NOVEL_CHAPTERS, novelFile } from "./books";
@@ -364,6 +365,56 @@ export const turningTests: TestCase[] = [
       await quiet();
       equal(pageTurns.current(), null, "pages");
       equal(reader.told.fractions.length > 0, true, "place reported");
+    },
+  },
+  {
+    name: "scrolled text is in motion while the reader scrolls it, and never for a jump or on its own",
+    async run() {
+      const scrollMotion = createScrollMotion();
+      const told: boolean[] = [];
+      scrollMotion.subscribe(() => told.push(scrollMotion.current()));
+      const reader = await openReader({
+        file: novelFile(),
+        settings: { readingMode: "scroll" },
+        props: { scrollMotion },
+      });
+      // The text around the place is laid out meanwhile, above it as well.
+      await quiet(1000);
+      equal(told, [], "motion of a book just opened");
+
+      for (const [what, act] of [
+        ["the wheel", () => mouse.wheel(MIDDLE, { y: 200 })],
+        ["PageDown", () => keys.press("PageDown")],
+        ["PageUp", () => keys.press("PageUp")],
+      ] as const) {
+        told.length = 0;
+        const places = reader.told.fractions.length;
+        await act();
+        await until(() => equal(told, [true, false], `motion by ${what}`));
+        assert(reader.told.fractions.length > places, `At rest after ${what} before its place was reported`);
+      }
+
+      told.length = 0;
+      await reader.set({ chapterNavigationRequest: { href: NOVEL_CHAPTERS.two.href, requestId: 1 } });
+      await inChapter(reader, "two");
+      await quiet(1000);
+      await reader.set({ fractionNavigationRequest: { fraction: 0.2, requestId: 1 } });
+      await inChapter(reader, "one");
+      await quiet(1000);
+      equal(told, [], "motion of a jump");
+    },
+  },
+  {
+    name: "pages that turn are never scrolling",
+    async run() {
+      const scrollMotion = createScrollMotion();
+      let moved = 0;
+      scrollMotion.subscribe(() => (moved += 1));
+      const reader = await openReader({ file: novelFile(), props: { scrollMotion } });
+      await turns(reader, 1, () => keys.press("ArrowRight"), "ArrowRight");
+      await turns(reader, 1, () => mouse.wheel(MIDDLE, { y: 120 }), "a wheel notch");
+      await quiet();
+      equal(moved, 0, "motions");
     },
   },
   {

@@ -335,7 +335,10 @@ export class Paginator extends HTMLElement {
     this.#footer = templateElement("footer");
 
     this.#observer.observe(this.#container);
-    this.#container.addEventListener("scroll", () => this.dispatchEvent(new Event("scroll")));
+    this.#container.addEventListener("scroll", () => {
+      this.dispatchEvent(new Event("scroll"));
+      if (this.#scrolledByReader) this.#moved();
+    });
     // Window maintenance follows the raw scroll position, once per frame:
     // the debounced relocation below deliberately skips anchor scrolls.
     this.#container.addEventListener(
@@ -1037,13 +1040,26 @@ export class Paginator extends HTMLElement {
     const min = rtl ? offset - b : offset - a;
     const max = rtl ? offset + a : offset + b;
     element[scrollProp] = Math.max(min, Math.min(max, element[scrollProp] + delta));
-    this.#pageMoved();
+    this.#moved();
   }
-  /** READAWARE: tell the host, in the same frame, that the page moved under a
-   * drag or a turn's animation, so what it draws around the text can move with
-   * it. The browser's own scroll event comes a frame late. */
-  #pageMoved() {
-    if (!this.scrolled) this.dispatchEvent(new Event("page-move"));
+  /** Whether scrolled text stands where the reader's own scrolling brought it.
+   * A position set here is a jump, or the layout settling around a reader who
+   * stays where they are; and while a chapter replaces another, the browser
+   * moves the emptied surface back to its start. */
+  get #scrolledByReader() {
+    return (
+      this.scrolled &&
+      this.#building === undefined &&
+      !this.#scrollSuspensions &&
+      this.#scrollFeedback?.position !== this.#container[this.scrollProp]
+    );
+  }
+  /** READAWARE: tell the host that the text moves under the reader's hand.
+   * `page-move`: under a drag or a turn's animation, in the same frame, so what
+   * the host draws around the text can move with it (the browser's own scroll
+   * event comes a frame late). `scroll-move`: scrolled text runs past. */
+  #moved() {
+    this.dispatchEvent(new Event(this.scrolled ? "scroll-move" : "page-move"));
   }
   /**
    * READAWARE: where the pages are, for a host that draws around them; null
@@ -1222,7 +1238,7 @@ export class Paginator extends HTMLElement {
       return animate(element[scrollProp], offset, 300, easeOutQuad, (x) => {
         element[scrollProp] = x;
         this.#scrollFeedback = { position: element[scrollProp], context };
-        this.#pageMoved();
+        this.#moved();
       }).then(() => {
         this.#scrollBounds = [offset, this.atStart ? 0 : size, this.atEnd ? 0 : size];
         this.#afterScroll(reason, context);

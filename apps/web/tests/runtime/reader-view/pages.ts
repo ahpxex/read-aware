@@ -1,6 +1,7 @@
 /** Books laid out page by page: a comic, and a PDF with text. */
 import { onAppEvent } from "@/platform/app-events";
 import { getFixedLayoutViews, saveFixedLayoutZoom } from "@/domain/reading-zoom";
+import { createScrollMotion } from "@/features/reader/lib/scroll-motion";
 import { makePDFFixture } from "@tests/fixtures/foliate-pdf";
 import { comicFile, novelFile } from "./books";
 import type { TestCase } from "./cases";
@@ -257,11 +258,17 @@ export const pageTests: TestCase[] = [
   {
     name: "in a scrolled comic the wheel scrolls from page to page",
     async run() {
-      const reader = await openComic({ settings: { fixedLayoutReadingMode: "scroll" } });
+      const scrollMotion = createScrollMotion();
+      const told: boolean[] = [];
+      scrollMotion.subscribe(() => told.push(scrollMotion.current()));
+      const reader = await openComic({ settings: { fixedLayoutReadingMode: "scroll" }, props: { scrollMotion } });
+      await quiet(1000);
+      equal(told, [], "motion of a book just opened");
       const start = reader.place();
       assert(reader.view().renderer?.getAttribute("flow") === "scrolled", "The comic opened in pages");
       for (let push = 0; push < 4; push++) await mouse.wheel(MIDDLE, { y: 400 });
       await until(() => assert(reader.place() > start, "The book did not scroll on"));
+      await until(() => equal(told, [true, false], "motion by the wheel"));
     },
   },
   {

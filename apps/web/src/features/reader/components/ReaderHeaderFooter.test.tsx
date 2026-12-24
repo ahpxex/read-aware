@@ -9,11 +9,13 @@ import {
   BatteryWarning,
   type Icon,
 } from "@phosphor-icons/react";
+import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import type { HeaderFooterLayout } from "../lib/header-footer-layout";
+import type { ScrollMotion } from "../lib/scroll-motion";
 import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
 
 let app: AppDom;
@@ -66,6 +68,34 @@ test("under the controls the strips fade and keep their place", async () => {
   expect([header().style.opacity, footer().style.opacity]).toEqual(["0", "0"]);
   await app.render(strips());
   expect([header().style.opacity, footer().style.opacity]).toEqual(["1", "1"]);
+});
+
+test("while the text scrolls past the strips step aside, and come back at rest", async () => {
+  let scrolling = false;
+  const told = new Set<() => void>();
+  const scroll = (next: boolean) =>
+    act(() => {
+      scrolling = next;
+      for (const changed of told) changed();
+    });
+  const scrollMotion: ScrollMotion = {
+    current: () => scrolling,
+    subscribe: (changed) => {
+      told.add(changed);
+      return () => told.delete(changed);
+    },
+    attach: () => () => {},
+  };
+  const opacity = () => [header().style.opacity, footer().style.opacity];
+  await app.render(strips({ scrollMotion }));
+  expect(opacity()).toEqual(["1", "1"]);
+  await scroll(true);
+  expect(opacity()).toEqual(["0", "0"]);
+  await scroll(false);
+  expect(opacity()).toEqual(["1", "1"]);
+  // At rest under the controls they stay away.
+  await app.render(strips({ scrollMotion, dimmed: true }));
+  expect(opacity()).toEqual(["0", "0"]);
 });
 
 const BATTERY: Array<[level: number, charging: boolean, icon: Icon, text: string]> = [

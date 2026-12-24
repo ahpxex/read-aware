@@ -15,6 +15,7 @@ import type { HeaderFooterItem } from "@/domain/settings/header-footer-settings"
 import { READER_STRIP_HEIGHT_PX, type HeaderFooterBand, type HeaderFooterLayout } from "../lib/header-footer-layout";
 import { useReaderHeaderFooter } from "../hooks/useReaderHeaderFooter";
 import type { PageTurns } from "../lib/turning-pages";
+import type { ScrollMotion } from "../lib/scroll-motion";
 import type { BatteryStatus } from "@/platform/battery";
 
 const WINDOW_SIDE_MARGINS = {
@@ -44,6 +45,9 @@ type ReaderHeaderFooterProps = {
   /** The open book's pages. While they slide sideways the strips are part of
    *  them: each page has its own, and they turn together with the text. */
   pageTurns?: PageTurns;
+  /** The open book's scrolling. While the text runs past, the strips fade out
+   *  as they do under the toolbars, and come back where it comes to rest. */
+  scrollMotion?: ScrollMotion;
   /** The chapter title of a page, by its table of contents entry. */
   chapterTitleAt?: (href: string | null) => string | null;
 };
@@ -57,6 +61,7 @@ type StripPage = {
 };
 
 const noPages = () => null;
+const atRest = () => false;
 const neverChanges = () => () => {};
 
 function batteryIcon({ level, charging }: BatteryStatus): Icon {
@@ -85,6 +90,7 @@ export function ReaderHeaderFooter({
   currentPage,
   totalPages,
   pageTurns,
+  scrollMotion,
   chapterTitleAt,
 }: ReaderHeaderFooterProps) {
   const { t } = useTranslation("reader");
@@ -96,6 +102,7 @@ export function ReaderHeaderFooter({
   const { now, battery } = useReaderHeaderFooter({ time: wants.has("time"), battery: wants.has("battery") });
 
   const turning = useSyncExternalStore(pageTurns?.subscribe ?? neverChanges, pageTurns?.current ?? noPages);
+  const scrolling = useSyncExternalStore(scrollMotion?.subscribe ?? neverChanges, scrollMotion?.current ?? atRest);
   const pagesRef = useRef<HTMLDivElement>(null);
   // Moved without rendering, in the frame the engine moves the text in; and
   // placed anew with every page that comes to rest, before it is painted.
@@ -151,7 +158,7 @@ export function ReaderHeaderFooter({
           paddingLeft: sideMargins.left,
           paddingRight: sideMargins.right,
           color: palette.muted,
-          opacity: dimmed ? 0 : 1,
+          opacity: dimmed || scrolling ? 0 : 1,
         } satisfies CSSProperties
       }
     >

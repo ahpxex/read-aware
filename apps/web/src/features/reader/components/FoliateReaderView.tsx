@@ -119,6 +119,7 @@ import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
 import { DEFAULT_READER_SETTINGS, readingModeForBook } from "@/features/settings/lib/reader-settings";
 import { restoreReadingPosition } from "../lib/restore-reading-position";
 import type { PageTurns } from "../lib/turning-pages";
+import type { ScrollMotion } from "../lib/scroll-motion";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { useReferencePreview } from "../hooks/useReferencePreview";
 import { attachReadingEngine, waitForReadingPaint } from "../lib/reading-engine-adapter";
@@ -176,6 +177,8 @@ type FoliateReaderViewProps = {
   floatingTopBar?: boolean;
   /** Told of the open book's pages, for what turns with them outside the engine. */
   pageTurns?: PageTurns;
+  /** Told while the open book's text scrolls past, for what steps aside meanwhile. */
+  scrollMotion?: ScrollMotion;
   /** Leave the reader for the shelf — offered on the end-of-book screen. */
   onCloseReader?: () => void;
   onRetryOpen?: () => void;
@@ -345,6 +348,7 @@ export function FoliateReaderView({
   stripSpace = { top: false, bottom: false },
   floatingTopBar = false,
   pageTurns,
+  scrollMotion,
   onCloseReader,
   onRetryOpen,
   onContentClick,
@@ -2654,6 +2658,7 @@ export function FoliateReaderView({
         defer(() => renderer?.removeEventListener("edge", onEdge));
 
         if (pageTurns) defer(pageTurns.attach(view));
+        if (scrollMotion) defer(scrollMotion.attach(view));
         view.addEventListener("relocate", onRelocate);
         view.addEventListener("load", onLoad);
         view.addEventListener("enter-layout", onEnterLayout);

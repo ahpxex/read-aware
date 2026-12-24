@@ -28,6 +28,7 @@ import { ReaderFailureView } from "./ReaderFailureView";
 import { resolveHeaderFooterLayout } from "../lib/header-footer-layout";
 import { findTocIndexForHref } from "../lib/epub-utils";
 import { createPageTurns } from "../lib/turning-pages";
+import { createScrollMotion } from "../lib/scroll-motion";
 import { headerFooterSettingsAtom } from "@/state/ui";
 import { isMobileOS } from "@/platform/environment";
 import { readerRecoveryAction } from "../lib/reader-failure";
@@ -153,6 +154,7 @@ export function ReaderWorkspace({
     [readerToc],
   );
   const [pageTurns] = useState(createPageTurns);
+  const [scrollMotion] = useState(createScrollMotion);
   const recovery = readerLoadError ? readerRecoveryAction(readerLoadError) : null;
   const recoveryAction =
     recovery === "retry"
@@ -303,6 +305,7 @@ export function ReaderWorkspace({
             shellVisible={overlayVisible}
             stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
             pageTurns={pageTurns}
+            scrollMotion={scrollMotion}
             floatingTopBar={!headerPinned && (!isPhone || headerFooterLayout.header != null)}
             onCloseReader={closeReader}
             onRetryOpen={() => onRetryOpen(selectedBook)}
@@ -372,6 +375,7 @@ export function ReaderWorkspace({
             chapterTitle={chapterTitleAt(currentChapterHref)}
             chapterTitleAt={chapterTitleAt}
             pageTurns={pageTurns}
+            scrollMotion={scrollMotion}
             progress={readerProgress}
             currentPage={currentPage}
             totalPages={totalPages}

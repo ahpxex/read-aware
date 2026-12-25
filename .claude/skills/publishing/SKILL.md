@@ -195,6 +195,18 @@ groups 里照常列出。title 是无标点短语，body 写清楚现在去哪�
 照着 HEAD 的真实界面写（先在运行中的应用里看一眼）。键放在 `summary` 与
 `groups` 之间；8 个语言的通知条数必须一致，否则预渲染报 drift。
 
+**整篇写成一封信**（2026-12-25 起，用户定的）。每个正式版的条目都带 `letter`：
+`{greeting, opening: [段落], closing: [段落], signature}`。问候和几句话开头（代替 summary 显示，
+summary 仍要写，一句话），`notices` 与 `groups` 是信的正文，`closing` 和落款收尾。口吻是开发者写给读者：
+平实、具体，不喊口号。
+- `thanks`: `[{name, body}]`，致谢这版里被采纳的反馈：`gh issue list` 里自上个版本以来的
+  issue，逐条核对真的修了才写，`name` 用对方的 GitHub 名，`body` 说清报了什么、现在怎样。没有就不写这个字段。
+- 信以用户的名义发出，**英文和简体中文初稿要先给用户看过再发版**；其余语言机翻，人名和落款不译。
+- 节日发的版本可以加 `occasion`（目前只有 `"christmas"`：版本号旁一棵松树，打开时下一场雪）。
+  应用里另有一张表 `apps/web/src/features/update/lib/version-codename.ts` 的 `OCCASIONS`，要随 bump commit 加上。
+- 弹窗在升级后只出现一次、内容实时取自官网，所以官网条目要在 release 公开之前上线。
+- GitHub release 的 changelog 用同一封信的英文版，致谢处写 `@用户名`（会通知到本人）并附 issue 号。
+
 流程（**agent 只手写英文，7 个非英语语言一律机翻，不许自己手写**）：
 
 1. 在 `en.site.json` 的 `changelog.entries` 开头加英文条目（通常是第 4 步

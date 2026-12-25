@@ -78,10 +78,15 @@ export async function makePDFFixture(size: [number, number] = [600, 800], more =
   return new Uint8Array(await pdf.save({ useObjectStreams: false }));
 }
 
-/** `count` pages that are each one picture edge to edge, no two alike, as a scanned book's are. */
-export async function makeScannedPDFFixture(count: number): Promise<Uint8Array<ArrayBuffer>> {
+/**
+ * `count` pages that are each one picture edge to edge, no two alike, as a
+ * scanned book's are; `size` is the picture's, in pixels.
+ */
+export async function makeScannedPDFFixture(
+  count: number,
+  [width, height]: readonly [number, number] = [300, 400],
+): Promise<Uint8Array<ArrayBuffer>> {
   const pdf = await PDFDocument.create();
-  const [width, height] = [300, 400];
   for (let i = 0; i < count; i++) {
     const page = pdf.addPage([600, 800]);
     const pixels = new Uint8Array(width * height * 3).map((_, at) => (at * 7 + i * 31) % 251);

@@ -1,6 +1,6 @@
 import type { BookFile } from "@foliate/book";
 import { makePDFFixture, makeScannedPDFFixture } from "../fixtures/foliate-pdf";
-import { anchorRangeOf } from "./runtime-assertions";
+import { anchorRangeOf, canvasPixels } from "./runtime-assertions";
 
 type Modules = {
   pdf: typeof import("@foliate/pdf");
@@ -332,8 +332,8 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
       const originalCount = doc.querySelectorAll(".textLayer span").length;
       const original = doc.querySelector("canvas");
       if (!original) throw new Error("PDF has no canvas");
-      const pixels = original.getContext("2d")?.getImageData(0, 0, original.width, original.height).data;
-      if (!pixels?.some((value, i) => i % 4 !== 3 && value < 80)) throw new Error("Blank PDF raster");
+      const pixels = canvasPixels(original);
+      if (!pixels.some((value, i) => i % 4 !== 3 && value < 80)) throw new Error("Blank PDF raster");
       renderer.setPageColors({ background: "#101010", foreground: "#eeeeee" });
       await waitFor(
         "PDF palette redraw",
@@ -342,7 +342,7 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
       );
       equal(anchorRangeOf(view.resolveCFI(cfi), doc).toString(), "world");
       const canvas = doc.querySelector("canvas")!;
-      const background = canvas.getContext("2d")!.getImageData(5, 5, 1, 1).data;
+      const background = canvasPixels(canvas, 5, 5, 1, 1);
       if (Math.abs(background[0] - 16) > 2) throw new Error(`Wrong painted PDF background: ${background[0]}`);
       const link = doc.querySelector<HTMLAnchorElement>(".annotationLayer a");
       if (!link) throw new Error("PDF link annotation is missing");
@@ -376,12 +376,7 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
           ?.doc.querySelector<HTMLCanvasElement>("#canvas > canvas");
       const pixel = (index: number, x: number, y: number) => {
         const canvas = raster(index)!;
-        return Array.from(
-          canvas
-            .getContext("2d")!
-            .getImageData(Math.round(x * canvas.width), Math.round(y * canvas.height), 1, 1)
-            .data.slice(0, 3),
-        );
+        return Array.from(canvasPixels(canvas, x * canvas.width, y * canvas.height, 1, 1).slice(0, 3));
       };
       const near = (actual: number[], expected: number[], what: string) => {
         if (actual.some((channel, i) => Math.abs(channel - expected[i]) > 3))
@@ -457,6 +452,63 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
       equal(held(), 0, "pictures held once the book is closed");
       equal(drawn(), 0, "canvases held once the book is closed");
     });
+
+  // What a drawn page costs is its pixels: pages as wide as a large screen
+  // may not be kept by the dozen, however short the document.
+  for (const flow of ["paginated", "scrolled"] as const)
+    await check(
+      `PDF ${flow}: the pages kept drawn share a budget, and a book at rest keeps the shown one`,
+      async () => {
+        const pages = 10;
+        const book = await modules.pdf.makePDF(new File([await makeScannedPDFFixture(pages)], "scan.pdf"));
+        const view = new modules.view.View();
+        const [width, height] = [2800, 2000].map((pixels) => Math.round(pixels / devicePixelRatio));
+        view.style.cssText = `display:block;position:fixed;left:0;top:0;width:${width}px;height:${height}px;opacity:0;pointer-events:none;z-index:-1`;
+        document.body.append(view);
+        try {
+          await view.open(book);
+          const renderer = view.renderer;
+          if (!(renderer instanceof modules.fixed.FixedLayout)) throw new Error("Wrong renderer");
+          renderer.setLayout(flow, 1);
+          renderer.setZoom({ fit: "width", factor: 1 });
+          // Every page drawn so far, wherever the renderer keeps it.
+          const canvases = new Map<HTMLCanvasElement, number>();
+          renderer.addEventListener("rendered", (event) => {
+            const { index } = (event as CustomEvent<{ index: number }>).detail;
+            for (const { doc, index: at } of renderer.getContents())
+              if (at === index) for (const canvas of doc.querySelectorAll("canvas")) canvases.set(canvas, index);
+          });
+          const kept = () => [
+            ...new Set([...canvases].filter(([canvas]) => canvas.width > 0).map(([, index]) => index)),
+          ];
+          const settled = async () => {
+            let last = "";
+            await waitFor("the pages around the reader", () => {
+              const now = kept().join();
+              const same = !!now && now === last;
+              last = now;
+              return same;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 300));
+          };
+          for (let page = 0; page < 6; page++) {
+            await view.goTo(page);
+            await waitFor(`page ${page}`, () => kept().includes(page));
+          }
+          await settled();
+          if (kept().length > 4) throw new Error(`${kept().length} pages of ${pages} stay drawn: ${kept().join(", ")}`);
+          renderer.setAtRest(true);
+          await waitFor(`only the shown page, ${kept().join(", ")} kept`, () => kept().length === 1);
+          equal(kept()[0], 5, "the page kept at rest");
+          renderer.setAtRest(false);
+          await waitFor("the next page again", () => kept().includes(6));
+        } finally {
+          await view.close();
+          view.remove();
+          await book.destroy();
+        }
+      },
+    );
 
   for (const synchronous of [false, true])
     await check(

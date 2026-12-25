@@ -23,15 +23,20 @@ import {
   type PanAxis,
 } from "./fixed-zoom.js";
 
-// READAWARE: rendering budgets, canvas-memory driven. A PDF page rastered at
-// fit-width on a Retina display runs ~12–17 MB of RGBA; a dozen live pages
-// ≈ 150–200 MB, which WKWebView tolerates — rastering a whole 200-page scan
-// would not be. Documents at or under FULL_RENDER_MAX_SPREADS keep every page
-// alive once rendered; larger ones keep a window around the reading position.
+// READAWARE: rendering budgets, canvas-memory driven. What a page kept drawn
+// costs is its pixels: 8 MB of RGBA for one fitted to a small window, 35 MB
+// fitted to the width of a laptop's screen, and about as much again in the
+// compositor's layers. So the pages kept drawn around the reader share a
+// budget of device pixels, and a count bounds them where they are small.
+// Documents at or under FULL_RENDER_MAX_SPREADS that fit the budget keep
+// every page alive once rendered; others keep a window around the reading
+// position.
+const WARM_PIXELS = 48 * 1024 * 1024;
 const FULL_RENDER_MAX_SPREADS = 12;
 
-// Paged flows: spreads prerendered around the current one, and the LRU cap on
-// live cached spreads beyond which the farthest are dropped.
+// Paged flows: spreads prerendered around the current one, which are kept
+// whatever they cost, and the LRU cap on live cached spreads beyond which the
+// farthest are dropped.
 const PRELOAD_SPREADS_AHEAD = 2;
 const PRELOAD_SPREADS_BEHIND = 1;
 const CACHE_MAX_SPREADS = 10;
@@ -44,6 +49,10 @@ const STACK_AHEAD_VIEWPORTS = 2.5;
 const STACK_BEHIND_VIEWPORTS = 1.5;
 const STACK_KEEP_AHEAD_VIEWPORTS = 5;
 const STACK_KEEP_BEHIND_VIEWPORTS = 3;
+// A viewport is as costly as its screen is large: where this many of them
+// outgrow the budget, every distance above shrinks to fit, down to this share.
+const STACK_KEPT_VIEWPORTS = STACK_KEEP_BEHIND_VIEWPORTS + 1 + STACK_KEEP_AHEAD_VIEWPORTS;
+const STACK_LEAST_REACH = 0.4;
 
 // READAWARE: zoom rastering. A live zoom (a pinch, a ctrl+wheel stream)
 // re-presents the pages' current rasters at every step and rasters anew only
@@ -215,6 +224,8 @@ export class FixedLayout extends HTMLElement {
   #lru: number[] = [];
   #frameGeneration = 0;
   #preloadToken = 0;
+  /** Nobody is reading: only what is shown stays drawn (see `setAtRest`). */
+  #atRest = false;
   // READAWARE: scrolled-flow page stack. One sized slot per spread keeps the
   // scrollbar honest for the whole document; a slot holds a live frame only
   // while the reader is near it. `#stack` entries:
@@ -782,13 +793,33 @@ export class FixedLayout extends HTMLElement {
     if (at >= 0) this.#lru.splice(at, 1);
     this.#lru.push(spreadIndex);
   }
+  /** The device pixels a page laid out at `width` × `height` CSS pixels is drawn with. */
+  #pixels(width: number, height: number) {
+    return width * height * devicePixelRatio ** 2;
+  }
+  /** How many spreads like the one shown the budget has room for. */
+  get #affordable() {
+    let pixels = 0;
+    for (const frame of [this.#left, this.#right, this.#center]) {
+      if (!frame?.width || !this.#side) continue;
+      const { scale } = this.#scaleFor(this.#left, this.#right, this.#center, this.#side);
+      pixels += this.#pixels(frame.width * scale, frame.height * scale);
+    }
+    return pixels ? Math.floor(WARM_PIXELS / pixels) : Infinity;
+  }
+  /** Whether every page of this short document may stay drawn. */
+  get #keepsAll() {
+    const total = this.#spreads.length;
+    return !this.#atRest && total <= FULL_RENDER_MAX_SPREADS && total <= this.#affordable;
+  }
   #evict() {
-    const cap = this.#spreads.length <= FULL_RENDER_MAX_SPREADS ? Infinity : CACHE_MAX_SPREADS;
+    const cap = this.#atRest ? 1 : this.#keepsAll ? Infinity : Math.min(CACHE_MAX_SPREADS, this.#affordable);
     if (this.#liveFrames.size <= cap) return;
     // Never evict the spread being read or its immediate window — those
     // are exactly the ones a turn is about to need.
-    const keep = new Set();
-    for (let i = this.#index - PRELOAD_SPREADS_BEHIND; i <= this.#index + PRELOAD_SPREADS_AHEAD; i++) keep.add(i);
+    const keep = new Set([this.#index, this.#displayedIndex]);
+    if (!this.#atRest)
+      for (let i = this.#index - PRELOAD_SPREADS_BEHIND; i <= this.#index + PRELOAD_SPREADS_AHEAD; i++) keep.add(i);
     for (const victim of [...this.#lru]) {
       if (this.#liveFrames.size <= cap) break;
       if (keep.has(victim)) continue;
@@ -799,9 +830,25 @@ export class FixedLayout extends HTMLElement {
       this.#lru.splice(this.#lru.indexOf(victim), 1);
     }
   }
+  /**
+   * READAWARE: a book nobody is reading keeps only the page it shows drawn.
+   * The host sets this while it holds the reader ready out of sight; the
+   * pages around the shown one are drawn again once it is back.
+   */
+  setAtRest(atRest: boolean) {
+    if (atRest === this.#atRest) return;
+    this.#atRest = atRest;
+    if (this.scrolled) this.#updateStackWindow("layout", this.#positionContext);
+    else if (this.#index >= 0) {
+      // Also ends a preload under way.
+      this.#preloadToken++;
+      this.#evict();
+      this.#schedulePreload();
+    }
+  }
   // READAWARE: warm the spreads a reader is about to turn to. Small books
-  // (≤ FULL_RENDER_MAX_SPREADS) prerender completely, nearest first; larger
-  // books keep a sliding window. Strictly sequential, and starting only
+  // that fit the budget prerender completely, nearest first; larger books
+  // keep a sliding window. Strictly sequential, and starting only
   // after the visible spread's own renders settle, so preloading never
   // competes with the page being read for the PDF worker. A newer
   // navigation bumps the token and the stale chain stops where it is —
@@ -810,9 +857,9 @@ export class FixedLayout extends HTMLElement {
     const token = ++this.#preloadToken;
     const origin = this.#index;
     const total = this.#spreads?.length ?? 0;
-    if (origin < 0 || total === 0) return;
+    if (origin < 0 || total === 0 || this.#atRest) return;
     const order: number[] = [];
-    if (total <= FULL_RENDER_MAX_SPREADS) {
+    if (this.#keepsAll) {
       for (let d = 1; d < total; d++) {
         if (origin + d < total) order.push(origin + d);
         if (origin - d >= 0) order.push(origin - d);
@@ -1148,16 +1195,23 @@ export class FixedLayout extends HTMLElement {
       }, 120);
     }
 
-    const full = this.#stack.length <= FULL_RENDER_MAX_SPREADS;
+    const { width } = this.#stackViewport();
+    const foot = this.#stack.at(-1)!;
+    const full =
+      !this.#atRest &&
+      this.#stack.length <= FULL_RENDER_MAX_SPREADS &&
+      this.#pixels(width, foot.top + foot.pixelHeight) <= WARM_PIXELS;
     const wanted = new Set<number>();
     if (full) {
       for (let i = 0; i < this.#stack.length; i++) wanted.add(i);
     } else {
-      const first = this.#stackIndexAt(top - height * STACK_BEHIND_VIEWPORTS);
-      const last = this.#stackIndexAt(top + height * (1 + STACK_AHEAD_VIEWPORTS));
+      const room = WARM_PIXELS / (this.#pixels(width, height) * STACK_KEPT_VIEWPORTS);
+      const reach = this.#atRest ? 0 : height * Math.min(1, Math.max(STACK_LEAST_REACH, room));
+      const first = this.#stackIndexAt(top - reach * STACK_BEHIND_VIEWPORTS);
+      const last = this.#stackIndexAt(top + height + reach * STACK_AHEAD_VIEWPORTS);
       for (let i = first; i <= last; i++) wanted.add(i);
-      const keepFirst = this.#stackIndexAt(top - height * STACK_KEEP_BEHIND_VIEWPORTS);
-      const keepLast = this.#stackIndexAt(top + height * (1 + STACK_KEEP_AHEAD_VIEWPORTS));
+      const keepFirst = this.#stackIndexAt(top - reach * STACK_KEEP_BEHIND_VIEWPORTS);
+      const keepLast = this.#stackIndexAt(top + height + reach * STACK_KEEP_AHEAD_VIEWPORTS);
       for (const i of [...this.#stackLive]) {
         if (i < keepFirst || i > keepLast) this.#demoteStackFrame(i);
         // Kept but no longer wanted: stop spending the main thread on

@@ -23,6 +23,7 @@ test("View and fixed layout preserve navigation ownership through delayed feedba
         unobserve() {}
         disconnect() {}
       },
+      devicePixelRatio: 1,
       matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
       CSSStyleSheet: class {
         replaceSync() {}

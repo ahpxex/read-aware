@@ -1,6 +1,7 @@
 import type { FixedLayout } from "@foliate/fixed-layout";
 import { firstUnitInView, pageTextReady } from "@/features/reader/lib/fixed-page-text";
 import { makePDFFixture } from "../fixtures/foliate-pdf";
+import { canvasPixels } from "./runtime-assertions";
 
 type Modules = {
   pdf: typeof import("@foliate/pdf");
@@ -470,15 +471,7 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
         const canvas = detail()!;
         const rect = canvas.getBoundingClientRect();
         const ratio = canvas.width / rect.width;
-        const [r] = canvas
-          .getContext("2d")!
-          .getImageData(
-            Math.round((x * display - rect.left) * ratio),
-            Math.round((y * display - rect.top) * ratio),
-            1,
-            1,
-          ).data;
-        return r;
+        return canvasPixels(canvas, (x * display - rect.left) * ratio, (y * display - rect.top) * ratio, 1, 1)[0];
       };
       assert(sample(130, 300) < 40, `The overlay missed the square (${sample(130, 300)})`);
       assert(sample(245, 300) > 215, `The overlay shows ink beside the square (${sample(245, 300)})`);

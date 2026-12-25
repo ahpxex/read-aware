@@ -17,3 +17,19 @@ export function anchorRangeOf(resolved: ResolvedNavigation, doc: Document): Rang
   }
   return anchor;
 }
+
+/** The RGBA pixels of part of a canvas (all of it by default), whatever it shows them from. */
+export function canvasPixels(
+  canvas: HTMLCanvasElement,
+  x = 0,
+  y = 0,
+  width = canvas.width,
+  height = canvas.height,
+): Uint8ClampedArray {
+  const copy = document.createElement("canvas");
+  copy.width = width;
+  copy.height = height;
+  const context = copy.getContext("2d")!;
+  context.drawImage(canvas, -Math.round(x), -Math.round(y));
+  return context.getImageData(0, 0, width, height).data;
+}

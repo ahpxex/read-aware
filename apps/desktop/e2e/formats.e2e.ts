@@ -111,8 +111,14 @@ describe("books in other formats", () => {
           const canvas = element as HTMLCanvasElement;
           const background = getComputedStyle(canvas.ownerDocument.documentElement).backgroundColor;
           const [r = 0, g = 0, b = 0] = background.match(/\d+/g)?.map(Number) ?? [];
-          const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
-          if (!pixels) return null;
+          // The page shows a finished bitmap, which only a canvas it is drawn on gives back.
+          const copy = document.createElement("canvas");
+          copy.width = canvas.width;
+          copy.height = canvas.height;
+          const context = copy.getContext("2d");
+          if (!context || !canvas.width) return null;
+          context.drawImage(canvas, 0, 0);
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
           let paper = 0;
           let ink = 0;
           for (let index = 0; index < pixels.length; index += 4 * 7) {

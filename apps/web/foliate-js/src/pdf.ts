@@ -330,6 +330,31 @@ const dropPage = (doc: Document) => {
   for (const canvas of doc.querySelectorAll("canvas")) emptyCanvas(canvas);
 };
 
+// READAWARE: a finished raster as the canvas the page shows. A canvas that can
+// still be drawn on is shown from copies of itself: WebKit's compositor keeps
+// up to three more surfaces of its size, about 100 MB for a page as wide as a
+// laptop's screen, for as long as the page is kept ready. One that shows a
+// bitmap is that bitmap and nothing else. The drawn one is emptied.
+const presentable = async (drawn: HTMLCanvasElement): Promise<HTMLCanvasElement> => {
+  const { width, height } = drawn;
+  const shown = document.createElement("canvas");
+  shown.width = width;
+  shown.height = height;
+  const context = shown.getContext("bitmaprenderer");
+  if (!context) return drawn;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(drawn);
+  } catch (error) {
+    // No memory for the copy, or an engine without it: the drawn canvas shows the page as well.
+    console.warn("Could not show a page from a bitmap", error);
+    return drawn;
+  }
+  context.transferFromImageBitmap(bitmap);
+  emptyCanvas(drawn);
+  return shown;
+};
+
 type PageViewport = ReturnType<PDFPage["getViewport"]>;
 
 // Draw `viewport` into a new `width` × `height` canvas in the page colors.
@@ -368,11 +393,12 @@ const rasterize = async (
   }
   beforeColors?.(canvas);
   applyPageColors(canvasContext, canvas, pageColors);
+  const shown = await presentable(canvas);
   if (signal?.aborted) {
-    emptyCanvas(canvas);
+    emptyCanvas(shown);
     throw new RenderCancelledError();
   }
-  return canvas;
+  return shown;
 };
 
 const render = async (

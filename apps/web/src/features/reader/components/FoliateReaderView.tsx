@@ -108,6 +108,7 @@ import { ReaderNoteCard } from "./ReaderNoteCard";
 import { getDefaultMarkColor } from "@/features/annotations";
 import { useReaderEngineLoadSource } from "../hooks/useReaderEngineLoadSource";
 import { useReaderPagination } from "../hooks/useReaderPagination";
+import { setRendererAtRest, useReaderRest } from "../hooks/useReaderRest";
 import { useReaderTextActions } from "../hooks/useReaderTextActions";
 import {
   computeReaderMaxInlineSize,
@@ -470,6 +471,7 @@ export function FoliateReaderView({
   );
   /** The engine once it has opened, restored and painted: what a reading session binds to. */
   const [openedEngine, setOpenedEngine] = useState<OpenedEngine | null>(null);
+  useReaderRest(openedEngine?.view.renderer, standby);
   /** Outbound links go through the reading runtime while a session is bound. */
   const nativeLinksRef = useRef<ReturnType<typeof createNativeLinkNavigator> | null>(null);
   /**
@@ -2419,6 +2421,8 @@ export function FoliateReaderView({
         // Likewise the book's zoom, so the first page is laid out and
         // rastered at it once.
         if (fixedLayout) fixedLayoutZoom.prepareRenderer(view.renderer, openingContext);
+        // A book made ready behind the shelf draws no page but the one it opens on.
+        if (standbyRef.current) setRendererAtRest(view.renderer, true);
         if (fixedLayout && view.renderer && "setLayout" in view.renderer) {
           // WebKit may defer custom-element attribute reactions until after the
           // first navigation. Configure fixed layout atomically so that first

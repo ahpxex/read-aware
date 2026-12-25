@@ -39,7 +39,6 @@ import { actorFromEvent, causalActor, ObservationCauses, stampEventCause, type D
  */
 import { flushRestoredCredentialPublications } from "../restored-credential-publication";
 import {
-  AppError,
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
@@ -64,6 +63,7 @@ import { afterSecretWrites, deleteSecretAsync, getSecret, setSecretAsync } from 
 import { fromBase64 } from "../sync-envelope";
 import { classifySyncError } from "./classify-sync-error";
 import { createRelayClient, RelayError, RelayMisdirectedError, type RelayClient } from "./relay-client";
+import { ConnectionLease, SyncConnectionEndedError } from "./connection-lease";
 import { createDevicePresence, forgetDevicesMoment, oweDevicesMoment } from "./device-presence";
 import {
   createSyncEngine,
@@ -180,6 +180,21 @@ function setStatus(next: Partial<SyncStatusSnapshot>, origin: DomainActor = "sys
   for (const listener of [...statusListeners]) listener(source);
 }
 
+/**
+ * What the indicator says once nothing runs: how the last cycle of this
+ * connection ended, or that there is none. Cycles and downloads run side by
+ * side and end in any order, so a download gives the indicator back to this,
+ * not to what it found when it began (specs/sync/status.qnt).
+ */
+let settledState: SyncStatusSnapshot["state"] = "disabled";
+function settleStatus(
+  next: Partial<SyncStatusSnapshot> & Pick<SyncStatusSnapshot, "state">,
+  origin?: DomainActor,
+): void {
+  settledState = next.state;
+  setStatus(next, origin);
+}
+
 // ── The singleton engine ─────────────────────────────────────────────────────
 
 export function syncRelayClient(): RelayClient {
@@ -222,12 +237,54 @@ let transportSessions = newTransportSessions();
 onSyncTransportsChanged(() => transportSessions.refresh());
 
 let engine: SyncEngine | null = null;
-// SyncWorkGate serializes physical cycles and blob reads; detach the sink on settlement.
-let progressSink: ((progress: SyncCycleProgress) => void) | undefined;
+/** The hold of everything that runs on the connection there is now. */
+let connectionLease = new ConnectionLease();
+/** A change of connection under way; no engine is built until it is complete. */
+let connectionChange: Promise<void> | null = null;
+
+/** The cycle and the downloads the indicator narrates, in the order they
+ *  began. The engine has one set of counters for all of them. */
+type NarratedWork = { lease: ConnectionLease; origin: DomainActor };
+const narrated: NarratedWork[] = [];
 /** The running cycle's note that other devices' changes reached this device. */
 let landedSink: (() => void) | undefined;
 
-async function resolveEngine(): Promise<SyncEngine> {
+function narrate(origin: DomainActor): NarratedWork {
+  const work = { lease: connectionLease, origin };
+  narrated.push(work);
+  return work;
+}
+
+/** Whether anything the indicator narrates still runs on this connection. */
+function endNarration(work: NarratedWork): boolean {
+  narrated.splice(narrated.indexOf(work), 1);
+  return narrated.some(({ lease }) => lease === connectionLease);
+}
+
+/** Every page, batch and file part lands in the status snapshot, which is what
+ *  the header indicator and the Data & Sync panel subscribe to. */
+function showProgress(lease: ConnectionLease, progress: SyncCycleProgress): void {
+  if (lease.ended) return;
+  const work = narrated.findLast((candidate) => candidate.lease === lease);
+  // The background flush is quiet: nothing narrates it.
+  if (work) setStatus({ state: "syncing", progress }, work.origin);
+}
+
+/** End what runs on the current connection: its engine sends and stores nothing
+ *  more. Resolves once the store calls it had under way are done. */
+function endConnection(): Promise<void> {
+  const ended = connectionLease;
+  connectionLease = new ConnectionLease();
+  engine = null;
+  transportSessions.stop();
+  transportSessions = newTransportSessions();
+  return ended.end();
+}
+
+/** The engine of the connection `lease` holds; refused once that has ended. */
+async function resolveEngine(lease: ConnectionLease = connectionLease): Promise<SyncEngine> {
+  while (connectionChange) await connectionChange;
+  if (lease.ended) throw new SyncConnectionEndedError();
   if (engine) return engine;
   const sessions = transportSessions;
   const profile = await getSyncProfile();
@@ -237,22 +294,25 @@ async function resolveEngine(): Promise<SyncEngine> {
         session: () => sessions.get(connection),
         deviceId: await localDeviceId(),
         endpointId: connection.endpointId,
-        store: transportJournalStore,
+        store: {
+          load: transportJournalStore.load,
+          save: (journal) => lease.run(() => transportJournalStore.save(journal)),
+        },
       })
-    : syncRelayClient();
-  if (sessions !== transportSessions)
-    throw new AppError("plugin/cancelled", "Sync connection changed while resolving engine");
+    : createRelayClient({
+        baseUrl: relayBaseUrl(),
+        session: () => lease.read(() => getSecret("sync.session") || null),
+      });
+  if (lease.ended) throw new SyncConnectionEndedError();
   engine ??= createSyncEngine({
-    store: createIpcSyncStore(),
+    store: lease.guard(createIpcSyncStore()),
     relay,
     masterKey: () => {
-      const b64 = getSecret("sync.master-key");
+      const b64 = lease.read(() => getSecret("sync.master-key"));
       return b64 ? fromBase64(b64) : null;
     },
     observe: observeRemoteHlcStamps,
-    // Every page/batch/blob lands in the status snapshot, which is what the
-    // header indicator and the Data & Sync panel subscribe to.
-    onProgress: (progress) => progressSink?.(progress),
+    onProgress: (progress) => showProgress(lease, progress),
     onRemoteLanded: () => landedSink?.(),
   });
   return engine;
@@ -360,7 +420,13 @@ function beginCycle(requests: CycleRequest[]): Promise<CycleRun> {
  * engine's push marks a refused batch failed; the next cycle retries it.
  */
 async function runAcceptedPush(): Promise<SyncCycleOutcome> {
-  const pushed = await (await resolveEngine()).pushOnce();
+  const lease = connectionLease;
+  let pushed: number;
+  try {
+    pushed = await (await resolveEngine(lease)).pushOnce();
+  } catch (error) {
+    throw lease.ended ? new SyncConnectionEndedError(error) : error;
+  }
   return {
     pushed,
     pulled: 0,
@@ -392,7 +458,8 @@ async function announceLanded(origin: DomainActor): Promise<void> {
 }
 
 async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> {
-  progressSink = (progress) => setStatus({ progress }, origin);
+  const work = narrate(origin);
+  const { lease } = work;
   // Pages commit one by one: a cycle that fails after one landed (a later
   // page, the push it rethrows, the checkpoint) has still changed what the
   // views show, and the next cycle has nothing left to pull for it.
@@ -400,42 +467,44 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
   landedSink = () => {
     landed = true;
   };
-  // Denominators first: what the outbox holds now is what this cycle's push
-  // and blob phases will work through. Best-effort — without them the ring
-  // just stays indeterminate.
-  let cycleTotals: SyncStatusSnapshot["cycleTotals"] = null;
   try {
-    cycleTotals = await invoke<{ events: number; blobs: number }>("sync_outbox_counts");
-  } catch {
-    // Non-Tauri or transient failure: progress still renders, just unmeasured.
-  }
-  setStatus(
-    {
-      state: "syncing",
-      progress: {
-        phase: "pull",
-        pulled: 0,
-        pushed: 0,
-        verified: 0,
-        backfilled: 0,
-        backfillFrontier: 0,
-        backfillCursor: 0,
-        blobsDone: 0,
-        blobsTotal: 0,
-        blobKey: null,
-        blobDirection: null,
-        blobPartsDone: 0,
-        blobPartsTotal: 0,
+    // Denominators first: what the outbox holds now is what this cycle's push
+    // and blob phases will work through. Best-effort — without them the ring
+    // just stays indeterminate.
+    let cycleTotals: SyncStatusSnapshot["cycleTotals"] = null;
+    try {
+      cycleTotals = await invoke<{ events: number; blobs: number }>("sync_outbox_counts");
+    } catch {
+      // Non-Tauri or transient failure: progress still renders, just unmeasured.
+    }
+    // Reading them took a moment, in which the reader may have signed out.
+    if (lease.ended) throw new SyncConnectionEndedError();
+    setStatus(
+      {
+        state: "syncing",
+        progress: {
+          phase: "pull",
+          pulled: 0,
+          pushed: 0,
+          verified: 0,
+          backfilled: 0,
+          backfillFrontier: 0,
+          backfillCursor: 0,
+          blobsDone: 0,
+          blobsTotal: 0,
+          blobKey: null,
+          blobDirection: null,
+          blobPartsDone: 0,
+          blobPartsTotal: 0,
+        },
+        cycleTotals,
       },
-      cycleTotals,
-    },
-    origin,
-  );
-  try {
+      origin,
+    );
     await flushRestoredCredentialPublications();
     let outcome: SyncCycleOutcome;
     try {
-      outcome = await (await resolveEngine()).syncOnce();
+      outcome = await (await resolveEngine(lease)).syncOnce();
     } catch (error) {
       if (landed) {
         // The cycle's own failure is what its caller reports; this only
@@ -448,7 +517,9 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
     }
     const { pulled, pushed, blobs, bootstrapped } = outcome;
     if (landed || pulled > 0 || bootstrapped) await announceLanded(origin);
-    setStatus(
+    // Its connection has ended: how it went says nothing about the one there is.
+    if (lease.ended) return outcome;
+    settleStatus(
       {
         state: outcome.uploadErrorCode ? "error" : "idle",
         lastSyncAt: outcome.uploadErrorCode ? status.lastSyncAt : Date.now(),
@@ -468,8 +539,10 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
     // bytes a pulled removal queued up.
     void hydrateMissingFonts(fetchRemoteBlob, { reset: pulled > 0 || bootstrapped, origin });
     return outcome;
+  } catch (error) {
+    throw lease.ended ? new SyncConnectionEndedError(error) : error;
   } finally {
-    progressSink = undefined;
+    endNarration(work);
     landedSink = undefined;
   }
 }
@@ -557,12 +630,12 @@ async function fetchAcceptedRemoteBlob(
   const admission = await remoteBlobAdmission();
   if (admission.reason) return { outcome: "unavailable", reason: admission.reason };
   // Surface the download like any sync activity: the indicator ring narrates
-  // "syncing <book> n/m" while parts stream in, then yields to the prior state.
-  const restoreState = status.state === "syncing" ? null : status.state;
-  progressSink = (progress) => setStatus({ progress }, origin);
+  // "syncing <book> n/m" while parts stream in, then yields to what else runs,
+  // or to how sync stands.
+  const work = narrate(origin);
   setStatus({ state: "syncing" }, origin);
   try {
-    const result = await (await resolveEngine()).fetchBlob(key);
+    const result = await (await resolveEngine(work.lease)).fetchBlob(key);
     return result === "fetched" ? { outcome: "fetched" } : { outcome: "missing" };
   } catch (error) {
     log.warn(`remote blob fetch failed for "${key}"`, error);
@@ -578,8 +651,7 @@ async function fetchAcceptedRemoteBlob(
     }
     return { outcome: "failed", reason: "unreachable", detail };
   } finally {
-    progressSink = undefined;
-    if (restoreState !== null) setStatus({ state: restoreState, progress: null }, origin);
+    if (!endNarration(work)) setStatus({ state: settledState, progress: null }, origin);
   }
 }
 
@@ -639,7 +711,10 @@ export function withSyncBackup<T>(
 
 // ── Scheduler lifecycle ──────────────────────────────────────────────────────
 
+/** Stop the cadence, and with it everything that runs on the connection. */
 let disposeScheduler: (() => void) | null = null;
+/** Stop the cadence alone: a change of connection has ended the rest. */
+let stopCadence: (() => void) | null = null;
 let connectionGeneration = 0;
 
 /**
@@ -680,7 +755,7 @@ function carryOnAfterRateLimit(error: unknown, origin: DomainActor): boolean {
   if (!advanced) return false;
   const generation = connectionGeneration;
   cancelTransportContinuation();
-  setStatus({ state: "syncing", lastErrorCode: null, progress: null, cycleTotals: null }, origin);
+  settleStatus({ state: "syncing", lastErrorCode: null, progress: null, cycleTotals: null }, origin);
   transportContinuation = window.setTimeout(() => {
     transportContinuation = null;
     // Disconnected or reconnected meanwhile: that connection's sync is not this one.
@@ -704,12 +779,14 @@ export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOu
     const run = await runCycle({ isCurrent: () => true, origin, kind: "full" }, "skip");
     return run?.outcome ?? null;
   } catch (error) {
+    // The indicator belongs to the connection there is now.
+    if (error instanceof SyncConnectionEndedError) throw error;
     if (carryOnAfterRateLimit(error, origin)) {
       log.info("transport sync reached its request limit; it carries on when the window reopens", error);
       return null;
     }
     log.error("manual sync failed", error);
-    setStatus(
+    settleStatus(
       {
         state: isAuthRejection(error) ? "unauthenticated" : "error",
         lastErrorCode: classifySyncError(error),
@@ -728,13 +805,18 @@ export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOu
  * Returns the disposer (also stored, for restartSyncScheduler).
  */
 export function startSyncScheduler(origin: DomainActor = "system"): () => void {
-  origin = causalActor(origin);
+  disposeScheduler?.();
+  return beginScheduler(causalActor(origin));
+}
+
+/** Start the cadence on the connection there is, whose work may be running. */
+function beginScheduler(origin: DomainActor): () => void {
   connectionGeneration++;
   cancelTransportContinuation();
-  disposeScheduler?.();
+  stopCadence?.();
   // Restarting is also the account-boundary transition. Clear the previous
   // account's live status synchronously while the persisted profile loads.
-  setStatus(
+  settleStatus(
     {
       state: "disabled",
       accountConnected: false,
@@ -802,7 +884,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     if (doorbellDebounce !== null) window.clearTimeout(doorbellDebounce);
     pushDebounce = watchReconnect = doorbellDebounce = null;
     dropWatchSocket();
-    setStatus(
+    settleStatus(
       {
         state: "unauthenticated",
         lastErrorCode: null,
@@ -850,6 +932,8 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
       })
       .catch((error) => {
         if (disposed) return;
+        // The change that ended it starts a cadence of its own.
+        if (error instanceof SyncConnectionEndedError) return;
         if (isAuthRejection(error)) {
           onAuthRejected(origin);
           return;
@@ -863,7 +947,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
           void hydrateMissingCovers(fetchRemoteBlob, { origin });
           void hydrateMissingFonts(fetchRemoteBlob, { origin });
         }
-        setStatus(
+        settleStatus(
           {
             state: "error",
             lastErrorCode: classifySyncError(error),
@@ -1065,7 +1149,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     if (!profile?.syncEnabled || !profile.remoteAccountId || !credentialed) {
       return;
     }
-    setStatus(
+    settleStatus(
       {
         state: "idle",
         accountConnected: true,
@@ -1098,8 +1182,8 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
         if (entry === seen && generation === seenGeneration) return;
         seen = entry;
         seenGeneration = generation;
-        if (!disposed && entry && status.state === "error")
-          setStatus({ state: "idle", lastErrorCode: null }, actorFromEvent(source));
+        if (!disposed && entry && settledState === "error")
+          settleStatus({ state: "idle", lastErrorCode: null }, actorFromEvent(source));
       });
       return;
     }
@@ -1119,11 +1203,9 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     tick(origin, "full", "follow-up");
   })();
 
-  disposeScheduler = () => {
+  const stop = () => {
+    if (disposed) return;
     disposed = true;
-    transportSessions.stop();
-    transportSessions = newTransportSessions();
-    engine = null;
     if (timer !== null) window.clearTimeout(timer);
     if (pushDebounce !== null) window.clearTimeout(pushDebounce);
     if (watchReconnect !== null) window.clearTimeout(watchReconnect);
@@ -1139,18 +1221,52 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
     window.removeEventListener("focus", onFocus);
     window.removeEventListener("online", onOnline);
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    stopCadence = null;
     disposeScheduler = null;
+  };
+  stopCadence = stop;
+  disposeScheduler = () => {
+    if (!disposed) void endConnection();
+    stop();
   };
   return disposeScheduler;
 }
 
-/** After connect/disconnect: rebuild the engine (new session/key) and rerun. */
+/** Rebuild the engine from the persisted connection and rerun. */
 export function restartSyncScheduler(origin: DomainActor = "system"): void {
-  origin = causalActor(origin);
-  engine = null;
-  transportSessions.stop();
-  transportSessions = newTransportSessions();
-  startSyncScheduler(origin);
+  void endConnection();
+  beginScheduler(causalActor(origin));
+}
+
+/**
+ * Change the persisted connection while nothing runs on the old one, and start
+ * the cadence on whatever is persisted after it, the change made or not.
+ */
+function changeConnection(change: () => Promise<void>, origin: DomainActor): Promise<void> {
+  return syncWork.run(async () => {
+    while (connectionChange) await connectionChange;
+    const done = Promise.withResolvers<void>();
+    connectionChange = done.promise;
+    try {
+      await endConnection();
+      await change();
+    } finally {
+      connectionChange = null;
+      done.resolve();
+      beginScheduler(origin);
+    }
+  });
+}
+
+/**
+ * Turn sync off in the profile before the first credential of another
+ * connection is stored, and on again with the last write (`change` does that):
+ * the app can quit between any two, and must not start next time with one
+ * account's session and another's key.
+ */
+async function unbindProfile(): Promise<void> {
+  const profile = await getSyncProfile();
+  if (profile.syncEnabled) await setSyncProfile({ ...profile, syncEnabled: false });
 }
 
 // ── Connect / disconnect bookkeeping (called by the settings panel) ──────────
@@ -1164,7 +1280,8 @@ export async function persistConnection(
   origin: DomainActor = "user",
 ): Promise<void> {
   origin = causalActor(origin);
-  return syncWork.run(async () => {
+  return changeConnection(async () => {
+    await unbindProfile();
     await setSecretAsync("sync.session", options.session, "local", origin);
     await setSecretAsync("sync.master-key", options.masterKeyBase64, "local", origin);
     // Before the scheduler wakes up against this account: if the bookkeeping
@@ -1186,13 +1303,12 @@ export async function persistConnection(
     // offline) get sealed into the log now, so they roam without waiting for
     // their next edit.
     await republishRoamingSecrets();
-    restartSyncScheduler(origin);
-  });
+  }, origin);
 }
 
 export async function disconnectSync(origin: DomainActor = "user"): Promise<void> {
   origin = causalActor(origin);
-  return syncWork.run(async () => {
+  return changeConnection(async () => {
     const profile = await getSyncProfile();
     // Only a relay connection has a server session to revoke; a transport
     // connection tears down locally (its remote is dumb storage).
@@ -1212,8 +1328,7 @@ export async function disconnectSync(origin: DomainActor = "user"): Promise<void
       remoteAccountId: null,
       encryptionKeyRef: null,
     });
-    restartSyncScheduler(origin);
-  });
+  }, origin);
 }
 
 /**
@@ -1233,7 +1348,8 @@ export async function persistTransportConnection(
   origin: DomainActor = "user",
 ): Promise<void> {
   origin = causalActor(origin);
-  return syncWork.run(async () => {
+  return changeConnection(async () => {
+    await unbindProfile();
     await setSecretAsync("sync.master-key", options.masterKeyBase64, "local", origin);
     // No relay session in transport mode; a leftover one must not linger as a
     // phantom credential — nor a devices moment owed to it.
@@ -1253,6 +1369,5 @@ export async function persistTransportConnection(
     // offline) get sealed into the log now, so they roam without waiting for
     // their next edit.
     await republishRoamingSecrets();
-    restartSyncScheduler(origin);
-  });
+  }, origin);
 }

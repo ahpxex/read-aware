@@ -9,6 +9,13 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
   let hold = false;
   let rows: { key: string; valueJson: string }[] = [];
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => null } });
+  // What the sync cadence listens to; it starts again after every connection attempt.
+  const target = { addEventListener() {}, removeEventListener() {} };
+  Object.defineProperty(globalThis, "document", { configurable: true, value: target });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { crypto, setTimeout, clearTimeout, ...target },
+  });
   type Args = { key: string; value: string; roam?: boolean; onlyUnpublished?: boolean; events: typeof events };
   /** A credential write that lands on `disk` when it commits; held while `hold` is set. */
   const credentialWrite = (command: "secret_set" | "secret_delete") => (args: Args) =>
@@ -224,6 +231,13 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
 
   test("failed connection credentials prevent account adoption and sync activation", async () => {
     const { persistConnection, persistTransportConnection } = await import("./sync/sync-scheduler");
+    native.answer("sync_profile_get", {
+      syncEnabled: false,
+      remoteAccountId: null,
+      encryptionKeyRef: null,
+      lastPushAt: null,
+      lastPullAt: null,
+    });
     for (const connect of [
       () =>
         persistConnection({
@@ -244,7 +258,8 @@ if (process.env.ROAMING_SECRET_DURABILITY === "1") {
       await tick();
       pending.shift()!.reject({ code: "fs/permission", message: "synthetic failure" });
       expect((await result).code).toBe("fs/permission");
-      expect(native.calls.slice(start).map((call) => call.command)).toEqual(["secret_set"]);
+      const writes = native.calls.slice(start).filter((call) => call.command !== "sync_profile_get");
+      expect(writes.map((call) => call.command)).toEqual(["secret_set"]);
       expect(pending).toHaveLength(0);
     }
   });

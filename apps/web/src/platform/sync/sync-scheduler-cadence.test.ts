@@ -74,7 +74,15 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     },
   });
   const native = installNativeShell()
-    .answer("sync_profile_get", () => profile)
+    .answer("sync_profile_get", () => ({ ...profile }))
+    .answer("sync_profile_set", ({ profile: next }: { profile: Partial<typeof profile> }) => {
+      Object.assign(profile, next);
+      return null;
+    })
+    .answer("sync_adopt_account", false)
+    .answer("restored_credentials_enqueue_current", null)
+    .answer("set_kv", null)
+    .answer("delete_kv", null)
     .answer("secret_keys", [])
     .answer("secret_set", null)
     .answer("secret_delete", null)
@@ -163,10 +171,13 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
       if (cycleFailure) throw cycleFailure;
       return 1;
     },
-    async fetchBlob() {
+    async fetchBlob(key: string) {
+      await downloads.get(key);
       return "fetched";
     },
   } as unknown as SyncEngine;
+  /** Downloads in flight, by key: each waits for its own promise. */
+  const downloads = new Map<string, Promise<void>>();
   const reconciled = spyOn(dedupe, "reconcileDuplicateBooks").mockResolvedValue(0);
   spyOn(roaming, "refreshRoamingPreferences").mockResolvedValue(undefined);
   // By default the ticket never settles: tests that are not about the
@@ -638,6 +649,227 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     }
   });
 
+  // ── What the indicator says when things overlap (specs/sync/status.qnt) ──────
+
+  const pending = () => {
+    const gateway = Promise.withResolvers<void>();
+    return { promise: gateway.promise, open: () => gateway.resolve() };
+  };
+  const shown = () => scheduler.getSyncStatusSnapshot().state;
+
+  test("a download that outlasts a failed cycle gives the indicator back to the failure", async () => {
+    reset();
+    const stop = await startRelay();
+    const file = pending();
+    downloads.set("bookfile:b1", file.promise);
+    try {
+      const download = scheduler.fetchRemoteBlob("bookfile:b1");
+      await settle();
+      expect(shown()).toBe("syncing");
+      cycleFailure = new TypeError("Load failed");
+      await expect(scheduler.syncNow()).rejects.toThrow("Load failed");
+      file.open();
+      await download;
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "error", lastErrorCode: "sync/network" });
+    } finally {
+      file.open();
+      downloads.clear();
+      await stop();
+    }
+  });
+
+  test("the last of two downloads puts the indicator out, whichever began first", async () => {
+    reset();
+    const stop = await startRelay();
+    const first = pending(),
+      second = pending();
+    downloads.set("cover:b1", first.promise).set("cover:b2", second.promise);
+    try {
+      const one = scheduler.fetchRemoteBlob("cover:b1");
+      await settle();
+      const two = scheduler.fetchRemoteBlob("cover:b2");
+      await settle();
+      first.open();
+      await one;
+      expect(shown()).toBe("syncing");
+      second.open();
+      await two;
+      expect(shown()).toBe("idle");
+    } finally {
+      first.open();
+      second.open();
+      downloads.clear();
+      await stop();
+    }
+  });
+
+  test("a download that ends during a cycle leaves the cycle its progress", async () => {
+    reset();
+    const stop = await startRelay();
+    const cycle = pending(),
+      file = pending();
+    downloads.set("cover:b1", file.promise);
+    try {
+      gate = cycle.promise;
+      const sync = scheduler.syncNow();
+      await settle();
+      const download = scheduler.fetchRemoteBlob("cover:b1");
+      await settle();
+      file.open();
+      await download;
+      const progress = { ...scheduler.getSyncStatusSnapshot().progress!, pulled: 7 };
+      engineOptions?.onProgress?.(progress);
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "syncing", progress: { pulled: 7 } });
+      cycle.open();
+      await sync;
+      expect(shown()).toBe("idle");
+    } finally {
+      cycle.open();
+      file.open();
+      downloads.clear();
+      await stop();
+    }
+  });
+
+  test("what still ran at sign-out says nothing afterwards", async () => {
+    reset();
+    const stop = await startRelay();
+    const cycle = pending(),
+      file = pending();
+    downloads.set("cover:b1", file.promise);
+    try {
+      gate = cycle.promise;
+      cycleFailure = new relayModule.RelayError(401, "authentication required");
+      const sync = scheduler.syncNow().catch((error: unknown) => error);
+      const download = scheduler.fetchRemoteBlob("cover:b1");
+      await settle();
+      const old = engineOptions;
+      await scheduler.disconnectSync();
+      expect(shown()).toBe("disabled");
+      old?.onProgress?.({ ...scheduler.getSyncStatusSnapshot().progress!, pulled: 1 });
+      expect(shown()).toBe("disabled");
+      cycle.open();
+      file.open();
+      expect(await sync).toMatchObject({ name: "SyncConnectionEndedError" });
+      await download;
+      await settle();
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "disabled", lastErrorCode: null });
+    } finally {
+      cycle.open();
+      file.open();
+      downloads.clear();
+      Object.assign(profile, { syncEnabled: true, encryptionKeyRef: "sync.master-key" });
+      await secrets.setSecretAsync("sync.master-key", toBase64(new Uint8Array(32).fill(7)));
+      await stop();
+    }
+  });
+
+  test("a cycle that was only starting at sign-out does not light the indicator again", async () => {
+    reset();
+    const stop = await startRelay();
+    const counts = pending();
+    const none = { events: 0, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 };
+    native.answer("sync_outbox_counts", () => counts.promise.then(() => none));
+    try {
+      const sync = scheduler.syncNow().catch((error: unknown) => error);
+      await settle();
+      await scheduler.disconnectSync();
+      counts.open();
+      expect(await sync).toMatchObject({ name: "SyncConnectionEndedError" });
+      await settle();
+      expect(shown()).toBe("disabled");
+    } finally {
+      counts.open();
+      native.answer("sync_outbox_counts", none);
+      Object.assign(profile, { syncEnabled: true, encryptionKeyRef: "sync.master-key" });
+      await secrets.setSecretAsync("sync.master-key", toBase64(new Uint8Array(32).fill(7)));
+      await stop();
+    }
+  });
+
+  // ── Another account while a cycle runs (specs/sync/connection.qnt) ──────────
+
+  test("signing in to another account ends the running cycle before a credential changes", async () => {
+    reset();
+    const stop = await startRelay();
+    const cycle = pending(),
+      write = pending();
+    const setSecret = (args: { key: string }) => {
+      stored.push(`secret:${args.key} (sync ${profile.syncEnabled ? "on" : "off"})`);
+      return null;
+    };
+    const stored: string[] = [];
+    try {
+      gate = cycle.promise;
+      const sync = scheduler.syncNow().catch((error: unknown) => error);
+      await settle();
+      const old = engineOptions!;
+      // A store call of the old cycle is under way: the change waits for it.
+      native.answer("sync_mark_events_pushed", () => write.promise.then(() => stored.push("marked") && null));
+      const marking = old.store.markEventsPushed([["e1", 1]]);
+      native.answer("secret_set", setSecret);
+      const change = scheduler.persistConnection({
+        session: "session-b",
+        accountId: "acct_b",
+        masterKeyBase64: toBase64(new Uint8Array(32).fill(8)),
+      });
+      await settle();
+      expect(stored).toEqual([]);
+      // Nothing of the old cycle runs any more: no key, no store.
+      expect(() => old.masterKey()).toThrow("has ended");
+      await expect(old.store.eventsCursor()).rejects.toThrow("has ended");
+      write.open();
+      await marking;
+      const before = cycles;
+      gate = null;
+      await change;
+      expect(stored).toEqual(["marked", "secret:sync.session (sync off)", "secret:sync.master-key (sync off)"]);
+      expect(profile).toMatchObject({ syncEnabled: true, remoteAccountId: "acct_b" });
+      cycle.open();
+      await sync;
+      await settle();
+      // The new account gets a cycle of its own, on an engine of its own.
+      expect(cycles).toBe(before + 1);
+      expect(engineOptions).not.toBe(old);
+      expect(engineOptions!.masterKey()).toEqual(new Uint8Array(32).fill(8));
+    } finally {
+      write.open();
+      cycle.open();
+      native.answer("secret_set", null);
+      await secrets.setSecretAsync("sync.master-key", toBase64(new Uint8Array(32).fill(7)));
+      await stop();
+    }
+  });
+
+  test("a change of account that fails half-way leaves sync off", async () => {
+    reset();
+    const stop = await startRelay();
+    try {
+      native.answer("secret_set", ({ key }: { key: string }) => {
+        if (key === "sync.master-key") throw { code: "fs/permission", message: "the keychain refused" };
+        return null;
+      });
+      await expect(
+        scheduler.persistConnection({
+          session: "session-b",
+          accountId: "acct_b",
+          masterKeyBase64: toBase64(new Uint8Array(32).fill(8)),
+        }),
+      ).rejects.toThrow("the keychain refused");
+      await settle();
+      const before = cycles;
+      fire(() => true);
+      await settle();
+      expect(cycles).toBe(before);
+      expect(shown()).toBe("disabled");
+      expect(profile.syncEnabled).toBe(false);
+    } finally {
+      native.answer("secret_set", null);
+      profile.syncEnabled = true;
+      await stop();
+    }
+  });
+
   test("a cycle that fails after other devices' changes landed still tells the shelf to re-read", async () => {
     reset();
     const shelf: string[] = [];
@@ -673,6 +905,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("17 pass");
+    expect(output).toContain("24 pass");
   });
 }

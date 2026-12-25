@@ -4,6 +4,7 @@ import { useTranslation } from "@/i18n";
 import { NoteCard, type Highlight, type NoteCardExchange, type NoteCardProps } from "@/features/annotations";
 import { NoteExchange } from "@/features/ai";
 import type { PassageQuestions } from "../hooks/usePassageQuestions";
+import { useScreenKeyboard } from "@/features/navigation";
 import { useAnchoredMenuPosition } from "@/features/selection";
 import type { SelectionOverlayRect } from "@/features/selection";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";
@@ -62,6 +63,9 @@ export function ReaderNoteCard({
   const card = { ...rest, exchanges, lead };
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect, { prefer: "below" });
   const { onDone } = card;
+  // On a tablet the keyboard the card brings up lays the page out again, and may
+  // take the passage off it: the card quotes the words for as long.
+  const keyboardOpen = useScreenKeyboard();
 
   // Pressing outside the card — the reader's own chrome, say — closes it, saving.
   useEffect(() => {
@@ -109,7 +113,7 @@ export function ReaderNoteCard({
         )}
         style={anchorRect ? position : undefined}
       >
-        <NoteCard {...card} />
+        <NoteCard {...card} passage={keyboardOpen ? passage : undefined} />
       </div>
     </div>
   );

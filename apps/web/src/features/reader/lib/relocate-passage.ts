@@ -26,3 +26,33 @@ export function relocateKeepsPassage({
   if (previous == null || reason !== "anchor") return false;
   return next.current === previous.current && next.cfi === previous.cfi;
 }
+
+/**
+ * Whether the note card stays open through a relocation that lets go of the
+ * passage. The desktop card sits on the page, so moving the page closes it
+ * (saving). A phone's sheet covers the page and closes only by its own ways out.
+ * On a tablet the card is beside the passage as on a desktop, but opening it
+ * brings up the on-screen keyboard, which shortens the page and lays the book
+ * out again: closing on that left a reader no way to write a note at all. A
+ * re-layout at the same width is that keyboard coming or going; one at another
+ * width is the device turned, where the card's place on the page is lost.
+ */
+export function relocateKeepsNoteCard({
+  phone,
+  screenKeyboard,
+  reason,
+  openedAtWidth,
+  width,
+}: {
+  /** The card is the phone layout's sheet. */
+  phone: boolean;
+  /** The device types on its own screen. */
+  screenKeyboard: boolean;
+  reason: FoliateRelocateReason | undefined;
+  /** The page's width when the card opened. */
+  openedAtWidth: number;
+  width: number;
+}): boolean {
+  if (phone) return true;
+  return screenKeyboard && reason === "anchor" && width === openedAtWidth;
+}

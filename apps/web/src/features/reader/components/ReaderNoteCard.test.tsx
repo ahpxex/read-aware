@@ -1,7 +1,9 @@
 /** Where a passage's note card shows, and the presses that save and close it. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import type { Note } from "@/features/annotations";
+import { watchScreenKeyboard } from "@/platform/screen-keyboard";
 import { ReaderNoteCard } from "./ReaderNoteCard";
 
 let app: AppDom;
@@ -93,4 +95,28 @@ test("on a phone the card is a sheet that quotes the passage it covers", async (
   expect(asked).toEqual([]);
   await app.user.click(app.within(sheet).getByRole("button", { name: "Done" }));
   expect(asked).toEqual(["done"]);
+});
+
+test("beside the passage the card quotes it only while a tablet's keyboard is up", async () => {
+  Object.defineProperty(app.window.navigator, "userAgent", {
+    configurable: true,
+    value: "Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X) AppleWebKit/605.1.15",
+  });
+  const resize = (height: number) =>
+    act(async () => {
+      Object.defineProperty(app.window, "innerHeight", { configurable: true, value: height });
+      app.window.dispatchEvent(new app.window.Event("resize"));
+    });
+  await resize(1376);
+  const stop = watchScreenKeyboard();
+  try {
+    await show();
+    expect(app.within(card()).queryByText(/The hollow road/) === null).toBe(true);
+    await resize(900);
+    expect(app.within(card()).getByText(/The hollow road/)).toBeDefined();
+    await resize(1376);
+    expect(app.within(card()).queryByText(/The hollow road/) === null).toBe(true);
+  } finally {
+    stop();
+  }
 });

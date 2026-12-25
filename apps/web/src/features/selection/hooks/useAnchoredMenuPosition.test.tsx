@@ -11,16 +11,18 @@ import { useAnchoredMenuPosition } from "./useAnchoredMenuPosition";
 
 let dom: TestDom;
 let menuSize: { width: number; height: number };
-let resized: Set<() => void>;
+let pageHeight: number;
+let resized: Map<Element, () => void>;
 beforeEach(() => {
   dom = installDom();
   menuSize = { width: 100, height: 50 };
-  resized = new Set();
+  pageHeight = 600;
+  resized = new Map();
   const size = (of: "width" | "height") => ({
     configurable: true,
     get(this: HTMLElement) {
       if (this.getAttribute("role") === "menu") return menuSize[of];
-      return of === "width" ? 400 : 600;
+      return of === "width" ? 400 : pageHeight;
     },
   });
   Object.defineProperties(dom.window.HTMLElement.prototype, {
@@ -29,12 +31,12 @@ beforeEach(() => {
   });
   globalThis.ResizeObserver = class {
     constructor(private callback: () => void) {}
-    observe() {
-      resized.add(this.callback);
+    observe(element: Element) {
+      resized.set(element, this.callback);
     }
     unobserve() {}
     disconnect() {
-      resized.delete(this.callback);
+      for (const [element, callback] of resized) if (callback === this.callback) resized.delete(element);
     }
   } as unknown as typeof ResizeObserver;
 });
@@ -111,13 +113,19 @@ test("a menu larger than the page starts at its top-left corner", async () => {
 test("a menu that grows is placed again, and no longer once it is gone", async () => {
   expect(await placed(anchor(300))).toEqual([150, 238]);
   menuSize = { width: 200, height: 150 };
-  await act(async () => {
-    for (const notify of resized) notify();
-  });
+  await act(async () => resized.get(dom.screen.getByRole("menu"))?.());
   const { left, top } = dom.screen.getByRole("menu").style;
   expect([left, top]).toEqual(["100px", "138px"]);
   await dom.render(null);
   expect(resized.size).toBe(0);
+});
+
+test("a menu moves up out of the way of a keyboard that takes the bottom of the page", async () => {
+  expect(await placed(anchor(500), "below")).toEqual([150, 532]);
+  pageHeight = 350;
+  const menu = dom.screen.getByRole("menu");
+  await act(async () => resized.get(menu.parentElement!)?.());
+  expect(menu.style.top).toBe("290px");
 });
 
 test("without a selection the menu waits in the corner", async () => {

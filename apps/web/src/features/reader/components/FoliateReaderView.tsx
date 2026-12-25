@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { TFunction } from "i18next";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Spinner, useToast } from "@read-aware/ui";
@@ -30,7 +39,7 @@ import { attachTocFractions } from "../lib/toc-fractions";
 import { chapterProgressAt, normalizeReadingCursorText } from "../lib/reading-cursor";
 import { readingVisibleAnchors, readingVisibleText } from "../lib/reading-visible-text";
 import { readingPageLocator, readingPagePosition, type ReadingPageLocator } from "../lib/reading-pagination";
-import { relocateKeepsPassage } from "../lib/relocate-passage";
+import { relocateKeepsNoteCard, relocateKeepsPassage } from "../lib/relocate-passage";
 import { relocateObservesPosition, sameReadingModeResume } from "../lib/position-observation";
 import { relocateDismissesShell } from "../lib/shell-dismissal";
 import type { LoadedBook, ReadingCursor, TocEntry } from "../lib/reader-types";
@@ -51,6 +60,7 @@ import {
   type FoliateEnterLayoutDetail,
   type FoliateLoadDetail,
   type FoliateRelocateDetail,
+  type FoliateRelocateReason,
   type FoliateRenderer,
   type FoliateShowAnnotationDetail,
   type FoliateView,
@@ -1274,11 +1284,19 @@ export function FoliateReaderView({
   }, [noteCardOpen, noteCardDone]);
   const finishNoteCard = useEffectEvent(closeNoteCard);
   const { exclusive: phoneLayout } = useReaderResponsiveLayout();
-  // The desktop card sits on the page, so moving the page closes it (saving).
-  // The phone sheet covers the page; there a relocate is more likely the
-  // keyboard resizing the view than a turn, and must not close the sheet.
-  const finishNoteCardOnRelocate = useEffectEvent(() => {
-    if (!phoneLayout) finishNoteCard();
+  const noteCardWidthRef = useRef(0);
+  useLayoutEffect(() => {
+    if (noteCardOpen) noteCardWidthRef.current = window.innerWidth;
+  }, [noteCardOpen]);
+  const finishNoteCardOnRelocate = useEffectEvent((reason: FoliateRelocateReason | undefined) => {
+    const keeps = relocateKeepsNoteCard({
+      phone: phoneLayout,
+      screenKeyboard: isMobileOS(),
+      reason,
+      openedAtWidth: noteCardWidthRef.current,
+      width: window.innerWidth,
+    });
+    if (!keeps) finishNoteCard();
   });
   // The open passage's notes, oldest first: the card reads them as a dated thread.
   const passageNotes = useMemo(() => {
@@ -2518,7 +2536,7 @@ export function FoliateReaderView({
             clearSelection(origin);
             setActiveAnnotation(null);
             // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
-            finishNoteCardOnRelocate();
+            finishNoteCardOnRelocate(detail.reason ?? undefined);
           }
           const href = detail.tocItem?.href ?? null;
           const activeTocIndex = findTocIndexForHref(entries, href);

@@ -13,8 +13,9 @@ type MenuPosition = { left: number; top: number };
  * with `prefer: "below"`), flipping to the other side when there isn't room.
  * `containerRef` measures the bounds, less what a display cutout or a system
  * bar covers of the container; `menuRef` measures the menu. Both must be
- * attached by the caller. The position follows the menu's own size too, so a
- * surface that grows (a note card as its text wraps) stays inside the bounds.
+ * attached by the caller. The position follows both sizes, so a surface that
+ * grows (a note card as its text wraps) stays inside the bounds, and so does one
+ * whose container shrinks (a tablet's on-screen keyboard takes the bottom of it).
  */
 export function useAnchoredMenuPosition(
   anchorRect: SelectionOverlayRect | null | undefined,
@@ -53,14 +54,11 @@ export function useAnchoredMenuPosition(
         Math.max(leftEdge, anchorCenterX - menuWidth / 2),
         Math.max(leftEdge, rightEdge - menuWidth),
       );
-      const top =
-        prefer === "below"
-          ? fitsBelow || !fitsAbove
-            ? Math.min(below, lowest)
-            : above
-          : fitsAbove
-            ? above
-            : Math.min(below, lowest);
+      // The anchor itself may lie below the bounds: a keyboard covers it.
+      const top = Math.min(
+        prefer === "below" ? (fitsBelow || !fitsAbove ? below : above) : fitsAbove ? above : below,
+        lowest,
+      );
 
       setPosition((current) => (current.left === left && current.top === top ? current : { left, top }));
     };
@@ -69,6 +67,7 @@ export function useAnchoredMenuPosition(
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(place);
     observer.observe(menu);
+    observer.observe(container);
     return () => observer.disconnect();
   }, [anchorRect, prefer]);
 

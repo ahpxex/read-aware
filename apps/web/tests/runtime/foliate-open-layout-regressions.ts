@@ -113,6 +113,89 @@ export async function runOpenLayoutRegressions(ViewClass: typeof View): Promise<
     }
   }
 
+  // WebKit lays a section's document out whenever the host around it is
+  // measured, so a measurement between a long section's arrival and the
+  // deferral of most of it lays it out whole, for nothing. Blink does not,
+  // which is why the measurements are counted and not the time they take.
+  for (const flow of ["scrolled", "paginated"] as const) {
+    const name = `${flow}: the host is not measured while a section waits to be laid out`;
+    const view = mount();
+    const urls = [page(`<h1>Short</h1><p>Opening page.</p>`), page(`<h1>Long</h1>${prose(900)}`)];
+    const prototype = Element.prototype;
+    const measure = prototype.getBoundingClientRect;
+    try {
+      await view.open(bookOf(urls));
+      const renderer = view.renderer;
+      if (!renderer || !("setLayoutAttributes" in renderer)) throw new Error("Missing paginator");
+      renderer.setLayoutAttributes({ flow, "max-inline-size": "600px", "max-column-count": "1" });
+      renderer.setStyles("body {font:18px/28px serif !important}");
+      await view.goTo(0);
+      await frames();
+      let arrived: Document | undefined;
+      let deferred = false;
+      let measured = 0;
+      prototype.getBoundingClientRect = function (this: Element) {
+        if (arrived && !deferred) measured++;
+        return measure.call(this);
+      };
+      view.addEventListener("load", (event) => (arrived = (event as CustomEvent<LoadDetail>).detail.doc), {
+        once: true,
+      });
+      view.addEventListener("enter-layout", () => (deferred ||= !!arrived?.querySelector(`[${DEFER}]`)));
+      await view.goTo(1);
+      assert(deferred, "The long section was laid out whole at once");
+      assert(measured === 0, `The host was measured ${measured} times before the section was deferred`);
+      results.push({ name, passed: true });
+    } catch (error) {
+      results.push({ name, passed: false, details: String(error) });
+    } finally {
+      prototype.getBoundingClientRect = measure;
+      await view.close();
+      view.remove();
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    }
+  }
+
+  {
+    const name = "paginated: a slow layout batch waits for the reader to stop turning pages";
+    const view = mount();
+    const urls = [page(`<h1>Long</h1>${prose(900)}`)];
+    try {
+      await view.open(bookOf(urls));
+      const renderer = view.renderer;
+      if (!renderer || !("whenLaidOut" in renderer)) throw new Error("Missing paginator");
+      renderer.setLayoutAttributes({ flow: "paginated", "max-inline-size": "600px", "max-column-count": "1" });
+      renderer.setStyles("body {font:18px/28px serif !important}");
+      let joined = 0;
+      view.addEventListener("enter-layout", () => {
+        joined++;
+        const until = performance.now() + 60;
+        while (performance.now() < until);
+      });
+      await view.goTo(0);
+      await view.renderer?.next();
+      await delay(50);
+      const before = joined;
+      for (let turn = 0; turn < 10; turn++) {
+        await (turn % 2 ? renderer.next() : renderer.prev());
+        await delay(60);
+      }
+      // The first idle batch shows how long one takes; it may join in between.
+      assert(joined - before <= 1, `${joined - before} batches joined between the turns`);
+      assert(!renderer.laidOut, "The section was complete before the reader paused");
+      const deadline = performance.now() + 8000;
+      while (!renderer.laidOut && performance.now() < deadline) await delay(50);
+      assert(renderer.laidOut, "The section was not completed once the reader paused");
+      results.push({ name, passed: true });
+    } catch (error) {
+      results.push({ name, passed: false, details: String(error) });
+    } finally {
+      await view.close();
+      view.remove();
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    }
+  }
+
   {
     const name = "scrolled: the surface a section is laid out against keeps its width";
     const view = mount();

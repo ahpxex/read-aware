@@ -161,13 +161,16 @@ export class SectionView {
    * Load a section document and lay it out. `openAt` names the place the
    * reader is being taken to: a long document is laid out around it first and
    * completed afterwards (see `LayoutWindow`). Without it the document is
-   * laid out whole.
+   * laid out whole. `beforeEnter` runs once the document is parsed and not yet
+   * in the host's layout: the last moment to measure the host without laying
+   * the document out.
    */
   async load(
     src: string,
     afterLoad?: (doc: Document) => void,
     beforeRender?: (input: BeforeRender) => Layout,
     openAt?: (doc: Document) => Anchor | undefined,
+    beforeEnter?: () => void,
   ) {
     if (typeof src !== "string") throw new TypeError(`Expected a string source, got ${typeof src}`);
     if (this.#destroyed) throw new DOMException("Page view was destroyed", "AbortError");
@@ -195,6 +198,7 @@ export class SectionView {
           if (!doc.body) throw new Error("Page document has no body");
           this.#loaded = doc;
           this.#entered = false;
+          beforeEnter?.();
           // In the layout tree from here on, and revealed only once the fonts
           // its text uses have arrived. visibility, not display: styles are
           // computed and the page is laid out exactly once on the way there,

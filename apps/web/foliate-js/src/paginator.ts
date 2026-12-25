@@ -11,6 +11,7 @@ import {
 import type { Anchor, Book, BookSection, MaybePromise, ResolvedNavigation, ResourceTransformDetail } from "./book.js";
 
 import type { Overlayer } from "./overlayer.js";
+import type { Dimensions } from "./viewport.js";
 import { discreteSwipeStep, swipePageStep, type SwipeSample } from "./page-swipe.js";
 import { RendererResizeObserver } from "./resize-observer.js";
 
@@ -33,6 +34,10 @@ type Styles = string | [string, string] | null | undefined;
 type TouchState = { x: number; y: number; page: number; samples: SwipeSample[]; pinched?: boolean };
 
 type SectionEntry = { index: number; view: SectionView; release: () => void };
+
+/** A layout batch that holds the thread longer than this waits for the reader to pause for `READER_PAUSE_MS`. */
+const LONG_BATCH_MS = 32;
+const READER_PAUSE_MS = 700;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -130,6 +135,9 @@ export class Paginator extends HTMLElement {
   #cancelIdleLayout: (() => void) | undefined;
   /** Where the surface was scrolled when the last idle batch was considered. */
   #idleLayoutScroll = -1;
+  /** How long the last batch took to lay out, and when the reader last turned a page or touched it. */
+  #batchTime = 0;
+  #movedAt = 0;
   #maintainAgain = false;
   #windowing = 0;
   #layingOut = false;
@@ -405,6 +413,7 @@ export class Paginator extends HTMLElement {
     };
     this.addEventListener("wheel", guardScroll, opts);
     const input = () => {
+      this.#movedAt = performance.now();
       this.#inputRevision++;
       this.#focusRequest = undefined;
       this.#scrollFeedback = undefined;
@@ -856,7 +865,12 @@ export class Paginator extends HTMLElement {
     if (this.#view && width === this.#renderedSize.width && height === this.#renderedSize.height) return;
     this.render(context);
   }
-  #beforeRender({ vertical, rtl, background }: BeforeRender): Layout {
+  /**
+   * Arrange the host for text running this way, and return what its sections
+   * are laid out for. `measured` is the reading area as the caller read it
+   * with text running the way it says.
+   */
+  #beforeRender({ vertical, rtl, background }: BeforeRender, measured?: Dimensions & { vertical: boolean }): Layout {
     this.#vertical = vertical;
     this.#rtl = rtl;
     this.#top.classList.toggle("vertical", vertical);
@@ -865,7 +879,7 @@ export class Paginator extends HTMLElement {
     // this is needed because the iframe does not fill the whole element
     if (background !== undefined) this.#background.style.background = background;
 
-    const { width, height } = this.readingArea;
+    const { width, height } = measured?.vertical === vertical ? measured : this.readingArea;
     this.#renderedSize = { width, height };
     const size = vertical ? height : width;
 
@@ -1459,6 +1473,12 @@ export class Paginator extends HTMLElement {
     }
     if (replace) this.#keepEntry();
     const entry = this.#createView(index, release);
+    // WebKit lays an iframe's document out whenever it lays its host out:
+    // measured with the section in place, the host would have it laid out
+    // whole before a window could be opened on it (see LayoutWindow). Only a
+    // section whose text runs another way than the one before it, which
+    // arranges the host differently, is still measured then.
+    let measured: (Dimensions & { vertical: boolean }) | undefined;
     const { view } = entry;
     if (!this.#view) this.#activate(entry);
     try {
@@ -1477,8 +1497,12 @@ export class Paginator extends HTMLElement {
           this.dispatchEvent(new CustomEvent("load", { detail: { doc, index, context } }));
         },
         (direction) =>
-          this.#beforeRender(this.#view === view ? direction : { vertical: this.#vertical, rtl: this.#rtl }),
+          this.#beforeRender(this.#view === view ? direction : { vertical: this.#vertical, rtl: this.#rtl }, measured),
         openAt,
+        () => {
+          const { width, height } = this.readingArea;
+          measured = { width, height, vertical: this.#vertical };
+        },
       );
       if (!live()) {
         this.#dropEntry(entry);
@@ -1680,7 +1704,18 @@ export class Paginator extends HTMLElement {
         this.#layOutWhenIdle();
         return;
       }
-      if (!this.#layOutBatch()) return;
+      // Late in a very long section one batch holds the thread for many
+      // frames. It then waits for a pause, not to land on the next turn.
+      const pause = this.#batchTime > LONG_BATCH_MS ? this.#movedAt + READER_PAUSE_MS - performance.now() : 0;
+      if (pause > 0) {
+        const timer = setTimeout(step, pause);
+        this.#cancelIdleLayout = () => clearTimeout(timer);
+        return;
+      }
+      const started = performance.now();
+      const joined = this.#layOutBatch();
+      this.#batchTime = performance.now() - started;
+      if (!joined) return;
       // Content that joined above the viewport moved the surface, not the reader.
       this.#idleLayoutScroll = this.start;
       if (this.#entries.some(({ view }) => view.windowed)) this.#layOutWhenIdle();
@@ -1980,6 +2015,7 @@ export class Paginator extends HTMLElement {
   async #turnPage(dir: -1 | 1, distance?: number, context: object = {}) {
     if (this.#locked) return;
     this.#locked = true;
+    this.#movedAt = performance.now();
     try {
       const prev = dir === -1;
       const shouldGo = await (prev ? this.#scrollPrev(distance, context) : this.#scrollNext(distance, context));

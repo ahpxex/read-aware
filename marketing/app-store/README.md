@@ -41,4 +41,5 @@ them look right:
 - One marked line in each of five books, three of them with a note. The dates of the
   notes were spread over three weeks in the demo's own database.
 - Each question to the assistant was asked for real, and the answer is the model's
-  own (DeepSeek V4.1 Flash). Read every answer before using it.
+  own (DeepSeek V4.1 Flash). Read every answer before using it, and ask again when it
+  gets a fact, a date or its grammar wrong: some took four.

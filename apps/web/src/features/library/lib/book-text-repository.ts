@@ -633,15 +633,15 @@ export class BookTextRepository {
         live();
         await this.checkSource(bookId, version, signal, source.revision);
       };
-      // Writes are serialized with removal and checked against the source on both sides.
+      // Writes are serialized with removal and each is checked against the
+      // source first. A change during one is found by the check of the next;
+      // the last (`finalize`, which publishes the text) is checked after too.
       const guarded =
         <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
         (...args: A) =>
           this.queueWrite(bookId, async () => {
             await current();
-            const result = await write(...args);
-            await current();
-            return result;
+            return write(...args);
           });
       const reads =
         <A extends unknown[], R>(read: (...args: A) => Promise<R>) =>
@@ -673,7 +673,11 @@ export class BookTextRepository {
         readPiece: reads((generation, sectionIndex) => storage.readPiece(bookId, generation, sectionIndex)),
         resetChapters: guarded((generation) => storage.resetChapters(bookId, generation)),
         putChapters: guarded((generation, chapters) => storage.putChapters(bookId, generation, chapters)),
-        finalize: guarded((generation, count, outline) => storage.finalize(bookId, generation, count, outline)),
+        finalize: guarded(async (generation, count, outline) => {
+          const published = await storage.finalize(bookId, generation, count, outline);
+          await current();
+          return published;
+        }),
       };
       next.promise = (async () => {
         await current();

@@ -507,7 +507,7 @@ export const PhoneLineOnScroll: Story = {
 
 /**
  * A phone whose navigation is a bar at the bottom: the header says what the
- * page shows, at the page's margin, and keeps two of the page's own actions.
+ * page shows, at the page's margin, and keeps the page's first action.
  * A long title is cut short; it takes no icon's place.
  */
 export const PhoneNavigationAtBottom: Story = {
@@ -534,9 +534,23 @@ export const PhoneNavigationAtBottom: Story = {
       return top + height / 2;
     };
     await expect(Math.abs(middle("Search") - middle("More"))).toBeLessThan(1);
-    for (const name of ["Search", "New conversation", "Export conversation"])
-      await expect(canvas.getByRole("button", { name })).toBeVisible();
-    await expect(await moreRows(canvasElement)).toContain("Clear conversation");
+    for (const name of ["Search", "New conversation"]) await expect(canvas.getByRole("button", { name })).toBeVisible();
+    await expect(await moreRows(canvasElement)).toEqual(
+      expect.arrayContaining(["Export conversation", "Clear conversation"]),
+    );
+  },
+};
+
+/** A page that finds its own things from its title leaves the app's search to the dots menu. */
+export const PhoneSearchInTheMenu: Story = {
+  ...PhoneNavigationAtBottom,
+  args: { ...PhoneNavigationAtBottom.args, searchInMenu: true },
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("button", { name: "New conversation" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Search" })).toBeNull();
+    await expect(await moreRows(canvasElement)).toContain("Search");
   },
 };
 

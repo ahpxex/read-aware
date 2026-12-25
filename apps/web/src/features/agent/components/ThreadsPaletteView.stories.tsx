@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { TitleButton } from "@read-aware/ui";
 import type { ThreadSummary } from "@read-aware/core";
 import { describeError } from "@/i18n";
 import { ThreadsPaletteView, type ThreadsPaletteViewProps } from "./ThreadsPaletteView";
@@ -129,4 +130,38 @@ export const Loading: Story = {
 /** The list could not be read: an error with a retry, never an empty list. */
 export const Failed: Story = {
   args: { threads: [], loadFailure: { ...describeError(new Error("fixture")), retryable: true } },
+};
+
+function UnderTitle() {
+  const titleRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="h-dvh bg-[var(--ra-main-surface-color)] px-6 pt-2">
+      <TitleButton ref={titleRef} open={open} onClick={() => setOpen(true)}>
+        近一个月的阅读时长
+      </TitleButton>
+      {open && <Interactive titleRef={titleRef} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/**
+ * On a phone the list drops from the open conversation's title, dressed as
+ * the lists the shelf's and the notes' titles open. The search is there to be
+ * tapped; the page behind stays as it is.
+ */
+export const FromThePhoneTitle: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => <UnderTitle />,
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByRole("button");
+    await userEvent.click(title);
+    const list = await within(document.body).findByRole("dialog", { name: "Search conversations" });
+    const [from, box] = [title.getBoundingClientRect(), list.getBoundingClientRect()];
+    await expect(box.left).toBe(from.left);
+    await expect(box.right).toBeLessThanOrEqual(window.innerWidth - from.left);
+    await expect(within(list).getByRole("combobox")).not.toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect(within(document.body).queryByRole("dialog")).toBeNull();
+  },
 };

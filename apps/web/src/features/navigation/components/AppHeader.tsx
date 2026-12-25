@@ -33,6 +33,8 @@ type AppHeaderProps = {
   onOpenSearch: () => void;
   /** With the navigation at the bottom: the page's own search, which the search icon opens instead of the app's. */
   pageSearch?: HeaderPageSearch;
+  /** With the navigation at the bottom: the page finds its own things from its title, so the app's search is only in the dots menu. */
+  searchInMenu?: boolean;
   onTopNavChange: (topNav: TopNav) => void;
   /** Quiet status/action rendered beside the native window controls. */
   leadingStatus?: ReactNode;
@@ -82,6 +84,7 @@ export function AppHeader({
   onOpenSettings,
   onOpenSearch,
   pageSearch,
+  searchInMenu = false,
   onTopNavChange,
   leadingStatus,
   viewControl,
@@ -128,9 +131,10 @@ export function AppHeader({
   // On phones a contextual surface keeps ONE inline action — its primary —
   // no matter how many it supplies or how much width the measurement finds:
   // the navigation owns a phone header, and a row of surface icons
-  // visibly squeezes it. A page's title leaves room for a second one.
+  // visibly squeezes it, and as much a page's title.
   // Everything else stays reachable from the dots menu.
-  const phoneActionCap = Math.min(actionCount, navAtBottom ? 2 : 1);
+  const phoneActionCap = Math.min(actionCount, 1);
+  const phoneSearch = !(navAtBottom && searchInMenu);
   // Desktop: the surface's actions, then the shelf items — one row that
   // collapses from its tail, so the page's own controls stay inline longest.
   const clusterEntries = [...(actions ?? []), ...shelfEntries.visible];
@@ -138,7 +142,7 @@ export function AppHeader({
     primaryDestinations.find((destination) => destination.topNav === activeTopNav)?.id ?? null;
   const { containerRef, fixedLeftRef, statusRef, navBoxRef, navMeasureRef, rightSpacerRef, capacity, navVisible } =
     useHeaderClusterCapacity(
-      isPhone ? 1 + phoneActionCap : clusterEntries.length,
+      isPhone ? (phoneSearch ? 1 : 0) + phoneActionCap : clusterEntries.length,
       isPhone
         ? {
             ids: navAtBottom ? [] : primaryDestinations.map((destination) => destination.id),
@@ -165,7 +169,7 @@ export function AppHeader({
   const inlineActionEntries = actions?.slice(0, inlineActionCap) ?? [];
   const collapsedActionEntries = (actions?.slice(inlineActionCap) ?? []).map((entry) => entry.overflow);
   // An open page search is its field; there is no icon to open it with.
-  const showSearchInline = capacity >= inlineActionCap + 1 && !searching;
+  const showSearchInline = phoneSearch && capacity >= inlineActionCap + 1 && !searching;
 
   // An open collection reads as a pushed view. So does any surface the center
   // navigation cannot round-trip: the back button appears unless BOTH the

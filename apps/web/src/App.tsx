@@ -301,10 +301,13 @@ function App() {
   const shownPages = swipe ? [swipe.from, swipe.to] : [activeTopNav];
   const paneProps = { current: activeTopNav, swipe, slidIn, swipeable };
 
-  // The Agent page's header actions: its own (New conversation, the thread
-  // switcher), then the plugins'.
+  // The Agent page's header actions: its own (New conversation, and the thread
+  // switcher where the page's title does not open it), then the plugins'.
   const agentHeaderActions = [
-    ...useAgentHeaderActions({ onNewConversation: createGlobalConversation }),
+    ...useAgentHeaderActions({
+      onNewConversation: createGlobalConversation,
+      threadsInTitle: navigationPlacement === "bottom",
+    }),
     ...usePluginAgentHeaderEntries(),
   ];
 
@@ -575,6 +578,7 @@ function App() {
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenSearch={() => setSearchModalOpen(true)}
             pageSearch={pageSearch}
+            searchInMenu={activeTopNav === "agent"}
             onTopNavChange={setActiveTopNav}
             leadingStatus={
               <>

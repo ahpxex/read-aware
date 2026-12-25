@@ -5,13 +5,14 @@
  * previous 7 and 30 days, then by month), newest first, each with its time;
  * the open one is checked. Shift+Delete deletes the highlighted thread, as
  * does a control at a row's end, shown on hover or while the row is
- * highlighted; either keeps the palette open.
+ * highlighted; either keeps the palette open. On a phone it drops from the
+ * open conversation's title in the header instead (`titleRef`).
  *
  * Pure presentation: the list's reads, deletes and selection belong to the
  * container (`ThreadsPalette` with `useAgentThreads`), so empty, loading,
  * failed and long-title states render on their own.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import { Check, Trash } from "@phosphor-icons/react";
 import { InlineError, Palette, PaletteGroup, PaletteOption, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -30,6 +31,8 @@ export type ThreadsPaletteViewProps = {
   activeThreadId: string;
   onSelect: (threadId: string) => void;
   onDelete: (threadId: string) => void;
+  /** The page title it drops from, as a list of what the title can show; without one it is a palette over the window. */
+  titleRef?: RefObject<HTMLElement | null>;
   /** The clock the date groups and times are read against (stories pin it). */
   now?: number;
 };
@@ -46,6 +49,7 @@ export function ThreadsPaletteView({
   activeThreadId,
   onSelect,
   onDelete,
+  titleRef,
   now,
 }: ThreadsPaletteViewProps) {
   const { t } = useTranslation(["ai", "command", "common"]);
@@ -73,10 +77,12 @@ export function ThreadsPaletteView({
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
   // The highlight rests on the open thread (or the first) until the arrows or
-  // the pointer move it; typing a search moves it to the first match.
+  // the pointer move it; typing a search moves it to the first match. Under a
+  // title it says which thread the page shows, so a new one highlights none.
   const [highlight, setHighlight] = useState<number | null>(null);
   const openIndex = flat.findIndex((row) => row.id === activeThreadId);
-  const current = Math.min(highlight ?? Math.max(0, openIndex), Math.max(0, flat.length - 1));
+  const resting = titleRef ? openIndex : Math.max(0, openIndex);
+  const current = Math.min(highlight ?? resting, Math.max(0, flat.length - 1));
 
   const groupLabel = (key: ThreadGroup<Row>["key"]) => {
     if (!key.startsWith("month:")) return t(`agent.threads.groups.${key as Exclude<typeof key, `month:${string}`>}`);
@@ -104,7 +110,10 @@ export function ThreadsPaletteView({
       }}
       selectedIndex={current}
       onMove={(direction) => {
-        if (flat.length > 0) setHighlight((current + direction + flat.length) % flat.length);
+        if (flat.length === 0) return;
+        setHighlight(
+          current < 0 && direction < 0 ? flat.length - 1 : (current + direction + flat.length) % flat.length,
+        );
       }}
       onRun={() => {
         const row = flat[current];
@@ -114,19 +123,22 @@ export function ThreadsPaletteView({
         const row = flat[current];
         if (row) onDelete(row.id);
       }}
+      anchorRef={titleRef}
       footer={
-        <>
-          <span>{t("command:results", { count: flat.length })}</span>
-          {/* The keyboard's ways: a phone has none of these keys. */}
-          {!isMobileOS() && (
-            <div className="flex gap-3">
-              <span>{t("command:footer.navigate")}</span>
-              <span>{t("agent.threads.footerOpen")}</span>
-              <span>{t("agent.threads.footerDelete")}</span>
-              <span>{t("command:footer.close")}</span>
-            </div>
-          )}
-        </>
+        titleRef ? undefined : (
+          <>
+            <span>{t("command:results", { count: flat.length })}</span>
+            {/* The keyboard's ways: a phone has none of these keys. */}
+            {!isMobileOS() && (
+              <div className="flex gap-3">
+                <span>{t("command:footer.navigate")}</span>
+                <span>{t("agent.threads.footerOpen")}</span>
+                <span>{t("agent.threads.footerDelete")}</span>
+                <span>{t("command:footer.close")}</span>
+              </div>
+            )}
+          </>
+        )
       }
       status={
         isLoading && threads.length === 0 ? (
@@ -173,7 +185,7 @@ export function ThreadsPaletteView({
                 <span className={cn("min-w-0 flex-1 truncate text-sm text-fg", isOpen && "font-medium")}>
                   {row.title}
                 </span>
-                {isOpen && <Check size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
+                {isOpen && !titleRef && <Check size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
                 <span className="shrink-0 text-xs text-fg-subtle tabular-nums">{timeOf(group.key, row.updatedAt)}</span>
               </PaletteOption>
             );

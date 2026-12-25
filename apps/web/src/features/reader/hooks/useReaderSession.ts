@@ -365,13 +365,15 @@ export function useReaderSession({
     const closing = traceRef.current;
     const sessionId = readingRuntime.snapshot().sessionId;
     try {
-      await closing?.retire();
+      await closing?.retire().catch((error: unknown) => {
+        reportError(error);
+        throw error;
+      });
+      // Told to whoever asked for the close, not to the reader: they opened
+      // another book while this one was still being saved, and have it.
       if (readingRuntime.snapshot().sessionId !== sessionId) {
         throw new AppError("reader/superseded", "A new session opened during persistence retirement");
       }
-    } catch (error) {
-      reportError(error);
-      throw error;
     } finally {
       // A late close must never clear a replacement, including the same book.
       if (readingRuntime.snapshot().sessionId === sessionId) {

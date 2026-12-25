@@ -371,7 +371,6 @@
   "textServices": {
     "lookUpFailed": "Couldn't open the dictionary",
     "shareFailed": "Couldn't share the text",
-    "openFailed": "Couldn't open {{app}}",
-    "more": "Look up and share"
+    "openFailed": "Couldn't open {{app}}"
   }
 }

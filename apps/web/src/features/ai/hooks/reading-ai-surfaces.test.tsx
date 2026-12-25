@@ -42,6 +42,9 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
     for (const [key, value] of Object.entries(globals))
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+    Object.defineProperty(dom.window, "matchMedia", {
+      value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    });
     const store = getDefaultStore(),
       original = store.get(aiPreferencesAtom),
       session = new ReadingSessionController(() => {}).snapshot();

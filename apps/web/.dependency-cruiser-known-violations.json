@@ -1293,23 +1293,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/plugins/components/PluginSelectionCluster.tsx",
-    "to": "src/features/menus/state/menu-config.ts",
-    "unresolvedTo": "@/features/menus/state/menu-config",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/plugins/components/PluginViewRenderer.tsx",
     "to": "src/features/ai/components/Markdown.tsx",
     "unresolvedTo": "@/features/ai/components/Markdown",
@@ -9743,7 +9726,7 @@
   {
     "type": "dependency",
     "from": "src/domain/book-content-state.ts",
-    "to": "../../node_modules/.bun/jotai@2.20.3+a22b4f1a0777c771/node_modules/jotai/esm/index.d.mts",
+    "to": "../../node_modules/.bun/jotai@2.20.3+7ca5abfd38488945/node_modules/jotai/esm/index.d.mts",
     "unresolvedTo": "jotai",
     "dependencyTypes": [
       "npm",
@@ -9757,7 +9740,7 @@
   {
     "type": "dependency",
     "from": "src/domain/conversation-control.ts",
-    "to": "../../node_modules/.bun/jotai@2.20.3+a22b4f1a0777c771/node_modules/jotai/esm/index.d.mts",
+    "to": "../../node_modules/.bun/jotai@2.20.3+7ca5abfd38488945/node_modules/jotai/esm/index.d.mts",
     "unresolvedTo": "jotai",
     "dependencyTypes": [
       "npm",
@@ -9771,7 +9754,7 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
-    "to": "../../node_modules/.bun/jotai@2.20.3+a22b4f1a0777c771/node_modules/jotai/esm/index.d.mts",
+    "to": "../../node_modules/.bun/jotai@2.20.3+7ca5abfd38488945/node_modules/jotai/esm/index.d.mts",
     "unresolvedTo": "jotai",
     "dependencyTypes": [
       "npm",
@@ -9785,7 +9768,7 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
-    "to": "../../node_modules/.bun/jotai@2.20.3+a22b4f1a0777c771/node_modules/jotai/esm/index.d.mts",
+    "to": "../../node_modules/.bun/jotai@2.20.3+7ca5abfd38488945/node_modules/jotai/esm/index.d.mts",
     "unresolvedTo": "jotai",
     "dependencyTypes": [
       "npm",
@@ -9799,7 +9782,7 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/plugin-option-source.ts",
-    "to": "../../node_modules/.bun/jotai@2.20.3+a22b4f1a0777c771/node_modules/jotai/esm/index.d.mts",
+    "to": "../../node_modules/.bun/jotai@2.20.3+7ca5abfd38488945/node_modules/jotai/esm/index.d.mts",
     "unresolvedTo": "jotai",
     "dependencyTypes": [
       "npm",

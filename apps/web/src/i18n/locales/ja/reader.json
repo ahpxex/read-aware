@@ -361,7 +361,6 @@
   "textServices": {
     "lookUpFailed": "辞書を開けませんでした",
     "shareFailed": "テキストを共有できませんでした",
-    "openFailed": "{{app}} を開けませんでした",
-    "more": "調べる・共有"
+    "openFailed": "{{app}} を開けませんでした"
   }
 }

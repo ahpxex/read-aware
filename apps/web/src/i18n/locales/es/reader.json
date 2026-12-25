@@ -381,7 +381,6 @@
   "textServices": {
     "lookUpFailed": "No se pudo abrir el diccionario",
     "shareFailed": "No se pudo compartir el texto",
-    "openFailed": "No se pudo abrir {{app}}",
-    "more": "Consultar y compartir"
+    "openFailed": "No se pudo abrir {{app}}"
   }
 }

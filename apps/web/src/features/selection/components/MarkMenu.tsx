@@ -1,17 +1,18 @@
 import { ChatCircleDots, Check, Copy, NotePencil, Trash } from "@phosphor-icons/react";
-import { IconButton, Tooltip } from "@read-aware/ui";
+import { useAtomValue } from "jotai";
+import { Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { HIGHLIGHT_COLORS, MARK_COLORS, type Highlight } from "@/features/annotations";
-import { FINGER_SIZE } from "@/features/menus";
-import { PluginSelectionCluster, type SelectionActionInput } from "@/features/plugins";
-import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
+import { CORE_OVERFLOW_DEFAULTS, FINGER_SIZE, menuConfigAtom, resolveSurfaceLayout } from "@/features/menus";
+import type { SelectionActionInput } from "@/features/plugins";
+import { useContributedActions } from "../hooks/useContributedActions";
 import { useCopiedFeedback, type CopyAction } from "../hooks/useCopiedFeedback";
+import { type BarAction, isPluginAction } from "../lib/bar-action";
 import type { SelectionOverlayRect } from "../lib/selection-text";
 import type { SystemTextHandlers } from "../lib/system-text-handlers";
-import { FloatingBar, MenuDivider, menuActionClass } from "./menu-chrome";
+import { ActionBar } from "./ActionBar";
 import type { SelectionMenuAsk } from "./SelectionMenu";
-import { SystemTextCluster } from "./SystemTextCluster";
 
 export type MarkMenuProps = {
   /** Anchor of the tapped highlight/underline, or null when nothing is active. */
@@ -34,7 +35,9 @@ export type MarkMenuProps = {
  * Actions for an existing mark, in a book and on a reply. Tapping a highlight
  * or underline anchors this over it: recolor (the current colour is ringed),
  * add a note, look up, copy, ask, and remove. A surface offers the actions it
- * passes handlers for.
+ * passes handlers for. The system's text services and the plugins' actions
+ * show in the bar or behind "more" as the user arranged them for the selection
+ * menu; the colors and removing the mark are always in the bar.
  */
 export function MarkMenu({
   anchorRect,
@@ -49,17 +52,60 @@ export function MarkMenu({
   systemText = null,
 }: MarkMenuProps) {
   const { t } = useTranslation("reader");
-  const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect);
   const { copied, copy } = useCopiedFeedback(passageKey, onCopy);
+  const menuConfig = useAtomValue(menuConfigAtom);
+  const contributed = useContributedActions(pluginInput, systemText);
 
   if (!anchorRect) return null;
 
-  const askLabel = ask?.label ?? t("menu.askAi");
   const AskIcon = ask?.Icon ?? ChatCircleDots;
+  const own: BarAction[] = [
+    ...(onAddNote
+      ? [
+          {
+            id: "core:addNote",
+            label: t("menu.addNote"),
+            renderIcon: (size: number) => <NotePencil size={size} weight="regular" aria-hidden="true" />,
+            run: onAddNote,
+          },
+        ]
+      : []),
+    {
+      id: "core:copy",
+      label: copied ? t("menu.copied") : t("menu.copy"),
+      done: copied,
+      renderIcon: (size) =>
+        copied ? (
+          <Check size={size} weight="regular" aria-hidden="true" />
+        ) : (
+          <Copy size={size} weight="regular" aria-hidden="true" />
+        ),
+      run: () => void copy(),
+    },
+    ...(ask
+      ? [
+          {
+            id: "core:askAI",
+            label: ask.label ?? t("menu.askAi"),
+            renderIcon: (size: number) => <AskIcon size={size} weight="regular" aria-hidden="true" />,
+            run: ask.run,
+          },
+        ]
+      : []),
+  ];
+
+  const byId = new Map([...contributed.system, ...contributed.plugin].map((action) => [action.id, action] as const));
+  const layout = resolveSurfaceLayout(menuConfig.selection, [...byId.keys()], {
+    defaultOverflowIds: CORE_OVERFLOW_DEFAULTS.selection,
+    defaultVisibleIds: contributed.lookupIds,
+  });
+  const visible = layout.visible.map((id) => byId.get(id)!);
 
   return (
-    <FloatingBar containerRef={containerRef} menuRef={menuRef} position={position} label={t("menu.markActions")}>
-      {MARK_COLORS.map((color) => (
+    <ActionBar
+      anchorRect={anchorRect}
+      label={t("menu.markActions")}
+      lead={MARK_COLORS.map((color) => (
         <Tooltip key={color} content={t(`colors.${color}`)} side="top">
           {/* oxlint-disable-next-line react/forbid-elements -- highlight color swatch action in the floating annotation menu */}
           <button
@@ -69,6 +115,8 @@ export function MarkMenu({
             className={cn(
               "flex h-7 w-7 items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
               FINGER_SIZE,
+              // Narrower than the actions (FINGER_SIZES), to leave them room.
+              "pointer-coarse:w-9",
             )}
           >
             <span
@@ -81,61 +129,19 @@ export function MarkMenu({
           </button>
         </Tooltip>
       ))}
-
-      <MenuDivider />
-      {onAddNote && (
-        <Tooltip content={t("menu.addNote")} side="top">
-          <IconButton
-            label={t("menu.addNote")}
-            size="sm"
-            onClick={onAddNote}
-            className={menuActionClass}
-            icon={<NotePencil size={14} weight="regular" aria-hidden="true" />}
-          />
-        </Tooltip>
-      )}
-      <Tooltip content={copied ? t("menu.copied") : t("menu.copy")} side="top">
-        <IconButton
-          label={copied ? t("menu.copied") : t("menu.copy")}
-          size="sm"
-          onClick={() => {
-            void copy();
-          }}
-          className={cn(menuActionClass, copied && "bg-fill-strong text-fg")}
-          icon={
-            copied ? (
-              <Check size={14} weight="regular" aria-hidden="true" />
-            ) : (
-              <Copy size={14} weight="regular" aria-hidden="true" />
-            )
-          }
-        />
-      </Tooltip>
-      {ask && (
-        <Tooltip content={askLabel} side="top">
-          <IconButton
-            label={askLabel}
-            size="sm"
-            onClick={ask.run}
-            className={menuActionClass}
-            icon={<AskIcon size={14} weight="regular" aria-hidden="true" />}
-          />
-        </Tooltip>
-      )}
-
-      <SystemTextCluster handlers={systemText} />
-      <PluginSelectionCluster input={pluginInput} divider={<MenuDivider />} />
-
-      <MenuDivider />
-      <Tooltip content={t("menu.remove")} side="top">
-        <IconButton
-          label={t("menu.remove")}
-          size="sm"
-          onClick={onRemove}
-          className={menuActionClass}
-          icon={<Trash size={14} weight="regular" aria-hidden="true" />}
-        />
-      </Tooltip>
-    </FloatingBar>
+      actions={[
+        ...own,
+        ...visible.filter((action) => !isPluginAction(action)),
+        // Behind one divider, whatever the arrangement puts between them.
+        ...visible.filter(isPluginAction),
+      ]}
+      overflow={layout.overflow.map((id) => byId.get(id)!)}
+      trail={{
+        id: "core:remove",
+        label: t("menu.remove"),
+        renderIcon: (size) => <Trash size={size} weight="regular" aria-hidden="true" />,
+        run: onRemove,
+      }}
+    />
   );
 }

@@ -361,7 +361,6 @@
   "textServices": {
     "lookUpFailed": "无法打开词典",
     "shareFailed": "无法分享这段文字",
-    "openFailed": "无法打开 {{app}}",
-    "more": "查询与分享"
+    "openFailed": "无法打开 {{app}}"
   }
 }

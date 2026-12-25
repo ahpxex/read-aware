@@ -211,8 +211,10 @@ export interface AccountStore {
   deleteAccount(id: string): Promise<void>;
   /** The published checkpoint for a client schema version, if any. */
   getSnapshot(accountId: string, schemaVersion: number): Promise<SnapshotMeta | null>;
-  /** Replace the (account, schemaVersion) row; returns the row it displaced. */
-  putSnapshot(accountId: string, meta: SnapshotMeta): Promise<SnapshotMeta | null>;
+  /** Write the (account, schemaVersion) row over an older checkpoint, or the
+   *  same one again. False, and nothing written, when it holds another that
+   *  is at least as recent. */
+  putSnapshot(accountId: string, meta: SnapshotMeta): Promise<boolean>;
   /** Every published checkpoint of the account, one per schema version. */
   listSnapshots(accountId: string): Promise<SnapshotMeta[]>;
   /** Drop a schema version's row if it still names `blobKey`; false when a
@@ -230,8 +232,9 @@ export interface Mailbox {
    * Event id → server_seq; known ids return their existing seq. "full" =
    * accepting the batch's NEW events would exceed `maxEvents` — refused
    * atomically, nothing appended (redelivery of known ids still succeeds).
+   * "closed" = the account was deleted while this request was on its way.
    */
-  append(events: SealedEventWire[], maxEvents: number): Promise<Record<string, number> | "full">;
+  append(events: SealedEventWire[], maxEvents: number): Promise<Record<string, number> | "full" | "closed">;
   /** Stored events — the usage half of the quota (`/v1/account` reporting). */
   count(): Promise<number>;
   /** A page in seq order; `seqs[i]` is `events[i]`'s server_seq. */
@@ -241,16 +244,18 @@ export interface Mailbox {
   lookup(ids: string[]): Promise<Record<string, number>>;
   /** The highest seq assigned so far (0 on an empty mailbox). */
   maxSeq(): Promise<number>;
-  /** The relay holds `key` and is about to delete it (not yet announced).
-   *  `false`: the feed is full of pending deletions, so it was not noted and
-   *  the bytes must stay. */
-  beginBlobDeletion(key: string): Promise<boolean>;
-  /** The bytes are gone: announce the deletion this request began (`begun`),
-   *  or one an interrupted request began; otherwise nothing is written. */
-  finishBlobDeletion(key: string, begun: boolean): Promise<void>;
+  /** Note a deletion of `key` before looking at the shelf (not announced
+   *  yet). Null: too many are under way, so the bytes must stay. */
+  noteBlobDeletion(key: string): Promise<number | null>;
+  /** The deletion `note` stands for is over: announce it when it `deleted`
+   *  anything, otherwise only take the note back. */
+  settleBlobDeletion(note: number, key: string, deleted: boolean): Promise<void>;
+  /** Take `key`'s lease for `ms`; false while another holder has it. */
+  leaseBlob(key: string, holder: string, ms: number): Promise<boolean>;
+  releaseBlobLease(key: string, holder: string): Promise<void>;
   /** A page of announced deletions after `after`, in delete order. */
   blobDeletionsAfter(after: number, limit: number): Promise<BlobDeletionsPage>;
-  /** Events and the deletion feed alike. */
+  /** Forget events and the deletion feed alike, and accept nothing more. */
   wipe(): Promise<void>;
   /**
    * Accept a WebSocket Upgrade — the change doorbell (`{type:"changed",seq}`
@@ -473,6 +478,8 @@ export type RelayPorts = {
   oauthProviders: Record<string, OAuthProvider>;
   config: RelayConfig;
   now(): number;
+  /** Pause between two tries; a timer unless a test orders the steps itself. */
+  wait?(ms: number): Promise<void>;
   /** Upstream HTTP for the AI proxy — injectable so tests fake the LLM side. */
   aiFetch?: typeof fetch;
   /** Cloudflare's ctx.waitUntil — keeps post-stream accounting writes alive. */

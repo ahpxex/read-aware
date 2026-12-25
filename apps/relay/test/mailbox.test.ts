@@ -20,7 +20,7 @@ import { newMailboxCore, sealed, sqlOver, transactOver } from "./harness";
 const AT = "2026-10-09T00:00:00.000Z";
 
 describe("the stored-event counter", () => {
-  test("tracks appends, ignores redeliveries and in-batch duplicates, resets on wipe", () => {
+  test("tracks appends, ignores redeliveries and in-batch duplicates, and takes nothing after a wipe", () => {
     const core = newMailboxCore();
     expect(core.count()).toBe(0);
     const first = core.append([sealed("a"), sealed("b"), sealed("a")], AT);
@@ -32,8 +32,12 @@ describe("the stored-event counter", () => {
     expect(core.count()).toBe(3);
     core.wipe();
     expect(core.count()).toBe(0);
-    core.append([sealed("d")], AT);
-    expect(core.count()).toBe(1);
+    // The account is deleted: a push already on its way must not store events
+    // nobody could ever delete.
+    expect(core.append([sealed("d")], AT)).toBe("closed");
+    expect(core.noteBlobDeletion("bookfile:b1", 0)).toBeNull();
+    expect(core.leaseBlob("bookfile:b1", "a", 0, 1)).toBe(false);
+    expect(core.count()).toBe(0);
   });
 
   test("a mailbox from before the counter is backfilled once, then kept exact", () => {
@@ -184,13 +188,16 @@ describe("the Worker's end of the object", () => {
     const mailbox = answering(404);
     // Account deletion drops the account right after the wipe.
     await expect(mailbox.wipe()).rejects.toThrow(/could not be wiped \(404\)/);
-    await expect(mailbox.beginBlobDeletion("bookfile:b1")).rejects.toThrow(/404/);
-    await expect(mailbox.finishBlobDeletion("bookfile:b1", true)).rejects.toThrow(/404/);
+    await expect(mailbox.noteBlobDeletion("bookfile:b1")).rejects.toThrow(/404/);
+    await expect(mailbox.settleBlobDeletion(1, "bookfile:b1", true)).rejects.toThrow(/404/);
+    await expect(mailbox.leaseBlob("bookfile:b1", "a", 1)).rejects.toThrow(/404/);
+    await expect(mailbox.releaseBlobLease("bookfile:b1", "a")).rejects.toThrow(/404/);
     await expect(mailbox.dropWatchers!("session")).rejects.toThrow(/404/);
     await expect(mailbox.append([sealed("a")], 10)).rejects.toThrow();
   });
 
   test("a full mailbox is an answer, not an error", async () => {
     expect(await answering(413).append([sealed("a")], 10)).toBe("full");
+    expect(await answering(410).append([sealed("a")], 10)).toBe("closed");
   });
 });

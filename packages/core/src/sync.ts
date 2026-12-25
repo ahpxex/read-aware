@@ -465,6 +465,9 @@ export const RELAY_ERROR_CODES = [
   // Too many deletions were begun and not finished: the bytes stay and the
   // delete is retried later.
   "relay/blob-deletion-backlog",
+  // Another device was committing the same blob for longer than this request
+  // waited: the commit is retried later.
+  "relay/blob-busy",
   // The account's reading-data ledger (`maxAccountRecordBytes`) is full: a
   // fair-use bound, distinct from the file storage `blob-quota-exceeded` names.
   "relay/record-quota-exceeded",

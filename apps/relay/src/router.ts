@@ -576,6 +576,8 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     const seqs = await ports
       .mailboxFor(account.id)
       .append(events as SealedEventWire[], quota ?? Number.MAX_SAFE_INTEGER);
+    // The account was deleted while this push was on its way.
+    if (seqs === "closed") return failure(401, "authentication required");
     if (seqs === "full") {
       return failure(413, "account event quota exceeded", "relay/event-quota-exceeded");
     }
@@ -710,20 +712,25 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     }
     if (!isSnapshotBody(body)) return failure(400, "malformed snapshot metadata");
     // The blob must already be on the shelf, and the frontier cannot claim
-    // events the mailbox has not assigned yet.
-    if ((await blobs.head(account.id, body.blobKey)) === null) {
-      return failure(409, "snapshot blob is not uploaded");
+    // events the mailbox has not assigned yet. It must have been written
+    // lately, too: another device's sweep may be about to take an upload it
+    // found unclaimed for SNAPSHOT_CLAIM_GRACE_MS, and a device that slept
+    // between its upload and this request cuts a new one. (One the slot names already
+    // is claimed, so a repeated request may be late.)
+    const uploaded = (await blobs.list(account.id, body.blobKey)).find((object) => object.key === body.blobKey);
+    const existing = await accounts.getSnapshot(account.id, body.schemaVersion);
+    const claimed = existing?.blobKey === body.blobKey;
+    if (!uploaded || (!claimed && ports.now() - uploaded.uploadedMs > SNAPSHOT_PUBLISH_WINDOW_MS)) {
+      return failure(409, "snapshot blob is not uploaded, or was too long ago");
     }
     const mailbox = ports.mailboxFor(account.id);
     if (body.frontierSeq > (await mailbox.maxSeq())) {
       return failure(409, "snapshot frontier is past the mailbox");
     }
-    const existing = await accounts.getSnapshot(account.id, body.schemaVersion);
-    if (existing && existing.frontierSeq >= body.frontierSeq && existing.blobKey !== body.blobKey) {
-      // Another device already published something at least as fresh; the
-      // caller's upload is redundant and its blob should go.
-      return failure(409, "a snapshot at least as recent already exists");
-    }
+    // Another device already published something at least as fresh; the
+    // caller's upload is redundant and its blob should go.
+    const superseded = () => failure(409, "a snapshot at least as recent already exists");
+    if (existing && existing.frontierSeq >= body.frontierSeq && existing.blobKey !== body.blobKey) return superseded();
     const others = (await accounts.listSnapshots(account.id)).filter(
       (slot) => slot.schemaVersion !== body.schemaVersion,
     );
@@ -733,10 +740,14 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       return failure(409, "newer schema versions' snapshots fill the account's slots");
     }
     const meta: SnapshotMeta = { ...body, createdAt: nowIso() };
-    const previous = await accounts.putSnapshot(account.id, meta);
-    if (previous && previous.blobKey !== meta.blobKey) {
-      // Reclaim the superseded file's quota; the row already points at the new one.
-      await releaseStored(account.id, previous.blobKey);
+    // Another device may have published since the read above: the write holds
+    // to the same rule, so a slot never goes back to an older checkpoint.
+    if (!(await accounts.putSnapshot(account.id, meta))) return superseded();
+    if (existing && existing.blobKey !== meta.blobKey) {
+      // Reclaim the superseded file's quota; the row already points at the
+      // new one, and never at this one again. (One published between the read
+      // and the write is swept as unclaimed.)
+      await releaseStored(account.id, existing.blobKey);
     }
     // Keep the newest schema versions' slots; older app versions' go.
     const retired = [...others, meta].sort((a, b) => b.schemaVersion - a.schemaVersion).slice(MAX_SNAPSHOT_SLOTS);
@@ -775,6 +786,10 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
   //    ledger's ceiling bounds it.
   const MAX_SNAPSHOT_SLOTS = 3;
   const SNAPSHOT_CLAIM_GRACE_MS = 60 * 60 * 1000;
+  /** How long after its upload a checkpoint can be published: well inside the
+   *  grace, so no publish names a blob a sweep already decided to take
+   *  (specs/sync/snapshots.qnt). */
+  const SNAPSHOT_PUBLISH_WINDOW_MS = SNAPSHOT_CLAIM_GRACE_MS / 2;
   const MAX_EVENT_BODY_SEALED_BYTES = SYNC_MAX_EVENT_BODY_BYTES + SYNC_EVENT_BODY_SEAL_ALLOWANCE;
 
   /** The sealed size one object under `key` may total, all parts together;
@@ -895,25 +910,110 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
 
   /**
    * Delete superseded parts, listed before a write replaced `key`'s main
-   * object — except any of the version the main object names NOW: a commit
-   * of another version may have landed in between, and its parts stay.
-   * Returns the bytes freed.
+   * object — except any of the version the main object names now. The caller
+   * holds the key's lease (`held`), so no other version is being committed
+   * from them. Returns the bytes freed.
    */
-  async function sweepSuperseded(accountId: string, key: string, parts: PartObject[]): Promise<number> {
+  async function sweepSuperseded(
+    accountId: string,
+    key: string,
+    parts: PartObject[],
+    held: () => void,
+  ): Promise<number> {
     const current = await committedVersion(accountId, key);
     let freed = 0;
     for (const part of parts) {
-      if (!belongsTo(part, current)) freed += await blobs.delete(accountId, part.key);
+      if (belongsTo(part, current)) continue;
+      held();
+      freed += await blobs.delete(accountId, part.key);
     }
     return freed;
   }
 
-  /** Delete `key` entirely — its main object and every part of every
-   *  version (`parts`, when the caller already listed them). Returns the bytes freed. */
-  async function deleteStored(accountId: string, key: string, parts?: PartObject[]): Promise<number> {
+  /** Delete `key` entirely — its main object and every part of every version.
+   *  Returns the bytes freed. */
+  async function deleteStored(accountId: string, key: string): Promise<number> {
     let freed = await blobs.delete(accountId, key);
-    for (const part of parts ?? (await partObjects(accountId, key))) freed += await blobs.delete(accountId, part.key);
+    for (const part of await partObjects(accountId, key)) freed += await blobs.delete(accountId, part.key);
     return freed;
+  }
+
+  // One commit at a time. The shelf has no transactions: between a commit's
+  // check that its parts are there and its descriptor, another commit's sweep
+  // could delete them, and the key would name a version without its bytes
+  // while both devices believe it stored. Whatever sweeps the parts of other
+  // versions therefore holds the key's lease in the account's mailbox (a
+  // Durable Object, so taking it is atomic) from its check to its last delete
+  // (specs/sync/relay-blobs.qnt). A lease expires, for the request that died
+  // holding it; a holder stops acting long before that.
+  const BLOB_LEASE_MS = 120_000;
+  const BLOB_LEASE_WORK_MS = 60_000;
+  const BLOB_LEASE_RETRY_MS = 250;
+  const BLOB_LEASE_ATTEMPTS = 40;
+  const wait = ports.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+  /**
+   * Run `work` holding `key`'s lease, waiting for a holder to finish; the
+   * refusal to send when it does not. `held()` throws once the holder has
+   * used up its time: ask it before every write and delete.
+   */
+  async function withBlobLease(
+    accountId: string,
+    key: string,
+    work: (held: () => void) => Promise<Response>,
+  ): Promise<Response> {
+    const mailbox = ports.mailboxFor(accountId);
+    const holder = crypto.randomUUID();
+    let since = ports.now();
+    for (let attempt = 1; !(await mailbox.leaseBlob(key, holder, BLOB_LEASE_MS)); attempt += 1) {
+      if (attempt >= BLOB_LEASE_ATTEMPTS) {
+        return failure(503, "another upload of this blob is being committed", "relay/blob-busy");
+      }
+      await wait(BLOB_LEASE_RETRY_MS);
+      since = ports.now();
+    }
+    const run = (async () => {
+      try {
+        return await work(() => {
+          if (ports.now() - since > BLOB_LEASE_WORK_MS) throw new Error(`relay: the lease on ${key} ran out of time`);
+        });
+      } finally {
+        await mailbox.releaseBlobLease(key, holder).catch((error: unknown) => {
+          // It expires by itself; a commit of the same key waits until then.
+          console.error("[relay] could not release a blob lease", error);
+        });
+      }
+    })();
+    // A client that hangs up must not leave the sweep undone and the key
+    // leased: the work runs to its end without it. Its failure is the
+    // request's, reported where `run` is awaited.
+    ports.waitUntil?.(
+      run.then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return run;
+  }
+
+  /**
+   * After a write: if the account was deleted while the request was on its
+   * way, remove what it stored. The deletion wipes the shelf again after it
+   * forgot the account, so one of the two sees the other
+   * (specs/sync/account-deletion.qnt). Not waited for where the platform can
+   * finish it after the answer.
+   */
+  async function removeIfAccountGone(accountId: string, storageKey: string): Promise<void> {
+    const look = (async () => {
+      try {
+        if (!(await accounts.get(accountId))) await blobs.delete(accountId, storageKey);
+      } catch (error) {
+        // Only an account being deleted at this moment can be affected.
+        console.error("[relay] could not look again after a blob write", error);
+      }
+    })();
+    if (ports.waitUntil) ports.waitUntil(look);
+    else await look;
   }
 
   /** The ledger `key` counts against, its limit for this account, and how a
@@ -937,7 +1037,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
    * Put one object under the ledger its key counts against (`syncBlobLedger`),
    * replacing whatever `storageKey` holds — and, with `supersedes`, the parts
    * of `supersedes.key` the write makes obsolete (a whole blob replacing a chunked one, or a
-   * commit replacing every other version).
+   * commit replacing every other version), under that key's lease (`held`).
    *
    * The ledger (a D1 row) and the shelf (R2) cannot commit together, so the
    * order is chosen for its failure modes: nothing is removed before the
@@ -967,7 +1067,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     storageKey: string,
     bytes: Uint8Array,
     quota: number | null,
-    options: { supersedes?: { key: string; parts: PartObject[] }; upload?: string } = {},
+    options: { supersedes?: { key: string; parts: PartObject[]; held: () => void }; upload?: string } = {},
   ): Promise<{ admitted: true; bytesUsed: number } | { admitted: false }> {
     const { supersedes, upload } = options;
     const ledger = syncBlobLedger(storageKey);
@@ -988,6 +1088,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     }
 
     try {
+      supersedes?.held();
       await blobs.put(accountId, storageKey, bytes, upload);
     } catch (error) {
       if (grow > 0) {
@@ -999,9 +1100,11 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       throw error;
     }
 
+    await removeIfAccountGone(accountId, storageKey);
+
     const swept =
       supersedes && supersedes.parts.length > 0
-        ? await sweepSuperseded(accountId, supersedes.key, supersedes.parts)
+        ? await sweepSuperseded(accountId, supersedes.key, supersedes.parts, supersedes.held)
         : 0;
     if (shrink + swept > 0) used = await adjust(-(shrink + swept));
     if (used === null) {
@@ -1133,30 +1236,30 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       // naming it in, then sweep every other version's parts.
       const parts = partCount();
       if (parts === null) return failure(400, "malformed parts count");
-      for (let index = 0; index < parts; index += 1) {
-        if ((await blobs.head(account.id, partKey(key, index, upload))) === null) {
-          return failure(400, `missing staged part ${index}`, "relay/blob-parts-missing");
-        }
-      }
       const committing: Version = { upload, parts };
-      const stored = await partObjects(account.id, key);
-      if (sizeCap !== null) {
-        const total = stored.filter((object) => belongsTo(object, committing)).reduce((sum, o) => sum + o.size, 0);
-        if (total > sizeCap) return tooLarge();
-      }
-      const superseded = stored.filter((object) => !belongsTo(object, committing));
-      const descriptor = new Uint8Array(DESCRIPTOR_BYTES);
-      descriptor[0] = 2;
-      new DataView(descriptor.buffer).setUint32(1, parts, false);
-      // Unmetered: the parts were admitted against the quota as they were
-      // staged, and refusing their 5-byte descriptor would strand them.
-      const written = await putAccounted(account.id, key, descriptor, null, {
-        supersedes: { key, parts: superseded },
-        upload: upload ?? undefined,
+      return withBlobLease(account.id, key, async (held) => {
+        const stored = await partObjects(account.id, key);
+        const staged = new Set(stored.filter((object) => belongsTo(object, committing)).map((object) => object.index));
+        for (let index = 0; index < parts; index += 1) {
+          if (!staged.has(index)) return failure(400, `missing staged part ${index}`, "relay/blob-parts-missing");
+        }
+        if (sizeCap !== null) {
+          const total = stored.filter((object) => belongsTo(object, committing)).reduce((sum, o) => sum + o.size, 0);
+          if (total > sizeCap) return tooLarge();
+        }
+        const descriptor = new Uint8Array(DESCRIPTOR_BYTES);
+        descriptor[0] = 2;
+        new DataView(descriptor.buffer).setUint32(1, parts, false);
+        // Unmetered: the parts were admitted against the quota as they were
+        // staged, and refusing their 5-byte descriptor would strand them.
+        const written = await putAccounted(account.id, key, descriptor, null, {
+          supersedes: { key, parts: stored.filter((object) => !belongsTo(object, committing)), held },
+          upload: upload ?? undefined,
+        });
+        if (!written.admitted) throw new Error("relay: an unmetered blob write was refused");
+        if (key.startsWith("snapshot:")) await sweepUnclaimedSnapshots(account.id);
+        return json(200, { ok: true, bytesUsed: written.bytesUsed });
       });
-      if (!written.admitted) throw new Error("relay: an unmetered blob write was refused");
-      if (key.startsWith("snapshot:")) await sweepUnclaimedSnapshots(account.id);
-      return json(200, { ok: true, bytesUsed: written.bytesUsed });
     }
 
     if (req.method === "PUT") {
@@ -1170,12 +1273,18 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       }
       if (sizeCap !== null && bytes.length > sizeCap) return tooLarge();
       const quota = ledgerQuota(account, key);
-      const written = await putAccounted(account.id, key, bytes, quota.limit, {
-        supersedes: { key, parts: await partObjects(account.id, key) },
-      });
-      if (!written.admitted) return quota.refused();
-      if (key.startsWith("snapshot:")) await sweepUnclaimedSnapshots(account.id);
-      return json(200, { ok: true, bytesUsed: written.bytesUsed });
+      const store = async (supersedes?: { key: string; parts: PartObject[]; held: () => void }) => {
+        const written = await putAccounted(account.id, key, bytes, quota.limit, { supersedes });
+        if (!written.admitted) return quota.refused();
+        if (key.startsWith("snapshot:")) await sweepUnclaimedSnapshots(account.id);
+        return json(200, { ok: true, bytesUsed: written.bytesUsed });
+      };
+      // With no parts to sweep — nearly always — there is nothing to hold the
+      // key for: the object is replaced in one step.
+      if ((await partObjects(account.id, key)).length === 0) return store();
+      return withBlobLease(account.id, key, async (held) =>
+        store({ key, parts: await partObjects(account.id, key), held }),
+      );
     }
 
     if (req.method === "DELETE") {
@@ -1193,22 +1302,23 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
           return failure(409, "the mailbox has events this deletion has not seen");
         }
       }
-      // Only a key the relay holds enters the feed: deleting keys that never
-      // existed writes nothing. Noted before the bytes go, announced after,
-      // so a device that reads the feed and then asks (HEAD) sees the
-      // deletion, never the old object; a request cut off in between leaves
-      // the caller without its 204, and its retry announces it. A feed full
-      // of such unannounced deletions takes no more until retries announce
-      // them: the bytes stay rather than go unannounced.
+      // Noted before the shelf is even looked at, announced after the bytes
+      // went. Noted first, because an upload can land at any moment: one that
+      // landed after a look that found nothing would be deleted with nobody
+      // told, while its device believes it stored. Announced last, so a device
+      // that reads the feed and then asks (HEAD) sees the deletion, never the
+      // old object. A deletion that found nothing only takes its note back,
+      // and one cut off in between is announced by the feed itself later.
+      // An account with too many deletions under way takes no more: the bytes
+      // stay rather than go unannounced.
       const mailbox = ports.mailboxFor(account.id);
-      const parts = await partObjects(account.id, key);
-      const held = (await blobs.head(account.id, key)) !== null || parts.length > 0;
-      if (held && !(await mailbox.beginBlobDeletion(key))) {
+      const note = await mailbox.noteBlobDeletion(key);
+      if (note === null) {
         return failure(503, "too many unfinished blob deletions", "relay/blob-deletion-backlog");
       }
-      const freed = await deleteStored(account.id, key, parts);
+      const freed = await deleteStored(account.id, key);
       if (freed > 0) await accounts.adjustStoredBytes(account.id, syncBlobLedger(key), -freed);
-      await mailbox.finishBlobDeletion(key, held);
+      await mailbox.settleBlobDeletion(note, key, freed > 0);
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     return failure(405, "method not allowed");
@@ -1566,9 +1676,13 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
           return stripeFailure(error);
         }
       }
+      // Another device may be uploading right now. The wiped mailbox refuses
+      // what still arrives; the shelf cannot, so it is wiped once more when
+      // the account is gone (see `removeIfAccountGone`).
       await ports.mailboxFor(account.id).wipe();
       await blobs.wipe(account.id);
       await accounts.deleteAccount(account.id);
+      await blobs.wipe(account.id);
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     if (req.method === "POST" && path === "/v1/events/watch-ticket") {

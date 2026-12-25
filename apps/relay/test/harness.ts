@@ -39,16 +39,32 @@ export function migrate(db: Database): void {
   for (const migration of MIGRATIONS) db.exec(migration);
 }
 
+/**
+ * Decides when a storage call of the relay runs: each D1 statement, shelf
+ * operation and Durable Object request awaits it first, then happens in one
+ * step, as on Cloudflare. A test that holds and releases the calls puts two
+ * requests' steps in any order (interleaving.test.ts).
+ */
+export type StorageGate = (call: string) => Promise<unknown>;
+const OPEN: StorageGate = async () => {};
+
 /** A D1 database over bun:sqlite, as the relay's stores bind it. */
-export function d1Over(db: Database): D1Like {
+export function d1Over(db: Database, gate: StorageGate = OPEN): D1Like {
   return {
     prepare: (sql) => ({
       bind: (...values) => ({
-        first: async <T>() => (db.query(sql).get(...(values as never[])) as T) ?? null,
+        first: async <T>() => {
+          await gate(`d1 ${sql}`);
+          return (db.query(sql).get(...(values as never[])) as T) ?? null;
+        },
         run: async () => {
+          await gate(`d1 ${sql}`);
           db.query(sql).run(...(values as never[]));
         },
-        all: async <T>() => ({ results: db.query(sql).all(...(values as never[])) as T[] }),
+        all: async <T>() => {
+          await gate(`d1 ${sql}`);
+          return { results: db.query(sql).all(...(values as never[])) as T[] };
+        },
       }),
     }),
   };
@@ -92,6 +108,7 @@ export function newMailboxCore(maxBlobDeletions?: number): MailboxCore {
  */
 function objectMailbox(
   db: Database,
+  gate: StorageGate,
   onWatch: (sessionId: string | null) => void,
   onDrop: (sessionId: string) => void,
 ): Mailbox {
@@ -102,7 +119,12 @@ function objectMailbox(
     getWebSockets: () => [],
   });
   return {
-    ...stubMailbox({ fetch: (input, init) => object.fetch(new Request(input, init)) }),
+    ...stubMailbox({
+      fetch: async (input, init) => {
+        await gate(`mailbox ${new URL(input).pathname}`);
+        return object.fetch(new Request(input, init));
+      },
+    }),
     watch: async (_req, sessionId) => {
       onWatch(sessionId);
       return new Response(null, { status: 200 });
@@ -159,6 +181,25 @@ function memoryBlobStore(faults: BlobFaults, now: () => number, objects = new Ma
   };
 }
 
+/** A shelf whose every operation waits for `gate`. */
+function gatedBlobStore(store: BlobStore, gate: StorageGate): BlobStore {
+  const gated =
+    <A extends unknown[], T>(name: string, call: (accountId: string, ...args: A) => Promise<T>) =>
+    async (accountId: string, ...args: A): Promise<T> => {
+      await gate(typeof args[0] === "string" ? `shelf ${name} ${args[0]}` : `shelf ${name}`);
+      return call(accountId, ...args);
+    };
+  return {
+    put: gated("put", store.put),
+    get: gated("get", store.get),
+    head: gated("head", store.head),
+    stat: gated("stat", store.stat),
+    list: gated("list", store.list),
+    delete: gated("delete", store.delete),
+    wipe: gated("wipe", store.wipe),
+  };
+}
+
 export function makeRelay(
   config: Partial<RelayConfig> = {},
   oauthProviders: Record<string, OAuthProvider> = {},
@@ -167,8 +208,13 @@ export function makeRelay(
   magicLink: RelayPorts["magicLink"] = null,
 ) {
   const db = new Database(":memory:");
+  // As D1 does, always.
+  db.exec("PRAGMA foreign_keys = ON");
   migrate(db);
   let nowMs = 1_755_000_000_000;
+  let holdStorage: StorageGate | null = null;
+  const gate: StorageGate = async (call) => holdStorage?.(call);
+  const d1 = d1Over(db, gate);
   const mailboxes = new Map<string, Mailbox>();
   /** Each account's Durable Object storage. */
   const mailboxDbs = new Map<string, Database>();
@@ -188,8 +234,8 @@ export function makeRelay(
   let accountRequestLimit = Number.POSITIVE_INFINITY;
   const accountRequests = new Map<string, number>();
   const ports: RelayPorts = {
-    accounts: new SqlAccountStore(d1Over(db)),
-    rateLimits: new SqlRateLimitStore(d1Over(db)),
+    accounts: new SqlAccountStore(d1),
+    rateLimits: new SqlRateLimitStore(d1),
     accountLimiter: {
       periodSeconds: 60,
       allow: async (accountId) => {
@@ -199,7 +245,7 @@ export function makeRelay(
         return count <= accountRequestLimit;
       },
     },
-    reports: new SqlReportStore(d1Over(db), {
+    reports: new SqlReportStore(d1, {
       put: async (id, payload) => {
         reportPayloads.set(id, payload);
       },
@@ -211,6 +257,7 @@ export function makeRelay(
         mailboxDbs.set(accountId, mailboxDb);
         mailbox = objectMailbox(
           mailboxDb,
+          gate,
           (sessionId) => {
             watchOpens.push(accountId);
             watchSessions.push(sessionId);
@@ -221,8 +268,11 @@ export function makeRelay(
       }
       return mailbox;
     },
-    blobs: memoryBlobStore(blobFaults, () => nowMs, storedObjects),
-    aiUsage: new SqlAiUsageStore(d1Over(db)),
+    blobs: gatedBlobStore(
+      memoryBlobStore(blobFaults, () => nowMs, storedObjects),
+      gate,
+    ),
+    aiUsage: new SqlAiUsageStore(d1),
     aiModels: ai.models ?? [],
     aiFetch: ai.fetch,
     stripe,
@@ -230,6 +280,11 @@ export function makeRelay(
     oauthProviders,
     config: { ...DEFAULT_CONFIG, echoMagicToken: true, ...config },
     now: () => nowMs,
+    // Tests put requests in order by their storage calls, not by the clock.
+    wait: async () => {
+      await gate("wait");
+      if (!holdStorage) await Bun.sleep(1);
+    },
     waitUntil: (promise) => {
       background.push(promise);
     },
@@ -238,6 +293,10 @@ export function makeRelay(
     handle: createRelayHandler(ports),
     advance(ms: number) {
       nowMs += ms;
+    },
+    /** Hand every storage call to `hold` before it runs (null: run at once). */
+    holdStorageCalls(hold: StorageGate | null) {
+      holdStorage = hold;
     },
     /** Authenticated requests one account may make per 60 s window. */
     limitAccountRequests(perMinute: number) {
@@ -276,10 +335,21 @@ export function makeRelay(
       };
       return Number(row.count);
     },
-    /** Fill an account's deletion feed to its cap, with deletions still pending. */
+    /** Make an account's deletion feed count as full: the next one announced drops the oldest. */
     fillBlobDeletionFeed(accountId: string) {
       ports.mailboxFor(accountId);
       mailboxDbs.get(accountId)!.query(`UPDATE blob_deletions_meta SET row_count = ?1`).run(MAX_BLOB_DELETIONS);
+    },
+    /** Give an account as many deletions under way as it may have. */
+    fillBlobDeletionNotes(accountId: string) {
+      ports.mailboxFor(accountId);
+      mailboxDbs
+        .get(accountId)!
+        .query(
+          `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
+           INSERT INTO blob_deletion_notes (blob_key, noted_at_ms) SELECT 'bookfile:pending-' || i, ?2 FROM n`,
+        )
+        .run(MAX_BLOB_DELETIONS, Date.now());
     },
     /** The keys of every blob the shelf holds for an account. */
     async blobKeys(accountId: string): Promise<string[]> {
@@ -292,12 +362,26 @@ export function makeRelay(
         | undefined;
       return row?.count ?? 0;
     },
-    /** Rows in an account's deletion feed, announced or not. */
+    /** Rows in an account's deletion feed. */
     blobDeletionRows(accountId: string): number {
       const row = mailboxDbs.get(accountId)?.query(`SELECT COUNT(*) AS count FROM blob_deletions`).get() as
         | { count: number }
         | undefined;
       return row?.count ?? 0;
+    },
+    /** Deletions of an account under way: noted, not announced yet. */
+    blobDeletionNotes(accountId: string): number {
+      const row = mailboxDbs.get(accountId)?.query(`SELECT COUNT(*) AS count FROM blob_deletion_notes`).get() as
+        | { count: number }
+        | undefined;
+      return row?.count ?? 0;
+    },
+    /** Published checkpoints stored for an account id, whether or not it still exists. */
+    snapshotRows(accountId: string): number {
+      const row = db.query(`SELECT COUNT(*) AS count FROM account_snapshots WHERE account_id = ?1`).get(accountId) as {
+        count: number;
+      };
+      return Number(row.count);
     },
     /**
      * Put an account back in the shape a relay before the reading-data

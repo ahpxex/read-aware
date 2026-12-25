@@ -5,8 +5,10 @@
  * that gives the room back — including to an account a lapsed plan left over
  * its free quota.
  */
+import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import { del, get, login, makeRelay, newMailboxCore, post, putBytes, sealed } from "./harness";
+import { BLOB_DELETION_GRACE_MS, MailboxCore } from "../src/mailbox-core";
+import { del, get, login, makeRelay, newMailboxCore, post, putBytes, sealed, sqlOver, transactOver } from "./harness";
 
 const ADMIN = "admin-secret-token";
 type Handle = (req: Request) => Promise<Response>;
@@ -91,64 +93,84 @@ describe("the deletion feed", () => {
     expect(blobDeletionRows(accountId)).toBe(1);
   });
 
+  /** A deletion of `key` from its note to its announcement. */
+  const deleteKey = (core: ReturnType<typeof newMailboxCore>, key: string, nowMs = 0) =>
+    core.settleBlobDeletion(core.noteBlobDeletion(key, nowMs)!, key, true, nowMs);
+
   test("a deletion cut off before its announcement is announced by the retry", () => {
     const core = newMailboxCore();
-    const at = new Date(0).toISOString();
-    core.beginBlobDeletion("bookfile:b1", at);
+    core.noteBlobDeletion("bookfile:b1", 0);
     // Noted but not announced: no reader may act on it while the bytes remain.
-    expect(core.blobDeletionsAfter(0, 10).keys).toEqual([]);
-    // The retry finds the bytes gone (begun = false) and announces it.
-    core.finishBlobDeletion("bookfile:b1", false, at);
-    expect(core.blobDeletionsAfter(0, 10).keys).toEqual(["bookfile:b1"]);
-    // An already announced key is not renumbered by a redundant delete.
-    const { next } = core.blobDeletionsAfter(0, 10);
-    core.finishBlobDeletion("bookfile:b1", false, at);
-    expect(core.blobDeletionsAfter(next, 10).keys).toEqual([]);
+    expect(core.blobDeletionsAfter(0, 10, 0).keys).toEqual([]);
+    // The retry finds the bytes gone, and the first one's note.
+    const retry = core.noteBlobDeletion("bookfile:b1", 1)!;
+    core.settleBlobDeletion(retry, "bookfile:b1", false, 1);
+    expect(core.blobDeletionsAfter(0, 10, 1).keys).toEqual(["bookfile:b1"]);
+  });
+
+  test("a deletion nobody retries is announced by the feed itself", () => {
+    const core = newMailboxCore();
+    core.noteBlobDeletion("bookfile:b1", 0);
+    expect(core.blobDeletionsAfter(0, 10, BLOB_DELETION_GRACE_MS - 1).keys).toEqual([]);
+    const { keys, next } = core.blobDeletionsAfter(0, 10, BLOB_DELETION_GRACE_MS);
+    expect(keys).toEqual(["bookfile:b1"]);
+    // Once: the note is gone.
+    expect(core.blobDeletionsAfter(next, 10, 3 * BLOB_DELETION_GRACE_MS).keys).toEqual([]);
+  });
+
+  test("a deletion that found nothing takes back its own note and no other", () => {
+    const core = newMailboxCore();
+    const finding = core.noteBlobDeletion("bookfile:b1", 0)!;
+    const empty = core.noteBlobDeletion("bookfile:b1", 0)!;
+    core.settleBlobDeletion(empty, "bookfile:b1", false, 0);
+    const { next } = core.blobDeletionsAfter(0, 10, 0);
+    core.settleBlobDeletion(finding, "bookfile:b1", true, 0);
+    expect(core.blobDeletionsAfter(next, 10, 0).keys).toEqual(["bookfile:b1"]);
+    // Alone, a deletion that found nothing leaves the feed as it was.
+    const after = core.blobDeletionsAfter(0, 10, 0).next;
+    core.settleBlobDeletion(core.noteBlobDeletion("bookfile:b1", 0)!, "bookfile:b1", false, 0);
+    expect(core.blobDeletionsAfter(after, 10, 0).keys).toEqual([]);
+  });
+
+  test("deletions an earlier build left unannounced are announced after the upgrade", () => {
+    const db = new Database(":memory:");
+    const core = new MailboxCore(sqlOver(db), transactOver(db));
+    core.ensureSchema();
+    db.exec(`INSERT INTO blob_deletions (blob_key, announced, deleted_at)
+             VALUES ('bookfile:done', 1, ''), ('bookfile:begun', 0, '');
+             UPDATE blob_deletions_meta SET row_count = 2`);
+    core.ensureSchema();
+    expect(core.blobDeletionCount()).toBe(1);
+    expect(core.blobDeletionsAfter(0, 10, Date.now()).keys).toEqual(["bookfile:done", "bookfile:begun"]);
+    expect(core.blobDeletionCount()).toBe(2);
   });
 
   test("past its cap the feed drops its oldest rows and says how far it pruned", () => {
     const core = newMailboxCore(3);
-    const at = new Date(0).toISOString();
-    for (const id of ["1", "2", "3", "4", "5"]) {
-      core.beginBlobDeletion(`bookfile:b${id}`, at);
-      core.finishBlobDeletion(`bookfile:b${id}`, true, at);
-    }
+    for (const id of ["1", "2", "3", "4", "5"]) deleteKey(core, `bookfile:b${id}`);
     expect(core.blobDeletionCount()).toBe(3);
-    const page = core.blobDeletionsAfter(0, 10);
+    const page = core.blobDeletionsAfter(0, 10, 0);
     expect(page.keys).toEqual(["bookfile:b3", "bookfile:b4", "bookfile:b5"]);
     // A reader whose cursor is below this missed deletions.
     expect(page.prunedThrough).toBeGreaterThan(0);
-    expect(page.prunedThrough).toBeLessThan(core.blobDeletionsAfter(0, 1).next);
+    expect(page.prunedThrough).toBeLessThan(core.blobDeletionsAfter(0, 1, 0).next);
   });
 
-  test("the cap prunes only announced rows and never drops a deletion still pending", () => {
+  test("the cap drops announced rows only, never a deletion under way", () => {
     const core = newMailboxCore(3);
-    const at = new Date(0).toISOString();
-    core.beginBlobDeletion("bookfile:b1", at);
-    core.finishBlobDeletion("bookfile:b1", true, at);
-    const announcedSeq = core.blobDeletionsAfter(0, 10).next;
-    // Two deletions cut off before their announcement, then a third begins.
-    expect(core.beginBlobDeletion("bookfile:b2", at)).toBe(true);
-    expect(core.beginBlobDeletion("bookfile:b3", at)).toBe(true);
-    expect(core.beginBlobDeletion("bookfile:b4", at)).toBe(true);
-    // Room came from the announced row, though the pending ones are older.
-    expect(core.blobDeletionCount()).toBe(3);
-    expect(core.blobDeletionsAfter(0, 10)).toEqual({ keys: [], next: 0, prunedThrough: announcedSeq });
-    // The table is now all pending: a new key is refused rather than any
-    // pending row dropped, while a key already noted can still be re-noted.
-    expect(core.beginBlobDeletion("bookfile:b5", at)).toBe(false);
-    expect(core.beginBlobDeletion("bookfile:b3", at)).toBe(true);
-    expect(core.blobDeletionCount()).toBe(3);
-    // Every pending deletion survives to be announced by its retry.
-    for (const id of ["2", "3", "4"]) core.finishBlobDeletion(`bookfile:b${id}`, false, at);
-    expect(core.blobDeletionsAfter(0, 10).keys).toEqual(["bookfile:b2", "bookfile:b3", "bookfile:b4"]);
-    expect(core.beginBlobDeletion("bookfile:b5", at)).toBe(true);
+    const notes = ["2", "3", "4"].map((id) => core.noteBlobDeletion(`bookfile:b${id}`, 0)!);
+    // As many as may be under way: the next is refused rather than any dropped.
+    expect(core.noteBlobDeletion("bookfile:b5", 0)).toBeNull();
+    // Every one of them survives to be announced.
+    ["2", "3", "4"].forEach((id, i) => core.settleBlobDeletion(notes[i], `bookfile:b${id}`, true, 0));
+    expect(core.blobDeletionsAfter(0, 10, 0).keys).toEqual(["bookfile:b2", "bookfile:b3", "bookfile:b4"]);
+    expect(core.noteBlobDeletion("bookfile:b5", 0)).not.toBeNull();
   });
 
-  test("a feed full of pending deletions refuses the next delete and keeps its bytes", async () => {
+  test("an account with too many deletions under way refuses the next delete and keeps its bytes", async () => {
     const relay = makeRelay();
     const { session, accountId } = await login(relay.handle, "reader@example.com");
-    relay.fillBlobDeletionFeed(accountId);
+    relay.fillBlobDeletionNotes(accountId);
     await relay.handle(putBytes("/v1/blobs/bookfile%3Ab1", new Uint8Array(12), session));
     const refused = await relay.handle(del("/v1/blobs/bookfile%3Ab1", session));
     expect(refused.status).toBe(503);
@@ -177,12 +199,13 @@ describe("the deletion feed", () => {
 
   test("goes with the mailbox when the account is wiped", () => {
     const core = newMailboxCore();
-    const at = new Date(0).toISOString();
-    core.beginBlobDeletion("bookfile:b1", at);
-    core.finishBlobDeletion("bookfile:b1", true, at);
-    expect(core.blobDeletionsAfter(0, 10).keys).toEqual(["bookfile:b1"]);
+    deleteKey(core, "bookfile:b1");
+    const underWay = core.noteBlobDeletion("bookfile:b2", 0)!;
+    expect(core.blobDeletionsAfter(0, 10, 0).keys).toEqual(["bookfile:b1"]);
     core.wipe();
-    expect(core.blobDeletionsAfter(0, 10)).toEqual({ keys: [], next: 0, prunedThrough: 0 });
+    // A request the deletion of the account overtook settles into nothing.
+    core.settleBlobDeletion(underWay, "bookfile:b2", true, 0);
+    expect(core.blobDeletionsAfter(0, 10, 0)).toEqual({ keys: [], next: 0, prunedThrough: 0 });
     expect(core.blobDeletionCount()).toBe(0);
   });
 });

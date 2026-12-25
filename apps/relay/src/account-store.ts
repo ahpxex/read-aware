@@ -378,9 +378,9 @@ export class SqlAccountStore implements AccountStore {
     return row ? rowToSnapshot(row) : null;
   }
 
-  async putSnapshot(accountId: string, meta: SnapshotMeta): Promise<SnapshotMeta | null> {
-    const previous = await this.getSnapshot(accountId, meta.schemaVersion);
-    await this.db
+  async putSnapshot(accountId: string, meta: SnapshotMeta): Promise<boolean> {
+    // One statement decides and writes: two devices publish at the same time.
+    const row = await this.db
       .prepare(
         `INSERT INTO account_snapshots
             (account_id, schema_version, blob_key, frontier_seq, byte_size, device_id, created_at)
@@ -390,11 +390,14 @@ export class SqlAccountStore implements AccountStore {
             frontier_seq = excluded.frontier_seq,
             byte_size = excluded.byte_size,
             device_id = excluded.device_id,
-            created_at = excluded.created_at`,
+            created_at = excluded.created_at
+          WHERE excluded.frontier_seq > account_snapshots.frontier_seq
+             OR excluded.blob_key = account_snapshots.blob_key
+         RETURNING schema_version`,
       )
       .bind(accountId, meta.schemaVersion, meta.blobKey, meta.frontierSeq, meta.byteSize, meta.deviceId, meta.createdAt)
-      .run();
-    return previous;
+      .first();
+    return row !== null;
   }
 
   async listSnapshots(accountId: string): Promise<SnapshotMeta[]> {

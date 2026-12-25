@@ -146,6 +146,7 @@ export class AccountMailbox {
       };
       const outcome = this.core.append(events, new Date().toISOString(), maxEvents);
       if (outcome === "full") return new Response("mailbox full", { status: 413 });
+      if (outcome === "closed") return new Response("mailbox closed", { status: 410 });
       // A pure redelivery changed nothing other devices could pull — ringing
       // would only wake every device into an empty sync cycle.
       if (outcome.appended > 0) this.ringDoorbells();
@@ -166,19 +167,29 @@ export class AccountMailbox {
     if (req.method === "GET" && url.pathname === "/max-seq") {
       return Response.json({ seq: this.core.maxSeq() });
     }
-    if (req.method === "POST" && url.pathname === "/blob-deletions/begin") {
+    if (req.method === "POST" && url.pathname === "/blob-deletions/note") {
       const { key } = (await req.json()) as { key: string };
-      return Response.json({ noted: this.core.beginBlobDeletion(key, new Date().toISOString()) });
+      return Response.json({ note: this.core.noteBlobDeletion(key, Date.now()) });
     }
-    if (req.method === "POST" && url.pathname === "/blob-deletions/finish") {
-      const { key, begun } = (await req.json()) as { key: string; begun: boolean };
-      this.core.finishBlobDeletion(key, begun, new Date().toISOString());
+    if (req.method === "POST" && url.pathname === "/blob-deletions/settle") {
+      const { note, key, deleted } = (await req.json()) as { note: number; key: string; deleted: boolean };
+      this.core.settleBlobDeletion(note, key, deleted, Date.now());
+      return new Response(null, { status: 204 });
+    }
+    if (req.method === "POST" && url.pathname === "/blob-lease/take") {
+      const { key, holder, ms } = (await req.json()) as { key: string; holder: string; ms: number };
+      const now = Date.now();
+      return Response.json({ taken: this.core.leaseBlob(key, holder, now, now + ms) });
+    }
+    if (req.method === "POST" && url.pathname === "/blob-lease/release") {
+      const { key, holder } = (await req.json()) as { key: string; holder: string };
+      this.core.releaseBlobLease(key, holder);
       return new Response(null, { status: 204 });
     }
     if (req.method === "GET" && url.pathname === "/blob-deletions") {
       const after = Number(url.searchParams.get("after") ?? "0");
       const limit = Number(url.searchParams.get("limit") ?? "500");
-      return Response.json(this.core.blobDeletionsAfter(after, limit));
+      return Response.json(this.core.blobDeletionsAfter(after, limit, Date.now()));
     }
     if (req.method === "POST" && url.pathname === "/watch/drop") {
       const { sessionId } = (await req.json()) as { sessionId: string };
@@ -197,6 +208,12 @@ type MailboxStub = { fetch(input: string, init?: RequestInit): Promise<Response>
 
 /** Adapt a DO stub to the Mailbox port the router speaks. */
 export function stubMailbox(stub: MailboxStub): Mailbox {
+  const postJson = (path: string, body: unknown) =>
+    stub.fetch(`https://mailbox${path}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json" },
+    });
   return {
     async append(events, maxEvents) {
       const res = await stub.fetch("https://mailbox/append", {
@@ -205,6 +222,7 @@ export function stubMailbox(stub: MailboxStub): Mailbox {
         headers: { "content-type": "application/json" },
       });
       if (res.status === 413) return "full";
+      if (res.status === 410) return "closed";
       const body = (await res.json()) as { seqs: Record<string, number> };
       return body.seqs;
     },
@@ -228,22 +246,23 @@ export function stubMailbox(stub: MailboxStub): Mailbox {
       const res = await stub.fetch("https://mailbox/max-seq");
       return ((await res.json()) as { seq: number }).seq;
     },
-    async beginBlobDeletion(key) {
-      const res = await stub.fetch("https://mailbox/blob-deletions/begin", {
-        method: "POST",
-        body: JSON.stringify({ key }),
-        headers: { "content-type": "application/json" },
-      });
+    async noteBlobDeletion(key) {
+      const res = await postJson("/blob-deletions/note", { key });
       if (!res.ok) throw new Error(`mailbox could not note a blob deletion (${res.status})`);
-      return ((await res.json()) as { noted: boolean }).noted;
+      return ((await res.json()) as { note: number | null }).note;
     },
-    async finishBlobDeletion(key, begun) {
-      const res = await stub.fetch("https://mailbox/blob-deletions/finish", {
-        method: "POST",
-        body: JSON.stringify({ key, begun }),
-        headers: { "content-type": "application/json" },
-      });
-      if (!res.ok) throw new Error(`mailbox could not announce a blob deletion (${res.status})`);
+    async settleBlobDeletion(note, key, deleted) {
+      const res = await postJson("/blob-deletions/settle", { note, key, deleted });
+      if (!res.ok) throw new Error(`mailbox could not settle a blob deletion (${res.status})`);
+    },
+    async leaseBlob(key, holder, ms) {
+      const res = await postJson("/blob-lease/take", { key, holder, ms });
+      if (!res.ok) throw new Error(`mailbox could not lease a blob key (${res.status})`);
+      return ((await res.json()) as { taken: boolean }).taken;
+    },
+    async releaseBlobLease(key, holder) {
+      const res = await postJson("/blob-lease/release", { key, holder });
+      if (!res.ok) throw new Error(`mailbox could not release a blob key's lease (${res.status})`);
     },
     async blobDeletionsAfter(after, limit) {
       const res = await stub.fetch(`https://mailbox/blob-deletions?after=${after}&limit=${limit}`);

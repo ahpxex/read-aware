@@ -76,10 +76,6 @@ const SYNC_COMMANDS: &[(&str, &str)] = &[
         "computes a path; no filesystem access",
     ),
     (
-        "app_store_storefront",
-        "iOS: a StoreKit property read, kept on the main thread",
-    ),
-    (
         "set_status_bar_hidden",
         "iOS: the ObjC bridge hops to the main queue itself",
     ),
@@ -167,6 +163,38 @@ const ASYNC_ONLY: &[(&str, &str)] = &[
     (
         "set_system_bars_dark",
         "Android: one JNI call through on_main_thread in set_main_activity_flag",
+    ),
+    (
+        "apple_sign_in",
+        "iOS: hands the request to a Swift task and awaits its answer",
+    ),
+    (
+        "web_sign_in",
+        "iOS: hands the request to a Swift task and awaits its answer",
+    ),
+    (
+        "app_store_products",
+        "iOS: hands the request to a Swift task and awaits its answer",
+    ),
+    (
+        "app_store_purchase",
+        "iOS: hands the request to a Swift task and awaits its answer",
+    ),
+    (
+        "app_store_transactions",
+        "iOS: hands the request to a Swift task and awaits its answer",
+    ),
+    (
+        "app_store_finish",
+        "iOS: hands the request to a Swift task and awaits its answer",
+    ),
+    (
+        "app_store_restore",
+        "iOS: hands the request to a Swift task and awaits its answer",
+    ),
+    (
+        "app_store_manage_subscriptions",
+        "iOS: hands the request to a Swift task and awaits its answer",
     ),
     (
         "local_api_status",

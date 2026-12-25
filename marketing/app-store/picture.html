@@ -1,0 +1,108 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>App Store pictures</title>
+<!-- Draws the picture the address names, #ja/iphone-read for one. See README.md. -->
+<style>
+  body {
+    margin: 0;
+  }
+  @font-face {
+    font-family: Literata;
+    src: url("../../apps/landing/public/fonts/literata-normal-latin.woff2");
+    font-weight: 200 900;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+  }
+  @font-face {
+    font-family: Literata;
+    src: url("../../apps/landing/public/fonts/literata-normal-latin-ext.woff2");
+    font-weight: 200 900;
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA;
+  }
+  @font-face {
+    font-family: Literata;
+    src: url("../../apps/landing/public/fonts/literata-normal-cyrillic.woff2");
+    font-weight: 200 900;
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  }
+  svg {
+    display: block;
+  }
+</style>
+<body></body>
+<script src="../pen.js"></script>
+<script src="captions.js"></script>
+<script>
+  const [, lang, kind, name] = /^#([\w-]+)\/(iphone|ipad)-(\w+)$/.exec(location.hash);
+  document.documentElement.lang = lang;
+  const pad = kind === "ipad";
+  const dark = name === "night";
+  const [WIDTH, HEIGHT, GROUND] = pad ? [2064, 2752, 2632] : [1320, 2868, 2742];
+  // Apple's own serifs where Literata has no letters; they are bold to match its weight.
+  const SONG = { "zh-Hans": "Songti SC", "zh-Hant": "Songti TC", ja: "Hiragino Mincho ProN" }[lang];
+
+  /** For each scene, the capture, where its device stands, and who stands at it: figure, x, scale. */
+  const SCENE = {
+    iphone: {
+      read: ["reader", 46, "darcy", 975, 0.98],
+      ask: ["chat", 282, "elizabeth", -92, 0.74],
+      thread: ["agent", 46, "mr-bennet", 912, 0.76],
+      notes: ["notes", 282, "reading", -60, 1],
+      shelf: ["shelf", 282, "lady", -130, 0.98],
+      night: ["appearance-dark", 46, "bennet", undefined, 1],
+    },
+    ipad: {
+      read: ["reader", 80, "darcy", 1650, 1.2],
+      ask: ["chat", 470, "elizabeth", 40, 1.12],
+      thread: ["agent", 80, "mr-bennet", 1470, 1.12],
+      notes: ["notes", 480, "reading", 20, 1.3],
+      shelf: ["shelf", 480, "lady", -70, 1.18],
+      night: ["reader-dark", 80, "bennet", undefined, 1.25],
+    },
+  }[kind][name];
+  /** Each cut-out's foot, width and height in its own pixels. */
+  const FIGURES = {
+    darcy: [1018, 371, 1060],
+    elizabeth: [730, 530, 755],
+    "mr-bennet": [690, 532, 707],
+    reading: [728, 503, 745],
+    lady: [1060, 620, 1140],
+    bennet: [800, 480, 950],
+  };
+
+  const { parts, INK, PAPER, standOn, device, figure, floor, shade } = createPen({ dark, lines: LINES.bold });
+  const [capture, x, person, personX, scale] = SCENE;
+  const width = pad ? 1480 : 960;
+  const height = Math.round((width * HEIGHT) / WIDTH);
+  const edge = x < WIDTH - x - width ? 24 : -24;
+  const [foot, personWidth, personHeight] = FIGURES[person];
+
+  standOn(GROUND);
+  floor(20, WIDTH - 120, 90);
+  shade(x + 10, x + width + 30, 3.4);
+  const { right } = device({
+    ...{ id: "device", x, width, height, radius: pad ? 60 : 128, bezel: pad ? 26 : 18, edge },
+    image: `captures/${lang}/${kind}-${capture}.png`,
+  });
+  // Bennet's cut-out ends at x = 59, where the door hid the rest of her: now the device does.
+  const at = personX ?? right + edge + 1 - 59 * scale;
+  shade(at + 30, at + personWidth * scale * 0.8, 3);
+  figure(`../illustrations/assets/${person}.webp`, { x: at, scale, foot, width: personWidth, height: personHeight });
+
+  const size = pad ? 138 : 122;
+  const type = SONG ? [`${SONG}, Literata`, 600, 0] : ["Literata", 400, -1.5];
+  CAPTIONS[lang][name].forEach((line, i) => {
+    const y = (pad ? 232 : 236) + i * size * 1.16;
+    parts.push(
+      `<text class="caption" x="${WIDTH / 2}" y="${y}" text-anchor="middle" font-family="${type[0]}" font-weight="${type[1]}" font-size="${size}" letter-spacing="${type[2]}" fill="${INK}">${line}</text>`,
+    );
+  });
+
+  document.body.style.background = PAPER;
+  document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">${parts.join("")}</svg>`;
+  document.fonts.load(`${size}px Literata`, CAPTIONS[lang][name].join("")).then(() => {
+    // A long caption is set smaller, both lines alike, rather than run to the edges.
+    const lines = [...document.querySelectorAll(".caption")];
+    const fit = Math.min(1, (WIDTH * 0.86) / Math.max(...lines.map((line) => line.getComputedTextLength())));
+    for (const line of lines) line.setAttribute("font-size", size * fit);
+  });
+</script>

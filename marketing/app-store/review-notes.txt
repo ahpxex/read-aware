@@ -1,0 +1,16 @@
+ReadAware is an ebook reader. No account is needed to read: tap More (top right), then Import, and choose an EPUB or PDF in Files.
+
+Plans (in-app purchase)
+More > Settings > Account > Connect account, sign in with Apple, then See plans. A plan belongs to the ReadAware account. The same screen has Restore purchases and links to the Terms of Use and Privacy Policy. The account can be deleted in Settings > Account.
+
+AI assistant
+It is optional. It works with a Pro or Max plan, or with the reader's own key for an AI service (Settings > AI). Before any text is sent to a service for the first time, the app names the service, says what is sent, and asks for permission. Nothing is sent without it.
+
+Plugins (guideline 4.7)
+Settings > Plugins has a marketplace of small JavaScript plugins, such as dictionaries, themes and voices. They run in a sandbox inside the app, use only the API we provide, and show the permissions they need before they are installed. They are free: the app sells nothing for them. Each listing has a Report action, we review the reports, and a plugin we withdraw stops running on every device. All plugins are listed at https://readaware.app/plugins
+
+Network access
+NSAllowsArbitraryLoads is on because a reader can connect an AI service or WebDAV server of their own on their home network, which often has no certificate. Our own services use HTTPS only.
+
+Books
+The app has no bookstore and supplies no books. Readers open files they already have. Books with DRM are not opened.

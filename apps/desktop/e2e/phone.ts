@@ -12,10 +12,11 @@ import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test"
 import { type DeviceApp, expect } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
-import { expectFingerSizedControls } from "./touch-targets";
+import { expectFingerSizedControls, expectOneRow, expectUnderlinedWords } from "./touch-targets";
 import {
   BOOKS,
   bookPage,
+  clickWords,
   closeSettings,
   coverOf,
   expectJumpReturnToLeave,
@@ -533,6 +534,9 @@ export function phoneSuite(
         });
         assert({ section, ...names }).toEqual({ section, title: section, shown: 1 });
         await expectFingerSizedControls(app, `Settings, ${section}`);
+        if (section === "Reading" || section === "Appearance") {
+          await expectUnderlinedWords(app, `Settings, ${section}`);
+        }
         await closeSettings(app);
       }
     });
@@ -621,7 +625,7 @@ export function phoneSuite(
       await expect(jumpReturn(app)).toHaveCount(0);
     });
 
-    test("a book's contents and a selection's menu have controls a finger can hit", async () => {
+    test("a book's contents and the menus over its words have controls a finger can hit, in one row", async () => {
       await showReaderControls(app);
       await button("Table of contents").click();
       await expect(app.getByRole("dialog", { name: "Table of contents" })).toBeVisible();
@@ -630,8 +634,20 @@ export function phoneSuite(
       await selectPassage(app, /^“If it stinks, change it\.”/, "stinks");
       await expect(button("Highlight")).toBeVisible();
       await expectFingerSizedControls(app, "a selection's menu");
+      await expectOneRow(app, "Actions for the selection");
       await button("Highlight").click();
       await expect(button("Highlight")).toHaveCount(0);
+
+      // A tapped highlight offers more than a phone's row holds: what does not
+      // fit is behind More, while the colors and Remove stay in the bar.
+      await clickWords(bookPage(app).getByText(/^“If it stinks, change it\.”/), "stinks");
+      const mark = app.getByRole("toolbar", { name: "Actions for the mark" });
+      await expect(mark.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
+      await expectFingerSizedControls(app, "a highlight's menu");
+      await expectOneRow(app, "Actions for the mark");
+      // Ends the menu and keeps the highlight, which the Notes page lists below.
+      await mark.getByRole("button", { name: "Recolor green" }).click();
+      await expect(mark).toHaveCount(0);
       await leaveReader(app);
     });
 
@@ -735,8 +751,15 @@ export function phoneSuite(
       }).toPass();
     });
 
-    test("the chat is a page of its own, over the reader's bars, and leads back to the book", async () => {
+    test("the chat rises from the bottom as a page of its own, over the reader's bars, and leads back down to the book", async () => {
       await showReaderControls(app);
+      // Out of sight it waits below the screen, where its button is, not beside it.
+      const place = () =>
+        app.evaluate(() => {
+          const { left, top } = document.querySelector('section[aria-label="Chat"]')!.getBoundingClientRect();
+          return { left, below: top >= window.innerHeight };
+        });
+      assert(await place()).toEqual({ left: 0, below: true });
       await app.getByRole("button", { name: "Chat", exact: true }).click();
       const chat = app.getByRole("region", { name: "Chat" });
       const message = chat.getByRole("textbox", { name: "Message" });
@@ -762,6 +785,7 @@ export function phoneSuite(
 
       await chat.getByRole("button", { name: "Back to the book" }).click();
       await expect(chat).not.toBeInViewport();
+      await expect(async () => assert(await place()).toEqual({ left: 0, below: true })).toPass();
       await expect(app.getByRole("button", { name: "Back to shelf" })).toBeInViewport();
       await expect(app.getByRole("button", { name: "Table of contents", exact: true })).toBeInViewport();
     });

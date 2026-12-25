@@ -66,3 +66,40 @@ export async function expectFingerSizedControls(app: App, screen: string): Promi
     assert(small.map((control) => `${screen}: ${control}`)).toEqual([]);
   }).toPass();
 }
+
+/**
+ * Checks that room for a finger did not pull a choice apart: the line that
+ * marks a chosen word stands right under it, not at the end of its touch area.
+ */
+export async function expectUnderlinedWords(app: App, screen: string): Promise<void> {
+  const { chosen, loose } = await app.evaluate(() => {
+    let chosen = 0;
+    const loose: string[] = [];
+    for (const element of document.querySelectorAll("fieldset [aria-pressed=true], fieldset [aria-pressed=true] *")) {
+      const line = getComputedStyle(element, "::after");
+      if (element.closest("[inert]") || line.height !== "1px" || element.getBoundingClientRect().height === 0) continue;
+      const words = document.createRange();
+      words.selectNodeContents(element);
+      chosen += 1;
+      const gap = element.getBoundingClientRect().bottom - words.getBoundingClientRect().bottom;
+      if (gap > 8) loose.push(`${element.textContent}: ${gap}px`);
+    }
+    return { chosen, loose };
+  });
+  assert(chosen).toBeGreaterThan(0);
+  assert(loose.map((choice) => `${screen}: ${choice}`)).toEqual([]);
+}
+
+/** Checks that a toolbar is one row within the screen, with none of its buttons wrapped under the others. */
+export async function expectOneRow(app: App, toolbar: string): Promise<void> {
+  await expect(async () => {
+    const row = await app.getByRole("toolbar", { name: toolbar }).evaluate((bar) => {
+      const boxes = [...bar.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
+      return {
+        middles: new Set(boxes.map((box) => Math.round(box.top + box.height / 2))).size,
+        outside: boxes.filter((box) => box.left < 0 || box.right > window.innerWidth).length,
+      };
+    });
+    assert(row).toEqual({ middles: 1, outside: 0 });
+  }).toPass();
+}

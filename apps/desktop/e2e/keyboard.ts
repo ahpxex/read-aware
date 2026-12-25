@@ -218,6 +218,8 @@ export function keyboardSuite(phone: KeyboardPhone): void {
       const message = chat.getByRole("textbox", { name: "Message" });
       await expect(message).toBeInViewport();
       const back = chat.getByRole("button", { name: "Back to the book" });
+      // It rises from the bottom: its bar has a place once it has arrived.
+      await expect(async () => assert((await chat.boundingBox())?.y).toBe(0)).toPass();
       const top = (await back.boundingBox())?.y;
 
       await typeInto(message);

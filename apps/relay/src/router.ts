@@ -1614,11 +1614,12 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
    */
   async function handleAiCompletions(account: Account, req: Request): Promise<Response> {
     if (ports.aiModels.length === 0) return failure(501, "bundled AI is not configured");
-    const budgetCredits = quotasOf(account).aiMonthlyCredits;
+    const plan = resolvePlan(account, ports.now());
+    const budgetCredits = quotasForPlan(plan, config).aiMonthlyCredits;
     if (budgetCredits === 0) return failure(403, "bundled AI requires a paid plan");
     const month = monthKey(ports.now());
     if (budgetCredits !== null) {
-      const used = await ports.aiUsage.usedMicroUsd(account.id, month);
+      const used = await ports.aiUsage.usedMicroUsd(plan.aiMeter, month);
       if (used >= budgetCredits * MICRO_USD_PER_CREDIT) {
         return failure(402, "monthly AI credits exhausted");
       }
@@ -1681,7 +1682,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     }
 
     const record = (usage: AiUsage): Promise<void> => {
-      const write = ports.aiUsage.add(account.id, month, costMicroUsd(model, usage));
+      const write = ports.aiUsage.add(plan.aiMeter, month, costMicroUsd(model, usage));
       // The streamed response outlives the handler — waitUntil keeps the
       // accounting write alive past it.
       ports.waitUntil?.(write);
@@ -1794,7 +1795,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
         tier: plan.tier,
         tierExpiresAtMs: plan.expiresAtMs,
         eventsUsed: await ports.mailboxFor(account.id).count(),
-        aiCreditsUsed: creditsFromMicroUsd(await ports.aiUsage.usedMicroUsd(account.id, monthKey(ports.now()))),
+        aiCreditsUsed: creditsFromMicroUsd(await ports.aiUsage.usedMicroUsd(plan.aiMeter, monthKey(ports.now()))),
         // Clients that predate App Store plans open the Stripe portal on this alone.
         hasBilling: account.stripeCustomerId !== null && plan.source !== "app-store",
         planSource: plan.source,

@@ -56,16 +56,22 @@ type AccountRow = {
 
 /** An account with its App Store subscriptions, in one statement. */
 const ACCOUNT_COLUMNS = `accounts.*, (
-  SELECT json_group_array(json_object('environment', s.environment, 'tier', s.tier, 'expiresAtMs', s.expires_at_ms))
+  SELECT json_group_array(json_object('environment', s.environment, 'originalTransactionId',
+                                      s.original_transaction_id, 'tier', s.tier, 'expiresAtMs', s.expires_at_ms))
     FROM app_store_subscriptions s WHERE s.account_id = accounts.id
 ) AS app_store_json`;
+
+/** The incoming state of a subscription (`excluded`) is no older than the stored one. */
+const NEWER = `(excluded.purchased_at_ms > stored.purchased_at_ms
+  OR (excluded.purchased_at_ms = stored.purchased_at_ms AND excluded.signed_at_ms >= stored.signed_at_ms))`;
 
 /** Rows are written only through `putAppStoreSubscription`; one with an unknown
  *  tier or environment (hand-edited) grants nothing. */
 function parseAppStoreSubscriptions(json: string): AppStoreSubscription[] {
-  return (JSON.parse(json) as { environment: string; tier: string; expiresAtMs: number }[]).flatMap((row) =>
-    isBillingPlan(row.tier) && (row.environment === "Production" || row.environment === "Sandbox")
-      ? [{ environment: row.environment, tier: row.tier, expiresAtMs: Number(row.expiresAtMs) }]
+  type Row = { environment: string; originalTransactionId: string; tier: string; expiresAtMs: number };
+  return (JSON.parse(json) as Row[]).flatMap(({ environment, originalTransactionId, tier, expiresAtMs }) =>
+    isBillingPlan(tier) && (environment === "Production" || environment === "Sandbox")
+      ? [{ environment, originalTransactionId, tier, expiresAtMs: Number(expiresAtMs) }]
       : [],
   );
 }
@@ -380,11 +386,12 @@ export class SqlAccountStore implements AccountStore {
     return row?.account_id ?? null;
   }
 
-  async putAppStoreSubscription(accountId: string, state: AppStoreSubscriptionState): Promise<boolean> {
+  async putAppStoreSubscription(accountId: string | null, state: AppStoreSubscriptionState): Promise<boolean> {
     // One statement decides and writes: a renewal's notification and the
     // buyer's device arrive together. Within one paid period a later copy
     // never shortens it, because a device's copy knows nothing of the grace
-    // period a notification granted; only a refund does.
+    // period a notification granted; only a refund does. An unowned row takes
+    // the account that claims it even from an old copy, but keeps what it knows.
     await this.db
       .prepare(
         `INSERT INTO app_store_subscriptions AS stored
@@ -392,16 +399,16 @@ export class SqlAccountStore implements AccountStore {
              purchased_at_ms, signed_at_ms)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
          ON CONFLICT(environment, original_transaction_id) DO UPDATE SET
-            tier = excluded.tier,
+            account_id = COALESCE(stored.account_id, excluded.account_id),
+            tier = CASE WHEN ${NEWER} THEN excluded.tier ELSE stored.tier END,
             expires_at_ms = CASE
+              WHEN NOT ${NEWER} THEN stored.expires_at_ms
               WHEN excluded.purchased_at_ms = stored.purchased_at_ms AND excluded.revoked = 0 AND stored.revoked = 0
               THEN MAX(excluded.expires_at_ms, stored.expires_at_ms) ELSE excluded.expires_at_ms END,
-            revoked = excluded.revoked,
-            purchased_at_ms = excluded.purchased_at_ms,
-            signed_at_ms = excluded.signed_at_ms
-          WHERE stored.account_id = excluded.account_id
-            AND (excluded.purchased_at_ms > stored.purchased_at_ms
-              OR (excluded.purchased_at_ms = stored.purchased_at_ms AND excluded.signed_at_ms >= stored.signed_at_ms))`,
+            revoked = CASE WHEN ${NEWER} THEN excluded.revoked ELSE stored.revoked END,
+            purchased_at_ms = CASE WHEN ${NEWER} THEN excluded.purchased_at_ms ELSE stored.purchased_at_ms END,
+            signed_at_ms = CASE WHEN ${NEWER} THEN excluded.signed_at_ms ELSE stored.signed_at_ms END
+          WHERE stored.account_id IS NULL OR excluded.account_id IS NULL OR stored.account_id = excluded.account_id`,
       )
       .bind(
         state.environment,
@@ -450,7 +457,7 @@ export class SqlAccountStore implements AccountStore {
   async deleteAccount(id: string): Promise<void> {
     await this.db.prepare(`DELETE FROM sessions WHERE account_id = ?1`).bind(id).run();
     await this.db.prepare(`DELETE FROM account_snapshots WHERE account_id = ?1`).bind(id).run();
-    await this.db.prepare(`DELETE FROM app_store_subscriptions WHERE account_id = ?1`).bind(id).run();
+    await this.db.prepare(`UPDATE app_store_subscriptions SET account_id = NULL WHERE account_id = ?1`).bind(id).run();
     await this.db.prepare(`DELETE FROM accounts WHERE id = ?1`).bind(id).run();
   }
 

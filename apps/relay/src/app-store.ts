@@ -12,7 +12,8 @@
  * names it in the purchase (`appAccountToken` is the account id), and the first
  * claim binds the row. Another account signed in on the same phone cannot take
  * it over. Once its account is deleted, the subscription (which only the reader
- * can cancel, in the App Store) may be claimed again by a new one.
+ * can cancel, in the App Store) may be claimed again by a new one, with what is
+ * known of it: a refund, and the built-in AI it has spent this month.
  */
 import { X509Certificate } from "node:crypto";
 import { planOfAppStoreProduct } from "@read-aware/core";
@@ -201,6 +202,7 @@ export async function applyAppStoreNotification(
   const owner =
     (await accounts.appStoreSubscriptionOwner(state.environment, state.originalTransactionId)) ??
     (accountToken ? (await accounts.get(accountToken))?.id : undefined);
-  // Nobody to grant it to (the account was deleted): a later claim binds it.
-  if (owner) await accounts.putAppStoreSubscription(owner, state);
+  // With nobody to grant it to (the account was deleted) it is still noted: a
+  // later claim must find a refund that came in between.
+  await accounts.putAppStoreSubscription(owner ?? null, state);
 }

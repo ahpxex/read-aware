@@ -5,6 +5,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { APP_STORE_PRODUCTS, type AccountResponse, type BillingPlanId } from "@read-aware/core";
+import type { AiModel } from "../src/ai-proxy";
 import { appStoreSigner, signedByAppStore, TEST_ROOT_SHA256, unmarkedSigner } from "./fixtures/app-store-signer";
 import { del, get, login, makeRelay, post } from "./harness";
 
@@ -93,6 +94,45 @@ describe("a device claims its purchase", () => {
     const second = await login(r.handle, "reader@example.com");
     expect((await claim(r, second.session, tx)).status).toBe(200);
     expect((await accountOf(r, second.session)).tier).toBe("sync");
+  });
+
+  test("deleting the account forgets neither a refund nor the month's built-in AI", async () => {
+    const upstream = (async () =>
+      Response.json({ usage: { prompt_tokens: 1_000_000, completion_tokens: 1_000_000 } })) as unknown as typeof fetch;
+    const model: AiModel = {
+      id: "m",
+      name: "M",
+      upstreamBaseUrl: "https://ai.test",
+      upstreamModel: "m",
+      apiKey: "k",
+      inputMicroUsdPerMTok: 1_000_000,
+      cacheHitMicroUsdPerMTok: 1_000_000,
+      outputMicroUsdPerMTok: 1_000_000,
+    };
+    const r = makeRelay({}, {}, { models: [model], fetch: upstream }, null, null, {
+      appStore: { bundleId: BUNDLE, rootCertificateSha256: TEST_ROOT_SHA256 },
+    });
+    const first = await login(r.handle, "reader@example.com");
+    const tx = transaction("pro", first.accountId);
+    await claim(r, first.session, tx);
+    const ask = { model: "m", messages: [{ role: "user", content: "hi" }] };
+    expect((await r.handle(post("/v1/ai/chat/completions", ask, first.session))).status).toBe(200);
+    await r.settleBackground();
+    const spent = (await accountOf(r, first.session)).aiCreditsUsed;
+    expect(spent).toBeGreaterThan(0);
+    await r.handle(del("/v1/account", first.session));
+
+    const second = await login(r.handle, "reader@example.com");
+    expect((await accountOf(r, second.session)).aiCreditsUsed).toBe(0);
+    await claim(r, second.session, tx);
+    expect(await accountOf(r, second.session)).toMatchObject({ tier: "pro", aiCreditsUsed: spent });
+    await r.handle(del("/v1/account", second.session));
+
+    // Refunded while nobody holds it: the copy from before must not bring it back.
+    await notify(r, "REFUND", { ...tx, revocationDate: START, signedDate: START + DAY });
+    const third = await login(r.handle, "reader@example.com");
+    await claim(r, third.session, tx);
+    expect((await accountOf(r, third.session)).tier).toBe("free");
   });
 
   test("a sandbox purchase opens the plan with only a taste of its built-in AI", async () => {

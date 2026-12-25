@@ -56,6 +56,8 @@ export type AppStoreEnvironment = "Production" | "Sandbox";
 
 export type AppStoreSubscription = {
   environment: AppStoreEnvironment;
+  /** The subscription's lasting id, the same through renewals and plan changes. */
+  originalTransactionId: string;
   tier: BillingPlanId;
   /** End of the paid period, or of its grace period. A renewal moves it. */
   expiresAtMs: number;
@@ -63,12 +65,14 @@ export type AppStoreSubscription = {
 
 /** What an App Store signature says about one subscription (app-store.ts). */
 export type AppStoreSubscriptionState = AppStoreSubscription & {
-  originalTransactionId: string;
   /** Refunded or withdrawn; `expiresAtMs` is then the moment it was. */
   revoked: boolean;
   purchasedAtMs: number;
   signedAtMs: number;
 };
+
+/** What a month of built-in AI is counted against. */
+export type AiMeter = { kind: "account" | "subscription"; id: string };
 
 /** The plan in force: what it is, who grants it, and until when. */
 export type AccountPlan = {
@@ -77,6 +81,12 @@ export type AccountPlan = {
   expiresAtMs: number | null;
   /** Granted by a sandbox purchase, which costs nothing (see `quotasForPlan`). */
   sandbox: boolean;
+  /**
+   * Whose built-in AI budget the plan spends: the account's, or the App Store
+   * subscription's, which can move to a new account after a deletion without
+   * the month's credits starting over.
+   */
+  aiMeter: AiMeter;
 };
 
 /**
@@ -88,16 +98,24 @@ export type AccountPlan = {
  * (DELETE /v1/blobs; apps/web blob-reclaim.ts).
  */
 export function resolvePlan(
-  account: Pick<Account, "tier" | "tierExpiresAtMs" | "stripeCustomerId" | "appStoreSubscriptions">,
+  account: Pick<Account, "id" | "tier" | "tierExpiresAtMs" | "stripeCustomerId" | "appStoreSubscriptions">,
   nowMs: number,
 ): AccountPlan {
-  let plan: AccountPlan = { tier: "free", source: null, expiresAtMs: account.tierExpiresAtMs, sandbox: false };
+  const own: AiMeter = { kind: "account", id: account.id };
+  let plan: AccountPlan = {
+    tier: "free",
+    source: null,
+    expiresAtMs: account.tierExpiresAtMs,
+    sandbox: false,
+    aiMeter: own,
+  };
   if (account.tier !== "free" && (account.tierExpiresAtMs === null || account.tierExpiresAtMs > nowMs)) {
     plan = {
       tier: account.tier,
       source: account.stripeCustomerId !== null && account.tier !== "staff" ? "stripe" : "granted",
       expiresAtMs: account.tierExpiresAtMs,
       sandbox: false,
+      aiMeter: own,
     };
   }
   for (const subscription of account.appStoreSubscriptions) {
@@ -111,7 +129,13 @@ export function resolvePlan(
         : plan.source === "app-store" &&
           (plan.sandbox !== sandbox ? plan.sandbox : subscription.expiresAtMs > (plan.expiresAtMs ?? 0));
     if (better) {
-      plan = { tier: subscription.tier, source: "app-store", expiresAtMs: subscription.expiresAtMs, sandbox };
+      plan = {
+        tier: subscription.tier,
+        source: "app-store",
+        expiresAtMs: subscription.expiresAtMs,
+        sandbox,
+        aiMeter: { kind: "subscription", id: `${subscription.environment}/${subscription.originalTransactionId}` },
+      };
     }
   }
   return plan;
@@ -280,11 +304,12 @@ export interface AccountStore {
   /** The account an App Store subscription is bound to, if any. */
   appStoreSubscriptionOwner(environment: AppStoreEnvironment, originalTransactionId: string): Promise<string | null>;
   /**
-   * Bind the subscription to the account, or bring its row up to date. An
-   * older state than the stored one changes nothing. False, and nothing
-   * written, when the subscription is another account's.
+   * Bring the subscription's row up to date, and bind it to the account when
+   * nobody holds it (null: whoever holds it keeps it). A state older than the
+   * stored one changes nothing it says. False, and nothing written, when the
+   * subscription is another account's.
    */
-  putAppStoreSubscription(accountId: string, state: AppStoreSubscriptionState): Promise<boolean>;
+  putAppStoreSubscription(accountId: string | null, state: AppStoreSubscriptionState): Promise<boolean>;
   deleteAccount(id: string): Promise<void>;
   /** The published checkpoint for a client schema version, if any. */
   getSnapshot(accountId: string, schemaVersion: number): Promise<SnapshotMeta | null>;
@@ -404,11 +429,11 @@ export interface AccountRequestLimiter {
   allow(accountId: string): Promise<boolean>;
 }
 
-/** Monthly bundled-AI accounting (migrations/0007): micro-USD per account-month. */
+/** Monthly bundled-AI accounting (migrations/0007): micro-USD per meter and month. */
 export interface AiUsageStore {
-  usedMicroUsd(accountId: string, month: string): Promise<number>;
+  usedMicroUsd(meter: AiMeter, month: string): Promise<number>;
   /** One completed request's cost — upsert-increment, monotonic. */
-  add(accountId: string, month: string, microUsd: number): Promise<void>;
+  add(meter: AiMeter, month: string, microUsd: number): Promise<void>;
 }
 
 export interface MagicLinkSender {

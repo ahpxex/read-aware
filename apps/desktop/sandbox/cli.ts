@@ -7,8 +7,8 @@
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import type { Viewport } from "@ahpx/understudy";
-import { freePort } from "../e2e/local-relay";
+import { isRunning, type Viewport } from "@ahpx/understudy";
+import { freePort, removeReleased } from "../e2e/local-relay";
 import { OPTIMIZED_ENV, packageBin, prepare, raBinary, REPO_ROOT } from "../e2e/readaware";
 import { DEFAULT_LIBRARY, type LibraryOptions } from "./books";
 import type { HostCommands, SandboxStatus } from "./host";
@@ -247,9 +247,11 @@ async function main(): Promise<void> {
       const host = runningHost(sandbox);
       if (host) {
         await call(sandbox, "down");
-        while (runningHost(sandbox)) await Bun.sleep(50);
+        // The host drops its address file before it ends, and has its log open until then.
+        const deadline = Date.now() + 15_000;
+        while (isRunning(host.pid) && Date.now() < deadline) await Bun.sleep(50);
       }
-      rmSync(sandboxDir(sandbox), { recursive: true, force: true });
+      await removeReleased(sandboxDir(sandbox));
       return console.log(`${sandbox} is gone`);
     }
     case "list": {

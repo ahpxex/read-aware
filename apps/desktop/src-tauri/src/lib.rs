@@ -1472,8 +1472,8 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        // System notifications (reminders.rs). Driven from Rust only; no
-        // capability grants the webview its commands.
+        // System notifications (reminders.rs). Driven from Rust only: of its
+        // commands, the webview has the one its page script calls at start.
         .plugin(tauri_plugin_notification::init())
         // Plugin ctx.fetch routes through Rust (no webview CORS constraints);
         // scope below is ACL-gated in capabilities/default.json.

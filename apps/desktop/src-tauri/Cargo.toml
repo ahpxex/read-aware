@@ -107,7 +107,8 @@ tauri-plugin-clipboard-manager = "2"
 # frontend consumes URLs via @tauri-apps/plugin-deep-link.
 tauri-plugin-deep-link = "2"
 # System notifications for reminders and plugins (reminders.rs). Rust-only:
-# the webview gets no notification permission; desktop shows them now, the
+# the webview may not send any, only read whether they are allowed, which the
+# plugin's own page script asks on every launch; desktop shows them now, the
 # mobile OS schedules them ahead and rings with the app closed.
 tauri-plugin-notification = "2.8.1"
 # Reminder occurrences in the device's zone (read_aware_store::reminders).

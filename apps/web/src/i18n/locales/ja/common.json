@@ -278,7 +278,13 @@
     "fontTooLarge": "このフォントファイルは大きすぎます（上限は 128 MB です）。",
     "fontStillPresent": "このフォントはまだインポートされています。",
     "fontCleanupStale": "ReadAware がライブラリを整理しています。しばらくしてからお試しください。",
-    "textServiceUnavailable": "このアプリは使用できなくなりました。メニューから別のアプリを選んでください。"
+    "textServiceUnavailable": "このアプリは使用できなくなりました。メニューから別のアプリを選んでください。",
+    "appStoreUnavailable": "App Store に接続できません。しばらくしてからもう一度お試しください。",
+    "appStorePurchaseFailed": "App Store で購入を完了できませんでした。もう一度お試しください。",
+    "appStoreClaimed": "この App Store サブスクリプションは別の ReadAware アカウントのものです。そのアカウントでサインインしてください。",
+    "signInSheetFailed": "サインインが完了しませんでした。もう一度お試しください。",
+    "aiConsentRequired": "AI サービスにテキストを送る前に、許可が必要です。もう一度試して「許可」を選んでください。",
+    "pluginWithdrawn": "このプラグインはマーケットプレイスから取り下げられたため、ReadAware では動作しません。"
   },
   "crashPrompt": {
     "title": "前回 ReadAware に問題が発生しました",

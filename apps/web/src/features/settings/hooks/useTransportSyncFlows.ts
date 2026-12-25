@@ -71,7 +71,7 @@ export function useTransportSyncFlows(
         throw new AppError("ui/unavailable", "A native sync dialog is already active");
       }
       const status = getSyncStatusSnapshot();
-      const blocked = syncFlowConditions(request, status, getSyncConnectionBusy(), sync.transports, false).find(
+      const blocked = syncFlowConditions(request, status, getSyncConnectionBusy(), sync.transports).find(
         (value) => value.state === "unavailable",
       );
       if (blocked) {

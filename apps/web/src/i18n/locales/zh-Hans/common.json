@@ -278,7 +278,13 @@
     "fontTooLarge": "这个字体文件过大（上限为 128 MB）。",
     "fontStillPresent": "这个字体仍在使用中。",
     "fontCleanupStale": "ReadAware 还在整理书库，请稍后再试。",
-    "textServiceUnavailable": "这个应用已不可用，请在菜单里另选一个。"
+    "textServiceUnavailable": "这个应用已不可用，请在菜单里另选一个。",
+    "appStoreUnavailable": "暂时无法连接 App Store，请稍后再试。",
+    "appStorePurchaseFailed": "App Store 未能完成购买，请重试。",
+    "appStoreClaimed": "这份 App Store 订阅属于另一个 ReadAware 账号，请登录那个账号使用。",
+    "signInSheetFailed": "登录未完成，请重试。",
+    "aiConsentRequired": "向你的 AI 服务发送文字前，ReadAware 需要你的许可。请重试并选择“允许”。",
+    "pluginWithdrawn": "此插件已从市场下架，ReadAware 不再运行它。"
   },
   "crashPrompt": {
     "title": "ReadAware 上次运行出了问题",

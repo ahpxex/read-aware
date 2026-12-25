@@ -433,7 +433,8 @@
       "tokenInvalid": "登入連結或權杖無效——可能已過期或已被使用，請重新申請。",
       "tokenRetry": "暫時無法驗證該權杖。請檢查網路後重試，權杖已保留在下方。",
       "tokenRetryServer": "同步伺服器暫時無法使用。請稍後再試，權杖已保留在下方。",
-      "tokenRetryRateLimited": "來自此網路的登入嘗試過多。請等幾分鐘後再試，權杖已保留在下方。"
+      "tokenRetryRateLimited": "來自此網路的登入嘗試過多。請等幾分鐘後再試，權杖已保留在下方。",
+      "apple": "使用 Apple 登入"
     },
     "confirm": {
       "signedInAs": "即將連結的帳號",
@@ -605,7 +606,8 @@
       "localNote": "本裝置上的書籍、筆記和閱讀記錄不受影響。",
       "confirm": "刪除帳號",
       "done": "帳號及其同步資料已刪除。",
-      "failed": "無法刪除帳號，請檢查網路後重試。"
+      "failed": "無法刪除帳號，請檢查網路後重試。",
+      "appStoreNote": "刪除帳號不會取消你的 App Store 訂閱。請同時在 App Store 取消，否則會繼續扣款。"
     },
     "syncStatus": {
       "idle": "已同步",
@@ -828,7 +830,8 @@
         "near_other": "快用完了 · {{used}} / {{count, number}} credits",
         "full_other": "本月已用完 · {{used}} / {{count, number}} credits",
         "unlimited_other": "{{count, number}} credits · 不設每月上限"
-      }
+      },
+      "appStore": "透過 App Store 按月訂閱"
     },
     "offer": {
       "plan": "{{plan}} 方案",
@@ -849,7 +852,8 @@
         "aiNew_other": "內建 AI，每月 {{count, number}} credits",
         "aiMore_other": "內建 AI 每月 {{count, number}} credits（目前為 {{from}}）",
         "aiUnlimited": "內建 AI，不設每月上限"
-      }
+      },
+      "seePlans": "查看方案"
     },
     "limitNotice": {
       "quotaTitle": "書庫空間已滿",
@@ -1120,5 +1124,30 @@
       "web": "網頁瀏覽器",
       "unknown": "未命名裝置"
     }
+  },
+  "appStorePlans": {
+    "title": "ReadAware 方案",
+    "lead": "方案屬於你的 ReadAware 帳號，在你登入的每台裝置上都有效。",
+    "loading": "正在載入方案",
+    "none": "你所在的 App Store 地區尚未提供方案。",
+    "perMonth": "每月 {{price}}",
+    "storage": "書籍檔案空間 {{size}}",
+    "bookSize": "單本書最大 {{size}}",
+    "subscribe": "訂閱",
+    "subscribeTo": "訂閱 {{plan}}",
+    "switch": "切換",
+    "switchTo": "切換到 {{plan}}",
+    "current": "目前方案",
+    "working": "請稍候…",
+    "terms": "訂閱每月自動續期，直到你取消。確認購買時會從你的 Apple 帳號扣款，之後在每個新週期開始前 24 小時內扣款。如需取消，請至少在當期結束前 24 小時到 App Store 的訂閱設定中操作。",
+    "termsLink": "使用條款",
+    "privacyLink": "隱私權政策",
+    "restore": "恢復購買",
+    "purchased": "方案已生效。",
+    "purchasedLater": "訂閱成功。ReadAware 連上同步伺服器後，方案會顯示在這裡。",
+    "pendingTitle": "等待核准",
+    "pending": "這筆購買需要他人核准，核准後方案即生效。",
+    "restored": "訂閱已恢復到此帳號。",
+    "nothingToRestore": "你的 Apple 帳號沒有 ReadAware 訂閱。"
   }
 }

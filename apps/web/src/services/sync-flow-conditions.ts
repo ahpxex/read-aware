@@ -7,7 +7,6 @@ export function syncFlowConditions(
   status: Pick<SyncStatusSnapshot, "accountConnected" | "backend" | "state">,
   busy: boolean,
   transports: readonly { ref: string }[],
-  purchaseAllowed: boolean,
 ): OperationCondition[] {
   if (busy)
     return [{ kind: "capacity", state: "unavailable", reason: "sync-connection-busy", errorCode: "ui/unavailable" }];
@@ -38,10 +37,6 @@ export function syncFlowConditions(
       { kind: "account", state: "unavailable", reason: "sync-flow-account-unavailable", errorCode: "ui/unavailable" },
     ];
   }
-  if ((request.action === "upgrade" || request.action === "billing") && !purchaseAllowed)
-    return [
-      { kind: "provider", state: "unavailable", reason: "sync-purchase-unavailable", errorCode: "ui/unavailable" },
-    ];
   return [
     { kind: "account", state: "satisfied", reason: "sync-flow-account-ready" },
     { kind: "provider", state: "unknown", reason: "sync-flow-remote-not-checked" },

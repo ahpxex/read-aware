@@ -437,7 +437,8 @@
       "tokenInvalid": "Ese enlace o token de inicio de sesión no funcionó: puede haber expirado o ya haberse usado. Solicita uno nuevo.",
       "tokenRetry": "No pudimos verificar este token ahora. Comprueba tu conexión e inténtalo de nuevo; el token se conserva abajo.",
       "tokenRetryServer": "El servidor de sincronización no está disponible temporalmente. Inténtalo de nuevo en un momento; el token se conserva abajo.",
-      "tokenRetryRateLimited": "Demasiados intentos de inicio de sesión desde esta red. Espera unos minutos y vuelve a intentarlo; el token se conserva abajo."
+      "tokenRetryRateLimited": "Demasiados intentos de inicio de sesión desde esta red. Espera unos minutos y vuelve a intentarlo; el token se conserva abajo.",
+      "apple": "Continuar con Apple"
     },
     "confirm": {
       "signedInAs": "Conectando como",
@@ -625,7 +626,8 @@
       "localNote": "Los libros, las notas y el historial de lectura de este dispositivo no se ven afectados.",
       "confirm": "Eliminar cuenta",
       "done": "Tu cuenta y sus datos sincronizados se han eliminado.",
-      "failed": "No se pudo eliminar la cuenta. Comprueba tu conexión e inténtalo de nuevo."
+      "failed": "No se pudo eliminar la cuenta. Comprueba tu conexión e inténtalo de nuevo.",
+      "appStoreNote": "Eliminar la cuenta no cancela tu suscripción del App Store. Cancélala también allí o seguirá renovándose."
     },
     "syncStatus": {
       "idle": "Sincronizado",
@@ -882,7 +884,8 @@
         "unlimited_one": "{{count, number}} crédito · sin límite mensual",
         "unlimited_many": "{{count, number}} de créditos · sin límite mensual",
         "unlimited_other": "{{count, number}} créditos · sin límite mensual"
-      }
+      },
+      "appStore": "Suscripción mensual a través del App Store"
     },
     "offer": {
       "plan": "Plan {{plan}}",
@@ -907,7 +910,8 @@
         "aiMore_many": "{{count, number}} de créditos de IA integrada al mes (ahora {{from}})",
         "aiMore_other": "{{count, number}} créditos de IA integrada al mes (ahora {{from}})",
         "aiUnlimited": "IA integrada sin límite mensual"
-      }
+      },
+      "seePlans": "Ver planes"
     },
     "limitNotice": {
       "quotaTitle": "El espacio de tu biblioteca está lleno",
@@ -1180,5 +1184,30 @@
       "web": "Navegador web",
       "unknown": "Dispositivo sin nombre"
     }
+  },
+  "appStorePlans": {
+    "title": "Planes de ReadAware",
+    "lead": "El plan pertenece a tu cuenta de ReadAware y funciona en todos los dispositivos donde inicies sesión.",
+    "loading": "Cargando planes",
+    "none": "Los planes aún no se venden en tu región del App Store.",
+    "perMonth": "{{price}} al mes",
+    "storage": "{{size}} para archivos de libros",
+    "bookSize": "Libros de hasta {{size}} cada uno",
+    "subscribe": "Suscribirse",
+    "subscribeTo": "Suscribirse a {{plan}}",
+    "switch": "Cambiar",
+    "switchTo": "Cambiar a {{plan}}",
+    "current": "Plan actual",
+    "working": "Espera…",
+    "terms": "La suscripción se renueva cada mes hasta que la canceles. El cargo se hace en tu cuenta de Apple al confirmar y, después, en las 24 horas anteriores a cada nuevo mes. Cancela al menos 24 horas antes de que acabe el mes, en los ajustes de suscripciones del App Store.",
+    "termsLink": "Términos de uso",
+    "privacyLink": "Política de privacidad",
+    "restore": "Restaurar compras",
+    "purchased": "Tu plan está activo.",
+    "purchasedLater": "Ya tienes la suscripción. El plan aparecerá aquí cuando ReadAware pueda conectar con el servidor de sincronización.",
+    "pendingTitle": "Pendiente de aprobación",
+    "pending": "La compra necesita aprobación. El plan empezará cuando se apruebe.",
+    "restored": "Tu suscripción está en esta cuenta.",
+    "nothingToRestore": "No se encontró ninguna suscripción de ReadAware en tu cuenta de Apple."
   }
 }

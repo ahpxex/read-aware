@@ -45,7 +45,7 @@ const meta = {
     accountBusy: false,
     onDeleteAccount: () => {},
     onOpenTransportSettings: () => {},
-    purchaseAllowed: true,
+    purchaseChannel: "web",
     purchaseBusy: false,
     onCheckout: () => {},
     onOpenPortal: () => {},
@@ -92,16 +92,16 @@ export const ReadingDataFull: Story = {
 };
 
 /**
- * Non-US iOS storefront: Apple forbids external purchase links, so the plan
- * keeps its facts and loses the price and every button.
+ * iPhone and iPad: plans are bought from the App Store, whose prices open in a
+ * dialog of their own.
  */
-export const PurchaseForbidden: Story = {
-  args: { purchaseAllowed: false },
+export const AppStore: Story = {
+  args: { purchaseChannel: "app-store" },
 };
 
-/** Over quota where purchase links are forbidden: the same calm facts. */
-export const OverQuotaPurchaseForbidden: Story = {
-  args: { ...OverQuota.args, purchaseAllowed: false },
+/** A plan bought on the website, on an iPhone: its facts, and no way to buy or change it. */
+export const BoughtOnTheWebsite: Story = {
+  args: { accountInfo: accountInfo("sync"), purchaseChannel: "app-store" },
 };
 
 /**

@@ -6,6 +6,8 @@ import { scheduleIdleWarmup } from "./app-warmup";
 import { agentWorkspace, annotationsWorkspace, readerWorkspace, settingsDialog, statsWorkspace } from "./app-surfaces";
 import { dismissBootSplash } from "./boot-splash";
 import { createLogger } from "./platform/logger";
+import { purchaseChannel } from "./platform/purchase-channel";
+import { startAppStoreDelivery } from "./platform/sync/app-store-delivery";
 import { DropImportOverlay } from "./features/library/components/DropImportOverlay";
 import { LibraryWorkspace } from "./features/library/components/LibraryWorkspace";
 import { useBookPickerWarmup } from "./features/library/hooks/useBookPickerWarmup";
@@ -39,6 +41,7 @@ import { activeGlobalThreadAtom } from "./features/ai/state/global-thread";
 import { useReaderSession } from "./features/reader/hooks/useReaderSession";
 import { useReaderStandby } from "./features/reader/hooks/useReaderStandby";
 import { useGlobalShortcuts } from "./features/settings/hooks/useGlobalShortcuts";
+import { AppStorePlansDialog } from "./features/settings/components/AppStorePlansDialog";
 import { useBillingReturnDeepLink } from "./features/settings/hooks/useBillingReturnDeepLink";
 import { useSyncLoginDeepLink } from "./features/settings/hooks/useSyncLoginDeepLink";
 import { usePluginCommandShortcuts } from "./features/plugins/hooks/usePluginCommandShortcuts";
@@ -117,6 +120,8 @@ function App() {
     initializeUserFonts();
     // No-ops until an account is connected (Settings → Account); off the boot path.
     const stopSync = startSyncScheduler();
+    // iPhone and iPad: what the App Store charged for becomes the account's plan.
+    const stopAppStoreDelivery = startAppStoreDelivery();
     // The `ra` CLI may write this library while the app runs.
     const stopExternalChanges = watchExternalStoreChanges();
     // Plugin metadata providers: offered to the agent, and run on new imports when automatic.
@@ -155,6 +160,7 @@ function App() {
       stopAgentMaintenance?.();
       stopModelCatalog?.();
       stopSync();
+      stopAppStoreDelivery();
       stopExternalChanges();
       stopMetadataLookups();
     };
@@ -702,6 +708,8 @@ function App() {
       <TagManagerDialog open={tagManagerOpen} onClose={() => setTagManagerOpen(false)} />
       <WhatsNewDialog />
       <AlarmRinger />
+
+      {purchaseChannel() === "app-store" && <AppStorePlansDialog />}
 
       <PluginToastBridge />
       <PluginDialogHost />

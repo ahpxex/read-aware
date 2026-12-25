@@ -1,4 +1,5 @@
 import { atom, getDefaultStore } from "jotai";
+import type { BillingPlanId } from "@read-aware/core";
 import { READER_LANGUAGES_KEY, getReaderBookLanguages } from "../features/settings/lib/reader-languages";
 import { causalActor, stampEventCause, type DomainActor } from "../platform/domain-actor";
 import {
@@ -146,6 +147,13 @@ export const settingsSectionRequestAtom = sectionRequestState.value;
  * dialog consumes and clears it.
  */
 export const syncLoginTokenAtom = atom<string | null>(null);
+
+/**
+ * The App Store's plans (iPhone and iPad): open, with the plan that answers
+ * what the reader ran into, if one did. Any surface that offers a plan opens
+ * it; the dialog is mounted once, in App.
+ */
+export const appStorePlansAtom = atom<{ plan: BillingPlanId | null } | null>(null);
 
 /** Resolved app chrome theme (`light`/`dark`), kept current by `useAppearance`. */
 export const resolvedAppThemeStateAtom = atom(stampEventCause({ value: resolveAppTheme(getAppSettings()) }));

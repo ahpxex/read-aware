@@ -278,7 +278,13 @@
     "fontTooLarge": "Este archivo de fuente es demasiado grande (el límite es 128 MB).",
     "fontStillPresent": "Esta fuente sigue importada.",
     "fontCleanupStale": "ReadAware aún está ordenando tu biblioteca. Inténtalo de nuevo en breve.",
-    "textServiceUnavailable": "Esa app ya no está disponible. Elige otra en el menú."
+    "textServiceUnavailable": "Esa app ya no está disponible. Elige otra en el menú.",
+    "appStoreUnavailable": "No se puede conectar con el App Store en este momento. Inténtalo de nuevo en un rato.",
+    "appStorePurchaseFailed": "El App Store no pudo completar la compra. Inténtalo de nuevo.",
+    "appStoreClaimed": "Esta suscripción del App Store pertenece a otra cuenta de ReadAware. Inicia sesión en esa cuenta para usarla.",
+    "signInSheetFailed": "No se completó el inicio de sesión. Inténtalo de nuevo.",
+    "aiConsentRequired": "ReadAware necesita tu permiso antes de enviar texto a tu servicio de IA. Inténtalo de nuevo y elige Permitir.",
+    "pluginWithdrawn": "Este plugin se retiró del mercado, así que ReadAware ya no lo ejecuta."
   },
   "crashPrompt": {
     "title": "ReadAware tuvo un problema la última vez",

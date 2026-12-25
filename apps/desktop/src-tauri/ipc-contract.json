@@ -2743,6 +2743,84 @@
         ],
         "type": "object"
       },
+      "AppStoreProduct": {
+        "properties": {
+          "displayPrice": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayPrice"
+        ],
+        "type": "object"
+      },
+      "AppStorePurchase": {
+        "oneOf": [
+          {
+            "properties": {
+              "state": {
+                "const": "purchased",
+                "type": "string"
+              },
+              "transaction": {
+                "$ref": "#/$defs/results/AppStoreTransaction",
+                "unevaluatedProperties": false
+              }
+            },
+            "required": [
+              "state",
+              "transaction"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "state": {
+                "const": "pending",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "AppStoreTransaction": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "signed": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "signed"
+        ],
+        "type": "object"
+      },
+      "AppleCredential": {
+        "properties": {
+          "authorizationCode": {
+            "type": "string"
+          },
+          "identityToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityToken",
+          "authorizationCode"
+        ],
+        "type": "object"
+      },
       "ArchiveEntry": {
         "properties": {
           "name": {
@@ -8372,19 +8450,120 @@
         "type": "null"
       }
     },
-    "app_store_storefront": {
+    "app_store_finish": {
+      "arguments": {
+        "properties": {
+          "transactionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactionIds"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
+    "app_store_manage_subscriptions": {
       "arguments": {
         "properties": {},
         "required": [],
         "type": "object",
         "unevaluatedProperties": false
       },
-      "failure": "never",
+      "failure": "coded",
       "result": {
-        "type": [
-          "string",
-          "null"
-        ]
+        "type": "null"
+      }
+    },
+    "app_store_products": {
+      "arguments": {
+        "properties": {
+          "productIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "productIds"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "$ref": "#/$defs/results/AppStoreProduct",
+          "unevaluatedProperties": false
+        },
+        "type": "array"
+      }
+    },
+    "app_store_purchase": {
+      "arguments": {
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "productId",
+          "accountId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/AppStorePurchase"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "app_store_restore": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "boolean"
+      }
+    },
+    "app_store_transactions": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "$ref": "#/$defs/results/AppStoreTransaction",
+          "unevaluatedProperties": false
+        },
+        "type": "array"
       }
     },
     "append_events": {
@@ -8407,6 +8586,32 @@
       "failure": "coded",
       "result": {
         "type": "null"
+      }
+    },
+    "apple_sign_in": {
+      "arguments": {
+        "properties": {
+          "nonceHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonceHash"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/AppleCredential"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
       }
     },
     "apply_remote_events": {
@@ -15409,6 +15614,31 @@
         "type": "null"
       }
     },
+    "web_sign_in": {
+      "arguments": {
+        "properties": {
+          "callbackScheme": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "callbackScheme"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
     "window_input_revision": {
       "arguments": {
         "properties": {},
@@ -15475,6 +15705,8 @@
     "annotations/invalid-input",
     "annotations/not-found",
     "annotations/read-budget-exceeded",
+    "app-store/purchase-failed",
+    "app-store/unavailable",
     "backup/busy",
     "backup/cancelled",
     "backup/changed",
@@ -15560,6 +15792,7 @@
     "search/too-large",
     "secrets/unavailable",
     "settings/unavailable",
+    "sign-in/sheet-failed",
     "store/in-use",
     "store/schema-newer",
     "sync/checkpoint-mismatch",

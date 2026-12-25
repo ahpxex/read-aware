@@ -22,7 +22,7 @@ const meta = {
   component: PlanOffer,
   parameters: { layout: "padded" },
   args: {
-    offer: offer(planOffer({ kind: "next-plan" }, accountInfo("free"), true)),
+    offer: offer(planOffer({ kind: "next-plan" }, accountInfo("free"), "web")),
     busy: false,
     onCheckout: () => {},
     onOpenPortal: () => {},
@@ -45,7 +45,7 @@ export const NextPlan: Story = {};
 /** The library space is full: what still works, then the plan with more room. */
 export const StorageFull: Story = {
   args: {
-    offer: offer(planOffer({ kind: "storage-full" }, accountInfo("free", { blobBytesUsed: 50 * MB }), true)),
+    offer: offer(planOffer({ kind: "storage-full" }, accountInfo("free", { blobBytesUsed: 50 * MB }), "web")),
     lead: "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
   },
 };
@@ -53,7 +53,7 @@ export const StorageFull: Story = {
 /** A book too large for the plan: the plan that takes it. */
 export const BookTooLarge: Story = {
   args: {
-    offer: offer(planOffer({ kind: "book-too-large", bookBytes: 72 * MB }, accountInfo("free"), true)),
+    offer: offer(planOffer({ kind: "book-too-large", bookBytes: 72 * MB }, accountInfo("free"), "web")),
     lead: "Some books are larger than your plan carries. They stay on this device and open here as usual.",
   },
 };
@@ -61,7 +61,7 @@ export const BookTooLarge: Story = {
 /** AI settings without a key, on a plan without built-in AI. */
 export const BuiltInAi: Story = {
   args: {
-    offer: offer(planOffer({ kind: "built-in-ai" }, accountInfo("free"), true)),
+    offer: offer(planOffer({ kind: "built-in-ai" }, accountInfo("free"), "web")),
     lead: "Pro includes built-in AI — no key needed.",
   },
 };
@@ -69,14 +69,19 @@ export const BuiltInAi: Story = {
 /** An account that already pays changes plans in the subscription portal. */
 export const ThroughThePortal: Story = {
   args: {
-    offer: offer(planOffer({ kind: "built-in-ai" }, accountInfo("sync"), true)),
+    offer: offer(planOffer({ kind: "built-in-ai" }, accountInfo("sync"), "web")),
     lead: "Pro includes built-in AI — no key needed.",
   },
 };
 
-/** Purchase links forbidden on this device: the facts, without a price or button. */
+/** iPhone and iPad: the App Store's own prices are one step away. */
+export const AppStore: Story = {
+  args: { offer: offer(planOffer({ kind: "next-plan" }, accountInfo("free"), "app-store")) },
+};
+
+/** A plan bought on the website, seen on an iPhone: the facts, without a price or button. */
 export const FactsOnly: Story = {
-  args: { offer: offer(planOffer({ kind: "next-plan" }, accountInfo("free"), false)) },
+  args: { offer: offer(planOffer({ kind: "next-plan" }, accountInfo("sync"), "app-store")) },
 };
 
 /** A hand-off is running: the button waits. */
@@ -91,7 +96,7 @@ export const AgainstTheAccountsOwnLimits: Story = {
       planOffer(
         { kind: "next-plan" },
         accountInfo("free", { limits: { ...syncPlan("free").limits, maxAccountBlobBytes: 1024 * MB } }),
-        true,
+        "web",
       ),
     ),
   },

@@ -437,7 +437,8 @@
       "tokenInvalid": "Ce lien ou jeton de connexion n'a pas fonctionné — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
       "tokenRetry": "Impossible de vérifier ce jeton pour le moment. Vérifiez votre connexion et réessayez — le jeton est conservé ci-dessous.",
       "tokenRetryServer": "Le serveur de synchronisation est temporairement indisponible. Réessayez dans un instant — le jeton est conservé ci-dessous.",
-      "tokenRetryRateLimited": "Trop de tentatives de connexion depuis ce réseau. Patientez quelques minutes, puis réessayez — le jeton est conservé ci-dessous."
+      "tokenRetryRateLimited": "Trop de tentatives de connexion depuis ce réseau. Patientez quelques minutes, puis réessayez — le jeton est conservé ci-dessous.",
+      "apple": "Continuer avec Apple"
     },
     "confirm": {
       "signedInAs": "Connexion en tant que",
@@ -625,7 +626,8 @@
       "localNote": "Les livres, notes et l'historique de lecture sur cet appareil ne sont pas affectés.",
       "confirm": "Supprimer le compte",
       "done": "Votre compte et ses données synchronisées ont été supprimés.",
-      "failed": "Impossible de supprimer le compte. Vérifiez votre connexion et réessayez."
+      "failed": "Impossible de supprimer le compte. Vérifiez votre connexion et réessayez.",
+      "appStoreNote": "Supprimer le compte ne résilie pas votre abonnement App Store. Résiliez-le aussi dans l’App Store, sinon il continuera à se renouveler."
     },
     "syncStatus": {
       "idle": "Synchronisé",
@@ -882,7 +884,8 @@
         "unlimited_one": "{{count, number}} crédit · sans limite mensuelle",
         "unlimited_many": "{{count, number}} de crédits · sans limite mensuelle",
         "unlimited_other": "{{count, number}} crédits · sans limite mensuelle"
-      }
+      },
+      "appStore": "Abonnement mensuel via l’App Store"
     },
     "offer": {
       "plan": "Offre {{plan}}",
@@ -907,7 +910,8 @@
         "aiMore_many": "{{count, number}} de crédits d’IA intégrée par mois (actuellement {{from}})",
         "aiMore_other": "{{count, number}} crédits d’IA intégrée par mois (actuellement {{from}})",
         "aiUnlimited": "IA intégrée sans limite mensuelle"
-      }
+      },
+      "seePlans": "Voir les offres"
     },
     "limitNotice": {
       "quotaTitle": "L’espace de votre bibliothèque est plein",
@@ -1180,5 +1184,30 @@
       "web": "Navigateur web",
       "unknown": "Appareil sans nom"
     }
+  },
+  "appStorePlans": {
+    "title": "Offres ReadAware",
+    "lead": "Une offre est liée à votre compte ReadAware et fonctionne sur tous les appareils où vous vous connectez.",
+    "loading": "Chargement des offres",
+    "none": "Les offres ne sont pas encore vendues dans votre région de l’App Store.",
+    "perMonth": "{{price}} par mois",
+    "storage": "{{size}} pour les fichiers de livres",
+    "bookSize": "Livres jusqu’à {{size}} chacun",
+    "subscribe": "S’abonner",
+    "subscribeTo": "S’abonner à {{plan}}",
+    "switch": "Changer",
+    "switchTo": "Passer à {{plan}}",
+    "current": "Offre actuelle",
+    "working": "Patientez…",
+    "terms": "L’abonnement se renouvelle chaque mois jusqu’à sa résiliation. Votre compte Apple est débité à la confirmation, puis dans les 24 heures précédant chaque nouveau mois. Résiliez au moins 24 heures avant la fin du mois, dans les réglages d’abonnement de l’App Store.",
+    "termsLink": "Conditions d’utilisation",
+    "privacyLink": "Politique de confidentialité",
+    "restore": "Restaurer les achats",
+    "purchased": "Votre offre est active.",
+    "purchasedLater": "Vous êtes abonné. L’offre apparaîtra ici dès que ReadAware pourra joindre le serveur de synchronisation.",
+    "pendingTitle": "En attente d’approbation",
+    "pending": "L’achat doit être approuvé. L’offre commencera dès l’approbation.",
+    "restored": "Votre abonnement est rattaché à ce compte.",
+    "nothingToRestore": "Aucun abonnement ReadAware trouvé pour votre compte Apple."
   }
 }

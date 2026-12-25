@@ -11,6 +11,7 @@ import {
   BLOB_HEAD_PARTS_HEADER,
   BLOB_HEAD_STAGED_HEADER,
   BLOB_UPLOAD_HEADER,
+  ERR_APP_STORE_CLAIMED,
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
@@ -18,6 +19,9 @@ import {
   isRelayErrorCode,
   type AccountDevice,
   type AccountResponse,
+  type AppleSignInBody,
+  type AppleSignInResponse,
+  type AppStoreClaimBody,
   type AuthRequestResponse,
   type AuthVerifyResponse,
   type BillingCheckoutBody,
@@ -28,6 +32,7 @@ import {
   type DeviceResponse,
   type DevicesResponse,
   type HaveEventsResponse,
+  type PluginReportBody,
   type PublishSnapshotBody,
   type PullEventsResponse,
   type PushEventsResponse,
@@ -55,6 +60,8 @@ function appCodeFor(relayCode: RelayErrorCode | undefined): string | undefined {
     case "relay/blob-too-large":
     case "relay/blob-part-too-large":
       return ERR_SYNC_FILE_TOO_LARGE;
+    case "relay/subscription-claimed":
+      return ERR_APP_STORE_CLAIMED;
     default:
       return undefined;
   }
@@ -423,6 +430,19 @@ export function createRelayClient(options: RelayClientOptions) {
     async createPortal(): Promise<string> {
       const res = await json("POST", "/v1/billing/portal", {});
       return parseJson<BillingSessionResponse>(res).url;
+    },
+    /** Hand the relay a transaction the App Store signed: it becomes this account's plan. */
+    async claimAppStoreSubscription(signedTransaction: string): Promise<void> {
+      const body: AppStoreClaimBody = { signedTransaction };
+      await json("POST", "/v1/billing/app-store", body);
+    },
+    /** The system's Sign in with Apple, for a one-time token `verifyMagicLink` takes. */
+    async signInWithApple(body: AppleSignInBody): Promise<string> {
+      return parseJson<AppleSignInResponse>(await json("POST", "/v1/auth/apple", body)).token;
+    },
+    /** Tell the marketplace's keepers about a plugin. Needs no account. */
+    async reportPlugin(body: PluginReportBody): Promise<void> {
+      await json("POST", "/v1/plugin-reports", body);
     },
     async pushEvents(events: SealedEventWire[]): Promise<Record<string, number>> {
       const res = await json("POST", "/v1/events", { events });

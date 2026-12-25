@@ -159,6 +159,7 @@ export function accountInfo(tier: SyncTier, patch: Partial<SyncAccountInfo> = {}
     aiCreditsUsed: tier === "pro" || tier === "max" ? 1_240 : 0,
     tier,
     hasBilling: tier !== "free" && tier !== "staff",
+    planSource: tier === "free" || tier === "staff" ? null : "stripe",
     limits: tier === "staff" ? STAFF_LIMITS : syncPlan(tier).limits,
     ...patch,
   };

@@ -5,6 +5,7 @@ mod android_jni_keep_tests;
 mod android_update;
 mod annotation_import;
 mod app_environment;
+mod apple_services;
 mod background;
 mod book_archive;
 mod book_files;
@@ -52,7 +53,6 @@ mod secrets;
 mod security_config_tests;
 mod stand_ins;
 mod storage;
-mod storefront;
 // Only the desktop shares its library with the `ra` CLI.
 #[cfg(desktop)]
 mod store_watch;
@@ -1336,7 +1336,14 @@ macro_rules! ipc_commands {
             text_services::text_service_share,
             display_profile::display_profile,
             set_volume_key_capture,
-            storefront::app_store_storefront,
+            apple_services::apple_sign_in,
+            apple_services::web_sign_in,
+            apple_services::app_store_products,
+            apple_services::app_store_purchase,
+            apple_services::app_store_transactions,
+            apple_services::app_store_finish,
+            apple_services::app_store_restore,
+            apple_services::app_store_manage_subscriptions,
             move_task_to_back,
             book_pick_start,
             book_pick_poll,
@@ -1528,6 +1535,8 @@ pub fn run() {
                 .build())?;
             #[cfg(target_os = "ios")]
             external_open::ios_inbox::empty(app.handle());
+            #[cfg(target_os = "ios")]
+            apple_services::watch_transactions(app.handle());
             // A deep link landing while the app runs should bring the window
             // forward — the user just clicked a sign-in link in their browser
             // or mail client. The URLs themselves are consumed by the

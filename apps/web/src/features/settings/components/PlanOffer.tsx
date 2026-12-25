@@ -2,13 +2,15 @@
  * The one way a plan is offered: the moment's own line (what happened, what
  * still works), the plan that answers it with its monthly price, what it adds
  * over the account's limits, and one button — checkout for that plan, or the
- * subscription portal for an account that already pays.
+ * subscription portal for an account that already pays. On iPhone and iPad the
+ * button opens the App Store's plans, which state their own prices, so none is
+ * shown here.
  *
  * Shown only where the reason is visible (a full library, a book too large,
  * no AI key and no built-in AI) and on the Account page's plan comparison,
- * never on routine screens. Without a purchase route (purchase links forbidden
- * on this device, a granted plan) it keeps the facts and drops the price and
- * the button.
+ * never on routine screens. Without a purchase route (a plan bought where this
+ * device cannot change it, a granted plan) it keeps the facts and drops the
+ * price and the button.
  */
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
@@ -39,7 +41,7 @@ export function PlanOffer({ offer, lead, busy = false, onCheckout, onOpenPortal,
       <div className="space-y-2">
         {lead && <p className="text-fg">{lead}</p>}
         <p className="font-medium text-fg">
-          {offer.route
+          {offer.route && offer.route !== "app-store"
             ? t("dataSync.offer.planWithPrice", {
                 plan: planName,
                 price: formatPlanPrice(plan.priceCentsMonthly, i18n.language),
@@ -60,7 +62,9 @@ export function PlanOffer({ offer, lead, busy = false, onCheckout, onOpenPortal,
             >
               {offer.route === "portal"
                 ? t("dataSync.offer.changePlan")
-                : t("dataSync.offer.upgradeTo", { plan: planName })}
+                : offer.route === "app-store"
+                  ? t("dataSync.offer.seePlans")
+                  : t("dataSync.offer.upgradeTo", { plan: planName })}
             </Button>
           </div>
         )}

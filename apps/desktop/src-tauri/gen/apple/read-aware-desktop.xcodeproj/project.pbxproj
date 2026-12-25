@@ -18,6 +18,9 @@
 		4A12475C1416AB923AD065DB /* KeyboardBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD5 /* KeyboardBridge.m */; };
 		4A12475C1416AB923AD065D9 /* ReminderAlarms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD3 /* ReminderAlarms.swift */; };
 		4A12475C1416AB923AD065DA /* ReminderAlarmBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD4 /* ReminderAlarmBridge.m */; };
+		5A12475C1416AB923AD065E1 /* AppleServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB76D97869CAEE9CE62CCE1 /* AppleServices.swift */; };
+		5A12475C1416AB923AD065E2 /* AppleServicesBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 9EB76D97869CAEE9CE62CCE2 /* AppleServicesBridge.m */; };
+		5A12475C1416AB923AD065E3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9EB76D97869CAEE9CE62CCE3 /* PrivacyInfo.xcprivacy */; };
 		4CDC2CA84B7E28E5F01ACE05 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = E9E54330BBC53503FC062EB8 /* main.mm */; };
 		4F9E33CCF781F045E9A75D99 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = A56A034A5C62A4A142838976 /* assets */; };
 		8F62EB0E27B8B4025E51B164 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8752B87697F8220799BB13E8 /* Metal.framework */; };
@@ -48,6 +51,9 @@
 		8EB76D97869CAEE9CE62CCD1 /* PresentingWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PresentingWindow.h; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD3 /* ReminderAlarms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderAlarms.swift; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD4 /* ReminderAlarmBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ReminderAlarmBridge.m; sourceTree = "<group>"; };
+		9EB76D97869CAEE9CE62CCE1 /* AppleServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleServices.swift; sourceTree = "<group>"; };
+		9EB76D97869CAEE9CE62CCE2 /* AppleServicesBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppleServicesBridge.m; sourceTree = "<group>"; };
+		9EB76D97869CAEE9CE62CCE3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		9007086C0316C5D10BFD5572 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		99B3E6DD7281927706328695 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A56A034A5C62A4A142838976 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
@@ -104,6 +110,8 @@
 				8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */,
 				8EB76D97869CAEE9CE62CCD5 /* KeyboardBridge.m */,
 				8EB76D97869CAEE9CE62CCD1 /* PresentingWindow.h */,
+				9EB76D97869CAEE9CE62CCE1 /* AppleServices.swift */,
+				9EB76D97869CAEE9CE62CCE2 /* AppleServicesBridge.m */,
 				8EB76D97869CAEE9CE62CCD3 /* ReminderAlarms.swift */,
 				8EB76D97869CAEE9CE62CCD4 /* ReminderAlarmBridge.m */,
 				8EB76D97869CAEE9CE62CCCC /* StatusBarBridge.m */,
@@ -157,6 +165,7 @@
 			isa = PBXGroup;
 			children = (
 				65A5D2799FF0E01B99278870 /* Info.plist */,
+				9EB76D97869CAEE9CE62CCE3 /* PrivacyInfo.xcprivacy */,
 				AF8A6A52C650F087C90A5E7B /* read-aware-desktop_iOS.entitlements */,
 			);
 			path = "read-aware-desktop_iOS";
@@ -237,6 +246,7 @@
 				9970771AC71A9BF56602E740 /* Assets.xcassets in Resources */,
 				B4F45C35973D8838DF65B8ED /* LaunchScreen.storyboard in Resources */,
 				4F9E33CCF781F045E9A75D99 /* assets in Resources */,
+				5A12475C1416AB923AD065E3 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -276,6 +286,8 @@
 				4A12475C1416AB923AD065D5 /* BatteryBridge.m in Sources */,
 				4A12475C1416AB923AD065D6 /* TextServicesBridge.m in Sources */,
 				4A12475C1416AB923AD065DB /* KeyboardBridge.m in Sources */,
+				5A12475C1416AB923AD065E1 /* AppleServices.swift in Sources */,
+				5A12475C1416AB923AD065E2 /* AppleServicesBridge.m in Sources */,
 				4A12475C1416AB923AD065D9 /* ReminderAlarms.swift in Sources */,
 				4A12475C1416AB923AD065DA /* ReminderAlarmBridge.m in Sources */,
 				4A12475C1416AB923AD065D2 /* StatusBarBridge.m in Sources */,

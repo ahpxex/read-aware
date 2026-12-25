@@ -433,7 +433,8 @@
       "tokenInvalid": "サインインリンクまたはトークンが機能しませんでした。期限切れか使用済みの可能性があります。新しいものを請求してください。",
       "tokenRetry": "現在このトークンを確認できません。接続を確認してもう一度お試しください。トークンは下に保持されています。",
       "tokenRetryServer": "同期サーバーが一時的に利用できません。しばらくしてからもう一度お試しください。トークンは下に保持されています。",
-      "tokenRetryRateLimited": "このネットワークからのサインインの試行が多すぎます。数分待ってから、もう一度お試しください。トークンは下に保持されています。"
+      "tokenRetryRateLimited": "このネットワークからのサインインの試行が多すぎます。数分待ってから、もう一度お試しください。トークンは下に保持されています。",
+      "apple": "Apple で続行"
     },
     "confirm": {
       "signedInAs": "接続するアカウント",
@@ -605,7 +606,8 @@
       "localNote": "このデバイス上の書籍・メモ・読書履歴には影響しません。",
       "confirm": "アカウントを削除",
       "done": "アカウントと同期データを削除しました。",
-      "failed": "アカウントを削除できませんでした。接続を確認してもう一度お試しください。"
+      "failed": "アカウントを削除できませんでした。接続を確認してもう一度お試しください。",
+      "appStoreNote": "アカウントを削除しても App Store のサブスクリプションは解約されません。App Store でも解約しないと、更新が続きます。"
     },
     "syncStatus": {
       "idle": "同期済み",
@@ -828,7 +830,8 @@
         "near_other": "残りわずか · {{used}} / {{count, number}} クレジット",
         "full_other": "来月まで使い切りました · {{used}} / {{count, number}} クレジット",
         "unlimited_other": "{{count, number}} クレジット · 月間上限なし"
-      }
+      },
+      "appStore": "App Store での月額サブスクリプション"
     },
     "offer": {
       "plan": "{{plan}}プラン",
@@ -849,7 +852,8 @@
         "aiNew_other": "内蔵 AI を毎月 {{count, number}} クレジット",
         "aiMore_other": "内蔵 AI を毎月 {{count, number}} クレジット（現在 {{from}}）",
         "aiUnlimited": "月間上限なしの内蔵 AI"
-      }
+      },
+      "seePlans": "プランを見る"
     },
     "limitNotice": {
       "quotaTitle": "ライブラリの容量がいっぱいです",
@@ -1120,5 +1124,30 @@
       "web": "Web ブラウザ",
       "unknown": "名前のないデバイス"
     }
+  },
+  "appStorePlans": {
+    "title": "ReadAware のプラン",
+    "lead": "プランは ReadAware アカウントに付き、サインインしたすべてのデバイスで使えます。",
+    "loading": "プランを読み込み中",
+    "none": "お使いの App Store の地域では、まだプランを販売していません。",
+    "perMonth": "月額 {{price}}",
+    "storage": "書籍ファイル用に {{size}}",
+    "bookSize": "1冊あたり {{size}} までの本",
+    "subscribe": "登録",
+    "subscribeTo": "{{plan}}に登録",
+    "switch": "切り替え",
+    "switchTo": "{{plan}}に切り替え",
+    "current": "現在のプラン",
+    "working": "お待ちください…",
+    "terms": "サブスクリプションは解約するまで毎月自動更新されます。料金は購入の確定時に Apple Account に請求され、以後は次の期間が始まる前の24時間以内に請求されます。解約は、期間終了の24時間前までに App Store のサブスクリプション設定で行ってください。",
+    "termsLink": "利用規約",
+    "privacyLink": "プライバシーポリシー",
+    "restore": "購入を復元",
+    "purchased": "プランが有効になりました。",
+    "purchasedLater": "登録が完了しました。ReadAware が同期サーバーに接続できると、ここにプランが表示されます。",
+    "pendingTitle": "承認待ち",
+    "pending": "この購入には承認が必要です。承認されるとプランが始まります。",
+    "restored": "サブスクリプションをこのアカウントに復元しました。",
+    "nothingToRestore": "お使いの Apple Account に ReadAware のサブスクリプションは見つかりませんでした。"
   }
 }

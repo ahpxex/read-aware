@@ -10,19 +10,20 @@
  * working and new books wait on this device. Synced reading data has a
  * fair-use ceiling of its own, which the page mentions only once it is close;
  * full, its offer is more room for reading data, never book storage. Staff
- * accounts are never offered a plan; without purchase links on this device
- * the facts stay and the price and buttons go.
+ * accounts are never offered a plan; a plan this device cannot change (the
+ * website's on an iPhone) keeps the facts and drops the price and buttons.
  */
 import type { BillingPlanId } from "@read-aware/core";
 import { Alert, Button, Progress, SettingsRow } from "@read-aware/ui";
 import { formatBytes, formatNumber, useTranslation } from "@/i18n";
+import type { PurchaseChannel } from "@/platform/purchase-channel";
 import { PlanOffer } from "../components/PlanOffer";
 import { SettingsGroup } from "../components/SettingsGroup";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import {
   aiCreditsMeter,
+  managesSubscription,
   planOffer,
-  purchaseRoute,
   recordsMeter,
   usageMeter,
   type QuotaBlock,
@@ -33,8 +34,8 @@ type AccountPlanGroupProps = {
   account: SyncAccountInfo;
   /** The ceiling the relay is refusing uploads against, whatever the numbers say yet. */
   quotaBlock: QuotaBlock;
-  /** Whether purchase links may be shown (platform/purchase-gate). */
-  purchaseAllowed: boolean;
+  /** Who sells the plans on this device. */
+  purchaseChannel: PurchaseChannel;
   /** A billing hand-off is running. */
   purchaseBusy: boolean;
   onCheckout: (plan: BillingPlanId) => void;
@@ -44,7 +45,7 @@ type AccountPlanGroupProps = {
 export function AccountPlanGroup({
   account,
   quotaBlock,
-  purchaseAllowed,
+  purchaseChannel,
   purchaseBusy,
   onCheckout,
   onOpenPortal,
@@ -56,10 +57,10 @@ export function AccountPlanGroup({
   const records = recordsMeter(account.limits, account.recordBytesUsed, quotaBlock === "records");
   const recordsFull = records?.level === "full";
   const ai = aiCreditsMeter(account.limits, account.aiCreditsUsed);
-  const manage = purchaseRoute(account, purchaseAllowed) === "portal";
+  const manage = managesSubscription(account, purchaseChannel);
   // One offer at a time, for the limit the reader actually hit.
   const offerKind = storageFull ? "storage-full" : recordsFull ? "records-full" : "next-plan";
-  const offer = planOffer({ kind: offerKind }, account, purchaseAllowed);
+  const offer = planOffer({ kind: offerKind }, account, purchaseChannel);
   const fullNote = storageFull
     ? t("dataSync.offer.storageFull")
     : recordsFull
@@ -71,9 +72,11 @@ export function AccountPlanGroup({
       ? t("dataSync.plan.staff")
       : account.tier === "free"
         ? t("dataSync.plan.free")
-        : account.hasBilling
-          ? t("dataSync.plan.subscribed")
-          : t("dataSync.plan.granted");
+        : account.planSource === "app-store"
+          ? t("dataSync.plan.appStore")
+          : account.hasBilling
+            ? t("dataSync.plan.subscribed")
+            : t("dataSync.plan.granted");
 
   return (
     <SettingsGroup title={t("dataSync.plan.title")}>

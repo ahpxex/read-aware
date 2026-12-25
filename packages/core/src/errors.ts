@@ -78,6 +78,8 @@ export const ERR_PLUGIN_APP_UPDATE_REQUIRED = "plugin/app-update-required";
 /** An uninstall removed the plugin's files but could not clear its data: it
  *  cannot run, and uninstalling it again finishes the job. */
 export const ERR_PLUGIN_UNINSTALL_INCOMPLETE = "plugin/uninstall-incomplete";
+/** The marketplace withdrew this plugin (harmful, or against its rules): it neither installs nor runs. */
+export const ERR_PLUGIN_WITHDRAWN = "plugin/withdrawn";
 /** The plugin is already being installed or updated; one install of a plugin runs at a time. */
 export const ERR_PLUGIN_INSTALL_BUSY = "plugin/install-busy";
 /** No marketplace mirror answered with the requested file (offline, timeout, HTTP error); trying again may work. */
@@ -103,6 +105,14 @@ export const ERR_EXPORT_TARGET_INVALID = "export/target-invalid";
 export const ERR_LIBRARY_INVALID_EXPORT = "library/invalid-export";
 /** Another book export's dialog is open; only one runs at a time. Retry once it closes. */
 export const ERR_LIBRARY_EXPORT_BUSY = "library/export-busy";
+/** iPhone and iPad (src-tauri `apple_services`): the App Store did not answer, or does not sell this here. Trying again may work. */
+export const ERR_APP_STORE_UNAVAILABLE = "app-store/unavailable";
+/** The App Store took the request but no purchase came of it. Nothing was charged, or the transaction arrives later. */
+export const ERR_APP_STORE_PURCHASE_FAILED = "app-store/purchase-failed";
+/** The relay already gave this subscription to another ReadAware account; it stays there. */
+export const ERR_APP_STORE_CLAIMED = "app-store/claimed-by-another";
+/** The system's sign-in sheet (Sign in with Apple, or a website's sign-in) failed before it answered. */
+export const ERR_SIGN_IN_SHEET_FAILED = "sign-in/sheet-failed";
 /** The app chosen to receive selected text (an Android text processor) is no
  *  longer installed or cannot be opened. Not retryable: the app list refreshes. */
 export const ERR_TEXT_SERVICE_UNAVAILABLE = "text-service/unavailable";
@@ -141,6 +151,8 @@ export const ERR_SYNC_CHECKPOINT_MISMATCH = "sync/checkpoint-mismatch";
 export const ERR_SYNC_CHECKPOINT_PRECONDITION = "sync/checkpoint-precondition";
 /** AI provider failure codes (classified in @read-aware/agent). */
 export const ERR_AI_NOT_CONFIGURED = "ai/not-configured";
+/** The reader has not allowed this device to send text to that AI service (iPhone and iPad ask first). */
+export const ERR_AI_CONSENT_REQUIRED = "ai/consent-required";
 /** BYOK public web search/fetch failures; separate from the model account. */
 export const ERR_SEARCH_NOT_CONFIGURED = "search/not-configured";
 export const ERR_SEARCH_AUTH = "search/auth";
@@ -278,6 +290,8 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_ANNOTATIONS_INVALID_INPUT,
   ERR_ANNOTATIONS_NOT_FOUND,
   ERR_ANNOTATIONS_READ_BUDGET_EXCEEDED,
+  ERR_APP_STORE_PURCHASE_FAILED,
+  ERR_APP_STORE_UNAVAILABLE,
   ERR_BACKUP_BUSY,
   ERR_BACKUP_CANCELLED,
   ERR_BACKUP_CHANGED,
@@ -363,6 +377,7 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_SEARCH_TOO_LARGE,
   ERR_SECRETS_UNAVAILABLE,
   ERR_SETTINGS_UNAVAILABLE,
+  ERR_SIGN_IN_SHEET_FAILED,
   ERR_STORE_IN_USE,
   ERR_STORE_SCHEMA_NEWER,
   ERR_SYNC_CHECKPOINT_MISMATCH,

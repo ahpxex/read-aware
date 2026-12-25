@@ -21,7 +21,7 @@ import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, formatNumber, Trans, useTranslation } from "@/i18n";
 import { useExternalLink } from "@/hooks/useExternalLink";
-import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
+import { purchaseChannel } from "@/platform/purchase-channel";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
@@ -84,11 +84,10 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
   const subscriptionReady = accountConnected && (subscriptionInfo === null || subscriptionCredits !== 0);
   // The value moment for built-in AI: no key of the reader's own and a plan
   // without it. Offered here only, where the missing key is visible.
-  const purchaseAllowed = useExternalPurchaseAllowed();
-  const purchase = usePlanPurchase(purchaseAllowed);
+  const purchase = usePlanPurchase();
   const aiOffer =
     subscriptionInfo && subscriptionCredits === 0 && (provider === "readaware" || withoutOwnKey)
-      ? planOffer({ kind: "built-in-ai" }, subscriptionInfo, purchaseAllowed)
+      ? planOffer({ kind: "built-in-ai" }, subscriptionInfo, purchaseChannel())
       : null;
   const aiOfferView = aiOffer && (
     <PlanOffer

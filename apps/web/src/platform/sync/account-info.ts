@@ -11,7 +11,7 @@
  * switch to a plugin transport (each bumps the scheduler's connection
  * generation) leaves the previous account's numbers unread.
  */
-import type { SyncTier, SyncTierLimits } from "@read-aware/core";
+import type { SyncPlanSource, SyncTier, SyncTierLimits } from "@read-aware/core";
 import { createLogger } from "../logger";
 import { getSyncConnectionGeneration, getSyncStatusSnapshot, syncRelayClient } from "./sync-scheduler";
 
@@ -25,7 +25,10 @@ export type SyncAccountInfo = {
   /** Built-in AI credits consumed this UTC month. */
   aiCreditsUsed: number;
   tier: SyncTier;
+  /** The website's billing portal can manage the plan. */
   hasBilling: boolean;
+  /** Where the plan was bought; null for the free plan, and from a relay that does not say. */
+  planSource: SyncPlanSource | null;
   limits: SyncTierLimits;
 };
 
@@ -95,6 +98,7 @@ export function refreshSyncAccountInfo(): Promise<void> {
           aiCreditsUsed: account.aiCreditsUsed,
           tier: account.tier,
           hasBilling: account.hasBilling ?? false,
+          planSource: account.planSource ?? null,
           limits: { ...account.limits, maxAccountRecordBytes: account.limits.maxAccountRecordBytes ?? null },
         },
       });

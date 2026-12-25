@@ -4,7 +4,7 @@ options:
   # 16.0 matches the web build's Safari 16 syntax floor (Vite 7's default
   # target); newer runtime APIs are filled by apps/web/src/platform/polyfills.ts
   # or feature-guarded (issue #41). Still above App Store Connect's upload
-  # floor and the StoreKit storefront need the purchase gate relies on.
+  # floor and StoreKit 2, which sells the plans (AppleServices.swift).
   deploymentTarget:
     iOS: 16.0
 fileGroups: [../../src]
@@ -67,16 +67,22 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         CFBundleShortVersionString: 0.7.2
         CFBundleVersion: "0.7.2"
-        # Only HTTPS and standard algorithms (AES-GCM) protect user data —
-        # exempt under App Store export compliance, so uploads skip the
-        # per-build encryption questionnaire.
+        # Sync encrypts with standard algorithms only (AES-GCM), and the app is not
+        # sold in France: then App Store Connect wants no export document, and "no"
+        # is the answer that skips its question at every upload. Selling in France
+        # needs a declaration to its cybersecurity agency first.
         ITSAppUsesNonExemptEncryption: false
         # Declared file types require this (ASC warning 90737). NO is the
         # honest value: import materializes a private copy (native_path),
         # nothing is edited in place.
         LSSupportsOpeningDocumentsInPlace: false
+        NSLocalNetworkUsageDescription: Lets AI features use a model server on your own network, such as Ollama on your computer, when you set one up. Sync to your own server uses it too.
     entitlements:
       path: read-aware-desktop_iOS/read-aware-desktop_iOS.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        # Tauri's deep-link plugin writes this one from tauri.ios.conf.json.
+        com.apple.developer.associated-domains: [applinks:readaware.app]
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full

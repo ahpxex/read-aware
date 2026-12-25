@@ -4,12 +4,14 @@ import {
   ERR_SYNC_QUOTA,
   ERR_SYNC_RECORD_QUOTA,
   syncPlan,
+  type SyncPlanSource,
   type SyncTier,
   type SyncTierLimits,
 } from "@read-aware/core";
 import {
   aiCreditsMeter,
   formatPlanPrice,
+  managesSubscription,
   planGains,
   planOffer,
   purchaseRoute,
@@ -21,9 +23,13 @@ import {
 const MB = 1024 * 1024;
 const GB = 1024 * MB;
 
-const account = (tier: SyncTier, patch: { hasBilling?: boolean; limits?: Partial<SyncTierLimits> } = {}) => ({
+const account = (
+  tier: SyncTier,
+  patch: { hasBilling?: boolean; planSource?: SyncPlanSource | null; limits?: Partial<SyncTierLimits> } = {},
+) => ({
   tier,
   hasBilling: patch.hasBilling ?? tier !== "free",
+  planSource: patch.planSource ?? null,
   limits: { ...(tier === "staff" ? syncPlan("max").limits : syncPlan(tier).limits), ...patch.limits },
 });
 
@@ -78,57 +84,72 @@ describe("what the next plan adds", () => {
 
 describe("how a plan can be bought here", () => {
   test("free buys through checkout, a subscription changes in the portal", () => {
-    expect(purchaseRoute(account("free"), true)).toBe("checkout");
+    expect(purchaseRoute(account("free"), "web")).toBe("checkout");
     // A lapsed customer is free again and buys anew.
-    expect(purchaseRoute(account("free", { hasBilling: true }), true)).toBe("checkout");
-    expect(purchaseRoute(account("sync"), true)).toBe("portal");
+    expect(purchaseRoute(account("free", { hasBilling: true }), "web")).toBe("checkout");
+    expect(purchaseRoute(account("sync"), "web")).toBe("portal");
   });
 
-  test("forbidden purchase links, staff and granted plans get facts without a button", () => {
-    expect(purchaseRoute(account("free"), false)).toBeNull();
-    expect(purchaseRoute(account("pro"), false)).toBeNull();
-    expect(purchaseRoute(account("staff", { hasBilling: false }), true)).toBeNull();
-    expect(purchaseRoute(account("pro", { hasBilling: false }), true)).toBeNull();
+  test("staff and granted plans get facts without a button", () => {
+    expect(purchaseRoute(account("staff", { hasBilling: false }), "web")).toBeNull();
+    expect(purchaseRoute(account("pro", { hasBilling: false }), "web")).toBeNull();
+  });
+
+  test("on iPhone and iPad plans come from the App Store, and one bought elsewhere stays where it is", () => {
+    expect(purchaseRoute(account("free"), "app-store")).toBe("app-store");
+    expect(purchaseRoute(account("sync", { planSource: "app-store" }), "app-store")).toBe("app-store");
+    expect(purchaseRoute(account("pro", { planSource: "stripe" }), "app-store")).toBeNull();
+    // The App Store's subscription has no portal on a computer.
+    expect(purchaseRoute(account("pro", { hasBilling: false, planSource: "app-store" }), "web")).toBeNull();
+  });
+
+  test("whoever sold the subscription manages it, and the App Store's is reachable everywhere", () => {
+    expect(managesSubscription(account("pro", { planSource: "stripe" }), "web")).toBe(true);
+    expect(managesSubscription(account("pro", { planSource: "stripe" }), "app-store")).toBe(false);
+    const fromAppStore = account("pro", { hasBilling: false, planSource: "app-store" });
+    expect(managesSubscription(fromAppStore, "app-store")).toBe(true);
+    expect(managesSubscription(fromAppStore, "web")).toBe(true);
+    expect(managesSubscription(account("free", { hasBilling: true }), "web")).toBe(false);
   });
 });
 
 describe("which plan a moment offers", () => {
   test("the comparison is the next plan up, and the top of the ladder offers nothing", () => {
-    expect(planOffer({ kind: "next-plan" }, account("free"), true)?.plan.tier).toBe("sync");
-    expect(planOffer({ kind: "next-plan" }, account("pro"), true)?.plan.tier).toBe("max");
-    expect(planOffer({ kind: "next-plan" }, account("max"), true)).toBeNull();
+    expect(planOffer({ kind: "next-plan" }, account("free"), "web")?.plan.tier).toBe("sync");
+    expect(planOffer({ kind: "next-plan" }, account("pro"), "web")?.plan.tier).toBe("max");
+    expect(planOffer({ kind: "next-plan" }, account("max"), "web")).toBeNull();
   });
 
   test("staff is never offered a plan", () => {
     for (const reason of [{ kind: "next-plan" }, { kind: "storage-full" }, { kind: "built-in-ai" }] as const)
-      expect(planOffer(reason, account("staff", { hasBilling: false }), true)).toBeNull();
+      expect(planOffer(reason, account("staff", { hasBilling: false }), "web")).toBeNull();
   });
 
   test("a full library is offered the cheapest plan with more room", () => {
-    expect(planOffer({ kind: "storage-full" }, account("free"), true)?.plan.tier).toBe("sync");
+    expect(planOffer({ kind: "storage-full" }, account("free"), "web")?.plan.tier).toBe("sync");
     // Pro has the same room as Sync, so a full Sync account is offered Max.
-    expect(planOffer({ kind: "storage-full" }, account("sync"), true)?.plan.tier).toBe("max");
-    expect(planOffer({ kind: "storage-full" }, account("max"), true)).toBeNull();
+    expect(planOffer({ kind: "storage-full" }, account("sync"), "web")?.plan.tier).toBe("max");
+    expect(planOffer({ kind: "storage-full" }, account("max"), "web")).toBeNull();
   });
 
   test("a book too large is offered the cheapest plan that takes it, or nothing when none does", () => {
-    expect(planOffer({ kind: "book-too-large", bookBytes: 80 * MB }, account("free"), true)?.plan.tier).toBe("sync");
-    expect(planOffer({ kind: "book-too-large", bookBytes: null }, account("free"), true)?.plan.tier).toBe("sync");
-    expect(planOffer({ kind: "book-too-large", bookBytes: 340 * MB }, account("free"), true)).toBeNull();
+    expect(planOffer({ kind: "book-too-large", bookBytes: 80 * MB }, account("free"), "web")?.plan.tier).toBe("sync");
+    expect(planOffer({ kind: "book-too-large", bookBytes: null }, account("free"), "web")?.plan.tier).toBe("sync");
+    expect(planOffer({ kind: "book-too-large", bookBytes: 340 * MB }, account("free"), "web")).toBeNull();
   });
 
   test("no own key and no built-in AI offers the cheapest plan that includes it", () => {
-    const fromFree = planOffer({ kind: "built-in-ai" }, account("free"), true);
+    const fromFree = planOffer({ kind: "built-in-ai" }, account("free"), "web");
     expect(fromFree?.plan.tier).toBe("pro");
     expect(fromFree?.gains.map((gain) => gain.kind)).toContain("aiCredits");
-    const fromSync = planOffer({ kind: "built-in-ai" }, account("sync"), true);
+    const fromSync = planOffer({ kind: "built-in-ai" }, account("sync"), "web");
     expect(fromSync).toMatchObject({ plan: { tier: "pro" }, route: "portal" });
-    expect(planOffer({ kind: "built-in-ai" }, account("pro"), true)?.plan.tier).toBe("max");
+    expect(planOffer({ kind: "built-in-ai" }, account("pro"), "web")?.plan.tier).toBe("max");
   });
 
-  test("a forbidden purchase keeps the facts and drops the route", () => {
-    expect(planOffer({ kind: "next-plan" }, account("free"), false)).toMatchObject({
-      plan: { tier: "sync" },
+  test("a plan that cannot be changed here keeps the facts and drops the route", () => {
+    expect(planOffer({ kind: "next-plan" }, account("sync", { planSource: "stripe" }), "app-store")).toMatchObject({
+      plan: { tier: "pro" },
       route: null,
     });
   });
@@ -137,7 +158,7 @@ describe("which plan a moment offers", () => {
     const generous = account("free", {
       limits: { maxAccountBlobBytes: 20 * GB, maxBlobBytes: 200 * MB },
     });
-    expect(planOffer({ kind: "next-plan" }, generous, true)).toBeNull();
+    expect(planOffer({ kind: "next-plan" }, generous, "web")).toBeNull();
   });
 });
 
@@ -159,14 +180,14 @@ describe("synced reading data, a fair-use ceiling rather than a feature", () => 
   });
 
   test("full, it is answered by more room for reading data alone, never by book storage", () => {
-    const offer = planOffer({ kind: "records-full" }, account("free"), true);
+    const offer = planOffer({ kind: "records-full" }, account("free"), "web");
     expect(offer?.plan.tier).toBe("sync");
     expect(offer?.gains).toEqual([{ kind: "records", from: GB, to: 10 * GB }]);
     // The next-plan comparison never lists it.
-    expect(planOffer({ kind: "next-plan" }, account("free"), true)?.gains.map((gain) => gain.kind)).not.toContain(
+    expect(planOffer({ kind: "next-plan" }, account("free"), "web")?.gains.map((gain) => gain.kind)).not.toContain(
       "records",
     );
-    expect(planOffer({ kind: "records-full" }, account("max"), true)).toBeNull();
+    expect(planOffer({ kind: "records-full" }, account("max"), "web")).toBeNull();
   });
 });
 

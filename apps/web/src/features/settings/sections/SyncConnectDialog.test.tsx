@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { AuthRequestResponse } from "@read-aware/core";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
+import { standInIPhone } from "@tests/helpers/ios-device";
 import { driveSyncStatus, type SyncStatusDriver } from "@tests/helpers/sync-status";
 import { disabled } from "@/features/sync/components/sync.fixtures";
 import { RelayError } from "@/platform/sync/relay-client";
@@ -101,4 +102,58 @@ test("a sign-in link that was sent moves on to the token step", async () => {
   await sendLink();
 
   expect(await app.screen.findByRole("textbox", { name: "Sign-in link or token" })).toBeDefined();
+});
+
+async function openSignIn() {
+  await app.render(<SignIn />);
+  await app.user.click(await app.screen.findByRole("button", { name: "Continue" }));
+}
+
+test("on iPhone, Sign in with Apple happens in the system's sheet and its token signs in here", async () => {
+  const leaveIPhone = standInIPhone();
+  const realFetch = globalThis.fetch;
+  try {
+    const sent: Array<{ path: string; body: Record<string, string> }> = [];
+    globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
+      sent.push({ path: new URL(input).pathname, body: JSON.parse(init?.body as string) });
+      if (sent.length === 1) return Response.json({ token: "one-time-token" });
+      return Response.json({ error: "expired" }, { status: 401 });
+    }) as typeof fetch;
+    app.native
+      .answer("apple_sign_in", { identityToken: "id-token", authorizationCode: "code" })
+      .answer("device_identity", { name: "iPhone", platform: "ios" });
+    await openSignIn();
+    await app.user.click(app.screen.getByRole("button", { name: "Continue with Apple" }));
+
+    await eventually(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ path: "/v1/auth/verify", body: { token: "one-time-token" } });
+    expect(sent[0]).toMatchObject({
+      path: "/v1/auth/apple",
+      body: { identityToken: "id-token", authorizationCode: "code" },
+    });
+    // Apple signs the hash of the nonce the relay is told.
+    const [{ nonceHash }] = app.native.callsTo("apple_sign_in") as Array<{ nonceHash: string }>;
+    expect(new Bun.CryptoHasher("sha256").update(sent[0]!.body.nonce!).digest("hex")).toBe(nonceHash!);
+  } finally {
+    globalThis.fetch = realFetch;
+    leaveIPhone();
+  }
+});
+
+test("on iPhone, Google signs in inside the app, and closing the sheet leaves the choice open", async () => {
+  const leaveIPhone = standInIPhone();
+  try {
+    app.native.answer("web_sign_in", null);
+    await openSignIn();
+    await app.user.click(app.screen.getByRole("button", { name: "Continue with Google" }));
+
+    const [call] = app.native.callsTo("web_sign_in") as Array<{ url: string; callbackScheme: string }>;
+    expect(call!.url).toContain("/v1/auth/oauth/google/start");
+    expect(call!.callbackScheme).toBe("readaware");
+    const google = app.screen.getByRole("button", { name: "Continue with Google" });
+    await eventually(() => expect(google.hasAttribute("disabled")).toBe(false));
+    expect(app.screen.queryByRole("status")).toBeNull();
+  } finally {
+    leaveIPhone();
+  }
 });

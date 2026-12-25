@@ -3,7 +3,8 @@
  *
  *  1. what sync does for a reader (skipped when re-signing in an account
  *     that is already connected);
- *  2. a sign-in door (OAuth or magic link) and the one-time token;
+ *  2. a sign-in door (OAuth or magic link) and the one-time token, which an
+ *     iPhone's or iPad's sign-in sheet hands over by itself;
  *  3. WHICH ACCOUNT it opened, then the encryption passphrase — or, on an
  *     account that already has one, the recovery key in its place;
  *  4. on the device that just set the passphrase, the recovery kit.
@@ -21,14 +22,14 @@
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAtom } from "jotai";
-import { ArrowsClockwise, Books, GithubLogo, GoogleLogo, LockKey } from "@phosphor-icons/react";
+import { AppleLogo, ArrowsClockwise, Books, GithubLogo, GoogleLogo, LockKey } from "@phosphor-icons/react";
 import { Button, Caption, Dialog, Spinner, TextField, useToast } from "@read-aware/ui";
-import { i18n, useTranslation } from "@/i18n";
+import { describeError, i18n, useTranslation } from "@/i18n";
 import { openExternalUrl } from "@/platform/external-link";
 import { createLogger } from "@/platform/logger";
 import { InvalidSignInResponseError, type SignInVerification } from "@/platform/sync/connect";
 import { RelayError } from "@/platform/sync/relay-client";
-import { relayBaseUrl } from "@/platform/sync/sync-scheduler";
+import { hasSignInSheet, signInPageUrl, signInWithSheet, type SignInProvider } from "@/platform/sync/system-sign-in";
 import { syncLoginTokenAtom } from "@/state/ui";
 import { useConnectSecret } from "../hooks/useConnectSecret";
 import { useRecoveryKit } from "../hooks/useRecoveryKit";
@@ -66,6 +67,8 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
     wrongRecoveryKey: t("syncConnect.secret.wrongRecoveryKey"),
   });
   const verificationAttempt = useRef(0);
+  /** The system's sign-in sheet is up (iPhone and iPad). */
+  const [sheetOpen, setSheetOpen] = useState(false);
   const kit = useRecoveryKit(verification?.email ?? null);
 
   // Re-signing in an account this device already syncs: the reader knows
@@ -125,7 +128,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
   };
 
   const handleClose = () => {
-    if (sync.busy || kit.saving) return;
+    if (sync.busy || sheetOpen || kit.saving) return;
     if (current === "kit") {
       // Connected already; "later" is the Account page's recovery kit row.
       reset();
@@ -162,13 +165,27 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
     verifyLinkToken(linkToken);
   }, [open, linkToken, setLinkToken, sync.busy]);
 
-  const handleOauth = (provider: "google" | "github") => {
-    if (sync.busy) return;
+  const handleOauth = async (provider: SignInProvider) => {
+    if (sync.busy || sheetOpen) return;
+    if (hasSignInSheet()) {
+      setSheetOpen(true);
+      let signedIn: string | null = null;
+      try {
+        signedIn = await signInWithSheet(provider, i18n.language);
+      } catch (error) {
+        log.error("sign-in sheet failed", error);
+        toast({ variant: "destructive", title: t("dataSync.noticeError"), description: describeError(error).body });
+      } finally {
+        setSheetOpen(false);
+      }
+      if (signedIn) await verifyToken(signedIn, "link");
+      return;
+    }
     // The dance finishes in the system browser: the relay's finish page fires
     // the readaware:// deep link back into the app (with a copyable token as
     // fallback — the same token field the magic link uses). `lang` makes that
     // page render in the app's locale; it travels with the OAuth state.
-    void openExternalUrl(`${relayBaseUrl()}/v1/auth/oauth/${provider}/start?lang=${encodeURIComponent(i18n.language)}`);
+    void openExternalUrl(signInPageUrl(provider, i18n.language));
     setSignInVia("oauth");
     setToken("");
     setTokenError(null);
@@ -275,11 +292,20 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
         <div className="mt-4 space-y-4">
           <Caption className="text-fg-muted">{t("syncConnect.signIn.lead")}</Caption>
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button variant="outline" disabled={sync.busy} onClick={() => handleOauth("google")}>
+            <Button
+              variant="outline"
+              className="sm:col-span-2"
+              disabled={sync.busy || sheetOpen}
+              onClick={() => void handleOauth("apple")}
+            >
+              <AppleLogo size={16} weight="fill" aria-hidden="true" />
+              {t("syncConnect.signIn.apple")}
+            </Button>
+            <Button variant="outline" disabled={sync.busy || sheetOpen} onClick={() => void handleOauth("google")}>
               <GoogleLogo size={16} aria-hidden="true" />
               {t("syncConnect.signIn.google")}
             </Button>
-            <Button variant="outline" disabled={sync.busy} onClick={() => handleOauth("github")}>
+            <Button variant="outline" disabled={sync.busy || sheetOpen} onClick={() => void handleOauth("github")}>
               <GithubLogo size={16} aria-hidden="true" />
               {t("syncConnect.signIn.github")}
             </Button>

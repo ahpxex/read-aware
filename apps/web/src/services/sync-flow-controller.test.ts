@@ -186,26 +186,22 @@ test("invalid inputs and pre-cancellation do not open UI; account replacement in
 test("sync flow account admission permits reconnect but rejects stale backends and unavailable account actions", () => {
   const disconnected = { accountConnected: false, backend: null, state: "disabled" } as const;
   const connected = { accountConnected: true, backend: "relay", state: "idle" } as const;
-  const inspect = (request: HostSyncFlowRequest, state = connected, busy = false, purchase = true) =>
-    syncFlowConditions(request, state, busy, [], purchase);
+  const inspect = (request: HostSyncFlowRequest, state = connected, busy = false) =>
+    syncFlowConditions(request, state, busy, []);
   expect(
-    syncFlowConditions({ action: "connect" }, disconnected, false, [], true).some(
-      (item) => item.state === "unavailable",
-    ),
+    syncFlowConditions({ action: "connect" }, disconnected, false, []).some((item) => item.state === "unavailable"),
   ).toBe(false);
   expect(inspect({ action: "connect" })[0]?.reason).toBe("sync-disconnect-before-connect");
   expect(
-    syncFlowConditions({ action: "connect" }, { ...connected, state: "unauthenticated" }, false, [], true).some(
+    syncFlowConditions({ action: "connect" }, { ...connected, state: "unauthenticated" }, false, []).some(
       (item) => item.state === "unavailable",
     ),
   ).toBe(false);
-  expect(
-    syncFlowConditions({ action: "connect", transportRef: "retired" }, disconnected, false, [], true)[0]?.reason,
-  ).toBe("sync-transport-unregistered");
+  expect(syncFlowConditions({ action: "connect", transportRef: "retired" }, disconnected, false, [])[0]?.reason).toBe(
+    "sync-transport-unregistered",
+  );
   expect(inspect({ action: "disconnect" }, connected, true)[0]?.reason).toBe("sync-connection-busy");
-  expect(inspect({ action: "billing" }, connected, false, false)[0]?.reason).toBe("sync-purchase-unavailable");
   expect(
-    syncFlowConditions({ action: "delete-account" }, { ...connected, backend: "transport" }, false, [], true)[0]
-      ?.reason,
+    syncFlowConditions({ action: "delete-account" }, { ...connected, backend: "transport" }, false, [])[0]?.reason,
   ).toBe("sync-flow-account-unavailable");
 });

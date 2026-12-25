@@ -13,9 +13,11 @@ import {
   ERR_SYNC_RECORD_QUOTA,
   SYNC_PLANS,
   type SyncPlan,
+  type SyncPlanSource,
   type SyncTier,
   type SyncTierLimits,
 } from "@read-aware/core";
+import type { PurchaseChannel } from "@/platform/purchase-channel";
 
 /** From this share of a limit on, a meter reads "almost full". */
 export const NEAR_LIMIT_FRACTION = 0.85;
@@ -107,22 +109,39 @@ export type PurchaseRoute =
   /** A new subscription: checkout for the offered plan. */
   | "checkout"
   /** An existing subscription changes plans in the billing portal. */
-  | "portal";
+  | "portal"
+  /** The App Store's plans, bought and changed inside the app. */
+  | "app-store";
 
-type AccountPlanFacts = { tier: SyncTier; hasBilling: boolean; limits: SyncTierLimits };
+type AccountPlanFacts = {
+  tier: SyncTier;
+  hasBilling: boolean;
+  planSource: SyncPlanSource | null;
+  limits: SyncTierLimits;
+};
 
 /**
  * Whether, and how, this account can buy a plan here. Null leaves the facts
- * without a price or a button: purchase links are forbidden on this device
- * (platform/purchase-gate), the account is staff (never sold), or a paid plan
- * was granted without a subscription, which has nothing to change.
+ * without a price or a button: the plan was bought where this device cannot
+ * change it (the website's on an iPhone, the App Store's anywhere else), the
+ * account is staff (never sold), or a paid plan was granted without a
+ * subscription, which has nothing to change.
  */
-export function purchaseRoute(account: AccountPlanFacts, purchaseAllowed: boolean): PurchaseRoute | null {
-  if (!purchaseAllowed || account.tier === "staff") return null;
+export function purchaseRoute(account: AccountPlanFacts, channel: PurchaseChannel): PurchaseRoute | null {
+  if (account.tier === "staff") return null;
+  if (channel === "app-store")
+    return account.tier === "free" || account.planSource === "app-store" ? "app-store" : null;
   // A free account buys anew even when a past (lapsed) customer exists:
   // checkout reuses it, and the portal would have nothing left to manage.
   if (account.tier === "free") return "checkout";
   return account.hasBilling ? "portal" : null;
+}
+
+/** Whether the subscription behind the plan can be managed from here, by whoever sold it. */
+export function managesSubscription(account: AccountPlanFacts, channel: PurchaseChannel): boolean {
+  if (account.tier === "free" || account.tier === "staff") return false;
+  // The App Store's subscription page opens on its own devices and as a web page.
+  return account.planSource === "app-store" || purchaseRoute(account, channel) === "portal";
 }
 
 /** The moment that makes a plan worth mentioning. */
@@ -176,7 +195,7 @@ function answers(reason: PlanOfferReason, current: SyncTierLimits, plan: SyncPla
 export function planOffer(
   reason: PlanOfferReason,
   account: AccountPlanFacts,
-  purchaseAllowed: boolean,
+  channel: PurchaseChannel,
 ): PlanOffer | null {
   if (account.tier === "staff") return null;
   const rank = planRank(account.tier);
@@ -199,7 +218,7 @@ export function planOffer(
   // A plan that adds nothing over this account's limits is no offer (a
   // deployment may grant its free plan more than the catalog's next tier).
   if (gains.length === 0) return null;
-  return { reason, plan, gains, route: purchaseRoute(account, purchaseAllowed) };
+  return { reason, plan, gains, route: purchaseRoute(account, channel) };
 }
 
 /** A monthly price in the reader's locale: "$5", "5 $US", "US$20". */

@@ -60,7 +60,7 @@ if (process.env.SYNC_FLOW_HOOK_CASE === "1") {
     } as unknown as ReturnType<typeof useSyncConnection>;
     let flows!: ReturnType<typeof useSyncAccountFlows>;
     function Harness() {
-      flows = useSyncAccountFlows(sync, true);
+      flows = useSyncAccountFlows(sync);
       return null;
     }
     const root = createRoot(dom.window.document.getElementById("root")!);

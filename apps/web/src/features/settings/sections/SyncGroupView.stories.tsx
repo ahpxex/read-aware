@@ -51,7 +51,7 @@ const meta = {
     onSyncNow: () => {},
     onOpenAccount: () => {},
     onOpenTransportSettings: () => {},
-    purchaseAllowed: true,
+    purchaseChannel: "web",
     purchaseBusy: false,
     onCheckout: () => {},
     onOpenPortal: () => {},
@@ -195,9 +195,9 @@ export const StorageFull: Story = {
   },
 };
 
-/** The same, where purchase links are forbidden: facts only, no price or button. */
-export const StorageFullPurchaseForbidden: Story = {
-  args: { ...StorageFull.args, purchaseAllowed: false },
+/** The same on iPhone and iPad: the plan comes from the App Store. */
+export const StorageFullAppStore: Story = {
+  args: { ...StorageFull.args, purchaseChannel: "app-store" },
 };
 
 /** A paying account full on Sync is offered Max through the subscription portal. */

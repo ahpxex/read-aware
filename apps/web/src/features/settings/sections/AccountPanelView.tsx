@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import type { BillingPlanId } from "@read-aware/core";
 import { Button, Dialog, InlineError, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
+import type { PurchaseChannel } from "@/platform/purchase-channel";
 import { contributionText } from "@/i18n/plugin-text";
 import type { SyncProfile } from "@/platform/sync/sync-store";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
@@ -73,8 +74,8 @@ export type AccountPanelViewProps = {
   onDeleteAccount: () => void;
   /** Jump to the connected transport's plugin settings page. */
   onOpenTransportSettings: (pluginId: string) => void;
-  /** Whether purchase links may be shown (platform/purchase-gate). */
-  purchaseAllowed: boolean;
+  /** Who sells the plans on this device. */
+  purchaseChannel: PurchaseChannel;
   /** A billing hand-off is running. */
   purchaseBusy: boolean;
   onCheckout: (plan: BillingPlanId) => void;
@@ -135,7 +136,7 @@ function AccountPanelBody({
   accountBusy,
   onDeleteAccount,
   onOpenTransportSettings,
-  purchaseAllowed,
+  purchaseChannel,
   purchaseBusy,
   onCheckout,
   onOpenPortal,
@@ -273,7 +274,7 @@ function AccountPanelBody({
         <AccountPlanGroup
           account={accountInfo}
           quotaBlock={quotaBlock}
-          purchaseAllowed={purchaseAllowed}
+          purchaseChannel={purchaseChannel}
           purchaseBusy={purchaseBusy}
           onCheckout={onCheckout}
           onOpenPortal={onOpenPortal}
@@ -309,6 +310,15 @@ function AccountPanelBody({
           {/* Only paying accounts hear about billing; the relay cancels the
               subscription in the same request. */}
           {accountInfo?.hasBilling && <p>{t("dataSync.deleteAccount.billingNote")}</p>}
+          {/* Only the reader can end an App Store subscription. */}
+          {accountInfo?.planSource === "app-store" && (
+            <div className="space-y-2">
+              <p>{t("dataSync.deleteAccount.appStoreNote")}</p>
+              <Button variant="outline" size="sm" disabled={purchaseBusy || accountBusy} onClick={onOpenPortal}>
+                {t("dataSync.billing.manage")}
+              </Button>
+            </div>
+          )}
           <p>{t("dataSync.deleteAccount.localNote")}</p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" disabled={accountBusy} onClick={() => onDeleteAccountOpenChange(false)}>

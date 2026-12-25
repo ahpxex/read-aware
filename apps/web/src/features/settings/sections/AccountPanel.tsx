@@ -2,8 +2,7 @@
  * Settings → Account, as a container: the live connection, the relay's
  * account (email, plan, usage), the account flows this page owns (sign-in,
  * sign-out, deletion, billing — `useSyncAccountFlows` binds them for the
- * host's sync flow requests too), and the purchase gate. The page itself is
- * `AccountPanelView`.
+ * host's sync flow requests too). The page itself is `AccountPanelView`.
  *
  * Devices and Security are separate groups dropped into the view's `devices`
  * and `security` props here. The view shows Devices for a ReadAware account
@@ -13,9 +12,9 @@
 import { useSyncExternalStore } from "react";
 import { useSetAtom } from "jotai";
 import { isTauri } from "@/platform/environment";
+import { purchaseChannel } from "@/platform/purchase-channel";
 import { getRelayUploadLimit, subscribeSyncStatus } from "@/platform/sync/sync-scheduler";
 import { settingsSectionRequestAtom } from "@/state/ui";
-import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { useSyncAccountFlows } from "../hooks/useSyncAccountFlows";
 import { ERR_SYNC_NETWORK, ERR_SYNC_UNAUTHORIZED } from "@read-aware/core";
 import { describeError, describeSyncErrorCode, useTranslation } from "@/i18n";
@@ -51,8 +50,7 @@ export function AccountPanel() {
   const relayAccount = sync.connected && sync.connectedTransport === null;
   const accountInfo = useSyncAccountInfo(relayAccount, quotaBlock);
   const accountFailure = useSyncAccountInfoFailure(relayAccount);
-  const purchaseAllowed = useExternalPurchaseAllowed();
-  const flows = useSyncAccountFlows(sync, purchaseAllowed);
+  const flows = useSyncAccountFlows(sync);
 
   return (
     <AccountPanelView
@@ -74,7 +72,7 @@ export function AccountPanel() {
       onDeleteAccount={() => void flows.deleteAccount()}
       // A transport's own page is a real settings section (`plugin:<id>`).
       onOpenTransportSettings={(pluginId) => setSectionRequest(`plugin:${pluginId}`)}
-      purchaseAllowed={purchaseAllowed}
+      purchaseChannel={purchaseChannel()}
       purchaseBusy={flows.purchase.working}
       onCheckout={(plan) => void flows.purchase.checkout(plan)}
       onOpenPortal={() => void flows.purchase.openPortal()}

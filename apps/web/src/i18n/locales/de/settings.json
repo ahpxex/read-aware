@@ -435,7 +435,8 @@
       "tokenInvalid": "Dieser Anmelde-Link oder Token hat nicht funktioniert — er ist möglicherweise abgelaufen oder bereits verwendet. Fordere einen neuen an.",
       "tokenRetry": "Dieser Token konnte gerade nicht überprüft werden. Prüfe deine Verbindung und versuche es erneut — der Token bleibt unten erhalten.",
       "tokenRetryServer": "Der Sync-Server ist vorübergehend nicht verfügbar. Versuche es gleich noch einmal — der Token bleibt unten erhalten.",
-      "tokenRetryRateLimited": "Zu viele Anmeldeversuche aus diesem Netzwerk. Warte ein paar Minuten und versuche es dann erneut — der Token bleibt unten erhalten."
+      "tokenRetryRateLimited": "Zu viele Anmeldeversuche aus diesem Netzwerk. Warte ein paar Minuten und versuche es dann erneut — der Token bleibt unten erhalten.",
+      "apple": "Mit Apple fortfahren"
     },
     "confirm": {
       "signedInAs": "Verbindung als",
@@ -615,7 +616,8 @@
       "localNote": "Bücher, Notizen und Leseverlauf auf diesem Gerät bleiben unberührt.",
       "confirm": "Konto löschen",
       "done": "Dein Konto und seine synchronisierten Daten wurden gelöscht.",
-      "failed": "Das Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut."
+      "failed": "Das Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut.",
+      "appStoreNote": "Mit dem Löschen des Kontos wird dein App-Store-Abo nicht gekündigt. Kündige es auch dort, sonst verlängert es sich weiter."
     },
     "syncStatus": {
       "idle": "Synchronisiert",
@@ -855,7 +857,8 @@
         "full_other": "Bis zum nächsten Monat aufgebraucht · {{used}} von {{count, number}} Credits",
         "unlimited_one": "{{count, number}} Credit · ohne Monatslimit",
         "unlimited_other": "{{count, number}} Credits · ohne Monatslimit"
-      }
+      },
+      "appStore": "Monatliches Abo über den App Store"
     },
     "offer": {
       "plan": "Tarif {{plan}}",
@@ -878,7 +881,8 @@
         "aiMore_one": "{{count, number}} Credit integrierte KI im Monat (jetzt {{from}})",
         "aiMore_other": "{{count, number}} Credits integrierte KI im Monat (jetzt {{from}})",
         "aiUnlimited": "Integrierte KI ohne Monatslimit"
-      }
+      },
+      "seePlans": "Tarife ansehen"
     },
     "limitNotice": {
       "quotaTitle": "Der Platz für deine Bibliothek ist voll",
@@ -1150,5 +1154,30 @@
       "web": "Webbrowser",
       "unknown": "Unbenanntes Gerät"
     }
+  },
+  "appStorePlans": {
+    "title": "ReadAware-Tarife",
+    "lead": "Ein Tarif gehört zu deinem ReadAware-Konto und gilt auf jedem Gerät, auf dem du angemeldet bist.",
+    "loading": "Tarife werden geladen",
+    "none": "In deiner App-Store-Region werden noch keine Tarife angeboten.",
+    "perMonth": "{{price}} im Monat",
+    "storage": "{{size}} für Buchdateien",
+    "bookSize": "Bücher bis {{size}} pro Datei",
+    "subscribe": "Abonnieren",
+    "subscribeTo": "{{plan}} abonnieren",
+    "switch": "Wechseln",
+    "switchTo": "Zu {{plan}} wechseln",
+    "current": "Aktueller Tarif",
+    "working": "Bitte warten …",
+    "terms": "Das Abo verlängert sich jeden Monat, bis du es kündigst. Dein Apple Account wird beim Bestätigen belastet, danach jeweils innerhalb von 24 Stunden vor dem neuen Monat. Kündige spätestens 24 Stunden vor Ablauf des Monats in den Abo-Einstellungen des App Store.",
+    "termsLink": "Nutzungsbedingungen",
+    "privacyLink": "Datenschutzerklärung",
+    "restore": "Käufe wiederherstellen",
+    "purchased": "Dein Tarif ist aktiv.",
+    "purchasedLater": "Dein Abo ist abgeschlossen. Der Tarif erscheint hier, sobald ReadAware den Sync-Server erreicht.",
+    "pendingTitle": "Warten auf Genehmigung",
+    "pending": "Der Kauf muss genehmigt werden. Danach beginnt der Tarif.",
+    "restored": "Dein Abo ist diesem Konto zugeordnet.",
+    "nothingToRestore": "Für deinen Apple Account wurde kein ReadAware-Abo gefunden."
   }
 }

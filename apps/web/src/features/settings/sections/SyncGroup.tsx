@@ -10,11 +10,11 @@ import { useToast } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { describeSyncNowFailure } from "../lib/sync-failure-copy";
 import { isTauri } from "@/platform/environment";
+import { purchaseChannel } from "@/platform/purchase-channel";
 import { createLogger } from "@/platform/logger";
 import { getRelayUploadLimit, subscribeSyncStatus } from "@/platform/sync/sync-scheduler";
 import { settingsSectionRequestAtom } from "@/state/ui";
 import { useBlobBookTitle, useSyncBacklog, useSyncBookBacklog } from "@/features/sync";
-import { useExternalPurchaseAllowed } from "../hooks/useExternalPurchaseAllowed";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import { useSyncConnection } from "../hooks/useSyncConnection";
@@ -34,8 +34,7 @@ export function SyncGroup() {
   const uploadLimit = useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit, getRelayUploadLimit);
   // Account numbers are the relay's — a transport connection has no account.
   const accountInfo = useSyncAccountInfo(sync.connected && sync.connectedTransport === null, quotaBlockOf(uploadLimit));
-  const purchaseAllowed = useExternalPurchaseAllowed();
-  const purchase = usePlanPurchase(purchaseAllowed);
+  const purchase = usePlanPurchase();
   const movingBookTitle = useBlobBookTitle(
     sync.status.state === "syncing" ? (sync.status.progress?.blobKey ?? null) : null,
   );
@@ -71,7 +70,7 @@ export function SyncGroup() {
       // A transport's own page is a real settings section (`plugin:<id>`),
       // so the pointer row is a section jump, not a nested dialog.
       onOpenTransportSettings={(pluginId) => setSectionRequest(`plugin:${pluginId}`)}
-      purchaseAllowed={purchaseAllowed}
+      purchaseChannel={purchaseChannel()}
       purchaseBusy={purchase.working}
       onCheckout={(plan) => void purchase.checkout(plan)}
       onOpenPortal={() => void purchase.openPortal()}

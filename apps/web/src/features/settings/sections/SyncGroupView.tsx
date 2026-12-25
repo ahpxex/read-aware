@@ -21,6 +21,7 @@
 import type { BillingPlanId } from "@read-aware/core";
 import { Button, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
+import type { PurchaseChannel } from "@/platform/purchase-channel";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import { PendingBadge } from "../components/PendingBadge";
 import { PlanOffer } from "../components/PlanOffer";
@@ -52,8 +53,8 @@ type SyncGroupViewProps = {
   onOpenAccount: () => void;
   /** Jump to the connected transport's plugin settings page. */
   onOpenTransportSettings: (pluginId: string) => void;
-  /** Whether purchase links may be shown (platform/purchase-gate). */
-  purchaseAllowed: boolean;
+  /** Who sells the plans on this device. */
+  purchaseChannel: PurchaseChannel;
   /** A billing hand-off is running. */
   purchaseBusy: boolean;
   onCheckout: (plan: BillingPlanId) => void;
@@ -74,7 +75,7 @@ export function SyncGroupView({
   onSyncNow,
   onOpenAccount,
   onOpenTransportSettings,
-  purchaseAllowed,
+  purchaseChannel,
   purchaseBusy,
   onCheckout,
   onOpenPortal,
@@ -157,9 +158,9 @@ export function SyncGroupView({
     accountInfo === null
       ? null
       : storageFull
-        ? planOffer({ kind: "storage-full" }, accountInfo, purchaseAllowed)
+        ? planOffer({ kind: "storage-full" }, accountInfo, purchaseChannel)
         : limits.tooLarge
-          ? planOffer({ kind: "book-too-large", bookBytes: limits.largestTooLarge }, accountInfo, purchaseAllowed)
+          ? planOffer({ kind: "book-too-large", bookBytes: limits.largestTooLarge }, accountInfo, purchaseChannel)
           : null;
 
   return (

@@ -23,14 +23,14 @@ const log = createLogger("sync");
  * `useTransportSyncFlows` on that plugin's settings page; the flow
  * controller navigates there (`syncFlowSection`), so a transport request
  * reaching this surface means that page is not mounted. */
-export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>, purchaseAllowed: boolean) {
+export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>) {
   const { t } = useTranslation("settings");
   const { toast } = useToast();
   const [connectOpen, setConnectOpen] = useState(false);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [accountWorking, setWorking] = useState(false);
-  const purchase = usePlanPurchase(purchaseAllowed);
+  const purchase = usePlanPurchase();
   const working = accountWorking || purchase.working;
 
   const close = () => {
@@ -73,13 +73,9 @@ export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>, 
       if (working || getSyncConnectionBusy() || connectOpen || disconnectOpen || deleteAccountOpen)
         throw new AppError("ui/unavailable", "A native sync dialog is already active");
       const status = getSyncStatusSnapshot();
-      const blocked = syncFlowConditions(
-        request,
-        status,
-        getSyncConnectionBusy(),
-        sync.transports,
-        purchaseAllowed,
-      ).find((value) => value.state === "unavailable");
+      const blocked = syncFlowConditions(request, status, getSyncConnectionBusy(), sync.transports).find(
+        (value) => value.state === "unavailable",
+      );
       if (blocked)
         throw new AppError(
           blocked.errorCode === "sync/transport-unavailable" ? "sync/transport-unavailable" : "ui/unavailable",

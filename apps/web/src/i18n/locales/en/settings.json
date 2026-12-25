@@ -435,7 +435,8 @@
       "tokenInvalid": "That sign-in link or token didn't work — it may have expired or already have been used. Request a new one.",
       "tokenRetry": "We couldn't verify this token right now. Check your connection and try again — the token has been kept below.",
       "tokenRetryServer": "The sync server is temporarily unavailable. Try again in a moment — the token has been kept below.",
-      "tokenRetryRateLimited": "Too many sign-in attempts from this network. Wait a few minutes, then try again — the token has been kept below."
+      "tokenRetryRateLimited": "Too many sign-in attempts from this network. Wait a few minutes, then try again — the token has been kept below.",
+      "apple": "Continue with Apple"
     },
     "confirm": {
       "signedInAs": "Signing in as",
@@ -615,7 +616,8 @@
       "localNote": "Books, notes, and reading history on this device are not affected.",
       "confirm": "Delete account",
       "done": "Your account and its synced data were deleted.",
-      "failed": "Could not delete the account. Check your connection and try again."
+      "failed": "Could not delete the account. Check your connection and try again.",
+      "appStoreNote": "Deleting the account doesn't cancel your App Store subscription. Cancel it there too, or it keeps renewing."
     },
     "syncStatus": {
       "idle": "Synced",
@@ -855,7 +857,8 @@
         "full_other": "Used up until next month · {{used}} of {{count, number}} credits",
         "unlimited_one": "{{count, number}} credit · no monthly limit",
         "unlimited_other": "{{count, number}} credits · no monthly limit"
-      }
+      },
+      "appStore": "Monthly subscription through the App Store"
     },
     "offer": {
       "plan": "{{plan}} plan",
@@ -878,7 +881,8 @@
         "aiMore_one": "{{count, number}} built-in AI credit a month (now {{from}})",
         "aiMore_other": "{{count, number}} built-in AI credits a month (now {{from}})",
         "aiUnlimited": "Built-in AI with no monthly limit"
-      }
+      },
+      "seePlans": "See plans"
     },
     "limitNotice": {
       "quotaTitle": "Your library space is full",
@@ -1169,5 +1173,30 @@
       "web": "Web browser",
       "unknown": "Unnamed device"
     }
+  },
+  "appStorePlans": {
+    "title": "ReadAware plans",
+    "lead": "A plan belongs to your ReadAware account and works on every device you sign in on.",
+    "loading": "Loading plans",
+    "none": "Plans aren't sold in your App Store region yet.",
+    "perMonth": "{{price}} a month",
+    "storage": "{{size}} for book files",
+    "bookSize": "Books up to {{size}} each",
+    "subscribe": "Subscribe",
+    "subscribeTo": "Subscribe to {{plan}}",
+    "switch": "Switch",
+    "switchTo": "Switch to {{plan}}",
+    "current": "Current plan",
+    "working": "Waiting…",
+    "terms": "The subscription renews every month until you cancel it. Your Apple Account is charged when you confirm, then within 24 hours before each new month. Cancel at least 24 hours before the month ends, in the App Store’s subscription settings.",
+    "termsLink": "Terms of Use",
+    "privacyLink": "Privacy Policy",
+    "restore": "Restore purchases",
+    "purchased": "Your plan is active.",
+    "purchasedLater": "You're subscribed. The plan shows here once ReadAware can reach the sync server.",
+    "pendingTitle": "Waiting for approval",
+    "pending": "The purchase needs someone's approval. The plan starts once it's approved.",
+    "restored": "Your subscription is on this account.",
+    "nothingToRestore": "No ReadAware subscription was found for your Apple Account."
   }
 }

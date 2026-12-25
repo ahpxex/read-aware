@@ -501,14 +501,17 @@ function App() {
 
       {reader.readerBook && (
         // The reader is mounted for the book it holds, read or not. While
-        // closing it is a fixed overlay dissolving over the (opaque) shelf
+        // closing it is an overlay dissolving over the (opaque) shelf
         // that has already remounted underneath; then it stands by with the
         // book: laid out at full size behind the shelf, so opening it again
         // is only showing it, but never painted, focused or reachable.
+        // `absolute`, never `fixed` (the page itself does not scroll): WebKit
+        // keeps the layers of a scroller for good once a box around it has
+        // changed to or from `fixed`, some 30 MB each time a book was closed.
         <div
           className={cn(
-            readerExiting && "ra-motion-surface-exit pointer-events-none fixed inset-0 z-40",
-            readerStanding && "pointer-events-none invisible fixed inset-0",
+            readerExiting && "ra-motion-surface-exit pointer-events-none absolute inset-0 z-40",
+            readerStanding && "pointer-events-none invisible absolute inset-0",
           )}
           inert={readerStanding}
           aria-hidden={readerStanding ? true : undefined}
@@ -560,13 +563,13 @@ function App() {
       )}
 
       {/* Also rendered during either handoff: while a book opens it holds
-          opaque (then dissolves) as a fixed overlay above the reader; while
+          opaque (then dissolves) as an overlay above the reader; while
           the reader exits it is the opaque in-flow surface underneath. */}
       {(!reader.selectedBook || shelfHandoff !== "idle" || readerExiting) && (
         <main
           className={cn(
             "flex h-dvh flex-col bg-[var(--ra-main-surface-color)] text-fg",
-            reader.selectedBook && shelfHandoff !== "idle" && "pointer-events-none fixed inset-0 z-40",
+            reader.selectedBook && shelfHandoff !== "idle" && "pointer-events-none absolute inset-0 z-40",
             reader.selectedBook && shelfHandoff === "fading" && "ra-motion-surface-exit",
           )}
         >

@@ -438,7 +438,7 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   }
 
   /* Outgoing surface (the shelf while a book opens, or the reader while it
-     closes): kept mounted briefly as a fixed overlay and dissolved over the
+     closes): kept mounted briefly as an overlay and dissolved over the
      incoming surface, so the old view fades away instead of vanishing in a
      single frame. The incoming surface underneath stays fully opaque — only
      ONE layer may fade, or the body background flashes through the overlap.

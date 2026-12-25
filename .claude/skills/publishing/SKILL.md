@@ -283,7 +283,9 @@ feed/sitemap/索引页全自动）。zh/ja 先机翻再校对；**整篇博客�
 
 ```bash
 bun scripts/sync-plugin-dts.ts            # 默认用 tauri.conf.json 版本对应的 vX.Y.Z tag
-cd ../readaware-plugins && bun run check  # validate + typecheck + test + 产物比对
+cd ../readaware-plugins
+bun scripts/pin-runtime.mjs               # 记下这个 release 测试运行时的 SHA-256；下载对不上就拒绝运行
+bun run check                             # validate + typecheck + test + 产物比对
 bun run e2e                               # 下载这个 release 的测试运行时，跑全部插件和模板的端到端测试
 ```
 

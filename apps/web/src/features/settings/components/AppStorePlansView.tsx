@@ -97,7 +97,7 @@ export function AppStorePlansView({
                   variant={plan.tier === (suggested ?? "sync") && !isCurrent ? "solid" : "outline"}
                   disabled={work !== null || current === null || isCurrent}
                   aria-label={
-                    isCurrent
+                    isCurrent || work === plan.tier
                       ? undefined
                       : t(subscribed ? "appStorePlans.switchTo" : "appStorePlans.subscribeTo", { plan: name })
                   }

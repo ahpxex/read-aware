@@ -1,11 +1,30 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
-  "externalResource": {"title": "¿Abrir en otra aplicación?", "description": "«{{name}}» se abre en la aplicación que tu sistema usa para este tipo de archivo. Esa aplicación recibe una copia, así que lo que cambies allí no llega a tu biblioteca. ReadAware borra la copia al cabo de una hora o al cerrarse.", "open": "Abrir", "cancel": "Cancelar"},
-  "fileDrop": {"label": "Suelta archivos aquí para compartirlos con {{name}}", "single": "Un archivo. Este plugin podrá leer su contenido.", "multiple": "Hasta 16 archivos. Este plugin podrá leer su contenido.", "choose": "Elegir archivos"},
-  "uri": {"title": "¿Abrir el enlace en {{name}}?", "description": "Este enlace externo se entregará al plugin seleccionado cuando lo abra.", "unavailable": "La entrada del plugin no está disponible o ha cambiado. Cierre el aviso, active el plugin y vuelva a abrir el enlace.", "cancel": "Cancelar", "open": "Abrir"},
+  "externalResource": {
+    "title": "¿Abrir en otra aplicación?",
+    "description": "«{{name}}» se abre en la aplicación que tu sistema usa para este tipo de archivo. Esa aplicación recibe una copia, así que lo que cambies allí no llega a tu biblioteca. ReadAware borra la copia al cabo de una hora o al cerrarse.",
+    "open": "Abrir",
+    "cancel": "Cancelar"
+  },
+  "fileDrop": {
+    "label": "Suelta archivos aquí para compartirlos con {{name}}",
+    "single": "Un archivo. Este plugin podrá leer su contenido.",
+    "multiple": "Hasta 16 archivos. Este plugin podrá leer su contenido.",
+    "choose": "Elegir archivos"
+  },
+  "uri": {
+    "title": "¿Abrir el enlace en {{name}}?",
+    "description": "Este enlace externo se entregará al plugin seleccionado cuando lo abra.",
+    "unavailable": "La entrada del plugin no está disponible o ha cambiado. Cierre el aviso, active el plugin y vuelva a abrir el enlace.",
+    "cancel": "Cancelar",
+    "open": "Abrir"
+  },
   "viewer": {
     "imageFailed": "No se pudo mostrar esta imagen.",
-    "tree": { "expand": "Expandir {{label}}", "collapse": "Contraer {{label}}" },
+    "tree": {
+      "expand": "Expandir {{label}}",
+      "collapse": "Contraer {{label}}"
+    },
     "pagination": {
       "previous": "Página anterior",
       "next": "Página siguiente",
@@ -238,9 +257,35 @@
     "builtin": "Integrado",
     "installFailedManifest": "Este archivo no es un paquete de plugin válido.",
     "uninstallFailed": "La desinstalación falló. Los detalles están en el registro de la aplicación.",
-    "uninstallFailedTitle": "No se pudo desinstalar {{name}}"
+    "uninstallFailedTitle": "No se pudo desinstalar {{name}}",
+    "withdrawnToast": "{{name}} se ha retirado del mercado y ya no se ejecuta",
+    "linkedMissing": "Este plugin no está en el mercado. Puede que se haya retirado."
   },
   "runtime": {
     "actionFailed": "Este plugin tuvo un problema. Los detalles están en el registro de la aplicación."
+  },
+  "report": {
+    "action": "Denunciar…",
+    "actionFor": "Denunciar {{name}}",
+    "lead": "Cuéntanos qué pasa con este plugin. Leemos todos los avisos y retiramos los plugins que incumplen las normas.",
+    "reasonLabel": "Motivo",
+    "reason": {
+      "harmful": "Daña mi dispositivo o mis datos",
+      "offensive": "Contenido ofensivo o ilegal",
+      "privacy": "Hace mal uso de mi información",
+      "misleading": "No hace lo que dice",
+      "broken": "No funciona",
+      "other": "Otra cosa"
+    },
+    "details": "Qué ha pasado",
+    "contact": "Correo para responderte (opcional)",
+    "privacy": "El aviso incluye la versión del plugin, la de la app y tu sistema. No se envía nada de tu biblioteca.",
+    "cancel": "Cancelar",
+    "send": "Enviar aviso",
+    "sending": "Enviando…",
+    "sent": "Gracias. Tu aviso se ha enviado.",
+    "failed": "No se pudo enviar el aviso. Comprueba tu conexión e inténtalo de nuevo.",
+    "row": "Denunciar este plugin",
+    "rowDescription": "Cuenta a los responsables del mercado qué problema tiene."
   }
 }

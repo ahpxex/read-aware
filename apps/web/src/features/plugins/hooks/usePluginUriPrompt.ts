@@ -6,6 +6,7 @@ import { createLogger } from "@/platform/logger";
 import { pluginsReadyAtom, pluginDialogAtom } from "../state/plugin-store";
 import { actionEnabled } from "../lib/plugin-action-state";
 import { runPluginContribution } from "../lib/run-result";
+import { receiveMarketplaceLinks } from "../lib/marketplace-link";
 import {
   dismissPluginUri,
   findPluginUriHandler,
@@ -15,6 +16,12 @@ import {
   type PendingPluginUri,
   type RegisteredUriHandler,
 } from "../lib/plugin-uri";
+
+/** What the app opened with, or was handed while running. */
+function receiveUrls(urls: readonly string[]): void {
+  receivePluginUris(urls);
+  receiveMarketplaceLinks(urls);
+}
 
 /** External receipt never invokes a plugin. Confirmation freezes the exact
  * registered callback; replacement cannot inherit an older link approval. */
@@ -30,7 +37,7 @@ export function usePluginUriPrompt() {
       stop: (() => void) | undefined;
     void (async () => {
       const unlisten = await onOpenUrl((urls) => {
-        if (!disposed) receivePluginUris(urls);
+        if (!disposed) receiveUrls(urls);
       });
       if (disposed) {
         unlisten();
@@ -39,7 +46,7 @@ export function usePluginUriPrompt() {
       stop = unlisten;
       try {
         const urls = await getCurrent();
-        if (!disposed && urls) receivePluginUris(urls);
+        if (!disposed && urls) receiveUrls(urls);
       } catch (error) {
         unlisten();
         stop = undefined;

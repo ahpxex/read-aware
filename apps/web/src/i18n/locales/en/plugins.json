@@ -1,11 +1,30 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
-  "externalResource": {"title": "Open file in another app?", "description": "“{{name}}” opens in the app your system uses for this kind of file. That app gets a copy, so anything you change there stays out of your library. ReadAware deletes the copy after an hour or when it quits.", "open": "Open", "cancel": "Cancel"},
-  "fileDrop": {"label": "Drop files here to share with {{name}}", "single": "One file. Its contents become readable by this plugin.", "multiple": "Up to 16 files. Their contents become readable by this plugin.", "choose": "Choose files"},
-  "uri": {"title": "Open link in {{name}}?", "description": "This external link will be handed to the selected plugin after you open it.", "unavailable": "This plugin entry is unavailable or has changed. Close this prompt and open a fresh link after enabling the plugin.", "cancel": "Cancel", "open": "Open"},
+  "externalResource": {
+    "title": "Open file in another app?",
+    "description": "“{{name}}” opens in the app your system uses for this kind of file. That app gets a copy, so anything you change there stays out of your library. ReadAware deletes the copy after an hour or when it quits.",
+    "open": "Open",
+    "cancel": "Cancel"
+  },
+  "fileDrop": {
+    "label": "Drop files here to share with {{name}}",
+    "single": "One file. Its contents become readable by this plugin.",
+    "multiple": "Up to 16 files. Their contents become readable by this plugin.",
+    "choose": "Choose files"
+  },
+  "uri": {
+    "title": "Open link in {{name}}?",
+    "description": "This external link will be handed to the selected plugin after you open it.",
+    "unavailable": "This plugin entry is unavailable or has changed. Close this prompt and open a fresh link after enabling the plugin.",
+    "cancel": "Cancel",
+    "open": "Open"
+  },
   "viewer": {
     "imageFailed": "Could not display this image.",
-    "tree": { "expand": "Expand {{label}}", "collapse": "Collapse {{label}}" },
+    "tree": {
+      "expand": "Expand {{label}}",
+      "collapse": "Collapse {{label}}"
+    },
     "pagination": {
       "previous": "Previous page",
       "next": "Next page",
@@ -237,9 +256,35 @@
     "builtin": "Built-in",
     "installFailedManifest": "This file isn't a valid plugin package.",
     "uninstallFailed": "Uninstall failed. Details are in the app log.",
-    "uninstallFailedTitle": "Couldn't uninstall {{name}}"
+    "uninstallFailedTitle": "Couldn't uninstall {{name}}",
+    "withdrawnToast": "{{name}} was withdrawn from the marketplace and no longer runs",
+    "linkedMissing": "This plugin isn't in the marketplace. It may have been withdrawn."
   },
   "runtime": {
     "actionFailed": "This plugin ran into a problem. Details are in the app log."
+  },
+  "report": {
+    "action": "Report…",
+    "actionFor": "Report {{name}}",
+    "lead": "Tell us what's wrong with this plugin. We read every report and withdraw plugins that break the rules.",
+    "reasonLabel": "Reason",
+    "reason": {
+      "harmful": "Harms my device or data",
+      "offensive": "Offensive or illegal content",
+      "privacy": "Misuses my information",
+      "misleading": "Doesn't do what it says",
+      "broken": "Doesn't work",
+      "other": "Something else"
+    },
+    "details": "What happened",
+    "contact": "Email for a reply (optional)",
+    "privacy": "The report includes the plugin's version, the app version and your system. Nothing from your library is sent.",
+    "cancel": "Cancel",
+    "send": "Send report",
+    "sending": "Sending…",
+    "sent": "Thanks. Your report was sent.",
+    "failed": "The report couldn't be sent. Check your connection and try again.",
+    "row": "Report this plugin",
+    "rowDescription": "Tell the marketplace's keepers what's wrong with it."
   }
 }

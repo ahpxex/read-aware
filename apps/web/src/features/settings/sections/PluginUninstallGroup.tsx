@@ -1,7 +1,13 @@
-/** The last group on a plugin's page: uninstalling it, confirmed in a dialog. */
+/** The last group on a plugin's page: reporting it to the marketplace's keepers and uninstalling it. */
 import { Button, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import type { InstalledPlugin } from "@/features/plugins";
+import {
+  type InstalledPlugin,
+  PluginReportDialog,
+  pluginDisplayName,
+  pluginNameText,
+  usePluginReport,
+} from "@/features/plugins";
 import { PluginUninstallDialog } from "../components/PluginUninstallDialog";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { usePluginUninstall } from "../hooks/usePluginUninstall";
@@ -9,6 +15,8 @@ import { usePluginUninstall } from "../hooks/usePluginUninstall";
 export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
   const { t } = useTranslation("plugins");
   const uninstall = usePluginUninstall();
+  const report = usePluginReport();
+  const { manifest } = plugin;
   return (
     <SettingsGroup title={t("settings.uninstallGroup.title")}>
       <SettingsRow
@@ -20,6 +28,27 @@ export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
             {t("settings.uninstall")}
           </Button>
         }
+      />
+      <SettingsRow
+        title={t("report.row")}
+        description={t("report.rowDescription")}
+        control={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => report.ask({ id: manifest.id, name: pluginNameText(manifest), version: manifest.version })}
+          >
+            {t("report.action")}
+          </Button>
+        }
+      />
+      <PluginReportDialog
+        open={report.open}
+        pluginName={pluginDisplayName(manifest)}
+        sending={report.sending}
+        failed={report.failed}
+        onClose={report.cancel}
+        onSend={(draft) => void report.send(draft)}
       />
       <PluginUninstallDialog
         open={uninstall.open}

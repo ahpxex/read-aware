@@ -7,7 +7,8 @@
  * error, empty registry, no search matches, installed, update available,
  * bundled, installing — be rendered and reviewed on its own.
  */
-import { Badge, Button, Caption, Spinner } from "@read-aware/ui";
+import { Flag } from "@phosphor-icons/react";
+import { Badge, Button, Caption, IconButton, Spinner, Tooltip } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { matchesPluginQuery } from "../lib/search";
@@ -35,6 +36,9 @@ type PluginMarketplaceViewProps = {
   desktop: boolean;
   onRetry: () => void;
   onInstall: (entry: MarketplaceEntry) => void;
+  onReport: (entry: MarketplaceEntry) => void;
+  /** The one plugin a link asked for; the search shows only it. */
+  linked?: string | null;
 };
 
 export function PluginMarketplaceView({
@@ -46,6 +50,8 @@ export function PluginMarketplaceView({
   desktop,
   onRetry,
   onInstall,
+  onReport,
+  linked = null,
 }: PluginMarketplaceViewProps) {
   const { t } = useTranslation("plugins");
 
@@ -73,13 +79,15 @@ export function PluginMarketplaceView({
   }
 
   const filtered = state.entries.filter((entry) =>
-    matchesPluginQuery(
-      query,
-      ...pluginTextVariants(pluginNameText(entry)),
-      entry.id,
-      ...pluginTextVariants(pluginDescriptionText(entry)),
-      entry.author,
-    ),
+    linked !== null
+      ? entry.id === linked
+      : matchesPluginQuery(
+          query,
+          ...pluginTextVariants(pluginNameText(entry)),
+          entry.id,
+          ...pluginTextVariants(pluginDescriptionText(entry)),
+          entry.author,
+        ),
   );
 
   return (
@@ -94,7 +102,9 @@ export function PluginMarketplaceView({
       {state.entries.length === 0 ? (
         <Caption className="py-6 text-fg-subtle">{t("settings.marketplaceEmpty")}</Caption>
       ) : filtered.length === 0 ? (
-        <Caption className="py-6 text-fg-subtle">{t("settings.noMatches")}</Caption>
+        <Caption className="py-6 text-fg-subtle">
+          {t(linked === null ? "settings.noMatches" : "settings.linkedMissing")}
+        </Caption>
       ) : null}
 
       {filtered.map((entry) => {
@@ -129,7 +139,7 @@ export function PluginMarketplaceView({
                 ))}
               </span>
             </div>
-            <div className="shrink-0 pt-0.5">
+            <div className="flex shrink-0 items-center gap-1 pt-0.5">
               {builtin ? (
                 <Caption className="text-fg-subtle">{t("settings.builtin")}</Caption>
               ) : upToDate ? (
@@ -147,6 +157,16 @@ export function PluginMarketplaceView({
                       ? t("settings.update")
                       : t("settings.installFromMarketplace")}
                 </Button>
+              )}
+              {!builtin && (
+                <Tooltip content={t("report.action")} align="end">
+                  <IconButton
+                    size="sm"
+                    label={t("report.actionFor", { name: pluginDisplayName(entry) })}
+                    onClick={() => onReport(entry)}
+                    icon={<Flag size={16} aria-hidden="true" />}
+                  />
+                </Tooltip>
               )}
             </div>
           </div>

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { atom, getDefaultStore, useAtomValue } from "jotai";
 import { createLogger } from "@/platform/logger";
 import { fetchMarketplaceRegistry, type MarketplaceLoadState } from "../runtime/marketplace";
+import { applyWithdrawnPlugins } from "../runtime/plugin-withdrawals";
 
 const log = createLogger("plugins");
 
@@ -30,7 +31,9 @@ function loadRegistry(): Promise<void> {
     const store = getDefaultStore();
     store.set(registryAtom, { status: "loading" });
     try {
-      store.set(registryAtom, { status: "ready", entries: await fetchMarketplaceRegistry() });
+      const { entries, withdrawn } = await fetchMarketplaceRegistry();
+      store.set(registryAtom, { status: "ready", entries });
+      await applyWithdrawnPlugins(withdrawn);
     } catch (error) {
       log.error("marketplace registry fetch failed", error);
       store.set(registryAtom, { status: "error", error });

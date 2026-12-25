@@ -110,7 +110,7 @@ describe("fetchMarketplaceRegistry failures", () => {
         : new Response(JSON.stringify({ plugins: [{ id: "word-count", name: "Word Count", version: "1.0.0" }] })),
     );
 
-    expect(await fetchMarketplaceRegistry()).toMatchObject([{ id: "word-count" }]);
+    expect(await fetchMarketplaceRegistry()).toMatchObject({ entries: [{ id: "word-count" }] });
     hosts.length = 0;
     await fetchMarketplaceRegistry();
     expect(hosts).toEqual(["cdn.jsdelivr.net"]);
@@ -125,6 +125,17 @@ describe("fetchMarketplaceRegistry failures", () => {
 
     stubFetch(() => new Response(JSON.stringify({ entries: [] })));
     await expect(fetchMarketplaceRegistry()).rejects.toMatchObject({ code: "plugin/marketplace-invalid" });
+  });
+});
+
+describe("the marketplace's withdrawn list", () => {
+  test("a withdrawn release is not offered, and a fixed one is again", async () => {
+    const plugins = ["spy", "broken", "fixed"].map((id) => ({ id, name: id, version: "2.0.0" }));
+    const withdrawn = [{ id: "spy" }, { id: "broken", through: "2.0.0" }, { id: "fixed", through: "1.9.0" }];
+    stubFetch(() => new Response(JSON.stringify({ plugins, withdrawn })));
+    const registry = await fetchMarketplaceRegistry();
+    expect(registry.entries.map(({ id }) => id)).toEqual(["fixed"]);
+    expect(registry.withdrawn).toEqual(withdrawn);
   });
 });
 
@@ -152,7 +163,7 @@ describe("marketplace listing translations", () => {
           }),
         ),
     );
-    const [dictionary, plain] = await fetchMarketplaceRegistry();
+    const [dictionary, plain] = (await fetchMarketplaceRegistry()).entries;
     expect(dictionary?.translations).toEqual({
       "zh-Hans": { name: "词典", description: "查词。" },
       ja: { name: "辞書" },

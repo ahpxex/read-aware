@@ -510,6 +510,14 @@ export async function setPluginEnabled(id: string, enabled: boolean, origin: Dom
   }
 }
 
+/** Stops a turned-on plugin and starts it anew, for a change in what may run. */
+export async function restartPlugin(id: string, origin: DomainActor = "system"): Promise<void> {
+  origin = causalActor(origin);
+  await deactivatePlugin(id, origin);
+  const plugin = getInstalled().find((entry) => entry.manifest.id === id);
+  if (plugin?.enabled) await activatePlugin(plugin.manifest, origin);
+}
+
 /** Change authority only after the old realm and its writes have drained. */
 export async function updatePluginBookAccess(
   id: string,

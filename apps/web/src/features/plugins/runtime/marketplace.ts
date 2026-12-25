@@ -20,6 +20,7 @@ import {
   type PluginPermission,
 } from "../lib/plugin-types";
 import { localKV } from "@/platform/local-store";
+import { isPluginWithdrawn, parseWithdrawnPlugins, type WithdrawnPlugin } from "../lib/withdrawn-plugins";
 import { PluginManifestError, parseManifestJson } from "../lib/manifest";
 import { installPluginFiles, type PluginInstallClaim } from "./plugin-host";
 import type { PluginFilePayload } from "./plugin-backend";
@@ -161,8 +162,14 @@ function listingTranslations(raw: unknown): MarketplaceEntry["translations"] {
   return Object.keys(translations).length > 0 ? translations : undefined;
 }
 
+export type MarketplaceRegistry = {
+  /** What can be installed: a withdrawn release is not among them. */
+  entries: MarketplaceEntry[];
+  withdrawn: WithdrawnPlugin[];
+};
+
 /** Fetch and shallowly validate the marketplace index. */
-export async function fetchMarketplaceRegistry(): Promise<MarketplaceEntry[]> {
+export async function fetchMarketplaceRegistry(): Promise<MarketplaceRegistry> {
   const text = await fetchText("registry.json");
   let parsed: unknown;
   try {
@@ -170,9 +177,14 @@ export async function fetchMarketplaceRegistry(): Promise<MarketplaceEntry[]> {
   } catch (error) {
     throw new AppError(ERR_PLUGIN_MARKETPLACE_INVALID, "registry.json is not valid JSON", { cause: error });
   }
-  const list = (parsed as { plugins?: unknown[] } | null)?.plugins;
+  const registry = parsed as { plugins?: unknown[]; withdrawn?: unknown } | null;
+  const list = registry?.plugins;
   if (!Array.isArray(list)) throw new AppError(ERR_PLUGIN_MARKETPLACE_INVALID, "registry.json has no plugins array");
-  return list.map(asEntry).filter((entry): entry is MarketplaceEntry => entry !== null);
+  const withdrawn = parseWithdrawnPlugins(registry?.withdrawn);
+  const entries = list
+    .map(asEntry)
+    .filter((entry): entry is MarketplaceEntry => entry !== null && !isPluginWithdrawn(entry, withdrawn));
+  return { entries, withdrawn };
 }
 
 /**

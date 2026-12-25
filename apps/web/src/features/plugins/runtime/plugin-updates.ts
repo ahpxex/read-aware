@@ -2,7 +2,7 @@
  * Automatic plugin updates from the marketplace. Once a day — and right away
  * after the app itself updated or while an installed plugin is too old to run —
  * fetch the registry and update every plugin installed from the marketplace
- * with a newer release:
+ * with a newer release, after stopping the ones the marketplace withdrew:
  *
  * - provenance comes first: a plugin installed from a local folder or zip is
  *   never replaced by a listing that shares its id, and one installed before
@@ -30,6 +30,7 @@ import { installedPluginsAtom, pluginsListFailureAtom } from "../state/plugin-st
 import { fetchMarketplaceRegistry, prepareMarketplaceInstall, type MarketplaceEntry } from "./marketplace";
 import { updatePluginFiles, withPluginInstall } from "./plugin-host";
 import { assertPluginManifestCanActivate } from "./plugin-manifest-readiness";
+import { applyWithdrawnPlugins } from "./plugin-withdrawals";
 
 const CHECK_KEY = "read-aware-plugin-update-check";
 const CHECK_INTERVAL_MS = 20 * 60 * 60 * 1000;
@@ -110,9 +111,9 @@ export async function updatePluginsFromMarketplace(): Promise<void> {
   const due = now - state.at >= CHECK_INTERVAL_MS || state.appVersion !== appVersion || outdated;
   if (!due || now - state.failedAt < FAILURE_COOLDOWN_MS) return;
 
-  let entries;
+  let registry;
   try {
-    entries = await fetchMarketplaceRegistry();
+    registry = await fetchMarketplaceRegistry();
   } catch (error) {
     // Offline or registry hiccup — cool down, try again later, never nag the
     // user. The warn is what separates "quiet" from "permanently broken":
@@ -122,9 +123,11 @@ export async function updatePluginsFromMarketplace(): Promise<void> {
     return;
   }
 
+  await applyWithdrawnPlugins(registry.withdrawn);
+
   const t = i18n.getFixedT(null, "plugins");
   const notified = { ...state.notified };
-  for (const entry of entries) {
+  for (const entry of registry.entries) {
     const plugin = getDefaultStore()
       .get(installedPluginsAtom)
       .find((candidate) => candidate.manifest.id === entry.id);

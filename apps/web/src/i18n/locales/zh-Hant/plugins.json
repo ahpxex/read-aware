@@ -1,11 +1,30 @@
 {
   "notificationTitle": "{{plugin}}：{{title}}",
-  "externalResource": {"title": "使用其他應用程式開啟檔案？", "description": "將用系統預設的應用程式開啟「{{name}}」。交給它的是一份副本，在那邊做的修改不會回到書庫。副本會在一小時後或結束 ReadAware 時刪除。", "open": "開啟", "cancel": "取消"},
-  "fileDrop": {"label": "將檔案拖到此處，交給 {{name}}", "single": "一次一個檔案。此插件將能讀取其內容。", "multiple": "最多 16 個檔案。此插件將能讀取其內容。", "choose": "選擇檔案"},
-  "uri": {"title": "在 {{name}} 中開啟連結？", "description": "按下開啟後，宿主才會將此外部連結交給對應外掛。", "unavailable": "外掛入口無法使用或已變更。請關閉提示，啟用外掛後重新開啟連結。", "cancel": "取消", "open": "開啟"},
+  "externalResource": {
+    "title": "使用其他應用程式開啟檔案？",
+    "description": "將用系統預設的應用程式開啟「{{name}}」。交給它的是一份副本，在那邊做的修改不會回到書庫。副本會在一小時後或結束 ReadAware 時刪除。",
+    "open": "開啟",
+    "cancel": "取消"
+  },
+  "fileDrop": {
+    "label": "將檔案拖到此處，交給 {{name}}",
+    "single": "一次一個檔案。此插件將能讀取其內容。",
+    "multiple": "最多 16 個檔案。此插件將能讀取其內容。",
+    "choose": "選擇檔案"
+  },
+  "uri": {
+    "title": "在 {{name}} 中開啟連結？",
+    "description": "按下開啟後，宿主才會將此外部連結交給對應外掛。",
+    "unavailable": "外掛入口無法使用或已變更。請關閉提示，啟用外掛後重新開啟連結。",
+    "cancel": "取消",
+    "open": "開啟"
+  },
   "viewer": {
     "imageFailed": "無法顯示此圖片。",
-    "tree": { "expand": "展開 {{label}}", "collapse": "收起 {{label}}" },
+    "tree": {
+      "expand": "展開 {{label}}",
+      "collapse": "收起 {{label}}"
+    },
     "pagination": {
       "previous": "上一頁",
       "next": "下一頁",
@@ -236,9 +255,35 @@
     "builtin": "內建",
     "installFailedManifest": "這個檔案不是有效的外掛套件。",
     "uninstallFailed": "解除安裝失敗，詳情已寫入應用程式日誌。",
-    "uninstallFailedTitle": "無法解除安裝 {{name}}"
+    "uninstallFailedTitle": "無法解除安裝 {{name}}",
+    "withdrawnToast": "{{name}} 已從外掛市集下架，不再執行",
+    "linkedMissing": "市集裡沒有這個外掛，它可能已經下架。"
   },
   "runtime": {
     "actionFailed": "這個外掛發生了問題，詳情已寫入應用程式日誌。"
+  },
+  "report": {
+    "action": "檢舉…",
+    "actionFor": "檢舉 {{name}}",
+    "lead": "告訴我們這個外掛有什麼問題。我們會查看每一則檢舉，違規的外掛會被下架。",
+    "reasonLabel": "原因",
+    "reason": {
+      "harmful": "損害裝置或資料",
+      "offensive": "冒犯性或違法內容",
+      "privacy": "濫用我的資訊",
+      "misleading": "與描述不符",
+      "broken": "無法使用",
+      "other": "其他"
+    },
+    "details": "具體情況",
+    "contact": "接收回覆的電子郵件（選填）",
+    "privacy": "檢舉會附帶外掛版本、App 版本和系統資訊，不會傳送書庫內容。",
+    "cancel": "取消",
+    "send": "傳送檢舉",
+    "sending": "正在傳送…",
+    "sent": "謝謝，檢舉已傳送。",
+    "failed": "檢舉未能傳送，請檢查網路後重試。",
+    "row": "檢舉這個外掛",
+    "rowDescription": "告訴外掛市集的維護者它有什麼問題。"
   }
 }

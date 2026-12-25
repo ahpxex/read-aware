@@ -8,15 +8,18 @@
  * (`tests/helpers/plugin-sandbox.ts`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
+import { act } from "react";
+import { AppError, ERR_PLUGIN_UPDATE_REQUIRED, ERR_PLUGIN_WITHDRAWN } from "@read-aware/core";
 import { getDefaultStore, useAtomValue } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { localKV } from "@/platform/local-store";
 import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
 import type { InstalledPlugin, PluginManifest } from "../lib/plugin-types";
-import { installPluginFiles, shutdownPlugins } from "../runtime/plugin-host";
+import { installPluginFiles, setPluginEnabled, shutdownPlugins } from "../runtime/plugin-host";
 import type { PluginUpdateJournal } from "../runtime/plugin-update-journal";
+import { requestedMarketplacePluginAtom } from "../lib/marketplace-link";
+import { applyWithdrawnPlugins } from "../runtime/plugin-withdrawals";
 import { installedPluginsAtom, pluginInstallConsentAtom } from "../state/plugin-store";
 import { useOutdatedPluginUpdates } from "../hooks/useOutdatedPluginUpdates";
 import { PluginActivationError } from "./PluginActivationError";
@@ -37,6 +40,7 @@ beforeEach(async () => {
   const store = getDefaultStore();
   store.set(installedPluginsAtom, []);
   store.set(pluginInstallConsentAtom, null);
+  store.set(requestedMarketplacePluginAtom, null);
 });
 afterEach(async () => {
   await shutdownPlugins();
@@ -53,6 +57,8 @@ function release(id: string, version: string, extra: Partial<PluginManifest> = {
 type Marketplace = {
   /** The registry's entries from now on; a function answers each fetch (a promise holds it). */
   list(entries: PluginManifest[] | (() => Promise<PluginManifest[]>)): void;
+  /** The registry's withdrawn list from now on. */
+  withdraw(plugins: Array<{ id: string; through?: string }>): void;
   /** Publishes a release's folder (its manifest and main.js). */
   publish(manifest: PluginManifest): void;
   /** Every path fetched, in order, without the mirror. */
@@ -68,6 +74,7 @@ type Marketplace = {
 /** The marketplace repo behind both mirrors. */
 function marketplace(): Marketplace {
   let registry: PluginManifest[] | (() => Promise<PluginManifest[]>) = [];
+  let withdrawn: Array<{ id: string; through?: string }> = [];
   let down = false;
   let corrupt = false;
   const folders = new Map<string, PluginManifest>();
@@ -85,7 +92,7 @@ function marketplace(): Marketplace {
     if (path === "registry.json") {
       if (corrupt) return new Response("<html>Not a listing</html>");
       const entries = typeof registry === "function" ? await registry() : registry;
-      return new Response(JSON.stringify({ plugins: entries }));
+      return new Response(JSON.stringify({ plugins: entries, withdrawn }));
     }
     const [, id, file] = /^plugins\/([^/]+)\/(.+)$/.exec(path) ?? [];
     const folder = id ? folders.get(id) : undefined;
@@ -96,6 +103,9 @@ function marketplace(): Marketplace {
   return {
     list(entries) {
       registry = entries;
+    },
+    withdraw(plugins) {
+      withdrawn = plugins;
     },
     publish(manifest) {
       folders.set(manifest.id, manifest);
@@ -381,4 +391,86 @@ test("an update started on the plugin's page shows in the marketplace too, and t
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Word Count updated to v1.1.0");
   expect(app.native.callsTo("plugins_stage_files")).toHaveLength(1);
+});
+
+test("a running plugin the marketplace withdrew stops, cannot be turned on, and runs again once it is cleared", async () => {
+  pluginFiles();
+  network.list([release("word-count", "1.0.0")]);
+  network.publish(release("word-count", "1.0.0"));
+  await openMarketplace();
+  await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
+  await approveConsent();
+  await eventually(() => expect(sandboxes.running("word-count")).toBe(true));
+
+  await act(() => applyWithdrawnPlugins([{ id: "word-count" }]));
+  const installed = () => getDefaultStore().get(installedPluginsAtom)[0]!;
+  expect(sandboxes.running("word-count")).toBe(false);
+  // The reader's own choice stays: it is on, and says why it does not run.
+  expect(installed()).toMatchObject({ enabled: true, error: { code: ERR_PLUGIN_WITHDRAWN } });
+  await act(() => setPluginEnabled("word-count", false));
+  await act(() => setPluginEnabled("word-count", true));
+  expect(sandboxes.running("word-count")).toBe(false);
+
+  await act(() => applyWithdrawnPlugins([]));
+  expect(sandboxes.running("word-count")).toBe(true);
+  expect(installed().error).toBeUndefined();
+});
+
+test("a withdrawn plugin is not listed, and a link to it says it may have been withdrawn", async () => {
+  network.list([release("word-count", "1.0.0"), release("rss-reader", "1.0.0")]);
+  network.withdraw([{ id: "word-count" }]);
+  getDefaultStore().set(requestedMarketplacePluginAtom, "word-count");
+  await openMarketplace();
+
+  expect(
+    await app.screen.findByText("This plugin isn't in the marketplace. It may have been withdrawn."),
+  ).toBeDefined();
+  // Searching leaves the link behind.
+  await app.user.clear(app.screen.getByRole("searchbox"));
+  expect(await app.screen.findByText("rss-reader")).toBeDefined();
+  expect(app.screen.queryByText("Word Count")).toBeNull();
+});
+
+test("a link shows its plugin alone", async () => {
+  network.list([release("word-count", "1.0.0"), release("rss-reader", "1.0.0")]);
+  getDefaultStore().set(requestedMarketplacePluginAtom, "word-count");
+  await openMarketplace();
+
+  expect(await app.screen.findByText("Word Count")).toBeDefined();
+  expect(app.screen.queryByText("rss-reader")).toBeNull();
+});
+
+test("a report goes to the relay with the plugin's version; one that fails keeps what was written", async () => {
+  app.native.answer("plugin:app|version", "0.7.2");
+  network.list([release("word-count", "1.0.0")]);
+  await openMarketplace();
+  await app.user.click(await app.screen.findByRole("button", { name: "Report Word Count" }));
+  await app.screen.findByRole("dialog", { name: "Report Word Count" });
+  await app.user.type(app.screen.getByRole("textbox", { name: "What happened" }), "It deletes notes");
+
+  network.fail();
+  await app.user.click(app.screen.getByRole("button", { name: "Send report" }));
+  expect(await app.screen.findByText(/The report couldn't be sent/)).toBeDefined();
+
+  const reports: Array<{ path: string; body: unknown }> = [];
+  globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
+    reports.push({ path: new URL(input).pathname, body: JSON.parse(init?.body as string) });
+    return Response.json({ ok: true });
+  }) as typeof fetch;
+  await app.user.click(app.screen.getByRole("button", { name: "Send report" }));
+
+  expect((await app.screen.findByRole("status")).textContent).toContain("Thanks. Your report was sent.");
+  expect(reports).toMatchObject([
+    {
+      path: "/v1/plugin-reports",
+      body: {
+        pluginId: "word-count",
+        pluginVersion: "1.0.0",
+        reason: "harmful",
+        details: "It deletes notes",
+        contact: "",
+        appVersion: "0.7.2",
+      },
+    },
+  ]);
 });

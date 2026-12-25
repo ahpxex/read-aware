@@ -1,11 +1,30 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
-  "externalResource": {"title": "Datei in einer anderen App öffnen?", "description": "„{{name}}“ wird in der App geöffnet, die dein System für diese Dateien verwendet. Die App erhält eine Kopie; Änderungen daran landen nicht in deiner Bibliothek. ReadAware löscht die Kopie nach einer Stunde oder beim Beenden.", "open": "Öffnen", "cancel": "Abbrechen"},
-  "fileDrop": {"label": "Dateien hier ablegen und mit {{name}} teilen", "single": "Eine Datei. Dieses Plugin kann ihren Inhalt lesen.", "multiple": "Bis zu 16 Dateien. Dieses Plugin kann deren Inhalt lesen.", "choose": "Dateien auswählen"},
-  "uri": {"title": "Link in {{name}} öffnen?", "description": "Erst nach dem Öffnen wird dieser externe Link an das ausgewählte Plugin übergeben.", "unavailable": "Der Plugin-Eintrag ist nicht verfügbar oder wurde geändert. Schließen Sie den Dialog, aktivieren Sie das Plugin und öffnen Sie den Link erneut.", "cancel": "Abbrechen", "open": "Öffnen"},
+  "externalResource": {
+    "title": "Datei in einer anderen App öffnen?",
+    "description": "„{{name}}“ wird in der App geöffnet, die dein System für diese Dateien verwendet. Die App erhält eine Kopie; Änderungen daran landen nicht in deiner Bibliothek. ReadAware löscht die Kopie nach einer Stunde oder beim Beenden.",
+    "open": "Öffnen",
+    "cancel": "Abbrechen"
+  },
+  "fileDrop": {
+    "label": "Dateien hier ablegen und mit {{name}} teilen",
+    "single": "Eine Datei. Dieses Plugin kann ihren Inhalt lesen.",
+    "multiple": "Bis zu 16 Dateien. Dieses Plugin kann deren Inhalt lesen.",
+    "choose": "Dateien auswählen"
+  },
+  "uri": {
+    "title": "Link in {{name}} öffnen?",
+    "description": "Erst nach dem Öffnen wird dieser externe Link an das ausgewählte Plugin übergeben.",
+    "unavailable": "Der Plugin-Eintrag ist nicht verfügbar oder wurde geändert. Schließen Sie den Dialog, aktivieren Sie das Plugin und öffnen Sie den Link erneut.",
+    "cancel": "Abbrechen",
+    "open": "Öffnen"
+  },
   "viewer": {
     "imageFailed": "Dieses Bild konnte nicht angezeigt werden.",
-    "tree": { "expand": "{{label}} aufklappen", "collapse": "{{label}} zuklappen" },
+    "tree": {
+      "expand": "{{label}} aufklappen",
+      "collapse": "{{label}} zuklappen"
+    },
     "pagination": {
       "previous": "Vorherige Seite",
       "next": "Nächste Seite",
@@ -237,9 +256,35 @@
     "builtin": "Integriert",
     "installFailedManifest": "Diese Datei ist kein gültiges Plugin-Paket.",
     "uninstallFailed": "Deinstallation fehlgeschlagen. Details stehen im App-Protokoll.",
-    "uninstallFailedTitle": "{{name}} konnte nicht deinstalliert werden"
+    "uninstallFailedTitle": "{{name}} konnte nicht deinstalliert werden",
+    "withdrawnToast": "{{name}} wurde aus dem Marktplatz zurückgezogen und läuft nicht mehr",
+    "linkedMissing": "Dieses Plugin ist nicht im Marktplatz. Vielleicht wurde es zurückgezogen."
   },
   "runtime": {
     "actionFailed": "Dieses Plugin hatte ein Problem. Details stehen im App-Protokoll."
+  },
+  "report": {
+    "action": "Melden …",
+    "actionFor": "{{name}} melden",
+    "lead": "Sag uns, was mit diesem Plugin nicht stimmt. Wir lesen jede Meldung und ziehen Plugins zurück, die gegen die Regeln verstoßen.",
+    "reasonLabel": "Grund",
+    "reason": {
+      "harmful": "Schadet meinem Gerät oder meinen Daten",
+      "offensive": "Anstößige oder illegale Inhalte",
+      "privacy": "Missbraucht meine Daten",
+      "misleading": "Tut nicht, was es verspricht",
+      "broken": "Funktioniert nicht",
+      "other": "Etwas anderes"
+    },
+    "details": "Was ist passiert",
+    "contact": "E-Mail für eine Antwort (optional)",
+    "privacy": "Die Meldung enthält die Plugin-Version, die App-Version und dein System. Aus deiner Bibliothek wird nichts gesendet.",
+    "cancel": "Abbrechen",
+    "send": "Meldung senden",
+    "sending": "Wird gesendet …",
+    "sent": "Danke, deine Meldung wurde gesendet.",
+    "failed": "Die Meldung konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es erneut.",
+    "row": "Dieses Plugin melden",
+    "rowDescription": "Teile den Betreuern des Marktplatzes mit, was damit nicht stimmt."
   }
 }

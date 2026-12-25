@@ -1,11 +1,30 @@
 {
   "notificationTitle": "{{plugin}}：{{title}}",
-  "externalResource": {"title": "使用其他应用打开文件？", "description": "将用系统默认的应用打开“{{name}}”。交给它的是一份副本，在那边做的修改不会回到书库。副本会在一小时后或退出 ReadAware 时删除。", "open": "打开", "cancel": "取消"},
-  "fileDrop": {"label": "将文件拖到此处，交给 {{name}}", "single": "一次一个文件。此插件将能读取其内容。", "multiple": "最多 16 个文件。此插件将能读取其内容。", "choose": "选择文件"},
-  "uri": {"title": "在 {{name}} 中打开链接？", "description": "点击打开后，宿主才会把这条外部链接交给对应插件。", "unavailable": "插件入口不可用或已变更。请关闭提示，启用插件后重新打开链接。", "cancel": "取消", "open": "打开"},
+  "externalResource": {
+    "title": "使用其他应用打开文件？",
+    "description": "将用系统默认的应用打开“{{name}}”。交给它的是一份副本，在那边做的修改不会回到书库。副本会在一小时后或退出 ReadAware 时删除。",
+    "open": "打开",
+    "cancel": "取消"
+  },
+  "fileDrop": {
+    "label": "将文件拖到此处，交给 {{name}}",
+    "single": "一次一个文件。此插件将能读取其内容。",
+    "multiple": "最多 16 个文件。此插件将能读取其内容。",
+    "choose": "选择文件"
+  },
+  "uri": {
+    "title": "在 {{name}} 中打开链接？",
+    "description": "点击打开后，宿主才会把这条外部链接交给对应插件。",
+    "unavailable": "插件入口不可用或已变更。请关闭提示，启用插件后重新打开链接。",
+    "cancel": "取消",
+    "open": "打开"
+  },
   "viewer": {
     "imageFailed": "无法显示此图片。",
-    "tree": { "expand": "展开 {{label}}", "collapse": "收起 {{label}}" },
+    "tree": {
+      "expand": "展开 {{label}}",
+      "collapse": "收起 {{label}}"
+    },
     "pagination": {
       "previous": "上一页",
       "next": "下一页",
@@ -236,9 +255,35 @@
     "builtin": "内置",
     "installFailedManifest": "这个文件不是有效的插件包。",
     "uninstallFailed": "卸载失败，详情已写入应用日志。",
-    "uninstallFailedTitle": "无法卸载 {{name}}"
+    "uninstallFailedTitle": "无法卸载 {{name}}",
+    "withdrawnToast": "{{name}} 已从插件市场下架，不再运行",
+    "linkedMissing": "市场里没有这个插件，它可能已经下架。"
   },
   "runtime": {
     "actionFailed": "这个插件出了点问题，详情已写入应用日志。"
+  },
+  "report": {
+    "action": "举报…",
+    "actionFor": "举报 {{name}}",
+    "lead": "告诉我们这个插件有什么问题。我们会查看每一条举报，违规的插件会被下架。",
+    "reasonLabel": "原因",
+    "reason": {
+      "harmful": "损害设备或数据",
+      "offensive": "冒犯性或违法内容",
+      "privacy": "滥用我的信息",
+      "misleading": "与描述不符",
+      "broken": "无法使用",
+      "other": "其他"
+    },
+    "details": "具体情况",
+    "contact": "接收回复的邮箱（选填）",
+    "privacy": "举报会附带插件版本、应用版本和系统信息，不会发送书库内容。",
+    "cancel": "取消",
+    "send": "发送举报",
+    "sending": "正在发送…",
+    "sent": "谢谢，举报已发送。",
+    "failed": "举报未能发送，请检查网络后重试。",
+    "row": "举报这个插件",
+    "rowDescription": "告诉插件市场的维护者它有什么问题。"
   }
 }

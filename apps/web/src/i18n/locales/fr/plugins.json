@@ -1,11 +1,30 @@
 {
   "notificationTitle": "{{plugin}} : {{title}}",
-  "externalResource": {"title": "Ouvrir le fichier dans une autre application ?", "description": "« {{name}} » s’ouvre dans l’application que votre système utilise pour ce type de fichier. Elle reçoit une copie : vos modifications n’arrivent pas dans la bibliothèque. ReadAware supprime la copie au bout d’une heure ou en se fermant.", "open": "Ouvrir", "cancel": "Annuler"},
-  "fileDrop": {"label": "Déposez des fichiers ici pour les partager avec {{name}}", "single": "Un fichier. Ce plugin pourra lire son contenu.", "multiple": "Jusqu’à 16 fichiers. Ce plugin pourra lire leur contenu.", "choose": "Choisir des fichiers"},
-  "uri": {"title": "Ouvrir le lien dans {{name}} ?", "description": "Ce lien externe sera transmis au plugin sélectionné lorsque vous l’ouvrirez.", "unavailable": "Cette entrée du plugin est indisponible ou a changé. Fermez cette invite, activez le plugin et ouvrez à nouveau le lien.", "cancel": "Annuler", "open": "Ouvrir"},
+  "externalResource": {
+    "title": "Ouvrir le fichier dans une autre application ?",
+    "description": "« {{name}} » s’ouvre dans l’application que votre système utilise pour ce type de fichier. Elle reçoit une copie : vos modifications n’arrivent pas dans la bibliothèque. ReadAware supprime la copie au bout d’une heure ou en se fermant.",
+    "open": "Ouvrir",
+    "cancel": "Annuler"
+  },
+  "fileDrop": {
+    "label": "Déposez des fichiers ici pour les partager avec {{name}}",
+    "single": "Un fichier. Ce plugin pourra lire son contenu.",
+    "multiple": "Jusqu’à 16 fichiers. Ce plugin pourra lire leur contenu.",
+    "choose": "Choisir des fichiers"
+  },
+  "uri": {
+    "title": "Ouvrir le lien dans {{name}} ?",
+    "description": "Ce lien externe sera transmis au plugin sélectionné lorsque vous l’ouvrirez.",
+    "unavailable": "Cette entrée du plugin est indisponible ou a changé. Fermez cette invite, activez le plugin et ouvrez à nouveau le lien.",
+    "cancel": "Annuler",
+    "open": "Ouvrir"
+  },
   "viewer": {
     "imageFailed": "Impossible d'afficher cette image.",
-    "tree": { "expand": "Développer {{label}}", "collapse": "Réduire {{label}}" },
+    "tree": {
+      "expand": "Développer {{label}}",
+      "collapse": "Réduire {{label}}"
+    },
     "pagination": {
       "previous": "Page précédente",
       "next": "Page suivante",
@@ -238,9 +257,35 @@
     "builtin": "Intégré",
     "installFailedManifest": "Ce fichier n'est pas un paquet de plugin valide.",
     "uninstallFailed": "La désinstallation a échoué. Les détails sont dans le journal de l'application.",
-    "uninstallFailedTitle": "Impossible de désinstaller {{name}}"
+    "uninstallFailedTitle": "Impossible de désinstaller {{name}}",
+    "withdrawnToast": "{{name}} a été retirée du marché et ne s’exécute plus",
+    "linkedMissing": "Cette extension n’est pas sur le marché. Elle a peut-être été retirée."
   },
   "runtime": {
     "actionFailed": "Ce plugin a rencontré un problème. Les détails sont dans le journal de l'application."
+  },
+  "report": {
+    "action": "Signaler…",
+    "actionFor": "Signaler {{name}}",
+    "lead": "Dites-nous ce qui ne va pas avec cette extension. Nous lisons chaque signalement et retirons les extensions qui enfreignent les règles.",
+    "reasonLabel": "Motif",
+    "reason": {
+      "harmful": "Nuit à mon appareil ou à mes données",
+      "offensive": "Contenu choquant ou illégal",
+      "privacy": "Utilise mal mes informations",
+      "misleading": "Ne fait pas ce qui est annoncé",
+      "broken": "Ne fonctionne pas",
+      "other": "Autre chose"
+    },
+    "details": "Ce qui s’est passé",
+    "contact": "E-mail pour une réponse (facultatif)",
+    "privacy": "Le signalement contient la version de l’extension, celle de l’app et votre système. Rien de votre bibliothèque n’est envoyé.",
+    "cancel": "Annuler",
+    "send": "Envoyer le signalement",
+    "sending": "Envoi…",
+    "sent": "Merci. Votre signalement a été envoyé.",
+    "failed": "Le signalement n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.",
+    "row": "Signaler cette extension",
+    "rowDescription": "Dites aux responsables du marché ce qui ne va pas."
   }
 }

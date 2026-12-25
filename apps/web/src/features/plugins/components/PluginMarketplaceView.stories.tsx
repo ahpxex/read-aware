@@ -73,6 +73,7 @@ const meta = {
     onQueryChange: () => {},
     onRetry: () => {},
     onInstall: () => {},
+    onReport: () => {},
   },
   decorators: [
     (Story) => (

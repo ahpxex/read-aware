@@ -8,6 +8,10 @@
 // that fixes an outdated one.
 export { PluginActivationError } from "./components/PluginActivationError";
 export { useOutdatedPluginUpdates } from "./hooks/useOutdatedPluginUpdates";
+// A plugin's page reports it, and a link to the marketplace opens it there.
+export { PluginReportDialog } from "./components/PluginReportDialog";
+export { usePluginReport } from "./hooks/usePluginReport";
+export { requestedMarketplacePluginAtom } from "./lib/marketplace-link";
 // Install failures from a folder or zip share the marketplace's copy.
 export { describePluginInstallFailure } from "./lib/install-failure";
 // The diagnostics bundle lists what was installed beside a failing plugin.

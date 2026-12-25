@@ -47,7 +47,11 @@ import {
 } from "@/features/plugins/runtime/plugin-host";
 import { installedPluginsAtom, requestInstallConsent } from "@/features/plugins/state/plugin-store";
 import { createLogger } from "@/platform/logger";
-import { describePluginInstallFailure, useInstalledPluginsListing } from "@/features/plugins";
+import {
+  describePluginInstallFailure,
+  requestedMarketplacePluginAtom,
+  useInstalledPluginsListing,
+} from "@/features/plugins";
 import { SettingsPage } from "../components/SettingsPage";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import { usePluginEnabledToggle } from "../hooks/usePluginEnabledToggle";
@@ -63,7 +67,14 @@ export function PluginsPanel() {
   const setEnabled = usePluginEnabledToggle();
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
-  const [activeTab, setActiveTab] = useState(0);
+  const linkedPlugin = useAtomValue(requestedMarketplacePluginAtom);
+  const [activeTab, setActiveTab] = useState(linkedPlugin ? 1 : 0);
+  // A link that arrives while the page is open turns to the marketplace too.
+  const [shownLink, setShownLink] = useState(linkedPlugin);
+  if (linkedPlugin !== shownLink) {
+    setShownLink(linkedPlugin);
+    if (linkedPlugin) setActiveTab(1);
+  }
   const [installedQuery, setInstalledQuery] = useState("");
   const [installing, setInstalling] = useState(false);
   const [marketRefreshToken, setMarketRefreshToken] = useState(0);

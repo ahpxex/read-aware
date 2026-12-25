@@ -1,5 +1,4 @@
 import { agentWorkspace, annotationsWorkspace, readerWorkspace, settingsDialog, statsWorkspace } from "./app-surfaces";
-import { warmupBookPickerNative } from "./features/library";
 import { startTextServices } from "./platform/text-services";
 
 /**
@@ -33,9 +32,6 @@ export function scheduleIdleWarmup(): void {
   onIdle(() => {
     prefetch(agentWorkspace);
     prefetch(annotationsWorkspace);
-    // macOS runs the open panel XPC warmup in the UI process, independent of the
-    // webview's JS prefetch above, once the shelf is already mounted and painted.
-    void warmupBookPickerNative();
     // The selection menu and the settings catalog list the platform's text
     // services (Look Up, Android's text apps); a failed read logs itself.
     void startTextServices();

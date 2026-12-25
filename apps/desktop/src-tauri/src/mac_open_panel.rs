@@ -10,9 +10,10 @@
 //!    uses deprecated `setAllowedFileTypes:`.
 //!
 //! On macOS this module:
-//! - warms one `NSOpenPanel` once after the frontend finishes mounting and goes
-//!   idle (`book_picker_warmup`, invoked from `app-warmup.ts`), so cold boot is
-//!   uncontested while the very first Import click skips the ~900 ms XPC spawn;
+//! - warms one `NSOpenPanel` once, while the shelf is showing and nobody touches
+//!   the app (`book_picker_warmup`, invoked from `useBookPickerWarmup.ts`): it
+//!   stops the main thread for 300 ms and more, and the very first Import click
+//!   then skips the ~900 ms XPC spawn;
 //! - reuses that same `NSOpenPanel` across subsequent opens (zero post-close
 //!   140–250 ms rebuild hitch on the main thread), resetting its configuration
 //!   explicitly every time and syncing `directoryURL` only when another dialog
@@ -916,8 +917,8 @@ pub(crate) async fn pick_folder(
     Ok(picked.and_then(|mut paths| paths.drain(..).next()))
 }
 
-/// Pre-warm the reusable macOS `NSOpenPanel` once after the frontend finishes
-/// mounting and goes idle (`app-warmup.ts`). Safe to call repeatedly.
+/// Pre-warm the reusable macOS `NSOpenPanel` once, at a moment nobody touches the
+/// app (`useBookPickerWarmup.ts`). Safe to call repeatedly.
 #[cfg(target_os = "macos")]
 #[crate::ipc::contract]
 #[tauri::command]

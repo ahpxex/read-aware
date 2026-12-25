@@ -8,6 +8,7 @@ import { dismissBootSplash } from "./boot-splash";
 import { createLogger } from "./platform/logger";
 import { DropImportOverlay } from "./features/library/components/DropImportOverlay";
 import { LibraryWorkspace } from "./features/library/components/LibraryWorkspace";
+import { useBookPickerWarmup } from "./features/library/hooks/useBookPickerWarmup";
 import { useDropBookImport } from "./features/library/hooks/useDropBookImport";
 import { useExternalBookOpens } from "./features/library/hooks/useExternalBookOpens";
 import { useLibraryController } from "./features/library/hooks/useLibraryController";
@@ -279,14 +280,17 @@ function App() {
   }, [shelfHandoff]);
   // The reader holds a book nobody is reading: behind the shelf, out of reach.
   const readerStanding = reader.standby && !readerExiting;
+  // The shelf is showing, and nothing is being read or changing hands.
+  const shelfSettled = library.libraryReady && !reader.selectedBook && shelfHandoff === "idle" && !readerExiting;
   // The book read last is the one most often opened next: keep it ready.
   useReaderStandby({
-    enabled: library.libraryReady && pluginsReady && !reader.selectedBook && shelfHandoff === "idle" && !readerExiting,
+    enabled: pluginsReady && shelfSettled,
     holding: reader.readerBook?.id ?? null,
     books: library.books,
     standbyBook: reader.standbyBook,
     release: reader.dropStandby,
   });
+  useBookPickerWarmup(shelfSettled);
 
   // On a phone the primary pages lie side by side, and a swipe turns to the next.
   const pageTrackRef = useRef<HTMLDivElement>(null);

@@ -43,7 +43,7 @@ refresh token，只用于删除账号时撤销授权（[apple-identity.ts](../..
 | 在哪里 | 要做什么 |
 | --- | --- |
 | 中继数据库 | 先执行迁移 `0014_app_store_subscriptions.sql`，再部署 |
-| 中继密钥 | `APPLE_SIGN_IN_KEY_ID`、`APPLE_SIGN_IN_KEY`；没有它们时 Apple 登录回 501 |
+| 中继密钥 | `APPLE_SIGN_IN_KEY_ID`、`APPLE_SIGN_IN_KEY`；没有它们时应用里的 Apple 登录回 501，网页登录 `/v1/auth/oauth/apple/start` 回 404 |
 | App Store Connect | 一个订阅组、三个按月订阅，服务器通知地址指向中继 |
 | Apple 开发者后台 | App ID 打开 Sign in with Apple 和 Associated Domains；网页登录用的 Services ID；登记发信域名，否则隐藏邮箱的读者收不到登录邮件 |
 | 官网 | `/.well-known/apple-app-site-association` 随官网发布 |

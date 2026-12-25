@@ -1,6 +1,6 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { DiscordLogo, EnvelopeSimple, Globe, Heart, Star } from "@phosphor-icons/react";
-import { Button, buttonClassName, ChoiceGroup, SettingsRow, Spinner } from "@read-aware/ui";
+import { Button, buttonClassName, ChoiceGroup, ChristmasTree, SettingsRow, Snowfall, Spinner } from "@read-aware/ui";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { isAndroid, isIOS, isTauri } from "@/platform/environment";
 import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
@@ -13,7 +13,7 @@ import {
 } from "@/platform/site-url";
 import { Trans, useTranslation } from "@/i18n";
 import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/platform/update-channel";
-import { describeUpdateFailure, useSoftwareUpdate, versionCodename } from "@/features/update";
+import { describeUpdateFailure, useSoftwareUpdate, versionCodename, versionOccasion } from "@/features/update";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { DiagnosticsGroup } from "./DiagnosticsGroup";
@@ -31,7 +31,7 @@ function formatVersion(version: string | null, unknownLabel: string): string {
 }
 
 export function AboutPanel() {
-  const { t } = useTranslation(["settings", "common"]);
+  const { t } = useTranslation(["settings", "common", "nav"]);
   const openLink = useExternalLink();
   const update = useSoftwareUpdate();
   const { loadCurrentVersion } = update;
@@ -50,6 +50,9 @@ export function AboutPanel() {
   useEffect(() => {
     void loadCurrentVersion();
   }, [loadCurrentVersion]);
+
+  const christmas = versionOccasion(update.state.currentVersion ?? "") === "christmas";
+  const [snowfalls, setSnowfalls] = useState(0);
 
   const busy =
     update.state.phase === "checking" || update.state.phase === "downloading" || update.state.phase === "installing";
@@ -92,9 +95,19 @@ export function AboutPanel() {
         <SettingsRow
           borderless
           title={t("about.version")}
-          control={valueText(
-            `${formatVersion(update.state.currentVersion, t("about.versionUnknown"))} · ${buildLabel}`,
-          )}
+          control={
+            <span className="flex items-center gap-1">
+              {valueText(`${formatVersion(update.state.currentVersion, t("about.versionUnknown"))} · ${buildLabel}`)}
+              {christmas && (
+                <ChristmasTree
+                  label={t("nav:update.letItSnow")}
+                  onPress={() => setSnowfalls((count) => count + 1)}
+                  className="-my-1"
+                />
+              )}
+              <Snowfall falls={snowfalls} className="fixed" />
+            </span>
+          }
         />
         {showUpdates && (
           <>

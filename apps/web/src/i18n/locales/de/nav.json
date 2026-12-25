@@ -35,7 +35,9 @@
     "whatsNewDone": "Weiterlesen",
     "whatsNewNew": "Neu",
     "whatsNewImproved": "Verbessert",
-    "whatsNewFixed": "Behoben"
+    "whatsNewFixed": "Behoben",
+    "whatsNewThanks": "Danke an",
+    "letItSnow": "Lass es schneien"
   },
   "error": {
     "title": "Etwas hat den Lesefluss unterbrochen.",

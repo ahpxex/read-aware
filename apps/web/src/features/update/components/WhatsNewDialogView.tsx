@@ -1,9 +1,22 @@
+import { useState } from "react";
 import { ArrowSquareOut, DiscordLogo, Star } from "@phosphor-icons/react";
-import { Alert, Body, Button, buttonClassName, Dialog, Heading, ScrollArea, Skeleton } from "@read-aware/ui";
+import {
+  Alert,
+  Body,
+  Button,
+  buttonClassName,
+  ChristmasTree,
+  Dialog,
+  Heading,
+  ScrollArea,
+  Skeleton,
+  Snowfall,
+} from "@read-aware/ui";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { useLocale, useTranslation } from "@/i18n";
 import { PROJECT_DISCORD_URL, PROJECT_REPOSITORY_URL } from "@/platform/site-url";
 import type { ChangelogGroupKind, WhatsNewEntry } from "../lib/changelog-feed";
+import { versionOccasion } from "../lib/version-codename";
 import { changelogUrlForLocale } from "../lib/whats-new";
 
 /**
@@ -15,7 +28,10 @@ import { changelogUrlForLocale } from "../lib/whats-new";
  * mirroring the site's typography. A release's notices — what a reader must
  * not miss, like a setting that moved — lead the notes, set apart in a box
  * above the summary, so they are the first thing read rather than one change
- * among many. Versions the site hasn't curated
+ * among many. A release told as a letter opens with its greeting, in the
+ * serif of a page, and closes with thanks to the readers whose reports are in
+ * it and a name. One made at Christmas has a tree beside its number, and it
+ * snows once as the dialog opens. Versions the site hasn't curated
  * (pre-releases) fall back to one line plus the external link; closing the
  * dialog — Continue reading, Escape, or the backdrop — dismisses it for good.
  * Community links stay available while the notes load and leave the dialog
@@ -41,6 +57,8 @@ const LEAD_IN: Record<string, string> = {
   ja: "：",
 };
 
+const GROUP_HEADING = "text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-fg-muted";
+
 const GROUP_ORDER: ChangelogGroupKind[] = ["new", "improved", "fixed"];
 
 type WhatsNewDialogViewProps = {
@@ -61,7 +79,12 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
   const openLink = useExternalLink();
   const openChangelog = useExternalLink(close);
 
+  // A Christmas release opens with one snowfall; its tree brings another.
+  const christmas = version !== null && versionOccasion(version) === "christmas";
+  const [moreSnow, setMoreSnow] = useState(0);
+
   if (version === null) return null;
+  const letter = entry?.text.letter ?? null;
 
   const leadIn = LEAD_IN[locale] ?? LEAD_IN.en;
   const groupLabel: Record<ChangelogGroupKind, string> = {
@@ -80,12 +103,20 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
       // padding — each section below carries its own padding instead.
       className="max-w-lg p-0"
     >
-      <div className="flex max-h-[var(--ra-overlay-room)] flex-col">
+      <div className="relative flex max-h-[var(--ra-overlay-room)] flex-col">
+        <Snowfall falls={christmas ? 1 + moreSnow : 0} />
         <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-6 pb-3 pt-6 sm:px-8 sm:pt-8">
           <Heading as="h2" size="xl">
             {t("update.whatsNewTitle", { version })}
             {codename && (
               <span className="ml-2 font-serif italic font-normal tracking-normal text-fg-muted"> {codename}</span>
+            )}
+            {christmas && (
+              <ChristmasTree
+                label={t("update.letItSnow")}
+                onPress={() => setMoreSnow((count) => count + 1)}
+                className="ml-1 -my-1"
+              />
             )}
           </Heading>
           {entry?.date && (
@@ -113,20 +144,28 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
             </div>
           ) : entry ? (
             <div className="space-y-5 px-6 py-5 sm:px-8">
+              {letter && (
+                <section className="space-y-3">
+                  <h3 className="font-serif text-lg font-medium text-fg">{letter.greeting}</h3>
+                  {letter.opening.map((paragraph, index) => (
+                    <Body key={index} as="p" className="font-serif">
+                      {paragraph}
+                    </Body>
+                  ))}
+                </section>
+              )}
               {entry.text.notices.map((notice, index) => (
                 <Alert key={index} role="note" title={notice.title}>
                   {notice.body}
                 </Alert>
               ))}
-              <Body as="p">{entry.text.summary}</Body>
+              {!letter && <Body as="p">{entry.text.summary}</Body>}
               {GROUP_ORDER.map((kind) => {
                 const group = entry.text.groups.find((g) => g.kind === kind);
                 if (!group) return null;
                 return (
                   <div key={kind}>
-                    <h3 className="text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-fg-muted">
-                      {groupLabel[kind]}
-                    </h3>
+                    <h3 className={GROUP_HEADING}>{groupLabel[kind]}</h3>
                     <ul
                       className={`mt-3 list-disc pl-[1.15em] marker:text-fg-subtle ${
                         kind === "new" ? "space-y-4" : "space-y-2.5"
@@ -147,6 +186,34 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
                   </div>
                 );
               })}
+              {entry.text.thanks.length > 0 && (
+                <div>
+                  <h3 className={GROUP_HEADING}>{t("update.whatsNewThanks")}</h3>
+                  <ul className="mt-3 space-y-2.5">
+                    {entry.text.thanks.map(({ name, body }) => (
+                      <li key={name} className="text-sm leading-relaxed text-fg-muted">
+                        <strong className="font-medium text-fg">
+                          {name}
+                          {leadIn}
+                        </strong>
+                        {body}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {letter && (
+                <section className="space-y-3 border-t border-border pt-5">
+                  {letter.closing.map((paragraph, index) => (
+                    <Body key={index} as="p" className="font-serif">
+                      {paragraph}
+                    </Body>
+                  ))}
+                  <Body as="p" className="text-right font-serif">
+                    {letter.signature}
+                  </Body>
+                </section>
+              )}
             </div>
           ) : (
             <Body as="p" className="px-6 py-5 sm:px-8">

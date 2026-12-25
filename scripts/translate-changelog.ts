@@ -47,10 +47,15 @@ const LOCALES: Record<string, string> = {
 type Entry = {
   version: string;
   date: string;
+  occasion?: string;
+  /** What opens and closes the release's letter. */
+  letter?: { greeting: string; opening: string[]; closing: string[]; signature: string };
   summary: string;
   /** Optional: what a reader must not miss in this release. */
   notices?: Array<{ title: string; body: string }>;
   groups: Array<{ kind: string; items: Array<{ title: string; body: string }> }>;
+  /** Readers whose reports are in the release. */
+  thanks?: Array<{ name: string; body: string }>;
 };
 
 function readEntries(locale: string): { data: Record<string, unknown>; entries: Entry[] } {
@@ -66,7 +71,8 @@ function buildPrompt(language: string, styleAnchor: Entry | undefined, entry: En
     "Rules:",
     "- Output ONLY the translated JSON object — no prose, no code fences.",
     '- Preserve the JSON structure and every key exactly. Never translate keys, "version", "date", or "kind" values.',
-    '- Translate only the human-readable values: "summary", "title", "body" (in "notices" as well as in "groups").',
+    '- Translate only the human-readable values: "summary", "title", "body" (in "notices" as well as in "groups"), the "greeting", "opening" and "closing" of the "letter", and each "body" in "thanks".',
+    '- The entry is a letter from the maker to the readers: keep its voice and its plainness. Copy "signature", "occasion" and every "name" unchanged.',
     '- Product name "ReadAware" stays in Latin script. UI terms should match the app\'s conventions visible in the style sample.',
     "- Tone: match the style sample — plain, precise, quietly enthusiastic release notes; no marketing fluff.",
     "- For Chinese and Japanese, use full-width CJK punctuation (，。：；！？——) exactly as the style sample does; never half-width commas or periods in prose.",
@@ -104,7 +110,10 @@ function sameShape(a: unknown, b: unknown): boolean {
 function validate(candidate: unknown, source: Entry): candidate is Entry {
   if (!sameShape(candidate, source)) return false;
   const entry = candidate as Entry;
-  if (entry.version !== source.version || entry.date !== source.date) return false;
+  if (entry.version !== source.version || entry.date !== source.date || entry.occasion !== source.occasion)
+    return false;
+  if (entry.letter?.signature !== source.letter?.signature) return false;
+  if (source.thanks?.some((thanks, i) => entry.thanks![i]!.name !== thanks.name)) return false;
   return entry.groups.every((group, i) => group.kind === source.groups[i]!.kind);
 }
 

@@ -35,7 +35,9 @@
     "whatsNewDone": "読書を続ける",
     "whatsNewNew": "新機能",
     "whatsNewImproved": "改善",
-    "whatsNewFixed": "修正"
+    "whatsNewFixed": "修正",
+    "whatsNewThanks": "ありがとうございます",
+    "letItSnow": "雪を降らせる"
   },
   "error": {
     "title": "読書の流れが中断されました。",

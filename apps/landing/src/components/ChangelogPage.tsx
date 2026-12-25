@@ -1,4 +1,5 @@
-import { Alert } from "@read-aware/ui";
+import { useEffect, useState } from "react";
+import { Alert, ChristmasTree, Snowfall } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useSiteCopy } from "../i18n/use-site-copy";
 import { useDocumentLang } from "../hooks/useDocumentLang";
@@ -14,16 +15,22 @@ import { SiteHeader } from "./SiteHeader";
 type ChangelogGroupKind = "new" | "improved" | "fixed";
 
 /**
- * The resource's shape, declared rather than inferred: a release's `notices`
- * are optional, and the JSON's inferred type only knows the keys some entry
- * happens to carry today.
+ * The resource's shape, declared rather than inferred: what only some releases
+ * have is optional, and the JSON's inferred type only knows the keys some
+ * entry happens to carry today.
  */
 type ChangelogEntry = {
   version: string;
   date: string;
   codename?: string;
+  /** A release made for a day worth marking; the app has its own list (version-codename.ts). */
+  occasion?: string;
+  /** What opens and closes a release told as a letter. */
+  letter?: { greeting: string; opening: readonly string[]; closing: readonly string[]; signature: string };
   summary: string;
   notices?: readonly { title: string; body: string }[];
+  /** Readers whose reports or ideas are in the release. */
+  thanks?: readonly { name: string; body: string }[];
   groups: readonly { kind: string; items: readonly { title?: string; body: string }[] }[];
 };
 
@@ -33,6 +40,14 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
   const copy = useSiteCopy("changelog");
   const entries: readonly ChangelogEntry[] = copy.entries;
 
+  // While the newest release is a Christmas one the page opens with a snowfall,
+  // once it runs in a browser; a tree brings another.
+  const [snowfalls, setSnowfalls] = useState(0);
+  const snowsFirst = entries[0]?.occasion === "christmas";
+  useEffect(() => {
+    if (snowsFirst) setSnowfalls(1);
+  }, [snowsFirst]);
+
   const groupHeading: Record<ChangelogGroupKind, string> = {
     new: strings.changelogNew,
     improved: strings.changelogImproved,
@@ -41,6 +56,7 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
 
   return (
     <div className="min-h-screen bg-paper text-fg">
+      <Snowfall falls={snowfalls} className="fixed" />
       <div className="mx-auto max-w-3xl px-6">
         <SiteHeader locale={locale} />
         <main className="max-w-[40rem] pb-12 pt-6 sm:pt-8">
@@ -54,6 +70,13 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
                   <h2 className="text-[1.375rem] font-medium tracking-tight">
                     {entry.version}
                     {entry.codename && <span className="ml-2 font-serif italic text-fg-muted">{entry.codename}</span>}
+                    {entry.occasion === "christmas" && (
+                      <ChristmasTree
+                        label={strings.changelogSnow}
+                        onPress={() => setSnowfalls((count) => count + 1)}
+                        className="ml-1 -my-1"
+                      />
+                    )}
                   </h2>
                   {/* The date is machine-readable for feeds and crawlers, and
                       rendered in the reader's own locale conventions. */}
@@ -75,6 +98,15 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
                   </a>
                 </div>
 
+                {entry.letter && (
+                  <div className="mt-5 space-y-3 leading-relaxed">
+                    <h3 className="text-lg font-medium">{entry.letter.greeting}</h3>
+                    {entry.letter.opening.map((paragraph, index) => (
+                      <p key={index}>{paragraph}</p>
+                    ))}
+                  </div>
+                )}
+
                 {/* What a reader must not miss leads the release, set apart
                     from its other changes — the app's update dialog does the same. */}
                 {entry.notices?.map((notice, index) => (
@@ -83,7 +115,7 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
                   </Alert>
                 ))}
 
-                <p className="mt-5 leading-relaxed text-fg-muted">{entry.summary}</p>
+                {!entry.letter && <p className="mt-5 leading-relaxed text-fg-muted">{entry.summary}</p>}
 
                 {entry.groups.map((group) => (
                   <div key={group.kind} className="mt-8">
@@ -119,6 +151,34 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
                     </ul>
                   </div>
                 ))}
+
+                {entry.thanks && (
+                  <div className="mt-8">
+                    <h3 className="text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-fg-muted">
+                      {strings.changelogThanks}
+                    </h3>
+                    <ul className="mt-3 space-y-2.5">
+                      {entry.thanks.map(({ name, body }) => (
+                        <li key={name} className="leading-relaxed text-fg-muted">
+                          <strong className="font-medium text-fg">
+                            {name}
+                            {copy.leadIn}
+                          </strong>
+                          {body}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {entry.letter && (
+                  <div className="mt-8 space-y-3 leading-relaxed">
+                    {entry.letter.closing.map((paragraph, index) => (
+                      <p key={index}>{paragraph}</p>
+                    ))}
+                    <p className="text-right">{entry.letter.signature}</p>
+                  </div>
+                )}
               </section>
             );
           })}

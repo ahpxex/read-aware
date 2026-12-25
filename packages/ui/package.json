@@ -10,6 +10,7 @@
     "./swipe": "./src/lib/swipe.ts",
     "./testing": "./tests/helpers/dom.ts",
     "./radius.css": "./src/radius.css",
+    "./snowfall.css": "./src/snowfall.css",
     "./touch-target.css": "./src/touch-target.css"
   },
   "scripts": {

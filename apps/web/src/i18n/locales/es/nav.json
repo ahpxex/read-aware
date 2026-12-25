@@ -35,7 +35,9 @@
     "whatsNewDone": "Seguir leyendo",
     "whatsNewNew": "Novedades",
     "whatsNewImproved": "Mejoras",
-    "whatsNewFixed": "Correcciones"
+    "whatsNewFixed": "Correcciones",
+    "whatsNewThanks": "Gracias a",
+    "letItSnow": "Que nieve"
   },
   "error": {
     "title": "Algo interrumpió el flujo de lectura.",

@@ -10,6 +10,8 @@
 @import "@read-aware/ui/radius.css";
 /* A fingertip's reach for controls drawn smaller than one (touch-target). */
 @import "@read-aware/ui/touch-target.css";
+/* The flakes of a holiday release (Snowfall). */
+@import "@read-aware/ui/snowfall.css";
 
 /* @read-aware/ui resolves through a node_modules symlink, which Tailwind v4
    skips by default — scan its source explicitly so utility classes used only

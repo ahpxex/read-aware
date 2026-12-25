@@ -82,3 +82,41 @@ test("a notice turned off in Settings is used up without showing", async () => {
   );
   expect(app.screen.queryByRole("dialog")).toBeNull();
 });
+
+test("a release told as a letter opens with its greeting and closes with thanks and a name", async () => {
+  const letter = {
+    greeting: "Hello!",
+    opening: ["Thank you for reading."],
+    closing: ["See you."],
+    signature: "A name",
+  };
+  const thanks = [{ name: "a-reader", body: "found the fault." }];
+  const groups = [{ kind: "fixed", items: [{ title: "The fault", body: "It is gone." }] }];
+  const text = { en: { letter, summary: "In a sentence.", groups, thanks } };
+  site = async () => new Response(JSON.stringify([{ version: "0.7.1", date: "2026-12-20", text }]));
+  await app.render(<WhatsNewDialog />);
+
+  const dialog = await app.screen.findByRole("dialog", { name: "ReadAware is now v0.7.1" });
+  await app.screen.findByRole("heading", { name: "Hello!" });
+  const words = dialog.textContent ?? "";
+  const places = ["Hello!", "Thank you for reading.", "It is gone.", "found the fault.", "See you.", "A name"].map(
+    (part) => words.indexOf(part),
+  );
+  expect(places).not.toContain(-1);
+  expect(places).toEqual(places.toSorted((a, b) => a - b));
+  expect(words).not.toContain("In a sentence.");
+  // An ordinary release: no tree, no snow.
+  expect(app.screen.queryByRole("button", { name: "Let it snow" })).toBeNull();
+});
+
+test("the Christmas release snows as its notice opens, and again from the tree beside its number", async () => {
+  app.native.answer("plugin:app|version", "0.7.2");
+  await app.render(<WhatsNewDialog />);
+  const dialog = await app.screen.findByRole("dialog", { name: "ReadAware is now v0.7.2" });
+
+  // Snow is hidden from the accessibility tree, so no role or name finds it.
+  const first = dialog.querySelector("[data-snowfall]");
+  expect(first).not.toBeNull();
+  await app.user.click(app.screen.getByRole("button", { name: "Let it snow" }));
+  expect(dialog.querySelector("[data-snowfall]")).not.toBe(first);
+});

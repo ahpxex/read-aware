@@ -141,4 +141,38 @@ describe("pickChangelogEntry", () => {
     expect(entry?.text.summary).toBe("A release.");
     expect(entry?.text.notices).toEqual([notice]);
   });
+
+  const text = { summary: "A release.", groups: [] };
+  const letter = { greeting: "Merry Christmas", opening: ["Thank you."], closing: ["See you."], signature: "P." };
+  const thanks = [{ name: "reader", body: "for the report." }];
+
+  test("a release told as a letter brings its words and thanks in the requested locale; an earlier one has none", () => {
+    const lettre = { ...letter, greeting: "Joyeux Noël", opening: ["Merci."], closing: ["À bientôt."] };
+    const merci = [{ name: "reader", body: "pour le signalement." }];
+    const registry = [
+      {
+        version: "0.7.2",
+        date: "2026-12-25",
+        text: { en: { ...text, letter, thanks }, fr: { ...text, letter: lettre, thanks: merci } },
+      },
+    ];
+    expect(pickChangelogEntry(registry, "0.7.2", "fr")?.text).toMatchObject({ letter: lettre, thanks: merci });
+    expect(pickChangelogEntry(REGISTRY, "0.4.2", "en")?.text).toMatchObject({ letter: null, thanks: [] });
+  });
+
+  test("a malformed letter or thanks falls back to English, which still carries them", () => {
+    const broken = [
+      { letter: null },
+      { letter: { ...letter, opening: "one" } },
+      { letter: { ...letter, closing: [1] } },
+      { letter: { greeting: "x" } },
+      { letter, thanks: [{ name: "reader" }] },
+    ];
+    for (const part of broken) {
+      const registry = [
+        { version: "0.7.2", date: "2026-12-25", text: { en: { ...text, letter, thanks }, de: { ...text, ...part } } },
+      ];
+      expect(pickChangelogEntry(registry, "0.7.2", "de")?.text).toMatchObject({ letter, thanks });
+    }
+  });
 });

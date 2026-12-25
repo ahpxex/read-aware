@@ -27,6 +27,8 @@ export { TextArea } from "./TextArea";
 export { Select } from "./Select";
 export { TitleButton } from "./TitleButton";
 export { Skeleton } from "./Skeleton";
+export { Snowfall } from "./Snowfall";
+export { ChristmasTree } from "./ChristmasTree";
 export { Toggle } from "./Toggle";
 export { IconButton, iconButtonClassName } from "./IconButton";
 export { Kbd } from "./Kbd";

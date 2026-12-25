@@ -37,7 +37,21 @@ export type ChangelogGroup = {
  */
 export type ChangelogNotice = { title: string; body: string };
 
+/**
+ * A release is told as a letter: a greeting and a few words open it, its
+ * changes are its body, and it closes with a few more words and a name.
+ */
+export type ChangelogLetter = { greeting: string; opening: string[]; closing: string[]; signature: string };
+
+/** A reader whose report or idea is in this release, and what came of it. */
+export type ChangelogThanks = { name: string; body: string };
+
 export type ChangelogEntryText = {
+  /** Null for the releases before 0.7.2, which open with their summary. */
+  letter: ChangelogLetter | null;
+  /** Empty when nobody's report went into the release. */
+  thanks: ChangelogThanks[];
+  /** The release in a sentence. A letter's opening stands in its place. */
   summary: string;
   /** Empty for most releases. */
   notices: ChangelogNotice[];
@@ -102,20 +116,46 @@ function parseNotices(value: unknown): ChangelogNotice[] | null {
   return notices;
 }
 
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((text) => typeof text === "string");
+
+/** Undefined when there is a letter that cannot be read; null when there is none. */
+function parseLetter(value: unknown): ChangelogLetter | null | undefined {
+  if (value === undefined) return null;
+  if (!isRecord(value)) return undefined;
+  const { greeting, opening, closing, signature } = value;
+  if (typeof greeting !== "string" || typeof signature !== "string") return undefined;
+  if (!isTextList(opening) || !isTextList(closing)) return undefined;
+  return { greeting, opening, closing, signature };
+}
+
+function parseThanks(value: unknown): ChangelogThanks[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return null;
+  const thanks: ChangelogThanks[] = [];
+  for (const one of value) {
+    if (!isRecord(one) || typeof one.name !== "string" || typeof one.body !== "string") return null;
+    thanks.push({ name: one.name, body: one.body });
+  }
+  return thanks;
+}
+
 function parseEntryText(value: unknown): ChangelogEntryText | null {
   if (!isRecord(value)) return null;
   if (typeof value.summary !== "string" || !Array.isArray(value.groups)) return null;
-  // A malformed notice rejects the locale like a malformed group does, so the
-  // reader falls back to English with the notice rather than losing it.
+  // A malformed notice, letter or thanks rejects the locale like a malformed
+  // group does, so the reader falls back to English with it rather than losing it.
   const notices = parseNotices(value.notices);
-  if (!notices) return null;
+  const letter = parseLetter(value.letter);
+  const thanks = parseThanks(value.thanks);
+  if (!notices || letter === undefined || !thanks) return null;
   const groups: ChangelogGroup[] = [];
   for (const group of value.groups) {
     const parsed = parseGroup(group);
     if (!parsed) return null;
     groups.push(parsed);
   }
-  return { summary: value.summary, notices, groups };
+  return { letter, thanks, summary: value.summary, notices, groups };
 }
 
 /**

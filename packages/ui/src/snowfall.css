@@ -1,0 +1,24 @@
+/*
+ * One flake of `Snowfall`: a box as tall as what it snows over, so its fall is
+ * measured in that height and stays a transform. It drifts a little on the way
+ * and is gone at both ends.
+ */
+@keyframes ra-snowfall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4%, 0);
+  }
+  12%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ra-snow-drift), 100%, 0) rotate(3deg);
+  }
+}
+
+@utility animate-snowfall {
+  opacity: 0;
+  animation: ra-snowfall var(--ra-snow-time) linear var(--ra-snow-delay) both;
+}

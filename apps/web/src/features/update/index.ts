@@ -10,6 +10,6 @@ export { WhatsNewDialog } from "./components/WhatsNewDialog";
 // the device preference in platform/update-channel).
 export { useSoftwareUpdate } from "./hooks/useSoftwareUpdate";
 export { describeUpdateFailure, type UpdateFailure } from "./lib/update-failure";
-export { versionCodename } from "./lib/version-codename";
+export { versionCodename, versionOccasion } from "./lib/version-codename";
 // Diagnostics name the running version.
 export { readCurrentAppVersion } from "./lib/software-update";

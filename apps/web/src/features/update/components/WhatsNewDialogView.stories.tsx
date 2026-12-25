@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import type { WhatsNewEntry } from "../lib/changelog-feed";
 import { WhatsNewDialogView } from "./WhatsNewDialogView";
 
@@ -7,6 +8,8 @@ const entry: WhatsNewEntry = {
   codename: "Cambria",
   date: "2026-09-20",
   text: {
+    letter: null,
+    thanks: [],
     summary: "A more capable reading companion, reliable offline progress, and more ways to make ReadAware your own.",
     notices: [],
     groups: [
@@ -114,6 +117,48 @@ export const WithNotice: Story = {
   },
 };
 
+/**
+ * A release told as a letter: the greeting opens it, the changes are its body,
+ * and thanks and a name close it. Made at Christmas, it has a tree beside its
+ * number and snows once as it opens; the tree brings another snowfall.
+ */
+export const ChristmasLetter: Story = {
+  args: {
+    version: "0.7.2",
+    codename: "Recalire",
+    entry: {
+      ...entry,
+      version: "0.7.2",
+      codename: "Recalire",
+      date: "2026-12-25",
+      text: {
+        ...entry.text,
+        letter: {
+          greeting: "A greeting stands here",
+          opening: [
+            "The first paragraph of a letter, at about the length a few sentences run to, so that its lines wrap.",
+            "A second, shorter one.",
+          ],
+          closing: ["A last sentence before the name."],
+          signature: "A name",
+        },
+        thanks: [
+          { name: "a-reader", body: "reported what went wrong, and it no longer does." },
+          { name: "another", body: "asked for something that is in this release." },
+        ],
+      },
+    },
+  },
+  play: async () => {
+    const dialog = within(document.body).getByRole("dialog");
+    await expect(within(dialog).queryByText(entry.text.summary)).toBeNull();
+    const [greeting, thanks] = ["A greeting stands here", "With thanks to"].map((name) =>
+      within(dialog).getByRole("heading", { name }),
+    );
+    await expect(greeting.compareDocumentPosition(thanks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
 /** A release with no codename — the version stands alone. */
 export const WithoutCodename: Story = {
   args: { codename: null, entry: { ...entry, codename: null } },
@@ -130,6 +175,8 @@ export const FixesOnly: Story = {
     entry: {
       ...entry,
       text: {
+        letter: null,
+        thanks: [],
         summary: "A maintenance release.",
         notices: [],
         groups: [entry.text.groups[2]],
@@ -144,6 +191,8 @@ export const UntitledItems: Story = {
     entry: {
       ...entry,
       text: {
+        letter: null,
+        thanks: [],
         summary: "A quiet release.",
         notices: [],
         groups: [

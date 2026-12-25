@@ -35,7 +35,9 @@
     "whatsNewDone": "繼續閱讀",
     "whatsNewNew": "新功能",
     "whatsNewImproved": "改進",
-    "whatsNewFixed": "修復"
+    "whatsNewFixed": "修復",
+    "whatsNewThanks": "感謝",
+    "letItSnow": "下一場雪"
   },
   "error": {
     "title": "有狀況打斷了閱讀流程。",

@@ -89,16 +89,23 @@ const CHANGELOG = SITE_RESOURCES.en.changelog.entries.map((entry, index) => ({
   text: Object.fromEntries(
     LOCALES.map(({ locale }) => {
       const localized = SITE_RESOURCES[locale].changelog.entries[index];
-      if (localized.version !== entry.version || (localized.notices?.length ?? 0) !== (entry.notices?.length ?? 0)) {
+      if (
+        localized.version !== entry.version ||
+        (localized.notices?.length ?? 0) !== (entry.notices?.length ?? 0) ||
+        (localized.thanks?.length ?? 0) !== (entry.thanks?.length ?? 0) ||
+        Boolean(localized.letter) !== Boolean(entry.letter)
+      ) {
         throw new Error(`Changelog resources drifted at ${locale}/${entry.version}`);
       }
-      // Notices are optional per release; the app's parser reads absent as none.
+      // The letter, thanks and notices are optional per release; the app's parser reads absent as none.
       return [
         locale,
         {
+          ...(localized.letter ? { letter: localized.letter } : {}),
           summary: localized.summary,
           ...(localized.notices?.length ? { notices: localized.notices } : {}),
           groups: localized.groups,
+          ...(localized.thanks?.length ? { thanks: localized.thanks } : {}),
         },
       ];
     }),

@@ -35,7 +35,9 @@
     "whatsNewDone": "Continuer la lecture",
     "whatsNewNew": "Nouveautés",
     "whatsNewImproved": "Améliorations",
-    "whatsNewFixed": "Corrections"
+    "whatsNewFixed": "Corrections",
+    "whatsNewThanks": "Merci à",
+    "letItSnow": "Faire neiger"
   },
   "error": {
     "title": "Un incident a interrompu le fil de lecture.",

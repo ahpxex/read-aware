@@ -184,14 +184,22 @@ export function createWebdavClient(options: WebdavClientOptions) {
   }
 
   /**
-   * MOVE an object onto another path, replacing whatever stands there in one
-   * step (`Overwrite: T`). `"unsupported"` from a server that does not
-   * implement MOVE (405, 501).
+   * MOVE an object onto another path in one step, replacing whatever stands
+   * there (`Overwrite: T`), or with `ifNoneMatch` only onto a free path: an
+   * object already there stays and answers `"exists"`. `"unsupported"` from a
+   * server that does not implement MOVE (405, 501).
    */
-  async function move(from: string[], to: string[]): Promise<"moved" | "unsupported"> {
+  async function move(
+    from: string[],
+    to: string[],
+    opts: { ifNoneMatch?: boolean } = {},
+  ): Promise<"moved" | "exists" | "unsupported"> {
     const url = urlFor(from);
-    const res = await request("MOVE", url, { headers: { destination: urlFor(to), overwrite: "T" } });
+    const res = await request("MOVE", url, {
+      headers: { destination: urlFor(to), overwrite: opts.ifNoneMatch ? "F" : "T" },
+    });
     if (res.status === 405 || res.status === 501) return "unsupported";
+    if (opts.ifNoneMatch && res.status === 412) return "exists";
     if (!res.ok) throw webdavError(res.status, "MOVE", url);
     return "moved";
   }

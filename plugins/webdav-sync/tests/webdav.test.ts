@@ -31,6 +31,28 @@ function sessionFor(server: FakeWebdav) {
   });
 }
 
+/** A session whose connection dies in the middle of every PUT; the server keeps
+ *  what arrived. */
+function tearing(server: FakeWebdav) {
+  return createWebdavTransportSession({
+    client: createWebdavClient({
+      baseUrl: BASE,
+      username: "reader",
+      password: "s3cret",
+      fetchFn: async (url, init = {}) => {
+        if (init.method === "PUT" && init.body instanceof Uint8Array) {
+          const body = init.body;
+          await server.fetchFn(url, { ...init, body: body.slice(0, body.length / 2) });
+          throw new TypeError("network connection lost mid-upload");
+        }
+        return server.fetchFn(url, init);
+      },
+      timeoutMs: 1_000,
+    }),
+    endpointId: "reader@dav.test/base",
+  });
+}
+
 const sealed = (id: string, deviceId = "dev-a"): SealedEventWire => ({
   id,
   hlc: { wallMs: 1, counter: 0, deviceId },
@@ -215,9 +237,36 @@ describe("transport session", () => {
     server.ignoreIfNoneMatch = true;
     const session = sessionFor(server);
     expect(await session.putMetaIfAbsent("keys", bytes("first"))).toBe("stored");
-    // The overwrite went through on the sloppy server, but the read-back
-    // compare still reports the loss instead of claiming the write stuck.
-    expect(await session.putMetaIfAbsent("keys", bytes("second"))).toBe("stored");
+    expect(await session.putMetaIfAbsent("keys", bytes("second"))).toBe("exists");
+    expect(new TextDecoder().decode((await session.getMeta("keys"))!)).toBe("first");
+    // Neither the winner's copy nor the loser's is left aside.
+    expect([...server.files.keys()]).toEqual(["base/meta/keys"]);
+  });
+
+  test("two devices setting up one empty folder at once both learn whose key stands", async () => {
+    const server = fakeWebdavServer();
+    server.ignoreIfNoneMatch = true;
+    const outcomes = await Promise.all(
+      ["first", "second"].map((key) => sessionFor(server).putMetaIfAbsent("keys", bytes(key))),
+    );
+    expect(outcomes.sort()).toEqual(["exists", "stored"]);
+  });
+
+  test("a key file whose upload dies half-way is not what the next device finds", async () => {
+    const server = fakeWebdavServer();
+    await expect(tearing(server).putMetaIfAbsent("keys", bytes("the folder's key"))).rejects.toThrow();
+    const next = sessionFor(server);
+    expect(await next.getMeta("keys")).toBeNull();
+    expect(await next.putMetaIfAbsent("keys", bytes("another key"))).toBe("stored");
+  });
+
+  test("a server without MOVE still refuses a second key when it honours a create-only PUT", async () => {
+    const server = fakeWebdavServer();
+    server.noMove = true;
+    const session = sessionFor(server);
+    expect(await session.putMetaIfAbsent("keys", bytes("first"))).toBe("stored");
+    expect(await session.putMetaIfAbsent("keys", bytes("second"))).toBe("exists");
+    expect([...server.files.keys()]).toEqual(["base/meta/keys"]);
   });
 
   test("event batches round-trip and list densely per device", async () => {
@@ -321,27 +370,10 @@ describe("transport session", () => {
   test("an upload torn half-way never tears what another upload of the same key wrote", async () => {
     const server = fakeWebdavServer();
     const first = sessionFor(server);
-    // The other device's connection dies mid-PUT; the server keeps what arrived.
-    const tearing = createWebdavTransportSession({
-      client: createWebdavClient({
-        baseUrl: BASE,
-        username: "reader",
-        password: "s3cret",
-        fetchFn: async (url, init = {}) => {
-          if (init.method === "PUT" && init.body instanceof Uint8Array) {
-            const body = init.body;
-            await server.fetchFn(url, { ...init, body: body.slice(0, body.length / 2) });
-            throw new TypeError("network connection lost mid-upload");
-          }
-          return server.fetchFn(url, init);
-        },
-        timeoutMs: 1_000,
-      }),
-      endpointId: "reader@dav.test/base",
-    });
+    const other = tearing(server);
     await first.putBlobPart("userfont:same", 0, 2, bytes("part-0 from the first"));
-    await expect(tearing.putBlobPart("userfont:same", 0, 2, bytes("part-0 from the other"))).rejects.toThrow();
-    await expect(tearing.putBlob("cover:same", bytes("a cover from the other"))).rejects.toThrow();
+    await expect(other.putBlobPart("userfont:same", 0, 2, bytes("part-0 from the other"))).rejects.toThrow();
+    await expect(other.putBlob("cover:same", bytes("a cover from the other"))).rejects.toThrow();
     await first.putBlobPart("userfont:same", 1, 2, bytes("part-1"));
     await first.commitBlob("userfont:same", 2);
     await first.putBlob("cover:same", bytes("a cover from the first"));

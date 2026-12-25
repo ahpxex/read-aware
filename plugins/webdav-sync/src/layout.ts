@@ -9,8 +9,8 @@
  *   blobs/<encoded-key>             a blob's main object (v1 seal or v2
  *                                   descriptor)
  *   blobs/<encoded-key>.parts/<i>   sealed parts of a chunked blob
- *   staging/<session>-<n>           a blob object being written; it is moved
- *                                   whole onto its place in blobs/ (see
+ *   staging/<session>-<n>           a blob or meta object being written; it is
+ *                                   moved whole onto its place (see
  *                                   transport.ts), so a write that dies
  *                                   half-way only ever tears a staged copy
  *

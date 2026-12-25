@@ -10,7 +10,10 @@
  *  - a listed batch that cannot be read whole (404, or bytes that are not yet
  *    a complete JSON document) is reported as unreadable, never as empty: the
  *    host retries it and alone decides when it has been abandoned;
- *  - `putMetaIfAbsent` is first-writer-wins;
+ *  - `putMetaIfAbsent` is first-writer-wins. Two devices setting up one empty
+ *    folder must end with one key between them, and not every server honours a
+ *    create-only PUT, so the object is moved into place too, onto a free path
+ *    only (specs/sync/transport-keys.qnt);
  *  - every object in the blobs tree is replaced only whole: it is written to
  *    a path no other write uses (staging/, see layout.ts) and then moved onto
  *    its place. A PUT that dies half-way on a server that keeps what arrived
@@ -72,23 +75,27 @@ export function createWebdavTransportSession(options: {
   /** Null until the server has answered a MOVE. */
   let moves: boolean | null = null;
 
-  /** Put `bytes` at `path` in one step (see the module comment). */
-  async function publish(path: string[], bytes: Uint8Array): Promise<void> {
+  /** Put `bytes` at `path` in one step (see the module comment); with
+   *  `ifNoneMatch`, only where nothing stands yet. */
+  async function publish(
+    path: string[],
+    bytes: Uint8Array,
+    opts: { ifNoneMatch?: boolean } = {},
+  ): Promise<"stored" | "exists"> {
     if (moves !== false) {
       writes += 1;
       const staged = stagedPath(session, writes);
       await client.ensureCollections([STAGING_DIR]);
       await client.put(staged, bytes);
       await client.ensureCollections(path.slice(0, -1));
-      if ((await client.move(staged, path)) === "moved") {
-        moves = true;
-        return;
-      }
-      moves = false;
+      const outcome = await client.move(staged, path, opts);
+      moves = outcome !== "unsupported";
+      if (outcome === "moved") return "stored";
       await client.remove(staged);
+      if (outcome === "exists") return "exists";
     }
     await client.ensureCollections(path.slice(0, -1));
-    await client.put(path, bytes);
+    return client.put(path, bytes, opts);
   }
 
   return {
@@ -101,12 +108,11 @@ export function createWebdavTransportSession(options: {
 
     async putMetaIfAbsent(name, bytes) {
       const path = metaPath(name);
-      await client.ensureCollections(path.slice(0, -1));
-      const outcome = await client.put(path, bytes, { ifNoneMatch: true });
-      if (outcome === "exists") return "exists";
-      // Servers that ignore If-None-Match overwrite instead of refusing; the
-      // read-back tells whether OUR bytes are what actually stands. (Equal
-      // bytes from a lost race are indistinguishable — and interchangeable.)
+      if ((await publish(path, bytes, { ifNoneMatch: true })) === "exists") return "exists";
+      // A server without MOVE that also ignores If-None-Match overwrites
+      // instead of refusing; the read-back tells whether OUR bytes are what
+      // stands. (Equal bytes from a lost race are indistinguishable, and
+      // interchangeable.)
       const stored = await client.get(path);
       return stored && bytesEqual(stored, bytes) ? "stored" : "exists";
     },
@@ -165,11 +171,15 @@ export function createWebdavTransportSession(options: {
       }
     },
 
-    putBlob: (key, bytes) => publish(blobMainPath(key), bytes),
+    async putBlob(key, bytes) {
+      await publish(blobMainPath(key), bytes);
+    },
 
     getBlob: (key) => client.get(blobMainPath(key)),
 
-    putBlobPart: (key, index, _parts, bytes) => publish(blobPartPath(key, index), bytes),
+    async putBlobPart(key, index, _parts, bytes) {
+      await publish(blobPartPath(key, index), bytes);
+    },
 
     async commitBlob(key, parts) {
       const files = (await client.listChildren(blobPartsDir(key))) ?? [];

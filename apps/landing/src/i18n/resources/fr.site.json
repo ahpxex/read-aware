@@ -175,6 +175,142 @@
     "leadIn": " : ",
     "entries": [
       {
+        "version": "0.7.2",
+        "date": "2026-12-25",
+        "codename": "Recalire",
+        "occasion": "christmas",
+        "letter": {
+          "greeting": "Joyeux Noël !",
+          "opening": [
+            "Merci d'avoir lu avec ReadAware cette année. C'était au départ une petite liseuse, et si ReadAware est ce qu'il est aujourd'hui, c'est que vous avez été nombreux à continuer de l'utiliser et à nous écrire ce qui n'allait pas.",
+            "Cette version est pour l'essentiel la réponse à ces messages : elle est plus légère, plus stable, et sur téléphone, elle s'utilise enfin bien d'une seule main. Voici ce qui a changé."
+          ],
+          "closing": [
+            "Si quelque chose gêne encore votre lecture, écrivez-nous. Nous lisons chaque message.",
+            "Nous vous souhaitons une soirée tranquille, quelque chose de chaud à boire, et un livre que vous n'aurez pas envie de refermer. À l'année prochaine."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "Une version de Noël : la navigation à portée de pouce sur téléphone, des questions qui deviennent des notes sur le livre, un dossier de votre choix pour vos livres, et bien moins de mémoire pour les PDF scannés et les grandes bibliothèques.",
+        "notices": [
+          {
+            "title": "Sur téléphone, la navigation est en bas",
+            "body": "Bibliothèque, Agent et Notes sont passés du coin supérieur gauche au bas de l'écran. Pour les retrouver en haut, ouvrez Paramètres → Personnaliser → Navigation principale et réglez Position sur En haut."
+          },
+          {
+            "title": "Le mode défilement n'a plus d'en-tête ni de pied de page",
+            "body": "Un livre en défilement remplit désormais toute la fenêtre avec son texte. Pour les faire revenir, activez « En-tête et pied de page en défilement » dans les réglages d'apparence du lecteur."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Navigation sur téléphone",
+                "body": "Bibliothèque, Agent et Notes se trouvent en bas de l'écran, et un balayage latéral passe à la page voisine."
+              },
+              {
+                "title": "Les questions sont des notes",
+                "body": "Un passage sur lequel vous posez une question garde une ligne pointillée qui ouvre vos questions et leurs réponses, et elles figurent avec les notes du livre."
+              },
+              {
+                "title": "Marquer une réponse et y répondre",
+                "body": "Sélectionnez des mots dans une réponse pour les surligner ou les souligner, ou pour répondre précisément à ces mots. Votre dernière question peut être modifiée et reposée."
+              },
+              {
+                "title": "Choisir où sont conservés les livres",
+                "body": "Paramètres → Données et synchronisation → Emplacement des livres déplace vos fichiers de livres vers n'importe quel dossier, y compris un disque externe, pendant que vous continuez à lire."
+              },
+              {
+                "title": "Exporter les notes en Markdown",
+                "body": "La page Notes enregistre les notes qu'elle liste dans un fichier Markdown."
+              },
+              {
+                "title": "Garder un livre supprimé ailleurs",
+                "body": "Si un autre appareil supprime le livre que vous lisez, il reste ouvert et propose de le conserver, avec tout ce que vous y avez écrit."
+              },
+              {
+                "title": "Les rappels sont une extension",
+                "body": "Les rappels de lecture sont désormais une extension intégrée. Si vous ne les utilisez pas, désactivez-la dans Paramètres → Extensions ; vos rappels sont conservés."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Mémoire",
+                "body": "Lire un PDF scanné n'occupe plus qu'une fraction de la mémoire d'avant, et un livre que vous avez quitté rend sa mémoire au bout de quelques minutes."
+              },
+              {
+                "title": "Grandes bibliothèques",
+                "body": "Des étagères et des listes de notes de plusieurs milliers défilent sans à-coups, des dossiers entiers s'importent sans ralentir l'application, et les très longs chapitres s'ouvrent bien plus vite."
+              },
+              {
+                "title": "La lecture sur téléphone",
+                "body": "Les en-têtes se tournent avec la page, le texte en défilement va jusqu'aux bords, la discussion a une page qui lui est propre, et tout se tient à l'écart des encoches, des barres système et du clavier."
+              },
+              {
+                "title": "Plus doux pour les yeux et les mains",
+                "body": "Le texte a plus de contraste en clair comme en sombre, les commandes sont plus faciles à toucher, et une plus grande partie de l'application fonctionne au clavier ou avec un lecteur d'écran."
+              },
+              {
+                "title": "Des messages plus clairs",
+                "body": "Quand quelque chose échoue, ReadAware dit pourquoi en mots simples, et ne propose de réessayer que lorsque cela peut aider."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Synchronisation",
+                "body": "Deux appareils modifiant simultanément le même livre, la même collection ou les mêmes étiquettes ne perdent plus de changements et ne ramènent plus ceux qui avaient été supprimés, et un grand dossier WebDAV achève sa synchronisation."
+              },
+              {
+                "title": "Livres venus d'autres applications",
+                "body": "Sur iPhone et Android, un livre ouvert dans ReadAware ou partagé vers ReadAware depuis une autre application s'ouvre."
+              },
+              {
+                "title": "Zoom des PDF",
+                "body": "Un pincement agrandit autour du point situé sous vos doigts."
+              },
+              {
+                "title": "Conversations",
+                "body": "Chaque conversation conserve son propre message non envoyé, et une réponse qui n'a pas pu être enregistrée reste à l'écran avec un bouton Réessayer."
+              },
+              {
+                "title": "Notes",
+                "body": "Une note encore en cours d'écriture à la fermeture du livre est enregistrée."
+              },
+              {
+                "title": "Sauvegardes",
+                "body": "Une bibliothèque contenant des livres issus d'une extension peut de nouveau être sauvegardée entièrement."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "gt-sun",
+            "body": "a signalé que l'utilisation de la mémoire était bien trop élevée. Les pages des PDF n'étaient jamais libérées une fois lues ; elles le sont désormais."
+          },
+          {
+            "name": "xiachen093-art",
+            "body": "a repéré, avec des photos, que le mode deux pages sur un grand écran Android masquait des lignes et refusait de tourner la page avec le panneau IA épinglé. Les deux sont corrigés, tout comme l'apparence de l'application sur les anciens WebView d'Android."
+          },
+          {
+            "name": "Gookioge",
+            "body": "a demandé un endroit autre que le disque système pour une grande collection. « Emplacement des livres » est la réponse."
+          },
+          {
+            "name": "balanqinnew",
+            "body": "a demandé des notes exportables indépendamment. Elles s'exportent désormais en Markdown."
+          }
+        ]
+      },
+      {
         "version": "0.7.1",
         "date": "2026-12-20",
         "codename": "Recalire",

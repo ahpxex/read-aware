@@ -175,6 +175,142 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.7.2",
+        "date": "2026-12-25",
+        "codename": "Recalire",
+        "occasion": "christmas",
+        "letter": {
+          "greeting": "Merry Christmas!",
+          "opening": [
+            "Thank you for reading with ReadAware this year. It began as a small reader, and it is what it is now because so many of you kept using it, and wrote to say what was wrong with it.",
+            "This release is mostly the answer to those messages: it is lighter, it is steadier, and on a phone it finally sits well in one hand. Here is what changed."
+          ],
+          "closing": [
+            "If something still gets in the way of your reading, write to us. We read every message.",
+            "May you have a quiet evening, something warm to drink, and a book you don't want to put down. See you in the new year."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "A Christmas release: navigation within a thumb's reach on phones, questions that become notes on the book, a folder of your choice for your books, and far less memory for scanned PDFs and large libraries.",
+        "notices": [
+          {
+            "title": "On phones, the navigation is at the bottom",
+            "body": "Library, Agent and Notes moved from the top left to the bottom of the screen. To have them back at the top, open Settings → Customize → Primary navigation and set Position to Top."
+          },
+          {
+            "title": "Scroll mode has no header or footer",
+            "body": "A scrolled book now fills the whole window with text. To bring them back, turn on Header and footer in scroll mode in the reader's appearance controls."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Phone navigation",
+                "body": "Library, Agent and Notes sit at the bottom of the screen, and a swipe sideways turns to the page beside."
+              },
+              {
+                "title": "Questions are notes",
+                "body": "A passage you ask about keeps a dashed line that opens your questions and their answers, and they are listed with the book's notes."
+              },
+              {
+                "title": "Mark and answer a reply",
+                "body": "Select words in an answer to highlight or underline them, or to reply to exactly those words. Your last question can be edited and asked again."
+              },
+              {
+                "title": "Choose where books are kept",
+                "body": "Settings → Data & Sync → Book location moves your book files to any folder, an external drive included, while you keep reading."
+              },
+              {
+                "title": "Export notes as Markdown",
+                "body": "The Notes page saves the notes it lists as a Markdown file."
+              },
+              {
+                "title": "Keep a book removed elsewhere",
+                "body": "If another device removes the book you are reading, it stays open and offers to keep it, with everything you wrote in it."
+              },
+              {
+                "title": "Reminders are a plugin",
+                "body": "Reading reminders are now a built-in plugin. If you don't use them, turn it off in Settings → Plugins; your reminders are kept."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Memory",
+                "body": "Reading a scanned PDF takes a fraction of the memory it did, and a book you left gives its memory back after a few minutes."
+              },
+              {
+                "title": "Large libraries",
+                "body": "Shelves and note lists of thousands scroll smoothly, whole folders import without holding up the app, and very long chapters open much faster."
+              },
+              {
+                "title": "Reading on a phone",
+                "body": "Headers turn with the page, scrolled text runs to the edges, the chat has a page of its own, and everything keeps clear of notches, system bars and the keyboard."
+              },
+              {
+                "title": "Easier on eyes and hands",
+                "body": "Text has more contrast in light and dark, controls are easier to tap, and more of the app works with a keyboard or a screen reader."
+              },
+              {
+                "title": "Clearer messages",
+                "body": "When something fails, ReadAware says why in plain words, and offers a retry only when one can help."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Sync",
+                "body": "Two devices changing the same book, collection or tags at once no longer lose changes or bring removed ones back, and a large WebDAV folder finishes syncing."
+              },
+              {
+                "title": "Books from other apps",
+                "body": "On iPhone and Android, a book opened in or shared to ReadAware from another app opens."
+              },
+              {
+                "title": "PDF zoom",
+                "body": "A pinch zooms around the point under your fingers."
+              },
+              {
+                "title": "Conversations",
+                "body": "Each conversation keeps its own unsent message, and a reply that could not be saved stays on screen with a retry."
+              },
+              {
+                "title": "Notes",
+                "body": "A note still being written when the book closes is saved."
+              },
+              {
+                "title": "Backups",
+                "body": "A library with books from a plugin can be fully backed up again."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "gt-sun",
+            "body": "reported that memory use was far too high. PDF pages were never let go once read; now they are."
+          },
+          {
+            "name": "xiachen093-art",
+            "body": "found, with photos, that two-page mode on a large Android screen hid lines and would not turn the page with the AI panel pinned. Both are fixed, and so is the look of the app on older Android WebViews."
+          },
+          {
+            "name": "Gookioge",
+            "body": "asked for a place other than the system drive for a large collection. Book location is the answer."
+          },
+          {
+            "name": "balanqinnew",
+            "body": "asked for notes that can be exported on their own. Markdown is there now."
+          }
+        ]
+      },
+      {
         "version": "0.7.1",
         "date": "2026-12-20",
         "codename": "Recalire",

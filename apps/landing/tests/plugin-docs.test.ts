@@ -212,4 +212,5 @@ test("minimal command example typechecks against the actual public PluginModule"
   // Check only the example: diagnosing every contract and core file first cost seconds on CI.
   const errors = ts.getPreEmitDiagnostics(program, program.getSourceFile(file));
   expect(errors.map((error) => ts.flattenDiagnosticMessageText(error.messageText, "\n"))).toEqual([]);
-});
+  // The compiler loads TypeScript's own library first, which alone can take 5 s on a busy CI runner.
+}, 60_000);

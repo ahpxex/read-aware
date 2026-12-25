@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { BookContentCache } from "./book-content-cache";
 
 type Book = { id: string; claims: number; closed: boolean };
@@ -95,6 +95,31 @@ test("content that is not kept is closed with its last lease", async () => {
   await tick();
   expect(book.closed).toBe(true);
   expect((await h.cache.acquire("v")).content.book).not.toBe(book);
+});
+
+test("a kept book nobody asks for is closed after some minutes, and one asked for again is not", async () => {
+  jest.useFakeTimers();
+  try {
+    const h = harness();
+    const lease = await h.cache.acquire("a");
+    const book = lease.content.book;
+    // However long it is held.
+    jest.advanceTimersByTime(60 * 60_000);
+    await lease.release();
+    jest.advanceTimersByTime(90_000);
+    const again = await h.cache.acquire("a");
+    expect(again.content.book).toBe(book);
+    // The time it was kept before does not count while it is in use, nor after.
+    jest.advanceTimersByTime(90_000);
+    await again.release();
+    jest.advanceTimersByTime(90_000);
+    expect(book.closed).toBe(false);
+    jest.advanceTimersByTime(60_000);
+    expect(book.closed).toBe(true);
+    expect((await h.cache.acquire("a")).content.book).not.toBe(book);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("only the most recently used books stay kept; one asked for again is not pushed out by the release before it", async () => {

@@ -6,7 +6,9 @@
  *
  * - The first lease starts the preparation; the others join it.
  * - A released book whose content is kept (`keepIdle`) stays prepared, the
- *   most recently used few, so asking again does not prepare it again.
+ *   most recently used few and each for a few minutes, so asking again does
+ *   not prepare it again, and a book nobody asks for does not hold its parsed
+ *   document (some 60 MB for a long PDF) until the app is quit.
  * - Content that is no longer the book's — another identity, another file
  *   under the same id, an explicit `retire` — is replaced for new leases.
  *   Whoever still holds the earlier preparation keeps a working book until
@@ -54,7 +56,12 @@ type Entry<Book, Identity> = {
   /** Content handed in from outside (see `adopt`): never the cache's to close or keep. */
   adopted: boolean;
   fetchMissing: boolean;
+  /** Runs while the entry is idle, and drops it. */
+  expiry?: ReturnType<typeof setTimeout>;
 };
+
+const KEPT_IDLE = 2;
+const KEPT_IDLE_MS = 2 * 60_000;
 
 export class BookContentCache<Book, Identity> {
   private readonly current = new Map<string, Entry<Book, Identity>>();
@@ -63,15 +70,15 @@ export class BookContentCache<Book, Identity> {
 
   constructor(
     private readonly deps: BookContentCacheDependencies<Book, Identity>,
-    private readonly keptIdle = 2,
+    private readonly keptIdle = KEPT_IDLE,
+    private readonly keptIdleMs = KEPT_IDLE_MS,
   ) {}
 
   private drop(entry: Entry<Book, Identity>): void {
     if (entry.dropped) return;
     entry.dropped = true;
     if (this.current.get(entry.bookId) === entry) this.current.delete(entry.bookId);
-    const at = this.idle.indexOf(entry);
-    if (at >= 0) this.idle.splice(at, 1);
+    this.leaveIdle(entry);
     const hold = entry.hold;
     entry.hold = undefined;
     if (hold) void hold().catch((error: unknown) => this.deps.warn("Could not close a prepared book", error));
@@ -85,6 +92,11 @@ export class BookContentCache<Book, Identity> {
 
   private claim(entry: Entry<Book, Identity>): void {
     entry.leases++;
+    this.leaveIdle(entry);
+  }
+
+  private leaveIdle(entry: Entry<Book, Identity>): void {
+    clearTimeout(entry.expiry);
     const at = this.idle.indexOf(entry);
     if (at >= 0) this.idle.splice(at, 1);
   }
@@ -96,6 +108,7 @@ export class BookContentCache<Book, Identity> {
       return;
     }
     this.idle.push(entry);
+    entry.expiry = setTimeout(() => this.drop(entry), this.keptIdleMs);
     while (this.idle.length > this.keptIdle) this.drop(this.idle[0]!);
   }
 

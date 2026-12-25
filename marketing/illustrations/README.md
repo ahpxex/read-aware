@@ -53,13 +53,15 @@ edition before importing.
 
 - `mac-{light,dark}.webp`: the shelf in an isolated instance on macOS, 1060 x
   770 at 2x.
-- `ipad.webp`: iPad Pro 11-inch simulator, chapter I, Literata on Warm. The
-  dark hero uses it too.
+- `ipad-{light,dark}.webp`: iPad Pro 11-inch simulator, chapter I, Literata.
 - `android-{light,dark}.webp`: Pixel 7 emulator, Android 16.
 - `reader-{light,dark}.webp`, `agent-{light,dark}.webp`,
   `plugins-{light,dark}.webp`: isolated instances on macOS, 600 x 640 at 2x. The
-  reader is in Sentence Reader on the opening sentence, Literata, on Warm and on
-  Dark; the plugins are the built-in ones of a fresh profile.
+  reader is in Sentence Reader on the opening sentence, Literata, one page at a
+  time; the plugins are the built-in ones of a fresh profile.
+
+Page colors are Light and Dark, never the app's default Warm: the website and
+GitHub are white or dark, and a warm page looks yellow between them.
 
 Both questions were asked once, and the answers are the model's own (DeepSeek
 V4.1 Flash).

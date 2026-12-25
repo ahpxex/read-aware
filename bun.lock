@@ -189,9 +189,9 @@
       "name": "@read-aware/agent",
       "version": "0.1.0",
       "dependencies": {
-        "@earendil-works/pi-agent-core": "^1.8.0",
-        "@earendil-works/pi-ai": "^1.8.0",
-        "@earendil-works/pi-schema": "^1.8.0",
+        "@earendil-works/pi-agent-core": "^1.11.0",
+        "@earendil-works/pi-ai": "^1.11.0",
+        "@earendil-works/pi-schema": "^1.11.0",
         "@read-aware/core": "workspace:*",
       },
       "devDependencies": {
@@ -383,10 +383,10 @@
   },
   "patchedDependencies": {
     "@anthropic-ai/sdk@0.129.0": "patches/@anthropic-ai%2Fsdk@0.129.0.patch",
-    "@earendil-works/pi-schema@1.8.0": "patches/@earendil-works%2Fpi-schema@1.8.0.patch",
     "mdast-util-gfm-autolink-literal@2.0.1": "patches/mdast-util-gfm-autolink-literal@2.0.1.patch",
+    "@earendil-works/pi-ai@1.11.0": "patches/@earendil-works%2Fpi-ai@1.11.0.patch",
     "openai@7.59.0": "patches/openai@7.59.0.patch",
-    "@earendil-works/pi-ai@1.8.0": "patches/@earendil-works%2Fpi-ai@1.8.0.patch",
+    "@earendil-works/pi-schema@1.11.0": "patches/@earendil-works%2Fpi-schema@1.11.0.patch",
   },
   "packages": {
     "@adobe/css-tools": ["@adobe/css-tools@4.4.4", "", {}, "sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg=="],
@@ -553,13 +553,13 @@
 
     "@csstools/utilities": ["@csstools/utilities@3.0.0", "", { "peerDependencies": { "postcss": "^8.4" } }, "sha512-etDqA/4jYvOGBM6yfKCOsEXfH96BKztZdgGmGqKi2xHnDe0ILIBraRspwgYatJH9JsCZ5HCGoCst8w18EKOAdg=="],
 
-    "@earendil-works/pi-agent-core": ["@earendil-works/pi-agent-core@1.8.0", "", { "dependencies": { "@earendil-works/pi-ai": "1.8.0", "@earendil-works/pi-schema": "1.8.0" } }, "sha512-IPhSF+FRO3aM8A2ClvPeCI69Ysdws9LjZGPSlE6ynn4wFpuovaxT2ANZtELUffpAUn6eOrBT9YOioLiW73I0OQ=="],
+    "@earendil-works/pi-agent-core": ["@earendil-works/pi-agent-core@1.11.0", "", { "dependencies": { "@earendil-works/pi-ai": "1.11.0", "@earendil-works/pi-schema": "1.11.0" } }, "sha512-boAyTmukKuMKiLKhwI23OOiJhADYvlEW7S+hgvZwuSUTwjeBQnuYvfGS6thK02ea5aT9jG3/qX2VEZWhfGKa0A=="],
 
-    "@earendil-works/pi-ai": ["@earendil-works/pi-ai@1.8.0", "", { "dependencies": { "@anthropic-ai/sdk": "0.129.0", "@aws-sdk/client-bedrock-runtime": "3.1127.0", "@aws-sdk/credential-provider-node": "3.972.82", "@earendil-works/pi-schema": "1.8.0", "@earendil-works/pi-telemetry": "1.8.0", "@google/genai": "3.6.1", "@smithy/node-http-handler": "4.12.1", "http-proxy-agent": "9.1.0", "https-proxy-agent": "9.1.0", "openai": "7.59.0", "partial-json": "0.1.7" }, "bin": { "pi-ai": "dist/cli.js" } }, "sha512-piJgd8RcoF4AmGB2wHXdefCa7ERua9bgnTZTTJNaEfgiTt8Q3mAcvVWSavEk43/S9WG58lK8O36RTJty6EFUDw=="],
+    "@earendil-works/pi-ai": ["@earendil-works/pi-ai@1.11.0", "", { "dependencies": { "@anthropic-ai/sdk": "0.129.0", "@aws-sdk/client-bedrock-runtime": "3.1127.0", "@aws-sdk/credential-provider-node": "3.972.82", "@earendil-works/pi-schema": "1.11.0", "@earendil-works/pi-telemetry": "1.11.0", "@google/genai": "3.6.1", "@smithy/node-http-handler": "4.12.1", "http-proxy-agent": "9.1.0", "https-proxy-agent": "9.1.0", "openai": "7.59.0", "partial-json": "0.1.7" }, "bin": { "pi-ai": "dist/cli.js" } }, "sha512-6quCF6jSNXafeD/zgE7rZR8dahTE31w+UQ4WRCzCxqi3Yuzv3dZrtDbmuwV/QfgCWxUJktvwAGWCRYfvbClyjQ=="],
 
-    "@earendil-works/pi-schema": ["@earendil-works/pi-schema@1.8.0", "", {}, "sha512-RMqRvlbCUIhTDBd9Jlqpyr2Yn07cDncq0CGGeworZP3Ic/MvEspEnK6zbu+KtCzIO5jfVJ3JJqDFICUXOi7QYg=="],
+    "@earendil-works/pi-schema": ["@earendil-works/pi-schema@1.11.0", "", {}, "sha512-x2wQrUxVFrieosCDYMOIgZ7OABBbVVTjnpA4nl68yqAiiYE8vY6MwHEzP4kDwBBirbui1EijceexZCqbrit6XA=="],
 
-    "@earendil-works/pi-telemetry": ["@earendil-works/pi-telemetry@1.8.0", "", {}, "sha512-jqDSA1DXSS7zBdXQGZENjqbs9aG0ph4uqjuCzcYqPmYBUJiAontFUvjTH44MCb4TdHrf4JsjAg+v5Jh6MSDTjA=="],
+    "@earendil-works/pi-telemetry": ["@earendil-works/pi-telemetry@1.11.0", "", {}, "sha512-vMX/Y+T+M55ei6l8P5VSteFDLsUHCiAV9CuBob3+H9vTXfDNbABao8qZxTtc+hPMqT+i90A/BuwH5B/DEfqDfg=="],
 
     "@emnapi/core": ["@emnapi/core@1.9.2", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.1", "tslib": "^2.4.0" } }, "sha512-UC+ZhH3XtczQYfOlu3lNEkdW/p4dsJ1r/bP7H8+rhao3TTTMO1ATq/4DdIi23XuGoFY+Cz0JmCbdVl0hz9jZcA=="],
 

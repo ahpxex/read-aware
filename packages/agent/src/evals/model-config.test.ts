@@ -47,9 +47,10 @@ test("an eval with no provider named runs DeepSeek's own flash model", () => {
   }
 });
 
-const museEmber = {
-  id: "meta/muse-ember-1.1",
-  name: "Muse Ember 1.1",
+// An invented id: a real one stops being remote-only once a pi release bundles it.
+const remoteOnly = {
+  id: "example/remote-only-model",
+  name: "Remote-only Model",
   api: "anthropic-messages",
   baseUrl: "https://ai-gateway.vercel.sh",
   provider: "vercel-ai-gateway",
@@ -63,16 +64,21 @@ const museEmber = {
 
 test("a model only the remote catalog knows takes the descriptor the app would use", async () => {
   const registry = evalProviderRegistry();
-  expect(registry.getModel("vercel-ai-gateway", museEmber.id)).toBeUndefined();
+  expect(registry.getModel("vercel-ai-gateway", remoteOnly.id)).toBeUndefined();
   const requested: string[] = [];
-  await includeRemoteCatalogModel(registry, "vercel-ai-gateway", museEmber.id, async (url) => {
+  await includeRemoteCatalogModel(registry, "vercel-ai-gateway", remoteOnly.id, async (url) => {
     requested.push(url);
-    return Response.json([museEmber]);
+    return Response.json([remoteOnly]);
   });
   expect(requested).toEqual(["https://pi.dev/api/models/providers/vercel-ai-gateway"]);
   const account = { kind: "api-key", provider: "vercel-ai-gateway", apiKey: "test" } as const;
-  const resolved = createModelResolver(account, { smart: museEmber.id, fast: museEmber.id }, registry)("smart");
-  expect(resolved).toMatchObject({ id: museEmber.id, reasoning: true, maxTokens: 1_048_576, input: ["text", "image"] });
+  const resolved = createModelResolver(account, { smart: remoteOnly.id, fast: remoteOnly.id }, registry)("smart");
+  expect(resolved).toMatchObject({
+    id: remoteOnly.id,
+    reasoning: true,
+    maxTokens: 1_048_576,
+    input: ["text", "image"],
+  });
   // The bundled inventory is kept alongside it.
   expect(registry.getModels("vercel-ai-gateway").length).toBeGreaterThan(1);
 });
@@ -90,7 +96,7 @@ test("a bundled model keeps its bundled descriptor and never reaches the network
 test("an id neither catalog knows keeps the pass-through", async () => {
   const registry = evalProviderRegistry();
   await includeRemoteCatalogModel(registry, "vercel-ai-gateway", "meta/not-listed", async () =>
-    Response.json([museEmber]),
+    Response.json([remoteOnly]),
   );
   expect(registry.getModel("vercel-ai-gateway", "meta/not-listed")).toBeUndefined();
 });

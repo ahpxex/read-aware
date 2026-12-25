@@ -14,10 +14,10 @@ index 505e404bc7e6a1d03dc7fd20a6f0f368eb0b6dba..9b66becda56755cda2912405eb5b97f1
      /input is too long for requested model/i, // Amazon Bedrock
      /exceeds the context window/i, // OpenAI (Completions & Responses API)
 diff --git a/dist/utils/retry.js b/dist/utils/retry.js
-index 10ac5feffddd8868480fda78440995e11df5c8bc..0d925e8167271148d2a5a73233490c54a9ef6a5c 100644
+index a13de0654d99dc1abda9591513853fab05f8ba1d..7526629457f97615b4e7b554414490b89f48a02b 100644
 --- a/dist/utils/retry.js
 +++ b/dist/utils/retry.js
-@@ -45,7 +45,9 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
+@@ -51,7 +51,9 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
      // Status codes must not be part of a longer word or number, e.g. a request id or byte count (#11057).
      // 520, 524 and 525 are Cloudflare's: an unknown error, a timeout, and a failed TLS
      // handshake between Cloudflare and the provider's origin, usually while it restarts.
@@ -28,7 +28,7 @@ index 10ac5feffddd8868480fda78440995e11df5c8bc..0d925e8167271148d2a5a73233490c54
      // Also matches "The service is temporarily unavailable" (#10965).
      "service.?(?:is.?)?(?:temporarily.?)?unavailable",
      // Gateway wording such as "The provider is temporarily unavailable. Retry shortly." (#12227).
-@@ -91,7 +93,9 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
+@@ -97,7 +99,9 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
      // Bare Node socket error codes, e.g. "read ECONNRESET", "write EPIPE", or
      // "connect ETIMEDOUT 1.2.3.4:443" when a transport reports only the code (#12128).
      // The codes must not be part of a longer identifier.

@@ -28,7 +28,9 @@ const pathSet = new Set(paths);
 
 const SITE_ORIGIN = "https://readaware.app";
 const SITE_NAME = "ReadAware";
-const OG_IMAGE = `${SITE_ORIGIN}/og.jpg`;
+// Sites that show link previews keep the picture by its address: bump the
+// version when it is drawn again.
+const OG_IMAGE = `${SITE_ORIGIN}/og.jpg?v=2612`;
 const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 const DOWNLOAD_URL = "https://github.com/ahpxex/read-aware/releases/latest";
 const WINDOWS_DOWNLOAD_URL =
@@ -39,8 +41,16 @@ const GITHUB_URL = "https://github.com/ahpxex/read-aware";
 const DISCORD_URL = "https://discord.gg/whDrKXwHWU";
 const LOGO_URL = `${SITE_ORIGIN}/favicon.png`;
 const FEED_URL = `${SITE_ORIGIN}/feed.xml`;
-const SHELF_SCREENSHOT_LIGHT = "/screenshots/shelf-light.webp?v=0611";
-const SHELF_SCREENSHOT_DARK = "/screenshots/shelf-dark.webp?v=0611";
+// The homepage's first picture, as HeroPlate (src/components/Plate.tsx) picks it.
+const HERO_PRELOADS = ["light", "dark"].flatMap((theme) =>
+  [
+    { name: "hero-narrow", width: "(max-width: 639px)" },
+    { name: "hero", width: "(min-width: 640px)" },
+  ].map(({ name, width }) => ({
+    href: `/illustrations/${name}-${theme}.webp?v=2612`,
+    media: `${width} and (prefers-color-scheme: ${theme})`,
+  })),
+);
 
 // Webmaster-console ownership proofs, emitted on the root page only. A meta tag
 // is the one method that fits this host: the Worker's auto-trailing-slash
@@ -436,8 +446,9 @@ function resourcePreloads(routePath) {
   }
   if (isHomepage(routePath)) {
     tags.push(
-      `<link rel="preload" as="image" href="${SHELF_SCREENSHOT_LIGHT}" media="(prefers-color-scheme: light)" fetchpriority="high" />`,
-      `<link rel="preload" as="image" href="${SHELF_SCREENSHOT_DARK}" media="(prefers-color-scheme: dark)" fetchpriority="high" />`,
+      ...HERO_PRELOADS.map(
+        ({ href, media }) => `<link rel="preload" as="image" href="${href}" media="${media}" fetchpriority="high" />`,
+      ),
     );
   }
   return tags.join("\n    ");

@@ -119,7 +119,7 @@ export const Route = createFileRoute("/calibre-alternative")({
 
       <div className="my-10">
         <Plate
-          base="shelf"
+          base="library"
           alt="The ReadAware library — a grid of book covers across many languages and formats."
           caption="The ReadAware library on the desktop."
         />

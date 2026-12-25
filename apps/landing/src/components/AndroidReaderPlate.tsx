@@ -1,5 +1,7 @@
-import { SHOT_VERSION } from "./Plate";
 import type { TopicLocale } from "./TopicPage";
+
+// Cache-buster for the captures (bump when replacing the files).
+export const SHOT_VERSION = "?v=0611";
 
 const ALT_TEXT: Record<TopicLocale, string> = {
   en: "Pride and Prejudice open in ReadAware on Android, with the chapter text, reading progress, and reader toolbar visible.",

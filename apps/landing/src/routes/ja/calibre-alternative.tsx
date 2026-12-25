@@ -106,7 +106,7 @@ export const Route = createFileRoute("/ja/calibre-alternative")({
 
       <div className="my-10">
         <Plate
-          base="shelf"
+          base="library"
           alt="ReadAware のライブラリ——多言語・多形式の表紙が並ぶグリッド。"
           caption="デスクトップ版 ReadAware の書庫。"
         />

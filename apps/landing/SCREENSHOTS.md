@@ -1,11 +1,16 @@
 # Website Screenshots
 
+The pictures on the pages and in link previews are drawn in
+[`marketing/illustrations`](../../marketing/illustrations/README.md). The
+captures here are what the pages' structured data names as `screenshot`, and the
+Android page's picture.
+
 ## Desktop Plates
 
 `public/screenshots/{shelf,reader,context,plugins}-{light,dark}.webp` are
 unretouched captures of the desktop app's webview, 1200 x 800 at 2x. Each
 light/dark pair is one staged view captured twice, with only the theme changed
-in between. `public/og.jpg` is cut from the light shelf.
+in between.
 
 - Captured: 2026-11-18, from the v0.6.11 source running as a development build
   on macOS.
@@ -38,9 +43,7 @@ that fade in come out blank. Keep the window on screen while capturing, without
 giving it keyboard focus: a capture session that takes focus also takes
 whatever is being typed elsewhere.
 
-Encode with `cwebp -q 84 -m 6 -sharp_yuv`, keep the 2400 x 1600 frame, and bump
-`SHOT_VERSION` in `src/components/Plate.tsx` together with the two preload URLs
-in `scripts/prerender.mjs`. Check every image for anything private before
+Encode with `cwebp -q 84 -m 6 -sharp_yuv`, keep the 2400 x 1600 frame. Check every image for anything private before
 committing it.
 
 ## Android Reader

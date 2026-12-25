@@ -103,7 +103,11 @@ export const Route = createFileRoute("/zh-hant/calibre-alternative")({
       </p>
 
       <div className="my-10">
-        <Plate base="shelf" alt="ReadAware 書架介面，展示多種語言與格式的書籍封面。" caption="ReadAware 桌面版書架。" />
+        <Plate
+          base="library"
+          alt="ReadAware 書架介面，展示多種語言與格式的書籍封面。"
+          caption="ReadAware 桌面版書架。"
+        />
       </div>
 
       <h2>ReadAware 有意不做的事</h2>

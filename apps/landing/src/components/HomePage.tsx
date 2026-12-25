@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { DownloadMenu } from "./DownloadMenu";
 import { DownloadSection } from "./DownloadSection";
-import { Plate } from "./Plate";
+import { HeroPlate, Plate } from "./Plate";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { useDocumentLang } from "../hooks/useDocumentLang";
@@ -104,9 +104,9 @@ export function HomePage({ locale }: { locale: Locale }) {
             </div>
           </section>
 
-          {/* Plate: the shelf */}
+          {/* The app on every device */}
           <div className="mt-8 sm:mt-16">
-            <Plate base="shelf" alt={content.shelfAlt} caption={content.shelfCaption} eager />
+            <HeroPlate alt={content.shelfAlt} caption={content.shelfCaption} />
           </div>
 
           {/* The page */}
@@ -128,7 +128,7 @@ export function HomePage({ locale }: { locale: Locale }) {
             <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">{content.memoryBody}</p>
           </section>
           <div className="mt-10">
-            <Plate base="context" alt={content.contextAlt} caption={content.contextCaption} />
+            <Plate base="memory" alt={content.contextAlt} caption={content.contextCaption} />
           </div>
 
           {/* The plugins */}

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/zh-hant/ai-ebook-reader")({
 
       <div className="my-10">
         <Plate
-          base="context"
+          base="memory"
           alt="ReadAware 伴讀檢視讀者的書架與近期閱讀，並指出貫穿其中的脈絡。"
           caption="伴讀依據你自己的書架、劃線與閱讀紀錄作答。"
         />

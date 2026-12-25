@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { SHOT_VERSION } from "@/components/Plate";
+import { SHOT_VERSION } from "@/components/AndroidReaderPlate";
 import { DOWNLOADS } from "@/lib/releases";
 import { LOCALES, localizePath, servedHref } from "@/lib/i18n";
 

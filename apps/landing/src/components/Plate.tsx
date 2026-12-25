@@ -1,39 +1,68 @@
-// Cache-buster for the retaken screenshot set (bump when replacing the files).
-export const SHOT_VERSION = "?v=0611";
+// Cache-buster for the illustrations (bump when drawing them again); the
+// homepage's preloads in scripts/prerender.mjs carry the same one.
+const ILLUSTRATION_VERSION = "?v=2612";
+
+/** The illustrations of public/illustrations, and the size each is drawn at. */
+const ILLUSTRATIONS = {
+  library: { width: 1400, height: 910 },
+  reader: { width: 1800, height: 1120 },
+  memory: { width: 1800, height: 1120 },
+  plugins: { width: 1800, height: 1120 },
+} as const;
+
+const source = (name: string, theme: "light" | "dark") => `/illustrations/${name}-${theme}.webp${ILLUSTRATION_VERSION}`;
+
+const DARK = "(prefers-color-scheme: dark)";
+const NARROW = "(max-width: 639px)";
+const CAPTION = "text-[0.9375rem] italic leading-normal text-fg-muted";
 
 /**
- * A screenshot printed as a plate: a hairline frame does the separating, and a
- * plain caption says what it is. No shadow, no border-radius, no figure number.
- * Every shot exists in a light and a dark take (`<base>-light.webp` /
- * `<base>-dark.webp`); the <picture> serves whichever matches the visitor's
- * color scheme, so the app in the pictures always wears the page's palette.
+ * The app in use, drawn among figures from an old engraving
+ * (marketing/illustrations), with a plain caption. The drawings are transparent
+ * and stand on the page itself, so they take no frame. Each exists in a light
+ * and a dark take; the <picture> serves whichever matches the visitor's color
+ * scheme, so the app in it always wears the page's palette.
  */
-export function Plate({
-  base,
-  alt,
-  caption,
-  eager = false,
-}: {
-  base: string;
-  alt: string;
-  caption: string;
-  eager?: boolean;
-}) {
+export function Plate({ base, alt, caption }: { base: keyof typeof ILLUSTRATIONS; alt: string; caption: string }) {
   return (
     <figure className="m-0">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcSet={`/screenshots/${base}-dark.webp${SHOT_VERSION}`} />
+        <source media={DARK} srcSet={source(base, "dark")} />
         <img
-          src={`/screenshots/${base}-light.webp${SHOT_VERSION}`}
+          src={source(base, "light")}
           alt={alt}
-          width={2400}
-          height={1600}
-          loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : undefined}
-          className="block w-full border border-border-strong"
+          {...ILLUSTRATIONS[base]}
+          loading="lazy"
+          className="block h-auto w-full"
         />
       </picture>
-      <figcaption className="mt-3 text-[0.9375rem] italic leading-normal text-fg-muted">{caption}</figcaption>
+      <figcaption className={`mt-3 ${CAPTION}`}>{caption}</figcaption>
+    </figure>
+  );
+}
+
+/**
+ * The homepage's first picture: the app on three devices in a row, wider than
+ * the text column where the window has the room. On a phone the row would be
+ * too small to read, so it gets the tablet and the phone alone.
+ */
+export function HeroPlate({ alt, caption }: { alt: string; caption: string }) {
+  return (
+    <figure className="m-0">
+      <picture>
+        <source media={`${NARROW} and ${DARK}`} srcSet={source("hero-narrow", "dark")} width={1370} height={910} />
+        <source media={NARROW} srcSet={source("hero-narrow", "light")} width={1370} height={910} />
+        <source media={DARK} srcSet={source("hero", "dark")} />
+        <img
+          src={source("hero", "light")}
+          alt={alt}
+          width={2738}
+          height={910}
+          fetchPriority="high"
+          className="relative left-1/2 block h-auto w-[min(100vw-3rem,70rem)] max-w-none -translate-x-1/2"
+        />
+      </picture>
+      <figcaption className={`mt-5 ${CAPTION}`}>{caption}</figcaption>
     </figure>
   );
 }

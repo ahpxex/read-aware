@@ -9,6 +9,9 @@
 /fonts/*
   Cache-Control: public, max-age=14400, must-revalidate
 
+/illustrations/*
+  Cache-Control: public, max-age=14400, must-revalidate
+
 /screenshots/*
   Cache-Control: public, max-age=14400, must-revalidate
 

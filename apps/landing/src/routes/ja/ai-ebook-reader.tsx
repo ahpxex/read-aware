@@ -29,7 +29,7 @@ export const Route = createFileRoute("/ja/ai-ebook-reader")({
 
       <div className="my-10">
         <Plate
-          base="context"
+          base="memory"
           alt="ReadAware のアシスタントが棚と最近の読書を見渡し、そこを貫く一本の糸を言い当てる。"
           caption="アシスタントはあなた自身の棚、ハイライト、読書履歴から答えます。"
         />

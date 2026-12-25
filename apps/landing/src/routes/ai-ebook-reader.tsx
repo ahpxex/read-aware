@@ -30,7 +30,7 @@ export const Route = createFileRoute("/ai-ebook-reader")({
 
       <div className="my-10">
         <Plate
-          base="context"
+          base="memory"
           alt="The ReadAware assistant surveying the reader's shelf and recent reading, and naming the thread that runs through it."
           caption="The assistant answers from your own shelf, highlights, and reading history."
         />

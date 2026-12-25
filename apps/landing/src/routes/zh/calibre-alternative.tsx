@@ -112,7 +112,11 @@ export const Route = createFileRoute("/zh/calibre-alternative")({
       </p>
 
       <div className="my-10">
-        <Plate base="shelf" alt="ReadAware 书架界面，展示多种语言和格式的书籍封面。" caption="ReadAware 桌面版书架。" />
+        <Plate
+          base="library"
+          alt="ReadAware 书架界面，展示多种语言和格式的书籍封面。"
+          caption="ReadAware 桌面版书架。"
+        />
       </div>
 
       <h2>把 Calibre 书库搬过来</h2>

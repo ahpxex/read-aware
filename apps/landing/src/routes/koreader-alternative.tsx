@@ -29,7 +29,7 @@ export const Route = createFileRoute("/koreader-alternative")({
 
       <div className="my-10">
         <Plate
-          base="shelf"
+          base="library"
           alt="The ReadAware library — a grid of book covers across many languages and formats."
           caption="A visual bookshelf with metadata, series, tags, and ratings built in."
         />

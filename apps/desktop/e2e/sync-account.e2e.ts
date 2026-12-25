@@ -190,13 +190,17 @@ describe("two devices syncing through a ReadAware account", () => {
     await closeSettings(first);
     await expect(syncIndicator(first)).toHaveCount(0);
 
-    // The relay stops answering, so the sync started now keeps running. Held
-    // well under the app's 30-second request deadline.
+    // The relay stops answering, so the sync that runs now keeps running. Held
+    // well under the app's 30-second request deadline. The app may have begun
+    // one by itself, which is held as well and leaves no Sync now to press.
     settings = await dataAndSync(first);
     network.inject({}, { kind: "hold", at: "request" }, { times: Number.POSITIVE_INFINITY });
     const detail = first.getByRole("dialog").filter({ has: first.getByRole("button", { name: "Sync settings" }) });
     try {
-      await settings.getByRole("button", { name: "Sync now" }).click();
+      await expect(async () => {
+        if (await syncButton.isVisible()) await syncButton.click({ timeout: 1_000 });
+        await expect(settings.getByRole("button", { name: "Syncing…" })).toBeVisible({ timeout: 1_000 });
+      }).toPass();
       await closeSettings(first);
       await expect(syncIndicator(first)).toBeVisible({ timeout: 10_000 });
       await syncIndicator(first).click();

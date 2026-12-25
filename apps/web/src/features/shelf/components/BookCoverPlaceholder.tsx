@@ -64,8 +64,9 @@ export function BookCoverPlaceholder({ title, author, format, className, compact
       role="img"
       aria-label={t("book.cover", { title })}
       // A size container: the text fits itself to the cover, from a wide
-      // desktop shelf to three books across a phone.
-      className={cn("@container h-full w-full overflow-hidden select-none", surface.bg, className)}
+      // desktop shelf to three books across a phone. Set flush left whatever
+      // holds it: a button would centre some of the lines and not others.
+      className={cn("@container h-full w-full overflow-hidden text-left select-none", surface.bg, className)}
     >
       <div className="flex h-full flex-col justify-between p-[10%]">
         {format && (

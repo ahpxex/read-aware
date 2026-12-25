@@ -14,6 +14,11 @@ test("a long word fits on one line of a phone's cover, and keeps the usual size 
   expect(sizeOn(160, "Refactoring")).toBe(16);
 });
 
+test("a long Cyrillic word, wider than a Latin one of as many letters, fits as well", () => {
+  // Its letters measure 0.61 em on average in the display serif.
+  expect(sizeOn(118, "Преступление и наказание") * "Преступление".length * 0.61).toBeLessThan(118 * 0.8);
+});
+
 test("a title of short words keeps the usual size however narrow the cover", () => {
   expect(sizeOn(96, "Pale Fire")).toBe(16);
 });

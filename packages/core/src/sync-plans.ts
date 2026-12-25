@@ -107,3 +107,23 @@ export function nextSyncPlan(tier: SyncTier): SyncPlan | null {
 /** Whether a plan can be bought through checkout (every paid plan can). */
 export const isPurchasablePlan = (plan: SyncPlan): plan is SyncPlan & { tier: BillingPlanId } =>
   plan.priceCentsMonthly > 0;
+
+/**
+ * The App Store subscriptions that sell the plans on iPhone and iPad, one
+ * subscription group with one monthly product per plan. The App Store sets the
+ * price each storefront charges; the app shows that price, never
+ * `priceCentsMonthly`. An id can never be reused once created, so a plan whose
+ * terms change keeps its id.
+ */
+export const APP_STORE_PRODUCTS: Readonly<Record<BillingPlanId, string>> = {
+  sync: "com.readaware.app.sync.monthly",
+  pro: "com.readaware.app.pro.monthly",
+  max: "com.readaware.app.max.monthly",
+};
+
+export function planOfAppStoreProduct(productId: string): BillingPlanId | null {
+  const plan = SYNC_PLANS.filter(isPurchasablePlan).find(
+    (candidate) => APP_STORE_PRODUCTS[candidate.tier] === productId,
+  );
+  return plan?.tier ?? null;
+}

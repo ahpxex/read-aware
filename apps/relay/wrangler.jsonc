@@ -3,6 +3,8 @@
   "name": "read-aware-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-01",
+  // node:crypto 的 X509Certificate：校验 App Store 签名的证书链（src/app-store.ts）。
+  "compatibility_flags": ["nodejs_compat"],
   // 自定义域：zone（readaware.app）在同一账号，部署时自动配 DNS + 证书。
   "routes": [{ "pattern": "relay.readaware.app", "custom_domain": true }],
   // Expired auth artifacts and old rate windows are reclaimed independently
@@ -39,6 +41,13 @@
     // OAuth：`wrangler secret put GOOGLE_CLIENT_ID/SECRET、GITHUB_CLIENT_ID/SECRET`。
     // 档位管理（可选）：`wrangler secret put ADMIN_TOKEN` 启用 /v1/admin/tier。
     // Bundled AI（可选）：`wrangler secret put DEEPSEEK_API_KEY` 启用 /v1/ai/*。
+    // 通过 Apple 登录：`wrangler secret put APPLE_SIGN_IN_KEY_ID/APPLE_SIGN_IN_KEY`
+    // （.p8 全文）；两者都在才启用。App Store 内购校验只用公钥证书，没有密钥。
+    "APPLE_TEAM_ID": "L7GVXT64TV",
+    "APPLE_BUNDLE_ID": "com.readaware.app",
+    "APPLE_SERVICES_ID": "com.readaware.app.web",
+    // 插件举报的收件人（需要人及时处理）。
+    "OPERATOR_EMAIL": "hi@ahpx.me",
     "APP_ORIGIN": "https://readaware.app",
     "MAIL_FROM": "ReadAware <login@noreply.readaware.app>"
   }

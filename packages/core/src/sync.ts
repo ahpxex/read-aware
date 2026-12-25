@@ -85,6 +85,21 @@ export type AuthVerifyResponse = {
   keys: SyncKeyMaterial | null;
 };
 
+/**
+ * POST /v1/auth/apple — Sign in with Apple through the system sheet on an
+ * Apple device. The relay verifies the identity token, trades the code for
+ * the grant it must revoke when the account is deleted, and answers a one-time
+ * sign-in token for POST /v1/auth/verify, as every other door does. Devices
+ * without the sheet use the web flow (/v1/auth/oauth/apple/start).
+ */
+export type AppleSignInBody = {
+  identityToken: string;
+  authorizationCode: string;
+  /** The value whose SHA-256 (hex) the app asked Apple to put in the token. */
+  nonce: string;
+};
+export type AppleSignInResponse = { token: string };
+
 // ── /v1/devices ──────────────────────────────────────────────────────────────
 
 /**
@@ -227,10 +242,21 @@ export type AccountResponse = {
   eventsUsed: number;
   /** Bundled-AI credits consumed this UTC month (1 credit = $0.001). */
   aiCreditsUsed: number;
-  /** True once a Stripe customer is linked — the portal button's gate. */
+  /** True once a Stripe customer is linked and Stripe is not outranked by an
+   *  App Store subscription — the portal button's gate. */
   hasBilling: boolean;
+  /** Who grants the current plan; null on the free plan. Relays that predate
+   *  App Store subscriptions omit it. */
+  planSource?: SyncPlanSource | null;
   limits: SyncTierLimits;
 };
+
+/**
+ * Where a paid plan comes from, which decides where it can be changed:
+ * Stripe's portal, the App Store's subscription settings, or nowhere (the
+ * operator granted it).
+ */
+export type SyncPlanSource = "stripe" | "app-store" | "granted";
 
 // ── /v1/billing ──────────────────────────────────────────────────────────────
 
@@ -243,6 +269,35 @@ export type BillingPlanId = "sync" | "pro" | "max";
 export type BillingCheckoutBody = { plan: BillingPlanId; locale?: string; ticket?: string };
 /** Both checkout and portal answer with a hosted-page URL to open. */
 export type BillingSessionResponse = { url: string };
+
+/**
+ * POST /v1/billing/app-store — bearer. Hand the relay a transaction StoreKit
+ * verified, as the App Store signed it (JWS). The relay checks the signature
+ * itself and grants the plan to this account, unless the subscription already
+ * belongs to another one (409 `relay/subscription-claimed`). Safe to repeat.
+ */
+export type AppStoreClaimBody = { signedTransaction: string };
+/** The account's plan after the claim; an ended subscription grants nothing. */
+export type AppStoreClaimResponse = { tier: SyncTier; tierExpiresAtMs: number | null };
+
+// ── /v1/plugin-reports ───────────────────────────────────────────────────────
+
+/** Why a reader reports a marketplace plugin (Settings → Plugins → Report). */
+export const PLUGIN_REPORT_REASONS = ["harmful", "offensive", "privacy", "misleading", "broken", "other"] as const;
+export type PluginReportReason = (typeof PLUGIN_REPORT_REASONS)[number];
+/** Characters of `details` the relay accepts. */
+export const PLUGIN_REPORT_DETAILS_MAX = 4_000;
+/** POST /v1/plugin-reports — unauthenticated, throttled per address. */
+export type PluginReportBody = {
+  pluginId: string;
+  pluginVersion: string;
+  reason: PluginReportReason;
+  details: string;
+  /** An address to answer to, if the reader left one. */
+  contact: string | null;
+  appVersion: string;
+  platform: string;
+};
 
 // ── /v1/ai ───────────────────────────────────────────────────────────────────
 
@@ -471,6 +526,8 @@ export const RELAY_ERROR_CODES = [
   // The account's reading-data ledger (`maxAccountRecordBytes`) is full: a
   // fair-use bound, distinct from the file storage `blob-quota-exceeded` names.
   "relay/record-quota-exceeded",
+  // The App Store subscription already belongs to another ReadAware account.
+  "relay/subscription-claimed",
 ] as const;
 export type RelayErrorCode = (typeof RELAY_ERROR_CODES)[number];
 

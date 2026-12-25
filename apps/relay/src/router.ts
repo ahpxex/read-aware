@@ -18,7 +18,12 @@ import {
   DEVICE_LAST_SEEN_RESOLUTION_MS,
   isDevicePlatform,
   normalizeDeviceName,
+  PLUGIN_REPORT_DETAILS_MAX,
+  PLUGIN_REPORT_REASONS,
   type AccountDevice,
+  type AccountResponse,
+  type AppleSignInResponse,
+  type AppStoreClaimResponse,
   type DeviceLabel,
   SYNC_EVENT_BODY_KEY_PATTERN,
   SYNC_EVENT_BODY_SEAL_ALLOWANCE,
@@ -26,6 +31,7 @@ import {
   SYNC_RECORD_BLOB_PREFIXES,
   syncBlobLedger,
   type HlcStamp,
+  type PluginReportBody,
   type RelayErrorCode,
   type RelayErrorResponse,
   type SealedEventWire,
@@ -53,14 +59,16 @@ import {
 } from "./billing";
 import {
   isAccountTier,
-  quotasForTier,
-  resolveTier,
+  quotasForPlan,
+  resolvePlan,
   type Account,
   type DeviceSession,
   type RelayPorts,
   type Session,
 } from "./ports";
 import { foldClientIp, windowStartMs } from "./rate-limit-store";
+import { AppleSignInRejected } from "./apple-identity";
+import { AppStoreSignatureError, applyAppStoreNotification, claimAppStoreTransaction } from "./app-store";
 import { BILLING_PAGE, PAGE, resolveLang, type RelayLang } from "./i18n";
 
 /**
@@ -270,6 +278,31 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Blob keys mirror the client registry: `<prefix>:<id>`, filesystem-ish. */
 const BLOB_KEY_SHAPE = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,255}$/;
 
+/** A notification nests two signed documents, each with its certificate chain. */
+const MAX_APP_STORE_PAYLOAD = 256 * 1024;
+
+/** Room for the longest details in any script, and the fields around them. */
+const MAX_PLUGIN_REPORT_BYTES = PLUGIN_REPORT_DETAILS_MAX * 6 + 2_048;
+
+/** Every field that ends up in the operator's mail is bounded and on one line, except the details. */
+function isPluginReport(v: unknown): v is PluginReportBody {
+  if (typeof v !== "object" || v === null) return false;
+  const r = v as Record<string, unknown>;
+  const line = (value: unknown, max: number): boolean =>
+    isString(value) && value.length > 0 && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value);
+  return (
+    isString(r.pluginId) &&
+    /^[a-z0-9][a-z0-9-]{0,63}$/.test(r.pluginId) &&
+    line(r.pluginVersion, 64) &&
+    (PLUGIN_REPORT_REASONS as readonly unknown[]).includes(r.reason) &&
+    isString(r.details) &&
+    r.details.length <= PLUGIN_REPORT_DETAILS_MAX &&
+    (r.contact === null || line(r.contact, 254)) &&
+    line(r.appVersion, 64) &&
+    line(r.platform, 64)
+  );
+}
+
 // ── The handler ──────────────────────────────────────────────────────────────
 
 export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise<Response> {
@@ -320,34 +353,74 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       return failure(400, "bundle is required");
     }
 
+    const reportId = await storeReport(req, raw, report.appVersion, report.platform);
+    if (!reportId) return failure(429, "too many reports from this address; try again tomorrow");
+    return json(200, { ok: true, reportId });
+  }
+
+  /** Keep one report's document; null when its address has sent its share for a day. */
+  async function storeReport(req: Request, raw: string, appVersion: string, platform: string): Promise<string | null> {
     // Workers put the client address in cf-connecting-ip; folding to /64 and
     // hashing keeps the row throttle-able without storing an identifier.
-    const ipHash = await tokenHash(foldClientIp(req.headers.get("cf-connecting-ip") ?? "unknown"));
+    const ipHash = await clientIpHash(req);
     const dayAgo = ports.now() - 24 * 60 * 60 * 1000;
-    if ((await ports.reports.countSince(ipHash, dayAgo)) >= config.maxReportsPerIpPerDay) {
-      return failure(429, "too many reports from this address; try again tomorrow");
-    }
-
+    if ((await ports.reports.countSince(ipHash, dayAgo)) >= config.maxReportsPerIpPerDay) return null;
     const id = crypto.randomUUID();
     const payload = new TextEncoder().encode(raw);
     await ports.reports.submit(
-      {
-        id,
-        createdAt: nowIso(),
-        createdAtMs: ports.now(),
-        ipHash,
-        appVersion: report.appVersion,
-        platform: report.platform,
-        bytes: payload.length,
-      },
+      { id, createdAt: nowIso(), createdAtMs: ports.now(), ipHash, appVersion, platform, bytes: payload.length },
       payload,
     );
-    return json(200, { ok: true, reportId: id });
+    return id;
+  }
+
+  /**
+   * A reader reports a marketplace plugin. Stored like a diagnostic report and
+   * mailed to the operator, who has to act on it: the stored copy alone would
+   * wait for someone to look. A failed mail is logged and the report still
+   * counts as received.
+   */
+  async function handlePluginReport(req: Request): Promise<Response> {
+    const raw = await req.text();
+    if (raw.length > MAX_PLUGIN_REPORT_BYTES) {
+      return failure(413, `report exceeds ${MAX_PLUGIN_REPORT_BYTES} bytes`, "relay/report-too-large");
+    }
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return failure(400, "report must be JSON");
+    }
+    if (!isPluginReport(body)) return failure(400, "malformed plugin report");
+    const reportId = await storeReport(
+      req,
+      JSON.stringify({ kind: "plugin", ...body }),
+      body.appVersion,
+      body.platform,
+    );
+    if (!reportId) return failure(429, "too many reports from this address; try again tomorrow");
+    try {
+      await ports.operatorMail?.send(
+        `[ReadAware] Plugin report: ${body.pluginId} (${body.reason})`,
+        [
+          `Plugin: ${body.pluginId} ${body.pluginVersion}`,
+          `Reason: ${body.reason}`,
+          `Contact: ${body.contact ?? "none"}`,
+          `App: ${body.appVersion} on ${body.platform}`,
+          `Report: ${reportId}`,
+          "",
+          body.details || "(no details)",
+        ].join("\n"),
+      );
+    } catch (error) {
+      console.error(`[relay] plugin report ${reportId} could not be mailed`, error);
+    }
+    return json(200, { ok: true, reportId });
   }
 
   /** The account's quota numbers, expiry already applied. Enforcement is
    * write-time only — pulls and reads never consult this. */
-  const quotasOf = (account: Account) => quotasForTier(resolveTier(account, ports.now()), config);
+  const quotasOf = (account: Account) => quotasForPlan(resolvePlan(account, ports.now()), config);
 
   /**
    * An account that predates the reading-data ledger (migrations 0012/0013)
@@ -433,11 +506,45 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     return json(200, { ok: true });
   }
 
+  /** The one-time token every proven email ends in (redeemed by /v1/auth/verify). */
+  async function mintSignInToken(email: string): Promise<string> {
+    const token = randomToken();
+    await accounts.putMagicToken(
+      await tokenHash(token),
+      email.trim().toLowerCase(),
+      ports.now() + config.magicTokenTtlMs,
+      nowIso(),
+    );
+    return token;
+  }
+
+  /** Sign in with Apple through the system sheet (core AppleSignInBody). */
+  async function handleAppleSignIn(req: Request): Promise<Response> {
+    if (!ports.apple) return failure(501, "sign in with Apple is not configured");
+    if (!(await ipThrottled(req, "oauth-ip", HOUR, config.oauthStartPerIpPerHour))) {
+      return failure(429, "too many sign-in attempts from this address; try again later");
+    }
+    const body = await readJson(req);
+    const { identityToken, authorizationCode, nonce } = (body ?? {}) as Record<string, unknown>;
+    const bounded = (value: unknown): value is string => isString(value) && value.length > 0 && value.length <= 8_192;
+    if (!bounded(identityToken) || !bounded(authorizationCode) || !bounded(nonce)) {
+      return failure(400, "identityToken, authorizationCode and nonce are required");
+    }
+    try {
+      const email = await ports.apple.signIn({ identityToken, authorizationCode, nonce });
+      return json(200, { token: await mintSignInToken(email) } satisfies AppleSignInResponse);
+    } catch (error) {
+      if (error instanceof AppleSignInRejected) return failure(401, error.message);
+      console.error("[relay] apple sign-in failed", error);
+      return failure(502, "apple sign-in failed");
+    }
+  }
+
   /**
    * OAuth start/callback. OAuth here only replaces "prove you own this email":
    * the callback mints the SAME single-use sign-in token as the magic link,
    * so /v1/auth/verify — and everything after it (session, E2E passphrase) —
-   * is shared verbatim between magic-link, Google, and GitHub, and between
+   * is shared verbatim between magic-link, Google, GitHub and Apple, and between
    * the desktop app and a future web client.
    */
   async function handleOauth(req: Request, url: URL, providerId: string, action: string): Promise<Response> {
@@ -467,9 +574,10 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       return Response.redirect(provider.authorizeUrl(state, redirectUri), 302);
     }
 
-    if (action === "callback" && req.method === "GET") {
-      const state = url.searchParams.get("state");
-      const code = url.searchParams.get("code");
+    if (action === "callback" && req.method === (provider.formPostCallback ? "POST" : "GET")) {
+      const answer = provider.formPostCallback ? new URLSearchParams(await req.text()) : url.searchParams;
+      const state = answer.get("state");
+      const code = answer.get("code");
       if (!state || !code) return failure(400, "missing code or state");
       const minted = await accounts.consumeOauthState(await tokenHash(state), ports.now());
       if (!minted || minted.provider !== providerId) {
@@ -482,13 +590,7 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
         console.error(`[relay] oauth exchange failed for ${providerId}`, error);
         return failure(502, "oauth exchange failed");
       }
-      const signIn = randomToken();
-      await accounts.putMagicToken(
-        await tokenHash(signIn),
-        email.trim().toLowerCase(),
-        ports.now() + config.magicTokenTtlMs,
-        nowIso(),
-      );
+      const signIn = await mintSignInToken(email);
       const lang = resolveLang(minted.lang);
       if (minted.client === "web") {
         // Fixed, configured origin only — the state row decides, never a
@@ -1400,6 +1502,10 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
     ) {
       return failure(429, "too many checkout attempts for this account; try again later");
     }
+    // A second subscription beside the App Store's would bill the reader twice.
+    if (account && resolvePlan(account, ports.now()).source === "app-store") {
+      return failure(409, "an App Store subscription exists; manage it in the App Store");
+    }
     const pricingUrl = `${config.webAppOrigin}${localePrefix(locale)}/pricing`;
     const lang = resolveLang(isString(locale) ? locale : null);
     try {
@@ -1453,6 +1559,47 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       return failure(400, "malformed event payload");
     }
     await applyStripeEvent(accounts, event as { type?: unknown; data?: { object?: unknown } }, nowIso());
+    return json(200, { received: true });
+  }
+
+  /** A device hands in what the App Store sold it (core AppStoreClaimBody). */
+  async function handleAppStoreClaim(account: Account, req: Request): Promise<Response> {
+    const body = await readJson(req);
+    const signed = (body as Record<string, unknown> | null)?.signedTransaction;
+    if (!isString(signed) || signed.length > MAX_APP_STORE_PAYLOAD)
+      return failure(400, "signedTransaction is required");
+    try {
+      const outcome = await claimAppStoreTransaction(accounts, ports.appStore, account.id, signed);
+      if (outcome === "claimed-by-another") {
+        return failure(409, "the subscription belongs to another account", "relay/subscription-claimed");
+      }
+      if (outcome === "not-a-plan") return failure(400, "not a ReadAware subscription");
+    } catch (error) {
+      if (error instanceof AppStoreSignatureError) return failure(400, error.message);
+      throw error;
+    }
+    const current = await accounts.get(account.id);
+    if (!current) return failure(401, "authentication required");
+    const plan = resolvePlan(current, ports.now());
+    return json(200, { tier: plan.tier, tierExpiresAtMs: plan.expiresAtMs } satisfies AppStoreClaimResponse);
+  }
+
+  /** App Store Server Notifications V2: signed by Apple, so open to anyone. */
+  async function handleAppStoreNotification(req: Request): Promise<Response> {
+    const raw = await req.text();
+    let signed: unknown;
+    try {
+      signed = raw.length <= MAX_APP_STORE_PAYLOAD ? (JSON.parse(raw) as Record<string, unknown>).signedPayload : null;
+    } catch {
+      return failure(400, "malformed notification");
+    }
+    if (!isString(signed)) return failure(400, "malformed notification");
+    try {
+      await applyAppStoreNotification(accounts, ports.appStore, signed, ports.now());
+    } catch (error) {
+      if (error instanceof AppStoreSignatureError) return failure(400, error.message);
+      throw error;
+    }
     return json(200, { received: true });
   }
 
@@ -1570,10 +1717,13 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
 
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (req.method === "POST" && path === "/v1/report") return handleReport(req);
+    if (req.method === "POST" && path === "/v1/plugin-reports") return handlePluginReport(req);
+    if (req.method === "POST" && path === "/v1/auth/apple") return handleAppleSignIn(req);
     if (req.method === "POST" && path === "/v1/auth/request") return handleAuthRequest(req);
     if (req.method === "POST" && path === "/v1/auth/verify") return handleAuthVerify(req);
     if (req.method === "POST" && path === "/v1/admin/tier") return handleAdminTier(req);
     if (req.method === "POST" && path === "/v1/billing/webhook") return handleBillingWebhook(req);
+    if (req.method === "POST" && path === "/v1/billing/app-store/notifications") return handleAppStoreNotification(req);
     // Optional auth: signed-in checkout binds the account, signed-out is the
     // landing page's flow. Placed before the session gate on purpose.
     if (req.method === "POST" && path === "/v1/billing/checkout") return handleBillingCheckout(req);
@@ -1634,20 +1784,22 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       return failure(405, "method not allowed");
     }
     if (req.method === "GET" && path === "/v1/account") {
-      const tier = resolveTier(account, ports.now());
+      const plan = resolvePlan(account, ports.now());
       return json(200, {
         accountId: account.id,
         email: account.email,
         keys: account.keys,
         blobBytesUsed: account.blobBytesUsed,
         recordBytesUsed: account.recordBytesUsed,
-        tier,
-        tierExpiresAtMs: account.tierExpiresAtMs,
+        tier: plan.tier,
+        tierExpiresAtMs: plan.expiresAtMs,
         eventsUsed: await ports.mailboxFor(account.id).count(),
         aiCreditsUsed: creditsFromMicroUsd(await ports.aiUsage.usedMicroUsd(account.id, monthKey(ports.now()))),
-        hasBilling: account.stripeCustomerId !== null,
-        limits: quotasForTier(tier, config),
-      });
+        // Clients that predate App Store plans open the Stripe portal on this alone.
+        hasBilling: account.stripeCustomerId !== null && plan.source !== "app-store",
+        planSource: plan.source,
+        limits: quotasForPlan(plan, config),
+      } satisfies AccountResponse);
     }
     if (req.method === "POST" && path === "/v1/account/keys") {
       const body = await readJson(req);
@@ -1676,6 +1828,16 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
           return stripeFailure(error);
         }
       }
+      // Apple requires the sign-in grant to be withdrawn with the account.
+      // It aborts the deletion like billing does: nothing is wiped yet, and
+      // afterwards the grant's token would be gone. (An App Store subscription
+      // is the reader's to cancel; the app says so before asking for this.)
+      try {
+        await ports.apple?.revoke(account.email);
+      } catch (error) {
+        console.error("[relay] apple grant revocation failed", error);
+        return failure(502, "could not withdraw Sign in with Apple; try again");
+      }
       // Another device may be uploading right now. The wiped mailbox refuses
       // what still arrives; the shelf cannot, so it is wiped once more when
       // the account is gone (see `removeIfAccountGone`).
@@ -1690,6 +1852,9 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       // 60 seconds: long enough to open the socket, useless to an archived log.
       await accounts.putWatchTicket(await tokenHash(ticket), account.id, ports.now() + 60_000, session.id);
       return json(200, { ticket });
+    }
+    if (req.method === "POST" && path === "/v1/billing/app-store") {
+      return handleAppStoreClaim(account, req);
     }
     if (req.method === "POST" && path === "/v1/billing/portal") {
       return handleBillingPortal(account);

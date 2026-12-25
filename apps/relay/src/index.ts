@@ -7,8 +7,10 @@
 import { SqlAccountStore, type D1Like } from "./account-store";
 import { deepseekModels } from "./ai-proxy";
 import { SqlAiUsageStore } from "./ai-usage-store";
+import { createAppleIdentity, SqlAppleGrantStore } from "./apple-identity";
+import { APPLE_ROOT_CA_G3_SHA256 } from "./app-store";
 import { AccountMailbox, stubMailbox } from "./do-mailbox";
-import { resendMagicLinkSender } from "./email";
+import { resendMagicLinkSender, resendOperatorMail } from "./email";
 import { cleanupRelayStorage } from "./housekeeping";
 import { githubProvider, googleProvider } from "./oauth";
 import { SqlRateLimitStore } from "./rate-limit-store";
@@ -69,7 +71,18 @@ type Env = {
   GOOGLE_CLIENT_SECRET?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
+  /** Sign in with Apple. The key and its id are secrets; the ids are public. */
+  APPLE_TEAM_ID?: string;
+  APPLE_BUNDLE_ID?: string;
+  /** The website's Services ID; without it only the system sheet works. */
+  APPLE_SERVICES_ID?: string;
+  APPLE_SIGN_IN_KEY_ID?: string;
+  APPLE_SIGN_IN_KEY?: string;
+  /** Where plugin reports are mailed. */
+  OPERATOR_EMAIL?: string;
 };
+
+const APPLE_BUNDLE_ID = "com.readaware.app";
 
 function r2BlobStore(bucket: R2Like): BlobStore {
   const path = (accountId: string, key: string) => `${accountId}/${key}`;
@@ -135,6 +148,20 @@ function portsFromEnv(env: Env, ctx?: { waitUntil(promise: Promise<unknown>): vo
   if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) {
     oauthProviders.github = githubProvider(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET);
   }
+  const bundleId = env.APPLE_BUNDLE_ID ?? APPLE_BUNDLE_ID;
+  const apple =
+    env.APPLE_TEAM_ID && env.APPLE_SIGN_IN_KEY_ID && env.APPLE_SIGN_IN_KEY
+      ? createAppleIdentity({
+          teamId: env.APPLE_TEAM_ID,
+          bundleId,
+          servicesId: env.APPLE_SERVICES_ID,
+          keyId: env.APPLE_SIGN_IN_KEY_ID,
+          privateKey: env.APPLE_SIGN_IN_KEY,
+          grants: new SqlAppleGrantStore(env.DB),
+          now: () => Date.now(),
+        })
+      : null;
+  if (apple?.web) oauthProviders.apple = apple.web;
   return {
     accounts: new SqlAccountStore(env.DB),
     rateLimits: new SqlRateLimitStore(env.DB),
@@ -154,6 +181,12 @@ function portsFromEnv(env: Env, ctx?: { waitUntil(promise: Promise<unknown>): vo
             webhookSecret: env.STRIPE_WEBHOOK_SECRET,
             portalConfigurationId: env.STRIPE_PORTAL_CONFIGURATION_ID,
           }
+        : null,
+    appStore: { bundleId, rootCertificateSha256: APPLE_ROOT_CA_G3_SHA256 },
+    apple,
+    operatorMail:
+      env.RESEND_API_KEY && env.MAIL_FROM && env.OPERATOR_EMAIL
+        ? resendOperatorMail(env.RESEND_API_KEY, env.MAIL_FROM, env.OPERATOR_EMAIL)
         : null,
     // Payloads live beside the sync blobs under a prefix no account id can
     // collide with (account ids are UUIDs; "_reports" is not).

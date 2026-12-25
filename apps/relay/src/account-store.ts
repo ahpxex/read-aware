@@ -15,7 +15,17 @@ import {
   type SyncKeyMaterial,
   type SyncTier,
 } from "@read-aware/core";
-import { isAccountTier, type Account, type AccountStore, type DeviceSession, type Session } from "./ports";
+import { isBillingPlan } from "./billing";
+import {
+  isAccountTier,
+  type Account,
+  type AccountStore,
+  type AppStoreEnvironment,
+  type AppStoreSubscription,
+  type AppStoreSubscriptionState,
+  type DeviceSession,
+  type Session,
+} from "./ports";
 
 export type D1Like = {
   prepare(sql: string): {
@@ -39,8 +49,26 @@ type AccountRow = {
   tier: string;
   tier_expires_at_ms: number | null;
   stripe_customer_id: string | null;
+  /** ACCOUNT_COLUMNS: the account's App Store subscriptions as a JSON array. */
+  app_store_json: string;
   created_at: string;
 };
+
+/** An account with its App Store subscriptions, in one statement. */
+const ACCOUNT_COLUMNS = `accounts.*, (
+  SELECT json_group_array(json_object('environment', s.environment, 'tier', s.tier, 'expiresAtMs', s.expires_at_ms))
+    FROM app_store_subscriptions s WHERE s.account_id = accounts.id
+) AS app_store_json`;
+
+/** Rows are written only through `putAppStoreSubscription`; one with an unknown
+ *  tier or environment (hand-edited) grants nothing. */
+function parseAppStoreSubscriptions(json: string): AppStoreSubscription[] {
+  return (JSON.parse(json) as { environment: string; tier: string; expiresAtMs: number }[]).flatMap((row) =>
+    isBillingPlan(row.tier) && (row.environment === "Production" || row.environment === "Sandbox")
+      ? [{ environment: row.environment, tier: row.tier, expiresAtMs: Number(row.expiresAtMs) }]
+      : [],
+  );
+}
 
 type SnapshotRow = {
   blob_key: string;
@@ -110,6 +138,7 @@ function rowToAccount(row: AccountRow): Account {
     tier: isAccountTier(row.tier) ? row.tier : "free",
     tierExpiresAtMs: row.tier_expires_at_ms === null ? null : Number(row.tier_expires_at_ms),
     stripeCustomerId: row.stripe_customer_id,
+    appStoreSubscriptions: parseAppStoreSubscriptions(row.app_store_json),
     createdAt: row.created_at,
   };
 }
@@ -126,13 +155,19 @@ export class SqlAccountStore implements AccountStore {
       )
       .bind(crypto.randomUUID(), email, now)
       .run();
-    const row = await this.db.prepare(`SELECT * FROM accounts WHERE email = ?1`).bind(email).first<AccountRow>();
+    const row = await this.db
+      .prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE email = ?1`)
+      .bind(email)
+      .first<AccountRow>();
     if (!row) throw new Error("relay: account row vanished after upsert");
     return rowToAccount(row);
   }
 
   async get(id: string): Promise<Account | null> {
-    const row = await this.db.prepare(`SELECT * FROM accounts WHERE id = ?1`).bind(id).first<AccountRow>();
+    const row = await this.db
+      .prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id = ?1`)
+      .bind(id)
+      .first<AccountRow>();
     return row ? rowToAccount(row) : null;
   }
 
@@ -305,11 +340,11 @@ export class SqlAccountStore implements AccountStore {
     const row = await this.db
       .prepare(
         `UPDATE accounts SET tier = ?2, tier_expires_at_ms = ?3
-          WHERE email = ?1 RETURNING *`,
+          WHERE email = ?1 RETURNING id`,
       )
       .bind(email, tier, tierExpiresAtMs)
-      .first<AccountRow>();
-    return row ? rowToAccount(row) : null;
+      .first<{ id: string }>();
+    return row ? this.get(row.id) : null;
   }
 
   async setTierById(id: string, tier: SyncTier, tierExpiresAtMs: number | null): Promise<void> {
@@ -325,10 +360,61 @@ export class SqlAccountStore implements AccountStore {
 
   async findByStripeCustomer(customerId: string): Promise<Account | null> {
     const row = await this.db
-      .prepare(`SELECT * FROM accounts WHERE stripe_customer_id = ?1`)
+      .prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE stripe_customer_id = ?1`)
       .bind(customerId)
       .first<AccountRow>();
     return row ? rowToAccount(row) : null;
+  }
+
+  async appStoreSubscriptionOwner(
+    environment: AppStoreEnvironment,
+    originalTransactionId: string,
+  ): Promise<string | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT account_id FROM app_store_subscriptions
+          WHERE environment = ?1 AND original_transaction_id = ?2`,
+      )
+      .bind(environment, originalTransactionId)
+      .first<{ account_id: string }>();
+    return row?.account_id ?? null;
+  }
+
+  async putAppStoreSubscription(accountId: string, state: AppStoreSubscriptionState): Promise<boolean> {
+    // One statement decides and writes: a renewal's notification and the
+    // buyer's device arrive together. Within one paid period a later copy
+    // never shortens it, because a device's copy knows nothing of the grace
+    // period a notification granted; only a refund does.
+    await this.db
+      .prepare(
+        `INSERT INTO app_store_subscriptions AS stored
+            (environment, original_transaction_id, account_id, tier, expires_at_ms, revoked,
+             purchased_at_ms, signed_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT(environment, original_transaction_id) DO UPDATE SET
+            tier = excluded.tier,
+            expires_at_ms = CASE
+              WHEN excluded.purchased_at_ms = stored.purchased_at_ms AND excluded.revoked = 0 AND stored.revoked = 0
+              THEN MAX(excluded.expires_at_ms, stored.expires_at_ms) ELSE excluded.expires_at_ms END,
+            revoked = excluded.revoked,
+            purchased_at_ms = excluded.purchased_at_ms,
+            signed_at_ms = excluded.signed_at_ms
+          WHERE stored.account_id = excluded.account_id
+            AND (excluded.purchased_at_ms > stored.purchased_at_ms
+              OR (excluded.purchased_at_ms = stored.purchased_at_ms AND excluded.signed_at_ms >= stored.signed_at_ms))`,
+      )
+      .bind(
+        state.environment,
+        state.originalTransactionId,
+        accountId,
+        state.tier,
+        state.expiresAtMs,
+        state.revoked ? 1 : 0,
+        state.purchasedAtMs,
+        state.signedAtMs,
+      )
+      .run();
+    return (await this.appStoreSubscriptionOwner(state.environment, state.originalTransactionId)) === accountId;
   }
 
   async adjustStoredBytes(id: string, ledger: SyncBlobLedger, delta: number): Promise<number> {
@@ -364,6 +450,7 @@ export class SqlAccountStore implements AccountStore {
   async deleteAccount(id: string): Promise<void> {
     await this.db.prepare(`DELETE FROM sessions WHERE account_id = ?1`).bind(id).run();
     await this.db.prepare(`DELETE FROM account_snapshots WHERE account_id = ?1`).bind(id).run();
+    await this.db.prepare(`DELETE FROM app_store_subscriptions WHERE account_id = ?1`).bind(id).run();
     await this.db.prepare(`DELETE FROM accounts WHERE id = ?1`).bind(id).run();
   }
 

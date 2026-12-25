@@ -7,7 +7,21 @@
  * the auth endpoint answers 501 — it never pretends to have sent mail.
  */
 import { EMAIL } from "./i18n";
-import type { MagicLinkSender } from "./ports";
+import type { MagicLinkSender, OperatorMail } from "./ports";
+
+/** Plain text to the people who run the relay (plugin reports). */
+export function resendOperatorMail(apiKey: string, from: string, to: string): OperatorMail {
+  return {
+    async send(subject, text) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+        body: JSON.stringify({ from, to: [to], subject, text }),
+      });
+      if (!res.ok) throw new Error(`operator email failed: ${res.status} ${await res.text()}`);
+    },
+  };
+}
 
 export function resendMagicLinkSender(apiKey: string, from: string, appOrigin: string): MagicLinkSender {
   return {

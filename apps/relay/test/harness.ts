@@ -10,6 +10,8 @@ import { Database } from "bun:sqlite";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { SqlAccountStore, type D1Like } from "../src/account-store";
+import { SqlAppleGrantStore } from "../src/apple-identity";
+import { APPLE_ROOT_CA_G3_SHA256 } from "../src/app-store";
 import type { AiModel } from "../src/ai-proxy";
 import { SqlAiUsageStore } from "../src/ai-usage-store";
 import { AccountMailbox, stubMailbox } from "../src/do-mailbox";
@@ -18,6 +20,8 @@ import { SqlReportStore } from "../src/report-store";
 import { SqlRateLimitStore } from "../src/rate-limit-store";
 import {
   DEFAULT_CONFIG,
+  type AppleGrantStore,
+  type AppleIdentity,
   type BlobStore,
   type Mailbox,
   type OAuthProvider,
@@ -206,6 +210,11 @@ export function makeRelay(
   ai: { models?: AiModel[]; fetch?: typeof fetch } = {},
   stripe: RelayPorts["stripe"] = null,
   magicLink: RelayPorts["magicLink"] = null,
+  /** The rest of the ports by name: `appStore`, `apple`, `operatorMail`. */
+  more: Partial<Pick<RelayPorts, "appStore" | "apple" | "operatorMail">> & {
+    /** Builds Apple's sign-in over the relay's own database and clock. */
+    appleFrom?: (grants: AppleGrantStore, now: () => number) => AppleIdentity;
+  } = {},
 ) {
   const db = new Database(":memory:");
   // As D1 does, always.
@@ -233,6 +242,7 @@ export function makeRelay(
   // unless a test sets a budget.
   let accountRequestLimit = Number.POSITIVE_INFINITY;
   const accountRequests = new Map<string, number>();
+  const appleGrants = new SqlAppleGrantStore(d1, () => nowMs);
   const ports: RelayPorts = {
     accounts: new SqlAccountStore(d1),
     rateLimits: new SqlRateLimitStore(d1),
@@ -276,6 +286,9 @@ export function makeRelay(
     aiModels: ai.models ?? [],
     aiFetch: ai.fetch,
     stripe,
+    appStore: more.appStore ?? { bundleId: "com.readaware.app", rootCertificateSha256: APPLE_ROOT_CA_G3_SHA256 },
+    apple: more.appleFrom?.(appleGrants, () => nowMs) ?? more.apple ?? null,
+    operatorMail: more.operatorMail ?? null,
     magicLink,
     oauthProviders,
     config: { ...DEFAULT_CONFIG, echoMagicToken: true, ...config },
@@ -291,6 +304,8 @@ export function makeRelay(
   };
   return {
     handle: createRelayHandler(ports),
+    appleGrants,
+    now: () => nowMs,
     advance(ms: number) {
       nowMs += ms;
     },

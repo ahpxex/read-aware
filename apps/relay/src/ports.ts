@@ -14,6 +14,9 @@ import {
   type SyncBlobLedger,
   type SnapshotMeta,
   type SyncKeyMaterial,
+  type AppleSignInBody,
+  type BillingPlanId,
+  type SyncPlanSource,
   type SyncTier,
   type SyncTierLimits,
 } from "@read-aware/core";
@@ -38,25 +41,80 @@ export type Account = {
   /** False for an account that predates the reading-data ledger and still
    *  counts that data in `blobBytesUsed` until `splitRecordLedger` runs. */
   recordLedgerSplit: boolean;
-  /** As stored — resolve through `resolveTier` before reading quotas off it. */
+  /** As stored — resolve through `resolvePlan` before reading quotas off it. */
   tier: SyncTier;
   tierExpiresAtMs: number | null;
   /** Linked at first checkout; subscription webhooks find the account by it. */
   stripeCustomerId: string | null;
+  /** Every App Store subscription bound to the account, ended ones included. */
+  appStoreSubscriptions: readonly AppStoreSubscription[];
   createdAt: string;
 };
 
+/** The App Store's two worlds: TestFlight and App Review buy in the sandbox, for free. */
+export type AppStoreEnvironment = "Production" | "Sandbox";
+
+export type AppStoreSubscription = {
+  environment: AppStoreEnvironment;
+  tier: BillingPlanId;
+  /** End of the paid period, or of its grace period. A renewal moves it. */
+  expiresAtMs: number;
+};
+
+/** What an App Store signature says about one subscription (app-store.ts). */
+export type AppStoreSubscriptionState = AppStoreSubscription & {
+  originalTransactionId: string;
+  /** Refunded or withdrawn; `expiresAtMs` is then the moment it was. */
+  revoked: boolean;
+  purchasedAtMs: number;
+  signedAtMs: number;
+};
+
+/** The plan in force: what it is, who grants it, and until when. */
+export type AccountPlan = {
+  tier: SyncTier;
+  source: SyncPlanSource | null;
+  expiresAtMs: number | null;
+  /** Granted by a sandbox purchase, which costs nothing (see `quotasForPlan`). */
+  sandbox: boolean;
+};
+
 /**
- * The stored tier, downgraded to `free` once its expiry passes. Enforcement
- * is write-time only: an over-quota downgraded account keeps pulling and
- * reading forever — the relay never deletes data on its own, new pushes are
- * refused. Room comes back as the account's devices delete blobs no book,
- * cover or font names any more (DELETE /v1/blobs; apps/web blob-reclaim.ts).
+ * The better of the account's own tier and its live App Store subscriptions,
+ * `free` once every one of them has lapsed. Enforcement is write-time only:
+ * an over-quota downgraded account keeps pulling and reading forever — the
+ * relay never deletes data on its own, new pushes are refused. Room comes back
+ * as the account's devices delete blobs no book, cover or font names any more
+ * (DELETE /v1/blobs; apps/web blob-reclaim.ts).
  */
-export function resolveTier(account: Pick<Account, "tier" | "tierExpiresAtMs">, nowMs: number): SyncTier {
-  if (account.tier === "free") return "free";
-  if (account.tierExpiresAtMs !== null && account.tierExpiresAtMs <= nowMs) return "free";
-  return account.tier;
+export function resolvePlan(
+  account: Pick<Account, "tier" | "tierExpiresAtMs" | "stripeCustomerId" | "appStoreSubscriptions">,
+  nowMs: number,
+): AccountPlan {
+  let plan: AccountPlan = { tier: "free", source: null, expiresAtMs: account.tierExpiresAtMs, sandbox: false };
+  if (account.tier !== "free" && (account.tierExpiresAtMs === null || account.tierExpiresAtMs > nowMs)) {
+    plan = {
+      tier: account.tier,
+      source: account.stripeCustomerId !== null && account.tier !== "staff" ? "stripe" : "granted",
+      expiresAtMs: account.tierExpiresAtMs,
+      sandbox: false,
+    };
+  }
+  for (const subscription of account.appStoreSubscriptions) {
+    if (subscription.expiresAtMs <= nowMs) continue;
+    const sandbox = subscription.environment === "Sandbox";
+    const rank = ACCOUNT_TIERS.indexOf(subscription.tier) - ACCOUNT_TIERS.indexOf(plan.tier);
+    // Of two subscriptions to the same plan, the paid one, then the longer one.
+    const better =
+      rank !== 0
+        ? rank > 0
+        : plan.source === "app-store" &&
+          (plan.sandbox !== sandbox ? plan.sandbox : subscription.expiresAtMs > (plan.expiresAtMs ?? 0));
+    if (better) {
+      plan = { tier: subscription.tier, source: "app-store", expiresAtMs: subscription.expiresAtMs, sandbox };
+    }
+  }
+  return plan;
 }
 
 /**
@@ -123,6 +181,17 @@ export function quotasForTier(tier: SyncTier, config: RelayConfig): SyncTierLimi
   }
   if (tier === "staff") return STAFF_LIMITS;
   return syncPlan(tier).limits;
+}
+
+/**
+ * The plan's quotas. A sandbox purchase is free to anyone in TestFlight, so
+ * it opens the plan with only a token of its built-in AI: storage costs cents,
+ * inference is a bill.
+ */
+export function quotasForPlan(plan: AccountPlan, config: RelayConfig): SyncTierLimits {
+  const quotas = quotasForTier(plan.tier, config);
+  if (!plan.sandbox || quotas.aiMonthlyCredits === null) return quotas;
+  return { ...quotas, aiMonthlyCredits: Math.min(quotas.aiMonthlyCredits, config.sandboxAiMonthlyCredits) };
 }
 
 /** A live session, as the authentication gate reads it. */
@@ -208,6 +277,14 @@ export interface AccountStore {
   setTierById(id: string, tier: SyncTier, tierExpiresAtMs: number | null): Promise<void>;
   setStripeCustomer(id: string, customerId: string): Promise<void>;
   findByStripeCustomer(customerId: string): Promise<Account | null>;
+  /** The account an App Store subscription is bound to, if any. */
+  appStoreSubscriptionOwner(environment: AppStoreEnvironment, originalTransactionId: string): Promise<string | null>;
+  /**
+   * Bind the subscription to the account, or bring its row up to date. An
+   * older state than the stored one changes nothing. False, and nothing
+   * written, when the subscription is another account's.
+   */
+  putAppStoreSubscription(accountId: string, state: AppStoreSubscriptionState): Promise<boolean>;
   deleteAccount(id: string): Promise<void>;
   /** The published checkpoint for a client schema version, if any. */
   getSnapshot(accountId: string, schemaVersion: number): Promise<SnapshotMeta | null>;
@@ -355,6 +432,35 @@ export interface OAuthProvider {
   authorizeUrl(state: string, redirectUri: string): string;
   /** Exchange the callback code for a VERIFIED email; throw on anything else. */
   exchangeCode(code: string, redirectUri: string): Promise<string>;
+  /** The provider POSTs the callback as a form instead of redirecting with a query. */
+  formPostCallback?: boolean;
+}
+
+/** Sign in with Apple beyond the web flow (apple-identity.ts). */
+export interface AppleIdentity {
+  /** The verified email of a system-sheet sign-in; throws AppleSignInRejected on a bad one. */
+  signIn(request: AppleSignInBody): Promise<string>;
+  /** Withdraw every grant this email gave, as account deletion must. */
+  revoke(email: string): Promise<void>;
+}
+
+/** The grants account deletion revokes. */
+export interface AppleGrantStore {
+  put(email: string, clientId: string, refreshToken: string): Promise<void>;
+  list(email: string): Promise<{ clientId: string; refreshToken: string }[]>;
+  delete(email: string, clientId: string): Promise<void>;
+}
+
+/** What App Store signatures are checked against; no secret is involved. */
+export type AppStorePorts = {
+  bundleId: string;
+  /** SHA-256 (hex) of the root certificate every signature must chain to. */
+  rootCertificateSha256: string;
+};
+
+/** Mail to the operator, for what a person must act on in time. */
+export interface OperatorMail {
+  send(subject: string, text: string): Promise<void>;
 }
 
 export type RelayConfig = {
@@ -382,6 +488,8 @@ export type RelayConfig = {
   /** Per free-tier account, total events in the mailbox; null = uncapped.
    * Same guard for DO storage. */
   maxAccountEvents: number | null;
+  /** Built-in AI a plan bought in the App Store sandbox carries, whatever the plan. */
+  sandboxAiMonthlyCredits: number;
   /** Bearer token for /v1/admin/* (wrangler secret); null disables the routes. */
   adminToken: string | null;
   /** Per AI proxy request body, JSON-encoded (reading contexts are big; books are not). */
@@ -434,6 +542,8 @@ export const DEFAULT_CONFIG: RelayConfig = {
   maxAccountBlobBytes: syncPlan("free").limits.maxAccountBlobBytes,
   maxAccountRecordBytes: syncPlan("free").limits.maxAccountRecordBytes,
   maxAccountEvents: syncPlan("free").limits.maxAccountEvents,
+  // $0.20: enough to try the feature in TestFlight or App Review.
+  sandboxAiMonthlyCredits: 200,
   adminToken: null,
   maxAiRequestBytes: 2 * 1024 * 1024,
   maxAiOutputTokens: 32_768,
@@ -469,6 +579,11 @@ export type RelayPorts = {
   reports: ReportStore;
   aiUsage: AiUsageStore;
   stripe: StripePorts | null;
+  appStore: AppStorePorts;
+  /** null ⇒ the system-sheet sign-in answers 501. */
+  apple: AppleIdentity | null;
+  /** null ⇒ plugin reports are stored, and nobody is told. */
+  operatorMail: OperatorMail | null;
   /** Catalog order matters: the first entry is the client-facing default.
    * Empty ⇒ the AI proxy answers 501 (no upstream key configured). */
   aiModels: readonly AiModel[];

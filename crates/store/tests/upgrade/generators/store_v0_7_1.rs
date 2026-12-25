@@ -1,4 +1,4 @@
-//! Upgrade-fixture generator for v0.7.1 on (schema v72): adds reminders to
+//! Upgrade-fixture generator for v0.7.1 (schema v72): adds reminders to
 //! v0.7.0's dataset. See `store/common.rs`.
 include!("upgrade_fixture_gen/common.rs");
 include!("upgrade_fixture_gen/metadata.rs");

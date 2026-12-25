@@ -33,16 +33,16 @@ use read_aware_store::covers::recover_image_cover_sweep;
 use read_aware_store::storage::book_metadata::{get_book_metadata_inner, list_tags_inner};
 use read_aware_store::storage::plugin_assets;
 use read_aware_store::storage::{
-    adopt_plugin_documents_inner, annotations_list_inner, annotations_search_inner, blob_file_name,
-    bookmarks_list_inner, commit_events_in_transaction, finalize_staged_events_inner,
-    get_blob_record_inner, get_kv_inner, init_db, list_books_inner, next_local_stamps,
-    plugin_docs_list_inner, preferences_load_all_inner, profile_initialize_inner,
-    profile_inspect_inner, read_boot_theme, reading_session_flush_inner,
-    reading_sessions_pending_inner, reading_time_genesis_inner, reading_time_load_conn,
-    rebuild_projections_inner, recover_book_removal_cleanup, recover_import_cleanup,
-    reminders_list_inner, row_to_ai_message, row_to_memory, schema_version, set_kv_batch_inner,
-    set_projections_stale_conn, verify_inner, BookmarkAdoption, Db, EventRow, StoreLock, Wait,
-    SCHEMA_VERSION,
+    adopt_plugin_documents_inner, ai_chat_load_all_inner, ai_chat_marks_inner,
+    annotations_list_inner, annotations_search_inner, blob_file_name, bookmarks_list_inner,
+    commit_events_in_transaction, finalize_staged_events_inner, get_blob_record_inner,
+    get_kv_inner, init_db, list_books_inner, next_local_stamps, plugin_docs_list_inner,
+    preferences_load_all_inner, profile_initialize_inner, profile_inspect_inner, read_boot_theme,
+    reading_session_flush_inner, reading_sessions_pending_inner, reading_time_genesis_inner,
+    reading_time_load_conn, rebuild_projections_inner, recover_book_removal_cleanup,
+    recover_import_cleanup, reminders_list_inner, row_to_ai_message, row_to_memory, schema_version,
+    set_kv_batch_inner, set_projections_stale_conn, verify_inner, BookmarkAdoption, Db, EventRow,
+    StoreLock, Wait, SCHEMA_VERSION,
 };
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
@@ -75,6 +75,7 @@ upgrade_fixture_tests! {
     upgrades_v0_6_12 => "v0.6.12",
     upgrades_v0_7_0 => "v0.7.0",
     upgrades_v0_7_1 => "v0.7.1",
+    upgrades_v0_7_2 => "v0.7.2",
 }
 
 #[test]
@@ -372,6 +373,7 @@ fn check_data(fixture: &Upgraded, conn: &Connection) {
     check_blobs(fixture, conn);
     check_book_metadata(fixture, conn);
     check_reminders(fixture, conn);
+    check_questions(fixture, conn);
     check_rows(fixture, conn);
     let events: i64 = conn
         .query_row("SELECT COUNT(*) FROM domain_events", [], |row| row.get(0))
@@ -845,6 +847,31 @@ fn check_reminders(fixture: &Upgraded, conn: &Connection) {
                 .or_insert(Value::Null);
         }
         assert_fields(&fixture.tag, &format!("reminder {id}"), want, &actual);
+    }
+}
+
+/// The chapter a question was asked in, and the reader's marks on answers.
+fn check_questions(fixture: &Upgraded, conn: &Connection) {
+    let tag = &fixture.tag;
+    if let Some(expected) = fixture.section("questionChapters") {
+        let chapters: Map<String, Value> = ai_chat_load_all_inner(conn)
+            .unwrap()
+            .into_iter()
+            .filter_map(|m| Some((m.id, Value::String(m.chapter_href?))))
+            .collect();
+        assert_eq!(&chapters, expected, "{tag}: the questions' chapters");
+    }
+    if let Some(expected) = fixture.section("answerMarks") {
+        let conversations: BTreeSet<&str> = expected
+            .values()
+            .map(|mark| mark["conversationId"].as_str().unwrap())
+            .collect();
+        let marks: Map<String, Value> = conversations
+            .into_iter()
+            .flat_map(|conversation| ai_chat_marks_inner(conn, conversation).unwrap())
+            .map(|mark| (mark.id.clone(), serde_json::to_value(&mark).unwrap()))
+            .collect();
+        assert_eq!(&marks, expected, "{tag}: the marks on answers");
     }
 }
 

@@ -779,16 +779,14 @@ fn save_conversation(
         })
         .collect();
     let stubs: Vec<AiMessage> = error
-        .map(|(id, message)| AiMessage {
-            id: id.to_string(),
-            conversation_id: conversation_id.to_string(),
-            role: "assistant".into(),
-            seq: turns.len() as i64,
-            content: String::new(),
-            created_at: times[id].clone(),
-            attachments_json: None,
-            parts_json: None,
-            error: Some(message.to_string()),
+        .map(|(id, message)| {
+            // From its wire form, as the frontend sends it: releases differ in
+            // the optional fields the struct has.
+            serde_json::from_value(json!({
+                "id": id, "conversationId": conversation_id, "role": "assistant",
+                "seq": turns.len(), "content": "", "createdAt": times[id], "error": message,
+            }))
+            .unwrap()
         })
         .into_iter()
         .collect();

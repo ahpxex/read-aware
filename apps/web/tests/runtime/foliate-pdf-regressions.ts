@@ -1,5 +1,5 @@
 import type { BookFile } from "@foliate/book";
-import { makePDFFixture } from "../fixtures/foliate-pdf";
+import { makePDFFixture, makeScannedPDFFixture } from "../fixtures/foliate-pdf";
 import { anchorRangeOf } from "./runtime-assertions";
 
 type Modules = {
@@ -404,6 +404,59 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
       await book.destroy();
     }
   });
+
+  for (const flow of ["paginated", "scrolled"] as const)
+    await check(`PDF ${flow}: the pictures of pages left behind are let go of as the book is read`, async () => {
+      const pages = 40;
+      const book = await modules.pdf.makePDF(new File([await makeScannedPDFFixture(pages)], "scan.pdf"));
+      // The decoded pictures PDF.js draws the pages from; a closed one has no width.
+      const pictures = new Set<ImageBitmap>();
+      const context = CanvasRenderingContext2D.prototype;
+      const drawImage = context.drawImage;
+      context.drawImage = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+        if (args[0] instanceof ImageBitmap) pictures.add(args[0]);
+        return Reflect.apply(drawImage, this, args);
+      } as typeof drawImage;
+      const held = () => [...pictures].filter((picture) => picture.width > 0).length;
+      // The pages' own canvases, which only the garbage collector would free otherwise.
+      const canvases = new Set<HTMLCanvasElement>();
+      const drawn = () => [...canvases].filter((canvas) => canvas.width > 0).length;
+      const view = new modules.view.View();
+      view.style.cssText =
+        "display:block;position:fixed;left:0;top:0;width:900px;height:600px;opacity:0;pointer-events:none;z-index:-1";
+      document.body.append(view);
+      try {
+        await view.open(book);
+        const renderer = view.renderer;
+        if (!(renderer instanceof modules.fixed.FixedLayout)) throw new Error("Wrong renderer");
+        renderer.setLayout(flow, 1);
+        for (let page = 0; page < pages; page++) {
+          await view.goTo(page);
+          const doc = () => renderer.getContents().find((content) => content.index === page)?.doc;
+          await waitFor(`page ${page}`, () => !!doc()?.querySelector("#canvas canvas"));
+          for (const { doc: shown } of renderer.getContents())
+            for (const canvas of shown.querySelectorAll("canvas")) canvases.add(canvas);
+        }
+        if (pictures.size < pages) throw new Error(`Only ${pictures.size} of ${pages} pictures were drawn`);
+        // The renderer keeps some pages warm around the reader, never the book.
+        await waitFor(`the pictures to go, ${held()} held`, () => held() <= 14);
+        if (canvases.size < pages) throw new Error(`Only ${canvases.size} of ${pages} canvases were seen`);
+        await waitFor(`the canvases to go, ${drawn()} held`, () => drawn() <= 14);
+        // One read again is decoded again.
+        await view.goTo(0);
+        await waitFor("the first page again", () => {
+          const first = renderer.getContents().find((content) => content.index === 0)?.doc;
+          return !!first?.querySelector("#canvas canvas");
+        });
+      } finally {
+        context.drawImage = drawImage;
+        await view.close();
+        view.remove();
+        await book.destroy();
+      }
+      equal(held(), 0, "pictures held once the book is closed");
+      equal(drawn(), 0, "canvases held once the book is closed");
+    });
 
   for (const synchronous of [false, true])
     await check(

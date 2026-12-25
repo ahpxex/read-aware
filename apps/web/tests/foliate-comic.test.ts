@@ -20,6 +20,8 @@ test("comic pages sort numerically, share loads and release resources", async ()
   const [a, b] = await Promise.all([book.sections[0].load(), book.sections[0].load()]);
   expect(a).toBe(b);
   expect(reads).toBe(1);
+  book.sections[0].unload();
+  // Loaded twice, so still in use.
   expect(await (await fetch(a)).text()).toContain('<img src="blob:');
   book.sections[0].unload();
   await expect(fetch(a)).rejects.toThrow();

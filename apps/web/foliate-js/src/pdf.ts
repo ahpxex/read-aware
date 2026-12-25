@@ -319,6 +319,17 @@ class RenderCancelledError extends Error {
   }
 }
 
+// READAWARE: a canvas's pixels are freed with the canvas, whenever the garbage
+// collector gets to it — and it sees a small object, not the 48 MB behind it.
+// Emptied, it gives them back at once. So each canvas no longer shown is
+// emptied by whoever takes it down.
+const emptyCanvas = (canvas: HTMLCanvasElement | null | undefined) => {
+  if (canvas) canvas.width = canvas.height = 0;
+};
+const dropPage = (doc: Document) => {
+  for (const canvas of doc.querySelectorAll("canvas")) emptyCanvas(canvas);
+};
+
 type PageViewport = ReturnType<PDFPage["getViewport"]>;
 
 // Draw `viewport` into a new `width` × `height` canvas in the page colors.
@@ -347,6 +358,7 @@ const rasterize = async (
   try {
     await task.promise;
   } catch (error) {
+    emptyCanvas(canvas);
     if (signal?.aborted || (error instanceof Error && error.name === "RenderingCancelledException")) {
       throw new RenderCancelledError();
     }
@@ -356,7 +368,10 @@ const rasterize = async (
   }
   beforeColors?.(canvas);
   applyPageColors(canvasContext, canvas, pageColors);
-  if (signal?.aborted) throw new RenderCancelledError();
+  if (signal?.aborted) {
+    emptyCanvas(canvas);
+    throw new RenderCancelledError();
+  }
   return canvas;
 };
 
@@ -409,7 +424,9 @@ const render = async (
   const mark = detail ? detailMarks.get(detail) : undefined;
   const keep = detail && mark?.colors === pageColorsKey(pageColors) && previousRaster ? detail : null;
   if (keep) placeDetail(keep, scale);
+  const replaced = [...canvasContainer.querySelectorAll("canvas")].filter((shown) => shown !== keep);
   canvasContainer.replaceChildren(doc.adoptNode(canvas), ...(keep ? [keep] : []));
+  replaced.forEach(emptyCanvas);
 
   // READAWARE: `TextLayer.render()` APPENDS. Every zoom/resize re-renders the
   // page, so without clearing first the spans stack up — text selects twice
@@ -507,6 +524,7 @@ const renderDetail = async (page: PDFPage, options: PageDetailOptions): Promise<
   // computed the same way, so equality is exact.
   if (!visible || !container || !raster || scale <= raster) {
     current?.remove();
+    emptyCanvas(current);
     return;
   }
   const colors = pageColorsKey(pageColors);
@@ -531,7 +549,10 @@ const renderDetail = async (page: PDFPage, options: PageDetailOptions): Promise<
   // The page may have been rastered anew meanwhile; place against the
   // raster it shows now.
   const now = presentations.get(doc)?.raster;
-  if (!now || scale <= now || !container.isConnected) return;
+  if (!now || scale <= now || !container.isConnected) {
+    emptyCanvas(canvas);
+    return;
+  }
   canvas.dataset.detail = "";
   detailMarks.set(canvas, {
     scale,
@@ -545,7 +566,9 @@ const renderDetail = async (page: PDFPage, options: PageDetailOptions): Promise<
     page: { width: viewport.width / scale, height: viewport.height / scale },
   });
   placeDetail(canvas, now);
-  container.querySelector(DETAIL_SELECTOR)?.remove();
+  const replaced = container.querySelector<HTMLCanvasElement>(DETAIL_SELECTOR);
+  replaced?.remove();
+  emptyCanvas(replaced);
   container.append(doc.adoptNode(canvas));
 };
 
@@ -587,7 +610,7 @@ const renderPage = async (page: PDFPage, onRendered?: (canvas: HTMLCanvasElement
   );
   const onZoom: NonNullable<PageSource["onZoom"]> = ({ doc, scale, pageColors, signal }) =>
     render(page, doc, scale, onRendered, pageColors, signal);
-  return { src, onZoom, onPresent: presentPage, onDetail: (options) => renderDetail(page, options) };
+  return { src, onZoom, onPresent: presentPage, onDetail: (options) => renderDetail(page, options), onDrop: dropPage };
 };
 
 export const makePDF = async (file: BookFile) => {
@@ -629,65 +652,91 @@ export const makePDF = async (file: BookFile) => {
     throw error;
   }
 
-  const cache = new Map<number, Promise<PageSource>>();
-  const renderedCovers = new Map<number, Promise<Awaited<ReturnType<typeof thumbnailFromCanvas>> | null>>();
-  const urls = new Set<string>();
+  // READAWARE: PDF.js keeps every image a page decoded, and the page's drawing
+  // instructions, until that page's `cleanup` is called, and it never calls it
+  // for a page drawn on screen: left alone, a scanned book grows by tens of
+  // megabytes a page for as long as it is read. So the pages in use are
+  // counted, and the last one to let go of a page cleans it up. A render still
+  // winding down is not cut short; PDF.js cleans up behind it.
+  type OpenPage = { uses: number; page: Promise<PDFPage>; source?: Promise<PageSource> };
+  const openPages = new Map<number, OpenPage>();
   let destroyed = false;
+  const holdPage = (i: number): OpenPage => {
+    if (destroyed) throw new Error("PDF document was closed");
+    let open = openPages.get(i);
+    if (!open) openPages.set(i, (open = { uses: 0, page: pdf.getPage(i + 1) }));
+    open.uses++;
+    return open;
+  };
+  // A page or source that failed has nothing to free; whoever asked for it has the error.
+  const revokeSource = (open: OpenPage) =>
+    void open.source?.then(({ src }) => URL.revokeObjectURL(src)).catch(() => {});
+  const letGoOfPage = (i: number) => {
+    const open = openPages.get(i);
+    if (!open || --open.uses > 0) return;
+    openPages.delete(i);
+    revokeSource(open);
+    void open.page
+      .then((page) => {
+        // Taken up again meanwhile, it is the next one's to clean up.
+        if (!destroyed && !openPages.has(i)) page.cleanup();
+      })
+      // The page never loaded: whoever asked for it has the error, and there is nothing to clean up.
+      .catch(() => {});
+  };
+  const withPage = async <T>(i: number, use: (page: PDFPage) => Promise<T>): Promise<T> => {
+    const open = holdPage(i);
+    try {
+      return await use(await open.page);
+    } finally {
+      letGoOfPage(i);
+    }
+  };
+
+  const renderedCovers = new Map<number, Promise<Awaited<ReturnType<typeof thumbnailFromCanvas>> | null>>();
+  const captureCover = (i: number, canvas: HTMLCanvasElement) => {
+    // `getCover` looks at no page past these.
+    if (destroyed || i >= COVER_SCAN_PAGES || renderedCovers.has(i)) return;
+    renderedCovers.set(
+      i,
+      thumbnailFromCanvas(canvas).catch((error: unknown) => {
+        console.warn("Could not capture rendered PDF cover", error);
+        return null;
+      }),
+    );
+  };
   const getPageList = createPDFPageListLoader(pdf, () => destroyed);
   const sections = Array.from({ length: pdf.numPages }, (_, i) => ({
     id: `page:${i + 1}`,
     load: async () => {
-      if (destroyed) throw new Error("PDF document was closed");
-      const cached = cache.get(i);
-      if (cached) return cached;
-      const pending = pdf
-        .getPage(i + 1)
-        .then((page) =>
-          renderPage(page, (canvas) => {
-            if (!destroyed && !renderedCovers.has(i))
-              renderedCovers.set(
-                i,
-                thumbnailFromCanvas(canvas).catch((error: unknown) => {
-                  console.warn("Could not capture rendered PDF cover", error);
-                  return null;
-                }),
-              );
-          }),
-        )
-        .then((page) => {
-          if (destroyed) {
-            URL.revokeObjectURL(page.src);
-            throw new Error("PDF document was closed");
-          }
-          urls.add(page.src);
-          return page;
-        })
-        .catch((error: unknown) => {
-          cache.delete(i);
-          throw error;
-        });
-      cache.set(i, pending);
-      return pending;
+      const open = holdPage(i);
+      try {
+        const source = await (open.source ??= open.page.then((page) =>
+          renderPage(page, (canvas) => captureCover(i, canvas)),
+        ));
+        if (destroyed) throw new Error("PDF document was closed");
+        return source;
+      } catch (error) {
+        letGoOfPage(i);
+        throw error;
+      }
     },
+    unload: () => letGoOfPage(i),
     getImages: async (signal?: AbortSignal) => {
       signal?.throwIfAborted();
-      if (destroyed) throw new Error("PDF document was closed");
-      return (await pdfImageCandidates(await pdf.getPage(i + 1), signal)).map(() => ({ alt: "" }));
+      return withPage(i, async (page) => (await pdfImageCandidates(page, signal)).map(() => ({ alt: "" })));
     },
     readImage: async (index: number, signal?: AbortSignal) => {
       signal?.throwIfAborted();
-      if (destroyed) throw new Error("PDF document was closed");
-      return readPDFImage(await pdf.getPage(i + 1), index, signal);
+      return withPage(i, (page) => readPDFImage(page, index, signal));
     },
     getReferences: async (signal?: AbortSignal) => {
       signal?.throwIfAborted();
-      if (destroyed) throw new Error("PDF document was closed");
-      return readPDFReferences(await pdf.getPage(i + 1), signal);
+      return withPage(i, (page) => readPDFReferences(page, signal));
     },
     getText: async (signal?: AbortSignal) => {
       signal?.throwIfAborted();
-      if (destroyed) throw new Error("PDF document was closed");
-      return readPDFPageText(await pdf.getPage(i + 1), signal);
+      return withPage(i, (page) => readPDFPageText(page, signal));
     },
     size: 1000,
   }));
@@ -727,9 +776,8 @@ export const makePDF = async (file: BookFile) => {
       if (destroyed) return;
       destroyed = true;
       transport.abort();
-      for (const url of urls) URL.revokeObjectURL(url);
-      urls.clear();
-      cache.clear();
+      for (const open of openPages.values()) revokeSource(open);
+      openPages.clear();
       renderedCovers.clear();
       await pdf.destroy();
     },

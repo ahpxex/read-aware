@@ -1,4 +1,14 @@
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from "pdf-lib";
+import {
+  drawObject,
+  PDFDocument,
+  PDFName,
+  PDFString,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb,
+  scale,
+  StandardFonts,
+} from "pdf-lib";
 
 /**
  * Three pages of `size` page units (portrait by default): the first a white
@@ -65,5 +75,28 @@ export async function makePDFFixture(size: [number, number] = [600, 800], more =
     }),
   );
   pages[1].node.addAnnot(link);
+  return new Uint8Array(await pdf.save({ useObjectStreams: false }));
+}
+
+/** `count` pages that are each one picture edge to edge, no two alike, as a scanned book's are. */
+export async function makeScannedPDFFixture(count: number): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDFDocument.create();
+  const [width, height] = [300, 400];
+  for (let i = 0; i < count; i++) {
+    const page = pdf.addPage([600, 800]);
+    const pixels = new Uint8Array(width * height * 3).map((_, at) => (at * 7 + i * 31) % 251);
+    const image = pdf.context.register(
+      pdf.context.flateStream(pixels, {
+        Type: "XObject",
+        Subtype: "Image",
+        Width: width,
+        Height: height,
+        ColorSpace: "DeviceRGB",
+        BitsPerComponent: 8,
+      }),
+    );
+    page.node.setXObject(PDFName.of("Scan"), image);
+    page.pushOperators(pushGraphicsState(), scale(600, 800), drawObject("Scan"), popGraphicsState());
+  }
   return new Uint8Array(await pdf.save({ useObjectStreams: false }));
 }

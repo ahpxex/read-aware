@@ -113,6 +113,8 @@ type FrameBase = {
   renderPromise?: Promise<void>;
   renderError?: unknown;
   detailAbort?: AbortController | null;
+  /** Gives back the section's `load` this frame shows; see `#dropFrame`. */
+  unload?: (() => void) | null;
 };
 type FixedFrame = FrameBase &
   (
@@ -124,6 +126,7 @@ type FixedFrame = FrameBase &
         onZoom?: never;
         onPresent?: never;
         onDetail?: never;
+        onDrop?: never;
       }
     | {
         blank?: false;
@@ -133,6 +136,7 @@ type FixedFrame = FrameBase &
         onZoom?: PageSource["onZoom"] | null;
         onPresent?: PageSource["onPresent"] | null;
         onDetail?: PageSource["onDetail"] | null;
+        onDrop?: PageSource["onDrop"] | null;
       }
   );
 type Side = "left" | "right" | "center";
@@ -320,6 +324,39 @@ export class FixedLayout extends HTMLElement {
         break;
     }
   }
+  /**
+   * READAWARE: a frame showing `section`, holding the section's `load` until
+   * it is dropped. Without a section, the blank half of a spread.
+   */
+  async #openFrame(
+    section: BookSection | undefined,
+    parent: ShadowRoot | HTMLDivElement,
+    context: object,
+  ): Promise<FixedFrame> {
+    const index = section && this.book ? this.book.sections.indexOf(section) : -1;
+    const src = await section?.load?.();
+    try {
+      const frame = await this.#createFrame({ index, src }, parent, context);
+      frame.unload = () => section?.unload?.();
+      return frame;
+    } catch (error) {
+      section?.unload?.();
+      throw error;
+    }
+  }
+  /**
+   * READAWARE: take a frame down for good. Every frame leaves through here:
+   * removing the element alone leaves what its section decoded for the page
+   * (a PDF page's images, tens of megabytes each on a scan) in memory until
+   * the book is closed.
+   */
+  #dropFrame(frame: FixedFrame) {
+    this.#cancelFrameRender(frame);
+    if (frame.doc) frame.onDrop?.(frame.doc);
+    frame.element.remove();
+    frame.unload?.();
+    frame.unload = null;
+  }
   // READAWARE: `parent` — paged frames mount on the shadow root, scrolled
   // frames mount inside their page's slot.
   async #createFrame(
@@ -332,6 +369,7 @@ export class FixedLayout extends HTMLElement {
     const onZoom = srcOptionIsString ? null : srcOption?.onZoom;
     const onPresent = srcOptionIsString ? null : srcOption?.onPresent;
     const onDetail = srcOptionIsString ? null : srcOption?.onDetail;
+    const onDrop = srcOptionIsString ? null : srcOption?.onDrop;
     const element = document.createElement("div");
     element.setAttribute("dir", "ltr");
     // READAWARE: annotation overlays are positioned against this box.
@@ -418,6 +456,7 @@ export class FixedLayout extends HTMLElement {
             onZoom,
             onPresent,
             onDetail,
+            onDrop,
           };
           // READAWARE: a lazily rendered page (PDF) has no text layer at
           // load time — there would be nothing for a CFI to anchor to.
@@ -669,24 +708,20 @@ export class FixedLayout extends HTMLElement {
     const generation = this.#frameGeneration;
     const promise: Promise<SpreadFrames> = Promise.resolve().then(async () => {
       let frames: SpreadFrames;
-      if (spread.center) {
-        const index = book.sections.indexOf(spread.center);
-        const src = await spread.center?.load?.();
-        frames = { center: await this.#createFrame({ index, src }, this.#root, context) };
-      } else {
-        const indexL = spread.left ? book.sections.indexOf(spread.left) : -1;
-        const indexR = spread.right ? book.sections.indexOf(spread.right) : -1;
-        const srcL = await spread.left?.load?.();
-        const srcR = await spread.right?.load?.();
-        frames = {
-          left: await this.#createFrame({ index: indexL, src: srcL }, this.#root, context),
-          right: await this.#createFrame({ index: indexR, src: srcR }, this.#root, context),
-        };
+      if (spread.center) frames = { center: await this.#openFrame(spread.center, this.#root, context) };
+      else {
+        const left = await this.#openFrame(spread.left, this.#root, context);
+        try {
+          frames = { left, right: await this.#openFrame(spread.right, this.#root, context) };
+        } catch (error) {
+          this.#dropFrame(left);
+          throw error;
+        }
       }
       // Closing the renderer or switching layouts invalidates in-flight
       // creations, not just the frames already present in the cache.
       if (generation !== this.#frameGeneration) {
-        this.#eachFrame(frames, (frame) => frame.element.remove());
+        this.#eachFrame(frames, (frame) => this.#dropFrame(frame));
         throw new DOMException("Fixed-layout page load was cancelled", "AbortError");
       }
       // An evict may have raced this creation (dropping the map rows
@@ -758,11 +793,7 @@ export class FixedLayout extends HTMLElement {
       if (this.#liveFrames.size <= cap) break;
       if (keep.has(victim)) continue;
       const frames = this.#liveFrames.get(victim);
-      if (frames)
-        this.#eachFrame(frames, (frame) => {
-          this.#cancelFrameRender(frame);
-          frame.element.remove();
-        });
+      this.#eachFrame(frames, (frame) => this.#dropFrame(frame));
       this.#liveFrames.delete(victim);
       this.#framePromises.delete(victim);
       this.#lru.splice(this.#lru.indexOf(victim), 1);
@@ -967,19 +998,16 @@ export class FixedLayout extends HTMLElement {
     if (entry.framePromise) return entry.framePromise;
     this.#stackLive.add(entryIndex);
     const spread = this.#spreads[entryIndex];
-    const section = spread.center ?? spread.left ?? spread.right;
-    const sectionIndex = section ? this.book.sections.indexOf(section) : -1;
     const promise: Promise<FixedFrame | null> = Promise.resolve().then(async () => {
       const section = spread.center ?? spread.left ?? spread.right;
-      const src = await section?.load?.();
-      const frame = await this.#createFrame({ index: sectionIndex, src }, entry.slot, context);
+      const frame = await this.#openFrame(section, entry.slot, context);
       // The stack may have been torn down (mode switch), or this entry
       // demoted (scrolled far away), while the iframe was loading — a
       // demoted creation must NOT resurrect itself, or the frame
       // becomes an orphan no sweep tracks. The drain re-creates it if
       // the reader comes back.
       if (this.#stack?.[entryIndex] !== entry || entry.framePromise !== promise) {
-        frame.element.remove();
+        this.#dropFrame(frame);
         return null;
       }
       entry.frame = frame;
@@ -1077,11 +1105,7 @@ export class FixedLayout extends HTMLElement {
   #demoteStackFrame(entryIndex: number) {
     const entry = this.#stack?.[entryIndex];
     if (!entry || (!entry.frame && !entry.framePromise)) return;
-    const frame = entry.frame;
-    if (frame) {
-      this.#cancelFrameRender(frame);
-      frame.element.remove();
-    }
+    if (entry.frame) this.#dropFrame(entry.frame);
     entry.frame = null;
     entry.framePromise = null;
     this.#stackLive.delete(entryIndex);
@@ -1715,11 +1739,7 @@ export class FixedLayout extends HTMLElement {
     this.#detailTimer = 0;
     this.#frameGeneration++;
     this.#preloadToken++;
-    for (const frames of this.#liveFrames.values())
-      this.#eachFrame(frames, (frame) => {
-        this.#cancelFrameRender(frame);
-        frame.element.remove();
-      });
+    for (const frames of this.#liveFrames.values()) this.#eachFrame(frames, (frame) => this.#dropFrame(frame));
     this.#liveFrames.clear();
     this.#framePromises.clear();
     this.#lru = [];

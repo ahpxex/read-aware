@@ -98,6 +98,8 @@ export type PageSource = {
    * the budget allows; a null `visible` releases what an earlier call drew.
    */
   onDetail?: (options: PageDetailOptions) => Promise<void>;
+  /** READAWARE: `doc` is taken down for good; free what was drawn in it now. */
+  onDrop?: (doc: Document) => void;
 };
 export type SectionReference = {
   kind: "link" | "inline-note";
@@ -110,6 +112,11 @@ export type BookSection = {
   id: string | number;
   size: number;
   load: () => MaybePromise<string | PageSource>;
+  /**
+   * READAWARE: gives back one `load`. What the section holds for its document
+   * (decoded images, object URLs) goes with the last one, so whoever drops a
+   * document must call this, once for each `load` that succeeded.
+   */
   unload?: () => void;
   createDocument?: () => MaybePromise<Document>;
   /** Read an image from this section's detached source DOM; never fetch external URLs. */

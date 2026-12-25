@@ -14,7 +14,15 @@ export const makeComicBook = (
 ) => {
   const cache = new Map<string, Promise<string>>();
   const urls = new Map<string, string[]>();
-  const load = (name: string): Promise<string> => {
+  // READAWARE: loads not given back yet; a page can be shown by a frame on
+  // its way out and the one replacing it at once.
+  const uses = new Map<string, number>();
+  const load = async (name: string): Promise<string> => {
+    const url = await open(name);
+    uses.set(name, (uses.get(name) ?? 0) + 1);
+    return url;
+  };
+  const open = (name: string): Promise<string> => {
     const cached = cache.get(name);
     if (cached) return cached;
     const pending: Promise<string> = Promise.resolve()
@@ -47,10 +55,16 @@ export const makeComicBook = (
     cache.set(name, pending);
     return pending;
   };
-  const unload = (name: string) => {
+  const close = (name: string) => {
     urls.get(name)?.forEach?.((url) => URL.revokeObjectURL(url));
     urls.delete(name);
     cache.delete(name);
+    uses.delete(name);
+  };
+  const unload = (name: string) => {
+    const left = (uses.get(name) ?? 0) - 1;
+    if (left > 0) uses.set(name, left);
+    else close(name);
   };
 
   const exts = [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".jxl", ".avif"];
@@ -87,7 +101,7 @@ export const makeComicBook = (
     splitTOCHref: (href: string): [string, null] => [href, null],
     getTOCFragment: (doc: Document) => doc.documentElement,
     destroy: () => {
-      for (const name of cache.keys()) unload(name);
+      for (const name of cache.keys()) close(name);
     },
   };
 };

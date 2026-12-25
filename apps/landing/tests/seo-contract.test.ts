@@ -189,7 +189,11 @@ test("all locale privacy and pricing copy acknowledge measurement, AI processing
   for (const locale of LOCALES) {
     const site = await Bun.file(new URL(`../src/i18n/resources/${locale}.site.json`, import.meta.url)).json();
     const docs = await Bun.file(new URL(`../src/i18n/resources/${locale}.docs.json`, import.meta.url)).json();
-    expect(site.home.heroTitle).toBe("ReadAware");
+    // The headline says what the app is; the brand is in the title tag and the header.
+    expect(site.home.metaTitle).toContain("ReadAware");
+    const headline = site.home.heroTitle.join("");
+    expect(headline.trim()).not.toBe("");
+    expect(headline).not.toBe("ReadAware");
     expect(site.home.download.signingNote).toContain("SmartScreen");
     expect(site.pricing.lead).toContain("50");
     for (const term of ["Cloudflare Workers", "Analytics Engine", "Do Not Track", "Global Privacy Control", "TLS"])

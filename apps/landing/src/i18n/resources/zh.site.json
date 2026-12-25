@@ -43,57 +43,71 @@
   "home": {
     "metaTitle": "ReadAware — 懂你的免费开源电子书阅读器",
     "metaDescription": "免费开源的跨平台电子书阅读器（Windows、macOS、Linux、Android），直读 EPUB、MOBI、AZW3、PDF 与漫画，支持离线批注、AI 阅读记忆、沙箱插件与端到端加密同步。",
-    "heroTitle": "ReadAware",
-    "heroLead": "免费开源的电子书阅读器。离线阅读自己的书，需要时再连接懂上下文的 AI 和加密同步。",
+    "heroTitle": [
+      "记得你读过什么的",
+      "电子书阅读器"
+    ],
+    "heroLead": "打开自己的书就能读，不用注册，也不用联网。想聊聊书的时候，问 AI 伴读，它会结合你读过的书、划过的线来回答。不用 AI，也是完整的阅读器。",
     "shelfAlt": "电脑、iPad 和 Android 手机上的 ReadAware：书架、《傲慢与偏见》的一页，以及一个关于它的提问。周围站着这本书 1894 年版插画里的人物。",
     "shelfCaption": "同一个书架，每台设备上都在。画中人物出自 Hugh Thomson 1894 年为《傲慢与偏见》作的插画。",
     "readerTitle": "安静地读任何书",
-    "readerBody": "导入文件就能开始读。没有格式转换，也没有云端上传；划线、笔记和阅读位置都附着在原文上。想更专注时，可以逐句阅读——页面退后一步，浮动条带你逐句前进，朗读也能跟着走。",
+    "readerBody": "EPUB、PDF、MOBI、漫画，导入就能读，不转换格式，也不上传。想更专注，就逐句阅读：当前这句留在眼前，其余的文字淡下去，朗读也能跟着走。",
     "readerAlt": "ReadAware 阅读器中的《傲慢与偏见》，一句话保持聚焦，其余文字退后。",
     "readerCaption": "逐句阅读《傲慢与偏见》。",
-    "memoryTitle": "它知道你读过什么",
-    "memoryBody": "问一段话、一本书，或整个书架。ReadAware 用你自己的阅读来回答——三本书之前你划下的那句话、上周你问过的那个问题、贯穿整个书架的那条线索。它不回放聊天记录，而是把重要的沉淀为持久记忆，在相关的时刻带回来。",
+    "memoryTitle": "问一本书，也问整个书架",
+    "memoryBody": "可以问眼前这段话，也可以问整个书架。三本书之前划过的句子、上周问过的问题，用得上的时候，伴读会把它们带进回答里。这些记忆存在你自己的设备上。",
     "contextAlt": "ReadAware 伴读扫过书架与近期阅读，点出贯穿其中的那条线索。",
-    "contextCaption": "伴读，凭你自己的书架作答。",
-    "pluginTitle": "从内部生长",
-    "pluginBody": "内置市场里的沙箱插件带来朗读声音、词典、阅读主题、像书一样读的订阅源。而且插件能到得更深：它可以交给伴读一个新工具，伴读拿起来就用。这个阅读器长出的不只是按钮——是新本事。",
+    "contextCaption": "问它：我留下的这些书，贯穿着什么？",
+    "pluginTitle": "插件教它新本事",
+    "pluginBody": "内置市场里有朗读声音、词典、阅读主题，还有能像书一样读的订阅源。插件也能给伴读添一件新工具，装好它就会用。",
     "pluginAlt": "ReadAware 插件面板，已装有 Calibre 导入、词典和主题；旁边是 1894 年插画里一位拿天平掂量的女士。",
-    "pluginCaption": "声音、词典、主题、订阅源——还有交到伴读手里的新工具。",
+    "pluginCaption": "声音、词典、主题、订阅源，还有给伴读的新工具。",
     "syncTitle": "你的阅读跟着你走",
-    "syncBody": "可选端到端加密同步在设备间传递书籍、划线、笔记、阅读位置和记忆。既可以通过 ReadAware 中继同步（免费账户的笔记、进度不限量，书籍文件 50 MB；付费方案容纳整个书库），也可以通过 WebDAV 同步插件连接你自己的 WebDAV 服务器（Nextcloud、坚果云等），无需 ReadAware 账号。远端始终只存储密文。支持桌面端与 Android，iOS 提供公开 TestFlight 测试版。",
+    "syncBody": "开启同步，书、划线、笔记、阅读位置和记忆会出现在你的每台设备上。内容离开设备前就已加密，服务器上只有密文。可以用 ReadAware 的同步服务，免费账户带 50 MB 书籍空间；也可以用自己的 WebDAV 服务器，不用注册。",
     "syncAlt": "iPad 和 iPhone 翻到《傲慢与偏见》的同一页，划着同一句话；1894 年插画里的信差骑马奔跑在两台设备之间。",
     "syncCaption": "换一台设备，还是那一页，还是那句划线。",
-    "inShortTitle": "简而言之",
+    "inShortTitle": "你可能想知道",
     "notes": [
       {
-        "title": "一个引擎，全部格式",
-        "body": "EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML 以及 CBZ、CBR、CB7、CBT 漫画都在同一个阅读器里打开，共用同一套选择、划线和进度。不做转换，你保留的就是原始文件。"
+        "title": "能读哪些格式",
+        "body": "EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML，以及 CBZ、CBR、CB7、CBT 漫画。原文件保持原样。"
       },
       {
-        "title": "懂你，而非存档",
-        "body": "阅读会变成应用能使用的记忆。ReadAware 记下重要的部分，在相关的时刻拿出来——它在场，而不是躺在档案里。"
+        "title": "以前的书和笔记怎么办",
+        "body": "可以导入整个 Calibre 书库，也可以把 Kindle、KOReader、Kobo 里的划线和笔记带过来。"
       },
       {
-        "title": "插件教它新本事",
-        "body": "市场里的插件带来声音、词典、主题和订阅源——还会把新工具交到伴读手里，它拿起来就用。"
+        "title": "数据放在哪里",
+        "body": "书、笔记和记忆都存在你的设备上，代码以 AGPL-3.0 开源。使用 AI 时，相关的文字会发给你选择的 AI 服务。"
       },
       {
-        "title": "开源、本地优先，加密同步",
-        "body": "代码以 AGPL-3.0 开源。书库与记忆保存在本地，可选同步采用端到端加密。AI 功能会把相关上下文发送给你选择的模型服务商。"
+        "title": "要不要花钱",
+        "body": "阅读、划线和笔记免费。想用 AI，可以填自己的 API Key，费用直接付给服务商；也可以订阅 ReadAware 的方案。付费方案还能增加同步空间。"
       }
     ],
-    "freeLine": "免费开源、本地优先。",
-    "freeLineWithTag": "免费开源、本地优先，当前版本 {{tag}}。",
+    "freeLine": "免费开源。",
+    "freeLineWithTag": "免费开源，当前版本 {{tag}}。",
     "download": {
       "title": "获取 ReadAware",
-      "intro": "离线阅读、划线和笔记免费。可选付费方案扩容同步并提供内置 AI；自带 API Key 无需 ReadAware AI 订阅，服务商调用费用另计。",
+      "intro": "免费下载，不用注册就能开始读。",
       "yourPlatform": "——你的平台",
       "comingSoon": "即将推出",
       "download": "下载",
       "choosePlatform": "选择平台",
-      "signingNote": "macOS 构建已签名并公证。Windows 构建尚未代码签名，可能出现 SmartScreen 提示。请只从官方发行页面下载。",
+      "signingNote": "macOS 版已签名并公证。Windows 版还没有签名，打开时可能出现 SmartScreen 提示。请只从本页或 GitHub 官方发行页下载。",
       "latest": "当前版本 {{tag}}。",
-      "downloadFor": "下载 {{name}} 版"
+      "downloadFor": "下载 {{name}} 版",
+      "links": {
+        "macosArm": "下载 .dmg（Apple 芯片）",
+        "macosIntel": "Intel 版 .dmg",
+        "windowsInstaller": "下载安装程序",
+        "windowsPortable": "免安装版 .zip",
+        "linuxAppImage": "下载 .AppImage",
+        "linuxDeb": ".deb",
+        "linuxRpm": ".rpm",
+        "androidApk": "下载 .apk",
+        "iosTestFlight": "加入 TestFlight 测试"
+      }
     }
   },
   "pricing": {

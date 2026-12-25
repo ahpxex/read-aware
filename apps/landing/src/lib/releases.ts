@@ -38,8 +38,20 @@ export const CURRENT_RELEASE_TAG = "v0.7.2";
 
 export type PlatformId = "macos" | "windows" | "linux" | "android" | "ios";
 
+/** Names a link's wording in the site copy (`home.download.links`). */
+export type DownloadLinkId =
+  | "macosArm"
+  | "macosIntel"
+  | "windowsInstaller"
+  | "windowsPortable"
+  | "linuxAppImage"
+  | "linuxDeb"
+  | "linuxRpm"
+  | "androidApk"
+  | "iosTestFlight";
+
 export type DownloadLink = {
-  label: string;
+  id: DownloadLinkId;
   url: string;
   /** Short format shown beside the platform in the download menu (e.g. "dmg"). */
   format: string;
@@ -63,8 +75,8 @@ export type PlatformDownload = {
   comingSoon?: boolean;
 };
 
-const link = (label: string, alias: string): DownloadLink => ({
-  label,
+const link = (id: DownloadLinkId, alias: string): DownloadLink => ({
+  id,
   url: `${REPO_URL}/releases/latest/download/ReadAware-${alias}`,
   format: alias.slice(alias.lastIndexOf(".") + 1),
 });
@@ -74,35 +86,35 @@ export const DOWNLOADS: PlatformDownload[] = [
   {
     id: "macos",
     name: "macOS",
-    primary: link("Download .dmg (Apple Silicon)", "macos-arm64.dmg"),
-    extras: [link("Intel .dmg", "macos-x64.dmg")],
+    primary: link("macosArm", "macos-arm64.dmg"),
+    extras: [link("macosIntel", "macos-x64.dmg")],
   },
   {
     id: "windows",
     name: "Windows",
-    primary: link("Download installer", "windows-x64-setup.exe"),
+    primary: link("windowsInstaller", "windows-x64-setup.exe"),
     extras: [
       // v0.2.10 predates the portable bundle, so this alias 404s until the
       // next stable release ships; every release from then on carries it.
-      link("Portable .zip", "windows-x64-portable.zip"),
+      link("windowsPortable", "windows-x64-portable.zip"),
     ],
   },
   {
     id: "linux",
     name: "Linux",
-    primary: link("Download .AppImage", "linux-x64.AppImage"),
-    extras: [link(".deb", "linux-x64.deb"), link(".rpm", "linux-x64.rpm")],
+    primary: link("linuxAppImage", "linux-x64.AppImage"),
+    extras: [link("linuxDeb", "linux-x64.deb"), link("linuxRpm", "linux-x64.rpm")],
   },
   {
     id: "android",
     name: "Android",
-    primary: link("Download .apk", "android-arm64.apk"),
+    primary: link("androidApk", "android-arm64.apk"),
     extras: [],
   },
   {
     id: "ios",
     name: "iOS",
-    primary: { label: "Join the TestFlight beta", url: TESTFLIGHT_URL, format: "TestFlight" },
+    primary: { id: "iosTestFlight", url: TESTFLIGHT_URL, format: "TestFlight" },
     extras: [],
   },
 ];

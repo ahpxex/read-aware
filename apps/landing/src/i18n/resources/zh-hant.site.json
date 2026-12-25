@@ -43,57 +43,71 @@
   "home": {
     "metaTitle": "ReadAware — 懂你的免費開源電子書閱讀器",
     "metaDescription": "免費開源的跨平台電子書閱讀器（Windows、macOS、Linux、Android），直讀 EPUB、MOBI、AZW3、PDF 與漫畫，支援離線註記、AI 閱讀記憶、沙箱外掛與端對端加密同步。",
-    "heroTitle": "ReadAware",
-    "heroLead": "免費開源的電子書閱讀器。離線閱讀自己的書，需要時再連接理解上下文的 AI 和加密同步。",
+    "heroTitle": [
+      "記得你讀過什麼的",
+      "電子書閱讀器"
+    ],
+    "heroLead": "打開自己的書就能讀，不用註冊，也不用連網。想聊聊書的時候，問 AI 伴讀，它會結合你讀過的書、劃過的線來回答。不用 AI，也是完整的閱讀器。",
     "shelfAlt": "電腦、iPad 和 Android 手機上的 ReadAware：書架、《傲慢與偏見》的一頁，以及一個關於它的提問。周圍站著這本書 1894 年版插畫裡的人物。",
     "shelfCaption": "同一個書架，每台裝置上都在。畫中人物出自 Hugh Thomson 1894 年為《傲慢與偏見》作的插畫。",
-    "readerTitle": "一個平靜的地方，讀任何東西",
-    "readerBody": "匯入檔案就開始讀。不需要轉檔，也不會上傳到雲端；你的劃線、筆記和閱讀進度都留在原始文字裡。想更專注時，可以逐句閱讀——頁面退到一旁，一個浮動列帶你一步步前進，朗讀也可以跟隨。",
+    "readerTitle": "安靜地讀任何書",
+    "readerBody": "EPUB、PDF、MOBI、漫畫，匯入就能讀，不轉檔，也不上傳。想更專注，就逐句閱讀：目前這句留在眼前，其餘的文字淡下去，朗讀也能跟著走。",
     "readerAlt": "ReadAware 閱讀器中的《傲慢與偏見》頁面，一個句子被聚焦，頁面其餘部分退到背景。",
     "readerCaption": "逐句閱讀《傲慢與偏見》。",
-    "memoryTitle": "它知道你讀過什麼",
-    "memoryBody": "問一段文字、一本書，或整個書架。ReadAware 用你自己的閱讀來回答——三本書之前你劃下的那句話、上週你問過的那個問題、貫穿整個書架的那條線索。它不重播聊天紀錄，而是把重要的沉澱為持久記憶，在相關的時刻帶回來。",
+    "memoryTitle": "問一本書，也問整個書架",
+    "memoryBody": "可以問眼前這段話，也可以問整個書架。三本書之前劃過的句子、上週問過的問題，用得上的時候，伴讀會把它們帶進回答裡。這些記憶存在你自己的裝置上。",
     "contextAlt": "ReadAware 伴讀檢視讀者的書架和最近的閱讀，並指出貫穿其中的脈絡。",
-    "contextCaption": "伴讀，從你自己的書架上回答。",
-    "pluginTitle": "從內部生長",
-    "pluginBody": "內建市場的沙盒外掛帶來朗讀語音、字典、閱讀主題、像書一樣讀的訂閱源。而且外掛能走得更深：它可以交給伴讀一個新工具，伴讀拿起來就用。這個閱讀器長出的不只是按鈕——是新本事。",
+    "contextCaption": "問它：我留下的這些書，貫穿著什麼？",
+    "pluginTitle": "外掛教它新本事",
+    "pluginBody": "內建市場裡有朗讀語音、字典、閱讀主題，還有能像書一樣讀的訂閱源。外掛也能給伴讀添一件新工具，裝好它就會用。",
     "pluginAlt": "ReadAware 外掛面板，已裝有 Calibre 匯入、字典和主題；旁邊是 1894 年插畫裡一位拿天平掂量的女士。",
-    "pluginCaption": "語音、字典、主題、訂閱源——還有交到伴讀手裡的新工具。",
+    "pluginCaption": "語音、字典、主題、訂閱源，還有給伴讀的新工具。",
     "syncTitle": "你的閱讀跟著你走",
-    "syncBody": "可選端對端加密同步在裝置間傳遞書籍、劃線、筆記、閱讀位置和記憶。既可透過 ReadAware 中繼同步（免費帳號的筆記、進度不限量，書籍檔案 50 MB；付費方案容納整個書庫），也可透過 WebDAV 同步外掛連接你自己的 WebDAV 伺服器（Nextcloud、堅果雲等），無需 ReadAware 帳號。遠端始終只儲存密文。支援桌面端與 Android，iOS 提供公開 TestFlight 測試版。",
+    "syncBody": "開啟同步，書、劃線、筆記、閱讀位置和記憶會出現在你的每台裝置上。內容離開裝置前就已加密，伺服器上只有密文。可以用 ReadAware 的同步服務，免費帳號附 50 MB 書籍空間；也可以用自己的 WebDAV 伺服器，不用註冊。",
     "syncAlt": "iPad 和 iPhone 翻到《傲慢與偏見》的同一頁，劃著同一句話；1894 年插畫裡的信差騎馬奔馳在兩台裝置之間。",
     "syncCaption": "換一台裝置，還是那一頁，還是那句劃線。",
-    "inShortTitle": "簡單來說",
+    "inShortTitle": "你可能想知道",
     "notes": [
       {
-        "title": "一個引擎，支援所有格式",
-        "body": "EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML 以及 CBZ、CBR、CB7、CBT 漫畫都在同一個閱讀器中開啟，使用相同的選取、劃線和進度。什麼都不會轉換；你保留的就是原始檔案。"
+        "title": "能讀哪些格式",
+        "body": "EPUB、MOBI、AZW3、FB2、PDF、DOCX、ODT、RTF、Markdown、TXT、HTML，以及 CBZ、CBR、CB7、CBT 漫畫。原始檔案保持原樣。"
       },
       {
-        "title": "懂你，而非存檔",
-        "body": "閱讀會變成應用程式能使用的記憶。ReadAware 記下重要的部分，在相關的時刻拿出來——它在場，而不是躺在檔案櫃裡。"
+        "title": "以前的書和筆記怎麼辦",
+        "body": "可以匯入整個 Calibre 書庫，也可以把 Kindle、KOReader、Kobo 裡的劃線和筆記帶過來。"
       },
       {
-        "title": "外掛教它新本事",
-        "body": "市場裡的外掛帶來語音、字典、主題和訂閱源——還會把新工具交到伴讀手裡，它拿起來就用。"
+        "title": "資料放在哪裡",
+        "body": "書、筆記和記憶都存在你的裝置上，程式碼以 AGPL-3.0 開源。使用 AI 時，相關的文字會傳送給你選擇的 AI 服務。"
       },
       {
-        "title": "開源、本地優先，加密同步",
-        "body": "程式碼以 AGPL-3.0 開源。書庫與記憶儲存在本機，可選同步採用端對端加密。AI 功能會把相關上下文傳送給你選擇的模型服務商。"
+        "title": "要不要花錢",
+        "body": "閱讀、劃線和筆記免費。想用 AI，可以填自己的 API Key，費用直接付給服務商；也可以訂閱 ReadAware 的方案。付費方案還能增加同步空間。"
       }
     ],
-    "freeLine": "免費開源且本地優先。",
-    "freeLineWithTag": "免費開源且本地優先。最新版本是 {{tag}}。",
+    "freeLine": "免費開源。",
+    "freeLineWithTag": "免費開源，最新版本 {{tag}}。",
     "download": {
       "title": "取得 ReadAware",
-      "intro": "離線閱讀、劃線和筆記免費。可選付費方案擴充同步並提供內建 AI；自備 API Key 無需 ReadAware AI 訂閱，服務商使用費另計。",
+      "intro": "免費下載，不用註冊就能開始讀。",
       "yourPlatform": "— 你的平台",
       "comingSoon": "即將推出",
       "download": "下載",
       "choosePlatform": "選擇平台",
-      "signingNote": "macOS 版本已簽名並公證。Windows 版本尚未程式碼簽名，可能出現 SmartScreen 提示。請只從官方發行頁面下載。",
+      "signingNote": "macOS 版已簽名並公證。Windows 版還沒有簽名，開啟時可能出現 SmartScreen 提示。請只從本頁或 GitHub 官方發行頁下載。",
       "latest": "最新版本是 {{tag}}。",
-      "downloadFor": "下載 {{name}} 版"
+      "downloadFor": "下載 {{name}} 版",
+      "links": {
+        "macosArm": "下載 .dmg（Apple 晶片）",
+        "macosIntel": "Intel 版 .dmg",
+        "windowsInstaller": "下載安裝程式",
+        "windowsPortable": "免安裝版 .zip",
+        "linuxAppImage": "下載 .AppImage",
+        "linuxDeb": ".deb",
+        "linuxRpm": ".rpm",
+        "androidApk": "下載 .apk",
+        "iosTestFlight": "加入 TestFlight 測試"
+      }
     }
   },
   "pricing": {

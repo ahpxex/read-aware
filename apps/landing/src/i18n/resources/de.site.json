@@ -43,57 +43,70 @@
   "home": {
     "metaTitle": "ReadAware — Kostenloser Open-Source-E-Book-Reader, der dich kennt",
     "metaDescription": "Kostenloser Open-Source-E-Book-Reader für Windows, macOS, Linux und Android. EPUB, PDF, MOBI & Comics offline lesen – mit KI-Gedächtnis, Plugins und E2E-Sync.",
-    "heroTitle": "ReadAware",
-    "heroLead": "Ein kostenloser Open-Source-E-Book-Reader. Lies eigene Bücher offline, mit kontextbezogener KI und verschlüsseltem Sync nach Bedarf.",
+    "heroTitle": [
+      "Der E-Book-Reader, der sich merkt, was du gelesen hast"
+    ],
+    "heroLead": "Öffne deine eigenen Bücher und lies los, ohne Konto und ohne Internet. Wenn du über ein Buch reden willst, frag den Assistenten: Er antwortet anhand der Bücher, die du gelesen, und der Stellen, die du markiert hast. Auch ohne KI ist es ein vollständiger Reader.",
     "shelfAlt": "ReadAware auf einem Computer, einem iPad und einem Android-Smartphone: die Bibliothek, eine Seite aus „Stolz und Vorurteil“ und eine Frage dazu. Dazwischen stehen Figuren aus den Illustrationen der Ausgabe von 1894.",
     "shelfCaption": "Eine Bibliothek, auf jedem Gerät. Die Figuren stammen von Hugh Thomson, aus „Stolz und Vorurteil“ von 1894.",
-    "readerTitle": "Ein ruhiger Ort, um alles zu lesen",
-    "readerBody": "Importiere eine Datei und lies los. Es gibt keine Konvertierung und keinen Cloud-Upload; deine Markierungen, Notizen und dein Lesezeichen bleiben beim Originaltext. Wenn du dich besser konzentrieren willst, lies Satz für Satz — die Seite tritt zurück, ein schwebender Streifen führt dich durch, und das Vorlesen kann folgen.",
+    "readerTitle": "Ein ruhiger Ort für jedes Buch",
+    "readerBody": "Importiere ein EPUB, PDF, MOBI oder einen Comic und lies los. Nichts wird konvertiert oder hochgeladen. Wenn du dich besser konzentrieren willst, lies Satz für Satz: Der aktuelle Satz bleibt stehen, der Rest der Seite tritt zurück, und das Vorlesen kann mitlaufen.",
     "readerAlt": "Eine Seite von „Stolz und Vorurteil“ im ReadAware-Reader, ein Satz im Fokus, während der Rest der Seite zurücktritt.",
     "readerCaption": "„Stolz und Vorurteil“ Satz für Satz lesen.",
-    "memoryTitle": "Es weiß, was du gelesen hast",
-    "memoryBody": "Frag nach einer Passage, einem Buch oder deinem ganzen Regal. ReadAware antwortet aus deiner eigenen Lektüre — die Zeile, die du vor drei Büchern markiert hast, die Frage von letzter Woche, der Faden, der sich durch dein ganzes Regal zieht. Es spielt keine Chat-Historie ab; es behält eine dauerhafte Erinnerung an das Wichtige und bringt sie genau dann zurück, wenn sie relevant ist.",
+    "memoryTitle": "Frag nach einem Buch oder dem ganzen Regal",
+    "memoryBody": "Frag nach der Stelle, die du gerade liest, oder nach deiner ganzen Bibliothek. Wenn ein Satz, den du vor drei Büchern markiert hast, oder eine Frage von letzter Woche weiterhilft, greift der Assistent darauf zurück. Dieses Gedächtnis liegt auf deinem eigenen Gerät.",
     "contextAlt": "Der ReadAware-Assistent, der das Regal und die letzten Lesefortschritte des Lesers betrachtet und den roten Faden benennt.",
-    "contextCaption": "Der Assistent, der aus deinem eigenen Regal antwortet.",
-    "pluginTitle": "Von innen erweitert",
-    "pluginBody": "Sandbox-Plugins aus dem eingebauten Marktplatz bringen Vorlesestimmen, Wörterbücher, Lesethemen, Feeds, die sich wie Bücher lesen. Und sie reichen tiefer als Features: Ein Plugin kann dem Assistenten ein neues Werkzeug in die Hand geben — und er benutzt es einfach. Der Reader bekommt nicht bloß Knöpfe dazu, er lernt Neues.",
+    "contextCaption": "Die Frage: Was verbindet die Bücher, die ich behalten habe?",
+    "pluginTitle": "Plugins bringen ihm Neues bei",
+    "pluginBody": "Im eingebauten Marktplatz findest du Vorlesestimmen, Wörterbücher, Lesethemen und Feeds, die sich wie Bücher lesen. Ein Plugin kann auch dem Assistenten ein neues Werkzeug geben, das er gleich nach der Installation nutzen kann.",
     "pluginAlt": "Das Plugin-Panel von ReadAware mit Calibre-Import, Wörterbuch und Themes; daneben wägt eine Frau aus einer Illustration von 1894 mit einer Waage ab.",
-    "pluginCaption": "Stimmen, Wörterbücher, Themes, Feeds — und Werkzeuge für den Assistenten.",
+    "pluginCaption": "Stimmen, Wörterbücher, Themes, Feeds und neue Werkzeuge für den Assistenten.",
     "syncTitle": "Dein Lesen folgt dir",
-    "syncBody": "Optionaler Ende-zu-Ende-verschlüsselter Sync überträgt Bücher, Markierungen, Notizen, Leseposition und Gedächtnis zwischen Geräten — über das ReadAware-Relay (kostenlos: Notizen und Fortschritt unbegrenzt, dazu 50 MB Buchdateien; bezahlte Tarife fassen ganze Bibliotheken) oder über deinen eigenen WebDAV-Server (z. B. Nextcloud) per WebDAV-Sync-Plugin ohne ReadAware-Konto. Der Server speichert nur Chiffretext. Verfügbar für Desktop und Android sowie als öffentliche TestFlight-Beta für iOS.",
+    "syncBody": "Schalte den Sync ein, und Bücher, Markierungen, Notizen, Leseposition und Gedächtnis sind auf all deinen Geräten. Alles wird verschlüsselt, bevor es das Gerät verlässt; auf dem Server liegt nur Chiffretext. Nutze den Sync von ReadAware, mit 50 MB für Bücher im kostenlosen Konto, oder deinen eigenen WebDAV-Server, ganz ohne ReadAware-Konto.",
     "syncAlt": "Ein iPad und ein iPhone zeigen dieselbe Seite aus „Stolz und Vorurteil“, auf beiden ist derselbe Satz markiert; dazwischen galoppiert der Postreiter aus den Illustrationen von 1894.",
     "syncCaption": "Dieselbe Seite und dieselbe Markierung, von einem Gerät zum nächsten.",
-    "inShortTitle": "Kurz gesagt",
+    "inShortTitle": "Gut zu wissen",
     "notes": [
       {
-        "title": "Eine Engine, jedes Format",
-        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML sowie CBZ-, CBR-, CB7- und CBT-Comics öffnen sich im selben Reader, mit derselben Auswahl, denselben Markierungen und demselben Fortschritt. Nichts wird konvertiert; die Originaldatei ist das, was du behältst."
+        "title": "Welche Formate es liest",
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML sowie Comics als CBZ, CBR, CB7 und CBT. Deine Originaldateien bleiben, wie sie sind."
       },
       {
-        "title": "Aufmerksam, nicht archivierend",
-        "body": "Lesen wird zu Erinnerung, mit der die App arbeiten kann. ReadAware behält das Wichtige und holt es hervor, wenn es relevant ist — präsent im Moment, nicht abgelegt."
+        "title": "Bücher und Notizen mitbringen",
+        "body": "Importiere eine ganze Calibre-Bibliothek oder übernimm Markierungen und Notizen von Kindle, KOReader und Kobo."
       },
       {
-        "title": "Plugins bringen ihm Neues bei",
-        "body": "Marktplatz-Plugins ergänzen Stimmen, Wörterbücher, Themen und Feeds — und geben dem Assistenten Werkzeuge in die Hand, die er aufgreift und nutzt."
+        "title": "Wo deine Daten liegen",
+        "body": "Bücher, Notizen und Gedächtnis liegen auf deinem Gerät, und der Code ist unter AGPL-3.0 öffentlich. Wenn du KI nutzt, geht der relevante Text an den KI-Dienst, den du gewählt hast."
       },
       {
-        "title": "Open Source, Local-First, verschlüsselte Synchronisierung",
-        "body": "Der Code ist unter AGPL-3.0 öffentlich. Bibliothek und Gedächtnis werden lokal gespeichert; optionaler Sync ist Ende-zu-Ende-verschlüsselt. KI sendet relevanten Kontext an deinen gewählten Modellanbieter."
+        "title": "Was es kostet",
+        "body": "Lesen, Markieren und Notizen sind kostenlos. Für KI nutzt du deinen eigenen API-Schlüssel und zahlst direkt beim Anbieter, oder du abonnierst einen ReadAware-Tarif. Bezahlte Tarife können auch den Sync-Speicher erweitern."
       }
     ],
-    "freeLine": "Kostenlos, Open Source und Local-First.",
-    "freeLineWithTag": "Kostenlos, Open Source und Local-First. Die neueste Version ist {{tag}}.",
+    "freeLine": "Kostenlos und Open Source.",
+    "freeLineWithTag": "Kostenlos und Open Source. {{tag}}.",
     "download": {
       "title": "ReadAware herunterladen",
-      "intro": "Offline lesen, markieren und Notizen schreiben ist kostenlos. Optionale Tarife erweitern den Sync-Speicher und bieten integrierte KI. Für deinen eigenen API-Schlüssel brauchst du kein ReadAware-KI-Abo; Anbietergebühren fallen separat an.",
+      "intro": "Der Download ist kostenlos, und zum Lesen brauchst du kein Konto.",
       "yourPlatform": "— deine Plattform",
       "comingSoon": "Bald verfügbar",
       "download": "Download",
       "choosePlatform": "Plattform wählen",
-      "signingNote": "macOS-Versionen sind signiert und notarisiert. Windows-Versionen sind noch nicht signiert und können SmartScreen-Warnungen auslösen. Lade nur aus der offiziellen Veröffentlichung herunter.",
-      "latest": "Die neueste Version ist {{tag}}.",
-      "downloadFor": "Download für {{name}}"
+      "signingNote": "Die macOS-App ist signiert und notarisiert. Die Windows-App ist noch nicht signiert, deshalb kann SmartScreen eine Warnung zeigen. Lade nur von dieser Seite oder aus dem offiziellen GitHub-Release herunter.",
+      "latest": " Die neueste Version ist {{tag}}.",
+      "downloadFor": "Download für {{name}}",
+      "links": {
+        "macosArm": ".dmg herunterladen (Apple Silicon)",
+        "macosIntel": ".dmg für Intel",
+        "windowsInstaller": "Installer herunterladen",
+        "windowsPortable": "Portable .zip",
+        "linuxAppImage": ".AppImage herunterladen",
+        "linuxDeb": ".deb",
+        "linuxRpm": ".rpm",
+        "androidApk": ".apk herunterladen",
+        "iosTestFlight": "An der TestFlight-Beta teilnehmen"
+      }
     }
   },
   "pricing": {

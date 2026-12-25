@@ -1,5 +1,5 @@
 import { cn } from "@read-aware/ui/cn";
-import { RELEASES_URL, type PlatformDownload, type PlatformId } from "../lib/releases";
+import { RELEASES_URL, type DownloadLinkId, type PlatformDownload, type PlatformId } from "../lib/releases";
 
 export type DownloadSectionStrings = {
   title: string;
@@ -9,28 +9,17 @@ export type DownloadSectionStrings = {
   comingSoon: string;
   download: string;
   signingNote: string;
-};
-
-const DEFAULT_STRINGS: DownloadSectionStrings = {
-  title: "Get ReadAware",
-  intro:
-    "Free offline reading, highlights, and notes. Optional plans expand sync and add built-in AI; BYOK provider charges are separate.",
-  latest: (tag) => ` The latest release is ${tag}.`,
-  yourPlatform: "— your platform",
-  comingSoon: "Coming soon",
-  download: "Download",
-  signingNote:
-    "macOS builds are signed and notarized. Windows builds are not yet code-signed and may show a SmartScreen warning. Download only from the official release.",
+  links: Record<DownloadLinkId, string>;
 };
 
 type DownloadSectionProps = {
   downloads: PlatformDownload[];
   platform: PlatformId | null;
   tag: string | null;
-  strings?: DownloadSectionStrings;
+  strings: DownloadSectionStrings;
 };
 
-export function DownloadSection({ downloads, platform, tag, strings = DEFAULT_STRINGS }: DownloadSectionProps) {
+export function DownloadSection({ downloads, platform, tag, strings }: DownloadSectionProps) {
   return (
     <section id="download" className="mt-20 scroll-mt-8 sm:mt-24">
       <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">{strings.title}</h2>
@@ -67,7 +56,7 @@ export function DownloadSection({ downloads, platform, tag, strings = DEFAULT_ST
                     className="underline underline-offset-4 transition-colors hover:text-fg-muted"
                     {...(isPage ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                   >
-                    {download.primary?.label ?? strings.download}
+                    {download.primary ? strings.links[download.primary.id] : strings.download}
                   </a>
                   {download.extras.map((extra) => (
                     <a
@@ -75,7 +64,7 @@ export function DownloadSection({ downloads, platform, tag, strings = DEFAULT_ST
                       href={extra.url}
                       className="text-fg-subtle underline underline-offset-4 transition-colors hover:text-fg-muted"
                     >
-                      {extra.label}
+                      {strings.links[extra.id]}
                     </a>
                   ))}
                 </span>

@@ -83,6 +83,20 @@ function Feature({ title, body, children }: { title: string; body: string; child
   );
 }
 
+/**
+ * The headline, wrapped only between its phrases. Chinese and Japanese have no
+ * spaces, so a browser would otherwise break a line inside a word. Languages
+ * with spaces are one phrase and wrap as usual.
+ */
+function Headline({ phrases }: { phrases: string[] }) {
+  if (phrases.length === 1) return phrases[0];
+  return phrases.map((phrase) => (
+    <span key={phrase} className="inline-block">
+      {phrase}
+    </span>
+  ));
+}
+
 export function HomePage({ locale }: { locale: Locale }) {
   useDocumentLang(locale);
   useBrowserLocaleRedirect(locale);
@@ -106,7 +120,7 @@ export function HomePage({ locale }: { locale: Locale }) {
           {/* Title */}
           <section className="pt-8 sm:pt-16">
             <h1 className="text-[2.5rem] font-normal leading-[1.12] tracking-normal sm:text-[3rem]">
-              {content.heroTitle}
+              <Headline phrases={content.heroTitle} />
             </h1>
             <p className="mt-6 text-[1.1875rem] leading-[1.75] text-fg">{content.heroLead}</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">

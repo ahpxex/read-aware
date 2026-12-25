@@ -43,57 +43,70 @@
   "home": {
     "metaTitle": "ReadAware — Free, Open-Source Ebook Reader That's Aware of You",
     "metaDescription": "Free, open-source ebook reader for macOS, Windows, Linux, and Android. Read EPUB, PDF, MOBI, and comics offline with AI memory, plugins, and encrypted sync.",
-    "heroTitle": "ReadAware",
-    "heroLead": "A free, open-source ebook reader. Read your own files offline, then add context-aware AI and encrypted sync when you need them.",
+    "heroTitle": [
+      "The ebook reader that remembers what you’ve read"
+    ],
+    "heroLead": "Open your own books and start reading, with no account and no connection. When you want to talk about one, ask the assistant: it answers from the books you've read and the lines you've marked. Without AI, it's still a complete reader.",
     "shelfAlt": "ReadAware on a computer, an iPad and an Android phone: the library, a page of Pride and Prejudice, and a question about it. Figures from the book's 1894 engravings stand among them.",
     "shelfCaption": "One library, on every device. The figures are Hugh Thomson's, from the 1894 Pride and Prejudice.",
     "readerTitle": "A calm place to read anything",
-    "readerBody": "Import a file and start reading. There is no conversion and no cloud upload; your highlights, notes, and place in the book stay with the original text. When you want more focus, read sentence by sentence — the page holds back, a floating strip steps you through, and read-aloud can follow along.",
+    "readerBody": "Import an EPUB, a PDF, a MOBI, or a comic and start reading. Nothing is converted or uploaded. For closer attention, read sentence by sentence: the one you're on stays in view while the rest of the page fades, and read-aloud can follow along.",
     "readerAlt": "A page of Pride and Prejudice in the ReadAware reader, one sentence held in focus while the rest of the page recedes.",
     "readerCaption": "Reading Pride and Prejudice one sentence at a time.",
-    "memoryTitle": "It's aware of what you've read",
-    "memoryBody": "Ask about a passage, a book, or your whole shelf. ReadAware answers from your own reading — the line you marked three books ago, the question you asked last week, the thread that runs through everything on your shelf. It doesn't replay a chat history; it keeps a durable memory of what matters and brings it back at the moment it's relevant.",
+    "memoryTitle": "Ask about one book, or the whole shelf",
+    "memoryBody": "Ask about the passage in front of you or about everything you own. When a line you marked three books ago or a question you asked last week has a bearing on the answer, the assistant brings it back. What it remembers is stored on your own device.",
     "contextAlt": "The ReadAware assistant surveying the reader's shelf and recent reading, and naming the thread that runs through it.",
-    "contextCaption": "The assistant, answering from your own shelf.",
-    "pluginTitle": "Extended from the inside",
-    "pluginBody": "Sandboxed plugins from the built-in marketplace add read-aloud voices, dictionaries, reading themes, feeds that read like books. And they reach deeper than features: a plugin can hand the assistant a new tool, and it simply starts using it. The reader doesn't just gain buttons — it learns new skills.",
+    "contextCaption": "The question: what runs through the books I've kept?",
+    "pluginTitle": "Plugins teach it new skills",
+    "pluginBody": "The built-in marketplace has read-aloud voices, dictionaries, reading themes, and feeds you can read like books. A plugin can also give the assistant a new tool, which it can use as soon as the plugin is installed.",
     "pluginAlt": "The ReadAware plugin panel, with Calibre import, a dictionary and themes installed; beside it, a woman from an 1894 engraving weighs things up on a pair of scales.",
-    "pluginCaption": "Voices, dictionaries, themes, feeds — and tools the assistant picks up.",
+    "pluginCaption": "Voices, dictionaries, themes, feeds, and new tools for the assistant.",
     "syncTitle": "Your reading follows you",
-    "syncBody": "Optional end-to-end encrypted sync carries books, highlights, notes, reading position, and memory between devices. Sync through the ReadAware relay (free accounts: unlimited notes and progress plus 50 MB of book files; paid plans hold whole libraries) or your own WebDAV server (Nextcloud, Jianguoyun, etc.) via the WebDAV Sync plugin with no ReadAware account required. Remote storage only ever holds ciphertext. Available on desktop and Android, with iOS in public TestFlight beta.",
+    "syncBody": "Turn on sync, and your books, highlights, notes, reading position, and memory appear on each of your devices. Everything is encrypted before it leaves the device, so the server only ever holds ciphertext. Use ReadAware's sync, with 50 MB of book files on a free account, or your own WebDAV server, with no account at all.",
     "syncAlt": "An iPad and an iPhone open at the same page of Pride and Prejudice, the same sentence highlighted on both; between them gallops the post rider from the book's 1894 engravings.",
     "syncCaption": "The same page and the same highlight, carried from one device to the next.",
-    "inShortTitle": "In short",
+    "inShortTitle": "Good to know",
     "notes": [
       {
-        "title": "One engine, every format",
-        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and CBZ/CBR/CB7/CBT comics open in the same reader, with the same selection, highlights, and progress. Nothing is converted; the original file is what you keep."
+        "title": "Formats it reads",
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, and comics in CBZ, CBR, CB7, and CBT. Your original files stay as they are."
       },
       {
-        "title": "Aware, not archival",
-        "body": "Reading becomes memory the app can act on. ReadAware keeps what matters and surfaces it when it's relevant — it's there in the moment, not filed away."
+        "title": "Bringing your library along",
+        "body": "Import a whole Calibre library, or bring highlights and notes across from Kindle, KOReader, and Kobo."
       },
       {
-        "title": "Plugins teach it new skills",
-        "body": "Marketplace plugins add voices, dictionaries, themes, and feeds — and hand the assistant tools it picks up and uses."
+        "title": "Where your data lives",
+        "body": "Books, notes, and memory are stored on your device, and the code is public under AGPL-3.0. When you use AI, the relevant text is sent to the AI service you chose."
       },
       {
-        "title": "Open source, local-first, encrypted sync",
-        "body": "The code is public under AGPL-3.0. Your library and memory are stored locally; optional sync is end-to-end encrypted. AI sends relevant context to your chosen model provider."
+        "title": "What it costs",
+        "body": "Reading, highlights, and notes are free. For AI, use your own API key and pay the provider directly, or subscribe to a ReadAware plan. Plans can also add sync space."
       }
     ],
-    "freeLine": "Free, open source, local-first.",
-    "freeLineWithTag": "Free, open source, local-first. {{tag}}.",
+    "freeLine": "Free and open source.",
+    "freeLineWithTag": "Free and open source. {{tag}}.",
     "download": {
       "title": "Get ReadAware",
-      "intro": "Free offline reading, highlights, and notes. Optional plans expand sync and add built-in AI; your own API key works without a ReadAware AI subscription, with provider charges separate.",
+      "intro": "Free to download, and you don't need an account to start reading.",
       "yourPlatform": "— your platform",
       "comingSoon": "Coming soon",
       "download": "Download",
       "choosePlatform": "Choose a platform",
-      "signingNote": "macOS builds are signed and notarized. Windows builds are not yet code-signed and may show a SmartScreen warning. Download only from the official release.",
+      "signingNote": "The macOS app is signed and notarized. The Windows app isn't signed yet, so SmartScreen may show a warning. Download only from this page or the official GitHub release.",
       "latest": " The latest release is {{tag}}.",
-      "downloadFor": "Download for {{name}}"
+      "downloadFor": "Download for {{name}}",
+      "links": {
+        "macosArm": "Download .dmg (Apple Silicon)",
+        "macosIntel": "Intel .dmg",
+        "windowsInstaller": "Download installer",
+        "windowsPortable": "Portable .zip",
+        "linuxAppImage": "Download .AppImage",
+        "linuxDeb": ".deb",
+        "linuxRpm": ".rpm",
+        "androidApk": "Download .apk",
+        "iosTestFlight": "Join the TestFlight beta"
+      }
     }
   },
   "pricing": {

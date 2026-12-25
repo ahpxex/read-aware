@@ -43,57 +43,70 @@
   "home": {
     "metaTitle": "ReadAware — Lector de ebooks gratuito y abierto que te conoce",
     "metaDescription": "Lector de ebooks gratuito y de código abierto para Windows, macOS, Linux y Android. Lee EPUB, PDF, MOBI y cómics sin conexión con memoria IA y sync cifrada.",
-    "heroTitle": "ReadAware",
-    "heroLead": "Un lector gratuito y de código abierto. Lee tus ebooks sin conexión, con IA contextual y sincronización cifrada opcionales.",
+    "heroTitle": [
+      "El lector de ebooks que recuerda lo que has leído"
+    ],
+    "heroLead": "Abre tus propios libros y empieza a leer, sin cuenta y sin conexión. Cuando quieras hablar de uno, pregunta al asistente: responde a partir de los libros que has leído y de lo que has subrayado. Sin IA, sigue siendo un lector completo.",
     "shelfAlt": "ReadAware en un ordenador, un iPad y un teléfono Android: la biblioteca, una página de Orgullo y prejuicio y una pregunta sobre ella. Los rodean personajes de los grabados de 1894 del libro.",
     "shelfCaption": "Una sola biblioteca, en todos tus dispositivos. Los personajes son de Hugh Thomson, de la edición de 1894 de Orgullo y prejuicio.",
-    "readerTitle": "Un lugar tranquilo para leer cualquier cosa",
-    "readerBody": "Importa un archivo y empieza a leer. No hay conversión ni carga en la nube; tus subrayados, notas y tu posición en el libro permanecen con el texto original. Cuando quieras más concentración, lee frase a frase: la página se retira, una franja flotante te guía y la lectura en voz alta puede seguir el ritmo.",
+    "readerTitle": "Un lugar tranquilo para leer de todo",
+    "readerBody": "Importa un EPUB, un PDF, un MOBI o un cómic y empieza a leer. Nada se convierte ni se sube a la nube. Si quieres más concentración, lee frase a frase: la que estás leyendo sigue a la vista, el resto de la página se atenúa y la lectura en voz alta puede acompañarte.",
     "readerAlt": "Una página de Orgullo y prejuicio en el lector de ReadAware, con una frase en foco mientras el resto de la página se atenúa.",
     "readerCaption": "Leyendo Orgullo y prejuicio frase a frase.",
-    "memoryTitle": "Sabe lo que has leído",
-    "memoryBody": "Pregunta por un pasaje, un libro o toda tu estantería. ReadAware responde desde tu propia lectura: la línea que marcaste hace tres libros, la pregunta de la semana pasada, el hilo que atraviesa toda tu estantería. No reproduce un historial de chat; guarda una memoria duradera de lo que importa y la trae de vuelta justo cuando es relevante.",
+    "memoryTitle": "Pregunta por un libro o por toda la estantería",
+    "memoryBody": "Pregunta por el pasaje que tienes delante o por toda tu biblioteca. Si una frase que subrayaste hace tres libros o una pregunta de la semana pasada ayuda a responder, el asistente la recupera. Esa memoria se guarda en tu propio dispositivo.",
     "contextAlt": "El asistente de ReadAware revisando la estantería del lector y sus lecturas recientes, y nombrando el hilo que las une.",
-    "contextCaption": "El asistente, respondiendo desde tu propia estantería.",
-    "pluginTitle": "Extendido desde adentro",
-    "pluginBody": "Los plugins en sandbox del marketplace integrado añaden voces de lectura, diccionarios, temas, fuentes que se leen como libros. Y llegan más hondo que las funciones: un plugin puede poner una nueva herramienta en manos del asistente, y este simplemente empieza a usarla. El lector no gana botones: aprende nuevas habilidades.",
+    "contextCaption": "La pregunta: ¿qué tienen en común los libros que he conservado?",
+    "pluginTitle": "Los plugins le enseñan cosas nuevas",
+    "pluginBody": "En el catálogo integrado hay voces de lectura, diccionarios, temas y fuentes que se leen como libros. Un plugin también puede dar al asistente una herramienta nueva, que sabrá usar en cuanto lo instales.",
     "pluginAlt": "El panel de plugins de ReadAware, con la importación de Calibre, un diccionario y temas instalados; al lado, una mujer de un grabado de 1894 sopesa con una balanza.",
-    "pluginCaption": "Voces, diccionarios, temas, fuentes — y herramientas que el asistente adopta.",
+    "pluginCaption": "Voces, diccionarios, temas, fuentes y nuevas herramientas para el asistente.",
     "syncTitle": "Tu lectura te sigue",
-    "syncBody": "La sincronización opcional con cifrado de extremo a extremo lleva libros, subrayados, notas, posición de lectura y memoria entre dispositivos, a través del relé de ReadAware (gratis: notas y progreso sin límite, más 50 MB de archivos de libros; los planes de pago abarcan bibliotecas enteras) o de tu propio servidor WebDAV (Nextcloud, etc.) mediante el plugin de sincronización WebDAV, sin cuenta de ReadAware. El servidor solo guarda texto cifrado. Disponible en escritorio y Android, y en beta pública de TestFlight para iOS.",
+    "syncBody": "Activa la sincronización y tus libros, subrayados, notas, posición de lectura y memoria aparecerán en todos tus dispositivos. Todo se cifra antes de salir del dispositivo; el servidor solo guarda texto cifrado. Usa el servicio de ReadAware, con 50 MB para libros en la cuenta gratuita, o tu propio servidor WebDAV, sin ninguna cuenta de ReadAware.",
     "syncAlt": "Un iPad y un iPhone abiertos por la misma página de Orgullo y prejuicio, con la misma frase subrayada en ambos; entre ellos galopa el correo de los grabados de 1894.",
     "syncCaption": "La misma página y el mismo subrayado, de un dispositivo a otro.",
-    "inShortTitle": "En resumen",
+    "inShortTitle": "Conviene saber",
     "notes": [
       {
-        "title": "Un solo motor, todos los formatos",
-        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML y cómics CBZ, CBR, CB7 y CBT se abren en el mismo lector, con la misma selección, subrayados y progreso. Nada se convierte; el archivo original es lo que conservas."
+        "title": "Qué formatos lee",
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML y cómics en CBZ, CBR, CB7 y CBT. Tus archivos originales se quedan como están."
       },
       {
-        "title": "Atento, no archivador",
-        "body": "La lectura se convierte en memoria que la app puede usar. ReadAware guarda lo que importa y lo saca cuando es relevante: está presente en el momento, no guardado en un cajón."
+        "title": "Traer tus libros y notas",
+        "body": "Importa una biblioteca de Calibre entera, o trae los subrayados y las notas de Kindle, KOReader y Kobo."
       },
       {
-        "title": "Los plugins le enseñan trucos nuevos",
-        "body": "Los plugins del marketplace añaden voces, diccionarios, temas y fuentes — y ponen en manos del asistente herramientas que adopta y usa."
+        "title": "Dónde están tus datos",
+        "body": "Los libros, las notas y la memoria se guardan en tu dispositivo, y el código es público bajo AGPL-3.0. Cuando usas la IA, el texto pertinente se envía al servicio de IA que hayas elegido."
       },
       {
-        "title": "Código abierto, local primero, sincronización cifrada",
-        "body": "El código es público bajo AGPL-3.0. La biblioteca y la memoria se almacenan localmente; la sincronización opcional está cifrada de extremo a extremo. La IA envía el contexto pertinente al proveedor de modelos elegido."
+        "title": "Cuánto cuesta",
+        "body": "Leer, subrayar y tomar notas es gratis. Para la IA, usa tu propia clave de API y paga directamente al proveedor, o suscríbete a un plan de ReadAware. Los planes de pago también pueden ampliar el espacio de sincronización."
       }
     ],
-    "freeLine": "Gratis, de código abierto y local primero (local-first).",
-    "freeLineWithTag": "Gratis, de código abierto y local primero (local-first). La última versión es {{tag}}.",
+    "freeLine": "Gratis y de código abierto.",
+    "freeLineWithTag": "Gratis y de código abierto. {{tag}}.",
     "download": {
       "title": "Obtén ReadAware",
-      "intro": "Lectura sin conexión, subrayados y notas gratis. Los planes opcionales amplían la sincronización y ofrecen IA integrada. Tu propia clave no requiere una suscripción de IA de ReadAware; los cargos del proveedor son independientes.",
+      "intro": "La descarga es gratuita y no necesitas una cuenta para empezar a leer.",
       "yourPlatform": "— tu plataforma",
       "comingSoon": "Próximamente",
       "download": "Descargar",
       "choosePlatform": "Elige una plataforma",
-      "signingNote": "Las versiones de macOS están firmadas y notarizadas. Las de Windows aún no están firmadas y pueden mostrar una advertencia de SmartScreen. Descarga solo desde la publicación oficial.",
-      "latest": "La última versión es {{tag}}.",
-      "downloadFor": "Descargar para {{name}}"
+      "signingNote": "La app de macOS está firmada y notarizada. La de Windows aún no está firmada, así que SmartScreen puede mostrar una advertencia. Descarga solo desde esta página o desde la publicación oficial en GitHub.",
+      "latest": " La última versión es {{tag}}.",
+      "downloadFor": "Descargar para {{name}}",
+      "links": {
+        "macosArm": "Descargar .dmg (Apple Silicon)",
+        "macosIntel": ".dmg para Intel",
+        "windowsInstaller": "Descargar el instalador",
+        "windowsPortable": ".zip portátil",
+        "linuxAppImage": "Descargar .AppImage",
+        "linuxDeb": ".deb",
+        "linuxRpm": ".rpm",
+        "androidApk": "Descargar .apk",
+        "iosTestFlight": "Unirse a la beta de TestFlight"
+      }
     }
   },
   "pricing": {

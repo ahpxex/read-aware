@@ -154,11 +154,6 @@ export function phoneSuite(
       await goTo(app, "Agent");
       await expect(app.getByRole("textbox", { name: "Message" })).toBeVisible();
       await expectNoComputerWords(app, "Agent");
-      await app.getByRole("button", { name: "More" }).click();
-      await app.getByRole("button", { name: "Threads", exact: true }).click();
-      await expect(app.getByRole("combobox", { name: "Search conversations" })).toBeVisible();
-      await expectNoComputerWords(app, "the conversations");
-      await app.keyboard.press("Escape");
       await goTo(app, "Library");
       await expectNoComputerWords(app, "the shelf");
       await app.getByRole("button", { name: "Search" }).click();
@@ -240,6 +235,62 @@ export function phoneSuite(
     });
   });
 
+  describe(`conversations on ${platform}`, () => {
+    let app: DeviceApp;
+    const button = (name: string) => app.getByRole("button", { name, exact: true });
+    beforeAll(async () => {
+      app = await launch({ conversations: ["What Ivan believes", "Books by Martin Fowler"] });
+    });
+    afterAll(() => app?.close());
+
+    test("the Agent page's title opens them, to go to one, find one or delete one", async () => {
+      await goTo(app, "Agent");
+      const heading = app.getByRole("heading", { level: 1 });
+      const list = app.getByRole("dialog", { name: "Search conversations" });
+      const listed = (name: string) => list.getByRole("option", { name });
+      // The conversations are the title's, the app's search the menu's.
+      for (const name of ["Search", "Threads"]) await expect(button(name)).toHaveCount(0);
+      await button("More").click();
+      await expect(button("Search")).toBeVisible();
+      await app.keyboard.press("Escape");
+
+      const title = heading.getByRole("button");
+      await expect(title).toHaveText("New conversation");
+      await title.click();
+      await expect(listed("What Ivan believes")).toBeVisible();
+      await expectFingerSizedControls(app, "the conversations");
+      await expectNoComputerWords(app, "the conversations");
+      // It drops from the title and stays within the screen, with no keyboard called up over it.
+      const [from, box] = [await title.boundingBox(), await list.boundingBox()];
+      const width = await app.evaluate(() => window.innerWidth);
+      assert(Math.round(box!.x)).toBe(Math.round(from!.x));
+      assert(box!.y).toBeGreaterThanOrEqual(from!.y + from!.height);
+      assert(box!.x + box!.width).toBeLessThanOrEqual(width - from!.x + 1);
+      await expect(list.getByRole("combobox")).not.toBeFocused();
+
+      await listed("What Ivan believes").click();
+      await expect(list).toHaveCount(0);
+      await expect(title).toHaveText("What Ivan believes");
+      await expect(app.getByText("Tell me: What Ivan believes")).toBeVisible();
+
+      await title.click();
+      await list.getByRole("combobox", { name: "Search conversations" }).fill("fowler");
+      await expect(list.getByRole("option")).toHaveCount(1);
+      await listed("Books by Martin Fowler").click();
+      await expect(title).toHaveText("Books by Martin Fowler");
+      // The one on screen deleted, the page goes on to the next.
+      await title.click();
+      await list.getByRole("combobox").fill("fowler");
+      await expect(list.getByRole("option")).toHaveCount(1);
+      // No role: an option may hold no controls, so the row's is hidden from assistive technology.
+      await list.locator('[title^="Delete thread"]').click();
+      await expect(list.getByRole("option")).toHaveCount(0);
+      await expect(heading).toContainText("What Ivan believes");
+      await app.keyboard.press("Escape");
+      await expect(list).toHaveCount(0);
+    });
+  });
+
   describe(`a small library on ${platform}`, () => {
     let app: DeviceApp;
     const button = (name: string) => app.getByRole("button", { name, exact: true });
@@ -293,6 +344,8 @@ export function phoneSuite(
       const collections = app.getByRole("combobox", { name: "Collections" });
       await goTo(app, "Agent");
       await expect(title).toContainText("New conversation");
+      // With no other conversation there is nothing to choose from.
+      await expect(title.getByRole("button")).toHaveCount(0);
       await goTo(app, "Notes");
       await expect(title).toContainText("All notes");
       // With nothing marked there is nothing to choose from either.

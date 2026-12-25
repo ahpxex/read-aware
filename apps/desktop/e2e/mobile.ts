@@ -43,6 +43,8 @@ export const MOBILE_IDENTIFIER = (
 export interface MobileLaunchOptions {
   /** Book files imported with `ra import` before the app starts. */
   library?: string[];
+  /** The Agent page's conversations before the app starts, by title: the first held just now, each other a day before the last. */
+  conversations?: string[];
   /**
    * The sync relay this install talks to, as the device reaches the host's
    * `LocalRelay`: `IOS_RELAY_ORIGIN` or `ANDROID_RELAY_ORIGIN`. A phone build
@@ -89,26 +91,44 @@ async function buildRa(log: (line: string) => void): Promise<void> {
 
 /** Whether a launch needs a library made before the app starts. */
 function seedsLibrary(options: MobileLaunchOptions): boolean {
-  return Boolean(options.library?.length || options.relay);
+  return Boolean(options.library?.length || options.conversations?.length || options.relay);
 }
 
 /**
  * Makes the library a launch starts with in `dataDir`: `ra` creates it and
- * imports the books as the app would, and the relay override goes into the
- * device-local settings table (`app_kv`) the app reads it from.
+ * imports the books as the app would, the conversations go into the tables the
+ * chat keeps them in, and the relay override into the device-local settings
+ * table (`app_kv`) the app reads it from.
  */
 async function makeLibrary(dataDir: string, options: MobileLaunchOptions): Promise<void> {
   await run([RA_BINARY, "--data-dir", dataDir, "init"], REPO_ROOT);
   if (options.library?.length) {
     await run([RA_BINARY, "--data-dir", dataDir, "import", ...options.library.map((file) => resolve(file))], REPO_ROOT);
   }
-  if (options.relay) {
+  if (options.conversations?.length || options.relay) {
     const db = new Database(join(dataDir, "read-aware.db"));
     try {
-      db.run(
-        "INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
-        [RELAY_URL_KEY, JSON.stringify(options.relay), new Date().toISOString()],
-      );
+      options.conversations?.forEach((title, days) => {
+        const id = `thread-${crypto.randomUUID()}`;
+        const at = new Date(Date.now() - days * 86_400_000).toISOString();
+        db.run("INSERT INTO ai_conversations (id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)", [
+          id,
+          title,
+          at,
+        ]);
+        const messages = [`Tell me: ${title}`, "Gladly."];
+        messages.forEach((content, seq) =>
+          db.run(
+            "INSERT INTO ai_messages (id, conversation_id, role, seq, content, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            [crypto.randomUUID(), id, seq === 0 ? "user" : "assistant", seq, content, at],
+          ),
+        );
+      });
+      if (options.relay)
+        db.run(
+          "INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+          [RELAY_URL_KEY, JSON.stringify(options.relay), new Date().toISOString()],
+        );
     } finally {
       db.close();
     }

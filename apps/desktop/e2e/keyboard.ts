@@ -84,7 +84,12 @@ export function keyboardSuite(phone: KeyboardPhone): void {
     const position = () => app.getByRole("slider", { name: "Reading position" }).getAttribute("aria-valuetext");
 
     beforeAll(async () => {
-      app = await phone.launch({ screenKeyboard: true, library: [BOOKS.refactoring.file] });
+      app = await phone.launch({
+        screenKeyboard: true,
+        library: [BOOKS.refactoring.file],
+        // More than a screen lists.
+        conversations: Array.from({ length: 16 }, (_, index) => `Conversation ${index + 1}`),
+      });
       full = await height();
     });
     afterAll(() => app?.close());
@@ -170,6 +175,33 @@ export function keyboardSuite(phone: KeyboardPhone): void {
       await expect(field).toHaveCount(0);
       await expect(async () => assert(await height()).toBe(full)).toPass();
       await expect(navigation).toBeInViewport();
+      await goTo(app, "Library");
+    });
+
+    test("the conversations under the title end above the keyboard their search brings up", async () => {
+      await goTo(app, "Agent");
+      const title = app.getByRole("heading", { level: 1 }).getByRole("button");
+      const list = app.getByRole("dialog", { name: "Search conversations" });
+      await title.click();
+      await expect(list.getByRole("option")).toHaveCount(16);
+      // They come up to be chosen from: no keyboard until the search is tapped.
+      await Bun.sleep(1_000);
+      assert(await height()).toBe(full);
+      const field = list.getByRole("combobox");
+      await typeInto(field);
+      await expectUncovered(app, field, "the search");
+      const box = await list.boundingBox();
+      assert((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(await height());
+
+      // A finger on the title again puts them away, and does not bring them back.
+      const from = await title.boundingBox();
+      if (!from) throw new Error("The title is not on the page");
+      const scale = await app.evaluate(() => window.devicePixelRatio);
+      await phone.tap({ x: from.x + 20, y: from.y + from.height / 2, scale });
+      await expect(list).toHaveCount(0);
+      await Bun.sleep(500);
+      await expect(list).toHaveCount(0);
+      await expect(async () => assert(await height()).toBe(full)).toPass();
       await goTo(app, "Library");
     });
 

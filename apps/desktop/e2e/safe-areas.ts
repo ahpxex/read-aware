@@ -457,25 +457,26 @@ export function safeAreaSuite(phone: TurnablePhone): void {
 
         test.if(orientation === "portrait")("the header stays put from page to page", async () => {
           const measured: { page: string; start: number; gap: number }[] = [];
+          // What stands before More: the Agent page finds its conversations from its title.
+          const beforeMore = { Library: "Search", Agent: "New conversation", Notes: "Search highlights and notes" };
           for (const page of ["Library", "Agent", "Notes"] as const) {
             await goTo(app, page);
-            // The Agent page has actions between the two; the others must not keep its room.
+            // The Agent page has an action of its own there; the others must not keep its room.
             if (page === "Agent") await expect(button("New conversation")).toBeVisible();
             else await expect(button("New conversation")).toHaveCount(0);
-            const [title, search, more] = [
+            const [title, last, more] = [
               await app.getByRole("heading", { name: new RegExp(`^${page}\\b`), level: 1 }).boundingBox(),
-              // The notes have a search of their own there.
-              await button(page === "Notes" ? "Search highlights and notes" : "Search").boundingBox(),
+              await button(beforeMore[page]).boundingBox(),
               await button("More").boundingBox(),
             ];
-            assert([title, search, more]).not.toContain(null);
-            measured.push({ page, start: title!.x, gap: Math.round(more!.x - search!.x - search!.width) });
+            assert([title, last, more]).not.toContain(null);
+            measured.push({ page, start: title!.x, gap: Math.round(more!.x - last!.x - last!.width) });
           }
           const [library, agent, notes] = measured;
           assert([agent!.start, notes!.start]).toEqual([library!.start, library!.start]);
           // One gap of the row, 12px for a finger; the room of a gone icon would double it.
           assert(library!.gap).toBeLessThanOrEqual(12);
-          assert(notes!.gap).toBe(library!.gap);
+          assert([agent!.gap, notes!.gap]).toEqual([library!.gap, library!.gap]);
           await goTo(app, "Library");
         });
 

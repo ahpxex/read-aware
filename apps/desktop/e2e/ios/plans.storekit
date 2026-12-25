@@ -1,0 +1,86 @@
+{
+  "identifier": "5A0D7E21",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_timeRate": 0
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21700000",
+      "localizations": [],
+      "name": "ReadAware plans",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "49.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6900000001",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "ReadAware max",
+              "displayName": "Max",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.readaware.app.max.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Max",
+          "subscriptionGroupID": "21700000",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "19.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6900000002",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "ReadAware pro",
+              "displayName": "Pro",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.readaware.app.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Pro",
+          "subscriptionGroupID": "21700000",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 3,
+          "internalID": "6900000003",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "ReadAware sync",
+              "displayName": "Sync",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.readaware.app.sync.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Sync",
+          "subscriptionGroupID": "21700000",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

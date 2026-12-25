@@ -61,6 +61,8 @@ export interface MobileLaunchOptions {
    * ios/soft-keyboard.m). The Android emulator always shows its own.
    */
   screenKeyboard?: boolean;
+  /** Whether the iOS simulator's App Store sells ReadAware's plans (ios/plans.storekit), without App Store Connect. */
+  sellsPlans?: boolean;
   /**
    * What starts the app, instead of its icon: another app handing it a book
    * (hand-over.ts). It has to end with ReadAware starting.
@@ -147,7 +149,15 @@ function prepareOnce(prepare: () => Promise<Prepared>): () => Promise<Prepared> 
 
 // iOS simulator
 
-const IOS_DEVICE: IosSimulatorOptions = { name: "ReadAware E2E", deviceType: "iPhone 17 Pro" };
+/**
+ * The test simulator: an iPhone 17 Pro, or another device type named in
+ * READAWARE_E2E_IOS_DEVICE ("iPad Pro 13-inch (M4)"), which gets a simulator
+ * of its own beside it.
+ */
+const IOS_DEVICE_TYPE = process.env.READAWARE_E2E_IOS_DEVICE;
+const IOS_DEVICE: IosSimulatorOptions = IOS_DEVICE_TYPE
+  ? { name: `ReadAware E2E ${IOS_DEVICE_TYPE}`, deviceType: IOS_DEVICE_TYPE }
+  : { name: "ReadAware E2E", deviceType: "iPhone 17 Pro" };
 const IOS_APP = join(DESKTOP, "src-tauri/gen/apple/build/arm64-sim/ReadAware.app");
 
 /** Builds the simulator app and `ra`, and boots the test simulator for the run unless it is up already. */
@@ -179,17 +189,26 @@ export async function prepareIos(log: (line: string) => void = () => {}): Promis
 const prepareIosOnce = prepareOnce(prepareIos);
 
 /** Compiles a library of `e2e/ios` that is loaded into the app under test. */
-async function buildInjectedLibrary(name: "turn" | "soft-keyboard"): Promise<string> {
+async function buildInjectedLibrary(
+  name: "turn" | "soft-keyboard" | "app-store",
+  frameworks: string[] = [],
+): Promise<string> {
   const library = join(REPO_ROOT, "target", "e2e", `${name}-ios.dylib`);
   await run(
     [
       ...["xcrun", "-sdk", "iphonesimulator", "clang", "-arch", "arm64", "-mios-simulator-version-min=16.0"],
-      ...["-fobjc-arc", "-dynamiclib", "-framework", "UIKit", "-framework", "Foundation"],
+      ...["-fobjc-arc", "-dynamiclib", "-framework", "UIKit", "-framework", "Foundation", ...frameworks],
       ...[join(DESKTOP, `e2e/ios/${name}.m`), "-o", library],
     ],
     REPO_ROOT,
   );
   return library;
+}
+
+/** The compiler's arguments for StoreKitTest, which Xcode keeps apart from the system's frameworks. */
+async function storeKitTest(): Promise<string[]> {
+  const sdk = (await run(["xcrun", "-sdk", "iphonesimulator", "--show-sdk-path"], REPO_ROOT)).trim();
+  return ["-F", join(sdk, "Developer/Library/Frameworks"), "-framework", "StoreKitTest"];
 }
 
 /**
@@ -231,11 +250,15 @@ export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): P
   const libraries = [
     ...(options.turns ? [await buildInjectedLibrary("turn")] : []),
     ...(options.screenKeyboard ? [await buildInjectedLibrary("soft-keyboard")] : []),
+    ...(options.sellsPlans ? [await buildInjectedLibrary("app-store", await storeKitTest())] : []),
   ];
   return launchOnSimulator({
     simulator: options.startedBy ? startedByAnotherApp(simulator, options.startedBy) : simulator,
     bundleId: MOBILE_IDENTIFIER,
-    env: libraries.length > 0 ? { DYLD_INSERT_LIBRARIES: libraries.join(":") } : undefined,
+    env: {
+      ...(libraries.length > 0 && { DYLD_INSERT_LIBRARIES: libraries.join(":") }),
+      ...(options.sellsPlans && { READAWARE_E2E_STOREKIT: join(DESKTOP, "e2e/ios/plans.storekit") }),
+    },
     args: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
     ready: frontendMounted,
   });
@@ -467,6 +490,16 @@ export async function sendIosAppHome(): Promise<void> {
 export async function bringIosAppBack(): Promise<void> {
   const simulator = await testSimulator();
   await run(["xcrun", "simctl", "launch", simulator.udid, MOBILE_IDENTIFIER], REPO_ROOT);
+}
+
+/** Opens a link on the simulator as a tap on it in another app does. */
+export async function openIosLink(url: string): Promise<void> {
+  const simulator = await testSimulator();
+  await run(["xcrun", "simctl", "openurl", simulator.udid, url], REPO_ROOT);
+  // The system asks once, on a simulator that never opened one, whether ReadAware may.
+  await run(["axe", "tap", "--label", "Open", "--wait-timeout", "3", "--udid", simulator.udid], REPO_ROOT).catch(
+    () => {},
+  );
 }
 
 /** Turns the phone; the app has to be launched with `turns` (see ios/turn.m). */

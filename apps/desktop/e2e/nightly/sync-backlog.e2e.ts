@@ -146,11 +146,15 @@ describe("a device back from a long time away, the account's checkpoint, and a d
 
     third.lane.offline = false;
     const sync = await dataAndSync(third.app);
-    await sync.getByRole("button", { name: "Sync now" }).click();
-    await expect(syncStatus(third.app, sync)).toHaveText(
-      "Paused — this device needs to sign in again. Everything here is safe.",
-      { timeout: 30_000 },
-    );
+    const syncNow = sync.getByRole("button", { name: "Sync now" });
+    await expect(async () => {
+      // Back online it may sync by itself first; signed out, it offers no Sync now any more.
+      if (await syncNow.isVisible()) await syncNow.click({ timeout: 1_000 });
+      await expect(syncStatus(third.app, sync)).toHaveText(
+        "Paused — this device needs to sign in again. Everything here is safe.",
+        { timeout: 3_000 },
+      );
+    }).toPass({ timeout: 30_000 });
     await closeSettings(third.app);
     // Its change stays on it, and never reaches the device that stayed.
     await expect(third.app.getByRole("button", { name: `Star ${BOOKS.refactoring.title}`, exact: true })).toBeVisible();

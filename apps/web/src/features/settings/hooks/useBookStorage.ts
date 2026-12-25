@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
@@ -19,23 +19,24 @@ export function useBookStorage() {
   const [state, setState] = useState<StorageState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
-  // An action's answer is newer than any read that began before it.
+  // Counts the reads and the answers; only the last one is shown.
   const latest = useRef(0);
   const mounted = useRef(false);
 
+  const refresh = useCallback(async () => {
+    const request = ++latest.current;
+    const current = () => mounted.current && request === latest.current;
+    try {
+      const storage = await nativeBookStorage.read();
+      if (current()) setState({ status: "ready", storage });
+    } catch (error) {
+      log.error("Reading the book storage state failed", error);
+      if (current()) setState({ status: "failed", error });
+    }
+  }, []);
+
   useEffect(() => {
-    let disposed = false;
     mounted.current = true;
-    const refresh = async () => {
-      const request = ++latest.current;
-      try {
-        const storage = await nativeBookStorage.read();
-        if (!disposed && request === latest.current) setState({ status: "ready", storage });
-      } catch (error) {
-        log.error("Reading the book storage state failed", error);
-        if (!disposed && request === latest.current) setState({ status: "failed", error });
-      }
-    };
     const watching = nativeBookStorage
       .watch(() => void refresh())
       .catch((error) => {
@@ -44,22 +45,26 @@ export function useBookStorage() {
       });
     void refresh();
     return () => {
-      disposed = true;
       mounted.current = false;
       void watching
         .then((stop) => stop?.())
         .catch((error) => log.warn("Releasing the book storage subscription failed", error));
     };
-  }, [revision]);
+  }, [revision, refresh]);
 
   const act = async (action: () => Promise<BookStorage | null | void>, fallback: string) => {
     if (busy) return;
     setBusy(true);
+    const before = latest.current;
     try {
       const storage = await action();
       if (storage && mounted.current) {
+        // A change announced while the action ran may be newer than its answer:
+        // a few small books have moved before the answer to the choice is here.
+        const overtaken = latest.current !== before;
         latest.current += 1;
         setState({ status: "ready", storage });
+        if (overtaken) void refresh();
       }
     } catch (error) {
       log.error("A book storage action failed", error);

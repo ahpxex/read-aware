@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { ERR_DB_LOCKED, ERR_LIBRARY_BOOK_STORAGE_FULL, ERR_LIBRARY_BOOK_STORAGE_INVALID } from "@read-aware/core";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
-import { BOOK_STORAGE_CHANGED } from "@/platform/book-storage";
+import { act } from "react";
+import { BOOK_STORAGE_CHANGED, type BookStorage } from "@/platform/book-storage";
 import { BookStorageRow } from "./BookStorageRow";
 import { bookStorage } from "./book-storage.fixtures";
 
@@ -40,6 +41,20 @@ test("a chosen folder shows at once, and the books' way there as it goes on", as
   app.native.answer("book_storage_read", chosen);
   await app.emit(BOOK_STORAGE_CHANGED);
   expect(await app.screen.findByText("1,840 books, 42 GB")).toBeDefined();
+  expect(app.screen.queryByRole("progressbar")).toBeNull();
+});
+
+test("a move that is over before the choice is answered is shown as over", async () => {
+  app.native.answer("book_storage_read", library);
+  await app.render(<BookStorageRow />);
+  const choice = Promise.withResolvers<BookStorage>();
+  app.native.answer("book_storage_choose", () => choice.promise);
+  await app.user.click(await button("Change…"));
+  app.native.answer("book_storage_read", chosen);
+  await app.emit(BOOK_STORAGE_CHANGED);
+  // Put together while the books were moving, and here only after the news that they have.
+  await act(async () => choice.resolve(bookStorage(underWay, { moving: true })));
+  expect(await app.screen.findByText(FOLDER)).toBeDefined();
   expect(app.screen.queryByRole("progressbar")).toBeNull();
 });
 

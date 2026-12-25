@@ -56,3 +56,29 @@ test("a title's list is as wide as its options need, from a readable least to th
   expect(popup.style.minWidth).toBe("208px");
   expect(Number.parseFloat(popup.style.maxWidth)).toBeLessThanOrEqual(dom.window.innerWidth - 40);
 });
+
+test("options of one group are listed under its name, and the keys go through all of them in turn", async () => {
+  await dom.render(
+    <Select
+      ariaLabel="Show"
+      defaultValue="all"
+      options={[
+        { label: "All", value: "all" },
+        { label: "Walden", value: "walden", group: "Books" },
+        { label: "Pale Fire", value: "pale-fire", group: "Books" },
+      ]}
+    />,
+  );
+  const trigger = dom.screen.getByRole("combobox", { name: "Show" });
+  await dom.user.click(trigger);
+  const books = dom.screen.getByRole("group", { name: "Books" });
+  expect([...books.querySelectorAll('[role="option"]')].map((option) => option.textContent)).toEqual([
+    "Walden",
+    "Pale Fire",
+  ]);
+  await dom.user.keyboard("{ArrowDown}{ArrowDown}");
+  const active = trigger.getAttribute("aria-activedescendant");
+  expect(dom.screen.getByRole("option", { name: "Pale Fire" }).id).toBe(active!);
+  await dom.user.keyboard("{Enter}");
+  expect(trigger.textContent).toContain("Pale Fire");
+});

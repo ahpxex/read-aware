@@ -12,6 +12,8 @@ import { ScrollArea } from "./ScrollArea";
 const MENU_GAP = 6;
 /** The listbox's full height; it flips above only when this does not fit below. */
 const MENU_CAP = 240;
+/** A title stands at the top of its page and its list may take most of the room below. */
+const TITLE_MENU_CAP = 400;
 /** A title's listbox is as wide as its options, between this and the room beside it. */
 const TITLE_MENU_MIN_WIDTH = 208;
 /** The listbox never shrinks below this, even with less room on both sides. */
@@ -40,7 +42,22 @@ type SelectOption = {
   value: string;
   /** Right-aligned content inside the option — badges, hints, inline actions. */
   accessory?: ReactNode;
+  /** Neighbouring options of the same group are listed under its name. */
+  group?: string;
 };
+
+type OptionRun = { group?: string; options: { option: SelectOption; index: number }[] };
+
+/** The options in order, parted where the group changes. */
+function groupRuns(options: SelectOption[]): OptionRun[] {
+  const runs: OptionRun[] = [];
+  options.forEach((option, index) => {
+    const last = runs[runs.length - 1];
+    if (last && last.group === option.group) last.options.push({ option, index });
+    else runs.push({ group: option.group, options: [{ option, index }] });
+  });
+  return runs;
+}
 
 type SelectProps = {
   /**
@@ -142,15 +159,16 @@ export function Select({
     const viewport = safeViewport();
     // Prefer below; flip above only when a full-height menu can't fit below
     // AND above actually offers more room.
+    const cap = variant === "title" ? TITLE_MENU_CAP : MENU_CAP;
     const { side, space } = resolveVerticalPlacement({
       anchor: rect,
       viewport,
       margin: MENU_GAP,
-      desired: MENU_CAP,
+      desired: cap,
       side: "auto",
     });
     const placeBelow = side === "bottom";
-    const maxHeight = Math.max(MENU_MIN_HEIGHT, Math.min(MENU_CAP, space));
+    const maxHeight = Math.max(MENU_MIN_HEIGHT, Math.min(cap, space));
     // The near edge hugs the trigger whatever the list's height.
     const offset = placeBelow ? rect.bottom + MENU_GAP : window.innerHeight - rect.top + MENU_GAP;
     setPosition({
@@ -162,7 +180,7 @@ export function Select({
       offset,
       fontFamily: getComputedStyle(button).fontFamily,
     });
-  }, [setPosition]);
+  }, [setPosition, variant]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -179,8 +197,8 @@ export function Select({
   // scroll active option into view
   useEffect(() => {
     if (!open || activeIndex < 0) return;
-    const item = listboxRef.current?.children[activeIndex] as HTMLElement | undefined;
-    item?.scrollIntoView({ block: "nearest" });
+    const items = listboxRef.current?.querySelectorAll<HTMLElement>('[role="option"]');
+    items?.[activeIndex]?.scrollIntoView({ block: "nearest" });
   }, [open, activeIndex]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -213,6 +231,25 @@ export function Select({
         break;
     }
   }
+
+  const optionRow = ({ option, index }: OptionRun["options"][number]) => (
+    <li
+      key={option.value}
+      id={`${id}-option-${index}`}
+      role="option"
+      aria-selected={option.value === currentValue}
+      onMouseEnter={() => setActiveIndex(index)}
+      onClick={() => select(option.value)}
+      className={cn(
+        "flex cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-sm transition-colors pointer-coarse:py-3",
+        index === activeIndex && "bg-fill",
+        option.value === currentValue ? "font-medium text-fg" : "text-fg-muted",
+      )}
+    >
+      <span className="truncate">{option.label}</span>
+      {option.accessory}
+    </li>
+  );
 
   const activeDescendant = open && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined;
 
@@ -312,24 +349,27 @@ export function Select({
                     aria-labelledby={label !== undefined ? `${id}-label` : undefined}
                     aria-label={label === undefined ? ariaLabel : undefined}
                   >
-                    {options.map((opt, i) => (
-                      <li
-                        key={opt.value}
-                        id={`${id}-option-${i}`}
-                        role="option"
-                        aria-selected={opt.value === currentValue}
-                        onMouseEnter={() => setActiveIndex(i)}
-                        onClick={() => select(opt.value)}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-sm transition-colors pointer-coarse:py-3",
-                          i === activeIndex && "bg-fill",
-                          opt.value === currentValue ? "font-medium text-fg" : "text-fg-muted",
-                        )}
-                      >
-                        <span className="truncate">{opt.label}</span>
-                        {opt.accessory}
-                      </li>
-                    ))}
+                    {groupRuns(options).map((run) => {
+                      const first = run.options[0].index;
+                      if (run.group === undefined) return run.options.map(optionRow);
+                      return (
+                        <li key={`group-${first}`} role="presentation">
+                          <ul role="group" aria-labelledby={`${id}-group-${first}`}>
+                            <li
+                              id={`${id}-group-${first}`}
+                              role="presentation"
+                              className={cn(
+                                "px-2.5 pb-1 font-sans text-eyebrow font-medium text-fg-subtle",
+                                first === 0 ? "pt-1" : "mt-1 border-t border-border pt-3",
+                              )}
+                            >
+                              {run.group}
+                            </li>
+                            {run.options.map(optionRow)}
+                          </ul>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </ScrollArea>
               </div>

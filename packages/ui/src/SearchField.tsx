@@ -45,7 +45,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
         type="search"
         aria-label={label}
         className={cn(
-          "w-full appearance-none rounded-none bg-transparent font-sans text-fg outline-none placeholder:text-fg-subtle",
+          "w-full appearance-none text-ellipsis rounded-none bg-transparent font-sans text-fg outline-none placeholder:text-fg-subtle",
           size === "sm" ? "text-sm" : "text-base",
           // The close control below already clears; a second, browser-styled
           // clear button beside it would only compete with it.

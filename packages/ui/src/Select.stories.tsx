@@ -91,6 +91,30 @@ export const Title: Story = {
   },
 };
 
+/** Two kinds of choice in one list: a group with a name stands apart under it. */
+export const Grouped: Story = {
+  args: {
+    ariaLabel: "Show",
+    variant: "title",
+    defaultValue: "all",
+    options: [
+      { label: "All notes", value: "all" },
+      { label: "Highlights", value: "highlights" },
+      { label: "Walden", value: "walden", group: "Books" },
+      { label: "Pale Fire", value: "pale-fire", group: "Books" },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByRole("combobox", { name: "Show" });
+    await userEvent.click(title);
+    const books = within(document.body).getByRole("group", { name: "Books" });
+    await expect(within(books).getAllByRole("option")).toHaveLength(2);
+    // The keys go through both kinds as one list.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    await expect(title).toHaveTextContent("Walden");
+  },
+};
+
 export const Controlled: Story = {
   render: () => <ControlledSelect />,
   args: {

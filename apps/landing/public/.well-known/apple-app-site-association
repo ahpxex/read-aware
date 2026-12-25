@@ -1,0 +1,43 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "L7GVXT64TV.com.readaware.app"
+        ],
+        "components": [
+          {
+            "/": "/plugins/registry.json",
+            "exclude": true,
+            "comment": "The marketplace's data"
+          },
+          {
+            "/": "/plugins/?*",
+            "comment": "One plugin in the marketplace"
+          },
+          {
+            "/": "/zh/plugins/?*"
+          },
+          {
+            "/": "/zh-hant/plugins/?*"
+          },
+          {
+            "/": "/ja/plugins/?*"
+          },
+          {
+            "/": "/fr/plugins/?*"
+          },
+          {
+            "/": "/de/plugins/?*"
+          },
+          {
+            "/": "/ru/plugins/?*"
+          },
+          {
+            "/": "/es/plugins/?*"
+          }
+        ]
+      }
+    ]
+  }
+}

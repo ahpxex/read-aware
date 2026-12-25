@@ -18,7 +18,8 @@
     "changelogSnow": "Lass es schneien",
     "changelogOlder": "Ältere Versionen auf GitHub →",
     "changelogRelease": "Versionshinweise",
-    "privacy": "Datenschutz"
+    "privacy": "Datenschutz",
+    "plugins": "Plugins"
   },
   "code": {
     "copy": "Code kopieren",
@@ -168,6 +169,22 @@
         ]
       }
     ]
+  },
+  "plugins": {
+    "metaTitle": "Plugins für ReadAware: der Marktplatz",
+    "metaDescription": "Alle Plugins im ReadAware-Marktplatz: Wörterbücher, Designs, Feeds und Werkzeuge zum Lesen, mit Quellcode und einem Link, der sie in der App öffnet.",
+    "title": "Plugins",
+    "lead": "Plugins erweitern die App: Wörterbücher, Designs, Feeds, Werkzeuge für den Assistenten. Du installierst sie in ReadAware unter Einstellungen → Plugins → Marktplatz.",
+    "loading": "Plugins werden geladen …",
+    "failed": "Der Marktplatz ist gerade nicht lesbar. Du findest ihn auch auf",
+    "all": "← Alle Plugins",
+    "missingTitle": "Plugin nicht gefunden",
+    "missing": "Dieses Plugin ist nicht im Marktplatz. Vielleicht wurde es zurückgezogen.",
+    "open": "In ReadAware öffnen",
+    "get": "ReadAware holen",
+    "permissions": "Vor der Installation zeigt ReadAware, was ein Plugin darf, und fragt, welche Bücher es verwenden darf.",
+    "source": "Quellcode",
+    "report": "Dieses Plugin melden"
   },
   "changelog": {
     "metaTitle": "Änderungsprotokoll — ReadAware",

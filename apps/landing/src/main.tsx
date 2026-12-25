@@ -35,10 +35,11 @@ async function start(root: HTMLElement) {
 
   // Hydrate the prerendered DOM in place so the painted hero image and prose
   // are preserved instead of torn down; fall back to client mount in dev or
-  // when a query-filtered Capabilities Explorer URL differs from static HTML.
+  // when a query-filtered Capabilities Explorer URL differs from static HTML,
+  // or where the Worker wrote a summary of its own (a plugin's page).
   const queryFilteredExplorer =
     Boolean(window.location.search) && /\/docs\/plugins\/capabilities\/?$/.test(window.location.pathname);
-  if (root.hasChildNodes() && !queryFilteredExplorer) {
+  if (root.hasChildNodes() && !queryFilteredExplorer && !root.hasAttribute("data-client-render")) {
     hydrateRoot(root, app);
   } else {
     createRoot(root).render(app);

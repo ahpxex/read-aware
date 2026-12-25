@@ -22,5 +22,13 @@ export default defineConfig(({ isSsrBuild }) => ({
     // Distinct from the web app (5173) so both can run side by side.
     port: 5175,
     strictPort: true,
+    // The Worker's part (src/worker.ts): the marketplace registry, same-origin.
+    proxy: {
+      "/plugins/registry.json": {
+        target: "https://raw.githubusercontent.com/ahpxex/readaware-plugins/main/registry.json",
+        changeOrigin: true,
+        ignorePath: true,
+      },
+    },
   },
 }));

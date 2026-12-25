@@ -103,7 +103,13 @@ export function servedHref(href: string): string {
 /** The locales this page actually exists in (drives the switcher and hreflang). */
 export function availableLocales(pathname: string): readonly Locale[] {
   const base = localizePath(pathname, "en").replace(/\/$/, "") || "/";
-  if (base === "/" || base === "/privacy" || base.startsWith("/changelog") || base.startsWith("/pricing")) {
+  if (
+    base === "/" ||
+    base === "/privacy" ||
+    base.startsWith("/plugins") ||
+    base.startsWith("/changelog") ||
+    base.startsWith("/pricing")
+  ) {
     return LOCALES;
   }
   if (base.startsWith("/docs")) return DOCS_LOCALES;

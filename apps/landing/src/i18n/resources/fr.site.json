@@ -18,7 +18,8 @@
     "changelogSnow": "Faire neiger",
     "changelogOlder": "Versions précédentes sur GitHub →",
     "changelogRelease": "Notes de version",
-    "privacy": "Confidentialité"
+    "privacy": "Confidentialité",
+    "plugins": "Extensions"
   },
   "code": {
     "copy": "Copier le code",
@@ -168,6 +169,22 @@
         ]
       }
     ]
+  },
+  "plugins": {
+    "metaTitle": "Extensions pour ReadAware : le marché",
+    "metaDescription": "Toutes les extensions du marché ReadAware : dictionnaires, thèmes, flux et outils de lecture, avec leur code source et un lien qui les ouvre dans l’application.",
+    "title": "Extensions",
+    "lead": "Les extensions enrichissent l’application : dictionnaires, thèmes, flux, outils pour l’assistant. Installez-les dans ReadAware, sous Réglages → Extensions → Marché.",
+    "loading": "Chargement des extensions…",
+    "failed": "Le marché est illisible pour le moment. Il est aussi sur",
+    "all": "← Toutes les extensions",
+    "missingTitle": "Extension introuvable",
+    "missing": "Cette extension n’est pas sur le marché. Elle a peut-être été retirée.",
+    "open": "Ouvrir dans ReadAware",
+    "get": "Obtenir ReadAware",
+    "permissions": "Avant d’installer une extension, ReadAware montre ce qu’elle peut faire et demande quels livres elle peut utiliser.",
+    "source": "Code source",
+    "report": "Signaler cette extension"
   },
   "changelog": {
     "metaTitle": "Journal des modifications — ReadAware",

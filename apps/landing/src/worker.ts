@@ -1,3 +1,6 @@
+import { localeFromPathname } from "./lib/i18n";
+import { parseRegistry, pluginText, type PluginListing } from "./lib/marketplace";
+import { REGISTRY_PATH, REGISTRY_SOURCE } from "./lib/marketplace-registry";
 import { DOWNLOAD_ASSETS, EVENT_PATH, SITE_ORIGIN, validateEvent } from "./lib/site-events";
 
 type Env = {
@@ -63,9 +66,111 @@ async function boundedJson(request: Request): Promise<unknown> {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
+/** `/plugins/<id>`, in any of the site's languages. */
+const PLUGIN_PAGE = /^((?:\/(?:zh|zh-hant|ja|fr|de|ru|es))?\/plugins)\/([a-z0-9][a-z0-9-]{0,63})\/?$/;
+const REGISTRY_TTL_SECONDS = 600;
+
+/** The marketplace's registry; Cloudflare keeps an answer for ten minutes. */
+const fetchRegistry = () =>
+  fetch(REGISTRY_SOURCE, {
+    cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": REGISTRY_TTL_SECONDS, "300-599": 0 } },
+  } as RequestInit);
+
+async function registryResponse(): Promise<Response> {
+  let source: Response;
+  try {
+    source = await fetchRegistry();
+  } catch (error) {
+    console.warn("the marketplace registry could not be reached", error);
+    return reply(502);
+  }
+  if (!source.ok) return reply(502);
+  return new Response(source.body, {
+    headers: {
+      "content-type": "application/json",
+      "cache-control": `public, max-age=${REGISTRY_TTL_SECONDS}`,
+      "access-control-allow-origin": "*",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+/**
+ * One plugin's page: the marketplace page's document with the plugin's own
+ * title, description and address, so a link shows what it leads to before any
+ * script runs. The page then renders itself in the browser.
+ */
+async function pluginPage(request: Request, assets: Env["ASSETS"], section: string, id: string): Promise<Response> {
+  const url = new URL(request.url);
+  if (!url.pathname.endsWith("/")) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 308);
+  const page = await assets.fetch(new Request(new URL(`${section}/`, url)));
+  if (!page.ok) return page;
+  let plugins: PluginListing[] | null = null;
+  try {
+    plugins = parseRegistry(await (await fetchRegistry()).json());
+  } catch (error) {
+    // Unreadable is not "no such plugin": the page says so and tries again itself.
+    console.warn("the marketplace registry could not be read", error);
+  }
+  const plugin = plugins?.find((entry) => entry.id === id);
+  const shown = plugin ? pluginText(plugin, localeFromPathname(url.pathname)) : null;
+  const address = `${SITE_ORIGIN}${section}/${id}/`;
+  const content = (value: string) => ({
+    element(element: { setAttribute(name: string, value: string): unknown }) {
+      element.setAttribute("content", value);
+    },
+  });
+  let rewriter = new HTMLRewriter()
+    .on("#root", {
+      element(element) {
+        element.setAttribute("data-client-render", "");
+        element.setInnerContent("");
+        if (shown) {
+          element.append('<main class="mx-auto max-w-3xl px-6"><h1>', { html: true });
+          element.append(shown.name);
+          element.append("</h1><p>", { html: true });
+          element.append(shown.description);
+          element.append("</p></main>", { html: true });
+        }
+      },
+    })
+    // The languages of this page are not those of the marketplace page.
+    .on("link[hreflang]", { element: (element) => void element.remove() })
+    .on('link[rel="canonical"]', { element: (element) => void element.setAttribute("href", address) })
+    .on('meta[property="og:url"]', content(address));
+  if (shown) {
+    const title = `${shown.name} — ReadAware`;
+    rewriter = rewriter
+      .on("head title", { element: (element) => void element.setInnerContent(title) })
+      .on('meta[property="og:title"], meta[name="twitter:title"]', content(title))
+      .on(
+        'meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]',
+        content(shown.description),
+      );
+  } else {
+    rewriter = rewriter.on("head", {
+      element: (element) => void element.append('<meta name="robots" content="noindex" />', { html: true }),
+    });
+  }
+  const rewritten = rewriter.transform(page);
+  return new Response(rewritten.body, {
+    status: plugins && !plugin ? 404 : 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": `public, max-age=${plugin ? REGISTRY_TTL_SECONDS : 0}`,
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname !== EVENT_PATH) return env.ASSETS.fetch(request);
+    const { pathname } = new URL(request.url);
+    if (pathname === REGISTRY_PATH) return registryResponse();
+    const pluginPath = PLUGIN_PAGE.exec(pathname);
+    if (pluginPath) return pluginPage(request, env.ASSETS, pluginPath[1]!, pluginPath[2]!);
+    if (pathname !== EVENT_PATH) return env.ASSETS.fetch(request);
     if (request.method !== "POST")
       return new Response(null, {
         status: 405,

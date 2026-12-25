@@ -18,7 +18,8 @@
     "changelogSnow": "下一場雪",
     "changelogOlder": "更早的版本在 GitHub 上 →",
     "changelogRelease": "版本說明",
-    "privacy": "隱私政策"
+    "privacy": "隱私政策",
+    "plugins": "外掛"
   },
   "code": {
     "copy": "複製程式碼",
@@ -168,6 +169,22 @@
         ]
       }
     ]
+  },
+  "plugins": {
+    "metaTitle": "ReadAware 外掛市集：詞典、主題、訂閱與閱讀工具",
+    "metaDescription": "ReadAware 外掛市集裡的全部外掛：詞典、主題、訂閱來源和各種閱讀工具。每個外掛都附有原始碼，也有能直接在應用程式裡開啟的連結。",
+    "title": "外掛",
+    "lead": "外掛為應用程式增加功能：詞典、主題、訂閱來源，還有給助手用的工具。在 ReadAware 的「設定 → 外掛 → 外掛市集」裡安裝。",
+    "loading": "正在載入外掛…",
+    "failed": "暫時讀取不到外掛市集。你也可以在這裡查看：",
+    "all": "← 全部外掛",
+    "missingTitle": "找不到這個外掛",
+    "missing": "外掛市集裡沒有這個外掛，它可能已經下架。",
+    "open": "在 ReadAware 中開啟",
+    "get": "取得 ReadAware",
+    "permissions": "安裝前，ReadAware 會列出外掛能做什麼，並讓你選擇它可以使用哪些書。",
+    "source": "原始碼",
+    "report": "檢舉這個外掛"
   },
   "changelog": {
     "metaTitle": "ReadAware 更新日誌：桌面端與行動端版本發佈記錄",

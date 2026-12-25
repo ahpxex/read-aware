@@ -16,7 +16,7 @@ function parseJsonLdBlocks(html: string): Record<string, any>[] {
 
 test("every public page has a unique title, description, canonical and resolvable language alternates", async () => {
   const titles = new Set<string>();
-  expect(urls.size).toBe(132);
+  expect(urls.size).toBe(140);
   for (const url of urls) {
     const path = new URL(url).pathname;
     const html = await Bun.file(new URL(`${path.slice(1)}index.html`, dist)).text();
@@ -174,7 +174,7 @@ test("llms.txt and llms-full.txt stay synchronized with published blog posts, to
 test("sitemap.xml focuses on core product, topic, blog, and EN/ZH docs without secondary plugin API noise", async () => {
   const sitemap = await Bun.file(new URL("sitemap.xml", dist)).text();
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
-  expect(locs).toHaveLength(98);
+  expect(locs).toHaveLength(106);
   for (const topic of [...TOPIC_PAGES, ...CHINESE_TOPICS, ...ZH_HANT_TOPICS, ...JA_TOPICS]) {
     expect(locs).toContain(`https://readaware.app${topic.path}/`);
   }

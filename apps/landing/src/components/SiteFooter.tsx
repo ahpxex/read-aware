@@ -18,6 +18,7 @@ export function SiteFooter({ locale = "en" }: { locale?: Locale }) {
       <nav className="mb-5 flex flex-wrap gap-x-5 gap-y-2">
         <Link to={localizePath("/docs", locale) as never}>{strings.docs}</Link>
         <Link to={localizePath("/pricing", locale) as never}>{strings.pricing}</Link>
+        <Link to={localizePath("/plugins", locale) as never}>{strings.plugins}</Link>
         <Link to={localizePath("/blog", isBlogLocale(locale) ? locale : "en") as never}>{strings.blog}</Link>
         <Link to={localizePath("/changelog", locale) as never}>{strings.changelog}</Link>
       </nav>

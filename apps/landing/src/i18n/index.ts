@@ -107,7 +107,7 @@ export function docsPageMeta(i18n: I18nInstance, page: DocsPageKey) {
   };
 }
 
-export function sitePageMeta(i18n: I18nInstance, page: "home" | "pricing" | "changelog") {
+export function sitePageMeta(i18n: I18nInstance, page: "home" | "pricing" | "plugins" | "changelog") {
   return {
     meta: [
       { title: i18n.t(`${page}.metaTitle`, { ns: "site" }) },

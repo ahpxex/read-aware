@@ -18,7 +18,8 @@
     "changelogSnow": "下一场雪",
     "changelogOlder": "更早的版本在 GitHub 上 →",
     "changelogRelease": "发布说明",
-    "privacy": "隐私政策"
+    "privacy": "隐私政策",
+    "plugins": "插件"
   },
   "code": {
     "copy": "复制代码",
@@ -168,6 +169,22 @@
         ]
       }
     ]
+  },
+  "plugins": {
+    "metaTitle": "ReadAware 插件市场：词典、主题、订阅与阅读工具",
+    "metaDescription": "ReadAware 插件市场里的全部插件：词典、主题、订阅源和各种阅读工具。每个插件都附有源代码，也有能直接在应用里打开的链接。",
+    "title": "插件",
+    "lead": "插件为应用添加功能：词典、主题、订阅源，还有给助手用的工具。在 ReadAware 的“设置 → 插件 → 插件市场”里安装。",
+    "loading": "正在加载插件…",
+    "failed": "暂时读取不到插件市场。你也可以在这里查看：",
+    "all": "← 全部插件",
+    "missingTitle": "找不到这个插件",
+    "missing": "插件市场里没有这个插件，它可能已经下架。",
+    "open": "在 ReadAware 中打开",
+    "get": "获取 ReadAware",
+    "permissions": "安装前，ReadAware 会列出插件能做什么，并让你选择它可以使用哪些书。",
+    "source": "源代码",
+    "report": "举报这个插件"
   },
   "changelog": {
     "metaTitle": "ReadAware 更新日志：桌面端与移动端版本发布记录",

@@ -26,3 +26,6 @@
 
 /og.jpg
   Cache-Control: public, max-age=14400, must-revalidate
+
+/.well-known/apple-app-site-association
+  Content-Type: application/json

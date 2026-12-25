@@ -56,6 +56,8 @@ import { Route as JaEpubReaderForAndroidRouteImport } from './routes/ja/epub-rea
 import { Route as JaEpubReaderForWindowsRouteImport } from './routes/ja/epub-reader-for-windows'
 import { Route as JaPricingRouteImport } from './routes/ja/pricing'
 import { Route as JaPrivacyRouteImport } from './routes/ja/privacy'
+import { Route as PluginsIndexRouteImport } from './routes/plugins/index'
+import { Route as PluginsPluginIdRouteImport } from './routes/plugins/$pluginId'
 import { Route as RuIndexRouteImport } from './routes/ru/index'
 import { Route as RuChangelogRouteImport } from './routes/ru/changelog'
 import { Route as RuDocsRouteImport } from './routes/ru/docs'
@@ -84,6 +86,8 @@ import { Route as ZhPrivacyRouteImport } from './routes/zh/privacy'
 import { Route as DeDocsIndexRouteImport } from './routes/de/docs/index'
 import { Route as DeDocsGettingStartedRouteImport } from './routes/de/docs/getting-started'
 import { Route as DeDocsInstallRouteImport } from './routes/de/docs/install'
+import { Route as DePluginsIndexRouteImport } from './routes/de/plugins/index'
+import { Route as DePluginsPluginIdRouteImport } from './routes/de/plugins/$pluginId'
 import { Route as DocsPluginsIndexRouteImport } from './routes/docs/plugins/index'
 import { Route as DocsPluginsApiRouteImport } from './routes/docs/plugins/api'
 import { Route as DocsPluginsCapabilitiesRouteImport } from './routes/docs/plugins/capabilities'
@@ -92,9 +96,13 @@ import { Route as DocsPluginsPublishingRouteImport } from './routes/docs/plugins
 import { Route as EsDocsIndexRouteImport } from './routes/es/docs/index'
 import { Route as EsDocsGettingStartedRouteImport } from './routes/es/docs/getting-started'
 import { Route as EsDocsInstallRouteImport } from './routes/es/docs/install'
+import { Route as EsPluginsIndexRouteImport } from './routes/es/plugins/index'
+import { Route as EsPluginsPluginIdRouteImport } from './routes/es/plugins/$pluginId'
 import { Route as FrDocsIndexRouteImport } from './routes/fr/docs/index'
 import { Route as FrDocsGettingStartedRouteImport } from './routes/fr/docs/getting-started'
 import { Route as FrDocsInstallRouteImport } from './routes/fr/docs/install'
+import { Route as FrPluginsIndexRouteImport } from './routes/fr/plugins/index'
+import { Route as FrPluginsPluginIdRouteImport } from './routes/fr/plugins/$pluginId'
 import { Route as JaBlogIndexRouteImport } from './routes/ja/blog/index'
 import { Route as JaBlogLakeBaikalRouteImport } from './routes/ja/blog/lake-baikal'
 import { Route as JaBlogLocalFirstRouteImport } from './routes/ja/blog/local-first'
@@ -103,12 +111,18 @@ import { Route as JaBlogReadingThatRemembersRouteImport } from './routes/ja/blog
 import { Route as JaDocsIndexRouteImport } from './routes/ja/docs/index'
 import { Route as JaDocsGettingStartedRouteImport } from './routes/ja/docs/getting-started'
 import { Route as JaDocsInstallRouteImport } from './routes/ja/docs/install'
+import { Route as JaPluginsIndexRouteImport } from './routes/ja/plugins/index'
+import { Route as JaPluginsPluginIdRouteImport } from './routes/ja/plugins/$pluginId'
 import { Route as RuDocsIndexRouteImport } from './routes/ru/docs/index'
 import { Route as RuDocsGettingStartedRouteImport } from './routes/ru/docs/getting-started'
 import { Route as RuDocsInstallRouteImport } from './routes/ru/docs/install'
+import { Route as RuPluginsIndexRouteImport } from './routes/ru/plugins/index'
+import { Route as RuPluginsPluginIdRouteImport } from './routes/ru/plugins/$pluginId'
 import { Route as ZhHantDocsIndexRouteImport } from './routes/zh-hant/docs/index'
 import { Route as ZhHantDocsGettingStartedRouteImport } from './routes/zh-hant/docs/getting-started'
 import { Route as ZhHantDocsInstallRouteImport } from './routes/zh-hant/docs/install'
+import { Route as ZhHantPluginsIndexRouteImport } from './routes/zh-hant/plugins/index'
+import { Route as ZhHantPluginsPluginIdRouteImport } from './routes/zh-hant/plugins/$pluginId'
 import { Route as ZhBlogIndexRouteImport } from './routes/zh/blog/index'
 import { Route as ZhBlogLakeBaikalRouteImport } from './routes/zh/blog/lake-baikal'
 import { Route as ZhBlogLocalFirstRouteImport } from './routes/zh/blog/local-first'
@@ -117,6 +131,8 @@ import { Route as ZhBlogReadingThatRemembersRouteImport } from './routes/zh/blog
 import { Route as ZhDocsIndexRouteImport } from './routes/zh/docs/index'
 import { Route as ZhDocsGettingStartedRouteImport } from './routes/zh/docs/getting-started'
 import { Route as ZhDocsInstallRouteImport } from './routes/zh/docs/install'
+import { Route as ZhPluginsIndexRouteImport } from './routes/zh/plugins/index'
+import { Route as ZhPluginsPluginIdRouteImport } from './routes/zh/plugins/$pluginId'
 import { Route as DeDocsPluginsIndexRouteImport } from './routes/de/docs/plugins/index'
 import { Route as DeDocsPluginsApiRouteImport } from './routes/de/docs/plugins/api'
 import { Route as DeDocsPluginsCapabilitiesRouteImport } from './routes/de/docs/plugins/capabilities'
@@ -389,6 +405,16 @@ const JaPrivacyRoute = JaPrivacyRouteImport.update({
   path: '/ja/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PluginsIndexRoute = PluginsIndexRouteImport.update({
+  id: '/plugins/',
+  path: '/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PluginsPluginIdRoute = PluginsPluginIdRouteImport.update({
+  id: '/plugins/$pluginId',
+  path: '/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RuIndexRoute = RuIndexRouteImport.update({
   id: '/ru/',
   path: '/ru/',
@@ -533,6 +559,16 @@ const DeDocsInstallRoute = DeDocsInstallRouteImport.update({
   path: '/install',
   getParentRoute: () => DeDocsRoute,
 } as any)
+const DePluginsIndexRoute = DePluginsIndexRouteImport.update({
+  id: '/de/plugins/',
+  path: '/de/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DePluginsPluginIdRoute = DePluginsPluginIdRouteImport.update({
+  id: '/de/plugins/$pluginId',
+  path: '/de/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsPluginsIndexRoute = DocsPluginsIndexRouteImport.update({
   id: '/plugins/',
   path: '/plugins/',
@@ -573,6 +609,16 @@ const EsDocsInstallRoute = EsDocsInstallRouteImport.update({
   path: '/install',
   getParentRoute: () => EsDocsRoute,
 } as any)
+const EsPluginsIndexRoute = EsPluginsIndexRouteImport.update({
+  id: '/es/plugins/',
+  path: '/es/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EsPluginsPluginIdRoute = EsPluginsPluginIdRouteImport.update({
+  id: '/es/plugins/$pluginId',
+  path: '/es/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FrDocsIndexRoute = FrDocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -587,6 +633,16 @@ const FrDocsInstallRoute = FrDocsInstallRouteImport.update({
   id: '/install',
   path: '/install',
   getParentRoute: () => FrDocsRoute,
+} as any)
+const FrPluginsIndexRoute = FrPluginsIndexRouteImport.update({
+  id: '/fr/plugins/',
+  path: '/fr/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrPluginsPluginIdRoute = FrPluginsPluginIdRouteImport.update({
+  id: '/fr/plugins/$pluginId',
+  path: '/fr/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const JaBlogIndexRoute = JaBlogIndexRouteImport.update({
   id: '/',
@@ -629,6 +685,16 @@ const JaDocsInstallRoute = JaDocsInstallRouteImport.update({
   path: '/install',
   getParentRoute: () => JaDocsRoute,
 } as any)
+const JaPluginsIndexRoute = JaPluginsIndexRouteImport.update({
+  id: '/ja/plugins/',
+  path: '/ja/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JaPluginsPluginIdRoute = JaPluginsPluginIdRouteImport.update({
+  id: '/ja/plugins/$pluginId',
+  path: '/ja/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RuDocsIndexRoute = RuDocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -643,6 +709,16 @@ const RuDocsInstallRoute = RuDocsInstallRouteImport.update({
   id: '/install',
   path: '/install',
   getParentRoute: () => RuDocsRoute,
+} as any)
+const RuPluginsIndexRoute = RuPluginsIndexRouteImport.update({
+  id: '/ru/plugins/',
+  path: '/ru/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RuPluginsPluginIdRoute = RuPluginsPluginIdRouteImport.update({
+  id: '/ru/plugins/$pluginId',
+  path: '/ru/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ZhHantDocsIndexRoute = ZhHantDocsIndexRouteImport.update({
   id: '/',
@@ -659,6 +735,16 @@ const ZhHantDocsInstallRoute = ZhHantDocsInstallRouteImport.update({
   id: '/install',
   path: '/install',
   getParentRoute: () => ZhHantDocsRoute,
+} as any)
+const ZhHantPluginsIndexRoute = ZhHantPluginsIndexRouteImport.update({
+  id: '/zh-hant/plugins/',
+  path: '/zh-hant/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZhHantPluginsPluginIdRoute = ZhHantPluginsPluginIdRouteImport.update({
+  id: '/zh-hant/plugins/$pluginId',
+  path: '/zh-hant/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ZhBlogIndexRoute = ZhBlogIndexRouteImport.update({
   id: '/',
@@ -700,6 +786,16 @@ const ZhDocsInstallRoute = ZhDocsInstallRouteImport.update({
   id: '/install',
   path: '/install',
   getParentRoute: () => ZhDocsRoute,
+} as any)
+const ZhPluginsIndexRoute = ZhPluginsIndexRouteImport.update({
+  id: '/zh/plugins/',
+  path: '/zh/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZhPluginsPluginIdRoute = ZhPluginsPluginIdRouteImport.update({
+  id: '/zh/plugins/$pluginId',
+  path: '/zh/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DeDocsPluginsIndexRoute = DeDocsPluginsIndexRouteImport.update({
   id: '/plugins/',
@@ -928,6 +1024,7 @@ export interface FileRoutesByFullPath {
   '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
+  '/plugins/$pluginId': typeof PluginsPluginIdRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
@@ -956,45 +1053,60 @@ export interface FileRoutesByFullPath {
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
   '/ja/': typeof JaIndexRoute
+  '/plugins/': typeof PluginsIndexRoute
   '/ru/': typeof RuIndexRoute
   '/zh-hant/': typeof ZhHantIndexRoute
   '/zh/': typeof ZhIndexRoute
   '/de/docs/getting-started': typeof DeDocsGettingStartedRoute
   '/de/docs/install': typeof DeDocsInstallRoute
+  '/de/plugins/$pluginId': typeof DePluginsPluginIdRoute
   '/docs/plugins/api': typeof DocsPluginsApiRoute
   '/docs/plugins/capabilities': typeof DocsPluginsCapabilitiesRoute
   '/docs/plugins/develop': typeof DocsPluginsDevelopRoute
   '/docs/plugins/publishing': typeof DocsPluginsPublishingRoute
   '/es/docs/getting-started': typeof EsDocsGettingStartedRoute
   '/es/docs/install': typeof EsDocsInstallRoute
+  '/es/plugins/$pluginId': typeof EsPluginsPluginIdRoute
   '/fr/docs/getting-started': typeof FrDocsGettingStartedRoute
   '/fr/docs/install': typeof FrDocsInstallRoute
+  '/fr/plugins/$pluginId': typeof FrPluginsPluginIdRoute
   '/ja/blog/lake-baikal': typeof JaBlogLakeBaikalRoute
   '/ja/blog/local-first': typeof JaBlogLocalFirstRoute
   '/ja/blog/plugins-v1': typeof JaBlogPluginsV1Route
   '/ja/blog/reading-that-remembers': typeof JaBlogReadingThatRemembersRoute
   '/ja/docs/getting-started': typeof JaDocsGettingStartedRoute
   '/ja/docs/install': typeof JaDocsInstallRoute
+  '/ja/plugins/$pluginId': typeof JaPluginsPluginIdRoute
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
+  '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
   '/zh-hant/docs/getting-started': typeof ZhHantDocsGettingStartedRoute
   '/zh-hant/docs/install': typeof ZhHantDocsInstallRoute
+  '/zh-hant/plugins/$pluginId': typeof ZhHantPluginsPluginIdRoute
   '/zh/blog/lake-baikal': typeof ZhBlogLakeBaikalRoute
   '/zh/blog/local-first': typeof ZhBlogLocalFirstRoute
   '/zh/blog/plugins-v1': typeof ZhBlogPluginsV1Route
   '/zh/blog/reading-that-remembers': typeof ZhBlogReadingThatRemembersRoute
   '/zh/docs/getting-started': typeof ZhDocsGettingStartedRoute
   '/zh/docs/install': typeof ZhDocsInstallRoute
+  '/zh/plugins/$pluginId': typeof ZhPluginsPluginIdRoute
   '/de/docs/': typeof DeDocsIndexRoute
+  '/de/plugins/': typeof DePluginsIndexRoute
   '/docs/plugins/': typeof DocsPluginsIndexRoute
   '/es/docs/': typeof EsDocsIndexRoute
+  '/es/plugins/': typeof EsPluginsIndexRoute
   '/fr/docs/': typeof FrDocsIndexRoute
+  '/fr/plugins/': typeof FrPluginsIndexRoute
   '/ja/blog/': typeof JaBlogIndexRoute
   '/ja/docs/': typeof JaDocsIndexRoute
+  '/ja/plugins/': typeof JaPluginsIndexRoute
   '/ru/docs/': typeof RuDocsIndexRoute
+  '/ru/plugins/': typeof RuPluginsIndexRoute
   '/zh-hant/docs/': typeof ZhHantDocsIndexRoute
+  '/zh-hant/plugins/': typeof ZhHantPluginsIndexRoute
   '/zh/blog/': typeof ZhBlogIndexRoute
   '/zh/docs/': typeof ZhDocsIndexRoute
+  '/zh/plugins/': typeof ZhPluginsIndexRoute
   '/de/docs/plugins/api': typeof DeDocsPluginsApiRoute
   '/de/docs/plugins/capabilities': typeof DeDocsPluginsCapabilitiesRoute
   '/de/docs/plugins/develop': typeof DeDocsPluginsDevelopRoute
@@ -1066,6 +1178,7 @@ export interface FileRoutesByTo {
   '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
+  '/plugins/$pluginId': typeof PluginsPluginIdRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
@@ -1090,45 +1203,60 @@ export interface FileRoutesByTo {
   '/es': typeof EsIndexRoute
   '/fr': typeof FrIndexRoute
   '/ja': typeof JaIndexRoute
+  '/plugins': typeof PluginsIndexRoute
   '/ru': typeof RuIndexRoute
   '/zh-hant': typeof ZhHantIndexRoute
   '/zh': typeof ZhIndexRoute
   '/de/docs/getting-started': typeof DeDocsGettingStartedRoute
   '/de/docs/install': typeof DeDocsInstallRoute
+  '/de/plugins/$pluginId': typeof DePluginsPluginIdRoute
   '/docs/plugins/api': typeof DocsPluginsApiRoute
   '/docs/plugins/capabilities': typeof DocsPluginsCapabilitiesRoute
   '/docs/plugins/develop': typeof DocsPluginsDevelopRoute
   '/docs/plugins/publishing': typeof DocsPluginsPublishingRoute
   '/es/docs/getting-started': typeof EsDocsGettingStartedRoute
   '/es/docs/install': typeof EsDocsInstallRoute
+  '/es/plugins/$pluginId': typeof EsPluginsPluginIdRoute
   '/fr/docs/getting-started': typeof FrDocsGettingStartedRoute
   '/fr/docs/install': typeof FrDocsInstallRoute
+  '/fr/plugins/$pluginId': typeof FrPluginsPluginIdRoute
   '/ja/blog/lake-baikal': typeof JaBlogLakeBaikalRoute
   '/ja/blog/local-first': typeof JaBlogLocalFirstRoute
   '/ja/blog/plugins-v1': typeof JaBlogPluginsV1Route
   '/ja/blog/reading-that-remembers': typeof JaBlogReadingThatRemembersRoute
   '/ja/docs/getting-started': typeof JaDocsGettingStartedRoute
   '/ja/docs/install': typeof JaDocsInstallRoute
+  '/ja/plugins/$pluginId': typeof JaPluginsPluginIdRoute
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
+  '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
   '/zh-hant/docs/getting-started': typeof ZhHantDocsGettingStartedRoute
   '/zh-hant/docs/install': typeof ZhHantDocsInstallRoute
+  '/zh-hant/plugins/$pluginId': typeof ZhHantPluginsPluginIdRoute
   '/zh/blog/lake-baikal': typeof ZhBlogLakeBaikalRoute
   '/zh/blog/local-first': typeof ZhBlogLocalFirstRoute
   '/zh/blog/plugins-v1': typeof ZhBlogPluginsV1Route
   '/zh/blog/reading-that-remembers': typeof ZhBlogReadingThatRemembersRoute
   '/zh/docs/getting-started': typeof ZhDocsGettingStartedRoute
   '/zh/docs/install': typeof ZhDocsInstallRoute
+  '/zh/plugins/$pluginId': typeof ZhPluginsPluginIdRoute
   '/de/docs': typeof DeDocsIndexRoute
+  '/de/plugins': typeof DePluginsIndexRoute
   '/docs/plugins': typeof DocsPluginsIndexRoute
   '/es/docs': typeof EsDocsIndexRoute
+  '/es/plugins': typeof EsPluginsIndexRoute
   '/fr/docs': typeof FrDocsIndexRoute
+  '/fr/plugins': typeof FrPluginsIndexRoute
   '/ja/blog': typeof JaBlogIndexRoute
   '/ja/docs': typeof JaDocsIndexRoute
+  '/ja/plugins': typeof JaPluginsIndexRoute
   '/ru/docs': typeof RuDocsIndexRoute
+  '/ru/plugins': typeof RuPluginsIndexRoute
   '/zh-hant/docs': typeof ZhHantDocsIndexRoute
+  '/zh-hant/plugins': typeof ZhHantPluginsIndexRoute
   '/zh/blog': typeof ZhBlogIndexRoute
   '/zh/docs': typeof ZhDocsIndexRoute
+  '/zh/plugins': typeof ZhPluginsIndexRoute
   '/de/docs/plugins/api': typeof DeDocsPluginsApiRoute
   '/de/docs/plugins/capabilities': typeof DeDocsPluginsCapabilitiesRoute
   '/de/docs/plugins/develop': typeof DeDocsPluginsDevelopRoute
@@ -1208,6 +1336,7 @@ export interface FileRoutesById {
   '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
+  '/plugins/$pluginId': typeof PluginsPluginIdRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
@@ -1236,45 +1365,60 @@ export interface FileRoutesById {
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
   '/ja/': typeof JaIndexRoute
+  '/plugins/': typeof PluginsIndexRoute
   '/ru/': typeof RuIndexRoute
   '/zh-hant/': typeof ZhHantIndexRoute
   '/zh/': typeof ZhIndexRoute
   '/de/docs/getting-started': typeof DeDocsGettingStartedRoute
   '/de/docs/install': typeof DeDocsInstallRoute
+  '/de/plugins/$pluginId': typeof DePluginsPluginIdRoute
   '/docs/plugins/api': typeof DocsPluginsApiRoute
   '/docs/plugins/capabilities': typeof DocsPluginsCapabilitiesRoute
   '/docs/plugins/develop': typeof DocsPluginsDevelopRoute
   '/docs/plugins/publishing': typeof DocsPluginsPublishingRoute
   '/es/docs/getting-started': typeof EsDocsGettingStartedRoute
   '/es/docs/install': typeof EsDocsInstallRoute
+  '/es/plugins/$pluginId': typeof EsPluginsPluginIdRoute
   '/fr/docs/getting-started': typeof FrDocsGettingStartedRoute
   '/fr/docs/install': typeof FrDocsInstallRoute
+  '/fr/plugins/$pluginId': typeof FrPluginsPluginIdRoute
   '/ja/blog/lake-baikal': typeof JaBlogLakeBaikalRoute
   '/ja/blog/local-first': typeof JaBlogLocalFirstRoute
   '/ja/blog/plugins-v1': typeof JaBlogPluginsV1Route
   '/ja/blog/reading-that-remembers': typeof JaBlogReadingThatRemembersRoute
   '/ja/docs/getting-started': typeof JaDocsGettingStartedRoute
   '/ja/docs/install': typeof JaDocsInstallRoute
+  '/ja/plugins/$pluginId': typeof JaPluginsPluginIdRoute
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
+  '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
   '/zh-hant/docs/getting-started': typeof ZhHantDocsGettingStartedRoute
   '/zh-hant/docs/install': typeof ZhHantDocsInstallRoute
+  '/zh-hant/plugins/$pluginId': typeof ZhHantPluginsPluginIdRoute
   '/zh/blog/lake-baikal': typeof ZhBlogLakeBaikalRoute
   '/zh/blog/local-first': typeof ZhBlogLocalFirstRoute
   '/zh/blog/plugins-v1': typeof ZhBlogPluginsV1Route
   '/zh/blog/reading-that-remembers': typeof ZhBlogReadingThatRemembersRoute
   '/zh/docs/getting-started': typeof ZhDocsGettingStartedRoute
   '/zh/docs/install': typeof ZhDocsInstallRoute
+  '/zh/plugins/$pluginId': typeof ZhPluginsPluginIdRoute
   '/de/docs/': typeof DeDocsIndexRoute
+  '/de/plugins/': typeof DePluginsIndexRoute
   '/docs/plugins/': typeof DocsPluginsIndexRoute
   '/es/docs/': typeof EsDocsIndexRoute
+  '/es/plugins/': typeof EsPluginsIndexRoute
   '/fr/docs/': typeof FrDocsIndexRoute
+  '/fr/plugins/': typeof FrPluginsIndexRoute
   '/ja/blog/': typeof JaBlogIndexRoute
   '/ja/docs/': typeof JaDocsIndexRoute
+  '/ja/plugins/': typeof JaPluginsIndexRoute
   '/ru/docs/': typeof RuDocsIndexRoute
+  '/ru/plugins/': typeof RuPluginsIndexRoute
   '/zh-hant/docs/': typeof ZhHantDocsIndexRoute
+  '/zh-hant/plugins/': typeof ZhHantPluginsIndexRoute
   '/zh/blog/': typeof ZhBlogIndexRoute
   '/zh/docs/': typeof ZhDocsIndexRoute
+  '/zh/plugins/': typeof ZhPluginsIndexRoute
   '/de/docs/plugins/api': typeof DeDocsPluginsApiRoute
   '/de/docs/plugins/capabilities': typeof DeDocsPluginsCapabilitiesRoute
   '/de/docs/plugins/develop': typeof DeDocsPluginsDevelopRoute
@@ -1355,6 +1499,7 @@ export interface FileRouteTypes {
     | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
+    | '/plugins/$pluginId'
     | '/ru/changelog'
     | '/ru/docs'
     | '/ru/pricing'
@@ -1383,45 +1528,60 @@ export interface FileRouteTypes {
     | '/es/'
     | '/fr/'
     | '/ja/'
+    | '/plugins/'
     | '/ru/'
     | '/zh-hant/'
     | '/zh/'
     | '/de/docs/getting-started'
     | '/de/docs/install'
+    | '/de/plugins/$pluginId'
     | '/docs/plugins/api'
     | '/docs/plugins/capabilities'
     | '/docs/plugins/develop'
     | '/docs/plugins/publishing'
     | '/es/docs/getting-started'
     | '/es/docs/install'
+    | '/es/plugins/$pluginId'
     | '/fr/docs/getting-started'
     | '/fr/docs/install'
+    | '/fr/plugins/$pluginId'
     | '/ja/blog/lake-baikal'
     | '/ja/blog/local-first'
     | '/ja/blog/plugins-v1'
     | '/ja/blog/reading-that-remembers'
     | '/ja/docs/getting-started'
     | '/ja/docs/install'
+    | '/ja/plugins/$pluginId'
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
+    | '/ru/plugins/$pluginId'
     | '/zh-hant/docs/getting-started'
     | '/zh-hant/docs/install'
+    | '/zh-hant/plugins/$pluginId'
     | '/zh/blog/lake-baikal'
     | '/zh/blog/local-first'
     | '/zh/blog/plugins-v1'
     | '/zh/blog/reading-that-remembers'
     | '/zh/docs/getting-started'
     | '/zh/docs/install'
+    | '/zh/plugins/$pluginId'
     | '/de/docs/'
+    | '/de/plugins/'
     | '/docs/plugins/'
     | '/es/docs/'
+    | '/es/plugins/'
     | '/fr/docs/'
+    | '/fr/plugins/'
     | '/ja/blog/'
     | '/ja/docs/'
+    | '/ja/plugins/'
     | '/ru/docs/'
+    | '/ru/plugins/'
     | '/zh-hant/docs/'
+    | '/zh-hant/plugins/'
     | '/zh/blog/'
     | '/zh/docs/'
+    | '/zh/plugins/'
     | '/de/docs/plugins/api'
     | '/de/docs/plugins/capabilities'
     | '/de/docs/plugins/develop'
@@ -1493,6 +1653,7 @@ export interface FileRouteTypes {
     | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
+    | '/plugins/$pluginId'
     | '/ru/changelog'
     | '/ru/pricing'
     | '/ru/privacy'
@@ -1517,45 +1678,60 @@ export interface FileRouteTypes {
     | '/es'
     | '/fr'
     | '/ja'
+    | '/plugins'
     | '/ru'
     | '/zh-hant'
     | '/zh'
     | '/de/docs/getting-started'
     | '/de/docs/install'
+    | '/de/plugins/$pluginId'
     | '/docs/plugins/api'
     | '/docs/plugins/capabilities'
     | '/docs/plugins/develop'
     | '/docs/plugins/publishing'
     | '/es/docs/getting-started'
     | '/es/docs/install'
+    | '/es/plugins/$pluginId'
     | '/fr/docs/getting-started'
     | '/fr/docs/install'
+    | '/fr/plugins/$pluginId'
     | '/ja/blog/lake-baikal'
     | '/ja/blog/local-first'
     | '/ja/blog/plugins-v1'
     | '/ja/blog/reading-that-remembers'
     | '/ja/docs/getting-started'
     | '/ja/docs/install'
+    | '/ja/plugins/$pluginId'
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
+    | '/ru/plugins/$pluginId'
     | '/zh-hant/docs/getting-started'
     | '/zh-hant/docs/install'
+    | '/zh-hant/plugins/$pluginId'
     | '/zh/blog/lake-baikal'
     | '/zh/blog/local-first'
     | '/zh/blog/plugins-v1'
     | '/zh/blog/reading-that-remembers'
     | '/zh/docs/getting-started'
     | '/zh/docs/install'
+    | '/zh/plugins/$pluginId'
     | '/de/docs'
+    | '/de/plugins'
     | '/docs/plugins'
     | '/es/docs'
+    | '/es/plugins'
     | '/fr/docs'
+    | '/fr/plugins'
     | '/ja/blog'
     | '/ja/docs'
+    | '/ja/plugins'
     | '/ru/docs'
+    | '/ru/plugins'
     | '/zh-hant/docs'
+    | '/zh-hant/plugins'
     | '/zh/blog'
     | '/zh/docs'
+    | '/zh/plugins'
     | '/de/docs/plugins/api'
     | '/de/docs/plugins/capabilities'
     | '/de/docs/plugins/develop'
@@ -1634,6 +1810,7 @@ export interface FileRouteTypes {
     | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
+    | '/plugins/$pluginId'
     | '/ru/changelog'
     | '/ru/docs'
     | '/ru/pricing'
@@ -1662,45 +1839,60 @@ export interface FileRouteTypes {
     | '/es/'
     | '/fr/'
     | '/ja/'
+    | '/plugins/'
     | '/ru/'
     | '/zh-hant/'
     | '/zh/'
     | '/de/docs/getting-started'
     | '/de/docs/install'
+    | '/de/plugins/$pluginId'
     | '/docs/plugins/api'
     | '/docs/plugins/capabilities'
     | '/docs/plugins/develop'
     | '/docs/plugins/publishing'
     | '/es/docs/getting-started'
     | '/es/docs/install'
+    | '/es/plugins/$pluginId'
     | '/fr/docs/getting-started'
     | '/fr/docs/install'
+    | '/fr/plugins/$pluginId'
     | '/ja/blog/lake-baikal'
     | '/ja/blog/local-first'
     | '/ja/blog/plugins-v1'
     | '/ja/blog/reading-that-remembers'
     | '/ja/docs/getting-started'
     | '/ja/docs/install'
+    | '/ja/plugins/$pluginId'
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
+    | '/ru/plugins/$pluginId'
     | '/zh-hant/docs/getting-started'
     | '/zh-hant/docs/install'
+    | '/zh-hant/plugins/$pluginId'
     | '/zh/blog/lake-baikal'
     | '/zh/blog/local-first'
     | '/zh/blog/plugins-v1'
     | '/zh/blog/reading-that-remembers'
     | '/zh/docs/getting-started'
     | '/zh/docs/install'
+    | '/zh/plugins/$pluginId'
     | '/de/docs/'
+    | '/de/plugins/'
     | '/docs/plugins/'
     | '/es/docs/'
+    | '/es/plugins/'
     | '/fr/docs/'
+    | '/fr/plugins/'
     | '/ja/blog/'
     | '/ja/docs/'
+    | '/ja/plugins/'
     | '/ru/docs/'
+    | '/ru/plugins/'
     | '/zh-hant/docs/'
+    | '/zh-hant/plugins/'
     | '/zh/blog/'
     | '/zh/docs/'
+    | '/zh/plugins/'
     | '/de/docs/plugins/api'
     | '/de/docs/plugins/capabilities'
     | '/de/docs/plugins/develop'
@@ -1774,6 +1966,7 @@ export interface RootRouteChildren {
   JaEpubReaderForWindowsRoute: typeof JaEpubReaderForWindowsRoute
   JaPricingRoute: typeof JaPricingRoute
   JaPrivacyRoute: typeof JaPrivacyRoute
+  PluginsPluginIdRoute: typeof PluginsPluginIdRoute
   RuChangelogRoute: typeof RuChangelogRoute
   RuDocsRoute: typeof RuDocsRouteWithChildren
   RuPricingRoute: typeof RuPricingRoute
@@ -1800,9 +1993,24 @@ export interface RootRouteChildren {
   EsIndexRoute: typeof EsIndexRoute
   FrIndexRoute: typeof FrIndexRoute
   JaIndexRoute: typeof JaIndexRoute
+  PluginsIndexRoute: typeof PluginsIndexRoute
   RuIndexRoute: typeof RuIndexRoute
   ZhHantIndexRoute: typeof ZhHantIndexRoute
   ZhIndexRoute: typeof ZhIndexRoute
+  DePluginsPluginIdRoute: typeof DePluginsPluginIdRoute
+  EsPluginsPluginIdRoute: typeof EsPluginsPluginIdRoute
+  FrPluginsPluginIdRoute: typeof FrPluginsPluginIdRoute
+  JaPluginsPluginIdRoute: typeof JaPluginsPluginIdRoute
+  RuPluginsPluginIdRoute: typeof RuPluginsPluginIdRoute
+  ZhHantPluginsPluginIdRoute: typeof ZhHantPluginsPluginIdRoute
+  ZhPluginsPluginIdRoute: typeof ZhPluginsPluginIdRoute
+  DePluginsIndexRoute: typeof DePluginsIndexRoute
+  EsPluginsIndexRoute: typeof EsPluginsIndexRoute
+  FrPluginsIndexRoute: typeof FrPluginsIndexRoute
+  JaPluginsIndexRoute: typeof JaPluginsIndexRoute
+  RuPluginsIndexRoute: typeof RuPluginsIndexRoute
+  ZhHantPluginsIndexRoute: typeof ZhHantPluginsIndexRoute
+  ZhPluginsIndexRoute: typeof ZhPluginsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -2136,6 +2344,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JaPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/plugins/': {
+      id: '/plugins/'
+      path: '/plugins'
+      fullPath: '/plugins/'
+      preLoaderRoute: typeof PluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plugins/$pluginId': {
+      id: '/plugins/$pluginId'
+      path: '/plugins/$pluginId'
+      fullPath: '/plugins/$pluginId'
+      preLoaderRoute: typeof PluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ru/': {
       id: '/ru/'
       path: '/ru'
@@ -2332,6 +2554,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeDocsInstallRouteImport
       parentRoute: typeof DeDocsRoute
     }
+    '/de/plugins/': {
+      id: '/de/plugins/'
+      path: '/de/plugins'
+      fullPath: '/de/plugins/'
+      preLoaderRoute: typeof DePluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/de/plugins/$pluginId': {
+      id: '/de/plugins/$pluginId'
+      path: '/de/plugins/$pluginId'
+      fullPath: '/de/plugins/$pluginId'
+      preLoaderRoute: typeof DePluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs/plugins/': {
       id: '/docs/plugins/'
       path: '/plugins'
@@ -2388,6 +2624,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EsDocsInstallRouteImport
       parentRoute: typeof EsDocsRoute
     }
+    '/es/plugins/': {
+      id: '/es/plugins/'
+      path: '/es/plugins'
+      fullPath: '/es/plugins/'
+      preLoaderRoute: typeof EsPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/es/plugins/$pluginId': {
+      id: '/es/plugins/$pluginId'
+      path: '/es/plugins/$pluginId'
+      fullPath: '/es/plugins/$pluginId'
+      preLoaderRoute: typeof EsPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fr/docs/': {
       id: '/fr/docs/'
       path: '/'
@@ -2408,6 +2658,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/fr/docs/install'
       preLoaderRoute: typeof FrDocsInstallRouteImport
       parentRoute: typeof FrDocsRoute
+    }
+    '/fr/plugins/': {
+      id: '/fr/plugins/'
+      path: '/fr/plugins'
+      fullPath: '/fr/plugins/'
+      preLoaderRoute: typeof FrPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/plugins/$pluginId': {
+      id: '/fr/plugins/$pluginId'
+      path: '/fr/plugins/$pluginId'
+      fullPath: '/fr/plugins/$pluginId'
+      preLoaderRoute: typeof FrPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/ja/blog/': {
       id: '/ja/blog/'
@@ -2465,6 +2729,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JaDocsInstallRouteImport
       parentRoute: typeof JaDocsRoute
     }
+    '/ja/plugins/': {
+      id: '/ja/plugins/'
+      path: '/ja/plugins'
+      fullPath: '/ja/plugins/'
+      preLoaderRoute: typeof JaPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/plugins/$pluginId': {
+      id: '/ja/plugins/$pluginId'
+      path: '/ja/plugins/$pluginId'
+      fullPath: '/ja/plugins/$pluginId'
+      preLoaderRoute: typeof JaPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ru/docs/': {
       id: '/ru/docs/'
       path: '/'
@@ -2486,6 +2764,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RuDocsInstallRouteImport
       parentRoute: typeof RuDocsRoute
     }
+    '/ru/plugins/': {
+      id: '/ru/plugins/'
+      path: '/ru/plugins'
+      fullPath: '/ru/plugins/'
+      preLoaderRoute: typeof RuPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ru/plugins/$pluginId': {
+      id: '/ru/plugins/$pluginId'
+      path: '/ru/plugins/$pluginId'
+      fullPath: '/ru/plugins/$pluginId'
+      preLoaderRoute: typeof RuPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/zh-hant/docs/': {
       id: '/zh-hant/docs/'
       path: '/'
@@ -2506,6 +2798,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/zh-hant/docs/install'
       preLoaderRoute: typeof ZhHantDocsInstallRouteImport
       parentRoute: typeof ZhHantDocsRoute
+    }
+    '/zh-hant/plugins/': {
+      id: '/zh-hant/plugins/'
+      path: '/zh-hant/plugins'
+      fullPath: '/zh-hant/plugins/'
+      preLoaderRoute: typeof ZhHantPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh-hant/plugins/$pluginId': {
+      id: '/zh-hant/plugins/$pluginId'
+      path: '/zh-hant/plugins/$pluginId'
+      fullPath: '/zh-hant/plugins/$pluginId'
+      preLoaderRoute: typeof ZhHantPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/zh/blog/': {
       id: '/zh/blog/'
@@ -2562,6 +2868,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/zh/docs/install'
       preLoaderRoute: typeof ZhDocsInstallRouteImport
       parentRoute: typeof ZhDocsRoute
+    }
+    '/zh/plugins/': {
+      id: '/zh/plugins/'
+      path: '/zh/plugins'
+      fullPath: '/zh/plugins/'
+      preLoaderRoute: typeof ZhPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zh/plugins/$pluginId': {
+      id: '/zh/plugins/$pluginId'
+      path: '/zh/plugins/$pluginId'
+      fullPath: '/zh/plugins/$pluginId'
+      preLoaderRoute: typeof ZhPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/de/docs/plugins/': {
       id: '/de/docs/plugins/'
@@ -3103,6 +3423,7 @@ const rootRouteChildren: RootRouteChildren = {
   JaEpubReaderForWindowsRoute: JaEpubReaderForWindowsRoute,
   JaPricingRoute: JaPricingRoute,
   JaPrivacyRoute: JaPrivacyRoute,
+  PluginsPluginIdRoute: PluginsPluginIdRoute,
   RuChangelogRoute: RuChangelogRoute,
   RuDocsRoute: RuDocsRouteWithChildren,
   RuPricingRoute: RuPricingRoute,
@@ -3129,9 +3450,24 @@ const rootRouteChildren: RootRouteChildren = {
   EsIndexRoute: EsIndexRoute,
   FrIndexRoute: FrIndexRoute,
   JaIndexRoute: JaIndexRoute,
+  PluginsIndexRoute: PluginsIndexRoute,
   RuIndexRoute: RuIndexRoute,
   ZhHantIndexRoute: ZhHantIndexRoute,
   ZhIndexRoute: ZhIndexRoute,
+  DePluginsPluginIdRoute: DePluginsPluginIdRoute,
+  EsPluginsPluginIdRoute: EsPluginsPluginIdRoute,
+  FrPluginsPluginIdRoute: FrPluginsPluginIdRoute,
+  JaPluginsPluginIdRoute: JaPluginsPluginIdRoute,
+  RuPluginsPluginIdRoute: RuPluginsPluginIdRoute,
+  ZhHantPluginsPluginIdRoute: ZhHantPluginsPluginIdRoute,
+  ZhPluginsPluginIdRoute: ZhPluginsPluginIdRoute,
+  DePluginsIndexRoute: DePluginsIndexRoute,
+  EsPluginsIndexRoute: EsPluginsIndexRoute,
+  FrPluginsIndexRoute: FrPluginsIndexRoute,
+  JaPluginsIndexRoute: JaPluginsIndexRoute,
+  RuPluginsIndexRoute: RuPluginsIndexRoute,
+  ZhHantPluginsIndexRoute: ZhHantPluginsIndexRoute,
+  ZhPluginsIndexRoute: ZhPluginsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

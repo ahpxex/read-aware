@@ -8,7 +8,18 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/site-events"],
+    // A plugin's page is made from the marketplace registry (src/worker.ts).
+    "run_worker_first": [
+      "/api/site-events",
+      "/plugins/*",
+      "/zh/plugins/*",
+      "/zh-hant/plugins/*",
+      "/ja/plugins/*",
+      "/fr/plugins/*",
+      "/de/plugins/*",
+      "/ru/plugins/*",
+      "/es/plugins/*"
+    ],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },

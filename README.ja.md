@@ -19,8 +19,8 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="marketing/readme-hero/hero-dark.webp" />
-  <img src="marketing/readme-hero/hero-light.webp" alt="パソコン、iPad、Android スマートフォンで動く ReadAware と、1894 年版『高慢と偏見』のヒュー・トムソンの挿絵の人物たち" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/hero-dark.webp" />
+  <img src="apps/landing/public/illustrations/hero-light.webp" alt="パソコン、iPad、Android スマートフォンで動く ReadAware と、1894 年版『高慢と偏見』のヒュー・トムソンの挿絵の人物たち" />
 </picture>
 
 > ReadAware は無料で、オープンに開発されています。読書がより良くなったと
@@ -63,12 +63,12 @@ ReadAware は macOS、Windows、Linux、Android、iOS で使える無料のオ�
 <table>
   <tr>
     <td width="50%"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/screenshots/reader-dark.webp" />
-  <img src="apps/landing/public/screenshots/reader-light.webp" alt="ReadAware の一文ずつ読むリーダー" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/reader-dark.webp" />
+  <img src="apps/landing/public/illustrations/reader-light.webp" alt="『高慢と偏見』を一文ずつ読む画面と、その横で手紙を読むエリザベス" />
 </picture></td>
     <td width="50%"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/screenshots/context-dark.webp" />
-  <img src="apps/landing/public/screenshots/context-light.webp" alt="ReadAware の文脈を理解するアシスタント" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/memory-dark.webp" />
+  <img src="apps/landing/public/illustrations/memory-light.webp" alt="本棚全体を貫くものを答えるエージェントと、両側で語り合うベネット氏とエリザベス" />
 </picture></td>
   </tr>
 </table>

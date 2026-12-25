@@ -1,12 +1,17 @@
 <!doctype html>
 <meta charset="utf-8" />
-<title>README hero</title>
-<!-- Drawn at 2738 x 910 on a transparent page; #dark draws the dark one. See README.md. -->
+<title>Illustrations</title>
+<!-- Draws the scene the address names, #reader-dark for one, on a transparent page. See README.md. -->
 <style>
   html,
   body {
     margin: 0;
     background: transparent;
+  }
+  @font-face {
+    font-family: Literata;
+    src: url("../../apps/landing/public/fonts/literata-normal-latin.woff2");
+    font-weight: 200 900;
   }
   svg {
     display: block;
@@ -14,13 +19,10 @@
 </style>
 <body></body>
 <script>
-  const dark = location.hash === "#dark";
-  const theme = dark ? "dark" : "light";
+  const [, name, theme] = /^#(.+)-(light|dark)$/.exec(location.hash);
+  const dark = theme === "dark";
   const INK = dark ? "#cfc9c0" : "#1b1917";
   const PAPER = dark ? "#161311" : "#fff";
-  const WIDTH = 2738;
-  const HEIGHT = 910;
-  const GROUND = 838;
 
   // The same drawing every time.
   let seed = 7;
@@ -151,24 +153,108 @@
     ink(d);
   }
 
-  floor(24, WIDTH - 150, 60);
-  shade(84, 1322);
-  shade(1350, 1912);
-  shade(1912, 2110, 1.8);
-  shade(2182, 2612);
+  /** What stands in the hero before the tablet. */
+  function ladyAtTheShelf() {
+    device({ id: "computer", x: 236, width: 1079, height: 784, radius: 14, bezel: 10, edge: 16, image: `mac-${theme}` });
+    figure("lady", { x: -44, scale: 0.8, foot: 1060, width: 620, height: 1140 });
+  }
 
-  device({ id: "computer", x: 236, width: 1079, height: 784, radius: 14, bezel: 10, edge: 16, image: `mac-${theme}` });
-  figure("lady", { x: -44, scale: 0.8, foot: 1060, width: 620, height: 1140 });
-  device({ id: "tablet", x: 1392, width: 496, height: 720, radius: 26, bezel: 14, edge: 14, image: "ipad" });
-  figure("darcy", { x: 1889, scale: 0.8, foot: 1018, width: 371, height: 1060 });
-  const phone = device({
-    ...{ id: "phone", x: 2188, width: 315, height: 700, radius: 42, bezel: 9, edge: -12 },
-    image: `android-${theme}`,
-  });
-  // The camera: a screen capture leaves it out.
-  parts.push(`<circle cx="${phone.middle}" cy="${phone.y + 30}" r="8" fill="${dark ? "#000" : INK}"/>`);
-  // Her cut-out ends at x = 59, where the door hid the rest of her: now the phone does.
-  figure("bennet", { x: phone.right + 1 - 59 * 0.86, scale: 0.86, foot: 800, width: 480, height: 950 });
+  /** What stands in the hero from the tablet on, `by` further left. */
+  function tabletAndPhone(by = 0) {
+    device({ id: "tablet", x: 1392 - by, width: 496, height: 720, radius: 26, bezel: 14, edge: 14, image: "ipad" });
+    figure("darcy", { x: 1889 - by, scale: 0.8, foot: 1018, width: 371, height: 1060 });
+    const phone = device({
+      ...{ id: "phone", x: 2188 - by, width: 315, height: 700, radius: 42, bezel: 9, edge: -12 },
+      image: `android-${theme}`,
+    });
+    // The camera: a screen capture leaves it out.
+    parts.push(`<circle cx="${phone.middle}" cy="${phone.y + 30}" r="8" fill="${dark ? "#000" : INK}"/>`);
+    // Her cut-out ends at x = 59, where the door hid the rest of her: now the phone does.
+    figure("bennet", { x: phone.right + 1 - 59 * 0.86, scale: 0.86, foot: 800, width: 480, height: 950 });
+  }
 
+  function hero() {
+    floor(24, 2588, 60);
+    shade(84, 1322);
+    shade(1350, 1912);
+    shade(1912, 2110, 1.8);
+    shade(2182, 2612);
+    ladyAtTheShelf();
+    tabletAndPhone();
+  }
+
+  // One window, 600 x 640 in the app, for the scenes about a single feature.
+  const window600 = (x, image) =>
+    device({ id: "window", x, width: 900, height: 960, radius: 14, bezel: 10, edge: 16, image: `${image}-${theme}` });
+
+  /** Each scene's size, the height its floor is at, and what stands on it. */
+  const SCENES = {
+    hero: { width: 2738, height: 910, ground: 838, draw: hero },
+    // The hero for a phone's width, where the whole row would be too small to read.
+    "hero-narrow": {
+      ...{ width: 1370, height: 910, ground: 838 },
+      draw() {
+        floor(16, 1220, 60);
+        shade(20, 556);
+        shade(556, 754, 1.8);
+        shade(826, 1256);
+        tabletAndPhone(1362);
+      },
+    },
+    library: {
+      ...{ width: 1400, height: 910, ground: 838 },
+      draw() {
+        floor(24, 1270, 60);
+        shade(84, 1340);
+        ladyAtTheShelf();
+      },
+    },
+    reader: {
+      ...{ width: 1800, height: 1120, ground: 1040 },
+      draw() {
+        floor(110, 1560, 64);
+        shade(690, 1650);
+        shade(190, 640, 1.8);
+        window600(700, "reader");
+        figure("reading", { x: 170, scale: 1.12, foot: 728, width: 503, height: 745 });
+      },
+    },
+    memory: {
+      ...{ width: 1800, height: 1120, ground: 1040 },
+      draw() {
+        floor(20, 1640, 64);
+        shade(440, 1370);
+        shade(60, 400, 1.8);
+        shade(1390, 1720, 1.8);
+        window600(434, "agent");
+        figure("mr-bennet", { x: 0, scale: 0.86, foot: 690, width: 532, height: 707 });
+        figure("elizabeth", { x: 1334, scale: 0.88, foot: 730, width: 530, height: 755 });
+      },
+    },
+    plugins: {
+      ...{ width: 1800, height: 1120, ground: 1040 },
+      draw() {
+        floor(40, 1640, 64);
+        shade(80, 1010);
+        shade(1070, 1700, 1.8);
+        window600(70, "plugins");
+        figure("scales", { x: 1020, scale: 0.82, foot: 1140, width: 877, height: 1160 });
+      },
+    },
+    // What a link to the site shows: the hero under the name, on paper.
+    og: {
+      ...{ width: 2738, height: 1437, ground: 1290, paper: "#fff" },
+      draw() {
+        parts.push(
+          `<text x="1369" y="290" text-anchor="middle" font-family="Literata" font-size="190" fill="${INK}">ReadAware</text>`,
+        );
+        hero();
+      },
+    },
+  };
+
+  const { width: WIDTH, height: HEIGHT, ground: GROUND, paper, draw } = SCENES[name];
+  draw();
+  if (paper) document.body.style.background = paper;
   document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">${parts.join("")}</svg>`;
 </script>

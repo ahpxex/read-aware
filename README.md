@@ -18,8 +18,8 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="marketing/readme-hero/hero-dark.webp" />
-  <img src="marketing/readme-hero/hero-light.webp" alt="ReadAware on a computer, an iPad and an Android phone, among figures from Hugh Thomson's 1894 Pride and Prejudice" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/hero-dark.webp" />
+  <img src="apps/landing/public/illustrations/hero-light.webp" alt="ReadAware on a computer, an iPad and an Android phone, among figures from Hugh Thomson's 1894 Pride and Prejudice" />
 </picture>
 
 > ReadAware is free and built in the open. If it makes your reading better,
@@ -61,12 +61,12 @@ extends the reader — and the agent — from the inside.
 <table>
   <tr>
     <td width="50%"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/screenshots/reader-dark.webp" />
-  <img src="apps/landing/public/screenshots/reader-light.webp" alt="ReadAware sentence-by-sentence reader" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/reader-dark.webp" />
+  <img src="apps/landing/public/illustrations/reader-light.webp" alt="Reading Pride and Prejudice one sentence at a time, beside Elizabeth with her letters" />
 </picture></td>
     <td width="50%"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/screenshots/context-dark.webp" />
-  <img src="apps/landing/public/screenshots/context-light.webp" alt="ReadAware context-aware assistant" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/memory-dark.webp" />
+  <img src="apps/landing/public/illustrations/memory-light.webp" alt="The agent naming what runs through a whole shelf, between Mr. Bennet and Elizabeth in conversation" />
 </picture></td>
   </tr>
 </table>

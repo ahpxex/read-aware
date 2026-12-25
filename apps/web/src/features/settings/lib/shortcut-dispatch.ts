@@ -5,9 +5,7 @@ import { shortcutRowChords, type ShortcutRow } from "./shortcut-catalog";
 import { chordMatchesEvent, type ShortcutId } from "./shortcuts";
 
 export type ShortcutDispatch =
-  | { kind: "none" }
-  | { kind: "command"; id: ShortcutId }
-  | { kind: "conflict"; ids: ShortcutId[] };
+  { kind: "none" } | { kind: "command"; id: ShortcutId } | { kind: "conflict"; ids: ShortcutId[] };
 
 const GLOBAL_IDS = new Set<ShortcutId>(["search", "settings", "new-conversation"]);
 

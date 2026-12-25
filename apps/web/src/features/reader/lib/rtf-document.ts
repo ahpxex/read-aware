@@ -162,16 +162,7 @@ function codePageLabel(page: number): string {
 }
 
 type Destination =
-  | "body"
-  | "skip"
-  | "fonttbl"
-  | "stylesheet"
-  | "info"
-  | "title"
-  | "author"
-  | "pict"
-  | "fldinst"
-  | "bkmkstart";
+  "body" | "skip" | "fonttbl" | "stylesheet" | "info" | "title" | "author" | "pict" | "fldinst" | "bkmkstart";
 
 type Field = { instruction: string };
 

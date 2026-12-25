@@ -97,10 +97,7 @@ export function useReaderTextActions({
   const { t: tErrors } = useTranslation(["reader", "common"]);
   // Ref so the failure toasts stay out of every callback's dep list.
   type AnnotationFailureKey =
-    | "annotations.saveFailed"
-    | "annotations.noteSaveFailed"
-    | "annotations.updateFailed"
-    | "annotations.deleteFailed";
+    "annotations.saveFailed" | "annotations.noteSaveFailed" | "annotations.updateFailed" | "annotations.deleteFailed";
   const failToastRef = useRef<(titleKey: AnnotationFailureKey, error: unknown) => void>(() => {});
   failToastRef.current = (titleKey, error) => {
     toast({

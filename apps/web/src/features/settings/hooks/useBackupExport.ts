@@ -5,8 +5,7 @@ import type { FullBackupProgress } from "../lib/full-backup-export-task";
 
 type Form = { password: string; confirmation: string; passwordError: boolean; confirmationError: boolean };
 type View =
-  | { step: "form"; form: Form }
-  | { step: "running"; progress: FullBackupProgress | null; cancelling: boolean };
+  { step: "form"; form: Form } | { step: "running"; progress: FullBackupProgress | null; cancelling: boolean };
 type Flight = {
   phase: "form" | "running";
   controller: AbortController;

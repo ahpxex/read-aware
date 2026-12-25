@@ -122,8 +122,7 @@ export function pluginDocsList(
 
 export type PluginDocumentPageFilter = import("@read-aware/plugin-types").PluginDocumentPageFilter;
 export type PluginDocumentPageRow =
-  | { status: "stale-cursor" }
-  | { status: "ready"; items: PluginDocumentRow[]; nextCursor: string | null };
+  { status: "stale-cursor" } | { status: "ready"; items: PluginDocumentRow[]; nextCursor: string | null };
 export type PluginDocumentMutation = Omit<PluginDocumentChange, "kind"> &
   ({ kind: "put"; json: string; bookId?: string; anchor?: string } | { kind: "delete" | "check" });
 

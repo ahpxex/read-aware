@@ -73,9 +73,7 @@ export type BookTextIndex = {
 };
 /** What became of a generation a caller captured. */
 export type CapturedGeneration =
-  | { status: "replaced" }
-  | { status: "incomplete" }
-  | { status: "complete"; index: BookTextIndex };
+  { status: "replaced" } | { status: "incomplete" } | { status: "complete"; index: BookTextIndex };
 type PreparedText = { index: BookTextIndex | null; state: BookTextSnapshot };
 export type TextPreparationOptions = {
   /** Host-only request identity; never serialized into extracted text. */

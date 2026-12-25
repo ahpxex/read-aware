@@ -25,9 +25,7 @@ export function describeSyncNowFailure(error: unknown, backend: SyncBackend, fal
 
 /** The settings keys a plugin transport's failed check or connect is told with. */
 type TransportCheckFailureKey =
-  | "dataSync.transport.checkOffline"
-  | "dataSync.transport.checkServer"
-  | "dataSync.transport.checkRateLimited";
+  "dataSync.transport.checkOffline" | "dataSync.transport.checkServer" | "dataSync.transport.checkRateLimited";
 
 const TRANSPORT_CHECK_KEYS: Partial<Record<string, TransportCheckFailureKey>> = {
   [ERR_SYNC_NETWORK]: "dataSync.transport.checkOffline",
@@ -79,10 +77,7 @@ export function signInLinkFailureKey(error: unknown): SignInLinkFailureKey {
 
 /** The settings keys a connect that failed after sign-in is told with. */
 export type ConnectFailureKey =
-  | "syncConnect.failed"
-  | "syncConnect.failedServer"
-  | "syncConnect.failedRateLimited"
-  | "syncConnect.failedOther";
+  "syncConnect.failed" | "syncConnect.failedServer" | "syncConnect.failedRateLimited" | "syncConnect.failedOther";
 
 /**
  * Why the last step of connecting failed (storing the passphrase's key
@@ -106,9 +101,7 @@ export function connectFailureKey(error: unknown): ConnectFailureKey {
 
 /** The settings keys a sign-in token that could not be checked yet is told with. */
 export type TokenRetryKey =
-  | "syncConnect.signIn.tokenRetry"
-  | "syncConnect.signIn.tokenRetryServer"
-  | "syncConnect.signIn.tokenRetryRateLimited";
+  "syncConnect.signIn.tokenRetry" | "syncConnect.signIn.tokenRetryServer" | "syncConnect.signIn.tokenRetryRateLimited";
 
 /**
  * Why a sign-in token could not be checked although it may still be good

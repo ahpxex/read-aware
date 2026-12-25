@@ -10,8 +10,7 @@ import type { BookQuoteMatch, BookQuoteResult } from "@/features/library";
 import type { ImportedAnnotation } from "./imported-annotations";
 
 export type Placement =
-  | { status: "placed"; match: BookQuoteMatch }
-  | { status: "ambiguous" | "not-found" | "no-passage" };
+  { status: "placed"; match: BookQuoteMatch } | { status: "ambiguous" | "not-found" | "no-passage" };
 
 const before = (a: BookQuoteMatch, b: BookQuoteMatch) =>
   a.sectionIndex < b.sectionIndex || (a.sectionIndex === b.sectionIndex && a.offset < b.offset);

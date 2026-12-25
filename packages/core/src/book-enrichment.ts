@@ -21,5 +21,4 @@ export type BookEnrichmentReceipt = {
   snapshot: BookEnrichmentSnapshot;
 };
 export type BookEnrichmentObservation =
-  | { status: "ready"; snapshot: BookEnrichmentSnapshot }
-  | { status: "error"; errorCode: string };
+  { status: "ready"; snapshot: BookEnrichmentSnapshot } | { status: "error"; errorCode: string };

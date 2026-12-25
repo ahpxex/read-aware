@@ -128,9 +128,7 @@ export type EXTH = Partial<
   Record<EXTHStringField, string> & Record<EXTHNumberField, number> & Record<EXTHListField, string[]>
 >;
 type EXTHRecord =
-  | readonly [EXTHStringField]
-  | readonly [EXTHNumberField, "uint"]
-  | readonly [EXTHListField, "string", true];
+  readonly [EXTHStringField] | readonly [EXTHNumberField, "uint"] | readonly [EXTHListField, "string", true];
 export const EXTH_RECORD_TYPE: Readonly<Partial<Record<number, EXTHRecord>>> = {
   100: ["creator", "string", true],
   101: ["publisher"],

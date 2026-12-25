@@ -2,15 +2,12 @@ import { AppError } from "./errors";
 
 export type HostWindowState = { minimized: boolean; maximized: boolean; fullscreen: boolean; focused: boolean };
 export type HostWindowSnapshot =
-  | { supported: false; revision: number }
-  | ({ supported: true; revision: number } & HostWindowState);
+  { supported: false; revision: number } | ({ supported: true; revision: number } & HostWindowState);
 export type HostWindowRequest =
-  | { action: "minimize" | "maximize" | "restore" }
-  | { action: "fullscreen"; enabled: boolean };
+  { action: "minimize" | "maximize" | "restore" } | { action: "fullscreen"; enabled: boolean };
 export type HostWindowReceipt = { status: "requested"; snapshot: HostWindowSnapshot };
 export type HostWindowObservation =
-  | { status: "ready"; snapshot: HostWindowSnapshot }
-  | { status: "error"; code: string };
+  { status: "ready"; snapshot: HostWindowSnapshot } | { status: "error"; code: string };
 export interface HostWindowPort {
   snapshot(signal?: AbortSignal): Promise<HostWindowSnapshot>;
   control(request: HostWindowRequest, signal?: AbortSignal): Promise<HostWindowReceipt>;

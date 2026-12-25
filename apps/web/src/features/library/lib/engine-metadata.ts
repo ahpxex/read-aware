@@ -7,8 +7,7 @@
 import { normalizeIsbn, type MetadataFields } from "@read-aware/core";
 import type { BookMetadata as EngineMetadata, LanguageMap as FoliateLanguageMap } from "@foliate/book";
 type Contributor =
-  | string
-  | { name?: string | FoliateLanguageMap; sortAs?: string | FoliateLanguageMap; role?: string | string[] };
+  string | { name?: string | FoliateLanguageMap; sortAs?: string | FoliateLanguageMap; role?: string | string[] };
 type Identifier = string | { scheme: string; value: string };
 
 /** The engine's contributor roles → MARC relators; authors are their own field. */

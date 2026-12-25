@@ -22,17 +22,7 @@ import { type DavFault, feedCursorPosition, journalStore, type WebdavFolder, web
 // ── Scenarios ─────────────────────────────────────────────────────────────────
 
 export type Fate =
-  | "ok"
-  | "lose"
-  | "drop"
-  | "timeout"
-  | "5xx"
-  | "429"
-  | "truncate"
-  | "replay"
-  | "full"
-  | "locked"
-  | "torn";
+  "ok" | "lose" | "drop" | "timeout" | "5xx" | "429" | "truncate" | "replay" | "full" | "locked" | "torn";
 
 type WriteKind =
   | "note"

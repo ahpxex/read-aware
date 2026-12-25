@@ -21,10 +21,7 @@ const MIME = {
 } as const;
 
 type Conversion =
-  | [name: string, children?: ConversionTable | "self", attributes?: string[]]
-  | "anchor"
-  | "image"
-  | "stanza";
+  [name: string, children?: ConversionTable | "self", attributes?: string[]] | "anchor" | "image" | "stanza";
 type ConversionTable = { [name: string]: Conversion };
 
 const STYLE: ConversionTable = {

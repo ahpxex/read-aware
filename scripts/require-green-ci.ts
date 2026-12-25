@@ -27,9 +27,7 @@ export interface CiRun {
 }
 
 export type Verdict =
-  | { kind: "passed"; run: CiRun }
-  | { kind: "refused"; reason: string }
-  | { kind: "wait"; reason: string };
+  { kind: "passed"; run: CiRun } | { kind: "refused"; reason: string } | { kind: "wait"; reason: string };
 
 /** What a commit's ci runs say about releasing it, `waitedMs` after the check began. */
 export function verdict(runs: readonly CiRun[], waitedMs: number): Verdict {

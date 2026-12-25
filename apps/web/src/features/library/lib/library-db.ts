@@ -190,16 +190,10 @@ export async function listLibraryBooks() {
  * - `undecodable`     ciphertext came back but this passphrase can't open it.
  */
 export type BookFileMissingReason =
-  | "no-sync"
-  | "not-on-relay"
-  | "unauthenticated"
-  | "unreachable"
-  | "misdirected"
-  | "undecodable";
+  "no-sync" | "not-on-relay" | "unauthenticated" | "unreachable" | "misdirected" | "undecodable";
 
 export type StoredBookFileResult =
-  | { status: "ok"; file: StoredBookSource }
-  | { status: "missing"; reason: BookFileMissingReason };
+  { status: "ok"; file: StoredBookSource } | { status: "missing"; reason: BookFileMissingReason };
 
 /** Pull a book's bytes off the relay into the local store, mapping the typed
  *  fetch outcome onto the reader-facing missing reasons. */

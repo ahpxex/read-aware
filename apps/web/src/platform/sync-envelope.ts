@@ -167,8 +167,7 @@ export function sealEventReference(
 }
 
 export type OpenedEventEnvelope =
-  | { kind: "event"; event: PlainEvent }
-  | { kind: "reference"; reference: EventBodyReference };
+  { kind: "event"; event: PlainEvent } | { kind: "reference"; reference: EventBodyReference };
 
 /** Open any event record: the event itself (v1), or where its body is (v2). */
 export function openEventEnvelope(key: Uint8Array, sealed: SealedEvent): OpenedEventEnvelope {

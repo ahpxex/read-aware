@@ -52,7 +52,9 @@ test("with nothing to say, or the mode off, there is no chip", async () => {
 
 test("a click trades the session's time for the time of day and back", async () => {
   await app.render(chip());
-  await app.user.click(app.screen.getByRole("button", { name: /Time this session: 0:00$/, description: "Show current time" }));
+  await app.user.click(
+    app.screen.getByRole("button", { name: /Time this session: 0:00$/, description: "Show current time" }),
+  );
   expect(app.screen.getByLabelText(/^Current time: \d{1,2}:\d{2}/)).toBeDefined();
   await app.user.click(app.screen.getByRole("button", { name: /Current time: /, description: "Show session time" }));
   expect(time()?.textContent).toBe("0:00");

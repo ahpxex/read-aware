@@ -54,9 +54,7 @@ type ContextBundleScopeSourcesState =
 
 /** What the settings page shows of the scope lists: loading, read, or the failure to retry. */
 export type ContextBundleScopeListState =
-  | { status: "loading" }
-  | { status: "ready" }
-  | { status: "failed"; error: unknown };
+  { status: "loading" } | { status: "ready" } | { status: "failed"; error: unknown };
 
 export type ContextBundleHistoryState =
   | { status: "unsupported" }

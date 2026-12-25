@@ -36,9 +36,7 @@ type ObservePolicy<F extends Method> = {
   readonly run: (...args: Parameters<F>) => () => PluginDisposable;
 };
 type MethodPolicy<F extends Method> =
-  | DenyPolicy
-  | RunPolicy<F>
-  | (ReturnType<F> extends PluginDisposable ? ObservePolicy<F> : never);
+  DenyPolicy | RunPolicy<F> | (ReturnType<F> extends PluginDisposable ? ObservePolicy<F> : never);
 
 type OptionalKeys<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? K : never }[keyof T];
 
@@ -63,10 +61,7 @@ export const restricted = {
 };
 
 type AnyPolicy =
-  | DenyPolicy
-  | AbsentPolicy
-  | RunPolicy<Method>
-  | { readonly [policyKind]: "observe"; readonly run: Method };
+  DenyPolicy | AbsentPolicy | RunPolicy<Method> | { readonly [policyKind]: "observe"; readonly run: Method };
 
 /** Classification of every method a restricted surface object exposes, keyed by
  * the owning object so wrappers installed later (event reactions) keep it. */

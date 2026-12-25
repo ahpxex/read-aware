@@ -28,9 +28,7 @@ type BookRow = { id: string; tags?: string[]; rating?: number | null };
 
 /** What extracting a book's fields from its local file found (crates/store import.rs). */
 export type FileMetadataOutcome =
-  | { status: "native"; fields: MetadataFields; version: number }
-  | { status: "engine" }
-  | { status: "unavailable" };
+  { status: "native"; fields: MetadataFields; version: number } | { status: "engine" } | { status: "unavailable" };
 
 function assertDesktop(what: string) {
   if (!isTauri()) throw new Error(`${what} is desktop-only — the browser build is a UI shell without storage.`);

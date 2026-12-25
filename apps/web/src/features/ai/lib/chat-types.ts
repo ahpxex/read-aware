@@ -201,11 +201,7 @@ export interface ChatReferencePart {
 }
 
 export type ChatAssistantPart =
-  | ChatTextPart
-  | ChatThinkingPart
-  | ChatToolPart
-  | ChatInteractionPart
-  | ChatReferencePart;
+  ChatTextPart | ChatThinkingPart | ChatToolPart | ChatInteractionPart | ChatReferencePart;
 
 export interface ChatMessage {
   id: string;

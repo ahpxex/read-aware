@@ -23,8 +23,7 @@ import {
  */
 
 export type ConversationNotesObservation =
-  | { status: "ready"; notes: ConversationNote[]; marks: AnswerMark[] }
-  | { status: "failed"; error: unknown };
+  { status: "ready"; notes: ConversationNote[]; marks: AnswerMark[] } | { status: "failed"; error: unknown };
 
 export type AnswerMarksObservation = { status: "ready"; marks: AnswerMark[] } | { status: "failed"; error: unknown };
 

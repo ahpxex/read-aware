@@ -49,9 +49,7 @@ export function syncCycleFraction(status: SyncStatusSnapshot): number | null {
  * from an earlier cycle, so it is never counted.
  */
 export type SyncActivity =
-  | { kind: "syncing" }
-  | { kind: "uploading"; current: number; total: number }
-  | { kind: "downloading" };
+  { kind: "syncing" } | { kind: "uploading"; current: number; total: number } | { kind: "downloading" };
 
 export function syncActivity(status: SyncStatusSnapshot): SyncActivity | null {
   if (status.state !== "syncing") return null;

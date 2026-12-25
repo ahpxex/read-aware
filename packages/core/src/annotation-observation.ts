@@ -3,11 +3,9 @@ import { normalizeAnnotationPageQuery, type AnnotationPage, type AnnotationPageQ
 import type { AnnotationSnapshot } from "./annotation-mutations";
 
 export type AnnotationObservationQuery =
-  | { kind: "page"; query?: AnnotationPageQuery }
-  | { kind: "inspect"; annotationId: string };
+  { kind: "page"; query?: AnnotationPageQuery } | { kind: "inspect"; annotationId: string };
 export type AnnotationObservationResult =
-  | { kind: "page"; page: AnnotationPage }
-  | { kind: "inspect"; snapshot: AnnotationSnapshot | null };
+  { kind: "page"; page: AnnotationPage } | { kind: "inspect"; snapshot: AnnotationSnapshot | null };
 /** Subscription-local delivery order, never an annotation mutation revision. */
 export type AnnotationObservation = { revision: number } & (
   | { status: "ready"; result: AnnotationObservationResult }

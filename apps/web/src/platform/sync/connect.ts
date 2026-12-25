@@ -84,8 +84,7 @@ export class NoAccountKeysError extends Error {
  * master key, or the recovery key, which is the master key written down.
  */
 export type EncryptionSecret =
-  | { kind: "passphrase"; passphrase: string }
-  | { kind: "recoveryKey"; masterKey: Uint8Array };
+  { kind: "passphrase"; passphrase: string } | { kind: "recoveryKey"; masterKey: Uint8Array };
 
 /** Phase 2's result. */
 export type EstablishedEncryption = {

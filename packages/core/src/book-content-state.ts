@@ -40,5 +40,4 @@ export type BookFileCheckResult = { checks: BookFileCheck[]; remaining: number }
 export const MAX_BOOK_FILE_CHECK = 200;
 
 export type BookContentObservation =
-  | { status: "ready"; snapshot: BookContentState }
-  | { status: "error"; errorCode: string };
+  { status: "ready"; snapshot: BookContentState } | { status: "error"; errorCode: string };

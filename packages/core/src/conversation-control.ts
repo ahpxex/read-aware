@@ -26,14 +26,7 @@ export type ConversationTurnRequest = { target: ConversationTarget } & (
   | { action: "retry" }
 );
 export type ConversationTurnRequestStatus =
-  | "pending"
-  | "adopted"
-  | "started"
-  | "dismissed"
-  | "cancelled"
-  | "stale"
-  | "failed"
-  | "expired";
+  "pending" | "adopted" | "started" | "dismissed" | "cancelled" | "stale" | "failed" | "expired";
 export type ConversationTurnRequestSnapshot = {
   id: string;
   target: ConversationTarget;

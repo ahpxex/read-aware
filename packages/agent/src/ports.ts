@@ -114,8 +114,7 @@ export interface TurnQuote {
 
 /** References only: pixel payloads never enter persisted turns or sync events. */
 export type TurnImage =
-  | { kind: "local"; cacheKey: string; name: string }
-  | { kind: "web"; url: string; thumbnailUrl?: string; name: string };
+  { kind: "local"; cacheKey: string; name: string } | { kind: "web"; url: string; thumbnailUrl?: string; name: string };
 
 export interface TurnRecord {
   /**

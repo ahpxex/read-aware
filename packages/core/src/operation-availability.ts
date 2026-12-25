@@ -36,13 +36,11 @@ export type HostIOAvailabilityQuery =
   | { operation: "clipboard.writeText"; text: string }
   | { operation: "ui.openExternal"; url: string };
 export type SyncAvailabilityQuery =
-  | { operation: "sync.now" }
-  | { operation: "sync.requestFlow"; flow: HostSyncFlowRequest };
+  { operation: "sync.now" } | { operation: "sync.requestFlow"; flow: HostSyncFlowRequest };
 export type ScheduleAvailabilityQuery = { operation: "schedules.control"; schedule: PluginScheduleControl };
 export type ModelCatalogAvailabilityQuery = { operation: "settings.refreshModelCatalog"; provider: string };
 export type UpdateAvailabilityQuery =
-  | { operation: "maintenance.checkForUpdates" }
-  | { operation: "diagnostics.verifyProjections" };
+  { operation: "maintenance.checkForUpdates" } | { operation: "diagnostics.verifyProjections" };
 export type HostFlowAvailabilityQuery =
   | { operation: "maintenance.requestBackup"; action: "import" | "export" }
   | { operation: "diagnostics.requestReport"; action: "export" | "send" }

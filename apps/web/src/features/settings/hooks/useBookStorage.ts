@@ -8,9 +8,7 @@ import { createLogger } from "@/platform/logger";
 const log = createLogger("book-storage");
 
 type StorageState =
-  | { status: "loading" }
-  | { status: "ready"; storage: BookStorage }
-  | { status: "failed"; error: unknown };
+  { status: "loading" } | { status: "ready"; storage: BookStorage } | { status: "failed"; error: unknown };
 
 /** The state of book storage, kept current while books move, and its actions. */
 export function useBookStorage() {

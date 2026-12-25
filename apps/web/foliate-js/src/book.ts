@@ -24,15 +24,7 @@ export type Contributor =
     };
 export type Contributors = Contributor | Contributor[];
 export type ContributorRole =
-  | "author"
-  | "contributor"
-  | "artist"
-  | "colorist"
-  | "editor"
-  | "illustrator"
-  | "narrator"
-  | "translator"
-  | "publisher";
+  "author" | "contributor" | "artist" | "colorist" | "editor" | "illustrator" | "narrator" | "translator" | "publisher";
 export type Identifier = string | { scheme: string; value: string };
 export type Collection = { name: LocalizedText; position?: number | string | null };
 export type BookMetadata = Partial<Record<ContributorRole, Contributors>> & {

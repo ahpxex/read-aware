@@ -11,8 +11,7 @@ import type { DurableJobStore, DurableJobRecord, DurableJobAttempt } from "../pl
 import { saveActorSource, type DomainActor, type DurableActorSource } from "../platform/domain-actor";
 
 type Outcome =
-  | { status: "complete"; receipt: unknown }
-  | { status: "needs-attention"; code: string; settled?: boolean };
+  { status: "complete"; receipt: unknown } | { status: "needs-attention"; code: string; settled?: boolean };
 export type DurableJobExecutor = {
   source?(): DurableActorSource;
   withSource?(source: DurableActorSource | undefined): DurableJobExecutor;

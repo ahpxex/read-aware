@@ -91,12 +91,7 @@ import {
  * page, which holds its server, credentials and connection.
  */
 export type ErrorAction =
-  | "open-ai-settings"
-  | "update-plugin"
-  | "update-app"
-  | "open-account"
-  | "see-plan"
-  | "open-transport-settings";
+  "open-ai-settings" | "update-plugin" | "update-app" | "open-account" | "see-plan" | "open-transport-settings";
 
 export type ErrorDescription = {
   /** Localized, user-facing sentence. Never raw error text. */

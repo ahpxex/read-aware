@@ -523,14 +523,7 @@ export type PluginReaderPalette = {
 };
 
 export type PluginReaderFontSize =
-  | "xx-small"
-  | "x-small"
-  | "small"
-  | "medium"
-  | "large"
-  | "x-large"
-  | "xx-large"
-  | "xxx-large";
+  "xx-small" | "x-small" | "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large";
 export type PluginReaderFontWeight = "light" | "regular" | "medium" | "semibold" | "bold" | "extra-bold" | "black";
 export type PluginReaderLineSpacing = "compact" | "comfortable" | "relaxed";
 export type PluginReaderParagraphSpacing = "tight" | "normal" | "loose";
@@ -645,9 +638,7 @@ export type PluginAction = {
 };
 
 export type PluginListAccessory =
-  | { kind: "text"; text: string }
-  | { kind: "tag"; text: string }
-  | { kind: "icon"; icon: string; label?: string };
+  { kind: "text"; text: string } | { kind: "tag"; text: string } | { kind: "icon"; icon: string; label?: string };
 
 export type PluginListItem = {
   id: string;
@@ -2586,8 +2577,7 @@ export type PluginDocumentCommit =
   | { status: "applied"; documents: Array<{ collection: string; id: string; revision: string | null }> };
 
 export type PluginDocumentPage<T = unknown> =
-  | { status: "stale-cursor" }
-  | { status: "ready"; items: PluginDocument<T>[]; nextCursor: string | null };
+  { status: "stale-cursor" } | { status: "ready"; items: PluginDocument<T>[]; nextCursor: string | null };
 
 export type PluginDocumentPageFilter = {
   bookId?: string;
@@ -2606,8 +2596,7 @@ export type PluginDocumentObservationQuery = { collection: string } & (
   | { kind: "page"; filter?: PluginDocumentPageFilter }
 );
 export type PluginDocumentObservationResult<T = unknown> =
-  | { kind: "get"; document: PluginDocument<T> | null }
-  | { kind: "page"; page: PluginDocumentPage<T> };
+  { kind: "get"; document: PluginDocument<T> | null } | { kind: "page"; page: PluginDocumentPage<T> };
 export type PluginDocumentObservation<T = unknown> = { sequence: number } & (
   | { status: "ready"; result: PluginDocumentObservationResult<T> }
   | { status: "error"; errorCode: string }
@@ -2950,9 +2939,7 @@ export type PluginLogEntry = {
 };
 
 export type PluginLogReceipt =
-  | { status: "accepted" }
-  | { status: "disabled" }
-  | { status: "rate-limited"; retryAfterMs: number };
+  { status: "accepted" } | { status: "disabled" } | { status: "rate-limited"; retryAfterMs: number };
 
 export type PluginLoggingService = {
   /** Logging 1.0: accepted means forwarded to the best-effort host logger,

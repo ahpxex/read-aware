@@ -8,12 +8,7 @@ export type HeaderFooterItem = "chapter" | "bookTitle" | "progress" | "pages" | 
 
 /** One of the six strip positions an item can occupy. */
 export type HeaderFooterPosition =
-  | "header-left"
-  | "header-center"
-  | "header-right"
-  | "footer-left"
-  | "footer-center"
-  | "footer-right";
+  "header-left" | "header-center" | "header-right" | "footer-left" | "footer-center" | "footer-right";
 
 export const HEADER_FOOTER_POSITIONS: readonly HeaderFooterPosition[] = [
   "header-left",

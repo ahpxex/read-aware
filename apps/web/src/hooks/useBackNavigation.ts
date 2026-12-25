@@ -15,14 +15,7 @@ export type BackLayers = {
 };
 
 export type BackStep =
-  | "settings"
-  | "search"
-  | "selection"
-  | "book"
-  | "pageSearch"
-  | "secondary"
-  | "collection"
-  | "background";
+  "settings" | "search" | "selection" | "book" | "pageSearch" | "secondary" | "collection" | "background";
 
 /**
  * The one layer a back press closes: dialogs and selection first, then the

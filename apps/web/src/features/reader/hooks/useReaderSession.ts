@@ -32,8 +32,7 @@ type ReaderSource = { format: BookFormat; data: LoadedBook } | null;
  * the same bytes heals the existing record in place via the sha dedup gate).
  */
 export type ReaderLoadError =
-  | { kind: "generic"; message: string; retryable?: boolean }
-  | { kind: "file-missing"; reason: BookFileMissingReason };
+  { kind: "generic"; message: string; retryable?: boolean } | { kind: "file-missing"; reason: BookFileMissingReason };
 
 type UseReaderSessionOptions = {
   applyOptimisticProgress: (bookId: string, progress: BookProgress) => void;

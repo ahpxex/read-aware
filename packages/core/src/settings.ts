@@ -2,16 +2,7 @@ import type { EventOrigin } from "./entities";
 
 /** Canonical product settings vocabulary shared by UI, agent, and plugins. */
 export type SettingsSection =
-  | "general"
-  | "shelf"
-  | "shortcuts"
-  | "appearance"
-  | "reading"
-  | "annotations"
-  | "ai"
-  | "menus"
-  | "sync"
-  | "plugins";
+  "general" | "shelf" | "shortcuts" | "appearance" | "reading" | "annotations" | "ai" | "menus" | "sync" | "plugins";
 
 /** Values that can cross the generic settings domain boundary. */
 export type SettingValue = string | number | boolean | null | string[];

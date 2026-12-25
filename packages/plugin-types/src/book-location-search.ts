@@ -14,12 +14,7 @@ export type BookLocationSearchProgress = {
 };
 
 export type BookLocationSearchRunStatus =
-  | "completed"
-  | "scan-limit"
-  | "result-limit"
-  | "timed-out"
-  | "cancelled"
-  | "stale";
+  "completed" | "scan-limit" | "result-limit" | "timed-out" | "cancelled" | "stale";
 
 export type BookLocationSearchRun = {
   status: BookLocationSearchRunStatus;
@@ -57,9 +52,7 @@ const TEXT_STATUSES = new Set<BookLocationSearchPage["textStatus"]>([
 
 type AbortStatus = "timed-out" | "cancelled";
 type AwaitOutcome<T> =
-  | { kind: "value"; value: T }
-  | { kind: "error"; error: unknown }
-  | { kind: "aborted"; status: AbortStatus };
+  { kind: "value"; value: T } | { kind: "error"; error: unknown } | { kind: "aborted"; status: AbortStatus };
 
 function optionLimit(value: number | undefined, fallback: number, hardMax: number, name: string): number {
   if (value === undefined) return fallback;

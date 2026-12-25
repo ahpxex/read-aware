@@ -11,13 +11,7 @@ export type DurableJobStep = { id: string } & (
 );
 export type DurableJobPlan = { title: string; steps: DurableJobStep[] };
 export type DurableJobStatus =
-  | "queued"
-  | "running"
-  | "paused"
-  | "needs-attention"
-  | "completed"
-  | "failed"
-  | "cancelled";
+  "queued" | "running" | "paused" | "needs-attention" | "completed" | "failed" | "cancelled";
 export type DurableJobSnapshot = {
   id: string;
   title: string;

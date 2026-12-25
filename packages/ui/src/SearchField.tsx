@@ -10,8 +10,7 @@ import { cn } from "./lib/cn";
  * closing means, typically clearing the query and showing the icon again.
  */
 type DismissProps =
-  | { onDismiss: () => void; dismissLabel: string }
-  | { onDismiss?: undefined; dismissLabel?: undefined };
+  { onDismiss: () => void; dismissLabel: string } | { onDismiss?: undefined; dismissLabel?: undefined };
 
 type SearchFieldProps = {
   /** Accessible name; search fields intentionally have no visible label. */

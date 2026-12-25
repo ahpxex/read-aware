@@ -28,8 +28,7 @@ type Binding = {
   release(origin?: DomainActor): void;
 };
 type Operation =
-  | { panel: ReaderPanel; open: boolean; width?: never }
-  | { panel: ResizableReaderPanel; width: number; open?: never };
+  { panel: ReaderPanel; open: boolean; width?: never } | { panel: ResizableReaderPanel; width: number; open?: never };
 type Request = Operation & {
   binding: Binding;
   /** The adapter applied it and asked for the matching commit. */

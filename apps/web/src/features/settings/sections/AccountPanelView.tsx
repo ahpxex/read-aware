@@ -40,9 +40,7 @@ import { SyncDisconnectDialog } from "./SyncConnectedRows";
  * reason (`message` is localized; `retryable` per describeError).
  */
 export type AccountUnavailable =
-  | { kind: "offline" }
-  | { kind: "signedOut" }
-  | { kind: "failed"; message: string; retryable: boolean };
+  { kind: "offline" } | { kind: "signedOut" } | { kind: "failed"; message: string; retryable: boolean };
 
 export type AccountPanelViewProps = {
   /** The web shell has no store and no sync: the page explains where accounts live. */

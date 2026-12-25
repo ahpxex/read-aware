@@ -44,14 +44,7 @@ export interface DigestReport {
 }
 
 export type BookGraphTaskStatus =
-  | "queued"
-  | "running"
-  | "cancelling"
-  | "cancelled"
-  | "completed"
-  | "partial"
-  | "unavailable"
-  | "failed";
+  "queued" | "running" | "cancelling" | "cancelled" | "completed" | "partial" | "unavailable" | "failed";
 export interface BookGraphTaskSnapshot {
   taskId: string;
   bookId: string;

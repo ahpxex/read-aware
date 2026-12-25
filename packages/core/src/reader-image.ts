@@ -8,12 +8,10 @@ export type ReaderImageSnapshot = ReaderImageTransform & {
   revision: number;
 };
 export type ReaderImageAction =
-  | { action: "zoom-in" | "zoom-out" | "rotate" | "reset" | "close" }
-  | { action: "pan"; dx: number; dy: number };
+  { action: "zoom-in" | "zoom-out" | "rotate" | "reset" | "close" } | { action: "pan"; dx: number; dy: number };
 export type ReaderImageRequest = ReaderImageAction & { id: string };
 export type ReaderImageReceipt =
-  | { status: "updated"; snapshot: ReaderImageSnapshot }
-  | { status: "closed"; id: string };
+  { status: "updated"; snapshot: ReaderImageSnapshot } | { status: "closed"; id: string };
 export type ReaderImageOpenReceipt =
   | { status: "opened"; snapshot: ReaderImageSnapshot }
   | { status: "not-opened"; reason: "missing" | "external" | "unsupported" };

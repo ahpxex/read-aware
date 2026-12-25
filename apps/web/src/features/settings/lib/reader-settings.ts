@@ -87,14 +87,7 @@ export function toUserFont(fontId: string): `user:${string}` {
   return `${USER_FONT_PREFIX}${fontId}`;
 }
 export type ReaderFontSize =
-  | "xx-small"
-  | "x-small"
-  | "small"
-  | "medium"
-  | "large"
-  | "x-large"
-  | "xx-large"
-  | "xxx-large";
+  "xx-small" | "x-small" | "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large";
 /** Body-text presets use the standard CSS weight names and values. */
 export const READER_FONT_WEIGHTS = {
   light: 300,

@@ -17,6 +17,8 @@ interface Expected {
   jump: Limits;
   /** Megabytes, all processes, after some fifty pages. */
   memory: number;
+  /** The same some seconds later, once WebKit has let go of what the turning needed. */
+  resting?: number;
 }
 
 const ordinary: Expected = {
@@ -32,8 +34,8 @@ const EXPECTED: Record<PerfBookName, Expected> = {
   plainText: ordinary,
   comic: { ...ordinary, memory: 1_100 },
   // Pages are drawn by the page's own thread, one canvas each (issue #72).
-  scan: { ...ordinary, turn: { pause: 150, late: 0.2 }, memory: 1_200 },
-  textPdf: { ...ordinary, turn: { pause: 150, late: 0.2 }, memory: 1_200 },
+  scan: { ...ordinary, turn: { pause: 150, late: 0.2 }, memory: 1_200, resting: 800 },
+  textPdf: { ...ordinary, turn: { pause: 150, late: 0.2 }, memory: 1_200, resting: 900 },
   // WebKit lays out a whole chapter at once to find its end.
   endlessChapter: { ...ordinary, open: { time: 1_200, pause: 700 }, jump: { time: 1_800, pause: 1_500 } },
 };
@@ -58,11 +60,15 @@ describe("opening, turning, jumping and leaving", () => {
 
   for (const name of names) {
     test(name, async () => {
-      const { open, turn, jump, memory } = EXPECTED[name];
+      const { open, turn, jump, memory, resting } = EXPECTED[name];
       within(`open ${name}`, await measureOpening(app, name, 3_000), open);
       within(`turn ${name}`, await app.measure(() => turnPages(app, 12), { settle: 300 }), turn);
       await turnPages(app, 40, 150);
       holds(`read ${name}`, await app.memory(), memory);
+      if (resting !== undefined) {
+        await Bun.sleep(8_000);
+        holds(`rest in ${name}`, await app.memory(), resting);
+      }
 
       // The last turn hides the controls once it lands.
       await Bun.sleep(1_000);

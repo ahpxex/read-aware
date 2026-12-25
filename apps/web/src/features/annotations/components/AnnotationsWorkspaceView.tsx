@@ -1,12 +1,13 @@
 /**
  * The highlights & notes page: every book's marks in one place. A wide screen
  * lists the marked books down the left edge (every book first), the way the
- * Agent page docks its threads; a phone picks the book from a menu instead,
- * which is the page's title when the header shows one.
+ * Agent page docks its threads; a phone picks the book from a menu instead.
  * Either way the marks take the shared filters and search (`MarksBrowser`),
- * and list by chapter for one book, by book for all of them. A row opens the
- * book at its passage; a chapter's questions open with the book's
- * conversation beside it.
+ * and list by chapter for one book, by book for all of them. In a header that
+ * shows the page's title, the title is that menu and the filters in one, the
+ * header's search looks through the marks, and the page is the list alone.
+ * A row opens the book at its passage; a chapter's questions open with the
+ * book's conversation beside it.
  *
  * Pure presentation: the observation, the contents read, opening and deleting
  * belong to the container (`useAnnotationsWorkspace`).
@@ -36,8 +37,11 @@ import type { BookMarks, Mark } from "../lib/marks-by-book";
 const COLUMN = "mx-auto w-[min(48rem,calc(100%-4rem))]";
 const LIST_COLUMN = "mx-auto w-[min(50rem,calc(100%-2rem))]";
 
+/** Tells a book from a kind of mark among the title's choices. */
+const BOOK_VALUE = "book:";
+
 export type AnnotationsWorkspaceViewProps = {
-  /** The app header shows the page's title, and has the import in its menu. */
+  /** The app header shows the page's title, opens its search, and has the import in its menu. */
   titleInHeader?: boolean;
   books: BookMarks<LibraryBook>[];
   selectedBookId: string | null;
@@ -53,6 +57,9 @@ export type AnnotationsWorkspaceViewProps = {
   onFilterChange: (filter: MarksFilter) => void;
   query: string;
   onQueryChange: (query: string) => void;
+  /** With the title in the header: the header's search shows its field there. */
+  searchOpen?: boolean;
+  onCloseSearch?: () => void;
   onOpenPassage: (bookId: string, cfi: string) => void;
   onDelete: (id: string) => void;
   /** How the questions asked about the books open and go; their read failure shows above the list. */
@@ -76,6 +83,8 @@ export function AnnotationsWorkspaceView({
   onFilterChange,
   query,
   onQueryChange,
+  searchOpen = false,
+  onCloseSearch = () => {},
   onOpenPassage,
   onDelete,
   questions,
@@ -94,6 +103,7 @@ export function AnnotationsWorkspaceView({
   const heading = selectedBookId ? selectedTitle : t("marks.allBooks");
   // The browser says once that the questions could not be read, not each book's list.
   const listedQuestions: NotesListQuestions = { onOpen: questions.onOpen, onDelete: questions.onDelete };
+  const titleChooses = isPhone && titleInHeader;
   const importButton = onImport && (
     <IconButton
       icon={<DownloadSimple size={18} aria-hidden="true" />}
@@ -116,13 +126,15 @@ export function AnnotationsWorkspaceView({
       filtersClassName={isPhone ? undefined : COLUMN}
       listClassName={isPhone ? "-mx-4" : "[scrollbar-gutter:stable_both-edges]"}
       listContentClassName={cn("pb-[var(--ra-safe-bottom)]", !isPhone && LIST_COLUMN)}
+      controls={!titleChooses}
       marks={scopeMarks}
       isLoading={isLoading}
       loadFailed={loadFailed}
       loadErrorCode={loadErrorCode}
       onRetry={onRetry}
       partialFailure={questions.failure ? { description: questions.failure, onRetry: questions.onRetry } : null}
-      filter={filter}
+      // The title names a book or a kind, never both: under a book's name all of its marks list.
+      filter={titleChooses && selectedBookId ? "all" : filter}
       onFilterChange={onFilterChange}
       query={query}
       onQueryChange={onQueryChange}
@@ -152,23 +164,58 @@ export function AnnotationsWorkspaceView({
   );
 
   if (isPhone) {
-    const scopes = [
-      { value: "", label: titleInHeader ? t("marks.allNotes") : t("marks.allBooks"), count: allMarks.length },
+    const bookScopes = [
       ...books.map((entry) => ({ value: entry.bookId, label: titleOf(entry), count: entry.marks.length })),
       // The shown book stays choosable after its last mark went.
       ...(selectedBookId && !selected ? [{ value: selectedBookId, label: selectedTitle, count: 0 }] : []),
     ];
-    const scope = {
-      value: selectedBookId ?? "",
-      onChange: (value: string) => onSelectBook(value || null),
-    };
-    if (titleInHeader) {
+    if (titleChooses) {
+      const highlights = allMarks.filter((mark) => mark.type === "highlight").length;
+      const kinds: { kind: MarksFilter; label: string; count: number }[] = [
+        { kind: "all", label: t("marks.allNotes"), count: allMarks.length },
+        { kind: "highlight", label: t("marks.highlights"), count: highlights },
+        { kind: "note", label: t("marks.notes"), count: allMarks.length - highlights },
+      ];
+      const shown = selectedBookId ? selectedTitle : kinds.find(({ kind }) => kind === filter)!.label;
+      const narrowed = selectedBookId !== null || filter !== "all";
+      const countOf = (count: number) => (isLoading || loadFailed ? undefined : count);
       return (
-        <div className="ra-motion-page-enter flex h-full min-h-0 flex-col px-6 pt-2">
+        <div className="ra-motion-page-enter flex h-full min-h-0 flex-col px-6">
           <PageTitle
             page="annotations"
-            text={selectedBookId ? selectedTitle : t("marks.allNotes")}
-            choice={{ ...scope, label: t("marks.books"), options: scopes }}
+            text={shown}
+            choice={
+              // Nothing marked yet: nothing to choose between.
+              allMarks.length > 0 || narrowed
+                ? {
+                    label: t("marks.filter"),
+                    value: selectedBookId ? `${BOOK_VALUE}${selectedBookId}` : filter,
+                    options: [
+                      ...kinds.map(({ kind, label, count }) => ({ value: kind, label, count: countOf(count) })),
+                      ...bookScopes.map(({ value, label, count }) => ({
+                        value: `${BOOK_VALUE}${value}`,
+                        label,
+                        count: countOf(count),
+                        group: t("marks.books"),
+                      })),
+                    ],
+                    onChange: (value) => {
+                      const kind = kinds.find((entry) => entry.kind === value)?.kind;
+                      onFilterChange(kind ?? "all");
+                      onSelectBook(kind ? null : value.slice(BOOK_VALUE.length));
+                    },
+                  }
+                : undefined
+            }
+            search={{
+              open: searchOpen,
+              label: t("marks.search"),
+              placeholder: narrowed ? t("marks.searchIn", { scope: shown }) : undefined,
+              query,
+              onQueryChange,
+              onClose: onCloseSearch,
+              closeLabel: t("marks.closeSearch"),
+            }}
           />
           {browser}
         </div>
@@ -180,8 +227,11 @@ export function AnnotationsWorkspaceView({
           <Select
             ariaLabel={t("marks.books")}
             className="min-w-0 flex-1"
-            {...scope}
-            options={scopes.map(({ value, label, count }) => ({ value, label, accessory: <Count value={count} /> }))}
+            value={selectedBookId ?? ""}
+            onChange={(value) => onSelectBook(value || null)}
+            options={[{ value: "", label: t("marks.allBooks"), count: allMarks.length }, ...bookScopes].map(
+              ({ value, label, count }) => ({ value, label, accessory: <Count value={count} /> }),
+            )}
           />
           {importButton}
         </div>
@@ -271,7 +321,7 @@ function MarksByBook({
               <button
                 type="button"
                 onClick={() => onSelectBook(entry.bookId)}
-                className="flex max-w-full items-baseline gap-2 rounded-control px-2 py-1 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+                className="flex touch-target max-w-full items-baseline gap-2 rounded-control px-2 py-1 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
               >
                 <span className="truncate font-serif text-base text-fg hover:text-fg-muted">{titleOf(entry)}</span>
                 {entry.book?.author && (

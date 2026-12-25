@@ -15,6 +15,18 @@ export type HeaderActionEntry = {
   overflow: MenuOverflowEntry;
 };
 
+/**
+ * A page's own search, which a phone's header search opens in place of the
+ * app's. Its field stands where the page's title does (`PageTitle`).
+ */
+export type HeaderPageSearch = {
+  label: string;
+  open: boolean;
+  onOpen: () => void;
+  /** Puts it away, and its query with it. */
+  onClose: () => void;
+};
+
 /** What an item of the shelf header is about; the dots menu lists each kind together. */
 export type ShelfHeaderKind = "library" | "page" | "settings";
 

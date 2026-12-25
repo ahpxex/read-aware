@@ -32,6 +32,8 @@ type MarksBrowserProps<TMark extends Mark> = {
   /** Lays out the marks the filter and search leave (never called with none). */
   children: (shown: TMark[]) => ReactNode;
   className?: string;
+  /** Whether the filters and search show here; false for a host that has them elsewhere (a phone's header). */
+  controls?: boolean;
   /**
    * The filter row's own class, for a host whose list runs to an edge the
    * filters stay inset from (a dialog whose scrollbar sits at its border).
@@ -68,6 +70,7 @@ export function MarksBrowser<TMark extends Mark>({
   emptyMessage,
   children,
   className,
+  controls = true,
   filtersClassName,
   listClassName,
   listContentClassName,
@@ -85,65 +88,15 @@ export function MarksBrowser<TMark extends Mark>({
   }, [marks, filter, trimmed]);
   const failure = describeErrorCode(loadErrorCode ?? "annotations/observation-failed");
 
-  const [searching, setSearching] = useState(query !== "");
-  const fieldRef = useRef<HTMLInputElement | null>(null);
-  const searchButtonRef = useRef<HTMLButtonElement | null>(null);
-  /** Set when search closes, so focus returns to the icon that opened it. */
-  const refocusSearchButton = useRef(false);
-  useEffect(() => {
-    if (searching) fieldRef.current?.focus();
-    else if (refocusSearchButton.current) {
-      refocusSearchButton.current = false;
-      searchButtonRef.current?.focus();
-    }
-  }, [searching]);
-  const closeSearch = () => {
-    onQueryChange("");
-    refocusSearchButton.current = true;
-    setSearching(false);
-  };
-
-  const countsKnown = !isLoading && !loadFailed;
-  const count = (value: number) => (countsKnown ? ` ${formatNumber(value)}` : "");
-
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className={cn("flex min-h-8 items-center gap-3 border-b border-border pb-1", filtersClassName)}>
-        <ChoiceGroup
-          ariaLabel={t("marks.filter")}
-          className="shrink-0"
-          value={filter}
-          onChange={onFilterChange}
-          options={[
-            { value: "all", label: t("marks.all") },
-            { value: "highlight", label: `${t("marks.highlights")}${count(highlightCount)}` },
-            { value: "note", label: `${t("marks.notes")}${count(noteCount)}` },
-          ]}
+      {controls && (
+        <MarksControls
+          className={filtersClassName}
+          countsKnown={!isLoading && !loadFailed}
+          {...{ highlightCount, noteCount, filter, onFilterChange, query, onQueryChange }}
         />
-        {searching ? (
-          <SearchField
-            ref={fieldRef}
-            size="sm"
-            variant="plain"
-            className="ml-auto min-w-0 flex-1"
-            label={t("marks.search")}
-            placeholder={t("marks.search")}
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            onDismiss={closeSearch}
-            dismissLabel={t("marks.closeSearch")}
-          />
-        ) : (
-          <IconButton
-            ref={searchButtonRef}
-            size="sm"
-            className="ml-auto"
-            label={t("marks.search")}
-            onClick={() => setSearching(true)}
-            icon={<MagnifyingGlass size={16} aria-hidden="true" />}
-          />
-        )}
-      </div>
+      )}
       <ScrollArea className={cn("min-h-0 flex-1", listClassName)}>
         <div className={listContentClassName}>
           {partialFailure && !isLoading && !loadFailed && (
@@ -183,6 +136,87 @@ export function MarksBrowser<TMark extends Mark>({
           )}
         </div>
       </ScrollArea>
+    </div>
+  );
+}
+
+type MarksControlsProps = Pick<
+  MarksBrowserProps<Mark>,
+  "filter" | "onFilterChange" | "query" | "onQueryChange" | "className"
+> & {
+  highlightCount: number;
+  noteCount: number;
+  /** False while loading or after a failure: the counts are unknown, not zero. */
+  countsKnown: boolean;
+};
+
+function MarksControls({
+  highlightCount,
+  noteCount,
+  countsKnown,
+  filter,
+  onFilterChange,
+  query,
+  onQueryChange,
+  className,
+}: MarksControlsProps) {
+  const { t } = useTranslation("reader");
+  const [searching, setSearching] = useState(query !== "");
+  const fieldRef = useRef<HTMLInputElement | null>(null);
+  const searchButtonRef = useRef<HTMLButtonElement | null>(null);
+  /** Set when search closes, so focus returns to the icon that opened it. */
+  const refocusSearchButton = useRef(false);
+  useEffect(() => {
+    if (searching) fieldRef.current?.focus();
+    else if (refocusSearchButton.current) {
+      refocusSearchButton.current = false;
+      searchButtonRef.current?.focus();
+    }
+  }, [searching]);
+  const closeSearch = () => {
+    onQueryChange("");
+    refocusSearchButton.current = true;
+    setSearching(false);
+  };
+
+  const count = (value: number) => (countsKnown ? ` ${formatNumber(value)}` : "");
+
+  return (
+    <div className={cn("flex min-h-8 items-center gap-3 border-b border-border pb-1", className)}>
+      <ChoiceGroup
+        ariaLabel={t("marks.filter")}
+        className="shrink-0"
+        value={filter}
+        onChange={onFilterChange}
+        options={[
+          { value: "all", label: t("marks.all") },
+          { value: "highlight", label: `${t("marks.highlights")}${count(highlightCount)}` },
+          { value: "note", label: `${t("marks.notes")}${count(noteCount)}` },
+        ]}
+      />
+      {searching ? (
+        <SearchField
+          ref={fieldRef}
+          size="sm"
+          variant="plain"
+          className="ml-auto min-w-0 flex-1"
+          label={t("marks.search")}
+          placeholder={t("marks.search")}
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          onDismiss={closeSearch}
+          dismissLabel={t("marks.closeSearch")}
+        />
+      ) : (
+        <IconButton
+          ref={searchButtonRef}
+          size="sm"
+          className="ml-auto"
+          label={t("marks.search")}
+          onClick={() => setSearching(true)}
+          icon={<MagnifyingGlass size={16} aria-hidden="true" />}
+        />
+      )}
     </div>
   );
 }

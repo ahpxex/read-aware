@@ -315,6 +315,7 @@
     "highlights": "Markierungen",
     "notes": "Notizen",
     "search": "Markierungen und Notizen durchsuchen",
+    "searchIn": "In „{{scope}}“ suchen",
     "closeSearch": "Suche schließen",
     "noMatches": "Keine Treffer für „{{query}}“.",
     "nothingToShow": "Nichts anzuzeigen.",

@@ -318,6 +318,7 @@
     "highlights": "Resaltados",
     "notes": "Notas",
     "search": "Buscar en resaltados y notas",
+    "searchIn": "Buscar en «{{scope}}»",
     "closeSearch": "Cerrar búsqueda",
     "noMatches": "Nada coincide con «{{query}}».",
     "nothingToShow": "No hay nada que mostrar.",

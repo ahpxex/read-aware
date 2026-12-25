@@ -41,6 +41,8 @@ export function AnnotationsWorkspace({ books }: { books: LibraryBook[] }) {
         onFilterChange={state.setFilter}
         query={state.query}
         onQueryChange={state.setQuery}
+        searchOpen={state.searchOpen}
+        onCloseSearch={state.closeSearch}
         onOpenPassage={state.openPassage}
         onDelete={state.remove}
         questions={{

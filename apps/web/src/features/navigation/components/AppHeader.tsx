@@ -12,7 +12,13 @@ import { useHeaderClusterCapacity } from "../hooks/useHeaderClusterCapacity";
 import { useScrolledUnder } from "../hooks/useScrolledUnder";
 import { usePrimaryDestinations } from "../hooks/usePrimaryDestinations";
 import { headerIconButtonClass, useShelfHeaderEntries } from "../hooks/useShelfHeaderEntries";
-import { headerMenuGroups, type HeaderActionEntry, type HeaderViewControl } from "../lib/header-actions";
+import { useSearchButtonFocus } from "../hooks/useSearchButtonFocus";
+import {
+  headerMenuGroups,
+  type HeaderActionEntry,
+  type HeaderPageSearch,
+  type HeaderViewControl,
+} from "../lib/header-actions";
 import { PrimaryNavigation } from "./PrimaryNavigation";
 import { PageTitleSlot } from "./PageTitle";
 import { WindowCaptionControls } from "./WindowCaptionControls";
@@ -25,6 +31,8 @@ type AppHeaderProps = {
   onImportFolder: () => void;
   onOpenSettings: () => void;
   onOpenSearch: () => void;
+  /** With the navigation at the bottom: the page's own search, which the search icon opens instead of the app's. */
+  pageSearch?: HeaderPageSearch;
   onTopNavChange: (topNav: TopNav) => void;
   /** Quiet status/action rendered beside the native window controls. */
   leadingStatus?: ReactNode;
@@ -73,6 +81,7 @@ export function AppHeader({
   onImportFolder,
   onOpenSettings,
   onOpenSearch,
+  pageSearch,
   onTopNavChange,
   leadingStatus,
   viewControl,
@@ -92,6 +101,11 @@ export function AppHeader({
   const primaryDestinations = usePrimaryDestinations();
   const primaryTopNavs = primaryDestinations.map((destination) => destination.topNav);
   const [activeCollectionId, setActiveCollectionId] = useAtom(activeCollectionAtom);
+  const navAtBottom = isPhone && navigationPlacement === "bottom";
+  const ownSearch = navAtBottom ? pageSearch : undefined;
+  const openSearch = ownSearch?.onOpen ?? onOpenSearch;
+  const searching = ownSearch?.open ?? false;
+  const searchButtonRef = useSearchButtonFocus(searching, activeTopNav);
   // The user-arranged shelf header: inline items and the "More" menu's rows,
   // each built once (useShelfHeaderEntries) for whichever place it lands.
   const shelfEntries = useShelfHeaderEntries({
@@ -100,7 +114,7 @@ export function AppHeader({
     onImport,
     onImportFolder,
     onOpenSettings,
-    onOpenSearch,
+    onOpenSearch: openSearch,
     onTopNavChange,
     viewControl,
   });
@@ -111,7 +125,6 @@ export function AppHeader({
   // inline search icon, then the surface's one inline action, and only then
   // the navigation's own tail (the current page stays).
   const actionCount = actions?.length ?? 0;
-  const navAtBottom = isPhone && navigationPlacement === "bottom";
   // On phones a contextual surface keeps ONE inline action — its primary —
   // no matter how many it supplies or how much width the measurement finds:
   // the navigation owns a phone header, and a row of surface icons
@@ -151,7 +164,8 @@ export function AppHeader({
   const inlineActionCap = isPhone ? Math.min(phoneActionCap, capacity) : Math.min(actionCount, capacity);
   const inlineActionEntries = actions?.slice(0, inlineActionCap) ?? [];
   const collapsedActionEntries = (actions?.slice(inlineActionCap) ?? []).map((entry) => entry.overflow);
-  const showSearchInline = capacity >= inlineActionCap + 1;
+  // An open page search is its field; there is no icon to open it with.
+  const showSearchInline = capacity >= inlineActionCap + 1 && !searching;
 
   // An open collection reads as a pushed view. So does any surface the center
   // navigation cannot round-trip: the back button appears unless BOTH the
@@ -172,7 +186,7 @@ export function AppHeader({
       own: collapsedActionEntries,
       // Every shelf item: the phone header keeps only search inline, never the shelf icons.
       shelf: [...shelfEntries.visible, ...shelfEntries.overflow].filter(
-        (entry) => entry.id !== "core:search" || !showSearchInline,
+        (entry) => entry.id !== "core:search" || !(showSearchInline || searching),
       ),
       pages: foldedDestinationRows,
       commands: moreCommands ?? [],
@@ -213,9 +227,9 @@ export function AppHeader({
           </span>
           {navAtBottom ? (
             // The status chips follow the title, which starts at the page's margin like the page itself.
-            <div ref={navBoxRef} className="flex h-full min-w-0 items-center gap-2 overflow-hidden">
+            <div ref={navBoxRef} className="flex h-full min-w-0 flex-1 items-center gap-2 overflow-hidden">
               {/* The statistics, like a plugin's page, open with a heading of their own. */}
-              <PageTitleSlot key={activeTopNav} page={activeTopNav} />
+              <PageTitleSlot key={activeTopNav} page={activeTopNav} wide={searching} />
               <span ref={statusRef} className="flex shrink-0 items-center gap-2">
                 {leadingStatus}
               </span>
@@ -240,9 +254,10 @@ export function AppHeader({
                 collapse next, from the tail; the navigation's tail last. */}
             {showSearchInline && (
               <IconButton
-                label={t("header.search")}
+                ref={searchButtonRef}
+                label={ownSearch?.label ?? t("header.search")}
                 size="sm"
-                onClick={onOpenSearch}
+                onClick={openSearch}
                 className={cn(headerIconButtonClass, "shrink-0")}
                 icon={<MagnifyingGlass size={18} weight="regular" aria-hidden="true" />}
               />

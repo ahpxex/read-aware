@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
@@ -11,9 +11,11 @@ import { isReaderMark } from "../lib/annotation-types";
 import type { QuestionThread } from "../lib/question-thread";
 import { groupMarksByBook, type BookMarks } from "../lib/marks-by-book";
 import {
+  annotationsSearchOpenAtom,
   annotationsWorkspaceBookAtom,
   annotationsWorkspaceFilterAtom,
   annotationsWorkspaceQueryAtom,
+  settleAnnotationsSearchAtom,
 } from "../state/annotations-workspace";
 import { useAnnotations } from "./useAnnotations";
 
@@ -38,6 +40,9 @@ export type AnnotationsWorkspaceState = {
   setFilter: (filter: MarksFilter) => void;
   query: string;
   setQuery: (query: string) => void;
+  /** The search a phone's header opens shows its field; closing it clears the search. */
+  searchOpen: boolean;
+  closeSearch: () => void;
   openPassage: (bookId: string, cfi: string) => void;
   remove: (id: string) => void;
   /** The questions could not be read; the annotations still list. */
@@ -67,6 +72,9 @@ export function useAnnotationsWorkspace(library: LibraryBook[]): AnnotationsWork
   const [selectedBookId, setSelectedBookId] = useAtom(annotationsWorkspaceBookAtom);
   const [filter, setFilter] = useAtom(annotationsWorkspaceFilterAtom);
   const [query, setQuery] = useAtom(annotationsWorkspaceQueryAtom);
+  const [searchOpen, setSearchOpen] = useAtom(annotationsSearchOpenAtom);
+  const settleSearch = useSetAtom(settleAnnotationsSearchAtom);
+  useEffect(() => () => settleSearch(), [settleSearch]);
 
   const [chapters, setChapters] = useState<{ bookId: string; anchors: ChapterAnchor[] } | null>(null);
   const knowsChapters = chapters?.bookId === selectedBookId;
@@ -127,6 +135,8 @@ export function useAnnotationsWorkspace(library: LibraryBook[]): AnnotationsWork
     setFilter,
     query,
     setQuery,
+    searchOpen,
+    closeSearch: () => setSearchOpen(false),
     openPassage,
     remove: removeMark,
     questionsFailure: questions.loadFailure,

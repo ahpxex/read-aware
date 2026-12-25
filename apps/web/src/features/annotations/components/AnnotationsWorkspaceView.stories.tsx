@@ -68,11 +68,12 @@ function Interactive(props: Partial<AnnotationsWorkspaceViewProps>) {
   const [selectedBookId, setSelectedBookId] = useState<string | null>(props.selectedBookId ?? null);
   const [filter, setFilter] = useState<MarksFilter>(props.filter ?? "all");
   const [query, setQuery] = useState(props.query ?? "");
+  const [searchOpen, setSearchOpen] = useState(props.searchOpen ?? false);
   return (
     <div className="h-[40rem] w-full bg-[var(--ra-main-surface-color)]">
       {props.titleInHeader && (
         <div className="flex h-12 items-center px-5">
-          <PageTitleSlot page="annotations" />
+          <PageTitleSlot page="annotations" wide={searchOpen} />
         </div>
       )}
       <AnnotationsWorkspaceView
@@ -91,6 +92,11 @@ function Interactive(props: Partial<AnnotationsWorkspaceViewProps>) {
         onFilterChange={setFilter}
         query={query}
         onQueryChange={setQuery}
+        searchOpen={searchOpen}
+        onCloseSearch={() => {
+          setQuery("");
+          setSearchOpen(false);
+        }}
       />
     </div>
   );
@@ -215,17 +221,44 @@ export const Phone: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
-/** With the navigation at the bottom, the page's title in the header is that menu, and the marks start a row higher. */
+/**
+ * With the navigation at the bottom, the page's title in the header is that
+ * menu and the filters in one: a kind of mark across every book, or a book
+ * with all of its marks. The page is the list alone.
+ */
 export const PhoneTitleInHeader: Story = {
   globals: Phone.globals,
   args: { titleInHeader: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const title = await canvas.findByRole("combobox", { name: "Books" });
+    const title = await canvas.findByRole("combobox", { name: "Show" });
     await expect(title).toHaveTextContent("All notes");
-    await userEvent.click(title);
-    await userEvent.click(within(document.body).getByRole("option", { name: /^Walden/ }));
+    const choose = async (name: RegExp) => {
+      await userEvent.click(title);
+      await userEvent.click(within(document.body).getByRole("option", { name }));
+    };
+    await choose(/^Highlights/);
+    await expect(canvas.queryByText(/live deliberately/)).toBeNull();
+    await choose(/^Walden/);
     await expect(title).toHaveTextContent("Walden");
+    await expect(canvas.getByText(/live deliberately/)).toBeVisible();
     await expect(canvas.queryByText(/waxwing/)).toBeNull();
+    await userEvent.click(title);
+  },
+};
+
+/** The header's search in the title's place; it says where it looks when that is not everywhere. */
+export const PhoneSearchInHeader: Story = {
+  globals: Phone.globals,
+  args: { titleInHeader: true, searchOpen: true, selectedBookId: walden.id, selectedBook: walden },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = await canvas.findByRole("searchbox", { name: "Search highlights and notes" });
+    await expect(field).toHaveAttribute("placeholder", "Search in Walden");
+    await userEvent.type(field, "deliberately");
+    await expect(canvas.queryByText(/quiet desperation/)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Close search" }));
+    await expect(canvas.getByRole("combobox", { name: "Show" })).toHaveTextContent("Walden");
+    await expect(canvas.getByText(/quiet desperation/)).toBeVisible();
   },
 };

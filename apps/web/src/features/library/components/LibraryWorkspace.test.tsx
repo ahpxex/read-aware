@@ -438,7 +438,7 @@ test("the title in a phone's header says what the shelf shows, and opens a colle
   expect(title.textContent).toBe("All books");
 
   await app.user.click(title);
-  expect(app.screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["All books2", "Essays1"]);
+  expect(app.screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["All books, 2", "Essays, 1"]);
   await app.user.click(app.screen.getByRole("option", { name: /^Essays/ }));
   expect(title.textContent).toBe("Essays");
   expect(await app.screen.findByRole("button", { name: "Info about Walden" })).toBeDefined();

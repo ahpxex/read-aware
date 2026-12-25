@@ -312,6 +312,7 @@
     "highlights": "高亮",
     "notes": "笔记",
     "search": "搜索高亮和笔记",
+    "searchIn": "在“{{scope}}”中搜索",
     "closeSearch": "关闭搜索",
     "noMatches": "没有与“{{query}}”匹配的内容。",
     "nothingToShow": "暂无内容。",

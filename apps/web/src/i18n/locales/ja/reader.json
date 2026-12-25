@@ -312,6 +312,7 @@
     "highlights": "ハイライト",
     "notes": "メモ",
     "search": "ハイライトとメモを検索",
+    "searchIn": "「{{scope}}」を検索",
     "closeSearch": "検索を閉じる",
     "noMatches": "「{{query}}」に一致するものはありません。",
     "nothingToShow": "表示するものがありません。",

@@ -577,6 +577,65 @@ export const PhoneNavigationAtBottomOnShelf: Story = {
   },
 };
 
+function HeaderWithPageSearch(props: ComponentProps<typeof AppHeader>) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const close = () => {
+    setQuery("");
+    setOpen(false);
+  };
+  return (
+    <>
+      <AppHeader
+        {...props}
+        pageSearch={{ label: "Search highlights and notes", open, onOpen: () => setOpen(true), onClose: close }}
+      />
+      <PageTitle
+        page="annotations"
+        text="All notes"
+        search={{
+          open,
+          label: "Search highlights and notes",
+          query,
+          onQueryChange: setQuery,
+          onClose: close,
+          closeLabel: "Close search",
+        }}
+      />
+    </>
+  );
+}
+
+/**
+ * A page with a search of its own has it behind the header's search icon: the
+ * field takes the title's place and the icon's, up to the menu.
+ */
+export const PhonePageSearch: Story = {
+  globals: PhoneWidth.globals,
+  args: { activeTopNav: "annotations", navigationPlacement: "bottom" },
+  render: (args) => <HeaderWithPageSearch {...args} />,
+  decorators: PhoneWidth.decorators,
+  play: async ({ canvasElement }) => {
+    await expectPhoneWidth(canvasElement);
+    const canvas = within(canvasElement);
+    const icon = () => canvas.findByRole("button", { name: "Search highlights and notes" });
+    await userEvent.click(await icon());
+    const field = await canvas.findByRole("searchbox");
+    await expect(field).toHaveFocus();
+    await expect(canvas.queryByRole("button", { name: "Search highlights and notes" })).toBeNull();
+    const close = canvas.getByRole("button", { name: "Close search" }).getBoundingClientRect();
+    const more = canvas.getByRole("button", { name: "More" }).getBoundingClientRect();
+    await expect(close.right).toBeLessThanOrEqual(more.left);
+    await expect(more.left - close.right).toBeLessThan(24);
+    await userEvent.type(field, "woods{Escape}");
+    // Put away, the focus is back on the icon.
+    await expect(await icon()).toHaveFocus();
+    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("All notes");
+    await userEvent.click(await icon());
+    await expect(canvas.getByRole("searchbox")).toHaveValue("");
+  },
+};
+
 /** The same header with both status chips beside the title. */
 export const PhoneNavigationAtBottomWithSyncAndUpdate: Story = {
   ...PhoneWithSyncAndUpdate,

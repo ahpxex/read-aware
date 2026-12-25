@@ -318,6 +318,7 @@
     "highlights": "Surlignages",
     "notes": "Notes",
     "search": "Rechercher dans les surlignages et les notes",
+    "searchIn": "Rechercher dans « {{scope}} »",
     "closeSearch": "Fermer la recherche",
     "noMatches": "Aucun résultat pour « {{query}} ».",
     "nothingToShow": "Rien à afficher.",

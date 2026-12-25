@@ -10,14 +10,17 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
+import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import type { LibraryBook } from "@/features/library";
+import { AppHeader } from "@/features/navigation/components/AppHeader";
 import type { Highlight } from "../lib/annotation-types";
+import { useAnnotationsHeaderSearch } from "../hooks/useAnnotationsHeaderSearch";
 import {
+  annotationsSearchOpenAtom,
   annotationsWorkspaceBookAtom,
   annotationsWorkspaceFilterAtom,
-  annotationsWorkspaceQueryAtom,
 } from "../state/annotations-workspace";
 import { annotationImportRequestedAtom } from "../state/import-request";
 import { AnnotationsWorkspace } from "./AnnotationsWorkspace";
@@ -35,7 +38,7 @@ beforeEach(async () => {
   const store = getDefaultStore();
   store.set(annotationsWorkspaceBookAtom, null);
   store.set(annotationsWorkspaceFilterAtom, "all");
-  store.set(annotationsWorkspaceQueryAtom, "");
+  store.set(annotationsSearchOpenAtom, false);
 });
 afterEach(() => app.cleanup());
 
@@ -282,4 +285,107 @@ test("the import asked for from the header's menu opens on the page, once", asyn
   expect(getDefaultStore().get(annotationImportRequestedAtom)).toBe(false);
   await app.user.click(app.screen.getByRole("button", { name: "Cancel" }));
   await eventually(() => expect(app.screen.queryByRole("dialog")).toBeNull());
+});
+
+/** The page on a phone, under the header that shows its title and opens its search. */
+function OnPhone() {
+  return (
+    <>
+      <AppHeader
+        activeTopNav="annotations"
+        navigationPlacement="bottom"
+        isImporting={false}
+        onImport={() => {}}
+        onImportFolder={() => {}}
+        onOpenSettings={() => {}}
+        onOpenSearch={() => {
+          throw new Error("the app's search opened instead of the page's");
+        }}
+        pageSearch={useAnnotationsHeaderSearch()}
+        onTopNavChange={() => {}}
+      />
+      <AnnotationsWorkspace books={books} />
+    </>
+  );
+}
+
+async function renderOnPhone() {
+  Object.defineProperty(app.window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query === PHONE_VIEWPORT_QUERY,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+  });
+  // The navigation stands at the bottom, and the title in the header, on a phone's system only.
+  Object.defineProperty(app.window.navigator, "userAgent", { configurable: true, value: "Android 16; Mobile" });
+  app.native.answer("text_services_list", { lookUp: false, share: false, apps: [] });
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  app.native.answer("ai_chat_book_threads", askedAboutWalden);
+  app.native.answer("library_get_book", null);
+  await app.render(<OnPhone />);
+  await app.screen.findByRole("button", { name: /Simplify, simplify/ });
+}
+
+test("on a phone the title chooses the kind of note or the book, and the page keeps no filters of its own", async () => {
+  await renderOnPhone();
+  const title = app.screen.getByRole("combobox", { name: "Show" });
+  expect(title.textContent).toBe("All notes");
+  expect(app.screen.queryByRole("button", { name: /^Highlights/ })).toBeNull();
+  const choose = async (name: string) => {
+    await app.user.click(title);
+    await app.user.click(app.screen.getByRole("option", { name: new RegExp(`^${name},`) }));
+    expect(title.textContent).toBe(name);
+  };
+
+  await choose("Highlights");
+  expect(app.screen.queryByRole("button", { name: /quiet desperation/ })).toBeNull();
+  await choose("Notes");
+  expect(app.screen.queryByRole("button", { name: /Simplify, simplify/ })).toBeNull();
+  // A book is all of its marks, whatever kind was shown before.
+  await choose("Walden");
+  expect(app.screen.getByRole("button", { name: /Simplify, simplify/ })).toBeDefined();
+  expect(app.screen.getByRole("button", { name: /quiet desperation/ })).toBeDefined();
+  await choose("All notes");
+});
+
+/** Opens the page's search from the header's menu: with no layout here, the header finds no room for its icon. */
+async function openSearch() {
+  await app.user.click(app.screen.getByRole("button", { name: "More" }));
+  await app.user.click(app.screen.getByRole("button", { name: "Search" }));
+  return app.screen.getByRole("searchbox", { name: "Search highlights and notes" });
+}
+
+test("on a phone the header's search looks through the notes, in the title's place", async () => {
+  await renderOnPhone();
+  const field = await openSearch();
+  expect(app.document.activeElement === field).toBe(true);
+  expect(app.screen.queryByRole("combobox")).toBeNull();
+  await app.user.type(field, "room to think");
+  await waitUntil(() => app.screen.queryByRole("button", { name: /Simplify, simplify/ }) === null);
+  expect(app.screen.getByRole("button", { name: /What is this chapter arguing/ })).toBeDefined();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Close search" }));
+  expect(app.screen.getByRole("combobox", { name: "Show" }).textContent).toBe("All notes");
+  expect(app.screen.getByRole("button", { name: /Simplify, simplify/ })).toBeDefined();
+});
+
+test("a search left with words in it is there on return, one left empty is not", async () => {
+  await renderOnPhone();
+  await openSearch();
+  await app.render(null);
+  expect(getDefaultStore().get(annotationsSearchOpenAtom)).toBe(false);
+
+  await app.render(<OnPhone />);
+  await app.user.type(await openSearch(), "simplify");
+  await app.render(null);
+  await app.render(<OnPhone />);
+  const field = await app.screen.findByRole<HTMLInputElement>("searchbox");
+  expect(field.value).toBe("simplify");
+  // It does not raise the keyboard over what it found, and emptied it stays for the next words.
+  expect(app.document.activeElement === field).toBe(false);
+  await app.user.clear(field);
+  expect(app.screen.getByRole("searchbox")).toBeDefined();
 });

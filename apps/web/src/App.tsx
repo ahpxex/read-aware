@@ -23,6 +23,7 @@ import { useScreenKeyboard } from "./features/navigation/hooks/useScreenKeyboard
 import { usePrimaryNavPlacement, usePrimaryNavPlacementOffered } from "./features/menus";
 import { useAgentHeaderActions } from "./features/agent/hooks/useAgentHeaderActions";
 import { threadsPaletteOpenAtom } from "./features/agent/state/threads-palette";
+import { useAnnotationsHeaderSearch } from "./features/annotations/hooks/useAnnotationsHeaderSearch";
 import { useAnnotationsMoreCommands } from "./features/annotations/hooks/useAnnotationsMoreCommands";
 import { usePluginAgentHeaderEntries } from "./features/plugins/hooks/usePluginAgentHeaderEntries";
 import { SyncIndicator } from "./features/sync";
@@ -176,6 +177,7 @@ function App() {
   const openTagManager = useCallback(() => setTagManagerOpen(true), []);
   const shelfCommands = useShelfMoreCommands(openTagManager);
   const annotationsCommands = useAnnotationsMoreCommands();
+  const annotationsSearch = useAnnotationsHeaderSearch();
   const library = useLibraryController();
   const reader = useReaderSession({
     applyOptimisticProgress: library.applyOptimisticProgress,
@@ -199,6 +201,8 @@ function App() {
   // A phone's navigation at the bottom gives its place to the bar of what is
   // selected on the shelf, and to the keyboard.
   const navigationPlacement = usePrimaryNavPlacement();
+  // The search a phone's header opens for the page in place of the app's.
+  const pageSearch = activeTopNav === "annotations" && navigationPlacement === "bottom" ? annotationsSearch : undefined;
   const keyboardOpen = useScreenKeyboard();
   const bottomNavShown = !(activeTopNav === "shelf" && shelfSelecting);
   const bottomNavStands =
@@ -351,6 +355,7 @@ function App() {
       searchOpen: searchModalOpen,
       shelfSelecting,
       bookOpen: !!reader.selectedBook,
+      pageSearching: pageSearch?.open ?? false,
       inSecondary,
       inCollection,
     },
@@ -359,6 +364,7 @@ function App() {
       search: () => setSearchModalOpen(false),
       selection: () => setShelfSelection({ active: false, ids: [] }),
       book: () => void closeBook(),
+      pageSearch: () => pageSearch?.onClose(),
       secondary: () => setActiveTopNav("shelf"),
       collection: () => setActiveCollectionId(null),
       background: sendAppToBackground,
@@ -568,6 +574,7 @@ function App() {
             onImportFolder={library.openFolderImportPicker}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenSearch={() => setSearchModalOpen(true)}
+            pageSearch={pageSearch}
             onTopNavChange={setActiveTopNav}
             leadingStatus={
               <>

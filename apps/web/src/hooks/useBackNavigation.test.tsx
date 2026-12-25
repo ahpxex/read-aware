@@ -57,6 +57,7 @@ async function mountShell(initial: Partial<BackLayers> & { sheetOpen?: boolean }
       searchOpen: false,
       shelfSelecting: false,
       bookOpen: false,
+      pageSearching: false,
       inSecondary: false,
       inCollection: false,
       ...initial,
@@ -70,6 +71,7 @@ async function mountShell(initial: Partial<BackLayers> & { sheetOpen?: boolean }
       search: close("searchOpen"),
       selection: close("shelfSelecting"),
       book: close("bookOpen"),
+      pageSearch: close("pageSearching"),
       secondary: close("inSecondary"),
       collection: close("inCollection"),
       background: () => setBackgrounded((count) => count + 1),
@@ -119,6 +121,7 @@ test("each layer is unwound in its order", () => {
     searchOpen: false,
     shelfSelecting: false,
     bookOpen: false,
+    pageSearching: false,
     inSecondary: false,
     inCollection: false,
   };
@@ -127,10 +130,11 @@ test("each layer is unwound in its order", () => {
     "searchOpen",
     "shelfSelecting",
     "bookOpen",
+    "pageSearching",
     "inSecondary",
     "inCollection",
   ];
-  const steps = ["settings", "search", "selection", "book", "secondary", "collection"];
+  const steps = ["settings", "search", "selection", "book", "pageSearch", "secondary", "collection"];
   const all = Object.fromEntries(order.map((key) => [key, true])) as BackLayers;
   for (const [index, key] of order.entries()) {
     // With this layer and everything below it open, this layer goes first.

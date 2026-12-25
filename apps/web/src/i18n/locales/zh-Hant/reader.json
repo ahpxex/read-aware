@@ -312,6 +312,7 @@
     "highlights": "螢光標示",
     "notes": "筆記",
     "search": "搜尋螢光標示和筆記",
+    "searchIn": "在「{{scope}}」中搜尋",
     "closeSearch": "關閉搜尋",
     "noMatches": "沒有與「{{query}}」相符的內容。",
     "nothingToShow": "沒有可顯示的內容。",

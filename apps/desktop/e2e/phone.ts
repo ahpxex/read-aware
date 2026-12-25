@@ -295,6 +295,8 @@ export function phoneSuite(
       await expect(title).toContainText("New conversation");
       await goTo(app, "Notes");
       await expect(title).toContainText("All notes");
+      // With nothing marked there is nothing to choose from either.
+      await expect(app.getByRole("combobox", { name: "Show" })).toHaveCount(0);
       // What the page's own row held is in the menu.
       await button("More").click();
       await button("Import notes").click();
@@ -572,6 +574,48 @@ export function phoneSuite(
       await selectPassage(app, /^“If it stinks, change it\.”/, "stinks");
       await expect(button("Highlight")).toBeVisible();
       await expectFingerSizedControls(app, "a selection's menu");
+      await button("Highlight").click();
+      await expect(button("Highlight")).toHaveCount(0);
+      await leaveReader(app);
+    });
+
+    test("the Notes title chooses what the page lists, and the header's search looks through it", async () => {
+      await goTo(app, "Notes");
+      const title = app.getByRole("combobox", { name: "Show" });
+      const mark = app.getByRole("button", { name: /stinks/ });
+      await expect(title).toContainText("All notes");
+      await expect(mark).toBeVisible();
+      const choose = async (name: RegExp) => {
+        await title.click();
+        await app.getByRole("option", { name }).click();
+      };
+      await title.click();
+      await expect(app.getByRole("group", { name: "Books" }).getByRole("option")).toHaveCount(1);
+      await expectFingerSizedControls(app, "what the notes page can show");
+      await app.getByRole("option", { name: /^Notes/ }).click();
+      await expect(mark).toHaveCount(0);
+      await choose(/^Highlights/);
+      await expect(mark).toBeVisible();
+      await choose(/^Refactoring/);
+      await expect(title).toContainText("Refactoring");
+      await expect(mark).toBeVisible();
+      await choose(/^All notes/);
+
+      // The title is the only place for the kinds, the header the only one for the search.
+      await expect(button("Search highlights and notes")).toHaveCount(1);
+      await button("Search highlights and notes").click();
+      const field = app.getByRole("searchbox", { name: "Search highlights and notes" });
+      await expect(field).toBeFocused();
+      await expect(title).toHaveCount(0);
+      await expectFingerSizedControls(app, "the notes' search");
+      await field.fill("nothing like it");
+      await expect(mark).toHaveCount(0);
+      await field.fill("STINKS");
+      await expect(mark).toBeVisible();
+      await button("Close search").click();
+      await expect(field).toHaveCount(0);
+      await expect(title).toContainText("All notes");
+      await goTo(app, "Library");
     });
   });
 

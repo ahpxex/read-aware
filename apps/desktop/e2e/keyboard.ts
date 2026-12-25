@@ -41,7 +41,9 @@ async function expectUncovered(app: DeviceApp, element: Locator, what: string): 
     const { style } = node as HTMLElement;
     style.setProperty("transition", "none", "important");
     style.setProperty("background", "rgb(255 0 255)", "important");
-    for (const text of ["color", "caret-color"]) style.setProperty(text, "transparent", "important");
+    // The fill color is a placeholder's too, which has a color of its own.
+    for (const text of ["color", "caret-color", "-webkit-text-fill-color"])
+      style.setProperty(text, "transparent", "important");
   });
   try {
     await expect(async () => {
@@ -52,7 +54,7 @@ async function expectUncovered(app: DeviceApp, element: Locator, what: string): 
       const scale = screen.width / page.width;
       const hidden: string[] = [];
       for (const down of [3, box.height / 2, box.height - 3]) {
-        // Clear of a placeholder at the start and of buttons at the end.
+        // Clear of icons and buttons at either end.
         for (const across of [0.45, 0.6, 0.75]) {
           const [x, y] = [(box.x + box.width * across) * scale, (box.y + down) * scale].map(Math.round);
           const seen = y >= 0 && y < screen.height ? screen.at(x, y) : null;
@@ -66,7 +68,7 @@ async function expectUncovered(app: DeviceApp, element: Locator, what: string): 
     }).toPass();
   } finally {
     await element.evaluate((node) => {
-      for (const property of ["transition", "background", "color", "caret-color"])
+      for (const property of ["transition", "background", "color", "caret-color", "-webkit-text-fill-color"])
         (node as HTMLElement).style.removeProperty(property);
     });
   }
@@ -147,6 +149,27 @@ export function keyboardSuite(phone: KeyboardPhone): void {
       await expect(async () => assert(await height()).toBe(full)).toPass();
       await expect(navigation).toBeInViewport();
       await expectUncovered(app, message, "the message above the navigation");
+      await goTo(app, "Library");
+    });
+
+    test("one tap on the notes' search is enough to type in it, and the list keeps the room above the keys", async () => {
+      await goTo(app, "Notes");
+      const navigation = app.getByRole("navigation", { name: "Primary navigation" });
+      const icon = app.getByRole("button", { name: "Search highlights and notes" });
+      const box = await icon.boundingBox();
+      if (!box) throw new Error("The search icon is not on the page");
+      const scale = await app.evaluate(() => window.devicePixelRatio);
+      await phone.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2, scale });
+      const field = app.getByRole("searchbox", { name: "Search highlights and notes" });
+      await expect(field).toBeFocused();
+      await expect(async () => assert(await keyboardUp()).toBe(true)).toPass();
+      await expect(navigation).not.toBeInViewport();
+      await expectUncovered(app, field, "the search");
+
+      await app.getByRole("button", { name: "Close search" }).click();
+      await expect(field).toHaveCount(0);
+      await expect(async () => assert(await height()).toBe(full)).toPass();
+      await expect(navigation).toBeInViewport();
       await goTo(app, "Library");
     });
 

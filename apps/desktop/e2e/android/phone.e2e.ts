@@ -30,6 +30,27 @@ describe("Android's own controls", () => {
     await expect(settings).toHaveCount(0);
   });
 
+  test("Back closes Settings over the notes' search, then the search, then leaves the page", async () => {
+    await goTo(app, "Notes");
+    await app.getByRole("button", { name: "Search highlights and notes" }).click();
+    const field = app.getByRole("searchbox", { name: "Search highlights and notes" });
+    await field.fill("by now");
+    // The page's list is what the search left; its keyboard is not part of this.
+    await field.evaluate((node) => (node as HTMLElement).blur());
+    const settings = await openPhoneSettings(app, "Plugins");
+    await pressAndroidBack();
+    await pressAndroidBack();
+    await expect(settings).toHaveCount(0);
+    await expect(field).toHaveValue("by now");
+    await pressAndroidBack();
+    await expect(field).toHaveCount(0);
+    const page = (name: string) =>
+      app.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name });
+    await expect(page("Notes")).toHaveAttribute("aria-current", "page");
+    await pressAndroidBack();
+    await expect(page("Library")).toHaveAttribute("aria-current", "page");
+  });
+
   test("the keyboard lifts what is typed into above it", async () => {
     // The window runs edge to edge, which opts it out of the system's resize
     // for the keyboard: a composer at the bottom sat behind the keyboard.

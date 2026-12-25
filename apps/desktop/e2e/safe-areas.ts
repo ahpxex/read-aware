@@ -464,7 +464,8 @@ export function safeAreaSuite(phone: TurnablePhone): void {
             else await expect(button("New conversation")).toHaveCount(0);
             const [title, search, more] = [
               await app.getByRole("heading", { name: new RegExp(`^${page}\\b`), level: 1 }).boundingBox(),
-              await button("Search").boundingBox(),
+              // The notes have a search of their own there.
+              await button(page === "Notes" ? "Search highlights and notes" : "Search").boundingBox(),
               await button("More").boundingBox(),
             ];
             assert([title, search, more]).not.toContain(null);

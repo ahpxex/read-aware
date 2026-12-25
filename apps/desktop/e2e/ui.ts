@@ -100,9 +100,12 @@ export async function openBook(app: App, book: string | RegExp | Locator): Promi
  */
 export async function showReaderControls(app: App): Promise<void> {
   const back = app.getByRole("button", { name: "Back to shelf" });
-  if (await back.isVisible()) return;
-  await app.keyboard.press(" ");
-  await expect(back).toBeVisible();
+  await expect(async () => {
+    if (await back.isVisible()) return;
+    // A book that is only just opening does not hear the key yet.
+    await app.keyboard.press(" ");
+    await expect(back).toBeVisible({ timeout: 2_000 });
+  }).toPass();
 }
 
 /**
@@ -167,8 +170,11 @@ export async function readerPosition(app: App): Promise<{ page: number; pages: n
 
 /** Leaves the reader for the shelf. */
 export async function backToShelf(app: App): Promise<void> {
-  await showReaderControls(app);
-  await app.getByRole("button", { name: "Back to shelf" }).click();
+  // Turning a page hides the controls: seen on their way out, they are gone before the click.
+  await expect(async () => {
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Back to shelf" }).click({ timeout: 3_000 });
+  }).toPass();
   await expect(app.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
 }
 

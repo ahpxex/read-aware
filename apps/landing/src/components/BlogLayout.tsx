@@ -10,9 +10,9 @@ export function BlogLayout({ locale }: { locale: BlogLocale }) {
 
   return (
     <div className="min-h-screen bg-paper text-fg">
-      <div className="mx-auto max-w-3xl px-6">
+      <div className="mx-auto max-w-page px-6">
         <SiteHeader locale={locale} />
-        <main className="max-w-[40rem] pb-12 pt-6 sm:pt-8">
+        <main className="pb-12 pt-6 sm:pt-8">
           <Outlet />
         </main>
         <SiteFooter locale={locale} />

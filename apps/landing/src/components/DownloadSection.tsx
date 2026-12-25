@@ -32,7 +32,7 @@ type DownloadSectionProps = {
 
 export function DownloadSection({ downloads, platform, tag, strings = DEFAULT_STRINGS }: DownloadSectionProps) {
   return (
-    <section id="download" className="mt-20 max-w-[36rem] scroll-mt-8 sm:mt-24">
+    <section id="download" className="mt-20 scroll-mt-8 sm:mt-24">
       <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">{strings.title}</h2>
       <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">
         {strings.intro}

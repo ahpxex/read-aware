@@ -57,9 +57,9 @@ export function ChangelogPage({ locale }: { locale: Locale }) {
   return (
     <div className="min-h-screen bg-paper text-fg">
       <Snowfall falls={snowfalls} className="fixed" />
-      <div className="mx-auto max-w-3xl px-6">
+      <div className="mx-auto max-w-page px-6">
         <SiteHeader locale={locale} />
-        <main className="max-w-[40rem] pb-12 pt-6 sm:pt-8">
+        <main className="pb-12 pt-6 sm:pt-8">
           <h1 className="text-[2rem] font-medium tracking-tight">{strings.changelogTitle}</h1>
           <p className="mt-3 text-[1.0625rem] leading-relaxed text-fg-muted">{strings.changelogLead}</p>
 

@@ -41,6 +41,11 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --leading-body: 1.75;
+
+  /* The one column every reading page sets its header, text and footer in:
+     40rem of measure and a 1.5rem gutter each side. Pictures may stand out of
+     it, evenly on both sides. */
+  --container-page: 43rem;
 }
 
 :root {
@@ -121,6 +126,54 @@ body {
   button {
     font: inherit;
   }
+
+  /* No last line of a single word or character. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  figcaption {
+    text-wrap: balance;
+  }
+}
+
+/* Chinese and Japanese. The generic serif is a bitmap-era face on Windows, so
+   the reading faces are named. They have no italic, and browsers slant them
+   instead; and no medium weight, so what Literata sets at 500 looks like body
+   text and takes 600 here. Negative tracking is for Latin letters only. These
+   rules stand outside the layers to win over utilities. */
+:root:lang(zh) {
+  --font-serif:
+    "Literata", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", "Microsoft YaHei", serif;
+  --font-sans: var(--font-serif);
+}
+
+:root:lang(zh-Hant) {
+  --font-serif:
+    "Literata", "Songti TC", "Noto Serif CJK TC", "Source Han Serif TC", "Noto Serif TC", "Microsoft JhengHei", serif;
+}
+
+:root:lang(ja) {
+  --font-serif:
+    "Literata", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Source Han Serif JP", "Noto Serif JP", "Yu Mincho", serif;
+  --font-sans: var(--font-serif);
+}
+
+:is(:lang(zh), :lang(ja)) :is(.italic, .doc-prose blockquote) {
+  font-style: normal;
+}
+
+:is(:lang(zh), :lang(ja)) :is(dt, .doc-prose :is(h2, h3, h4, th, strong)) {
+  font-weight: 600;
+}
+
+:is(:lang(zh), :lang(ja)) :is(h1, h2, h3, h4) {
+  letter-spacing: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

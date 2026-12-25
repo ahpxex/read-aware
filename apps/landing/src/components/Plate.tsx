@@ -15,7 +15,10 @@ const source = (name: string, theme: "light" | "dark") => `/illustrations/${name
 
 const DARK = "(prefers-color-scheme: dark)";
 const NARROW = "(max-width: 639px)";
-const CAPTION = "text-[0.9375rem] italic leading-normal text-fg-muted";
+const CAPTION = "mt-4 text-[0.9375rem] italic leading-normal text-fg-muted";
+
+/** Centers a picture on the text column, which it may be wider than. */
+const STANDS_OUT = "relative left-1/2 block h-auto max-w-none -translate-x-1/2";
 
 /**
  * The app in use, drawn among figures from an old engraving
@@ -34,10 +37,10 @@ export function Plate({ base, alt, caption }: { base: keyof typeof ILLUSTRATIONS
           alt={alt}
           {...ILLUSTRATIONS[base]}
           loading="lazy"
-          className="block h-auto w-full"
+          className={`${STANDS_OUT} w-[min(100vw-3rem,48rem)]`}
         />
       </picture>
-      <figcaption className={`mt-3 ${CAPTION}`}>{caption}</figcaption>
+      <figcaption className={CAPTION}>{caption}</figcaption>
     </figure>
   );
 }
@@ -60,10 +63,10 @@ export function HeroPlate({ alt, caption }: { alt: string; caption: string }) {
           width={2738}
           height={910}
           fetchPriority="high"
-          className="relative left-1/2 block h-auto w-[min(100vw-3rem,70rem)] max-w-none -translate-x-1/2"
+          className={`${STANDS_OUT} w-[min(100vw-3rem,70rem)]`}
         />
       </picture>
-      <figcaption className={`mt-5 ${CAPTION}`}>{caption}</figcaption>
+      <figcaption className={CAPTION}>{caption}</figcaption>
     </figure>
   );
 }

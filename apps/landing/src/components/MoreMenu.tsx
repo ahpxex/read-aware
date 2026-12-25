@@ -70,7 +70,12 @@ export function MoreMenu({ locale = "en", pathname }: { locale?: Locale; pathnam
       onOpenChange={setOpen}
       align="right"
       triggerLabel={strings.more}
-      triggerClassName={buttonClassName({ variant: "link", size: "sm" })}
+      triggerClassName={buttonClassName({
+        variant: "link",
+        size: "sm",
+        // One of the header's links, so it is set like them.
+        className: "text-[0.9375rem] font-normal text-fg-muted hover:text-fg",
+      })}
       panelClassName="w-48 p-1"
       trigger={
         <>

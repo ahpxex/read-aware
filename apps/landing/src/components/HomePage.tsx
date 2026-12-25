@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { DownloadMenu } from "./DownloadMenu";
@@ -72,6 +72,17 @@ function detectBrowserLocale(): Exclude<Locale, "en"> | null {
   return null;
 }
 
+/** One thing the app does: its heading, a paragraph, and a picture of it. */
+function Feature({ title, body, children }: { title: string; body: string; children: ReactNode }) {
+  return (
+    <section className="mt-20 sm:mt-24">
+      <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">{title}</h2>
+      <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">{body}</p>
+      <div className="mt-10">{children}</div>
+    </section>
+  );
+}
+
 export function HomePage({ locale }: { locale: Locale }) {
   useDocumentLang(locale);
   useBrowserLocaleRedirect(locale);
@@ -88,12 +99,12 @@ export function HomePage({ locale }: { locale: Locale }) {
 
   return (
     <div className="min-h-screen bg-paper text-fg">
-      <div className="mx-auto max-w-3xl px-6">
+      <div className="mx-auto max-w-page px-6">
         <SiteHeader locale={locale} />
 
-        <main id="top">
+        <main id="top" className="pb-12">
           {/* Title */}
-          <section className="max-w-[36rem] pt-8 sm:pt-16">
+          <section className="pt-8 sm:pt-16">
             <h1 className="text-[2.5rem] font-normal leading-[1.12] tracking-normal sm:text-[3rem]">
               {content.heroTitle}
             </h1>
@@ -110,55 +121,31 @@ export function HomePage({ locale }: { locale: Locale }) {
           </div>
 
           {/* The page */}
-          <section className="mt-20 max-w-[36rem] sm:mt-24">
-            <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">
-              {content.readerTitle}
-            </h2>
-            <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">{content.readerBody}</p>
-          </section>
-          <div className="mt-10">
+          <Feature title={content.readerTitle} body={content.readerBody}>
             <Plate base="reader" alt={content.readerAlt} caption={content.readerCaption} />
-          </div>
+          </Feature>
 
           {/* The memory */}
-          <section className="mt-20 max-w-[36rem] sm:mt-24">
-            <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">
-              {content.memoryTitle}
-            </h2>
-            <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">{content.memoryBody}</p>
-          </section>
-          <div className="mt-10">
+          <Feature title={content.memoryTitle} body={content.memoryBody}>
             <Plate base="memory" alt={content.contextAlt} caption={content.contextCaption} />
-          </div>
+          </Feature>
 
           {/* The plugins */}
-          <section className="mt-20 max-w-[36rem] sm:mt-24">
-            <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">
-              {content.pluginTitle}
-            </h2>
-            <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">{content.pluginBody}</p>
-          </section>
-          <div className="mt-10">
+          <Feature title={content.pluginTitle} body={content.pluginBody}>
             <Plate base="plugins" alt={content.pluginAlt} caption={content.pluginCaption} />
-          </div>
+          </Feature>
 
           {/* The sync */}
-          <section className="mt-20 max-w-[36rem] sm:mt-24">
-            <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">
-              {content.syncTitle}
-            </h2>
-            <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">{content.syncBody}</p>
-          </section>
-          <div className="mt-10">
+          <Feature title={content.syncTitle} body={content.syncBody}>
             <Plate base="sync" alt={content.syncAlt} caption={content.syncCaption} />
-          </div>
+          </Feature>
 
           {/* In short */}
-          <section className="mt-20 max-w-[36rem] sm:mt-24">
+          <section className="mt-20 sm:mt-24">
             <h2 className="text-[clamp(1.5rem,3vw,1.9rem)] font-normal leading-[1.18] tracking-[-0.01em]">
               {content.inShortTitle}
             </h2>
-            <dl className="mt-8">
+            <dl className="mt-3">
               {content.notes.map(({ title, body }, index) => (
                 <div key={title} className={index === 0 ? "py-5" : "border-t border-border py-5"}>
                   <dt className="text-[1.0625rem] font-medium">{title}</dt>

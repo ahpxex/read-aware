@@ -316,6 +316,17 @@
     "closeSearch": "検索を閉じる",
     "noMatches": "「{{query}}」に一致するものはありません。",
     "nothingToShow": "表示するものがありません。",
+    "export": {
+      "action": "メモを書き出す",
+      "preparing": "ファイルを準備しています…",
+      "done": "メモを書き出しました",
+      "failed": "メモを書き出せませんでした",
+      "nothing": "書き出すメモがありません。",
+      "bookFile": "{{title}} - メモ",
+      "allFile": "ReadAware メモ",
+      "question": "**質問**：{{text}}",
+      "answer": "**AI の回答**："
+    },
     "import": {
       "menu": "メモを読み込む",
       "action": "ほかのアプリから読み込む",

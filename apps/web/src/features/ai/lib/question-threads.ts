@@ -15,6 +15,10 @@ export function questionThread(note: ConversationNote): QuestionThread {
     text,
     question: note.exchanges[0]!.question.content.trim(),
     answer: markdownPlainText(exchangeAnswerText(note.exchanges[0]!)),
+    exchanges: note.exchanges.map((exchange) => ({
+      question: exchange.question.content.trim(),
+      answer: exchangeAnswerText(exchange),
+    })),
     count: note.exchanges.length,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,

@@ -322,6 +322,17 @@
     "closeSearch": "Cerrar búsqueda",
     "noMatches": "Nada coincide con «{{query}}».",
     "nothingToShow": "No hay nada que mostrar.",
+    "export": {
+      "action": "Exportar notas",
+      "preparing": "Preparando el archivo…",
+      "done": "Notas exportadas",
+      "failed": "No se pudieron exportar las notas",
+      "nothing": "No hay notas que exportar.",
+      "bookFile": "{{title}} – Notas",
+      "allFile": "Notas de ReadAware",
+      "question": "**Pregunta**: {{text}}",
+      "answer": "**Respuesta de la IA**:"
+    },
     "import": {
       "menu": "Importar notas",
       "action": "Importar desde otra app",

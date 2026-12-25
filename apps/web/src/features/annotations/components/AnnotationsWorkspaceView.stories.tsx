@@ -85,6 +85,8 @@ function Interactive(props: Partial<AnnotationsWorkspaceViewProps>) {
         onOpenPassage={() => {}}
         onDelete={() => {}}
         questions={{ onOpen: () => {}, onDelete: () => {} }}
+        onImport={() => {}}
+        onExport={() => {}}
         {...props}
         selectedBookId={selectedBookId}
         onSelectBook={setSelectedBookId}
@@ -162,6 +164,7 @@ export const BookWithNoMarksLeft: Story = {
     await expect(canvas.getByRole("heading", { level: 2 })).toHaveTextContent("Walden");
     const nav = within(canvas.getByRole("navigation"));
     await expect(nav.getByRole("button", { name: /^Walden/ })).toHaveAttribute("aria-current", "true");
+    await expect(canvas.getByRole("button", { name: "Export notes" })).toBeDisabled();
   },
 };
 

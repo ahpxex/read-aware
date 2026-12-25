@@ -316,6 +316,17 @@
     "closeSearch": "关闭搜索",
     "noMatches": "没有与“{{query}}”匹配的内容。",
     "nothingToShow": "暂无内容。",
+    "export": {
+      "action": "导出笔记",
+      "preparing": "正在准备文件…",
+      "done": "笔记已导出",
+      "failed": "无法导出笔记",
+      "nothing": "没有可导出的笔记。",
+      "bookFile": "{{title}} - 笔记",
+      "allFile": "ReadAware 笔记",
+      "question": "**提问**：{{text}}",
+      "answer": "**AI 回答**："
+    },
     "import": {
       "menu": "导入笔记",
       "action": "从其他应用导入",

@@ -1,8 +1,9 @@
 /**
  * The highlights & notes page — the container half. It owns the observation,
  * the selected book's contents read, and opening or deleting a mark
- * (`useAnnotationsWorkspace`) and the import from other reading apps
- * (`useAnnotationImport`); the page itself is `AnnotationsWorkspaceView`.
+ * (`useAnnotationsWorkspace`), the import from other reading apps
+ * (`useAnnotationImport`) and the export (`useAnnotationsExport`); the page
+ * itself is `AnnotationsWorkspaceView`.
  */
 import { useEffect } from "react";
 import { useAtom } from "jotai";
@@ -10,24 +11,34 @@ import { usePageTitleInHeader } from "@/features/navigation";
 import type { LibraryBook } from "@/features/library";
 import { useAnnotationImport } from "../hooks/useAnnotationImport";
 import { useAnnotationsWorkspace } from "../hooks/useAnnotationsWorkspace";
-import { annotationImportRequestedAtom } from "../state/import-request";
+import { useAnnotationsExport } from "../hooks/useAnnotationsExport";
+import { annotationsPageRequestAtom } from "../state/page-request";
 import { AnnotationImportDialog } from "./AnnotationImportDialog";
 import { AnnotationsWorkspaceView } from "./AnnotationsWorkspaceView";
 
 export function AnnotationsWorkspace({ books }: { books: LibraryBook[] }) {
   const state = useAnnotationsWorkspace(books);
   const importer = useAnnotationImport(books);
-  const [importRequested, setImportRequested] = useAtom(annotationImportRequestedAtom);
+  const titleInHeader = usePageTitleInHeader();
+  // That title names a book or a kind, never both: under a book's name all of its marks list.
+  const filter = titleInHeader && state.selectedBookId ? "all" : state.filter;
+  const { exportNotes, exporting } = useAnnotationsExport({ ...state, filter });
+  const [request, setRequest] = useAtom(annotationsPageRequestAtom);
   const { open: openImport } = importer;
+  // An export waits for the marks, and fails with them.
+  const { isLoading } = state;
   useEffect(() => {
-    if (!importRequested) return;
-    setImportRequested(false);
-    openImport();
-  }, [importRequested, setImportRequested, openImport]);
+    if (request === null || (request === "export" && isLoading)) return;
+    setRequest(null);
+    if (request === "import") openImport();
+    else void exportNotes();
+  }, [request, setRequest, openImport, exportNotes, isLoading]);
+  // One still waiting when the page is left is not for the next visit.
+  useEffect(() => () => setRequest(null), [setRequest]);
   return (
     <>
       <AnnotationsWorkspaceView
-        titleInHeader={usePageTitleInHeader()}
+        titleInHeader={titleInHeader}
         books={state.books}
         selectedBookId={state.selectedBookId}
         selectedBook={state.selectedBook}
@@ -37,7 +48,7 @@ export function AnnotationsWorkspace({ books }: { books: LibraryBook[] }) {
         loadErrorCode={state.loadErrorCode}
         onRetry={state.retry}
         chapters={state.chapters}
-        filter={state.filter}
+        filter={filter}
         onFilterChange={state.setFilter}
         query={state.query}
         onQueryChange={state.setQuery}
@@ -52,6 +63,8 @@ export function AnnotationsWorkspace({ books }: { books: LibraryBook[] }) {
           onDelete: state.removeQuestion,
         }}
         onImport={importer.available ? importer.open : undefined}
+        onExport={() => void exportNotes()}
+        exporting={exporting}
       />
       <AnnotationImportDialog
         state={importer.state}

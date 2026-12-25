@@ -46,6 +46,7 @@ const thread = (id: string, chapterHref: string | null, createdAt: string, updat
     text: "",
     question: id,
     answer: "",
+    exchanges: [{ question: id, answer: "" }],
     count: 2,
     createdAt,
     updatedAt,

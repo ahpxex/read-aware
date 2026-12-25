@@ -29,8 +29,10 @@ export { formatReadingDuration, getBookReadingStats } from "./lib/reading-stats"
 // reader's notes view does — grouped by chapter, filtered and searched with
 // the reader's own matcher.
 export { ReaderNotesList, type NotesListQuestions } from "./components/ReaderNotesList";
-export { chapterAnchorsFromToc, type ChapterAnchor } from "./lib/notes-grouping";
-export { MarksBrowser, type MarksFilter } from "./components/MarksBrowser";
+export { chapterAnchorsFromToc, groupMarksByChapter, type ChapterAnchor } from "./lib/notes-grouping";
+export { MarksBrowser } from "./components/MarksBrowser";
+// The notes page exports what its list shows.
+export { filterMarks, type MarksFilter } from "./lib/marks-filter";
 // The notes pages open a book's conversation beside the book for its chapter's questions.
 export { createReaderPanelIntent, readerPanelIntentAtom } from "./state/panel-intent";
 // Library queries read a book's prepared content with the engine's content navigation.

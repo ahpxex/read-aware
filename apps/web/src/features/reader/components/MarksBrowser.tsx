@@ -4,10 +4,7 @@ import { Body, ChoiceGroup, IconButton, InlineError, ScrollArea, SearchField, Sp
 import { cn } from "@read-aware/ui/cn";
 import { describeErrorCode, formatNumber, useTranslation, type ErrorDescription } from "@/i18n";
 import type { NotesListMark as Mark } from "@/features/annotations";
-import { matchNotesListMarks } from "../lib/contents-search";
-
-/** "note" takes the questions asked about a book too: each is a note on it. */
-export type MarksFilter = "all" | "highlight" | "note";
+import { filterMarks, type MarksFilter } from "../lib/marks-filter";
 
 type MarksBrowserProps<TMark extends Mark> = {
   /** Every mark in scope; the counts and the empty state read these. */
@@ -79,13 +76,7 @@ export function MarksBrowser<TMark extends Mark>({
   const highlightCount = marks.filter((mark) => mark.type === "highlight").length;
   const noteCount = marks.length - highlightCount;
   const trimmed = query.trim();
-  const shown = useMemo(() => {
-    const ofKind =
-      filter === "all"
-        ? [...marks]
-        : marks.filter((mark) => (filter === "note" ? mark.type !== "highlight" : mark.type === filter));
-    return trimmed ? matchNotesListMarks(ofKind, trimmed) : ofKind;
-  }, [marks, filter, trimmed]);
+  const shown = useMemo(() => filterMarks(marks, filter, trimmed), [marks, filter, trimmed]);
   const failure = describeErrorCode(loadErrorCode ?? "annotations/observation-failed");
 
   return (

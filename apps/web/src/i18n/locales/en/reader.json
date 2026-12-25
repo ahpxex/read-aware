@@ -319,6 +319,17 @@
     "closeSearch": "Close search",
     "noMatches": "Nothing matches “{{query}}”.",
     "nothingToShow": "Nothing to show.",
+    "export": {
+      "action": "Export notes",
+      "preparing": "Preparing the file…",
+      "done": "Notes exported",
+      "failed": "Couldn't export the notes",
+      "nothing": "There are no notes to export.",
+      "bookFile": "{{title}} – Notes",
+      "allFile": "ReadAware notes",
+      "question": "**Question**: {{text}}",
+      "answer": "**AI answer**:"
+    },
     "import": {
       "menu": "Import notes",
       "action": "Import from another app",

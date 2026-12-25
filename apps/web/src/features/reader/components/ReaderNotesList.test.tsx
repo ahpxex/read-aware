@@ -46,6 +46,7 @@ const thread = {
   text: "",
   question: "What is the spice?",
   answer: "A drug.",
+  exchanges: [{ question: "What is the spice?", answer: "A drug." }],
   count: 2,
   createdAt: at,
   updatedAt: at,

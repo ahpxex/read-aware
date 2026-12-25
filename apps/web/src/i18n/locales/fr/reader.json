@@ -322,6 +322,17 @@
     "closeSearch": "Fermer la recherche",
     "noMatches": "Aucun résultat pour « {{query}} ».",
     "nothingToShow": "Rien à afficher.",
+    "export": {
+      "action": "Exporter les notes",
+      "preparing": "Préparation du fichier…",
+      "done": "Notes exportées",
+      "failed": "Impossible d’exporter les notes",
+      "nothing": "Aucune note à exporter.",
+      "bookFile": "{{title}} – Notes",
+      "allFile": "Notes ReadAware",
+      "question": "**Question** : {{text}}",
+      "answer": "**Réponse de l’IA** :"
+    },
     "import": {
       "menu": "Importer des notes",
       "action": "Importer depuis une autre app",

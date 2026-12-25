@@ -19,6 +19,8 @@ export interface QuestionThread {
   question: string;
   /** The first answer's words, without its formatting. */
   answer: string;
+  /** Every question with its answer in full, as Markdown, oldest first; an answer is "" while there is none. */
+  exchanges: { question: string; answer: string }[];
   /** How many questions the thread holds. */
   count: number;
   createdAt: string;

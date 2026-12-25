@@ -3,8 +3,8 @@
  * `AnnotationsWorkspace` with its observation of every book's marks
  * (`useAnnotationsWorkspace` over the annotation observer), the selected book's
  * contents read, deleting a mark through `annotations_commit`, the questions
- * asked about the books (`ai_chat_book_threads`) listed among the marks, and
- * the import from another app's export files. Only the native side answers
+ * asked about the books (`ai_chat_book_threads`) listed among the marks, the
+ * import from another app's export files, and the export of what is listed. Only the native side answers
  * (`annotations_list`, `annotations_commit`, the file dialog and the picked
  * files' `resource_*` reads, …).
  */
@@ -22,7 +22,7 @@ import {
   annotationsWorkspaceBookAtom,
   annotationsWorkspaceFilterAtom,
 } from "../state/annotations-workspace";
-import { annotationImportRequestedAtom } from "../state/import-request";
+import { annotationsPageRequestAtom } from "../state/page-request";
 import { AnnotationsWorkspace } from "./AnnotationsWorkspace";
 
 let app: AppDom;
@@ -278,13 +278,134 @@ test("two books of the same title that both fail to import are each reported, on
 
 test("the import asked for from the header's menu opens on the page, once", async () => {
   app.native.answer("annotations_list", []);
-  getDefaultStore().set(annotationImportRequestedAtom, true);
+  getDefaultStore().set(annotationsPageRequestAtom, "import");
   await app.render(<AnnotationsWorkspace books={books} />);
 
   expect(await app.screen.findByRole("dialog", { name: "Import highlights and notes" })).toBeDefined();
-  expect(getDefaultStore().get(annotationImportRequestedAtom)).toBe(false);
+  expect(getDefaultStore().get(annotationsPageRequestAtom)).toBeNull();
   await app.user.click(app.screen.getByRole("button", { name: "Cancel" }));
   await eventually(() => expect(app.screen.queryByRole("dialog")).toBeNull());
+});
+
+/** Answers a file saved from the page: `text()` is what reached it, `name()` the name it was offered under. */
+function answerFileSave({ cancelled = false } = {}) {
+  let bytes: number[] = [];
+  app.native
+    .answer("resource_create", () => {
+      bytes = [];
+      return { id: "resource-1", size: 0 };
+    })
+    .answer("resource_append", (chunk: unknown) => {
+      bytes.push(...(chunk as Uint8Array));
+      return bytes.length;
+    })
+    .answer("resource_commit", null)
+    .answer("export_choose_target", cancelled ? null : "export-target-1")
+    .answer("resource_save", true)
+    .answer("resource_release", null)
+    // The book's file cannot be opened here: its notes are written without chapters.
+    .answer("library_get_book", null);
+  return {
+    text: () => new TextDecoder().decode(new Uint8Array(bytes)),
+    name: () => (app.native.callsTo("export_choose_target")[0] as { filename: string } | undefined)?.filename,
+  };
+}
+
+const exportButton = () => app.screen.getByRole<HTMLButtonElement>("button", { name: "Export notes" });
+
+test("the notes export as one Markdown file, with the questions and their whole answers", async () => {
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  app.native.answer("ai_chat_book_threads", askedAboutWalden);
+  const file = answerFileSave();
+  await app.render(<AnnotationsWorkspace books={books} />);
+  await app.screen.findByRole("button", { name: /quiet desperation/ });
+
+  await app.user.click(exportButton());
+
+  expect((await app.screen.findByRole("status")).textContent).toContain("Notes exported");
+  expect(file.name()).toBe("ReadAware notes.md");
+  expect(file.text()).toStartWith("# Walden\n\nHenry David Thoreau\n\n> Simplify, simplify.\n\n");
+  expect(file.text()).toContain(
+    "> The mass of men lead lives of quiet desperation.\n\n" +
+      "**Question**: Why does he call it quiet desperation?\n\n" +
+      "**AI answer**:\n\nBecause their resignation is **unspoken**.",
+  );
+});
+
+test("the export holds what the page lists: its book and its kind of note", async () => {
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  app.native.answer("ai_chat_book_threads", askedAboutWalden);
+  const file = answerFileSave();
+  getDefaultStore().set(annotationsWorkspaceBookAtom, "walden");
+  getDefaultStore().set(annotationsWorkspaceFilterAtom, "highlight");
+  await app.render(<AnnotationsWorkspace books={books} />);
+  await app.screen.findByRole("button", { name: /Simplify, simplify/ });
+
+  await app.user.click(exportButton());
+
+  await app.screen.findByRole("status");
+  expect(file.name()).toBe("Walden – Notes.md");
+  expect(file.text()).toBe("# Walden\n\nHenry David Thoreau\n\n> Simplify, simplify.\n");
+});
+
+test("an export whose save panel is cancelled says nothing, and one the disk refuses says why", async () => {
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  answerFileSave({ cancelled: true });
+  await app.render(<AnnotationsWorkspace books={books} />);
+  await app.screen.findByRole("button", { name: /Simplify, simplify/ });
+  await app.user.click(exportButton());
+  await eventually(() => expect(app.native.callsTo("resource_release")).toHaveLength(1));
+  await eventually(() => expect(exportButton().disabled).toBe(false));
+  expect(app.screen.queryByRole("status")).toBeNull();
+
+  answerFileSave();
+  app.native.fail("resource_save", "fs/permission", "EACCES: permission denied");
+  await app.user.click(exportButton());
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Couldn't export the notes");
+  expect(toast.textContent).not.toContain("EACCES");
+});
+
+test("without the questions, which could not be read, no file is written as if it were whole", async () => {
+  app.native.answer("annotations_list", [highlight("h1", "Simplify, simplify.")]);
+  app.native.fail("ai_chat_book_threads", "db/locked", "database is locked");
+  answerFileSave();
+  await app.render(<AnnotationsWorkspace books={books} />);
+  await app.screen.findByRole("button", { name: /Simplify, simplify/ });
+  await app.screen.findByRole("alert");
+
+  await app.user.click(exportButton());
+
+  expect((await app.screen.findByRole("status")).textContent).toContain("Couldn't export the notes");
+  expect(app.native.callsTo("export_choose_target")).toEqual([]);
+});
+
+test("the export asked for from the header's menu waits for the notes, and says when there are none", async () => {
+  app.native.answer("annotations_list", []);
+  getDefaultStore().set(annotationsPageRequestAtom, "export");
+  await app.render(<AnnotationsWorkspace books={books} />);
+
+  expect((await app.screen.findByRole("status")).textContent).toContain("There are no notes to export.");
+  expect(getDefaultStore().get(annotationsPageRequestAtom)).toBeNull();
+  // On the page itself there is nothing to press.
+  expect(exportButton().disabled).toBe(true);
+});
+
+test("an export asked for while the notes are being read waits for them, and fails with them", async () => {
+  const reading = Promise.withResolvers<void>();
+  app.native.answer("annotations_list", async () => {
+    await reading.promise;
+    throw { code: "db/locked", message: "database is locked" };
+  });
+  getDefaultStore().set(annotationsPageRequestAtom, "export");
+  await app.render(<AnnotationsWorkspace books={books} />);
+  expect(getDefaultStore().get(annotationsPageRequestAtom)).toBe("export");
+
+  reading.resolve();
+
+  const toast = await app.screen.findByText(/Couldn't export the notes/);
+  expect(toast).toBeDefined();
+  expect(app.screen.queryByText("There are no notes to export.")).toBeNull();
 });
 
 /** The page on a phone, under the header that shows its title and opens its search. */

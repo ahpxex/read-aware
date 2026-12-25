@@ -13,7 +13,7 @@
  * belong to the container (`useAnnotationsWorkspace`).
  */
 import type { ReactNode } from "react";
-import { Books, DownloadSimple } from "@phosphor-icons/react";
+import { Books, DownloadSimple, Export } from "@phosphor-icons/react";
 import { Body, IconButton, ScrollArea, Select } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
@@ -41,7 +41,11 @@ const LIST_COLUMN = "mx-auto w-[min(50rem,calc(100%-2rem))]";
 const BOOK_VALUE = "book:";
 
 export type AnnotationsWorkspaceViewProps = {
-  /** The app header shows the page's title, opens its search, and has the import in its menu. */
+  /**
+   * The app header shows the page's title, opens its search, and has the
+   * import and the export in its menu. The title names a book or a kind of
+   * mark, so `filter` is "all" while a book is selected.
+   */
   titleInHeader?: boolean;
   books: BookMarks<LibraryBook>[];
   selectedBookId: string | null;
@@ -66,6 +70,10 @@ export type AnnotationsWorkspaceViewProps = {
   questions: NotesListQuestions;
   /** Opens the import from other reading apps; absent where files cannot be picked. */
   onImport?: () => void;
+  /** Saves what the page lists as a file. */
+  onExport?: () => void;
+  /** One is being prepared or saved. */
+  exporting?: boolean;
 };
 
 export function AnnotationsWorkspaceView({
@@ -89,6 +97,8 @@ export function AnnotationsWorkspaceView({
   onDelete,
   questions,
   onImport,
+  onExport,
+  exporting = false,
 }: AnnotationsWorkspaceViewProps) {
   const { t } = useTranslation("reader");
   const isPhone = usePhoneViewport();
@@ -112,6 +122,17 @@ export function AnnotationsWorkspaceView({
       onClick={onImport}
     />
   );
+  const exportButton = onExport && (
+    <IconButton
+      // Beside the import on a phone; above the list's search, in line with it, elsewhere.
+      size={isPhone ? "md" : "sm"}
+      icon={<Export size={isPhone ? 18 : 16} aria-hidden="true" />}
+      label={t("marks.export.action")}
+      title={t("marks.export.action")}
+      disabled={exporting || isLoading || loadFailed || scopeMarks.length === 0}
+      onClick={onExport}
+    />
+  );
 
   const browser = (
     <MarksBrowser
@@ -133,8 +154,7 @@ export function AnnotationsWorkspaceView({
       loadErrorCode={loadErrorCode}
       onRetry={onRetry}
       partialFailure={questions.failure ? { description: questions.failure, onRetry: questions.onRetry } : null}
-      // The title names a book or a kind, never both: under a book's name all of its marks list.
-      filter={titleChooses && selectedBookId ? "all" : filter}
+      filter={filter}
       onFilterChange={onFilterChange}
       query={query}
       onQueryChange={onQueryChange}
@@ -234,6 +254,7 @@ export function AnnotationsWorkspaceView({
             )}
           />
           {importButton}
+          {exportButton}
         </div>
         {browser}
       </div>
@@ -280,9 +301,12 @@ export function AnnotationsWorkspaceView({
         </ScrollArea>
       </nav>
       <section aria-label={heading} className="flex min-w-0 flex-1 flex-col pt-6">
-        <Body as="h2" className={cn("mb-3 truncate font-serif text-lg text-fg", COLUMN)}>
-          {heading}
-        </Body>
+        <div className={cn("mb-3 flex min-h-8 items-center justify-between gap-2", COLUMN)}>
+          <Body as="h2" className="min-w-0 truncate font-serif text-lg text-fg">
+            {heading}
+          </Body>
+          {exportButton}
+        </div>
         {browser}
       </section>
     </div>

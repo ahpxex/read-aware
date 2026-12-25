@@ -319,6 +319,17 @@
     "closeSearch": "Suche schließen",
     "noMatches": "Keine Treffer für „{{query}}“.",
     "nothingToShow": "Nichts anzuzeigen.",
+    "export": {
+      "action": "Notizen exportieren",
+      "preparing": "Datei wird vorbereitet…",
+      "done": "Notizen exportiert",
+      "failed": "Notizen konnten nicht exportiert werden",
+      "nothing": "Es gibt keine Notizen zum Exportieren.",
+      "bookFile": "{{title}} – Notizen",
+      "allFile": "ReadAware-Notizen",
+      "question": "**Frage**: {{text}}",
+      "answer": "**Antwort der KI**:"
+    },
     "import": {
       "menu": "Notizen importieren",
       "action": "Aus einer anderen App importieren",

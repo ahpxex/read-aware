@@ -109,6 +109,7 @@ const thread = (
   id: `question:${book.id}:${key}`,
   bookId: book.id,
   ...fields,
+  exchanges: [{ question: fields.question, answer: fields.answer }],
   createdAt: at(day),
   updatedAt: at(lastDay),
   messageIds: [`${key}-q`, `${key}-a`],

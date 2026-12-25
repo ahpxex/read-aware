@@ -20,6 +20,7 @@ import {
   type ReadyCheck,
   type Viewport,
 } from "@ahpx/understudy";
+import { virtualDisplay } from "./virtual-display";
 
 export const REPO_ROOT = resolve(import.meta.dir, "../../..");
 const DESKTOP = join(REPO_ROOT, "apps/desktop");
@@ -171,6 +172,7 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
   return launch({
     binary: appBinary(),
     identifier: E2E_IDENTIFIER,
+    env: await virtualDisplay(),
     viewport: options.viewport,
     keepProfile: options.keepProfile ?? process.env[KEEP_PROFILES_ENV] === "1",
     locale: options.locale ?? "en-US",

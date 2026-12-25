@@ -26,8 +26,10 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 写同一份前端产物。
 
 CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS、Linux 和 Windows runner 上对每个 PR 和 `main` 跑全部桌面套件，
-命令与本机相同。每个 runner 同时跑两个文件（`--parallel=2`）。Linux 上没有桌面会话，套件跑在虚拟显示和一条临时会话总线里
-（`dbus-run-session -- xvfb-run … bun run test:e2e`），在自己的 Linux 机器上也可以这样跑。它设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
+命令与本机相同。每个 runner 同时跑两个文件（`--parallel=2`）。Linux 上没有桌面会话，套件跑在一条临时会话总线里
+（`dbus-run-session -- bun run test:e2e`），每个测试进程自己启动一块虚拟屏幕（`e2e/virtual-display.ts`，需要 Xvfb），
+随进程结束。并行的进程不能共用屏幕：同一个 X 显示上的程序共享 PRIMARY 选区，一个实例选中文字，其他实例的选区就会被取消。
+在没有桌面的 Linux 机器上也这样跑；有桌面时实例直接开在桌面上，跑测试时不要在别处选文字。CI 设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
 各实例的 `app.log` 作为 artifact `e2e-app-logs-<runner>` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
 `understudy-*` 下。
 

@@ -138,8 +138,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The app's own build dependencies, then a virtual display and a session
-      # bus, which a runner without a desktop session has not got.
+      # The app's own build dependencies, then virtual displays (each test
+      # process starts its own, e2e/virtual-display.ts) and a session bus,
+      # which a runner without a desktop session has not got.
       - name: Install Linux native dependencies
         if: runner.os == 'Linux'
         run: |
@@ -170,11 +171,11 @@ jobs:
           TMP: ${{ runner.temp }}/e2e
         run: |
           mkdir -p "$TMPDIR"
-          display=()
+          session=()
           if [ "$RUNNER_OS" = Linux ]; then
-            display=(dbus-run-session -- xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24")
+            session=(dbus-run-session --)
           fi
-          "${display[@]}" bun run test:e2e --parallel=2
+          "${session[@]}" bun run test:e2e --parallel=2
       - name: Keep the instances' app logs of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

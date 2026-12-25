@@ -12,7 +12,9 @@ import { bookPage } from "./ui";
 function readingArea(app: App): Promise<{ top: number; bottom: number; width: number }> {
   return app.evaluate(() => {
     const edges = document.querySelector("[data-ra-page-edges]");
-    const covered = (y: number) => !!edges?.contains(document.elementFromPoint(window.innerWidth / 2, y));
+    // Not only the topmost element: on Linux the window's own resize handles lie over its outermost pixels.
+    const covered = (y: number) =>
+      document.elementsFromPoint(window.innerWidth / 2, y).some((element) => edges?.contains(element));
     let top = 0;
     while (top < window.innerHeight && covered(top)) top++;
     let bottom = window.innerHeight;

@@ -1,3 +1,4 @@
+import { quotePassage } from "../lib/quote-passage";
 import { useRef, type ReactNode } from "react";
 import { NotePencil, Trash } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
@@ -122,7 +123,7 @@ export function AnnotationRow({
       deleteLabel={t("annotation.delete")}
       onDelete={() => onDelete(annotation.id)}
     >
-      <p className="line-clamp-3 text-[13px] leading-relaxed text-fg">&ldquo;{annotation.text}&rdquo;</p>
+      <p className="line-clamp-3 text-[13px] leading-relaxed text-fg">{quotePassage(annotation.text)}</p>
       {annotation.type === "note" && (
         <p className="mt-1 flex gap-1.5 text-[13px] leading-relaxed text-fg-muted">
           <NotePencil size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-fg-subtle" />

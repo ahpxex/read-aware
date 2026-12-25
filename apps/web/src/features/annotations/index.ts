@@ -14,6 +14,9 @@ export { QuestionThreadRow } from "./components/QuestionThreadRow";
 export type { QuestionThread } from "./lib/question-thread";
 export { type Mark as NotesListMark } from "./lib/marks-by-book";
 
+// Lists and cards quote a passage without doubling the quotation marks of dialogue.
+export { quotePassage } from "./lib/quote-passage";
+
 // The reader shows a passage's notes in this card.
 export { NoteCard, type NoteCardExchange, type NoteCardProps } from "./components/NoteCard";
 

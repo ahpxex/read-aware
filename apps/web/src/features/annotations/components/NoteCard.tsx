@@ -1,3 +1,4 @@
+import { quotePassage } from "../lib/quote-passage";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ChatCircleText, PencilSimple, Trash } from "@phosphor-icons/react";
 import { Button, IconButton, Kbd, TextArea } from "@read-aware/ui";
@@ -150,7 +151,7 @@ export function NoteCard({
       {lead}
       {passage && (
         <p className="mb-3 line-clamp-2 border-l-2 border-border-strong pl-2.5 text-[13px] leading-relaxed text-fg-muted">
-          &ldquo;{passage}&rdquo;
+          {quotePassage(passage)}
         </p>
       )}
       {thread.length > 0 && (

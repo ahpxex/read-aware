@@ -1,3 +1,4 @@
+import { quotePassage } from "../lib/quote-passage";
 import { ChatCircleText } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import type { QuestionThread } from "../lib/question-thread";
@@ -27,7 +28,7 @@ export function QuestionThreadRow({
       deleteLabel={t("note.deleteThread", { count: thread.count })}
       onDelete={() => onDelete(thread)}
     >
-      {thread.text && <p className="line-clamp-2 text-[13px] leading-relaxed text-fg">&ldquo;{thread.text}&rdquo;</p>}
+      {thread.text && <p className="line-clamp-2 text-[13px] leading-relaxed text-fg">{quotePassage(thread.text)}</p>}
       {thread.question && (
         <p className={cn("flex gap-1.5 text-[13px] leading-relaxed text-fg", thread.text && "mt-1")}>
           <ChatCircleText size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-fg-subtle" />

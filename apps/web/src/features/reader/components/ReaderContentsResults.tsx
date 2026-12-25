@@ -12,7 +12,7 @@ import {
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, describeErrorCode, formatNumber, useTranslation, type ErrorDescription } from "@/i18n";
-import type { Annotation } from "@/features/annotations";
+import { quotePassage, type Annotation } from "@/features/annotations";
 import type { ContentsSearchState } from "../hooks/useContentsSearch";
 import { TEXT_HIT_LIMIT } from "../hooks/useContentsSearch";
 import { groupHitsByChapter } from "../lib/contents-search";
@@ -245,11 +245,11 @@ export function ReaderContentsResults({
           size: 56,
           content: (
             <Row
-              detail={note && mark.text ? <>&ldquo;{mark.text}&rdquo;</> : undefined}
+              detail={note && mark.text ? quotePassage(mark.text) : undefined}
               disabled={!mark.cfiRange}
               onClick={mark.cfiRange ? () => onMark(mark.cfiRange!) : undefined}
             >
-              {note || <>&ldquo;{mark.text}&rdquo;</>}
+              {note || quotePassage(mark.text)}
             </Row>
           ),
         });

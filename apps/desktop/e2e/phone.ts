@@ -304,6 +304,9 @@ export function phoneSuite(
       await expect(importing).toBeVisible();
       await importing.getByRole("button", { name: "Cancel" }).click();
       await expect(importing).toHaveCount(0);
+      await button("More").click();
+      await button("Export notes").click();
+      await expect(app.getByRole("status").filter({ hasText: "There are no notes to export." })).toBeVisible();
       await goTo(app, "Library");
       await expect(title).toContainText("All books");
       // With no collection there is nothing to choose from.

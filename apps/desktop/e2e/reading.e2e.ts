@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
 import {
@@ -183,6 +186,24 @@ describe("reading, annotating and coming back", () => {
     await expect(
       app.getByRole("region", { name: "All books" }).getByRole("button", { name: /^“Kent Beck”/ }),
     ).toBeVisible();
+  });
+
+  test("exports the listed notes as Markdown, under their chapter", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "readaware-e2e-notes-"));
+    try {
+      const target = join(folder, "notes.md");
+      await app.standIns.queue("dialog.save", target);
+      await app.getByRole("button", { name: "Export notes", exact: true }).click();
+      await expect(app.getByRole("status").filter({ hasText: "Notes exported" })).toBeVisible();
+      const { request } = await app.standIns.waitForRequest("dialog.save");
+      assert(request).toMatchObject({ defaultPath: "ReadAware notes.md" });
+      // The chapter comes from the book itself, which the page has not opened.
+      assert(readFileSync(target, "utf8")).toMatch(
+        /^# Refactoring: Improving the Design of Existing Code\n\nMartin Fowler\n\n## .*Bad Smells in Code\n\n> Kent Beck\n$/,
+      );
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
     await goTo(app, "Library");
   });
 

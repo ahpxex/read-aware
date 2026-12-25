@@ -57,10 +57,11 @@ if (mode === "snapshot") {
   );
   const { deployed, acknowledged } = JSON.parse(await readFile(snapshot, "utf8"));
   let live;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  // A deployment takes a while to reach every Cloudflare location: up to two minutes here.
+  for (let attempt = 0; attempt < 25; attempt++) {
     live = await liveManifest(true);
     if (live && changedUrls(live, current).length === 0) break;
-    if (attempt === 5) throw new Error("Production does not match this build; no URLs submitted");
+    if (attempt === 24) throw new Error("Production does not match this build; no URLs submitted");
     await sleep(5000);
   }
   const key = await request(`${ORIGIN}/${INDEXNOW_KEY}.txt`);

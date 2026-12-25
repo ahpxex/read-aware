@@ -61,6 +61,8 @@
     "pluginCaption": "Stimmen, Wörterbücher, Themes, Feeds — und Werkzeuge für den Assistenten.",
     "syncTitle": "Dein Lesen folgt dir",
     "syncBody": "Optionaler Ende-zu-Ende-verschlüsselter Sync überträgt Bücher, Markierungen, Notizen, Leseposition und Gedächtnis zwischen Geräten — über das ReadAware-Relay (kostenlos: Notizen und Fortschritt unbegrenzt, dazu 50 MB Buchdateien; bezahlte Tarife fassen ganze Bibliotheken) oder über deinen eigenen WebDAV-Server (z. B. Nextcloud) per WebDAV-Sync-Plugin ohne ReadAware-Konto. Der Server speichert nur Chiffretext. Verfügbar für Desktop und Android sowie als öffentliche TestFlight-Beta für iOS.",
+    "syncAlt": "Ein iPad und ein iPhone zeigen dieselbe Seite aus „Stolz und Vorurteil“, auf beiden ist derselbe Satz markiert; dazwischen galoppiert der Postreiter aus den Illustrationen von 1894.",
+    "syncCaption": "Dieselbe Seite und dieselbe Markierung, von einem Gerät zum nächsten.",
     "inShortTitle": "Kurz gesagt",
     "notes": [
       {

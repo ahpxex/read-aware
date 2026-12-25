@@ -149,6 +149,9 @@ export function HomePage({ locale }: { locale: Locale }) {
             </h2>
             <p className="mt-5 text-[1.0625rem] leading-[1.75] text-fg">{content.syncBody}</p>
           </section>
+          <div className="mt-10">
+            <Plate base="sync" alt={content.syncAlt} caption={content.syncCaption} />
+          </div>
 
           {/* In short */}
           <section className="mt-20 max-w-[36rem] sm:mt-24">

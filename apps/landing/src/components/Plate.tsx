@@ -8,6 +8,7 @@ const ILLUSTRATIONS = {
   reader: { width: 1800, height: 1120 },
   memory: { width: 1800, height: 1120 },
   plugins: { width: 1800, height: 1120 },
+  sync: { width: 1800, height: 960 },
 } as const;
 
 const source = (name: string, theme: "light" | "dark") => `/illustrations/${name}-${theme}.webp${ILLUSTRATION_VERSION}`;

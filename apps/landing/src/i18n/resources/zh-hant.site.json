@@ -61,6 +61,8 @@
     "pluginCaption": "語音、字典、主題、訂閱源——還有交到伴讀手裡的新工具。",
     "syncTitle": "你的閱讀跟著你走",
     "syncBody": "可選端對端加密同步在裝置間傳遞書籍、劃線、筆記、閱讀位置和記憶。既可透過 ReadAware 中繼同步（免費帳號的筆記、進度不限量，書籍檔案 50 MB；付費方案容納整個書庫），也可透過 WebDAV 同步外掛連接你自己的 WebDAV 伺服器（Nextcloud、堅果雲等），無需 ReadAware 帳號。遠端始終只儲存密文。支援桌面端與 Android，iOS 提供公開 TestFlight 測試版。",
+    "syncAlt": "iPad 和 iPhone 翻到《傲慢與偏見》的同一頁，劃著同一句話；1894 年插畫裡的信差騎馬奔馳在兩台裝置之間。",
+    "syncCaption": "換一台裝置，還是那一頁，還是那句劃線。",
     "inShortTitle": "簡單來說",
     "notes": [
       {

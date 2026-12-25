@@ -61,6 +61,8 @@
     "pluginCaption": "Voces, diccionarios, temas, fuentes — y herramientas que el asistente adopta.",
     "syncTitle": "Tu lectura te sigue",
     "syncBody": "La sincronización opcional con cifrado de extremo a extremo lleva libros, subrayados, notas, posición de lectura y memoria entre dispositivos, a través del relé de ReadAware (gratis: notas y progreso sin límite, más 50 MB de archivos de libros; los planes de pago abarcan bibliotecas enteras) o de tu propio servidor WebDAV (Nextcloud, etc.) mediante el plugin de sincronización WebDAV, sin cuenta de ReadAware. El servidor solo guarda texto cifrado. Disponible en escritorio y Android, y en beta pública de TestFlight para iOS.",
+    "syncAlt": "Un iPad y un iPhone abiertos por la misma página de Orgullo y prejuicio, con la misma frase subrayada en ambos; entre ellos galopa el correo de los grabados de 1894.",
+    "syncCaption": "La misma página y el mismo subrayado, de un dispositivo a otro.",
     "inShortTitle": "En resumen",
     "notes": [
       {

@@ -61,6 +61,8 @@
     "pluginCaption": "Voix, dictionnaires, thèmes, flux — et des outils que l'assistant adopte.",
     "syncTitle": "Votre lecture vous suit",
     "syncBody": "La synchronisation optionnelle, chiffrée de bout en bout, transporte livres, surlignages, notes, position de lecture et mémoire entre appareils — via le relais ReadAware (gratuit : notes et progression sans limite, plus 50 Mo de fichiers de livres ; les formules payantes accueillent des bibliothèques entières) ou votre propre serveur WebDAV (Nextcloud, etc.) grâce au plugin WebDAV Sync, sans compte ReadAware. Le serveur ne stocke que du contenu chiffré. Disponible sur ordinateur et Android, et en bêta publique TestFlight sur iOS.",
+    "syncAlt": "Un iPad et un iPhone ouverts à la même page d’Orgueil et Préjugés, la même phrase surlignée sur les deux ; entre eux galope le courrier des gravures de 1894.",
+    "syncCaption": "La même page et le même surlignage, d’un appareil à l’autre.",
     "inShortTitle": "En bref",
     "notes": [
       {

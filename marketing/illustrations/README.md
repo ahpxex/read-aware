@@ -24,6 +24,7 @@ After drawing them again, bump the version in the website's addresses:
 | `reader` | READMEs, homepage, pages about reading |
 | `memory` | READMEs, homepage, the page about AI |
 | `plugins` | Homepage |
+| `sync` | Homepage |
 | `og` | Link previews |
 
 ## The figures
@@ -40,6 +41,7 @@ drawings are in the public domain.
 | `reading.webp` | "Reading Jane's Letters" (`i_003`) | Reads beside the reader |
 | `mr-bennet.webp`, `elizabeth.webp` | "But now it comes out" (`i_471_a`) | Talk across the agent's answer |
 | `scales.webp` | A lady with a pair of scales (`i_282_a`) | Weighs up the plugins |
+| `post.webp` | "The Post" (`i_388_a`) | Rides from the phone to the iPad |
 
 ## The screens
 
@@ -54,6 +56,9 @@ edition before importing.
 - `mac-{light,dark}.webp`: the shelf in an isolated instance on macOS, 1060 x
   770 at 2x.
 - `ipad-{light,dark}.webp`: iPad Pro 11-inch simulator, chapter I, Literata.
+- `sync-ipad-{light,dark}.webp`, `sync-iphone-{light,dark}.webp`: iPad Pro 11-inch
+  and iPhone 17 Pro simulators at the same page, its first sentence highlighted on
+  each. The two were set up alike by hand, not synced.
 - `android-{light,dark}.webp`: Pixel 7 emulator, Android 16.
 - `reader-{light,dark}.webp`, `agent-{light,dark}.webp`,
   `plugins-{light,dark}.webp`: isolated instances on macOS, 600 x 640 at 2x. The

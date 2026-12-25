@@ -61,6 +61,8 @@
     "pluginCaption": "Voices, dictionaries, themes, feeds — and tools the assistant picks up.",
     "syncTitle": "Your reading follows you",
     "syncBody": "Optional end-to-end encrypted sync carries books, highlights, notes, reading position, and memory between devices. Sync through the ReadAware relay (free accounts: unlimited notes and progress plus 50 MB of book files; paid plans hold whole libraries) or your own WebDAV server (Nextcloud, Jianguoyun, etc.) via the WebDAV Sync plugin with no ReadAware account required. Remote storage only ever holds ciphertext. Available on desktop and Android, with iOS in public TestFlight beta.",
+    "syncAlt": "An iPad and an iPhone open at the same page of Pride and Prejudice, the same sentence highlighted on both; between them gallops the post rider from the book's 1894 engravings.",
+    "syncCaption": "The same page and the same highlight, carried from one device to the next.",
     "inShortTitle": "In short",
     "notes": [
       {

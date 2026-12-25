@@ -20,7 +20,8 @@ for theme in light dark; do
   capture "hero-narrow-$theme" 1370 910
   capture "library-$theme" 1400 910
   for scene in reader memory plugins; do capture "$scene-$theme" 1800 1120; done
-  for scene in hero hero-narrow library reader memory plugins; do
+  capture "sync-$theme" 1800 960
+  for scene in hero hero-narrow library reader memory plugins sync; do
     # Lossy WebP shifts the flat page colors, which shows on a page this pale.
     cwebp -quiet -near_lossless 60 -m 6 "$work/$scene-$theme.png" -o "$public/illustrations/$scene-$theme.webp"
   done

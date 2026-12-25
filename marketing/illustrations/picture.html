@@ -244,6 +244,26 @@
         figure("scales", { x: 1020, scale: 0.82, foot: 1140, width: 877, height: 1160 });
       },
     },
+    // The same page with the same highlight on two devices, and the post on its way between them.
+    sync: {
+      ...{ width: 1800, height: 960, ground: 880 },
+      draw() {
+        floor(20, 1640, 64);
+        shade(20, 690);
+        shade(700, 1330, 1.8);
+        shade(1330, 1750);
+        device({
+          ...{ id: "tablet", x: 30, width: 570, height: 827, radius: 28, bezel: 14, edge: 14 },
+          image: `sync-ipad-${theme}`,
+        });
+        // Drawn before the phone, which hides the last of the horse: they are just setting out.
+        figure("post", { x: 590, scale: 0.71, foot: 960, width: 1200, height: 1086 });
+        device({
+          ...{ id: "phone", x: 1376, width: 359, height: 780, radius: 54, bezel: 10, edge: -12 },
+          image: `sync-iphone-${theme}`,
+        });
+      },
+    },
     // What a link to the site shows: the hero under the name, on paper.
     og: {
       ...{ width: 2738, height: 1437, ground: 1290, paper: "#fff" },

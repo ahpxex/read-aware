@@ -1,19 +1,17 @@
 import { expect, test } from "bun:test";
 import { createStore, getDefaultStore } from "jotai";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
-import {
-  marketplacePluginUrl,
-  parseMarketplaceLink,
-  receiveMarketplaceLinks,
-  requestedMarketplacePluginAtom,
-} from "./marketplace-link";
+import { parseMarketplaceLink, receiveMarketplaceLinks, requestedMarketplacePluginAtom } from "./marketplace-link";
 
 test("only the site's plugin pages name a plugin", () => {
-  expect(parseMarketplaceLink(marketplacePluginUrl("word-count"))).toBe("word-count");
+  expect(parseMarketplaceLink("https://readaware.app/plugins/word-count")).toBe("word-count");
   expect(parseMarketplaceLink("https://readaware.app/plugins/word-count/?ref=x#top")).toBe("word-count");
+  expect(parseMarketplaceLink("https://readaware.app/zh-hant/plugins/word-count/")).toBe("word-count");
+  expect(parseMarketplaceLink("readaware://plugins/word-count")).toBe("word-count");
   for (const other of [
     "https://readaware.app/plugins",
     "https://readaware.app/plugins/a/b",
+    "https://readaware.app/docs/plugins/develop",
     "https://readaware.app/plugins/..%2Fetc",
     "http://readaware.app/plugins/word-count",
     "https://readaware.app.example.com/plugins/word-count",

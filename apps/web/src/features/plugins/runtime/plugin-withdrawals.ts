@@ -3,7 +3,7 @@ import { ERR_PLUGIN_WITHDRAWN, errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { i18n } from "@/i18n";
 import { pluginDisplayName } from "@/i18n/plugin-text";
-import { isPluginWithdrawn, rememberWithdrawnPlugins, type WithdrawnPlugin } from "../lib/withdrawn-plugins";
+import { isPluginWithdrawn, rememberWithdrawnList, type WithdrawnList } from "../lib/withdrawn-plugins";
 import { showPluginToast } from "../lib/plugin-toast";
 import { installedPluginsAtom } from "../state/plugin-store";
 import { restartPlugin } from "./plugin-host";
@@ -12,8 +12,9 @@ import { restartPlugin } from "./plugin-host";
  * Remembers the list, stops what it names and says so once; a plugin taken
  * off the list starts again. The reader's own on/off choice stays as it was.
  */
-export async function applyWithdrawnPlugins(withdrawn: WithdrawnPlugin[]): Promise<void> {
-  rememberWithdrawnPlugins(withdrawn);
+export async function applyWithdrawnPlugins(withdrawn: WithdrawnList | null): Promise<void> {
+  if (!withdrawn) return;
+  rememberWithdrawnList(withdrawn);
   for (const { manifest, enabled, builtin, error } of getDefaultStore().get(installedPluginsAtom)) {
     if (!enabled || builtin) continue;
     const stopped = errorCode(error) === ERR_PLUGIN_WITHDRAWN;

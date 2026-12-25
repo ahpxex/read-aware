@@ -131,7 +131,10 @@ describe("fetchMarketplaceRegistry failures", () => {
 describe("the marketplace's withdrawn list", () => {
   test("a withdrawn release is not offered, and a fixed one is again", async () => {
     const plugins = ["spy", "broken", "fixed"].map((id) => ({ id, name: id, version: "2.0.0" }));
-    const withdrawn = [{ id: "spy" }, { id: "broken", through: "2.0.0" }, { id: "fixed", through: "1.9.0" }];
+    const withdrawn = {
+      revision: 1,
+      plugins: [{ id: "spy" }, { id: "broken", through: "2.0.0" }, { id: "fixed", through: "1.9.0" }],
+    };
     stubFetch(() => new Response(JSON.stringify({ plugins, withdrawn })));
     const registry = await fetchMarketplaceRegistry();
     expect(registry.entries.map(({ id }) => id)).toEqual(["fixed"]);

@@ -36,7 +36,8 @@ beforeEach(async () => {
   sandboxes = standInPluginSandboxes();
   network = marketplace();
   // The mirror that answered is remembered as a device-local setting.
-  app.native.answer("set_kv", null);
+  app.native.answer("set_kv", null).answer("delete_kv", null);
+  await localKV.removeItemAsync("read-aware-plugins-withdrawn");
   const store = getDefaultStore();
   store.set(installedPluginsAtom, []);
   store.set(pluginInstallConsentAtom, null);
@@ -74,7 +75,7 @@ type Marketplace = {
 /** The marketplace repo behind both mirrors. */
 function marketplace(): Marketplace {
   let registry: PluginManifest[] | (() => Promise<PluginManifest[]>) = [];
-  let withdrawn: Array<{ id: string; through?: string }> = [];
+  let withdrawn: { revision: number; plugins: Array<{ id: string; through?: string }> } | undefined;
   let down = false;
   let corrupt = false;
   const folders = new Map<string, PluginManifest>();
@@ -105,7 +106,7 @@ function marketplace(): Marketplace {
       registry = entries;
     },
     withdraw(plugins) {
-      withdrawn = plugins;
+      withdrawn = { revision: (withdrawn?.revision ?? 0) + 1, plugins };
     },
     publish(manifest) {
       folders.set(manifest.id, manifest);
@@ -402,7 +403,7 @@ test("a running plugin the marketplace withdrew stops, cannot be turned on, and 
   await approveConsent();
   await eventually(() => expect(sandboxes.running("word-count")).toBe(true));
 
-  await act(() => applyWithdrawnPlugins([{ id: "word-count" }]));
+  await act(() => applyWithdrawnPlugins({ revision: 1, plugins: [{ id: "word-count" }] }));
   const installed = () => getDefaultStore().get(installedPluginsAtom)[0]!;
   expect(sandboxes.running("word-count")).toBe(false);
   // The reader's own choice stays: it is on, and says why it does not run.
@@ -411,7 +412,7 @@ test("a running plugin the marketplace withdrew stops, cannot be turned on, and 
   await act(() => setPluginEnabled("word-count", true));
   expect(sandboxes.running("word-count")).toBe(false);
 
-  await act(() => applyWithdrawnPlugins([]));
+  await act(() => applyWithdrawnPlugins({ revision: 2, plugins: [] }));
   expect(sandboxes.running("word-count")).toBe(true);
   expect(installed().error).toBeUndefined();
 });

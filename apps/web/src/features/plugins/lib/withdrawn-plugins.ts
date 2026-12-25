@@ -1,11 +1,13 @@
 /**
  * The marketplace's withdrawn list (`withdrawn` in its registry.json): plugins
  * its keepers took down after a report. ReadAware neither installs nor runs
- * them, wherever their files came from. The last list fetched stays on this
- * device, so one that was withdrawn does not run again offline.
+ * them, wherever their files came from. The newest list seen stays on this
+ * device, so a withdrawn plugin does not run again offline, nor because a
+ * mirror still serves an older registry: every change of the list raises its
+ * `revision`, and a lower one is ignored.
  */
+import { gt, valid } from "semver";
 import { localKV } from "@/platform/local-store";
-import { versionNewer } from "./plugin-version";
 
 const WITHDRAWN_KEY = "read-aware-plugins-withdrawn";
 
@@ -15,35 +17,51 @@ export type WithdrawnPlugin = {
   through?: string;
 };
 
-/** Reads the registry's list; an entry without an id says nothing and is dropped. */
-export function parseWithdrawnPlugins(raw: unknown): WithdrawnPlugin[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((entry: unknown): WithdrawnPlugin[] => {
-    if (typeof entry !== "object" || entry === null) return [];
-    const { id, through } = entry as Record<string, unknown>;
-    if (typeof id !== "string" || !id) return [];
-    return [{ id, ...(typeof through === "string" && through ? { through } : {}) }];
-  });
+export type WithdrawnList = { revision: number; plugins: WithdrawnPlugin[] };
+
+/** Null for a registry that carries no such list, which says nothing about any plugin. */
+export function parseWithdrawnList(raw: unknown): WithdrawnList | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { revision, plugins } = raw as Record<string, unknown>;
+  if (!Number.isSafeInteger(revision) || !Array.isArray(plugins)) return null;
+  return {
+    revision: revision as number,
+    plugins: plugins.flatMap((entry: unknown): WithdrawnPlugin[] => {
+      if (typeof entry !== "object" || entry === null) return [];
+      const { id, through } = entry as Record<string, unknown>;
+      if (typeof id !== "string" || !id) return [];
+      return [{ id, ...(typeof through === "string" ? { through } : {}) }];
+    }),
+  };
 }
 
-export function rememberWithdrawnPlugins(withdrawn: WithdrawnPlugin[]): void {
-  localKV.setItemAfterBackup(WITHDRAWN_KEY, JSON.stringify(withdrawn));
-}
-
-function rememberedWithdrawnPlugins(): WithdrawnPlugin[] {
+function rememberedList(): WithdrawnList | null {
   try {
-    return parseWithdrawnPlugins(JSON.parse(localKV.getItem(WITHDRAWN_KEY) ?? "[]"));
+    return parseWithdrawnList(JSON.parse(localKV.getItem(WITHDRAWN_KEY) ?? "null"));
   } catch {
     // Unreadable until the next fetch replaces it.
-    return [];
+    return null;
   }
 }
 
+/** The list that holds once `fetched` is known: it, or the newer one this device already has. */
+export function newestWithdrawnList(fetched: WithdrawnList | null): WithdrawnList | null {
+  const remembered = rememberedList();
+  return fetched && (!remembered || fetched.revision >= remembered.revision) ? fetched : remembered;
+}
+
+export function rememberWithdrawnList(list: WithdrawnList): void {
+  localKV.setItemAfterBackup(WITHDRAWN_KEY, JSON.stringify(list));
+}
+
+/** A release counts as past the last bad one only when both are exact versions that say so. */
 export function isPluginWithdrawn(
   plugin: { id: string; version: string },
-  withdrawn: WithdrawnPlugin[] = rememberedWithdrawnPlugins(),
+  list: WithdrawnList | null = rememberedList(),
 ): boolean {
-  return withdrawn.some(
-    ({ id, through }) => id === plugin.id && (through === undefined || !versionNewer(plugin.version, through)),
+  return (list?.plugins ?? []).some(
+    ({ id, through }) =>
+      id === plugin.id &&
+      !(through !== undefined && valid(through) && valid(plugin.version) && gt(plugin.version, through)),
   );
 }

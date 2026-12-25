@@ -20,7 +20,12 @@ import {
   type PluginPermission,
 } from "../lib/plugin-types";
 import { localKV } from "@/platform/local-store";
-import { isPluginWithdrawn, parseWithdrawnPlugins, type WithdrawnPlugin } from "../lib/withdrawn-plugins";
+import {
+  isPluginWithdrawn,
+  newestWithdrawnList,
+  parseWithdrawnList,
+  type WithdrawnList,
+} from "../lib/withdrawn-plugins";
 import { PluginManifestError, parseManifestJson } from "../lib/manifest";
 import { installPluginFiles, type PluginInstallClaim } from "./plugin-host";
 import type { PluginFilePayload } from "./plugin-backend";
@@ -165,7 +170,8 @@ function listingTranslations(raw: unknown): MarketplaceEntry["translations"] {
 export type MarketplaceRegistry = {
   /** What can be installed: a withdrawn release is not among them. */
   entries: MarketplaceEntry[];
-  withdrawn: WithdrawnPlugin[];
+  /** The newest list known, which a mirror's older registry does not undo. */
+  withdrawn: WithdrawnList | null;
 };
 
 /** Fetch and shallowly validate the marketplace index. */
@@ -180,7 +186,7 @@ export async function fetchMarketplaceRegistry(): Promise<MarketplaceRegistry> {
   const registry = parsed as { plugins?: unknown[]; withdrawn?: unknown } | null;
   const list = registry?.plugins;
   if (!Array.isArray(list)) throw new AppError(ERR_PLUGIN_MARKETPLACE_INVALID, "registry.json has no plugins array");
-  const withdrawn = parseWithdrawnPlugins(registry?.withdrawn);
+  const withdrawn = newestWithdrawnList(parseWithdrawnList(registry?.withdrawn));
   const entries = list
     .map(asEntry)
     .filter((entry): entry is MarketplaceEntry => entry !== null && !isPluginWithdrawn(entry, withdrawn));

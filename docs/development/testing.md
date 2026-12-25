@@ -12,13 +12,14 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 | 阅读器运行时 | foliate 引擎和整个阅读界面在真实浏览器里的分页、选区、点按和布局 | 无头 Chrome（发布的 macOS/iOS 引擎是 WebKit，对布局敏感的改动仍要在 Tauri 里看） | `bun run --cwd apps/web test:runtime` | `apps/web/tests/runtime/` |
 | 端到端 | 真实的桌面应用：SQLite、导入、同步、插件、原生对话框 | Understudy 驱动的隔离 Tauri 实例 | `bun run test:e2e` | `apps/desktop/e2e/`，见[端到端测试](./e2e-testing.md) |
 | 形式化模型 | 同步的规则本身：几台设备和中继的步骤以任何顺序交错、任何一步中断，都不违反不变量 | Quint 写的模型，TLC 穷尽全部状态，不跑产品代码 | `bun run check:models` | `specs/sync/`，见下文「同步的形式化模型」 |
+| 性能 | 重的书、几千本的书库下，每个操作的耗时、停顿、掉帧、内存和 CPU 不超过上限 | 同端到端，优化构建，一次一个文件 | `bun run test:e2e:perf` | `apps/desktop/e2e/perf/`，见[性能测试](./performance.md) |
 | 混合版本 | 发布过的版本的存储和同步客户端与当前版本在同一个账号上同步 | 发布版自己的代码（tag 的临时 worktree）+ 进程内的中继 | `crates/store/tests/mixed_version/run.sh <tag>`、`apps/relay/compat/run.sh <tag>` | `crates/store/tests/mixed_version/`、`apps/relay/compat/`，见下文「混合版本」 |
 
 根目录的 `bun run test` 跑所有 workspace 的单元、组件和集成测试。每个 workspace 的 `test` 脚本都是 `bun test --parallel --timeout=30000`：每个测试文件在自己的全局对象和模块表里跑，文件之间互不影响，也比逐个跑快。直接敲 `bun test`（不带 `--parallel`）时所有文件共用一个进程，可能看到别的文件留下的状态，只适合跑一个文件。
 
 文件内的测试也不能依赖顺序：每个测试自己设好它依赖的模块状态（默认 Jotai store、会话内的缓存）。`test-order` workflow 每晚用随机顺序把全部测试跑几遍；本机用 `bun run test -- --randomize`，失败时照输出的种子加 `--seed=<n>` 重现。一个模块在一次会话里只初始化一次、测试又需要它「第一次」的状态时，给这个测试单独一个文件（例如 `curated-font-loader.refused-open.test.ts`）。
 
-CI 的 `ci` workflow 跑除形式化模型和混合版本以外的全部这些层（端到端在 macOS、Linux 和 Windows）；形式化模型由 `sync-models` workflow、混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
+CI 的 `ci` workflow 跑除形式化模型、混合版本和性能以外的全部这些层（端到端在 macOS、Linux 和 Windows）；性能由 `perf-nightly` workflow 每晚跑；形式化模型由 `sync-models` workflow、混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
 
 ## 组件测试：按角色和名称找，用真实的事件操作
 

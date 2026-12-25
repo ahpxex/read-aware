@@ -47,6 +47,7 @@
 - [诊断与日志](./development/diagnostics.md)：本地日志、导出诊断包和主动报告。
 - [测试分层](./development/testing.md)：单元、组件、Story、集成、阅读器运行时和端到端各测什么，怎样写组件测试和只替换原生端的集成测试，怎样对读书文件的原生代码做模糊测试，以及同步的形式化模型。
 - [端到端测试与应用驱动](./development/e2e-testing.md)：用 Understudy 写桌面端到端测试，或从命令行驱动正在运行的应用。
+- [性能测试](./development/performance.md)：给启动、书架、开书、翻页、对话、导入的耗时、停顿和内存定上限，怎样比较两次运行、找原因。
 - [沙箱](./development/sandbox.md)：多开互不干扰的实例，操控它们的 relay、网络和模型，生成大书库做压力测试。
 
 ## 示例与历史

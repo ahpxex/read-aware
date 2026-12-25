@@ -13,7 +13,11 @@ import { deflateSync, inflateSync } from "node:zlib";
 export function png(width: number, height: number, [r, g, b]: [number, number, number]): Uint8Array {
   const row = Buffer.alloc(1 + width * 3);
   for (let x = 0; x < width; x++) row.set([r, g, b], 1 + x * 3);
-  const pixels = Buffer.concat(Array.from({ length: height }, () => row));
+  return encode(width, height, Buffer.concat(Array.from({ length: height }, () => row)));
+}
+
+/** A PNG file of 8-bit RGB rows, each after its filter byte. */
+function encode(width: number, height: number, pixels: Buffer): Uint8Array {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
@@ -24,6 +28,23 @@ export function png(width: number, height: number, [r, g, b]: [number, number, n
     chunk("IDAT", deflateSync(pixels)),
     chunk("IEND", Buffer.alloc(0)),
   ]);
+}
+
+/**
+ * A PNG of `width` × `height` with a pattern of its own per `seed`, so that no
+ * two are alike: as costly to decode and to show as a photograph of that size,
+ * yet quick to write and small on disk.
+ */
+export function patternPng(width: number, height: number, seed: number): Uint8Array {
+  const stride = 1 + width * 3;
+  // One long row, read from another place for every line.
+  const source = Buffer.alloc(stride + 4_096);
+  for (let at = 0; at < source.length; at++) source[at] = (at * (3 + (seed % 7)) + seed * 31) % 251;
+  const pixels = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
+    source.copy(pixels, y * stride + 1, (y * 5 + seed) % 4_096, ((y * 5 + seed) % 4_096) + stride - 1);
+  }
+  return encode(width, height, pixels);
 }
 
 /** Writes `png(...)` to `path` and returns the path. */

@@ -15,6 +15,7 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 | 在 iOS 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:ios` |
 | 在 Android 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:android` |
 | 桌面、iPhone、Android 三端同一账号同步 | `bun run --filter @read-aware/desktop test:e2e:devices` |
+| 性能用例：耗时、停顿、内存 | `bun run test:e2e:perf`，见 [性能测试](performance.md) |
 | 驱动正在运行的 `bun run dev` | `bun run understudy snapshot`、`bun run understudy click ref=e5` 等，完整命令见 `bun run understudy --help` |
 | 多开实例、断网、长期保留数据 | `bun run sandbox up laptop phone`，见 [沙箱](sandbox.md) |
 | 启动一个隔离实例 | `bun run understudy launch -- --library book.epub`，之后的命令加 `--session <打印出的文件>`，用完 `bun run understudy close --session <文件>` |

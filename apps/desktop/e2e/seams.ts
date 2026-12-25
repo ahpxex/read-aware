@@ -11,7 +11,7 @@ export interface DomainDraft {
 }
 
 interface TestSeams {
-  commitDomainEvents(draft: DomainDraft): Promise<unknown>;
+  commitDomainEvents(...drafts: DomainDraft[]): Promise<unknown>;
   localKV: { setItemAfterBackup(key: string, value: string): void; getItem(key: string): string | null };
 }
 
@@ -31,6 +31,22 @@ export async function commitDrafts(app: App, drafts: DomainDraft[], options: { t
     drafts,
     options,
   );
+}
+
+/**
+ * Commits a long history in batches, each one transaction: for a library that
+ * has seen years of reading, where only what it holds in the end matters.
+ */
+export async function commitHistory(app: App, drafts: DomainDraft[], batch = 500): Promise<void> {
+  for (let at = 0; at < drafts.length; at += batch) {
+    await app.evaluate(
+      async (drafts) => {
+        await (globalThis as unknown as SeamsPage).__readawareTestSeams.commitDomainEvents(...drafts);
+      },
+      drafts.slice(at, at + batch),
+      { timeout: 60_000 },
+    );
+  }
 }
 
 /**

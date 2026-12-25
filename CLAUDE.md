@@ -151,6 +151,10 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   network can be broken per device, with a fake model and WebDAV server, and
   makes libraries of thousands of books for load tests. Use it for manual and
   exploratory checks, sync between devices, and anything that must stay open.
+- `bun run test:e2e:perf` ([performance](docs/development/performance.md)) holds
+  start, shelf, opening, turning, chat and import to limits of time, pauses and
+  memory in an optimised build. Run the suite a change touches before and after
+  it, and compare with `--metrics` and `--baseline`.
 - [Test layers](docs/development/testing.md): unit, component, story, integration,
   reader runtime and e2e, and what each proves. Integration tests
   (`installAppDom`) stand in only for the native side, below `platform/ipc`.

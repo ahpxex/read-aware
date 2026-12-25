@@ -40,6 +40,7 @@ interface Rule {
   /** Replies left; a rule without a limit answers every match. */
   remaining?: number;
   delayMs?: number;
+  paceMs?: number;
 }
 
 export interface RespondOptions {
@@ -47,6 +48,8 @@ export interface RespondOptions {
   times?: number;
   /** Wait this long before answering, as a real model takes seconds to reply. */
   delayMs?: number;
+  /** Pause between two pieces of a streamed answer, as a real model writes; at once otherwise. */
+  paceMs?: number;
 }
 
 export const FAKE_MODEL_ID = "understudy-fake";
@@ -94,6 +97,7 @@ export class FakeModel {
       reply: typeof reply === "function" ? reply : () => reply,
       remaining: options.times,
       delayMs: options.delayMs,
+      paceMs: options.paceMs,
     });
   }
 
@@ -135,7 +139,7 @@ export class FakeModel {
     if (rule.delayMs) await Bun.sleep(rule.delayMs);
     const reply = rule.reply(chat);
     if ("error" in reply) return error(reply.error.status, "scripted", reply.error.message);
-    return chat.stream ? this.stream(chat, reply) : Response.json(this.completion(chat, reply));
+    return chat.stream ? this.stream(chat, reply, rule.paceMs) : Response.json(this.completion(chat, reply));
   }
 
   private toolCalls(reply: Reply) {
@@ -169,7 +173,7 @@ export class FakeModel {
     };
   }
 
-  private stream(chat: ChatRequest, reply: Exclude<Reply, { error: unknown }>): Response {
+  private stream(chat: ChatRequest, reply: Exclude<Reply, { error: unknown }>, paceMs = 0): Response {
     const id = `chatcmpl-${Date.now()}`;
     const created = Math.floor(Date.now() / 1000);
     const chunk = (delta: Record<string, unknown>, finish: string | null = null, extra: Record<string, unknown> = {}) =>
@@ -189,8 +193,11 @@ export class FakeModel {
     events.push("data: [DONE]\n\n");
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (const event of events) controller.enqueue(encoder.encode(event));
+      async start(controller) {
+        for (const event of events) {
+          if (paceMs > 0) await Bun.sleep(paceMs);
+          controller.enqueue(encoder.encode(event));
+        }
         controller.close();
       },
     });

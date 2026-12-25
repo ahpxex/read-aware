@@ -9,7 +9,7 @@
  * launches.
  */
 import { Database } from "bun:sqlite";
-import { existsSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { constants, cpSync, existsSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   type LaunchedApp,
@@ -132,6 +132,8 @@ function prepareOnce(): Promise<Prepared> {
 export interface ReadAwareLaunchOptions {
   /** Book files imported with `ra import` before the app starts. */
   library?: string[];
+  /** A data directory to start from: the app gets a copy of it, and `library` is added to that. */
+  data?: string;
   viewport?: Viewport;
   /** Leave the profile (data, `app.log`) behind on close; see `KEEP_PROFILES_ENV`. */
   keepProfile?: boolean;
@@ -174,6 +176,7 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     locale: options.locale ?? "en-US",
     seed: async (profile) => {
       if (options.resume) resumeProfile(options.resume, profile);
+      if (options.data) cloneDirectory(options.data, profile.dataDir);
       options.onProfile?.(profile);
       if (!options.library?.length && !options.relay) return;
       if (!existsSync(join(profile.dataDir, "read-aware.db"))) {
@@ -189,6 +192,11 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     },
     ready: frontendMounted,
   });
+}
+
+/** Copies a directory, sharing its files' blocks where the file system can: a library of thousands of books at once. */
+function cloneDirectory(from: string, to: string): void {
+  cpSync(from, to, { recursive: true, mode: constants.COPYFILE_FICLONE });
 }
 
 /** Moves the home and the log of a closed instance's profile into `profile`, in place of the old root. */

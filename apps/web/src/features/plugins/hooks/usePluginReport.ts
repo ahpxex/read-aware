@@ -44,7 +44,7 @@ export function usePluginReport() {
         pluginVersion: plugin.version,
         reason,
         details: details.trim(),
-        contact: contact.trim(),
+        contact: contact.trim() || null,
         appVersion: await getVersion(),
         platform: hostShell().platform,
       });

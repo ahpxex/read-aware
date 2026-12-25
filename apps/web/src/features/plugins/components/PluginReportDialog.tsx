@@ -63,6 +63,7 @@ function ReportForm({ sending, failed, onClose, onSend }: Omit<PluginReportDialo
           label={t("report.contact")}
           type="email"
           autoComplete="email"
+          maxLength={254}
           value={contact}
           onChange={(event) => setContact(event.target.value)}
           disabled={sending}

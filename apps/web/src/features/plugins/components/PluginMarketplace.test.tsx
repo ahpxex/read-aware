@@ -469,7 +469,7 @@ test("a report goes to the relay with the plugin's version; one that fails keeps
         pluginVersion: "1.0.0",
         reason: "harmful",
         details: "It deletes notes",
-        contact: "",
+        contact: null,
         appVersion: "0.7.2",
       },
     },

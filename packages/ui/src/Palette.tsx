@@ -4,10 +4,12 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type HTMLAttributes,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "./IconButton";
@@ -47,7 +49,17 @@ type PaletteProps = {
   status?: ReactNode;
   /** A quiet line under the list: counts, key hints. */
   footer?: ReactNode;
+  /**
+   * The button it was opened from, to drop from as a list of its own (a
+   * page's title): under that button, over a page left as it is, and dressed
+   * as a Select's list. Choosing comes first there, so the search waits to be
+   * tapped instead of raising a phone's keyboard over the options.
+   */
+  anchorRef?: RefObject<HTMLElement | null>;
 };
+
+/** Room between the anchor and the list, as under a Select. */
+const ANCHOR_GAP = 6;
 
 /**
  * A command-palette surface: a search field over a keyboard-driven list,
@@ -74,6 +86,7 @@ export function Palette({
   children,
   status,
   footer,
+  anchorRef,
 }: PaletteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -83,12 +96,26 @@ export function Palette({
   const keys = useRef({ onClose, onMove, onRun, onRemove });
   keys.current = { onClose, onMove, onRun, onRemove };
   const listed = status == null;
+  const anchored = anchorRef !== undefined;
+  const [anchor, setAnchor] = useState<{ left: number; bottom: number } | null>(null);
+
+  // Before paint, so it never shows anywhere else first.
+  useLayoutEffect(() => {
+    if (!open || !anchorRef) return;
+    const place = () => {
+      const rect = anchorRef.current?.getBoundingClientRect();
+      if (rect) setAnchor({ left: rect.left, bottom: rect.bottom });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, anchorRef]);
 
   useEffect(() => {
     if (!open) return;
-    const id = window.setTimeout(() => inputRef.current?.focus(), 40);
+    const id = window.setTimeout(() => (anchored ? panelRef : inputRef).current?.focus({ preventScroll: true }), 40);
     return () => window.clearTimeout(id);
-  }, [open]);
+  }, [open, anchored]);
 
   // Closed (Escape, a run, the backdrop), focus goes back where the palette
   // was opened from, so the keyboard carries on from there. Unless what ran
@@ -106,17 +133,17 @@ export function Palette({
 
   // Modal: focus that lands outside the palette (a window regaining focus
   // restores the page's last field, a click behind the backdrop) comes back
-  // to the search, so typing never reaches the page underneath.
+  // to it, so typing never reaches the page underneath.
   useEffect(() => {
     if (!open) return;
     function onFocusIn(event: FocusEvent) {
       const target = event.target;
       if (target instanceof Node && panelRef.current?.contains(target)) return;
-      inputRef.current?.focus();
+      (anchored ? panelRef : inputRef).current?.focus();
     }
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
-  }, [open]);
+  }, [open, anchored]);
 
   useEscapeLayer(open, () => keys.current.onClose());
 
@@ -154,12 +181,25 @@ export function Palette({
     option?.scrollIntoView({ block: "nearest" });
   }, [open, listed, selectedIndex, children]);
 
+  const context = useMemo(() => ({ listboxId, anchored }), [listboxId, anchored]);
+
   if (!open) return null;
 
   return createPortal(
     <div
       data-ui-portal=""
-      className="ra-scrim fixed inset-0 z-50 flex items-start justify-center bg-stone-950/35 pt-[max(15vh,calc(1rem+var(--ra-safe-top,0px)))] pr-[calc(1rem+var(--ra-safe-right,0px))] pb-[max(15vh,calc(1rem+var(--ra-safe-bottom,0px)))] pl-[calc(1rem+var(--ra-safe-left,0px))] backdrop-blur-sm"
+      className={cn(
+        "fixed inset-0 z-50 flex items-start",
+        anchored
+          ? "pb-[calc(1rem+var(--ra-safe-bottom,0px))]"
+          : "ra-scrim justify-center bg-stone-950/35 pt-[max(15vh,calc(1rem+var(--ra-safe-top,0px)))] pr-[calc(1rem+var(--ra-safe-right,0px))] pb-[max(15vh,calc(1rem+var(--ra-safe-bottom,0px)))] pl-[calc(1rem+var(--ra-safe-left,0px))] backdrop-blur-sm",
+      )}
+      // As far from the window's end as from its start: titles are long.
+      style={
+        anchor && anchored
+          ? { paddingTop: anchor.bottom + ANCHOR_GAP, paddingLeft: anchor.left, paddingRight: anchor.left }
+          : undefined
+      }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -170,14 +210,18 @@ export function Palette({
         aria-modal="true"
         aria-label={searchLabel}
         aria-busy={busy}
+        tabIndex={anchored ? -1 : undefined}
         className={cn(
-          "flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)]",
-          "shadow-[0_12px_32px_rgba(28,25,23,0.15)]",
-          "animate-in fade-in slide-in-from-top-2 duration-200",
+          "flex max-h-full w-full flex-col overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)]",
+          anchored
+            ? "ra-motion-overlay-pop max-w-md origin-top outline-none"
+            : "max-w-xl shadow-[0_12px_32px_rgba(28,25,23,0.15)] animate-in fade-in slide-in-from-top-2 duration-200",
         )}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+        <div
+          className={cn("flex shrink-0 items-center gap-3 border-b border-border py-3", anchored ? "px-3.5" : "px-4")}
+        >
           <SearchField
             ref={inputRef}
             variant="plain"
@@ -201,9 +245,9 @@ export function Palette({
             id={listboxId}
             role="listbox"
             aria-label={searchLabel}
-            className="ra-scrollarea max-h-[55vh] min-h-0 overflow-y-auto py-2"
+            className={cn("ra-scrollarea max-h-[55vh] min-h-0 overflow-y-auto", anchored ? "p-1" : "py-2")}
           >
-            <PaletteContext.Provider value={listboxId}>{children}</PaletteContext.Provider>
+            <PaletteContext.Provider value={context}>{children}</PaletteContext.Provider>
           </div>
         ) : (
           <div className="ra-scrollarea max-h-[55vh] min-h-0 overflow-y-auto py-2">{status}</div>
@@ -219,15 +263,30 @@ export function Palette({
   );
 }
 
-/** The listbox's id: options derive theirs from it, so the search can name the highlighted one. */
-const PaletteContext = createContext<string | null>(null);
+/**
+ * The listbox's id, which options derive theirs from, so the search can name
+ * the highlighted one; and whether the list is dressed as a Select's.
+ */
+const PaletteContext = createContext<{ listboxId: string; anchored: boolean } | null>(null);
 
 /** A labelled run of options. */
 export function PaletteGroup({ label, children }: { label: string; children: ReactNode }) {
   const labelId = useId();
+  const anchored = useContext(PaletteContext)?.anchored ?? false;
   return (
-    <div role="group" aria-labelledby={labelId} className="mb-1">
-      <div id={labelId} className="px-4 pt-2 pb-1 text-xs lowercase text-fg-subtle">
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      className={anchored ? "not-first:mt-1 not-first:border-t not-first:border-border not-first:pt-2" : "mb-1"}
+    >
+      <div
+        id={labelId}
+        className={
+          anchored
+            ? "px-2.5 pt-1 pb-1 text-eyebrow font-medium text-fg-subtle"
+            : "px-4 pt-2 pb-1 text-xs lowercase text-fg-subtle"
+        }
+      >
         {label}
       </div>
       {children}
@@ -271,7 +330,7 @@ export function PaletteOption({
   className,
   ...props
 }: PaletteOptionProps) {
-  const listboxId = useContext(PaletteContext);
+  const { listboxId, anchored = false } = useContext(PaletteContext) ?? {};
   return (
     <div
       className="group/palette-option relative"
@@ -291,15 +350,18 @@ export function PaletteOption({
           if (!disabled) onRun();
         }}
         className={cn(
-          "relative flex w-full cursor-default items-center gap-3 px-4 py-2 text-left transition-colors",
-          selected ? "bg-fg/[0.07]" : "hover:bg-fg/[0.04]",
+          "relative flex w-full cursor-default items-center gap-3 text-left transition-colors",
+          anchored ? "rounded-control px-2.5 py-1.5 pointer-coarse:py-3" : "px-4 py-2",
+          anchored ? selected && "bg-fill" : selected ? "bg-fg/[0.07]" : "hover:bg-fg/[0.04]",
           disabled && "opacity-50",
           remove && "pr-12",
           className,
         )}
         {...props}
       >
-        {selected && <span className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-fg" aria-hidden="true" />}
+        {selected && !anchored && (
+          <span className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-fg" aria-hidden="true" />
+        )}
         {children}
         {selected && !disabled && !remove && (
           <span className="shrink-0 text-xs text-fg-subtle pointer-coarse:hidden" aria-hidden="true">
@@ -311,7 +373,8 @@ export function PaletteOption({
         <div
           aria-hidden="true"
           className={cn(
-            "absolute inset-y-0 right-3 flex items-center opacity-0 group-hover/palette-option:opacity-100 pointer-coarse:opacity-100",
+            "absolute inset-y-0 flex items-center opacity-0 group-hover/palette-option:opacity-100 pointer-coarse:opacity-100",
+            anchored ? "right-1" : "right-3",
             selected && "opacity-100",
           )}
         >

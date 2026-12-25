@@ -25,6 +25,7 @@ export { DateField, dateFieldOrder, daysInMonth, splitDateValue } from "./DateFi
 export { SearchField } from "./SearchField";
 export { TextArea } from "./TextArea";
 export { Select } from "./Select";
+export { TitleButton } from "./TitleButton";
 export { Skeleton } from "./Skeleton";
 export { Toggle } from "./Toggle";
 export { IconButton, iconButtonClassName } from "./IconButton";

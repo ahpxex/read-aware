@@ -1,9 +1,9 @@
 import { useRef, useEffect, useLayoutEffect, useId, useCallback, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CaretDown } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { SelectCaret, titleTriggerClassName } from "./lib/select-trigger";
 import { safeViewport } from "./lib/safe-viewport";
 import { resolveVerticalPlacement } from "./lib/useVerticalPlacement";
 import { ScrollArea } from "./ScrollArea";
@@ -289,10 +289,9 @@ export function Select({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "flex touch-target items-center bg-transparent text-left outline-none",
             variant === "title"
-              ? "h-9 max-w-full rounded-control font-serif text-xl focus-visible:ring-1 focus-visible:ring-fg"
-              : "w-full justify-between font-sans text-base",
+              ? titleTriggerClassName
+              : "flex w-full touch-target items-center justify-between bg-transparent text-left font-sans text-base outline-none",
             isPlaceholder ? "text-fg-subtle" : "text-fg",
             disabled && "cursor-not-allowed opacity-50",
             variant === "underline" &&
@@ -305,11 +304,7 @@ export function Select({
           )}
         >
           <span className="truncate">{displayText}</span>
-          <CaretDown
-            size={variant === "title" ? 14 : 16}
-            weight="bold"
-            className={cn("ml-2 shrink-0 text-fg-subtle transition-transform", open && "rotate-180")}
-          />
+          <SelectCaret open={open} size={variant === "title" ? 14 : 16} />
         </button>
 
         {open &&

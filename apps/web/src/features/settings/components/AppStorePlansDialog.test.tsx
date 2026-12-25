@@ -105,6 +105,18 @@ test("bought while the relay is away: the reader is told the plan follows, and n
   expect(app.native.callsTo("app_store_finish")).toEqual([]);
 });
 
+test("a purchase the relay refuses is not called active", async () => {
+  claim = async () => {
+    throw new RelayError(400, "not signed by the App Store");
+  };
+  await app.user.click(await enabled("Subscribe to Pro"));
+
+  expect(await app.screen.findByText(/couldn't confirm it/)).toBeDefined();
+  expect(app.screen.queryByText("Your plan is active.")).toBeNull();
+  expect(app.native.callsTo("app_store_finish")).toEqual([]);
+  expect(app.screen.getByRole("dialog", { name: "ReadAware plans" })).toBeDefined();
+});
+
 test("closing Apple's sheet changes nothing, and a purchase someone must approve says so", async () => {
   app.native.answer("app_store_purchase", null);
   await app.user.click(await enabled("Subscribe to Pro"));

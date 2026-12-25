@@ -282,6 +282,7 @@
     "appStoreUnavailable": "App Store сейчас недоступен. Повторите попытку чуть позже.",
     "appStorePurchaseFailed": "App Store не смог завершить покупку. Попробуйте ещё раз.",
     "appStoreClaimed": "Эта подписка App Store принадлежит другому аккаунту ReadAware. Войдите в него, чтобы ею пользоваться.",
+    "appStoreUnconfirmed": "Подписка есть в App Store, но ReadAware не смог её подтвердить. Обновите ReadAware и выберите «Восстановить покупки».",
     "signInSheetFailed": "Вход не завершён. Попробуйте ещё раз.",
     "aiConsentRequired": "ReadAware нужно ваше разрешение, чтобы отправлять текст ИИ-сервису. Повторите попытку и нажмите «Разрешить».",
     "pluginWithdrawn": "Этот плагин отозван из каталога, поэтому ReadAware больше его не запускает."

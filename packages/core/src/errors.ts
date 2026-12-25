@@ -111,6 +111,8 @@ export const ERR_APP_STORE_UNAVAILABLE = "app-store/unavailable";
 export const ERR_APP_STORE_PURCHASE_FAILED = "app-store/purchase-failed";
 /** The relay already gave this subscription to another ReadAware account; it stays there. */
 export const ERR_APP_STORE_CLAIMED = "app-store/claimed-by-another";
+/** The relay does not take the App Store's transaction for one of its plans. It stays unfinished, for a newer app or relay. */
+export const ERR_APP_STORE_UNCONFIRMED = "app-store/unconfirmed";
 /** The system's sign-in sheet (Sign in with Apple, or a website's sign-in) failed before it answered. */
 export const ERR_SIGN_IN_SHEET_FAILED = "sign-in/sheet-failed";
 /** The app chosen to receive selected text (an Android text processor) is no

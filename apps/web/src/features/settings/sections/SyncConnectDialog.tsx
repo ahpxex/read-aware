@@ -290,7 +290,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
         </div>
       ) : current === "signIn" ? (
         <div className="mt-4 space-y-4">
-          <Caption className="text-fg-muted">{t("syncConnect.signIn.lead")}</Caption>
+          <Caption className="block text-fg-muted">{t("syncConnect.signIn.lead")}</Caption>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
               variant="outline"

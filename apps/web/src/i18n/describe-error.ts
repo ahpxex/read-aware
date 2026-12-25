@@ -83,6 +83,7 @@ import {
   ERR_APP_STORE_CLAIMED,
   ERR_APP_STORE_PURCHASE_FAILED,
   ERR_APP_STORE_UNAVAILABLE,
+  ERR_APP_STORE_UNCONFIRMED,
   ERR_PLUGIN_WITHDRAWN,
   ERR_SIGN_IN_SHEET_FAILED,
   errorCode,
@@ -390,6 +391,7 @@ const CODE_COPY: Record<string, CopyEntry> = {
   [ERR_APP_STORE_UNAVAILABLE]: { key: "appStoreUnavailable", retryable: true },
   [ERR_APP_STORE_PURCHASE_FAILED]: { key: "appStorePurchaseFailed", retryable: true },
   [ERR_APP_STORE_CLAIMED]: { key: "appStoreClaimed", retryable: false, action: ACCOUNT },
+  [ERR_APP_STORE_UNCONFIRMED]: { key: "appStoreUnconfirmed", retryable: false },
   [ERR_SIGN_IN_SHEET_FAILED]: { key: "signInSheetFailed", retryable: true },
   [ERR_PLUGIN_WITHDRAWN]: { key: "pluginWithdrawn", retryable: false },
   // Asking again shows the question again.

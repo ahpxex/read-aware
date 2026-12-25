@@ -117,7 +117,7 @@ export function AppStorePlansView({
         </ul>
       )}
       <p className="text-caption leading-relaxed text-fg-muted">{t("appStorePlans.terms")}</p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-caption">
         <a className={linkClassName} href={TERMS_URL} onClick={openLink}>
           {t("appStorePlans.termsLink")}
         </a>
@@ -125,7 +125,7 @@ export function AppStorePlansView({
           {t("appStorePlans.privacyLink")}
         </a>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 pb-1">
         <Button size="sm" variant="outline" disabled={work !== null} onClick={onRestore}>
           {work === "restore" ? t("appStorePlans.working") : t("appStorePlans.restore")}
         </Button>

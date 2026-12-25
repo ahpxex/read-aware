@@ -9,7 +9,7 @@
  * the next successful sync when a delivery failed. The plans dialog delivers
  * by itself what the reader just bought or restored.
  */
-import { ERR_APP_STORE_CLAIMED } from "@read-aware/core";
+import { AppError, ERR_APP_STORE_CLAIMED, ERR_APP_STORE_UNCONFIRMED } from "@read-aware/core";
 import {
   appStoreTransactions,
   finishAppStoreTransactions,
@@ -43,7 +43,8 @@ const relayConnected = () => {
  * Deliver what the App Store holds, and `bought` with it, to the signed-in
  * account. Resolves to how many subscriptions the relay accepted for it. A
  * subscription that belongs to another ReadAware account stays there and fails
- * with `app-store/claimed-by-another` when `asked`, the reader waiting for it.
+ * with `app-store/claimed-by-another` when `asked`, the reader waiting for it;
+ * so does one the relay refuses, with `app-store/unconfirmed`.
  */
 export function deliverAppStoreTransactions(
   options: { bought?: AppStoreTransaction; asked?: boolean } = {},
@@ -68,6 +69,7 @@ async function deliver({ bought, asked = false }: { bought?: AppStoreTransaction
   const delivered: string[] = [];
   let accepted = 0;
   let elsewhere: unknown = null;
+  let refused: unknown = null;
   let failure: unknown = null;
   for (const transaction of due) {
     if (generation !== getSyncConnectionGeneration()) break;
@@ -87,6 +89,8 @@ async function deliver({ bought, asked = false }: { bought?: AppStoreTransaction
         // version of the app or the relay can still take it.
         log.error("the relay refused an App Store transaction", error);
         seen.add(transaction.signed);
+        // What was just bought counts by itself, whatever else was accepted.
+        if (!bought || transaction.id === bought.id) refused = error;
       } else {
         failure ??= error;
       }
@@ -101,6 +105,9 @@ async function deliver({ bought, asked = false }: { bought?: AppStoreTransaction
   if (accepted > 0) await refreshSyncAccountInfo();
   if (failure) throw failure;
   if (asked && accepted === 0 && elsewhere) throw elsewhere;
+  if (asked && refused && (bought || accepted === 0)) {
+    throw new AppError(ERR_APP_STORE_UNCONFIRMED, "the relay refused the App Store transaction", { cause: refused });
+  }
   return accepted;
 }
 

@@ -6,7 +6,7 @@
  * because the App Store has already charged for it.
  */
 import { useEffect, useState } from "react";
-import type { BillingPlanId } from "@read-aware/core";
+import { AppError, type BillingPlanId } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { describeError, useTranslation } from "@/i18n";
 import {
@@ -84,7 +84,7 @@ export function useAppStorePlans(open: boolean) {
         await deliverAppStoreTransactions({ bought: bought.transaction, asked: true });
       } catch (error) {
         // Refused for good says why; anything else is delivered later.
-        if (error instanceof RelayError && error.code) throw error;
+        if (error instanceof AppError || (error instanceof RelayError && error.code)) throw error;
         log.warn("the purchase waits for the relay", error);
         toast({ variant: "success", description: t("appStorePlans.purchasedLater") });
         done = true;

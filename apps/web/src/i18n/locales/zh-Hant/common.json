@@ -282,6 +282,7 @@
     "appStoreUnavailable": "暫時無法連線到 App Store，請稍後再試。",
     "appStorePurchaseFailed": "App Store 未能完成購買，請重試。",
     "appStoreClaimed": "這份 App Store 訂閱屬於另一個 ReadAware 帳號，請登入該帳號使用。",
+    "appStoreUnconfirmed": "App Store 裡有你的訂閱，但 ReadAware 未能確認它。請更新 ReadAware，然後點「恢復購買」。",
     "signInSheetFailed": "登入未完成，請重試。",
     "aiConsentRequired": "向你的 AI 服務傳送文字前，ReadAware 需要你的許可。請重試並選擇「允許」。",
     "pluginWithdrawn": "此外掛已從市集下架，ReadAware 不再執行它。"

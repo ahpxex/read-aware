@@ -282,6 +282,7 @@
     "appStoreUnavailable": "Der App Store ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
     "appStorePurchaseFailed": "Der App Store konnte den Kauf nicht abschließen. Versuche es noch einmal.",
     "appStoreClaimed": "Dieses App-Store-Abo gehört zu einem anderen ReadAware-Konto. Melde dich dort an, um es zu nutzen.",
+    "appStoreUnconfirmed": "Dein Abo ist im App Store vorhanden, aber ReadAware konnte es nicht bestätigen. Aktualisiere ReadAware und wähle dann „Käufe wiederherstellen“.",
     "signInSheetFailed": "Die Anmeldung wurde nicht abgeschlossen. Versuche es noch einmal.",
     "aiConsentRequired": "Bevor ReadAware Text an deinen KI-Dienst sendet, braucht es deine Erlaubnis. Versuche es erneut und wähle „Erlauben“.",
     "pluginWithdrawn": "Dieses Plugin wurde aus dem Marktplatz zurückgezogen und wird von ReadAware nicht mehr ausgeführt."

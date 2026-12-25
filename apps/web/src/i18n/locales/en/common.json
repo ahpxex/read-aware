@@ -282,6 +282,7 @@
     "appStoreUnavailable": "The App Store can't be reached right now. Try again in a moment.",
     "appStorePurchaseFailed": "The App Store couldn't complete the purchase. Try again.",
     "appStoreClaimed": "This App Store subscription belongs to another ReadAware account. Sign in to that account to use it.",
+    "appStoreUnconfirmed": "The App Store has your subscription, but ReadAware couldn't confirm it. Update ReadAware, then choose Restore purchases.",
     "signInSheetFailed": "Signing in didn't finish. Try again.",
     "aiConsentRequired": "ReadAware needs your permission before it sends text to your AI service. Try again and choose Allow.",
     "pluginWithdrawn": "This plugin was withdrawn from the marketplace, so ReadAware no longer runs it."

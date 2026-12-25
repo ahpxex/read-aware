@@ -4,7 +4,7 @@
  * which transactions are claimed, finished and tried again.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { ERR_APP_STORE_CLAIMED, syncPlan } from "@read-aware/core";
+import { ERR_APP_STORE_CLAIMED, ERR_APP_STORE_UNCONFIRMED, syncPlan } from "@read-aware/core";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { standInIPhone } from "@tests/helpers/ios-device";
@@ -99,6 +99,17 @@ test("a transaction the relay refuses is kept by the App Store and not sent agai
   expect(await deliverAppStoreTransactions()).toBe(0);
   expect(claims).toEqual(["jws-1"]);
   expect(finished()).toEqual([]);
+  await expect(deliverAppStoreTransactions({ asked: true })).rejects.toMatchObject({ code: ERR_APP_STORE_UNCONFIRMED });
+});
+
+test("a refused purchase fails even when an older subscription is accepted", async () => {
+  claim = async (signed) => {
+    if (signed === "jws-9") throw new RelayError(400, "not a plan");
+  };
+  await expect(deliverAppStoreTransactions({ bought: transaction("9"), asked: true })).rejects.toMatchObject({
+    code: ERR_APP_STORE_UNCONFIRMED,
+  });
+  expect(finished()).toEqual([["1"]]);
 });
 
 test("signed out, or on another platform, nothing is read from the App Store", async () => {

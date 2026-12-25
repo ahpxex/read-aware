@@ -282,6 +282,7 @@
     "appStoreUnavailable": "L’App Store est injoignable pour le moment. Réessayez dans un instant.",
     "appStorePurchaseFailed": "L’App Store n’a pas pu finaliser l’achat. Réessayez.",
     "appStoreClaimed": "Cet abonnement App Store appartient à un autre compte ReadAware. Connectez-vous à ce compte pour l’utiliser.",
+    "appStoreUnconfirmed": "L’App Store a bien votre abonnement, mais ReadAware n’a pas pu le confirmer. Mettez ReadAware à jour, puis choisissez « Restaurer les achats ».",
     "signInSheetFailed": "La connexion n’a pas abouti. Réessayez.",
     "aiConsentRequired": "ReadAware a besoin de votre autorisation avant d’envoyer du texte à votre service d’IA. Réessayez et choisissez Autoriser.",
     "pluginWithdrawn": "Cette extension a été retirée du marché ; ReadAware ne l’exécute plus."

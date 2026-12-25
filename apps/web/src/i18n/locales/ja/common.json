@@ -282,6 +282,7 @@
     "appStoreUnavailable": "App Store に接続できません。しばらくしてからもう一度お試しください。",
     "appStorePurchaseFailed": "App Store で購入を完了できませんでした。もう一度お試しください。",
     "appStoreClaimed": "この App Store サブスクリプションは別の ReadAware アカウントのものです。そのアカウントでサインインしてください。",
+    "appStoreUnconfirmed": "App Store にサブスクリプションはありますが、ReadAware で確認できませんでした。ReadAware をアップデートしてから「購入を復元」を選んでください。",
     "signInSheetFailed": "サインインが完了しませんでした。もう一度お試しください。",
     "aiConsentRequired": "AI サービスにテキストを送る前に、許可が必要です。もう一度試して「許可」を選んでください。",
     "pluginWithdrawn": "このプラグインはマーケットプレイスから取り下げられたため、ReadAware では動作しません。"

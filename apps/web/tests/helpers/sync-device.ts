@@ -161,8 +161,10 @@ export async function installSyncDevice(
     .answer("sync_outbox_blobs", () => [])
     .answer("sync_quota_rejected_blobs", () => [])
     .answer("sync_released_blobs", () => [])
-    .answer("sync_reverify_relay_blobs", () => 0)
-    .answer("sync_blobs_deleted_remotely", () => 0)
+    .answer("sync_apply_blob_deletions", ({ cursor }: { cursor: number }) => {
+      cursors.set("blob-deletions", { remoteCursor: String(cursor), hlc: null });
+      return 0;
+    })
     .answer("sync_backfill_status", () => null)
     .answer("checkpoint_schema_version", 1)
     .answer("checkpoint_maintain", () => null)
@@ -198,8 +200,12 @@ export async function installSyncDevice(
     .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
     // A new connection seals the credentials this device already holds into the log.
     .answer("restored_credentials_enqueue_current", null)
-    // A file fetched from the relay is stored by the test (`put_blob`, the
-    // download commands) and then not owed back to it.
+    // A file fetched from the relay is stored by the test (the download
+    // commands), compared with what the device had heard before.
+    .answer("blob_download_basis", () => ({
+      account: boundAccount,
+      deletions: cursors.get("blob-deletions")?.remoteCursor ?? null,
+    }))
     .answer("sync_mark_blobs_pushed", null);
 
   // The secret snapshot outlives a test: this device starts without

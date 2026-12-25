@@ -143,19 +143,17 @@ pub async fn sync_outbox_blobs(
     .await
 }
 
-/// Also the "don't re-push what we just downloaded" switch: after a lazy blob
-/// fetch lands through `put_blob` (which enqueues it), the puller immediately
-/// marks it synced.
+/// The relay holds these bytes.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_blobs_pushed(
-    keys: Vec<String>,
+    blobs: Vec<BlobVersion>,
     app: tauri::AppHandle,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("sync_mark_blobs_pushed", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
-        sync_mark_blobs_inner(&mut conn, &keys, "synced", None)
+        sync_settle_blobs_inner(&mut conn, &blobs, "synced", None)
     })
     .await
 }
@@ -167,14 +165,14 @@ pub async fn sync_mark_blobs_pushed(
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_blobs_rejected(
-    keys: Vec<String>,
+    blobs: Vec<BlobVersion>,
     error: String,
     app: tauri::AppHandle,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("sync_mark_blobs_rejected", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
-        sync_mark_blobs_inner(&mut conn, &keys, "rejected", Some(&error))
+        sync_settle_blobs_inner(&mut conn, &blobs, "rejected", Some(&error))
     })
     .await
 }
@@ -238,30 +236,20 @@ pub async fn sync_mark_blobs_released(
     .await
 }
 
-/// The relay's deletion feed: keys still named here go back to verification.
+/// A page of the relay's deletion feed, applied with its cursor: keys still
+/// named here go back to verification (blob_reclaim.rs).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn sync_blobs_deleted_remotely(
+pub async fn sync_apply_blob_deletions(
     keys: Vec<String>,
+    missed: bool,
+    cursor: i64,
     app: tauri::AppHandle,
 ) -> Result<i64, CommandError> {
-    crate::storage::blocking("sync_blobs_deleted_remotely", move || {
+    crate::storage::blocking("sync_apply_blob_deletions", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
-        sync_blobs_deleted_remotely_inner(&mut conn, &keys)
-    })
-    .await
-}
-
-/// The relay's capped deletion feed dropped rows this device had not read:
-/// every key it believed the relay held goes back to verification.
-#[crate::ipc::contract]
-#[tauri::command]
-pub async fn sync_reverify_relay_blobs(app: tauri::AppHandle) -> Result<i64, CommandError> {
-    crate::storage::blocking("sync_reverify_relay_blobs", move || {
-        let db = tauri::Manager::state::<Db>(&app);
-        let mut conn = db.0.lock()?;
-        sync_reverify_relay_blobs_inner(&mut conn)
+        sync_apply_blob_deletions_inner(&mut conn, &keys, missed, cursor)
     })
     .await
 }
@@ -269,14 +257,14 @@ pub async fn sync_reverify_relay_blobs(app: tauri::AppHandle) -> Result<i64, Com
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_mark_blobs_failed(
-    keys: Vec<String>,
+    blobs: Vec<BlobVersion>,
     error: String,
     app: tauri::AppHandle,
 ) -> Result<(), CommandError> {
     crate::storage::blocking("sync_mark_blobs_failed", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
-        sync_mark_blobs_inner(&mut conn, &keys, "failed", Some(&error))
+        sync_settle_blobs_inner(&mut conn, &blobs, "failed", Some(&error))
     })
     .await
 }
@@ -357,7 +345,7 @@ pub async fn sync_unverified_blobs(
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn sync_resolve_blobs(
-    present: Vec<String>,
+    present: Vec<BlobVersion>,
     absent: Vec<String>,
     app: tauri::AppHandle,
 ) -> Result<(), CommandError> {

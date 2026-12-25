@@ -177,9 +177,10 @@ fn a_download_resumes_where_it_stopped_and_lands_when_complete() {
             )
         };
         let commit = |token: &Value| {
+            let basis = shell.call("blob_download_basis", json!({})).unwrap();
             shell.call(
                 "blob_download_commit",
-                json!({ "key": "misc:one", "token": token, "mimeType": null }),
+                json!({ "key": "misc:one", "token": token, "mimeType": null, "basis": basis }),
             )
         };
         let first = open("v1");
@@ -200,6 +201,10 @@ fn a_download_resumes_where_it_stopped_and_lands_when_complete() {
         assert_eq!(file_count(&staged), 0);
 
         // Another version of the blob starts from nothing, and can be dropped.
+        // (With its file here, there would be nothing to download.)
+        shell
+            .call("delete_blob", json!({ "key": "misc:one" }))
+            .unwrap();
         let third = open("v1");
         raw(&third["token"], b"one").unwrap();
         seal(&third["token"], 0).unwrap();
@@ -210,7 +215,7 @@ fn a_download_resumes_where_it_stopped_and_lands_when_complete() {
         seal(&other["token"], 0).unwrap();
         assert!(commit(&other["token"]).is_err());
         assert_eq!(open("v2")["nextPart"], 0);
-        assert_eq!(blob(&shell, "misc:one"), b"part one, part two");
+        assert!(blob(&shell, "misc:one").is_empty());
         shell
             .call("blob_download_discard", json!({ "key": "misc:one" }))
             .unwrap();

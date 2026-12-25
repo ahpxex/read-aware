@@ -18,6 +18,8 @@ import { RelayError } from "./relay-client";
 import {
   createSyncEngine,
   type BackfillStatus,
+  type BlobDownloadBasis,
+  type BlobVersion,
   type CheckpointInfo,
   type MergeReport,
   type SyncCycleProgress,
@@ -80,6 +82,15 @@ export function fakeDevice() {
   const releasedKeys = new Set<string>();
   const referenced = new Set<string>();
   let blobDeletionsCursor = 0;
+  /** The bytes a blob holds, as an answer from the relay names them. */
+  const versionOf = (key: string): BlobVersion => {
+    const bytes = blobs.get(key);
+    return { key, sha256: bytes ? digest(bytes) : null };
+  };
+  /** An answer about bytes since replaced changes nothing (`sync_settle_blobs_inner`). */
+  const current = (answered: BlobVersion[]) =>
+    answered.filter(({ key, sha256 }) => blobs.has(key) && versionOf(key).sha256 === sha256).map(({ key }) => key);
+  const downloadBasis = (): BlobDownloadBasis => ({ account: null, deletions: String(blobDeletionsCursor) });
   const settleSeqs = (events: PlainEvent[], seqs?: number[]) => {
     if (!seqs) return;
     events.forEach((event, i) => {
@@ -181,10 +192,10 @@ export function fakeDevice() {
       return ids.length;
     },
     async unverifiedBlobs(limit) {
-      return [...unverifiedBlobs].slice(0, limit).map(([key, byteSize]) => ({ key, byteSize }));
+      return [...unverifiedBlobs].slice(0, limit).map(([key, byteSize]) => ({ ...versionOf(key), byteSize }));
     },
     async resolveBlobs(present, absent) {
-      for (const k of present) {
+      for (const k of current(present)) {
         unverifiedBlobs.delete(k);
         blobStates.set(k, "synced");
       }
@@ -313,21 +324,21 @@ export function fakeDevice() {
       cursor = next;
     },
     async outboxBlobs(limit) {
-      return [...blobOutbox].slice(0, limit).map((key) => ({ key }));
+      return [...blobOutbox].slice(0, limit).map(versionOf);
     },
-    async markBlobsPushed(keys) {
-      for (const k of keys) {
+    async markBlobsPushed(answered) {
+      for (const k of current(answered)) {
         blobOutbox.delete(k);
         blobStates.set(k, "synced");
       }
     },
-    async markBlobsFailed(keys, error) {
-      for (const k of keys) {
+    async markBlobsFailed(answered, error) {
+      for (const k of current(answered)) {
         blobStates.set(k, `failed: ${error}`);
       }
     },
-    async markBlobsRejected(keys, error) {
-      for (const k of keys) {
+    async markBlobsRejected(answered, error) {
+      for (const k of current(answered)) {
         blobOutbox.delete(k);
         blobStates.set(k, `rejected: ${error}`);
       }
@@ -353,14 +364,14 @@ export function fakeDevice() {
       controls.rangeReads.push({ key: k, offset, length });
       return (blobs.get(k) ?? new Uint8Array(0)).slice(offset, offset + length);
     },
-    async writeBlob(k, bytes) {
-      blobs.set(k, bytes);
-      blobOutbox.add(k); // a local write enqueues, exactly like put_blob
+    async blobDownloadBasis() {
+      return downloadBasis();
     },
-    async openBlobDownload(k, partCount, version) {
+    async openBlobDownload(k, partCount, version, basis) {
       // Mirrors the native staging (storage/blob_downloads.rs): verified
       // parts persist across attempts for the same part count and version,
-      // commit lands through the same enqueue as writeBlob.
+      // and a commit lands bytes the relay is known to hold, unless they are
+      // no longer missing here.
       let staged = downloads.get(k);
       if (!staged || staged.partCount !== partCount || staged.version !== version) {
         staged = { partCount, version, parts: [] };
@@ -374,6 +385,11 @@ export function fakeDevice() {
           session.parts.push(bytes);
         },
         async commit() {
+          const derived = k.startsWith("snapshot:");
+          if (!derived && (blobs.has(k) || (releasedKeys.has(k) && !referenced.has(k)))) {
+            downloads.delete(k);
+            return false;
+          }
           if (session.parts.length !== session.partCount) throw new Error("incomplete download");
           const total = session.parts.reduce((sum, c) => sum + c.length, 0);
           const joined = new Uint8Array(total);
@@ -384,7 +400,11 @@ export function fakeDevice() {
           }
           downloads.delete(k);
           blobs.set(k, joined);
-          blobOutbox.add(k);
+          blobOutbox.delete(k);
+          if (derived) return true;
+          if (downloadBasis().deletions === basis.deletions) blobStates.set(k, "synced");
+          else unverifiedBlobs.set(k, joined.length);
+          return true;
         },
       };
     },
@@ -397,9 +417,11 @@ export function fakeDevice() {
     async markBlobsReleased(keys) {
       for (const k of keys) releasedKeys.delete(k);
     },
-    async blobsDeletedRemotely(keys) {
+    async applyBlobDeletions(keys, missed, nextCursor) {
+      blobDeletionsCursor = nextCursor;
+      const held = () => [...blobs.keys()].filter((k) => blobStates.get(k) === "synced" || unverifiedBlobs.has(k));
       let reverified = 0;
-      for (const k of keys) {
+      for (const k of missed ? held() : keys) {
         const bytes = blobs.get(k);
         const state = blobStates.get(k);
         if (!bytes || blobOutbox.has(k)) continue;
@@ -415,15 +437,8 @@ export function fakeDevice() {
       }
       return reverified;
     },
-    async reverifyRelayBlobs() {
-      const held = [...blobs.keys()].filter((k) => blobStates.get(k) === "synced" || unverifiedBlobs.has(k));
-      return store.blobsDeletedRemotely(held);
-    },
     async blobDeletionsCursor() {
       return blobDeletionsCursor;
-    },
-    async setBlobDeletionsCursor(next) {
-      blobDeletionsCursor = next;
     },
     async touch() {},
   };

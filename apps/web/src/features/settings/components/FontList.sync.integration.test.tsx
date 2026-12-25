@@ -71,7 +71,10 @@ beforeEach(async () => {
         : [],
     )
     .answer("user_font_blob_backlog", () => (known() && !landed ? [{ fontId: FONT.id, blobKey: FONT.blobKey }] : []))
-    .answer("put_blob", () => {
+    .answer("blob_download_open", () => ({ token: "download-1", nextPart: 0 }))
+    .answer("blob_download_append_raw", null)
+    .answer("blob_download_seal_part", null)
+    .answer("blob_download_commit", () => {
       landed = true;
       return { sha256: "a".repeat(64), byteSize: 40 * 1024 };
     })

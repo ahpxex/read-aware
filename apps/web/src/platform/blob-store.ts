@@ -228,13 +228,24 @@ async function putBlobChunkedRaw(key: string, data: Uint8Array, mimeType?: strin
  * failure part-way. Each part crosses in slices (raw bodies on desktop, base64
  * on mobile, like the uploads above) and is then sealed, which is what a later
  * attempt resumes from. `nextPart` is where an earlier attempt left off.
- * Commit lands through `register_blob_inner` (registers the blob and queues
- * it like any local write); the staging itself lives outside the library.
+ * Commit lands through `register_blob_inner` as bytes the relay holds; the
+ * staging itself lives outside the library.
  */
+/** What this device had heard of the relay's copies before it asked for one;
+ *  a download's commit is compared with it. */
+export type DesktopBlobDownloadBasis = {
+  account: string | null;
+  deletions: string | null;
+};
+
+export const desktopBlobDownloadBasis = (): Promise<DesktopBlobDownloadBasis> =>
+  invoke<DesktopBlobDownloadBasis>("blob_download_basis");
+
 export type DesktopBlobDownload = {
   readonly nextPart: number;
   appendPart(index: number, bytes: Uint8Array): Promise<void>;
-  commit(mimeType?: string): Promise<BlobPutResult>;
+  /** Null, and nothing stored, when the bytes are no longer missing here. */
+  commit(mimeType?: string): Promise<BlobPutResult | null>;
 };
 
 /** Must match `BLOB_DOWNLOAD_TOKEN_HEADER` in commands/blobs.rs. */
@@ -245,7 +256,8 @@ const BLOB_DOWNLOAD_TOKEN_HEADER = "x-blob-download-token";
 export async function openDesktopBlobDownload(
   key: string,
   partCount: number,
-  version: string | null = null,
+  version: string | null,
+  basis: DesktopBlobDownloadBasis,
 ): Promise<DesktopBlobDownload> {
   // Opening may take over the staging of an earlier attempt; it touches no
   // library state, but it is admitted like the writes it leads to.
@@ -275,7 +287,7 @@ export async function openDesktopBlobDownload(
     },
     commit(mimeType) {
       return runDomainWrite(() =>
-        invoke<BlobPutResult>("blob_download_commit", { key, token, mimeType: mimeType ?? null }),
+        invoke<BlobPutResult | null>("blob_download_commit", { key, token, mimeType: mimeType ?? null, basis }),
       );
     },
   };

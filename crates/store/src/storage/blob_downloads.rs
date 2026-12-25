@@ -7,7 +7,11 @@
 //! A download that fails part-way (network, a phone sent to the background, a
 //! killed process) resumes at the first part it does not have. Only a commit
 //! moves the file into the blob store and registers it, through the same
-//! registry path as every other local write.
+//! registry path as every other local write. While the relay was being read, the
+//! reader may have chosen another file or removed the book, and the relay's copy
+//! may have been deleted: a commit asks again whether the bytes are missing, and
+//! compares what it had heard of the relay before the first request
+//! ([`BlobDownloadBasis`]).
 //!
 //! Layout under `<data_dir>/blob-downloads/`, per blob key:
 //!   `<file name>.part`  the plaintext of the sealed parts so far
@@ -22,6 +26,7 @@
 //! device-local scratch: neither the library database nor a backup knows it.
 use super::*;
 use crate::error::CommandError;
+use rusqlite::OptionalExtension;
 use schemars::JsonSchema;
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
@@ -49,6 +54,53 @@ struct Progress {
 pub struct BlobDownloadStart {
     pub token: String,
     pub next_part: u32,
+}
+
+/// Which relay copies this device had heard of when it asked for a blob: the
+/// account its bookkeeping was about, and how far the relay's deletion feed was
+/// read (specs/sync/device-blobs.qnt).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BlobDownloadBasis {
+    account: Option<String>,
+    deletions: Option<String>,
+}
+
+pub fn blob_download_basis_inner(conn: &Connection) -> Result<BlobDownloadBasis, CommandError> {
+    let account = conn
+        .query_row(
+            "SELECT bookkeeping_account_id FROM sync_profile WHERE id = 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten();
+    Ok(BlobDownloadBasis {
+        account,
+        deletions: sync_cursor_get_inner(conn, BLOB_DELETIONS_FEED)?
+            .and_then(|cursor| cursor.remote_cursor),
+    })
+}
+
+/// Whether the reader's copy of `key` is still to be filled in. A caller finds
+/// the file missing and then asks for it, and by the time the bytes are here
+/// the reader may have chosen another file, which nothing downloaded may
+/// replace, or removed the book, whose file would stay on disk and on the relay
+/// with nobody left to delete it. A blob removed and since named again (a font
+/// another device imported) is fetched on purpose.
+fn still_missing(conn: &Connection, data_dir: &Path, key: &str) -> Result<bool, CommandError> {
+    if get_blob_record_inner(conn, data_dir, key)?.is_some() {
+        return Ok(false);
+    }
+    let removed = conn
+        .query_row(
+            "SELECT deleted_at IS NOT NULL FROM blob_objects WHERE key = ?1",
+            params![key],
+            |row| row.get(0),
+        )
+        .optional()?
+        .unwrap_or(false);
+    Ok(!removed || blob_reclaim::blob_key_referenced(conn, key)?)
 }
 
 /// The open download sessions, one per blob key. A second open of a key
@@ -219,20 +271,32 @@ impl BlobDownloads {
         )
     }
 
-    /// Move a complete download into the blob store and register it like any
-    /// local write. A staging file that disagrees with its progress is
-    /// discarded and refused, so the next attempt starts clean.
+    /// Move a complete download into the blob store and register it as bytes
+    /// the relay holds — to be asked again if a deletion was read since
+    /// `basis`. `None`, and the staged bytes dropped, when they are no longer
+    /// missing here ([`still_missing`]). A staging file that disagrees with
+    /// its progress is discarded and refused, so the next attempt starts
+    /// clean.
     pub fn commit(
         &self,
-        conn: &Connection,
+        conn: &mut Connection,
         data_dir: &Path,
         key: &str,
         token: &str,
         mime_type: Option<&str>,
-    ) -> Result<BlobPutResult, CommandError> {
+        basis: &BlobDownloadBasis,
+    ) -> Result<Option<BlobPutResult>, CommandError> {
         let mut sessions = self.sessions()?;
         Self::require(&sessions, key, token)?;
         let (part_path, progress_path) = staging_paths(data_dir, key);
+        // Derived files (a checkpoint) are never the reader's: the newest wins.
+        let (_, sync_required) = blob_kind(key);
+        if sync_required && !still_missing(conn, data_dir, key)? {
+            sessions.remove(key);
+            remove_if_present(&part_path)?;
+            remove_if_present(&progress_path)?;
+            return Ok(None);
+        }
         let progress = read_progress(&progress_path);
         let complete = progress.as_ref().is_some_and(|progress| {
             progress.parts_done == progress.part_count
@@ -251,7 +315,20 @@ impl BlobDownloads {
         super::book_storage::relocate_file(&part_path, &place.file(data_dir, key))?;
         remove_if_present(&progress_path)?;
         sessions.remove(key);
-        register_blob_inner(conn, key, mime_type, byte_size, sha256, &place)
+        // One transaction: registered alone, the bytes would owe the relay an
+        // upload of what just came from it.
+        let tx = conn.transaction()?;
+        let put = register_blob_inner(&tx, key, mime_type, byte_size, sha256, &place)?;
+        if sync_required {
+            let state = if *basis == blob_download_basis_inner(&tx)? {
+                "synced"
+            } else {
+                "unverified"
+            };
+            write_blob_state(&tx, key, state, None)?;
+        }
+        tx.commit()?;
+        Ok(Some(put))
     }
 
     /// Drop the staged download of `key`, whoever holds it.

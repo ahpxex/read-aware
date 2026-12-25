@@ -563,7 +563,8 @@ describe("two devices through one relay", () => {
     const engine = engineFor(a, swapping, key, { blobChunkBytes: 16 });
     expect(await engine.syncBlobsOnce()).toBe(0);
     expect(relay.shelf.has("bookfile:big")).toBe(false);
-    expect(a.blobStates.get("bookfile:big")).toContain("failed");
+    // What came of the old content's upload is not recorded for the new one.
+    expect(a.blobStates.get("bookfile:big")).toBeUndefined();
     expect(await engine.syncBlobsOnce()).toBe(1);
 
     const b = fakeDevice();
@@ -651,7 +652,7 @@ describe("two devices through one relay", () => {
     a.putLocalBlob("bookfile:b1", new Uint8Array(40)); // seals to 81
     a.putLocalBlob("cover:b1", new Uint8Array(10)); // seals to 51
     a.putLocalBlob("bookfile:b2", new Uint8Array(20)); // seals to 61
-    await a.store.markBlobsRejected(["bookfile:b1", "cover:b1", "bookfile:b2"], "sync/quota");
+    await a.store.markBlobsRejected(await a.store.outboxBlobs(10), "sync/quota");
     // 120 bytes of room: the cover (51) and then b2 (61) fit; b1 (81) does not.
     expect(await engineFor(a, quota).syncBlobsOnce()).toBe(2);
     expect(a.blobStates.get("cover:b1")).toBe("synced");
@@ -800,6 +801,137 @@ describe("two devices through one relay", () => {
     const outcome = await engineFor(a, relay, key, { blobBatchSize: 2 }).syncOnce();
     expect(outcome).toMatchObject({ blobs: 0, moreBlobs: false });
     expect(a.blobOutbox.size).toBe(3);
+  });
+});
+
+// Orders of steps specs/sync/device-blobs.qnt found, each replayed once;
+// sync-interleaving.test.ts looks for more.
+describe("a file that changes while the relay is asked about it", () => {
+  const OLD = new Uint8Array(12).fill(1);
+  const NEW = new Uint8Array(12).fill(2);
+
+  /** `relay`, with `meanwhile` happening once before `call`'s answer arrives. */
+  function during(relay: RealRelay, call: "putBlob" | "headBlob" | "getBlobVersioned", meanwhile: () => unknown) {
+    let happened = false;
+    const original = relay[call] as (...args: unknown[]) => Promise<unknown>;
+    const asked = async (...args: unknown[]) => {
+      const settled = await original(...args).then(
+        (value) => () => value,
+        (error: unknown) => () => {
+          throw error;
+        },
+      );
+      if (!happened) {
+        happened = true;
+        await meanwhile();
+      }
+      return settled();
+    };
+    return { ...relay, [call]: asked } as SyncRelayApi;
+  }
+
+  test("a cover chosen while the previous one is stored still goes to the relay", async () => {
+    const relay = await realRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("cover:b1", OLD);
+    const engine = engineFor(
+      a,
+      during(relay, "putBlob", () => a.putLocalBlob("cover:b1", NEW)),
+    );
+    await engine.syncOnce();
+    expect(a.blobOutbox.has("cover:b1")).toBe(true);
+    await engine.syncOnce();
+
+    const b = fakeDevice();
+    expect(await engineFor(b, relay).fetchBlob("cover:b1")).toBe("fetched");
+    expect(b.blobs.get("cover:b1")).toEqual(NEW);
+  });
+
+  test("a cover chosen while the previous one is refused is not refused with it", async () => {
+    const relay = await realRelay({ config: { maxAccountBlobBytes: 100 } });
+    const a = fakeDevice();
+    a.putLocalBlob("cover:b1", new Uint8Array(200));
+    const engine = engineFor(
+      a,
+      during(relay, "putBlob", () => a.putLocalBlob("cover:b1", NEW)),
+    );
+    await engine.syncOnce();
+    expect(a.blobStates.get("cover:b1")).toBeUndefined();
+    await engine.syncOnce();
+    expect(a.blobStates.get("cover:b1")).toBe("synced");
+  });
+
+  test("a cover chosen while the relay is asked about the previous one is sent", async () => {
+    const relay = await realRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("cover:b1", OLD);
+    await engineFor(a, relay).syncOnce();
+    a.adoptOtherAccount();
+    const engine = engineFor(
+      a,
+      during(relay, "headBlob", () => a.putLocalBlob("cover:b1", NEW)),
+    );
+    await engine.syncOnce();
+    const b = fakeDevice();
+    await engineFor(b, relay).fetchBlob("cover:b1");
+    expect(b.blobs.get("cover:b1")).toEqual(NEW);
+  });
+
+  test("a cover chosen while an older one downloads stays, and goes to the relay", async () => {
+    const relay = await realRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("cover:b1", OLD);
+    await engineFor(a, relay).syncOnce();
+
+    const b = fakeDevice();
+    const engine = engineFor(
+      b,
+      during(relay, "getBlobVersioned", () => b.putLocalBlob("cover:b1", NEW)),
+    );
+    expect(await engine.fetchBlob("cover:b1")).toBe("fetched");
+    expect(b.blobs.get("cover:b1")).toEqual(NEW);
+    expect(b.blobOutbox.has("cover:b1")).toBe(true);
+  });
+
+  test("a book removed while its file downloads, or just before, does not get it back", async () => {
+    const relay = await realRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:b1", OLD);
+    await engineFor(a, relay).syncOnce();
+
+    const b = fakeDevice();
+    b.reference("bookfile:b1");
+    const engine = engineFor(
+      b,
+      during(relay, "getBlobVersioned", () => b.releaseBlob("bookfile:b1")),
+    );
+    expect(await engine.fetchBlob("bookfile:b1")).toBe("absent");
+    expect(await engine.fetchBlob("bookfile:b1")).toBe("absent");
+    expect(b.blobs.has("bookfile:b1")).toBe(false);
+    // The relay's copy is still this device's to delete.
+    await engine.syncOnce();
+    expect(relay.shelf.has("bookfile:b1")).toBe(false);
+  });
+
+  test("a file whose deletion is read while it downloads is offered to the relay again", async () => {
+    const relay = await realRelay();
+    const a = fakeDevice();
+    a.putLocalBlob("bookfile:b1", OLD);
+    await engineFor(a, relay).syncOnce();
+
+    const b = fakeDevice();
+    b.reference("bookfile:b1");
+    const engine = engineFor(
+      b,
+      during(relay, "getBlobVersioned", async () => {
+        await relay.deleteBlob("bookfile:b1");
+        await engineFor(b, relay).syncOnce();
+      }),
+    );
+    expect(await engine.fetchBlob("bookfile:b1")).toBe("fetched");
+    await engineFor(b, relay).syncOnce();
+    expect(b.blobStates.get("bookfile:b1")).toBe("synced");
+    expect(relay.shelf.has("bookfile:b1")).toBe(true);
   });
 });
 

@@ -1,6 +1,6 @@
 use super::super::{
     apply_connection_pragmas, register_sql_functions, run_migrations, run_migrations_up_to,
-    set_projections_stale_conn, sync_mark_blobs_inner,
+    set_projections_stale_conn, sync_cursor_get_inner, sync_mark_blobs_inner,
 };
 use super::*;
 
@@ -171,7 +171,8 @@ fn nothing_is_released_while_the_log_holds_an_event_not_in_effect() {
         // in effect names, is verified rather than forgotten.
         synced(&mut conn, dir.path(), "bookfile:held");
         assert_eq!(
-            sync_blobs_deleted_remotely_inner(&mut conn, &["bookfile:held".into()]).unwrap(),
+            sync_apply_blob_deletions_inner(&mut conn, &["bookfile:held".into()], false, 1)
+                .unwrap(),
             1
         );
         assert_eq!(state(&conn, "bookfile:held").as_deref(), Some("unverified"));
@@ -226,7 +227,7 @@ fn a_remote_deletion_reverifies_what_is_still_named_and_forgets_the_rest() {
     .map(String::from)
     .to_vec();
     assert_eq!(
-        sync_blobs_deleted_remotely_inner(&mut conn, &keys).unwrap(),
+        sync_apply_blob_deletions_inner(&mut conn, &keys, false, 1).unwrap(),
         1
     );
     assert_eq!(state(&conn, "bookfile:live").as_deref(), Some("unverified"));
@@ -246,7 +247,7 @@ fn a_remote_deletion_reverifies_what_is_still_named_and_forgets_the_rest() {
     )
     .unwrap();
     assert_eq!(
-        sync_blobs_deleted_remotely_inner(&mut conn, &["bookfile:live".into()]).unwrap(),
+        sync_apply_blob_deletions_inner(&mut conn, &["bookfile:live".into()], false, 1).unwrap(),
         1
     );
     assert_eq!(state(&conn, "bookfile:live").as_deref(), Some("unverified"));
@@ -283,7 +284,13 @@ fn a_pruned_feed_reverifies_everything_believed_on_the_relay() {
     synced(&mut conn, dir.path(), "bookfile:live");
     synced(&mut conn, dir.path(), "bookfile:gone");
     put_blob_inner(&conn, dir.path(), "bookfile:pending", None, b"bytes").unwrap();
-    assert_eq!(sync_reverify_relay_blobs_inner(&mut conn).unwrap(), 1);
+    assert_eq!(
+        sync_apply_blob_deletions_inner(&mut conn, &[], true, 9).unwrap(),
+        1
+    );
+    // The cursor moved with them.
+    let cursor = sync_cursor_get_inner(&conn, BLOB_DELETIONS_FEED).unwrap();
+    assert_eq!(cursor.unwrap().remote_cursor.as_deref(), Some("9"));
     assert_eq!(state(&conn, "bookfile:live").as_deref(), Some("unverified"));
     assert_eq!(state(&conn, "bookfile:gone"), None);
     assert_eq!(state(&conn, "bookfile:pending").as_deref(), Some("pending"));

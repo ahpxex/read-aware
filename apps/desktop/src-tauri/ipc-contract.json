@@ -342,6 +342,40 @@
         ],
         "type": "object"
       },
+      "BlobDownloadBasis": {
+        "properties": {
+          "account": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deletions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BlobVersion": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
       "BookmarkAdoption": {
         "properties": {
           "documentId": {
@@ -2913,6 +2947,27 @@
         "required": [
           "run",
           "done"
+        ],
+        "type": "object"
+      },
+      "BlobDownloadBasis": {
+        "properties": {
+          "account": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deletions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "account",
+          "deletions"
         ],
         "type": "object"
       },
@@ -7455,12 +7510,19 @@
               "string",
               "null"
             ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "key",
           "byteSize",
-          "mimeType"
+          "mimeType",
+          "sha256"
         ],
         "type": "object"
       },
@@ -8845,9 +8907,26 @@
         "type": "null"
       }
     },
+    "blob_download_basis": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/BlobDownloadBasis",
+        "unevaluatedProperties": false
+      }
+    },
     "blob_download_commit": {
       "arguments": {
         "properties": {
+          "basis": {
+            "$ref": "#/$defs/arguments/BlobDownloadBasis",
+            "unevaluatedProperties": false
+          },
           "key": {
             "type": "string"
           },
@@ -8863,14 +8942,22 @@
         },
         "required": [
           "key",
-          "token"
+          "token",
+          "basis"
         ],
         "type": "object",
         "unevaluatedProperties": false
       },
       "failure": "coded",
       "result": {
-        "$ref": "#/$defs/results/BlobPutResult",
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/BlobPutResult"
+          },
+          {
+            "type": "null"
+          }
+        ],
         "unevaluatedProperties": false
       }
     },
@@ -14414,6 +14501,37 @@
         "type": "boolean"
       }
     },
+    "sync_apply_blob_deletions": {
+      "arguments": {
+        "properties": {
+          "cursor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "missed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "keys",
+          "missed",
+          "cursor"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "format": "int64",
+        "type": "integer"
+      }
+    },
     "sync_assume_blobs_missing": {
       "arguments": {
         "properties": {},
@@ -14511,28 +14629,6 @@
         "unevaluatedProperties": false
       }
     },
-    "sync_blobs_deleted_remotely": {
-      "arguments": {
-        "properties": {
-          "keys": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "keys"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "format": "int64",
-        "type": "integer"
-      }
-    },
     "sync_book_backlog": {
       "arguments": {
         "properties": {},
@@ -14597,18 +14693,19 @@
     "sync_mark_blobs_failed": {
       "arguments": {
         "properties": {
-          "error": {
-            "type": "string"
-          },
-          "keys": {
+          "blobs": {
             "items": {
-              "type": "string"
+              "$ref": "#/$defs/arguments/BlobVersion",
+              "unevaluatedProperties": false
             },
             "type": "array"
+          },
+          "error": {
+            "type": "string"
           }
         },
         "required": [
-          "keys",
+          "blobs",
           "error"
         ],
         "type": "object",
@@ -14622,15 +14719,16 @@
     "sync_mark_blobs_pushed": {
       "arguments": {
         "properties": {
-          "keys": {
+          "blobs": {
             "items": {
-              "type": "string"
+              "$ref": "#/$defs/arguments/BlobVersion",
+              "unevaluatedProperties": false
             },
             "type": "array"
           }
         },
         "required": [
-          "keys"
+          "blobs"
         ],
         "type": "object",
         "unevaluatedProperties": false
@@ -14643,18 +14741,19 @@
     "sync_mark_blobs_rejected": {
       "arguments": {
         "properties": {
-          "error": {
-            "type": "string"
-          },
-          "keys": {
+          "blobs": {
             "items": {
-              "type": "string"
+              "$ref": "#/$defs/arguments/BlobVersion",
+              "unevaluatedProperties": false
             },
             "type": "array"
+          },
+          "error": {
+            "type": "string"
           }
         },
         "required": [
-          "keys",
+          "blobs",
           "error"
         ],
         "type": "object",
@@ -14933,7 +15032,8 @@
           },
           "present": {
             "items": {
-              "type": "string"
+              "$ref": "#/$defs/arguments/BlobVersion",
+              "unevaluatedProperties": false
             },
             "type": "array"
           }
@@ -14987,19 +15087,6 @@
       "failure": "coded",
       "result": {
         "type": "null"
-      }
-    },
-    "sync_reverify_relay_blobs": {
-      "arguments": {
-        "properties": {},
-        "required": [],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "format": "int64",
-        "type": "integer"
       }
     },
     "sync_safe_area": {

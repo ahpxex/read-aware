@@ -17,11 +17,17 @@ import { createLogger } from "../logger";
 import { emitAppEvent } from "../app-events";
 import { localDeviceId, reseedClockFromFrontier } from "../domain-events";
 import type { HlcStamp } from "@read-aware/core";
-import { getDesktopBlobInfo, openDesktopBlobDownload, putDesktopBlob, readDesktopBlobRange } from "../blob-store";
+import {
+  desktopBlobDownloadBasis,
+  getDesktopBlobInfo,
+  openDesktopBlobDownload,
+  readDesktopBlobRange,
+} from "../blob-store";
 import type { PlainEvent } from "../sync-envelope";
 import type {
   BackfillReport,
   BackfillStatus,
+  BlobVersion,
   CheckpointInfo,
   MergeReport,
   SyncLocalStore,
@@ -71,7 +77,7 @@ export function createIpcSyncStore(): SyncLocalStore {
     resolveEvents: (known, missing) => invoke("sync_resolve_events", { known, missing }),
     assumeEventsMissing: () => invoke<number>("sync_assume_events_missing"),
     unverifiedBlobs: (limit) =>
-      invoke<Array<{ key: string; byteSize: number | null }>>("sync_unverified_blobs", { limit }),
+      invoke<Array<BlobVersion & { byteSize: number | null }>>("sync_unverified_blobs", { limit }),
     resolveBlobs: (present, absent) => invoke("sync_resolve_blobs", { present, absent }),
     assumeBlobsMissing: () => invoke<number>("sync_assume_blobs_missing"),
     schemaVersion: () => invoke<number>("checkpoint_schema_version"),
@@ -103,10 +109,10 @@ export function createIpcSyncStore(): SyncLocalStore {
       invoke("sync_cursor_set", {
         cursor: { feedName: EVENTS_FEED, remoteCursor: String(cursor), hlc },
       }),
-    outboxBlobs: (limit) => invoke<Array<{ key: string }>>("sync_outbox_blobs", { limit }),
-    markBlobsPushed: (keys) => invoke("sync_mark_blobs_pushed", { keys }),
-    markBlobsFailed: (keys, error) => invoke("sync_mark_blobs_failed", { keys, error }),
-    markBlobsRejected: (keys, error) => invoke("sync_mark_blobs_rejected", { keys, error }),
+    outboxBlobs: (limit) => invoke<BlobVersion[]>("sync_outbox_blobs", { limit }),
+    markBlobsPushed: (blobs) => invoke("sync_mark_blobs_pushed", { blobs }),
+    markBlobsFailed: (blobs, error) => invoke("sync_mark_blobs_failed", { blobs, error }),
+    markBlobsRejected: (blobs, error) => invoke("sync_mark_blobs_rejected", { blobs, error }),
     quotaRejectedBlobs: () => invoke<Array<{ key: string; byteSize: number | null }>>("sync_quota_rejected_blobs"),
     requeueBlobs: (keys) => invoke("sync_requeue_blobs", { keys }),
     async blobInfo(key) {
@@ -116,24 +122,15 @@ export function createIpcSyncStore(): SyncLocalStore {
     readBlobRange: (key, offset, length) => readDesktopBlobRange(key, offset, length),
     releasedBlobs: (limit) => invoke<string[]>("sync_released_blobs", { limit }),
     markBlobsReleased: (keys) => invoke("sync_mark_blobs_released", { keys }),
-    blobsDeletedRemotely: (keys) => invoke<number>("sync_blobs_deleted_remotely", { keys }),
-    reverifyRelayBlobs: () => invoke<number>("sync_reverify_relay_blobs"),
+    applyBlobDeletions: (keys, missed, cursor) => invoke<number>("sync_apply_blob_deletions", { keys, missed, cursor }),
     blobDeletionsCursor: () => feedCursor(BLOB_DELETIONS_FEED),
-    setBlobDeletionsCursor: (cursor) =>
-      invoke("sync_cursor_set", {
-        cursor: { feedName: BLOB_DELETIONS_FEED, remoteCursor: String(cursor), hlc: null },
-      }),
-    async writeBlob(key, bytes) {
-      await putDesktopBlob(key, bytes);
-    },
-    async openBlobDownload(key, partCount, version) {
-      const download = await openDesktopBlobDownload(key, partCount, version);
+    blobDownloadBasis: () => desktopBlobDownloadBasis(),
+    async openBlobDownload(key, partCount, version, basis) {
+      const download = await openDesktopBlobDownload(key, partCount, version, basis);
       return {
         nextPart: download.nextPart,
         appendPart: (index, bytes) => download.appendPart(index, bytes),
-        commit: async () => {
-          await download.commit();
-        },
+        commit: async () => (await download.commit()) !== null,
       };
     },
     touch: (kind) => invoke("sync_profile_touch", { field: kind }),

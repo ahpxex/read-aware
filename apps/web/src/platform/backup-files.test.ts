@@ -40,6 +40,7 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
   const { withDomainBackup } = await import("./domain-write-gate");
   const { saveConversation, clearConversation } = await import("../features/ai/lib/conversation-store");
   const { durableWrites } = await import("./write-settlement");
+  const basis = { account: null, deletions: null };
   const tick = () => Bun.sleep(0);
   const take = (command: string) => {
     const index = pending.findIndex((call) => call.command === command);
@@ -102,7 +103,7 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
     "a resumable download commits through the same physical boundary (mobile=%s)",
     async (mobileMode) => {
       const mobile = spyOn(environment, "isMobileOS").mockReturnValue(mobileMode);
-      const download = await blobs.openDesktopBlobDownload("bookfile:incremental", 1);
+      const download = await blobs.openDesktopBlobDownload("bookfile:incremental", 1, null, basis);
       await download.appendPart(0, new Uint8Array([1, 2, 3]));
       expect(native.calls.at(-2)?.command).toBe(mobileMode ? "blob_download_append" : "blob_download_append_raw");
       expect(native.calls.at(-1)).toMatchObject({
@@ -126,14 +127,14 @@ if (process.env.BACKUP_FILES_PROOF === "1") {
   );
 
   test("capture rejects fresh blob mutations and a staged download's commit, while its staging may continue", async () => {
-    const download = await blobs.openDesktopBlobDownload("bookfile:stream", 2);
+    const download = await blobs.openDesktopBlobDownload("bookfile:stream", 2, null, basis);
     await download.appendPart(0, new Uint8Array([1, 2]));
     await withDomainBackup(async () => {
       const before = native.calls.length;
       for (const run of [
         () => blobs.putDesktopBlob("booktext:new", new Uint8Array([1])),
         () => blobs.deleteDesktopBlob("bookfile:old"),
-        () => blobs.openDesktopBlobDownload("bookfile:new", 1),
+        () => blobs.openDesktopBlobDownload("bookfile:new", 1, null, basis),
         () => download.commit(),
       ]) {
         await expect(run()).rejects.toMatchObject({ code: "backup/busy" });

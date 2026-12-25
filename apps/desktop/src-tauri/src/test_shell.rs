@@ -138,6 +138,7 @@ impl Shell {
                 storage::blob_download_append_raw,
                 storage::blob_download_commit,
                 storage::blob_download_discard,
+                storage::blob_download_basis,
                 storage::blob_download_open,
                 storage::blob_download_seal_part,
                 storage::blob_read_chunk,

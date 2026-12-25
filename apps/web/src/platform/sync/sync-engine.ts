@@ -44,6 +44,7 @@ import {
   type PublishSnapshotBody,
   type SnapshotMeta,
 } from "@read-aware/core";
+import type { DesktopBlobDownloadBasis } from "../blob-store";
 import { createLogger } from "../logger";
 import { type BlobReclaimLedger, type BlobReclaimRelay, reclaimRelayBlobs } from "./blob-reclaim";
 import {
@@ -242,6 +243,18 @@ function classifyBlobRejection(error: unknown): string {
   return ERR_SYNC_REJECTED;
 }
 
+/**
+ * The bytes an answer from the relay is about. The reader can replace a file
+ * while its old bytes travel, and what the relay says of those (stored,
+ * refused, held) is not recorded for the new ones, which would then never be
+ * sent (specs/sync/device-blobs.qnt).
+ */
+export type BlobVersion = { key: string; sha256: string | null };
+
+/** What the store had heard of the relay's copies before it asked for one;
+ *  only the store that made it looks inside. */
+export type BlobDownloadBasis = DesktopBlobDownloadBasis;
+
 /** The local (SQLite-over-IPC) side the engine drives, including the
  *  relay-space reclamation ledger (blob-reclaim.ts). */
 export type SyncLocalStore = BlobReclaimLedger & {
@@ -265,8 +278,9 @@ export type SyncLocalStore = BlobReclaimLedger & {
   resolveEvents(known: Array<[string, number]>, missing: string[]): Promise<void>;
   /** A backend that cannot answer by id: everything unverified owes a push. */
   assumeEventsMissing(): Promise<number>;
-  unverifiedBlobs(limit: number): Promise<Array<{ key: string; byteSize: number | null }>>;
-  resolveBlobs(present: string[], absent: string[]): Promise<void>;
+  unverifiedBlobs(limit: number): Promise<Array<BlobVersion & { byteSize: number | null }>>;
+  /** `present` settles only blobs that still hold the bytes named. */
+  resolveBlobs(present: BlobVersion[], absent: string[]): Promise<void>;
   assumeBlobsMissing(): Promise<number>;
   // ── Checkpoints (storage/checkpoints.rs) ──
   schemaVersion(): Promise<number>;
@@ -285,12 +299,13 @@ export type SyncLocalStore = BlobReclaimLedger & {
   deviceId(): Promise<string>;
   eventsCursor(): Promise<number>;
   setEventsCursor(cursor: number, hlc: HlcStamp | null): Promise<void>;
-  outboxBlobs(limit: number): Promise<Array<{ key: string }>>;
-  markBlobsPushed(keys: string[]): Promise<void>;
+  outboxBlobs(limit: number): Promise<BlobVersion[]>;
+  // The three marks leave a blob alone that holds other bytes by now.
+  markBlobsPushed(blobs: BlobVersion[]): Promise<void>;
   /** Transient failure (network, 5xx): stays in the outbox for retry. */
-  markBlobsFailed(keys: string[], error: string): Promise<void>;
+  markBlobsFailed(blobs: BlobVersion[], error: string): Promise<void>;
   /** Permanent refusal (size cap, malformed, quota, missing bytes): leaves the outbox. */
-  markBlobsRejected(keys: string[], error: string): Promise<void>;
+  markBlobsRejected(blobs: BlobVersion[], error: string): Promise<void>;
   /** Blobs refused for lack of ROOM (`rejected` + `sync/quota`), outbox
    *  order, local bytes only — candidates for another try once the account
    *  has headroom. */
@@ -303,14 +318,20 @@ export type SyncLocalStore = BlobReclaimLedger & {
   /** `length` bytes of a local blob from `offset` — uploads read one part at
    *  a time, so a large book never has to fit in memory. */
   readBlobRange(key: string, offset: number, length: number): Promise<Uint8Array>;
-  writeBlob(key: string, bytes: Uint8Array): Promise<void>;
-  /** Resumable landing for a chunked download. Opened parts go to disk as
+  /** Read before the relay is asked for a blob, and handed to the download. */
+  blobDownloadBasis(): Promise<BlobDownloadBasis>;
+  /** Resumable landing for a download. Opened parts go to disk as
    *  they arrive; `nextPart` is how many an earlier attempt already landed
    *  for the same part count and `version` (the relay's name for the version
    *  the parts come from; null when it names none), so a failure part-way
    *  resumes there and never continues another version. Nothing is visible
    *  as a local blob until `commit`. */
-  openBlobDownload(key: string, partCount: number, version: string | null): Promise<BlobDownload>;
+  openBlobDownload(
+    key: string,
+    partCount: number,
+    version: string | null,
+    basis: BlobDownloadBasis,
+  ): Promise<BlobDownload>;
   touch(kind: "push" | "pull"): Promise<void>;
 };
 
@@ -318,8 +339,10 @@ export type BlobDownload = {
   nextPart: number;
   /** Land part `index` (already opened and verified); parts arrive in order. */
   appendPart(index: number, bytes: Uint8Array): Promise<void>;
-  /** Register the complete file like any local write. */
-  commit(): Promise<void>;
+  /** Register the complete file as bytes the relay holds. False, and nothing
+   *  stored, when the bytes are no longer missing: the reader has chosen
+   *  others, or removed what named them. */
+  commit(): Promise<boolean>;
 };
 
 /** Where an upload reads its plaintext from. */
@@ -810,7 +833,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       for (;;) {
         const tasks = await store.unverifiedBlobs(HEAD_BATCH);
         if (tasks.length === 0) break;
-        const present: string[] = [];
+        const present: BlobVersion[] = [];
         const absent: string[] = [];
         let unsupported = false;
         for (const task of tasks) {
@@ -826,12 +849,13 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
             absent.push(task.key);
             continue;
           }
+          const held: BlobVersion = { key: task.key, sha256: task.sha256 };
           if (task.byteSize === null) {
-            present.push(task.key);
+            present.push(held);
             continue;
           }
           const expected = expectedSeal(task.byteSize);
-          if (head.parts === expected.parts && head.bytes === expected.bytes) present.push(task.key);
+          if (head.parts === expected.parts && head.bytes === expected.bytes) present.push(held);
           else absent.push(task.key);
         }
         if (unsupported) {
@@ -1003,10 +1027,12 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     lastPublishAttemptAt = clock();
     if (info.remoteSeq === null) return false;
     try {
-      if (!(await uploadLocalBlob(key, info.blobKey))) {
+      const source = await localSource(info.blobKey);
+      if (!source) {
         log.warn(`checkpoint ${info.blobKey} has no local bytes; not published`);
         return false;
       }
+      await uploadBlob(key, info.blobKey, source);
     } catch (error) {
       // A checkpoint is an optimisation for the NEXT device, never a
       // condition of this one's sync: an account out of room (413) keeps
@@ -1090,17 +1116,17 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   }
 
   /**
-   * Upload a local blob part by part. Its digest is read before the first
-   * part, names the upload, and is checked again before every part and the
-   * commit: a file replaced while its parts were moving (a cover re-extracted,
+   * A local blob to upload, read part by part. Its digest is read before the
+   * first part, names the upload, and is checked again before every part and
+   * the commit: a file replaced while its parts were moving (a cover re-extracted,
    * a book file swapped) must not be published as a mix of both — the new
    * content is queued again anyway, as a new upload that resumes nothing of
-   * the old one. False when there are no local bytes to send.
+   * the old one. Null when there are no local bytes to send.
    */
-  async function uploadLocalBlob(key: Uint8Array, blobKey: string): Promise<boolean> {
+  async function localSource(blobKey: string): Promise<UploadSource | null> {
     const info = await store.blobInfo(blobKey);
-    if (!info || info.byteSize <= 0) return false;
-    const source: UploadSource = {
+    if (!info || info.byteSize <= 0) return null;
+    return {
       size: info.byteSize,
       digest: info.sha256,
       read: async (offset, length) => {
@@ -1115,8 +1141,6 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         }
       },
     };
-    await uploadBlob(key, blobKey, source);
-    return true;
   }
 
   /**
@@ -1200,14 +1224,19 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     report({ phase: "blobs", blobsDone: 0, blobsTotal: tasks.length });
     for (const task of tasks) {
       report({ blobKey: task.key, blobDirection: "up", blobPartsDone: 0, blobPartsTotal: 0 });
+      // Whatever comes of the attempt is recorded for these bytes alone.
+      let sent: BlobVersion = { key: task.key, sha256: task.sha256 };
       try {
-        if (!(await uploadLocalBlob(key, task.key))) {
+        const source = await localSource(task.key);
+        if (!source) {
           // Manifest-only or vanished bytes: nothing to push, ever.
-          await store.markBlobsRejected([task.key], ERR_SYNC_NO_LOCAL_BYTES);
+          await store.markBlobsRejected([sent], ERR_SYNC_NO_LOCAL_BYTES);
           if (task.key === quotaProbeKey) quotaProbeKey = null;
           continue;
         }
-        await store.markBlobsPushed([task.key]);
+        sent = { key: task.key, sha256: source.digest };
+        await uploadBlob(key, task.key, source);
+        await store.markBlobsPushed([sent]);
         uploaded += 1;
         await quotaProbeLanded(task.key);
       } catch (error) {
@@ -1215,7 +1244,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         if (isAccountRefusal(error)) {
           // Signed out or throttled: the blob stays queued, and the cycle
           // fails with the relay's answer so the scheduler can act on it.
-          await store.markBlobsFailed([task.key], message);
+          await store.markBlobsFailed([sent], message);
           throw error;
         }
         // A permanent refusal (too large, malformed, a transport's coded
@@ -1226,13 +1255,13 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           log.warn("blob upload rejected", error);
           const code = classifyBlobRejection(error);
           reportUploadLimit(code);
-          await store.markBlobsRejected([task.key], code);
+          await store.markBlobsRejected([sent], code);
           // That refusal is the backend's latest answer about its room.
           if (code === ERR_SYNC_QUOTA && !relay.blobQuota) lastQuotaProbeAt = clock();
           // A refused probe has had its answer.
           if (task.key === quotaProbeKey) quotaProbeKey = null;
         } else {
-          await store.markBlobsFailed([task.key], message);
+          await store.markBlobsFailed([sent], message);
         }
       } finally {
         // Attempts, not successes: the bar reflects queue movement either way.
@@ -1318,14 +1347,19 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   async function fetchBlobWith(masterKey: Uint8Array, key: string): Promise<"fetched" | "absent"> {
     let reported = false;
+    // Before the relay answers: its copy can be deleted while the bytes travel.
+    const basis = await store.blobDownloadBasis();
+    let landed: boolean | null;
     try {
-      const fetched = await readPinned(key, async (wire, version) => {
+      landed = await readPinned(key, async (wire, version) => {
         const head = decodeBlobHead(wire);
         report({ phase: "blobs", blobKey: key, blobDirection: "down" });
         reported = true;
         if (head.format === "v1") {
-          await store.writeBlob(key, openBlob(masterKey, key, wire));
-          return true;
+          const bytes = openBlob(masterKey, key, wire);
+          const whole = await store.openBlobDownload(key, 1, `v1:${blobContentDigest(bytes)}`, basis);
+          if (whole.nextPart === 0) await whole.appendPart(0, bytes);
+          return whole.commit();
         }
         // Chunked: each part is opened (its AEAD verified) and lands on disk
         // before the next is fetched, so a large book never assembles in
@@ -1333,23 +1367,23 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         // attempt to resume after — of the same version only: the staging is
         // keyed by it, so parts of a newer version never follow an older
         // one's. Only verified plaintext is ever staged.
-        const download = await store.openBlobDownload(key, head.partCount, version);
+        const download = await store.openBlobDownload(key, head.partCount, version, basis);
         report({ blobPartsDone: download.nextPart, blobPartsTotal: head.partCount });
         for (let index = download.nextPart; index < head.partCount; index += 1) {
           const partWire = await relay.getBlobPart(key, index, version ?? undefined);
           await download.appendPart(index, openBlobPart(masterKey, key, index, head.partCount, partWire));
           report({ blobPartsDone: index + 1 });
         }
-        await download.commit();
-        return true;
+        return download.commit();
       });
-      if (fetched === null) return "absent";
     } finally {
       if (reported) report({ blobKey: null, blobDirection: null, blobPartsDone: 0, blobPartsTotal: 0 });
     }
-    // The local write enqueued it for push; the relay already has it.
-    await store.markBlobsPushed([key]);
-    return "fetched";
+    if (landed === null) return "absent";
+    if (landed) return "fetched";
+    // What the reader put there meanwhile stands; removed, there is nothing.
+    log.info(`${key} changed here while it was downloading; the download is dropped`);
+    return (await store.blobInfo(key)) ? "fetched" : "absent";
   }
 
   async function hasBlobs(keys: readonly string[]): Promise<Record<string, boolean> | "unsupported"> {

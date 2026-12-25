@@ -34,9 +34,19 @@ export type Fate =
   | "locked"
   | "torn";
 
+type WriteKind =
+  | "note"
+  | "bignote"
+  | "import"
+  | "remove"
+  | "font"
+  | "unfont"
+  /** Another picture as a book's cover: the one key whose content changes. */
+  | "cover";
+
 export type Command =
   /** A local write on device `dev` (the `n`th choice among what fits). */
-  | { t: "write"; dev: number; kind: "note" | "bignote" | "import" | "remove" | "font" | "unfont"; n: number }
+  | { t: "write"; dev: number; kind: WriteKind; n: number }
   /** Start a cycle, or a lazy download of a file the device lacks. */
   | { t: "start"; dev: number; op: "sync" | "fetch"; n: number }
   /** Let the `pick`th held request through, with `fate`. */
@@ -92,9 +102,17 @@ export function scenarioArbitrary(backend: Backend, maxCommands: number): fc.Arb
       arbitrary: fc.record({
         t: fc.constant("write" as const),
         dev,
-        kind: fc.constantFrom("note", "bignote", "import", "import", "remove", "font", "unfont") as fc.Arbitrary<
-          "note" | "bignote" | "import" | "remove" | "font" | "unfont"
-        >,
+        kind: fc.constantFrom<WriteKind>(
+          "note",
+          "bignote",
+          "import",
+          "import",
+          "remove",
+          "font",
+          "unfont",
+          "cover",
+          "cover",
+        ),
         n: fc.nat(1_000),
       }),
     },
@@ -259,6 +277,8 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
   let operationErrors = 0;
   /** The content each blob key was written with (one content per key). */
   const truthBlobs = new Map<string, Uint8Array>();
+  /** What each device last chose as a cover, by key. */
+  const chosenCovers = new Map<string, Map<number, Uint8Array>>();
   /** Every event any device committed. */
   const truthEvents = new Map<string, PlainEvent>();
   let bookCounter = 0;
@@ -375,7 +395,9 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
     if (op === "sync") {
       run = device.engine.syncOnce();
     } else {
-      const missing = [...device.model.projection().referenced].filter((key) => !device.model.bytesOf(key));
+      const { referenced, books } = device.model.projection();
+      const covers = [...chosenCovers.keys()].filter((key) => books.has(key.slice("cover:".length)));
+      const missing = [...referenced, ...covers].filter((key) => !device.model.bytesOf(key));
       if (missing.length === 0) return;
       run = device.engine.fetchBlob(missing[n % missing.length]);
     }
@@ -423,6 +445,17 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
       case "remove": {
         const live = [...books.keys()];
         if (live.length > 0) commit("book.removed", { bookId: live[n % live.length] });
+        return;
+      }
+      case "cover": {
+        const live = [...books.keys()];
+        if (live.length === 0) return;
+        const key = `cover:${live[n % live.length]}`;
+        // One size for all: only their content tells two covers apart.
+        const bytes = bytesFor(2_000 + n, 80);
+        model.putBlob(key, bytes);
+        chosenCovers.set(key, (chosenCovers.get(key) ?? new Map()).set(device.index, bytes));
+        trace.push(`  dev-${device.index} ${key} is ${blobContentDigest(bytes).slice(0, 8)}`);
         return;
       }
       case "font": {
@@ -573,6 +606,28 @@ export async function runScenario(scenario: Scenario): Promise<RunReport> {
     const outcome = await device.engine.syncOnce();
     if (outcome.pushed + outcome.pulled + outcome.blobs + outcome.verified + outcome.backfilled > 0) {
       fail(`dev-${device.index} still moved after quiescence: ${JSON.stringify(outcome)}`);
+    }
+  }
+
+  // A cover is whichever choice reached the backend last, whole: read by a
+  // device that holds none of it. With nothing owed, no choice is left behind
+  // on its device either — a lone chooser's last one is what the others see.
+  if (chosenCovers.size > 0) {
+    const reader = new ModelDevice("reader", () => now, undefined);
+    const engine = createSyncEngine({
+      store: reader.handle(),
+      relay: devices[0].relay,
+      masterKey: () => testMasterKey,
+      observe: () => undefined,
+      now: () => now,
+      ...ENGINE_OPTIONS,
+    });
+    for (const [key, choices] of chosenCovers) {
+      if (!expected.books.has(key.slice("cover:".length))) continue;
+      if ((await engine.fetchBlob(key)) !== "fetched") fail(`${key} is absent on the backend`);
+      const seen = blobContentDigest(reader.bytesOf(key) as Uint8Array);
+      const last = [...choices.values()].map(blobContentDigest);
+      if (!last.includes(seen)) fail(`${key} on the backend is no device's last choice`);
     }
   }
 

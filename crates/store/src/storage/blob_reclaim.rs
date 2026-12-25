@@ -9,7 +9,7 @@
 //!    font releases), queued by trigger (schema v70). A key revived here
 //!    leaves the queue the same way.
 //!  - The relay's deletion feed, which the engine hands to
-//!    [`sync_blobs_deleted_remotely_inner`].
+//!    [`sync_apply_blob_deletions_inner`].
 //!
 //! A key is releasable only while no projection names it: a removed book's
 //! file and covers stay pinned while a merge keeper holds them, a cover image
@@ -23,8 +23,12 @@ use crate::covers::is_image_cover_key;
 use crate::error::CommandError;
 use rusqlite::OptionalExtension;
 
+/// The deletion feed's row in `sync_cursors`; an account adoption rewinds it
+/// with the event feed's.
+pub const BLOB_DELETIONS_FEED: &str = "blob-deletions";
+
 /// Whether the current projections name `key` (see the module docs).
-fn blob_key_referenced(conn: &Connection, key: &str) -> Result<bool, CommandError> {
+pub(super) fn blob_key_referenced(conn: &Connection, key: &str) -> Result<bool, CommandError> {
     let named_as_cover = || -> Result<bool, CommandError> {
         Ok(conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM books WHERE cover_blob_key = ?1)
@@ -150,21 +154,47 @@ const HELD_ON_RELAY_SQL: &str = "SELECT bo.key FROM blob_objects bo
         AND (bs.push_state IN ('synced','unverified')
              OR (bs.push_state = 'rejected' AND bs.last_error IS NOT 'sync/file-too-large'))";
 
-/// Settle the relay bookkeeping of `keys` (rows outside [`HELD_ON_RELAY_SQL`]
-/// are left alone) after the relay deleted, or may have deleted, them.
-fn settle_relay_deletions(conn: &mut Connection, keys: &[String]) -> Result<i64, CommandError> {
+/// A page of the relay's deletion feed reached this device: settle the relay
+/// bookkeeping of `keys` (rows outside [`HELD_ON_RELAY_SQL`] are left alone)
+/// and move the feed's cursor to `cursor`, in one transaction. A download
+/// landing between the two would otherwise read the new cursor, or the old
+/// state, and take a deleted file for one the relay holds
+/// (specs/sync/device-blobs.qnt). With `missed`, the relay pruned deletions
+/// this device had not read (its feed is capped), so every key it believed
+/// the relay held is settled as possibly deleted.
+///
+/// A key this device holds bytes for and believed the relay held goes back to
+/// `unverified` while a projection still names it — another device deleted it
+/// while this one named it again, and the verify phase re-uploads it if it is
+/// really gone. A key nothing names here forgets its relay bookkeeping
+/// instead: its bytes await this device's own release, and a later re-put of
+/// the same content asks the relay before trusting it. Returns how many went
+/// back to verification.
+pub fn sync_apply_blob_deletions_inner(
+    conn: &mut Connection,
+    keys: &[String],
+    missed: bool,
+    cursor: i64,
+) -> Result<i64, CommandError> {
     // Incomplete projections cannot say what is unreferenced: verify everything.
     let stale = projections_incomplete(conn)?;
     let tx = conn.transaction()?;
-    let mut reverified = 0;
-    for key in keys {
-        let held = tx
-            .query_row(HELD_ON_RELAY_SQL, params![key], |_| Ok(()))
-            .optional()?
-            .is_some();
-        if !held {
-            continue;
+    let held: Vec<String> = if missed {
+        let mut stmt = tx.prepare(HELD_ON_RELAY_SQL)?;
+        let rows = stmt.query_map(params![Option::<String>::None], |row| row.get(0))?;
+        rows.collect::<Result<_, _>>()?
+    } else {
+        let mut held = Vec::new();
+        for key in keys {
+            held.extend(
+                tx.query_row(HELD_ON_RELAY_SQL, params![key], |row| row.get(0))
+                    .optional()?,
+            );
         }
+        held
+    };
+    let mut reverified = 0;
+    for key in &held {
         if stale || blob_key_referenced(&tx, key)? {
             tx.execute(
                 "UPDATE blob_sync_state
@@ -181,34 +211,16 @@ fn settle_relay_deletions(conn: &mut Connection, keys: &[String]) -> Result<i64,
             )?;
         }
     }
+    sync_cursor_set_inner(
+        &tx,
+        &SyncCursor {
+            feed_name: BLOB_DELETIONS_FEED.to_string(),
+            remote_cursor: Some(cursor.to_string()),
+            hlc: None,
+        },
+    )?;
     tx.commit()?;
     Ok(reverified)
-}
-
-/// The relay's deletion feed reached this device. A key this device holds
-/// bytes for and believed the relay held goes back to `unverified` while a
-/// projection still names it — another device deleted it while this one
-/// named it again, and the verify phase re-uploads it if it is really gone.
-/// A key nothing names here forgets its relay bookkeeping instead: its bytes
-/// await this device's own release, and a later re-put of the same content
-/// asks the relay before trusting it. Returns how many went back to
-/// verification.
-pub fn sync_blobs_deleted_remotely_inner(
-    conn: &mut Connection,
-    keys: &[String],
-) -> Result<i64, CommandError> {
-    settle_relay_deletions(conn, keys)
-}
-
-/// The relay pruned deletions this device had not read (its feed is capped):
-/// treat every key it believed the relay held as possibly deleted.
-pub fn sync_reverify_relay_blobs_inner(conn: &mut Connection) -> Result<i64, CommandError> {
-    let keys: Vec<String> = {
-        let mut stmt = conn.prepare(HELD_ON_RELAY_SQL)?;
-        let rows = stmt.query_map(params![Option::<String>::None], |row| row.get(0))?;
-        rows.collect::<Result<_, _>>()?
-    };
-    settle_relay_deletions(conn, &keys)
 }
 
 #[cfg(test)]

@@ -51,6 +51,8 @@ import { blobContentDigest, type PlainEvent } from "@/platform/sync-envelope";
 import type {
   BackfillStatus,
   BlobDownload,
+  BlobDownloadBasis,
+  BlobVersion,
   CheckpointInfo,
   MergeReport,
   SyncLocalStore,
@@ -336,6 +338,36 @@ export class ModelDevice {
     for (const key of keys) this.blobSync.set(key, { state, lastError: error, order: ++this.order });
   }
 
+  private version(key: string): BlobVersion {
+    return { key, sha256: this.blobs.get(key)?.sha ?? null };
+  }
+
+  /** `holds_version`: an answer applies only to the bytes it was about. */
+  private holdsVersion({ key, sha256 }: BlobVersion): boolean {
+    const row = this.blobs.get(key);
+    return row !== undefined && !row.deleted && row.sha === sha256;
+  }
+
+  private settleBlobs(blobs: BlobVersion[], state: BlobPushState, error: string | null): void {
+    this.setBlobState(
+      blobs.filter((blob) => this.holdsVersion(blob)).map((blob) => blob.key),
+      state,
+      error,
+    );
+  }
+
+  /** `blob_download_basis_inner`. */
+  private downloadBasis(): BlobDownloadBasis {
+    return { account: null, deletions: String(this.blobDeletionsCursorValue) };
+  }
+
+  /** `still_missing`: a file that is here is never replaced, and a removed one
+   *  comes back only while something names it. */
+  private stillMissing(key: string): boolean {
+    if (this.liveBytes(key)) return false;
+    return !this.blobs.get(key)?.deleted || this.projection().referenced.has(key);
+  }
+
   // ── Remote events ───────────────────────────────────────────────────────────
 
   /** `insert_event_row_with_seq` for a remote event; true when appended. */
@@ -402,8 +434,13 @@ export class ModelDevice {
     for (const [name, fn] of Object.entries(store)) gated[name] = gate(fn as never);
     // A download session's calls are store calls too.
     const open = gated.openBlobDownload as SyncLocalStore["openBlobDownload"];
-    gated.openBlobDownload = async (key: string, partCount: number, version: string | null) => {
-      const download = await open(key, partCount, version);
+    gated.openBlobDownload = async (
+      key: string,
+      partCount: number,
+      version: string | null,
+      basis: BlobDownloadBasis,
+    ) => {
+      const download = await open(key, partCount, version, basis);
       return {
         nextPart: download.nextPart,
         appendPart: gate(download.appendPart as never) as BlobDownload["appendPart"],
@@ -491,10 +528,10 @@ export class ModelDevice {
           .filter(([key, row]) => row.state === "unverified" && this.pushable(key))
           .sort(([, a], [, b]) => a.order - b.order)
           .slice(0, limit)
-          .map(([key]) => ({ key, byteSize: this.liveBytes(key)?.length ?? null }));
+          .map(([key]) => ({ ...this.version(key), byteSize: this.liveBytes(key)?.length ?? null }));
       },
       resolveBlobs: async (present, absent) => {
-        for (const key of present)
+        for (const { key } of present.filter((blob) => this.holdsVersion(blob)))
           if (this.blobSync.get(key)?.state === "unverified") this.setBlobState([key], "synced", null);
         for (const key of absent)
           if (this.blobSync.get(key)?.state === "unverified") this.setBlobState([key], "pending", null);
@@ -557,16 +594,16 @@ export class ModelDevice {
               Number(kb.startsWith("cover:")) - Number(ka.startsWith("cover:")) || a.order - b.order,
           )
           .slice(0, limit)
-          .map(([key]) => ({ key }));
+          .map(([key]) => this.version(key));
       },
-      markBlobsPushed: async (keys) => {
-        this.setBlobState(keys, "synced", null);
+      markBlobsPushed: async (blobs) => {
+        this.settleBlobs(blobs, "synced", null);
       },
-      markBlobsFailed: async (keys, error) => {
-        this.setBlobState(keys, "failed", error);
+      markBlobsFailed: async (blobs, error) => {
+        this.settleBlobs(blobs, "failed", error);
       },
-      markBlobsRejected: async (keys, error) => {
-        this.setBlobState(keys, "rejected", error);
+      markBlobsRejected: async (blobs, error) => {
+        this.settleBlobs(blobs, "rejected", error);
       },
       quotaRejectedBlobs: async () => {
         return [...this.blobSync]
@@ -587,10 +624,10 @@ export class ModelDevice {
       readBlobRange: async (key, offset, length) => {
         return (this.liveBytes(key) ?? new Uint8Array(0)).slice(offset, offset + length);
       },
-      writeBlob: async (key, bytes) => {
-        this.registerBlob(key, bytes);
+      blobDownloadBasis: async () => {
+        return this.downloadBasis();
       },
-      openBlobDownload: async (key, partCount, version): Promise<BlobDownload> => {
+      openBlobDownload: async (key, partCount, version, basis): Promise<BlobDownload> => {
         // storage/blob_downloads.rs: verified parts persist across attempts
         // (and restarts) for the same part count and version only.
         let staged = this.downloads.get(key);
@@ -608,6 +645,10 @@ export class ModelDevice {
           },
           commit: async () => {
             if (this.downloads.get(key) !== session) throw new Error(`model: download of ${key} was replaced`);
+            if (syncRequired(key) && !this.stillMissing(key)) {
+              this.downloads.delete(key);
+              return false;
+            }
             if (session.parts.length !== session.partCount) throw new Error(`model: ${key} incomplete`);
             const whole = new Uint8Array(session.parts.reduce((sum, part) => sum + part.length, 0));
             let offset = 0;
@@ -617,6 +658,10 @@ export class ModelDevice {
             }
             this.downloads.delete(key);
             this.registerBlob(key, whole);
+            const now = this.downloadBasis();
+            const relayUnchanged = now.account === basis.account && now.deletions === basis.deletions;
+            if (syncRequired(key)) this.setBlobState([key], relayUnchanged ? "synced" : "unverified", null);
+            return true;
           },
         };
       },
@@ -626,17 +671,13 @@ export class ModelDevice {
       markBlobsReleased: async (keys) => {
         for (const key of keys) this.released.delete(key);
       },
-      blobsDeletedRemotely: async (keys) => {
-        return this.settleRelayDeletions(keys);
-      },
-      reverifyRelayBlobs: async () => {
-        return this.settleRelayDeletions([...this.blobs.keys()].filter((key) => this.heldOnRelay(key)));
+      applyBlobDeletions: async (keys, missed, cursor) => {
+        const all = [...this.blobs.keys()].filter((key) => this.heldOnRelay(key));
+        this.blobDeletionsCursorValue = cursor;
+        return this.settleRelayDeletions(missed ? all : keys);
       },
       blobDeletionsCursor: async () => {
         return this.blobDeletionsCursorValue;
-      },
-      setBlobDeletionsCursor: async (next) => {
-        this.blobDeletionsCursorValue = next;
       },
       async touch() {},
     };

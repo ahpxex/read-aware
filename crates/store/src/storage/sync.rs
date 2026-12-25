@@ -253,6 +253,27 @@ pub struct SyncBlobTask {
     pub key: String,
     pub byte_size: Option<i64>,
     pub mime_type: Option<String>,
+    /// The digest recorded for the bytes; `None` on an old row without one.
+    pub sha256: Option<String>,
+}
+
+fn blob_task(row: &rusqlite::Row) -> rusqlite::Result<SyncBlobTask> {
+    Ok(SyncBlobTask {
+        key: row.get(0)?,
+        byte_size: row.get(1)?,
+        mime_type: row.get(2)?,
+        sha256: row.get(3)?,
+    })
+}
+
+/// The content an answer from the relay is about. The reader can replace a
+/// file while its bytes travel or the relay is being asked, and the answer
+/// says nothing about the new ones (specs/sync/device-blobs.qnt).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BlobVersion {
+    pub key: String,
+    pub sha256: Option<String>,
 }
 
 /// Blobs still owing the relay their bytes. `storage_uri IS NOT NULL` — a
@@ -268,7 +289,7 @@ pub fn sync_outbox_blobs_inner(
     limit: i64,
 ) -> Result<Vec<SyncBlobTask>, CommandError> {
     let mut stmt = conn.prepare(
-        "SELECT bo.key, bo.byte_size, bo.mime_type FROM blob_objects bo
+        "SELECT bo.key, bo.byte_size, bo.mime_type, bo.sha256 FROM blob_objects bo
              JOIN blob_sync_state bs ON bs.blob_key = bo.key
              WHERE bs.push_state IN ('pending','failed')
                AND bo.sync_required = 1
@@ -278,13 +299,7 @@ pub fn sync_outbox_blobs_inner(
                       bs.updated_at
              LIMIT ?1",
     )?;
-    let iter = stmt.query_map(params![limit], |row| {
-        Ok(SyncBlobTask {
-            key: row.get(0)?,
-            byte_size: row.get(1)?,
-            mime_type: row.get(2)?,
-        })
-    })?;
+    let iter = stmt.query_map(params![limit], blob_task)?;
     let mut out = Vec::new();
     for row in iter {
         out.push(row?);
@@ -292,6 +307,34 @@ pub fn sync_outbox_blobs_inner(
     Ok(out)
 }
 
+/// Record what the relay answered about the bytes of `blobs`. A blob that
+/// holds other bytes by now keeps the state its own write gave it.
+pub fn sync_settle_blobs_inner(
+    conn: &mut Connection,
+    blobs: &[BlobVersion],
+    state: &str,
+    error: Option<&str>,
+) -> Result<(), CommandError> {
+    let tx = conn.transaction()?;
+    for blob in blobs {
+        if holds_version(&tx, blob)? {
+            write_blob_state(&tx, &blob.key, state, error)?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+fn holds_version(conn: &Connection, blob: &BlobVersion) -> Result<bool, CommandError> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM blob_objects
+                        WHERE key = ?1 AND deleted_at IS NULL AND sha256 IS ?2)",
+        params![blob.key, blob.sha256],
+        |row| row.get(0),
+    )?)
+}
+
+/// Set the state of `keys`, whatever bytes they hold.
 pub fn sync_mark_blobs_inner(
     conn: &mut Connection,
     keys: &[String],
@@ -300,20 +343,30 @@ pub fn sync_mark_blobs_inner(
 ) -> Result<(), CommandError> {
     let tx = conn.transaction()?;
     for key in keys {
-        tx.execute(
-            "INSERT INTO blob_sync_state (blob_key, push_state, last_error, pushed_at, updated_at)
-             VALUES (?1, ?2, ?3,
-                     CASE WHEN ?2 = 'synced' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') END,
-                     strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-             ON CONFLICT(blob_key) DO UPDATE SET
-                push_state = excluded.push_state,
-                last_error = excluded.last_error,
-                pushed_at = COALESCE(excluded.pushed_at, blob_sync_state.pushed_at),
-                updated_at = excluded.updated_at",
-            params![key, state, error],
-        )?;
+        write_blob_state(&tx, key, state, error)?;
     }
     tx.commit()?;
+    Ok(())
+}
+
+pub(super) fn write_blob_state(
+    conn: &Connection,
+    key: &str,
+    state: &str,
+    error: Option<&str>,
+) -> Result<(), CommandError> {
+    conn.execute(
+        "INSERT INTO blob_sync_state (blob_key, push_state, last_error, pushed_at, updated_at)
+         VALUES (?1, ?2, ?3,
+                 CASE WHEN ?2 = 'synced' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') END,
+                 strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+         ON CONFLICT(blob_key) DO UPDATE SET
+            push_state = excluded.push_state,
+            last_error = excluded.last_error,
+            pushed_at = COALESCE(excluded.pushed_at, blob_sync_state.pushed_at),
+            updated_at = excluded.updated_at",
+        params![key, state, error],
+    )?;
     Ok(())
 }
 
@@ -327,7 +380,7 @@ pub fn sync_quota_rejected_blobs_inner(
     conn: &Connection,
 ) -> Result<Vec<SyncBlobTask>, CommandError> {
     let mut stmt = conn.prepare(
-        "SELECT bo.key, bo.byte_size, bo.mime_type FROM blob_objects bo
+        "SELECT bo.key, bo.byte_size, bo.mime_type, bo.sha256 FROM blob_objects bo
              JOIN blob_sync_state bs ON bs.blob_key = bo.key
              WHERE bs.push_state = 'rejected'
                AND bs.last_error = ?1
@@ -337,13 +390,7 @@ pub fn sync_quota_rejected_blobs_inner(
              ORDER BY CASE WHEN bo.kind = 'cover_image' THEN 0 ELSE 1 END,
                       bs.updated_at",
     )?;
-    let iter = stmt.query_map(params![CODE_SYNC_QUOTA], |row| {
-        Ok(SyncBlobTask {
-            key: row.get(0)?,
-            byte_size: row.get(1)?,
-            mime_type: row.get(2)?,
-        })
-    })?;
+    let iter = stmt.query_map(params![CODE_SYNC_QUOTA], blob_task)?;
     let mut out = Vec::new();
     for row in iter {
         out.push(row?);
@@ -470,7 +517,7 @@ pub fn sync_unverified_blobs_inner(
     limit: i64,
 ) -> Result<Vec<SyncBlobTask>, CommandError> {
     let mut stmt = conn.prepare(
-        "SELECT bo.key, bo.byte_size, bo.mime_type FROM blob_objects bo
+        "SELECT bo.key, bo.byte_size, bo.mime_type, bo.sha256 FROM blob_objects bo
            JOIN blob_sync_state bs ON bs.blob_key = bo.key
           WHERE bs.push_state = 'unverified'
             AND bo.sync_required = 1
@@ -480,34 +527,32 @@ pub fn sync_unverified_blobs_inner(
           LIMIT ?1",
     )?;
     let rows = stmt
-        .query_map(params![limit], |row| {
-            Ok(SyncBlobTask {
-                key: row.get(0)?,
-                byte_size: row.get(1)?,
-                mime_type: row.get(2)?,
-            })
-        })?
+        .query_map(params![limit], blob_task)?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(rows)
 }
 
 /// Settle unverified blobs: `present` (the relay holds matching bytes) become
-/// synced, `absent` go pending. Manifest-only rows (no local bytes) that turn
+/// synced if they still hold the bytes asked about, `absent` go pending
+/// whatever they hold. Manifest-only rows (no local bytes) that turn
 /// out absent stay out of the outbox regardless — there is nothing to push.
 pub fn sync_resolve_blobs_inner(
     conn: &mut Connection,
-    present: &[String],
+    present: &[BlobVersion],
     absent: &[String],
 ) -> Result<(), CommandError> {
     let tx = conn.transaction()?;
-    for key in present {
+    for blob in present {
+        if !holds_version(&tx, blob)? {
+            continue;
+        }
         tx.execute(
             "UPDATE blob_sync_state
                 SET push_state = 'synced', last_error = NULL,
                     pushed_at = COALESCE(pushed_at, strftime('%Y-%m-%dT%H:%M:%fZ','now')),
                     updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
               WHERE blob_key = ?1 AND push_state = 'unverified'",
-            params![key],
+            params![blob.key],
         )?;
     }
     for key in absent {

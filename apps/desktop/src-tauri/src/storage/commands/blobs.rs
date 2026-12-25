@@ -282,6 +282,21 @@ pub async fn blob_write_abort<R: tauri::Runtime>(
 /// Header carrying the download session token on raw-body appends.
 const BLOB_DOWNLOAD_TOKEN_HEADER: &str = "x-blob-download-token";
 
+/// What this device has heard of the relay's copies, read before the relay is
+/// asked for a blob; the commit takes it back.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn blob_download_basis<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<BlobDownloadBasis, CommandError> {
+    crate::storage::blocking("blob_download_basis", move || {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        blob_download_basis_inner(&conn)
+    })
+    .await
+}
+
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn blob_download_open<R: tauri::Runtime>(
@@ -363,21 +378,30 @@ pub async fn blob_download_seal_part<R: tauri::Runtime>(
     .await
 }
 
-/// Move a complete download into the blob store through the registry.
+/// Move a complete download into the blob store through the registry; null
+/// when the blob was replaced or removed here since `basis`.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn blob_download_commit<R: tauri::Runtime>(
     key: String,
     token: String,
     mime_type: Option<String>,
+    basis: BlobDownloadBasis,
     app: tauri::AppHandle<R>,
-) -> Result<BlobPutResult, CommandError> {
+) -> Result<Option<BlobPutResult>, CommandError> {
     crate::storage::blocking("blob_download_commit", move || {
         let downloads = app.state::<BlobDownloads>();
         let db = app.state::<Db>();
         let data_dir = app.state::<DataDir>();
-        let conn = db.0.lock()?;
-        downloads.commit(&conn, &data_dir.0, &key, &token, mime_type.as_deref())
+        let mut conn = db.0.lock()?;
+        downloads.commit(
+            &mut conn,
+            &data_dir.0,
+            &key,
+            &token,
+            mime_type.as_deref(),
+            &basis,
+        )
     })
     .await
 }

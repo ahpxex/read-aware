@@ -4684,7 +4684,8 @@ fn re_registering_identical_bytes_never_re_enqueues_an_upload() {
         1,
         "HEAD decides, not a re-upload"
     );
-    sync_resolve_blobs_inner(&mut conn, &["bookfile:b1".to_string()], &[]).unwrap();
+    let asked = blob_version(&conn, "bookfile:b1");
+    sync_resolve_blobs_inner(&mut conn, &[asked], &[]).unwrap();
     // A re-put of the SAME bytes on a confirmed row changes nothing.
     put_blob_inner(&conn, &dir, "bookfile:b1", None, b"bytes").unwrap();
     assert_eq!(
@@ -4700,6 +4701,71 @@ fn re_registering_identical_bytes_never_re_enqueues_an_upload() {
     // A brand-new key owes a push too.
     put_blob_inner(&conn, &dir, "bookfile:b2", None, b"new").unwrap();
     assert_eq!(sync_outbox_blobs_inner(&conn, 10).unwrap().len(), 2);
+}
+
+/// The content `key` holds right now, as the engine names it in an answer.
+fn blob_version(conn: &Connection, key: &str) -> BlobVersion {
+    BlobVersion {
+        key: key.into(),
+        sha256: conn
+            .query_row(
+                "SELECT sha256 FROM blob_objects WHERE key = ?1",
+                [key],
+                |row| row.get(0),
+            )
+            .unwrap(),
+    }
+}
+
+#[test]
+fn an_answer_about_replaced_bytes_leaves_the_new_ones_queued() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = Connection::open_in_memory().unwrap();
+    apply_connection_pragmas(&conn).unwrap();
+    register_sql_functions(&conn).unwrap();
+    run_migrations(&mut conn).unwrap();
+    let key = "cover:b1";
+    let state = |conn: &Connection| -> String {
+        scalar(
+            conn,
+            "SELECT push_state FROM blob_sync_state WHERE blob_key='cover:b1'",
+        )
+    };
+    put_blob_inner(&conn, dir.path(), key, None, b"first").unwrap();
+    let first = blob_version(&conn, key);
+    // Replaced while the first cover was on its way to the relay: whatever
+    // came of that upload says nothing about the second.
+    put_blob_inner(&conn, dir.path(), key, None, b"second").unwrap();
+    for (answer, error) in [
+        ("synced", None),
+        ("failed", Some("offline")),
+        ("rejected", Some("sync/file-too-large")),
+    ] {
+        sync_settle_blobs_inner(&mut conn, std::slice::from_ref(&first), answer, error).unwrap();
+        assert_eq!(state(&conn), "pending");
+    }
+    // Neither does the relay holding the first one.
+    sync_mark_blobs_inner(&mut conn, &[key.to_string()], "unverified", None).unwrap();
+    sync_resolve_blobs_inner(&mut conn, &[first], &[]).unwrap();
+    assert_eq!(state(&conn), "unverified");
+    let second = blob_version(&conn, key);
+    sync_resolve_blobs_inner(&mut conn, std::slice::from_ref(&second), &[]).unwrap();
+    assert_eq!(state(&conn), "synced");
+    sync_settle_blobs_inner(
+        &mut conn,
+        std::slice::from_ref(&second),
+        "failed",
+        Some("offline"),
+    )
+    .unwrap();
+    assert_eq!(state(&conn), "failed");
+    // Removed since: nothing comes back.
+    delete_blob_inner(&conn, dir.path(), key).unwrap();
+    sync_settle_blobs_inner(&mut conn, &[second], "synced", None).unwrap();
+    assert_eq!(
+        scalar::<i64>(&conn, "SELECT COUNT(*) FROM blob_sync_state"),
+        0
+    );
 }
 
 /// Stress: a million-event log on disk. Ignored by default — run with

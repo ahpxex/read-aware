@@ -35,15 +35,16 @@ export type BlobReclaimLedger = {
    *  again, or live here again, leave the queue as a side effect). */
   releasedBlobs(limit: number): Promise<string[]>;
   markBlobsReleased(keys: string[]): Promise<void>;
-  /** The relay deleted these keys: rows this device still names and holds
-   *  go back to verification; others forget the relay copy. Returns how many
-   *  were put back to verification. */
-  blobsDeletedRemotely(keys: string[]): Promise<number>;
-  /** The feed dropped deletions this device had not read: the same, for every
-   *  key it believes the relay holds. */
-  reverifyRelayBlobs(): Promise<number>;
   blobDeletionsCursor(): Promise<number>;
-  setBlobDeletionsCursor(cursor: number): Promise<void>;
+  /** The relay deleted these keys: rows this device still names and holds
+   *  go back to verification; others forget the relay copy. With `missed`,
+   *  the feed dropped deletions this device had not read, and every key it
+   *  believes the relay holds is treated so. The feed's cursor moves to
+   *  `cursor` in the same step: a download landing in between would otherwise
+   *  take a deleted file for one the relay holds
+   *  (specs/sync/device-blobs.qnt). Returns how many were put back to
+   *  verification. */
+  applyBlobDeletions(keys: string[], missed: boolean, cursor: number): Promise<number>;
 };
 
 /** What a delete decision reads from the rest of the local store. */
@@ -107,13 +108,11 @@ async function followDeletionFeed(
     // The feed is capped and dropped rows past our cursor: any key we
     // believe the relay holds may be gone, so all of them are asked again.
     const prunedThrough = page.prunedThrough ?? 0;
-    if (prunedThrough > after) {
-      outcome.reverified += await store.reverifyRelayBlobs();
-      log.warn("the relay's deletion feed was pruned past this device; re-verifying its blobs");
-    }
-    if (page.keys.length > 0) outcome.reverified += await store.blobsDeletedRemotely(page.keys);
+    const missed = prunedThrough > after;
+    if (missed) log.warn("the relay's deletion feed was pruned past this device; re-verifying its blobs");
     const next = Math.max(page.next, prunedThrough);
-    if (next !== after) await store.setBlobDeletionsCursor(next);
+    if (page.keys.length > 0 || next !== after)
+      outcome.reverified += await store.applyBlobDeletions(page.keys, missed, next);
     after = next;
     if (page.keys.length < FEED_PAGE) return true;
   }

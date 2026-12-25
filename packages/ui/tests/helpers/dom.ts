@@ -41,7 +41,7 @@ export type TestDom = {
 };
 
 /** No layout in jsdom: observers never fire, which is what a settled page does. */
-class InertResizeObserver {
+class InertObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
@@ -108,10 +108,11 @@ export function installDom({ width = 1024, height = 768 }: { width?: number; hei
     getComputedStyle: window.getComputedStyle.bind(window),
     requestAnimationFrame: window.requestAnimationFrame.bind(window),
     cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
-    ResizeObserver: InertResizeObserver,
+    ResizeObserver: InertObserver,
+    IntersectionObserver: InertObserver,
     IS_REACT_ACT_ENVIRONMENT: true,
   };
-  Object.assign(window, { ResizeObserver: InertResizeObserver });
+  Object.assign(window, { ResizeObserver: InertObserver, IntersectionObserver: InertObserver });
   const saved = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });

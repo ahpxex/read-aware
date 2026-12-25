@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
 import { ScrollArea } from "./ScrollArea";
 import { VirtualRows, type VirtualRow } from "./VirtualRows";
 
@@ -113,4 +114,33 @@ export const NoScrollHost: Story = {
       </div>
     ),
   ],
+};
+
+/**
+ * Lists under headings of their own on one surface, as the highlights and
+ * notes of every book are. Only a list within a screenful of view mounts rows.
+ */
+export const SeveralLists: Story = {
+  args: { rows: [] },
+  decorators: [scrolled],
+  render: () => (
+    <>
+      {["Pale Fire", "Middlemarch", "Moby-Dick"].map((title, list) => (
+        <section key={title} aria-label={title}>
+          <h3 className="sticky top-0 z-[1] bg-paper px-4 py-2 font-serif text-base text-fg">{title}</h3>
+          <VirtualRows rows={Array.from({ length: 200 }, (_, i) => ({ ...row(i), key: `${list}-${i}` }))} />
+        </section>
+      ))}
+    </>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const first = within(canvas.getByRole("region", { name: "Pale Fire" }));
+    const last = within(canvas.getByRole("region", { name: "Moby-Dick" }));
+    await waitFor(() => expect(first.getByText("Entry 1")).toBeVisible());
+    await expect(last.queryByText(/^Entry/)).toBeNull();
+    const surface = canvasElement.querySelector(".ra-scrollarea")!;
+    surface.scrollTop = surface.scrollHeight;
+    await waitFor(() => expect(last.getByText("Entry 200")).toBeVisible());
+    await expect(first.queryByText(/^Entry/)).toBeNull();
+  },
 };

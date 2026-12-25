@@ -23,6 +23,7 @@ import type { LibraryBook } from "@/features/library";
 import {
   MarksBrowser,
   ReaderNotesList,
+  WINDOWED_FROM,
   type ChapterAnchor,
   type MarksFilter,
   type NotesListQuestions,
@@ -359,6 +360,8 @@ function MarksByBook({
               onNavigate={(cfi) => onOpenPassage(entry.bookId, cfi)}
               onDelete={onDelete}
               questions={questions}
+              // Counted over every book: many short lists are as long as one.
+              windowed={shown.length >= WINDOWED_FROM}
             />
           </section>
         );

@@ -28,7 +28,7 @@ export { formatReadingDuration, getBookReadingStats } from "./lib/reading-stats"
 // A book's details and the highlights & notes page list marks the way the
 // reader's notes view does — grouped by chapter, filtered and searched with
 // the reader's own matcher.
-export { ReaderNotesList, type NotesListQuestions } from "./components/ReaderNotesList";
+export { ReaderNotesList, WINDOWED_FROM, type NotesListQuestions } from "./components/ReaderNotesList";
 export { chapterAnchorsFromToc, groupMarksByChapter, type ChapterAnchor } from "./lib/notes-grouping";
 export { MarksBrowser } from "./components/MarksBrowser";
 // The notes page exports what its list shows.

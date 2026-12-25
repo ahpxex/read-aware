@@ -8,6 +8,9 @@
  * body of a Dialog or header popup — so scrolling always belongs to the
  * surface and its scrollbar sits at that surface's edge, never on a floating
  * inner box in the middle of the page.
+ *
+ * Several lists may share one surface, each under its own heading: one that is
+ * more than a screenful out of view keeps its height and mounts no row.
  */
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -38,6 +41,8 @@ export const VirtualRows = forwardRef<VirtualRowsHandle, { rows: VirtualRow[] }>
   // The list's offset within the scroller's CONTENT (viewport-invariant), so
   // row positions can be expressed relative to the container itself.
   const [scrollMargin, setScrollMargin] = useState(0);
+  // Whether any of the list is within a screenful of view.
+  const [near, setNear] = useState(false);
 
   useLayoutEffect(() => {
     const el = containerRef.current;
@@ -46,8 +51,10 @@ export const VirtualRows = forwardRef<VirtualRowsHandle, { rows: VirtualRow[] }>
     setScroller(host);
     if (!host) return;
     const measure = () => {
-      const margin = el.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop;
-      setScrollMargin(Math.max(0, Math.round(margin)));
+      const list = el.getBoundingClientRect();
+      const view = host.getBoundingClientRect();
+      setScrollMargin(Math.max(0, Math.round(list.top - view.top + host.scrollTop)));
+      setNear(list.top <= view.bottom + view.height && list.bottom >= view.top - view.height);
     };
     measure();
     // Content above the list (search fields, tab strips, forms) can resize
@@ -62,9 +69,16 @@ export const VirtualRows = forwardRef<VirtualRowsHandle, { rows: VirtualRow[] }>
     }
     observer.observe(host);
     observer.observe(document.documentElement);
+    // Scrolling moves the list without resizing anything.
+    const approach = new IntersectionObserver((entries) => setNear(entries[entries.length - 1]!.isIntersecting), {
+      root: host,
+      rootMargin: "100% 0px",
+    });
+    approach.observe(el);
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      approach.disconnect();
     };
   }, [rows.length]);
 
@@ -106,7 +120,7 @@ export const VirtualRows = forwardRef<VirtualRowsHandle, { rows: VirtualRow[] }>
   return (
     <div ref={containerRef}>
       <div style={{ height: virtualizer.getTotalSize(), position: "relative", width: "100%" }}>
-        {virtualizer.getVirtualItems().map((virtualRow) => (
+        {(near ? virtualizer.getVirtualItems() : []).map((virtualRow) => (
           <div
             key={virtualRow.key}
             data-index={virtualRow.index}

@@ -1,4 +1,5 @@
-import { Body, InlineError, Spinner } from "@read-aware/ui";
+import type { ReactNode } from "react";
+import { Body, InlineError, Spinner, VirtualRows } from "@read-aware/ui";
 import { useTranslation, type ErrorDescription } from "@/i18n";
 import { describeError, describeErrorCode } from "@/i18n/describe-error";
 import {
@@ -20,6 +21,26 @@ export type NotesListQuestions = {
   onDelete: (thread: QuestionThread) => void;
 };
 
+/** From this many marks on, only those near the viewport are mounted: a page of thousands took a second to show. */
+export const WINDOWED_FROM = 100;
+/** About what a mark of two or three lines takes, with the space under it. */
+const ROW_SIZE = 96;
+
+/** A group's marks, all of them or those near the viewport. */
+function MarkRows({ rows, windowed }: { rows: { key: string; content: ReactNode }[]; windowed: boolean }) {
+  // The space between rows is part of each, as the window places them by their own height.
+  const spaced = rows.map(({ key, content }) => ({
+    key,
+    size: ROW_SIZE,
+    content: (
+      <div key={key} className="pb-1">
+        {content}
+      </div>
+    ),
+  }));
+  return windowed ? <VirtualRows rows={spaced} /> : <div>{spaced.map(({ content }) => content)}</div>;
+}
+
 /**
  * The notes view of the reader's side panel: the book's bookmarks,
  * highlights, notes and the questions asked about it in one list, grouped by
@@ -37,6 +58,7 @@ export function ReaderNotesList({
   onDelete,
   bookmarks,
   questions,
+  windowed,
 }: {
   /** The book's annotations and, when `questions` says how they open, its question threads. */
   annotations: readonly (Annotation | QuestionThread)[];
@@ -51,6 +73,8 @@ export function ReaderNotesList({
   /** The book's bookmarks, listed among the annotations. */
   bookmarks?: ReaderBookmarks;
   questions?: NotesListQuestions;
+  /** Mount only the marks near the viewport; by default when there are many. For a host that shows several lists. */
+  windowed?: boolean;
 }) {
   const { t } = useTranslation(["reader", "common"]);
   const marks: Mark[] = [
@@ -123,33 +147,40 @@ export function ReaderNotesList({
                 {group.label}
               </p>
             )}
-            <div className="flex flex-col gap-1">
-              {group.items.map((mark) =>
-                mark.kind === "bookmark" ? (
-                  <BookmarkRow
-                    key={`b:${mark.bookmark.id}`}
-                    bookmark={mark.bookmark}
-                    onOpen={bookmarks!.onOpen}
-                    onRename={bookmarks!.onRename}
-                    onRemove={bookmarks!.onRemove}
-                  />
-                ) : mark.kind === "question" ? (
-                  <QuestionThreadRow
-                    key={mark.thread.id}
-                    thread={mark.thread}
-                    onOpen={questions!.onOpen}
-                    onDelete={questions!.onDelete}
-                  />
-                ) : (
-                  <AnnotationRow
-                    key={mark.annotation.id}
-                    annotation={mark.annotation}
-                    onNavigate={onNavigate}
-                    onDelete={onDelete}
-                  />
-                ),
+            <MarkRows
+              windowed={windowed ?? marks.length >= WINDOWED_FROM}
+              rows={group.items.map((mark) =>
+                mark.kind === "bookmark"
+                  ? {
+                      key: `b:${mark.bookmark.id}`,
+                      content: (
+                        <BookmarkRow
+                          bookmark={mark.bookmark}
+                          onOpen={bookmarks!.onOpen}
+                          onRename={bookmarks!.onRename}
+                          onRemove={bookmarks!.onRemove}
+                        />
+                      ),
+                    }
+                  : mark.kind === "question"
+                    ? {
+                        key: mark.thread.id,
+                        content: (
+                          <QuestionThreadRow
+                            thread={mark.thread}
+                            onOpen={questions!.onOpen}
+                            onDelete={questions!.onDelete}
+                          />
+                        ),
+                      }
+                    : {
+                        key: mark.annotation.id,
+                        content: (
+                          <AnnotationRow annotation={mark.annotation} onNavigate={onNavigate} onDelete={onDelete} />
+                        ),
+                      },
               )}
-            </div>
+            />
           </div>
         ))
       )}

@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ScrollArea } from "@read-aware/ui";
+import { expect, waitFor } from "storybook/test";
 import type { Annotation } from "@/features/annotations";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderNotesList } from "./ReaderNotesList";
@@ -153,5 +155,28 @@ export const LongText: Story = {
         "I was the shadow of the waxwing slain by the false azure in the windowpane; I was the smudge of ashen fluff — and I lived on, flew on, in the reflected sky.",
       ),
     ],
+  },
+};
+
+/** Thousands of marks: only those near the viewport are on the page, and a chapter's name still pins over them. */
+export const ThousandsOfMarks: Story = {
+  args: {
+    annotations: Array.from({ length: 3000 }, (_, i) =>
+      highlight(i % 2 === 0 ? "poem.xhtml" : "commentary.xhtml", `Marked passage number ${i + 1}`),
+    ),
+  },
+  render: (args) => (
+    <ScrollArea className="h-full">
+      <ReaderNotesList {...args} />
+    </ScrollArea>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(canvas.getAllByText(/^“?Marked passage/).length).toBeGreaterThan(3));
+    await expect(canvas.getAllByText(/Marked passage/).length).toBeLessThan(60);
+    const surface = canvasElement.querySelector(".ra-scrollarea")!;
+    surface.scrollTop = surface.scrollHeight;
+    await waitFor(() => expect(canvas.getByText(/Marked passage number 3000/)).toBeVisible());
+    const chapter = canvas.getByText("Commentary").getBoundingClientRect();
+    await expect(Math.round(chapter.top)).toBe(Math.round(surface.getBoundingClientRect().top));
   },
 };

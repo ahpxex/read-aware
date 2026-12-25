@@ -9,17 +9,20 @@ import { PluginViewRenderer } from "./PluginViewRenderer";
 /** Mounts into a fresh JSDOM with the globals React and the renderer need. */
 async function withDom(run: (dom: JSDOM, root: Root) => Promise<void>) {
   const dom = new JSDOM("<!doctype html><div id='root'></div>");
+  /** No layout in jsdom: observers never fire. */
+  class InertObserver {
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  }
   const globals = {
     window: dom.window,
     document: dom.window.document,
     navigator: dom.window.navigator,
     requestAnimationFrame: (fn: FrameRequestCallback) => setTimeout(() => fn(0), 0),
     cancelAnimationFrame: clearTimeout,
-    ResizeObserver: class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    },
+    ResizeObserver: InertObserver,
+    IntersectionObserver: InertObserver,
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   const saved = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));

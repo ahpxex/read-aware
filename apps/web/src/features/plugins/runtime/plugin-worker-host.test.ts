@@ -891,7 +891,7 @@ describe("plugin worker capability bridge", () => {
         };
       },
     } as unknown as AgentRuntime;
-    const source = spyOn(runtimeModule, "getAgentRuntime").mockReturnValue(runtime);
+    const source = spyOn(runtimeModule, "resolveAgentRuntime").mockResolvedValue(runtime);
     // This bridge check owns a dispatched executor. Admission validation is
     // covered by graph prerequisite checks; otherwise an absent fixture book
     // fails before the executor and leaves entered waiting forever.
@@ -1527,7 +1527,7 @@ test.each(["ask", "askDetailed"])(
       );
     };
     const runtime = { ask: run, askDetailed: run } as unknown as AgentRuntime;
-    const spy = spyOn(runtimeModule, "getAgentRuntime").mockReturnValue(runtime);
+    const spy = spyOn(runtimeModule, "resolveAgentRuntime").mockResolvedValue(runtime);
     // This bridge check owns signal injection. Inference admission is covered by
     // plugin-llm tests; without an explicit answer it would depend on whatever AI
     // configuration the process happens to hold and never reach the runtime.

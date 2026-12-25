@@ -390,5 +390,15 @@
       "contextLabel": "语境释义",
       "etymologyLabel": "词源"
     }
+  },
+  "consent": {
+    "title": "向 {{service}} 发送文字？",
+    "what": "AI 功能会把你的问题发送给第三方 AI 服务 {{service}}，并附上回答所需的内容：书中的段落、你的划线和笔记、阅读进度，以及 ReadAware 记住的阅读信息。",
+    "viaReadAware": "文字经 ReadAware 的服务器转发，服务器不会留存。",
+    "direct": "文字从本设备直接发送到你选择的服务，适用该服务自己的条款。",
+    "background": "许可也包括 ReadAware 自动进行的 AI 处理，例如更新记忆、为对话命名。不允许也不影响阅读，只是 AI 功能不会工作。",
+    "privacy": "隐私政策",
+    "decline": "不允许",
+    "allow": "允许"
   }
 }

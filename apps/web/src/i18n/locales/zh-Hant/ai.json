@@ -390,5 +390,15 @@
       "contextLabel": "語境釋義",
       "etymologyLabel": "詞源"
     }
+  },
+  "consent": {
+    "title": "向 {{service}} 傳送文字？",
+    "what": "AI 功能會把你的問題傳送給第三方 AI 服務 {{service}}，並附上回答所需的內容：書中的段落、你的畫線和筆記、閱讀進度，以及 ReadAware 記住的閱讀資訊。",
+    "viaReadAware": "文字經 ReadAware 的伺服器轉送，伺服器不會留存。",
+    "direct": "文字從本裝置直接傳送到你選擇的服務，適用該服務自己的條款。",
+    "background": "許可也包括 ReadAware 自動進行的 AI 處理，例如更新記憶、為對話命名。不允許也不影響閱讀，只是 AI 功能不會運作。",
+    "privacy": "隱私權政策",
+    "decline": "不允許",
+    "allow": "允許"
   }
 }

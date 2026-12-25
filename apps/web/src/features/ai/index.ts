@@ -33,6 +33,9 @@ export {
   type ThinkingLevel,
 } from "./lib/ai-config";
 
+// Testing a connection sends text to its service, so it asks first like any request.
+export { requestAIConsent } from "./lib/ai-consent";
+
 // The Agent page lists, opens and starts global threads.
 export { activeGlobalThreadAtom } from "./state/global-thread";
 export { newGlobalThreadId } from "./lib/conversation-store";

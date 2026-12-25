@@ -395,5 +395,15 @@
       "contextLabel": "In context",
       "etymologyLabel": "Origin"
     }
+  },
+  "consent": {
+    "title": "Send text to {{service}}?",
+    "what": "AI features send your questions to {{service}}, a third-party AI service, together with what they need for an answer: passages from your books, your highlights and notes, reading progress, and what ReadAware remembers about your reading.",
+    "viaReadAware": "The text goes through ReadAware's server, which passes it on and doesn't keep it.",
+    "direct": "The text goes straight from this device to the service you chose, under that service's own terms.",
+    "background": "This also covers the AI work ReadAware does by itself, such as updating its memory and naming conversations. Without permission, reading works as usual and AI stays off.",
+    "privacy": "Privacy Policy",
+    "decline": "Don't allow",
+    "allow": "Allow"
   }
 }

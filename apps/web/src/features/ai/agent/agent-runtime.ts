@@ -18,6 +18,7 @@ import {
   pluginMemoryCandidateProvidersAtom,
 } from "@/features/plugins/state/plugin-store";
 import { getAIConfig, type OpenRouterRoutingConfig } from "../lib/ai-config";
+import { aiConsentMissing, requestAIConsent } from "../lib/ai-consent";
 import { accountFromConfig, credentialReadFailure } from "./account";
 import { buildRuntimeDeps } from "./ports";
 import { clearStoredConversationInsights } from "./ports/conversation-port";
@@ -46,7 +47,7 @@ function routingTransform(routing: OpenRouterRoutingConfig | undefined) {
     model.provider === "openrouter" ? { ...model, compat: { ...model.compat, openRouterRouting: preference } } : model;
 }
 
-export function getAgentRuntime(): AgentRuntime | null {
+function configuredRuntime(): AgentRuntime | null {
   const config = getAIConfig();
   if (!config || !config.model.trim()) return null;
 
@@ -71,6 +72,16 @@ export function getAgentRuntime(): AgentRuntime | null {
   return cached.runtime;
 }
 
+/**
+ * The runtime for work ReadAware does by itself: null when AI is not set up,
+ * and while the reader has not allowed sending text to the service (iPhone and
+ * iPad). It never asks; `resolveAgentRuntime` does, for a request they made.
+ */
+export function getAgentRuntime(): AgentRuntime | null {
+  const config = getAIConfig();
+  return config && !aiConsentMissing(config) ? configuredRuntime() : null;
+}
+
 /** Why a configured account's credential reads empty when the store failed to read it, or null. */
 function unreadCredential(): Error | null {
   const config = getAIConfig();
@@ -82,13 +93,24 @@ function unreadCredential(): Error | null {
  * When it is missing only because the store failed to read a saved
  * credential, the store is asked again first, so one busy moment at launch
  * does not leave AI unset for the session; a credential still unreadable
- * rejects with that read's failure, never as "not set up".
+ * rejects with that read's failure, never as "not set up". Where sending text
+ * needs the reader's permission first, it asks, and a no rejects with
+ * `ai/consent-required`.
  */
 export async function resolveAgentRuntime(): Promise<AgentRuntime | null> {
-  const runtime = getAgentRuntime();
+  const runtime = await readRuntime();
+  const config = getAIConfig();
+  if (!runtime || !config || !aiConsentMissing(config)) return runtime;
+  await requestAIConsent(config);
+  // The settings may have changed under the question.
+  return getAgentRuntime();
+}
+
+async function readRuntime(): Promise<AgentRuntime | null> {
+  const runtime = configuredRuntime();
   if (runtime || !unreadCredential()) return runtime;
   await rereadSecrets();
-  const reread = getAgentRuntime();
+  const reread = configuredRuntime();
   if (reread) return reread;
   const failure = unreadCredential();
   if (failure) throw failure;

@@ -8,6 +8,7 @@ import { dismissBootSplash } from "./boot-splash";
 import { createLogger } from "./platform/logger";
 import { purchaseChannel } from "./platform/purchase-channel";
 import { startAppStoreDelivery } from "./platform/sync/app-store-delivery";
+import { AIConsentDialog } from "./features/ai/components/AIConsentDialog";
 import { DropImportOverlay } from "./features/library/components/DropImportOverlay";
 import { LibraryWorkspace } from "./features/library/components/LibraryWorkspace";
 import { useBookPickerWarmup } from "./features/library/hooks/useBookPickerWarmup";
@@ -710,6 +711,7 @@ function App() {
       <AlarmRinger />
 
       {purchaseChannel() === "app-store" && <AppStorePlansDialog />}
+      <AIConsentDialog />
 
       <PluginToastBridge />
       <PluginDialogHost />

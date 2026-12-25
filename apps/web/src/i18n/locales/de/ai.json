@@ -368,5 +368,15 @@
       "contextLabel": "Im Kontext",
       "etymologyLabel": "Herkunft"
     }
+  },
+  "consent": {
+    "title": "Text an {{service}} senden?",
+    "what": "KI-Funktionen senden deine Fragen an {{service}}, einen KI-Dienst eines Drittanbieters, zusammen mit dem, was für die Antwort nötig ist: Passagen aus deinen Büchern, Markierungen und Notizen, Lesefortschritt und was ReadAware sich über dein Lesen merkt.",
+    "viaReadAware": "Der Text läuft über den Server von ReadAware, der ihn weiterleitet und nicht speichert.",
+    "direct": "Der Text geht direkt von diesem Gerät an den gewählten Dienst; es gelten dessen Bedingungen.",
+    "background": "Das umfasst auch KI-Arbeit, die ReadAware von selbst erledigt, etwa sein Gedächtnis zu aktualisieren und Unterhaltungen zu benennen. Ohne Erlaubnis liest du wie gewohnt, nur die KI bleibt aus.",
+    "privacy": "Datenschutzerklärung",
+    "decline": "Nicht erlauben",
+    "allow": "Erlauben"
   }
 }

@@ -54,7 +54,7 @@ export function createBookGraphTasks(
   const owner = new BookGraphTaskOwner<DomainActor>(
     async (input, actor) => {
       // Lazy runtime access avoids constructing a second Agent or a registry import cycle.
-      const { getAgentRuntime } = await import("../features/ai/agent/agent-runtime");
+      const { resolveAgentRuntime } = await import("../features/ai/agent/agent-runtime");
       input.signal.throwIfAborted();
       const { checkOperationAvailability } = await import("../services/operation-availability");
       // Capacity was reserved at admission; this dispatch rechecks source/model,
@@ -70,7 +70,7 @@ export function createBookGraphTasks(
       );
       assertOperationConditions(availability.conditions.filter((condition) => condition.kind !== "capacity"));
       input.signal.throwIfAborted();
-      const runtime = getAgentRuntime();
+      const runtime = await resolveAgentRuntime();
       if (!runtime) throw new AppError("ai/not-configured", "Graph tasks require a configured model");
       const memory = createBookMemoryPort(actor);
       return runtime.runBookGraphTask({

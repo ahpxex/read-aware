@@ -373,5 +373,15 @@
       "contextLabel": "En contexto",
       "etymologyLabel": "Origen"
     }
+  },
+  "consent": {
+    "title": "¿Enviar texto a {{service}}?",
+    "what": "Las funciones de IA envían tus preguntas a {{service}}, un servicio de IA de terceros, junto con lo necesario para responder: pasajes de tus libros, tus subrayados y notas, tu progreso de lectura y lo que ReadAware recuerda de tus lecturas.",
+    "viaReadAware": "El texto pasa por el servidor de ReadAware, que lo reenvía y no lo guarda.",
+    "direct": "El texto va directamente de este dispositivo al servicio que elegiste, según sus propias condiciones.",
+    "background": "También incluye el trabajo de IA que ReadAware hace por su cuenta, como actualizar su memoria y poner nombre a las conversaciones. Sin permiso, la lectura funciona igual y la IA queda desactivada.",
+    "privacy": "Política de privacidad",
+    "decline": "No permitir",
+    "allow": "Permitir"
   }
 }

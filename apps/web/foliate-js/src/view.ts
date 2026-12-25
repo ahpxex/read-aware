@@ -61,7 +61,7 @@ export class View extends HTMLElement {
   #searchDraw: DrawFunction = Overlayer.outline;
   #searchDrawOptions: DrawOptions = {};
   #cursorAutohider = new CursorAutohider(this, () => this.hasAttribute("autohide-cursor"));
-  #documentCursors = new Set<CursorAutohider>();
+  #documentCursors = new Map<Document, CursorAutohider>();
   #docsSetup = new WeakSet<Document>();
   #overlayerClickHandlers = new WeakMap<Document, (event: MouseEvent) => void>();
   #lastRelocateDetail: RelocateDetail | undefined;
@@ -190,7 +190,7 @@ export class View extends HTMLElement {
     this.#media = undefined;
     this.#events.abort();
     this.#events = new AbortController();
-    for (const cursor of this.#documentCursors) cursor.destroy();
+    for (const cursor of this.#documentCursors.values()) cursor.destroy();
     this.#documentCursors.clear();
     this.#cursorAutohider.show();
     this.#renderer?.destroy();
@@ -255,7 +255,15 @@ export class View extends HTMLElement {
     if (!this.#docsSetup.has(doc)) {
       this.#docsSetup.add(doc);
       this.#handleLinks(doc, index);
-      this.#documentCursors.add(this.#cursorAutohider.cloneFor(doc.documentElement));
+      // READAWARE: a document the renderer has taken down has no window. Kept
+      // here it would stay in memory whole, with every image and canvas in
+      // it, until the book is closed.
+      for (const [left, cursor] of this.#documentCursors)
+        if (!left.defaultView) {
+          cursor.destroy();
+          this.#documentCursors.delete(left);
+        }
+      this.#documentCursors.set(doc, this.#cursorAutohider.cloneFor(doc.documentElement));
     }
     this.#emit<LoadDetail>("load", { doc, index, context });
   }

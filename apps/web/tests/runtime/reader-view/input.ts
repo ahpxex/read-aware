@@ -33,6 +33,9 @@ function send(commands: InputCommand[]): Promise<void> {
   });
 }
 
+/** Has Chrome free everything nothing refers to any more. */
+export const collectGarbage = () => send([{ method: "HeapProfiler.collectGarbage", params: {} }]);
+
 /** Where a point of a book document is on this page: its frames' offsets and scales applied. */
 function toPage(point: Point, doc: Document): Point {
   let { x, y } = point;

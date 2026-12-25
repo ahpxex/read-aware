@@ -1,6 +1,7 @@
 import type { Book, ResolvedNavigation } from "@foliate/book";
 import type { DrawAnnotationDetail, LinkDetail, View } from "@foliate/view";
 import type { FootnoteRenderDetail } from "@foliate/footnotes";
+import { collectGarbage } from "./reader-view/input";
 
 type Modules = {
   view: typeof import("@foliate/view");
@@ -285,6 +286,35 @@ export async function runViewRegressions(modules: Modules): Promise<Result[]> {
         await view.close();
         view.remove();
       }
+      await book.destroy?.();
+    }
+  });
+
+  await check("the documents of sections left behind are not kept while the book is open", async () => {
+    const count = 24;
+    const { book } = fixture(Array.from({ length: count }, (_, index) => `<p>Section ${index}</p>`));
+    const view = mount();
+    const seen = new Map<number, WeakRef<Document>>();
+    view.addEventListener("load", (event) => {
+      const { doc, index } = (event as CustomEvent<{ doc: Document; index: number }>).detail;
+      seen.set(index, new WeakRef(doc));
+    });
+    const kept = () => [...seen].flatMap(([index, doc]) => (doc.deref() ? [index] : []));
+    try {
+      await view.open(book);
+      for (let index = 0; index < count; index++) await view.goTo(index);
+      equal(seen.size, count);
+      const deadline = Date.now() + 5000;
+      do {
+        // A reference read in this task holds until the next one.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await collectGarbage();
+      } while (kept().length > 8 && Date.now() < deadline);
+      // The renderer keeps the sections around the reader, and only those.
+      if (kept().length > 8) throw new Error(`Sections ${kept().join(", ")} are still in memory`);
+    } finally {
+      await view.close();
+      view.remove();
       await book.destroy?.();
     }
   });

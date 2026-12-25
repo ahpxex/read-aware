@@ -2,7 +2,8 @@
  * Lets a test page act as a user: the page asks for mouse, touch, wheel and key
  * input (`tests/runtime/reader-view/input.ts`), and Chrome itself produces it, so
  * hit testing, text selection, focus and the events a gesture synthesizes are the
- * browser's own, not a script's idea of them.
+ * browser's own, not a script's idea of them. It can also ask for a garbage
+ * collection, to see what is still held afterwards.
  */
 import type { DevTools } from "./headless-chrome";
 
@@ -10,7 +11,12 @@ import type { DevTools } from "./headless-chrome";
 export const INPUT_BINDING = "__chromeInput";
 
 export type InputCommand = {
-  method: "Input.dispatchMouseEvent" | "Input.dispatchTouchEvent" | "Input.dispatchKeyEvent" | "Input.insertText";
+  method:
+    | "Input.dispatchMouseEvent"
+    | "Input.dispatchTouchEvent"
+    | "Input.dispatchKeyEvent"
+    | "Input.insertText"
+    | "HeapProfiler.collectGarbage";
   params: Record<string, unknown>;
   /** How long to wait after it, for gestures that are a matter of time (a hold). */
   waitMs?: number;
@@ -23,6 +29,7 @@ const ALLOWED = new Set<string>([
   "Input.dispatchTouchEvent",
   "Input.dispatchKeyEvent",
   "Input.insertText",
+  "HeapProfiler.collectGarbage",
 ] satisfies InputCommand["method"][]);
 
 /** Answers the page's input requests, in order, until the connection closes. */

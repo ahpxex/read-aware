@@ -437,6 +437,14 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
         await waitFor(`the pictures to go, ${held()} held`, () => held() <= 14);
         if (canvases.size < pages) throw new Error(`Only ${canvases.size} of ${pages} canvases were seen`);
         await waitFor(`the canvases to go, ${drawn()} held`, () => drawn() <= 14);
+        // The pages still shown are drawn, and need what they were drawn from no more.
+        await waitFor(`the pictures of the shown pages to go, ${held()} held`, () => held() === 0);
+        if (drawn() === 0) throw new Error("The shown page is no longer drawn");
+        // Drawn anew at another size, a page is decoded again.
+        const decoded = pictures.size;
+        renderer.setZoom({ ...renderer.zoom, factor: 1.5 });
+        await waitFor("the shown page drawn anew", () => pictures.size > decoded);
+        await waitFor("its picture to go again", () => held() === 0);
         // One read again is decoded again.
         await view.goTo(0);
         await waitFor("the first page again", () => {

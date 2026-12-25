@@ -31,7 +31,7 @@ import {
 // Documents at or under FULL_RENDER_MAX_SPREADS that fit the budget keep
 // every page alive once rendered; others keep a window around the reading
 // position.
-const WARM_PIXELS = 48 * 1024 * 1024;
+const WARM_PIXELS = 32 * 1024 * 1024;
 const FULL_RENDER_MAX_SPREADS = 12;
 
 // Paged flows: spreads prerendered around the current one, which are kept
@@ -39,20 +39,22 @@ const FULL_RENDER_MAX_SPREADS = 12;
 // farthest are dropped.
 const PRELOAD_SPREADS_AHEAD = 2;
 const PRELOAD_SPREADS_BEHIND = 1;
-const CACHE_MAX_SPREADS = 10;
+const CACHE_MAX_SPREADS = 6;
 
 // Scrolled flow (a continuous stack of pages): how far beyond the viewport
 // pages are kept rendered, in viewport heights. Promotion is what gets built
 // as the reader approaches; demotion is where a live page is torn back down
 // to its placeholder — wider, so scrolling back and forth doesn't churn.
-const STACK_AHEAD_VIEWPORTS = 2.5;
-const STACK_BEHIND_VIEWPORTS = 1.5;
-const STACK_KEEP_AHEAD_VIEWPORTS = 5;
-const STACK_KEEP_BEHIND_VIEWPORTS = 3;
+// A page takes about a tenth of a second to draw, nearest first: a viewport
+// and a half is ahead of anyone who reads, and a fling outruns any number.
+const STACK_AHEAD_VIEWPORTS = 1.5;
+const STACK_BEHIND_VIEWPORTS = 0.5;
+const STACK_KEEP_AHEAD_VIEWPORTS = 2.5;
+const STACK_KEEP_BEHIND_VIEWPORTS = 1.5;
 // A viewport is as costly as its screen is large: where this many of them
 // outgrow the budget, every distance above shrinks to fit, down to this share.
 const STACK_KEPT_VIEWPORTS = STACK_KEEP_BEHIND_VIEWPORTS + 1 + STACK_KEEP_AHEAD_VIEWPORTS;
-const STACK_LEAST_REACH = 0.4;
+const STACK_LEAST_REACH = 0.5;
 
 // READAWARE: zoom rastering. A live zoom (a pinch, a ctrl+wheel stream)
 // re-presents the pages' current rasters at every step and rasters anew only

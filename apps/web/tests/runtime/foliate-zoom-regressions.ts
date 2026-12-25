@@ -540,8 +540,8 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
         // their room after the zoom) would lay a preview out, as it should.
         for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
         const width = renderer.clientWidth;
-        // At this zoom a page is six reading areas tall: two pages on is far out of reach.
-        assert(!pageOf(7), "A page far below the reader was live before the pinch");
+        // At this zoom a page is six reading areas tall: the next one is out of reach.
+        assert(!pageOf(6), "A page well below the reader was live before the pinch");
         // Pinched far out — which brings that page into reach — and held there without settling.
         let factor = 0.6;
         const pinch = async () => {
@@ -552,20 +552,20 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
           }
         };
         const steps = pinch();
-        await waitFor("the far page's first raster during the pinch", () => !!rasterOf(7), 5000);
-        const frame = pageOf(7)!.defaultView!.frameElement as HTMLElement;
+        await waitFor("the next page's first raster during the pinch", () => !!rasterOf(6), 5000);
+        const frame = pageOf(6)!.defaultView!.frameElement as HTMLElement;
         // Still laid out at the zoom the pinch began from...
         near(parseFloat(frame.style.width), width * 3, "laid-out frame width mid-pinch");
         // ...drawn for the zoom on its way, not that one: a fifth of the pixels across...
-        const drawn = rasterOf(7)!.width / devicePixelRatio / width;
+        const drawn = rasterOf(6)!.width / devicePixelRatio / width;
         assert(drawn > 0.55 && drawn < 0.67, `The page rastered at ${drawn.toFixed(2)}× the fit, not the pinch's`);
         // ...and stretched over its frame — in whole pixels of its own, so by
         // less than one of them short of it — which the preview shows at the
         // pinch's size.
-        const presented = rasterOf(7)!.getBoundingClientRect().width;
+        const presented = rasterOf(6)!.getBoundingClientRect().width;
         const short = width * 3 - presented;
         assert(
-          short > -0.01 && short < presented / rasterOf(7)!.width,
+          short > -0.01 && short < presented / rasterOf(6)!.width,
           `The raster is presented ${presented} wide across a frame of ${width * 3}`,
         );
         near(frame.getBoundingClientRect().width, width * factor, "page on screen at the pinch's zoom", 3);
@@ -615,10 +615,13 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
       near(boxOf(12).top, host.top, "page gone to");
       await waitFor("the page before to arrive", () => !!rasterOf(11));
       near(boxOf(12).top, host.top, "page gone to, once the page before it arrived");
+      // Back a little, with the end of the page before in view, and pinched
+      // out from the foot of the view: that draws the pages above down.
+      renderer.scrollTop -= HEIGHT / 5;
       assert(!pageOf(10), "A page well above the reader was live before the pinch");
       // Pinched out — which brings that page into reach — and held there without settling.
-      const anchor = { x: host.left + WIDTH / 2, y: host.top + HEIGHT / 2 };
-      const factors = [0.4, 0.41];
+      const anchor = { x: host.left + WIDTH / 2, y: host.top + HEIGHT };
+      const factors = [0.5, 0.51];
       const shown = new Map<number, number[]>(factors.map((factor) => [factor, []]));
       const pinch = async () => {
         for (let step = 0; pinching; step++) {
@@ -639,7 +642,8 @@ export async function runZoomRegressions(modules: Modules): Promise<Result[]> {
         const tops = shown.get(factor)!;
         for (const top of tops) near(top, tops[0]!, `page being read at ${factor}× as pages above it arrived`);
       }
-      assert(renderer.index === 12, `Mid-pinch the reader was taken to be on page ${renderer.index}`);
+      // Page 11 fills most of the view by now.
+      assert(renderer.index === 11, `Mid-pinch the reader was taken to be on page ${renderer.index}`);
     } finally {
       pinching = false;
       await view.close();

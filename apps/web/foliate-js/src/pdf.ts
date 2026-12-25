@@ -275,6 +275,9 @@ const bindSelectionFixes = (doc: Document, container: HTMLElement, endOfContent:
 // transform upscales the difference; at typical window sizes the budget is
 // never hit and rendering is pixel-exact as before.
 const MAX_RENDER_PIXELS = 12 * 1024 * 1024;
+
+/** A page not drawn anew for this long lets go of what it was drawn from. */
+const PAGE_REST_MS = 1000;
 // READAWARE: the sharp overlay drawn over a capped raster's visible part
 // (see pdf-detail.ts) — about one Retina 5K screen.
 const MAX_DETAIL_PIXELS = 16 * 1024 * 1024;
@@ -598,7 +601,12 @@ const renderDetail = async (page: PDFPage, options: PageDetailOptions): Promise<
   container.append(doc.adoptNode(canvas));
 };
 
-const renderPage = async (page: PDFPage, onRendered?: (canvas: HTMLCanvasElement) => void): Promise<PageSource> => {
+/** `drawing` is told of all work that needs the page's decoded pictures, for as long as it goes on. */
+const renderPage = async (
+  page: PDFPage,
+  drawing: <T>(draw: () => Promise<T>) => Promise<T>,
+  onRendered?: (canvas: HTMLCanvasElement) => void,
+): Promise<PageSource> => {
   const [textLayerBuilderCSS, annotationLayerBuilderCSS] = await loadLayerStyles();
   const viewport = page.getViewport({ scale: 1 });
   const src = URL.createObjectURL(
@@ -635,8 +643,9 @@ const renderPage = async (page: PDFPage, onRendered?: (canvas: HTMLCanvasElement
     ),
   );
   const onZoom: NonNullable<PageSource["onZoom"]> = ({ doc, scale, pageColors, signal }) =>
-    render(page, doc, scale, onRendered, pageColors, signal);
-  return { src, onZoom, onPresent: presentPage, onDetail: (options) => renderDetail(page, options), onDrop: dropPage };
+    drawing(() => render(page, doc, scale, onRendered, pageColors, signal));
+  const onDetail: NonNullable<PageSource["onDetail"]> = (options) => drawing(() => renderDetail(page, options));
+  return { src, onZoom, onPresent: presentPage, onDetail, onDrop: dropPage };
 };
 
 export const makePDF = async (file: BookFile) => {
@@ -684,13 +693,22 @@ export const makePDF = async (file: BookFile) => {
   // megabytes a page for as long as it is read. So the pages in use are
   // counted, and the last one to let go of a page cleans it up. A render still
   // winding down is not cut short; PDF.js cleans up behind it.
-  type OpenPage = { uses: number; page: Promise<PDFPage>; source?: Promise<PageSource> };
+  // A page on screen needs none of that either once it is drawn: it is cleaned
+  // up as soon as it has rested, and decoded again if it is ever drawn again,
+  // which a zoom or a change of colors does.
+  type OpenPage = {
+    uses: number;
+    page: Promise<PDFPage>;
+    source?: Promise<PageSource>;
+    working: number;
+    rest?: ReturnType<typeof setTimeout>;
+  };
   const openPages = new Map<number, OpenPage>();
   let destroyed = false;
   const holdPage = (i: number): OpenPage => {
     if (destroyed) throw new Error("PDF document was closed");
     let open = openPages.get(i);
-    if (!open) openPages.set(i, (open = { uses: 0, page: pdf.getPage(i + 1) }));
+    if (!open) openPages.set(i, (open = { uses: 0, page: pdf.getPage(i + 1), working: 0 }));
     open.uses++;
     return open;
   };
@@ -701,6 +719,7 @@ export const makePDF = async (file: BookFile) => {
     const open = openPages.get(i);
     if (!open || --open.uses > 0) return;
     openPages.delete(i);
+    clearTimeout(open.rest);
     revokeSource(open);
     void open.page
       .then((page) => {
@@ -710,10 +729,27 @@ export const makePDF = async (file: BookFile) => {
       // The page never loaded: whoever asked for it has the error, and there is nothing to clean up.
       .catch(() => {});
   };
+  const working = async <T>(i: number, open: OpenPage, work: () => Promise<T>): Promise<T> => {
+    clearTimeout(open.rest);
+    open.working++;
+    try {
+      return await work();
+    } finally {
+      if (--open.working === 0 && openPages.get(i) === open)
+        open.rest = setTimeout(() => {
+          void open.page
+            .then((page) => {
+              if (!destroyed && !open.working && openPages.get(i) === open) page.cleanup();
+            })
+            // The page never loaded: whoever asked for it has the error, and there is nothing to clean up.
+            .catch(() => {});
+        }, PAGE_REST_MS);
+    }
+  };
   const withPage = async <T>(i: number, use: (page: PDFPage) => Promise<T>): Promise<T> => {
     const open = holdPage(i);
     try {
-      return await use(await open.page);
+      return await working(i, open, async () => use(await open.page));
     } finally {
       letGoOfPage(i);
     }
@@ -738,7 +774,11 @@ export const makePDF = async (file: BookFile) => {
       const open = holdPage(i);
       try {
         const source = await (open.source ??= open.page.then((page) =>
-          renderPage(page, (canvas) => captureCover(i, canvas)),
+          renderPage(
+            page,
+            (draw) => working(i, open, draw),
+            (canvas) => captureCover(i, canvas),
+          ),
         ));
         if (destroyed) throw new Error("PDF document was closed");
         return source;

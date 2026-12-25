@@ -28,7 +28,7 @@ tauri-build = { version = "2", features = [] }
 # commands and owns every OS and webview integration.
 read-aware-store = { path = "../../../crates/store" }
 # The `understudy` feature's plugin, on every platform: desktop, simulator and emulator.
-tauri-plugin-understudy = { version = "0.3.0", optional = true }
+tauri-plugin-understudy = { version = "0.4.0", optional = true }
 # image-png: decode the PNG bytes the webview hands to clipboard writeImage.
 tauri = { version = "2", features = ["image-png", "tray-icon"] }
 # The app's only production trace: a rotating log file in the OS log dir

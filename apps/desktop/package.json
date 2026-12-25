@@ -33,7 +33,7 @@
     "@read-aware/plugin-calibre-import": "workspace:*"
   },
   "devDependencies": {
-    "@ahpx/understudy": "0.3.0",
+    "@ahpx/understudy": "0.4.0",
     "@tauri-apps/cli": "^2.13.1",
     "@types/bun": "1.4.4",
     "fflate": "0.8.4",

@@ -30,7 +30,7 @@
         "@read-aware/plugin-tts": "workspace:*",
       },
       "devDependencies": {
-        "@ahpx/understudy": "0.3.0",
+        "@ahpx/understudy": "0.4.0",
         "@tauri-apps/cli": "^2.13.1",
         "@types/bun": "1.4.4",
         "fflate": "0.8.4",
@@ -392,7 +392,7 @@
   "packages": {
     "@adobe/css-tools": ["@adobe/css-tools@4.5.0", "", {}, "sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q=="],
 
-    "@ahpx/understudy": ["@ahpx/understudy@0.3.0", "", { "bin": { "understudy": "src/cli.ts" } }, "sha512-M2tYBvlfMIf1VTsf4YPb1Yl2RvsbnRYef+uNj/zEnmKZwrD9kVYWtvhdKc9JhLwz+WZhUrDEyWrkDW3HmwePDg=="],
+    "@ahpx/understudy": ["@ahpx/understudy@0.4.0", "", { "bin": { "understudy": "src/cli.ts" } }, "sha512-am9KLkr7Nik77Fz+F6P6rqhz4Gc7piVuzko0xeYd0ys6a3cnSbgsWFuWmUq5w5yRgkSAluZouoiAko6kV1O/Nw=="],
 
     "@anthropic-ai/sdk": ["@anthropic-ai/sdk@0.129.0", "", { "dependencies": { "json-schema-to-ts": "^3.1.1", "standardwebhooks": "^1.0.0" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-MH7LB20kNpGLUpPTe2OG5XvL/KhX8HUO9XyBaFjgFk6TLS4Xjt0VPIuMKywe7POKKPslX+QxSlVok9e+8kG5Nw=="],
 
@@ -2977,7 +2977,6 @@
     "lower-case/tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
 
     "matcher-collection/minimatch": ["minimatch@3.1.5", "", { "dependencies": { "brace-expansion": "^1.1.7" } }, "sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w=="],
-
 
     "miniflare/ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
 

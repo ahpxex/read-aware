@@ -3,7 +3,7 @@
  * goes with a tap on the page, but parts of it stay without it: a pinned top
  * bar, and a side dock pinned beside the page. A phone instead shows one tall
  * sheet at a time, rising from the bottom edge, and the bars step aside for
- * it; its chat is a page of its own, over the bars. Panels that only work while seen (the book search, revealing the current
+ * it; its chat rises as a page of its own, over the bars. Panels that only work while seen (the book search, revealing the current
  * chapter), and the header buttons that show or hide a panel, ask here rather
  * than reading `visible` or whether a panel is open.
  */

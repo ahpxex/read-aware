@@ -1,9 +1,10 @@
 import type { DomainActor } from "@/platform/domain-actor";
-import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useAtomValue } from "jotai";
 import type { ReadingModeSnapshot } from "@read-aware/core";
 import {
   BookmarkSimple,
+  CaretDown,
   CaretLeft,
   ChatCircle,
   ListBullets,
@@ -338,8 +339,8 @@ export function ReaderShellOverlay({
   // Phone sheets rise from the bottom edge: the contents, the notes and the
   // book search are tall, and the reader's bars step aside for them;
   // appearance is the bottom bar's own drawer, or a short sheet when the
-  // toolbar sits at the top. The chat is a page of its own that slides in over
-  // the bars. A pinned top bar or dock stays without the chrome.
+  // toolbar sits at the top. The chat rises from there too, as a page of its
+  // own over the bars. A pinned top bar or dock stays without the chrome.
   const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown, chatShown, chatPageShown } = readerChrome({
     isPhone,
     visible,
@@ -759,14 +760,16 @@ export function ReaderShellOverlay({
     ),
   });
 
-  // The phone's chat page goes back by the iOS swipe from the left edge too.
+  // The phone's chat page leaves the way it came, pulled down by its top bar
+  // (its transcript scrolls by the same movement), or by the iOS back swipe.
   const tocSheetRef = useRef<HTMLElement | null>(null);
   const chatRef = useRef<HTMLElement | null>(null);
+  const chatBarRef = useRef<HTMLDivElement | null>(null);
   usePanelSwipeDismiss(chatRef, {
     open: notesOpen,
     enabled: chatPageShown,
-    exit: "right",
-    edgeOnly: true,
+    exit: "down",
+    handleRef: chatBarRef,
     onDismiss: () => setNotesOpen(false),
   });
   // A full-screen sheet would hide the jump it just made.
@@ -1137,14 +1140,15 @@ export function ReaderShellOverlay({
           // blurs it and drops the panel out of the tab order while closed.
           inert={!chatShown}
           className={cn(
-            "flex min-h-0 flex-col transition-[translate,opacity,visibility] duration-200 ease-out",
+            "flex min-h-0 flex-col transition-[translate,opacity,visibility] ease-out",
             isPhone
-              ? // Its edge shows only as it slides: at rest the line lies outside the window.
-                "fixed inset-0 z-30 shadow-[-1px_0_0_var(--color-border-strong)]"
-              : "relative h-full shrink-0 border-l border-border-strong/70",
+              ? // Rises with the pace of the other phone sheets. Its edge shows
+                // only as it moves: at rest the line lies outside the window.
+                "fixed inset-0 z-30 shadow-[0_-1px_0_var(--color-border-strong)] duration-250 motion-reduce:transition-none"
+              : "relative h-full shrink-0 border-l border-border-strong/70 duration-200",
             chatShown
-              ? "pointer-events-auto visible translate-x-0 opacity-100"
-              : cn("invisible translate-x-full pointer-events-none", !isPhone && "opacity-0"),
+              ? "pointer-events-auto visible translate-0 opacity-100"
+              : cn("invisible pointer-events-none", isPhone ? "translate-y-full" : "translate-x-full opacity-0"),
           )}
           style={{
             width: isPhone ? undefined : sizes.chat,
@@ -1154,7 +1158,7 @@ export function ReaderShellOverlay({
           }}
         >
           {isPhone ? (
-            <ChatPageBar bookTitle={title} onBack={() => setNotesOpen(false)} />
+            <ChatPageBar ref={chatBarRef} bookTitle={title} onBack={() => setNotesOpen(false)} />
           ) : (
             <>
               <ReaderResizeHandle
@@ -1202,20 +1206,22 @@ export function ReaderShellOverlay({
   );
 }
 
-/** The top of a phone's chat page: the way back to the book, where the reader's
- * own bar has the way back to the shelf, and which book the chat is about. */
-function ChatPageBar({ bookTitle, onBack }: { bookTitle: string; onBack: () => void }) {
+/** The top of a phone's chat page: the way back down to the book, where the
+ * reader's own bar has the way back to the shelf, and which book the chat is
+ * about. The page is pulled down by it. */
+function ChatPageBar({ ref, bookTitle, onBack }: { ref: Ref<HTMLDivElement>; bookTitle: string; onBack: () => void }) {
   const { t } = useTranslation("reader");
   return (
     <div
-      className="flex shrink-0 items-center gap-3 border-b border-border/70 bg-fill px-5"
+      ref={ref}
+      className="flex shrink-0 touch-none items-center gap-3 border-b border-border/70 bg-fill px-5"
       style={{ height: "var(--ra-reader-bar-height)", paddingTop: "var(--ra-safe-top)" }}
     >
       <div className="flex w-9 shrink-0 items-center">
         <IconButton
           label={t("completion.backToBook")}
           onClick={onBack}
-          icon={<CaretLeft size={20} weight="regular" aria-hidden="true" />}
+          icon={<CaretDown size={20} weight="regular" aria-hidden="true" />}
         />
       </div>
       <div className="min-w-0 flex-1 px-2 text-center">

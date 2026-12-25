@@ -7,8 +7,8 @@
  * - the iOS back swipe: a touch that starts at the screen's left edge and
  *   moves right, whichever side the sheet came from;
  * - a drag anywhere on the sheet toward the side it slides out to (the
- *   reader's contents sheet leaves to the left, its chat sheet to the right).
- * A bottom drawer closes by a drag downward.
+ *   reader's contents sheet leaves to the left).
+ * What rose from the bottom closes by a drag downward.
  *
  * What is dragged follows the finger and, on release, either leaves or settles
  * back. Movement across the exit axis belongs to its own scrolling, so a
@@ -29,6 +29,8 @@ export const DISMISS_MIN_TRAVEL_PX = 24;
 export const VELOCITY_WINDOW_MS = 80;
 
 export type SwipeExit = "left" | "right" | "down";
+/** The axis a panel moves along, as `translateX` and `translateY` name it. */
+export type SwipeAxis = "X" | "Y";
 /** Along the exit axis: +1 travels right (or down); -1 travels left. */
 export type SwipeDirection = 1 | -1;
 export type SwipeLock =
@@ -110,11 +112,12 @@ export function scrollsHorizontally(target: Element | null, root: Element, dx: n
 }
 
 /**
- * Slides `el` sideways to `to` pixels from its place over `ms` (0: at once)
- * and calls `done` there. Returns what stops waiting for it, without `done`.
+ * Slides `el` to `to` pixels from its place, sideways or along `axis`, over
+ * `ms` (0: at once) and calls `done` there. Returns what stops waiting for it,
+ * without `done`.
  */
-export function slideTo(el: HTMLElement, to: number, ms: number, done: () => void): () => void {
-  const transform = `translateX(${to}px)`;
+export function slideTo(el: HTMLElement, to: number, ms: number, done: () => void, axis: SwipeAxis = "X"): () => void {
+  const transform = `translate${axis}(${to}px)`;
   // Already there (released at rest, or dragged fully out): no transition
   // would run, so no transitionend would ever arrive.
   if (ms === 0 || el.style.transform === transform) {

@@ -20,10 +20,12 @@ test("edge back unwinds one page at a time and leaves scrolling, controls and ca
   let backs = 0;
   let enabled = true;
   let edgeOnly = true;
-  let exit: "left" | "right" = "right";
+  let exit: "left" | "right" | "down" = "right";
+  let onHandle = false;
   let reset!: (page: number | null) => void;
   function Harness() {
     const ref = useRef<HTMLElement | null>(null);
+    const handleRef = useRef<HTMLElement | null>(null);
     const [page, setPage] = useState<number | null>(1);
     const [open, setOpen] = useState(true);
     reset = (next) => {
@@ -35,6 +37,7 @@ test("edge back unwinds one page at a time and leaves scrolling, controls and ca
       enabled,
       exit,
       edgeOnly,
+      handleRef: onHandle ? handleRef : undefined,
       navigationKey: page,
       onDismiss: () => {
         backs++;
@@ -45,6 +48,7 @@ test("edge back unwinds one page at a time and leaves scrolling, controls and ca
     return createElement(
       "section",
       { ref, role: "dialog", "data-open": open, "data-page": page ?? "list" },
+      createElement("header", { ref: handleRef }),
       createElement("input", { type: "range" }),
       createElement("div", { role: "dialog", id: "nested" }),
     );
@@ -53,7 +57,7 @@ test("edge back unwinds one page at a time and leaves scrolling, controls and ca
   try {
     await act(async () => root.render(createElement(Harness)));
     const panel = dom.window.document.querySelector("section")!;
-    panel.getBoundingClientRect = () => ({ width: 400 }) as DOMRect;
+    panel.getBoundingClientRect = () => ({ width: 400, height: 800 }) as DOMRect;
     let clock = 0;
     function touch(type: string, x: number, y: number, target: Element = panel, count = 1) {
       const event = new dom.window.Event(type, { bubbles: true, cancelable: true });
@@ -156,6 +160,33 @@ test("edge back unwinds one page at a time and leaves scrolling, controls and ca
     await act(async () => reset(1));
     await swipe(10, 200); // Left-exiting reader sheets also accept iOS edge back.
     expect(backs).toBe(7);
+
+    // A page that rose from the bottom is pulled down by its bar alone: over
+    // its transcript the same movement scrolls. The back swipe works as well.
+    exit = "down";
+    onHandle = true;
+    await act(async () => reset(1));
+    const bar = panel.querySelector("header")!;
+    await swipe(100, 100, 500); // Over the transcript.
+    await swipe(100, 300, 100, bar); // Sideways.
+    await swipe(100, 100, 130, bar); // Too short.
+    expect(backs).toBe(7);
+    expect(panel.style.transform).toBe("");
+    await act(async () => {
+      touch("touchstart", 100, 100, bar);
+      touch("touchmove", 100, 300, bar);
+    });
+    expect(panel.style.transform).toBe("translateY(200px)");
+    await act(async () => {
+      touch("touchmove", 100, 500, bar);
+      touch("touchend", 100, 500, bar);
+      finish();
+    });
+    expect(backs).toBe(8);
+    expect(panel.style.transform).toBe("");
+    await act(async () => reset(1));
+    await swipe(10, 200);
+    expect(backs).toBe(9);
   } finally {
     await act(async () => root.unmount());
     dom.window.close();

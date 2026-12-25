@@ -7167,6 +7167,23 @@ book access and whether it is enabled, unless:
 Successful updates are announced with a plugin toast; failures are logged and
 retried on a later check.
 
+#### Reports, withdrawals and links
+
+[代码] Readers report a marketplace plugin from its listing or from an installed
+plugin's page. The report goes to the relay (`POST /v1/plugin-reports`, no
+account needed), which stores it and mails the operator.
+
+The registry's `withdrawn` list (`{ revision, plugins: [{ id, through? }] }`)
+names plugins taken down after a report. ReadAware neither lists, installs nor
+runs them, whatever their install source, and stops one that is running
+(`plugin/withdrawn`). `through` is the last bad release; without it every
+release is withdrawn. The device keeps the list with the highest `revision` it
+has seen, so neither being offline nor an older mirror brings a plugin back.
+
+`https://readaware.app/plugins/<id>` is a plugin's page on the site. iOS hands
+the link to ReadAware, which opens the plugin in Settings → Plugins;
+`readaware://plugins/<id>` does the same on every platform.
+
 Storage service v2 keeps `get()` synchronous but makes `set()` and `remove()`
 awaitable durable writes; `flush()` waits for pending namespace writes. Worker
 writes use ordinary RPC acknowledgements and participate in migration drain.

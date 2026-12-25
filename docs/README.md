@@ -32,6 +32,7 @@
 - [书籍文件的存放位置](./features/book-storage.md)：把书籍原文件放到别的文件夹或磁盘。
 - [完整备份](./features/full-backup.md)：数据覆盖、选择、合并及失败恢复。
 - [桌面系统集成](./features/desktop-integration.md)：开机启动、文件关联和系统文件接收。
+- [App Store 版](./features/app-store.md)：iPhone 和 iPad 上的套餐购买、登录、AI 授权，以及上线前的配置。
 - [提醒、闹钟与系统通知](./features/reminders.md)：谁能设置提醒、同步后各设备如何响铃、移动端系统闹钟与桌面后台常驻。
 
 ## 插件

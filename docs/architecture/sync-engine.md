@@ -16,6 +16,7 @@
 | 加密信封 | [sync-envelope.ts](../../apps/web/src/platform/sync-envelope.ts) |
 | 登录、连接及密钥准备 | [connect.ts](../../apps/web/src/platform/sync/connect.ts) |
 | 设备列表、设备命名及登出 | [device-presence.ts](../../apps/web/src/platform/sync/device-presence.ts)、[device-identity.ts](../../apps/web/src/platform/sync/device-identity.ts)、[device_identity.rs](../../apps/desktop/src-tauri/src/device_identity.rs) |
+| App Store 交易交给中继 | [app-store-delivery.ts](../../apps/web/src/platform/sync/app-store-delivery.ts)，见 [App Store 版](../features/app-store.md) |
 | 恢复密钥格式与恢复包记录 | [recovery-key.ts](../../apps/web/src/platform/sync/recovery-key.ts)、[recovery-kit.ts](../../apps/web/src/platform/sync/recovery-kit.ts) |
 | 中继服务及部署说明 | [apps/relay](../../apps/relay/)、[relay 配置](../../apps/relay/wrangler.jsonc) |
 

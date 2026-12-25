@@ -19,8 +19,8 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/screenshots/shelf-dark.webp" />
-  <img src="apps/landing/public/screenshots/shelf-light.webp" alt="ReadAware 中的多语言书架" />
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/readme-hero/hero-dark.webp" />
+  <img src="marketing/readme-hero/hero-light.webp" alt="电脑、iPad 和 Android 手机上的 ReadAware，周围是 1894 年版《傲慢与偏见》里 Hugh Thomson 画的人物" />
 </picture>
 
 > ReadAware 免费且完全开源。如果它让你的阅读更好，欢迎给项目

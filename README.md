@@ -18,8 +18,8 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/screenshots/shelf-dark.webp" />
-  <img src="apps/landing/public/screenshots/shelf-light.webp" alt="A multilingual library in ReadAware" />
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/readme-hero/hero-dark.webp" />
+  <img src="marketing/readme-hero/hero-light.webp" alt="ReadAware on a computer, an iPad and an Android phone, among figures from Hugh Thomson's 1894 Pride and Prejudice" />
 </picture>
 
 > ReadAware is free and built in the open. If it makes your reading better,

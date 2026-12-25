@@ -1,0 +1,174 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>README hero</title>
+<!-- Drawn at 2738 x 910 on a transparent page; #dark draws the dark one. See README.md. -->
+<style>
+  html,
+  body {
+    margin: 0;
+    background: transparent;
+  }
+  svg {
+    display: block;
+  }
+</style>
+<body></body>
+<script>
+  const dark = location.hash === "#dark";
+  const theme = dark ? "dark" : "light";
+  const INK = dark ? "#cfc9c0" : "#1b1917";
+  const PAPER = dark ? "#161311" : "#fff";
+  const WIDTH = 2738;
+  const HEIGHT = 910;
+  const GROUND = 838;
+
+  // The same drawing every time.
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const jitter = (reach) => (random() - 0.5) * 2 * reach;
+  const n2 = (value) => value.toFixed(2);
+  const parts = [];
+  const ink = (d, opacity = 1) => parts.push(`<path d="${d}" fill="${INK}" opacity="${opacity}"/>`);
+
+  // One pen stroke: it swells in the middle and lifts off at both ends.
+  function stroke(x1, y1, x2, y2, weight) {
+    const length = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const steps = Math.max(4, Math.floor(length / 45));
+    const [nx, ny] = [-(y2 - y1) / length, (x2 - x1) / length];
+    const phase = random() * 6;
+    const there = [];
+    const back = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const half = (weight / 2) * (0.45 + 0.55 * Math.sin(Math.PI * Math.max(0.02, t))) * (1 + jitter(0.18));
+      const drift = Math.sin(t * 5 + phase) * 0.7 + jitter(0.25);
+      const x = x1 + (x2 - x1) * t + nx * drift;
+      const y = y1 + (y2 - y1) * t + ny * drift;
+      there.push(`${n2(x + nx * half)} ${n2(y + ny * half)}`);
+      back.unshift(`${n2(x - nx * half)} ${n2(y - ny * half)}`);
+    }
+    return `M${there.concat(back).join("L")}Z`;
+  }
+
+  // A line round a panel whose path and weight drift slowly, as a pen held along a ruler does.
+  function outline(x, y, w, h, r, weight, drift = 1.3) {
+    const points = [];
+    const corner = (cx, cy, from) => {
+      for (let i = 0; i <= 8; i++) {
+        const a = from + ((i / 8) * Math.PI) / 2;
+        points.push([cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)]);
+      }
+    };
+    const side = (x1, y1, x2, y2, nx, ny) => {
+      const steps = Math.max(2, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 22));
+      for (let i = 1; i < steps; i++) points.push([x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps, nx, ny]);
+    };
+    corner(x + w - r, y + r, -Math.PI / 2);
+    side(x + w, y + r, x + w, y + h - r, 1, 0);
+    corner(x + w - r, y + h - r, 0);
+    side(x + w - r, y + h, x + r, y + h, 0, 1);
+    corner(x + r, y + h - r, Math.PI / 2);
+    side(x, y + h - r, x, y + r, -1, 0);
+    corner(x + r, y + r, Math.PI);
+    side(x + r, y, x + w - r, y, 0, -1);
+
+    // Whole waves only, so the line meets itself where it started.
+    const waves = [1, 2, 3, 5, 8, 13, 21].map((k) => [k, random() * 6.3, random() * 6.3, 1 / Math.sqrt(k)]);
+    const outer = [];
+    const inner = [];
+    points.forEach(([px, py, nx, ny], i) => {
+      const t = (i / points.length) * Math.PI * 2;
+      let offset = 0;
+      let swell = 0;
+      for (const [k, a, b, size] of waves) {
+        offset += Math.sin(k * t + a) * size;
+        swell += Math.sin((k + 4) * t + b) * size;
+      }
+      offset *= drift * 0.55;
+      const half = (weight / 2) * (1 + swell * 0.16);
+      outer.push([px + nx * (offset + half), py + ny * (offset + half)]);
+      inner.push([px + nx * (offset - half), py + ny * (offset - half)]);
+    });
+    const smooth = (loop) => {
+      const middle = (a, b) => `${n2((a[0] + b[0]) / 2)} ${n2((a[1] + b[1]) / 2)}`;
+      const curves = loop.map((c, i) => `Q${n2(c[0])} ${n2(c[1])} ${middle(c, loop[(i + 1) % loop.length])}`);
+      return `M${middle(loop.at(-1), loop[0])}${curves.join("")}Z`;
+    };
+    return `<path fill-rule="evenodd" fill="${INK}" d="${smooth(outer)}${smooth(inner)}"/>`;
+  }
+
+  // A device stands on the ground like the panel of a folding screen. `edge` is
+  // how much of its side shows, on the right, or on the left when negative; the
+  // side is ruled with short ticks, as Thomson ruled his screen's.
+  function device({ id, x, width, height, radius, bezel, edge, image }) {
+    const w = width + bezel * 2;
+    const h = height + bezel * 2;
+    const y = GROUND - h;
+    parts.push(`<rect x="${x + edge}" y="${y + 3}" width="${w}" height="${h - 3}" rx="${radius}" fill="${PAPER}"/>`);
+    parts.push(outline(x + edge, y + 3, w, h - 3, radius, 2.4));
+    let ticks = "";
+    for (let at = y + radius * 0.8; at < GROUND - radius * 0.6; at += 5.2 + jitter(1.1)) {
+      const from = edge > 0 ? x + w - 1 : x + 1;
+      ticks += stroke(from, at, from + edge * (0.86 + jitter(0.1)), at + 2.5 + jitter(1), 1.9);
+    }
+    ink(ticks);
+    const screen = `x="${x + bezel}" y="${y + bezel}" width="${width}" height="${height}"`;
+    parts.push(
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" fill="${PAPER}"/>`,
+      `<clipPath id="${id}"><rect ${screen} rx="${radius - bezel}"/></clipPath>`,
+      `<image href="assets/${image}.webp" ${screen} preserveAspectRatio="none" clip-path="url(#${id})"/>`,
+      outline(x + bezel - 1, y + bezel - 1, width + 2, height + 2, radius - bezel + 1, 1.6, 0.5),
+      outline(x, y, w, h, radius, 4.2),
+    );
+    return { x, y, right: x + w, middle: x + w / 2 };
+  }
+
+  // `foot` is the height in the cut-out, in its own pixels, that stands on the ground.
+  function figure(name, { x, scale, foot, width, height }) {
+    const box = `x="${x}" y="${GROUND + 8 - foot * scale}" width="${width * scale}" height="${height * scale}"`;
+    parts.push(`<image href="assets/${name}.webp" ${box}/>`);
+  }
+
+  function floor(from, to, depth) {
+    let d = "";
+    for (let i = 0; i < (to - from) / 9; i++) {
+      const t = random();
+      const x = from + (to - from) * random();
+      const y = GROUND - 2 + depth * t * t;
+      const length = (60 + random() * 120) * (1 - t * 0.4);
+      d += stroke(x, y, x + length, y - length * 0.056 + jitter(1.5), 1.2 + random() * 1.1);
+    }
+    ink(d, 0.8);
+  }
+
+  // The dark right under what stands there.
+  function shade(from, to, weight = 2.2) {
+    let d = "";
+    for (let x = from; x < to; x += 4.2 + jitter(1.2)) {
+      const length = 20 + random() * 18;
+      d += stroke(x, GROUND + 1 + jitter(2), x + length * 1.5, GROUND + 7 + jitter(4) + length * 0.12, weight);
+    }
+    ink(d);
+  }
+
+  floor(24, WIDTH - 150, 60);
+  shade(84, 1322);
+  shade(1350, 1912);
+  shade(1912, 2110, 1.8);
+  shade(2182, 2612);
+
+  device({ id: "computer", x: 236, width: 1079, height: 784, radius: 14, bezel: 10, edge: 16, image: `mac-${theme}` });
+  figure("lady", { x: -44, scale: 0.8, foot: 1060, width: 620, height: 1140 });
+  device({ id: "tablet", x: 1392, width: 496, height: 720, radius: 26, bezel: 14, edge: 14, image: "ipad" });
+  figure("darcy", { x: 1889, scale: 0.8, foot: 1018, width: 371, height: 1060 });
+  const phone = device({
+    ...{ id: "phone", x: 2188, width: 315, height: 700, radius: 42, bezel: 9, edge: -12 },
+    image: `android-${theme}`,
+  });
+  // The camera: a screen capture leaves it out.
+  parts.push(`<circle cx="${phone.middle}" cy="${phone.y + 30}" r="8" fill="${dark ? "#000" : INK}"/>`);
+  // Her cut-out ends at x = 59, where the door hid the rest of her: now the phone does.
+  figure("bennet", { x: phone.right + 1 - 59 * 0.86, scale: 0.86, foot: 800, width: 480, height: 950 });
+
+  document.body.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">${parts.join("")}</svg>`;
+</script>

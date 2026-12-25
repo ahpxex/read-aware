@@ -19,8 +19,8 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/screenshots/shelf-dark.webp" />
-  <img src="apps/landing/public/screenshots/shelf-light.webp" alt="ReadAware の多言語ライブラリ" />
+  <source media="(prefers-color-scheme: dark)" srcset="marketing/readme-hero/hero-dark.webp" />
+  <img src="marketing/readme-hero/hero-light.webp" alt="パソコン、iPad、Android スマートフォンで動く ReadAware と、1894 年版『高慢と偏見』のヒュー・トムソンの挿絵の人物たち" />
 </picture>
 
 > ReadAware は無料で、オープンに開発されています。読書がより良くなったと

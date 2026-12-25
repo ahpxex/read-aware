@@ -67,11 +67,7 @@ export function TextUnitReadoutChip({
           onClick={() => {
             if (!float.consumeDragClick() && sessionTimer) timer.toggleClock();
           }}
-          aria-label={
-            sessionTimer
-              ? t(timer.showClock ? "textUnitMode.showSessionTime" : "textUnitMode.showCurrentTime")
-              : t("textUnitMode.progress")
-          }
+          // The readouts name the button; the title says what a click does.
           title={
             sessionTimer
               ? t(timer.showClock ? "textUnitMode.showSessionTime" : "textUnitMode.showCurrentTime")

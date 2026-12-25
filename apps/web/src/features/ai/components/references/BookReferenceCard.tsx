@@ -30,8 +30,12 @@ export function BookReferenceCard({
   const body = (
     <>
       {/* Off the shelf, only the cover fades: the "missing" line says why, and
-          text stays at full contrast. */}
-      <div className={cn("h-16 w-11 shrink-0 overflow-hidden rounded-mark shadow-sm", missing && "opacity-70")}>
+          text stays at full contrast. The title is beside the cover, so a
+          screen reader skips the picture. */}
+      <div
+        aria-hidden="true"
+        className={cn("h-16 w-11 shrink-0 overflow-hidden rounded-mark shadow-sm", missing && "opacity-70")}
+      >
         {book?.coverUrl ? (
           <img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
         ) : (
@@ -62,11 +66,12 @@ export function BookReferenceCard({
   }
 
   return (
+    // The card's own text names the button, so what is read out is what is seen.
     // oxlint-disable-next-line react/forbid-elements -- clickable book reference card
     <button
       type="button"
       onClick={() => dispatchOpen({ id: crypto.randomUUID(), bookId: reference.bookId })}
-      aria-label={t("chat.references.openBook", { title })}
+      aria-description={t("chat.references.openBook", { title })}
       className="flex w-full items-center gap-3 rounded-surface border border-border px-2.5 py-2 text-left transition-colors hover:bg-fill focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
     >
       {body}

@@ -69,7 +69,7 @@ test("a book card clicked while the shelf is still being read opens the book onc
   await eventually(() => expect(app.native.callsTo("library_load")).toHaveLength(1));
 
   // The card shows from the reply's snapshot while the shelf loads.
-  await app.user.click(app.screen.getByRole("button", { name: "Open Walden" }));
+  await app.user.click(app.screen.getByRole("button", { name: /^Walden/ }));
   expect(app.screen.queryByText("Reading Walden")).toBeNull();
 
   await act(async () => answerRead([walden]));
@@ -84,7 +84,7 @@ test("a book card clicked on a shelf already read opens the book at once", async
   await app.render(<ChatWithShelf />);
   await eventually(() => expect(getDefaultStore().get(libraryReadyAtom)).toBe(true));
 
-  await app.user.click(app.screen.getByRole("button", { name: "Open Walden" }));
+  await app.user.click(app.screen.getByRole("button", { name: /^Walden/ }));
 
   expect(await app.screen.findByText("Reading Walden")).toBeDefined();
 });
@@ -95,7 +95,7 @@ test("a book card clicked on a shelf that could not be read says why instead of 
   await app.render(<ChatWithShelf />);
   await eventually(() => expect(getDefaultStore().get(libraryLoadFailureAtom)).not.toBeNull());
 
-  await app.user.click(app.screen.getByRole("button", { name: "Open Walden" }));
+  await app.user.click(app.screen.getByRole("button", { name: /^Walden/ }));
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("Couldn't open the book");

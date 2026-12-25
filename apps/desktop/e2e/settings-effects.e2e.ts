@@ -20,7 +20,7 @@ describe("settings take effect", () => {
   });
   afterAll(() => app?.close());
 
-  const rebind = (label: string) => app.getByRole("button", { name: `Rebind ${label}`, exact: true });
+  const rebind = (label: string) => app.getByRole("button", { name: new RegExp(`^Rebind ${label}: `) });
   const page = async () => (await readerPosition(app)).page;
   const chapterHeading = () => bookPage(app).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ });
 

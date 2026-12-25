@@ -100,6 +100,16 @@ export function ShortcutsPanel() {
     return String(t(`shortcuts.actions.${id}` as never));
   }
 
+  /** The recorder button's name: what it rebinds, then the text it shows. */
+  function rebindName(label: string, binding: KeyChord | null | undefined, recording: boolean) {
+    const shown = recording
+      ? t("shortcuts.recording")
+      : binding
+        ? chordToTokens(binding).join(" + ")
+        : t("shortcuts.notSet");
+    return `${t("shortcuts.rebind", { label })}: ${shown}`;
+  }
+
   function conflictNotice(id: ShortcutId) {
     const row = rows.find((row) => row.id === id);
     const conflicts = row ? shortcutConflicts(row, rows) : [];
@@ -158,7 +168,7 @@ export function ShortcutsPanel() {
                       {/* oxlint-disable-next-line react/forbid-elements -- shortcut recorder keycap that captures the next chord */}
                       <button
                         type="button"
-                        aria-label={t("shortcuts.rebind", { label })}
+                        aria-label={rebindName(label, binding, recording)}
                         disabled={busy}
                         onClick={() => {
                           if (recording) {
@@ -233,7 +243,7 @@ export function ShortcutsPanel() {
                     {/* oxlint-disable-next-line react/forbid-elements -- shortcut recorder keycap that captures the next chord */}
                     <button
                       type="button"
-                      aria-label={t("shortcuts.rebind", { label: contributionText(command.title) })}
+                      aria-label={rebindName(contributionText(command.title), binding, recording)}
                       disabled={busy}
                       onClick={() => {
                         if (recording) {

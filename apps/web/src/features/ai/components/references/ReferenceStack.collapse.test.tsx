@@ -71,7 +71,7 @@ test("a book card opens its book, and shows progress only once there is some", a
   await show(books(2));
   expect(dom.screen.queryByText("0%")).toBeNull();
   expect(dom.screen.getByText("1%")).toBeDefined();
-  await dom.user.click(dom.screen.getByRole("button", { name: "Open Item 2" }));
+  await dom.user.click(dom.screen.getByRole("button", { name: /^Item 2/ }));
   expect(store.get(openBookRequestAtom)).toMatchObject({ bookId: "Item 2" });
 });
 

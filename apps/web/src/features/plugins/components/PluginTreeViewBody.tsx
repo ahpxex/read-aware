@@ -50,7 +50,7 @@ export function PluginTreeViewBody({
             <div
               key={node.id}
               role="treeitem"
-              aria-label={node.title}
+              aria-label={node.subtitle ? `${node.title}, ${node.subtitle}` : node.title}
               aria-level={row.level}
               aria-posinset={row.position}
               aria-setsize={row.size}
@@ -95,6 +95,8 @@ export function PluginTreeViewBody({
                 <Caption as="span" className="break-words whitespace-pre-wrap text-fg">
                   {node.title}
                 </Caption>
+                {/* The space keeps the two lines separate words wherever the row is read as text. */}
+                {node.subtitle && " "}
                 {node.subtitle && (
                   <Caption as="span" className="break-words whitespace-pre-wrap text-fg-muted">
                     {node.subtitle}

@@ -589,7 +589,7 @@ describe("the agent, with a model connected", () => {
     await app.getByRole("textbox", { name: "Message" }).fill(question);
     await app.getByRole("button", { name: "Send" }).click();
     await expect(app.getByRole("paragraph").filter({ hasText: "This one." })).toBeVisible();
-    const card = app.getByRole("main").getByRole("button", { name: /^Open 如何用提问解决问题/ });
+    const card = app.getByRole("main").getByRole("button", { name: /^如何用提问解决问题/ });
     await expect(card).toHaveCount(1);
     await expect(card).not.toContainText("%");
 

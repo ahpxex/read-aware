@@ -208,7 +208,7 @@ function ReadingPreview({ style, palette }: { style: React.CSSProperties; palett
           >
             {t("reading.previewTextSecondary")}
           </p>
-          <footer className="mt-3 font-sans text-caption leading-5 opacity-60">{t("reading.previewSource")}</footer>
+          <footer className="mt-3 font-sans text-caption leading-5 opacity-70">{t("reading.previewSource")}</footer>
         </blockquote>
       </div>
     </div>

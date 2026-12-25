@@ -64,6 +64,18 @@ test("the title is asked for in the language of the reply, from a bounded exchan
   expect(seen.maxTokens).toBeGreaterThan(0);
 });
 
+test("a Traditional Chinese reply names its script; Japanese kanji do not", async () => {
+  const systems: (string | undefined)[] = [];
+  const complete: CompleteFn = async (_model, context) => {
+    systems.push(context.systemPrompt);
+    return fauxAssistantMessage("沉默中看見自己");
+  };
+  await generateThreadTitle({ complete, model, userText: "Hi", assistantText: "這些劃線說的是同一件事。" });
+  await generateThreadTitle({ complete, model, userText: "Hi", assistantText: "東京の話を聞く。" });
+  expect(systems[0]).toContain("Write it in Traditional Chinese (繁體中文).");
+  expect(systems[1]).toContain("Write it in the language the ASSISTANT's reply is written in");
+});
+
 test("without a reply the title follows the reader's own message", async () => {
   let system: string | undefined;
   const complete: CompleteFn = async (_model, context) => {

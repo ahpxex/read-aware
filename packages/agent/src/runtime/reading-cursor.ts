@@ -143,13 +143,28 @@ export function formatReadingCursor(cursor: ReadingCursor, position?: TurnReadin
   return lines.join("\n");
 }
 
+// Common characters whose Traditional and Simplified forms differ, in the same
+// order. Forms one script shares with the other (後, 於, 裡, 著) are left out.
+const TRADITIONAL_FORMS =
+  /[這個們來時說話讀書寫為麼嗎還沒對會過開關點線劃頁門問間聽見覺認識記講請誰讓從與學國長東車馬魚鳥風飛龍愛樂實現發經義題標簽總結體畫圖應該幫譯詞語網頭條種類節錄歷麗紅樓夢論無觀復讚]/gu;
+const SIMPLIFIED_FORMS =
+  /[这个们来时说话读书写为么吗还没对会过开关点线划页门问间听见觉认识记讲请谁让从与学国长东车马鱼鸟风飞龙爱乐实现发经义题标签总结体画图应该帮译词语网头条种类节录历丽红楼梦论无观复赞]/gu;
+
+/** Whether Chinese text is written in Traditional characters; a quoted Simplified word does not change it. */
+export function isTraditionalChinese(text: string): boolean {
+  return (text.match(TRADITIONAL_FORMS) ?? []).length > (text.match(SIMPLIFIED_FORMS) ?? []).length;
+}
+
+/** The language's name for a prompt, with its own name beside the English one. */
+export const TRADITIONAL_CHINESE = "Traditional Chinese (繁體中文)";
+
 /**
  * 用户消息的文字系统 → 缺省回复语言。system prompt 里的静态语言规则压不住
  * 某些模型的漂移（deepseek 会对英文提问漏中文）；把它动态放到每轮 user
  * message 的末尾（注意力最近处）。返回值是名词短语，标题提示词也用它。
  *
  * 只有文字系统能唯一确定语言时（假名 → 日语、谚文 → 韩语、汉字 → 中文）
- * 才说出语言名；西里尔与拉丁字母都覆盖多种语言，只锚定"读者原话的语言"。
+ * 才说出语言名，中文是繁体时说明是繁体（只说「中文」模型常写成简体）；西里尔与拉丁字母都覆盖多种语言，只锚定"读者原话的语言"。
  *
  * 混排时字符数只在 CJK 领先时作数：一个汉字就是一个词，字母文字的一个词要
  * 好几个字母，CJK 仍然领先就是 CJK 的句子（中文提问里夹 PDF、AI、英文书名）。
@@ -169,7 +184,14 @@ export function replyLanguageAnchor(content: string): string {
   const dominant = Math.max(cjk, counts.cyrillic, counts.latin);
   if (dominant === 0) return "the exact language of the reader's message above";
   // Japanese writes kanji and kana together; any kana among the CJK makes it Japanese.
-  const cjkLanguage = counts.kana > 0 ? "Japanese" : counts.hangul > counts.han ? "Korean" : "Chinese";
+  const cjkLanguage =
+    counts.kana > 0
+      ? "Japanese"
+      : counts.hangul > counts.han
+        ? "Korean"
+        : isTraditionalChinese(content)
+          ? TRADITIONAL_CHINESE
+          : "Chinese";
   if (dominant === cjk) return cjkLanguage;
   const candidates = [
     ...(cjk > 0 ? [{ language: cjkLanguage, reply: cjkLanguage }] : []),

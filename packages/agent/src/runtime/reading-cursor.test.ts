@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatPromptTurn, formatReadingCursor, replyLanguageAnchor } from "./reading-cursor";
+import { formatPromptTurn, formatReadingCursor, replyLanguageAnchor, TRADITIONAL_CHINESE } from "./reading-cursor";
 
 describe("reading cursor prompt context", () => {
   test("describes the live viewport without exposing the opaque anchor", () => {
@@ -124,6 +124,15 @@ describe("reply language anchor", () => {
     // Cyrillic covers Ukrainian, Bulgarian, Serbian and more: no language is assumed.
     expect(replyLanguageAnchor("Що означає цей абзац?")).toBe(CYRILLIC);
     expect(replyLanguageAnchor("?!")).toBe("the exact language of the reader's message above");
+  });
+
+  test("names Traditional Chinese, which a model otherwise answers in Simplified", () => {
+    expect(replyLanguageAnchor("這一段是什麼意思？")).toBe(TRADITIONAL_CHINESE);
+    expect(replyLanguageAnchor("「这个」在這本書裡是什麼意思，為什麼說得這樣重？")).toBe(TRADITIONAL_CHINESE);
+    // Nothing in the message tells the scripts apart.
+    expect(replyLanguageAnchor("主角是何人？")).toBe("Chinese");
+    // Kanji share the Traditional forms.
+    expect(replyLanguageAnchor("東京の話を聞く")).toBe("Japanese");
   });
 
   test("keeps the named language when CJK leads a message that mentions Latin terms", () => {

@@ -19,7 +19,7 @@ import {
 import type { CompleteFn } from "../models/complete";
 import { classifyModelFailure } from "../models/failure";
 import type { AgentLogPort, ConversationPort } from "../ports";
-import { replyLanguageAnchor } from "./reading-cursor";
+import { isTraditionalChinese, replyLanguageAnchor, TRADITIONAL_CHINESE } from "./reading-cursor";
 
 /** The longest generated title kept; longer output is a sentence, not a title. */
 export const GENERATED_TITLE_MAX_CHARS = 60;
@@ -38,6 +38,14 @@ const ASSISTANT_TEXT_CHARS = 1500;
  */
 const REPLY_LANGUAGE =
   "the language the ASSISTANT's reply is written in, even when the READER wrote in another (titles, names and words the reply quotes from a second language do not count)";
+
+/** The language to write the title in, named outright when the script gives it away. */
+function titleLanguage(userText: string, assistantText?: string): string {
+  if (!assistantText) return replyLanguageAnchor(userText);
+  // Models drift to Simplified for a Traditional exchange unless it is named.
+  const kana = /[\u3040-\u30ff]/u.test(assistantText);
+  return !kana && isTraditionalChinese(assistantText) ? TRADITIONAL_CHINESE : REPLY_LANGUAGE;
+}
 
 function titlePrompt(language: string): string {
   return `You name a conversation between a reader and their reading assistant, for the reader's list of conversations.
@@ -93,7 +101,7 @@ export async function generateThreadTitle(input: GenerateThreadTitleInput): Prom
   const message = await input.complete(
     input.model,
     {
-      systemPrompt: titlePrompt(input.assistantText ? REPLY_LANGUAGE : replyLanguageAnchor(input.userText)),
+      systemPrompt: titlePrompt(titleLanguage(input.userText, input.assistantText)),
       messages: [{ role: "user", content: `Conversation:\n${exchange}`, timestamp: Date.now() }],
     },
     { signal: input.signal, maxTokens: TITLE_MAX_OUTPUT_TOKENS },

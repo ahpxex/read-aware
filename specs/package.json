@@ -1,0 +1,8 @@
+{
+  "name": "@read-aware/specs",
+  "private": true,
+  "description": "The model checker for specs/, kept out of the workspace so that only `bun run check:models` installs it.",
+  "dependencies": {
+    "@informalsystems/quint": "0.35.1"
+  }
+}

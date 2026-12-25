@@ -161,11 +161,16 @@ export async function expectJumpReturnToLeave(app: App): Promise<void> {
 
 /** The reader's "page / pages · percent" line of the top bar. */
 export async function readerPosition(app: App): Promise<{ page: number; pages: number }> {
-  await showReaderControls(app);
   const line = app.getByText(/^\d+ \/ \d+ · \d+%$/);
-  await expect(line).toBeVisible();
-  const [, page, pages] = (await line.innerText()).match(/^(\d+) \/ (\d+)/) ?? [];
-  return { page: Number(page), pages: Number(pages) };
+  let position = { page: Number.NaN, pages: Number.NaN };
+  // Turning a page hides the controls: seen on their way out, they are gone before the line is read.
+  await expect(async () => {
+    await showReaderControls(app);
+    await expect(line).toBeVisible({ timeout: 1_000 });
+    const [, page, pages] = (await line.innerText()).match(/^(\d+) \/ (\d+)/) ?? [];
+    position = { page: Number(page), pages: Number(pages) };
+  }).toPass();
+  return position;
 }
 
 /** Leaves the reader for the shelf. */

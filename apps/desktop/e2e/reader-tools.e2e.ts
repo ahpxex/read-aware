@@ -216,9 +216,12 @@ describe("the reader's tools", () => {
   test("opens an illustration in the image viewer and zooms it", async () => {
     await leaveReader(app);
     await openBook(app, BOOKS.karamazov.title);
-    await bookPage(app).locator("img").first().click();
     const viewer = app.getByRole("dialog", { name: "cover" });
-    await expect(viewer).toBeVisible();
+    await expect(async () => {
+      // A book that is only just opening does not take the click yet.
+      if (!(await viewer.isVisible())) await bookPage(app).locator("img").first().click();
+      await expect(viewer).toBeVisible({ timeout: 2_000 });
+    }).toPass();
     const image = viewer.getByRole("img", { name: "cover" });
     const scale = () => image.evaluate((element) => (element as HTMLElement).style.transform);
     await expect(async () => assert(await scale()).toContain("scale(1)")).toPass();

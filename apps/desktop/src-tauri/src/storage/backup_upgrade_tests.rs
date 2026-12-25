@@ -117,10 +117,15 @@ fn restore_release_backup(fixture: &Path) {
             (id, serde_json::json!({"program": null, "data": "source"}))
         })
         .collect();
-    assert!(
-        programs.contains_key("jumper"),
-        "{tag}: the backup holds plugin data"
-    );
+    let documents = manifest["pluginDocuments"].as_array().unwrap();
+    assert!(!documents.is_empty(), "{tag}: the release kept plugin data");
+    for document in documents {
+        let plugin = document["pluginId"].as_str().unwrap();
+        assert!(
+            programs.contains_key(plugin),
+            "{tag}: the backup holds the data of {plugin}"
+        );
+    }
     assert!(
         review("credentials").is_empty(),
         "{tag}: fixture backups hold no credentials"

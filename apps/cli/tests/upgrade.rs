@@ -94,10 +94,12 @@ fn upgrade_with_ra(fixture: &Path, tag: &str) {
         assert_eq!(book["title"], want["title"], "{tag}: title of {id}");
         assert_eq!(book["author"], want["author"], "{tag}: author of {id}");
     }
+    // The latest release's library may already have this build's schema.
     let upgraded = schema_version(&library);
-    assert!(
-        upgraded > released,
-        "{tag}: ra left the library at v{upgraded}"
+    assert_eq!(
+        upgraded,
+        read_aware_store::storage::SCHEMA_VERSION,
+        "{tag}: ra upgraded the library from v{released}"
     );
 
     // Every book with a file exports byte for byte the file once imported.

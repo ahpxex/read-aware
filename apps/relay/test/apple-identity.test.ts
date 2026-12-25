@@ -48,7 +48,7 @@ function relayWithApple(options: { email?: string; failRevoke?: boolean } = {}) 
           if (path === "/auth/keys") {
             return Response.json({ keys: [{ ...rsa.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256" }] });
           }
-          const form = new URLSearchParams(String(init?.body));
+          const form = new URLSearchParams(init?.body as string);
           calls.push({ path, form });
           if (path === "/auth/revoke") return new Response(null, { status: options.failRevoke ? 503 : 200 });
           if (form.get("code") === "used") return Response.json({ error: "invalid_grant" }, { status: 400 });
@@ -141,10 +141,12 @@ describe("deleting the account", () => {
     const { session } = await login(r.handle, "reader@example.com");
     expect((await r.handle(del("/v1/account", session))).status).toBe(204);
     const revoked = r.calls.filter((call) => call.path === "/auth/revoke");
-    expect(revoked.map(({ form }) => [form.get("client_id"), form.get("token")]).sort()).toEqual([
-      [BUNDLE, `refresh-${BUNDLE}`],
-      [SERVICES, "refresh-web"],
-    ]);
+    expect(new Map(revoked.map(({ form }) => [form.get("client_id"), form.get("token")]))).toEqual(
+      new Map([
+        [BUNDLE, `refresh-${BUNDLE}`],
+        [SERVICES, "refresh-web"],
+      ]),
+    );
     expect(await r.appleGrants.list("reader@example.com")).toEqual([]);
   });
 

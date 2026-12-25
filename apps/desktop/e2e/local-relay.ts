@@ -151,12 +151,15 @@ export class LocalRelay {
   /**
    * Every file the relay stored (database, mailboxes, uploaded files), by
    * path under its state directory, for checking what it holds in the clear.
+   * Not SQLite's `-shm`: it indexes the log beside it by page number and
+   * holds no content, and SQLite locks bytes of it while it works, which
+   * makes Windows refuse to read them (EBUSY).
    */
   storedFiles(): Map<string, Uint8Array> {
     const files = new Map<string, Uint8Array>();
     const state = join(this.root, "state");
     for (const entry of readdirSync(state, { recursive: true, withFileTypes: true })) {
-      if (entry.isFile()) {
+      if (entry.isFile() && !entry.name.endsWith("-shm")) {
         const path = join(entry.parentPath, entry.name);
         files.set(path.slice(state.length), readFileSync(path));
       }

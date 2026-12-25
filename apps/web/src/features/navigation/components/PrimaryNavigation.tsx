@@ -25,7 +25,8 @@ export function PrimaryNavigation({
       aria-label={t("header.primaryNavigation")}
       // w-max: inside the header's scrollable track the nav must keep
       // its natural width — otherwise labels wrap instead of scrolling.
-      className={cn("flex h-12 w-max shrink-0 items-center", compact ? "gap-2" : "gap-3")}
+      // contain-layout: nor may the names' touch reach add to what scrolls.
+      className={cn("flex h-12 w-max shrink-0 items-center contain-layout", compact ? "gap-2" : "gap-3")}
     >
       {destinations.map((destination, index) => (
         <Fragment key={destination.id}>

@@ -166,7 +166,10 @@ export function NoteCard({
             if (item.kind === "exchange") {
               const { exchange } = item;
               return (
-                <li key={`exchange:${exchange.id}`} className="group rounded-control px-1 py-1 hover:bg-fg/5">
+                <li
+                  key={`exchange:${exchange.id}`}
+                  className="group rounded-control px-1 py-1 contain-layout hover:bg-fg/5"
+                >
                   <div className="flex h-6 items-center justify-between gap-2">
                     <p className="flex items-center gap-1 text-[11px] text-fg-subtle">
                       <ChatCircleText size={11} aria-hidden="true" />
@@ -193,7 +196,7 @@ export function NoteCard({
                 {field}
               </li>
             ) : (
-              <li key={note.id} className="group rounded-control px-1 py-1 hover:bg-fg/5">
+              <li key={note.id} className="group rounded-control px-1 py-1 contain-layout hover:bg-fg/5">
                 <div className="flex h-6 items-center justify-between gap-2">
                   <p className="text-[11px] text-fg-subtle">
                     {stamp(note.createdAt, now)}

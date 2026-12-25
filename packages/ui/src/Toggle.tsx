@@ -42,6 +42,10 @@ export function Toggle({
         aria-describedby={error ? `${id}-error` : undefined}
         onClick={() => onChange(!checked)}
         className={cn(
+          // A switch stands at the end of its row, often at the edge of what
+          // scrolls: `contain-layout` keeps its reach out of the scroll width
+          // (it has no text whose baseline that would cost).
+          "contain-layout",
           // The track's color and the knob's slide share one duration and the
           // design system's ease-out, so the switch settles rather than snaps.
           "relative inline-flex h-5 w-9 touch-target shrink-0 items-center rounded-full transition-colors duration-200 ease-[var(--ra-ease-out-quart)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg disabled:cursor-not-allowed disabled:opacity-50",

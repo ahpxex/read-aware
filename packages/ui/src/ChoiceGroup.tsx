@@ -60,7 +60,8 @@ export function ChoiceGroup<T extends string>({
           "clear-both",
           layout === "list"
             ? "-mx-1.5 flex flex-col"
-            : "flex flex-wrap items-center gap-x-6 gap-y-2 pointer-coarse:gap-y-0",
+            : // On a touch screen the rows stand a fingertip apart, so that no choice's reach lies over the row above.
+              "flex flex-wrap items-center gap-x-6 gap-y-2 pointer-coarse:gap-y-4.5",
         )}
       >
         {options.map((option) => {
@@ -95,19 +96,26 @@ export function ChoiceGroup<T extends string>({
               aria-pressed={active}
               onClick={() => onChange(option.value)}
               className={cn(
-                "group/choice relative inline-flex items-center gap-1.5 pb-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 font-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                "group/choice inline-flex touch-target font-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                 active ? "text-fg" : "text-fg-subtle hover:text-fg-muted",
-                // Hairline underline that only renders under the active choice.
-                "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:rounded-full after:transition-colors",
-                active ? "after:bg-fg" : "after:bg-transparent",
               )}
             >
-              {option.icon && (
-                <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center">
-                  {option.icon}
-                </span>
-              )}
-              {option.label}
+              {/* The underline belongs to the words, not to the button, whose own `::after` is its touch reach. */}
+              <span
+                className={cn(
+                  "relative inline-flex items-center gap-1.5 pb-1.5",
+                  // Hairline underline that only renders under the active choice.
+                  "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:rounded-full after:transition-colors",
+                  active ? "after:bg-fg" : "after:bg-transparent",
+                )}
+              >
+                {option.icon && (
+                  <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center">
+                    {option.icon}
+                  </span>
+                )}
+                {option.label}
+              </span>
             </button>
           );
         })}

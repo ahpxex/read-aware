@@ -15,8 +15,9 @@ import { hydrateSecrets, setSecretAsync } from "@/platform/secret-store";
 import { answerAtomicStore, answerDurableJobs, type AtomicStore } from "@tests/helpers/atomic-ipc";
 import { BOOK_TEXT_COMMANDS, createBookTextIpc } from "@tests/helpers/book-text-ipc";
 import { withDom } from "@tests/helpers/foliate-dom";
+import { httpPluginRequest } from "@tests/helpers/http-plugin";
 import { seedLocalKV } from "@tests/helpers/local-kv";
-import { installNativeShell, LostReply, type NativeShell } from "@tests/helpers/native-shell";
+import { installNativeShell, LostReply, type NativeCall, type NativeShell } from "@tests/helpers/native-shell";
 import { buildPluginContext } from "./plugin-context";
 
 let native: NativeShell;
@@ -122,8 +123,8 @@ function answerModel(shell: NativeShell) {
   let rid = 0;
   const requests = new Map<number, number>();
   shell
-    .answer("plugin:http|fetch", ({ clientConfig }: { clientConfig: { data: number[] | null } }) => {
-      const body = new TextDecoder().decode(new Uint8Array(clientConfig.data ?? []));
+    .answer("plugin:http|fetch", (args: unknown, headers: NativeCall["headers"]) => {
+      const body = new TextDecoder().decode(httpPluginRequest(args, headers).body);
       requests.set(++rid, Number(/Internal chapterIndex[^:]*: (\d+)/.exec(body)?.[1]));
       return rid;
     })

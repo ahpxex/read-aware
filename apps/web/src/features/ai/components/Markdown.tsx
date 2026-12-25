@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import { Streamdown, type PluginConfig } from "streamdown";
+import { defaultRehypePlugins, Streamdown, type PluginConfig } from "streamdown";
 import { cjk } from "@streamdown/cjk";
 import { cn } from "@read-aware/ui/cn";
-import { MARKDOWN_REPLY_CLASS, replyRehypePlugins } from "../lib/markdown-fragment";
+import { MARKDOWN_REPLY_CLASS } from "../lib/markdown-fragment";
 import { rehypeAnswerMarks, type DrawnAnswerMark } from "../lib/answer-mark-anchor";
 import { MarkdownLink } from "./MarkdownLink";
 
@@ -13,6 +13,7 @@ const components = {
 // CJK-aware parsing: a bare URL ends at full-width punctuation (`（官网：https://a.b/）`
 // would otherwise link `https://a.b/）`), and emphasis works next to CJK text.
 const plugins: PluginConfig = { cjk };
+const replyRehypePlugins = Object.values(defaultRehypePlugins);
 
 /**
  * Renders assistant replies as Markdown via Streamdown (handles partial/unclosed

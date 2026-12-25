@@ -3,7 +3,7 @@ name = "read-aware-desktop-macros"
 version = "0.1.0"
 description = "The desktop shell's IPC contract macros: each Tauri command describes its arguments and result for the checked-in IPC contract (src/ipc.rs)."
 edition = "2021"
-rust-version = "1.90"
+rust-version = "1.94"
 publish = false
 
 [lib]

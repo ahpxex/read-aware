@@ -5,7 +5,7 @@ description = "ReadAware's on-device store: SQLite schema, event log and project
 edition = "2021"
 # Same floor as the desktop crate; re-derive from `cargo metadata` after a
 # lockfile bump.
-rust-version = "1.90"
+rust-version = "1.94"
 publish = false
 
 [dependencies]

@@ -130,7 +130,9 @@ async function openReader(props: Partial<ComponentProps<typeof ReaderShellOverla
   );
   const show = (next: typeof props) => app.render(<Reader sessionId={sessionId} {...next} />);
   await show(props);
-  await act(async () => void (await readingRuntime.setControls(true, undefined, { sessionId })));
+  await act(async () => {
+    await readingRuntime.setControls(true, undefined, { sessionId });
+  });
   return { sessionId, show };
 }
 
@@ -146,7 +148,10 @@ async function back() {
   await act(async () => claimBackRequest(event));
   return event.defaultPrevented;
 }
-const showChrome = () => act(async () => void (await readingRuntime.setControls(true, undefined, { bookId: book.id })));
+const showChrome = () =>
+  act(async () => {
+    await readingRuntime.setControls(true, undefined, { bookId: book.id });
+  });
 const press = async (name: string) => app.user.click(button(name));
 
 test("the header's contents and notes buttons show one left panel at a time, and hide the one showing", async () => {
@@ -204,7 +209,9 @@ test("a pinned top bar stays when the chrome hides; unpinned, it goes with it", 
   await installWindow();
   const { sessionId } = await openReader();
   const setChrome = (visible: boolean) =>
-    act(async () => void (await readingRuntime.setControls(visible, undefined, { sessionId })));
+    act(async () => {
+      await readingRuntime.setControls(visible, undefined, { sessionId });
+    });
   await press("Pin the top bar");
   const pin = await app.screen.findByRole("button", { name: "Unpin the top bar", pressed: true });
   await setChrome(false);
@@ -462,7 +469,9 @@ test("the way back leaves the page by itself, comes back with the controls, and 
     // Faded out it is invisible, so neither a press nor the keyboard finds it.
     const over = () => group() !== null && !group()!.classList.contains("invisible");
     const controls = (shown: boolean) =>
-      act(async () => void (await readingRuntime.setControls(shown, undefined, { sessionId })));
+      act(async () => {
+        await readingRuntime.setControls(shown, undefined, { sessionId });
+      });
     await controls(false);
     await act(async () => {
       await readingRuntime.navigate({ cfi: "epubcfi(/6/8!/4/2)" }, undefined, "user");

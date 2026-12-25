@@ -3,10 +3,10 @@ name = "read-aware-desktop"
 version = "0.1.0"
 description = "ReadAware desktop shell"
 edition = "2021"
-# The locked dependency graph needs 1.90 (tauri 2.12 and its plugins, muda
-# 0.20); our own code needs 1.82 (Option::is_none_or, LazyLock).
+# The locked dependency graph needs 1.94 (the dialog, fs and http plugins of
+# tauri 2.13); our own code needs 1.82 (Option::is_none_or, LazyLock).
 # Re-derive after a lockfile bump: the max `rust_version` in `cargo metadata`.
-rust-version = "1.90"
+rust-version = "1.94"
 
 [lib]
 # The `_lib` suffix avoids a name collision with the binary on Windows.
@@ -212,7 +212,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # against these bundled Mozilla roots instead.
 webpki-roots = "1"
 semver = "1"
-tao = "0.37"
+tao = "0.38"
 
 [lints.rust]
 # objc 0.2's msg_send!/sel! expand `cfg(feature = "cargo-clippy")` inside this

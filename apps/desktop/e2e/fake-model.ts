@@ -107,6 +107,7 @@ export class FakeModel {
     await this.server.stop(true);
   }
 
+  // oxlint-disable-next-line no-unused-private-class-members -- `start` calls it on the instance it made; oxlint sees only `this`
   private async handle(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname.replace(/\/+$/, "");
     if (request.headers.get("authorization") !== `Bearer ${FAKE_API_KEY}`) {

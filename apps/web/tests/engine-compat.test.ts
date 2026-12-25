@@ -5,6 +5,10 @@
  * lost or reverted patch fails here.
  */
 import { describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Streamdown } from "streamdown";
 
 /** Resolve a package the way its installed consumer does. */
 const through = (specifier: string, importer: string) => Bun.resolveSync(specifier, importer);
@@ -30,6 +34,22 @@ describe("remend (via streamdown)", () => {
     expect(fix("~leading")).toBe("~leading");
     expect(fix("`code~x` a~b")).toBe("`code~x` a\\~b");
     expect(fix("plain text")).toBe("plain text");
+  });
+});
+
+describe("streamdown", () => {
+  test("a blank line after or before a tag stays inside its HTML block", async () => {
+    const { parseMarkdownIntoBlocks } = (await import(streamdown)) as {
+      parseMarkdownIntoBlocks: (markdown: string) => string[];
+    };
+    const html = "<div>\n\n<p>One</p>\n\ntext\n\n</div>";
+    expect(parseMarkdownIntoBlocks(html).join("")).toBe(html);
+    const markup = renderToStaticMarkup(createElement(Streamdown, { mode: "static" }, `${html}\n\nAfter`));
+    const { document } = new JSDOM(markup).window;
+    const block = document.querySelector("div > div");
+    expect(block?.textContent).toContain("One");
+    expect(block?.textContent).toContain("text");
+    expect(block?.textContent).not.toContain("After");
   });
 });
 
@@ -61,28 +81,29 @@ describe("mdast-util-gfm-autolink-literal (via streamdown)", () => {
     return urls;
   };
 
-  // The transform pass is where the patched pattern runs: it scans text the
-  // micromark tokenizer did not already claim as autolinks.
-  test("email boundaries match the dropped lookbehind exactly", async () => {
-    // A letter before the local part blocks the match start, but a retry one
-    // position later can still link the tail.
-    expect(await linkUrls("éa.b@x.com", false)).toEqual(["mailto:b@x.com"]);
-    // CJK letter before the local part: no link.
-    expect(await linkUrls("中a@b.com", false)).toEqual([]);
-    // Punctuation allows the link.
-    expect(await linkUrls("foo,a@b.com", false)).toEqual(["mailto:a@b.com"]);
-    // A slash passes the lookbehind but not the email-specific check.
-    expect(await linkUrls("x/a@b.com", false)).toEqual([]);
-    // Two adjacent emails separated by punctuation both link.
-    expect(await linkUrls("a@b.com;c@d.com", false)).toEqual(["mailto:a@b.com", "mailto:c@d.com"]);
+  // The transform pass is where the patched patterns run: it scans text the
+  // micromark tokenizer did not already claim as autolinks. Every expectation
+  // is what the unpatched 2.1.2 gives.
+  test("an address starts only where the dropped lookbehinds let it", async () => {
     expect(await linkUrls("mail a@b.com please", false)).toEqual(["mailto:a@b.com"]);
-    expect(await linkUrls("x=a@b.com", false)).toEqual(["mailto:a@b.com"]);
+    expect(await linkUrls("foo,a@b.com", false)).toEqual(["mailto:a@b.com"]);
+    expect(await linkUrls("a@b.com;c@d.com", false)).toEqual(["mailto:a@b.com", "mailto:c@d.com"]);
+    // A letter outside ASCII is not part of an address, so one can follow it.
+    expect(await linkUrls("éa.b@x.com", false)).toEqual(["mailto:a.b@x.com"]);
+    // A long run is one address, never its tail.
+    expect(await linkUrls("-+a.b@x.com", false)).toEqual(["mailto:-+a.b@x.com"]);
+    expect(await linkUrls("mailto:a@b.com xmpp:c@d.com/e", false)).toEqual(["mailto:a@b.com", "xmpp:c@d.com/e"]);
+    // Behind a word the scheme is not one, and what follows it is an address.
+    expect(await linkUrls("xmailto:a@b.com", false)).toEqual(["mailto:a@b.com"]);
+    // Behind a letter a URL does not start.
+    expect(await linkUrls("xhttps://a.b/c", false)).toEqual([]);
+    expect(await linkUrls("(https://a.b/c)", false)).toEqual(["https://a.b/c"]);
   });
 
   test("production shape with the micromark extension is unchanged", async () => {
     expect(await linkUrls("mail a@b.com please", true)).toEqual(["mailto:a@b.com"]);
     expect(await linkUrls("a@b.com;c@d.com", true)).toEqual(["mailto:a@b.com", "mailto:c@d.com"]);
-    expect(await linkUrls("x/a@b.com", true)).toEqual([]);
+    expect(await linkUrls("x/a@b.com", true)).toEqual(["mailto:a@b.com"]);
     expect(await linkUrls("see www.example.com now", true)).toEqual(["http://www.example.com"]);
   });
 });

@@ -78,7 +78,13 @@ async function reader(options: Partial<Options> = {}) {
     return <p>{actions.noteEditor.isOpen ? `Noting: ${actions.noteEditor.target?.text}` : "No note open"}</p>;
   }
   await app.render(<Reader />);
-  return { told, run: (action: (actions: Actions) => unknown) => act(async () => void (await action(actions))) };
+  return {
+    told,
+    run: (action: (actions: Actions) => unknown) =>
+      act(async () => {
+        await action(actions);
+      }),
+  };
 }
 function committed() {
   const commits = app.native.callsTo("commit_events") as Array<{ events: Array<{ type: string; payload: unknown }> }>;

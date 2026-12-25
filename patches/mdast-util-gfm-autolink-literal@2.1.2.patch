@@ -1,0 +1,74 @@
+diff --git a/lib/index.js b/lib/index.js
+index ed2272badb83964a114093bc7d27a83c7ead0176..b3cff194750e12657324c3f0543d0af8a1390182 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -146,20 +146,26 @@ function exitLiteralAutolink(token) {
+  * @type {FromMarkdownTransform}
+  */
+ function transformGfmAutolinkLiterals(tree) {
++  // Engines without lookbehind (Safari < 16.4) cannot parse it, so what these
++  // patterns checked before a match is checked by the handlers instead:
++  // `findAndReplace` retries from the next character when a handler returns
++  // false, as a failed lookbehind does. `findUrl` checks it through `previous`.
++  // The email pattern still starts only at the edge of a word, which keeps the
++  // scan of a long word linear.
+   findAndReplace(
+     tree,
+     [
+       [
+-        /(?<![\da-z])(https?:\/\/|www(?=\.))([\w-]*\.[\w\-.]*)([^\t\n\r ]*)/gi,
++        /(https?:\/\/|www(?=\.))([\w-]*\.[\w\-.]*)([^\t\n\r ]*)/gi,
+         findUrl
+       ],
+       [
+-        /(?<![\w+\-.@])xmpp:([\w+\-.]+)@([\w-]+(?:\.[\w-]+)+)(\/(?:[\w\-/]|\.(?=[\dA-Za-z]))*)?/g,
++        /xmpp:([\w+\-.]+)@([\w-]+(?:\.[\w-]+)+)(\/(?:[\w\-/]|\.(?=[\dA-Za-z]))*)?/g,
+         findXmpp
+       ],
+-      [/(?<![\w+\-.@])mailto:([\w+\-.]+)@([\w-]+(?:\.[\w-]+)+)/g, findMailto],
++      [/mailto:([\w+\-.]+)@([\w-]+(?:\.[\w-]+)+)/g, findMailto],
+       [
+-        /(?<![\w+\-.]|(?:^|[^\d@A-Za-z])(?:mailto|xmpp):)([\w+\-.]+)@([\w-]+(?:\.[\w-]+)+)/g,
++        /(?:\b|\B(?=[+\-.]))([\w+\-.]+)@([\w-]+(?:\.[\w-]+)+)/g,
+         findEmail
+       ]
+     ],
+@@ -234,8 +240,14 @@ function findUrl(_, protocol, domain, path, match) {
+  * @returns {Link | false}
+  *   Link, or `false` if not an email.
+  */
+-function findEmail(_, atext, label) {
+-  if (/[\d\-_]$/.test(label)) {
++function findEmail(_, atext, label, match) {
++  if (
++    /[\d\-_]$/.test(label) ||
++    /[\w+\-.]/.test(match.input.charAt(match.index - 1)) ||
++    /(?:^|[^\d@A-Za-z])(?:mailto|xmpp):$/.test(
++      match.input.slice(Math.max(0, match.index - 8), match.index)
++    )
++  ) {
+     return false
+   }
+ 
+@@ -261,8 +273,11 @@ function findEmail(_, atext, label) {
+  * @returns {Link | false}
+  *   Link, or `false` if not an email.
+  */
+-function findMailto(_, atext, label) {
+-  if (/[\d\-_]$/.test(label)) {
++function findMailto(_, atext, label, match) {
++  if (
++    /[\d\-_]$/.test(label) ||
++    /[\w+\-.@]/.test(match.input.charAt(match.index - 1))
++  ) {
+     return false
+   }
+ 
+@@ -297,6 +312,7 @@ function findMailto(_, atext, label) {
+ function findXmpp(matchValue, atext, label, resource, match) {
+   if (
+     /[\d\-_]$/.test(label) ||
++    /[\w+\-.@]/.test(match.input.charAt(match.index - 1)) ||
+     (resource &&
+       (!/[A-Za-z]$/.test(resource) ||
+         match.input.charAt(match.index + matchValue.length) === '@'))

@@ -49,7 +49,6 @@ export class HostWindowService implements HostWindowPort {
   private revision = 0;
   private previous = "";
   private observed?: HostWindowSnapshot;
-  private commandRevision = 0;
   private inputRevision: number | null = null;
   private layoutCommand?: { revision: number; origin: DomainActor };
   private reading?: Promise<HostWindowSnapshot>;
@@ -178,7 +177,6 @@ export class HostWindowService implements HostWindowPort {
     const request = normalizeHostWindowRequest(input);
     origin = causalActor(origin);
     signal?.throwIfAborted();
-    this.commandRevision++;
     return this.enqueue(async () => {
       signal?.throwIfAborted();
       assertOperationConditions(this.platformConditions());

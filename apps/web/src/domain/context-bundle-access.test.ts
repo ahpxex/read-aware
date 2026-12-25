@@ -119,11 +119,10 @@ function fixture(grants: DomainGrants = FULL_DOMAIN_GRANTS, lifetime?: AbortSign
         return "cbsource1:proof:7" as T;
       },
       initialize: () => step("initialize"),
-      exportBundle: async (_owner, bundle: unknown, granted, signal) => {
+      exportBundle: async (_owner, bundle: unknown, granted) => {
         await step(`export:${(bundle as ContextBundle).version.slice(0, 8)}:${granted.sourceRevision}`);
         lease = granted;
         await exportGate;
-        void signal;
         return {
           id: "ref-1",
           name: "x.json",
@@ -467,7 +466,13 @@ test("an export whose book authority was already withdrawn reads nothing", async
       { kind: "reading_intent_context", scope: { kind: "book", id: "a" }, version: `cb1:${"a".repeat(64)}` },
       f.owner,
       undefined,
-      { signal: new AbortController().signal, isAllowed: () => false, dispose: () => void releases++ },
+      {
+        signal: new AbortController().signal,
+        isAllowed: () => false,
+        dispose: () => {
+          releases++;
+        },
+      },
     ),
   ).rejects.toMatchObject({ code: "plugin/object-access-denied" });
   expect(f.calls).toEqual([]);

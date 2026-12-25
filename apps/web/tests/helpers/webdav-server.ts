@@ -31,7 +31,8 @@ import {
   type TransportFeedStore,
 } from "@/platform/sync/transport-feed";
 import { deriveMasterKey, makeKeyCheck, sealEvent, type KdfParams, type PlainEvent } from "@/platform/sync-envelope";
-import type { NativeShell } from "./native-shell";
+import { httpPluginRequest, type HttpPluginRequest } from "./http-plugin";
+import type { NativeCall, NativeShell } from "./native-shell";
 
 /** The account a server accepts, at the origin it answers on. */
 export type WebdavAccount = { origin: string; username: string; password: string };
@@ -263,8 +264,6 @@ export function webdavServer(account: WebdavAccount): WebdavServer {
 
 // ── The server behind the HTTP plugin, for the integration suites ─────────────
 
-type ClientConfig = { method: string; url: string; headers: Array<[string, string]>; data: number[] | null };
-
 /**
  * Serves the WebDAV account `username`/`password` at `origin` through the
  * HTTP plugin's commands on `native`, and at each of `alsoAt`: the same
@@ -279,14 +278,14 @@ export function installWebdavServer(
   { alsoAt = [] }: { alsoAt?: readonly string[] } = {},
 ): WebdavServer {
   const server = webdavServer(account);
-  const pending = new Map<number, ClientConfig>();
+  const pending = new Map<number, HttpPluginRequest>();
   const bodies = new Map<number, Uint8Array[]>();
   let nextRid = 1;
 
   native
-    .answer("plugin:http|fetch", ({ clientConfig }: { clientConfig: ClientConfig }) => {
+    .answer("plugin:http|fetch", (args: unknown, headers: NativeCall["headers"]) => {
       const rid = nextRid++;
-      pending.set(rid, clientConfig);
+      pending.set(rid, httpPluginRequest(args, headers));
       return rid;
     })
     .answer("plugin:http|fetch_send", async ({ rid }: { rid: number }) => {
@@ -304,7 +303,7 @@ export function installWebdavServer(
         response = await server.network.fetchFn(served, {
           method: config.method,
           headers: new Headers(config.headers),
-          body: config.data ? new Uint8Array(config.data) : undefined,
+          body: config.body.length > 0 ? config.body.slice() : undefined,
         });
       } catch {
         // A connection the wire dropped or lost: the Rust client reports

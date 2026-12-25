@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { httpPluginRequests } from "@tests/helpers/http-plugin";
 import { localKV } from "@/platform/local-store";
 import { hydrateSecrets, setSecretAsync } from "@/platform/secret-store";
 import { AI_CONFIG_KEY, saveAIConfig, type OpenRouterRoutingConfig } from "../lib/ai-config";
@@ -63,8 +64,8 @@ async function requestBody(): Promise<Record<string, unknown>> {
     thread: "global",
   });
   await expect(Array.fromAsync(turn)).rejects.toMatchObject({ code: expect.stringContaining("ai/") });
-  const [first] = app.native.callsTo("plugin:http|fetch") as Array<{ clientConfig: { data: number[] } }>;
-  return JSON.parse(new TextDecoder().decode(new Uint8Array(first!.clientConfig.data)));
+  const [first] = httpPluginRequests(app.native);
+  return JSON.parse(new TextDecoder().decode(first!.body));
 }
 const openRouter = (openRouterRouting?: OpenRouterRoutingConfig) =>
   saveAIConfig({ provider: "openrouter", apiKey: "sk-or-test", model: "openai/gpt-4o-mini", openRouterRouting });

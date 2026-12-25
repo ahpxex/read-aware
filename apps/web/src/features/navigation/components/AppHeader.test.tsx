@@ -96,10 +96,14 @@ test("a plugin page its plugin hides leaves the navigation, and comes back to it
   await app.render(<Header />);
   expect(pages()).toEqual(["Library", "Feeds", "Agent", "Notes"]);
 
-  await act(async () => void (await feeds.updateState({ revision: 1, visible: false, enabled: false })));
+  await act(async () => {
+    await feeds.updateState({ revision: 1, visible: false, enabled: false });
+  });
   expect(pages()).toEqual(["Library", "Agent", "Notes"]);
 
-  await act(async () => void (await feeds.updateState({ revision: 2, visible: true, enabled: true })));
+  await act(async () => {
+    await feeds.updateState({ revision: 2, visible: true, enabled: true });
+  });
   expect(pages()).toEqual(["Library", "Feeds", "Agent", "Notes"]);
 });
 

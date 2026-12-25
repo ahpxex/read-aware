@@ -33,7 +33,6 @@ function harness(lifetime?: AbortSignal) {
         if (readError) throw readError;
         return state(bookId);
       },
-      // oxlint-disable-next-line typescript/no-useless-default-assignment -- `options` is optional (BookTextRepository.prepare defaults it); tsgolint drops the optionality
       prepare: async (_bookId, options = {}) => {
         const result = deferred<BookTextSnapshot>();
         work.push({ options, result });

@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { eventually } from "@tests/helpers/eventually";
+import { httpPluginRequests } from "@tests/helpers/http-plugin";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { cachedWebImage, prefetchWebImages } from "./web-image-cache";
 
@@ -41,10 +42,7 @@ let serial = 0;
 /** A source no other test asked for: images once read stay in memory. */
 const source = () => `https://images.example.org/${crypto.randomUUID()}-${++serial}.png`;
 const onDisk = (bytes: Uint8Array) => native.answer("web_image_cache_get", () => bytes.buffer);
-const fetched = () =>
-  (native.callsTo("plugin:http|fetch") as Array<{ clientConfig: { url: string } }>).map(
-    (call) => call.clientConfig.url,
-  );
+const fetched = () => httpPluginRequests(native).map((request) => request.url);
 const read = (url: string) => cachedWebImage(url, new AbortController().signal);
 
 test("an image on disk is shown in its own format without asking the network", async () => {

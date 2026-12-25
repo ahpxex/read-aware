@@ -83,7 +83,7 @@ export function usePanelSwipeDismiss<T extends HTMLElement>(
     el.style.transition = "none";
     el.style.transform = "";
     el.style.opacity = "";
-    void el.offsetWidth;
+    el.getBoundingClientRect(); // lays out now, so the reset is not animated
     el.style.transition = "";
     el.style.willChange = "";
   }, [open, navigationKey, ref]);

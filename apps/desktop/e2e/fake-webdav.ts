@@ -84,6 +84,7 @@ export class FakeWebdav {
     await this.server.stop(true);
   }
 
+  // oxlint-disable-next-line no-unused-private-class-members -- `start` calls it on the instance it made; oxlint sees only `this`
   private async handle(request: Request): Promise<Response> {
     this.methods.push(request.method);
     if (this.held) await this.held;

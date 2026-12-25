@@ -1,0 +1,13 @@
+diff --git a/dist/chunk-73XD522C.js b/dist/chunk-73XD522C.js
+index cb48a2def7c5b8f39c647a2ae29f34154e121a18..29c3dded22e0af07d4b2787e5397f4f0ee7b86f3 100644
+--- a/dist/chunk-73XD522C.js
++++ b/dist/chunk-73XD522C.js
+@@ -22,7 +22,7 @@ import {a as a$1,b,c}from'./chunk-4WFIGAJU.js';import {a,b as b$1,d,g,j,e as e$1
+ `);for(let l of e.matchAll(n)){if(o(l.index))continue;let c=l[2].toLowerCase(),d=l[1]==="/",u=l.index+l[0].length;if(!d&&ji.test(l[0]))continue;let p=s.get(c);if(!d){p||(p=[],s.set(c,p)),p.push({index:l.index,end:u});continue}let m=p==null?void 0:p.pop();if(!m)continue;let{index:b,end:g}=m;for(;i!==-1&&i<l.index;)a=i,i=e.indexOf(`
+ `,i+1);a>=b&&r.push({open:b,openEnd:g,closeStart:l.index,closeEnd:u,children:[],padded:false});}return r.sort((l,c)=>l.open-c.open||c.closeEnd-l.closeEnd)},$i=e=>{let t=new Map,n,o=a=>{if(!n){n=[e.startsWith("\uFEFF")?1:0];for(let i=e.indexOf(`
+ `);i!==-1;i=e.indexOf(`
+-`,i+1))n.push(i+1);}return n[ur(n,a)]},r=a=>{var l,c;let i=t.get(a);return i===void 0&&(mr.lastIndex=a,i=a+((c=(l=mr.exec(e))==null?void 0:l[0].length)!=null?c:0),t.set(a,i)),i};return (a,i)=>{let l=o(a);return r(l)===a||i>l&&r(i)===a}},gr=(e,t)=>{let n=$i(e),o=[],r=[],s=[],a=-1,i=l=>{l.padded&&(s.push(l.closeEnd),a=Math.max(a,l.closeEnd));};for(let l of _i(e,t)){let c=r.at(-1);for(;c&&c.closeEnd<=l.open;)i(c),r.pop(),c=r.at(-1);c&&l.closeEnd>c.closeStart||r.length>=256||(l.padded=n(l.open,a),(c?c.children:o).push(l),r.push(l));}for(let l of r)i(l);return s.sort((l,c)=>l-c),{roots:o,startsBlock:l=>{let c=ur(s,l);return n(l,c===-1?-1:s[c])}}},zi=/(?<=<[^<>\n]*>)\n\n|\n\n(?=<)/g,Wt=e=>{let t=a=>a.replace(zi,i=>i.replace(`
++`,i+1))n.push(i+1);}return n[ur(n,a)]},r=a=>{var l,c;let i=t.get(a);return i===void 0&&(mr.lastIndex=a,i=a+((c=(l=mr.exec(e))==null?void 0:l[0].length)!=null?c:0),t.set(a,i)),i};return (a,i)=>{let l=o(a);return r(l)===a||i>l&&r(i)===a}},gr=(e,t)=>{let n=$i(e),o=[],r=[],s=[],a=-1,i=l=>{l.padded&&(s.push(l.closeEnd),a=Math.max(a,l.closeEnd));};for(let l of _i(e,t)){let c=r.at(-1);for(;c&&c.closeEnd<=l.open;)i(c),r.pop(),c=r.at(-1);c&&l.closeEnd>c.closeStart||r.length>=256||(l.padded=n(l.open,a),(c?c.children:o).push(l),r.push(l));}for(let l of r)i(l);return s.sort((l,c)=>l-c),{roots:o,startsBlock:l=>{let c=ur(s,l);return n(l,c===-1?-1:s[c])}}},zi=/(?:<[^<>\n]*>)\n\n|\n\n(?=<)/g,Wt=e=>{let t=a=>a.replace(zi,i=>i.replace(`
+ 
+ `,`
+ \0`)),n=a=>a.replaceAll("\0",`

@@ -41,7 +41,7 @@ export type NativeCall = { command: string; args: InvokeArgs | undefined; header
 export type NativeShell = {
   /**
    * What `command` returns from now on: a value, or a function of the call's
-   * arguments (async allowed; a throw rejects the call, and must be what the
+   * arguments and the headers sent along (async allowed; a throw rejects the call, and must be what the
    * command fails with, `{ code, message }`, or a `LostReply`). The value must be one the
    * command can answer (`undefined` is the `null` of a command without a
    * result), and reaches the app as it would over the bridge: as JSON, or as
@@ -138,7 +138,10 @@ export function installNativeShell(): NativeShell {
   // The window it is installed on, kept for restore(): a DOM test may have
   // put its window away by then.
   const host = window;
-  const answers = new Map<string, (args: InvokeArgs | undefined) => Promise<unknown>>();
+  const answers = new Map<
+    string,
+    (args: InvokeArgs | undefined, headers?: NativeCall["headers"]) => Promise<unknown>
+  >();
   const calls: NativeCall[] = [];
   const unanswered: string[] = [];
   /** Where the app or a test's answers disagreed with the IPC contract. */
@@ -150,8 +153,9 @@ export function installNativeShell(): NativeShell {
 
   mockIPC(
     (command, args) => {
-      calls.push(headers ? { command, args, headers } : { command, args });
+      const sent = headers;
       headers = undefined;
+      calls.push(sent ? { command, args, headers: sent } : { command, args });
       if (command === LOG) {
         const { level, message } = args as { level: number; message: string };
         logs.push({ level, message });
@@ -166,7 +170,7 @@ export function installNativeShell(): NativeShell {
         }
       }
       const answer = answers.get(command);
-      if (answer) return answer(args);
+      if (answer) return answer(args, sent);
       unanswered.push(command);
       return Promise.reject({ code: UNANSWERED, message: `the test gave no answer for ${command}` });
     },
@@ -201,7 +205,9 @@ export function installNativeShell(): NativeShell {
   const shell: NativeShell = {
     answer(command, answer) {
       if (isPluginCommand(command)) {
-        answers.set(command, async (args) => (typeof answer === "function" ? answer(args ?? {}) : answer));
+        answers.set(command, async (args, headers) =>
+          typeof answer === "function" ? answer(args ?? {}, headers) : answer,
+        );
         return shell;
       }
       commandContract(command);
@@ -211,10 +217,10 @@ export function installNativeShell(): NativeShell {
         answers.set(command, async () => wire(answer));
         return shell;
       }
-      answers.set(command, async (args) => {
+      answers.set(command, async (args, headers) => {
         let value: unknown;
         try {
-          value = await answer(args ?? {});
+          value = await answer(args ?? {}, headers);
         } catch (failure) {
           if (failure instanceof LostReply) throw failure.message;
           if (!isCodedFailure(failure)) {

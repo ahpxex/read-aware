@@ -53,20 +53,21 @@
     "eval:ui": "bun --filter @read-aware/agent eval:ui"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.14",
+    "@biomejs/biome": "2.6.11",
     "@jridgewell/trace-mapping": "^0.3.31",
     "@types/bun": "1.4.4",
     "dts-bundle-generator": "9.5.1",
-    "oxlint": "^1.90.0",
-    "oxlint-tsgolint": "^7.0.2005",
-    "turbo": "^2.11.10",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "turbo": "^2.11.17",
     "typescript": "~5.8.3"
   },
   "patchedDependencies": {
-    "mdast-util-gfm-autolink-literal@2.0.1": "patches/mdast-util-gfm-autolink-literal@2.0.1.patch",
+    "mdast-util-gfm-autolink-literal@2.1.2": "patches/mdast-util-gfm-autolink-literal@2.1.2.patch",
     "@anthropic-ai/sdk@0.129.0": "patches/@anthropic-ai%2Fsdk@0.129.0.patch",
     "@earendil-works/pi-ai@1.11.0": "patches/@earendil-works%2Fpi-ai@1.11.0.patch",
     "@earendil-works/pi-schema@1.11.0": "patches/@earendil-works%2Fpi-schema@1.11.0.patch",
-    "openai@7.59.0": "patches/openai@7.59.0.patch"
+    "openai@7.59.0": "patches/openai@7.59.0.patch",
+    "streamdown@2.8.3": "patches/streamdown@2.8.3.patch"
   }
 }

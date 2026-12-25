@@ -27,8 +27,12 @@ class ChimeContext {
       loop: false,
       connect() {},
       disconnect() {},
-      start: () => void ChimeContext.starts++,
-      stop: () => void ChimeContext.stops++,
+      start: () => {
+        ChimeContext.starts++;
+      },
+      stop: () => {
+        ChimeContext.stops++;
+      },
     };
   }
   resume = async () => undefined;

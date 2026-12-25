@@ -12,17 +12,17 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
-    "@remotion/cli": "4.0.529",
-    "@remotion/fonts": "4.0.529",
-    "@remotion/media": "4.0.529",
-    "@remotion/transitions": "4.0.529",
+    "@remotion/cli": "4.0.551",
+    "@remotion/fonts": "4.0.551",
+    "@remotion/media": "4.0.551",
+    "@remotion/transitions": "4.0.551",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "4.0.529"
+    "remotion": "4.0.551"
   },
   "devDependencies": {
     "@read-aware/tsconfig": "workspace:*",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "~5.8.3"
   }

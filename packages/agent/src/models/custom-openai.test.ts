@@ -364,7 +364,7 @@ describe("Custom OpenAI-compatible wire format", () => {
 
   test("keeps the call objects next to null entries in tool_calls", async () => {
     const body = [
-      'data: {"id":"chat-mixed","model":"gateway-model","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[null,{"index":0,"id":"call-1","type":"function","function":{"name":"lookup","arguments":"{\\\"term\\\":\\\"Ulysses\\\"}"}}]},"finish_reason":null}]}',
+      'data: {"id":"chat-mixed","model":"gateway-model","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[null,{"index":0,"id":"call-1","type":"function","function":{"name":"lookup","arguments":"{\\"term\\":\\"Ulysses\\"}"}}]},"finish_reason":null}]}',
       "",
       "data: [DONE]",
       "",
@@ -427,7 +427,7 @@ describe("Custom OpenAI-compatible wire format", () => {
     const body = [
       'data: {"id":"chat-tool","object":"chat.completion.chunk","model":"gateway-model","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call-1","type":"function","function":{"name":"lookup","arguments":""}}]},"finish_reason":null}]}',
       "",
-      'data: {"id":"chat-tool","object":"chat.completion.chunk","model":"gateway-model","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\\"term\\\":\\\"Ulysses\\\"}"}}]},"finish_reason":null}]}',
+      'data: {"id":"chat-tool","object":"chat.completion.chunk","model":"gateway-model","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"term\\":\\"Ulysses\\"}"}}]},"finish_reason":null}]}',
       "",
       "data: [DONE]",
       "",

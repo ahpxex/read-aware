@@ -12,6 +12,7 @@ import { AppError } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { httpPluginRequests } from "@tests/helpers/http-plugin";
 import { userDomain } from "@/domain";
 import { activeGlobalThreadAtom, newGlobalThreadId } from "@/features/ai";
 import { composerDraftsAtom, updateComposerDraftAtom } from "@/features/ai/state/composer-drafts";
@@ -726,10 +727,8 @@ test("a saved key the store could not read at launch is a passing failure with a
         "The AI provider rejected the API key. Check it in Settings.",
       ),
     );
-    const [request] = app.native.callsTo("plugin:http|fetch") as Array<{
-      clientConfig: { headers: Array<[string, string]> };
-    }>;
-    expect(request!.clientConfig.headers).toContainEqual(["authorization", `Bearer ${key}`]);
+    const [request] = httpPluginRequests(app.native);
+    expect(request!.headers).toContainEqual(["authorization", `Bearer ${key}`]);
   } finally {
     // Module state outlives the test: take the credential and configuration away again.
     await setSecretAsync("ai-api-key.openai", "");

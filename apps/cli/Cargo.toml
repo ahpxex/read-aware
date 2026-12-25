@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "ra: headless ReadAware without the agent. Reads and writes the desktop app's library and imports books, whether or not the app is running."
 edition = "2021"
 # Same floor as the store crate it links.
-rust-version = "1.90"
+rust-version = "1.94"
 publish = false
 
 [[bin]]

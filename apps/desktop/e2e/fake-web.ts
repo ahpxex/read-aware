@@ -67,6 +67,7 @@ export class FakeWeb {
     await this.server.stop(true);
   }
 
+  // oxlint-disable-next-line no-unused-private-class-members -- `start` calls it on the instance it made; oxlint sees only `this`
   private async handle(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;

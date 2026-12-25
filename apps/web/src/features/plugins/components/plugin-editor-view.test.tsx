@@ -57,7 +57,7 @@ function installDom() {
 }
 
 test("editor bounds input, preserves in-flight changes/errors, and passes the captured revision", async () => {
-  const { dom, saved, restore } = installDom();
+  const { dom, restore } = installDom();
   const root = createRoot(dom.window.document.getElementById("root")!);
   const calls: { value: string; revision: string }[] = [];
   let release!: (result: PluginViewResult) => void;
@@ -119,9 +119,6 @@ test("editor bounds input, preserves in-flight changes/errors, and passes the ca
     });
     dom.window.close();
     restore();
-    // Keep the compiler aware that the saved map belongs to this test's
-    // environment, even though restore() owns the actual cleanup.
-    void saved;
   }
 });
 

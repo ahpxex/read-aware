@@ -168,8 +168,7 @@ mod desktop {
             }
         };
         let built = TrayIconBuilder::with_id(TRAY_ID)
-            .icon(icon)
-            .icon_as_template(true)
+            .icon_templated(icon)
             .tooltip("ReadAware")
             .menu(&menu)
             .on_menu_event(|app, event| match event.id().as_ref() {

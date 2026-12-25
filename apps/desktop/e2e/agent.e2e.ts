@@ -313,7 +313,11 @@ describe("the agent, with a model connected", () => {
     await expect(chat.getByText(passage)).toHaveCount(1);
 
     // Words of an answer can be marked, in the chat only.
-    await chat.getByText("Grandma Beck, on child-rearing.").selectText({ text: "child-rearing" });
+    // The follow-up is pinned to the top of the chat, which leaves the first
+    // answer at its edge or past it, where no menu shows: bring it back first.
+    const firstAnswer = chat.getByText("Grandma Beck, on child-rearing.");
+    await firstAnswer.scrollIntoViewIfNeeded();
+    await firstAnswer.selectText({ text: "child-rearing" });
     await chat.getByRole("button", { name: "Highlight" }).click();
     await expect(chat.locator("mark").filter({ hasText: "child-rearing" })).toBeVisible();
 
@@ -334,6 +338,8 @@ describe("the agent, with a model connected", () => {
     await expect(card).toHaveCount(0);
     await showReaderControls(app);
     await app.getByRole("button", { name: "Chat" }).click();
+    // Opening the chat puts the caret in it, which would take the words the next test selects.
+    await expect(chat.getByRole("textbox", { name: "Message" })).toBeFocused();
     await expect(chat.getByText("Who said this?")).toBeVisible();
     await expect(chat.getByText(followUp)).toHaveCount(0);
     await expect(chat.getByText("Kent Beck's grandmother.")).toHaveCount(0);
@@ -368,6 +374,8 @@ describe("the agent, with a model connected", () => {
 
     // Marked words can be underlined instead, and take another color.
     const mark = chat.locator("mark").filter({ hasText: "child-rearing" });
+    // The question just sent is pinned to the top, and the answer past it.
+    await reply.scrollIntoViewIfNeeded();
     await reply.selectText({ text: "child-rearing" });
     await chat.getByRole("button", { name: "Underline" }).click();
     await expect(chat.locator('mark[data-style="underline"]').filter({ hasText: "child-rearing" })).toBeVisible();

@@ -79,12 +79,25 @@
       "failedReason": "No se pudo completar este paso.",
       "web_search": "Buscando en la web",
       "web_fetch": "Leyendo página web",
+      "query_conversation": "Leyendo el historial de conversaciones",
+      "query_reading_stats": "Revisando las estadísticas de lectura",
       "query_book_text_tasks": "Comprobando si el texto del libro está listo",
       "manage_book_text_task": "Preparando el texto del libro",
+      "reader_panels": "Ajustando los paneles del lector",
       "model_catalog": "Consultando los modelos disponibles",
+      "acquire_resource": "Preparando un archivo",
+      "manage_resource": "Trabajando con un archivo",
       "resource_directory": "Mirando en una carpeta",
+      "query_book_imports": "Comprobando las importaciones de libros",
+      "manage_book_import": "Gestionando la importación de un libro",
+      "query_durable_jobs": "Comprobando las tareas guardadas",
+      "manage_durable_job": "Gestionando una tarea guardada",
       "query_context_bundles": "Viendo los archivos guardados para otras apps de IA",
-      "manage_context_bundle": "Preparando un archivo para otras apps de IA"
+      "manage_context_bundle": "Preparando un archivo para otras apps de IA",
+      "query_book_references": "Leyendo las referencias del libro",
+      "control_book_reference": "Mostrando una referencia del libro",
+      "reading_action": "Iniciando una tarea de lectura",
+      "apply_annotation_changes": "Actualizando las anotaciones"
     },
     "interaction": {
       "form": {
@@ -234,7 +247,19 @@
       "openBook": "Abrir {{title}}",
       "openBookFailed": "No se pudo abrir el libro",
       "saveWord": "Añadir al vocabulario",
-      "removeWord": "Quitar del vocabulario"
+      "removeWord": "Quitar del vocabulario",
+      "imageUnavailable": "Imagen no disponible",
+      "imageLoading": "Cargando la imagen",
+      "openImage": "Abrir imagen: {{caption}}",
+      "imageSource": "Fuente: {{source}}"
+    },
+    "externalLink": {
+      "title": "¿Abrir el enlace externo?",
+      "description": "Este enlace se abrirá en tu navegador predeterminado.",
+      "copy": "Copiar enlace",
+      "copyFailed": "No se pudo copiar el enlace",
+      "open": "Abrir enlace",
+      "close": "Cerrar"
     },
     "message": {
       "copy": "Copiar mensaje",
@@ -264,6 +289,8 @@
     "error": {
       "generic": "Algo salió mal al obtener una respuesta."
     },
+    "attachImage": "Adjuntar imagen",
+    "removeImage": "Quitar imagen",
     "localImageUnavailable": "Esta imagen ya no está en este dispositivo.",
     "markFailed": "No se pudo marcar",
     "unmarkFailed": "No se pudo quitar la marca",

@@ -1057,6 +1057,25 @@
     "testing": "正在測試…",
     "testSuccess": "搜尋和讀網頁都可以用了。"
   },
+  "localApi": {
+    "title": "本機 API",
+    "enabled": "允許其他 AI 應用程式讀取 ReadAware",
+    "description": "讀取這台電腦上的書籍、標註、閱讀進度和已儲存的記憶。僅提供唯讀存取，不包含已儲存的金鑰等憑證。",
+    "address": "API 位址",
+    "running": "執行中 · 連線期間請保持 ReadAware 開啟。",
+    "stopped": "未執行。",
+    "start": "啟動 API",
+    "refresh": "重新讀取狀態",
+    "copyConnection": "複製連線設定",
+    "rotate": "重設存取權杖",
+    "rotated": "存取權杖已重設。請複製新的連線設定，重新連接你的 AI 應用程式。",
+    "copied": "已複製連線設定，其中包含存取權杖。請只提供給你信任的 AI 應用程式。",
+    "skillHint": "將安裝提示詞貼到你的 AI 應用程式，它會從 GitHub 安裝 Skill；連線設定請另外提供。",
+    "copyInstallPrompt": "複製安裝提示詞",
+    "viewSkill": "在 GitHub 檢視 Skill",
+    "installPromptCopied": "已複製安裝提示詞。",
+    "installPrompt": "請從以下官方來源安裝 ReadAware skill：\n{{url}}\n\n取得 SKILL.md，並安裝到目前 AI 應用程式支援的技能目錄，路徑為 readaware/SKILL.md。優先使用目前應用程式既有的技能安裝方式；只有在無法判斷目標目錄時才詢問我。請保留既有技能中的本機自訂修改。\n\n這個 Skill 透過本機唯讀 HTTP API 存取 ReadAware，不需要設定 MCP。此提示詞不包含連線憑證；如果尚未設定 READAWARE_API_URL 和 READAWARE_API_TOKEN，請讓我從 ReadAware → 設定 → AI → 本機 API 提供連線設定。不要把權杖寫進 Skill 檔案或回覆中。設定完成後，在這台電腦上請求 /v1/health，並回報連線是否成功。如果無法取得 GitHub 檔案，請回報失敗，不要編造內容。"
+  },
   "reminders": {
     "reading": {
       "notice": {

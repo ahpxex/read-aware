@@ -1115,6 +1115,25 @@
     "testing": "Probando…",
     "testSuccess": "Buscar y leer páginas web funciona."
   },
+  "localApi": {
+    "title": "API local",
+    "enabled": "Permitir que otras apps de IA lean ReadAware",
+    "description": "Lee los libros, las anotaciones, el progreso de lectura y los recuerdos guardados en este ordenador. El acceso es de solo lectura y excluye las credenciales almacenadas.",
+    "address": "Dirección de la API",
+    "running": "En ejecución · Mantén ReadAware abierto mientras dure la conexión.",
+    "stopped": "Detenida.",
+    "start": "Iniciar la API",
+    "refresh": "Actualizar estado",
+    "copyConnection": "Copiar conexión",
+    "rotate": "Restablecer el token de acceso",
+    "rotated": "Token de acceso restablecido. Copia la nueva conexión para volver a conectar tus apps de IA.",
+    "copied": "Conexión copiada, con el token de acceso incluido. Compártela solo con apps de IA de confianza.",
+    "skillHint": "Pega el prompt de instalación en tu app de IA. Instalará el Skill desde GitHub; facilita la conexión por separado.",
+    "copyInstallPrompt": "Copiar prompt de instalación",
+    "viewSkill": "Ver el Skill en GitHub",
+    "installPromptCopied": "Prompt de instalación copiado.",
+    "installPrompt": "Instala el skill de ReadAware desde esta fuente oficial:\n{{url}}\n\nObtén el archivo SKILL.md e instálalo como readaware/SKILL.md en el directorio de skills que admita tu app de IA. Usa el mecanismo de instalación de skills de la app si existe; pregúntame el destino solo si no se puede determinar. Conserva las personalizaciones locales que ya haya.\n\nEl Skill accede a ReadAware mediante su API HTTP local de solo lectura. Instálalo sin configurar MCP. Este prompt no incluye credenciales de conexión; si READAWARE_API_URL y READAWARE_API_TOKEN no están configurados, pídeme la configuración de conexión de ReadAware → Ajustes → IA → API local. No escribas el token en el archivo del Skill ni en tus respuestas. Una vez configurado, consulta /v1/health desde este ordenador e indica si la conexión funciona. Si no se puede obtener el archivo de GitHub, informa del fallo en lugar de inventar su contenido."
+  },
   "reminders": {
     "reading": {
       "notice": {

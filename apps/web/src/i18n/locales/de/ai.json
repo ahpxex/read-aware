@@ -76,12 +76,25 @@
       "failedReason": "Dieser Schritt konnte nicht abgeschlossen werden.",
       "web_search": "Websuche",
       "web_fetch": "Webseite lesen",
+      "query_conversation": "Liest den Gesprächsverlauf",
+      "query_reading_stats": "Prüft die Lesestatistik",
       "query_book_text_tasks": "Prüft, ob der Buchtext bereit ist",
       "manage_book_text_task": "Bereitet den Buchtext vor",
+      "reader_panels": "Passt die Bereiche des Readers an",
       "model_catalog": "Prüft die verfügbaren Modelle",
+      "acquire_resource": "Bereitet eine Datei vor",
+      "manage_resource": "Arbeitet mit einer Datei",
       "resource_directory": "Sieht in einem Ordner nach",
+      "query_book_imports": "Prüft die Buchimporte",
+      "manage_book_import": "Verwaltet einen Buchimport",
+      "query_durable_jobs": "Prüft gespeicherte Aufgaben",
+      "manage_durable_job": "Verwaltet eine gespeicherte Aufgabe",
       "query_context_bundles": "Sieht Dateien für andere KI-Apps an",
-      "manage_context_bundle": "Bereitet eine Datei für andere KI-Apps vor"
+      "manage_context_bundle": "Bereitet eine Datei für andere KI-Apps vor",
+      "query_book_references": "Liest Verweise im Buch",
+      "control_book_reference": "Zeigt einen Verweis im Buch",
+      "reading_action": "Startet eine Leseaufgabe",
+      "apply_annotation_changes": "Aktualisiert Annotationen"
     },
     "interaction": {
       "form": {
@@ -231,7 +244,19 @@
       "openBook": "{{title}} öffnen",
       "openBookFailed": "Das Buch konnte nicht geöffnet werden",
       "saveWord": "Zum Vokabular hinzufügen",
-      "removeWord": "Aus dem Vokabular entfernen"
+      "removeWord": "Aus dem Vokabular entfernen",
+      "imageUnavailable": "Bild nicht verfügbar",
+      "imageLoading": "Bild wird geladen",
+      "openImage": "Bild öffnen: {{caption}}",
+      "imageSource": "Quelle: {{source}}"
+    },
+    "externalLink": {
+      "title": "Externen Link öffnen?",
+      "description": "Dieser Link wird in deinem Standardbrowser geöffnet.",
+      "copy": "Link kopieren",
+      "copyFailed": "Der Link konnte nicht kopiert werden",
+      "open": "Link öffnen",
+      "close": "Schließen"
     },
     "message": {
       "copy": "Nachricht kopieren",
@@ -261,6 +286,8 @@
     "error": {
       "generic": "Beim Abrufen einer Antwort ist etwas schiefgelaufen."
     },
+    "attachImage": "Bild anhängen",
+    "removeImage": "Bild entfernen",
     "localImageUnavailable": "Dieses Bild ist nicht mehr auf diesem Gerät.",
     "markFailed": "Markieren fehlgeschlagen",
     "unmarkFailed": "Markierung konnte nicht entfernt werden",

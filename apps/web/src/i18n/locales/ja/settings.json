@@ -1057,6 +1057,25 @@
     "testing": "テスト中…",
     "testSuccess": "検索もページの読み取りも使えます。"
   },
+  "localApi": {
+    "title": "ローカル API",
+    "enabled": "他の AI アプリに ReadAware の読み取りを許可",
+    "description": "このコンピューターにある本、注釈、読書の進み具合、保存済みのメモリを読み取れます。読み取り専用で、保存された認証情報は含まれません。",
+    "address": "API アドレス",
+    "running": "実行中 · 接続中は ReadAware を開いたままにしてください。",
+    "stopped": "停止しています。",
+    "start": "API を開始",
+    "refresh": "状態を再読み込み",
+    "copyConnection": "接続情報をコピー",
+    "rotate": "アクセストークンをリセット",
+    "rotated": "アクセストークンをリセットしました。新しい接続情報をコピーして、AI アプリを接続し直してください。",
+    "copied": "アクセストークンを含む接続情報をコピーしました。信頼できる AI アプリにだけ渡してください。",
+    "skillHint": "インストール用プロンプトを AI アプリに貼り付けると、GitHub から Skill がインストールされます。接続情報は別に渡してください。",
+    "copyInstallPrompt": "インストール用プロンプトをコピー",
+    "viewSkill": "GitHub で Skill を見る",
+    "installPromptCopied": "インストール用プロンプトをコピーしました。",
+    "installPrompt": "次の公式の配布元から ReadAware の skill をインストールしてください：\n{{url}}\n\nSKILL.md を取得し、お使いの AI アプリが対応するスキルのディレクトリに readaware/SKILL.md としてインストールします。アプリにスキルのインストール機能があればそれを使い、保存先を判断できない場合だけ私に確認してください。ローカルで加えられた既存の変更は残してください。\n\nこの Skill は、ローカルの読み取り専用 HTTP API を通じて ReadAware にアクセスします。MCP の設定は不要です。このプロンプトに接続用の認証情報は含まれていません。READAWARE_API_URL と READAWARE_API_TOKEN が未設定の場合は、ReadAware → 設定 → AI → ローカル API にある接続情報を渡すよう私に求めてください。トークンを Skill ファイルや返答に書かないでください。設定が終わったら、このコンピューターから /v1/health を確認し、接続できたかどうかを報告してください。GitHub のファイルを取得できない場合は、内容を作り出さず、失敗したことを報告してください。"
+  },
   "reminders": {
     "reading": {
       "notice": {

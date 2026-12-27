@@ -79,12 +79,25 @@
       "failedReason": "Cette étape n’a pas pu aboutir.",
       "web_search": "Recherche web",
       "web_fetch": "Lecture de la page",
+      "query_conversation": "Lecture de l’historique des conversations",
+      "query_reading_stats": "Consultation des statistiques de lecture",
       "query_book_text_tasks": "Vérification du texte du livre",
       "manage_book_text_task": "Préparation du texte du livre",
+      "reader_panels": "Réglage des panneaux du lecteur",
       "model_catalog": "Consultation des modèles disponibles",
+      "acquire_resource": "Préparation d’un fichier",
+      "manage_resource": "Traitement d’un fichier",
       "resource_directory": "Consultation d’un dossier",
+      "query_book_imports": "Vérification des importations de livres",
+      "manage_book_import": "Gestion de l’importation d’un livre",
+      "query_durable_jobs": "Vérification des tâches enregistrées",
+      "manage_durable_job": "Gestion d’une tâche enregistrée",
       "query_context_bundles": "Consultation des fichiers pour d’autres apps d’IA",
-      "manage_context_bundle": "Préparation d’un fichier pour d’autres apps d’IA"
+      "manage_context_bundle": "Préparation d’un fichier pour d’autres apps d’IA",
+      "query_book_references": "Lecture des références du livre",
+      "control_book_reference": "Affichage d’une référence du livre",
+      "reading_action": "Lancement d’une tâche de lecture",
+      "apply_annotation_changes": "Mise à jour des annotations"
     },
     "interaction": {
       "form": {
@@ -234,7 +247,19 @@
       "openBook": "Ouvrir {{title}}",
       "openBookFailed": "Impossible d'ouvrir le livre",
       "saveWord": "Ajouter au lexique",
-      "removeWord": "Retirer du lexique"
+      "removeWord": "Retirer du lexique",
+      "imageUnavailable": "Image indisponible",
+      "imageLoading": "Chargement de l’image",
+      "openImage": "Ouvrir l’image : {{caption}}",
+      "imageSource": "Source : {{source}}"
+    },
+    "externalLink": {
+      "title": "Ouvrir le lien externe ?",
+      "description": "Ce lien s’ouvrira dans votre navigateur par défaut.",
+      "copy": "Copier le lien",
+      "copyFailed": "Impossible de copier le lien",
+      "open": "Ouvrir le lien",
+      "close": "Fermer"
     },
     "message": {
       "copy": "Copier le message",
@@ -264,6 +289,8 @@
     "error": {
       "generic": "Une erreur s’est produite lors de l’obtention d’une réponse."
     },
+    "attachImage": "Joindre une image",
+    "removeImage": "Retirer l’image",
     "localImageUnavailable": "Cette image n’est plus sur cet appareil.",
     "markFailed": "Impossible de marquer ce passage",
     "unmarkFailed": "Impossible de retirer la marque",

@@ -82,12 +82,25 @@
       "failedReason": "Не удалось выполнить этот шаг.",
       "web_search": "Поиск в интернете",
       "web_fetch": "Чтение веб-страницы",
+      "query_conversation": "Читаю историю бесед",
+      "query_reading_stats": "Проверяю статистику чтения",
       "query_book_text_tasks": "Проверяю, готов ли текст книги",
       "manage_book_text_task": "Готовлю текст книги",
+      "reader_panels": "Настраиваю панели читалки",
       "model_catalog": "Проверяю доступные модели",
+      "acquire_resource": "Готовлю файл",
+      "manage_resource": "Работаю с файлом",
       "resource_directory": "Смотрю в папке",
+      "query_book_imports": "Проверяю импорт книг",
+      "manage_book_import": "Управляю импортом книги",
+      "query_durable_jobs": "Проверяю сохранённые задачи",
+      "manage_durable_job": "Управляю сохранённой задачей",
       "query_context_bundles": "Смотрю файлы для других ИИ-приложений",
-      "manage_context_bundle": "Готовлю файл для других ИИ-приложений"
+      "manage_context_bundle": "Готовлю файл для других ИИ-приложений",
+      "query_book_references": "Читаю ссылки в книге",
+      "control_book_reference": "Показываю ссылку из книги",
+      "reading_action": "Запускаю задачу чтения",
+      "apply_annotation_changes": "Обновляю аннотации"
     },
     "interaction": {
       "form": {
@@ -237,7 +250,19 @@
       "openBook": "Открыть «{{title}}»",
       "openBookFailed": "Не удалось открыть книгу",
       "saveWord": "В словарь",
-      "removeWord": "Убрать из словаря"
+      "removeWord": "Убрать из словаря",
+      "imageUnavailable": "Изображение недоступно",
+      "imageLoading": "Изображение загружается",
+      "openImage": "Открыть изображение: {{caption}}",
+      "imageSource": "Источник: {{source}}"
+    },
+    "externalLink": {
+      "title": "Открыть внешнюю ссылку?",
+      "description": "Ссылка откроется в браузере по умолчанию.",
+      "copy": "Копировать ссылку",
+      "copyFailed": "Не удалось скопировать ссылку",
+      "open": "Открыть ссылку",
+      "close": "Закрыть"
     },
     "message": {
       "copy": "Скопировать сообщение",
@@ -267,6 +292,8 @@
     "error": {
       "generic": "Что-то пошло не так при получении ответа."
     },
+    "attachImage": "Прикрепить изображение",
+    "removeImage": "Убрать изображение",
     "localImageUnavailable": "Этого изображения больше нет на этом устройстве.",
     "markFailed": "Не удалось поставить пометку",
     "unmarkFailed": "Не удалось убрать пометку",

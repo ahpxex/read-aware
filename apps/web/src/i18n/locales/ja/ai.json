@@ -73,12 +73,25 @@
       "failedReason": "この手順を完了できませんでした。",
       "web_search": "ウェブを検索",
       "web_fetch": "ページを読み取り",
+      "query_conversation": "会話履歴を読んでいます",
+      "query_reading_stats": "読書統計を確認しています",
       "query_book_text_tasks": "本文の準備状況を確認しています",
       "manage_book_text_task": "本文を準備しています",
+      "reader_panels": "リーダーのパネルを調整しています",
       "model_catalog": "使えるモデルを確認しています",
+      "acquire_resource": "ファイルを準備しています",
+      "manage_resource": "ファイルを処理しています",
       "resource_directory": "フォルダーを確認しています",
+      "query_book_imports": "本の取り込みを確認しています",
+      "manage_book_import": "本の取り込みを処理しています",
+      "query_durable_jobs": "保存済みのタスクを確認しています",
+      "manage_durable_job": "保存済みのタスクを管理しています",
       "query_context_bundles": "ほかの AI アプリ用のファイルを確認しています",
-      "manage_context_bundle": "ほかの AI アプリ用のファイルを準備しています"
+      "manage_context_bundle": "ほかの AI アプリ用のファイルを準備しています",
+      "query_book_references": "本の中の参照を読んでいます",
+      "control_book_reference": "本の中の参照を表示しています",
+      "reading_action": "読書タスクを開始しています",
+      "apply_annotation_changes": "注釈を更新しています"
     },
     "interaction": {
       "form": {
@@ -228,7 +241,19 @@
       "openBook": "『{{title}}』を開く",
       "openBookFailed": "本を開けませんでした",
       "saveWord": "単語帳に追加",
-      "removeWord": "単語帳から削除"
+      "removeWord": "単語帳から削除",
+      "imageUnavailable": "画像を表示できません",
+      "imageLoading": "画像を読み込んでいます",
+      "openImage": "画像を開く：{{caption}}",
+      "imageSource": "出典：{{source}}"
+    },
+    "externalLink": {
+      "title": "外部リンクを開きますか？",
+      "description": "このリンクは既定のブラウザで開きます。",
+      "copy": "リンクをコピー",
+      "copyFailed": "リンクをコピーできませんでした",
+      "open": "リンクを開く",
+      "close": "閉じる"
     },
     "message": {
       "copy": "メッセージをコピー",
@@ -258,6 +283,8 @@
     "error": {
       "generic": "返信の取得中に問題が発生しました。"
     },
+    "attachImage": "画像を添付",
+    "removeImage": "画像を削除",
     "localImageUnavailable": "この画像はもうこのデバイスにありません。",
     "markFailed": "マークできませんでした",
     "unmarkFailed": "マークを削除できませんでした",

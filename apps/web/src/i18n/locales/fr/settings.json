@@ -1115,6 +1115,25 @@
     "testing": "Test en cours…",
     "testSuccess": "La recherche et la lecture de pages web fonctionnent."
   },
+  "localApi": {
+    "title": "API locale",
+    "enabled": "Autoriser d’autres applis d’IA à lire ReadAware",
+    "description": "Lecture des livres, des annotations, de la progression et de la mémoire enregistrés sur cet ordinateur. L’accès est en lecture seule et exclut les identifiants stockés.",
+    "address": "Adresse de l’API",
+    "running": "Active · Gardez ReadAware ouvert pendant la connexion.",
+    "stopped": "Inactive.",
+    "start": "Démarrer l’API",
+    "refresh": "Actualiser l’état",
+    "copyConnection": "Copier la connexion",
+    "rotate": "Réinitialiser le jeton d’accès",
+    "rotated": "Jeton d’accès réinitialisé. Copiez la nouvelle connexion pour reconnecter vos applis d’IA.",
+    "copied": "Connexion copiée, jeton d’accès compris. Ne la partagez qu’avec des applis d’IA de confiance.",
+    "skillHint": "Collez le prompt d’installation dans votre appli d’IA. Elle installera le Skill depuis GitHub ; fournissez la connexion séparément.",
+    "copyInstallPrompt": "Copier le prompt d’installation",
+    "viewSkill": "Voir le Skill sur GitHub",
+    "installPromptCopied": "Prompt d’installation copié.",
+    "installPrompt": "Installe le skill ReadAware depuis cette source officielle :\n{{url}}\n\nRécupère le fichier SKILL.md et installe-le sous readaware/SKILL.md dans le dossier de skills pris en charge par ton application d’IA. Utilise le mécanisme d’installation de skills de l’application s’il existe ; ne me demande la destination que si elle ne peut pas être déterminée. Conserve les personnalisations locales existantes.\n\nLe Skill accède à ReadAware par son API HTTP locale en lecture seule. Installe-le sans configurer MCP. Ce prompt ne contient pas les identifiants de connexion ; si READAWARE_API_URL et READAWARE_API_TOKEN ne sont pas déjà configurés, demande-moi la configuration de connexion depuis ReadAware → Paramètres → IA → API locale. N’écris le jeton ni dans le fichier du Skill ni dans tes réponses. Une fois la configuration faite, interroge /v1/health depuis cet ordinateur et indique si la connexion fonctionne. Si le fichier GitHub ne peut pas être récupéré, signale l’échec au lieu d’en inventer le contenu."
+  },
   "reminders": {
     "reading": {
       "notice": {

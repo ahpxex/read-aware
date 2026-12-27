@@ -49,7 +49,7 @@ on:
         required: true
         type: string
       commit:
-        description: "Build this commit of main instead of the tag, once ci has passed on it (iOS ahead of the release)"
+        description: "Full SHA of a commit on main to build instead of the tag, once ci passes on it (iOS ahead of the release)"
         required: false
         type: string
       what-to-test:
@@ -73,7 +73,38 @@ permissions:
   contents: read
 
 jobs:
+  # A commit named by hand is built with the signing key, so the workflow, not
+  # the person, makes sure of it: a full SHA, part of main (GitHub also serves
+  # the commits of forks' pull requests by SHA), and passed by ci. The check
+  # itself runs from the branch the workflow was started on, before anything
+  # of the named commit does. A tag from release.yml was checked there.
+  checked:
+    if: github.event_name == 'workflow_dispatch' && inputs.commit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: The commit is on main and passed ci
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$COMMIT" origin/main; then
+            echo "commit must be the full SHA of a commit on main" >&2
+            exit 1
+          fi
+          bun scripts/require-green-ci.ts "$COMMIT"
+
   testflight:
+    needs: checked
+    if: ${{ !cancelled() && (needs.checked.result == 'success' || needs.checked.result == 'skipped') }}
     runs-on: macos-latest
     timeout-minutes: 120
     env:

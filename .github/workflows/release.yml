@@ -383,6 +383,7 @@ jobs:
     needs: marketplace-contract
     permissions:
       contents: read
+      actions: read # testflight.yml's own check of a commit named by hand; skipped here
     uses: ./.github/workflows/testflight.yml
     with:
       tag: ${{ github.ref_name }}

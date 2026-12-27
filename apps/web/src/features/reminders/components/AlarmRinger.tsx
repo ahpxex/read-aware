@@ -17,7 +17,7 @@ export function AlarmRinger() {
           <Alarm size={32} className="text-fg-muted" aria-hidden="true" />
           <div className="space-y-1">
             <p className="text-caption text-fg-muted">{momentLabel(alarm.at, locale)}</p>
-            <h2 className="font-serif text-2xl leading-display text-fg">{alarm.title}</h2>
+            <h2 className="font-serif text-2xl leading-tight text-fg">{alarm.title}</h2>
             {alarm.note && <p className="text-sm text-fg-muted">{alarm.note}</p>}
           </div>
           <div className="flex gap-2">

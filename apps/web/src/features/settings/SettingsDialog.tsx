@@ -526,7 +526,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
         <nav
           ref={navRef}
           aria-label={t("dialog.sectionsLabel")}
-          className="relative flex w-48 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border/70 p-3"
+          className="relative flex w-max min-w-48 max-w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border/70 p-3"
         >
           <h2 id={titleId} className="px-3 pb-2.5 pt-1.5 font-serif text-base font-medium text-fg">
             {t("dialog.title")}
@@ -562,7 +562,14 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
                   )}
                 >
                   <EntryIcon size={16} weight={active ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                  {/* The rail is as wide as its longest name. Every name holds the width of
+                      its selected weight, so choosing a section never moves the page. */}
+                  <span
+                    data-label={entry.label}
+                    className="min-w-0 flex-1 truncate after:invisible after:block after:h-0 after:overflow-hidden after:font-medium after:content-[attr(data-label)]"
+                  >
+                    {entry.label}
+                  </span>
                 </button>
               </Fragment>
             );

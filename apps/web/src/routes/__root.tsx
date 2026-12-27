@@ -64,7 +64,7 @@ function RootErrorBoundary() {
     <div className="flex min-h-screen items-center justify-center bg-paper px-6 text-center">
       <div className="max-w-md space-y-3">
         <p className="text-[11px] font-medium text-fg-subtle">ReadAware</p>
-        <h1 className="font-serif text-3xl leading-display text-fg">{t("error.title")}</h1>
+        <h1 className="font-serif text-3xl leading-tight text-fg">{t("error.title")}</h1>
         <p className="text-sm leading-6 text-fg-muted">{t("error.body")}</p>
         <div className="pt-2">
           <Button
@@ -94,7 +94,7 @@ function RootNotFound() {
     <div className="flex min-h-screen items-center justify-center bg-paper px-6 text-center">
       <div className="max-w-md space-y-3">
         <p className="text-[11px] font-medium text-fg-subtle">ReadAware</p>
-        <h1 className="font-serif text-3xl leading-display text-fg">{t("notFound.title")}</h1>
+        <h1 className="font-serif text-3xl leading-tight text-fg">{t("notFound.title")}</h1>
         <p className="text-sm leading-6 text-fg-muted">{t("notFound.body")}</p>
         <div className="pt-2">
           <Button

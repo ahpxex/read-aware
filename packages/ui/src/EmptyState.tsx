@@ -19,7 +19,7 @@ export function EmptyState({ icon, title, description, action, size = "default",
       <h3
         className={cn(
           "text-fg",
-          size === "display" ? "font-serif text-2xl leading-display" : "font-sans text-base font-semibold",
+          size === "display" ? "font-serif text-2xl leading-tight" : "font-sans text-base font-semibold",
         )}
       >
         {title}

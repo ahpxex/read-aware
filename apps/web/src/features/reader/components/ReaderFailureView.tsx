@@ -21,7 +21,7 @@ export function ReaderFailureView({ title, bookTitle, message, action, onBack }:
     >
       <div className="w-full max-w-lg space-y-5">
         <div className="space-y-2">
-          <Heading className="font-serif font-normal leading-display">{title}</Heading>
+          <Heading className="font-serif font-normal leading-tight">{title}</Heading>
           {bookTitle && <Body className="break-words text-sm text-fg-muted">{bookTitle}</Body>}
         </div>
         <InlineError>

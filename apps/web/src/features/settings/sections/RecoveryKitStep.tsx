@@ -21,7 +21,7 @@ export function RecoveryKitStep({ kept, saving, onSave, onCopy, onDone }: Recove
   return (
     <div className="mt-4 space-y-4">
       <div className="space-y-2">
-        <h3 className="font-serif text-lg leading-display text-fg">{t("recoveryKit.step.title")}</h3>
+        <h3 className="font-serif text-lg leading-tight text-fg">{t("recoveryKit.step.title")}</h3>
         <p className="text-sm leading-relaxed text-fg-muted">{t("recoveryKit.step.body")}</p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">

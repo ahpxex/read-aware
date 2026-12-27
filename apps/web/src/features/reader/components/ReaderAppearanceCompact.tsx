@@ -151,6 +151,7 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
         <ItemList.Item
           title={t("readingMode")}
           disclosure="none"
+          wrapAccessories
           accessories={
             // Fixed-layout books read on their own mode axis (see ReaderAppearanceFields).
             <ChoiceGroup
@@ -196,6 +197,7 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
             <ItemList.Item
               title={t("fixedLayoutColor")}
               disclosure="none"
+              wrapAccessories
               accessories={
                 <ChoiceGroup
                   ariaLabel={t("fixedLayoutColor")}

@@ -78,7 +78,7 @@ class Boundary extends Component<BoundaryProps, BoundaryState> {
     return (
       <div className="flex h-full min-h-64 w-full items-center justify-center bg-paper px-6 py-12 text-center">
         <div className="max-w-md space-y-3">
-          <h2 className="font-serif text-2xl leading-display text-fg">{strings.title}</h2>
+          <h2 className="font-serif text-2xl leading-tight text-fg">{strings.title}</h2>
           <p className="text-sm leading-6 text-fg-muted">{strings.body}</p>
           <div className="flex items-center justify-center gap-2 pt-2">
             <Button size="sm" onClick={() => this.setState({ error: null, copied: false })}>

@@ -171,7 +171,7 @@ function AccountPanelBody({
   if (!sync.connected) {
     return (
       <section className="min-w-0 space-y-3">
-        <h2 className="font-serif text-xl leading-display text-fg">{t("dataSync.accountPage.pitch.title")}</h2>
+        <h2 className="font-serif text-xl leading-tight text-fg">{t("dataSync.accountPage.pitch.title")}</h2>
         <p className="max-w-prose font-sans text-sm leading-6 text-fg-muted">{t("dataSync.accountPage.pitch.body")}</p>
         <div className="pt-1">
           <Button onClick={() => onConnectOpenChange(true)}>{t("dataSync.connectAccount")}</Button>

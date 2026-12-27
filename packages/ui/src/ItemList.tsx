@@ -20,6 +20,13 @@ type ItemListItemProps = {
    */
   accessories?: ReactNode;
   /**
+   * Moves the accessories to a line of their own when the title does not fit
+   * beside them, instead of cutting the title. For a row of a title and wide
+   * accessories, such as a ChoiceGroup, whose words are longer in some
+   * languages; a subtitle would take the whole line.
+   */
+  wrapAccessories?: boolean;
+  /**
    * Interactive trailing controls (an IconButton, a menu). They render beside
    * the row's button rather than inside it — a button cannot hold another —
    * and stay their own tab stops; the row keeps one hover and selected fill.
@@ -58,6 +65,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
     subtitle,
     icon,
     accessories,
+    wrapAccessories = false,
     actions,
     onClick,
     disabled,
@@ -70,7 +78,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
   const content = (
     <>
       {icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center text-fg-muted">{icon}</span>}
-      <span className="min-w-0 flex-1">
+      <span className={cn("min-w-0 flex-1", wrapAccessories && "max-w-full basis-auto")}>
         <Body as="span" className="block truncate text-sm text-fg">
           {title}
         </Body>
@@ -91,6 +99,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
     </>
   );
 
+  const wrap = wrapAccessories && "flex-wrap gap-y-1";
   const row = onClick ? (
     <button
       ref={ref}
@@ -101,12 +110,13 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       className={cn(
         "flex w-full min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg disabled:opacity-40",
         actions ? "flex-1 pr-1" : "pr-2",
+        wrap,
       )}
     >
       {content}
     </button>
   ) : (
-    <div className={cn("flex w-full min-w-0 items-center gap-3 py-2.5 pl-2", actions ? "flex-1 pr-1" : "pr-2")}>
+    <div className={cn("flex w-full min-w-0 items-center gap-3 py-2.5 pl-2", actions ? "flex-1 pr-1" : "pr-2", wrap)}>
       {content}
     </div>
   );

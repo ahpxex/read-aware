@@ -266,7 +266,7 @@ export function AnnotationsWorkspaceView({
     <div className="ra-motion-page-enter flex h-full min-h-0">
       <nav aria-label={t("marks.books")} className="flex w-64 shrink-0 flex-col border-r border-border">
         <div className="flex shrink-0 items-center justify-between gap-2 pt-6 pr-3 pb-3 pl-5">
-          <h1 className="min-w-0 truncate font-serif text-xl text-fg">{t("marks.title")}</h1>
+          <h1 className="min-w-0 font-serif text-xl leading-tight text-fg">{t("marks.title")}</h1>
           {importButton}
         </div>
         <ScrollArea className="min-h-0 flex-1 px-2 pb-[calc(1.5rem+var(--ra-safe-bottom))]">

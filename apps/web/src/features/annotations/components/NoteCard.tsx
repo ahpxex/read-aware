@@ -243,16 +243,16 @@ export function NoteCard({
           </Button>
         </div>
       ) : (
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {doneShortcut && (
-            <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
+            <span className="flex items-center gap-1 whitespace-nowrap text-[11px] text-fg-subtle">
               {doneShortcut.map((key) => (
                 <Kbd key={key}>{key}</Kbd>
               ))}
               <span className="ml-0.5">{t("note.doneHint")}</span>
             </span>
           )}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {onFollowUp && (
               <Button variant="ghost" size="sm" onClick={onFollowUp} disabled={isSaving}>
                 {t("note.followUp")}

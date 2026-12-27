@@ -269,7 +269,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
     >
       {current === "intro" ? (
         <div className="mt-4 space-y-5">
-          <h3 className="font-serif text-lg leading-display text-fg">{t("syncConnect.intro.heading")}</h3>
+          <h3 className="font-serif text-lg leading-tight text-fg">{t("syncConnect.intro.heading")}</h3>
           <ul className="space-y-3">
             {(
               [

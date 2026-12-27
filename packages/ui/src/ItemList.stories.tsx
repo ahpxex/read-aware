@@ -1,6 +1,7 @@
 import { BookBookmark, Trash } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { IconButton } from "./IconButton";
+import { ChoiceGroup } from "./ChoiceGroup";
 import { ItemList } from "./ItemList";
 import { Tag } from "./Tag";
 
@@ -61,6 +62,55 @@ export const WithActions: Story = {
           actions={<IconButton size="sm" icon={<Trash size={15} />} label="Remove ephemeral" onClick={() => {}} />}
           onClick={() => {}}
           disclosure="none"
+        />
+      </>
+    ),
+  },
+};
+
+/**
+ * With `wrapAccessories`, accessories the title does not fit beside move to a
+ * line of their own, so neither is cut: the same row in a short language and
+ * in a long one.
+ */
+export const WrappingAccessories: Story = {
+  args: {
+    className: "w-72",
+    children: (
+      <>
+        <ItemList.Item
+          title="Mode"
+          disclosure="none"
+          wrapAccessories
+          accessories={
+            <ChoiceGroup
+              ariaLabel="Mode"
+              value="double"
+              options={[
+                { value: "scroll", label: "Scroll" },
+                { value: "single", label: "Single" },
+                { value: "double", label: "Double" },
+              ]}
+              onChange={() => {}}
+            />
+          }
+        />
+        <ItemList.Item
+          title="Modalità di lettura"
+          disclosure="none"
+          wrapAccessories
+          accessories={
+            <ChoiceGroup
+              ariaLabel="Modalità di lettura"
+              value="double"
+              options={[
+                { value: "scroll", label: "Scorrimento" },
+                { value: "single", label: "Pagina singola" },
+                { value: "double", label: "Due pagine" },
+              ]}
+              onChange={() => {}}
+            />
+          }
         />
       </>
     ),

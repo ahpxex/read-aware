@@ -64,4 +64,28 @@ globalThis.CAPTIONS = {
     shelf: ["Todos tus libros,", "en tu dispositivo"],
     night: ["Descansa la vista,", "ya entrada la noche"],
   },
+  ko: {
+    read: ["조용히", "책 읽는 곳"],
+    ask: ["눈앞의 페이지,", "바로 물어보세요"],
+    thread: ["표시한 문장을", "기억해요"],
+    notes: ["마음에 남은 문장을", "간직하세요"],
+    shelf: ["내 모든 책을", "내 기기에"],
+    night: ["늦은 밤에도", "눈이 편안하게"],
+  },
+  "pt-BR": {
+    read: ["Um lugar tranquilo", "para ler"],
+    ask: ["Pergunte sobre a página", "à sua frente"],
+    thread: ["Ele lembra", "o que você destacou"],
+    notes: ["Guarde as frases", "que ficam com você"],
+    shelf: ["Todos os seus livros,", "no seu dispositivo"],
+    night: ["Descanso para os olhos,", "tarde da noite"],
+  },
+  it: {
+    read: ["Un posto tranquillo", "per leggere"],
+    ask: ["Chiedi della pagina", "che hai davanti"],
+    thread: ["Ricorda quello", "che hai evidenziato"],
+    notes: ["Conserva le frasi", "che ti restano dentro"],
+    shelf: ["Tutti i tuoi libri,", "sul tuo dispositivo"],
+    night: ["Riposa gli occhi,", "a notte fonda"],
+  },
 };

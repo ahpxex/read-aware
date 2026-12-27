@@ -1,10 +1,11 @@
 # App Store page
 
 The pictures and texts of ReadAware's page in the App Store, for iPhone and
-iPad, in the app's eight languages. The pictures follow the ones on the website:
-real screens in drawn devices, with the people of Hugh Thomson's 1894 *Pride and
-Prejudice* ([illustrations](../illustrations/README.md)), drawn with the same pen
-([`pen.js`](../pen.js)).
+iPad, in the app's eleven languages. Korean, Brazilian Portuguese and Italian
+have their texts and captions but no captures yet. The pictures follow the ones
+on the website: real screens in drawn devices, with the people of Hugh Thomson's
+1894 *Pride and Prejudice* ([illustrations](../illustrations/README.md)), drawn
+with the same pen ([`pen.js`](../pen.js)).
 
 | File | |
 | --- | --- |

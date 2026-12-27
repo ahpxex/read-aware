@@ -204,7 +204,8 @@ ReadAware のスポンサーに興味がありますか？
 ## コミュニティ
 
 質問、アイデア、バグ報告、読書の話——どれも
-[ReadAware Discord](https://discord.gg/whDrKXwHWU) へどうぞ。
+[ReadAware Discord](https://discord.gg/whDrKXwHWU) へどうぞ。開発に参加するときは、
+まず [CONTRIBUTING.md](CONTRIBUTING.md) をお読みください。
 
 ## ライセンス
 

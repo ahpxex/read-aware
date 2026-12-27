@@ -200,7 +200,8 @@ Interested in sponsoring ReadAware? Say hello on the
 ## Community
 
 Questions, ideas, bug reports, and reading stories are welcome on the
-[ReadAware Discord](https://discord.gg/whDrKXwHWU).
+[ReadAware Discord](https://discord.gg/whDrKXwHWU). To work on the code, read
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

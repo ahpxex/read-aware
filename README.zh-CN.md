@@ -175,6 +175,8 @@ ReadAware 免费且开源。真诚感谢支持它一直走下去的赞助商们�
 - [LINUX DO 发布帖](https://linux.do/t/topic/2575893)——中文讨论也可以在这里
   继续。
 
+想参与开发，请先读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
 ## 许可证
 
 ReadAware 基于 [GNU AGPL-3.0](LICENSE) 免费开源。

@@ -5,11 +5,14 @@
  * Review. Run by .github/workflows/testflight.yml after `altool` has uploaded
  * the IPA.
  *
- * bun scripts/testflight.ts --version 0.6.11 --build-number 202611181230 --tag v0.6.11 [--dry-run]
+ * bun scripts/testflight.ts --version 0.6.11 --build-number 202611181230 --tag v0.6.11 [--what-to-test "…"] [--dry-run]
  *
  * Environment: APPLE_API_ISSUER, APPLE_API_KEY (key id) and APPLE_API_KEY_PATH
  * (the .p8 private key), the same App Store Connect API key the signed build
  * and the upload use.
+ *
+ * What to Test links to the release's notes unless `--what-to-test` gives the
+ * text, for a build that ships before its release has any.
  *
  * The build is identified by its version AND build number, never as "the
  * newest build of this version": a version that already has a processed build
@@ -41,12 +44,14 @@ const { values } = parseArgs({
     version: { type: "string" },
     "build-number": { type: "string" },
     tag: { type: "string" },
+    "what-to-test": { type: "string", default: "" },
     "dry-run": { type: "boolean", default: false },
   },
 });
 const version = required(values.version, "--version");
 const buildNumber = required(values["build-number"], "--build-number");
 const tag = required(values.tag, "--tag");
+const whatToTest = values["what-to-test"].trim();
 const dryRun = values["dry-run"];
 
 const issuer = required(process.env.APPLE_API_ISSUER, "APPLE_API_ISSUER");
@@ -114,12 +119,14 @@ async function waitForProcessedBuild(): Promise<Resource> {
 }
 
 async function setWhatToTest(buildId: string) {
-  const text = [
-    `ReadAware ${version}.`,
-    `What changed in this release: ${CHANGELOG}`,
-    `Full release notes: ${RELEASES}/${tag}`,
-    "Please try what the notes describe, and send feedback or a screenshot from TestFlight when something looks wrong.",
-  ].join("\n");
+  const text =
+    whatToTest ||
+    [
+      `ReadAware ${version}.`,
+      `What changed in this release: ${CHANGELOG}`,
+      `Full release notes: ${RELEASES}/${tag}`,
+      "Please try what the notes describe, and send feedback or a screenshot from TestFlight when something looks wrong.",
+    ].join("\n");
   const localizations = (await call<Document>("GET", `/builds/${buildId}/betaBuildLocalizations`)).data as Resource[];
   const english = localizations.find((localization) => localization.attributes.locale === "en-US");
   const current = english?.attributes.whatsNew;

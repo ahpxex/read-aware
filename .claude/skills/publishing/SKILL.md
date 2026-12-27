@@ -134,6 +134,10 @@ changelog 与该 tag 的 GitHub release）、挂公开 external 组、提交 Bet
 构建号（CFBundleVersion）由 CI 按 UTC 时间生成，仓库里的 `CFBundleVersion`
 只给本机构建用。pre-release tag 不进 TestFlight。
 
+**只发 iOS、不发其他平台**（2026-12-28 起，0.7.3 第一次用）：bump 版本号、推 main，等 ci 在该提交上全绿，再
+`gh workflow run testflight.yml -f tag=vX.Y.Z -f commit=<完整 sha> -f what-to-test='…'`。不要打 tag——tag 会发布全平台；
+`what-to-test` 必填，因为这时还没有 changelog 和 GitHub release 可链接。
+
 ## 3. 盯 CI（约 15 分钟）
 
 ```sh

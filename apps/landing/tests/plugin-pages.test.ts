@@ -90,6 +90,8 @@ test("phones hand a plugin's link, in every language, to the app and keep the re
     .filter((entry: { exclude?: boolean }) => !entry.exclude)
     .map((entry: { "/": string }) => entry["/"]);
   expect(paths).toEqual(
-    ["", "/zh", "/zh-hant", "/ja", "/fr", "/de", "/ru", "/es"].map((prefix) => `${prefix}/plugins/?*`),
+    ["", "/zh", "/zh-hant", "/ja", "/fr", "/de", "/ru", "/es", "/ko", "/pt-br", "/it"].map(
+      (prefix) => `${prefix}/plugins/?*`,
+    ),
   );
 });

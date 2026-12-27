@@ -46,6 +46,11 @@ import { Route as FrChangelogRouteImport } from './routes/fr/changelog'
 import { Route as FrDocsRouteImport } from './routes/fr/docs'
 import { Route as FrPricingRouteImport } from './routes/fr/pricing'
 import { Route as FrPrivacyRouteImport } from './routes/fr/privacy'
+import { Route as ItIndexRouteImport } from './routes/it/index'
+import { Route as ItChangelogRouteImport } from './routes/it/changelog'
+import { Route as ItDocsRouteImport } from './routes/it/docs'
+import { Route as ItPricingRouteImport } from './routes/it/pricing'
+import { Route as ItPrivacyRouteImport } from './routes/it/privacy'
 import { Route as JaIndexRouteImport } from './routes/ja/index'
 import { Route as JaAiEbookReaderRouteImport } from './routes/ja/ai-ebook-reader'
 import { Route as JaBlogRouteImport } from './routes/ja/blog'
@@ -56,8 +61,18 @@ import { Route as JaEpubReaderForAndroidRouteImport } from './routes/ja/epub-rea
 import { Route as JaEpubReaderForWindowsRouteImport } from './routes/ja/epub-reader-for-windows'
 import { Route as JaPricingRouteImport } from './routes/ja/pricing'
 import { Route as JaPrivacyRouteImport } from './routes/ja/privacy'
+import { Route as KoIndexRouteImport } from './routes/ko/index'
+import { Route as KoChangelogRouteImport } from './routes/ko/changelog'
+import { Route as KoDocsRouteImport } from './routes/ko/docs'
+import { Route as KoPricingRouteImport } from './routes/ko/pricing'
+import { Route as KoPrivacyRouteImport } from './routes/ko/privacy'
 import { Route as PluginsIndexRouteImport } from './routes/plugins/index'
 import { Route as PluginsPluginIdRouteImport } from './routes/plugins/$pluginId'
+import { Route as PtBrIndexRouteImport } from './routes/pt-br/index'
+import { Route as PtBrChangelogRouteImport } from './routes/pt-br/changelog'
+import { Route as PtBrDocsRouteImport } from './routes/pt-br/docs'
+import { Route as PtBrPricingRouteImport } from './routes/pt-br/pricing'
+import { Route as PtBrPrivacyRouteImport } from './routes/pt-br/privacy'
 import { Route as RuIndexRouteImport } from './routes/ru/index'
 import { Route as RuChangelogRouteImport } from './routes/ru/changelog'
 import { Route as RuDocsRouteImport } from './routes/ru/docs'
@@ -103,6 +118,11 @@ import { Route as FrDocsGettingStartedRouteImport } from './routes/fr/docs/getti
 import { Route as FrDocsInstallRouteImport } from './routes/fr/docs/install'
 import { Route as FrPluginsIndexRouteImport } from './routes/fr/plugins/index'
 import { Route as FrPluginsPluginIdRouteImport } from './routes/fr/plugins/$pluginId'
+import { Route as ItDocsIndexRouteImport } from './routes/it/docs/index'
+import { Route as ItDocsGettingStartedRouteImport } from './routes/it/docs/getting-started'
+import { Route as ItDocsInstallRouteImport } from './routes/it/docs/install'
+import { Route as ItPluginsIndexRouteImport } from './routes/it/plugins/index'
+import { Route as ItPluginsPluginIdRouteImport } from './routes/it/plugins/$pluginId'
 import { Route as JaBlogIndexRouteImport } from './routes/ja/blog/index'
 import { Route as JaBlogLakeBaikalRouteImport } from './routes/ja/blog/lake-baikal'
 import { Route as JaBlogLocalFirstRouteImport } from './routes/ja/blog/local-first'
@@ -113,6 +133,16 @@ import { Route as JaDocsGettingStartedRouteImport } from './routes/ja/docs/getti
 import { Route as JaDocsInstallRouteImport } from './routes/ja/docs/install'
 import { Route as JaPluginsIndexRouteImport } from './routes/ja/plugins/index'
 import { Route as JaPluginsPluginIdRouteImport } from './routes/ja/plugins/$pluginId'
+import { Route as KoDocsIndexRouteImport } from './routes/ko/docs/index'
+import { Route as KoDocsGettingStartedRouteImport } from './routes/ko/docs/getting-started'
+import { Route as KoDocsInstallRouteImport } from './routes/ko/docs/install'
+import { Route as KoPluginsIndexRouteImport } from './routes/ko/plugins/index'
+import { Route as KoPluginsPluginIdRouteImport } from './routes/ko/plugins/$pluginId'
+import { Route as PtBrDocsIndexRouteImport } from './routes/pt-br/docs/index'
+import { Route as PtBrDocsGettingStartedRouteImport } from './routes/pt-br/docs/getting-started'
+import { Route as PtBrDocsInstallRouteImport } from './routes/pt-br/docs/install'
+import { Route as PtBrPluginsIndexRouteImport } from './routes/pt-br/plugins/index'
+import { Route as PtBrPluginsPluginIdRouteImport } from './routes/pt-br/plugins/$pluginId'
 import { Route as RuDocsIndexRouteImport } from './routes/ru/docs/index'
 import { Route as RuDocsGettingStartedRouteImport } from './routes/ru/docs/getting-started'
 import { Route as RuDocsInstallRouteImport } from './routes/ru/docs/install'
@@ -148,11 +178,26 @@ import { Route as FrDocsPluginsApiRouteImport } from './routes/fr/docs/plugins/a
 import { Route as FrDocsPluginsCapabilitiesRouteImport } from './routes/fr/docs/plugins/capabilities'
 import { Route as FrDocsPluginsDevelopRouteImport } from './routes/fr/docs/plugins/develop'
 import { Route as FrDocsPluginsPublishingRouteImport } from './routes/fr/docs/plugins/publishing'
+import { Route as ItDocsPluginsIndexRouteImport } from './routes/it/docs/plugins/index'
+import { Route as ItDocsPluginsApiRouteImport } from './routes/it/docs/plugins/api'
+import { Route as ItDocsPluginsCapabilitiesRouteImport } from './routes/it/docs/plugins/capabilities'
+import { Route as ItDocsPluginsDevelopRouteImport } from './routes/it/docs/plugins/develop'
+import { Route as ItDocsPluginsPublishingRouteImport } from './routes/it/docs/plugins/publishing'
 import { Route as JaDocsPluginsIndexRouteImport } from './routes/ja/docs/plugins/index'
 import { Route as JaDocsPluginsApiRouteImport } from './routes/ja/docs/plugins/api'
 import { Route as JaDocsPluginsCapabilitiesRouteImport } from './routes/ja/docs/plugins/capabilities'
 import { Route as JaDocsPluginsDevelopRouteImport } from './routes/ja/docs/plugins/develop'
 import { Route as JaDocsPluginsPublishingRouteImport } from './routes/ja/docs/plugins/publishing'
+import { Route as KoDocsPluginsIndexRouteImport } from './routes/ko/docs/plugins/index'
+import { Route as KoDocsPluginsApiRouteImport } from './routes/ko/docs/plugins/api'
+import { Route as KoDocsPluginsCapabilitiesRouteImport } from './routes/ko/docs/plugins/capabilities'
+import { Route as KoDocsPluginsDevelopRouteImport } from './routes/ko/docs/plugins/develop'
+import { Route as KoDocsPluginsPublishingRouteImport } from './routes/ko/docs/plugins/publishing'
+import { Route as PtBrDocsPluginsIndexRouteImport } from './routes/pt-br/docs/plugins/index'
+import { Route as PtBrDocsPluginsApiRouteImport } from './routes/pt-br/docs/plugins/api'
+import { Route as PtBrDocsPluginsCapabilitiesRouteImport } from './routes/pt-br/docs/plugins/capabilities'
+import { Route as PtBrDocsPluginsDevelopRouteImport } from './routes/pt-br/docs/plugins/develop'
+import { Route as PtBrDocsPluginsPublishingRouteImport } from './routes/pt-br/docs/plugins/publishing'
 import { Route as RuDocsPluginsIndexRouteImport } from './routes/ru/docs/plugins/index'
 import { Route as RuDocsPluginsApiRouteImport } from './routes/ru/docs/plugins/api'
 import { Route as RuDocsPluginsCapabilitiesRouteImport } from './routes/ru/docs/plugins/capabilities'
@@ -355,6 +400,31 @@ const FrPrivacyRoute = FrPrivacyRouteImport.update({
   path: '/fr/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ItIndexRoute = ItIndexRouteImport.update({
+  id: '/it/',
+  path: '/it/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItChangelogRoute = ItChangelogRouteImport.update({
+  id: '/it/changelog',
+  path: '/it/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItDocsRoute = ItDocsRouteImport.update({
+  id: '/it/docs',
+  path: '/it/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItPricingRoute = ItPricingRouteImport.update({
+  id: '/it/pricing',
+  path: '/it/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItPrivacyRoute = ItPrivacyRouteImport.update({
+  id: '/it/privacy',
+  path: '/it/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JaIndexRoute = JaIndexRouteImport.update({
   id: '/ja/',
   path: '/ja/',
@@ -405,6 +475,31 @@ const JaPrivacyRoute = JaPrivacyRouteImport.update({
   path: '/ja/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KoIndexRoute = KoIndexRouteImport.update({
+  id: '/ko/',
+  path: '/ko/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoChangelogRoute = KoChangelogRouteImport.update({
+  id: '/ko/changelog',
+  path: '/ko/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoDocsRoute = KoDocsRouteImport.update({
+  id: '/ko/docs',
+  path: '/ko/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoPricingRoute = KoPricingRouteImport.update({
+  id: '/ko/pricing',
+  path: '/ko/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoPrivacyRoute = KoPrivacyRouteImport.update({
+  id: '/ko/privacy',
+  path: '/ko/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PluginsIndexRoute = PluginsIndexRouteImport.update({
   id: '/plugins/',
   path: '/plugins/',
@@ -413,6 +508,31 @@ const PluginsIndexRoute = PluginsIndexRouteImport.update({
 const PluginsPluginIdRoute = PluginsPluginIdRouteImport.update({
   id: '/plugins/$pluginId',
   path: '/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PtBrIndexRoute = PtBrIndexRouteImport.update({
+  id: '/pt-br/',
+  path: '/pt-br/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PtBrChangelogRoute = PtBrChangelogRouteImport.update({
+  id: '/pt-br/changelog',
+  path: '/pt-br/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PtBrDocsRoute = PtBrDocsRouteImport.update({
+  id: '/pt-br/docs',
+  path: '/pt-br/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PtBrPricingRoute = PtBrPricingRouteImport.update({
+  id: '/pt-br/pricing',
+  path: '/pt-br/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PtBrPrivacyRoute = PtBrPrivacyRouteImport.update({
+  id: '/pt-br/privacy',
+  path: '/pt-br/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RuIndexRoute = RuIndexRouteImport.update({
@@ -644,6 +764,31 @@ const FrPluginsPluginIdRoute = FrPluginsPluginIdRouteImport.update({
   path: '/fr/plugins/$pluginId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ItDocsIndexRoute = ItDocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ItDocsRoute,
+} as any)
+const ItDocsGettingStartedRoute = ItDocsGettingStartedRouteImport.update({
+  id: '/getting-started',
+  path: '/getting-started',
+  getParentRoute: () => ItDocsRoute,
+} as any)
+const ItDocsInstallRoute = ItDocsInstallRouteImport.update({
+  id: '/install',
+  path: '/install',
+  getParentRoute: () => ItDocsRoute,
+} as any)
+const ItPluginsIndexRoute = ItPluginsIndexRouteImport.update({
+  id: '/it/plugins/',
+  path: '/it/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItPluginsPluginIdRoute = ItPluginsPluginIdRouteImport.update({
+  id: '/it/plugins/$pluginId',
+  path: '/it/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JaBlogIndexRoute = JaBlogIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -693,6 +838,56 @@ const JaPluginsIndexRoute = JaPluginsIndexRouteImport.update({
 const JaPluginsPluginIdRoute = JaPluginsPluginIdRouteImport.update({
   id: '/ja/plugins/$pluginId',
   path: '/ja/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoDocsIndexRoute = KoDocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => KoDocsRoute,
+} as any)
+const KoDocsGettingStartedRoute = KoDocsGettingStartedRouteImport.update({
+  id: '/getting-started',
+  path: '/getting-started',
+  getParentRoute: () => KoDocsRoute,
+} as any)
+const KoDocsInstallRoute = KoDocsInstallRouteImport.update({
+  id: '/install',
+  path: '/install',
+  getParentRoute: () => KoDocsRoute,
+} as any)
+const KoPluginsIndexRoute = KoPluginsIndexRouteImport.update({
+  id: '/ko/plugins/',
+  path: '/ko/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KoPluginsPluginIdRoute = KoPluginsPluginIdRouteImport.update({
+  id: '/ko/plugins/$pluginId',
+  path: '/ko/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PtBrDocsIndexRoute = PtBrDocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PtBrDocsRoute,
+} as any)
+const PtBrDocsGettingStartedRoute = PtBrDocsGettingStartedRouteImport.update({
+  id: '/getting-started',
+  path: '/getting-started',
+  getParentRoute: () => PtBrDocsRoute,
+} as any)
+const PtBrDocsInstallRoute = PtBrDocsInstallRouteImport.update({
+  id: '/install',
+  path: '/install',
+  getParentRoute: () => PtBrDocsRoute,
+} as any)
+const PtBrPluginsIndexRoute = PtBrPluginsIndexRouteImport.update({
+  id: '/pt-br/plugins/',
+  path: '/pt-br/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PtBrPluginsPluginIdRoute = PtBrPluginsPluginIdRouteImport.update({
+  id: '/pt-br/plugins/$pluginId',
+  path: '/pt-br/plugins/$pluginId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RuDocsIndexRoute = RuDocsIndexRouteImport.update({
@@ -875,6 +1070,32 @@ const FrDocsPluginsPublishingRoute = FrDocsPluginsPublishingRouteImport.update({
   path: '/plugins/publishing',
   getParentRoute: () => FrDocsRoute,
 } as any)
+const ItDocsPluginsIndexRoute = ItDocsPluginsIndexRouteImport.update({
+  id: '/plugins/',
+  path: '/plugins/',
+  getParentRoute: () => ItDocsRoute,
+} as any)
+const ItDocsPluginsApiRoute = ItDocsPluginsApiRouteImport.update({
+  id: '/plugins/api',
+  path: '/plugins/api',
+  getParentRoute: () => ItDocsRoute,
+} as any)
+const ItDocsPluginsCapabilitiesRoute =
+  ItDocsPluginsCapabilitiesRouteImport.update({
+    id: '/plugins/capabilities',
+    path: '/plugins/capabilities',
+    getParentRoute: () => ItDocsRoute,
+  } as any)
+const ItDocsPluginsDevelopRoute = ItDocsPluginsDevelopRouteImport.update({
+  id: '/plugins/develop',
+  path: '/plugins/develop',
+  getParentRoute: () => ItDocsRoute,
+} as any)
+const ItDocsPluginsPublishingRoute = ItDocsPluginsPublishingRouteImport.update({
+  id: '/plugins/publishing',
+  path: '/plugins/publishing',
+  getParentRoute: () => ItDocsRoute,
+} as any)
 const JaDocsPluginsIndexRoute = JaDocsPluginsIndexRouteImport.update({
   id: '/plugins/',
   path: '/plugins/',
@@ -901,6 +1122,59 @@ const JaDocsPluginsPublishingRoute = JaDocsPluginsPublishingRouteImport.update({
   path: '/plugins/publishing',
   getParentRoute: () => JaDocsRoute,
 } as any)
+const KoDocsPluginsIndexRoute = KoDocsPluginsIndexRouteImport.update({
+  id: '/plugins/',
+  path: '/plugins/',
+  getParentRoute: () => KoDocsRoute,
+} as any)
+const KoDocsPluginsApiRoute = KoDocsPluginsApiRouteImport.update({
+  id: '/plugins/api',
+  path: '/plugins/api',
+  getParentRoute: () => KoDocsRoute,
+} as any)
+const KoDocsPluginsCapabilitiesRoute =
+  KoDocsPluginsCapabilitiesRouteImport.update({
+    id: '/plugins/capabilities',
+    path: '/plugins/capabilities',
+    getParentRoute: () => KoDocsRoute,
+  } as any)
+const KoDocsPluginsDevelopRoute = KoDocsPluginsDevelopRouteImport.update({
+  id: '/plugins/develop',
+  path: '/plugins/develop',
+  getParentRoute: () => KoDocsRoute,
+} as any)
+const KoDocsPluginsPublishingRoute = KoDocsPluginsPublishingRouteImport.update({
+  id: '/plugins/publishing',
+  path: '/plugins/publishing',
+  getParentRoute: () => KoDocsRoute,
+} as any)
+const PtBrDocsPluginsIndexRoute = PtBrDocsPluginsIndexRouteImport.update({
+  id: '/plugins/',
+  path: '/plugins/',
+  getParentRoute: () => PtBrDocsRoute,
+} as any)
+const PtBrDocsPluginsApiRoute = PtBrDocsPluginsApiRouteImport.update({
+  id: '/plugins/api',
+  path: '/plugins/api',
+  getParentRoute: () => PtBrDocsRoute,
+} as any)
+const PtBrDocsPluginsCapabilitiesRoute =
+  PtBrDocsPluginsCapabilitiesRouteImport.update({
+    id: '/plugins/capabilities',
+    path: '/plugins/capabilities',
+    getParentRoute: () => PtBrDocsRoute,
+  } as any)
+const PtBrDocsPluginsDevelopRoute = PtBrDocsPluginsDevelopRouteImport.update({
+  id: '/plugins/develop',
+  path: '/plugins/develop',
+  getParentRoute: () => PtBrDocsRoute,
+} as any)
+const PtBrDocsPluginsPublishingRoute =
+  PtBrDocsPluginsPublishingRouteImport.update({
+    id: '/plugins/publishing',
+    path: '/plugins/publishing',
+    getParentRoute: () => PtBrDocsRoute,
+  } as any)
 const RuDocsPluginsIndexRoute = RuDocsPluginsIndexRouteImport.update({
   id: '/plugins/',
   path: '/plugins/',
@@ -1015,6 +1289,10 @@ export interface FileRoutesByFullPath {
   '/fr/docs': typeof FrDocsRouteWithChildren
   '/fr/pricing': typeof FrPricingRoute
   '/fr/privacy': typeof FrPrivacyRoute
+  '/it/changelog': typeof ItChangelogRoute
+  '/it/docs': typeof ItDocsRouteWithChildren
+  '/it/pricing': typeof ItPricingRoute
+  '/it/privacy': typeof ItPrivacyRoute
   '/ja/ai-ebook-reader': typeof JaAiEbookReaderRoute
   '/ja/blog': typeof JaBlogRouteWithChildren
   '/ja/calibre-alternative': typeof JaCalibreAlternativeRoute
@@ -1024,7 +1302,15 @@ export interface FileRoutesByFullPath {
   '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
+  '/ko/changelog': typeof KoChangelogRoute
+  '/ko/docs': typeof KoDocsRouteWithChildren
+  '/ko/pricing': typeof KoPricingRoute
+  '/ko/privacy': typeof KoPrivacyRoute
   '/plugins/$pluginId': typeof PluginsPluginIdRoute
+  '/pt-br/changelog': typeof PtBrChangelogRoute
+  '/pt-br/docs': typeof PtBrDocsRouteWithChildren
+  '/pt-br/pricing': typeof PtBrPricingRoute
+  '/pt-br/privacy': typeof PtBrPrivacyRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
@@ -1052,8 +1338,11 @@ export interface FileRoutesByFullPath {
   '/docs/': typeof DocsIndexRoute
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
+  '/it/': typeof ItIndexRoute
   '/ja/': typeof JaIndexRoute
+  '/ko/': typeof KoIndexRoute
   '/plugins/': typeof PluginsIndexRoute
+  '/pt-br/': typeof PtBrIndexRoute
   '/ru/': typeof RuIndexRoute
   '/zh-hant/': typeof ZhHantIndexRoute
   '/zh/': typeof ZhIndexRoute
@@ -1070,6 +1359,9 @@ export interface FileRoutesByFullPath {
   '/fr/docs/getting-started': typeof FrDocsGettingStartedRoute
   '/fr/docs/install': typeof FrDocsInstallRoute
   '/fr/plugins/$pluginId': typeof FrPluginsPluginIdRoute
+  '/it/docs/getting-started': typeof ItDocsGettingStartedRoute
+  '/it/docs/install': typeof ItDocsInstallRoute
+  '/it/plugins/$pluginId': typeof ItPluginsPluginIdRoute
   '/ja/blog/lake-baikal': typeof JaBlogLakeBaikalRoute
   '/ja/blog/local-first': typeof JaBlogLocalFirstRoute
   '/ja/blog/plugins-v1': typeof JaBlogPluginsV1Route
@@ -1077,6 +1369,12 @@ export interface FileRoutesByFullPath {
   '/ja/docs/getting-started': typeof JaDocsGettingStartedRoute
   '/ja/docs/install': typeof JaDocsInstallRoute
   '/ja/plugins/$pluginId': typeof JaPluginsPluginIdRoute
+  '/ko/docs/getting-started': typeof KoDocsGettingStartedRoute
+  '/ko/docs/install': typeof KoDocsInstallRoute
+  '/ko/plugins/$pluginId': typeof KoPluginsPluginIdRoute
+  '/pt-br/docs/getting-started': typeof PtBrDocsGettingStartedRoute
+  '/pt-br/docs/install': typeof PtBrDocsInstallRoute
+  '/pt-br/plugins/$pluginId': typeof PtBrPluginsPluginIdRoute
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
   '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
@@ -1097,9 +1395,15 @@ export interface FileRoutesByFullPath {
   '/es/plugins/': typeof EsPluginsIndexRoute
   '/fr/docs/': typeof FrDocsIndexRoute
   '/fr/plugins/': typeof FrPluginsIndexRoute
+  '/it/docs/': typeof ItDocsIndexRoute
+  '/it/plugins/': typeof ItPluginsIndexRoute
   '/ja/blog/': typeof JaBlogIndexRoute
   '/ja/docs/': typeof JaDocsIndexRoute
   '/ja/plugins/': typeof JaPluginsIndexRoute
+  '/ko/docs/': typeof KoDocsIndexRoute
+  '/ko/plugins/': typeof KoPluginsIndexRoute
+  '/pt-br/docs/': typeof PtBrDocsIndexRoute
+  '/pt-br/plugins/': typeof PtBrPluginsIndexRoute
   '/ru/docs/': typeof RuDocsIndexRoute
   '/ru/plugins/': typeof RuPluginsIndexRoute
   '/zh-hant/docs/': typeof ZhHantDocsIndexRoute
@@ -1119,10 +1423,22 @@ export interface FileRoutesByFullPath {
   '/fr/docs/plugins/capabilities': typeof FrDocsPluginsCapabilitiesRoute
   '/fr/docs/plugins/develop': typeof FrDocsPluginsDevelopRoute
   '/fr/docs/plugins/publishing': typeof FrDocsPluginsPublishingRoute
+  '/it/docs/plugins/api': typeof ItDocsPluginsApiRoute
+  '/it/docs/plugins/capabilities': typeof ItDocsPluginsCapabilitiesRoute
+  '/it/docs/plugins/develop': typeof ItDocsPluginsDevelopRoute
+  '/it/docs/plugins/publishing': typeof ItDocsPluginsPublishingRoute
   '/ja/docs/plugins/api': typeof JaDocsPluginsApiRoute
   '/ja/docs/plugins/capabilities': typeof JaDocsPluginsCapabilitiesRoute
   '/ja/docs/plugins/develop': typeof JaDocsPluginsDevelopRoute
   '/ja/docs/plugins/publishing': typeof JaDocsPluginsPublishingRoute
+  '/ko/docs/plugins/api': typeof KoDocsPluginsApiRoute
+  '/ko/docs/plugins/capabilities': typeof KoDocsPluginsCapabilitiesRoute
+  '/ko/docs/plugins/develop': typeof KoDocsPluginsDevelopRoute
+  '/ko/docs/plugins/publishing': typeof KoDocsPluginsPublishingRoute
+  '/pt-br/docs/plugins/api': typeof PtBrDocsPluginsApiRoute
+  '/pt-br/docs/plugins/capabilities': typeof PtBrDocsPluginsCapabilitiesRoute
+  '/pt-br/docs/plugins/develop': typeof PtBrDocsPluginsDevelopRoute
+  '/pt-br/docs/plugins/publishing': typeof PtBrDocsPluginsPublishingRoute
   '/ru/docs/plugins/api': typeof RuDocsPluginsApiRoute
   '/ru/docs/plugins/capabilities': typeof RuDocsPluginsCapabilitiesRoute
   '/ru/docs/plugins/develop': typeof RuDocsPluginsDevelopRoute
@@ -1138,7 +1454,10 @@ export interface FileRoutesByFullPath {
   '/de/docs/plugins/': typeof DeDocsPluginsIndexRoute
   '/es/docs/plugins/': typeof EsDocsPluginsIndexRoute
   '/fr/docs/plugins/': typeof FrDocsPluginsIndexRoute
+  '/it/docs/plugins/': typeof ItDocsPluginsIndexRoute
   '/ja/docs/plugins/': typeof JaDocsPluginsIndexRoute
+  '/ko/docs/plugins/': typeof KoDocsPluginsIndexRoute
+  '/pt-br/docs/plugins/': typeof PtBrDocsPluginsIndexRoute
   '/ru/docs/plugins/': typeof RuDocsPluginsIndexRoute
   '/zh-hant/docs/plugins/': typeof ZhHantDocsPluginsIndexRoute
   '/zh/docs/plugins/': typeof ZhDocsPluginsIndexRoute
@@ -1171,6 +1490,9 @@ export interface FileRoutesByTo {
   '/fr/changelog': typeof FrChangelogRoute
   '/fr/pricing': typeof FrPricingRoute
   '/fr/privacy': typeof FrPrivacyRoute
+  '/it/changelog': typeof ItChangelogRoute
+  '/it/pricing': typeof ItPricingRoute
+  '/it/privacy': typeof ItPrivacyRoute
   '/ja/ai-ebook-reader': typeof JaAiEbookReaderRoute
   '/ja/calibre-alternative': typeof JaCalibreAlternativeRoute
   '/ja/changelog': typeof JaChangelogRoute
@@ -1178,7 +1500,13 @@ export interface FileRoutesByTo {
   '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
+  '/ko/changelog': typeof KoChangelogRoute
+  '/ko/pricing': typeof KoPricingRoute
+  '/ko/privacy': typeof KoPrivacyRoute
   '/plugins/$pluginId': typeof PluginsPluginIdRoute
+  '/pt-br/changelog': typeof PtBrChangelogRoute
+  '/pt-br/pricing': typeof PtBrPricingRoute
+  '/pt-br/privacy': typeof PtBrPrivacyRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
@@ -1202,8 +1530,11 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsIndexRoute
   '/es': typeof EsIndexRoute
   '/fr': typeof FrIndexRoute
+  '/it': typeof ItIndexRoute
   '/ja': typeof JaIndexRoute
+  '/ko': typeof KoIndexRoute
   '/plugins': typeof PluginsIndexRoute
+  '/pt-br': typeof PtBrIndexRoute
   '/ru': typeof RuIndexRoute
   '/zh-hant': typeof ZhHantIndexRoute
   '/zh': typeof ZhIndexRoute
@@ -1220,6 +1551,9 @@ export interface FileRoutesByTo {
   '/fr/docs/getting-started': typeof FrDocsGettingStartedRoute
   '/fr/docs/install': typeof FrDocsInstallRoute
   '/fr/plugins/$pluginId': typeof FrPluginsPluginIdRoute
+  '/it/docs/getting-started': typeof ItDocsGettingStartedRoute
+  '/it/docs/install': typeof ItDocsInstallRoute
+  '/it/plugins/$pluginId': typeof ItPluginsPluginIdRoute
   '/ja/blog/lake-baikal': typeof JaBlogLakeBaikalRoute
   '/ja/blog/local-first': typeof JaBlogLocalFirstRoute
   '/ja/blog/plugins-v1': typeof JaBlogPluginsV1Route
@@ -1227,6 +1561,12 @@ export interface FileRoutesByTo {
   '/ja/docs/getting-started': typeof JaDocsGettingStartedRoute
   '/ja/docs/install': typeof JaDocsInstallRoute
   '/ja/plugins/$pluginId': typeof JaPluginsPluginIdRoute
+  '/ko/docs/getting-started': typeof KoDocsGettingStartedRoute
+  '/ko/docs/install': typeof KoDocsInstallRoute
+  '/ko/plugins/$pluginId': typeof KoPluginsPluginIdRoute
+  '/pt-br/docs/getting-started': typeof PtBrDocsGettingStartedRoute
+  '/pt-br/docs/install': typeof PtBrDocsInstallRoute
+  '/pt-br/plugins/$pluginId': typeof PtBrPluginsPluginIdRoute
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
   '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
@@ -1247,9 +1587,15 @@ export interface FileRoutesByTo {
   '/es/plugins': typeof EsPluginsIndexRoute
   '/fr/docs': typeof FrDocsIndexRoute
   '/fr/plugins': typeof FrPluginsIndexRoute
+  '/it/docs': typeof ItDocsIndexRoute
+  '/it/plugins': typeof ItPluginsIndexRoute
   '/ja/blog': typeof JaBlogIndexRoute
   '/ja/docs': typeof JaDocsIndexRoute
   '/ja/plugins': typeof JaPluginsIndexRoute
+  '/ko/docs': typeof KoDocsIndexRoute
+  '/ko/plugins': typeof KoPluginsIndexRoute
+  '/pt-br/docs': typeof PtBrDocsIndexRoute
+  '/pt-br/plugins': typeof PtBrPluginsIndexRoute
   '/ru/docs': typeof RuDocsIndexRoute
   '/ru/plugins': typeof RuPluginsIndexRoute
   '/zh-hant/docs': typeof ZhHantDocsIndexRoute
@@ -1269,10 +1615,22 @@ export interface FileRoutesByTo {
   '/fr/docs/plugins/capabilities': typeof FrDocsPluginsCapabilitiesRoute
   '/fr/docs/plugins/develop': typeof FrDocsPluginsDevelopRoute
   '/fr/docs/plugins/publishing': typeof FrDocsPluginsPublishingRoute
+  '/it/docs/plugins/api': typeof ItDocsPluginsApiRoute
+  '/it/docs/plugins/capabilities': typeof ItDocsPluginsCapabilitiesRoute
+  '/it/docs/plugins/develop': typeof ItDocsPluginsDevelopRoute
+  '/it/docs/plugins/publishing': typeof ItDocsPluginsPublishingRoute
   '/ja/docs/plugins/api': typeof JaDocsPluginsApiRoute
   '/ja/docs/plugins/capabilities': typeof JaDocsPluginsCapabilitiesRoute
   '/ja/docs/plugins/develop': typeof JaDocsPluginsDevelopRoute
   '/ja/docs/plugins/publishing': typeof JaDocsPluginsPublishingRoute
+  '/ko/docs/plugins/api': typeof KoDocsPluginsApiRoute
+  '/ko/docs/plugins/capabilities': typeof KoDocsPluginsCapabilitiesRoute
+  '/ko/docs/plugins/develop': typeof KoDocsPluginsDevelopRoute
+  '/ko/docs/plugins/publishing': typeof KoDocsPluginsPublishingRoute
+  '/pt-br/docs/plugins/api': typeof PtBrDocsPluginsApiRoute
+  '/pt-br/docs/plugins/capabilities': typeof PtBrDocsPluginsCapabilitiesRoute
+  '/pt-br/docs/plugins/develop': typeof PtBrDocsPluginsDevelopRoute
+  '/pt-br/docs/plugins/publishing': typeof PtBrDocsPluginsPublishingRoute
   '/ru/docs/plugins/api': typeof RuDocsPluginsApiRoute
   '/ru/docs/plugins/capabilities': typeof RuDocsPluginsCapabilitiesRoute
   '/ru/docs/plugins/develop': typeof RuDocsPluginsDevelopRoute
@@ -1288,7 +1646,10 @@ export interface FileRoutesByTo {
   '/de/docs/plugins': typeof DeDocsPluginsIndexRoute
   '/es/docs/plugins': typeof EsDocsPluginsIndexRoute
   '/fr/docs/plugins': typeof FrDocsPluginsIndexRoute
+  '/it/docs/plugins': typeof ItDocsPluginsIndexRoute
   '/ja/docs/plugins': typeof JaDocsPluginsIndexRoute
+  '/ko/docs/plugins': typeof KoDocsPluginsIndexRoute
+  '/pt-br/docs/plugins': typeof PtBrDocsPluginsIndexRoute
   '/ru/docs/plugins': typeof RuDocsPluginsIndexRoute
   '/zh-hant/docs/plugins': typeof ZhHantDocsPluginsIndexRoute
   '/zh/docs/plugins': typeof ZhDocsPluginsIndexRoute
@@ -1327,6 +1688,10 @@ export interface FileRoutesById {
   '/fr/docs': typeof FrDocsRouteWithChildren
   '/fr/pricing': typeof FrPricingRoute
   '/fr/privacy': typeof FrPrivacyRoute
+  '/it/changelog': typeof ItChangelogRoute
+  '/it/docs': typeof ItDocsRouteWithChildren
+  '/it/pricing': typeof ItPricingRoute
+  '/it/privacy': typeof ItPrivacyRoute
   '/ja/ai-ebook-reader': typeof JaAiEbookReaderRoute
   '/ja/blog': typeof JaBlogRouteWithChildren
   '/ja/calibre-alternative': typeof JaCalibreAlternativeRoute
@@ -1336,7 +1701,15 @@ export interface FileRoutesById {
   '/ja/epub-reader-for-windows': typeof JaEpubReaderForWindowsRoute
   '/ja/pricing': typeof JaPricingRoute
   '/ja/privacy': typeof JaPrivacyRoute
+  '/ko/changelog': typeof KoChangelogRoute
+  '/ko/docs': typeof KoDocsRouteWithChildren
+  '/ko/pricing': typeof KoPricingRoute
+  '/ko/privacy': typeof KoPrivacyRoute
   '/plugins/$pluginId': typeof PluginsPluginIdRoute
+  '/pt-br/changelog': typeof PtBrChangelogRoute
+  '/pt-br/docs': typeof PtBrDocsRouteWithChildren
+  '/pt-br/pricing': typeof PtBrPricingRoute
+  '/pt-br/privacy': typeof PtBrPrivacyRoute
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
@@ -1364,8 +1737,11 @@ export interface FileRoutesById {
   '/docs/': typeof DocsIndexRoute
   '/es/': typeof EsIndexRoute
   '/fr/': typeof FrIndexRoute
+  '/it/': typeof ItIndexRoute
   '/ja/': typeof JaIndexRoute
+  '/ko/': typeof KoIndexRoute
   '/plugins/': typeof PluginsIndexRoute
+  '/pt-br/': typeof PtBrIndexRoute
   '/ru/': typeof RuIndexRoute
   '/zh-hant/': typeof ZhHantIndexRoute
   '/zh/': typeof ZhIndexRoute
@@ -1382,6 +1758,9 @@ export interface FileRoutesById {
   '/fr/docs/getting-started': typeof FrDocsGettingStartedRoute
   '/fr/docs/install': typeof FrDocsInstallRoute
   '/fr/plugins/$pluginId': typeof FrPluginsPluginIdRoute
+  '/it/docs/getting-started': typeof ItDocsGettingStartedRoute
+  '/it/docs/install': typeof ItDocsInstallRoute
+  '/it/plugins/$pluginId': typeof ItPluginsPluginIdRoute
   '/ja/blog/lake-baikal': typeof JaBlogLakeBaikalRoute
   '/ja/blog/local-first': typeof JaBlogLocalFirstRoute
   '/ja/blog/plugins-v1': typeof JaBlogPluginsV1Route
@@ -1389,6 +1768,12 @@ export interface FileRoutesById {
   '/ja/docs/getting-started': typeof JaDocsGettingStartedRoute
   '/ja/docs/install': typeof JaDocsInstallRoute
   '/ja/plugins/$pluginId': typeof JaPluginsPluginIdRoute
+  '/ko/docs/getting-started': typeof KoDocsGettingStartedRoute
+  '/ko/docs/install': typeof KoDocsInstallRoute
+  '/ko/plugins/$pluginId': typeof KoPluginsPluginIdRoute
+  '/pt-br/docs/getting-started': typeof PtBrDocsGettingStartedRoute
+  '/pt-br/docs/install': typeof PtBrDocsInstallRoute
+  '/pt-br/plugins/$pluginId': typeof PtBrPluginsPluginIdRoute
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
   '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
@@ -1409,9 +1794,15 @@ export interface FileRoutesById {
   '/es/plugins/': typeof EsPluginsIndexRoute
   '/fr/docs/': typeof FrDocsIndexRoute
   '/fr/plugins/': typeof FrPluginsIndexRoute
+  '/it/docs/': typeof ItDocsIndexRoute
+  '/it/plugins/': typeof ItPluginsIndexRoute
   '/ja/blog/': typeof JaBlogIndexRoute
   '/ja/docs/': typeof JaDocsIndexRoute
   '/ja/plugins/': typeof JaPluginsIndexRoute
+  '/ko/docs/': typeof KoDocsIndexRoute
+  '/ko/plugins/': typeof KoPluginsIndexRoute
+  '/pt-br/docs/': typeof PtBrDocsIndexRoute
+  '/pt-br/plugins/': typeof PtBrPluginsIndexRoute
   '/ru/docs/': typeof RuDocsIndexRoute
   '/ru/plugins/': typeof RuPluginsIndexRoute
   '/zh-hant/docs/': typeof ZhHantDocsIndexRoute
@@ -1431,10 +1822,22 @@ export interface FileRoutesById {
   '/fr/docs/plugins/capabilities': typeof FrDocsPluginsCapabilitiesRoute
   '/fr/docs/plugins/develop': typeof FrDocsPluginsDevelopRoute
   '/fr/docs/plugins/publishing': typeof FrDocsPluginsPublishingRoute
+  '/it/docs/plugins/api': typeof ItDocsPluginsApiRoute
+  '/it/docs/plugins/capabilities': typeof ItDocsPluginsCapabilitiesRoute
+  '/it/docs/plugins/develop': typeof ItDocsPluginsDevelopRoute
+  '/it/docs/plugins/publishing': typeof ItDocsPluginsPublishingRoute
   '/ja/docs/plugins/api': typeof JaDocsPluginsApiRoute
   '/ja/docs/plugins/capabilities': typeof JaDocsPluginsCapabilitiesRoute
   '/ja/docs/plugins/develop': typeof JaDocsPluginsDevelopRoute
   '/ja/docs/plugins/publishing': typeof JaDocsPluginsPublishingRoute
+  '/ko/docs/plugins/api': typeof KoDocsPluginsApiRoute
+  '/ko/docs/plugins/capabilities': typeof KoDocsPluginsCapabilitiesRoute
+  '/ko/docs/plugins/develop': typeof KoDocsPluginsDevelopRoute
+  '/ko/docs/plugins/publishing': typeof KoDocsPluginsPublishingRoute
+  '/pt-br/docs/plugins/api': typeof PtBrDocsPluginsApiRoute
+  '/pt-br/docs/plugins/capabilities': typeof PtBrDocsPluginsCapabilitiesRoute
+  '/pt-br/docs/plugins/develop': typeof PtBrDocsPluginsDevelopRoute
+  '/pt-br/docs/plugins/publishing': typeof PtBrDocsPluginsPublishingRoute
   '/ru/docs/plugins/api': typeof RuDocsPluginsApiRoute
   '/ru/docs/plugins/capabilities': typeof RuDocsPluginsCapabilitiesRoute
   '/ru/docs/plugins/develop': typeof RuDocsPluginsDevelopRoute
@@ -1450,7 +1853,10 @@ export interface FileRoutesById {
   '/de/docs/plugins/': typeof DeDocsPluginsIndexRoute
   '/es/docs/plugins/': typeof EsDocsPluginsIndexRoute
   '/fr/docs/plugins/': typeof FrDocsPluginsIndexRoute
+  '/it/docs/plugins/': typeof ItDocsPluginsIndexRoute
   '/ja/docs/plugins/': typeof JaDocsPluginsIndexRoute
+  '/ko/docs/plugins/': typeof KoDocsPluginsIndexRoute
+  '/pt-br/docs/plugins/': typeof PtBrDocsPluginsIndexRoute
   '/ru/docs/plugins/': typeof RuDocsPluginsIndexRoute
   '/zh-hant/docs/plugins/': typeof ZhHantDocsPluginsIndexRoute
   '/zh/docs/plugins/': typeof ZhDocsPluginsIndexRoute
@@ -1490,6 +1896,10 @@ export interface FileRouteTypes {
     | '/fr/docs'
     | '/fr/pricing'
     | '/fr/privacy'
+    | '/it/changelog'
+    | '/it/docs'
+    | '/it/pricing'
+    | '/it/privacy'
     | '/ja/ai-ebook-reader'
     | '/ja/blog'
     | '/ja/calibre-alternative'
@@ -1499,7 +1909,15 @@ export interface FileRouteTypes {
     | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
+    | '/ko/changelog'
+    | '/ko/docs'
+    | '/ko/pricing'
+    | '/ko/privacy'
     | '/plugins/$pluginId'
+    | '/pt-br/changelog'
+    | '/pt-br/docs'
+    | '/pt-br/pricing'
+    | '/pt-br/privacy'
     | '/ru/changelog'
     | '/ru/docs'
     | '/ru/pricing'
@@ -1527,8 +1945,11 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/es/'
     | '/fr/'
+    | '/it/'
     | '/ja/'
+    | '/ko/'
     | '/plugins/'
+    | '/pt-br/'
     | '/ru/'
     | '/zh-hant/'
     | '/zh/'
@@ -1545,6 +1966,9 @@ export interface FileRouteTypes {
     | '/fr/docs/getting-started'
     | '/fr/docs/install'
     | '/fr/plugins/$pluginId'
+    | '/it/docs/getting-started'
+    | '/it/docs/install'
+    | '/it/plugins/$pluginId'
     | '/ja/blog/lake-baikal'
     | '/ja/blog/local-first'
     | '/ja/blog/plugins-v1'
@@ -1552,6 +1976,12 @@ export interface FileRouteTypes {
     | '/ja/docs/getting-started'
     | '/ja/docs/install'
     | '/ja/plugins/$pluginId'
+    | '/ko/docs/getting-started'
+    | '/ko/docs/install'
+    | '/ko/plugins/$pluginId'
+    | '/pt-br/docs/getting-started'
+    | '/pt-br/docs/install'
+    | '/pt-br/plugins/$pluginId'
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
     | '/ru/plugins/$pluginId'
@@ -1572,9 +2002,15 @@ export interface FileRouteTypes {
     | '/es/plugins/'
     | '/fr/docs/'
     | '/fr/plugins/'
+    | '/it/docs/'
+    | '/it/plugins/'
     | '/ja/blog/'
     | '/ja/docs/'
     | '/ja/plugins/'
+    | '/ko/docs/'
+    | '/ko/plugins/'
+    | '/pt-br/docs/'
+    | '/pt-br/plugins/'
     | '/ru/docs/'
     | '/ru/plugins/'
     | '/zh-hant/docs/'
@@ -1594,10 +2030,22 @@ export interface FileRouteTypes {
     | '/fr/docs/plugins/capabilities'
     | '/fr/docs/plugins/develop'
     | '/fr/docs/plugins/publishing'
+    | '/it/docs/plugins/api'
+    | '/it/docs/plugins/capabilities'
+    | '/it/docs/plugins/develop'
+    | '/it/docs/plugins/publishing'
     | '/ja/docs/plugins/api'
     | '/ja/docs/plugins/capabilities'
     | '/ja/docs/plugins/develop'
     | '/ja/docs/plugins/publishing'
+    | '/ko/docs/plugins/api'
+    | '/ko/docs/plugins/capabilities'
+    | '/ko/docs/plugins/develop'
+    | '/ko/docs/plugins/publishing'
+    | '/pt-br/docs/plugins/api'
+    | '/pt-br/docs/plugins/capabilities'
+    | '/pt-br/docs/plugins/develop'
+    | '/pt-br/docs/plugins/publishing'
     | '/ru/docs/plugins/api'
     | '/ru/docs/plugins/capabilities'
     | '/ru/docs/plugins/develop'
@@ -1613,7 +2061,10 @@ export interface FileRouteTypes {
     | '/de/docs/plugins/'
     | '/es/docs/plugins/'
     | '/fr/docs/plugins/'
+    | '/it/docs/plugins/'
     | '/ja/docs/plugins/'
+    | '/ko/docs/plugins/'
+    | '/pt-br/docs/plugins/'
     | '/ru/docs/plugins/'
     | '/zh-hant/docs/plugins/'
     | '/zh/docs/plugins/'
@@ -1646,6 +2097,9 @@ export interface FileRouteTypes {
     | '/fr/changelog'
     | '/fr/pricing'
     | '/fr/privacy'
+    | '/it/changelog'
+    | '/it/pricing'
+    | '/it/privacy'
     | '/ja/ai-ebook-reader'
     | '/ja/calibre-alternative'
     | '/ja/changelog'
@@ -1653,7 +2107,13 @@ export interface FileRouteTypes {
     | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
+    | '/ko/changelog'
+    | '/ko/pricing'
+    | '/ko/privacy'
     | '/plugins/$pluginId'
+    | '/pt-br/changelog'
+    | '/pt-br/pricing'
+    | '/pt-br/privacy'
     | '/ru/changelog'
     | '/ru/pricing'
     | '/ru/privacy'
@@ -1677,8 +2137,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/es'
     | '/fr'
+    | '/it'
     | '/ja'
+    | '/ko'
     | '/plugins'
+    | '/pt-br'
     | '/ru'
     | '/zh-hant'
     | '/zh'
@@ -1695,6 +2158,9 @@ export interface FileRouteTypes {
     | '/fr/docs/getting-started'
     | '/fr/docs/install'
     | '/fr/plugins/$pluginId'
+    | '/it/docs/getting-started'
+    | '/it/docs/install'
+    | '/it/plugins/$pluginId'
     | '/ja/blog/lake-baikal'
     | '/ja/blog/local-first'
     | '/ja/blog/plugins-v1'
@@ -1702,6 +2168,12 @@ export interface FileRouteTypes {
     | '/ja/docs/getting-started'
     | '/ja/docs/install'
     | '/ja/plugins/$pluginId'
+    | '/ko/docs/getting-started'
+    | '/ko/docs/install'
+    | '/ko/plugins/$pluginId'
+    | '/pt-br/docs/getting-started'
+    | '/pt-br/docs/install'
+    | '/pt-br/plugins/$pluginId'
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
     | '/ru/plugins/$pluginId'
@@ -1722,9 +2194,15 @@ export interface FileRouteTypes {
     | '/es/plugins'
     | '/fr/docs'
     | '/fr/plugins'
+    | '/it/docs'
+    | '/it/plugins'
     | '/ja/blog'
     | '/ja/docs'
     | '/ja/plugins'
+    | '/ko/docs'
+    | '/ko/plugins'
+    | '/pt-br/docs'
+    | '/pt-br/plugins'
     | '/ru/docs'
     | '/ru/plugins'
     | '/zh-hant/docs'
@@ -1744,10 +2222,22 @@ export interface FileRouteTypes {
     | '/fr/docs/plugins/capabilities'
     | '/fr/docs/plugins/develop'
     | '/fr/docs/plugins/publishing'
+    | '/it/docs/plugins/api'
+    | '/it/docs/plugins/capabilities'
+    | '/it/docs/plugins/develop'
+    | '/it/docs/plugins/publishing'
     | '/ja/docs/plugins/api'
     | '/ja/docs/plugins/capabilities'
     | '/ja/docs/plugins/develop'
     | '/ja/docs/plugins/publishing'
+    | '/ko/docs/plugins/api'
+    | '/ko/docs/plugins/capabilities'
+    | '/ko/docs/plugins/develop'
+    | '/ko/docs/plugins/publishing'
+    | '/pt-br/docs/plugins/api'
+    | '/pt-br/docs/plugins/capabilities'
+    | '/pt-br/docs/plugins/develop'
+    | '/pt-br/docs/plugins/publishing'
     | '/ru/docs/plugins/api'
     | '/ru/docs/plugins/capabilities'
     | '/ru/docs/plugins/develop'
@@ -1763,7 +2253,10 @@ export interface FileRouteTypes {
     | '/de/docs/plugins'
     | '/es/docs/plugins'
     | '/fr/docs/plugins'
+    | '/it/docs/plugins'
     | '/ja/docs/plugins'
+    | '/ko/docs/plugins'
+    | '/pt-br/docs/plugins'
     | '/ru/docs/plugins'
     | '/zh-hant/docs/plugins'
     | '/zh/docs/plugins'
@@ -1801,6 +2294,10 @@ export interface FileRouteTypes {
     | '/fr/docs'
     | '/fr/pricing'
     | '/fr/privacy'
+    | '/it/changelog'
+    | '/it/docs'
+    | '/it/pricing'
+    | '/it/privacy'
     | '/ja/ai-ebook-reader'
     | '/ja/blog'
     | '/ja/calibre-alternative'
@@ -1810,7 +2307,15 @@ export interface FileRouteTypes {
     | '/ja/epub-reader-for-windows'
     | '/ja/pricing'
     | '/ja/privacy'
+    | '/ko/changelog'
+    | '/ko/docs'
+    | '/ko/pricing'
+    | '/ko/privacy'
     | '/plugins/$pluginId'
+    | '/pt-br/changelog'
+    | '/pt-br/docs'
+    | '/pt-br/pricing'
+    | '/pt-br/privacy'
     | '/ru/changelog'
     | '/ru/docs'
     | '/ru/pricing'
@@ -1838,8 +2343,11 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/es/'
     | '/fr/'
+    | '/it/'
     | '/ja/'
+    | '/ko/'
     | '/plugins/'
+    | '/pt-br/'
     | '/ru/'
     | '/zh-hant/'
     | '/zh/'
@@ -1856,6 +2364,9 @@ export interface FileRouteTypes {
     | '/fr/docs/getting-started'
     | '/fr/docs/install'
     | '/fr/plugins/$pluginId'
+    | '/it/docs/getting-started'
+    | '/it/docs/install'
+    | '/it/plugins/$pluginId'
     | '/ja/blog/lake-baikal'
     | '/ja/blog/local-first'
     | '/ja/blog/plugins-v1'
@@ -1863,6 +2374,12 @@ export interface FileRouteTypes {
     | '/ja/docs/getting-started'
     | '/ja/docs/install'
     | '/ja/plugins/$pluginId'
+    | '/ko/docs/getting-started'
+    | '/ko/docs/install'
+    | '/ko/plugins/$pluginId'
+    | '/pt-br/docs/getting-started'
+    | '/pt-br/docs/install'
+    | '/pt-br/plugins/$pluginId'
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
     | '/ru/plugins/$pluginId'
@@ -1883,9 +2400,15 @@ export interface FileRouteTypes {
     | '/es/plugins/'
     | '/fr/docs/'
     | '/fr/plugins/'
+    | '/it/docs/'
+    | '/it/plugins/'
     | '/ja/blog/'
     | '/ja/docs/'
     | '/ja/plugins/'
+    | '/ko/docs/'
+    | '/ko/plugins/'
+    | '/pt-br/docs/'
+    | '/pt-br/plugins/'
     | '/ru/docs/'
     | '/ru/plugins/'
     | '/zh-hant/docs/'
@@ -1905,10 +2428,22 @@ export interface FileRouteTypes {
     | '/fr/docs/plugins/capabilities'
     | '/fr/docs/plugins/develop'
     | '/fr/docs/plugins/publishing'
+    | '/it/docs/plugins/api'
+    | '/it/docs/plugins/capabilities'
+    | '/it/docs/plugins/develop'
+    | '/it/docs/plugins/publishing'
     | '/ja/docs/plugins/api'
     | '/ja/docs/plugins/capabilities'
     | '/ja/docs/plugins/develop'
     | '/ja/docs/plugins/publishing'
+    | '/ko/docs/plugins/api'
+    | '/ko/docs/plugins/capabilities'
+    | '/ko/docs/plugins/develop'
+    | '/ko/docs/plugins/publishing'
+    | '/pt-br/docs/plugins/api'
+    | '/pt-br/docs/plugins/capabilities'
+    | '/pt-br/docs/plugins/develop'
+    | '/pt-br/docs/plugins/publishing'
     | '/ru/docs/plugins/api'
     | '/ru/docs/plugins/capabilities'
     | '/ru/docs/plugins/develop'
@@ -1924,7 +2459,10 @@ export interface FileRouteTypes {
     | '/de/docs/plugins/'
     | '/es/docs/plugins/'
     | '/fr/docs/plugins/'
+    | '/it/docs/plugins/'
     | '/ja/docs/plugins/'
+    | '/ko/docs/plugins/'
+    | '/pt-br/docs/plugins/'
     | '/ru/docs/plugins/'
     | '/zh-hant/docs/plugins/'
     | '/zh/docs/plugins/'
@@ -1957,6 +2495,10 @@ export interface RootRouteChildren {
   FrDocsRoute: typeof FrDocsRouteWithChildren
   FrPricingRoute: typeof FrPricingRoute
   FrPrivacyRoute: typeof FrPrivacyRoute
+  ItChangelogRoute: typeof ItChangelogRoute
+  ItDocsRoute: typeof ItDocsRouteWithChildren
+  ItPricingRoute: typeof ItPricingRoute
+  ItPrivacyRoute: typeof ItPrivacyRoute
   JaAiEbookReaderRoute: typeof JaAiEbookReaderRoute
   JaBlogRoute: typeof JaBlogRouteWithChildren
   JaCalibreAlternativeRoute: typeof JaCalibreAlternativeRoute
@@ -1966,7 +2508,15 @@ export interface RootRouteChildren {
   JaEpubReaderForWindowsRoute: typeof JaEpubReaderForWindowsRoute
   JaPricingRoute: typeof JaPricingRoute
   JaPrivacyRoute: typeof JaPrivacyRoute
+  KoChangelogRoute: typeof KoChangelogRoute
+  KoDocsRoute: typeof KoDocsRouteWithChildren
+  KoPricingRoute: typeof KoPricingRoute
+  KoPrivacyRoute: typeof KoPrivacyRoute
   PluginsPluginIdRoute: typeof PluginsPluginIdRoute
+  PtBrChangelogRoute: typeof PtBrChangelogRoute
+  PtBrDocsRoute: typeof PtBrDocsRouteWithChildren
+  PtBrPricingRoute: typeof PtBrPricingRoute
+  PtBrPrivacyRoute: typeof PtBrPrivacyRoute
   RuChangelogRoute: typeof RuChangelogRoute
   RuDocsRoute: typeof RuDocsRouteWithChildren
   RuPricingRoute: typeof RuPricingRoute
@@ -1992,22 +2542,31 @@ export interface RootRouteChildren {
   DeIndexRoute: typeof DeIndexRoute
   EsIndexRoute: typeof EsIndexRoute
   FrIndexRoute: typeof FrIndexRoute
+  ItIndexRoute: typeof ItIndexRoute
   JaIndexRoute: typeof JaIndexRoute
+  KoIndexRoute: typeof KoIndexRoute
   PluginsIndexRoute: typeof PluginsIndexRoute
+  PtBrIndexRoute: typeof PtBrIndexRoute
   RuIndexRoute: typeof RuIndexRoute
   ZhHantIndexRoute: typeof ZhHantIndexRoute
   ZhIndexRoute: typeof ZhIndexRoute
   DePluginsPluginIdRoute: typeof DePluginsPluginIdRoute
   EsPluginsPluginIdRoute: typeof EsPluginsPluginIdRoute
   FrPluginsPluginIdRoute: typeof FrPluginsPluginIdRoute
+  ItPluginsPluginIdRoute: typeof ItPluginsPluginIdRoute
   JaPluginsPluginIdRoute: typeof JaPluginsPluginIdRoute
+  KoPluginsPluginIdRoute: typeof KoPluginsPluginIdRoute
+  PtBrPluginsPluginIdRoute: typeof PtBrPluginsPluginIdRoute
   RuPluginsPluginIdRoute: typeof RuPluginsPluginIdRoute
   ZhHantPluginsPluginIdRoute: typeof ZhHantPluginsPluginIdRoute
   ZhPluginsPluginIdRoute: typeof ZhPluginsPluginIdRoute
   DePluginsIndexRoute: typeof DePluginsIndexRoute
   EsPluginsIndexRoute: typeof EsPluginsIndexRoute
   FrPluginsIndexRoute: typeof FrPluginsIndexRoute
+  ItPluginsIndexRoute: typeof ItPluginsIndexRoute
   JaPluginsIndexRoute: typeof JaPluginsIndexRoute
+  KoPluginsIndexRoute: typeof KoPluginsIndexRoute
+  PtBrPluginsIndexRoute: typeof PtBrPluginsIndexRoute
   RuPluginsIndexRoute: typeof RuPluginsIndexRoute
   ZhHantPluginsIndexRoute: typeof ZhHantPluginsIndexRoute
   ZhPluginsIndexRoute: typeof ZhPluginsIndexRoute
@@ -2274,6 +2833,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/it/': {
+      id: '/it/'
+      path: '/it'
+      fullPath: '/it/'
+      preLoaderRoute: typeof ItIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/changelog': {
+      id: '/it/changelog'
+      path: '/it/changelog'
+      fullPath: '/it/changelog'
+      preLoaderRoute: typeof ItChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/docs': {
+      id: '/it/docs'
+      path: '/it/docs'
+      fullPath: '/it/docs'
+      preLoaderRoute: typeof ItDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/pricing': {
+      id: '/it/pricing'
+      path: '/it/pricing'
+      fullPath: '/it/pricing'
+      preLoaderRoute: typeof ItPricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/privacy': {
+      id: '/it/privacy'
+      path: '/it/privacy'
+      fullPath: '/it/privacy'
+      preLoaderRoute: typeof ItPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ja/': {
       id: '/ja/'
       path: '/ja'
@@ -2344,6 +2938,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JaPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ko/': {
+      id: '/ko/'
+      path: '/ko'
+      fullPath: '/ko/'
+      preLoaderRoute: typeof KoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ko/changelog': {
+      id: '/ko/changelog'
+      path: '/ko/changelog'
+      fullPath: '/ko/changelog'
+      preLoaderRoute: typeof KoChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ko/docs': {
+      id: '/ko/docs'
+      path: '/ko/docs'
+      fullPath: '/ko/docs'
+      preLoaderRoute: typeof KoDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ko/pricing': {
+      id: '/ko/pricing'
+      path: '/ko/pricing'
+      fullPath: '/ko/pricing'
+      preLoaderRoute: typeof KoPricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ko/privacy': {
+      id: '/ko/privacy'
+      path: '/ko/privacy'
+      fullPath: '/ko/privacy'
+      preLoaderRoute: typeof KoPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/plugins/': {
       id: '/plugins/'
       path: '/plugins'
@@ -2356,6 +2985,41 @@ declare module '@tanstack/react-router' {
       path: '/plugins/$pluginId'
       fullPath: '/plugins/$pluginId'
       preLoaderRoute: typeof PluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pt-br/': {
+      id: '/pt-br/'
+      path: '/pt-br'
+      fullPath: '/pt-br/'
+      preLoaderRoute: typeof PtBrIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pt-br/changelog': {
+      id: '/pt-br/changelog'
+      path: '/pt-br/changelog'
+      fullPath: '/pt-br/changelog'
+      preLoaderRoute: typeof PtBrChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pt-br/docs': {
+      id: '/pt-br/docs'
+      path: '/pt-br/docs'
+      fullPath: '/pt-br/docs'
+      preLoaderRoute: typeof PtBrDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pt-br/pricing': {
+      id: '/pt-br/pricing'
+      path: '/pt-br/pricing'
+      fullPath: '/pt-br/pricing'
+      preLoaderRoute: typeof PtBrPricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pt-br/privacy': {
+      id: '/pt-br/privacy'
+      path: '/pt-br/privacy'
+      fullPath: '/pt-br/privacy'
+      preLoaderRoute: typeof PtBrPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ru/': {
@@ -2673,6 +3337,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrPluginsPluginIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/it/docs/': {
+      id: '/it/docs/'
+      path: '/'
+      fullPath: '/it/docs/'
+      preLoaderRoute: typeof ItDocsIndexRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
+    '/it/docs/getting-started': {
+      id: '/it/docs/getting-started'
+      path: '/getting-started'
+      fullPath: '/it/docs/getting-started'
+      preLoaderRoute: typeof ItDocsGettingStartedRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
+    '/it/docs/install': {
+      id: '/it/docs/install'
+      path: '/install'
+      fullPath: '/it/docs/install'
+      preLoaderRoute: typeof ItDocsInstallRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
+    '/it/plugins/': {
+      id: '/it/plugins/'
+      path: '/it/plugins'
+      fullPath: '/it/plugins/'
+      preLoaderRoute: typeof ItPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/plugins/$pluginId': {
+      id: '/it/plugins/$pluginId'
+      path: '/it/plugins/$pluginId'
+      fullPath: '/it/plugins/$pluginId'
+      preLoaderRoute: typeof ItPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ja/blog/': {
       id: '/ja/blog/'
       path: '/'
@@ -2741,6 +3440,76 @@ declare module '@tanstack/react-router' {
       path: '/ja/plugins/$pluginId'
       fullPath: '/ja/plugins/$pluginId'
       preLoaderRoute: typeof JaPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ko/docs/': {
+      id: '/ko/docs/'
+      path: '/'
+      fullPath: '/ko/docs/'
+      preLoaderRoute: typeof KoDocsIndexRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/ko/docs/getting-started': {
+      id: '/ko/docs/getting-started'
+      path: '/getting-started'
+      fullPath: '/ko/docs/getting-started'
+      preLoaderRoute: typeof KoDocsGettingStartedRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/ko/docs/install': {
+      id: '/ko/docs/install'
+      path: '/install'
+      fullPath: '/ko/docs/install'
+      preLoaderRoute: typeof KoDocsInstallRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/ko/plugins/': {
+      id: '/ko/plugins/'
+      path: '/ko/plugins'
+      fullPath: '/ko/plugins/'
+      preLoaderRoute: typeof KoPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ko/plugins/$pluginId': {
+      id: '/ko/plugins/$pluginId'
+      path: '/ko/plugins/$pluginId'
+      fullPath: '/ko/plugins/$pluginId'
+      preLoaderRoute: typeof KoPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pt-br/docs/': {
+      id: '/pt-br/docs/'
+      path: '/'
+      fullPath: '/pt-br/docs/'
+      preLoaderRoute: typeof PtBrDocsIndexRouteImport
+      parentRoute: typeof PtBrDocsRoute
+    }
+    '/pt-br/docs/getting-started': {
+      id: '/pt-br/docs/getting-started'
+      path: '/getting-started'
+      fullPath: '/pt-br/docs/getting-started'
+      preLoaderRoute: typeof PtBrDocsGettingStartedRouteImport
+      parentRoute: typeof PtBrDocsRoute
+    }
+    '/pt-br/docs/install': {
+      id: '/pt-br/docs/install'
+      path: '/install'
+      fullPath: '/pt-br/docs/install'
+      preLoaderRoute: typeof PtBrDocsInstallRouteImport
+      parentRoute: typeof PtBrDocsRoute
+    }
+    '/pt-br/plugins/': {
+      id: '/pt-br/plugins/'
+      path: '/pt-br/plugins'
+      fullPath: '/pt-br/plugins/'
+      preLoaderRoute: typeof PtBrPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pt-br/plugins/$pluginId': {
+      id: '/pt-br/plugins/$pluginId'
+      path: '/pt-br/plugins/$pluginId'
+      fullPath: '/pt-br/plugins/$pluginId'
+      preLoaderRoute: typeof PtBrPluginsPluginIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ru/docs/': {
@@ -2988,6 +3757,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FrDocsPluginsPublishingRouteImport
       parentRoute: typeof FrDocsRoute
     }
+    '/it/docs/plugins/': {
+      id: '/it/docs/plugins/'
+      path: '/plugins'
+      fullPath: '/it/docs/plugins/'
+      preLoaderRoute: typeof ItDocsPluginsIndexRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
+    '/it/docs/plugins/api': {
+      id: '/it/docs/plugins/api'
+      path: '/plugins/api'
+      fullPath: '/it/docs/plugins/api'
+      preLoaderRoute: typeof ItDocsPluginsApiRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
+    '/it/docs/plugins/capabilities': {
+      id: '/it/docs/plugins/capabilities'
+      path: '/plugins/capabilities'
+      fullPath: '/it/docs/plugins/capabilities'
+      preLoaderRoute: typeof ItDocsPluginsCapabilitiesRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
+    '/it/docs/plugins/develop': {
+      id: '/it/docs/plugins/develop'
+      path: '/plugins/develop'
+      fullPath: '/it/docs/plugins/develop'
+      preLoaderRoute: typeof ItDocsPluginsDevelopRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
+    '/it/docs/plugins/publishing': {
+      id: '/it/docs/plugins/publishing'
+      path: '/plugins/publishing'
+      fullPath: '/it/docs/plugins/publishing'
+      preLoaderRoute: typeof ItDocsPluginsPublishingRouteImport
+      parentRoute: typeof ItDocsRoute
+    }
     '/ja/docs/plugins/': {
       id: '/ja/docs/plugins/'
       path: '/plugins'
@@ -3022,6 +3826,76 @@ declare module '@tanstack/react-router' {
       fullPath: '/ja/docs/plugins/publishing'
       preLoaderRoute: typeof JaDocsPluginsPublishingRouteImport
       parentRoute: typeof JaDocsRoute
+    }
+    '/ko/docs/plugins/': {
+      id: '/ko/docs/plugins/'
+      path: '/plugins'
+      fullPath: '/ko/docs/plugins/'
+      preLoaderRoute: typeof KoDocsPluginsIndexRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/ko/docs/plugins/api': {
+      id: '/ko/docs/plugins/api'
+      path: '/plugins/api'
+      fullPath: '/ko/docs/plugins/api'
+      preLoaderRoute: typeof KoDocsPluginsApiRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/ko/docs/plugins/capabilities': {
+      id: '/ko/docs/plugins/capabilities'
+      path: '/plugins/capabilities'
+      fullPath: '/ko/docs/plugins/capabilities'
+      preLoaderRoute: typeof KoDocsPluginsCapabilitiesRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/ko/docs/plugins/develop': {
+      id: '/ko/docs/plugins/develop'
+      path: '/plugins/develop'
+      fullPath: '/ko/docs/plugins/develop'
+      preLoaderRoute: typeof KoDocsPluginsDevelopRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/ko/docs/plugins/publishing': {
+      id: '/ko/docs/plugins/publishing'
+      path: '/plugins/publishing'
+      fullPath: '/ko/docs/plugins/publishing'
+      preLoaderRoute: typeof KoDocsPluginsPublishingRouteImport
+      parentRoute: typeof KoDocsRoute
+    }
+    '/pt-br/docs/plugins/': {
+      id: '/pt-br/docs/plugins/'
+      path: '/plugins'
+      fullPath: '/pt-br/docs/plugins/'
+      preLoaderRoute: typeof PtBrDocsPluginsIndexRouteImport
+      parentRoute: typeof PtBrDocsRoute
+    }
+    '/pt-br/docs/plugins/api': {
+      id: '/pt-br/docs/plugins/api'
+      path: '/plugins/api'
+      fullPath: '/pt-br/docs/plugins/api'
+      preLoaderRoute: typeof PtBrDocsPluginsApiRouteImport
+      parentRoute: typeof PtBrDocsRoute
+    }
+    '/pt-br/docs/plugins/capabilities': {
+      id: '/pt-br/docs/plugins/capabilities'
+      path: '/plugins/capabilities'
+      fullPath: '/pt-br/docs/plugins/capabilities'
+      preLoaderRoute: typeof PtBrDocsPluginsCapabilitiesRouteImport
+      parentRoute: typeof PtBrDocsRoute
+    }
+    '/pt-br/docs/plugins/develop': {
+      id: '/pt-br/docs/plugins/develop'
+      path: '/plugins/develop'
+      fullPath: '/pt-br/docs/plugins/develop'
+      preLoaderRoute: typeof PtBrDocsPluginsDevelopRouteImport
+      parentRoute: typeof PtBrDocsRoute
+    }
+    '/pt-br/docs/plugins/publishing': {
+      id: '/pt-br/docs/plugins/publishing'
+      path: '/plugins/publishing'
+      fullPath: '/pt-br/docs/plugins/publishing'
+      preLoaderRoute: typeof PtBrDocsPluginsPublishingRouteImport
+      parentRoute: typeof PtBrDocsRoute
     }
     '/ru/docs/plugins/': {
       id: '/ru/docs/plugins/'
@@ -3248,6 +4122,31 @@ const FrDocsRouteChildren: FrDocsRouteChildren = {
 const FrDocsRouteWithChildren =
   FrDocsRoute._addFileChildren(FrDocsRouteChildren)
 
+interface ItDocsRouteChildren {
+  ItDocsGettingStartedRoute: typeof ItDocsGettingStartedRoute
+  ItDocsInstallRoute: typeof ItDocsInstallRoute
+  ItDocsIndexRoute: typeof ItDocsIndexRoute
+  ItDocsPluginsApiRoute: typeof ItDocsPluginsApiRoute
+  ItDocsPluginsCapabilitiesRoute: typeof ItDocsPluginsCapabilitiesRoute
+  ItDocsPluginsDevelopRoute: typeof ItDocsPluginsDevelopRoute
+  ItDocsPluginsPublishingRoute: typeof ItDocsPluginsPublishingRoute
+  ItDocsPluginsIndexRoute: typeof ItDocsPluginsIndexRoute
+}
+
+const ItDocsRouteChildren: ItDocsRouteChildren = {
+  ItDocsGettingStartedRoute: ItDocsGettingStartedRoute,
+  ItDocsInstallRoute: ItDocsInstallRoute,
+  ItDocsIndexRoute: ItDocsIndexRoute,
+  ItDocsPluginsApiRoute: ItDocsPluginsApiRoute,
+  ItDocsPluginsCapabilitiesRoute: ItDocsPluginsCapabilitiesRoute,
+  ItDocsPluginsDevelopRoute: ItDocsPluginsDevelopRoute,
+  ItDocsPluginsPublishingRoute: ItDocsPluginsPublishingRoute,
+  ItDocsPluginsIndexRoute: ItDocsPluginsIndexRoute,
+}
+
+const ItDocsRouteWithChildren =
+  ItDocsRoute._addFileChildren(ItDocsRouteChildren)
+
 interface JaBlogRouteChildren {
   JaBlogLakeBaikalRoute: typeof JaBlogLakeBaikalRoute
   JaBlogLocalFirstRoute: typeof JaBlogLocalFirstRoute
@@ -3291,6 +4190,57 @@ const JaDocsRouteChildren: JaDocsRouteChildren = {
 
 const JaDocsRouteWithChildren =
   JaDocsRoute._addFileChildren(JaDocsRouteChildren)
+
+interface KoDocsRouteChildren {
+  KoDocsGettingStartedRoute: typeof KoDocsGettingStartedRoute
+  KoDocsInstallRoute: typeof KoDocsInstallRoute
+  KoDocsIndexRoute: typeof KoDocsIndexRoute
+  KoDocsPluginsApiRoute: typeof KoDocsPluginsApiRoute
+  KoDocsPluginsCapabilitiesRoute: typeof KoDocsPluginsCapabilitiesRoute
+  KoDocsPluginsDevelopRoute: typeof KoDocsPluginsDevelopRoute
+  KoDocsPluginsPublishingRoute: typeof KoDocsPluginsPublishingRoute
+  KoDocsPluginsIndexRoute: typeof KoDocsPluginsIndexRoute
+}
+
+const KoDocsRouteChildren: KoDocsRouteChildren = {
+  KoDocsGettingStartedRoute: KoDocsGettingStartedRoute,
+  KoDocsInstallRoute: KoDocsInstallRoute,
+  KoDocsIndexRoute: KoDocsIndexRoute,
+  KoDocsPluginsApiRoute: KoDocsPluginsApiRoute,
+  KoDocsPluginsCapabilitiesRoute: KoDocsPluginsCapabilitiesRoute,
+  KoDocsPluginsDevelopRoute: KoDocsPluginsDevelopRoute,
+  KoDocsPluginsPublishingRoute: KoDocsPluginsPublishingRoute,
+  KoDocsPluginsIndexRoute: KoDocsPluginsIndexRoute,
+}
+
+const KoDocsRouteWithChildren =
+  KoDocsRoute._addFileChildren(KoDocsRouteChildren)
+
+interface PtBrDocsRouteChildren {
+  PtBrDocsGettingStartedRoute: typeof PtBrDocsGettingStartedRoute
+  PtBrDocsInstallRoute: typeof PtBrDocsInstallRoute
+  PtBrDocsIndexRoute: typeof PtBrDocsIndexRoute
+  PtBrDocsPluginsApiRoute: typeof PtBrDocsPluginsApiRoute
+  PtBrDocsPluginsCapabilitiesRoute: typeof PtBrDocsPluginsCapabilitiesRoute
+  PtBrDocsPluginsDevelopRoute: typeof PtBrDocsPluginsDevelopRoute
+  PtBrDocsPluginsPublishingRoute: typeof PtBrDocsPluginsPublishingRoute
+  PtBrDocsPluginsIndexRoute: typeof PtBrDocsPluginsIndexRoute
+}
+
+const PtBrDocsRouteChildren: PtBrDocsRouteChildren = {
+  PtBrDocsGettingStartedRoute: PtBrDocsGettingStartedRoute,
+  PtBrDocsInstallRoute: PtBrDocsInstallRoute,
+  PtBrDocsIndexRoute: PtBrDocsIndexRoute,
+  PtBrDocsPluginsApiRoute: PtBrDocsPluginsApiRoute,
+  PtBrDocsPluginsCapabilitiesRoute: PtBrDocsPluginsCapabilitiesRoute,
+  PtBrDocsPluginsDevelopRoute: PtBrDocsPluginsDevelopRoute,
+  PtBrDocsPluginsPublishingRoute: PtBrDocsPluginsPublishingRoute,
+  PtBrDocsPluginsIndexRoute: PtBrDocsPluginsIndexRoute,
+}
+
+const PtBrDocsRouteWithChildren = PtBrDocsRoute._addFileChildren(
+  PtBrDocsRouteChildren,
+)
 
 interface RuDocsRouteChildren {
   RuDocsGettingStartedRoute: typeof RuDocsGettingStartedRoute
@@ -3414,6 +4364,10 @@ const rootRouteChildren: RootRouteChildren = {
   FrDocsRoute: FrDocsRouteWithChildren,
   FrPricingRoute: FrPricingRoute,
   FrPrivacyRoute: FrPrivacyRoute,
+  ItChangelogRoute: ItChangelogRoute,
+  ItDocsRoute: ItDocsRouteWithChildren,
+  ItPricingRoute: ItPricingRoute,
+  ItPrivacyRoute: ItPrivacyRoute,
   JaAiEbookReaderRoute: JaAiEbookReaderRoute,
   JaBlogRoute: JaBlogRouteWithChildren,
   JaCalibreAlternativeRoute: JaCalibreAlternativeRoute,
@@ -3423,7 +4377,15 @@ const rootRouteChildren: RootRouteChildren = {
   JaEpubReaderForWindowsRoute: JaEpubReaderForWindowsRoute,
   JaPricingRoute: JaPricingRoute,
   JaPrivacyRoute: JaPrivacyRoute,
+  KoChangelogRoute: KoChangelogRoute,
+  KoDocsRoute: KoDocsRouteWithChildren,
+  KoPricingRoute: KoPricingRoute,
+  KoPrivacyRoute: KoPrivacyRoute,
   PluginsPluginIdRoute: PluginsPluginIdRoute,
+  PtBrChangelogRoute: PtBrChangelogRoute,
+  PtBrDocsRoute: PtBrDocsRouteWithChildren,
+  PtBrPricingRoute: PtBrPricingRoute,
+  PtBrPrivacyRoute: PtBrPrivacyRoute,
   RuChangelogRoute: RuChangelogRoute,
   RuDocsRoute: RuDocsRouteWithChildren,
   RuPricingRoute: RuPricingRoute,
@@ -3449,22 +4411,31 @@ const rootRouteChildren: RootRouteChildren = {
   DeIndexRoute: DeIndexRoute,
   EsIndexRoute: EsIndexRoute,
   FrIndexRoute: FrIndexRoute,
+  ItIndexRoute: ItIndexRoute,
   JaIndexRoute: JaIndexRoute,
+  KoIndexRoute: KoIndexRoute,
   PluginsIndexRoute: PluginsIndexRoute,
+  PtBrIndexRoute: PtBrIndexRoute,
   RuIndexRoute: RuIndexRoute,
   ZhHantIndexRoute: ZhHantIndexRoute,
   ZhIndexRoute: ZhIndexRoute,
   DePluginsPluginIdRoute: DePluginsPluginIdRoute,
   EsPluginsPluginIdRoute: EsPluginsPluginIdRoute,
   FrPluginsPluginIdRoute: FrPluginsPluginIdRoute,
+  ItPluginsPluginIdRoute: ItPluginsPluginIdRoute,
   JaPluginsPluginIdRoute: JaPluginsPluginIdRoute,
+  KoPluginsPluginIdRoute: KoPluginsPluginIdRoute,
+  PtBrPluginsPluginIdRoute: PtBrPluginsPluginIdRoute,
   RuPluginsPluginIdRoute: RuPluginsPluginIdRoute,
   ZhHantPluginsPluginIdRoute: ZhHantPluginsPluginIdRoute,
   ZhPluginsPluginIdRoute: ZhPluginsPluginIdRoute,
   DePluginsIndexRoute: DePluginsIndexRoute,
   EsPluginsIndexRoute: EsPluginsIndexRoute,
   FrPluginsIndexRoute: FrPluginsIndexRoute,
+  ItPluginsIndexRoute: ItPluginsIndexRoute,
   JaPluginsIndexRoute: JaPluginsIndexRoute,
+  KoPluginsIndexRoute: KoPluginsIndexRoute,
+  PtBrPluginsIndexRoute: PtBrPluginsIndexRoute,
   RuPluginsIndexRoute: RuPluginsIndexRoute,
   ZhHantPluginsIndexRoute: ZhHantPluginsIndexRoute,
   ZhPluginsIndexRoute: ZhPluginsIndexRoute,

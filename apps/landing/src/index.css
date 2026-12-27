@@ -142,7 +142,7 @@ body {
   }
 }
 
-/* Chinese and Japanese. The generic serif is a bitmap-era face on Windows, so
+/* Chinese, Japanese and Korean. The generic serif is a bitmap-era face on Windows, so
    the reading faces are named. They have no italic, and browsers slant them
    instead; and no medium weight, so what Literata sets at 500 looks like body
    text and takes 600 here. Negative tracking is for Latin letters only. These
@@ -164,15 +164,25 @@ body {
   --font-sans: var(--font-serif);
 }
 
-:is(:lang(zh), :lang(ja)) :is(.italic, .doc-prose blockquote) {
+/* Korean puts spaces between words, and a line breaks at them, not inside one. */
+:root:lang(ko) {
+  --font-serif:
+    "Literata", "Noto Serif KR", "Noto Serif CJK KR", "Source Han Serif K", "Nanum Myeongjo", "AppleMyungjo",
+    "Malgun Gothic", serif;
+  --font-sans: var(--font-serif);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+:is(:lang(zh), :lang(ja), :lang(ko)) :is(.italic, .doc-prose blockquote) {
   font-style: normal;
 }
 
-:is(:lang(zh), :lang(ja)) :is(dt, .doc-prose :is(h2, h3, h4, th, strong)) {
+:is(:lang(zh), :lang(ja), :lang(ko)) :is(dt, .doc-prose :is(h2, h3, h4, th, strong)) {
   font-weight: 600;
 }
 
-:is(:lang(zh), :lang(ja)) :is(h1, h2, h3, h4) {
+:is(:lang(zh), :lang(ja), :lang(ko)) :is(h1, h2, h3, h4) {
   letter-spacing: 0;
 }
 

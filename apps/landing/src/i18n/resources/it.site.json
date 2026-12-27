@@ -1,0 +1,1693 @@
+{
+  "chrome": {
+    "docs": "Documentazione",
+    "blog": "Blog",
+    "download": "Scarica",
+    "allPosts": "← Tutti gli articoli",
+    "tagline": "I tuoi libri, sul tuo dispositivo.",
+    "more": "Altro",
+    "language": "Lingua",
+    "pricing": "Prezzi",
+    "changelog": "Novità",
+    "changelogTitle": "Registro delle modifiche",
+    "changelogLead": "Cosa è cambiato in ogni versione, scritto per chi usa l’app. Le note complete e i download di ogni versione sono su GitHub.",
+    "changelogNew": "Nuovo",
+    "changelogImproved": "Migliorato",
+    "changelogFixed": "Corretto",
+    "changelogThanks": "Un grazie a",
+    "changelogSnow": "Fai nevicare",
+    "changelogOlder": "Versioni precedenti su GitHub →",
+    "changelogRelease": "Note di versione",
+    "privacy": "Privacy",
+    "plugins": "Plugin"
+  },
+  "code": {
+    "copy": "Copia codice",
+    "copied": "Copiato"
+  },
+  "docsNav": {
+    "ariaLabel": "Documentazione",
+    "startTitle": "Inizia",
+    "pluginsTitle": "Plugin",
+    "labels": {
+      "overview": "Panoramica",
+      "install": "Download e installazione",
+      "gettingStarted": "Primi passi",
+      "pluginsOverview": "Sistema dei plugin",
+      "pluginsDevelop": "Creare un plugin",
+      "pluginsCapabilities": "Capacità",
+      "pluginsApi": "Riferimento API",
+      "pluginsPublishing": "Pubblicazione"
+    }
+  },
+  "home": {
+    "metaTitle": "ReadAware: lettore di ebook gratuito per EPUB e PDF",
+    "metaDescription": "Lettore di ebook gratuito e open source per macOS, Windows, Linux e Android. Leggi EPUB, PDF, MOBI e fumetti offline, con memoria IA, plugin e sync cifrata.",
+    "heroTitle": [
+      "Un’unica app per tutte le tue letture"
+    ],
+    "heroLead": "Un Calibre moderno, un lettore di ebook elegante e un agente di lettura estensibile, dotato di memoria.",
+    "shelfAlt": "ReadAware su un computer, un iPad e un telefono Android: la libreria, una pagina di Orgoglio e pregiudizio e una domanda sul libro. Tutt’intorno, figure tratte dalle incisioni dell’edizione del 1894.",
+    "shelfCaption": "Una sola libreria, su tutti i dispositivi. Le figure sono di Hugh Thomson, dall’edizione del 1894 di Orgoglio e pregiudizio.",
+    "readerTitle": "Un posto tranquillo per leggere di tutto",
+    "readerBody": "Importa un EPUB, un PDF, un MOBI o un fumetto e comincia a leggere. Niente viene convertito né caricato online. Se vuoi più concentrazione, leggi una frase alla volta: quella che stai leggendo resta in evidenza mentre il resto della pagina sfuma, e la lettura ad alta voce può seguirti.",
+    "readerAlt": "Una pagina di Orgoglio e pregiudizio nel lettore di ReadAware: una frase è in primo piano, il resto della pagina è sfumato.",
+    "readerCaption": "Orgoglio e pregiudizio, una frase alla volta.",
+    "memoryTitle": "Chiedi di un libro, o di tutto lo scaffale",
+    "memoryBody": "Fai domande sul passaggio che hai davanti o su tutti i libri che possiedi. Se una riga evidenziata tre libri fa o una domanda della settimana scorsa c’entra con la risposta, l’assistente la recupera. Quello che ricorda resta sul tuo dispositivo.",
+    "contextAlt": "L’assistente di ReadAware passa in rassegna lo scaffale e le letture recenti, e individua il filo che le lega.",
+    "contextCaption": "La domanda: che cosa accomuna i libri che ho tenuto?",
+    "pluginTitle": "I plugin insegnano cose nuove all’assistente",
+    "pluginBody": "Nel marketplace integrato trovi voci per la lettura ad alta voce, dizionari, temi di lettura e feed da leggere come libri. Un plugin può anche dare all’assistente un nuovo strumento, pronto all’uso appena lo installi.",
+    "pluginAlt": "Il pannello dei plugin di ReadAware, con l’importazione da Calibre, un dizionario e alcuni temi installati; accanto, una donna di un’incisione del 1894 soppesa qualcosa su una bilancia.",
+    "pluginCaption": "Voci, dizionari, temi, feed e nuovi strumenti per l’assistente.",
+    "syncTitle": "Le tue letture ti seguono",
+    "syncBody": "Attiva la sincronizzazione e ritrovi libri, evidenziazioni, note, posizione di lettura e memoria su ogni tuo dispositivo. Tutto viene crittografato prima di lasciare il dispositivo, quindi sul server ci sono solo dati cifrati. Usa la sincronizzazione di ReadAware, con 50 MB di libri inclusi nell’account gratuito, oppure il tuo server WebDAV, senza nessun account.",
+    "syncAlt": "Un iPad e un iPhone aperti alla stessa pagina di Orgoglio e pregiudizio, con la stessa frase evidenziata; tra i due galoppa il corriere postale delle incisioni del 1894.",
+    "syncCaption": "La stessa pagina e la stessa evidenziazione, da un dispositivo all’altro.",
+    "inShortTitle": "Buono a sapersi",
+    "notes": [
+      {
+        "title": "I formati che legge",
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML e fumetti in CBZ, CBR, CB7 e CBT. I file originali restano come sono."
+      },
+      {
+        "title": "Porta con te la tua libreria",
+        "body": "Importa un’intera libreria di Calibre, o recupera evidenziazioni e note da Kindle, KOReader e Kobo."
+      },
+      {
+        "title": "Dove stanno i tuoi dati",
+        "body": "Libri, note e memoria sono salvati sul tuo dispositivo, e il codice è pubblico con licenza AGPL-3.0. Quando usi l’IA, il testo che serve viene inviato al servizio di IA che hai scelto."
+      },
+      {
+        "title": "Quanto costa",
+        "body": "Leggere, evidenziare e prendere note è gratis. Per l’IA puoi usare la tua chiave API e pagare direttamente il fornitore, oppure abbonarti a un piano ReadAware. I piani possono anche aggiungere spazio per la sincronizzazione."
+      }
+    ],
+    "freeLine": "Gratuito e open source.",
+    "freeLineWithTag": "Gratuito e open source. {{tag}}.",
+    "download": {
+      "title": "Scarica ReadAware",
+      "intro": "Il download è gratuito e per cominciare a leggere non serve un account.",
+      "yourPlatform": "— la tua piattaforma",
+      "comingSoon": "In arrivo",
+      "download": "Scarica",
+      "choosePlatform": "Scegli una piattaforma",
+      "signingNote": "L’app per macOS è firmata e autenticata da Apple. Quella per Windows non è ancora firmata, quindi SmartScreen potrebbe mostrare un avviso. Scarica ReadAware solo da questa pagina o dalla release ufficiale su GitHub.",
+      "latest": " L’ultima versione è {{tag}}.",
+      "downloadFor": "Scarica per {{name}}",
+      "links": {
+        "macosArm": "Scarica .dmg (Apple Silicon)",
+        "macosIntel": ".dmg per Intel",
+        "windowsInstaller": "Scarica il programma di installazione",
+        "windowsPortable": ".zip portatile",
+        "linuxAppImage": "Scarica .AppImage",
+        "linuxDeb": ".deb",
+        "linuxRpm": ".rpm",
+        "androidApk": "Scarica .apk",
+        "iosTestFlight": "Partecipa alla beta su TestFlight"
+      }
+    }
+  },
+  "pricing": {
+    "metaTitle": "Prezzi: lettore gratuito, sync cifrata e IA — ReadAware",
+    "metaDescription": "Lettore gratuito con libri in locale, annotazioni e IA con la tua chiave. Progressi, evidenziazioni e note sincronizzati gratis, più 50 MB di libri.",
+    "title": "Prezzi",
+    "lead": "Il lettore è gratuito, compresi libri in locale, annotazioni e IA con la tua chiave. Gli account gratuiti sincronizzano progressi, evidenziazioni, note e memoria praticamente senza limiti, più 50 MB di file di libri. I piani a pagamento ospitano librerie intere; Pro e Max includono anche l’IA integrata.",
+    "perMonth": "/mese",
+    "recommended": "Consigliato",
+    "ctaFree": "Scarica",
+    "ctaPaid": "Abbonati",
+    "ctaPaidBusy": "Apertura del pagamento…",
+    "purchaseSuccess": "Pagamento ricevuto: il tuo piano è attivo. Accedi all’app con l’email che hai usato per pagare.",
+    "checkoutFailed": "Non è stato possibile avviare il pagamento. Riprova o scrivici.",
+    "paidNote": "Domande sulla fatturazione?",
+    "paidNoteLink": "Scrivici",
+    "finePrintTitle": "Le clausole in piccolo, in parole semplici",
+    "finePrint": [
+      "Crediti IA: 1 credito = 0,001 $ di utilizzo del modello a prezzo di listino. Una domanda tipica costa 2–4 crediti, quindi 5.000 crediti equivalgono a circa mille conversazioni. Il conteggio dei crediti riparte ogni mese.",
+      "Con qualsiasi piano, ReadAware non chiede alcun abbonamento per usare l’IA con la tua chiave. Il fornitore del modello può addebitarti l’uso dell’API.",
+      "I dati sincronizzati hanno la crittografia end-to-end. Il server conserva dati cifrati che non può leggere; la passphrase non lascia mai i tuoi dispositivi. Preferisci un server tuo? Il plugin Sincronizzazione WebDAV sincronizza la stessa libreria crittografata tramite il tuo server WebDAV (Nextcloud, Jianguoyun e così via), gratis e senza account ReadAware.",
+      "Le richieste all’IA integrata passano dal nostro relay al fornitore del modello tramite TLS e non vengono mai registrate né conservate: contiamo solo i token. Se il compromesso non fa per te, usa la tua chiave.",
+      "Sincronizzare progressi, evidenziazioni, note e memoria non ha limiti pratici in nessun piano. Esistono soglie di uso corretto solo per impedire gli abusi: nel piano gratuito, 2,5 milioni di modifiche sincronizzate e 1 GB per gli elementi più grandi, come le lunghe conversazioni con l’IA e i punti di ripristino della sincronizzazione, ben oltre la lettura di tutti i giorni. Lo spazio indicato per ogni piano riguarda i file dei libri.",
+      "Passare a un piano inferiore non elimina mai nulla. Se superi la quota puoi continuare a leggere e a scaricare i tuoi dati; si fermano solo i nuovi caricamenti."
+    ],
+    "plans": [
+      {
+        "id": "free",
+        "name": "Gratuito",
+        "price": "0 $",
+        "tagline": "L’app di lettura completa, senza account.",
+        "features": [
+          "Tutte le funzioni di lettura: EPUB, PDF, MOBI e altro",
+          "Chat con l’IA e memoria con la tua chiave API",
+          "Tutti i dati in locale, sul tuo disco",
+          "Sincronizzazione crittografata illimitata di progressi, evidenziazioni e note",
+          "50 MB di file di libri sincronizzati"
+        ]
+      },
+      {
+        "id": "sync",
+        "name": "Sync",
+        "price": "5 $",
+        "tagline": "La tua libreria su ogni dispositivo. La chiave per l’IA la metti tu.",
+        "features": [
+          "10 GB di file di libri con crittografia end-to-end",
+          "Tutta la libreria, annotazioni, progressi, memoria",
+          "Dispositivi illimitati",
+          "IA con la tua chiave"
+        ]
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "price": "20 $",
+        "tagline": "Sync più l’IA integrata, senza niente da configurare.",
+        "highlight": true,
+        "features": [
+          "Tutto quello che c’è in Sync",
+          "IA integrata, nessuna chiave da configurare",
+          "5.000 crediti IA al mese, circa mille conversazioni",
+          "Modelli DeepSeek V4 Flash e V4 Pro"
+        ]
+      },
+      {
+        "id": "max",
+        "name": "Max",
+        "price": "50 $",
+        "tagline": "Per chi legge molto e ha grandi librerie.",
+        "features": [
+          "Tutto quello che c’è in Pro",
+          "30.000 crediti IA al mese",
+          "100 GB di file di libri crittografati",
+          "Accesso prioritario ai nuovi modelli di IA"
+        ]
+      }
+    ]
+  },
+  "plugins": {
+    "metaTitle": "Plugin per ReadAware: il marketplace",
+    "metaDescription": "Tutti i plugin del marketplace di ReadAware: dizionari, temi, feed e strumenti di lettura, ognuno con il codice sorgente e un link che lo apre nell’app.",
+    "title": "Plugin",
+    "lead": "I plugin aggiungono funzioni all’app: dizionari, temi, feed, strumenti per l’assistente. Si installano in ReadAware, da Impostazioni → Plugin → Marketplace.",
+    "loading": "Caricamento dei plugin…",
+    "failed": "In questo momento non è possibile leggere il marketplace. Lo trovi anche su",
+    "all": "← Tutti i plugin",
+    "missingTitle": "Plugin non trovato",
+    "missing": "Questo plugin non è nel marketplace. Potrebbe essere stato ritirato.",
+    "open": "Apri in ReadAware",
+    "get": "Scarica ReadAware",
+    "permissions": "Prima di installare un plugin, ReadAware mostra cosa può fare e chiede quali libri può usare.",
+    "source": "Codice sorgente",
+    "report": "Segnala questo plugin"
+  },
+  "changelog": {
+    "metaTitle": "Registro delle modifiche e note di versione — ReadAware",
+    "metaDescription": "Cosa è cambiato in ogni versione di ReadAware, scritto per chi lo usa.",
+    "leadIn": ". ",
+    "entries": [
+      {
+        "version": "0.7.2",
+        "date": "2026-12-25",
+        "codename": "Recalire",
+        "occasion": "christmas",
+        "letter": {
+          "greeting": "Buon Natale!",
+          "opening": [
+            "Grazie di aver letto con ReadAware quest’anno. È nato come un piccolo lettore, ed è diventato quello che è perché tanti di voi hanno continuato a usarlo e ci hanno scritto per dirci cosa non andava.",
+            "Questa versione è soprattutto la risposta a quei messaggi: è più leggera, è più stabile, e sul telefono finalmente si usa bene con una mano sola. Ecco cosa è cambiato."
+          ],
+          "closing": [
+            "Se c’è ancora qualcosa che disturba la tua lettura, scrivici. Leggiamo ogni messaggio.",
+            "Ti auguriamo una serata tranquilla, qualcosa di caldo da bere e un libro che non vorresti mai posare. Ci vediamo nell’anno nuovo."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "Una versione di Natale: sul telefono la navigazione è a portata di pollice, le domande diventano note del libro, per i libri scegli tu la cartella, e i PDF scansionati e le grandi librerie usano molta meno memoria.",
+        "notices": [
+          {
+            "title": "Sul telefono la navigazione è in basso",
+            "body": "Libreria, Agente e Note sono passati dall’angolo in alto a sinistra alla parte bassa dello schermo. Per riportarli in alto, apri Impostazioni → Personalizza → Navigazione principale e imposta Posizione su In alto."
+          },
+          {
+            "title": "La modalità a scorrimento non ha intestazione né piè di pagina",
+            "body": "Quando un libro scorre, il testo ora occupa tutta la finestra. Per farli tornare, attiva Intestazione e piè di pagina durante lo scorrimento nei controlli dell’aspetto del lettore."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Navigazione sul telefono",
+                "body": "Libreria, Agente e Note stanno in fondo allo schermo, e scorrendo di lato passi alla pagina accanto."
+              },
+              {
+                "title": "Le domande sono note",
+                "body": "Un passaggio su cui hai fatto una domanda conserva una linea tratteggiata che apre le tue domande con le risposte, elencate anche tra le note del libro."
+              },
+              {
+                "title": "Segna una risposta e replica",
+                "body": "Seleziona alcune parole di una risposta per evidenziarle, sottolinearle o rispondere proprio a quelle. Puoi modificare la tua ultima domanda e ripeterla."
+              },
+              {
+                "title": "Scegli dove tenere i libri",
+                "body": "Impostazioni → Dati e sincronizzazione → Posizione dei libri sposta i file dei libri nella cartella che vuoi, anche su un disco esterno, mentre continui a leggere."
+              },
+              {
+                "title": "Esporta le note in Markdown",
+                "body": "La pagina Note salva le note che elenca in un file Markdown."
+              },
+              {
+                "title": "Tieni un libro rimosso altrove",
+                "body": "Se un altro dispositivo rimuove il libro che stai leggendo, il libro resta aperto e puoi scegliere di tenerlo, con tutto quello che ci hai scritto."
+              },
+              {
+                "title": "I promemoria sono un plugin",
+                "body": "I promemoria di lettura ora sono un plugin integrato. Se non li usi, disattivalo in Impostazioni → Plugin: i tuoi promemoria vengono conservati."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Memoria",
+                "body": "Leggere un PDF scansionato richiede una minima parte della memoria di prima, e un libro che hai lasciato libera la sua dopo pochi minuti."
+              },
+              {
+                "title": "Librerie grandi",
+                "body": "Scaffali ed elenchi di note con migliaia di voci scorrono fluidi, si importano cartelle intere senza bloccare l’app, e i capitoli molto lunghi si aprono molto più in fretta."
+              },
+              {
+                "title": "Leggere sul telefono",
+                "body": "L’intestazione si gira con la pagina, il testo a scorrimento arriva fino ai bordi, la chat ha una pagina tutta sua, e nulla finisce più sotto tacche, barre di sistema o tastiera."
+              },
+              {
+                "title": "Più riposante per occhi e mani",
+                "body": "Il testo ha più contrasto in chiaro e in scuro, i controlli si toccano più facilmente, e una parte più ampia dell’app funziona con la tastiera o con un lettore di schermo."
+              },
+              {
+                "title": "Messaggi più chiari",
+                "body": "Quando qualcosa non riesce, ReadAware spiega il perché con parole semplici e propone di riprovare solo quando può servire."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Sincronizzazione",
+                "body": "Se due dispositivi modificano insieme lo stesso libro, la stessa raccolta o gli stessi tag, le modifiche non si perdono più e quelli rimossi non ricompaiono; inoltre la sincronizzazione di una cartella WebDAV molto grande arriva in fondo."
+              },
+              {
+                "title": "Libri da altre app",
+                "body": "Su iPhone e Android, un libro aperto con ReadAware o condiviso da un’altra app ora si apre."
+              },
+              {
+                "title": "Zoom nei PDF",
+                "body": "Pizzicando, lo zoom si concentra sul punto sotto le dita."
+              },
+              {
+                "title": "Conversazioni",
+                "body": "Ogni conversazione conserva il proprio messaggio non inviato, e una risposta che non è stato possibile salvare resta sullo schermo con la possibilità di riprovare."
+              },
+              {
+                "title": "Note",
+                "body": "Una nota che stai ancora scrivendo quando il libro si chiude viene salvata."
+              },
+              {
+                "title": "Backup",
+                "body": "Una libreria con libri provenienti da un plugin si può di nuovo salvare in un backup completo."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "gt-sun",
+            "body": "ha segnalato che l’uso di memoria era decisamente troppo alto. Le pagine dei PDF non venivano mai liberate dopo la lettura; ora sì."
+          },
+          {
+            "name": "xiachen093-art",
+            "body": "ha scoperto, con tanto di foto, che su un grande schermo Android la modalità a due pagine nascondeva delle righe e non voltava pagina con il pannello dell’IA fissato. Entrambi i problemi sono risolti, e così l’aspetto dell’app sulle versioni meno recenti di WebView per Android."
+          },
+          {
+            "name": "Gookioge",
+            "body": "ha chiesto un posto diverso dal disco di sistema per una grande collezione. Posizione dei libri è la risposta."
+          },
+          {
+            "name": "balanqinnew",
+            "body": "ha chiesto di poter esportare le note da sole. Ora c’è il Markdown."
+          }
+        ]
+      },
+      {
+        "version": "0.7.1",
+        "date": "2026-12-20",
+        "codename": "Recalire",
+        "summary": "Il tuo account ha una pagina tutta sua, la sincronizzazione diventa qualcosa che puoi vedere e di cui ti puoi fidare su computer, iPhone e Android, e arrivano i promemoria di lettura e l’esportazione dei file originali.",
+        "notices": [
+          {
+            "title": "L’account ha la sua pagina",
+            "body": "Il piano, lo spazio, i dispositivi e il kit di recupero sono passati da Dati e sincronizzazione a Impostazioni → Account, la prima voce delle Impostazioni. In Dati e sincronizzazione restano lo stato della sincronizzazione, Sincronizza ora, i libri in attesa di caricamento, i backup e la cartella dei dati."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Pagina Account",
+                "body": "Vedi in un unico posto chi ha effettuato l’accesso, il tuo piano e quanto ne usi, tutti i dispositivi del tuo account e il kit di recupero, con il piano successivo messo a confronto proprio lì."
+              },
+              {
+                "title": "Dispositivi",
+                "body": "Ogni dispositivo connesso è elencato per nome, con il momento dell’ultima attività. Puoi disconnetterne uno da un altro dispositivo: smette subito di sincronizzare e conserva i suoi libri."
+              },
+              {
+                "title": "Kit di recupero",
+                "body": "Salva un kit di recupero quando imposti la passphrase, o più tardi da Impostazioni → Account. Se dimentichi la passphrase, ti connetti con la chiave di recupero."
+              },
+              {
+                "title": "Un piano gratuito più generoso",
+                "body": "Posizione di lettura, evidenziazioni e note si sincronizzano senza limiti pratici con qualsiasi piano; quello gratuito pone un tetto solo ai file dei libri, 50 MB."
+              },
+              {
+                "title": "Una sincronizzazione che si vede",
+                "body": "Mentre la sincronizzazione è in corso, la barra in alto mostra cosa si sta caricando o scaricando; l’indicazione sparisce quando ha finito."
+              },
+              {
+                "title": "Riprendi su un altro dispositivo",
+                "body": "Con un libro aperto, ReadAware ti propone il punto che hai raggiunto su un altro dispositivo, e ci si sposta solo se scegli Vai lì."
+              },
+              {
+                "title": "Promemoria di lettura",
+                "body": "Imposta promemoria e sveglie di lettura in Impostazioni → Promemoria, o chiedendo all’agente. Suonano come notifiche di sistema su computer, iPhone e Android."
+              },
+              {
+                "title": "Esporta i file originali",
+                "body": "Salva il file originale di un libro dal suo menu, o più file insieme dalla barra di selezione, con un nome leggibile."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Sincronizzazione tra dispositivi",
+                "body": "I file di libri più grandi viaggiano un pezzo alla volta e riprendono da dove si erano fermati, le note lunghe non rallentano più le altre modifiche, e dopo lo stop la sincronizzazione si riconnette subito."
+              },
+              {
+                "title": "Sincronizzazione in parole semplici",
+                "body": "I messaggi su sincronizzazione e account parlano di libri, dispositivi e spazio, e una libreria piena mostra un avviso tranquillo su ciò che continua a funzionare."
+              },
+              {
+                "title": "Scaffale e lettore",
+                "body": "Trascina un libro su un altro per creare una raccolta, fissa i pannelli laterali del lettore o lasciali fluttuare sopra la pagina, e cerca nei libri lunghi molto più in fretta."
+              },
+              {
+                "title": "L’attività dell’agente",
+                "body": "Il riquadro dell’attività resta fermo mentre l’agente lavora, e le risposte compaiono al ritmo in cui arrivano."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Punto di lettura",
+                "body": "Ridimensionare la finestra o sincronizzare non ti riporta più indietro rispetto a una pagina già letta, nemmeno su un dispositivo con l’orologio sbagliato."
+              },
+              {
+                "title": "Finestre di dialogo",
+                "body": "Esc chiude solo la finestra di dialogo o il menu aperto per ultimo, e una volta chiusi la pagina torna a scorrere."
+              },
+              {
+                "title": "Lo stesso file due volte",
+                "body": "Importare due volte lo stesso file nello stesso momento crea un solo libro."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "Recalire apre una nuova serie: i file Word, OpenDocument, RTF e Markdown entrano nello scaffale, ogni libro ha una scheda completa con i tuoi tag e la tua valutazione, e puoi portare libreria ed evidenziazioni da Calibre, Kindle, KOReader e Kobo.",
+        "notices": [
+          {
+            "title": "Le impostazioni dei plugin si sono spostate",
+            "body": "I plugin non aggiungono più le proprie voci nella barra laterale delle Impostazioni. Apri Impostazioni → Plugin e seleziona un plugin: le sue impostazioni sono nella sua pagina, insieme ai permessi."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Più formati",
+                "body": "I file Word, OpenDocument, RTF e Markdown si aprono come libri, con titoli, elenchi, tabelle, immagini, link e note a piè di pagina. I fumetti CB7 e CBT si aprono come i CBR."
+              },
+              {
+                "title": "Informazioni sul libro",
+                "body": "Ogni libro ha editore, serie, identificativi, descrizione e altro, insieme ai tuoi tag e a una valutazione a stelle. Modifica tutto nei dettagli del libro, o seleziona più libri e modificali insieme; i tag si possono rinominare, unire o rimuovere."
+              },
+              {
+                "title": "La copertina che preferisci",
+                "body": "Scegli la copertina di un libro dal file, da un servizio di metadati o da un’immagine tua, e torna a quella automatica quando vuoi."
+              },
+              {
+                "title": "Open Library e Importazione da Calibre",
+                "body": "Due plugin integrati: Open Library cerca le informazioni e la copertina di un libro, e Importazione da Calibre porta una libreria di Calibre nell’app per computer, leggendone la cartella senza modificarla."
+              },
+              {
+                "title": "Evidenziazioni da altre app",
+                "body": "Importa evidenziazioni e note da Kindle, KOReader e Kobo. Ognuna viene collocata solo dove il suo passaggio si ritrova con certezza, e conserva la data in cui è stata creata."
+              },
+              {
+                "title": "Cerca, condividi e invia ad altre app",
+                "body": "Il menu di selezione offre ciò che mette a disposizione il sistema: il dizionario di sistema su macOS e iOS, Condividi e, su Android, le app di dizionario e traduzione che hai installato."
+              },
+              {
+                "title": "Un dizionario più veloce",
+                "body": "La definizione compare man mano che arriva, a partire dal significato breve della parola nel suo passaggio. Dizionario può usare un modello proprio, da scegliere nella pagina del plugin."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Pagine dei plugin",
+                "body": "Ogni plugin si apre in una pagina propria con versione, autore, permessi, pianificazioni e impostazioni, e i plugin integrati hanno nome e descrizione in tutte le lingue dell’app."
+              },
+              {
+                "title": "Protezione dagli spoiler su richiesta",
+                "body": "Chiedi all’agente di attivare o disattivare la protezione dagli spoiler per un libro, o di leggere e modificare le informazioni, i tag e la valutazione di un libro."
+              },
+              {
+                "title": "Lettura più fluida",
+                "body": "Cambio pagina e impaginazione sono più rapidi, e sul telefono le destinazioni che non entrano nella barra passano nel menu Altro."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "PDF sulle versioni meno recenti di Android",
+                "body": "Con le versioni meno recenti di WebView per Android, le pagine dei PDF non mostrano più il testo disegnato sopra la pagina."
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "Le chiavi Gemini di Google AI Studio funzionano di nuovo per le verifiche della connessione e la chat."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.12",
+        "date": "2026-11-22",
+        "codename": "Cambria",
+        "summary": "Questo aggiornamento di Cambria adatta la selezione del testo alla frase o alla parola che intendevi, riporta l’indicatore della batteria e l’importazione di cartelle su Android, e permette ai plugin di installarsi e funzionare su telefoni e tablet Android meno recenti.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Selezione intelligente",
+                "body": "Una selezione fatta a mano si adatta alla frase o alla parola che copre quasi del tutto: il primo carattere sfuggito o la punteggiatura finale vengono aggiunti, le parole tagliate completate, e nei layout a pagine una selezione che esce dalla pagina continua fino alla fine della frase. Le espressioni brevi e le citazioni restano come le hai selezionate. Puoi disattivarla in Impostazioni → Lettura → Selezione del testo."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Impostazioni più ordinate",
+                "body": "La pagina Informazioni è più corta, con community e aiuto in un’unica riga di link. Sul telefono, le Impostazioni non elencano più le scorciatoie da tastiera né i controlli dei dati riservati al computer."
+              },
+              {
+                "title": "Diagnostica più utile",
+                "body": "Un pacchetto di diagnostica indica build, dispositivo, fuso orario e plugin installati, e le righe del log riportano lo scarto dall’UTC: così un problema che segnali è più facile da rintracciare."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Batteria e importazione di cartelle su Android",
+                "body": "L’indicatore della batteria nel lettore e l’importazione di cartelle funzionano di nuovo nelle versioni pubblicate per Android."
+              },
+              {
+                "title": "Plugin su telefoni e Android meno recenti",
+                "body": "Installare un plugin funziona anche su mobile, da un file zip. Su Android 12 e versioni precedenti, compreso HarmonyOS 4, i plugin non si bloccano più con “Permission denied” quando lavorano con i file."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.11",
+        "date": "2026-11-18",
+        "codename": "Cambria",
+        "summary": "Questa versione di Cambria legge i PDF una frase alla volta, sposta le note in una scheda accanto al passaggio, aggiunge una pagina Note e una pagina Agente ridisegnata, ti lascia decidere quando l’Agente può leggere più avanti e trasforma il ripristino di un backup in un’unione.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Lettura per frase nei PDF",
+                "body": "Lettura per frase avanza in un PDF di una frase o di un paragrafo alla volta quando il PDF ha un livello di testo, partendo dalla parte di pagina in cui ti trovi. Per i PDF scansionati senza testo continua a non essere disponibile."
+              },
+              {
+                "title": "Le note in una scheda accanto al passaggio",
+                "body": "Le note di un passaggio si aprono in una scheda lì accanto, dalla più vecchia, con le date e un campo per aggiungerne un’altra. Chiudendo la scheda si salva quello che hai scritto, e un passaggio annotato mostra una linea tratteggiata."
+              },
+              {
+                "title": "Una pagina Note",
+                "body": "Note è una nuova pagina accanto a Libreria e Agente. Elenca i libri che hai annotato e mostra evidenziazioni e note di ciascuno per capitolo, con filtri e ricerca."
+              },
+              {
+                "title": "Una pagina Agente ridisegnata",
+                "body": "Una conversazione vuota si apre con alcune domande suggerite, Conversazioni le elenca tutte in una finestra in cui puoi cercare, e ognuna riceve un nome dopo il primo scambio."
+              },
+              {
+                "title": "Decidi tu quando l’Agente legge più avanti",
+                "body": "Quando per rispondere serve testo oltre il punto in cui sei arrivato, l’Agente te lo chiede con una scheda, e il tuo consenso vale solo per quella risposta. Le risposte ora compaiono man mano che vengono scritte."
+              },
+              {
+                "title": "Raccolte come pile di copertine",
+                "body": "Sullo scaffale una raccolta è una pila delle sue copertine. Sta tra i libri, nell’ordine dello scaffale, e si apre in una pagina tutta sua."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Ripristinare un backup lo unisce",
+                "body": "Ripristinare un backup completo aggiunge ciò che c’è solo nel backup e non sostituisce nulla nella libreria attuale, con una sola conferma invece di una revisione elemento per elemento."
+              },
+              {
+                "title": "Zoom dei PDF più fluido",
+                "body": "Lo zoom con due dita segue i tuoi movimenti, e il blocco dello zoom ora funziona anche nello scorrimento continuo, dove impedisce alla pagina di spostarsi di lato mentre la leggi verso il basso."
+              },
+              {
+                "title": "L’Agente sa dove sei",
+                "body": "In un PDF l’Agente sa quale parte della pagina è sullo schermo. Sa anche quali file dei libri sono su questo dispositivo, quali si possono ancora scaricare con la sincronizzazione e quali non ci sono più."
+              },
+              {
+                "title": "Tutte le pagine in un unico posto",
+                "body": "In Impostazioni → Personalizza ogni pagina sta nella navigazione oppure nella barra dello scaffale, e Vai a nella palette dei comandi elenca tutte le pagine."
+              },
+              {
+                "title": "Angoli discreti",
+                "body": "Pulsanti, campi, schede e menu hanno angoli leggermente arrotondati, con una misura per ogni ruolo."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "I temi chiari colorano tutti i PDF",
+                "body": "Con Caldo e altri temi chiari alcuni PDF restavano bianchi; ora il colore della carta si applica a tutti i PDF."
+              },
+              {
+                "title": "Lingua delle risposte",
+                "body": "L’Agente risponde nella lingua che gli chiedi, e una domanda che cita un’altra lingua riceve risposta nella lingua della domanda."
+              },
+              {
+                "title": "I vecchi backup si ripristinano",
+                "body": "Un backup creato da una versione precedente viene aggiornato e ripristinato invece di essere rifiutato."
+              },
+              {
+                "title": "Timer della sessione e statistiche coincidono",
+                "body": "Il timer mostrato durante la lettura per frase e le statistiche di lettura ora contano lo stesso tempo attivo."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.10",
+        "date": "2026-11-12",
+        "codename": "Cambria",
+        "summary": "Questa versione di Cambria aggiunge una modalità e-ink, segnalibri integrati che si sincronizzano, la ricerca in tutto il libro e un modo per tornare indietro dopo un salto, apre i libri molto più in fretta e fa funzionare di nuovo le note a piè di pagina.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Modalità e-ink",
+                "body": "Un interruttore in Impostazioni → Tema ferma ogni animazione, mostra l’interfaccia e le pagine in nero su bianco, elimina le ombre e fa sì che ogni scorrimento volti esattamente una pagina. È attiva per impostazione predefinita sui dispositivi Android con schermo e-paper che l’app riconosce."
+              },
+              {
+                "title": "Segnalibri integrati che si sincronizzano",
+                "body": "I segnalibri ora fanno parte della tua libreria e si sincronizzano con gli altri dispositivi. Stanno nell’elenco delle note, sotto il loro capitolo, e ne aggiungi uno con “Aggiungi segnalibro” o Cmd/Ctrl+D. I segnalibri del plugin Jumper vengono trasferiti automaticamente."
+              },
+              {
+                "title": "Cerca in tutto il libro",
+                "body": "“Cerca in questo libro”, nella barra del lettore, trova i capitoli per titolo o numero, le etichette di pagina, i segnalibri, le tue evidenziazioni e note e il testo del libro, raggruppati per capitolo. Per ogni libro si riapre sull’ultima ricerca."
+              },
+              {
+                "title": "Tornare indietro dopo un salto",
+                "body": "Dopo essere saltato a un risultato di ricerca, a una nota, a un capitolo o a un punto della barra di avanzamento, “Torna a pagina N” ti riporta dove stavi leggendo. Alt+Sinistra e Alt+Destra scorrono la cronologia dei salti."
+              },
+              {
+                "title": "Indice comprimibile e pannelli sul telefono",
+                "body": "Gli indici a più livelli si possono comprimere, con il ramo del capitolo attuale aperto. Sul telefono, indice, note e ricerca salgono in un unico pannello che chiudi trascinandolo verso il basso, e in Impostazioni → Personalizza puoi spostare la barra degli strumenti in alto."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "I libri si aprono molto più in fretta",
+                "body": "I file EPUB, CBZ, MOBI e AZW3 vengono letti dove si trovano invece di essere prima copiati nel lettore, immagini e font si caricano in parallelo, e i capitoli lunghi vengono impaginati a partire dal punto in cui sei. L’ultimo libro letto resta pronto, quindi riaprirlo è immediato."
+              },
+              {
+                "title": "Riduci movimento ferma tutto",
+                "body": "L’impostazione Riduci movimento ora ferma ogni animazione, transizione e scorrimento graduale nell’app e nei libri."
+              },
+              {
+                "title": "Jumper è integrato",
+                "body": "Il plugin Jumper va in pensione: la ricerca “vai a”, i segnalibri e le scorciatoie della cronologia ora fanno parte del lettore."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Le note a piè di pagina si aprono di nuovo",
+                "body": "Un clic sul richiamo di una nota la apre di nuovo in un riquadro; dalla 0.6.0 non succedeva nulla, in nessun libro."
+              },
+              {
+                "title": "Numeri di pagina nella barra di avanzamento",
+                "body": "Passando il puntatore sulla barra di avanzamento o trascinandola, vedi la pagina a cui arriverai davvero, non più quella accanto."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.9",
+        "date": "2026-10-28",
+        "codename": "Cambria",
+        "summary": "Questa versione di Cambria aggiunge intestazione e piè di pagina personalizzabili nel lettore, tipografia avanzata, un selettore di font con ricerca e le voci Xiaomi MiMo per la lettura ad alta voce.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Intestazione e piè di pagina del lettore",
+                "body": "Mostra capitolo, titolo del libro, progressi, numeri di pagina, ora e batteria in strisce sottili sopra e sotto la pagina, e disponili trascinandoli in Impostazioni → Personalizza. Sono attivi per impostazione predefinita su Android e iOS, dove il lettore nasconde la barra di stato del sistema."
+              },
+              {
+                "title": "Tipografia avanzata",
+                "body": "Imposta valori esatti per dimensione del font, interlinea, spazio tra i paragrafi, margini e spessore invece dei passi predefiniti. Il rientro della prima riga può seguire il libro, essere disattivato o deciso da te."
+              },
+              {
+                "title": "Selettore di font con ricerca",
+                "body": "I font selezionati da noi, quelli dei plugin, quelli importati e quelli installati sono in un unico elenco diviso in sezioni, in cui puoi cercare per nome."
+              },
+              {
+                "title": "Voci Xiaomi MiMo per la lettura ad alta voce",
+                "body": "Xiaomi MiMo è disponibile come servizio di sintesi vocale per la lettura ad alta voce."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Più testo per pagina sul telefono",
+                "body": "L’area di sicurezza intorno alla tacca e all’indicatore Home ora conta nei margini della pagina, così sugli iPhone non si perdono più circa tre righe a pagina."
+              },
+              {
+                "title": "Niente cambi di font tra un capitolo e l’altro",
+                "body": "Un nuovo capitolo compare solo quando il suo font è caricato, senza mostrare per un attimo un font sostitutivo."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Esportazioni su iOS",
+                "body": "Esportare file su iPhone e iPad non produce più file vuoti né errori."
+              },
+              {
+                "title": "Versioni precedenti di iOS e Safari",
+                "body": "L’app e il caricamento degli EPUB funzionano su iOS dalla 16.0 alla 16.3. La versione minima di iOS supportata ora è la 16.0."
+              },
+              {
+                "title": "I caratteri in forma di immagine restano nella frase",
+                "body": "Le piccole immagini usate al posto di un carattere nei libri in cinese, giapponese e coreano restano sulla loro riga di testo."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.8",
+        "date": "2026-10-21",
+        "codename": "Cambria",
+        "summary": "Questa versione di Cambria aggiunge sfondi con immagini per la lettura, zone da toccare e tasti del volume per voltare pagina, l’importazione di cartelle intere e i tuoi file di font su ogni piattaforma.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Immagini come sfondo per la lettura",
+                "body": "Il plugin integrato Immagine di sfondo trasforma un file PNG, JPEG o WebP in un tema di lettura. Vedi l’anteprima dell’immagine, scegli un tema di base per colori e tipografia, e regola opacità e oscuramento. Puoi passare dai temi con immagine ai normali colori della pagina direttamente dalla pagina del plugin."
+              },
+              {
+                "title": "Zone da toccare e tasti del volume per voltare pagina",
+                "body": "In Impostazioni → Lettura → Cambio pagina puoi scegliere di toccare i lati della pagina, o una zona per andare avanti con una mano sola, e su Android i tasti del volume. Entrambe le opzioni sono disattivate per impostazione predefinita, e l’Agente può cambiarle per te."
+              },
+              {
+                "title": "Importa una cartella intera",
+                "body": "Aggiungi in una volta tutti i libri di una cartella su computer, Android e iOS, oppure trascina una cartella sulla finestra se usi il computer. Ogni libro ricorda la sua cartella, così puoi chiedere all’Agente di raggruppare lo scaffale in base a quella."
+              },
+              {
+                "title": "I tuoi font su ogni piattaforma",
+                "body": "Importa file TTF, OTF, WOFF, WOFF2 o TTC dal menu dei font di lettura su computer, Android e iOS. I font importati si sincronizzano con gli altri dispositivi."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Un solo menu per i font di lettura",
+                "body": "Importare e rimuovere i font si fa direttamente nel menu a comparsa dei font, non più in un elenco separato sotto."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "La lettura per frase segue gli altri dispositivi",
+                "body": "Dopo una sincronizzazione, la lettura per frase o per paragrafo riprende da dove ti eri fermato sull’altro dispositivo invece di tornare a un vecchio capitolo."
+              },
+              {
+                "title": "Scorri per tornare indietro nelle Impostazioni su iOS",
+                "body": "Su iPhone e iPad, scorrendo dal bordo si torna indietro di un livello nelle Impostazioni."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.7",
+        "date": "2026-10-13",
+        "codename": "Cambria",
+        "summary": "Con questo aggiornamento di Cambria, sugli schermi touch basta un breve scorrimento per voltare pagina, l’app non si ingrandisce più come una pagina web e l’elenco dei modelli di IA resta aperto su Android.",
+        "groups": [
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Basta un breve scorrimento per voltare pagina",
+                "body": "In modalità a pagine, su telefoni e tablet, un colpetto rapido volta pagina anche se il dito rallenta prima di staccarsi, e un trascinamento più lento la volta quando supera un quarto della pagina. Ogni scorrimento sposta sempre di una sola pagina."
+              },
+              {
+                "title": "L’app non si ingrandisce più per intero",
+                "body": "Pizzicare con due dita o toccare due volte non ingrandisce più l’intera app su Android e iOS. PDF e fumetti si ingrandiscono ancora con due dita, e la dimensione del testo resta nelle impostazioni dei font del lettore."
+              },
+              {
+                "title": "L’elenco dei modelli resta aperto su Android",
+                "body": "In Impostazioni → IA, il selettore dei modelli non si chiude più appena compare la tastiera: il campo si sposta sopra la tastiera, così puoi cercare e scegliere."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.6",
+        "date": "2026-10-12",
+        "codename": "Cambria",
+        "summary": "Questo aggiornamento di Cambria tiene aggiornati da soli i plugin del marketplace, spiega perché un plugin non è in esecuzione e come rimediare, e fa funzionare le citazioni nelle risposte dell’IA.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Plugin che si aggiornano da soli",
+                "body": "I plugin che installi o aggiorni dal marketplace ora restano aggiornati da soli, con un controllo ogni giorno e subito dopo ogni aggiornamento di ReadAware. Conservano l’accesso ai libri e lo stato attivo o disattivato, e un plugin che hai disattivato viene aggiornato senza essere avviato. Gli aggiornamenti che chiedono nuovi permessi aspettano la tua approvazione in Impostazioni → Plugin, e i plugin installati da una cartella o da un file zip non vengono mai sostituiti. I plugin installati prima della 0.6.6 annunciano il prossimo aggiornamento una sola volta; aggiornali dal marketplace e da lì in poi faranno da soli."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Un plugin che non può funzionare dice perché",
+                "body": "Invece di rimandarti al log, la riga del plugin spiega se è stato creato per una versione precedente di ReadAware o ne richiede una più recente, con un pulsante Aggiorna quando nel marketplace c’è una versione compatibile, o una scorciatoia per cercare aggiornamenti dell’app."
+              },
+              {
+                "title": "I valori numerici dei plugin restano nei limiti",
+                "body": "La pagina delle impostazioni di un plugin rifiuta un numero fuori dall’intervallo dichiarato e indica quali valori accetta."
+              },
+              {
+                "title": "La sincronizzazione aspetta quanto chiede il server",
+                "body": "Quando il server di sincronizzazione è occupato, il tentativo successivo avviene quando lo chiede il server, non dopo un’attesa fissa di dieci minuti."
+              },
+              {
+                "title": "Un kit per creare plugin, per persone e agenti di programmazione",
+                "body": "Il modello, le definizioni dei tipi e i controlli del repository dei plugin ora corrispondono a questa versione, un’unica guida accompagna un agente di programmazione nella creazione di un plugin, e il riferimento API elenca ogni capacità e metodo con la versione inclusa in questa release."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Citazioni in nota nelle risposte dell’IA",
+                "body": "Un clic sul richiamo di una nota porta alla nota nella stessa risposta, e la freccia riporta indietro, invece di aprire l’avviso per i link esterni."
+              },
+              {
+                "title": "Link nelle risposte in cinese e giapponese",
+                "body": "Un indirizzo web seguito da punteggiatura, per esempio una parentesi chiusa a larghezza intera, non trascina più nel link quel segno e il testo che segue."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.5",
+        "date": "2026-09-30",
+        "codename": "Cambria",
+        "summary": "Questo aggiornamento di Cambria ti permette di ingrandire le pagine di PDF e fumetti e di bloccare lo zoom mentre volti pagina, e ricostruisce l’indice dei libri che quasi non ne hanno uno.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Zoom per PDF e fumetti",
+                "body": "Pizzica sul trackpad o sullo schermo touch, oppure premi ⌘= e ⌘− (Ctrl su Windows e Linux). Il punto sotto le dita resta fermo, e una pagina ingrandita scorre in ogni direzione. In Aspetto della lettura scegli se il 100% corrisponde alla larghezza della pagina o alla pagina intera."
+              },
+              {
+                "title": "Un clic per tornare alla misura giusta",
+                "body": "La percentuale compare mentre ingrandisci e, finché i controlli del lettore sono visibili, una pagina ingrandita la tiene sullo schermo con un pulsante per tornare al 100%. ⌘0 fa lo stesso."
+              },
+              {
+                "title": "Blocca una vista ingrandita",
+                "body": "Nelle modalità a pagina singola e a due pagine, blocca la vista dall’indicatore dello zoom o con ⌘L. Rotella, tasti freccia e scorrimenti tornano a voltare pagina, e ogni pagina si apre sulla stessa parte: una colonna di un articolo scientifico, pagina dopo pagina."
+              },
+              {
+                "title": "Un indice per i libri che quasi non ce l’hanno",
+                "body": "Le raccolte in cui l’indice elenca solo i volumi, e i PDF senza struttura, ottengono un indice a più livelli ricavato dai titoli."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Il tuo punto su una pagina ingrandita",
+                "body": "Ogni libro ricorda lo zoom e il punto della pagina in cui stavi leggendo, così si riapre sullo stesso passaggio."
+              },
+              {
+                "title": "Nitido a ogni ingrandimento",
+                "body": "Oltre il limite di rendering, la parte di una pagina PDF visibile sullo schermo viene ridisegnata a piena risoluzione."
+              },
+              {
+                "title": "Riassunti che seguono i capitoli veri",
+                "body": "I capitoli vengono individuati una sola volta per il lettore e per l’assistente, così i libri in più parti e le raccolte vengono riassunti capitolo per capitolo."
+              },
+              {
+                "title": "Libri Kindle di grandi dimensioni",
+                "body": "I file KF8/AZW3 grandi o leggermente danneggiati si aprono senza problemi, e i salti al loro interno richiedono millisecondi invece di secondi."
+              },
+              {
+                "title": "I layout degli editori restano nella colonna",
+                "body": "Copertine, codice, tabelle larghe e blocchi posizionati non appaiono più vuoti né sbordano nella pagina successiva."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Copertine mancanti",
+                "body": "Le copertine degli EPUB indicate con il percorso del file ora compaiono, e una copertina che non è mai arrivata su questo dispositivo viene ripresa dal file del libro."
+              },
+              {
+                "title": "Salti dalla barra di avanzamento",
+                "body": "Un salto dalla barra di avanzamento mentre il cambio di capitolo è ancora animato non va più perso."
+              },
+              {
+                "title": "Vecchi backup",
+                "body": "I backup ora usano solo l’archivio crittografato; un vecchio backup JSON v1 viene riconosciuto e spiegato, invece di essere segnalato come password errata."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.4",
+        "date": "2026-09-25",
+        "codename": "Cambria",
+        "summary": "Questo aggiornamento di Cambria porta i controlli del lettore a portata di pollice sul telefono, permette di chiudere i pannelli con uno scorrimento e apre i libri più in fretta su iPhone.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Controlli del lettore in basso sul telefono",
+                "body": "Sul telefono, indice, note, modalità di lettura, aspetto e chat stanno in una barra in fondo allo schermo, mentre quella in alto conserva il pulsante Indietro, il titolo e Altro. Disponi la barra in Impostazioni → Personalizza, separatamente dalla barra per computer."
+              },
+              {
+                "title": "Aspetto e note si aprono dalla barra in basso",
+                "body": "La barra si estende verso l’alto per contenerli, senza più una scheda sospesa sopra la pagina; trascinala giù per chiuderla. Aspetto mette in primo piano dimensione del testo e colori della pagina, con font e regolazioni più fini a un tocco di distanza."
+              },
+              {
+                "title": "Chiudi i pannelli scorrendo",
+                "body": "Indice e chat si chiudono con il gesto Indietro dal bordo sinistro, o trascinandoli verso il lato da cui sono arrivati. Una nota si elimina scorrendo verso sinistra."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Apertura più rapida dei libri su iPhone",
+                "body": "I libri di grandi dimensioni si aprono molto più in fretta: una lunga biografia è passata da circa 1,3 secondi a 0,5 su un iPhone 14 Pro."
+              },
+              {
+                "title": "Controlli che compaiono subito",
+                "body": "Un tocco sulla pagina non aspetta più un quarto di secondo prima di mostrare i controlli del lettore."
+              },
+              {
+                "title": "Note più facili da scorrere",
+                "body": "L’elenco delle note usa il carattere dell’app invece di quello del libro, con il colore di ogni evidenziazione accanto al passaggio."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Barra di stato su iPhone",
+                "body": "La barra di stato si nasconde di nuovo durante la lettura."
+              },
+              {
+                "title": "File MOBI danneggiati",
+                "body": "Un file MOBI danneggiato viene segnalato come copia danneggiata e non come protetto da DRM."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.3",
+        "date": "2026-09-23",
+        "codename": "Cambria",
+        "summary": "Questo aggiornamento di Cambria fa ripartire ReadAware sugli e-reader con un motore web meno recente, e riapre i libri dove li hai lasciati, anche se eri tornato indietro.",
+        "groups": [
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Impossibile avviare l’app su alcuni e-reader Android",
+                "body": "Dalla 0.6.0, i dispositivi con un motore web di sistema anteriore alla fine del 2023, come molti e-reader senza Google Play, si fermavano su una schermata di avvio non riuscito. Ora l’app supplisce da sola alle funzioni del motore di cui ha bisogno, e quella schermata indica la versione del motore, così una segnalazione ci permette di intervenire."
+              },
+              {
+                "title": "Libri che si riaprivano su una pagina già lasciata",
+                "body": "Dalla 0.6.0 l’app conservava la pagina più avanzata che avevi raggiunto e ignorava i ritorni indietro, quindi un libro chiuso dopo essere tornato a una pagina precedente si riapriva su quella successiva. Ora un libro si riapre dove eri rimasto, su ogni dispositivo, e al primo avvio i progressi esistenti vengono corretti in base alla cronologia di lettura."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.2",
+        "date": "2026-09-22",
+        "codename": "Cambria",
+        "summary": "Questo aggiornamento di Cambria dà a Lettura per frase un menu a pressione prolungata sul telefono, disegna evidenziazioni e sottolineature nel momento in cui le fai, ripara all’apertura gli indici difettosi e riporta la schermata di fine libro.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Un menu a pressione prolungata per Lettura per frase sul telefono",
+                "body": "Su telefoni e tablet la barra in basso non c’è più. Tieni premuto un punto qualsiasi della pagina per aprire sotto il dito le azioni della frase attuale: evidenzia, sottolinea, nota, chiedi all’IA, copia e leggi ad alta voce. Scorri su un’azione e solleva il dito per eseguirla, oppure sollevalo sul posto e tocca. Navigazione, passaggio da frase a paragrafo, ricerche dei plugin, pannelli e uscita sono sotto Altro. Toccando la frase evidenziata si apre lo stesso menu."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Le evidenziazioni compaiono all’istante",
+                "body": "Una nuova evidenziazione o sottolineatura viene disegnata appena salvata, invece che fino a un secondo dopo, e nei libri che ne hanno molte non vengono più ridisegnate tutte per ogni aggiunta."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Indici in cui ogni capitolo puntava alla copertina",
+                "body": "Alcuni libri convertiti elencano tutti i capitoli ma li fanno puntare alla prima pagina: la navigazione finiva sulla copertina, il nome del capitolo era sbagliato e lo scorrimento continuo trattava l’intero libro come un solo capitolo. Ora il lettore ricollega quelle voci ai capitoli che si aprono con il loro titolo."
+              },
+              {
+                "title": "La schermata di fine libro è di nuovo raggiungibile",
+                "body": "Andare oltre l’ultima pagina non faceva nulla, né su computer né su telefono. Ora tastiera, rotella, tocco e scorrimento concludono tutti il libro."
+              },
+              {
+                "title": "Azioni sulla frase con il tocco",
+                "body": "Toccando la frase evidenziata si aprono di nuovo le sue azioni; la versione precedente passava invece alla frase successiva."
+              },
+              {
+                "title": "Fornitori di IA su porte personalizzate",
+                "body": "Sono accettati gli indirizzi HTTP dei fornitori con una porta diversa da quella predefinita."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.1",
+        "date": "2026-09-21",
+        "codename": "Cambria",
+        "summary": "Questo aggiornamento di Cambria apre all’istante i libri di grandi dimensioni nello scorrimento continuo, rende affidabile Lettura per frase sul telefono e permette ai dispositivi nel canale Beta di trovare gli aggiornamenti ovunque.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Continua dalla pagina a cui sei passato",
+                "body": "Nei layout a pagine, dopo che hai sfogliato a mano, il tocco o la pressione del tasto volume successivi in Lettura per frase continuano dalla pagina che stai guardando. La frase che avevi lasciato resta a un tocco di distanza, con Torna alla frase attuale."
+              },
+              {
+                "title": "Un campo Vai a in Jumper",
+                "body": "Un solo campo trova capitoli, pagine stampate e, mentre scrivi, il testo del libro, con sotto l’indice e il capitolo attuale. I plugin ora possono offrire una propria ricerca negli elenchi."
+              },
+              {
+                "title": "Ricerca web attiva per impostazione predefinita",
+                "body": "Aggiungi la chiave API del tuo servizio di ricerca per usare la ricerca web con l’assistente. La finestra degli aggiornamenti offre una scorciatoia alle impostazioni dell’IA quando la chiave manca, e rispetta la scelta di chi aveva disattivato la ricerca."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Apertura istantanea nello scorrimento continuo",
+                "body": "I libri con capitoli divisi in decine di file impiegavano secondi ad aprirsi o a saltare altrove. Ora il lettore mostra subito la pagina di destinazione e tiene caricati solo i file intorno alla tua posizione, senza spostarti il testo sotto gli occhi."
+              },
+              {
+                "title": "Ricerca rapida nei libri lunghi",
+                "body": "La ricerca nel testo, che non distingue maiuscole e accenti, ora elabora ogni sezione una sola volta: una ricerca in tutto il libro che richiedeva minuti finisce in meno di un secondo."
+              },
+              {
+                "title": "Le frasi si dividono come si aspetta chi legge",
+                "body": "Le virgolette di apertura iniziano la battuta di dialogo che introducono, abbreviazioni come Mr., Dr. ed e.g. non chiudono più la frase, e i numeri delle note non fondono più due frasi in una."
+              },
+              {
+                "title": "Avanzamento più stabile sul telefono",
+                "body": "La vista resta ferma mentre passi da una frase all’altra nel testo visibile, le frasi a cavallo di due pagine vengono mostrate prima di andare avanti, e toccare la frase evidenziata continua a far avanzare. La barra compatta tiene su una sola riga le azioni di annotazione e l’uscita."
+              },
+              {
+                "title": "Un canale Beta che funziona ovunque",
+                "body": "Gli aggiornamenti Beta si trovano tramite un riferimento fisso alla versione invece che con l’API di GitHub, così anche i dispositivi su reti condivise o dove quell’API è bloccata vedono le nuove beta."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Meno schermate vuote aprendo libri grandi",
+                "body": "Il punto di lettura viene ripristinato anche quando la posizione salvata non ha un’area visibile, le pagine dei PDF aspettano l’impaginazione prima del ripristino, e in modalità scorrimento i salti tra capitoli non lasciano più sullo schermo il capitolo precedente."
+              },
+              {
+                "title": "Controlli di Lettura per frase su Android",
+                "body": "I tasti del volume funzionano di nuovo quando è attivo il campo di una nota o della chat, e la barra degli strumenti non si può più trascinare sotto la barra di stato o l’area dei gesti."
+              },
+              {
+                "title": "I pannelli sul telefono non intralciano",
+                "body": "I pannelli dell’indice e della chat si chiudono quando i controlli del lettore si nascondono, e non ricompaiono più sopra la pagina quando riapri un libro."
+              },
+              {
+                "title": "Due plugin ritirati",
+                "body": "I plugin Obiettivi di lettura e Annotazioni sono stati rimossi. Il lettore gestisce le annotazioni da sé, e l’assistente tiene conto dei tuoi obiettivi di lettura senza bisogno di un plugin."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.0",
+        "date": "2026-09-21",
+        "codename": "Cambria",
+        "summary": "Cambria conserva i progressi di lettura più avanzati su tutti i dispositivi, porta fonti web e immagini nell’assistente, e rende la tua libreria più facile da salvare in un backup e da usare con altri strumenti.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Ricerche sul web con le tue chiavi",
+                "body": "Collega TinyFish, Exa, Tavily, SerpAPI o Brave per cercare sul web e leggere le pagine. L’assistente usa solo il servizio che hai scelto, rimanda alle fonti e può mostrare immagini pertinenti. I modelli con supporto visivo possono anche esaminare il contenuto delle immagini."
+              },
+              {
+                "title": "Backup crittografati di tutto il tuo spazio di lettura",
+                "body": "Crea un backup completo e crittografato di libri, annotazioni, conversazioni, memoria, impostazioni e dati dei plugin. Controlla cosa verrà ripristinato prima di unirlo a un’altra installazione, che conserva la propria sessione dell’account e le impostazioni locali."
+              },
+              {
+                "title": "La tua libreria in altri assistenti",
+                "body": "Un’API HTTP locale, facoltativa e protetta da un token, permette ad altri strumenti di leggere la tua libreria e il contesto di lettura. Copia dalle Impostazioni il prompt di installazione della skill di ReadAware per collegare un assistente compatibile."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Un assistente di lettura più utile",
+                "body": "Riprova un passaggio del modello non riuscito senza ricominciare la conversazione, ed espandi un’unica vista raggruppata per esaminare l’attività degli strumenti. Per la narrativa resta la protezione dagli spoiler basata sui progressi, mentre storia e biografie possono usare il contesto dei fatti."
+              },
+              {
+                "title": "Un lettore che ricorda le tue preferenze",
+                "body": "La scelta del font viene ricordata per la lingua del libro, i layout a due pagine hanno più spazio, e la navigazione tra capitoli segue l’indice anche quando più capitoli stanno nello stesso file."
+              },
+              {
+                "title": "Plugin più capaci",
+                "body": "I plugin possono lavorare con una parte più ampia del tuo spazio di lettura grazie a permessi mirati. Navigazione, annotazioni e obiettivi di lettura aggiornati sono più semplici da usare ogni giorno, mentre i plugin di sincronizzazione hanno impostazioni proprie e un comando Sincronizza ora."
+              },
+              {
+                "title": "Dai una mano a ReadAware",
+                "body": "La finestra degli aggiornamenti ora offre un modo diretto per dare una stella a ReadAware su GitHub o entrare nella community su Discord. In fondo a Informazioni c’è un piccolo riconoscimento ad AHpx."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "I progressi offline non tornano più indietro",
+                "body": "La sincronizzazione conserva la posizione di lettura più avanzata tra i dispositivi. Se un dispositivo offline ha raggiunto pagina 300 e un altro ha un dato più recente a pagina 200, alla riconnessione resta pagina 300. Il tempo di lettura è gestito separatamente dalla posizione."
+              },
+              {
+                "title": "Tempo di lettura più preciso e navigazione più fluida",
+                "body": "Le sessioni di lettura si mettono in pausa quando l’app è inattiva o in background. Le annotazioni con il tocco rispondono meglio, e in modalità scorrimento il passaggio da un capitolo all’altro non finisce più nella sezione sbagliata."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.4",
+        "date": "2026-09-07",
+        "codename": "Lake Baikal",
+        "summary": "ReadAware ricorda la finestra sul computer, importa i libri in modo più affidabile su Android e ti riporta al passaggio giusto quando riprendi a leggere.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "La finestra resta come la vuoi tu",
+                "body": "L’app per computer ricorda dimensioni, posizione e stato ingrandito o a schermo intero quando la chiudi. Uscendo dalla finestra ingrandita ritrovi dimensioni e posizione precedenti, e scollegare un monitor non lascia più la finestra fuori portata. Queste impostazioni restano su ogni singolo dispositivo."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Importazioni più affidabili su Android",
+                "body": "I libri scelti dal selettore di file di Android ora passano dalla cache privata dell’app, evitando le importazioni non riuscite per colpa di cartelle di cache esterne non disponibili o non scrivibili."
+              },
+              {
+                "title": "EPUB con versioni meno recenti di WebView per Android",
+                "body": "I metadati degli EPUB non dipendono più da funzioni recenti del browser che mancano ad alcune versioni di WebView per Android: su quei dispositivi importare e aprire i libri non dà più errori."
+              },
+              {
+                "title": "Ritorno al passaggio giusto",
+                "body": "Le posizioni di lettura salvate e i link ai passaggi ti riportano al punto voluto in modalità scorrimento. Inoltre, andare avanti e indietro sposta il testo di una schermata del lettore, non di un solo pixel."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.2",
+        "date": "2026-09-05",
+        "codename": "Lake Baikal",
+        "summary": "Le importazioni diventano istantanee e le copertine smettono di nascondersi. I libri arrivano sullo scaffale con la copertina in una frazione di secondo, le copertine raggiungono gli altri dispositivi senza dover aprire nulla, i libri in formato Kindle si aprono di nuovo senza errori, e le build per macOS sono firmate e autenticate da Apple.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Firmato e autenticato su macOS",
+                "body": "ReadAware per macOS ora è firmato con un Developer ID e autenticato da Apple, quindi al primo avvio si apre come qualsiasi altra app: niente “Apri comunque”, niente giri nel Terminale."
+              },
+              {
+                "title": "Una copertina per ogni libro",
+                "body": "Un libro che non dichiara una copertina ora mostra sullo scaffale la sua prima illustrazione, che sia EPUB, MOBI, AZW3 o FB2: i file convertiti o scansionati non finiscono più come riquadri vuoti."
+              },
+              {
+                "title": "Elimina l’account dall’app",
+                "body": "Da Impostazioni → Dati e sincronizzazione puoi eliminare del tutto il tuo account di sincronizzazione. Il relay annulla gli eventuali addebiti e cancella tutto quello che conservava per te."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Importazione in un batter d’occhio",
+                "body": "Quando scegli un libro, un unico passaggio nativo lo copia, cerca i duplicati in base al contenuto, legge i metadati e archivia la copertina; un EPUB da 36 MB arriva sullo scaffale in circa un decimo di secondo, già con titolo, autore e copertina veri. Un libro che hai già viene riconosciuto anche se il file ha un altro nome, e non viene copiato nulla."
+              },
+              {
+                "title": "Copertine e titoli dei PDF su ogni piattaforma",
+                "body": "Windows, Linux, iOS e Android mostrano la copertina di un PDF subito dopo l’importazione, senza aspettare che tu lo apra, e titolo e autore dei PDF vengono letti dal documento ovunque."
+              },
+              {
+                "title": "Le copertine seguono i libri tra i dispositivi",
+                "body": "I libri sincronizzati restavano senza copertina finché non li aprivi. Ora le copertine viaggiano prima del file del libro, e dopo ogni sincronizzazione ciascun dispositivo continua a recuperare quelle che gli mancano, aggiornando il riquadro appena ne arriva una."
+              },
+              {
+                "title": "Uno scaffale più leggero",
+                "body": "Le immagini delle copertine non viaggiano più dentro i dati della libreria; ogni riquadro carica la sua direttamente dalla memoria locale, così le librerie grandi si aprono più in fretta e usano molta meno memoria."
+              },
+              {
+                "title": "Segni dei capitoli per i libri Kindle",
+                "body": "La barra di avanzamento ora mostra i confini dei capitoli anche per i libri MOBI e AZW3."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "I libri MOBI e AZW3 si aprono senza errori",
+                "body": "La riparazione dell’indice scambiava ogni libro in formato Kindle per uno senza un indice utilizzabile e lo riempiva di voci che il lettore non sapeva risolvere, con un errore per capitolo appena il libro si apriva."
+              },
+              {
+                "title": "Cambiare libro nel lettore",
+                "body": "Aprire un altro file mentre un libro è aperto non genera più errori di impaginazione del libro che si sta chiudendo."
+              },
+              {
+                "title": "Copertine degli EPUB di vecchio tipo",
+                "body": "Una pagina di copertina elencata nella guida, o una voce che indica il percorso di un’immagine invece di un id, ora viene trovata durante l’importazione, senza mostrare un segnaposto fino alla prima apertura."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.1",
+        "date": "2026-08-31",
+        "codename": "Lake Baikal",
+        "summary": "La sincronizzazione arriva sul tuo server e i PDF diventano grandi. Un nuovo plugin WebDAV sincronizza la tua libreria crittografata tramite il tuo server; i PDF si aprono in circa un secondo, scorrono come un unico documento continuo e permettono di selezionare il testo con precisione; e sullo scaffale arriva il trascinamento.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Sincronizza con il tuo server",
+                "body": "Il nuovo plugin Sincronizzazione WebDAV trasforma qualsiasi host WebDAV (Nextcloud, 坚果云 e simili) in un servizio di sincronizzazione. La tua libreria viene crittografata end-to-end prima di lasciare il dispositivo, quindi il server conserva solo dati sigillati che non può leggere; collega ogni dispositivo con lo stesso server e la stessa passphrase e tutto si allinea, libri compresi."
+              },
+              {
+                "title": "Servizi di sincronizzazione come plugin",
+                "body": "Chi sviluppa plugin ha una nuova capacità sync:transport: l’app tiene per sé crittografia, registro degli eventi e unione, mentre il plugin si limita a portare dati sigillati verso la destinazione che ha scelto. WebDAV è il primo a usarla."
+              },
+              {
+                "title": "I PDF scorrono come PDF",
+                "body": "La modalità a scorrimento per PDF e fumetti ora è un unico documento continuo: la barra di scorrimento copre tutte le pagine, i salti arrivano ovunque all’istante, e le pagine scorrono senza cambi di schermata. Lo scorrimento ora è l’impostazione predefinita per questi libri, e la scelta del layout è ricordata a parte, così sfogliare un romanzo e scorrere un articolo non si contendono più la stessa impostazione."
+              },
+              {
+                "title": "Trascina e rilascia sullo scaffale",
+                "body": "Puoi trascinare i libri direttamente su una raccolta e, mentre trascini, compare una barra con tutte le raccolte, più le zone per crearne una nuova e per rimuovere. Trascinando un libro selezionato si porta dietro l’intera selezione."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "I PDF di grandi dimensioni si aprono in circa un secondo. Un libro scansionato pesante poteva impiegare mezzo minuto prima di mostrare la prima pagina e bloccarsi di nuovo sulla struttura; ora il lettore carica solo i byte che servono alla pagina visibile."
+              },
+              {
+                "body": "Nelle modalità a pagina singola e doppia il cambio pagina è istantaneo: le pagine vicine vengono preparate in anticipo e quelle lette da poco restano pronte. I documenti brevi restano interamente disegnati."
+              },
+              {
+                "body": "Selezionare il testo in un PDF non fa più i capricci quando il trascinamento parte un po’ fuori dalle lettere: la selezione segue il puntatore come deve."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "L’accesso alla rete dei plugin si era rotto nella 0.5.0: l’aggiornamento dei feed RSS e la sintesi vocale fallivano con un errore di permessi che nessun permesso poteva risolvere. Ora funzionano di nuovo."
+              },
+              {
+                "body": "I PDF importati mentre la finestra era coperta o in un altro Space restavano senza copertina fino alla prima apertura; ora le copertine vengono create comunque."
+              },
+              {
+                "body": "Trascinare un libro all’interno dello scaffale non fa più comparire il riquadro di importazione."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.0",
+        "date": "2026-08-30",
+        "codename": "Lake Baikal",
+        "summary": "La tua libreria impara a viaggiare. La sincronizzazione crittografata end-to-end porta libri, progressi, annotazioni e conversazioni con l’IA da un dispositivo all’altro; la memoria del libro si costruisce mentre leggi; e ogni errore dell’app ora parla come una persona.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Sincronizzazione tra dispositivi",
+                "body": "Accedi con Google o GitHub, imposta una passphrase, e libri, posizioni di lettura, evidenziazioni, note, conversazioni con l’IA e copertine ti seguono, con crittografia end-to-end: il server vede solo dati cifrati. Le modifiche arrivano in tempo reale, i libri pesanti viaggiano in blocchi che si possono riprendere, e un pannello per ogni libro mostra esattamente cosa è arrivato nel cloud."
+              },
+              {
+                "title": "Impostazioni che viaggiano con te",
+                "body": "Temi, tipografia, impostazioni dei fornitori di IA e chiavi API viaggiano con il tuo account. Una nuova installazione sembra già tua dopo un minuto dall’accesso."
+              },
+              {
+                "title": "Una memoria del libro che tiene il passo",
+                "body": "Il grafo di personaggi e concetti ora si costruisce nei primi minuti dopo l’apertura di un libro, non più in ore di inattività. L’assistente lo consulta quando serve, distingue i libri narrativi da quelli espositivi, riunisce i soprannomi dei personaggi e ricava ricordi dalle tue conversazioni più vecchie invece di dimenticarle."
+              },
+              {
+                "title": "Due canali di aggiornamento",
+                "body": "Scegli Stabile o Beta in Impostazioni → Informazioni; a ogni aggiornamento, una finestra Novità ti mostra cosa è cambiato."
+              },
+              {
+                "title": "Dopo un arresto anomalo",
+                "body": "Se ReadAware si chiude in modo anomalo, al successivo avvio ti propone di inviare un rapporto diagnostico, con un’anteprima e mai senza la tua conferma."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "Tutti gli errori dell’app sono stati riscritti per parlare chiaro: messaggi nella tua lingua, che dicono cosa fare, invece di errori grezzi; la possibilità di riprovare solo quando può servire; e un link diretto alla soluzione quando esiste."
+              },
+              {
+                "body": "Il selettore dei modelli di OpenRouter ora cerca in tutto il catalogo e mostra i prezzi accanto a ogni modello, e Ollama Cloud si aggiunge all’elenco dei fornitori."
+              },
+              {
+                "body": "Gli aggiornamenti dei plugin vengono preparati a parte e annullati automaticamente se qualcosa va storto, e i plugin ora possono includere propri temi per l’app e per il lettore."
+              },
+              {
+                "body": "Dai PDF scansionati viene estratto il testo, così l’assistente può finalmente leggerli. In modalità a pagine si volta pagina anche con la rotella del mouse."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "Android può finalmente importare i file TXT: il filtro del selettore di sistema era precedente al supporto dei TXT e li mostrava disattivati. I file TXT propongono ReadAware anche in “Apri con” su ogni piattaforma."
+              },
+              {
+                "body": "Importare due volte lo stesso libro ora riconosce il duplicato e ne tiene una sola copia."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.4.2",
+        "date": "2026-08-12",
+        "summary": "Un aggiornamento che apre la porta d’ingresso: i file dei libri si aprono direttamente dal gestore file, si importano trascinandoli, e ogni illustrazione ha un visualizzatore a schermo intero.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Apri con ReadAware",
+                "body": "Imposta ReadAware come app predefinita per i file dei tuoi libri: con un doppio clic arrivi direttamente nel lettore, e intanto il libro viene aggiunto allo scaffale. Se l’app è già aperta, se ne occupa la finestra esistente, senza una seconda copia."
+              },
+              {
+                "title": "Trascina i libri per importarli",
+                "body": "Trascina i file dei libri in un punto qualsiasi della finestra e vengono importati subito."
+              },
+              {
+                "title": "Le illustrazioni da vicino",
+                "body": "Tocca un’immagine in un libro qualsiasi per vederla a schermo intero. Ingrandisci intorno al cursore con la rotella o con due dita, trascina per spostarti, fai doppio clic per adattarla o tornare indietro; una piccola barra offre zoom, rotazione, copia negli appunti e chiusura."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.4.1",
+        "date": "2026-08-11",
+        "summary": "Un aggiornamento per la pagina delle statistiche e la lettura per frase: grafici che si possono toccare, e un plugin che finalmente tiene in casa propria le sue impostazioni, più un indicatore dei progressi e un timer della sessione.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Tocca i grafici",
+                "body": "Le barre delle statistiche di lettura ora passano l’evidenziazione a inchiostro a quella che tocchi, nei grafici per giorno, per giorno della settimana e per ora del giorno, e lì resta."
+              },
+              {
+                "title": "La lettura per frase tiene le sue impostazioni",
+                "body": "Unità di avanzamento, Tocca per avanzare e Scorri per avanzare sono passati nella pagina delle impostazioni del plugin, insieme a due nuove opzioni: la posizione nel capitolo (12 / 87) e un timer della sessione che riparte a ogni ingresso e non viene mai salvato. Entrambi stanno in una piccola etichetta mobile che puoi trascinare dove vuoi."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "I suggerimenti dei grafici non sono più schede sospese, ma una discreta etichetta a inchiostro fissata sopra le barre."
+              },
+              {
+                "body": "La pagina Informazioni mostra il nome in codice della serie accanto alla versione."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "La cifra del Tempo totale non esce più dai bordi sul telefono, e toccare un grafico non disegna più un contorno di selezione."
+              },
+              {
+                "body": "Disattivare gli indicatori nelle impostazioni ha effetto senza riavviare l’app."
+              },
+              {
+                "body": "iOS non mostra più due menu di selezione insieme nel lettore."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.4.0",
+        "date": "2026-08-10",
+        "codename": "El Alto",
+        "summary": "La prima versione della serie El Alto, e una versione che parla di distanza: le azioni che servono mentre leggi sono passate sulla frase stessa, i pannelli che vale la pena aprire sono a un tocco, e l’assistente non prende più strade traverse prima di rispondere.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Tocca la frase",
+                "body": "Nella lettura per frase o per paragrafo, toccando la frase evidenziata si aprono le sue azioni proprio lì: copia, evidenzia, sottolinea, nota, chiedi all’IA, dizionario. Non serve più arrivare alla barra in basso."
+              },
+              {
+                "title": "Porte al posto di una barra",
+                "body": "La striscia di navigazione mobile apre con un tocco l’indice, le note, l’aspetto della lettura o la chat, e sul telefono si divide in pagine per stare sempre su una sola riga."
+              },
+              {
+                "title": "Gli aggiornamenti si presentano",
+                "body": "Dopo un aggiornamento dell’app, un link discreto apre questo registro delle modifiche nella tua lingua. Chiudilo, o lascia che svanisca da solo dopo due giorni."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "L’assistente di lettura risponde nella lingua in cui scrivi, indica il tempo di lettura in ore e minuti invece che con contatori grezzi, e non fa più l’inventario delle tue statistiche prima di rispondere a una domanda sul libro."
+              },
+              {
+                "body": "La protezione dagli spoiler ora delimita anche ciò che l’assistente potrebbe già sapere di un romanzo famoso: nulla oltre il punto in cui sei arrivato, a meno che tu non chieda espressamente gli spoiler."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "I link esterni, quelli del pannello Informazioni e quello delle novità, ora aprono davvero il browser."
+              },
+              {
+                "body": "Una chiave API incollata viene rifiutata senza essere ripetuta nella conversazione."
+              },
+              {
+                "body": "Le schede dei libri non possono più comparire due volte nella stessa risposta."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.3.1",
+        "date": "2026-08-10",
+        "summary": "Una versione dedicata ai PDF, e ai controlli del lettore che sanno quando farsi da parte. Una pagina di PDF è un’immagine, quindi il colore della pagina non la raggiungeva e ogni libro a layout fisso restava su carta bianca dentro un’app scura. Ora è risolto, insieme ai controlli che quei libri offrivano senza poterli rispettare.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "I PDF seguono il colore della pagina",
+                "body": "Una palette chiara tinge la carta mentre la pagina viene disegnata, lasciando inchiostri e fotografie esattamente come stampati. Una palette scura ridisegna la pagina in due toni, così il testo resta leggibile invece di essere inchiostro nero su un foglio scuro."
+              },
+              {
+                "title": "Resa delle pagine",
+                "body": "Tieni un libro con i suoi colori originali mentre tutto il resto segue la tua palette. La scelta è ricordata per ogni libro, per l’arte e la fotografia in cui il colore è il punto."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "I libri a layout fisso non offrono più una tipografia che non possono rispettare. Un PDF o un fumetto è una sequenza di pagine già composte da qualcun altro, quindi font, dimensione, spessore, spaziatura, allineamento e margini non compaiono più per quei libri. Restano il colore della pagina e la modalità di lettura, perché hanno ancora un effetto visibile."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "La barra del lettore non compare e sparisce più un attimo dopo che tocchi la pagina. Tutto ciò che ridispone il testo, come la tastiera su schermo, la rotazione del dispositivo o il cambio di dimensione del font, veniva scambiato per un cambio pagina."
+              },
+              {
+                "body": "Il campo della chat prende il cursore quando apri il pannello, non ogni volta che ricompare la barra. Sul telefono questo faceva saltare fuori la tastiera sopra una pagina che volevi solo guardare un momento."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.3.0",
+        "date": "2026-08-07",
+        "summary": "La versione in cui l’app smette di essere un insieme fisso di funzioni e diventa qualcosa che puoi estendere. I plugin girano in vere sandbox, contribuiscono a quasi ogni parte dell’app e arrivano da un marketplace. L’agente acquista strumenti e tracce, il lettore acquista un finale, e ora la tipografia del libro e quella della conversazione le decidi tu.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Plugin",
+                "body": "Un sistema di plugin completo: worker in sandbox con capacità protette da permessi, uno sviluppo pensato prima di tutto per TypeScript, e un marketplace con consenso al momento dell’installazione. I plugin aggiungono menu e pulsanti al lettore, voci alla palette dei comandi, pagine intere, strumenti per l’IA, ricerche nel dizionario, temi e font inclusi, motori vocali, attività pianificate e persino libri virtuali che stanno sullo scaffale come tutti gli altri. Cinque sono integrati: Dizionario, Lettore RSS, Lettura per frase, Voci TTS e Temi editoriali."
+              },
+              {
+                "title": "Lettura ad alta voce",
+                "body": "Il lettore parla, seguendo la stessa navigazione per frase e per paragrafo con cui leggi. Si può collegare qualsiasi motore TTS, con voci per ogni fornitore ed endpoint personalizzati."
+              },
+              {
+                "title": "Un finale",
+                "body": "Chi finisce un libro ora arriva a una schermata di fine libro invece di fermarsi di colpo, con uno sguardo indietro facoltativo scritto dall’agente."
+              },
+              {
+                "title": "L’agente ha una sua pagina",
+                "body": "L’agente ha una pagina principale tutta sua, con più conversazioni, la consapevolezza di dove sei davvero nel libro, tracce di esecuzione espandibili e strumenti che possono leggere e modificare le tue impostazioni in sicurezza."
+              },
+              {
+                "title": "Più formati",
+                "body": "CBZ, CBR, TXT e HTML si aggiungono a EPUB, MOBI, AZW3, FB2 e PDF. Copertine e metadati si compilano all’importazione."
+              },
+              {
+                "title": "A modo tuo",
+                "body": "La navigazione principale e tutti i menu si riordinano trascinando. La palette dei comandi funziona anche mentre leggi, e Mod+1..9 passa da una destinazione all’altra."
+              },
+              {
+                "title": "Tipografia per l’app, non solo per il libro",
+                "body": "Le risposte in chat, le note e le viste dei plugin hanno font, dimensione e interlinea propri: di norma seguono le impostazioni di lettura, oppure se ne staccano, se preferisci. Anche l’allineamento del testo diventa un’impostazione di lettura, e in partenza è quello scelto dall’editore."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "La barra di avanzamento nella barra del lettore si può trascinare."
+              },
+              {
+                "body": "I libri a layout fisso (PDF, fumetti) accettano annotazioni e si sfogliano scorrendo."
+              },
+              {
+                "body": "Configurare un fornitore di IA è più semplice: viene ricordato un modello per ciascuno, e l’impegno di ragionamento si regola a parte per il modello avanzato e per quello rapido."
+              },
+              {
+                "body": "La tua chiave API è crittografata su disco, e le richieste all’IA passano dall’HTTP nativo invece che dalla webview."
+              },
+              {
+                "body": "Tutte le modifiche di stato sono basate su eventi: le proiezioni si ricostruiscono da un registro a sola aggiunta e si possono verificare confrontandole con esso."
+              },
+              {
+                "body": "La griglia dello scaffale riempie le finestre larghe, e i titoli ricavati dai nomi dei file sono puliti."
+              },
+              {
+                "body": "L’app per computer eredita il proxy di sistema di macOS."
+              },
+              {
+                "body": "Le build di sviluppo hanno identità e cartella dei dati proprie, quindi non condividono più la libreria con l’app pubblicata."
+              },
+              {
+                "body": "Documentazione e blog su readaware.app ora sono disponibili in inglese, cinese semplificato e giapponese."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "I libri con fogli di stile che impongono un testo quasi nero non sono più invisibili sul colore di pagina scuro: un’intera categoria di EPUB convertiti con calibre era illeggibile in modalità scura."
+              },
+              {
+                "body": "Il testo delle note a piè di pagina inline degli EPUB 3 resta nascosto e si apre in un riquadro, invece di riversare nel testo le note di un intero capitolo."
+              },
+              {
+                "body": "L’impostazione dell’interlinea ora funziona sui libri che ne dichiarano una propria nei paragrafi, dove prima non aveva alcun effetto."
+              },
+              {
+                "body": "I titoli dei capitoli nei file .txt che si trovano davvero in giro vengono riconosciuti."
+              },
+              {
+                "body": "Android include i plugin integrati e ne serve le risorse con lo schema che usa davvero."
+              },
+              {
+                "body": "Il marketplace ricorda l’ultimo mirror che ha funzionato."
+              },
+              {
+                "body": "I tocchi accidentali sulla barra di avanzamento del lettore non cambiano più posizione sui dispositivi touch."
+              },
+              {
+                "body": "Le pagine dei plugin scorrono come pagine, le righe virtuali si rimisurano quando cambia il contenuto sopra di loro, e i moduli delle impostazioni aperti accolgono le modifiche esterne invece di nasconderle."
+              },
+              {
+                "body": "I percorsi dei file del marketplace vengono verificati con un elenco di valori consentiti, chiudendo un aggiramento basato sui percorsi relativi all’unità in Windows."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

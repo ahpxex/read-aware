@@ -60,6 +60,9 @@ const PLUGIN_LOCALE: Record<Locale, string> = {
   de: "de",
   ru: "ru",
   es: "es",
+  ko: "ko",
+  "pt-br": "pt-BR",
+  it: "it",
 };
 
 /** The name and description in the page's language, each falling back to the plugin's own. */

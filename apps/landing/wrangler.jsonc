@@ -18,7 +18,10 @@
       "/fr/plugins/*",
       "/de/plugins/*",
       "/ru/plugins/*",
-      "/es/plugins/*"
+      "/es/plugins/*",
+      "/ko/plugins/*",
+      "/pt-br/plugins/*",
+      "/it/plugins/*"
     ],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"

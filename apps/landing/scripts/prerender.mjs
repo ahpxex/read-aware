@@ -69,6 +69,9 @@ const LOCALES = [
   { locale: "de", prefix: "/de", hreflang: "de", ogLocale: "de_DE" },
   { locale: "ru", prefix: "/ru", hreflang: "ru", ogLocale: "ru_RU" },
   { locale: "es", prefix: "/es", hreflang: "es", ogLocale: "es_ES" },
+  { locale: "ko", prefix: "/ko", hreflang: "ko", ogLocale: "ko_KR" },
+  { locale: "pt-br", prefix: "/pt-br", hreflang: "pt-BR", ogLocale: "pt_BR" },
+  { locale: "it", prefix: "/it", hreflang: "it", ogLocale: "it_IT" },
 ];
 
 // RSS, BlogPosting metadata, and the desktop changelog feed are projections
@@ -423,8 +426,8 @@ function breadcrumbJsonLd(routePath, post, plainTitle) {
  * but excluding them from sitemap.xml keeps Googlebot's crawl budget focused on
  * high-value product, topic, blog, pricing, and EN/ZH documentation routes.
  */
-const SECONDARY_SITEMAP_LOCALES = new Set(["de", "es", "fr", "ja", "ru", "zh-hant"]);
-const LOW_DEMAND_SECONDARY_DOCS = new Set(["de", "es", "fr", "ru"]);
+const SECONDARY_SITEMAP_LOCALES = new Set(["de", "es", "fr", "it", "ja", "ko", "pt-br", "ru", "zh-hant"]);
+const LOW_DEMAND_SECONDARY_DOCS = new Set(["de", "es", "fr", "it", "ko", "pt-br", "ru"]);
 function isSitemapRoute(routePath) {
   const { locale } = localeOf(routePath);
   const base = basePathOf(routePath);

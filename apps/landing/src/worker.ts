@@ -67,7 +67,7 @@ async function boundedJson(request: Request): Promise<unknown> {
 }
 
 /** `/plugins/<id>`, in any of the site's languages. */
-const PLUGIN_PAGE = /^((?:\/(?:zh|zh-hant|ja|fr|de|ru|es))?\/plugins)\/([a-z0-9][a-z0-9-]{0,63})\/?$/;
+const PLUGIN_PAGE = /^((?:\/(?:zh|zh-hant|ja|fr|de|ru|es|ko|pt-br|it))?\/plugins)\/([a-z0-9][a-z0-9-]{0,63})\/?$/;
 const REGISTRY_TTL_SECONDS = 600;
 
 /** The marketplace's registry; Cloudflare keeps an answer for ten minutes. */

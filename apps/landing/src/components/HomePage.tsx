@@ -65,7 +65,8 @@ function detectBrowserLocale(): Exclude<Locale, "en"> | null {
     if (lang.startsWith("zh")) {
       return lang.includes("hant") || lang.startsWith("zh-tw") || lang.startsWith("zh-hk") ? "zh-hant" : "zh";
     }
-    for (const candidate of ["ja", "fr", "de", "ru", "es"] as const) {
+    if (lang === "pt" || lang.startsWith("pt-")) return "pt-br";
+    for (const candidate of ["ja", "fr", "de", "ru", "es", "ko", "it"] as const) {
       if (lang.startsWith(candidate)) return candidate;
     }
   }

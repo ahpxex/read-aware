@@ -35,6 +35,15 @@
           },
           {
             "/": "/es/plugins/?*"
+          },
+          {
+            "/": "/ko/plugins/?*"
+          },
+          {
+            "/": "/pt-br/plugins/?*"
+          },
+          {
+            "/": "/it/plugins/?*"
           }
         ]
       }

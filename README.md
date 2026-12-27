@@ -1,11 +1,11 @@
 <div align="center">
   <img src="apps/landing/public/favicon.png" alt="ReadAware" width="72" height="72" />
   <h1>ReadAware</h1>
-  <p><strong>An ebook reader with a self-evolving agent.</strong></p>
+  <p><strong>One app for your whole reading life.</strong></p>
   <p>
-    It remembers your reading across books, and plugins extend the reader and
-    the agent alike. Underneath is a quiet, carefully made reader for EPUB,
-    MOBI, AZW3, FB2, PDF, and more that works fully offline, with or without AI.
+    A modern Calibre, an elegant ebook reader, and an extensible reading agent
+    with memory. It opens EPUB, MOBI, AZW3, FB2, PDF, and more, and works fully
+    offline, with or without AI.
   </p>
   <p>
     <a href="https://readaware.app">Website</a> ·

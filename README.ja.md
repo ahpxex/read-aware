@@ -1,12 +1,11 @@
 <div align="center">
   <img src="apps/landing/public/favicon.png" alt="ReadAware" width="72" height="72" />
   <h1>ReadAware</h1>
-  <p><strong>自己進化するエージェントを備えた電子書籍リーダー。</strong></p>
+  <p><strong>読書は、このアプリひとつで。</strong></p>
   <p>
-    本をまたいであなたの読書を記憶し、プラグインはリーダーとエージェントの
-    両方を拡張します。その土台は、EPUB、MOBI、AZW3、FB2、PDF などを開ける
-    静かで丁寧に作られたリーダー。AI の有無にかかわらず、完全オフラインで
-    使えます。
+    モダンな Calibre、美しい電子書籍リーダー、記憶をもち拡張もできる AI
+    アシスタント。EPUB、MOBI、AZW3、FB2、PDF などに対応し、AI の有無に
+    かかわらず、完全オフラインで使えます。
   </p>
   <p>
     <a href="https://readaware.app">公式サイト</a> ·

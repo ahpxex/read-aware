@@ -1,11 +1,10 @@
 <div align="center">
   <img src="apps/landing/public/favicon.png" alt="ReadAware" width="72" height="72" />
   <h1>ReadAware</h1>
-  <p><strong>一款带自进化 agent 的电子书阅读器。</strong></p>
+  <p><strong>读书，一个应用就够了。</strong></p>
   <p>
-    它记得你跨书籍读过的一切，插件既扩展阅读器，也扩展这个 agent。底下是一个
-    安静、精心打磨的阅读器，支持 EPUB、MOBI、AZW3、FB2、PDF 等格式，完全离线
-    可用，有没有 AI 都一样。
+    现代的 Calibre，优雅的电子书阅读器，还有带记忆、可扩展的 AI 伴读。支持
+    EPUB、MOBI、AZW3、FB2、PDF 等格式，完全离线可用，有没有 AI 都一样。
   </p>
   <p>
     <a href="https://readaware.app">官网</a> ·

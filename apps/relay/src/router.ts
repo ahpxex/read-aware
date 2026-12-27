@@ -1447,7 +1447,9 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
 
   /** The landing's locale prefixes; anything unrecognized lands on English. */
   const localePrefix = (locale: unknown): string =>
-    typeof locale === "string" && ["zh", "zh-hant", "ja", "fr", "de", "ru", "es"].includes(locale) ? `/${locale}` : "";
+    typeof locale === "string" && ["zh", "zh-hant", "ja", "fr", "de", "ru", "es", "ko", "pt-br", "it"].includes(locale)
+      ? `/${locale}`
+      : "";
 
   const stripeFailure = (error: unknown): Response => {
     if (error instanceof StripeError) {

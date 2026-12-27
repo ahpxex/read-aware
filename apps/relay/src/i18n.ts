@@ -1,6 +1,6 @@
 /**
  * The relay's user-facing strings — the magic-link email and the OAuth finish
- * page — in the app's eight locales. The client sends its active locale
+ * page — in every app locale. The client sends its active locale
  * (`lang` in the auth request body / OAuth start query); everything else on
  * the relay is JSON for machines and stays English.
  *
@@ -9,7 +9,7 @@
  * (zh-Hant says 權杖 for token, zh-Hans says 令牌, ja says トークン).
  */
 
-export const RELAY_LANGS = ["en", "zh-Hans", "zh-Hant", "ja", "de", "es", "fr", "ru"] as const;
+export const RELAY_LANGS = ["en", "zh-Hans", "zh-Hant", "ja", "de", "es", "fr", "ru", "ko", "pt-BR", "it"] as const;
 
 export type RelayLang = (typeof RELAY_LANGS)[number];
 
@@ -98,6 +98,24 @@ export const EMAIL: Record<RelayLang, EmailStrings> = {
     fallback: "Если приложение не открылось, вставьте ссылку в настройки ReadAware «Данные и синхронизация».",
     expires: "Ссылка действительна 15 минут. Если вы её не запрашивали, просто проигнорируйте это письмо.",
   },
+  ko: {
+    subject: "ReadAware Sync 로그인",
+    click: "아래 링크를 클릭하면 ReadAware 로그인이 완료돼요:",
+    fallback: "앱이 열리지 않으면 ReadAware의 ‘데이터 및 동기화’ 설정에 링크를 붙여 넣어 주세요.",
+    expires: "링크는 15분 동안만 쓸 수 있어요. 직접 요청하지 않았다면 이 메일을 무시해 주세요.",
+  },
+  "pt-BR": {
+    subject: "Entrar no ReadAware Sync",
+    click: "Clique neste link para terminar de entrar no ReadAware:",
+    fallback: "Se o app não abrir, cole o link nas configurações de “Dados e sincronização” do ReadAware.",
+    expires: "O link expira em 15 minutos. Se você não o pediu, ignore este e-mail.",
+  },
+  it: {
+    subject: "Accedi a ReadAware Sync",
+    click: "Fai clic su questo link per completare l’accesso a ReadAware:",
+    fallback: "Se l’app non si apre, incolla il link nelle impostazioni “Dati e sincronizzazione” di ReadAware.",
+    expires: "Il link scade tra 15 minuti. Se non l’hai richiesto tu, ignora questa email.",
+  },
 };
 
 export const PAGE: Record<RelayLang, PageStrings> = {
@@ -157,6 +175,27 @@ export const PAGE: Record<RelayLang, PageStrings> = {
     fallbackSummary: "Приложение не открылось? Вставьте этот токен вручную.",
     expires: "Токен действителен 15 минут. Эту вкладку можно закрыть.",
   },
+  ko: {
+    signedIn: "로그인 완료",
+    opening: "연결을 마치기 위해 ReadAware를 여는 중…",
+    open: "ReadAware 열기",
+    fallbackSummary: "앱이 열리지 않았나요? 대신 이 토큰을 붙여 넣어 주세요.",
+    expires: "토큰은 15분 동안만 쓸 수 있어요. 이 탭은 닫아도 돼요.",
+  },
+  "pt-BR": {
+    signedIn: "Login concluído",
+    opening: "Abrindo o ReadAware para terminar de conectar…",
+    open: "Abrir o ReadAware",
+    fallbackSummary: "O app não abriu? Cole este token nele.",
+    expires: "O token expira em 15 minutos. Você pode fechar esta aba.",
+  },
+  it: {
+    signedIn: "Accesso effettuato",
+    opening: "Apertura di ReadAware per completare il collegamento…",
+    open: "Apri ReadAware",
+    fallbackSummary: "L’app non si è aperta? Incolla invece questo token.",
+    expires: "Il token scade tra 15 minuti. Puoi chiudere questa scheda.",
+  },
 };
 
 export const BILLING_PAGE: Record<RelayLang, BillingPageStrings> = {
@@ -207,5 +246,23 @@ export const BILLING_PAGE: Record<RelayLang, BillingPageStrings> = {
     returning: "Тариф активен — возвращаемся в ReadAware…",
     open: "Открыть ReadAware",
     close: "Эту вкладку можно закрыть.",
+  },
+  ko: {
+    title: "결제 완료",
+    returning: "요금제가 적용됐어요. ReadAware로 돌아가는 중…",
+    open: "ReadAware 열기",
+    close: "이 탭은 닫아도 돼요.",
+  },
+  "pt-BR": {
+    title: "Pagamento recebido",
+    returning: "Seu plano está ativo. Voltando ao ReadAware…",
+    open: "Abrir o ReadAware",
+    close: "Você pode fechar esta aba.",
+  },
+  it: {
+    title: "Pagamento ricevuto",
+    returning: "Il tuo piano è attivo: ritorno a ReadAware…",
+    open: "Apri ReadAware",
+    close: "Puoi chiudere questa scheda.",
   },
 };

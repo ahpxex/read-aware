@@ -44,10 +44,10 @@
     "metaTitle": "ReadAware — 懂你的免费开源电子书阅读器",
     "metaDescription": "免费开源的跨平台电子书阅读器（Windows、macOS、Linux、Android），直读 EPUB、MOBI、AZW3、PDF 与漫画，支持离线批注、AI 阅读记忆、沙箱插件与端到端加密同步。",
     "heroTitle": [
-      "记得你读过什么的",
+      "有记忆的",
       "电子书阅读器"
     ],
-    "heroLead": "打开自己的书就能读，不用注册，也不用联网。想聊聊书的时候，问 AI 伴读，它会结合你读过的书、划过的线来回答。不用 AI，也是完整的阅读器。",
+    "heroLead": "现代的 Calibre、优雅的阅读器、可扩展的 AI 伴读，都在一个应用里。",
     "shelfAlt": "电脑、iPad 和 Android 手机上的 ReadAware：书架、《傲慢与偏见》的一页，以及一个关于它的提问。周围站着这本书 1894 年版插画里的人物。",
     "shelfCaption": "同一个书架，每台设备上都在。画中人物出自 Hugh Thomson 1894 年为《傲慢与偏见》作的插画。",
     "readerTitle": "安静地读任何书",

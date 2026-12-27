@@ -51,6 +51,18 @@
     "es": {
       "name": "Voces TTS",
       "description": "Voces para leer en voz alta desde motores TTS en la nube y locales: ElevenLabs, Fish Audio, OpenAI, MiMo o cualquier endpoint compatible con OpenAI (Kokoro, Piper, LocalAI…)."
+    },
+    "ko": {
+      "name": "TTS 음성",
+      "description": "클라우드와 로컬 TTS 엔진의 음성으로 책을 소리 내어 읽어요. ElevenLabs, Fish Audio, OpenAI, MiMo, 그리고 모든 OpenAI 호환 엔드포인트(Kokoro, Piper, LocalAI…)를 쓸 수 있어요."
+    },
+    "pt-BR": {
+      "name": "Vozes TTS",
+      "description": "Vozes para leitura em voz alta de motores TTS na nuvem e locais: ElevenLabs, Fish Audio, OpenAI, MiMo ou qualquer endpoint compatível com a OpenAI (Kokoro, Piper, LocalAI…)."
+    },
+    "it": {
+      "name": "Voci TTS",
+      "description": "Voci per la lettura ad alta voce da motori TTS in cloud e locali: ElevenLabs, Fish Audio, OpenAI, MiMo o qualsiasi endpoint compatibile con OpenAI (Kokoro, Piper, LocalAI…)."
     }
   },
   "settings": [
@@ -66,7 +78,10 @@
           "ru": "Провайдер",
           "fr": "Fournisseur",
           "de": "Anbieter",
-          "es": "Proveedor"
+          "es": "Proveedor",
+          "ko": "제공업체",
+          "pt-BR": "Provedor",
+          "it": "Fornitore"
         }
       },
       "value": "custom",
@@ -98,7 +113,10 @@
               "ru": "Свой / локальный (OpenAI-совместимый)",
               "fr": "Personnalisé / local (compatible OpenAI)",
               "de": "Eigener / lokal (OpenAI-kompatibel)",
-              "es": "Personalizado / local (compatible con OpenAI)"
+              "es": "Personalizado / local (compatible con OpenAI)",
+              "ko": "사용자 지정/로컬(OpenAI 호환)",
+              "pt-BR": "Personalizado / local (compatível com a OpenAI)",
+              "it": "Personalizzato / locale (compatibile con OpenAI)"
             }
           }
         }
@@ -116,7 +134,10 @@
           "ru": "Ключ API",
           "fr": "Clé API",
           "de": "API-Schlüssel",
-          "es": "Clave de API"
+          "es": "Clave de API",
+          "ko": "API 키",
+          "pt-BR": "Chave de API",
+          "it": "Chiave API"
         }
       },
       "helperText": {
@@ -128,7 +149,10 @@
           "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
           "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
           "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro."
+          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
+          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
+          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
+          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
         }
       },
       "visibleWhen": {
@@ -148,7 +172,10 @@
           "ru": "Голос",
           "fr": "Voix",
           "de": "Stimme",
-          "es": "Voz"
+          "es": "Voz",
+          "ko": "음성",
+          "pt-BR": "Voz",
+          "it": "Voce"
         }
       },
       "dynamicOptions": true,
@@ -161,7 +188,10 @@
           "ru": "Голоса вашего аккаунта ElevenLabs — сначала сохраните ключ API или введите id голоса.",
           "fr": "Les voix de votre compte ElevenLabs — enregistrez d'abord la clé API, ou saisissez un id de voix.",
           "de": "Stimmen Ihres ElevenLabs-Kontos — erst den API-Schlüssel speichern oder eine Voice-ID eintippen.",
-          "es": "Voces de tu cuenta de ElevenLabs: guarda primero la clave de API o escribe un id de voz."
+          "es": "Voces de tu cuenta de ElevenLabs: guarda primero la clave de API o escribe un id de voz.",
+          "ko": "ElevenLabs 계정의 음성이에요. 먼저 API 키를 저장하거나 음성 ID를 직접 입력해 주세요.",
+          "pt-BR": "Vozes da sua conta do ElevenLabs. Salve primeiro a chave de API ou digite o ID de uma voz.",
+          "it": "Le voci del tuo account ElevenLabs: prima salva la chiave API, oppure scrivi l’id di una voce."
         }
       },
       "visibleWhen": {
@@ -181,7 +211,10 @@
           "ru": "Модель",
           "fr": "Modèle",
           "de": "Modell",
-          "es": "Modelo"
+          "es": "Modelo",
+          "ko": "모델",
+          "pt-BR": "Modelo",
+          "it": "Modello"
         }
       },
       "helperText": {
@@ -193,7 +226,10 @@
           "ru": "Необязательно. Например eleven_multilingual_v2 (по умолчанию), eleven_turbo_v2_5.",
           "fr": "Facultatif. Ex. eleven_multilingual_v2 (défaut), eleven_turbo_v2_5.",
           "de": "Optional. Z. B. eleven_multilingual_v2 (Standard), eleven_turbo_v2_5.",
-          "es": "Opcional. P. ej. eleven_multilingual_v2 (predeterminado), eleven_turbo_v2_5."
+          "es": "Opcional. P. ej. eleven_multilingual_v2 (predeterminado), eleven_turbo_v2_5.",
+          "ko": "선택 사항이에요. 예: eleven_multilingual_v2(기본값), eleven_turbo_v2_5.",
+          "pt-BR": "Opcional. Ex.: eleven_multilingual_v2 (padrão), eleven_turbo_v2_5.",
+          "it": "Facoltativo. Ad es. eleven_multilingual_v2 (predefinito), eleven_turbo_v2_5."
         }
       },
       "visibleWhen": {
@@ -213,7 +249,10 @@
           "ru": "Ключ API",
           "fr": "Clé API",
           "de": "API-Schlüssel",
-          "es": "Clave de API"
+          "es": "Clave de API",
+          "ko": "API 키",
+          "pt-BR": "Chave de API",
+          "it": "Chiave API"
         }
       },
       "helperText": {
@@ -225,7 +264,10 @@
           "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
           "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
           "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro."
+          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
+          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
+          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
+          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
         }
       },
       "visibleWhen": {
@@ -245,7 +287,10 @@
           "ru": "Голос",
           "fr": "Voix",
           "de": "Stimme",
-          "es": "Voz"
+          "es": "Voz",
+          "ko": "음성",
+          "pt-BR": "Voz",
+          "it": "Voce"
         }
       },
       "dynamicOptions": true,
@@ -258,7 +303,10 @@
           "ru": "Ваши голосовые модели Fish Audio — сначала сохраните ключ API или введите reference id.",
           "fr": "Vos modèles de voix Fish Audio — enregistrez d'abord la clé API, ou saisissez un reference id.",
           "de": "Ihre Fish-Audio-Stimmmodelle — erst den API-Schlüssel speichern oder eine Reference-ID eintippen.",
-          "es": "Tus modelos de voz de Fish Audio: guarda primero la clave de API o escribe un reference id."
+          "es": "Tus modelos de voz de Fish Audio: guarda primero la clave de API o escribe un reference id.",
+          "ko": "Fish Audio 계정의 음성 모델이에요. 먼저 API 키를 저장하거나 참조 ID를 직접 입력해 주세요.",
+          "pt-BR": "Seus modelos de voz do Fish Audio. Salve primeiro a chave de API ou digite um ID de referência.",
+          "it": "I tuoi modelli vocali di Fish Audio: prima salva la chiave API, oppure scrivi un reference id."
         }
       },
       "visibleWhen": {
@@ -278,7 +326,10 @@
           "ru": "Модель",
           "fr": "Modèle",
           "de": "Modell",
-          "es": "Modelo"
+          "es": "Modelo",
+          "ko": "모델",
+          "pt-BR": "Modelo",
+          "it": "Modello"
         }
       },
       "helperText": {
@@ -290,7 +341,10 @@
           "ru": "Необязательно. Например speech-02.",
           "fr": "Facultatif. Ex. speech-02.",
           "de": "Optional. Z. B. speech-02.",
-          "es": "Opcional. P. ej. speech-02."
+          "es": "Opcional. P. ej. speech-02.",
+          "ko": "선택 사항이에요. 예: speech-02.",
+          "pt-BR": "Opcional. Ex.: speech-02.",
+          "it": "Facoltativo. Ad es. speech-02."
         }
       },
       "visibleWhen": {
@@ -310,7 +364,10 @@
           "ru": "Ключ API",
           "fr": "Clé API",
           "de": "API-Schlüssel",
-          "es": "Clave de API"
+          "es": "Clave de API",
+          "ko": "API 키",
+          "pt-BR": "Chave de API",
+          "it": "Chiave API"
         }
       },
       "helperText": {
@@ -322,7 +379,10 @@
           "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
           "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
           "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro."
+          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
+          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
+          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
+          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
         }
       },
       "visibleWhen": {
@@ -342,7 +402,10 @@
           "ru": "Голос",
           "fr": "Voix",
           "de": "Stimme",
-          "es": "Voz"
+          "es": "Voz",
+          "ko": "음성",
+          "pt-BR": "Voz",
+          "it": "Voce"
         }
       },
       "value": "alloy",
@@ -409,7 +472,10 @@
           "ru": "Модель",
           "fr": "Modèle",
           "de": "Modell",
-          "es": "Modelo"
+          "es": "Modelo",
+          "ko": "모델",
+          "pt-BR": "Modelo",
+          "it": "Modello"
         }
       },
       "helperText": {
@@ -421,7 +487,10 @@
           "ru": "Необязательно. Например tts-1 (по умолчанию), tts-1-hd, gpt-4o-mini-tts.",
           "fr": "Facultatif. Ex. tts-1 (défaut), tts-1-hd, gpt-4o-mini-tts.",
           "de": "Optional. Z. B. tts-1 (Standard), tts-1-hd, gpt-4o-mini-tts.",
-          "es": "Opcional. P. ej. tts-1 (predeterminado), tts-1-hd, gpt-4o-mini-tts."
+          "es": "Opcional. P. ej. tts-1 (predeterminado), tts-1-hd, gpt-4o-mini-tts.",
+          "ko": "선택 사항이에요. 예: tts-1(기본값), tts-1-hd, gpt-4o-mini-tts.",
+          "pt-BR": "Opcional. Ex.: tts-1 (padrão), tts-1-hd, gpt-4o-mini-tts.",
+          "it": "Facoltativo. Ad es. tts-1 (predefinito), tts-1-hd, gpt-4o-mini-tts."
         }
       },
       "visibleWhen": {
@@ -441,7 +510,10 @@
           "ru": "Ключ API",
           "fr": "Clé API",
           "de": "API-Schlüssel",
-          "es": "Clave de API"
+          "es": "Clave de API",
+          "ko": "API 키",
+          "pt-BR": "Chave de API",
+          "it": "Chiave API"
         }
       },
       "helperText": {
@@ -453,7 +525,10 @@
           "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
           "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
           "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro."
+          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
+          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
+          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
+          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
         }
       },
       "visibleWhen": {
@@ -473,7 +548,10 @@
           "ru": "Голос",
           "fr": "Voix",
           "de": "Stimme",
-          "es": "Voz"
+          "es": "Voz",
+          "ko": "음성",
+          "pt-BR": "Voz",
+          "it": "Voce"
         }
       },
       "value": "mimo_default",
@@ -489,7 +567,10 @@
               "ru": "По умолчанию (как на кластере сервера)",
               "fr": "Par défaut (selon le cluster serveur)",
               "de": "Standard (folgt dem Servercluster)",
-              "es": "Predeterminada (según el clúster del servidor)"
+              "es": "Predeterminada (según el clúster del servidor)",
+              "ko": "기본값(서버 클러스터를 따름)",
+              "pt-BR": "Padrão (segue o cluster do servidor)",
+              "it": "Predefinita (segue il cluster del server)"
             }
           }
         },
@@ -504,7 +585,10 @@
               "ru": "Bingtang · китайский, женский голос",
               "fr": "Bingtang · chinois, voix féminine",
               "de": "Bingtang · Chinesisch, weibliche Stimme",
-              "es": "Bingtang · chino, voz femenina"
+              "es": "Bingtang · chino, voz femenina",
+              "ko": "Bingtang · 중국어, 여성",
+              "pt-BR": "Bingtang · chinês, voz feminina",
+              "it": "Bingtang · cinese, voce femminile"
             }
           }
         },
@@ -519,7 +603,10 @@
               "ru": "Moli · китайский, женский голос",
               "fr": "Moli · chinois, voix féminine",
               "de": "Moli · Chinesisch, weibliche Stimme",
-              "es": "Moli · chino, voz femenina"
+              "es": "Moli · chino, voz femenina",
+              "ko": "Moli · 중국어, 여성",
+              "pt-BR": "Moli · chinês, voz feminina",
+              "it": "Moli · cinese, voce femminile"
             }
           }
         },
@@ -534,7 +621,10 @@
               "ru": "Suda · китайский, мужской голос",
               "fr": "Suda · chinois, voix masculine",
               "de": "Suda · Chinesisch, männliche Stimme",
-              "es": "Suda · chino, voz masculina"
+              "es": "Suda · chino, voz masculina",
+              "ko": "Suda · 중국어, 남성",
+              "pt-BR": "Suda · chinês, voz masculina",
+              "it": "Suda · cinese, voce maschile"
             }
           }
         },
@@ -549,7 +639,10 @@
               "ru": "Baihua · китайский, мужской голос",
               "fr": "Baihua · chinois, voix masculine",
               "de": "Baihua · Chinesisch, männliche Stimme",
-              "es": "Baihua · chino, voz masculina"
+              "es": "Baihua · chino, voz masculina",
+              "ko": "Baihua · 중국어, 남성",
+              "pt-BR": "Baihua · chinês, voz masculina",
+              "it": "Baihua · cinese, voce maschile"
             }
           }
         },
@@ -564,7 +657,10 @@
               "ru": "Mia · английский, женский голос",
               "fr": "Mia · anglais, voix féminine",
               "de": "Mia · Englisch, weibliche Stimme",
-              "es": "Mia · inglés, voz femenina"
+              "es": "Mia · inglés, voz femenina",
+              "ko": "Mia · 영어, 여성",
+              "pt-BR": "Mia · inglês, voz feminina",
+              "it": "Mia · inglese, voce femminile"
             }
           }
         },
@@ -579,7 +675,10 @@
               "ru": "Chloe · английский, женский голос",
               "fr": "Chloe · anglais, voix féminine",
               "de": "Chloe · Englisch, weibliche Stimme",
-              "es": "Chloe · inglés, voz femenina"
+              "es": "Chloe · inglés, voz femenina",
+              "ko": "Chloe · 영어, 여성",
+              "pt-BR": "Chloe · inglês, voz feminina",
+              "it": "Chloe · inglese, voce femminile"
             }
           }
         },
@@ -594,7 +693,10 @@
               "ru": "Milo · английский, мужской голос",
               "fr": "Milo · anglais, voix masculine",
               "de": "Milo · Englisch, männliche Stimme",
-              "es": "Milo · inglés, voz masculina"
+              "es": "Milo · inglés, voz masculina",
+              "ko": "Milo · 영어, 남성",
+              "pt-BR": "Milo · inglês, voz masculina",
+              "it": "Milo · inglese, voce maschile"
             }
           }
         },
@@ -609,7 +711,10 @@
               "ru": "Dean · английский, мужской голос",
               "fr": "Dean · anglais, voix masculine",
               "de": "Dean · Englisch, männliche Stimme",
-              "es": "Dean · inglés, voz masculina"
+              "es": "Dean · inglés, voz masculina",
+              "ko": "Dean · 영어, 남성",
+              "pt-BR": "Dean · inglês, voz masculina",
+              "it": "Dean · inglese, voce maschile"
             }
           }
         }
@@ -623,7 +728,10 @@
           "ru": "Предустановленные голоса MiMo; mimo_default следует умолчанию серверного кластера.",
           "fr": "Voix prédéfinies de MiMo ; mimo_default suit la valeur par défaut du cluster serveur.",
           "de": "MiMo-Voreinstellungsstimmen; mimo_default folgt dem Standard des Serverclusters.",
-          "es": "Voces predefinidas de MiMo; mimo_default sigue el valor predeterminado del clúster del servidor."
+          "es": "Voces predefinidas de MiMo; mimo_default sigue el valor predeterminado del clúster del servidor.",
+          "ko": "MiMo의 기본 제공 음성이에요. mimo_default는 서버 클러스터의 기본값을 따라요.",
+          "pt-BR": "Vozes predefinidas do MiMo; mimo_default segue o padrão do próprio cluster do servidor.",
+          "it": "Voci predefinite di MiMo; mimo_default segue l’impostazione predefinita del cluster del server."
         }
       },
       "visibleWhen": {
@@ -643,7 +751,10 @@
           "ru": "Модель",
           "fr": "Modèle",
           "de": "Modell",
-          "es": "Modelo"
+          "es": "Modelo",
+          "ko": "모델",
+          "pt-BR": "Modelo",
+          "it": "Modello"
         }
       },
       "helperText": {
@@ -655,7 +766,10 @@
           "ru": "Необязательно. По умолчанию mimo-v2.5-tts; варианты дизайна и клонирования голоса не поддерживаются.",
           "fr": "Facultatif. Par défaut mimo-v2.5-tts ; les variantes de conception et de clonage de voix ne sont pas prises en charge.",
           "de": "Optional. Standardmäßig mimo-v2.5-tts; Varianten für Stimmdesign und Klonen werden nicht unterstützt.",
-          "es": "Opcional. Por defecto mimo-v2.5-tts; las variantes de diseño y clonación de voz no son compatibles."
+          "es": "Opcional. Por defecto mimo-v2.5-tts; las variantes de diseño y clonación de voz no son compatibles.",
+          "ko": "선택 사항이에요. 기본값은 mimo-v2.5-tts예요. 음성 디자인 및 복제 모델은 지원하지 않아요.",
+          "pt-BR": "Opcional. O padrão é mimo-v2.5-tts; as variantes de criação e clonagem de voz não são compatíveis.",
+          "it": "Facoltativo. Predefinito: mimo-v2.5-tts; le varianti per creare e clonare voci non sono supportate."
         }
       },
       "visibleWhen": {
@@ -675,7 +789,10 @@
           "ru": "Ключ API",
           "fr": "Clé API",
           "de": "API-Schlüssel",
-          "es": "Clave de API"
+          "es": "Clave de API",
+          "ko": "API 키",
+          "pt-BR": "Chave de API",
+          "it": "Chiave API"
         }
       },
       "helperText": {
@@ -687,7 +804,10 @@
           "ru": "Для локальных серверов необязателен; при заполнении отправляется как Bearer-токен.",
           "fr": "Facultative pour les serveurs locaux ; envoyée comme jeton Bearer si définie.",
           "de": "Für lokale Endpunkte optional; wenn gesetzt, als Bearer-Token gesendet.",
-          "es": "Opcional para endpoints locales; si se define, se envía como token Bearer."
+          "es": "Opcional para endpoints locales; si se define, se envía como token Bearer.",
+          "ko": "로컬 엔드포인트에는 없어도 돼요. 입력하면 Bearer 토큰으로 전송돼요.",
+          "pt-BR": "Opcional para endpoints locais; quando definida, é enviada como token Bearer.",
+          "it": "Facoltativa per gli endpoint locali; se impostata, viene inviata come token Bearer."
         }
       },
       "visibleWhen": {
@@ -707,7 +827,10 @@
           "ru": "Свой сервер",
           "fr": "Point de terminaison",
           "de": "Eigener Endpunkt",
-          "es": "Endpoint personalizado"
+          "es": "Endpoint personalizado",
+          "ko": "사용자 지정 엔드포인트",
+          "pt-BR": "Endpoint personalizado",
+          "it": "Endpoint personalizzato"
         }
       },
       "helperText": {
@@ -719,7 +842,10 @@
           "ru": "OpenAI-совместимый URL синтеза, напр. http://127.0.0.1:8880/v1/audio/speech.",
           "fr": "URL de synthèse compatible OpenAI, ex. http://127.0.0.1:8880/v1/audio/speech.",
           "de": "OpenAI-kompatible Sprach-URL, z. B. http://127.0.0.1:8880/v1/audio/speech.",
-          "es": "URL de voz compatible con OpenAI, p. ej. http://127.0.0.1:8880/v1/audio/speech."
+          "es": "URL de voz compatible con OpenAI, p. ej. http://127.0.0.1:8880/v1/audio/speech.",
+          "ko": "OpenAI 호환 음성 URL이에요. 예: http://127.0.0.1:8880/v1/audio/speech.",
+          "pt-BR": "Uma URL de fala compatível com a OpenAI, ex.: http://127.0.0.1:8880/v1/audio/speech.",
+          "it": "Un URL di sintesi vocale compatibile con OpenAI, ad es. http://127.0.0.1:8880/v1/audio/speech."
         }
       },
       "inputMode": "url",
@@ -741,7 +867,10 @@
           "ru": "Голос",
           "fr": "Voix",
           "de": "Stimme",
-          "es": "Voz"
+          "es": "Voz",
+          "ko": "음성",
+          "pt-BR": "Voz",
+          "it": "Voce"
         }
       },
       "dynamicOptions": true,
@@ -754,7 +883,10 @@
           "ru": "Голоса, которые сервер публикует на …/audio/voices или …/voices; если списка нет, введите имя вручную.",
           "fr": "Les voix listées par le serveur sur …/audio/voices ou …/voices ; sinon saisissez le nom vous-même.",
           "de": "Vom Server unter …/audio/voices oder …/voices gelistete Stimmen; sonst den Namen selbst eintippen.",
-          "es": "Voces que el servidor lista en …/audio/voices o …/voices; si no lista ninguna, escribe el nombre."
+          "es": "Voces que el servidor lista en …/audio/voices o …/voices; si no lista ninguna, escribe el nombre.",
+          "ko": "엔드포인트가 …/audio/voices나 …/voices에서 알려 주는 음성이에요. 서버가 목록을 제공하지 않으면 이름을 직접 입력해 주세요.",
+          "pt-BR": "Vozes que o endpoint lista em …/audio/voices ou …/voices; se o servidor não listar nenhuma, digite o nome.",
+          "it": "Le voci che l’endpoint elenca in …/audio/voices o …/voices; se il server non ne elenca, scrivi tu il nome."
         }
       },
       "visibleWhen": {
@@ -774,7 +906,10 @@
           "ru": "Модель",
           "fr": "Modèle",
           "de": "Modell",
-          "es": "Modelo"
+          "es": "Modelo",
+          "ko": "모델",
+          "pt-BR": "Modelo",
+          "it": "Modello"
         }
       },
       "helperText": {
@@ -786,7 +921,10 @@
           "ru": "Необязательно. Например kokoro.",
           "fr": "Facultatif. Ex. kokoro.",
           "de": "Optional. Z. B. kokoro.",
-          "es": "Opcional. P. ej. kokoro."
+          "es": "Opcional. P. ej. kokoro.",
+          "ko": "선택 사항이에요. 예: kokoro.",
+          "pt-BR": "Opcional. Ex.: kokoro.",
+          "it": "Facoltativo. Ad es. kokoro."
         }
       },
       "visibleWhen": {

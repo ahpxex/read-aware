@@ -15,6 +15,9 @@ export const STRINGS = {
     fr: "Importer une bibliothèque Calibre",
     de: "Calibre-Bibliothek importieren",
     es: "Importar una biblioteca de Calibre",
+    ko: "Calibre 라이브러리 가져오기",
+    "pt-BR": "Importar uma biblioteca do Calibre",
+    it: "Importa una biblioteca di Calibre",
   },
   intro: {
     default:
@@ -28,6 +31,10 @@ export const STRINGS = {
     fr: "Choisissez le dossier de votre bibliothèque Calibre — celui qui contient metadata.db, indiqué dans Calibre comme « Emplacement de la bibliothèque ». Chaque livre est importé une fois, dans le format que ReadAware lit le mieux, avec le titre, les auteurs, la série, les étiquettes, la note, l’éditeur, les identifiants, la description et la couverture définis dans Calibre.",
     de: "Wähle den Ordner deiner Calibre-Bibliothek – den mit metadata.db darin, den Calibre unter „Speicherort der Bibliothek“ anzeigt. Jedes Buch kommt einmal herein, im Format, das ReadAware am besten liest, mit Titel, Autoren, Reihe, Schlagwörtern, Bewertung, Verlag, Kennungen, Beschreibung und Umschlag aus Calibre.",
     es: "Elige la carpeta de tu biblioteca de Calibre: la que contiene metadata.db, que Calibre muestra como «Ubicación de la biblioteca». Cada libro se importa una vez, en el formato que ReadAware lee mejor, con el título, autores, serie, etiquetas, valoración, editorial, identificadores, descripción y portada que pusiste en Calibre.",
+    ko: "Calibre 라이브러리 폴더를 선택해 주세요. metadata.db가 들어 있는 폴더로, Calibre의 “라이브러리 위치”에 표시돼요. 책마다 ReadAware가 가장 잘 읽는 형식으로 한 번씩 가져오고, Calibre에서 정한 제목, 저자, 시리즈, 태그, 평점, 출판사, 식별자, 책 소개, 표지도 함께 옮겨요.",
+    "pt-BR":
+      "Escolha a pasta da sua biblioteca do Calibre: é a que contém o arquivo metadata.db e aparece no Calibre em “Localização da biblioteca”. Cada livro é importado uma vez, no formato que o ReadAware lê melhor, com o título, os autores, a série, as etiquetas, a avaliação, a editora, os identificadores, a descrição e a capa que você definiu no Calibre.",
+    it: "Scegli la cartella della tua biblioteca di Calibre: è quella che contiene metadata.db, indicata in Calibre come “Posizione della biblioteca”. Ogni libro viene importato una sola volta, nel formato che ReadAware legge meglio, con il titolo, gli autori, la serie, i tag, la valutazione, l’editore, gli identificatori, la descrizione e la copertina impostati in Calibre.",
   },
   promise: {
     default:
@@ -41,6 +48,10 @@ export const STRINGS = {
     fr: "Le dossier est seulement lu, jamais modifié, et Calibre n’a pas besoin d’être ouvert. Relancez plus tard pour ajouter les livres arrivés depuis ; ceux déjà importés sont ignorés.",
     de: "Der Ordner wird nur gelesen, nie verändert, und Calibre muss nicht geöffnet sein. Später erneut ausführen holt neu hinzugekommene Bücher; bereits importierte werden übersprungen.",
     es: "La carpeta solo se lee, nunca se modifica, y Calibre no necesita estar abierto. Vuelve a ejecutarlo más tarde para traer los libros añadidos desde entonces; los ya importados se omiten.",
+    ko: "폴더는 읽기만 하고 바꾸지 않으며, Calibre를 열어 둘 필요도 없어요. 나중에 다시 실행하면 그 뒤에 추가한 책을 가져오고, 이미 가져온 책은 건너뛰어요.",
+    "pt-BR":
+      "A pasta só é lida, nunca alterada, e o Calibre não precisa estar aberto. Importe de novo mais tarde para trazer os livros adicionados desde então; os que já foram importados são ignorados.",
+    it: "La cartella viene solo letta, mai modificata, e non serve che Calibre sia aperto. Ripeti l’importazione più avanti per aggiungere i libri nuovi; quelli già importati vengono saltati.",
   },
   desktopOnly: {
     default: "Calibre libraries live on a computer, so the import runs in the ReadAware desktop app.",
@@ -51,6 +62,10 @@ export const STRINGS = {
     fr: "Une bibliothèque Calibre se trouve sur un ordinateur : l’import se fait dans l’application de bureau ReadAware.",
     de: "Eine Calibre-Bibliothek liegt auf einem Computer, daher läuft der Import in der Desktop-App von ReadAware.",
     es: "Una biblioteca de Calibre está en un ordenador, así que la importación se hace en la aplicación de escritorio de ReadAware.",
+    ko: "Calibre 라이브러리는 컴퓨터에 있어서 ReadAware 데스크톱 앱에서만 가져올 수 있어요.",
+    "pt-BR":
+      "As bibliotecas do Calibre ficam em um computador, então a importação é feita no app ReadAware para computador.",
+    it: "Le biblioteche di Calibre stanno su un computer, quindi l’importazione si fa nell’app desktop di ReadAware.",
   },
   choose: {
     default: "Choose Calibre library…",
@@ -61,6 +76,9 @@ export const STRINGS = {
     fr: "Choisir la bibliothèque Calibre…",
     de: "Calibre-Bibliothek wählen…",
     es: "Elegir biblioteca de Calibre…",
+    ko: "Calibre 라이브러리 선택…",
+    "pt-BR": "Escolher biblioteca do Calibre…",
+    it: "Scegli la biblioteca di Calibre…",
   },
   reading: {
     default: "Reading the Calibre library…",
@@ -71,6 +89,9 @@ export const STRINGS = {
     fr: "Lecture de la bibliothèque Calibre…",
     de: "Calibre-Bibliothek wird gelesen…",
     es: "Leyendo la biblioteca de Calibre…",
+    ko: "Calibre 라이브러리 읽는 중…",
+    "pt-BR": "Lendo a biblioteca do Calibre…",
+    it: "Lettura della biblioteca di Calibre…",
   },
   progress: {
     default: "{handled} of {total} books",
@@ -82,6 +103,9 @@ export const STRINGS = {
     fr: "Livres : {handled} sur {total}",
     de: "Bücher: {handled} von {total}",
     es: "Libros: {handled} de {total}",
+    ko: "{total}권 중 {handled}권",
+    "pt-BR": "{handled} de {total} livros",
+    it: "{handled} di {total} libri",
   },
   current: {
     default: "Importing “{title}”",
@@ -92,6 +116,9 @@ export const STRINGS = {
     fr: "Import de « {title} »",
     de: "„{title}“ wird importiert",
     es: "Importando «{title}»",
+    ko: "“{title}” 가져오는 중",
+    "pt-BR": "Importando “{title}”",
+    it: "Importazione di “{title}”",
   },
   stop: {
     default: "Stop",
@@ -102,6 +129,9 @@ export const STRINGS = {
     fr: "Arrêter",
     de: "Stoppen",
     es: "Detener",
+    ko: "중지",
+    "pt-BR": "Parar",
+    it: "Interrompi",
   },
   imported: {
     default: "Imported",
@@ -112,6 +142,9 @@ export const STRINGS = {
     fr: "Importés",
     de: "Importiert",
     es: "Importados",
+    ko: "가져온 책",
+    "pt-BR": "Importados",
+    it: "Importati",
   },
   existing: {
     default: "Already on your shelf",
@@ -122,6 +155,9 @@ export const STRINGS = {
     fr: "Déjà dans la bibliothèque",
     de: "Schon im Regal",
     es: "Ya en tu estantería",
+    ko: "이미 책장에 있던 책",
+    "pt-BR": "Já na sua estante",
+    it: "Già sul tuo scaffale",
   },
   existingHint: {
     default: "Missing details were filled in from Calibre; what you set in ReadAware was kept.",
@@ -132,6 +168,10 @@ export const STRINGS = {
     fr: "Les informations manquantes viennent de Calibre ; ce que vous aviez défini dans ReadAware est conservé.",
     de: "Fehlende Angaben kamen aus Calibre; was du in ReadAware festgelegt hast, blieb erhalten.",
     es: "Se completaron los datos que faltaban desde Calibre; lo que pusiste en ReadAware se mantuvo.",
+    ko: "빠진 정보는 Calibre에서 채우고, ReadAware에서 정한 내용은 그대로 두었어요.",
+    "pt-BR":
+      "Os detalhes que faltavam foram preenchidos com os do Calibre; o que você definiu no ReadAware foi mantido.",
+    it: "I dettagli mancanti sono stati completati da Calibre; ciò che avevi impostato in ReadAware è rimasto.",
   },
   previously: {
     default: "Imported earlier",
@@ -142,6 +182,9 @@ export const STRINGS = {
     fr: "Importés précédemment",
     de: "Früher importiert",
     es: "Importados antes",
+    ko: "전에 가져온 책",
+    "pt-BR": "Importados antes",
+    it: "Importati in precedenza",
   },
   done: {
     default: "Import finished",
@@ -152,6 +195,9 @@ export const STRINGS = {
     fr: "Import terminé",
     de: "Import abgeschlossen",
     es: "Importación terminada",
+    ko: "가져오기 완료",
+    "pt-BR": "Importação concluída",
+    it: "Importazione completata",
   },
   cancelled: {
     default: "Import stopped. Run it again to continue; books already imported are skipped.",
@@ -162,6 +208,9 @@ export const STRINGS = {
     fr: "Import arrêté. Relancez-le pour continuer ; les livres déjà importés sont ignorés.",
     de: "Import gestoppt. Erneut ausführen, um fortzufahren; bereits importierte Bücher werden übersprungen.",
     es: "Importación detenida. Vuelve a ejecutarla para continuar; los libros ya importados se omiten.",
+    ko: "가져오기를 멈췄어요. 다시 실행하면 이어서 가져오고, 이미 가져온 책은 건너뛰어요.",
+    "pt-BR": "Importação interrompida. Importe de novo para continuar; os livros já importados são ignorados.",
+    it: "Importazione interrotta. Avviala di nuovo per continuare; i libri già importati vengono saltati.",
   },
   expired: {
     default:
@@ -173,6 +222,10 @@ export const STRINGS = {
     fr: "L’accès au dossier dure une heure et a expiré. Choisissez à nouveau le dossier pour continuer ; les livres déjà importés sont ignorés.",
     de: "Der Zugriff auf den Ordner gilt eine Stunde und ist abgelaufen. Wähle den Ordner erneut, um fortzufahren; bereits importierte Bücher werden übersprungen.",
     es: "El acceso a la carpeta dura una hora y ha caducado. Elige la carpeta de nuevo para continuar; los libros ya importados se omiten.",
+    ko: "폴더 접근 권한은 1시간 동안만 유지되는데, 그 시간이 지났어요. 폴더를 다시 선택하면 이어서 가져오고, 이미 가져온 책은 건너뛰어요.",
+    "pt-BR":
+      "O acesso à pasta dura uma hora e expirou. Escolha a pasta de novo para continuar; os livros já importados são ignorados.",
+    it: "L’accesso alla cartella dura un’ora ed è scaduto. Scegli di nuovo la cartella per continuare; i libri già importati vengono saltati.",
   },
   importAgain: {
     default: "Import again…",
@@ -183,6 +236,9 @@ export const STRINGS = {
     fr: "Importer à nouveau…",
     de: "Erneut importieren…",
     es: "Importar de nuevo…",
+    ko: "다시 가져오기…",
+    "pt-BR": "Importar de novo…",
+    it: "Importa di nuovo…",
   },
   notLibrary: {
     default:
@@ -194,6 +250,10 @@ export const STRINGS = {
     fr: "Ce dossier n’est pas une bibliothèque Calibre : il ne contient pas metadata.db. Choisissez le dossier indiqué dans Calibre comme « Emplacement de la bibliothèque ».",
     de: "Dieser Ordner ist keine Calibre-Bibliothek: Er enthält keine metadata.db. Wähle den Ordner, den Calibre unter „Speicherort der Bibliothek“ anzeigt.",
     es: "Esta carpeta no es una biblioteca de Calibre: no contiene metadata.db. Elige la carpeta que Calibre muestra como «Ubicación de la biblioteca».",
+    ko: "metadata.db가 없는 것을 보니 Calibre 라이브러리 폴더가 아니에요. Calibre의 “라이브러리 위치”에 표시된 폴더를 선택해 주세요.",
+    "pt-BR":
+      "Esta pasta não é uma biblioteca do Calibre: não há um metadata.db nela. Escolha a pasta que o Calibre mostra em “Localização da biblioteca”.",
+    it: "Questa cartella non è una biblioteca di Calibre: non contiene metadata.db. Scegli la cartella che Calibre indica come “Posizione della biblioteca”.",
   },
   busy: {
     default: "Calibre is saving changes to this library right now. Wait a moment or close Calibre, then try again.",
@@ -204,6 +264,10 @@ export const STRINGS = {
     fr: "Calibre enregistre en ce moment des modifications dans cette bibliothèque. Patientez ou fermez Calibre, puis réessayez.",
     de: "Calibre speichert gerade Änderungen an dieser Bibliothek. Warte kurz oder schließe Calibre und versuche es erneut.",
     es: "Calibre está guardando cambios en esta biblioteca ahora mismo. Espera un momento o cierra Calibre y vuelve a intentarlo.",
+    ko: "지금 Calibre가 이 라이브러리의 변경 사항을 저장하고 있어요. 잠시 기다리거나 Calibre를 닫은 뒤 다시 시도해 주세요.",
+    "pt-BR":
+      "O Calibre está salvando alterações nesta biblioteca agora. Espere um pouco ou feche o Calibre e tente de novo.",
+    it: "Calibre sta salvando delle modifiche a questa biblioteca. Attendi un momento o chiudi Calibre, poi riprova.",
   },
   unreadableDatabase: {
     default:
@@ -215,6 +279,10 @@ export const STRINGS = {
     fr: "Impossible de lire la base de la bibliothèque (metadata.db). Ouvrez la bibliothèque une fois dans Calibre, fermez Calibre et réessayez.",
     de: "Die Datenbank der Bibliothek (metadata.db) konnte nicht gelesen werden. Öffne die Bibliothek einmal in Calibre, schließe Calibre und versuche es erneut.",
     es: "No se pudo leer la base de datos de la biblioteca (metadata.db). Abre la biblioteca una vez en Calibre, ciérralo y vuelve a intentarlo.",
+    ko: "라이브러리의 데이터베이스(metadata.db)를 읽지 못했어요. Calibre에서 라이브러리를 한 번 열었다가 Calibre를 닫고 다시 시도해 주세요.",
+    "pt-BR":
+      "Não foi possível ler o banco de dados da biblioteca (metadata.db). Abra a biblioteca uma vez no Calibre, feche o Calibre e tente de novo.",
+    it: "Impossibile leggere il database della biblioteca (metadata.db). Apri una volta la biblioteca in Calibre, chiudi Calibre e riprova.",
   },
   failedHeading: {
     default: "Not imported",
@@ -225,6 +293,9 @@ export const STRINGS = {
     fr: "Non importés",
     de: "Nicht importiert",
     es: "No importados",
+    ko: "가져오지 못한 책",
+    "pt-BR": "Não importados",
+    it: "Non importati",
   },
   incompleteHeading: {
     default: "Imported, but not everything came over",
@@ -235,6 +306,9 @@ export const STRINGS = {
     fr: "Importés, mais tout n’a pas suivi",
     de: "Importiert, aber nicht alles kam mit",
     es: "Importados, pero no todo se trasladó",
+    ko: "가져왔지만 일부 정보가 빠진 책",
+    "pt-BR": "Importados, mas nem tudo veio junto",
+    it: "Importati, ma non per intero",
   },
   unreadableHeading: {
     default: "No format ReadAware reads",
@@ -245,6 +319,9 @@ export const STRINGS = {
     fr: "Aucun format lisible par ReadAware",
     de: "Kein Format, das ReadAware liest",
     es: "Ningún formato que ReadAware lea",
+    ko: "ReadAware가 읽을 수 있는 형식이 없는 책",
+    "pt-BR": "Sem formato que o ReadAware leia",
+    it: "Nessun formato leggibile da ReadAware",
   },
   otherFormatsHeading: {
     default: "Other formats left in Calibre",
@@ -255,6 +332,9 @@ export const STRINGS = {
     fr: "Autres formats laissés dans Calibre",
     de: "In Calibre gelassene weitere Formate",
     es: "Otros formatos que quedaron en Calibre",
+    ko: "Calibre에 남겨 둔 다른 형식",
+    "pt-BR": "Outros formatos que ficaram no Calibre",
+    it: "Altri formati rimasti in Calibre",
   },
   otherFormatsHint: {
     default: "ReadAware keeps one file per book and imported the format it reads best.",
@@ -265,6 +345,9 @@ export const STRINGS = {
     fr: "ReadAware garde un fichier par livre et a importé le format qu’il lit le mieux.",
     de: "ReadAware behält eine Datei pro Buch und hat das Format importiert, das es am besten liest.",
     es: "ReadAware guarda un archivo por libro e importó el formato que mejor lee.",
+    ko: "ReadAware는 책 한 권에 파일 하나만 보관해서, 가장 잘 읽는 형식으로 가져왔어요.",
+    "pt-BR": "O ReadAware guarda um arquivo por livro e importou o formato que lê melhor.",
+    it: "ReadAware conserva un solo file per libro e ha importato il formato che legge meglio.",
   },
   customColumns: {
     default: "Calibre's custom columns aren't imported: {names}.",
@@ -275,6 +358,9 @@ export const STRINGS = {
     fr: "Les colonnes personnalisées de Calibre ne sont pas importées : {names}.",
     de: "Benutzerdefinierte Spalten aus Calibre werden nicht importiert: {names}.",
     es: "Las columnas personalizadas de Calibre no se importan: {names}.",
+    ko: "Calibre의 사용자 지정 열은 가져오지 않아요: {names}.",
+    "pt-BR": "As colunas personalizadas do Calibre não são importadas: {names}.",
+    it: "Le colonne personalizzate di Calibre non vengono importate: {names}.",
   },
   more: {
     default: "…and {count} more",
@@ -285,6 +371,9 @@ export const STRINGS = {
     fr: "…et {count} de plus",
     de: "…und {count} weitere",
     es: "…y {count} más",
+    ko: "…외 {count}권",
+    "pt-BR": "…e mais {count}",
+    it: "…e altri {count}",
   },
   reasonCover: {
     default: "the cover isn't a usable image",
@@ -295,6 +384,9 @@ export const STRINGS = {
     fr: "la couverture n’est pas une image utilisable",
     de: "der Umschlag ist kein brauchbares Bild",
     es: "la portada no es una imagen utilizable",
+    ko: "표지가 쓸 수 있는 이미지가 아니에요",
+    "pt-BR": "a capa não é uma imagem que possa ser usada",
+    it: "la copertina non è un’immagine utilizzabile",
   },
   reasonTags: {
     default: "tags over 64 characters, or past 64 per book, were left out",
@@ -305,6 +397,9 @@ export const STRINGS = {
     fr: "les étiquettes de plus de 64 caractères, ou au-delà de 64 par livre, ont été omises",
     de: "Schlagwörter über 64 Zeichen oder über 64 pro Buch wurden ausgelassen",
     es: "se omitieron las etiquetas de más de 64 caracteres o por encima de 64 por libro",
+    ko: "64자가 넘는 태그나 한 권당 64개를 넘는 태그는 뺐어요",
+    "pt-BR": "etiquetas com mais de 64 caracteres, ou além de 64 por livro, ficaram de fora",
+    it: "i tag oltre i 64 caratteri, o oltre i 64 per libro, sono stati esclusi",
   },
   reasonMetadata: {
     default: "some details were refused",
@@ -315,6 +410,9 @@ export const STRINGS = {
     fr: "certaines informations ont été refusées",
     de: "einige Angaben wurden abgelehnt",
     es: "se rechazaron algunos datos",
+    ko: "일부 정보는 저장할 수 없었어요",
+    "pt-BR": "alguns detalhes foram recusados",
+    it: "alcuni dettagli sono stati rifiutati",
   },
   reasonMissing: {
     default: "the file is missing from the library folder",
@@ -325,6 +423,9 @@ export const STRINGS = {
     fr: "le fichier est absent du dossier de la bibliothèque",
     de: "die Datei fehlt im Bibliotheksordner",
     es: "falta el archivo en la carpeta de la biblioteca",
+    ko: "라이브러리 폴더에 파일이 없어요",
+    "pt-BR": "o arquivo não está na pasta da biblioteca",
+    it: "il file non è nella cartella della biblioteca",
   },
   reasonDrm: {
     default: "the file is DRM-protected",
@@ -335,6 +436,9 @@ export const STRINGS = {
     fr: "le fichier est protégé par DRM",
     de: "die Datei ist DRM-geschützt",
     es: "el archivo tiene DRM",
+    ko: "DRM으로 보호된 파일이에요",
+    "pt-BR": "o arquivo é protegido por DRM",
+    it: "il file è protetto da DRM",
   },
   reasonOther: {
     default: "it couldn't be read",
@@ -345,6 +449,9 @@ export const STRINGS = {
     fr: "il n’a pas pu être lu",
     de: "es konnte nicht gelesen werden",
     es: "no se pudo leer",
+    ko: "읽지 못했어요",
+    "pt-BR": "não foi possível ler",
+    it: "non è stato possibile leggerlo",
   },
 } satisfies Record<string, Localized>;
 

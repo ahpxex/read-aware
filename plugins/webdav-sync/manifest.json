@@ -52,6 +52,18 @@
     "es": {
       "name": "Sincronización WebDAV",
       "description": "Sincroniza tu biblioteca cifrada de extremo a extremo a través de tu propio servidor WebDAV (Nextcloud, 坚果云…) en lugar del relé de ReadAware."
+    },
+    "ko": {
+      "name": "WebDAV 동기화",
+      "description": "종단간 암호화된 서재를 ReadAware 서버 대신 내 WebDAV 서버(Nextcloud, 坚果云 등)로 동기화해요."
+    },
+    "pt-BR": {
+      "name": "Sincronização WebDAV",
+      "description": "Sincronize sua biblioteca, com criptografia de ponta a ponta, pelo seu próprio servidor WebDAV (Nextcloud, 坚果云, …) em vez do servidor do ReadAware."
+    },
+    "it": {
+      "name": "Sincronizzazione WebDAV",
+      "description": "Sincronizza la tua libreria, con crittografia end-to-end, tramite il tuo server WebDAV (Nextcloud, 坚果云, …) invece del server di ReadAware."
     }
   },
   "networkAccess": { "origins": ["*"] },
@@ -70,7 +82,10 @@
           "fr": "URL du serveur",
           "de": "Server-URL",
           "ru": "URL сервера",
-          "es": "URL del servidor"
+          "es": "URL del servidor",
+          "ko": "서버 URL",
+          "pt-BR": "URL do servidor",
+          "it": "URL del server"
         }
       },
       "placeholder": "https://dav.example.com/dav",
@@ -83,7 +98,10 @@
           "fr": "Le point d'accès WebDAV, chemin requis par votre fournisseur inclus (p. ex. remote.php/dav/files/UTILISATEUR pour Nextcloud).",
           "de": "Der WebDAV-Endpunkt einschließlich des vom Anbieter geforderten Pfads (z. B. Nextclouds remote.php/dav/files/BENUTZER).",
           "ru": "Точка входа WebDAV, включая путь, требуемый провайдером (например, remote.php/dav/files/ИМЯ для Nextcloud).",
-          "es": "El punto de acceso WebDAV, incluida la ruta que exija tu proveedor (p. ej. remote.php/dav/files/USUARIO en Nextcloud)."
+          "es": "El punto de acceso WebDAV, incluida la ruta que exija tu proveedor (p. ej. remote.php/dav/files/USUARIO en Nextcloud).",
+          "ko": "제공업체가 요구하는 경로까지 포함한 WebDAV 주소예요(예: Nextcloud의 remote.php/dav/files/USERNAME).",
+          "pt-BR": "O endpoint WebDAV, com o caminho que seu provedor exigir (ex.: remote.php/dav/files/USUARIO no Nextcloud).",
+          "it": "L’endpoint WebDAV, compreso l’eventuale percorso richiesto dal tuo fornitore (ad es. remote.php/dav/files/NOMEUTENTE per Nextcloud)."
         }
       }
     },
@@ -100,7 +118,10 @@
           "fr": "Nom d'utilisateur",
           "de": "Benutzername",
           "ru": "Имя пользователя",
-          "es": "Nombre de usuario"
+          "es": "Nombre de usuario",
+          "ko": "사용자 이름",
+          "pt-BR": "Nome de usuário",
+          "it": "Nome utente"
         }
       }
     },
@@ -116,7 +137,10 @@
           "fr": "Mot de passe",
           "de": "Passwort",
           "ru": "Пароль",
-          "es": "Contraseña"
+          "es": "Contraseña",
+          "ko": "비밀번호",
+          "pt-BR": "Senha",
+          "it": "Password"
         }
       },
       "helperText": {
@@ -128,7 +152,10 @@
           "fr": "Beaucoup de fournisseurs exigent un mot de passe d'application pour WebDAV (mot de passe d'application Nextcloud).",
           "de": "Viele Anbieter verlangen für WebDAV ein App-spezifisches Passwort (z. B. Nextcloud-App-Passwort).",
           "ru": "Многие провайдеры требуют для WebDAV отдельный пароль приложения (например, пароль приложения Nextcloud).",
-          "es": "Muchos proveedores exigen una contraseña de aplicación para WebDAV (contraseña de aplicación de Nextcloud)."
+          "es": "Muchos proveedores exigen una contraseña de aplicación para WebDAV (contraseña de aplicación de Nextcloud).",
+          "ko": "WebDAV에 앱 전용 비밀번호를 요구하는 제공업체가 많아요(Nextcloud 앱 비밀번호, 坚果云应用密码).",
+          "pt-BR": "Muitos provedores exigem uma senha específica de app para WebDAV (senha de app do Nextcloud, 坚果云应用密码).",
+          "it": "Molti fornitori richiedono per WebDAV una password specifica per l’app (come la password per le app di Nextcloud)."
         }
       }
     },
@@ -145,7 +172,10 @@
           "fr": "Dossier",
           "de": "Ordner",
           "ru": "Папка",
-          "es": "Carpeta"
+          "es": "Carpeta",
+          "ko": "폴더",
+          "pt-BR": "Pasta",
+          "it": "Cartella"
         }
       },
       "placeholder": "ReadAware",
@@ -158,7 +188,10 @@
           "fr": "Créé sur le serveur s'il n'existe pas. Tout ce que ReadAware stocke s'y trouve.",
           "de": "Wird auf dem Server angelegt, falls nicht vorhanden. Alles, was ReadAware speichert, liegt darunter.",
           "ru": "Создаётся на сервере, если не существует. Всё, что хранит ReadAware, находится внутри неё.",
-          "es": "Se crea en el servidor si no existe. Todo lo que ReadAware almacena vive dentro."
+          "es": "Se crea en el servidor si no existe. Todo lo que ReadAware almacena vive dentro.",
+          "ko": "서버에 없으면 새로 만들어요. ReadAware가 저장하는 모든 내용이 이 폴더 안에 들어가요.",
+          "pt-BR": "Criada no servidor se ainda não existir. Tudo o que o ReadAware guarda fica dentro dela.",
+          "it": "Se non esiste, viene creata sul server. Contiene tutto ciò che ReadAware salva."
         }
       }
     }

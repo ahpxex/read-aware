@@ -11,7 +11,7 @@ import plugin from "./index";
 import { STRINGS } from "./strings";
 
 /** The app's translation tags; `en` is each bundle's `default`. */
-const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"];
+const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"];
 
 const base = (ref: string): PluginReaderThemeBase => ({
   ref,

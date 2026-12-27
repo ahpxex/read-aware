@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import manifest from "../manifest.json";
 
 /** The app's translation tags; English is each bundle's `default`. */
-const TRANSLATION_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"] as const;
+const TRANSLATION_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"] as const;
 
 /** Keys whose values the host renders to the user. */
 const COPY_KEYS = new Set(["label", "helperText", "placeholder", "description"]);

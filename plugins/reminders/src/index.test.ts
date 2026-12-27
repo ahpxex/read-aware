@@ -17,7 +17,7 @@ import { STRINGS } from "./strings";
 import { DEVICE_SETTINGS } from "./views";
 
 /** The app's translation tags; `en` is each bundle's `default`. */
-const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"];
+const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"];
 
 type Handler = (value: unknown, delivery?: unknown) => unknown;
 type Write = { op: string; args: unknown[] };

@@ -56,6 +56,18 @@
     "es": {
       "name": "Importación de Calibre",
       "description": "Trae tu biblioteca de Calibre: elige su carpeta y cada libro llega con el título, autores, serie, etiquetas, valoración, editorial, identificadores, descripción y portada que cuidaste en Calibre. La carpeta de Calibre solo se lee, nunca se modifica."
+    },
+    "ko": {
+      "name": "Calibre 가져오기",
+      "description": "Calibre 라이브러리를 그대로 옮겨 와요. 폴더를 고르면 Calibre에서 정리한 제목, 저자, 시리즈, 태그, 평점, 출판사, 식별자, 책 소개, 표지와 함께 모든 책을 가져와요. Calibre 폴더는 읽기만 하고 바꾸지 않아요."
+    },
+    "pt-BR": {
+      "name": "Importação do Calibre",
+      "description": "Traga sua biblioteca do Calibre: escolha a pasta dela, e cada livro chega com o título, os autores, a série, as etiquetas, a avaliação, a editora, os identificadores, a descrição e a capa que você organizou no Calibre. A pasta do Calibre só é lida, nunca alterada."
+    },
+    "it": {
+      "name": "Importazione da Calibre",
+      "description": "Porta qui la tua biblioteca di Calibre: scegli la sua cartella e ogni libro arriva con il titolo, gli autori, la serie, i tag, la valutazione, l’editore, gli identificatori, la descrizione e la copertina che hai curato in Calibre. La cartella di Calibre viene solo letta, mai modificata."
     }
   }
 }

@@ -60,7 +60,10 @@
           "ru": "Статей на ленту",
           "fr": "Articles par flux",
           "de": "Artikel pro Feed",
-          "es": "Artículos por fuente"
+          "es": "Artículos por fuente",
+          "ko": "피드당 글 수",
+          "pt-BR": "Artigos por feed",
+          "it": "Articoli per feed"
         }
       },
       "helperText": {
@@ -72,7 +75,10 @@
           "ru": "Сколько свежих статей каждая лента хранит как главы.",
           "fr": "Nombre d'articles récents conservés comme chapitres.",
           "de": "Wie viele der neuesten Artikel jeder Feed als Kapitel behält.",
-          "es": "Cuántos artículos recientes conserva cada fuente como capítulos."
+          "es": "Cuántos artículos recientes conserva cada fuente como capítulos.",
+          "ko": "피드마다 최신 글을 몇 개까지 장으로 둘지 정해요.",
+          "pt-BR": "Quantos dos artigos mais recentes cada feed mantém como capítulos.",
+          "it": "Quanti degli articoli più recenti ogni feed conserva come capitoli."
         }
       },
       "value": 30,
@@ -129,6 +135,27 @@
       "description": "Suscríbete a fuentes RSS/Atom y lee cada una como un libro de tu estantería: los artículos se convierten en capítulos.",
       "schedules": {
         "refresh-feeds": "Actualizar las fuentes suscritas"
+      }
+    },
+    "ko": {
+      "name": "RSS 리더",
+      "description": "RSS/Atom 피드를 구독해 책장의 책처럼 읽어요. 글 하나가 장 하나가 돼요.",
+      "schedules": {
+        "refresh-feeds": "구독 중인 피드 새로 고침"
+      }
+    },
+    "pt-BR": {
+      "name": "Leitor de RSS",
+      "description": "Assine feeds RSS/Atom e leia cada um como um livro na sua estante: os artigos viram capítulos.",
+      "schedules": {
+        "refresh-feeds": "Atualizar os feeds assinados"
+      }
+    },
+    "it": {
+      "name": "Lettore RSS",
+      "description": "Iscriviti a feed RSS/Atom e leggi ciascuno come un libro del tuo scaffale: gli articoli diventano capitoli.",
+      "schedules": {
+        "refresh-feeds": "Aggiorna i feed a cui sei iscritto"
       }
     }
   }

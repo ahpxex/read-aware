@@ -67,6 +67,27 @@
       "name": "Diccionario",
       "description": "Consulta palabras mientras lees, guárdalas y vuelve a ver las entradas completas del diccionario en una cronología con búsqueda.",
       "modelChoices": { "lookup": "Modelo del diccionario" }
+    },
+    "ko": {
+      "name": "사전",
+      "description": "읽으면서 단어를 찾아보고 저장해 두면, 검색할 수 있는 타임라인에서 사전 내용을 언제든 다시 볼 수 있어요.",
+      "modelChoices": {
+        "lookup": "사전 모델"
+      }
+    },
+    "pt-BR": {
+      "name": "Dicionário",
+      "description": "Consulte palavras enquanto lê, salve-as e reveja os verbetes completos em uma linha do tempo pesquisável.",
+      "modelChoices": {
+        "lookup": "Modelo do dicionário"
+      }
+    },
+    "it": {
+      "name": "Dizionario",
+      "description": "Cerca le parole mentre leggi, salvale e ritrova le voci complete del dizionario in una cronologia in cui puoi cercare.",
+      "modelChoices": {
+        "lookup": "Modello del dizionario"
+      }
     }
   }
 }

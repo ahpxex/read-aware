@@ -26,7 +26,10 @@
           "ru": "Единица шага",
           "fr": "Unité de progression",
           "de": "Schritteinheit",
-          "es": "Unidad de paso"
+          "es": "Unidad de paso",
+          "ko": "이동 단위",
+          "pt-BR": "Unidade de avanço",
+          "it": "Unità di avanzamento"
         }
       },
       "value": "sentence",
@@ -42,7 +45,10 @@
               "ru": "По предложениям",
               "fr": "Par phrase",
               "de": "Satzweise",
-              "es": "Por frase"
+              "es": "Por frase",
+              "ko": "문장 단위",
+              "pt-BR": "Por frase",
+              "it": "Per frase"
             }
           }
         },
@@ -57,7 +63,10 @@
               "ru": "По абзацам",
               "fr": "Par paragraphe",
               "de": "Absatzweise",
-              "es": "Por párrafo"
+              "es": "Por párrafo",
+              "ko": "문단 단위",
+              "pt-BR": "Por parágrafo",
+              "it": "Per paragrafo"
             }
           },
           "icon": "paragraph"
@@ -76,7 +85,10 @@
           "ru": "Переход по касанию",
           "fr": "Toucher pour avancer",
           "de": "Tippen zum Weitergehen",
-          "es": "Tocar para avanzar"
+          "es": "Tocar para avanzar",
+          "ko": "탭하여 다음으로",
+          "pt-BR": "Tocar para avançar",
+          "it": "Tocca per avanzare"
         }
       },
       "description": {
@@ -88,7 +100,10 @@
           "ru": "Пока навигатор включён, касание страницы делает шаг вперёд. Панели инструментов открываются кнопкой на плавающей панели.",
           "fr": "Quand le navigateur est actif, toucher la page fait avancer d’un pas. Les barres d’outils s’ouvrent depuis la barre flottante.",
           "de": "Solange der Navigator aktiv ist, springt ein Tippen auf die Seite einen Schritt weiter. Die Symbolleisten öffnen sich stattdessen über die schwebende Leiste.",
-          "es": "Con el navegador activo, tocar la página avanza un paso. Las barras de herramientas se abren desde la barra flotante."
+          "es": "Con el navegador activo, tocar la página avanza un paso. Las barras de herramientas se abren desde la barra flotante.",
+          "ko": "문장 단위 읽기가 켜져 있을 때 페이지를 탭하면 다음 단위로 넘어가요. 도구 막대는 떠 있는 바에서 열 수 있어요.",
+          "pt-BR": "Com o navegador ativo, um toque na página avança um passo. As barras de ferramentas passam a abrir pela barra flutuante.",
+          "it": "Mentre il navigatore è attivo, un tocco sulla pagina fa avanzare di un passo. Le barre degli strumenti si aprono dalla barra fluttuante."
         }
       },
       "value": true
@@ -105,7 +120,10 @@
           "ru": "Шаг по свайпу",
           "fr": "Balayer pas à pas",
           "de": "Schrittweise wischen",
-          "es": "Deslizar por pasos"
+          "es": "Deslizar por pasos",
+          "ko": "쓸어 넘겨 이동",
+          "pt-BR": "Deslizar para avançar",
+          "it": "Scorri per avanzare"
         }
       },
       "description": {
@@ -117,7 +135,10 @@
           "ru": "Пока навигатор включён, свайп или прокрутка делают один шаг вместо прокрутки страницы — один шаг за жест: вверх — следующий, вниз — предыдущий.",
           "fr": "Quand le navigateur est actif, balayer ou faire défiler avance d'un pas au lieu de faire défiler la page — un pas par geste : vers le haut pour le suivant, vers le bas pour le précédent.",
           "de": "Solange der Navigator aktiv ist, bewegt Wischen oder Scrollen einen Schritt, statt die Seite zu scrollen — genau ein Schritt pro Geste: nach oben für den nächsten, nach unten für den vorherigen.",
-          "es": "Con el navegador activo, deslizar o desplazarse mueve un paso en lugar de desplazar la página — un paso por gesto: hacia arriba para el siguiente, hacia abajo para el anterior."
+          "es": "Con el navegador activo, deslizar o desplazarse mueve un paso en lugar de desplazar la página — un paso por gesto: hacia arriba para el siguiente, hacia abajo para el anterior.",
+          "ko": "문장 단위 읽기가 켜져 있을 때 쓸어 넘기거나 스크롤하면 페이지 대신 한 단위씩 움직여요. 위로 쓸면 다음, 아래로 쓸면 이전 단위로 가요.",
+          "pt-BR": "Com o navegador ativo, deslizar ou rolar move um passo em vez de rolar a página. É um passo por gesto: deslize para cima para ir à próxima unidade e para baixo para voltar à anterior.",
+          "it": "Mentre il navigatore è attivo, scorrere sposta di un passo invece di far scorrere la pagina, un passo per gesto: verso l’alto per l’unità successiva, verso il basso per la precedente."
         }
       },
       "value": false
@@ -134,7 +155,10 @@
           "ru": "Показывать прогресс чтения",
           "fr": "Afficher la progression",
           "de": "Lesefortschritt anzeigen",
-          "es": "Mostrar el progreso de lectura"
+          "es": "Mostrar el progreso de lectura",
+          "ko": "읽기 진행률 표시",
+          "pt-BR": "Mostrar o progresso de leitura",
+          "it": "Mostra l’avanzamento della lettura"
         }
       },
       "description": {
@@ -146,7 +170,10 @@
           "ru": "Плавающая панель показывает позицию в главе, например 12 / 87.",
           "fr": "La barre flottante affiche votre position dans le chapitre, p. ex. 12 / 87.",
           "de": "Die schwebende Leiste zeigt die Position im Kapitel, z. B. 12 / 87.",
-          "es": "La barra flotante muestra tu posición en el capítulo, p. ej. 12 / 87."
+          "es": "La barra flotante muestra tu posición en el capítulo, p. ej. 12 / 87.",
+          "ko": "떠 있는 바에 장 안에서의 위치를 표시해요(예: 12 / 87).",
+          "pt-BR": "A barra flutuante mostra sua posição no capítulo, ex.: 12 / 87.",
+          "it": "La barra fluttuante mostra la tua posizione nel capitolo, ad es. 12 / 87."
         }
       },
       "value": true
@@ -163,7 +190,10 @@
           "ru": "Таймер сеанса",
           "fr": "Minuteur de session",
           "de": "Sitzungs-Timer",
-          "es": "Temporizador de sesión"
+          "es": "Temporizador de sesión",
+          "ko": "읽은 시간 재기",
+          "pt-BR": "Cronômetro da sessão",
+          "it": "Timer della sessione"
         }
       },
       "description": {
@@ -175,7 +205,10 @@
           "ru": "Считает время чтения, приостанавливаясь в фоне или после минуты без действий. Действия возобновляют отсчёт; нажатие переключает на текущее время. Каждый вход сбрасывает таймер; данные не сохраняются.",
           "fr": "Compte le temps de lecture, avec une pause en arrière-plan ou après une minute d’inactivité. Reprend à la prochaine action. Touchez pour afficher l’heure. Remis à zéro à chaque entrée ; rien n’est enregistré.",
           "de": "Zählt die Lesezeit und pausiert im Hintergrund oder nach einer Minute ohne Aktivität. Bei Aktivität läuft die Zeit weiter. Antippen zeigt die Uhrzeit. Jeder Einstieg setzt den Timer zurück; nichts wird gespeichert.",
-          "es": "Cuenta el tiempo de lectura y se pausa en segundo plano o tras un minuto sin actividad. Se reanuda al interactuar. Toca para ver la hora actual. Se reinicia en cada entrada; no se guarda nada."
+          "es": "Cuenta el tiempo de lectura y se pausa en segundo plano o tras un minuto sin actividad. Se reanuda al interactuar. Toca para ver la hora actual. Se reinicia en cada entrada; no se guarda nada.",
+          "ko": "실제로 읽은 시간을 재요. 앱이 백그라운드에 있거나 1분 동안 움직임이 없으면 멈춰요. 탭하면 현재 시각으로 바뀌어요. 들어올 때마다 처음부터 다시 재고, 기록은 저장하지 않아요.",
+          "pt-BR": "Conta o tempo de leitura ativo e pausa em segundo plano ou depois de um minuto sem atividade. Toque para mudar para a hora atual. Recomeça a cada entrada; nada é salvo.",
+          "it": "Conta il tempo di lettura attiva e si ferma quando l’app è in background o dopo un minuto di inattività. Tocca per vedere l’ora attuale. Riparte da zero ogni volta; non viene salvato nulla."
         }
       },
       "value": true
@@ -209,6 +242,18 @@
     "es": {
       "name": "Lectura por frases",
       "description": "Lee libros de diseño adaptable frase a frase o párrafo a párrafo, con enfoque guiado y controles de avance."
+    },
+    "ko": {
+      "name": "문장 단위 읽기",
+      "description": "리플로우 책을 한 번에 한 문장이나 한 문단씩 읽어요. 지금 읽는 곳을 또렷이 보여 주고, 앞뒤로 한 단위씩 옮겨 갈 수 있어요."
+    },
+    "pt-BR": {
+      "name": "Leitura por frase",
+      "description": "Leia livros de layout ajustável uma frase ou um parágrafo por vez, com foco guiado e controles de avanço."
+    },
+    "it": {
+      "name": "Lettura per frase",
+      "description": "Leggi i libri a layout fluido una frase o un paragrafo alla volta, con un punto di attenzione guidato e i comandi per avanzare."
     }
   }
 }

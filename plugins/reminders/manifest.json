@@ -79,6 +79,18 @@
     "es": {
       "name": "Recordatorios",
       "description": "Los recordatorios que creas, o que le pides al asistente, suenan como notificación o alarma en cada uno de tus dispositivos, y las notificaciones de lectura resumen tu día y tu semana. Si desactivas este complemento, este dispositivo deja de sonar; tus recordatorios se conservan."
+    },
+    "ko": {
+      "name": "알림",
+      "description": "직접 설정하거나 어시스턴트에게 부탁한 알림이 각 기기에서 알림 메시지나 알람으로 울리고, 독서 알림 메시지가 하루와 한 주의 독서를 정리해 줘요. 이 플러그인을 끄면 이 기기에서는 더 이상 울리지 않지만, 만들어 둔 알림은 그대로 남아요."
+    },
+    "pt-BR": {
+      "name": "Lembretes",
+      "description": "Os lembretes que você cria, ou pede ao assistente, tocam como notificação ou alarme em cada um dos seus dispositivos, e as notificações de leitura resumem seu dia e sua semana. Se você desativar este plugin, este dispositivo para de tocar; seus lembretes continuam salvos."
+    },
+    "it": {
+      "name": "Promemoria",
+      "description": "I promemoria che imposti, o che chiedi all’assistente, suonano come notifiche o sveglie su ciascuno dei tuoi dispositivi, e le notifiche di lettura riassumono la tua giornata e la tua settimana. Se disattivi questo plugin, questo dispositivo smette di suonare; i tuoi promemoria restano."
     }
   }
 }

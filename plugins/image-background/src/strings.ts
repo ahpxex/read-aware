@@ -18,6 +18,9 @@ export const STRINGS = {
     fr: "Image de fond",
     de: "Hintergrundbild",
     es: "Imagen de fondo",
+    ko: "이미지 배경",
+    "pt-BR": "Imagem de fundo",
+    it: "Immagine di sfondo",
   },
   themeName: {
     default: "Theme name",
@@ -28,6 +31,9 @@ export const STRINGS = {
     fr: "Nom du thème",
     de: "Name des Designs",
     es: "Nombre del tema",
+    ko: "테마 이름",
+    "pt-BR": "Nome do tema",
+    it: "Nome del tema",
   },
   baseTheme: {
     default: "Base theme",
@@ -38,6 +44,9 @@ export const STRINGS = {
     fr: "Thème de base",
     de: "Basisdesign",
     es: "Tema base",
+    ko: "기본 테마",
+    "pt-BR": "Tema base",
+    it: "Tema di base",
   },
   baseThemeHelp: {
     default: "Saves a copy of the base colors and typography; later changes to the base will not overwrite it.",
@@ -48,6 +57,9 @@ export const STRINGS = {
     fr: "Enregistre une copie des couleurs et de la typographie du thème de base ; ses modifications ultérieures ne l’écraseront pas.",
     de: "Speichert eine Kopie der Farben und der Typografie des Basisdesigns; spätere Änderungen daran überschreiben sie nicht.",
     es: "Guarda una copia de los colores y la tipografía del tema base; los cambios posteriores en él no la sobrescribirán.",
+    ko: "기본 테마의 색과 글자 모양을 복사해 저장해요. 나중에 기본 테마가 바뀌어도 이 테마는 그대로예요.",
+    "pt-BR": "Salva uma cópia das cores e da tipografia do tema base; mudanças posteriores nele não alteram a cópia.",
+    it: "Salva una copia dei colori e della tipografia del tema di base; le sue modifiche successive non la sovrascriveranno.",
   },
   opacityField: {
     default: "Image opacity (%)",
@@ -58,6 +70,9 @@ export const STRINGS = {
     fr: "Opacité de l’image (%)",
     de: "Deckkraft des Bildes (%)",
     es: "Opacidad de la imagen (%)",
+    ko: "이미지 불투명도(%)",
+    "pt-BR": "Opacidade da imagem (%)",
+    it: "Opacità dell’immagine (%)",
   },
   opacityHelp: {
     default: "0 hides the image; 100 shows it fully.",
@@ -68,6 +83,9 @@ export const STRINGS = {
     fr: "0 masque l’image ; 100 l’affiche entièrement.",
     de: "0 blendet das Bild aus, 100 zeigt es vollständig.",
     es: "0 oculta la imagen; 100 la muestra por completo.",
+    ko: "0이면 이미지가 보이지 않고, 100이면 온전히 보여요.",
+    "pt-BR": "0 oculta a imagem; 100 a mostra por completo.",
+    it: "0 nasconde l’immagine; 100 la mostra per intero.",
   },
   dimField: {
     default: "Dimming (%)",
@@ -78,6 +96,9 @@ export const STRINGS = {
     fr: "Assombrissement (%)",
     de: "Abdunkelung (%)",
     es: "Oscurecimiento (%)",
+    ko: "어둡기(%)",
+    "pt-BR": "Escurecimento (%)",
+    it: "Oscuramento (%)",
   },
   dimHelp: {
     default: "0 leaves the image as is; higher values darken it.",
@@ -88,6 +109,9 @@ export const STRINGS = {
     fr: "0 laisse l’image telle quelle ; plus la valeur est élevée, plus elle s’assombrit.",
     de: "0 lässt das Bild unverändert; höhere Werte dunkeln es ab.",
     es: "0 deja la imagen tal cual; los valores más altos la oscurecen.",
+    ko: "0이면 이미지 그대로이고, 값이 클수록 어두워져요.",
+    "pt-BR": "0 deixa a imagem como está; valores maiores a escurecem.",
+    it: "0 lascia l’immagine com’è; valori più alti la scuriscono.",
   },
   nameInvalid: {
     default: "Enter a name of 1–80 characters",
@@ -98,6 +122,9 @@ export const STRINGS = {
     fr: "Saisissez un nom de 1 à 80 caractères",
     de: "Gib einen Namen mit 1–80 Zeichen ein",
     es: "Escribe un nombre de 1 a 80 caracteres",
+    ko: "이름을 1~80자로 입력해 주세요",
+    "pt-BR": "Digite um nome de 1 a 80 caracteres",
+    it: "Inserisci un nome da 1 a 80 caratteri",
   },
   nameTaken: {
     default: "A theme with this name already exists",
@@ -108,6 +135,9 @@ export const STRINGS = {
     fr: "Un thème porte déjà ce nom",
     de: "Ein Design mit diesem Namen gibt es bereits",
     es: "Ya existe un tema con este nombre",
+    ko: "이미 있는 테마 이름이에요",
+    "pt-BR": "Já existe um tema com este nome",
+    it: "Esiste già un tema con questo nome",
   },
   baseMissing: {
     default: "Select a base theme",
@@ -118,6 +148,9 @@ export const STRINGS = {
     fr: "Choisissez un thème de base",
     de: "Wähle ein Basisdesign",
     es: "Elige un tema base",
+    ko: "기본 테마를 선택해 주세요",
+    "pt-BR": "Escolha um tema base",
+    it: "Seleziona un tema di base",
   },
   valueRange: {
     default: "Enter a value from 0 to 100",
@@ -128,6 +161,9 @@ export const STRINGS = {
     fr: "Saisissez une valeur entre 0 et 100",
     de: "Gib einen Wert von 0 bis 100 ein",
     es: "Escribe un valor de 0 a 100",
+    ko: "0부터 100까지의 값을 입력해 주세요",
+    "pt-BR": "Digite um valor de 0 a 100",
+    it: "Inserisci un valore da 0 a 100",
   },
   editTheme: {
     default: "Edit theme",
@@ -138,6 +174,9 @@ export const STRINGS = {
     fr: "Modifier le thème",
     de: "Design bearbeiten",
     es: "Editar tema",
+    ko: "테마 편집",
+    "pt-BR": "Editar tema",
+    it: "Modifica tema",
   },
   save: {
     default: "Save",
@@ -148,6 +187,9 @@ export const STRINGS = {
     fr: "Enregistrer",
     de: "Speichern",
     es: "Guardar",
+    ko: "저장",
+    "pt-BR": "Salvar",
+    it: "Salva",
   },
   themeSaved: {
     default: "Theme saved",
@@ -158,6 +200,9 @@ export const STRINGS = {
     fr: "Thème enregistré",
     de: "Design gespeichert",
     es: "Tema guardado",
+    ko: "테마를 저장했어요",
+    "pt-BR": "Tema salvo",
+    it: "Tema salvato",
   },
   savedSelectAbove: {
     default: "Saved. Select this theme under Page color above.",
@@ -168,6 +213,9 @@ export const STRINGS = {
     fr: "Enregistré. Choisissez ce thème ci-dessus dans Couleur de la page.",
     de: "Gespeichert. Wähle dieses Design oben unter „Seitenfarbe“.",
     es: "Guardado. Elige este tema arriba en «Color de página».",
+    ko: "저장했어요. 위의 ‘페이지 색’에서 이 테마를 선택해 주세요.",
+    "pt-BR": "Salvo. Escolha este tema acima, em “Cor da página”.",
+    it: "Salvato. Scegli questo tema qui sopra, in “Colore della pagina”.",
   },
   newImageTheme: {
     default: "New image theme",
@@ -178,6 +226,9 @@ export const STRINGS = {
     fr: "Nouveau thème avec image",
     de: "Neues Bilddesign",
     es: "Nuevo tema con imagen",
+    ko: "새 이미지 테마",
+    "pt-BR": "Novo tema com imagem",
+    it: "Nuovo tema con immagine",
   },
   imageOpacity: {
     default: "Image opacity",
@@ -188,6 +239,9 @@ export const STRINGS = {
     fr: "Opacité de l’image",
     de: "Deckkraft des Bildes",
     es: "Opacidad de la imagen",
+    ko: "이미지 불투명도",
+    "pt-BR": "Opacidade da imagem",
+    it: "Opacità dell’immagine",
   },
   dimming: {
     default: "Dimming",
@@ -198,6 +252,9 @@ export const STRINGS = {
     fr: "Assombrissement",
     de: "Abdunkelung",
     es: "Oscurecimiento",
+    ko: "어둡기",
+    "pt-BR": "Escurecimento",
+    it: "Oscuramento",
   },
   imageFile: {
     default: "Image file",
@@ -208,6 +265,9 @@ export const STRINGS = {
     fr: "Fichier image",
     de: "Bilddatei",
     es: "Archivo de imagen",
+    ko: "이미지 파일",
+    "pt-BR": "Arquivo de imagem",
+    it: "File immagine",
   },
   deleteTheme: {
     default: "Delete theme",
@@ -218,6 +278,9 @@ export const STRINGS = {
     fr: "Supprimer le thème",
     de: "Design löschen",
     es: "Eliminar tema",
+    ko: "테마 삭제",
+    "pt-BR": "Excluir tema",
+    it: "Elimina tema",
   },
   themeDeleted: {
     default: "Theme deleted",
@@ -228,6 +291,9 @@ export const STRINGS = {
     fr: "Thème supprimé",
     de: "Design gelöscht",
     es: "Tema eliminado",
+    ko: "테마를 삭제했어요",
+    "pt-BR": "Tema excluído",
+    it: "Tema eliminato",
   },
   replaceImage: {
     default: "Replace image",
@@ -238,6 +304,9 @@ export const STRINGS = {
     fr: "Remplacer l’image",
     de: "Bild ersetzen",
     es: "Cambiar imagen",
+    ko: "이미지 바꾸기",
+    "pt-BR": "Trocar imagem",
+    it: "Sostituisci immagine",
   },
   auto: {
     default: "Auto",
@@ -248,6 +317,9 @@ export const STRINGS = {
     fr: "Auto",
     de: "Auto",
     es: "Automático",
+    ko: "자동",
+    "pt-BR": "Automática",
+    it: "Automatico",
   },
   currentUnavailable: {
     default: "Current theme (unavailable)",
@@ -258,6 +330,9 @@ export const STRINGS = {
     fr: "Thème actuel (indisponible)",
     de: "Aktuelles Design (nicht verfügbar)",
     es: "Tema actual (no disponible)",
+    ko: "현재 테마(사용할 수 없음)",
+    "pt-BR": "Tema atual (indisponível)",
+    it: "Tema attuale (non disponibile)",
   },
   pageColor: {
     default: "Page color",
@@ -268,6 +343,9 @@ export const STRINGS = {
     fr: "Couleur de la page",
     de: "Seitenfarbe",
     es: "Color de página",
+    ko: "페이지 색",
+    "pt-BR": "Cor da página",
+    it: "Colore della pagina",
   },
   pageColorHelp: {
     default: "Same as Page Color in Reading settings. Auto follows the app theme.",
@@ -278,6 +356,9 @@ export const STRINGS = {
     fr: "Identique à Couleur de la page dans les réglages Lecture. Auto suit le thème de l’application.",
     de: "Dasselbe wie „Seitenfarbe“ in den Einstellungen unter „Lesen“. „Auto“ folgt dem App-Design.",
     es: "Es el mismo ajuste que «Color de página» en Lectura. «Automático» sigue el tema de la app.",
+    ko: "‘읽기’ 설정의 ‘페이지 색’과 같아요. ‘자동’은 앱 테마를 따라요.",
+    "pt-BR": "É a mesma opção “Cor da página” das configurações de Leitura. “Automática” segue o tema do app.",
+    it: "È lo stesso “Colore della pagina” delle impostazioni di Lettura. Automatico segue il tema dell’app.",
   },
   imageThemes: {
     default: "Image themes",
@@ -288,6 +369,9 @@ export const STRINGS = {
     fr: "Thèmes avec image",
     de: "Bilddesigns",
     es: "Temas con imagen",
+    ko: "이미지 테마",
+    "pt-BR": "Temas com imagem",
+    it: "Temi con immagine",
   },
   newTheme: {
     default: "New theme",
@@ -298,6 +382,9 @@ export const STRINGS = {
     fr: "Nouveau thème",
     de: "Neues Design",
     es: "Nuevo tema",
+    ko: "새 테마",
+    "pt-BR": "Novo tema",
+    it: "Nuovo tema",
   },
   opacityValue: {
     default: "Opacity {value}",
@@ -308,6 +395,9 @@ export const STRINGS = {
     fr: "Opacité {value}",
     de: "Deckkraft {value}",
     es: "Opacidad {value}",
+    ko: "불투명도 {value}",
+    "pt-BR": "Opacidade {value}",
+    it: "Opacità {value}",
   },
   dimValue: {
     default: "Dimming {value}",
@@ -318,6 +408,9 @@ export const STRINGS = {
     fr: "Assombrissement {value}",
     de: "Abdunkelung {value}",
     es: "Oscurecimiento {value}",
+    ko: "어둡기 {value}",
+    "pt-BR": "Escurecimento {value}",
+    it: "Oscuramento {value}",
   },
   inUse: {
     default: "In use",
@@ -328,6 +421,9 @@ export const STRINGS = {
     fr: "Utilisé",
     de: "Aktiv",
     es: "En uso",
+    ko: "사용 중",
+    "pt-BR": "Em uso",
+    it: "In uso",
   },
   empty: {
     default: "No image themes yet. Create one, then select it under Page color above.",
@@ -338,6 +434,9 @@ export const STRINGS = {
     fr: "Aucun thème avec image pour l’instant. Créez-en un, puis choisissez-le ci-dessus dans Couleur de la page.",
     de: "Noch keine Bilddesigns. Erstelle eins und wähle es dann oben unter „Seitenfarbe“.",
     es: "Aún no hay temas con imagen. Crea uno y elígelo arriba en «Color de página».",
+    ko: "아직 이미지 테마가 없어요. 테마를 만든 뒤 위의 ‘페이지 색’에서 선택해 주세요.",
+    "pt-BR": "Nenhum tema com imagem ainda. Crie um e escolha-o acima, em “Cor da página”.",
+    it: "Ancora nessun tema con immagine. Creane uno, poi sceglilo qui sopra in “Colore della pagina”.",
   },
 } satisfies Record<string, Localized>;
 

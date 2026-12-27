@@ -16,6 +16,10 @@ export const STRINGS = {
     fr: "Désabonnement en attente. L’ouverture et l’actualisation sont suspendues jusqu’à la fin de la suppression enregistrée. Réessayer ne recrée pas le livre.",
     de: "Abbestellung ausstehend. Öffnen und Aktualisieren sind bis zum Abschluss der gespeicherten Löschung gesperrt. Ein neuer Versuch erstellt das Buch nicht erneut.",
     es: "Baja pendiente. La apertura y actualización están pausadas hasta terminar la eliminación guardada. Reintentar no vuelve a crear el libro.",
+    ko: "구독 취소가 아직 끝나지 않았어요. 완료될 때까지 열거나 새로 고칠 수 없어요. 책을 다시 만들지 않고도 취소를 다시 시도할 수 있어요.",
+    "pt-BR":
+      "O cancelamento desta assinatura está pendente. Não é possível abri-la nem atualizá-la até a remoção salva terminar. Você pode tentar de novo sem recriar o livro.",
+    it: "L’iscrizione è in fase di annullamento. Non puoi aprire o aggiornare il feed finché la rimozione non è completata. Puoi riprovare senza che il libro venga ricreato.",
   },
   finishRemoval: {
     default: "Finish unsubscribe",
@@ -26,6 +30,9 @@ export const STRINGS = {
     fr: "Terminer le désabonnement",
     de: "Abbestellung abschließen",
     es: "Completar baja",
+    ko: "구독 취소 마치기",
+    "pt-BR": "Concluir cancelamento",
+    it: "Completa l’annullamento",
   },
   chooseOpmlFile: {
     default: "Choose OPML file",
@@ -36,6 +43,9 @@ export const STRINGS = {
     fr: "Choisir un fichier OPML",
     de: "OPML-Datei auswählen",
     es: "Elegir archivo OPML",
+    ko: "OPML 파일 선택",
+    "pt-BR": "Escolher arquivo OPML",
+    it: "Scegli file OPML",
   },
   importNext: {
     default: "Import next batch",
@@ -46,6 +56,9 @@ export const STRINGS = {
     fr: "Importer le lot suivant",
     de: "Nächsten Stapel importieren",
     es: "Importar el siguiente lote",
+    ko: "다음 묶음 가져오기",
+    "pt-BR": "Importar próximo lote",
+    it: "Importa il gruppo successivo",
   },
   subscriptions: {
     default: "Subscriptions",
@@ -56,6 +69,9 @@ export const STRINGS = {
     fr: "Abonnements",
     de: "Abonnements",
     es: "Suscripciones",
+    ko: "구독",
+    "pt-BR": "Assinaturas",
+    it: "Iscrizioni",
   },
   importAdded: {
     default: "Added",
@@ -66,6 +82,9 @@ export const STRINGS = {
     fr: "Ajouté",
     de: "Hinzugefügt",
     es: "Añadido",
+    ko: "추가됨",
+    "pt-BR": "Adicionado",
+    it: "Aggiunto",
   },
   importFailed: {
     default: "Failed",
@@ -76,6 +95,9 @@ export const STRINGS = {
     fr: "Échec",
     de: "Fehlgeschlagen",
     es: "Error",
+    ko: "실패",
+    "pt-BR": "Falhou",
+    it: "Non riuscito",
   },
   pendingPublication: {
     default: "Source update notification is pending. Refresh this subscription to retry.",
@@ -86,6 +108,9 @@ export const STRINGS = {
     fr: "La notification de mise à jour est en attente. Actualisez cet abonnement pour réessayer.",
     de: "Die Quellenbenachrichtigung steht aus. Aktualisieren Sie das Abonnement erneut.",
     es: "La notificación de actualización está pendiente. Actualiza esta suscripción para reintentar.",
+    ko: "피드가 업데이트된 내용이 아직 책에 반영되지 않았어요. 이 구독을 새로 고치면 다시 시도해요.",
+    "pt-BR": "O aviso de atualização do conteúdo está pendente. Atualize esta assinatura para tentar de novo.",
+    it: "La notifica di aggiornamento della fonte è in sospeso. Aggiorna questa iscrizione per riprovare.",
   },
   importSummary: {
     default: "{from}-{to} of {total}: {added} added, {existing} already subscribed, {failed} failed",
@@ -96,6 +121,9 @@ export const STRINGS = {
     fr: "{from}-{to} sur {total} : {added} ajoutés, {existing} déjà abonnés, {failed} échecs",
     de: "{from}-{to} von {total}: {added} hinzugefügt, {existing} bereits abonniert, {failed} fehlgeschlagen",
     es: "{from}-{to} de {total}: {added} añadidos, {existing} ya suscritos, {failed} errores",
+    ko: "{total}개 중 {from}-{to}: {added}개 추가, {existing}개 이미 구독 중, {failed}개 실패",
+    "pt-BR": "{from}-{to} de {total}: {added} adicionados, {existing} já assinados, {failed} com falha",
+    it: "{from}-{to} di {total}: {added} aggiunti, {existing} già presenti, {failed} non riusciti",
   },
   addFeed: {
     default: "Add feed",
@@ -106,6 +134,9 @@ export const STRINGS = {
     fr: "Ajouter un flux",
     de: "Feed hinzufügen",
     es: "Añadir fuente",
+    ko: "피드 추가",
+    "pt-BR": "Adicionar feed",
+    it: "Aggiungi feed",
   },
   importOpml: {
     default: "Import OPML",
@@ -116,6 +147,9 @@ export const STRINGS = {
     fr: "Importer un OPML",
     de: "OPML importieren",
     es: "Importar OPML",
+    ko: "OPML 가져오기",
+    "pt-BR": "Importar OPML",
+    it: "Importa OPML",
   },
   refreshAll: {
     default: "Refresh all",
@@ -126,6 +160,9 @@ export const STRINGS = {
     fr: "Tout actualiser",
     de: "Alle aktualisieren",
     es: "Actualizar todo",
+    ko: "모두 새로 고침",
+    "pt-BR": "Atualizar tudo",
+    it: "Aggiorna tutto",
   },
   feedUrlLabel: {
     default: "Feed URL",
@@ -136,6 +173,9 @@ export const STRINGS = {
     fr: "URL du flux",
     de: "Feed-URL",
     es: "URL de la fuente",
+    ko: "피드 URL",
+    "pt-BR": "URL do feed",
+    it: "URL del feed",
   },
   addFeedHelper: {
     default: "RSS and Atom feeds are read as books on your shelf — articles become chapters.",
@@ -146,6 +186,9 @@ export const STRINGS = {
     fr: "Les flux RSS et Atom se lisent comme des livres — les articles deviennent des chapitres.",
     de: "RSS- und Atom-Feeds werden wie Bücher gelesen — Artikel werden zu Kapiteln.",
     es: "Las fuentes RSS y Atom se leen como libros: los artículos se vuelven capítulos.",
+    ko: "RSS와 Atom 피드를 책장의 책처럼 읽어요. 글 하나가 장 하나가 돼요.",
+    "pt-BR": "Os feeds RSS e Atom são lidos como livros na sua estante: os artigos viram capítulos.",
+    it: "I feed RSS e Atom si leggono come libri del tuo scaffale: gli articoli diventano capitoli.",
   },
   subscribe: {
     default: "Subscribe",
@@ -156,6 +199,9 @@ export const STRINGS = {
     fr: "S'abonner",
     de: "Abonnieren",
     es: "Suscribirse",
+    ko: "구독",
+    "pt-BR": "Assinar",
+    it: "Iscriviti",
   },
   opmlHelper: {
     default: "Paste the OPML export from your previous feed reader.",
@@ -166,6 +212,9 @@ export const STRINGS = {
     fr: "Collez l'export OPML de votre ancien lecteur.",
     de: "Fügen Sie den OPML-Export Ihres bisherigen Readers ein.",
     es: "Pega el OPML exportado de tu lector anterior.",
+    ko: "전에 쓰던 피드 리더에서 내보낸 OPML을 붙여 넣어 주세요.",
+    "pt-BR": "Cole o OPML exportado do seu leitor de feeds anterior.",
+    it: "Incolla l’esportazione OPML del tuo lettore di feed precedente.",
   },
   importAction: {
     default: "Import",
@@ -176,6 +225,9 @@ export const STRINGS = {
     fr: "Importer",
     de: "Importieren",
     es: "Importar",
+    ko: "가져오기",
+    "pt-BR": "Importar",
+    it: "Importa",
   },
   searchSubscriptions: {
     default: "Search subscriptions",
@@ -186,6 +238,9 @@ export const STRINGS = {
     fr: "Rechercher un abonnement",
     de: "Abos durchsuchen",
     es: "Buscar suscripciones",
+    ko: "구독 검색",
+    "pt-BR": "Buscar assinaturas",
+    it: "Cerca tra le iscrizioni",
   },
   searchArticles: {
     default: "Search articles",
@@ -196,6 +251,9 @@ export const STRINGS = {
     fr: "Rechercher un article",
     de: "Artikel durchsuchen",
     es: "Buscar artículos",
+    ko: "글 검색",
+    "pt-BR": "Buscar artigos",
+    it: "Cerca tra gli articoli",
   },
   emptySubscriptions: {
     default: "No subscriptions yet — add your first feed.",
@@ -206,6 +264,9 @@ export const STRINGS = {
     fr: "Aucun abonnement — ajoutez votre premier flux.",
     de: "Noch keine Abos — fügen Sie Ihren ersten Feed hinzu.",
     es: "Aún no hay suscripciones: añade tu primera fuente.",
+    ko: "아직 구독이 없어요. 첫 피드를 추가해 보세요.",
+    "pt-BR": "Nenhuma assinatura ainda. Adicione seu primeiro feed.",
+    it: "Ancora nessuna iscrizione: aggiungi il tuo primo feed.",
   },
   emptyArticles: {
     default: "No articles yet — refresh to load them.",
@@ -216,6 +277,9 @@ export const STRINGS = {
     fr: "Pas encore d'articles — actualisez pour les charger.",
     de: "Noch keine Artikel — zum Laden aktualisieren.",
     es: "Aún no hay artículos: actualiza para cargarlos.",
+    ko: "아직 글이 없어요. 새로 고치면 불러와요.",
+    "pt-BR": "Nenhum artigo ainda. Atualize para carregá-los.",
+    it: "Ancora nessun articolo: aggiorna per caricarli.",
   },
   openAsBook: {
     default: "Open as book",
@@ -226,6 +290,9 @@ export const STRINGS = {
     fr: "Ouvrir comme livre",
     de: "Als Buch öffnen",
     es: "Abrir como libro",
+    ko: "책으로 열기",
+    "pt-BR": "Abrir como livro",
+    it: "Apri come libro",
   },
   refresh: {
     default: "Refresh",
@@ -236,6 +303,9 @@ export const STRINGS = {
     fr: "Actualiser",
     de: "Aktualisieren",
     es: "Actualizar",
+    ko: "새로 고침",
+    "pt-BR": "Atualizar",
+    it: "Aggiorna",
   },
   unsubscribe: {
     default: "Unsubscribe",
@@ -246,6 +316,9 @@ export const STRINGS = {
     fr: "Se désabonner",
     de: "Abbestellen",
     es: "Cancelar suscripción",
+    ko: "구독 취소",
+    "pt-BR": "Cancelar assinatura",
+    it: "Annulla iscrizione",
   },
   metaFeed: {
     default: "Feed",
@@ -256,6 +329,9 @@ export const STRINGS = {
     fr: "Flux",
     de: "Feed",
     es: "Fuente",
+    ko: "피드",
+    "pt-BR": "Feed",
+    it: "Feed",
   },
   metaUpdated: {
     default: "Updated",
@@ -266,6 +342,9 @@ export const STRINGS = {
     fr: "Mis à jour",
     de: "Aktualisiert",
     es: "Actualizado",
+    ko: "업데이트",
+    "pt-BR": "Atualizado",
+    it: "Aggiornato",
   },
   metaArticles: {
     default: "Articles",
@@ -276,6 +355,9 @@ export const STRINGS = {
     fr: "Articles",
     de: "Artikel",
     es: "Artículos",
+    ko: "글",
+    "pt-BR": "Artigos",
+    it: "Articoli",
   },
   subscribedTo: {
     default: "Subscribed to “{title}”",
@@ -286,6 +368,9 @@ export const STRINGS = {
     fr: "Abonné à « {title} »",
     de: "„{title}“ abonniert",
     es: "Suscrito a «{title}»",
+    ko: "“{title}” 구독을 시작했어요",
+    "pt-BR": "Você assinou “{title}”",
+    it: "Iscrizione a “{title}” attivata",
   },
   unsubscribedFrom: {
     default: "Unsubscribed “{title}”",
@@ -296,6 +381,9 @@ export const STRINGS = {
     fr: "Désabonné de « {title} »",
     de: "„{title}“ abbestellt",
     es: "Suscripción a «{title}» cancelada",
+    ko: "“{title}” 구독을 취소했어요",
+    "pt-BR": "A assinatura de “{title}” foi cancelada",
+    it: "Iscrizione a “{title}” annullata",
   },
   feedRefreshed: {
     default: "Feed refreshed",
@@ -306,6 +394,9 @@ export const STRINGS = {
     fr: "Flux actualisé",
     de: "Feed aktualisiert",
     es: "Fuente actualizada",
+    ko: "피드를 새로 고쳤어요",
+    "pt-BR": "Feed atualizado",
+    it: "Feed aggiornato",
   },
   /** `{added}` of `{total}` OPML entries imported. */
   importedFeeds: {
@@ -317,6 +408,9 @@ export const STRINGS = {
     fr: "{added} flux importés sur {total}",
     de: "{added} von {total} Feeds importiert",
     es: "Importadas {added} de {total} fuentes",
+    ko: "피드 {total}개 중 {added}개를 가져왔어요",
+    "pt-BR": "{added} de {total} feeds importados",
+    it: "Feed importati: {added} di {total}",
   },
   invalidUrl: {
     default: "Enter a valid http(s) feed URL",
@@ -327,6 +421,9 @@ export const STRINGS = {
     fr: "Saisissez une URL de flux http(s) valide",
     de: "Eine gültige http(s)-Feed-URL eingeben",
     es: "Introduce una URL http(s) válida",
+    ko: "올바른 http(s) 피드 URL을 입력해 주세요",
+    "pt-BR": "Digite uma URL de feed http(s) válida",
+    it: "Inserisci un URL di feed http(s) valido",
   },
   alreadySubscribed: {
     default: "Already subscribed",
@@ -337,6 +434,9 @@ export const STRINGS = {
     fr: "Déjà abonné",
     de: "Bereits abonniert",
     es: "Ya estás suscrito",
+    ko: "이미 구독 중이에요",
+    "pt-BR": "Você já assina este feed",
+    it: "Iscrizione già presente",
   },
   pasteOpml: {
     default: "Paste OPML XML first",
@@ -347,6 +447,9 @@ export const STRINGS = {
     fr: "Collez d'abord le XML OPML",
     de: "Zuerst OPML-XML einfügen",
     es: "Pega primero el XML OPML",
+    ko: "먼저 OPML XML을 붙여 넣어 주세요",
+    "pt-BR": "Primeiro cole o XML do OPML",
+    it: "Prima incolla l’XML OPML",
   },
   noUrlsInOpml: {
     default: "No feed URLs found in this OPML",
@@ -357,6 +460,9 @@ export const STRINGS = {
     fr: "Aucune URL de flux dans cet OPML",
     de: "Keine Feed-URLs in diesem OPML gefunden",
     es: "No hay URLs de fuentes en este OPML",
+    ko: "이 OPML에는 피드 URL이 없어요",
+    "pt-BR": "Nenhuma URL de feed encontrada neste OPML",
+    it: "Nessun URL di feed trovato in questo OPML",
   },
   // Registration-time titles and agent tool labels: passed to the host as
   // whole bundles (`localized`) so they follow a later language switch.
@@ -369,6 +475,9 @@ export const STRINGS = {
     fr: "Flux RSS",
     de: "RSS-Feeds",
     es: "Fuentes RSS",
+    ko: "RSS 피드",
+    "pt-BR": "Feeds RSS",
+    it: "Feed RSS",
   },
   commandTitle: {
     default: "RSS: subscriptions",
@@ -379,6 +488,9 @@ export const STRINGS = {
     fr: "RSS : abonnements",
     de: "RSS: Abonnements",
     es: "RSS: suscripciones",
+    ko: "RSS: 구독",
+    "pt-BR": "RSS: assinaturas",
+    it: "RSS: iscrizioni",
   },
   toolStoredData: {
     default: "RSS stored data",
@@ -389,6 +501,9 @@ export const STRINGS = {
     fr: "Données RSS stockées",
     de: "Gespeicherte RSS-Daten",
     es: "Datos de RSS almacenados",
+    ko: "RSS 저장된 데이터",
+    "pt-BR": "Dados armazenados do RSS",
+    it: "Dati RSS salvati",
   },
   toolUnsubscribe: {
     default: "Unsubscribe from RSS",
@@ -399,6 +514,9 @@ export const STRINGS = {
     fr: "Se désabonner d’un flux RSS",
     de: "RSS abbestellen",
     es: "Cancelar suscripción RSS",
+    ko: "RSS 구독 취소",
+    "pt-BR": "Cancelar assinatura de RSS",
+    it: "Annulla un’iscrizione RSS",
   },
   toolListFeeds: {
     default: "RSS subscriptions",
@@ -409,6 +527,9 @@ export const STRINGS = {
     fr: "Abonnements RSS",
     de: "RSS-Abonnements",
     es: "Suscripciones RSS",
+    ko: "RSS 구독 목록",
+    "pt-BR": "Assinaturas de RSS",
+    it: "Iscrizioni RSS",
   },
   toolSubscribe: {
     default: "Subscribe to RSS",
@@ -419,6 +540,9 @@ export const STRINGS = {
     fr: "S’abonner à un flux RSS",
     de: "RSS abonnieren",
     es: "Suscribirse a RSS",
+    ko: "RSS 구독",
+    "pt-BR": "Assinar RSS",
+    it: "Iscriviti a un feed RSS",
   },
   toolRefresh: {
     default: "Refresh RSS feed",
@@ -429,6 +553,9 @@ export const STRINGS = {
     fr: "Actualiser un flux RSS",
     de: "RSS-Feed aktualisieren",
     es: "Actualizar fuente RSS",
+    ko: "RSS 피드 새로 고침",
+    "pt-BR": "Atualizar feed RSS",
+    it: "Aggiorna un feed RSS",
   },
   // Chrome inside the generated book (article content itself is the feed's).
   readOnWeb: {
@@ -440,6 +567,9 @@ export const STRINGS = {
     fr: "Lire sur le web",
     de: "Im Web lesen",
     es: "Leer en la web",
+    ko: "웹에서 읽기",
+    "pt-BR": "Ler na web",
+    it: "Leggi sul web",
   },
   /** `{n}` — 1-based position of an article the feed left untitled. */
   untitledArticle: {
@@ -451,6 +581,9 @@ export const STRINGS = {
     fr: "Article {n}",
     de: "Artikel {n}",
     es: "Artículo {n}",
+    ko: "글 {n}",
+    "pt-BR": "Artigo {n}",
+    it: "Articolo {n}",
   },
   noContent: {
     default: "(no content in feed)",
@@ -461,6 +594,9 @@ export const STRINGS = {
     fr: "(aucun contenu dans le flux)",
     de: "(kein Inhalt im Feed)",
     es: "(sin contenido en la fuente)",
+    ko: "(피드에 내용 없음)",
+    "pt-BR": "(sem conteúdo no feed)",
+    it: "(nessun contenuto nel feed)",
   },
 } satisfies Record<string, Localized>;
 
@@ -483,6 +619,9 @@ export const COUNTS = {
     fr: { one: "{n} article", other: "{n} articles" },
     de: { other: "{n} Artikel" },
     es: { one: "{n} artículo", other: "{n} artículos" },
+    ko: { other: "글 {n}개" },
+    "pt-BR": { one: "{n} artigo", other: "{n} artigos" },
+    it: { one: "{n} articolo", many: "{n} di articoli", other: "{n} articoli" },
   },
   /** `{n}` — every feed refreshed; counted by `{n}`. */
   refreshedAll: {
@@ -499,6 +638,9 @@ export const COUNTS = {
     fr: { one: "{n} flux actualisé", other: "{n} flux actualisés" },
     de: { one: "{n} Feed aktualisiert", other: "{n} Feeds aktualisiert" },
     es: { one: "{n} fuente actualizada", other: "{n} fuentes actualizadas" },
+    ko: { other: "피드 {n}개를 새로 고쳤어요" },
+    "pt-BR": { one: "{n} feed atualizado", other: "{n} feeds atualizados" },
+    it: { one: "{n} feed aggiornato", many: "{n} di feed aggiornati", other: "{n} feed aggiornati" },
   },
   /** `{ok}` of `{total}` refreshed, the rest failed; counted by `{total}`. */
   refreshedSome: {
@@ -515,6 +657,9 @@ export const COUNTS = {
     fr: { other: "Flux actualisés : {ok} sur {total}" },
     de: { one: "{ok} von {total} Feed aktualisiert", other: "{ok} von {total} Feeds aktualisiert" },
     es: { other: "Fuentes actualizadas: {ok} de {total}" },
+    ko: { other: "피드 {total}개 중 {ok}개를 새로 고쳤어요" },
+    "pt-BR": { one: "{ok} de {total} feed atualizado", other: "{ok} de {total} feeds atualizados" },
+    it: { other: "Feed aggiornati: {ok} di {total}" },
   },
 } satisfies Record<string, LocalizedPlural>;
 

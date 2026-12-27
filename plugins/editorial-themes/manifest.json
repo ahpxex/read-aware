@@ -43,6 +43,18 @@
     "es": {
       "name": "Temas editoriales",
       "description": "Dos temas editoriales para toda la aplicación y la página del libro —Gutenberg, un tema claro color papel envejecido, y Nocturno, un tema oscuro y sereno azul tinta—, compuestos con la tipografía de libro EB Garamond."
+    },
+    "ko": {
+      "name": "에디토리얼 테마",
+      "description": "앱 전체와 책 페이지에 쓰는 에디토리얼 테마 두 가지예요. 오래된 종이 빛깔의 밝은 테마 ‘구텐베르크’와 차분한 잉크 블루의 어두운 테마 ‘녹턴’이 있고, 본문은 책용 서체 EB Garamond로 표시돼요."
+    },
+    "pt-BR": {
+      "name": "Temas editoriais",
+      "description": "Dois temas editoriais para o app inteiro e para a página do livro: Gutenberg, um tema claro de papel envelhecido, e Noturno, um tema escuro e sereno em azul-tinta. Ambos usam a fonte para livros EB Garamond."
+    },
+    "it": {
+      "name": "Temi editoriali",
+      "description": "Due temi editoriali per tutta l’app e per la pagina del libro: Gutenberg, un tema chiaro color carta invecchiata, e Notturno, un tema scuro e quieto blu inchiostro, composti in EB Garamond, un carattere da libro."
     }
   },
   "fonts": [
@@ -92,7 +104,10 @@
           "ru": "Гутенберг",
           "fr": "Gutenberg",
           "de": "Gutenberg",
-          "es": "Gutenberg"
+          "es": "Gutenberg",
+          "ko": "구텐베르크",
+          "pt-BR": "Gutenberg",
+          "it": "Gutenberg"
         }
       },
       "polarity": "light",
@@ -137,7 +152,10 @@
           "ru": "Ноктюрн",
           "fr": "Nocturne",
           "de": "Nocturne",
-          "es": "Nocturno"
+          "es": "Nocturno",
+          "ko": "녹턴",
+          "pt-BR": "Noturno",
+          "it": "Notturno"
         }
       },
       "polarity": "dark",

@@ -64,6 +64,18 @@
     "es": {
       "name": "Imagen de fondo",
       "description": "Crea temas de lectura a partir de un tema base y una imagen de fondo local. Ajusta la opacidad y el oscurecimiento y elige tu tema aquí o en los ajustes de Lectura."
+    },
+    "ko": {
+      "name": "이미지 배경",
+      "description": "기본 테마에 내 배경 이미지를 더해 읽기 테마를 만들어요. 불투명도와 어둡기를 조절한 뒤, 여기나 ‘읽기’ 설정에서 테마를 선택해 주세요."
+    },
+    "pt-BR": {
+      "name": "Imagem de fundo",
+      "description": "Crie temas de leitura a partir de um tema base e de uma imagem de fundo local. Ajuste a opacidade e o escurecimento e escolha seu tema aqui ou nas configurações de Leitura."
+    },
+    "it": {
+      "name": "Immagine di sfondo",
+      "description": "Crea temi di lettura a partire da un tema di base e da un’immagine di sfondo sul tuo dispositivo. Regola opacità e oscuramento, poi scegli il tema qui o nelle impostazioni di Lettura."
     }
   }
 }

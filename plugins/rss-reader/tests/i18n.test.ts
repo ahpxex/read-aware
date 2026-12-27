@@ -5,7 +5,7 @@ import { scheduleCopy } from "../src/schedule-strings";
 import { storageCopy } from "../src/storage-view";
 import { articlesTag, COUNTS, localized, STRINGS, tr, trCount } from "../src/strings";
 
-const TRANSLATED = ["de", "es", "fr", "ja", "ru", "zh-Hans", "zh-Hant"];
+const TRANSLATED = ["de", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "zh-Hans", "zh-Hant"];
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 const nonEmpty = (value: unknown) => typeof value === "string" && value.trim().length > 0;
 
@@ -62,7 +62,7 @@ describe("RSS Reader localization", () => {
     expect(tr("zh-TW", "refresh")).toBe("重新整理");
     expect(tr("zh-CN", "refresh")).toBe("刷新");
     expect(tr("de-AT", "refresh")).toBe("Aktualisieren");
-    expect(tr("pt-BR", "refresh")).toBe("Refresh");
+    expect(tr("nl", "refresh")).toBe("Refresh");
   });
 
   test("counts take the language's plural form", () => {

@@ -179,6 +179,61 @@ const COPY = {
       toggle: "Modo párrafo",
     },
   },
+  ko: {
+    title: "문장·문단 단위로 읽기",
+    enable: "문장·문단 단위 읽기 시작",
+    exit: "문장·문단 단위 읽기 끝내기",
+    returnToCurrent: "현재 문장으로 돌아가기",
+    showToolbars: "도구 막대 표시",
+    moreActions: "다른 작업",
+    collapseActions: "작업 접기",
+    menuLabel: "문장 단위 읽기",
+    shortcutDescription:
+      "문장이나 문단 단위로 읽는 동안 쓸 수 있어요. 텍스트 선택 단축키도 현재 문장이나 문단에 적용돼요.",
+    volumeKeys: "음량 버튼으로 문장 이동",
+    sentence: { label: "문장 단위", previous: "이전 문장", next: "다음 문장" },
+    paragraph: { label: "문단 단위", previous: "이전 문단", next: "다음 문단", toggle: "문단 모드" },
+  },
+  "pt-BR": {
+    title: "Ler por frase ou parágrafo",
+    enable: "Começar a ler por frase ou parágrafo",
+    exit: "Sair da leitura por frase ou parágrafo",
+    returnToCurrent: "Voltar à frase atual",
+    showToolbars: "Mostrar barras de ferramentas",
+    moreActions: "Mais ações",
+    collapseActions: "Recolher ações",
+    menuLabel: "Navegador de frases",
+    shortcutDescription:
+      "Funciona durante a leitura por frase ou parágrafo. Os atalhos de seleção também agem sobre a frase ou o parágrafo atual.",
+    volumeKeys: "Avançar frases com os botões de volume",
+    sentence: { label: "Por frase", previous: "Frase anterior", next: "Próxima frase" },
+    paragraph: {
+      label: "Por parágrafo",
+      previous: "Parágrafo anterior",
+      next: "Próximo parágrafo",
+      toggle: "Modo parágrafo",
+    },
+  },
+  it: {
+    title: "Leggi per frase o paragrafo",
+    enable: "Inizia a leggere per frase o paragrafo",
+    exit: "Esci dalla lettura per frase o paragrafo",
+    returnToCurrent: "Torna alla frase attuale",
+    showToolbars: "Mostra le barre degli strumenti",
+    moreActions: "Altre azioni",
+    collapseActions: "Riduci le azioni",
+    menuLabel: "Navigatore di frasi",
+    shortcutDescription:
+      "Attive durante la lettura per frase o paragrafo. Anche le scorciatoie di selezione agiscono sulla frase o sul paragrafo attuale.",
+    volumeKeys: "Passa da una frase all’altra con i tasti del volume",
+    sentence: { label: "Per frase", previous: "Frase precedente", next: "Frase successiva" },
+    paragraph: {
+      label: "Per paragrafo",
+      previous: "Paragrafo precedente",
+      next: "Paragrafo successivo",
+      toggle: "Modalità paragrafo",
+    },
+  },
 } satisfies Record<string, LocaleCopy>;
 
 function localized(select: (copy: LocaleCopy) => string): PluginLocalizedText {

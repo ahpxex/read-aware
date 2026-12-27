@@ -55,6 +55,18 @@
     "es": {
       "name": "Open Library",
       "description": "Busca libros en Open Library, el catálogo abierto de Internet Archive: editorial, fecha de publicación, temas, descripción, número de páginas, valoraciones de lectores y portada de los libros que consultes."
+    },
+    "ko": {
+      "name": "Open Library",
+      "description": "인터넷 아카이브의 공개 도서 목록인 Open Library에서 책을 찾아요. 찾아보는 책의 출판사, 출간일, 주제, 책 소개, 쪽수, 독자 평점, 표지를 가져와요."
+    },
+    "pt-BR": {
+      "name": "Open Library",
+      "description": "Consulte livros na Open Library, o catálogo aberto do Internet Archive: editora, data de publicação, assuntos, descrição, número de páginas, avaliações de leitores e a capa dos livros que você pesquisar."
+    },
+    "it": {
+      "name": "Open Library",
+      "description": "Cerca i libri in Open Library, il catalogo aperto di Internet Archive: editore, data di pubblicazione, argomenti, descrizione, numero di pagine, valutazioni dei lettori e copertina dei libri che richiedi."
     }
   }
 }

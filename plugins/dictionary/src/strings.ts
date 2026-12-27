@@ -20,6 +20,9 @@ const STRINGS = {
     fr: "Rechercher",
     de: "Nachschlagen",
     es: "Consultar",
+    ko: "사전에서 찾기",
+    "pt-BR": "Consultar",
+    it: "Cerca parola",
   },
   dictionary: {
     default: "Dictionary",
@@ -30,6 +33,9 @@ const STRINGS = {
     fr: "Dictionnaire",
     de: "Wörterbuch",
     es: "Diccionario",
+    ko: "사전",
+    "pt-BR": "Dicionário",
+    it: "Dizionario",
   },
   openSavedWords: {
     default: "Dictionary: saved words",
@@ -40,6 +46,9 @@ const STRINGS = {
     fr: "Dictionnaire : mots enregistrés",
     de: "Wörterbuch: gespeicherte Wörter",
     es: "Diccionario: palabras guardadas",
+    ko: "사전: 저장한 단어",
+    "pt-BR": "Dicionário: palavras salvas",
+    it: "Dizionario: parole salvate",
   },
   toolDeleteSavedWord: {
     default: "Delete saved word",
@@ -50,6 +59,9 @@ const STRINGS = {
     fr: "Supprimer un mot enregistré",
     de: "Gespeichertes Wort löschen",
     es: "Eliminar una palabra guardada",
+    ko: "저장한 단어 삭제",
+    "pt-BR": "Excluir palavra salva",
+    it: "Elimina una parola salvata",
   },
   exportSavedWords: {
     default: "Export saved words",
@@ -60,6 +72,9 @@ const STRINGS = {
     fr: "Exporter les mots enregistrés",
     de: "Gespeicherte Wörter exportieren",
     es: "Exportar palabras guardadas",
+    ko: "저장한 단어 내보내기",
+    "pt-BR": "Exportar palavras salvas",
+    it: "Esporta le parole salvate",
   },
   toolLookUpWord: {
     default: "Look up word",
@@ -70,6 +85,9 @@ const STRINGS = {
     fr: "Rechercher un mot",
     de: "Wort nachschlagen",
     es: "Consultar una palabra",
+    ko: "단어 찾기",
+    "pt-BR": "Consultar palavra",
+    it: "Cerca una parola",
   },
   savedWords: {
     default: "Saved words",
@@ -80,6 +98,9 @@ const STRINGS = {
     fr: "Mots enregistrés",
     de: "Gespeicherte Wörter",
     es: "Palabras guardadas",
+    ko: "저장한 단어",
+    "pt-BR": "Palavras salvas",
+    it: "Parole salvate",
   },
   toolSaveWord: {
     default: "Save word",
@@ -90,6 +111,9 @@ const STRINGS = {
     fr: "Enregistrer un mot",
     de: "Wort speichern",
     es: "Guardar una palabra",
+    ko: "단어 저장",
+    "pt-BR": "Salvar palavra",
+    it: "Salva una parola",
   },
   savedToast: {
     default: "Saved “{term}”",
@@ -100,6 +124,9 @@ const STRINGS = {
     fr: "Mot enregistré : « {term} »",
     de: "„{term}“ gespeichert",
     es: "Se guardó «{term}»",
+    ko: "“{term}” 저장함",
+    "pt-BR": "“{term}” foi salvo",
+    it: "“{term}” salvata",
   },
   writingEntry: {
     default: "Writing the full entry…",
@@ -110,6 +137,9 @@ const STRINGS = {
     fr: "Rédaction de l’article complet…",
     de: "Der vollständige Eintrag wird geschrieben …",
     es: "Escribiendo la entrada completa…",
+    ko: "자세한 풀이를 쓰는 중…",
+    "pt-BR": "Escrevendo o verbete completo…",
+    it: "Scrittura della voce completa…",
   },
   tryAgain: {
     default: "Try again",
@@ -120,6 +150,9 @@ const STRINGS = {
     fr: "Réessayer",
     de: "Erneut versuchen",
     es: "Reintentar",
+    ko: "다시 시도",
+    "pt-BR": "Tentar de novo",
+    it: "Riprova",
   },
   deletedToast: {
     default: "Deleted “{term}”",
@@ -130,6 +163,9 @@ const STRINGS = {
     fr: "Mot supprimé : « {term} »",
     de: "„{term}“ gelöscht",
     es: "Se eliminó «{term}»",
+    ko: "“{term}” 삭제함",
+    "pt-BR": "“{term}” foi excluído",
+    it: "“{term}” eliminata",
   },
   // One/other by Intl.PluralRules; the translations put the count where no word agrees with it.
   exportedOne: {
@@ -141,6 +177,9 @@ const STRINGS = {
     fr: "Mots exportés : {n}",
     de: "Exportierte Wörter: {n}",
     es: "Palabras exportadas: {n}",
+    ko: "저장한 단어 {n}개를 내보냈어요",
+    "pt-BR": "{n} palavra salva exportada",
+    it: "{n} parola salvata esportata",
   },
   exportedOther: {
     default: "Exported {n} saved words",
@@ -151,6 +190,9 @@ const STRINGS = {
     fr: "Mots exportés : {n}",
     de: "Exportierte Wörter: {n}",
     es: "Palabras exportadas: {n}",
+    ko: "저장한 단어 {n}개를 내보냈어요",
+    "pt-BR": "{n} palavras salvas exportadas",
+    it: "{n} parole salvate esportate",
   },
   emptyNotebook: {
     default: "No saved words yet. Select a word while reading and choose “{action}”.",
@@ -161,6 +203,9 @@ const STRINGS = {
     fr: "Aucun mot enregistré. Sélectionnez un mot pendant la lecture et choisissez « {action} ».",
     de: "Noch keine gespeicherten Wörter. Markiere beim Lesen ein Wort und wähle „{action}“.",
     es: "Aún no hay palabras guardadas. Selecciona una palabra al leer y elige «{action}».",
+    ko: "아직 저장한 단어가 없어요. 읽다가 단어를 선택하고 ‘{action}’ 항목을 눌러 보세요.",
+    "pt-BR": "Nenhuma palavra salva ainda. Selecione uma palavra durante a leitura e escolha “{action}”.",
+    it: "Ancora nessuna parola salvata. Seleziona una parola mentre leggi e scegli “{action}”.",
   },
   searchSavedWords: {
     default: "Search saved words",
@@ -171,6 +216,9 @@ const STRINGS = {
     fr: "Rechercher dans les mots enregistrés",
     de: "Gespeicherte Wörter durchsuchen",
     es: "Buscar palabras guardadas",
+    ko: "저장한 단어 검색",
+    "pt-BR": "Buscar palavras salvas",
+    it: "Cerca tra le parole salvate",
   },
   book: {
     default: "Book",
@@ -181,6 +229,9 @@ const STRINGS = {
     fr: "Livre",
     de: "Buch",
     es: "Libro",
+    ko: "책",
+    "pt-BR": "Livro",
+    it: "Libro",
   },
   added: {
     default: "Added",
@@ -191,6 +242,9 @@ const STRINGS = {
     fr: "Ajouté le",
     de: "Hinzugefügt",
     es: "Añadida",
+    ko: "추가한 날짜",
+    "pt-BR": "Adicionada em",
+    it: "Aggiunta",
   },
   targetLanguage: {
     default: "Target language",
@@ -201,6 +255,9 @@ const STRINGS = {
     fr: "Langue des définitions",
     de: "Sprache der Erklärungen",
     es: "Idioma de las definiciones",
+    ko: "풀이 언어",
+    "pt-BR": "Idioma das definições",
+    it: "Lingua delle definizioni",
   },
   matchAppLanguage: {
     default: "Match app language",
@@ -211,6 +268,9 @@ const STRINGS = {
     fr: "Langue de l’application",
     de: "Wie App-Sprache",
     es: "Idioma de la aplicación",
+    ko: "앱 언어와 같게",
+    "pt-BR": "Igual ao idioma do app",
+    it: "Come la lingua dell’app",
   },
   deleteWord: {
     default: "Delete word",
@@ -221,6 +281,9 @@ const STRINGS = {
     fr: "Supprimer le mot",
     de: "Wort löschen",
     es: "Eliminar palabra",
+    ko: "단어 삭제",
+    "pt-BR": "Excluir palavra",
+    it: "Elimina parola",
   },
   csvWord: {
     default: "Word",
@@ -231,6 +294,9 @@ const STRINGS = {
     fr: "Mot",
     de: "Wort",
     es: "Palabra",
+    ko: "단어",
+    "pt-BR": "Palavra",
+    it: "Parola",
   },
   csvPronunciation: {
     default: "Pronunciation",
@@ -241,6 +307,9 @@ const STRINGS = {
     fr: "Prononciation",
     de: "Aussprache",
     es: "Pronunciación",
+    ko: "발음",
+    "pt-BR": "Pronúncia",
+    it: "Pronuncia",
   },
   csvDefinition: {
     default: "Definition",
@@ -251,6 +320,9 @@ const STRINGS = {
     fr: "Définition",
     de: "Definition",
     es: "Definición",
+    ko: "뜻",
+    "pt-BR": "Definição",
+    it: "Definizione",
   },
   csvEtymology: {
     default: "Etymology",
@@ -261,6 +333,9 @@ const STRINGS = {
     fr: "Origine",
     de: "Herkunft",
     es: "Origen",
+    ko: "어원",
+    "pt-BR": "Etimologia",
+    it: "Etimologia",
   },
   csvContextualMeaning: {
     default: "Contextual meaning",
@@ -271,6 +346,9 @@ const STRINGS = {
     fr: "En contexte",
     de: "Im Kontext",
     es: "En contexto",
+    ko: "문맥 속 뜻",
+    "pt-BR": "Significado no contexto",
+    it: "Significato nel contesto",
   },
   csvLanguage: {
     default: "Language",
@@ -281,6 +359,9 @@ const STRINGS = {
     fr: "Langue",
     de: "Sprache",
     es: "Idioma",
+    ko: "언어",
+    "pt-BR": "Idioma",
+    it: "Lingua",
   },
   csvSourceContext: {
     default: "Source context",
@@ -291,6 +372,9 @@ const STRINGS = {
     fr: "Passage",
     de: "Textstelle",
     es: "Pasaje",
+    ko: "원문 문맥",
+    "pt-BR": "Trecho de origem",
+    it: "Passaggio di origine",
   },
   csvAddedAt: {
     default: "Added at",
@@ -301,6 +385,9 @@ const STRINGS = {
     fr: "Date d’ajout",
     de: "Hinzugefügt am",
     es: "Fecha de adición",
+    ko: "추가한 시각",
+    "pt-BR": "Adicionada em",
+    it: "Data di aggiunta",
   },
   example: {
     default: "Example: {text}",
@@ -311,13 +398,16 @@ const STRINGS = {
     fr: "Exemple : {text}",
     de: "Beispiel: {text}",
     es: "Ejemplo: {text}",
+    ko: "예문: {text}",
+    "pt-BR": "Exemplo: {text}",
+    it: "Esempio: {text}",
   },
 } satisfies Record<string, Localized>;
 
 export type StringKey = keyof typeof STRINGS;
 
 /** The app's translation tags; every key carries all of them. */
-export const TRANSLATED_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"] as const;
+export const TRANSLATED_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"] as const;
 
 /** Exposed for the completeness test. */
 export const STRING_TABLE: Readonly<Record<StringKey, Localized>> = STRINGS;
@@ -365,4 +455,7 @@ export const COMMAND_KEYWORDS = [
   "dictionnaire lexique mots",
   "Wörterbuch Vokabular Wörter",
   "diccionario vocabulario palabras",
+  "사전 단어장 저장한 단어",
+  "dicionário vocabulário palavras salvas",
+  "dizionario vocabolario parole salvate",
 ].join(" ");

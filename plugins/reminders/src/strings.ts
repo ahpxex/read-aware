@@ -20,6 +20,9 @@ export const STRINGS = {
     fr: "Rappels",
     de: "Erinnerungen",
     es: "Recordatorios",
+    ko: "알림",
+    "pt-BR": "Lembretes",
+    it: "Promemoria",
   },
   description: {
     default: "Reminders sync with your library and ring on each of your devices that receives them.",
@@ -30,6 +33,9 @@ export const STRINGS = {
     fr: "Les rappels se synchronisent avec votre bibliothèque et sonnent sur chacun de vos appareils qui les reçoit.",
     de: "Erinnerungen werden mit deiner Bibliothek synchronisiert und klingeln auf jedem deiner Geräte, das sie empfängt.",
     es: "Los recordatorios se sincronizan con tu biblioteca y suenan en cada uno de tus dispositivos que los recibe.",
+    ko: "알림은 서재와 함께 동기화되고, 알림을 받도록 설정한 모든 기기에서 울려요.",
+    "pt-BR": "Os lembretes são sincronizados com sua biblioteca e tocam em cada dispositivo seu que os recebe.",
+    it: "I promemoria si sincronizzano con la tua libreria e suonano su ogni tuo dispositivo che li riceve.",
   },
   listTitle: {
     default: "Your reminders",
@@ -40,6 +46,9 @@ export const STRINGS = {
     fr: "Vos rappels",
     de: "Deine Erinnerungen",
     es: "Tus recordatorios",
+    ko: "내 알림",
+    "pt-BR": "Seus lembretes",
+    it: "I tuoi promemoria",
   },
   newReminder: {
     default: "New reminder",
@@ -50,6 +59,9 @@ export const STRINGS = {
     fr: "Nouveau rappel",
     de: "Neue Erinnerung",
     es: "Nuevo recordatorio",
+    ko: "새 알림",
+    "pt-BR": "Novo lembrete",
+    it: "Nuovo promemoria",
   },
   full: {
     default: "Reminder limit reached ({max}). Delete one to add another.",
@@ -60,6 +72,9 @@ export const STRINGS = {
     fr: "Limite de rappels atteinte ({max}). Supprimez-en un pour en ajouter un autre.",
     de: "Höchstzahl an Erinnerungen erreicht ({max}). Lösche eine, um eine neue hinzuzufügen.",
     es: "Se alcanzó el límite de recordatorios ({max}). Elimina uno para añadir otro.",
+    ko: "알림을 더 만들 수 없어요(최대 {max}개). 하나를 삭제하면 새로 추가할 수 있어요.",
+    "pt-BR": "O limite de lembretes foi atingido ({max}). Exclua um para adicionar outro.",
+    it: "Hai raggiunto il limite di promemoria ({max}). Eliminane uno per aggiungerne un altro.",
   },
   next: {
     default: "next {at}",
@@ -70,6 +85,9 @@ export const STRINGS = {
     fr: "prochain : {at}",
     de: "nächste: {at}",
     es: "próximo: {at}",
+    ko: "다음 {at}",
+    "pt-BR": "próximo: {at}",
+    it: "prossimo: {at}",
   },
   past: {
     default: "time has passed",
@@ -80,6 +98,9 @@ export const STRINGS = {
     fr: "déjà passé",
     de: "Zeitpunkt vorbei",
     es: "ya pasó",
+    ko: "시간이 지남",
+    "pt-BR": "o horário já passou",
+    it: "ora già passata",
   },
   off: {
     default: "off",
@@ -90,6 +111,9 @@ export const STRINGS = {
     fr: "désactivé",
     de: "aus",
     es: "desactivado",
+    ko: "꺼짐",
+    "pt-BR": "desativado",
+    it: "disattivato",
   },
   alarm: {
     default: "alarm",
@@ -100,6 +124,9 @@ export const STRINGS = {
     fr: "alarme",
     de: "Wecker",
     es: "alarma",
+    ko: "알람",
+    "pt-BR": "alarme",
+    it: "sveglia",
   },
   forBook: {
     default: "for {title}",
@@ -110,6 +137,9 @@ export const STRINGS = {
     fr: "pour {title}",
     de: "zu {title}",
     es: "para {title}",
+    ko: "책: {title}",
+    "pt-BR": "para {title}",
+    it: "per {title}",
   },
   setByAgent: {
     default: "set by the assistant",
@@ -120,6 +150,9 @@ export const STRINGS = {
     fr: "créé par l’assistant",
     de: "vom Assistenten gestellt",
     es: "creado por el asistente",
+    ko: "어시스턴트가 설정함",
+    "pt-BR": "criado pelo assistente",
+    it: "impostato dall’assistente",
   },
   separator: {
     default: " · ",
@@ -130,6 +163,9 @@ export const STRINGS = {
     fr: " · ",
     de: " · ",
     es: " · ",
+    ko: " · ",
+    "pt-BR": " · ",
+    it: " · ",
   },
   edit: {
     default: "Edit",
@@ -140,6 +176,9 @@ export const STRINGS = {
     fr: "Modifier",
     de: "Bearbeiten",
     es: "Editar",
+    ko: "편집",
+    "pt-BR": "Editar",
+    it: "Modifica",
   },
   remove: {
     default: "Delete",
@@ -150,6 +189,9 @@ export const STRINGS = {
     fr: "Supprimer",
     de: "Löschen",
     es: "Eliminar",
+    ko: "삭제",
+    "pt-BR": "Excluir",
+    it: "Elimina",
   },
   emptyTitle: {
     default: "No reminders yet",
@@ -160,6 +202,9 @@ export const STRINGS = {
     fr: "Aucun rappel pour l’instant",
     de: "Noch keine Erinnerungen",
     es: "Aún no hay recordatorios",
+    ko: "아직 알림이 없어요",
+    "pt-BR": "Nenhum lembrete ainda",
+    it: "Ancora nessun promemoria",
   },
   emptyDescription: {
     default: "Set a time to read, or ask the assistant to remind you.",
@@ -170,6 +215,9 @@ export const STRINGS = {
     fr: "Fixez un moment pour lire, ou demandez à l’assistant de vous le rappeler.",
     de: "Lege eine Lesezeit fest oder bitte den Assistenten, dich zu erinnern.",
     es: "Fija un momento para leer o pide al asistente que te lo recuerde.",
+    ko: "책 읽을 시간을 정하거나, 어시스턴트에게 알려 달라고 해 보세요.",
+    "pt-BR": "Marque um horário para ler ou peça ao assistente para lembrar você.",
+    it: "Scegli un orario per leggere o chiedi all’assistente di ricordartelo.",
   },
   missedTitle: {
     default: "Missed on this device",
@@ -180,6 +228,9 @@ export const STRINGS = {
     fr: "Manqués sur cet appareil",
     de: "Auf diesem Gerät verpasst",
     es: "Perdidos en este dispositivo",
+    ko: "이 기기에서 놓친 알림",
+    "pt-BR": "Perdidos neste dispositivo",
+    it: "Persi su questo dispositivo",
   },
   missedDescription: {
     default: "These came due while ReadAware was closed or this device was asleep.",
@@ -190,6 +241,9 @@ export const STRINGS = {
     fr: "Ils sont arrivés à échéance alors que ReadAware était fermé ou que l’appareil était en veille.",
     de: "Sie wurden fällig, während ReadAware geschlossen war oder das Gerät schlief.",
     es: "Vencieron mientras ReadAware estaba cerrado o el dispositivo estaba en reposo.",
+    ko: "ReadAware가 닫혀 있거나 기기가 잠자기 상태일 때 울렸어야 할 알림이에요.",
+    "pt-BR": "Estes lembretes venceram enquanto o ReadAware estava fechado ou o dispositivo estava em repouso.",
+    it: "Dovevano suonare mentre ReadAware era chiuso o il dispositivo era in stop.",
   },
   missedClear: {
     default: "Clear",
@@ -200,6 +254,9 @@ export const STRINGS = {
     fr: "Effacer",
     de: "Leeren",
     es: "Borrar",
+    ko: "지우기",
+    "pt-BR": "Limpar",
+    it: "Cancella",
   },
   deviceTitle: {
     default: "This device",
@@ -210,6 +267,9 @@ export const STRINGS = {
     fr: "Cet appareil",
     de: "Dieses Gerät",
     es: "Este dispositivo",
+    ko: "이 기기",
+    "pt-BR": "Este dispositivo",
+    it: "Questo dispositivo",
   },
   receiveTitle: {
     default: "Ring reminders on this device",
@@ -220,6 +280,9 @@ export const STRINGS = {
     fr: "Faire sonner les rappels sur cet appareil",
     de: "Erinnerungen auf diesem Gerät klingeln lassen",
     es: "Hacer sonar los recordatorios en este dispositivo",
+    ko: "이 기기에서 알림 울리기",
+    "pt-BR": "Tocar os lembretes neste dispositivo",
+    it: "Fai suonare i promemoria su questo dispositivo",
   },
   receiveDescription: {
     default: "Turn off to keep reminders here without being notified, for example on a second device.",
@@ -230,6 +293,9 @@ export const STRINGS = {
     fr: "Désactivez pour garder les rappels ici sans être notifié, par exemple sur un second appareil.",
     de: "Ausschalten, um Erinnerungen hier zu behalten, ohne benachrichtigt zu werden – etwa auf einem zweiten Gerät.",
     es: "Desactívalo para conservar los recordatorios aquí sin recibir avisos, por ejemplo en un segundo dispositivo.",
+    ko: "끄면 알림은 여기에 남지만 울리지 않아요. 보조 기기에서 꺼 두면 편해요.",
+    "pt-BR": "Desative para manter os lembretes aqui sem receber avisos, por exemplo em um segundo dispositivo.",
+    it: "Disattiva per tenere qui i promemoria senza ricevere avvisi, ad esempio su un secondo dispositivo.",
   },
   permissionTitle: {
     default: "Notifications",
@@ -240,6 +306,9 @@ export const STRINGS = {
     fr: "Notifications",
     de: "Mitteilungen",
     es: "Notificaciones",
+    ko: "알림 메시지",
+    "pt-BR": "Notificações",
+    it: "Notifiche",
   },
   permissionPrompt: {
     default: "ReadAware has not asked to show notifications on this device yet.",
@@ -250,6 +319,9 @@ export const STRINGS = {
     fr: "ReadAware n’a pas encore demandé à afficher des notifications sur cet appareil.",
     de: "ReadAware hat auf diesem Gerät noch nicht um Erlaubnis für Mitteilungen gebeten.",
     es: "ReadAware aún no ha pedido permiso para mostrar notificaciones en este dispositivo.",
+    ko: "ReadAware가 이 기기에서 알림 메시지를 표시해도 되는지 아직 묻지 않았어요.",
+    "pt-BR": "O ReadAware ainda não pediu permissão para mostrar notificações neste dispositivo.",
+    it: "ReadAware non ha ancora chiesto di mostrare notifiche su questo dispositivo.",
   },
   permissionAllow: {
     default: "Allow",
@@ -260,6 +332,9 @@ export const STRINGS = {
     fr: "Autoriser",
     de: "Erlauben",
     es: "Permitir",
+    ko: "허용",
+    "pt-BR": "Permitir",
+    it: "Consenti",
   },
   permissionDenied: {
     default:
@@ -271,6 +346,10 @@ export const STRINGS = {
     fr: "Les notifications de ReadAware sont désactivées dans les réglages du système : ni les rappels ni les notifications de lecture ne peuvent vous parvenir ici.",
     de: "Mitteilungen für ReadAware sind in den Systemeinstellungen aus, daher erreichen dich hier weder Erinnerungen noch Lese-Mitteilungen.",
     es: "Las notificaciones de ReadAware están desactivadas en los ajustes del sistema, así que aquí no te llegarán ni recordatorios ni notificaciones de lectura.",
+    ko: "시스템 설정에서 ReadAware의 알림 메시지가 꺼져 있어서, 알림도 독서 알림 메시지도 이 기기에서 받을 수 없어요.",
+    "pt-BR":
+      "As notificações do ReadAware estão desativadas nas configurações do sistema, então nem os lembretes nem as notificações de leitura chegam a você aqui.",
+    it: "Le notifiche di ReadAware sono disattivate nelle impostazioni di sistema, quindi qui non possono raggiungerti né i promemoria né le notifiche di lettura.",
   },
   alarmsTitle: {
     default: "Alarms",
@@ -281,6 +360,9 @@ export const STRINGS = {
     fr: "Alarmes",
     de: "Wecker",
     es: "Alarmas",
+    ko: "알람",
+    "pt-BR": "Alarmes",
+    it: "Sveglie",
   },
   alarmsPrompt: {
     default: "Alarm reminders ring as ordinary notifications until ReadAware may set alarms on this device.",
@@ -291,6 +373,10 @@ export const STRINGS = {
     fr: "Les rappels avec alarme sonnent comme des notifications ordinaires tant que ReadAware ne peut pas régler d’alarmes sur cet appareil.",
     de: "Weckererinnerungen klingeln als normale Mitteilungen, bis ReadAware auf diesem Gerät Wecker stellen darf.",
     es: "Los recordatorios con alarma suenan como notificaciones normales hasta que ReadAware pueda poner alarmas en este dispositivo.",
+    ko: "이 기기에서 ReadAware가 알람을 설정하도록 허용하기 전까지는 알람도 일반 알림 메시지로 울려요.",
+    "pt-BR":
+      "Os lembretes com alarme tocam como notificações comuns até o ReadAware poder definir alarmes neste dispositivo.",
+    it: "I promemoria con sveglia suonano come normali notifiche finché ReadAware non può impostare sveglie su questo dispositivo.",
   },
   alarmsAllow: {
     default: "Allow",
@@ -301,6 +387,9 @@ export const STRINGS = {
     fr: "Autoriser",
     de: "Erlauben",
     es: "Permitir",
+    ko: "허용",
+    "pt-BR": "Permitir",
+    it: "Consenti",
   },
   alarmsDenied: {
     default: "Alarms for ReadAware are off in system settings, so alarm reminders ring as ordinary notifications here.",
@@ -311,6 +400,10 @@ export const STRINGS = {
     fr: "Les alarmes de ReadAware sont désactivées dans les réglages du système : ici, les rappels avec alarme sonnent comme des notifications ordinaires.",
     de: "Wecker für ReadAware sind in den Systemeinstellungen aus, daher klingeln Weckererinnerungen hier als normale Mitteilungen.",
     es: "Las alarmas de ReadAware están desactivadas en los ajustes del sistema, así que aquí los recordatorios con alarma suenan como notificaciones normales.",
+    ko: "시스템 설정에서 ReadAware의 알람이 꺼져 있어서, 이 기기에서는 알람도 일반 알림 메시지로 울려요.",
+    "pt-BR":
+      "Os alarmes do ReadAware estão desativados nas configurações do sistema, então aqui os lembretes com alarme tocam como notificações comuns.",
+    it: "Le sveglie di ReadAware sono disattivate nelle impostazioni di sistema, quindi qui i promemoria con sveglia suonano come normali notifiche.",
   },
   readingTitle: {
     default: "Reading notifications",
@@ -321,6 +414,9 @@ export const STRINGS = {
     fr: "Notifications de lecture",
     de: "Lese-Mitteilungen",
     es: "Notificaciones de lectura",
+    ko: "독서 알림 메시지",
+    "pt-BR": "Notificações de leitura",
+    it: "Notifiche di lettura",
   },
   readingDescription: {
     default: "A daily summary, a weekly review, and a word after a few days away. Sent from this device only.",
@@ -331,6 +427,10 @@ export const STRINGS = {
     fr: "Un résumé du jour, un bilan de la semaine et un petit mot après quelques jours sans lire. Envoyées depuis cet appareil uniquement.",
     de: "Eine Tageszusammenfassung, ein Wochenrückblick und ein kurzer Gruß nach ein paar Tagen Pause. Nur von diesem Gerät.",
     es: "Un resumen diario, un repaso semanal y un aviso tras unos días sin leer. Solo desde este dispositivo.",
+    ko: "하루 요약, 주간 돌아보기, 그리고 며칠 쉬었을 때 건네는 한마디예요. 이 기기에서만 보내요.",
+    "pt-BR":
+      "Um resumo diário, um balanço semanal e um recado depois de alguns dias longe. Enviados só deste dispositivo.",
+    it: "Un riepilogo ogni giorno, uno sguardo alla settimana e due parole dopo qualche giorno di pausa. Inviate solo da questo dispositivo.",
   },
   readingEnabledTitle: {
     default: "Send reading notifications",
@@ -341,6 +441,9 @@ export const STRINGS = {
     fr: "Envoyer des notifications de lecture",
     de: "Lese-Mitteilungen senden",
     es: "Enviar notificaciones de lectura",
+    ko: "독서 알림 메시지 받기",
+    "pt-BR": "Enviar notificações de leitura",
+    it: "Invia notifiche di lettura",
   },
   readingEnabledDescription: {
     default: "Turn off to stop all of them on this device.",
@@ -351,6 +454,9 @@ export const STRINGS = {
     fr: "Désactivez pour toutes les arrêter sur cet appareil.",
     de: "Ausschalten beendet alle auf diesem Gerät.",
     es: "Desactívalo para dejar de recibirlas todas en este dispositivo.",
+    ko: "끄면 이 기기에서는 모두 받지 않아요.",
+    "pt-BR": "Desative para parar todas elas neste dispositivo.",
+    it: "Disattiva per non riceverne più nessuna su questo dispositivo.",
   },
   readingDailyTitle: {
     default: "Daily summary",
@@ -361,6 +467,9 @@ export const STRINGS = {
     fr: "Résumé du jour",
     de: "Tageszusammenfassung",
     es: "Resumen diario",
+    ko: "하루 요약",
+    "pt-BR": "Resumo diário",
+    it: "Riepilogo giornaliero",
   },
   readingDailyDescription: {
     default: "On days you read, how much you read, at the time below.",
@@ -371,6 +480,9 @@ export const STRINGS = {
     fr: "Les jours où vous lisez, combien vous avez lu, à l’heure choisie ci-dessous.",
     de: "An Tagen, an denen du liest: wie viel, zur unten gewählten Uhrzeit.",
     es: "Los días que lees, cuánto has leído, a la hora de abajo.",
+    ko: "책을 읽은 날, 아래 시간에 얼마나 읽었는지 알려 줘요.",
+    "pt-BR": "Nos dias em que você lê, mostra quanto você leu, no horário abaixo.",
+    it: "Nei giorni in cui leggi, quanto hai letto, all’ora indicata sotto.",
   },
   readingWeeklyTitle: {
     default: "Weekly review",
@@ -381,6 +493,9 @@ export const STRINGS = {
     fr: "Bilan de la semaine",
     de: "Wochenrückblick",
     es: "Repaso semanal",
+    ko: "주간 돌아보기",
+    "pt-BR": "Balanço semanal",
+    it: "Riepilogo settimanale",
   },
   readingWeeklyDescription: {
     default: "On Sunday, a look back at the week, in place of that day's summary.",
@@ -391,6 +506,9 @@ export const STRINGS = {
     fr: "Le dimanche, un regard sur la semaine, à la place du résumé du jour.",
     de: "Sonntags ein Blick auf die Woche, an diesem Tag statt der Tageszusammenfassung.",
     es: "El domingo, un repaso de la semana en lugar del resumen de ese día.",
+    ko: "일요일에는 하루 요약 대신 한 주를 돌아봐요.",
+    "pt-BR": "No domingo, um olhar sobre a semana, no lugar do resumo do dia.",
+    it: "La domenica, uno sguardo alla settimana al posto del riepilogo di quel giorno.",
   },
   readingIdleTitle: {
     default: "After a few days away",
@@ -401,6 +519,9 @@ export const STRINGS = {
     fr: "Après quelques jours sans lire",
     de: "Nach ein paar Tagen Pause",
     es: "Tras unos días sin leer",
+    ko: "며칠 쉬었을 때",
+    "pt-BR": "Depois de alguns dias longe",
+    it: "Dopo qualche giorno di pausa",
   },
   readingIdleDescription: {
     default: "One note after 3 days without reading, one more at two weeks, then nothing until you read again.",
@@ -411,6 +532,9 @@ export const STRINGS = {
     fr: "Un mot après 3 jours sans lecture, un autre au bout de deux semaines, puis plus rien jusqu’à ce que vous repreniez.",
     de: "Ein Hinweis nach 3 Tagen ohne Lesen, noch einer nach zwei Wochen, dann nichts mehr, bis du wieder liest.",
     es: "Un aviso a los 3 días sin leer y otro a las dos semanas; después, nada hasta que vuelvas a leer.",
+    ko: "3일 동안 읽지 않으면 한 번, 2주가 되면 한 번 더 보내고, 다시 읽을 때까지는 보내지 않아요.",
+    "pt-BR": "Um recado depois de 3 dias sem ler, outro com duas semanas e mais nada até você voltar a ler.",
+    it: "Un messaggio dopo 3 giorni senza leggere, un altro dopo due settimane, poi più nulla finché non riprendi.",
   },
   readingTimeTitle: {
     default: "Time",
@@ -421,6 +545,9 @@ export const STRINGS = {
     fr: "Heure",
     de: "Uhrzeit",
     es: "Hora",
+    ko: "시간",
+    "pt-BR": "Horário",
+    it: "Ora",
   },
   readingTimeDescription: {
     default: "In this device's time zone.",
@@ -431,6 +558,9 @@ export const STRINGS = {
     fr: "Dans le fuseau horaire de cet appareil.",
     de: "In der Zeitzone dieses Geräts.",
     es: "En la zona horaria de este dispositivo.",
+    ko: "이 기기의 시간대를 기준으로 해요.",
+    "pt-BR": "No fuso horário deste dispositivo.",
+    it: "Nel fuso orario di questo dispositivo.",
   },
   editorNewTitle: {
     default: "New reminder",
@@ -441,6 +571,9 @@ export const STRINGS = {
     fr: "Nouveau rappel",
     de: "Neue Erinnerung",
     es: "Nuevo recordatorio",
+    ko: "새 알림",
+    "pt-BR": "Novo lembrete",
+    it: "Nuovo promemoria",
   },
   editorEditTitle: {
     default: "Edit reminder",
@@ -451,6 +584,9 @@ export const STRINGS = {
     fr: "Modifier le rappel",
     de: "Erinnerung bearbeiten",
     es: "Editar recordatorio",
+    ko: "알림 편집",
+    "pt-BR": "Editar lembrete",
+    it: "Modifica promemoria",
   },
   fieldTitle: {
     default: "Title",
@@ -461,6 +597,9 @@ export const STRINGS = {
     fr: "Titre",
     de: "Titel",
     es: "Título",
+    ko: "제목",
+    "pt-BR": "Título",
+    it: "Titolo",
   },
   fieldTitlePlaceholder: {
     default: "Read for half an hour",
@@ -471,6 +610,9 @@ export const STRINGS = {
     fr: "Lire une demi-heure",
     de: "Eine halbe Stunde lesen",
     es: "Leer media hora",
+    ko: "30분 동안 책 읽기",
+    "pt-BR": "Ler por meia hora",
+    it: "Leggere mezz’ora",
   },
   fieldNote: {
     default: "Note",
@@ -481,6 +623,9 @@ export const STRINGS = {
     fr: "Note",
     de: "Notiz",
     es: "Nota",
+    ko: "메모",
+    "pt-BR": "Nota",
+    it: "Nota",
   },
   fieldRepeat: {
     default: "Repeat",
@@ -491,6 +636,9 @@ export const STRINGS = {
     fr: "Répétition",
     de: "Wiederholen",
     es: "Repetir",
+    ko: "반복",
+    "pt-BR": "Repetir",
+    it: "Ripeti",
   },
   repeatOnce: {
     default: "Once",
@@ -501,6 +649,9 @@ export const STRINGS = {
     fr: "Une fois",
     de: "Einmal",
     es: "Una vez",
+    ko: "한 번",
+    "pt-BR": "Uma vez",
+    it: "Una volta",
   },
   repeatDaily: {
     default: "Every day",
@@ -511,6 +662,9 @@ export const STRINGS = {
     fr: "Chaque jour",
     de: "Täglich",
     es: "Cada día",
+    ko: "매일",
+    "pt-BR": "Todos os dias",
+    it: "Ogni giorno",
   },
   repeatWeekly: {
     default: "Weekly",
@@ -521,6 +675,9 @@ export const STRINGS = {
     fr: "Chaque semaine",
     de: "Wöchentlich",
     es: "Cada semana",
+    ko: "매주",
+    "pt-BR": "Toda semana",
+    it: "Ogni settimana",
   },
   fieldDate: {
     default: "Date",
@@ -531,6 +688,9 @@ export const STRINGS = {
     fr: "Date",
     de: "Datum",
     es: "Fecha",
+    ko: "날짜",
+    "pt-BR": "Data",
+    it: "Data",
   },
   fieldWeekdays: {
     default: "On",
@@ -541,6 +701,9 @@ export const STRINGS = {
     fr: "Jours",
     de: "An",
     es: "Días",
+    ko: "요일",
+    "pt-BR": "Dias",
+    it: "Giorni",
   },
   fieldTime: {
     default: "Time",
@@ -551,6 +714,9 @@ export const STRINGS = {
     fr: "Heure",
     de: "Uhrzeit",
     es: "Hora",
+    ko: "시간",
+    "pt-BR": "Horário",
+    it: "Ora",
   },
   fieldAlarm: {
     default: "Ring as an alarm",
@@ -561,6 +727,9 @@ export const STRINGS = {
     fr: "Sonner comme une alarme",
     de: "Als Wecker klingeln",
     es: "Sonar como alarma",
+    ko: "알람으로 울리기",
+    "pt-BR": "Tocar como alarme",
+    it: "Suona come una sveglia",
   },
   fieldAlarmDescription: {
     default: "Keeps sounding until you stop or snooze it.",
@@ -571,6 +740,9 @@ export const STRINGS = {
     fr: "Continue de sonner jusqu’à ce que vous l’arrêtiez ou la répétiez plus tard.",
     de: "Klingelt weiter, bis du ihn stoppst oder auf später verschiebst.",
     es: "Sigue sonando hasta que la detengas o la pospongas.",
+    ko: "멈추거나 다시 알림을 누를 때까지 계속 울려요.",
+    "pt-BR": "Continua tocando até você parar ou adiar.",
+    it: "Continua a suonare finché non la interrompi o la posticipi.",
   },
   save: {
     default: "Save",
@@ -581,6 +753,9 @@ export const STRINGS = {
     fr: "Enregistrer",
     de: "Speichern",
     es: "Guardar",
+    ko: "저장",
+    "pt-BR": "Salvar",
+    it: "Salva",
   },
   errorTitle: {
     default: "Give the reminder a title.",
@@ -591,6 +766,9 @@ export const STRINGS = {
     fr: "Donnez un titre au rappel.",
     de: "Gib der Erinnerung einen Titel.",
     es: "Ponle un título al recordatorio.",
+    ko: "알림 제목을 입력해 주세요.",
+    "pt-BR": "Dê um título ao lembrete.",
+    it: "Dai un titolo al promemoria.",
   },
   errorNote: {
     default: "Keep the note under 1,000 characters.",
@@ -601,6 +779,9 @@ export const STRINGS = {
     fr: "La note doit faire moins de 1 000 caractères.",
     de: "Die Notiz darf höchstens 1.000 Zeichen lang sein.",
     es: "La nota debe tener menos de 1000 caracteres.",
+    ko: "메모는 1,000자 이내로 써 주세요.",
+    "pt-BR": "A nota deve ter menos de 1.000 caracteres.",
+    it: "La nota deve restare sotto i 1.000 caratteri.",
   },
   errorDate: {
     default: "That date does not exist.",
@@ -611,6 +792,9 @@ export const STRINGS = {
     fr: "Cette date n’existe pas.",
     de: "Dieses Datum gibt es nicht.",
     es: "Esa fecha no existe.",
+    ko: "없는 날짜예요.",
+    "pt-BR": "Essa data não existe.",
+    it: "Questa data non esiste.",
   },
   errorPast: {
     default: "Pick a time that is still ahead.",
@@ -621,6 +805,9 @@ export const STRINGS = {
     fr: "Choisissez un moment encore à venir.",
     de: "Wähle eine Zeit, die noch bevorsteht.",
     es: "Elige un momento que aún no haya pasado.",
+    ko: "지금보다 뒤의 시간을 골라 주세요.",
+    "pt-BR": "Escolha um horário que ainda não passou.",
+    it: "Scegli un momento che deve ancora arrivare.",
   },
   errorWeekdays: {
     default: "Pick at least one day.",
@@ -631,6 +818,9 @@ export const STRINGS = {
     fr: "Choisissez au moins un jour.",
     de: "Wähle mindestens einen Tag.",
     es: "Elige al menos un día.",
+    ko: "요일을 하나 이상 골라 주세요.",
+    "pt-BR": "Escolha pelo menos um dia.",
+    it: "Scegli almeno un giorno.",
   },
   scheduleDaily: {
     default: "Every day at {time}",
@@ -641,6 +831,9 @@ export const STRINGS = {
     fr: "Chaque jour à {time}",
     de: "Täglich um {time}",
     es: "Cada día a las {time}",
+    ko: "매일 {time}",
+    "pt-BR": "Todos os dias às {time}",
+    it: "Ogni giorno alle {time}",
   },
   scheduleWeekly: {
     default: "{weekdays} at {time}",
@@ -651,6 +844,9 @@ export const STRINGS = {
     fr: "{weekdays} à {time}",
     de: "{weekdays} um {time}",
     es: "{weekdays} a las {time}",
+    ko: "{weekdays} {time}",
+    "pt-BR": "{weekdays} às {time}",
+    it: "{weekdays} alle {time}",
   },
   scheduleSeparator: {
     default: ", ",
@@ -661,6 +857,9 @@ export const STRINGS = {
     fr: ", ",
     de: ", ",
     es: ", ",
+    ko: ", ",
+    "pt-BR": ", ",
+    it: ", ",
   },
   setByPlugin: {
     default: "set by a plugin",
@@ -671,6 +870,9 @@ export const STRINGS = {
     fr: "créé par un module",
     de: "von einem Plugin gestellt",
     es: "creado por un complemento",
+    ko: "플러그인이 설정함",
+    "pt-BR": "criado por um plugin",
+    it: "impostato da un plugin",
   },
   enabledField: {
     default: "On",
@@ -681,6 +883,9 @@ export const STRINGS = {
     fr: "Activé",
     de: "Ein",
     es: "Activado",
+    ko: "알림 켜기",
+    "pt-BR": "Ativado",
+    it: "Attivo",
   },
   enabledFieldDescription: {
     default: "Turn off to keep this reminder without it ringing.",
@@ -691,6 +896,9 @@ export const STRINGS = {
     fr: "Désactivez-le pour garder ce rappel sans qu’il sonne.",
     de: "Ausschalten, um die Erinnerung zu behalten, ohne dass sie klingelt.",
     es: "Desactívalo para conservar el recordatorio sin que suene.",
+    ko: "끄면 알림은 남아 있지만 울리지 않아요.",
+    "pt-BR": "Desative para manter este lembrete sem que ele toque.",
+    it: "Disattiva per conservare questo promemoria senza farlo suonare.",
   },
   scheduleRow: {
     default: "When",
@@ -701,6 +909,9 @@ export const STRINGS = {
     fr: "Quand",
     de: "Wann",
     es: "Cuándo",
+    ko: "시간",
+    "pt-BR": "Quando",
+    it: "Quando",
   },
   nextRow: {
     default: "Next",
@@ -711,6 +922,9 @@ export const STRINGS = {
     fr: "Prochain",
     de: "Nächstes Mal",
     es: "Próximo",
+    ko: "다음",
+    "pt-BR": "Próximo",
+    it: "Prossimo",
   },
   bookRow: {
     default: "Book",
@@ -721,6 +935,9 @@ export const STRINGS = {
     fr: "Livre",
     de: "Buch",
     es: "Libro",
+    ko: "책",
+    "pt-BR": "Livro",
+    it: "Libro",
   },
   deleteReminder: {
     default: "Delete reminder",
@@ -731,6 +948,9 @@ export const STRINGS = {
     fr: "Supprimer le rappel",
     de: "Erinnerung löschen",
     es: "Eliminar recordatorio",
+    ko: "알림 삭제",
+    "pt-BR": "Excluir lembrete",
+    it: "Elimina promemoria",
   },
   reminderDeleted: {
     default: "Reminder deleted",
@@ -741,6 +961,9 @@ export const STRINGS = {
     fr: "Rappel supprimé",
     de: "Erinnerung gelöscht",
     es: "Recordatorio eliminado",
+    ko: "알림을 삭제했어요",
+    "pt-BR": "Lembrete excluído",
+    it: "Promemoria eliminato",
   },
   reminderSaved: {
     default: "Reminder saved",
@@ -751,6 +974,9 @@ export const STRINGS = {
     fr: "Rappel enregistré",
     de: "Erinnerung gespeichert",
     es: "Recordatorio guardado",
+    ko: "알림을 저장했어요",
+    "pt-BR": "Lembrete salvo",
+    it: "Promemoria salvato",
   },
   reminderGone: {
     default: "This reminder no longer exists.",
@@ -761,6 +987,9 @@ export const STRINGS = {
     fr: "Ce rappel n’existe plus.",
     de: "Diese Erinnerung gibt es nicht mehr.",
     es: "Este recordatorio ya no existe.",
+    ko: "이 알림은 더 이상 없어요.",
+    "pt-BR": "Este lembrete não existe mais.",
+    it: "Questo promemoria non esiste più.",
   },
   toolList: {
     default: "List reminders",
@@ -771,6 +1000,9 @@ export const STRINGS = {
     fr: "Lister les rappels",
     de: "Erinnerungen auflisten",
     es: "Ver recordatorios",
+    ko: "알림 목록 보기",
+    "pt-BR": "Listar lembretes",
+    it: "Elenca i promemoria",
   },
   toolSet: {
     default: "Set reminder",
@@ -781,6 +1013,9 @@ export const STRINGS = {
     fr: "Créer un rappel",
     de: "Erinnerung stellen",
     es: "Crear recordatorio",
+    ko: "알림 설정",
+    "pt-BR": "Criar lembrete",
+    it: "Imposta un promemoria",
   },
   toolSetEnabled: {
     default: "Turn reminder on or off",
@@ -791,6 +1026,9 @@ export const STRINGS = {
     fr: "Activer ou désactiver un rappel",
     de: "Erinnerung ein- oder ausschalten",
     es: "Activar o desactivar un recordatorio",
+    ko: "알림 켜기/끄기",
+    "pt-BR": "Ativar ou desativar lembrete",
+    it: "Attiva o disattiva un promemoria",
   },
   toolDelete: {
     default: "Delete reminder",
@@ -801,6 +1039,9 @@ export const STRINGS = {
     fr: "Supprimer le rappel",
     de: "Erinnerung löschen",
     es: "Eliminar recordatorio",
+    ko: "알림 삭제",
+    "pt-BR": "Excluir lembrete",
+    it: "Elimina un promemoria",
   },
 } satisfies Record<string, Localized>;
 

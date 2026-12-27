@@ -16,6 +16,9 @@ const STRINGS = {
     fr: "Note Open Library",
     es: "Valoración en Open Library",
     ru: "Оценка Open Library",
+    ko: "Open Library 평점",
+    "pt-BR": "Avaliação na Open Library",
+    it: "Valutazione su Open Library",
   },
   ratingCount: {
     default: "Open Library ratings",
@@ -26,6 +29,9 @@ const STRINGS = {
     fr: "Nombre de notes Open Library",
     es: "Valoraciones en Open Library",
     ru: "Число оценок Open Library",
+    ko: "Open Library 평가 수",
+    "pt-BR": "Número de avaliações na Open Library",
+    it: "Numero di valutazioni su Open Library",
   },
   pages: {
     default: "Pages",
@@ -36,6 +42,9 @@ const STRINGS = {
     fr: "Pages",
     es: "Páginas",
     ru: "Страниц",
+    ko: "쪽수",
+    "pt-BR": "Páginas",
+    it: "Pagine",
   },
   firstPublished: {
     default: "First published",
@@ -46,6 +55,9 @@ const STRINGS = {
     fr: "Première publication",
     es: "Primera publicación",
     ru: "Первое издание",
+    ko: "초판 출간",
+    "pt-BR": "Primeira publicação",
+    it: "Prima pubblicazione",
   },
   url: {
     default: "Open Library page",
@@ -56,13 +68,16 @@ const STRINGS = {
     fr: "Page Open Library",
     es: "Página de Open Library",
     ru: "Страница Open Library",
+    ko: "Open Library 페이지",
+    "pt-BR": "Página na Open Library",
+    it: "Pagina su Open Library",
   },
 } satisfies Record<string, Localized>;
 
 export type StringKey = keyof typeof STRINGS;
 
 /** The app's translation tags; every key carries all of them. */
-export const TRANSLATED_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"] as const;
+export const TRANSLATED_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"] as const;
 
 /** Exposed for the completeness test. */
 export const STRING_TABLE: Readonly<Record<StringKey, Localized>> = STRINGS;

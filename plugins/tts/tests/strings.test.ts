@@ -29,7 +29,7 @@ describe("tts strings", () => {
   test("tr resolves exact tag, then base language, then English", () => {
     expect(tr("zh-Hant", "defaultVoice")).toBe("預設聲音");
     expect(tr("fr-CA", "defaultVoice")).toBe("Voix par défaut");
-    expect(tr("pt-BR", "defaultVoice")).toBe("Default voice");
+    expect(tr("nl", "defaultVoice")).toBe("Default voice");
     expect(tr("en", "vendorStatus", { vendor: "OpenAI", status: 500 })).toBe("OpenAI returned 500");
   });
 

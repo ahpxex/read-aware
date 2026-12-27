@@ -3,7 +3,7 @@ import type { PluginLocalizedText } from "@read-aware/plugin-types";
 import manifest from "../manifest.json";
 import { sentenceReaderCopy, sentenceReaderUnits } from "../src/copy";
 
-const TRANSLATED_LOCALES = ["de", "es", "fr", "ja", "ru", "zh-Hans", "zh-Hant"];
+const TRANSLATED_LOCALES = ["de", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "zh-Hans", "zh-Hant"];
 const nonEmpty = (value: unknown) => typeof value === "string" && value.trim().length > 0;
 
 function expectComplete(where: string, text: PluginLocalizedText | undefined) {

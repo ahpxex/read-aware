@@ -1,6 +1,6 @@
 ---
 name: publishing
-description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全 8 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约 → 加这个版本的升级 fixture 和混合版本矩阵。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
+description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全部 11 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约 → 加这个版本的升级 fixture 和混合版本矩阵。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
 ---
 
 # ReadAware 发版流水线
@@ -177,10 +177,10 @@ CI 的每个 job 都带 `generate_release_notes: true`，会把 release body 追
    `**Full Changelog**: https://github.com/ahpxex/read-aware/compare/vPREV...vX.Y.Z`
 4. 写入：`gh release edit vX.Y.Z --notes-file <scratchpad 里的文件>`。
 
-## 5. 官网 changelog（全 8 语，正式版必做；英文手写，其余机翻）
+## 5. 官网 changelog（全部 11 语，正式版必做；英文手写，其余机翻）
 
-`readaware.app/changelog`（8 语路由：`/changelog` + `/zh` `/zh-hant` `/ja`
-`/de` `/es` `/fr` `/ru`）的数据在
+`readaware.app/changelog`（11 语路由：`/changelog` + `/zh` `/zh-hant` `/ja`
+`/de` `/es` `/fr` `/ru` `/ko` `/pt-br` `/it`）的数据在
 **`apps/landing/src/i18n/resources/<locale>.site.json` 的 `changelog.entries`**
 （2026-08 从旧的 `lib/changelog.ts` CHANGELOG 数组迁移过来；每条 =
 `{version, date, summary, notices?: [{title, body}], groups: [{kind:
@@ -193,7 +193,7 @@ changelog 都把它放在 summary 之上、单独框出来（`Alert` 的 `note` 
 大多数版本**没有**通知，别为了显眼把普通新功能塞进来；同一件事也要在
 groups 里照常列出。title 是无标点短语，body 写清楚现在去哪里/怎么做，必须
 照着 HEAD 的真实界面写（先在运行中的应用里看一眼）。键放在 `summary` 与
-`groups` 之间；8 个语言的通知条数必须一致，否则预渲染报 drift。
+`groups` 之间；各语言的通知条数必须一致，否则预渲染报 drift。
 
 **整篇写成一封信**（2026-12-25 起，用户定的）。每个正式版的条目都带 `letter`：
 `{greeting, opening: [段落], closing: [段落], signature}`。问候和几句话开头（代替 summary 显示，
@@ -234,7 +234,7 @@ summary 仍要写，一句话），`notices` 与 `groups` 是信的正文，`clo
 
 用 `git diff vPREV..vX.Y.Z --stat` 圈出用户可感知的变更，对照检查。
 **文档正文已迁到数据文件**：`apps/landing/src/i18n/resources/<locale>.docs.json`
-的 `pages.<page>.body`（markdown，全 8 语；routes 下的 TSX 只是壳）。改文档 =
+的 `pages.<page>.body`（markdown，全部 11 语；routes 下的 TSX 只是壳）。改文档 =
 改 `en.docs.json` 对应 body，再机翻同步其余 7 语（同第 5 步的纪律：机翻 +
 人工复核，别手写翻译；`bun run translate - --style docs` 或照
 `scripts/translate-changelog.ts` 的调法喂 pi CLI）。给译文写自动校验时用
@@ -251,7 +251,7 @@ summary 仍要写，一句话），`notices` 与 `groups` 是信的正文，`clo
 | 值得发声的大版本 | 写 blog：`routes/blog/<slug>.tsx` + `lib/posts.ts` 注册一条 |
 
 **多语言是文档更新的一部分，不是可选项——但翻译是模型的活，复核才是你的活。**
-docs 全 8 语（resources 数据）；blog 是 en/zh/ja 三语：正文在
+docs 全部 11 语（resources 数据）；blog 是 en/zh/ja 三语：正文在
 `<locale>.site.json` 的 `blog.posts.<slug>`，路由只是 8 行壳
 （`routes/blog/<slug>.tsx` + zh/ja 镜像，抄现有文件改 slug 即可，
 feed/sitemap/索引页全自动）。zh/ja 先机翻再校对；**整篇博客（4K+）一次性

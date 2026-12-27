@@ -12,9 +12,9 @@
 import { readFileSync } from "node:fs";
 import { resolveJudgeCompletion } from "./evals/model-config";
 
-type TargetLocale = "zh" | "zh-hant" | "ja" | "fr" | "de" | "ru" | "es";
+type TargetLocale = "zh" | "zh-hant" | "ja" | "fr" | "de" | "ru" | "es" | "ko" | "pt-br" | "it";
 
-const TARGETS: readonly TargetLocale[] = ["zh", "zh-hant", "ja", "fr", "de", "ru", "es"];
+const TARGETS: readonly TargetLocale[] = ["zh", "zh-hant", "ja", "fr", "de", "ru", "es", "ko", "pt-br", "it"];
 
 const GLOSSARY: Record<TargetLocale, Record<string, string>> = {
   zh: {
@@ -145,6 +145,48 @@ const GLOSSARY: Record<TargetLocale, Record<string, string>> = {
     "reading stats": "estadísticas de lectura",
     "command palette": "paleta de comandos",
   },
+  ko: {
+    library: "서재",
+    assistant: "어시스턴트",
+    "highlight (a reader annotation)": "하이라이트",
+    note: "메모",
+    "read-aloud": "소리 내어 읽기",
+    "sentence-by-sentence": "문장 단위",
+    "local-first": "로컬 우선",
+    plugin: "플러그인",
+    marketplace: "마켓플레이스",
+    changelog: "변경 내역",
+    "reading stats": "독서 통계",
+    "command palette": "명령 팔레트",
+  },
+  "pt-br": {
+    library: "biblioteca",
+    assistant: "assistente",
+    "highlight (a reader annotation)": "destaque",
+    note: "nota",
+    "read-aloud": "leitura em voz alta",
+    "sentence-by-sentence": "por frase",
+    "local-first": "local em primeiro lugar (local-first)",
+    plugin: "plugin",
+    marketplace: "loja de plugins",
+    changelog: "histórico de versões",
+    "reading stats": "estatísticas de leitura",
+    "command palette": "paleta de comandos",
+  },
+  it: {
+    library: "libreria",
+    assistant: "assistente",
+    "highlight (a reader annotation)": "evidenziazione",
+    note: "nota",
+    "read-aloud": "lettura ad alta voce",
+    "sentence-by-sentence": "per frase",
+    "local-first": "prima in locale (local-first)",
+    plugin: "plugin",
+    marketplace: "marketplace",
+    changelog: "registro delle modifiche",
+    "reading stats": "statistiche di lettura",
+    "command palette": "tavolozza dei comandi",
+  },
 };
 
 const LOCALE_NAME: Record<TargetLocale, string> = {
@@ -155,6 +197,9 @@ const LOCALE_NAME: Record<TargetLocale, string> = {
   de: "German",
   ru: "Russian",
   es: "Spanish",
+  ko: "Korean",
+  "pt-br": "Brazilian Portuguese",
+  it: "Italian",
 };
 
 const STYLE_RULES: Record<string, string> = {

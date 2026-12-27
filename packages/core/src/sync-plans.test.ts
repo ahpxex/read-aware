@@ -50,7 +50,7 @@ describe("which ledger a blob counts against", () => {
 });
 
 // The relay enforces these and the landing page's pricing copy states them in
-// words, in eight languages: a number changed here has to be changed there.
+// words, in every language: a number changed here has to be changed there.
 test("each plan sells the numbers the pricing copy states", () => {
   const MiB = 1024 ** 2,
     GiB = 1024 ** 3;

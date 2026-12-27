@@ -21,7 +21,7 @@
  * override them (MAX_ACCOUNT_BLOB_BYTES / MAX_ACCOUNT_EVENTS /
  * MAX_ACCOUNT_RECORD_BYTES), and the app reads the resolved limits off
  * `AccountResponse.limits`. The landing's pricing copy states the same
- * numbers in prose for eight languages.
+ * numbers in prose for every language.
  */
 import type { BillingPlanId, SyncTier, SyncTierLimits } from "./sync";
 

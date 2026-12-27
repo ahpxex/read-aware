@@ -1,0 +1,87 @@
+{
+  "title": "독서 통계",
+  "periodTablist": "독서 기간",
+  "readingCalendar": "독서 달력",
+  "annotationCountsFailed": "메모와 하이라이트 수를 세지 못해서 이 통계에는 넣지 않았어요.",
+  "readingTimeFailed": "독서 시간을 불러오지 못했어요",
+  "empty": {
+    "title": "아직 독서 기록이 없어요",
+    "description": "책을 펼치면 독서 시간과 연속 독서일, 독서 습관을 보여 주는 달력이 여기에 쌓여요."
+  },
+  "summary": {
+    "books_other": "{{count}}권, 총 {{duration}}",
+    "streak_other": "{{count}}일 연속"
+  },
+  "period": {
+    "tab": {
+      "week": "주",
+      "month": "월",
+      "year": "년",
+      "all": "전체"
+    },
+    "range": {
+      "week": "최근 7일",
+      "month": "최근 30일",
+      "year": "최근 12개월",
+      "all": "전체 기간"
+    }
+  },
+  "overview": {
+    "totalTime": "총 시간",
+    "booksRead": "읽은 책",
+    "daysRead": "읽은 날",
+    "avgPerDay": "하루 평균",
+    "dailyReading": "일별 독서",
+    "monthlyReading": "월별 독서",
+    "byBook": "책별",
+    "milestones": "달성 기록",
+    "noBooksInPeriod": "이 기간에 읽은 책이 없어요."
+  },
+  "breakdown": {
+    "time": "시간",
+    "progress": "진행률",
+    "days": "일수",
+    "notes": "메모"
+  },
+  "achievements": {
+    "totalReading": "총 독서 시간",
+    "longestStreak": "최장 연속 독서",
+    "bestDay": "가장 많이 읽은 날",
+    "daysRead": "읽은 날",
+    "booksRead": "읽은 책",
+    "mostRead": "가장 많이 읽은 책",
+    "next": "다음 목표 {{duration}}",
+    "allPassed": "모든 목표 달성",
+    "current_other": "현재 {{count}}일"
+  },
+  "rhythm": {
+    "byWeekday": "요일별",
+    "byTimeOfDay": "시간대별",
+    "peak": "{{hour}}에 가장 많음",
+    "buildsUp": "읽을수록 기록이 쌓여요."
+  },
+  "heatmap": {
+    "less": "적음",
+    "more": "많음"
+  },
+  "weekly": {
+    "last7Days": "최근 7일"
+  },
+  "delta": {
+    "vsPrevious": "이전 기간 대비"
+  },
+  "book": {
+    "totalTime": "총 시간",
+    "thisWeek": "이번 주",
+    "dayStreak": "연속 독서",
+    "daysRead": "읽은 날",
+    "notes": "메모",
+    "highlights": "하이라이트",
+    "notStarted": "시작 전",
+    "best_other": "최장 {{count}}일",
+    "summary": "{{percent}} 읽음 · 시작 {{start}} · 마지막 독서 {{last}}"
+  },
+  "days": {
+    "compact_other": "{{count}}일"
+  }
+}

@@ -6,6 +6,7 @@ import { buildPluginContext } from "./plugin-context";
 import { AppError } from "@read-aware/core";
 import { describeError } from "@/i18n/describe-error";
 import { initI18n } from "@/i18n";
+import { LOCALES } from "@/i18n/config";
 
 test("inference control errors use localized copy and distinguish retryable capacity from cancellation", async () => {
   await initI18n("en");
@@ -14,7 +15,7 @@ test("inference control errors use localized copy and distinguish retryable capa
     expect(result.body).not.toContain("PRIVATE_MODEL_DETAILS");
     expect(result.retryable).toBe(code === "ai/busy");
   }
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"]) {
+  for (const locale of LOCALES) {
     const catalog = await Bun.file(new URL(`../../../i18n/locales/${locale}/common.json`, import.meta.url)).json();
     for (const key of ["aiRequestCancelled", "aiRequestTimeout", "aiBusy"]) expect(catalog.errors[key]).toBeTruthy();
   }

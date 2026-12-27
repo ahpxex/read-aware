@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { i18n, initI18n } from "./index";
+import { LOCALES } from "./config";
 
 const cases = [
   ["plugin/network-rate-limited", "pluginNetworkRateLimited", true],
@@ -18,7 +19,7 @@ test("network and HTTP errors have eight-locale copy and truthful retry metadata
   await initI18n("en");
   const original = i18n.language;
   try {
-    for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+    for (const locale of LOCALES) {
       const common = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
       await i18n.changeLanguage(locale);
       for (const [code, key, retryable] of cases) {

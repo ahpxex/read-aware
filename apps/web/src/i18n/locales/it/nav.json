@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "description": "Uno spazio di lettura nato con l’IA, per leggere EPUB e PDF con tutto il loro contesto."
+  },
+  "header": {
+    "back": {
+      "allBooks": "Tutti i libri",
+      "toShelf": "Torna allo scaffale"
+    },
+    "search": "Cerca",
+    "import": "Importa",
+    "importing": "Importazione…",
+    "library": "Libreria",
+    "agent": "Agente",
+    "annotations": "Note",
+    "primaryNavigation": "Navigazione principale",
+    "stats": "Statistiche di lettura",
+    "settings": "Impostazioni",
+    "more": "Altro",
+    "importFolder": "Importa cartella"
+  },
+  "update": {
+    "available": "Aggiornamento disponibile",
+    "availableVersion": "La versione {{version}} è pronta per l’installazione",
+    "downloading": "Download dell’aggiornamento…",
+    "downloadingProgress": "Download {{progress}}%",
+    "installing": "Installazione dell’aggiornamento…",
+    "failed": "Aggiornamento non riuscito. Riprova",
+    "failedFinal": "Aggiornamento non riuscito",
+    "restartRequired": "Riavvia per completare l’aggiornamento",
+    "restartRequiredVersion": "La versione {{version}} è installata. Riavvia ReadAware per completare l’aggiornamento.",
+    "whatsNewTitle": "ReadAware è ora alla v{{version}}",
+    "whatsNewBody": "Dai un’occhiata a cosa è cambiato in questa versione.",
+    "whatsNewChangelog": "Vedi le novità",
+    "whatsNewDone": "Continua a leggere",
+    "whatsNewNew": "Nuovo",
+    "whatsNewImproved": "Migliorato",
+    "whatsNewFixed": "Corretto",
+    "whatsNewThanks": "Grazie a",
+    "letItSnow": "Fai nevicare"
+  },
+  "error": {
+    "title": "Qualcosa ha interrotto la lettura.",
+    "body": "Ricarica la pagina per continuare. Se il problema persiste, riapri il libro dallo scaffale."
+  },
+  "notFound": {
+    "title": "Questa pagina non esiste.",
+    "body": "Torna allo spazio di lettura e riprendi da dove eri rimasto."
+  },
+  "window": {
+    "minimize": "Riduci a icona",
+    "maximize": "Ingrandisci",
+    "restore": "Ripristina",
+    "close": "Chiudi finestra"
+  }
+}

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { initI18n } from "./index";
+import { LOCALES } from "./config";
 
 test("book export errors have localized copy, and only a busy export invites a retry", async () => {
   await initI18n("en");
@@ -14,7 +15,7 @@ test("book export errors have localized copy, and only a busy export invites a r
     expect(result.body).toBeTruthy();
     expect(result.retryable).toBe(retryable);
   }
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"]) {
+  for (const locale of LOCALES) {
     const common = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
     const ai = await Bun.file(new URL(`./locales/${locale}/ai.json`, import.meta.url)).json();
     expect(common.errors.bookExportInvalid, locale).toBeTruthy();

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { AppError, ERR_PLUGIN_APP_UPDATE_REQUIRED, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { i18n, initI18n } from "./index";
+import { LOCALES } from "./config";
 
 const cases = [
   [ERR_PLUGIN_UPDATE_REQUIRED, "pluginUpdateRequired", "update-plugin"],
@@ -13,7 +14,7 @@ test("plugin activation failures have eight-locale copy and name their fix", asy
   await initI18n("en");
   const original = i18n.language;
   try {
-    for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+    for (const locale of LOCALES) {
       const common = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
       const plugins = await Bun.file(new URL(`./locales/${locale}/plugins.json`, import.meta.url)).json();
       await i18n.changeLanguage(locale);

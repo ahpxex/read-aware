@@ -1,0 +1,1232 @@
+{
+  "dialog": {
+    "title": "Impostazioni",
+    "sectionsLabel": "Sezioni delle impostazioni",
+    "close": "Chiudi le impostazioni"
+  },
+  "sections": {
+    "account": "Account",
+    "general": "Generali",
+    "appearance": "Aspetto",
+    "reading": "Lettura",
+    "reminders": "Promemoria",
+    "ai": "IA",
+    "shortcuts": "Scorciatoie",
+    "dataSync": "Dati e sincronizzazione",
+    "about": "Informazioni",
+    "plugins": "Plugin",
+    "menus": "Personalizza"
+  },
+  "general": {
+    "title": "Generali",
+    "description": "Il comportamento dell’app: cosa si apre all’avvio, la lingua e l’integrazione con il computer.",
+    "descriptionMobile": "Il comportamento dell’app: cosa si apre all’avvio, gli aggiornamenti e la lingua.",
+    "onLaunch": "All’avvio",
+    "startView": "Vista iniziale",
+    "startViewOptions": {
+      "shelf": "Scaffale della libreria",
+      "resume": "Riprendi l’ultimo libro"
+    },
+    "desktopIntegration": {
+      "title": "Integrazione con il computer",
+      "description": "Come ReadAware si integra con il tuo computer.",
+      "launchAtStartup": {
+        "title": "Apri all’avvio del computer",
+        "description": "Apri ReadAware automaticamente quando accedi al computer."
+      },
+      "fileAssociations": {
+        "title": "Associazioni dei file",
+        "description": "Accetta i libri che il sistema apre con ReadAware.",
+        "descriptionMac": "Accetta i file inviati da macOS. Se disattivi questa opzione, ReadAware resta comunque tra le app che macOS associa a questi file.",
+        "descriptionRegistration": "Registra ReadAware tra le app che possono aprire i libri supportati. Le tue app predefinite non cambiano."
+      },
+      "autoUpdate": {
+        "title": "Verifica automaticamente la disponibilità di aggiornamenti",
+        "description": "Mostra un avviso discreto quando è disponibile una nuova versione."
+      },
+      "whatsNewDialog": {
+        "title": "Mostra le novità dopo gli aggiornamenti",
+        "description": "Dopo un aggiornamento, mostra una sola volta una piccola finestra che indica dove trovare i cambiamenti."
+      },
+      "keepRunningInBackground": {
+        "title": "Tieni in esecuzione in background",
+        "description": "Quando chiudi la finestra, ReadAware resta nell’area di notifica, così i promemoria continuano a suonare. Per uscire usa l’icona nell’area di notifica.",
+        "descriptionMac": "Quando chiudi la finestra, ReadAware resta nella barra dei menu, così i promemoria continuano a suonare. Per uscire usa l’icona nella barra dei menu o ⌘Q.",
+        "trayOpen": "Apri ReadAware",
+        "trayQuit": "Esci da ReadAware"
+      }
+    },
+    "languagePrivacy": "Lingua e privacy",
+    "language": "Lingua",
+    "crashPrompt": {
+      "title": "Proponi di inviare un rapporto dopo un arresto anomalo",
+      "description": "Se ReadAware si chiude in modo imprevisto, all’avvio successivo propone di inviare un rapporto diagnostico. Nulla viene mai inviato senza la tua conferma."
+    }
+  },
+  "appearance": {
+    "title": "Aspetto",
+    "description": "L’aspetto dell’app, indipendente dal colore della pagina dei libri, che si sceglie in Lettura.",
+    "theme": {
+      "title": "Tema",
+      "description": "Con “Sistema” l’app segue l’aspetto chiaro o scuro del sistema operativo.",
+      "einkDescription": "La modalità e-ink usa un proprio tema chiaro ad alto contrasto."
+    },
+    "themeOptions": {
+      "system": "Sistema",
+      "light": "Chiaro",
+      "dark": "Scuro"
+    },
+    "contentType": {
+      "title": "Tipografia dei contenuti",
+      "description": "Come sono composte le risposte della chat, le note e le viste dei plugin. La pagina Agente e i controlli dell’app mantengono la tipografia dell’app.",
+      "follow": {
+        "title": "Segui le impostazioni di lettura",
+        "description": "Usa il font e l’interlinea scelti per i libri, in dimensioni adatte a una conversazione."
+      },
+      "appDefaultFont": "Predefinito dell’app",
+      "fontSize": "Dimensione",
+      "lineSpacing": "Interlinea",
+      "previewLabel": "Anteprima della tipografia dei contenuti",
+      "previewQuestion": "Che cosa sostiene questo capitolo?",
+      "previewAnswer": "Che la riforma nacque come improvvisazione: una serie di esperimenti locali che nessuno aveva autorizzato, tenuti in vita perché funzionavano."
+    },
+    "eink": {
+      "group": "E-ink",
+      "title": "Modalità e-ink",
+      "description": "Disattiva ogni animazione, mostra l’interfaccia e le pagine dei libri in nero su bianco ed elimina sfondi attenuati e ombre, così lo schermo si aggiorna il meno possibile.",
+      "detected": "Attiva per impostazione predefinita perché questo dispositivo ha uno schermo e-ink."
+    },
+    "motion": "Movimento",
+    "reduceMotion": {
+      "title": "Riduci movimento",
+      "description": "Disattiva transizioni e animazioni in tutta l’app.",
+      "einkDescription": "Il movimento resta disattivato finché la modalità e-ink è attiva."
+    }
+  },
+  "reading": {
+    "title": "Lettura",
+    "description": "L’aspetto dei libri sulla pagina. Le modifiche si vedono subito nel lettore.",
+    "previewLabel": "Anteprima di lettura",
+    "previewText": "Una delle poche cose, anzi forse la sola ch’io sapessi di certo era questa: che mi chiamavo Mattia Pascal.",
+    "previewTextSecondary": "E me ne approfittavo.",
+    "previewSource": "Luigi Pirandello · Il fu Mattia Pascal",
+    "typography": "Tipografia",
+    "fontSize": "Dimensione del testo",
+    "fontWeight": "Spessore del font",
+    "lineSpacing": "Interlinea",
+    "paragraphSpacing": "Spazio tra i paragrafi",
+    "textAlign": "Allineamento del testo",
+    "layout": "Layout",
+    "readingMode": "Modalità di lettura",
+    "pageColor": {
+      "title": "Colore della pagina",
+      "description": "La carta del libro. Automatico segue il tema dell’app; gli altri sono fissi.",
+      "einkDescription": "In modalità e-ink (in Aspetto) le pagine sono in nero su bianco. Il colore che hai scelto viene conservato per quando la disattivi."
+    },
+    "pageMargins": "Margini della pagina",
+    "pageTurn": {
+      "title": "Cambio pagina",
+      "description": "Come tocchi e tasti girano le pagine. Queste scelte restano su questo dispositivo e valgono per tutti i libri.",
+      "tapZones": {
+        "label": "Tocca per cambiare pagina",
+        "off": "Disattivato",
+        "sides": "Sinistra indietro, destra avanti",
+        "forward": "Avanti da entrambi i lati"
+      },
+      "tapZoneWidth": {
+        "label": "Larghezza delle zone di tocco",
+        "narrow": "Stretta",
+        "medium": "Media",
+        "wide": "Ampia"
+      },
+      "volumeKeys": {
+        "title": "Cambia pagina con i tasti del volume",
+        "description": "Mentre un libro è aperto, i tasti del volume girano le pagine invece di regolare il volume. Quando scrivi, regolano il volume come sempre."
+      },
+      "volumeKeyDirection": {
+        "label": "Direzione dei tasti del volume",
+        "downForward": "Volume giù per andare avanti",
+        "upForward": "Volume su per andare avanti"
+      }
+    },
+    "selection": {
+      "title": "Selezione del testo",
+      "description": "Come viene gestito il testo che selezioni in un libro. Queste scelte restano su questo dispositivo e valgono per tutti i libri.",
+      "snapToText": {
+        "title": "Selezione intelligente",
+        "description": "Adatta la selezione alla frase o alla parola che copre quasi per intero: aggiunge un primo carattere o una punteggiatura finale mancanti, toglie un carattere di troppo della frase successiva e, se la selezione esce dalla pagina, la prolunga fino alla fine della frase. Se trascini di nuovo le maniglie, la tua regolazione resta."
+      }
+    }
+  },
+  "shortcuts": {
+    "title": "Scorciatoie",
+    "description": "Fai clic su una scorciatoia per cambiarla; premi Esc durante la registrazione per annullare.",
+    "categories": {
+      "Global": "Globali",
+      "Reading": "Lettura",
+      "Selection": "Selezione",
+      "Overlays": "Finestre in primo piano",
+      "Plugins": "Plugin"
+    },
+    "categoryDescriptions": {
+      "selection": "Attive quando c’è del testo selezionato nel lettore.",
+      "plugins": "Assegna tasti ai comandi aggiunti dai plugin."
+    },
+    "actions": {
+      "search": "Apri la ricerca",
+      "settings": "Apri le impostazioni",
+      "new-conversation": "Nuova conversazione",
+      "primary-nav": "Cambia pagina principale",
+      "next-page": "Pagina successiva",
+      "prev-page": "Pagina precedente",
+      "next-chapter": "Capitolo successivo",
+      "prev-chapter": "Capitolo precedente",
+      "history-back": "Torna al punto precedente",
+      "history-forward": "Vai al punto successivo",
+      "add-bookmark": "Aggiungi segnalibro",
+      "toggle-controls": "Mostra o nascondi i controlli del lettore",
+      "zoom-in": "Ingrandisci (PDF e fumetti)",
+      "zoom-out": "Riduci (PDF e fumetti)",
+      "zoom-reset": "Reimposta lo zoom per adattarlo (PDF e fumetti)",
+      "zoom-lock": "Blocca la vista ingrandita (PDF e fumetti)",
+      "selection-copy": "Copia",
+      "selection-highlight": "Evidenzia",
+      "selection-underline": "Sottolinea",
+      "selection-add-note": "Aggiungi nota",
+      "selection-look-up": "Cerca nel dizionario",
+      "selection-ask-ai": "Chiedi all’IA",
+      "close": "Chiudi la finestra in primo piano"
+    },
+    "recording": "Premi una scorciatoia…",
+    "conflict": "Già usata da “{{label}}”",
+    "conflictInactive": "Scorciatoia non attiva: è in conflitto con “{{label}}”.",
+    "rebind": "Cambia la scorciatoia per “{{label}}”",
+    "reset": "Ripristina la scorciatoia per “{{label}}”",
+    "resetAll": "Ripristina tutte le scorciatoie predefinite",
+    "notSet": "Non impostata",
+    "unavailable": "Comandi non disponibili"
+  },
+  "ai": {
+    "title": "IA",
+    "description": "Usa la chiave del tuo modello, poi scegli cosa può fare l’assistente e cosa può vedere.",
+    "connection": "Connessione",
+    "features": {
+      "title": "Funzioni",
+      "description": "Scegli come l’IA può aiutarti mentre leggi."
+    },
+    "featureList": {
+      "explainSelection": {
+        "label": "Spiega la selezione",
+        "description": "Chiarisce un passaggio selezionato con parole semplici."
+      },
+      "defineTerm": {
+        "label": "Definisci un termine",
+        "description": "Definisce una parola o una locuzione selezionata nella chat del libro."
+      },
+      "translate": {
+        "label": "Traduci",
+        "description": "Traduce una selezione nella lingua dell’interfaccia."
+      },
+      "summarizeChapter": {
+        "label": "Riassumi il capitolo",
+        "description": "Riduce il capitolo attuale ai punti chiave."
+      },
+      "askConversation": {
+        "label": "Domande e risposte",
+        "description": "Fai domande una dopo l’altra, con risposte basate sul libro e sulle tue note."
+      }
+    },
+    "chat": "Chat",
+    "followStreaming": {
+      "title": "Segui le risposte mentre arrivano",
+      "description": "La vista scorre man mano che la risposta viene scritta. Se disattivato, resta ferma all’inizio della risposta."
+    },
+    "memory": "Memoria",
+    "buildMemory": {
+      "title": "Crea una memoria a lungo termine",
+      "description": "Lascia che ReadAware impari a conoscerti nel tempo, dalle tue letture e dalle tue note."
+    },
+    "storedMemory": {
+      "title": "Memoria salvata",
+      "description": "Rivedi o cancella tutto ciò che ReadAware ricorda di te."
+    },
+    "clearMemory": "Cancella la memoria",
+    "privacy": {
+      "title": "Privacy",
+      "description": "Decidi quali dati escono dal tuo dispositivo quando usi una funzione di IA."
+    },
+    "sendHighlightedText": {
+      "title": "Invia il testo selezionato",
+      "description": "Include nella richiesta il passaggio che hai selezionato."
+    },
+    "sendSurroundingContext": {
+      "title": "Invia il contesto circostante",
+      "description": "Include i paragrafi vicini, così le risposte restano fedeli al testo."
+    }
+  },
+  "aiConfig": {
+    "provider": "Fornitore di IA",
+    "readaware": {
+      "description": "Modelli integrati, senza bisogno di una tua chiave API: l’uso si misura ogni mese in crediti, secondo il tuo piano.",
+      "notConnected": "L’IA integrata richiede un account ReadAware. Prima accedi dalla pagina Account.",
+      "requiresPaid": "L’IA integrata è inclusa nei piani Pro e Max; con il tuo piano, usa una tua chiave.",
+      "credits_one": "{{used}} / {{count, number}} credito usato questo mese",
+      "credits_many": "{{used}} / {{count, number}} di crediti usati questo mese",
+      "credits_other": "{{used}} / {{count, number}} crediti usati questo mese",
+      "creditsUnlimited_one": "{{count, number}} credito usato questo mese (senza limiti)",
+      "creditsUnlimited_many": "{{count, number}} di crediti usati questo mese (senza limiti)",
+      "creditsUnlimited_other": "{{count, number}} crediti usati questo mese (senza limiti)"
+    },
+    "customBaseUrl": {
+      "label": "URL di base personalizzato",
+      "helper": "Inserisci l’URL di base del tuo endpoint API compatibile con OpenAI."
+    },
+    "customApi": {
+      "label": "Formato dell’API",
+      "helper": "Scegli il formato di endpoint usato dal tuo fornitore.",
+      "chatCompletions": "Chat Completions (/chat/completions)",
+      "responses": "Responses (/responses)"
+    },
+    "customSupportsThinking": "Il modello supporta il ragionamento",
+    "customMaxOutputTokens": {
+      "label": "Numero massimo di token in uscita",
+      "placeholder": "Predefinito del fornitore",
+      "helper": "Facoltativo. Lascia vuoto per usare il limite del fornitore.",
+      "error": "Inserisci un numero intero positivo."
+    },
+    "apiKey": {
+      "label": "Chiave API",
+      "placeholder": "Inserisci la tua chiave API di {{provider}}",
+      "helper": "La tua chiave API è crittografata e salvata solo su questo dispositivo. Non viene mai inviata ai server di ReadAware.",
+      "readFailed": "Impossibile leggere la chiave salvata. {{reason}}"
+    },
+    "show": "Mostra",
+    "hide": "Nascondi",
+    "model": "Modello principale",
+    "modelDefault": "Predefinito",
+    "modelHelper": "Per impostazione predefinita, usato sia per i compiti avanzati sia per quelli rapidi.",
+    "advancedSettings": "Impostazioni avanzate",
+    "separateFastModel": "Usa un modello rapido separato",
+    "getKey": {
+      "openai": "Ottieni la tua chiave API dalla <link>dashboard di OpenAI</link>",
+      "anthropic": "Ottieni la tua chiave API dalla <link>console di Anthropic</link>",
+      "openrouter": "Ottieni la tua chiave API da <link>OpenRouter</link>",
+      "generic": "Ottieni la tua chiave API di {{provider}} dalla <keyLink>console del fornitore</keyLink>."
+    },
+    "test": "Verifica connessione",
+    "testing": "Verifica…",
+    "clear": "Cancella",
+    "testSuccessMessage": "Verifica riuscita. Risposta: “{{response}}”",
+    "testEmptyMessage": "Verifica non riuscita: risposta vuota dal fornitore di IA.",
+    "testUnknownError": "Errore sconosciuto durante la verifica.",
+    "byok": {
+      "title": "Usare la propria chiave (BYOK)",
+      "body": "ReadAware usa la tua chiave per inviare richieste al fornitore selezionato. La chiave è crittografata e salvata solo su questo dispositivo; restano a tuo carico i costi d’uso del fornitore."
+    },
+    "smartModel": "Modello avanzato",
+    "fastModel": "Modello rapido",
+    "smartModelHelper": "Chat, configurazione iniziale e confronti tra libri: il livello più lento e più capace.",
+    "fastModelHelper": "Dizionario, memoria e riassunti: il livello più economico e veloce.",
+    "modelPlaceholder": "ad es. gpt-5.5",
+    "fastModelCustomPlaceholder": "Lascia vuoto per usare il modello avanzato",
+    "thinking": "Livello di ragionamento",
+    "thinkingHelper": "Vale per i compiti avanzati e per quelli rapidi. Con i livelli più alti il modello ragiona più a lungo prima di rispondere; i modelli che non supportano il ragionamento lo ignorano.",
+    "smartThinking": "Ragionamento del modello avanzato",
+    "fastThinking": "Ragionamento del modello rapido",
+    "smartThinkingHelper": "Quanto ragiona il modello in chat: con i livelli più alti pensa più a lungo prima di rispondere. I modelli che non supportano il ragionamento lo ignorano.",
+    "fastThinkingHelper": "Quanto ragiona il modello nel lavoro in background: i livelli più bassi sono più veloci e costano meno.",
+    "thinkingLevels": {
+      "off": "Disattivato",
+      "minimal": "Minimo",
+      "low": "Basso",
+      "medium": "Medio",
+      "high": "Alto",
+      "xhigh": "Molto alto",
+      "max": "Massimo"
+    },
+    "modelPicker": {
+      "loading": "Aggiornamento dei modelli…",
+      "refresh": "Aggiorna i modelli",
+      "updated": "Ultimo aggiornamento: {{time}}",
+      "notLoaded": "Catalogo dei modelli non caricato",
+      "loadFailed": "Impossibile aggiornare il catalogo dei modelli.",
+      "search": "Cerca modelli…",
+      "recommended": "Consigliati",
+      "useCustom": "Usa “{{id}}” come ID del modello",
+      "empty": "Nessun modello corrispondente"
+    },
+    "openRouter": {
+      "sort": {
+        "label": "Ordine dei fornitori a monte",
+        "default": "Predefinito di OpenRouter (carico bilanciato)",
+        "price": "Prima il prezzo più basso",
+        "throughput": "Prima la velocità più alta",
+        "latency": "Prima la latenza più bassa",
+        "helper": "Come OpenRouter sceglie tra i fornitori a monte che offrono il tuo modello."
+      },
+      "order": {
+        "label": "Fornitori a monte preferiti",
+        "helper": "Identificativi dei fornitori separati da virgole, provati in ordine (ad es. coreweave, deepinfra). Lascia vuoto se non hai preferenze."
+      },
+      "allowFallbacks": "Passa ad altri fornitori a monte quando i preferiti non sono disponibili"
+    }
+  },
+  "font": {
+    "label": "Font",
+    "placeholder": "Scegli un font",
+    "search": "Cerca font",
+    "noMatch": "Nessun font corrispondente",
+    "downloading": "Download del font · {{percent}}%",
+    "downloadFailed": "Download del font non riuscito: controlla la connessione.",
+    "retry": "Riprova",
+    "import": "Importa font…",
+    "importTitle": "Scegli i file dei font",
+    "importFilter": "File di font",
+    "imported": "Font importati",
+    "installed": "Installati su questo dispositivo",
+    "remove": "Rimuovi font",
+    "removeTitle": "Rimuovere questo font?",
+    "removeBody": "<strong>{{name}}</strong> verrà rimosso da tutti i tuoi dispositivi. I libri che lo usano torneranno al font predefinito.",
+    "importFailed": "Impossibile importare questo file di font.",
+    "removeFailed": "Impossibile rimuovere questo font.",
+    "importedReadFailed": "Impossibile leggere i font importati.",
+    "syncing": "Sincronizzazione…",
+    "signInToDownload": "Accedi per scaricare",
+    "locked": "Impossibile decrittografare",
+    "signInNote": "I font importati che non sono su questo dispositivo si scaricano quando accedi di nuovo alla sincronizzazione.",
+    "lockedNote": "Il file sincronizzato di un font è bloccato con un’altra chiave, di un altro account o di un’altra passphrase, quindi questo dispositivo non può aprirlo. Rimuovi il font e importa di nuovo il suo file.",
+    "cancel": "Annulla",
+    "removeConfirm": "Rimuovi"
+  },
+  "pendingBadge": {
+    "comingSoon": "Prossimamente"
+  },
+  "syncConnect": {
+    "continue": "Continua",
+    "back": "Indietro",
+    "connect": "Collega",
+    "connecting": "Collegamento…",
+    "connected": "La sincronizzazione è attiva.",
+    "failed": "Collegamento non riuscito. Controlla la connessione a internet e riprova.",
+    "failedServer": "Collegamento non riuscito: il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento.",
+    "failedRateLimited": "Collegamento non riuscito: il server di sincronizzazione sta limitando le richieste. Attendi qualche minuto, poi riprova.",
+    "failedOther": "Collegamento non riuscito. Riprova tra un momento; i dettagli sono nel log dell’app.",
+    "intro": {
+      "heading": "La tua libreria, su ogni dispositivo",
+      "everywhere": "Libri, evidenziazioni, note e punto di lettura ti seguono su ogni dispositivo su cui leggi.",
+      "resume": "Lascia un libro su un dispositivo e riprendilo su un altro, da dove eri rimasto.",
+      "private": "Crittografia end-to-end: puoi leggerla solo tu. Nemmeno ReadAware può farlo."
+    },
+    "signIn": {
+      "lead": "Accedi con l’account in cui vuoi conservare la tua libreria.",
+      "google": "Continua con Google",
+      "github": "Continua con GitHub",
+      "orEmail": "oppure usa l’email",
+      "emailLabel": "Email",
+      "emailPlaceholder": "tu@example.com",
+      "send": "Invia link di accesso",
+      "sending": "Invio…",
+      "sendFailed": "Impossibile inviare il link di accesso. Controlla l’indirizzo e riprova.",
+      "sendOffline": "Impossibile raggiungere il server di sincronizzazione. Controlla la connessione e riprova.",
+      "sendServer": "Il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento.",
+      "sendRateLimited": "Sono stati richiesti troppi link di accesso. Attendi qualche minuto, poi riprova.",
+      "sent": "Controlla la posta, poi incolla qui sotto il link di accesso o il token.",
+      "oauthStarted": "Completa l’accesso nel browser, poi incolla qui sotto il token che ti mostra.",
+      "tokenLabel": "Link di accesso o token",
+      "verifying": "Verifica…",
+      "tokenInvalid": "Questo link di accesso o token non funziona: potrebbe essere scaduto o già stato usato. Richiedine uno nuovo.",
+      "tokenRetry": "Al momento non è possibile verificare questo token. Controlla la connessione e riprova: il token è rimasto qui sotto.",
+      "tokenRetryServer": "Il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento: il token è rimasto qui sotto.",
+      "tokenRetryRateLimited": "Troppi tentativi di accesso da questa rete. Attendi qualche minuto, poi riprova: il token è rimasto qui sotto.",
+      "apple": "Continua con Apple"
+    },
+    "confirm": {
+      "signedInAs": "Stai accedendo come",
+      "freshAccount": "Questo account non ha ancora una passphrase di crittografia: la sceglierai adesso, su questo dispositivo. Verifica che sia davvero il tuo account: una volta collegato, la libreria di questo dispositivo si sincronizza con esso."
+    },
+    "secret": {
+      "passphraseLabel": "Passphrase di crittografia",
+      "createHint": "Scegline una che ricorderai. La tua libreria viene crittografata con questa prima di lasciare il dispositivo, e i tuoi altri dispositivi te la chiederanno. Nessuno può reimpostarla per te: tra poco salverai un kit di recupero, nel caso la dimenticassi.",
+      "enterHint": "La passphrase che hai scelto quando hai attivato la sincronizzazione per la prima volta.",
+      "tooShort": "Usa almeno 8 caratteri.",
+      "wrongPassphrase": "Questa passphrase non corrisponde a questo account.",
+      "useRecoveryKey": "Usa invece la chiave di recupero",
+      "usePassphrase": "Usa invece la passphrase",
+      "recoveryKeyLabel": "Chiave di recupero",
+      "recoveryKeyHint": "Dal tuo kit di recupero: 55 lettere e cifre, divise in gruppi. Spazi, trattini e maiuscole non contano.",
+      "recoveryKeyIncomplete": "Questa non è una chiave di recupero completa. Controlla che nessun gruppo manchi o sia stato scritto due volte.",
+      "recoveryKeyTypo": "C’è un errore di battitura in questa chiave di recupero. Confrontala con il tuo kit, gruppo per gruppo.",
+      "recoveryKeyNewer": "Questa chiave di recupero è stata creata con una versione più recente di ReadAware. Aggiorna l’app, poi riprova.",
+      "wrongRecoveryKey": "Questa chiave di recupero appartiene a un altro account.",
+      "wrongRecoveryKeyTransport": "Questa chiave di recupero non corrisponde ai dati sincronizzati su questo server.",
+      "recoveryKeyNoKeysTransport": "La cartella di questo server non contiene più dati sincronizzati, quindi la chiave di recupero non ha nulla da aprire. Scegli una passphrase per iniziare a sincronizzare da questo dispositivo."
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "Salva il tuo kit di recupero",
+      "body": "Se un giorno dimentichi la passphrase, il kit di recupero ti permette di rientrare nella tua libreria sincronizzata. Conservalo in un posto sicuro, come un gestore di password o una copia stampata: chiunque lo abbia può leggere la tua libreria sincronizzata.",
+      "save": "Salva kit di recupero…",
+      "copy": "Copia chiave di recupero",
+      "later": "Più tardi",
+      "done": "Fine",
+      "laterHint": "Puoi salvarlo anche più tardi dalle impostazioni dell’account."
+    },
+    "file": {
+      "title": "Kit di recupero di ReadAware",
+      "account": "Account: {{account}}",
+      "key": "Chiave di recupero: {{recoveryKey}}",
+      "date": "Salvato il: {{date}}",
+      "use": "Usalo se dimentichi la passphrase. Quando ReadAware te la chiede su un dispositivo, scegli “Usa invece la chiave di recupero” e scrivi la chiave di recupero qui sopra.",
+      "keepSafe": "Conservalo in un posto sicuro. Chiunque abbia questa chiave può leggere la tua libreria sincronizzata, e ReadAware non può recuperare per te né la passphrase né questa chiave."
+    },
+    "saved": "Kit di recupero salvato.",
+    "copied": "Chiave di recupero copiata.",
+    "saveFailed": "Impossibile salvare il kit di recupero.",
+    "copyFailed": "Impossibile copiare la chiave di recupero.",
+    "recordFailed": "Hai messo al sicuro la chiave di recupero, ma questo dispositivo non è riuscito a prenderne nota. Te lo ricorderà di nuovo."
+  },
+  "accountSecurity": {
+    "title": "Crittografia",
+    "encryption": {
+      "title": "Crittografia end-to-end",
+      "on": "Attiva. La tua libreria viene crittografata sui tuoi dispositivi prima della sincronizzazione; solo loro possono leggerla."
+    },
+    "kit": {
+      "title": "Kit di recupero",
+      "notKept": "Non ancora salvato. Se dimentichi la passphrase, è così che rientri nella tua libreria sincronizzata.",
+      "keptFile": "Salvato: {{date}}.",
+      "keptCopy": "Chiave di recupero copiata: {{date}}.",
+      "save": "Salva kit di recupero…",
+      "saveAgain": "Salva di nuovo…"
+    },
+    "key": {
+      "title": "Chiave di recupero",
+      "hidden": "Nascosta. Chiunque la veda può leggere la tua libreria sincronizzata.",
+      "show": "Mostra",
+      "hide": "Nascondi",
+      "copy": "Copia"
+    }
+  },
+  "dataSync": {
+    "title": "Dati e sincronizzazione",
+    "description": "La tua libreria si trova su questo dispositivo. La sincronizzazione la tiene allineata sugli altri, crittografata in modo che solo loro possano leggerla.",
+    "noticeDone": "Fatto",
+    "noticeError": "Errore",
+    "exportError": "Impossibile esportare i tuoi dati.",
+    "importError": "Impossibile importare questo file.",
+    "sync": "Sincronizzazione",
+    "account": {
+      "title": "Account",
+      "description": "Accedi per avere libri, evidenziazioni, note e punto di lettura su ogni dispositivo."
+    },
+    "connectAccount": "Collega account",
+    "e2e": {
+      "title": "Crittografia end-to-end",
+      "description": "I dati sincronizzati vengono crittografati sul dispositivo. Gestisci qui la passphrase e i dispositivi.",
+      "active": "Attiva: protetta dalla tua passphrase."
+    },
+    "storage": "Archiviazione",
+    "dataLocation": {
+      "title": "Posizione dei dati",
+      "descTauri": "Salvati nella cartella dei dati di ReadAware su questo dispositivo.",
+      "descWeb": "La cartella dei dati è disponibile nell’app desktop.",
+      "loadFailed": "Impossibile leggere la cartella dei dati.",
+      "revealFailed": "Impossibile mostrare la cartella dei dati."
+    },
+    "bookFiles": {
+      "title": "Posizione dei libri",
+      "inLibrary": "Conservati nella cartella dei dati di ReadAware.",
+      "total_one": "{{count, number}} libro, {{size}}",
+      "total_many": "{{count, number}} di libri, {{size}}",
+      "total_other": "{{count, number}} libri, {{size}}",
+      "choose": "Cambia…",
+      "chooseTitle": "Scegli dove ReadAware conserva i file dei tuoi libri",
+      "useLibrary": "Usa la cartella dei dati",
+      "moving_one": "Spostamento dei libri: ne resta {{count, number}}, {{size}}",
+      "moving_many": "Spostamento dei libri: ne restano {{count, number}}, {{size}}",
+      "moving_other": "Spostamento dei libri: ne restano {{count, number}}, {{size}}",
+      "paused_one": "Spostamento in pausa: resta {{count, number}} libro, {{size}}",
+      "paused_many": "Spostamento in pausa: restano {{count, number}} di libri, {{size}}",
+      "paused_other": "Spostamento in pausa: restano {{count, number}} libri, {{size}}",
+      "pause": "Pausa",
+      "resume": "Riprendi",
+      "moveFailed": "Non è stato possibile spostare alcuni libri. Si aprono comunque da dove si trovano.",
+      "unreachable_one": "{{count, number}} libro si trova in {{folder}}, che non è raggiungibile. Collega il disco o usa Cambia… per indicare dove si trova ora la cartella.",
+      "unreachable_many": "{{count, number}} di libri si trovano in {{folder}}, che non è raggiungibile. Collega il disco o usa Cambia… per indicare dove si trova ora la cartella.",
+      "unreachable_other": "{{count, number}} libri si trovano in {{folder}}, che non è raggiungibile. Collega il disco o usa Cambia… per indicare dove si trova ora la cartella.",
+      "giveUp": "Smetti di cercarli",
+      "giveUpTitle": "Smettere di cercare questi file?",
+      "giveUpBody_one": "{{count, number}} libro resta sullo scaffale con le sue note e i progressi, ma senza file su questo dispositivo. La sincronizzazione può scaricarlo di nuovo, oppure puoi importarlo di nuovo. I file sul disco mancante non vengono eliminati.",
+      "giveUpBody_many": "{{count, number}} di libri restano sullo scaffale con le loro note e i progressi, ma senza file su questo dispositivo. La sincronizzazione può scaricarli di nuovo, oppure puoi importarli di nuovo. I file sul disco mancante non vengono eliminati.",
+      "giveUpBody_other": "{{count, number}} libri restano sullo scaffale con le loro note e i progressi, ma senza file su questo dispositivo. La sincronizzazione può scaricarli di nuovo, oppure puoi importarli di nuovo. I file sul disco mancante non vengono eliminati.",
+      "loadFailed": "Impossibile leggere dove sono conservati i file dei libri.",
+      "changeFailed": "Impossibile cambiare la posizione dei file dei libri."
+    },
+    "desktopBadge": "Desktop",
+    "reveal": "Mostra",
+    "backup": {
+      "title": "Backup ed esportazione",
+      "description": "Salva e ripristina backup completi crittografati."
+    },
+    "contextBundles": {
+      "title": "File per altre app di IA",
+      "description": "Salva ciò che ReadAware sa in un file che un’altra app di IA può leggere: il tuo profilo di lettore, cosa cerchi nelle tue letture, ciò che ricorda di un libro fino al punto in cui sei arrivato o il riepilogo di una conversazione. Ogni versione resta anche nella tua libreria.",
+      "descWeb": "Disponibile nell’app ReadAware.",
+      "recipe": "Cosa salvare",
+      "recipes": {
+        "user_profile_context": "Profilo del lettore",
+        "reading_intent_context": "Obiettivi di lettura",
+        "book_memory_context": "Memoria del libro",
+        "conversation_insights_context": "Riepilogo della conversazione"
+      },
+      "scope": "Riguarda",
+      "scopeReader": "Te",
+      "scopeBook": "Libro: {{title}}",
+      "scopeThread": "Conversazione: {{title}}",
+      "untitledThread": "Conversazione senza titolo",
+      "noScope": "Prima importa un libro o inizia una conversazione.",
+      "scopesFailed": "Impossibile elencare i tuoi libri e le tue conversazioni.",
+      "capture": "Crea",
+      "capturing": "Creazione…",
+      "captureTitle": "Crea una versione",
+      "captureDescription": "Se non è cambiato nulla dall’ultima versione, non ne viene aggiunta una nuova.",
+      "captured": "Versione {{version}} creata: {{items}}, {{omitted}}.",
+      "items_one": "{{count}} elemento",
+      "items_many": "{{count}} di elementi",
+      "items_other": "{{count}} elementi",
+      "omitted_one": "{{count}} omesso",
+      "omitted_many": "{{count}} omessi",
+      "omitted_other": "{{count}} omessi",
+      "unchanged": "Non è cambiato nulla dalla versione {{version}}.",
+      "captureFailed": "Impossibile creare questa versione.",
+      "history": "Versioni",
+      "historyDescription": "Prima le più recenti.",
+      "noVersions": "Ancora nessuna versione.",
+      "shownOf_one": "Versioni mostrate: {{shown}} di {{count}}",
+      "shownOf_many": "Versioni mostrate: {{shown}} di {{count}}",
+      "shownOf_other": "Versioni mostrate: {{shown}} di {{count}}",
+      "showMore": "Mostra versioni meno recenti",
+      "loadingMore": "Caricamento…",
+      "loadFailed": "Impossibile caricare le versioni.",
+      "save": "Salva…",
+      "saving": "Salvataggio…",
+      "saved": "{{name}} salvato.",
+      "saveFailed": "Impossibile salvare il file."
+    },
+    "import": "Importa",
+    "export": "Esporta",
+    "working": "In corso…",
+    "dangerZone": "Zona di pericolo",
+    "deleteAccount": {
+      "action": "Elimina account…",
+      "title": "Eliminare questo account?",
+      "body": "Il tuo account e tutto ciò che vi è sincronizzato vengono cancellati definitivamente: evidenziazioni, note, cronologia di lettura e ogni file di libro caricato. Gli altri dispositivi collegati smettono di sincronizzarsi.",
+      "billingNote": "Insieme all’account viene annullato anche il tuo abbonamento; non ci saranno altri addebiti.",
+      "localNote": "I libri, le note e la cronologia di lettura su questo dispositivo non vengono toccati.",
+      "confirm": "Elimina account",
+      "done": "Il tuo account e i suoi dati sincronizzati sono stati eliminati.",
+      "failed": "Impossibile eliminare l’account. Controlla la connessione e riprova.",
+      "appStoreNote": "Eliminare l’account non annulla il tuo abbonamento App Store. Annullalo anche lì, altrimenti continuerà a rinnovarsi."
+    },
+    "syncStatus": {
+      "idle": "Sincronizzato",
+      "syncing": "Sincronizzazione…",
+      "error": "Errore di sincronizzazione",
+      "lastSync": "Ultima sincronizzazione: {{time}}",
+      "never": "Non ancora sincronizzato",
+      "signedOut": "In pausa: questo dispositivo deve accedere di nuovo. Tutto ciò che è qui è al sicuro."
+    },
+    "reauth": {
+      "action": "Accedi di nuovo"
+    },
+    "connect": {
+      "failed": "Collegamento non riuscito. Controlla il link e riprova."
+    },
+    "connected": {
+      "statusTitle": "Stato",
+      "syncNow": "Sincronizza ora",
+      "disconnect": "Scollega",
+      "disconnectTitle": "Scollegare la sincronizzazione?",
+      "disconnectBody": "Questo dispositivo conserva tutti i suoi dati e smette di sincronizzarsi. Puoi ricollegarlo quando vuoi con la stessa passphrase.",
+      "cancel": "Annulla",
+      "plan": "Piano: {{tier}}"
+    },
+    "transport": {
+      "backendTitle": "Sincronizzazione tramite",
+      "description": "Sincronizza tramite il tuo server, grazie al plugin {{plugin}}.",
+      "connect": "Collega",
+      "connectTitle": "Collega {{label}}",
+      "checking": "Controllo del server…",
+      "checkFailed": "Impossibile raggiungere il server. Controlla le impostazioni del plugin, poi riprova.",
+      "checkOffline": "Impossibile raggiungere il server di sincronizzazione. Controlla la connessione, poi riprova.",
+      "checkServer": "Il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento.",
+      "checkRateLimited": "Il server di sincronizzazione sta limitando le richieste. Attendi un momento, poi riprova.",
+      "settingsHint": "L’indirizzo del server e le credenziali si impostano nelle impostazioni del plugin.",
+      "retry": "Riprova",
+      "freshRemote": "Questo server non contiene ancora dati sincronizzati: sarà questo dispositivo a impostare la passphrase di crittografia.",
+      "existingRemote": "Questo server contiene già dati crittografati. Inserisci la stessa passphrase con cui sono stati creati.",
+      "wrongPassphrase": "Questa passphrase non corrisponde ai dati di questo server.",
+      "connectedVia": "{{label}} · tramite il plugin {{plugin}}",
+      "manualHint": "Si sincronizza solo quando premi Sincronizza ora",
+      "openPluginSettings": "Apri le impostazioni del plugin",
+      "pluginUnavailable": "La sincronizzazione passa dal plugin {{plugin}}, che è disattivato o rimosso. Riattivalo in Plugin oppure scollega la sincronizzazione dalla pagina Account.",
+      "otherBackend": "Questo dispositivo si sincronizza già in un altro modo. Prima esci o scollega la sincronizzazione dalla pagina Account."
+    },
+    "tier": {
+      "free": "Gratuito",
+      "sync": "Sync",
+      "pro": "Pro",
+      "max": "Max",
+      "staff": "Interno"
+    },
+    "billing": {
+      "manage": "Gestisci abbonamento",
+      "failed": "Impossibile aprire la pagina di fatturazione. Riprova."
+    },
+    "progress": {
+      "pulling_one": "Ricezione delle modifiche… {{count}} unita",
+      "pulling_many": "Ricezione delle modifiche… {{count}} unite",
+      "pulling_other": "Ricezione delle modifiche… {{count}} unite",
+      "pushing_one": "Invio delle modifiche… {{count}} inviata",
+      "pushing_many": "Invio delle modifiche… {{count}} inviate",
+      "pushing_other": "Invio delle modifiche… {{count}} inviate",
+      "verifying_one": "Verifica di ciò che il server ha già… {{count}} confermata",
+      "verifying_many": "Verifica di ciò che il server ha già… {{count}} confermate",
+      "verifying_other": "Verifica di ciò che il server ha già… {{count}} confermate",
+      "backfillRemaining_one": "La cronologia meno recente sta ancora arrivando: manca {{count}} modifica",
+      "backfillRemaining_many": "La cronologia meno recente sta ancora arrivando: mancano {{count}} di modifiche",
+      "backfillRemaining_other": "La cronologia meno recente sta ancora arrivando: mancano {{count}} modifiche",
+      "pending": "In attesa di invio: {{changes}}, {{files}}",
+      "lastCycle": "Ultima sincronizzazione: {{received}} · {{sent}} · {{files}}",
+      "blobs": "Trasferimento dei file… {{done}}/{{total}}",
+      "pendingUnknown": "Impossibile contare ciò che è in attesa di sincronizzazione",
+      "pendingNone": "Niente in attesa di invio",
+      "bookUp": "Caricamento di “{{title}}”",
+      "bookDown": "Download di “{{title}}”",
+      "bookUpParts": "Caricamento di “{{title}}” ({{done}}/{{total}})",
+      "bookDownParts": "Download di “{{title}}” ({{done}}/{{total}})",
+      "bootstrap": "La tua libreria sta arrivando su questo dispositivo…",
+      "backfill": "Recupero della cronologia di lettura meno recente… {{done}}/{{total}}",
+      "checkpoint": "Completamento…"
+    },
+    "counts": {
+      "changes_one": "{{count}} modifica",
+      "changes_many": "{{count}} di modifiche",
+      "changes_other": "{{count}} modifiche",
+      "files_one": "{{count}} file",
+      "files_many": "{{count}} di file",
+      "files_other": "{{count}} file",
+      "received_one": "{{count}} ricevuta",
+      "received_many": "{{count}} ricevute",
+      "received_other": "{{count}} ricevute",
+      "sent_one": "{{count}} inviata",
+      "sent_many": "{{count}} inviate",
+      "sent_other": "{{count}} inviate",
+      "historyEntries_one": "{{count}} voce della cronologia",
+      "historyEntries_many": "{{count}} di voci della cronologia",
+      "historyEntries_other": "{{count}} voci della cronologia",
+      "plugins_one": "{{count}} plugin",
+      "plugins_many": "{{count}} di plugin",
+      "plugins_other": "{{count}} plugin",
+      "pluginNamespaces_one": "dati di {{count}} plugin",
+      "pluginNamespaces_many": "dati di {{count}} di plugin",
+      "pluginNamespaces_other": "dati di {{count}} plugin",
+      "credentials_one": "{{count}} chiave salvata",
+      "credentials_many": "{{count}} di chiavi salvate",
+      "credentials_other": "{{count}} chiavi salvate"
+    },
+    "indicator": {
+      "uploading": "Caricamento {{current}} di {{total}}",
+      "downloading": "Download…",
+      "openSettings": "Impostazioni di sincronizzazione"
+    },
+    "deleteAll": {
+      "title": "Elimina tutti i dati",
+      "description": "Cancella tutto da questo dispositivo: libri, annotazioni, cronologia di lettura, impostazioni e credenziali di sincronizzazione. La copia di un account sincronizzato sugli altri dispositivi non viene toccata.",
+      "button": "Elimina tutti i dati",
+      "dialogTitle": "Eliminare tutti i dati?",
+      "dialogBody": "Ogni libro, annotazione, ricordo, conversazione e impostazione su questo dispositivo viene cancellato. L’operazione non può essere annullata. I dati già sincronizzati con altri dispositivi restano su quei dispositivi.",
+      "confirmLabel": "Scrivi {{phrase}} per confermare",
+      "cancel": "Annulla",
+      "deleting": "Eliminazione…",
+      "failed": "Impossibile eliminare tutti i dati. Potrebbe non essere stato rimosso nulla: riprova."
+    },
+    "books": {
+      "title": "File dei libri",
+      "pending": "In attesa di caricamento",
+      "unverified": "Verifica di ciò che è già sincronizzato",
+      "failed": "Caricamento non completato: verrà riprovato",
+      "rejectedQuota": "In attesa di spazio nella tua libreria",
+      "rejectedQuotaTransport": "In attesa di spazio sul server di sincronizzazione",
+      "rejected": "Sincronizzazione non riuscita: i dettagli sono nel log dell’app",
+      "awaitingOtherDevice": "In attesa del dispositivo che ha il file",
+      "quotaFull": "Lo spazio della tua libreria è pieno. Lettura, note e download continuano a funzionare; i nuovi libri restano in attesa su questo dispositivo finché non c’è spazio.",
+      "quotaFullTransport": "Il server di sincronizzazione ha esaurito lo spazio. Lettura, note e download continuano a funzionare; i nuovi libri restano in attesa su questo dispositivo finché il server non ha spazio.",
+      "rejectedTooLarge": "Troppo grande per il tuo piano: resta su questo dispositivo",
+      "rejectedTooLargeTransport": "Supera la dimensione accettata dal server: resta su questo dispositivo"
+    },
+    "exportDialog": {
+      "title": "Esporta un backup",
+      "full": "Backup completo crittografato",
+      "fullDescription": "Libri, annotazioni, conversazioni, memoria, impostazioni, plugin e chiavi salvate, in un unico file protetto da password.",
+      "password": "Password del backup",
+      "passwordHint": "Conserva questa password: ti servirà per ripristinare il backup.",
+      "passwordError": "Usa almeno 12 caratteri. Anche le password lunghissime non vanno bene.",
+      "confirmation": "Conferma password",
+      "confirmationError": "Le password non coincidono.",
+      "save": "Scegli dove salvare…",
+      "cancelling": "Annullamento…",
+      "success": "Backup completo crittografato salvato.",
+      "phases": {
+        "choosing": "Scegli dove salvare…",
+        "preparing": "Preparazione dei file…",
+        "database": "Raccolta dei tuoi dati…",
+        "files": "Copia dei file…",
+        "verifyingPrograms": "Controllo dei plugin…",
+        "encrypting": "Crittografia e salvataggio…"
+      }
+    },
+    "importDialog": {
+      "title": "Ripristina un backup",
+      "description": "Apri un backup completo e aggiungilo a questa libreria. Questo dispositivo resta collegato al suo account.",
+      "open": "Scegli file di backup",
+      "close": "Chiudi",
+      "summary": "Il backup aggiunge {{entries}}, {{files}}, {{plugins}} e {{credentials}}.",
+      "success": "Ripristino completato: {{entries}}, {{files}}, {{namespaces}} e {{credentials}}.",
+      "eventConflict_one": "Questo backup non può essere ripristinato qui: {{count}} sua modifica è in contraddizione con questa libreria.",
+      "eventConflict_many": "Questo backup non può essere ripristinato qui: {{count}} di sue modifiche sono in contraddizione con questa libreria.",
+      "eventConflict_other": "Questo backup non può essere ripristinato qui: {{count}} sue modifiche sono in contraddizione con questa libreria.",
+      "mergeNotice": "Il ripristino aggiunge il backup a questa libreria. Conservi tutto ciò che hai, e si aggiunge ciò che c’è solo nel backup. Se il backup contiene plugin che non hai, ReadAware chiede prima di eseguirli; se rispondi di no, tornano solo i loro dati.",
+      "restore": "Unisci a questa libreria",
+      "cleanupPending": "Il backup è stato ripristinato. Alcuni file rimasti verranno eliminati al prossimo avvio di ReadAware.",
+      "reloadNotice": "Ricarica per vedere la libreria ripristinata. Fino ad allora le nuove modifiche non vengono salvate.",
+      "reload": "Ricarica la libreria ripristinata",
+      "phases": {
+        "choosing": "Scelta del backup…",
+        "decrypting": "Decrittografia del backup…",
+        "checkingSource": "Verifica che il backup sia completo…",
+        "comparingEvents": "Confronto della cronologia…",
+        "comparingRows": "Confronto dei dati…",
+        "comparingFiles": "Confronto dei file…",
+        "preparingReview": "Preparazione del riepilogo…",
+        "migrating": "Controllo dei plugin…",
+        "restoring": "Unione del backup…"
+      }
+    },
+    "syncOff": {
+      "title": "La sincronizzazione è disattivata",
+      "description": "Accedi dalla pagina Account per avere libri, evidenziazioni, note e punto di lettura su ogni dispositivo."
+    },
+    "openAccount": "Apri Account",
+    "accountPage": {
+      "title": "Account",
+      "description": "Libri, evidenziazioni, note e punto di lettura, su ogni dispositivo su cui leggi.",
+      "unsupported": "Account e sincronizzazione sono disponibili nell’app ReadAware per computer e telefono.",
+      "pitch": {
+        "title": "Riprendi da dove eri rimasto, su qualsiasi dispositivo",
+        "body": "Accedi, e libri, evidenziazioni, note e punto di lettura ti seguono su ogni dispositivo su cui leggi. Tutto viene crittografato qui prima di partire, così solo i tuoi dispositivi possono leggerlo.",
+        "free": "Iniziare è gratis. La tua libreria non dipende mai da un account: resta comunque su questo dispositivo."
+      },
+      "identity": {
+        "signedIn": "Accesso effettuato su questo dispositivo",
+        "offline": "Il piano e l’utilizzo appariranno quando tornerai online.",
+        "sessionEnded": "Questo dispositivo è uscito dall’account, quindi la sincronizzazione è in pausa. Accedi di nuovo per riprendere da dove si era fermata: tutto ciò che è qui è al sicuro.",
+        "signOut": "Esci"
+      },
+      "signOut": {
+        "title": "Uscire dall’account su questo dispositivo?",
+        "body": "Questo dispositivo conserva ogni libro, evidenziazione e nota, e smette di sincronizzarsi. Puoi accedere di nuovo quando vuoi con la stessa passphrase.",
+        "confirm": "Esci"
+      },
+      "transport": {
+        "title": "Sincronizzazione tramite {{label}}",
+        "titleUnavailable": "Sincronizzazione tramite un plugin",
+        "description": "La tua libreria si sincronizza con il tuo server tramite il plugin {{plugin}}. Piani e spazio riguardano gli account ReadAware.",
+        "unavailable": "La tua libreria si sincronizzava tramite il plugin {{plugin}}, che è disattivato o rimosso. Riattivalo in Plugin, oppure scollega qui per sincronizzare in un altro modo."
+      },
+      "delete": {
+        "title": "Elimina account",
+        "description": "Cancella il tuo account e tutto ciò che vi è sincronizzato. Libri, note e cronologia di lettura su questo dispositivo restano."
+      }
+    },
+    "plan": {
+      "title": "Piano e utilizzo",
+      "loadFailed": "Impossibile caricare il piano e l’utilizzo.",
+      "name": "Piano {{plan}}",
+      "free": "Punto di lettura, evidenziazioni e note si sincronizzano senza limiti",
+      "subscribed": "Abbonamento mensile",
+      "granted": "Incluso nel tuo account",
+      "staff": "Account interno · senza limiti",
+      "storage": {
+        "title": "File dei libri",
+        "used": "{{used}} in uso",
+        "ok": "{{used}} di {{limit}}",
+        "near": "Quasi pieno · {{used}} di {{limit}}",
+        "full": "Pieno · {{used}} di {{limit}}"
+      },
+      "records": {
+        "title": "Dati di lettura",
+        "near": "Vicino al limite di uso corretto · {{used}} di {{limit}}",
+        "full": "Limite di uso corretto raggiunto · {{used}} di {{limit}}"
+      },
+      "ai": {
+        "title": "IA integrata questo mese",
+        "ok_one": "{{used}} di {{count, number}} credito",
+        "ok_many": "{{used}} di {{count, number}} di crediti",
+        "ok_other": "{{used}} di {{count, number}} crediti",
+        "near_one": "Quasi esaurita · {{used}} di {{count, number}} credito",
+        "near_many": "Quasi esaurita · {{used}} di {{count, number}} di crediti",
+        "near_other": "Quasi esaurita · {{used}} di {{count, number}} crediti",
+        "full_one": "Esaurita fino al mese prossimo · {{used}} di {{count, number}} credito",
+        "full_many": "Esaurita fino al mese prossimo · {{used}} di {{count, number}} di crediti",
+        "full_other": "Esaurita fino al mese prossimo · {{used}} di {{count, number}} crediti",
+        "unlimited_one": "{{count, number}} credito · nessun limite mensile",
+        "unlimited_many": "{{count, number}} di crediti · nessun limite mensile",
+        "unlimited_other": "{{count, number}} crediti · nessun limite mensile"
+      },
+      "appStore": "Abbonamento mensile tramite App Store"
+    },
+    "offer": {
+      "plan": "Piano {{plan}}",
+      "planWithPrice": "Piano {{plan}} · {{price}} al mese",
+      "upgradeTo": "Passa a {{plan}}",
+      "changePlan": "Cambia piano",
+      "storageFull": "Lo spazio della tua libreria è pieno. Lettura, note e download continuano a funzionare; i nuovi libri restano in attesa su questo dispositivo finché non c’è spazio.",
+      "recordsFull": "I tuoi dati di lettura sincronizzati hanno raggiunto il limite di uso corretto di questo piano. La lettura continua a funzionare; le nuove note e i progressi restano in attesa su questo dispositivo finché non c’è spazio.",
+      "bookTooLarge": "Alcuni libri superano la dimensione prevista dal tuo piano. Restano su questo dispositivo e qui si aprono come sempre.",
+      "builtInAi": "{{plan}} include l’IA integrata: non serve una chiave.",
+      "gain": {
+        "storage": "{{to}} per i file dei libri (ora {{from}})",
+        "storageUnlimited": "Spazio illimitato per i file dei libri (ora {{from}})",
+        "records": "{{to}} per i dati di lettura (ora {{from}})",
+        "recordsUnlimited": "Nessun limite per i dati di lettura (ora {{from}})",
+        "bookSize": "Libri fino a {{to}} ciascuno (ora {{from}})",
+        "bookSizeUnlimited": "Libri di qualsiasi dimensione (ora fino a {{from}})",
+        "aiNew_one": "IA integrata con {{count, number}} credito al mese",
+        "aiNew_many": "IA integrata con {{count, number}} di crediti al mese",
+        "aiNew_other": "IA integrata con {{count, number}} crediti al mese",
+        "aiMore_one": "{{count, number}} credito per l’IA integrata al mese (ora {{from}})",
+        "aiMore_many": "{{count, number}} di crediti per l’IA integrata al mese (ora {{from}})",
+        "aiMore_other": "{{count, number}} crediti per l’IA integrata al mese (ora {{from}})",
+        "aiUnlimited": "IA integrata senza limite mensile"
+      },
+      "seePlans": "Vedi i piani"
+    },
+    "limitNotice": {
+      "quotaTitle": "Lo spazio della tua libreria è pieno",
+      "quotaBody": "Lettura e download continuano a funzionare. I nuovi libri restano in attesa su questo dispositivo finché non c’è spazio.",
+      "recordsTitle": "I tuoi dati di lettura hanno raggiunto il limite",
+      "recordsBody": "La lettura continua a funzionare. Le nuove note e i progressi restano in attesa su questo dispositivo finché non c’è spazio.",
+      "tooLargeTitle": "Un libro è troppo grande per essere sincronizzato",
+      "tooLargeBody": "Resta su questo dispositivo e qui si apre come sempre.",
+      "seePlan": "Vedi il piano",
+      "seeBooks": "Vedi dettagli"
+    }
+  },
+  "about": {
+    "title": "Informazioni",
+    "description": "Versione e assistenza.",
+    "version": "Versione",
+    "buildAndroid": "Android",
+    "buildIos": "iOS",
+    "buildDesktop": "Desktop",
+    "buildWeb": "Anteprima web",
+    "updates": {
+      "title": "Aggiornamenti",
+      "description": "Verifica e installa la versione più recente."
+    },
+    "channel": {
+      "title": "Canale di aggiornamento",
+      "description": "Il canale stabile riceve solo le versioni definitive. Il canale beta riceve anche quelle preliminari: le novità arrivano prima, ma sono meno rifinite.",
+      "stable": "Stabile",
+      "beta": "Beta"
+    },
+    "checkUpdates": "Verifica aggiornamenti",
+    "checkingUpdates": "Verifica…",
+    "installUpdate": "Installa aggiornamento",
+    "restartNow": "Riavvia ora",
+    "versionUnknown": "Sconosciuta",
+    "updateStatus": {
+      "upToDate": "Aggiornato",
+      "available": "Versione {{version}} disponibile",
+      "downloading": "Download…",
+      "downloadingProgress": "Download {{progress}}%",
+      "installing": "Installazione…",
+      "permissionRequired": "Consenti l’installazione nelle impostazioni di Android",
+      "installerOpen": "Programma di installazione del sistema aperto",
+      "restartRequired": "Versione {{version}} installata. Riavvia per completare.",
+      "failed": "Aggiornamento non riuscito"
+    },
+    "website": {
+      "title": "Sito web"
+    },
+    "contact": {
+      "title": "Contatti"
+    },
+    "links": "Link",
+    "diagnostics": {
+      "title": "Diagnostica",
+      "description": "Se qualcosa va storto, inviaci un rapporto o salvalo in un file. Può includere dati personali, e vedi tutto prima che venga inviato o salvato.",
+      "exportRow": {
+        "title": "Salva un rapporto",
+        "description": "Salvalo come file da allegare a un’email.",
+        "button": "Salva…"
+      },
+      "reportRow": {
+        "title": "Segnala un problema",
+        "description": "Dagli un’occhiata, poi invialo agli sviluppatori.",
+        "button": "Invia rapporto…"
+      },
+      "logsRow": {
+        "title": "File di log",
+        "description": "Dove ReadAware annota cosa ha fatto e cosa è andato storto.",
+        "button": "Mostra"
+      },
+      "dialogTitle": "Invia un rapporto",
+      "previewBody": "Questo è tutto ciò che contiene il rapporto. Può contenere dati personali, e include il modello del dispositivo, la versione del sistema e i plugin installati.",
+      "send": "Invia",
+      "cancel": "Annulla",
+      "done": "Fine",
+      "sentBody": "Inviato, grazie. Se ci contatti per questo problema, indica il codice di ricevuta:",
+      "noticeDone": "Fatto",
+      "noticeError": "Qualcosa è andato storto",
+      "exportSuccess": "Rapporto salvato.",
+      "exportError": "Impossibile salvare il rapporto.",
+      "reportError": "Impossibile inviare il rapporto. Puoi salvarlo e mandarcelo per email.",
+      "repair": {
+        "title": "Controlla e ripara la libreria",
+        "description": "Se qualcosa sembra mancante o sbagliato, confronta la libreria con la cronologia delle tue modifiche.",
+        "check": "Controlla",
+        "checking": "Controllo della libreria…",
+        "working": "Riparazione della libreria…",
+        "consistent": "La tua libreria è a posto. Non c’è nulla da riparare.",
+        "preview": "Una parte della tua libreria non corrisponde alla cronologia delle tue modifiche.",
+        "warning": "La riparazione ricostruisce la libreria a partire da quella cronologia. Tutto ciò che la cronologia non riporta va perso. I file dei libri, i backup e gli altri dispositivi non vengono toccati. Le nuove modifiche non vengono salvate finché non ricarichi.",
+        "done": "La tua libreria è riparata. Ricarica per continuare: fino ad allora le nuove modifiche non vengono salvate.",
+        "reload": "Ricarica l’app",
+        "confirm": "Ripara"
+      }
+    }
+  },
+  "menus": {
+    "title": "Personalizza",
+    "description": "Disponi le barre superiori, il menu di selezione, l’intestazione e il piè di pagina del lettore: trascina gli elementi dove vuoi, riordinali o mettili da parte.",
+    "descriptionTouch": "Disponi le barre superiori, il menu di selezione, l’intestazione e il piè di pagina del lettore: tocca un elemento per spostarlo, riordinarlo o metterlo da parte.",
+    "more": "Altro",
+    "shown": "Visibili",
+    "overflow": "Menu Altro",
+    "reset": "Ripristina predefiniti",
+    "primaryNavHint": "Ogni pagina appare in un solo posto: qui o nella barra dello scaffale. Trascina una pagina nella barra dello scaffale per toglierla dalla navigazione.",
+    "primaryNavHintTouch": "Ogni pagina appare in un solo posto: qui o nella barra dello scaffale. Tocca una pagina per spostarla nella barra dello scaffale e toglierla dalla navigazione.",
+    "addPage": {
+      "label": "Pagine che puoi aggiungere",
+      "add": "Aggiungi {{page}} alla navigazione",
+      "full": "La navigazione è piena. Togli una pagina per aggiungerne un’altra."
+    },
+    "dragHint": "Trascina per riordinare o spostare tra le zone. I widget restano nella barra.",
+    "surface": {
+      "primaryNav": "Navigazione principale",
+      "shelfHeader": "Barra dello scaffale",
+      "readerHeader": "Barra del lettore",
+      "readerToolbar": "Barra degli strumenti del lettore (telefono)",
+      "selection": "Menu di selezione"
+    },
+    "readerToolbar": "Barra degli strumenti del lettore",
+    "items": {
+      "search": "Cerca",
+      "import": "Importa libro",
+      "viewControl": "Vista dello scaffale",
+      "settings": "Impostazioni",
+      "toc": "Indice",
+      "notes": "Note",
+      "appearance": "Aspetto",
+      "chat": "Chat",
+      "navigator": "Modalità di lettura",
+      "findInBook": "Cerca in questo libro",
+      "addBookmark": "Aggiungi segnalibro",
+      "copy": "Copia",
+      "highlight": "Evidenzia",
+      "underline": "Sottolinea",
+      "addNote": "Aggiungi nota",
+      "askAI": "Chiedi all’IA",
+      "importFolder": "Importa cartella",
+      "lookUp": "Dizionario di sistema",
+      "share": "Condividi"
+    },
+    "headerFooter": {
+      "title": "Intestazione e piè di pagina del lettore",
+      "enabled": {
+        "title": "Mostra intestazione e piè di pagina"
+      },
+      "items": {
+        "chapter": "Titolo del capitolo",
+        "bookTitle": "Titolo del libro",
+        "progress": "Avanzamento della lettura",
+        "pages": "Numeri di pagina",
+        "time": "Ora",
+        "battery": "Batteria"
+      },
+      "positions": {
+        "header-left": "Intestazione a sinistra",
+        "header-center": "Intestazione al centro",
+        "header-right": "Intestazione a destra",
+        "footer-left": "Piè di pagina a sinistra",
+        "footer-center": "Piè di pagina al centro",
+        "footer-right": "Piè di pagina a destra"
+      },
+      "notShown": "Non visibili",
+      "hideItem": "Nascondi {{item}}",
+      "showItem": "Mostra {{item}}"
+    },
+    "barPlacement": {
+      "label": "Posizione",
+      "bottom": "In basso",
+      "top": "In alto"
+    },
+    "textAppCaption": "App installata",
+    "zones": {
+      "overflow": "{{surface}}: menu Altro"
+    },
+    "move": {
+      "left": "Sposta a sinistra",
+      "right": "Sposta a destra",
+      "up": "Sposta su",
+      "down": "Sposta giù",
+      "toOverflow": "Sposta nel menu Altro",
+      "toBar": "Sposta in: {{surface}}",
+      "toPosition": "Sposta in: {{position}}",
+      "moved": "{{item}}: ora in {{zone}}, posizione {{position}} di {{total}}."
+    }
+  },
+  "search": {
+    "braveFetchHint": "Brave fornisce all’Agente estratti delle pagine web, non sempre la pagina intera o la sua versione più recente.",
+    "noFetchHint": "Con questo fornitore l’Agente può cercare, ma non può aprire le pagine web.",
+    "testSearchSuccess": "La ricerca funziona. Questo fornitore non può aprire le pagine web.",
+    "title": "Ricerca sul web",
+    "enabled": "Consenti la ricerca sul web",
+    "description": "Permetti all’Agente di cercare sul web e leggere pagine quando una domanda lo richiede. Ciò che cerca viene inviato al fornitore che scegli, con la tua chiave.",
+    "provider": "Fornitore di ricerca",
+    "apiKey": "Chiave API di ricerca",
+    "keyPlaceholder": "Inserisci la chiave del tuo fornitore di ricerca",
+    "keyHint": "Salvata separatamente dalla chiave API del modello.",
+    "getKey": "Ottieni una chiave API",
+    "test": "Verifica connessione",
+    "testing": "Verifica…",
+    "testSuccess": "La ricerca e la lettura delle pagine web funzionano."
+  },
+  "localApi": {
+    "title": "API locale",
+    "enabled": "Consenti ad altre app di IA di leggere ReadAware",
+    "description": "Possono leggere libri, annotazioni, avanzamento della lettura e ricordi salvati su questo computer. L’accesso è di sola lettura ed esclude le credenziali salvate.",
+    "address": "Indirizzo dell’API",
+    "running": "In esecuzione · Tieni aperto ReadAware finché serve la connessione.",
+    "stopped": "Non in esecuzione.",
+    "start": "Avvia l’API",
+    "refresh": "Aggiorna lo stato",
+    "copyConnection": "Copia connessione",
+    "rotate": "Reimposta token di accesso",
+    "rotated": "Token di accesso reimpostato. Copia la nuova connessione per ricollegare le tue app di IA.",
+    "copied": "Connessione copiata, token di accesso compreso. Condividila solo con app di IA di cui ti fidi.",
+    "skillHint": "Incolla il prompt di installazione nella tua app di IA. Installerà la Skill da GitHub; la configurazione della connessione va fornita a parte.",
+    "copyInstallPrompt": "Copia prompt di installazione",
+    "viewSkill": "Vedi la Skill su GitHub",
+    "installPromptCopied": "Prompt di installazione copiato.",
+    "installPrompt": "Installa la Skill di ReadAware da questa fonte ufficiale:\n{{url}}\n\nScarica il file SKILL.md e installalo come readaware/SKILL.md nella cartella delle Skill supportata dalla tua app di IA. Usa il meccanismo di installazione delle Skill dell’app, se c’è; chiedi la destinazione solo se non è possibile determinarla. Conserva le eventuali personalizzazioni locali già presenti.\n\nLa Skill accede a ReadAware tramite la sua API HTTP locale di sola lettura. Installala senza configurare MCP. Le credenziali di connessione non sono incluse in questo prompt; se READAWARE_API_URL e READAWARE_API_TOKEN non sono già configurate, chiedimi di fornire la configurazione della connessione da ReadAware → Impostazioni → IA → API locale. Non inserire il token nel file della Skill né nelle tue risposte. Una volta completata la configurazione, controlla /v1/health da questo computer e di’ se la connessione funziona. Se non è possibile scaricare il file da GitHub, segnala l’errore invece di inventarne il contenuto."
+  },
+  "reminders": {
+    "reading": {
+      "notice": {
+        "channel": "Lettura",
+        "sentenceSeparator": " ",
+        "dailyTitle": "Oggi hai letto per {{duration}}",
+        "progressFinished": "Hai finito “{{book}}”.",
+        "progressStarted": "Hai appena iniziato “{{book}}”.",
+        "progressAt": "Sei al {{percent}} di “{{book}}”.",
+        "dailyAlso": "Hai letto anche “{{book}}”.",
+        "dailyAlsoMore": "Hai letto anche “{{book}}” e altro.",
+        "weeklyTitle": "Questa settimana: {{duration}} di lettura",
+        "weeklyDays_one": "Questa settimana hai letto {{count}} giorno.",
+        "weeklyDays_many": "Questa settimana hai letto {{count}} di giorni.",
+        "weeklyDays_other": "Questa settimana hai letto {{count}} giorni.",
+        "weeklyEveryDay": "Questa settimana hai letto ogni giorno.",
+        "weeklyTop": "Il più letto: “{{book}}”.",
+        "idleTitle": "Torni a “{{book}}”?",
+        "idleInvite": "Qualche pagina oggi?",
+        "idleNextTitle": "E adesso cosa leggi?",
+        "idlePickNew": "Scegli qualcosa di nuovo dal tuo scaffale.",
+        "idleLaterTitle": "Quando hai un momento",
+        "idleLaterInvite": "È lì, quando vuoi.",
+        "idleShelf": "Il tuo scaffale è lì, quando vuoi."
+      }
+    },
+    "alarm": {
+      "stop": "Interrompi",
+      "snooze": "Posticipa di {{minutes}} min"
+    },
+    "shell": {
+      "missedTitle": "Promemoria persi",
+      "listSeparator": ", ",
+      "alarmChannel": "Sveglie",
+      "reminderChannel": "Promemoria"
+    }
+  },
+  "accountDevices": {
+    "title": "Dispositivi",
+    "description": "Tutti i dispositivi collegati al tuo account. Se esci dall’account su un dispositivo, smette subito di sincronizzarsi e conserva la sua libreria.",
+    "listLabel": "Dispositivi collegati",
+    "thisDevice": "Questo dispositivo",
+    "lastActive": "Ultima attività: {{time}}",
+    "loading": "Caricamento dei dispositivi…",
+    "loadFailed": "Impossibile caricare i tuoi dispositivi.",
+    "signOut": "Esci",
+    "signOutNamed": "Esci dall’account su {{name}}",
+    "signOutTitle": "Uscire dall’account su {{name}}?",
+    "signOutBody": "{{name}} smette subito di sincronizzarsi. La sua libreria resta lì, e può accedere di nuovo in qualsiasi momento.",
+    "signOutFailed": "Impossibile uscire dall’account su quel dispositivo.",
+    "signingOut": "Uscita…",
+    "cancel": "Annulla",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "Web"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "PC Windows",
+      "linux": "Computer Linux",
+      "ios": "iPhone o iPad",
+      "android": "Dispositivo Android",
+      "web": "Browser web",
+      "unknown": "Dispositivo senza nome"
+    }
+  },
+  "appStorePlans": {
+    "title": "Piani di ReadAware",
+    "lead": "Un piano appartiene al tuo account ReadAware e vale su ogni dispositivo su cui accedi.",
+    "loading": "Caricamento dei piani",
+    "none": "I piani non sono ancora in vendita nell’App Store della tua area geografica.",
+    "perMonth": "{{price}} al mese",
+    "storage": "{{size}} per i file dei libri",
+    "bookSize": "Libri fino a {{size}} ciascuno",
+    "subscribe": "Abbonati",
+    "subscribeTo": "Abbonati a {{plan}}",
+    "switch": "Cambia",
+    "switchTo": "Passa a {{plan}}",
+    "current": "Piano attuale",
+    "working": "Attendi…",
+    "terms": "L’abbonamento si rinnova ogni mese finché non lo annulli. L’importo viene addebitato sul tuo Apple Account alla conferma, e poi nelle 24 ore che precedono ogni nuovo mese. Per annullare, fallo almeno 24 ore prima della fine del mese, nelle impostazioni degli abbonamenti dell’App Store.",
+    "termsLink": "Condizioni d’uso",
+    "privacyLink": "Informativa sulla privacy",
+    "restore": "Ripristina acquisti",
+    "purchased": "Il tuo piano è attivo.",
+    "purchasedLater": "Abbonamento attivato. Il piano apparirà qui quando ReadAware riuscirà a raggiungere il server di sincronizzazione.",
+    "pendingTitle": "In attesa di approvazione",
+    "pending": "L’acquisto deve essere approvato da un’altra persona. Il piano inizia dopo l’approvazione.",
+    "restored": "Il tuo abbonamento è su questo account.",
+    "nothingToRestore": "Nessun abbonamento a ReadAware trovato per il tuo Apple Account."
+  }
+}

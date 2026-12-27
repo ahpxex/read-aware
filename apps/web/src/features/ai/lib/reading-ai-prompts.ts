@@ -60,6 +60,32 @@ const prompts: Record<string, Record<ReadingAiAction, string>> = {
     summarizeChapter:
       "Подведи итог главы {{chapter}} этой книги. Прочитай всю главу, а не только видимую страницу. Сосредоточься на главных идеях этой главы.",
   },
+  ko: {
+    explainSelection:
+      "선택한 구절을 문맥에 맞게 쉬운 말로 설명해 줘. 확실한 사실과 해석이 갈릴 수 있는 부분은 구분해 줘.",
+    defineTerm: "선택한 단어나 표현이 이 구절에서 어떤 뜻으로 쓰였는지, 문맥 속 의미를 포함해 풀이해 줘.",
+    translate: "선택한 구절을 뜻과 어조를 살려 한국어로 번역해 줘.",
+    summarizeChapter:
+      "이 책의 {{chapter}}장을 요약해 줘. 지금 보이는 페이지만이 아니라 장 전체를 직접 읽고, 이 장의 핵심 내용에 집중해 줘.",
+  },
+  "pt-BR": {
+    explainSelection:
+      "Explique o trecho selecionado em linguagem simples, usando o contexto dele e distinguindo o que é ambíguo do que é fato.",
+    defineTerm:
+      "Defina a palavra ou expressão selecionada como é usada neste trecho, incluindo o significado no contexto.",
+    translate: "Traduza o trecho selecionado para o português brasileiro, preservando o sentido e o tom.",
+    summarizeChapter:
+      "Resuma o capítulo {{chapter}} deste livro. Leia o capítulo em si, não só a página visível. Concentre-se nos pontos principais deste capítulo.",
+  },
+  it: {
+    explainSelection:
+      "Spiega il passaggio selezionato con parole semplici, tenendo conto del contesto e distinguendo ciò che è certo da ciò che è ambiguo.",
+    defineTerm:
+      "Definisci la parola o l’espressione selezionata così come è usata in questo passaggio, compreso il significato che assume nel contesto.",
+    translate: "Traduci in italiano il passaggio selezionato, conservandone il significato e il tono.",
+    summarizeChapter:
+      "Riassumi il capitolo {{chapter}} di questo libro. Leggi il capitolo intero, non solo la pagina visibile. Concentrati sui punti chiave di questo capitolo.",
+  },
 };
 
 export function readingAiPrompt(locale: string, action: ReadingAiAction, chapterIndex?: number) {

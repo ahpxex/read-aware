@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { initI18n } from "./index";
+import { LOCALES } from "./config";
 
 test("annotation observation errors are localized and never render raw messages", async () => {
   await initI18n("en");
@@ -11,7 +12,7 @@ test("annotation observation errors are localized and never render raw messages"
     expect(copy.body).toBeTruthy();
     expect(copy.retryable).toBe(code === "annotations/observation-failed");
   }
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+  for (const locale of LOCALES) {
     const common = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
     for (const key of ["annotationObserverLimit", "annotationObservationFailed"])
       expect(common.errors[key]).toBeTruthy();

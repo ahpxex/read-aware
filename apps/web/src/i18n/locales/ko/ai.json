@@ -1,0 +1,404 @@
+{
+  "chat": {
+    "turnRequest": {
+      "draft": "초안 사용",
+      "send": "제안된 메시지 보내기",
+      "retry": "마지막 메시지 다시 시도",
+      "dismiss": "요청 닫기",
+      "agent": "에이전트",
+      "failed": "대화 요청 실패"
+    },
+    "messageLabel": "메시지",
+    "placeholder": "이 책에 대해 물어보세요…",
+    "globalPlaceholder": "서재에 대해 물어보세요…",
+    "placeholderWithPassage": "이 구절에 대해 물어보세요…",
+    "send": "보내기",
+    "stopGenerating": "답변 멈추기",
+    "loadingConversation": "대화 불러오는 중",
+    "loadFailed": "이 대화를 열지 못했어요",
+    "notSaved": "아직 저장되지 않음",
+    "thinking": "생각하는 중…",
+    "thought": "사고 과정",
+    "tools": {
+      "calls_other": "도구 사용 {{count}}회",
+      "failures_other": "{{count}}회 실패",
+      "interruptions_other": "{{count}}회 중단",
+      "list_host_commands": "앱에서 할 수 있는 일 찾는 중",
+      "execute_host_command": "앱 기능 사용 중",
+      "get_workspace": "현재 화면 확인 중",
+      "navigate_app": "앱 화면 이동 중",
+      "get_reading_time": "현재 독서 시간 확인 중",
+      "get_reading_insights": "독서 추이 확인 중",
+      "delete_books": "책 제거 중",
+      "export_book_files": "책 파일 내보내는 중",
+      "list_book_removal_cleanup": "아직 삭제할 파일이 있는지 확인 중",
+      "check_book_files": "책 파일 확인 중",
+      "search_memory": "기억 떠올리는 중",
+      "remember": "기억 저장 중",
+      "search_conversation": "지난 대화 검색 중",
+      "get_conversation_insights": "이 책에서 나눈 대화 살펴보는 중",
+      "list_books": "책장 살펴보는 중",
+      "get_book_overview": "책 정보 찾는 중",
+      "get_annotations": "하이라이트 읽는 중",
+      "get_toc": "목차 읽는 중",
+      "read_chapter": "장 읽는 중",
+      "search_book_text": "본문 검색 중",
+      "list_collections": "컬렉션 살펴보는 중",
+      "get_reading_stats": "독서 활동 살펴보는 중",
+      "update_book": "책 상태 바꾸는 중",
+      "manage_collection": "컬렉션 정리 중",
+      "edit_book_metadata": "책 정보 편집 중",
+      "tag_books": "책에 태그 다는 중",
+      "manage_tags": "태그 정리 중",
+      "look_up_book_metadata": "책 정보 조회 중",
+      "delete_book": "책 제거 중",
+      "delete_collection": "컬렉션 삭제 중",
+      "create_annotation": "주석 만드는 중",
+      "edit_annotation": "주석 수정 중",
+      "delete_annotation": "주석 삭제 중",
+      "list_bookmarks": "북마크 살펴보는 중",
+      "save_bookmark": "북마크 저장 중",
+      "set_spoiler_protection": "스포일러 방지 설정 바꾸는 중",
+      "manage_bookmark": "북마크 정리 중",
+      "open_book": "책 여는 중",
+      "get_recent_turns": "최근 대화 살펴보는 중",
+      "get_settings": "설정 확인 중",
+      "update_settings": "설정 바꾸는 중",
+      "input": "입력",
+      "output": "출력",
+      "running": "실행 중…",
+      "fallback": "작업 중",
+      "failed": "실패",
+      "interrupted": "중단됨",
+      "failedReason": "이 단계를 마치지 못했어요.",
+      "web_search": "웹 검색 중",
+      "web_fetch": "웹페이지 읽는 중",
+      "query_conversation": "대화 기록 읽는 중",
+      "query_reading_stats": "독서 통계 확인 중",
+      "query_book_text_tasks": "책 본문이 준비됐는지 확인 중",
+      "manage_book_text_task": "책 본문 준비 중",
+      "reader_panels": "읽기 화면 패널 조정 중",
+      "model_catalog": "사용할 수 있는 모델 확인 중",
+      "acquire_resource": "파일 준비 중",
+      "manage_resource": "파일 처리 중",
+      "resource_directory": "폴더 살펴보는 중",
+      "query_book_imports": "가져온 책 확인 중",
+      "manage_book_import": "책 가져오기 처리 중",
+      "query_durable_jobs": "저장된 작업 확인 중",
+      "manage_durable_job": "저장된 작업 처리 중",
+      "query_context_bundles": "다른 AI 앱용으로 저장한 파일 확인 중",
+      "manage_context_bundle": "다른 AI 앱용 파일 준비 중",
+      "query_book_references": "책 속 참조 읽는 중",
+      "control_book_reference": "책 속 참조 표시 중",
+      "reading_action": "읽기 작업 시작 중",
+      "apply_annotation_changes": "주석 바꾸는 중"
+    },
+    "interaction": {
+      "form": {
+        "required": "이 항목을 채워 주세요.",
+        "invalid": "입력한 값을 확인해 주세요.",
+        "choose": "하나를 선택하세요",
+        "checked": "선택함",
+        "unchecked": "선택 안 함"
+      },
+      "customAnswer": "직접 입력",
+      "customAnswerLabel": "내 답변",
+      "customAnswerPlaceholder": "다른 답변 입력…",
+      "submit": "계속",
+      "skip": "건너뛰기",
+      "answered": "답변함",
+      "skipped": "건너뜀",
+      "permission": {
+        "approved": "승인함",
+        "declined": "승인 안 함",
+        "decline": "그대로 두기",
+        "deleteBooks": {
+          "question": "이 책이나 남은 파일을 제거할까요?",
+          "description": "목록에 있는 책과 원본 파일을 영구적으로 제거해요. 되돌릴 수 없어요.\n\n{{subject}}",
+          "approve": "영구 제거"
+        },
+        "deleteBook": {
+          "question": "책장에서 “{{subject}}” 책을 삭제할까요?",
+          "description": "가져온 원본 파일과 이 기기의 독서 데이터를 영구적으로 제거해요. 되돌릴 수 없어요.",
+          "approve": "책 삭제"
+        },
+        "manageEntity": {
+          "question": "이 인물이나 대상의 정보를 바꿀까요?",
+          "description": "{{subject}}\n\n같은 인물이나 대상을 가리키는 이름을 ReadAware 전체와 동기화된 기기에서 하나로 다뤄요. 둘을 합치면 여기서는 되돌릴 수 없으니, 같은 대상이 확실할 때만 승인해 주세요.",
+          "approve": "적용"
+        },
+        "updateProfile": {
+          "question": "프로필을 바꿀까요?",
+          "description": "아래 글로 프로필 요약을 바꿔요. 내용이 비어 있으면 요약이 지워져요. 앞으로의 대화에 쓰이고, 동기화된 기기에도 적용돼요. 기억과 지난 대화는 그대로 남아요.\n\n{{subject}}",
+          "approve": "프로필 저장"
+        },
+        "downloadResource": {
+          "question": "이 파일을 다운로드할까요?",
+          "description": "이 대화에서 쓸 수 있도록 아래 주소의 파일(최대 64MB)을 다운로드해요. 로그인 정보는 보내지 않아요. 주소가 다른 곳으로 연결되면 다시 물어봐요.\n\n{{subject}}",
+          "approve": "파일 다운로드"
+        },
+        "pluginTool": {
+          "question": "플러그인이 이 작업을 하도록 허용할까요?",
+          "description": "데이터를 바꾸거나 삭제할 수 있는 작업이에요. 아래에 표시된 그대로 이번 한 번만 허용해요.\n\n{{subject}}",
+          "approve": "이번만 허용"
+        },
+        "mergeBooks": {
+          "question": "중복된 책을 합칠까요?",
+          "description": "첫 번째 책을 남기고, 나머지 책의 하이라이트와 메모, 독서 시간을 그 책으로 옮겨요. 지난 대화는 그대로 남아요. 되돌릴 수 없어요.\n\n{{subject}}",
+          "approve": "책 합치기"
+        },
+        "importResource": {
+          "question": "이 파일을 책장에 추가할까요?",
+          "description": "{{subject}} 파일을 서재로 복사해요. 원본 파일은 바뀌지 않아요. 동기화를 쓰고 있으면 이 책도 동기화돼요.",
+          "approve": "책 가져오기"
+        },
+        "accessBookFile": {
+          "question": "이 책의 파일 사본을 저장할까요?",
+          "description": "다음 단계에서 “{{subject}}” 파일을 저장할 위치를 골라요. 책 자체는 바뀌지 않고, 파일은 AI에 보내지 않아요.",
+          "approve": "계속"
+        },
+        "manageSchedule": {
+          "question": "이 플러그인의 실행 시기를 바꿀까요?",
+          "description": "{{subject}}. 이 기기에 적용돼요. 플러그인이 실행되어 한 일은 여기서 되돌릴 수 없어요.",
+          "approve": "승인"
+        },
+        "syncNow": {
+          "question": "지금 동기화할까요?",
+          "description": "이 기기를 계정의 최신 상태로 맞춰요. 중간에 멈춰도 이미 동기화된 내용은 그대로 남아요.",
+          "approve": "지금 동기화"
+        },
+        "clearConversation": {
+          "question": "이 대화를 지울까요?",
+          "description": "{{subject}}\n\n진행 중인 답변을 멈추고 메시지를 삭제해요. ReadAware가 나에 대해 기억한 내용과 에이전트가 이미 한 일은 그대로 남아요.",
+          "approve": "대화 지우기"
+        },
+        "deleteCollection": {
+          "question": "“{{subject}}” 컬렉션을 삭제할까요?",
+          "description": "컬렉션만 사라져요. 안에 있던 책은 컬렉션 없이 책장에 남아요.",
+          "approve": "컬렉션 삭제"
+        },
+        "generateBookGraph": {
+          "question": "이 책의 장별 요약을 만들까요?",
+          "description": "{{subject}}\n\n책의 각 장 본문을 AI 모델로 보내요(최대 {{maxChapters}}장). 요금이 들 수 있어요. 기존 장별 요약은 새 요약이 준비된 뒤에만 바뀌어요. 중간에 멈춰도 끝난 장은 남아요.",
+          "approve": "요약 만들기"
+        },
+        "classifyBook": {
+          "question": "이 책의 종류를 바꿀까요?",
+          "description": "{{subject}}\n\n논픽션으로 정하면 에이전트가 책 뒷부분의 내용도 가리지 않고 말해요. 이 책의 장별 요약은 차츰 다시 작성되고, 이전 답변은 그대로 남아요.",
+          "approve": "바꾸기"
+        },
+        "manageMemory": {
+          "question": "이 기억을 바꿀까요?",
+          "description": "{{subject}}\n\n이 변경만 적용돼요. 잊은 기억은 더 이상 쓰이지 않아요.",
+          "approve": "변경 적용"
+        },
+        "deleteAnnotation": {
+          "question": "이 주석을 삭제할까요?",
+          "description": "“{{subject}}” 주석이 완전히 삭제돼요.",
+          "approve": "주석 삭제"
+        },
+        "deleteBookmark": {
+          "question": "이 북마크를 삭제할까요?",
+          "description": "이 책의 북마크에서 “{{subject}}” 항목을 삭제해요.",
+          "approve": "북마크 삭제"
+        },
+        "completeOnboarding": {
+          "question": "독서 프로필을 저장할까요?",
+          "description": "아래 프로필 전체와 목록에 있는 기억을 이 기기에 함께 저장해요. 다른 기기에도 동기화될 수 있어요. 승인하기 전에는 아무것도 저장하지 않아요.\n\n{{subject}}",
+          "approve": "프로필과 기억 저장",
+          "memories": "기억할 내용",
+          "fact": "사실",
+          "preference": "취향"
+        },
+        "manageJob": {
+          "question": "이 작업을 시작할까요?",
+          "description": "표시된 단계를 차례로 실행하고, ReadAware를 다시 시작해도 이어서 진행해요. 언제든 취소할 수 있고, 이미 끝난 단계는 그대로 남아요.",
+          "approve": "시작"
+        },
+        "atomicTransaction": {
+          "question": "이 변경 사항을 적용할까요?",
+          "description": "모두 한꺼번에 적용하고, 그사이에 달라진 것이 있으면 아무것도 바꾸지 않아요. 같은 항목이 그 뒤로 다시 바뀌지 않았다면 되돌릴 수 있어요.",
+          "approve": "변경 사항 적용"
+        },
+        "revealSpoilers": {
+          "question": "뒷부분 내용을 공개할까요?",
+          "description": "답하려면 어시스턴트가 이 책에서 아직 읽지 않은 부분을 읽어야 해요.\n\n{{subject}}\n\n이번 답변에만 적용돼요.",
+          "approve": "공개하기",
+          "decline": "지금은 안 함"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "이 책의 스포일러 방지를 끌까요?",
+          "description": "이제부터 어시스턴트가 “{{subject}}” 책의 아직 읽지 않은 부분까지 모두 이야기할 수 있어요. 다시 켜고 싶으면 언제든 스포일러를 하지 말아 달라고 말해 주세요.",
+          "approve": "끄기",
+          "decline": "계속 방지"
+        }
+      }
+    },
+    "references": {
+      "showAll": "{{total}}개 모두 보기",
+      "showFewer": "간단히 보기",
+      "missingBook": "책장에 더 이상 없음",
+      "openBook": "{{title}} 열기",
+      "openBookFailed": "책을 열지 못했어요",
+      "saveWord": "단어장에 추가",
+      "removeWord": "단어장에서 제거",
+      "imageUnavailable": "이미지를 볼 수 없음",
+      "imageLoading": "이미지 불러오는 중",
+      "openImage": "이미지 열기: {{caption}}",
+      "imageSource": "출처: {{source}}"
+    },
+    "externalLink": {
+      "title": "외부 링크를 열까요?",
+      "description": "이 링크를 기본 브라우저에서 열어요.",
+      "copy": "링크 복사",
+      "copyFailed": "링크를 복사하지 못했어요",
+      "open": "링크 열기",
+      "close": "닫기"
+    },
+    "message": {
+      "copy": "메시지 복사",
+      "copied": "복사됨",
+      "copyFailed": "메시지를 복사하지 못했어요",
+      "regenerate": "답변 다시 생성",
+      "edit": "메시지 편집",
+      "editLabel": "내 메시지 편집",
+      "cancelEdit": "취소",
+      "sendEdit": "보내기",
+      "retry": "다시 시도",
+      "failed": "답변 생성 실패"
+    },
+    "removePassage": "구절 빼기",
+    "globalEmpty": {
+      "title": "서재 둘러보기",
+      "description": "책에 대해 물어보고, 여러 책의 생각을 잇거나, 지난 대화를 다시 찾아보세요."
+    },
+    "setup": {
+      "title": "아직 AI를 설정하지 않았어요",
+      "description": "여기서 대화하려면 설정에서 AI 서비스를 고르고 키를 추가해 주세요. 읽기와 메모, 검색은 AI 없이도 쓸 수 있어요."
+    },
+    "empty": {
+      "title": "이 책에 대해 물어보세요",
+      "description": "구절을 선택해 ‘AI에게 묻기’를 누르거나, 바로 입력해 보세요. 이 대화는 책과 함께 남아요."
+    },
+    "error": {
+      "generic": "답변을 받는 중에 문제가 생겼어요."
+    },
+    "attachImage": "이미지 첨부",
+    "removeImage": "이미지 제거",
+    "localImageUnavailable": "이 이미지는 이 기기에 더 이상 없어요.",
+    "markFailed": "표시하지 못했어요",
+    "unmarkFailed": "표시를 제거하지 못했어요",
+    "marksLoadFailed": "이 답변들에 표시한 내용을 불러오지 못했어요.",
+    "placeholderFollowUp": "이 구절에 대해 이어서 물어보세요…",
+    "placeholderWithQuote": "이 말에 답해 보세요…",
+    "quoteReply": "이 말에 답하기",
+    "removeQuote": "인용 제거",
+    "showQuote": "대화에서 보기",
+    "copyWordsFailed": "텍스트를 복사하지 못했어요"
+  },
+  "note": {
+    "bodyLabel": "내 메모",
+    "placeholder": "이 구절을 읽고 어떤 생각이 들었나요?",
+    "placeholderMore": "메모 더 쓰기…",
+    "addAnother": "메모 더 추가",
+    "cardLabel": "이 구절의 메모",
+    "done": "완료",
+    "doneHint": "저장하고 닫기",
+    "editNote": "메모 편집",
+    "deleteNote": "메모 삭제",
+    "edited": "수정됨",
+    "held": "책이 제거됐어요. 이 메모를 저장하려면 책을 이 기기에 남겨 두세요. 필요 없으면 메모를 버려도 돼요.",
+    "discard": "메모 버리기",
+    "askedAi": "AI에게 물어봄",
+    "deleteExchange": "질문 삭제",
+    "followUp": "이어서 묻기",
+    "deleteExchangeFailed": "질문을 삭제하지 못했어요",
+    "threadCount_other": "질문 {{count}}개",
+    "deleteThread_other": "질문 {{count}}개 삭제",
+    "deleteThreadFailed": "질문을 삭제하지 못했어요",
+    "openThreadFailed": "질문을 열지 못했어요"
+  },
+  "annotation": {
+    "delete": "삭제"
+  },
+  "agent": {
+    "threads": {
+      "title": "대화 목록",
+      "new": "새 대화",
+      "untitled": "새 대화",
+      "delete": "대화 삭제",
+      "search": "대화 검색",
+      "noMatches": "“{{query}}” 검색 결과가 없어요.",
+      "empty": "아직 대화가 없어요.",
+      "groups": {
+        "today": "오늘",
+        "yesterday": "어제",
+        "previous7": "지난 7일",
+        "previous30": "지난 30일",
+        "older": "이전"
+      },
+      "footerOpen": "↵ 열기",
+      "footerDelete": "⇧⌦ 삭제"
+    },
+    "welcome": {
+      "greetings": {
+        "explore": {
+          "title": "서재를 둘러볼까요?",
+          "description": "책에 대해 물어보고, 여러 책의 생각을 잇거나, 지난 대화를 다시 찾아보세요."
+        },
+        "mind": {
+          "title": "무슨 생각을 하고 있나요?",
+          "description": "책 한 권, 구절 하나, 마음에 담아 둔 질문에서 시작해 보세요."
+        },
+        "across": {
+          "title": "책과 책을 이어 읽기",
+          "description": "지금 펼친 책만이 아니라, 지금까지 읽은 모든 책에 대해 물어보세요."
+        },
+        "thread": {
+          "title": "생각의 실마리를 따라가기",
+          "description": "한 책의 생각을 다음 책으로 이어 가거나, 하이라이트를 모으면 무엇이 보이는지 물어보세요."
+        },
+        "think": {
+          "title": "함께 곰곰이 생각하기",
+          "description": "읽고 있는 책 이야기를 나눠 보세요. 책과 메모, 진행률을 모두 바로 참고할 수 있어요."
+        }
+      },
+      "suggestions": {
+        "readingMonth": "이번 달에 얼마나 읽었어? 가장 오래 읽은 책은 뭐야?",
+        "unfinished": "읽기 시작했는데 아직 다 못 읽은 책은 뭐가 있어?",
+        "slowest": "진도가 가장 느린 책은 뭐야? 어디서 멈췄어?",
+        "connect": "내 책장에서 책 두 권을 이어 주는 생각을 찾아 줘.",
+        "disagree": "내 책장에서 서로 가장 크게 부딪힐 만한 책 두 권은 뭐야? 무엇을 두고 부딪힐까?",
+        "highlightThemes": "내 하이라이트에 자꾸 나오는 주제는 뭐야?",
+        "notesReview": "최근에 쓴 메모를 훑어보고 내가 무슨 생각을 했는지 정리해 줘.",
+        "organize": "책장에 있는 책을 장르별 컬렉션으로 정리해 줘.",
+        "nextRead": "지금까지 읽은 책을 보면, 책장에서 다음에 읽을 책으로 뭐가 좋을까?",
+        "shelfTour": "내 책장을 간단히 소개해 줘. 어떤 책들이 있어?",
+        "memory": "내가 책을 읽는 방식에 대해 뭘 기억하고 있어?",
+        "curiosity": "요즘 내가 가장 궁금해한 주제는 뭐야?",
+        "reviews": "지금 읽는 책의 서평을 찾아서 평론가들이 어떻게 봤는지 알려 줘.",
+        "author": "지금 읽는 책의 저자를 찾아보고 다른 작품도 알려 줘."
+      }
+    },
+    "annotations": {
+      "title": "하이라이트 및 메모"
+    },
+    "vocabulary": {
+      "title": "단어장",
+      "empty": "아직 저장한 단어가 없어요. 읽다가 단어를 찾아보고 북마크 아이콘을 탭하면 저장돼요.",
+      "remove": "제거",
+      "contextLabel": "문맥 속 뜻",
+      "etymologyLabel": "어원"
+    }
+  },
+  "consent": {
+    "title": "{{service}} 서비스에 글을 보낼까요?",
+    "what": "AI 기능을 쓰면 질문을 외부 AI 서비스({{service}})로 보내요. 답하는 데 필요한 책 속 구절, 하이라이트와 메모, 읽기 진행률, ReadAware가 기억하는 독서 정보도 함께 보내요.",
+    "viaReadAware": "글은 ReadAware 서버를 거쳐 전달되고, 서버에는 남지 않아요.",
+    "direct": "글은 이 기기에서 선택한 서비스로 바로 전달되고, 그 서비스의 약관이 적용돼요.",
+    "background": "기억을 업데이트하거나 대화 제목을 붙이는 것처럼 ReadAware가 알아서 하는 AI 작업도 포함돼요. 허용하지 않아도 책은 평소처럼 읽을 수 있고, AI만 꺼진 채로 있어요.",
+    "privacy": "개인정보 처리방침",
+    "decline": "허용 안 함",
+    "allow": "허용"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "loading": "불러오는 중",
+  "progress": "진행률",
+  "tabs": "탭",
+  "breadcrumb": "현재 위치 경로",
+  "avatar": "프로필 이미지",
+  "remove": "{{name}} 제거",
+  "ratingNone": "평가 없음",
+  "ratingValue_other": "별 {{count}}개",
+  "date": {
+    "year": "년",
+    "month": "월",
+    "day": "일"
+  },
+  "validation": {
+    "dateInvalid": "날짜를 선택해 주세요.",
+    "dateRange": "{{min}}부터 {{max}}까지의 날짜를 선택해 주세요.",
+    "dateMin": "{{min}} 이후의 날짜를 선택해 주세요.",
+    "dateMax": "{{max}} 이전의 날짜를 선택해 주세요.",
+    "choiceUnknown": "목록에 있는 항목에서 선택해 주세요.",
+    "minSelected_other": "{{count}}개 이상 선택해 주세요."
+  }
+}

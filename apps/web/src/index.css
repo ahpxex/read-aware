@@ -152,6 +152,12 @@
   --ra-reader-bar-height-full: calc(3rem + var(--ra-safe-top-full));
 }
 
+/* Korean puts spaces between words, and a line breaks at them, not inside one. */
+:root:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* Dark app theme. Flips the token-driven surfaces (paper canvas, main surface,
    hairline borders, scrollbar). Components built on these tokens and on `dark:`
    utilities follow automatically. */

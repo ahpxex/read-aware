@@ -75,15 +75,15 @@ type RegistryEntry = {
 };
 
 /**
- * The site's locale keys differ from the app's i18n locales in exactly one
- * family: the app distinguishes zh-Hans/zh-Hant where the site uses
- * zh/zh-hant. Everything else maps identity; anything unknown falls back to
+ * The site's locale keys are lowercase, and differ from the app's i18n locales
+ * in one family: the app distinguishes zh-Hans/zh-Hant where the site uses
+ * zh/zh-hant. Everything else maps to its own tag (pt-BR is pt-br); anything unknown falls back to
  * English rather than to nothing.
  */
 export function siteLocaleKey(appLocale: string): string {
   if (appLocale.startsWith("zh-Hans") || appLocale === "zh") return "zh";
   if (appLocale.startsWith("zh-Hant") || appLocale === "zh-hant") return "zh-hant";
-  return appLocale;
+  return appLocale.toLowerCase();
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;

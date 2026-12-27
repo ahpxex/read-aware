@@ -1,0 +1,93 @@
+{
+  "partial": "설정은 저장했지만 해당 페이지를 열지 못했어요",
+  "search": {
+    "placeholder": "책, 컬렉션, 명령 검색…",
+    "libraryPlaceholder": "책과 메모 검색…"
+  },
+  "noMatches": "“{{query}}” 검색 결과가 없어요",
+  "results_other": "결과 {{count}}개",
+  "footer": {
+    "navigate": "↑↓ 이동",
+    "run": "↵ 실행",
+    "close": "Esc 닫기"
+  },
+  "groups": {
+    "goto": "이동",
+    "shelf": "책장",
+    "collections": "컬렉션",
+    "books": "책",
+    "notes": "하이라이트 및 메모",
+    "plugins": "플러그인"
+  },
+  "actions": {
+    "openBook": { "title": "책 열기" },
+    "openCollection": { "title": "컬렉션 열기" },
+    "goShelf": {
+      "title": "서재"
+    },
+    "goStats": {
+      "title": "독서 통계"
+    },
+    "openSettings": {
+      "title": "설정",
+      "keywords": "환경설정 옵션 화면 테마 preferences"
+    },
+    "import": {
+      "title": "책 가져오기",
+      "keywords": "추가 파일 불러오기 epub pdf"
+    },
+    "select": {
+      "title": "책 선택",
+      "keywords": "일괄 여러 권 다중 관리"
+    },
+    "goAgent": {
+      "title": "ReadAware에 물어보기"
+    },
+    "importFolder": {
+      "title": "폴더 가져오기",
+      "keywords": "추가 폴더 디렉터리 서재 책 일괄 불러오기 import folder"
+    }
+  },
+  "destinations": {
+    "library": {
+      "keywords": "책장 책 도서 홈 라이브러리 서재"
+    },
+    "agent": {
+      "keywords": "에이전트 AI 인공지능 채팅 대화 질문 맥락 ReadAware"
+    },
+    "annotations": {
+      "keywords": "노트 메모 하이라이트 주석 밑줄 발췌"
+    },
+    "stats": {
+      "keywords": "통계 차트 그래프 연속 시간 독서 통계"
+    }
+  },
+  "layout": {
+    "grid": "격자 보기로 전환",
+    "list": "목록 보기로 전환",
+    "keywords": "레이아웃 배치 격자 그리드 목록 리스트 보기"
+  },
+  "sort": {
+    "keywords": "정렬 순서",
+    "by": {
+      "recent": "최근 연 순으로 정렬",
+      "added": "최근 추가한 순으로 정렬",
+      "title": "제목순으로 정렬",
+      "author": "저자순으로 정렬",
+      "progress": "진행률순으로 정렬"
+    }
+  },
+  "group": {
+    "keywords": "그룹 묶기 분류 구분",
+    "none": "묶지 않기",
+    "by": {
+      "status": "읽기 상태별로 묶기",
+      "author": "저자별로 묶기",
+      "format": "형식별로 묶기"
+    }
+  },
+  "collection": {
+    "subtitle": "컬렉션",
+    "keywords": "컬렉션 모음 폴더 그룹"
+  }
+}

@@ -7,6 +7,7 @@ import { entityHost, entityRevision } from "@tests/helpers/entity-host";
 import { buildRuntimeDeps } from "./index";
 import { respondToUserInteraction } from "./user-interaction-port";
 import { toChatInteractionRequest } from "../chat-interaction-request";
+import { LOCALES } from "@/i18n/config";
 
 test.each(["approve", "decline", "abort"])(
   "Agent entity %s flows through runtime ports and actual chat suspension",
@@ -75,7 +76,7 @@ test.each(["approve", "decline", "abort"])(
 );
 
 test("entity approval translations name the decision and preserve its exact subject in all locales", async () => {
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+  for (const locale of LOCALES) {
     const json = await Bun.file(new URL(`../../../../i18n/locales/${locale}/ai.json`, import.meta.url)).json();
     const copy = json.chat.interaction.permission.manageEntity;
     expect(copy.question.length).toBeGreaterThan(0);

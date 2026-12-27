@@ -3,6 +3,8 @@
  * 用户可手动关闭，或在 48 小时后自然过期。纯 localStorage 状态机——
  * 这是 UI 提示的存续状态，不进事件日志。
  */
+import { siteLocaleKey } from "./changelog-feed";
+
 const STORAGE_KEY = "read-aware-whats-new";
 
 /** 提示的自然寿命：过了这个窗口不再打扰。 */
@@ -72,9 +74,8 @@ export function dismissWhatsNew(): void {
   writeState({ ...stored, notice: { ...stored.notice, dismissed: true } });
 }
 
-/** app 语言 → 官网更新日志路由（官网只有 en/zh/ja 三种）。 */
+/** app 语言 → 官网更新日志路由（官网与 app 语言相同，英文没有前缀）。 */
 export function changelogUrlForLocale(locale: string): string {
-  if (locale.startsWith("zh")) return `${CHANGELOG_BASE}/zh/changelog`;
-  if (locale.startsWith("ja")) return `${CHANGELOG_BASE}/ja/changelog`;
-  return `${CHANGELOG_BASE}/changelog`;
+  const site = siteLocaleKey(locale);
+  return site === "en" ? `${CHANGELOG_BASE}/changelog` : `${CHANGELOG_BASE}/${site}/changelog`;
 }

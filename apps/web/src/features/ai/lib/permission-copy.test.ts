@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
 import { USER_PERMISSION_ACTIONS } from "@read-aware/agent";
 import { permissionKey } from "./permission-copy";
-
-const LOCALES = ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"];
+import { LOCALES } from "@/i18n/config";
 
 test("every permission action is worded in every locale", async () => {
   for (const locale of LOCALES) {

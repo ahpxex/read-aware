@@ -44,9 +44,11 @@ describe("whats-new notice", () => {
 
   test("changelog routes follow the app language, falling back to English", () => {
     expect(changelogUrlForLocale("zh-Hans")).toBe("https://readaware.app/zh/changelog");
-    expect(changelogUrlForLocale("zh-Hant")).toBe("https://readaware.app/zh/changelog");
+    expect(changelogUrlForLocale("zh-Hant")).toBe("https://readaware.app/zh-hant/changelog");
     expect(changelogUrlForLocale("ja")).toBe("https://readaware.app/ja/changelog");
     expect(changelogUrlForLocale("en")).toBe("https://readaware.app/changelog");
-    expect(changelogUrlForLocale("fr")).toBe("https://readaware.app/changelog");
+    expect(changelogUrlForLocale("fr")).toBe("https://readaware.app/fr/changelog");
+    expect(changelogUrlForLocale("ko")).toBe("https://readaware.app/ko/changelog");
+    expect(changelogUrlForLocale("pt-BR")).toBe("https://readaware.app/pt-br/changelog");
   });
 });

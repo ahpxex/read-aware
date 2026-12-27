@@ -1,0 +1,414 @@
+{
+  "chat": {
+    "turnRequest": {
+      "draft": "Usar rascunho",
+      "send": "Enviar mensagem proposta",
+      "retry": "Tentar de novo a última mensagem",
+      "dismiss": "Dispensar solicitação",
+      "agent": "Agente",
+      "failed": "A solicitação da conversa falhou"
+    },
+    "messageLabel": "Mensagem",
+    "placeholder": "Pergunte sobre este livro…",
+    "globalPlaceholder": "Pergunte sobre sua biblioteca…",
+    "placeholderWithPassage": "Pergunte sobre este trecho…",
+    "send": "Enviar",
+    "stopGenerating": "Parar de gerar",
+    "loadingConversation": "Carregando a conversa",
+    "loadFailed": "Não foi possível abrir esta conversa",
+    "notSaved": "Ainda não salvo",
+    "thinking": "Pensando…",
+    "thought": "Raciocínio",
+    "tools": {
+      "calls_one": "{{count}} uso de ferramenta",
+      "calls_many": "{{count}} de usos de ferramentas",
+      "calls_other": "{{count}} usos de ferramentas",
+      "failures_one": "{{count}} com falha",
+      "failures_many": "{{count}} com falha",
+      "failures_other": "{{count}} com falha",
+      "interruptions_one": "{{count}} interrompido",
+      "interruptions_many": "{{count}} interrompidos",
+      "interruptions_other": "{{count}} interrompidos",
+      "list_host_commands": "Vendo o que o app pode fazer",
+      "execute_host_command": "Usando um recurso do app",
+      "get_workspace": "Vendo a área de trabalho",
+      "navigate_app": "Navegando pelo app",
+      "get_reading_time": "Vendo o tempo de leitura ativo",
+      "get_reading_insights": "Vendo as tendências de leitura",
+      "delete_books": "Removendo livros",
+      "export_book_files": "Exportando arquivos de livros",
+      "list_book_removal_cleanup": "Verificando se há arquivos a excluir",
+      "check_book_files": "Verificando arquivos de livros",
+      "search_memory": "Buscando na memória",
+      "remember": "Salvando uma memória",
+      "search_conversation": "Buscando em conversas anteriores",
+      "get_conversation_insights": "Revendo a conversa do livro",
+      "list_books": "Percorrendo a estante",
+      "get_book_overview": "Consultando o livro",
+      "get_annotations": "Lendo seus destaques",
+      "get_toc": "Lendo o sumário",
+      "read_chapter": "Lendo um capítulo",
+      "search_book_text": "Buscando no texto",
+      "list_collections": "Vendo as coleções",
+      "get_reading_stats": "Vendo a atividade de leitura",
+      "update_book": "Atualizando o livro",
+      "manage_collection": "Organizando coleções",
+      "edit_book_metadata": "Editando as informações do livro",
+      "tag_books": "Adicionando etiquetas a livros",
+      "manage_tags": "Organizando etiquetas",
+      "look_up_book_metadata": "Consultando informações do livro",
+      "delete_book": "Removendo um livro",
+      "delete_collection": "Removendo uma coleção",
+      "create_annotation": "Criando uma anotação",
+      "edit_annotation": "Atualizando uma anotação",
+      "delete_annotation": "Removendo uma anotação",
+      "list_bookmarks": "Vendo os marcadores",
+      "save_bookmark": "Salvando um marcador",
+      "set_spoiler_protection": "Alterando a proteção contra spoilers",
+      "manage_bookmark": "Gerenciando um marcador",
+      "open_book": "Abrindo o livro",
+      "get_recent_turns": "Revendo as mensagens recentes",
+      "get_settings": "Lendo as configurações",
+      "update_settings": "Atualizando as configurações",
+      "input": "Entrada",
+      "output": "Saída",
+      "running": "Em execução…",
+      "fallback": "Trabalhando",
+      "failed": "Falhou",
+      "interrupted": "Interrompido",
+      "failedReason": "Não foi possível concluir esta etapa.",
+      "web_search": "Buscando na web",
+      "web_fetch": "Lendo uma página da web",
+      "query_conversation": "Lendo o histórico da conversa",
+      "query_reading_stats": "Consultando as estatísticas de leitura",
+      "query_book_text_tasks": "Verificando se o texto do livro está pronto",
+      "manage_book_text_task": "Preparando o texto do livro",
+      "reader_panels": "Organizando os painéis do leitor",
+      "model_catalog": "Consultando os modelos disponíveis",
+      "acquire_resource": "Preparando um arquivo",
+      "manage_resource": "Trabalhando com um arquivo",
+      "resource_directory": "Olhando uma pasta",
+      "query_book_imports": "Verificando importações de livros",
+      "manage_book_import": "Gerenciando a importação de livros",
+      "query_durable_jobs": "Verificando tarefas salvas",
+      "manage_durable_job": "Gerenciando uma tarefa salva",
+      "query_context_bundles": "Vendo arquivos salvos para outros apps de IA",
+      "manage_context_bundle": "Preparando um arquivo para outros apps de IA",
+      "query_book_references": "Lendo as referências do livro",
+      "control_book_reference": "Mostrando uma referência do livro",
+      "reading_action": "Iniciando uma tarefa de leitura",
+      "apply_annotation_changes": "Atualizando anotações"
+    },
+    "interaction": {
+      "form": {
+        "required": "Preencha este campo.",
+        "invalid": "Confira este valor.",
+        "choose": "Escolha uma opção",
+        "checked": "Marcado",
+        "unchecked": "Desmarcado"
+      },
+      "customAnswer": "Outra resposta",
+      "customAnswerLabel": "Sua resposta",
+      "customAnswerPlaceholder": "Digite outra resposta…",
+      "submit": "Continuar",
+      "skip": "Pular",
+      "answered": "Respondido",
+      "skipped": "Pulado",
+      "permission": {
+        "approved": "Aprovado",
+        "declined": "Não aprovado",
+        "decline": "Manter como está",
+        "deleteBooks": {
+          "question": "Remover estes livros ou os arquivos que restaram?",
+          "description": "Isso remove de vez os livros da lista e os arquivos deles. Não é possível desfazer.\n\n{{subject}}",
+          "approve": "Remover de vez"
+        },
+        "deleteBook": {
+          "question": "Excluir “{{subject}}” da sua estante?",
+          "description": "Isso remove de vez o arquivo importado e os dados de leitura locais do livro. Não é possível desfazer.",
+          "approve": "Excluir livro"
+        },
+        "manageEntity": {
+          "question": "Alterar quem ou o que é isto?",
+          "description": "{{subject}}\n\nO ReadAware vai tratar como um só os nomes que se referem à mesma pessoa ou coisa, em todo o app e nos seus dispositivos sincronizados. A junção de dois nomes não pode ser desfeita aqui, então aprove só se tiver certeza de que são o mesmo.",
+          "approve": "Aplicar"
+        },
+        "updateProfile": {
+          "question": "Substituir seu perfil?",
+          "description": "O texto abaixo substitui o resumo do seu perfil; se estiver vazio, o resumo é apagado. Suas próximas conversas vão usá-lo, também nos seus dispositivos sincronizados. As memórias e as conversas anteriores continuam.\n\n{{subject}}",
+          "approve": "Salvar perfil"
+        },
+        "downloadResource": {
+          "question": "Baixar este arquivo?",
+          "description": "O arquivo deste endereço (até 64 MB) será baixado para esta conversa. Nenhum dos seus logins é enviado. Se o endereço levar a outro lugar, o app pergunta de novo.\n\n{{subject}}",
+          "approve": "Baixar arquivo"
+        },
+        "pluginTool": {
+          "question": "Permitir que este plugin faça isto?",
+          "description": "Ele pode alterar ou excluir dados. Você está permitindo só desta vez, exatamente como mostrado.\n\n{{subject}}",
+          "approve": "Permitir uma vez"
+        },
+        "mergeBooks": {
+          "question": "Mesclar estes livros duplicados?",
+          "description": "O primeiro livro fica e recebe os destaques, as notas e o tempo de leitura dos outros. As conversas anteriores continuam como estão. Não é possível desfazer.\n\n{{subject}}",
+          "approve": "Mesclar livros"
+        },
+        "importResource": {
+          "question": "Adicionar este arquivo à sua estante?",
+          "description": "{{subject}} será copiado para a sua biblioteca; o arquivo original não muda. Se você usa a sincronização, o livro também será sincronizado.",
+          "approve": "Importar livro"
+        },
+        "accessBookFile": {
+          "question": "Salvar uma cópia do arquivo deste livro?",
+          "description": "Em seguida, você escolhe onde salvar “{{subject}}”. O livro não muda, e o arquivo não é enviado à IA.",
+          "approve": "Continuar"
+        },
+        "manageSchedule": {
+          "question": "Alterar a programação deste plugin?",
+          "description": "{{subject}}. Isso vale para este dispositivo. Se o plugin for executado, não é possível desfazer por aqui o que ele fizer.",
+          "approve": "Aprovar"
+        },
+        "syncNow": {
+          "question": "Sincronizar agora?",
+          "description": "Atualiza este dispositivo com sua conta. Se você parar no meio, o que já foi sincronizado continua sincronizado.",
+          "approve": "Sincronizar agora"
+        },
+        "clearConversation": {
+          "question": "Limpar esta conversa?",
+          "description": "{{subject}}\n\nIsso interrompe a resposta em andamento e exclui as mensagens. O que o ReadAware lembra sobre você continua, assim como tudo o que o Agente já fez.",
+          "approve": "Limpar conversa"
+        },
+        "deleteCollection": {
+          "question": "Excluir a coleção “{{subject}}”?",
+          "description": "A coleção será removida. Os livros dela continuam na sua estante, sem coleção.",
+          "approve": "Excluir coleção"
+        },
+        "generateBookGraph": {
+          "question": "Criar notas de capítulo para este livro?",
+          "description": "{{subject}}\n\nO texto dos capítulos deste livro é enviado ao seu modelo de IA, o que pode ter custo (máximo de capítulos: {{maxChapters}}). As notas de capítulo atuais só são substituídas quando as novas estiverem prontas. Se você parar, os capítulos concluídos continuam.",
+          "approve": "Criar notas"
+        },
+        "classifyBook": {
+          "question": "Alterar o tipo deste livro?",
+          "description": "{{subject}}\n\nEm livros de não ficção, o Agente não esconde o que vem depois. As notas de capítulo do livro são reescritas aos poucos; as respostas anteriores continuam como estão.",
+          "approve": "Alterar"
+        },
+        "manageMemory": {
+          "question": "Alterar esta memória?",
+          "description": "{{subject}}\n\nSó esta alteração é feita. Uma memória esquecida não é mais usada.",
+          "approve": "Aplicar alteração"
+        },
+        "deleteAnnotation": {
+          "question": "Excluir esta anotação?",
+          "description": "“{{subject}}” será excluído de vez.",
+          "approve": "Excluir anotação"
+        },
+        "deleteBookmark": {
+          "question": "Excluir este marcador?",
+          "description": "“{{subject}}” será removido dos marcadores deste livro.",
+          "approve": "Excluir marcador"
+        },
+        "completeOnboarding": {
+          "question": "Salvar seu perfil de leitura?",
+          "description": "O perfil completo abaixo e as memórias da lista serão salvos juntos neste dispositivo e podem ser sincronizados com seus outros dispositivos. Nada é salvo antes de você aprovar.\n\n{{subject}}",
+          "approve": "Salvar perfil e memórias",
+          "memories": "Coisas para lembrar",
+          "fact": "Fato",
+          "preference": "Preferência"
+        },
+        "manageJob": {
+          "question": "Iniciar esta tarefa?",
+          "description": "As etapas mostradas são executadas uma após a outra e continuam mesmo depois de reiniciar o ReadAware. Você pode cancelar a qualquer momento; as etapas já feitas continuam feitas.",
+          "approve": "Iniciar"
+        },
+        "atomicTransaction": {
+          "question": "Fazer estas alterações?",
+          "description": "Elas são feitas todas juntas, ou nenhuma é feita se algo tiver mudado desde então. Você pode desfazê-las enquanto nada mais recente tiver mexido nas mesmas coisas.",
+          "approve": "Aplicar alterações"
+        },
+        "revealSpoilers": {
+          "question": "Revelar o que vem depois?",
+          "description": "Para responder, o assistente leria além de onde você está neste livro:\n\n{{subject}}\n\nIsso vale só para esta resposta.",
+          "approve": "Revelar",
+          "decline": "Agora não"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "Parar de proteger este livro contra spoilers?",
+          "description": "A partir de agora, o assistente pode falar de tudo em “{{subject}}”, inclusive do que vem depois de onde você está. Quando quiser a proteção de volta, é só pedir para ele não dar spoilers do livro.",
+          "approve": "Desativar",
+          "decline": "Manter a proteção"
+        }
+      }
+    },
+    "references": {
+      "showAll": "Mostrar todos ({{total}})",
+      "showFewer": "Mostrar menos",
+      "missingBook": "Não está mais na estante",
+      "openBook": "Abrir {{title}}",
+      "openBookFailed": "Não foi possível abrir o livro",
+      "saveWord": "Adicionar ao vocabulário",
+      "removeWord": "Remover do vocabulário",
+      "imageUnavailable": "Imagem indisponível",
+      "imageLoading": "Carregando imagem",
+      "openImage": "Abrir imagem: {{caption}}",
+      "imageSource": "Fonte: {{source}}"
+    },
+    "externalLink": {
+      "title": "Abrir link externo?",
+      "description": "Este link será aberto no seu navegador padrão.",
+      "copy": "Copiar link",
+      "copyFailed": "Não foi possível copiar o link",
+      "open": "Abrir link",
+      "close": "Fechar"
+    },
+    "message": {
+      "copy": "Copiar mensagem",
+      "copied": "Copiada",
+      "copyFailed": "Não foi possível copiar a mensagem",
+      "regenerate": "Gerar a resposta de novo",
+      "edit": "Editar mensagem",
+      "editLabel": "Edite sua mensagem",
+      "cancelEdit": "Cancelar",
+      "sendEdit": "Enviar",
+      "retry": "Tentar de novo",
+      "failed": "Não foi possível gerar a resposta"
+    },
+    "removePassage": "Remover trecho",
+    "globalEmpty": {
+      "title": "Explore sua biblioteca",
+      "description": "Pergunte sobre seus livros, ligue ideias entre eles ou retome conversas anteriores."
+    },
+    "setup": {
+      "title": "A IA ainda não está configurada",
+      "description": "Para conversar aqui, escolha um serviço de IA e adicione a chave dele em Configurações. A leitura, as notas e a busca funcionam sem isso."
+    },
+    "empty": {
+      "title": "Pergunte sobre este livro",
+      "description": "Selecione um trecho e escolha “Perguntar à IA”, ou simplesmente comece a digitar. Esta conversa fica com o livro."
+    },
+    "error": {
+      "generic": "Algo deu errado ao buscar uma resposta."
+    },
+    "attachImage": "Anexar imagem",
+    "removeImage": "Remover imagem",
+    "localImageUnavailable": "Esta imagem não está mais neste dispositivo.",
+    "markFailed": "Não foi possível marcar este texto",
+    "unmarkFailed": "Não foi possível remover a marcação",
+    "marksLoadFailed": "Não foi possível carregar suas marcações nestas respostas.",
+    "placeholderFollowUp": "Continue a conversa sobre este trecho…",
+    "placeholderWithQuote": "Responda a estas palavras…",
+    "quoteReply": "Responder a isto",
+    "removeQuote": "Remover citação",
+    "showQuote": "Mostrar na conversa",
+    "copyWordsFailed": "Não foi possível copiar o texto"
+  },
+  "note": {
+    "bodyLabel": "Sua nota",
+    "placeholder": "O que você pensa sobre este trecho?",
+    "placeholderMore": "Adicione outra nota…",
+    "addAnother": "Adicionar outra nota",
+    "cardLabel": "Notas sobre este trecho",
+    "done": "Concluído",
+    "doneHint": "salva e fecha",
+    "editNote": "Editar nota",
+    "deleteNote": "Excluir nota",
+    "edited": "editada",
+    "held": "O livro foi removido. Mantenha-o neste dispositivo para salvar esta nota, ou descarte a nota.",
+    "discard": "Descartar nota",
+    "askedAi": "Pergunta à IA",
+    "deleteExchange": "Excluir pergunta",
+    "followUp": "Continuar a conversa",
+    "deleteExchangeFailed": "Não foi possível excluir a pergunta",
+    "threadCount_one": "{{count}} pergunta",
+    "threadCount_many": "{{count}} de perguntas",
+    "threadCount_other": "{{count}} perguntas",
+    "deleteThread_one": "Excluir {{count}} pergunta",
+    "deleteThread_many": "Excluir {{count}} de perguntas",
+    "deleteThread_other": "Excluir {{count}} perguntas",
+    "deleteThreadFailed": "Não foi possível excluir estas perguntas",
+    "openThreadFailed": "Não foi possível abrir estas perguntas"
+  },
+  "annotation": {
+    "delete": "Excluir"
+  },
+  "agent": {
+    "threads": {
+      "title": "Conversas",
+      "new": "Nova conversa",
+      "untitled": "Nova conversa",
+      "delete": "Excluir conversa",
+      "search": "Buscar conversas",
+      "noMatches": "Nenhuma conversa corresponde a “{{query}}”.",
+      "empty": "Nenhuma conversa ainda.",
+      "groups": {
+        "today": "Hoje",
+        "yesterday": "Ontem",
+        "previous7": "Últimos 7 dias",
+        "previous30": "Últimos 30 dias",
+        "older": "Mais antigas"
+      },
+      "footerOpen": "↵ Abrir",
+      "footerDelete": "⇧⌦ Excluir"
+    },
+    "welcome": {
+      "greetings": {
+        "explore": {
+          "title": "Explore sua biblioteca",
+          "description": "Pergunte sobre seus livros, ligue ideias entre eles ou retome conversas anteriores."
+        },
+        "mind": {
+          "title": "No que você está pensando?",
+          "description": "Comece por um livro, um trecho ou uma pergunta que não sai da sua cabeça."
+        },
+        "across": {
+          "title": "Leia a estante inteira",
+          "description": "Pergunte sobre tudo o que você já leu, não só sobre o livro à sua frente."
+        },
+        "thread": {
+          "title": "Retome o fio da meada",
+          "description": "Siga uma ideia de um livro para o outro ou pergunte o que seus destaques dizem em conjunto."
+        },
+        "think": {
+          "title": "Pense com calma",
+          "description": "Converse sobre o que você está lendo. Seus livros, notas e progresso estão todos à mão."
+        }
+      },
+      "suggestions": {
+        "readingMonth": "Quanto eu li este mês e qual livro tomou mais tempo?",
+        "unfinished": "Quais livros eu comecei e não terminei?",
+        "slowest": "Em qual livro estou avançando mais devagar e onde eu parei?",
+        "connect": "Encontre ideias que liguem dois livros da minha estante.",
+        "disagree": "Quais dois livros da minha estante mais discordariam um do outro, e sobre o quê?",
+        "highlightThemes": "Que temas se repetem nos meus destaques?",
+        "notesReview": "Releia minhas notas recentes e resuma no que eu estava pensando.",
+        "organize": "Organize os livros da minha estante em coleções por gênero.",
+        "nextRead": "Com base no que eu já li, qual livro da minha estante devo ler agora?",
+        "shelfTour": "Faça um passeio rápido pela minha estante: que tipos de livro há nela?",
+        "memory": "O que você lembra sobre meu jeito de ler?",
+        "curiosity": "Que assuntos mais despertaram minha curiosidade ultimamente?",
+        "reviews": "Encontre resenhas do livro que estou lendo e me conte o que os críticos acharam.",
+        "author": "Pesquise o autor do livro que estou lendo e me conte sobre as outras obras dele."
+      }
+    },
+    "annotations": {
+      "title": "Destaques e notas"
+    },
+    "vocabulary": {
+      "title": "Vocabulário",
+      "empty": "Nenhuma palavra salva ainda. Consulte uma palavra durante a leitura e toque no marcador para salvá-la.",
+      "remove": "Remover",
+      "contextLabel": "No contexto",
+      "etymologyLabel": "Origem"
+    }
+  },
+  "consent": {
+    "title": "Enviar texto para {{service}}?",
+    "what": "Os recursos de IA enviam suas perguntas para {{service}}, um serviço de IA de terceiros, junto com o que é preciso para responder: trechos dos seus livros, seus destaques e notas, o progresso de leitura e o que o ReadAware lembra sobre suas leituras.",
+    "viaReadAware": "O texto passa pelo servidor do ReadAware, que o repassa e não o guarda.",
+    "direct": "O texto vai direto deste dispositivo para o serviço que você escolheu, conforme os termos desse serviço.",
+    "background": "Isso também vale para o trabalho de IA que o ReadAware faz sozinho, como atualizar a memória e dar nome às conversas. Sem permissão, a leitura funciona normalmente e a IA fica desativada.",
+    "privacy": "Política de privacidade",
+    "decline": "Não permitir",
+    "allow": "Permitir"
+  }
+}

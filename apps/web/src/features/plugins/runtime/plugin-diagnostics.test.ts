@@ -2,6 +2,7 @@ import { expect, spyOn, test } from "bun:test";
 import { hostDiagnostics } from "@/services/diagnostics";
 import { buildPluginContext } from "./plugin-context";
 import { PLUGIN_PERMISSIONS } from "@read-aware/core";
+import { LOCALES } from "@/i18n/config";
 
 test("diagnostics grant controls count queries and host report requests", async () => {
   const create = (granted: boolean) =>
@@ -56,7 +57,7 @@ test("diagnostics grant controls count queries and host report requests", async 
 
 test("the diagnostic permission has explicit consent copy in every locale", async () => {
   expect(PLUGIN_PERMISSIONS).toContain("service:diagnostics");
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"]) {
+  for (const locale of LOCALES) {
     const catalog = await Bun.file(new URL(`../../../i18n/locales/${locale}/plugins.json`, import.meta.url)).json();
     expect(catalog.settings.permissionName.service_diagnostics.length).toBeGreaterThan(0);
     expect(catalog.settings.permission.service_diagnostics.length).toBeGreaterThan(0);

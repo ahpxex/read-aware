@@ -15,6 +15,7 @@ import {
 } from "@read-aware/core";
 import { describeSyncError, describeSyncErrorCode } from "./describe-error";
 import { initI18n, setLocale } from "./index";
+import { LOCALES } from "./config";
 
 /**
  * The relay retries on its own and renews its session by signing in again; a
@@ -39,7 +40,7 @@ test("sync failures are worded for the backend that failed, in every locale", as
   await initI18n("en");
   // The i18n instance is process-wide: restore the default locale for the suites that follow.
   try {
-    for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"] as const) {
+    for (const locale of LOCALES) {
       await setLocale(locale);
       const catalog = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
       for (const [code, relayKey, transportKey, retryable, relayFix] of BY_BACKEND) {

@@ -1,0 +1,99 @@
+{
+  "partial": "A configuração foi salva, mas a página dela não abriu",
+  "search": {
+    "placeholder": "Buscar livros, coleções, comandos…",
+    "libraryPlaceholder": "Buscar livros e notas…"
+  },
+  "noMatches": "Nenhum resultado para “{{query}}”",
+  "results_one": "{{count}} resultado",
+  "results_many": "{{count}} de resultados",
+  "results_other": "{{count}} resultados",
+  "footer": {
+    "navigate": "↑↓ Navegar",
+    "run": "↵ Executar",
+    "close": "Esc Fechar"
+  },
+  "groups": {
+    "goto": "Ir para",
+    "shelf": "Estante",
+    "collections": "Coleções",
+    "books": "Livros",
+    "notes": "Destaques e notas",
+    "plugins": "Plugins"
+  },
+  "actions": {
+    "openBook": {
+      "title": "Abrir livro"
+    },
+    "openCollection": {
+      "title": "Abrir coleção"
+    },
+    "goShelf": {
+      "title": "Biblioteca"
+    },
+    "goStats": {
+      "title": "Estatísticas de leitura"
+    },
+    "openSettings": {
+      "title": "Configurações",
+      "keywords": "preferências aparência ajustes"
+    },
+    "import": {
+      "title": "Importar livro",
+      "keywords": "adicionar arquivo epub pdf"
+    },
+    "select": {
+      "title": "Selecionar livros",
+      "keywords": "lote vários gerenciar"
+    },
+    "goAgent": {
+      "title": "Perguntar ao ReadAware"
+    },
+    "importFolder": {
+      "title": "Importar pasta",
+      "keywords": "adicionar pasta diretório biblioteca livros lote"
+    }
+  },
+  "destinations": {
+    "library": {
+      "keywords": "estante livros início Biblioteca"
+    },
+    "agent": {
+      "keywords": "agente ia chat conversa perguntar contexto ReadAware"
+    },
+    "annotations": {
+      "keywords": "notas destaques anotações sublinhados trechos"
+    },
+    "stats": {
+      "keywords": "estatísticas gráficos sequência tempo de leitura"
+    }
+  },
+  "layout": {
+    "grid": "Mudar para a visualização em grade",
+    "list": "Mudar para a visualização em lista",
+    "keywords": "layout grade lista visualização"
+  },
+  "sort": {
+    "keywords": "ordem ordenar",
+    "by": {
+      "recent": "Ordenar por abertos recentemente",
+      "added": "Ordenar por adicionados recentemente",
+      "title": "Ordenar por título",
+      "author": "Ordenar por autor",
+      "progress": "Ordenar por progresso"
+    }
+  },
+  "group": {
+    "keywords": "agrupar seção",
+    "none": "Não agrupar",
+    "by": {
+      "status": "Agrupar por status de leitura",
+      "author": "Agrupar por autor",
+      "format": "Agrupar por formato"
+    }
+  },
+  "collection": {
+    "subtitle": "Coleção",
+    "keywords": "coleção pasta grupo"
+  }
+}

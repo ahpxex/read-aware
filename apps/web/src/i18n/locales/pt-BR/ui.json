@@ -1,0 +1,27 @@
+{
+  "loading": "Carregando",
+  "progress": "Progresso",
+  "tabs": "Abas",
+  "breadcrumb": "Trilha de navegação",
+  "avatar": "Avatar",
+  "remove": "Remover {{name}}",
+  "ratingNone": "Sem avaliação",
+  "ratingValue_one": "{{count}} estrela",
+  "ratingValue_many": "{{count}} de estrelas",
+  "ratingValue_other": "{{count}} estrelas",
+  "date": {
+    "year": "Ano",
+    "month": "Mês",
+    "day": "Dia"
+  },
+  "validation": {
+    "dateInvalid": "Escolha uma data.",
+    "dateRange": "Escolha uma data de {{min}} a {{max}}.",
+    "dateMin": "Escolha uma data a partir de {{min}}.",
+    "dateMax": "Escolha uma data até {{max}}.",
+    "choiceUnknown": "Escolha uma das opções da lista.",
+    "minSelected_one": "Escolha pelo menos {{count}} opção.",
+    "minSelected_many": "Escolha pelo menos {{count}} de opções.",
+    "minSelected_other": "Escolha pelo menos {{count}} opções."
+  }
+}

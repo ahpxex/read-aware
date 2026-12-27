@@ -12,6 +12,7 @@ import {
 } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { initI18n, setLocale } from "./index";
+import { LOCALES } from "./config";
 
 test("backup failures have localized reasons and honest retry semantics without raw details", async () => {
   const cases = [
@@ -27,7 +28,7 @@ test("backup failures have localized reasons and honest retry semantics without 
   await initI18n("en");
   // The i18n instance is process-wide: restore the default locale for the suites that follow.
   try {
-    for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"] as const) {
+    for (const locale of LOCALES) {
       await setLocale(locale);
       const catalog = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
       for (const [code, key, retryable] of cases) {

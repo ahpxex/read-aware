@@ -2,6 +2,7 @@ import type { PluginUpdateJournal } from "./plugin-update-journal";
 import type { SandboxedPlugin } from "./plugin-worker-host";
 import { afterAll, expect, spyOn, test } from "bun:test";
 import { installNativeShell, LostReply } from "@tests/helpers/native-shell";
+import { LOCALES } from "@/i18n/config";
 
 if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   const { getDefaultStore } = await import("jotai");
@@ -481,7 +482,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
       expect(description.body).not.toContain("PRIVATE_SCHEMA_FAILURE");
       expect(description.retryable).toBe(code === "plugin/data-busy");
     }
-    for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+    for (const locale of LOCALES) {
       const common = await Bun.file(new URL(`../../../i18n/locales/${locale}/common.json`, import.meta.url)).json();
       expect(common.errors.pluginRecoveryRequired).toBeTruthy();
       expect(common.errors.pluginDataBusy).toBeTruthy();

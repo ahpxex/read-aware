@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { toChatInteractionRequest } from "./chat-interaction-request";
+import { LOCALES } from "@/i18n/config";
 
 test("graph approval keeps its chapter limit through chat presentation without altering other permissions", () => {
   const request = {
@@ -36,7 +37,7 @@ test("graph approval keeps its chapter limit through chat presentation without a
 });
 
 test("all graph approval translations disclose the subject and resolved chapter limit", async () => {
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+  for (const locale of LOCALES) {
     const json = await Bun.file(new URL(`../../../i18n/locales/${locale}/ai.json`, import.meta.url)).json();
     for (const key of ["required", "invalid", "choose"])
       expect(json.chat.interaction.form[key].length).toBeGreaterThan(0);

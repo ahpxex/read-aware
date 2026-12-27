@@ -1,0 +1,1172 @@
+{
+  "dialog": {
+    "title": "설정",
+    "sectionsLabel": "설정 항목",
+    "close": "설정 닫기"
+  },
+  "sections": {
+    "account": "계정",
+    "general": "일반",
+    "appearance": "화면",
+    "reading": "읽기",
+    "reminders": "알림",
+    "ai": "AI",
+    "shortcuts": "단축키",
+    "dataSync": "데이터 및 동기화",
+    "about": "정보",
+    "plugins": "플러그인",
+    "menus": "맞춤 설정"
+  },
+  "general": {
+    "title": "일반",
+    "description": "시작 화면, 언어, 데스크톱 연동 등 앱 전체의 동작을 설정해요.",
+    "descriptionMobile": "시작 화면, 업데이트, 언어 등 앱 전체의 동작을 설정해요.",
+    "onLaunch": "앱을 열 때",
+    "startView": "시작 화면",
+    "startViewOptions": {
+      "shelf": "서재 책장",
+      "resume": "마지막에 읽던 책"
+    },
+    "desktopIntegration": {
+      "title": "데스크톱 연동",
+      "description": "ReadAware가 컴퓨터와 함께 동작하는 방식이에요.",
+      "launchAtStartup": {
+        "title": "시작 시 자동 실행",
+        "description": "컴퓨터에 로그인하면 ReadAware를 자동으로 열어요."
+      },
+      "fileAssociations": {
+        "title": "파일 연결",
+        "description": "시스템에서 ReadAware로 여는 책 파일을 받아요.",
+        "descriptionMac": "macOS에서 보내는 파일을 받아요. 꺼도 macOS의 파일 연결 목록에서 ReadAware가 사라지지는 않아요.",
+        "descriptionRegistration": "지원하는 책 파일을 여는 앱 목록에 ReadAware를 등록해요. 기본 앱은 바뀌지 않아요."
+      },
+      "autoUpdate": {
+        "title": "업데이트 자동 확인",
+        "description": "새 버전이 나오면 조용히 알려 드려요."
+      },
+      "whatsNewDialog": {
+        "title": "업데이트 후 새로운 기능 안내 표시",
+        "description": "업데이트한 뒤, 달라진 점을 볼 수 있는 작은 안내 창을 한 번 표시해요."
+      },
+      "keepRunningInBackground": {
+        "title": "백그라운드에서 계속 실행",
+        "description": "창을 닫아도 ReadAware가 시스템 트레이에 남아 있어 알림이 계속 울려요. 종료는 트레이 아이콘에서 할 수 있어요.",
+        "descriptionMac": "창을 닫아도 ReadAware가 메뉴 막대에 남아 있어 알림이 계속 울려요. 종료는 메뉴 막대 아이콘이나 ⌘Q로 할 수 있어요.",
+        "trayOpen": "ReadAware 열기",
+        "trayQuit": "ReadAware 종료"
+      }
+    },
+    "languagePrivacy": "언어 및 개인정보 보호",
+    "language": "언어",
+    "crashPrompt": {
+      "title": "비정상 종료 후 보고서 전송 여부 묻기",
+      "description": "ReadAware가 비정상 종료되면 다음에 열 때 진단 보고서를 보낼지 물어봐요. 확인하기 전에는 아무것도 보내지 않아요."
+    }
+  },
+  "appearance": {
+    "title": "화면",
+    "description": "앱 자체의 모습을 설정해요. 책의 페이지 색은 ‘읽기’에서 따로 바꿀 수 있어요.",
+    "theme": {
+      "title": "테마",
+      "description": "‘시스템’을 선택하면 운영체제의 라이트/다크 설정을 따라요.",
+      "einkDescription": "전자잉크 모드에서는 대비가 높은 전용 밝은 테마를 써요."
+    },
+    "themeOptions": {
+      "system": "시스템",
+      "light": "라이트",
+      "dark": "다크"
+    },
+    "contentType": {
+      "title": "콘텐츠 글꼴",
+      "description": "대화 답변, 메모, 플러그인 화면의 글자 모양을 설정해요. 에이전트 페이지와 앱 메뉴는 앱 고유의 글꼴을 써요.",
+      "follow": {
+        "title": "읽기 설정 따르기",
+        "description": "책에 고른 글꼴과 줄 간격을 대화에 맞게 줄여서 써요."
+      },
+      "appDefaultFont": "앱 기본값",
+      "fontSize": "크기",
+      "lineSpacing": "줄 간격",
+      "previewLabel": "콘텐츠 글꼴 미리 보기",
+      "previewQuestion": "이 장에서 주장하는 게 뭐야?",
+      "previewAnswer": "개혁이 즉흥적으로 시작됐다는 거예요. 아무도 허가하지 않은 지역 실험이 이어졌고, 효과가 있었기 때문에 살아남았다고 말해요."
+    },
+    "eink": {
+      "group": "전자잉크",
+      "title": "전자잉크 모드",
+      "description": "애니메이션을 모두 끄고, 앱 화면과 책 페이지를 흰 바탕에 검은 글자로 보여 줘요. 어두운 배경막과 그림자도 없애 화면이 다시 그려지는 횟수를 최대한 줄여요.",
+      "detected": "이 기기의 디스플레이가 전자잉크라서 기본으로 켜져 있어요."
+    },
+    "motion": "움직임",
+    "reduceMotion": {
+      "title": "움직임 줄이기",
+      "description": "앱 전체의 화면 전환과 애니메이션 효과를 꺼요.",
+      "einkDescription": "전자잉크 모드에서는 움직임이 항상 꺼져 있어요."
+    }
+  },
+  "reading": {
+    "title": "읽기",
+    "description": "책이 페이지에 표시되는 모습을 설정해요. 바꾸면 읽기 화면에 바로 적용돼요.",
+    "previewLabel": "읽기 미리 보기",
+    "previewText": "‘박제가 되어 버린 천재’를 아시오?",
+    "previewTextSecondary": "나는 유쾌하오. 이런 때 연애까지가 유쾌하오.",
+    "previewSource": "이상 · 날개",
+    "typography": "글자 모양",
+    "fontSize": "글자 크기",
+    "fontWeight": "글자 굵기",
+    "lineSpacing": "줄 간격",
+    "paragraphSpacing": "문단 간격",
+    "textAlign": "텍스트 정렬",
+    "layout": "레이아웃",
+    "readingMode": "읽기 모드",
+    "pageColor": {
+      "title": "페이지 색",
+      "description": "책의 종이 색이에요. ‘자동’은 앱 테마를 따르고, 나머지는 고른 색 그대로 유지돼요.",
+      "einkDescription": "전자잉크 모드(‘화면’ 설정)에서는 흰 바탕에 검은 글자로 표시돼요. 고른 페이지 색은 그대로 남아 있다가 모드를 끄면 다시 적용돼요."
+    },
+    "pageMargins": "페이지 여백",
+    "pageTurn": {
+      "title": "페이지 넘기기",
+      "description": "탭이나 버튼으로 페이지를 넘기는 방식이에요. 이 기기에 저장되고 모든 책에 적용돼요.",
+      "tapZones": {
+        "label": "탭하여 넘기기",
+        "off": "끔",
+        "sides": "왼쪽은 이전, 오른쪽은 다음",
+        "forward": "양쪽 모두 다음"
+      },
+      "tapZoneWidth": {
+        "label": "탭 영역 너비",
+        "narrow": "좁게",
+        "medium": "보통",
+        "wide": "넓게"
+      },
+      "volumeKeys": {
+        "title": "음량 버튼으로 페이지 넘기기",
+        "description": "책이 열려 있는 동안 음량 버튼을 누르면 음량 대신 페이지가 넘어가요. 글을 입력할 때는 평소처럼 음량을 조절해요."
+      },
+      "volumeKeyDirection": {
+        "label": "음량 버튼 방향",
+        "downForward": "낮추기 버튼으로 다음 페이지",
+        "upForward": "높이기 버튼으로 다음 페이지"
+      }
+    },
+    "selection": {
+      "title": "텍스트 선택",
+      "description": "책에서 텍스트를 선택할 때의 동작이에요. 이 기기에 저장되고 모든 책에 적용돼요.",
+      "snapToText": {
+        "title": "스마트 선택",
+        "description": "거의 다 선택한 문장이나 단어에 맞춰 선택 범위를 다듬어요. 빠뜨린 첫 글자나 마지막 문장 부호는 넣고, 다음 문장에서 잘못 딸려 온 글자는 빼요. 페이지 끝을 넘어가는 선택은 문장 끝까지 이어 줘요. 핸들을 다시 끌면 직접 조정한 범위를 그대로 써요."
+      }
+    }
+  },
+  "shortcuts": {
+    "title": "단축키",
+    "description": "단축키를 클릭하면 바꿀 수 있어요. 입력 중에 Esc를 누르면 취소돼요.",
+    "categories": {
+      "Global": "전체",
+      "Reading": "읽기",
+      "Selection": "텍스트 선택",
+      "Overlays": "창 및 대화 상자",
+      "Plugins": "플러그인"
+    },
+    "categoryDescriptions": {
+      "selection": "읽기 화면에서 텍스트를 선택했을 때 쓸 수 있어요.",
+      "plugins": "플러그인이 추가한 명령에 키를 지정해요."
+    },
+    "actions": {
+      "search": "검색 열기",
+      "settings": "설정 열기",
+      "new-conversation": "새 대화",
+      "primary-nav": "주요 페이지 전환",
+      "next-page": "다음 페이지",
+      "prev-page": "이전 페이지",
+      "next-chapter": "다음 장",
+      "prev-chapter": "이전 장",
+      "history-back": "이전 위치로 돌아가기",
+      "history-forward": "다음 위치로 이동",
+      "add-bookmark": "이 페이지에 북마크 추가",
+      "toggle-controls": "읽기 화면 메뉴 표시/숨기기",
+      "zoom-in": "확대(PDF 및 만화)",
+      "zoom-out": "축소(PDF 및 만화)",
+      "zoom-reset": "화면에 맞추기(PDF 및 만화)",
+      "zoom-lock": "확대한 화면 고정(PDF 및 만화)",
+      "selection-copy": "복사",
+      "selection-highlight": "하이라이트",
+      "selection-underline": "밑줄",
+      "selection-add-note": "메모 추가",
+      "selection-look-up": "사전에서 찾기",
+      "selection-ask-ai": "AI에게 묻기",
+      "close": "창 또는 대화 상자 닫기"
+    },
+    "recording": "단축키를 누르세요…",
+    "conflict": "이미 ‘{{label}}’에서 쓰고 있어요",
+    "conflictInactive": "단축키 작동 안 함: ‘{{label}}’ 단축키와 겹쳐요.",
+    "rebind": "{{label}} 단축키 변경",
+    "reset": "{{label}} 단축키 초기화",
+    "resetAll": "모두 기본값으로 초기화",
+    "notSet": "설정 안 함",
+    "unavailable": "사용할 수 없는 명령"
+  },
+  "ai": {
+    "title": "AI",
+    "description": "내 모델 키를 연결하고, 어시스턴트가 할 수 있는 일과 볼 수 있는 내용을 정해요.",
+    "connection": "연결",
+    "features": {
+      "title": "기능",
+      "description": "읽는 동안 AI가 도울 수 있는 일을 켜고 끌 수 있어요."
+    },
+    "featureList": {
+      "explainSelection": {
+        "label": "선택한 구절 설명",
+        "description": "선택한 구절을 쉬운 말로 풀어 줘요."
+      },
+      "defineTerm": {
+        "label": "단어 뜻 풀이",
+        "description": "선택한 단어나 표현의 뜻을 책 대화에서 알려 줘요."
+      },
+      "translate": {
+        "label": "번역",
+        "description": "선택한 글을 앱에서 쓰는 언어로 번역해요."
+      },
+      "summarizeChapter": {
+        "label": "장 요약",
+        "description": "지금 읽는 장의 핵심을 간추려 줘요."
+      },
+      "askConversation": {
+        "label": "대화로 묻고 답하기",
+        "description": "책과 메모를 바탕으로 궁금한 점을 이어서 물어볼 수 있어요."
+      }
+    },
+    "chat": "대화",
+    "followStreaming": {
+      "title": "답변을 따라 스크롤",
+      "description": "답변이 이어지는 대로 화면을 내려요. 끄면 답변이 시작된 위치에 머물러요."
+    },
+    "memory": "기억",
+    "buildMemory": {
+      "title": "장기 기억 만들기",
+      "description": "ReadAware가 독서와 메모를 통해 나에 대해 차츰 알아 가게 해요."
+    },
+    "storedMemory": {
+      "title": "저장된 기억",
+      "description": "ReadAware가 나에 대해 기억한 내용을 모두 보거나 지울 수 있어요."
+    },
+    "clearMemory": "기억 지우기",
+    "privacy": {
+      "title": "개인정보 보호",
+      "description": "AI 기능을 쓸 때 기기 밖으로 나가는 내용을 정해요."
+    },
+    "sendHighlightedText": {
+      "title": "선택한 글 보내기",
+      "description": "선택한 구절을 요청에 함께 보내요."
+    },
+    "sendSurroundingContext": {
+      "title": "앞뒤 내용 보내기",
+      "description": "주변 문단도 함께 보내 본문에 근거한 답을 받아요."
+    }
+  },
+  "aiConfig": {
+    "provider": "AI 제공업체",
+    "readaware": {
+      "description": "API 키 없이 쓰는 기본 제공 모델이에요. 사용량은 요금제에 따라 매달 크레딧으로 계산돼요.",
+      "notConnected": "기본 제공 AI는 ReadAware 계정으로 쓸 수 있어요. 먼저 ‘계정’ 페이지에서 로그인해 주세요.",
+      "requiresPaid": "기본 제공 AI는 Pro와 Max 요금제에 포함돼 있어요. 현재 요금제에서는 직접 받은 API 키를 사용해 주세요.",
+      "credits_other": "이번 달 {{used}} / {{count, number}} 크레딧 사용",
+      "creditsUnlimited_other": "이번 달 {{count, number}} 크레딧 사용(무제한)"
+    },
+    "customBaseUrl": {
+      "label": "사용자 지정 기본 URL",
+      "helper": "OpenAI 호환 API 엔드포인트의 기본 URL을 입력해 주세요."
+    },
+    "customApi": {
+      "label": "API 형식",
+      "helper": "제공업체가 지원하는 엔드포인트 형식을 선택해 주세요.",
+      "chatCompletions": "Chat Completions (/chat/completions)",
+      "responses": "Responses (/responses)"
+    },
+    "customSupportsThinking": "사고 기능을 지원하는 모델",
+    "customMaxOutputTokens": {
+      "label": "최대 출력 토큰",
+      "placeholder": "제공업체 기본값",
+      "helper": "선택 사항이에요. 비워 두면 제공업체의 한도를 따라요.",
+      "error": "1 이상의 정수를 입력해 주세요."
+    },
+    "apiKey": {
+      "label": "API 키",
+      "placeholder": "{{provider}} API 키 입력",
+      "helper": "API 키는 암호화되어 이 기기에만 저장돼요. ReadAware 서버로는 보내지 않아요.",
+      "readFailed": "저장된 키를 읽지 못했어요. {{reason}}"
+    },
+    "show": "표시",
+    "hide": "숨기기",
+    "model": "기본 모델",
+    "modelDefault": "기본값",
+    "modelHelper": "따로 정하지 않으면 스마트 작업과 빠른 작업에 모두 쓰여요.",
+    "advancedSettings": "고급 설정",
+    "separateFastModel": "빠른 모델 따로 지정",
+    "getKey": {
+      "openai": "API 키는 <link>OpenAI 대시보드</link>에서 받을 수 있어요",
+      "anthropic": "API 키는 <link>Anthropic 콘솔</link>에서 받을 수 있어요",
+      "openrouter": "API 키는 <link>OpenRouter</link>에서 받을 수 있어요",
+      "generic": "{{provider}} API 키는 <keyLink>제공업체 콘솔</keyLink>에서 받을 수 있어요."
+    },
+    "test": "연결 테스트",
+    "testing": "테스트 중…",
+    "clear": "지우기",
+    "testSuccessMessage": "테스트에 성공했어요. 응답: “{{response}}”",
+    "testEmptyMessage": "테스트 실패: AI 제공업체의 응답이 비어 있어요.",
+    "testUnknownError": "테스트 중에 알 수 없는 오류가 생겼어요.",
+    "byok": {
+      "title": "BYOK(내 키 사용) 안내",
+      "body": "ReadAware는 등록한 키로 선택한 제공업체를 호출해요. 키는 암호화되어 이 기기에만 저장되고, 제공업체의 사용 요금은 따로 청구돼요."
+    },
+    "smartModel": "스마트 모델",
+    "fastModel": "빠른 모델",
+    "smartModelHelper": "대화, 첫 설정, 여러 책을 잇는 작업에 쓰여요. 느리지만 더 뛰어난 모델이에요.",
+    "fastModelHelper": "사전, 기억, 요약에 쓰여요. 더 저렴하고 빠른 모델이에요.",
+    "modelPlaceholder": "예: gpt-5.5",
+    "fastModelCustomPlaceholder": "비워 두면 스마트 모델과 같은 모델을 써요",
+    "thinking": "사고 수준",
+    "thinkingHelper": "스마트 작업과 빠른 작업에 모두 적용돼요. 높을수록 답하기 전에 더 오래 생각해요. 사고 기능을 지원하지 않는 모델에는 적용되지 않아요.",
+    "smartThinking": "스마트 모델 사고 수준",
+    "fastThinking": "빠른 모델 사고 수준",
+    "smartThinkingHelper": "대화에 적용되는 수준이에요. 높을수록 답하기 전에 더 오래 생각해요. 사고 기능을 지원하지 않는 모델에는 적용되지 않아요.",
+    "fastThinkingHelper": "백그라운드 작업에 적용되는 수준이에요. 낮을수록 빠르고 비용이 적게 들어요.",
+    "thinkingLevels": {
+      "off": "끔",
+      "minimal": "최소",
+      "low": "낮음",
+      "medium": "보통",
+      "high": "높음",
+      "xhigh": "매우 높음",
+      "max": "최대"
+    },
+    "modelPicker": {
+      "loading": "모델 목록 업데이트 중…",
+      "refresh": "모델 목록 새로 고침",
+      "updated": "업데이트: {{time}}",
+      "notLoaded": "모델 목록을 아직 불러오지 않았어요",
+      "loadFailed": "모델 목록을 업데이트하지 못했어요.",
+      "search": "모델 검색…",
+      "recommended": "추천",
+      "useCustom": "모델 ID로 “{{id}}” 사용",
+      "empty": "일치하는 모델이 없어요"
+    },
+    "openRouter": {
+      "sort": {
+        "label": "업스트림 정렬",
+        "default": "OpenRouter 기본값(부하 분산)",
+        "price": "가격이 낮은 순",
+        "throughput": "처리량이 많은 순",
+        "latency": "지연 시간이 짧은 순",
+        "helper": "OpenRouter가 모델을 제공하는 여러 업스트림 업체 가운데 하나를 고르는 기준이에요."
+      },
+      "order": {
+        "label": "선호하는 업스트림",
+        "helper": "차례로 시도할 제공업체 슬러그를 쉼표로 구분해 입력해 주세요(예: coreweave, deepinfra). 비워 두면 따로 정하지 않아요."
+      },
+      "allowFallbacks": "선호하는 업스트림을 쓸 수 없으면 다른 업스트림 사용"
+    }
+  },
+  "font": {
+    "label": "글꼴",
+    "placeholder": "글꼴 선택",
+    "search": "글꼴 검색",
+    "noMatch": "일치하는 글꼴이 없어요",
+    "downloading": "글꼴 다운로드 중 · {{percent}}%",
+    "downloadFailed": "글꼴을 다운로드하지 못했어요. 네트워크를 확인해 주세요.",
+    "retry": "다시 시도",
+    "import": "글꼴 가져오기…",
+    "importTitle": "글꼴 파일 선택",
+    "importFilter": "글꼴 파일",
+    "imported": "가져온 글꼴",
+    "installed": "이 기기에 설치된 글꼴",
+    "remove": "글꼴 제거",
+    "removeTitle": "이 글꼴을 제거할까요?",
+    "removeBody": "<strong>{{name}}</strong> 글꼴이 모든 기기에서 제거돼요. 이 글꼴을 쓰던 책은 기본 글꼴로 바뀌어요.",
+    "importFailed": "글꼴 파일을 가져오지 못했어요.",
+    "removeFailed": "글꼴을 제거하지 못했어요.",
+    "importedReadFailed": "가져온 글꼴을 읽지 못했어요.",
+    "syncing": "동기화 중…",
+    "signInToDownload": "로그인하면 다운로드",
+    "locked": "암호를 풀 수 없음",
+    "signInNote": "이 기기에 없는 글꼴은 다시 로그인해 동기화를 켜면 다운로드돼요.",
+    "lockedNote": "동기화된 글꼴 파일이 다른 계정이나 다른 암호 문구에서 나온 키로 잠겨 있어 이 기기에서 열 수 없어요. 글꼴을 제거한 뒤 파일을 다시 가져와 주세요.",
+    "cancel": "취소",
+    "removeConfirm": "제거"
+  },
+  "pendingBadge": {
+    "comingSoon": "출시 예정"
+  },
+  "syncConnect": {
+    "continue": "계속",
+    "back": "뒤로",
+    "connect": "연결",
+    "connecting": "연결 중…",
+    "connected": "동기화를 켰어요.",
+    "failed": "연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+    "failedServer": "연결하지 못했어요. 동기화 서버를 일시적으로 사용할 수 없으니 잠시 후 다시 시도해 주세요.",
+    "failedRateLimited": "연결하지 못했어요. 동기화 서버가 요청을 제한하고 있으니 몇 분 뒤 다시 시도해 주세요.",
+    "failedOther": "연결하지 못했어요. 잠시 후 다시 시도해 주세요. 자세한 내용은 앱 로그에 있어요.",
+    "intro": {
+      "heading": "모든 기기에서 만나는 내 서재",
+      "everywhere": "책과 하이라이트, 메모, 읽던 위치가 어느 기기에서든 그대로 이어져요.",
+      "resume": "한 기기에서 읽다가 덮은 책을 다른 기기에서 바로 그 자리부터 펼칠 수 있어요.",
+      "private": "종단간 암호화되어 나만 읽을 수 있어요. ReadAware도 볼 수 없어요."
+    },
+    "signIn": {
+      "lead": "서재를 보관할 계정으로 로그인해 주세요.",
+      "google": "Google로 계속하기",
+      "github": "GitHub로 계속하기",
+      "orEmail": "또는 이메일로 로그인",
+      "emailLabel": "이메일",
+      "emailPlaceholder": "you@example.com",
+      "send": "로그인 링크 보내기",
+      "sending": "보내는 중…",
+      "sendFailed": "로그인 링크를 보내지 못했어요. 주소를 확인하고 다시 시도해 주세요.",
+      "sendOffline": "동기화 서버에 연결할 수 없어요. 연결을 확인하고 다시 시도해 주세요.",
+      "sendServer": "동기화 서버를 일시적으로 사용할 수 없어요. 잠시 후 다시 시도해 주세요.",
+      "sendRateLimited": "로그인 링크를 너무 많이 요청했어요. 몇 분 뒤 다시 시도해 주세요.",
+      "sent": "받은편지함을 확인한 뒤, 로그인 링크나 토큰을 아래에 붙여 넣어 주세요.",
+      "oauthStarted": "브라우저에서 로그인을 마친 뒤, 표시된 토큰을 아래에 붙여 넣어 주세요.",
+      "tokenLabel": "로그인 링크 또는 토큰",
+      "verifying": "확인 중…",
+      "tokenInvalid": "이 로그인 링크나 토큰은 쓸 수 없어요. 만료되었거나 이미 사용했을 수 있으니 새로 요청해 주세요.",
+      "tokenRetry": "지금은 토큰을 확인할 수 없어요. 연결을 확인하고 다시 시도해 주세요. 토큰은 아래에 그대로 두었어요.",
+      "tokenRetryServer": "동기화 서버를 일시적으로 사용할 수 없어요. 잠시 후 다시 시도해 주세요. 토큰은 아래에 그대로 두었어요.",
+      "tokenRetryRateLimited": "이 네트워크에서 로그인을 너무 많이 시도했어요. 몇 분 뒤 다시 시도해 주세요. 토큰은 아래에 그대로 두었어요.",
+      "apple": "Apple로 계속하기"
+    },
+    "confirm": {
+      "signedInAs": "로그인할 계정",
+      "freshAccount": "이 계정에는 아직 암호 문구가 없어서, 다음 단계에서 이 기기로 정해요. 내 계정이 맞는지 확인해 주세요. 연결하면 이 기기의 서재가 이 계정에 동기화돼요."
+    },
+    "secret": {
+      "passphraseLabel": "암호 문구",
+      "createHint": "기억하기 쉬운 문구로 정해 주세요. 서재는 이 문구로 암호화된 뒤에 기기 밖으로 나가고, 다른 기기에서도 이 문구를 물어봐요. 아무도 대신 재설정해 줄 수 없으니, 잊어버릴 때를 대비해 다음 단계에서 복구 키트를 저장해요.",
+      "enterHint": "동기화를 처음 켤 때 정한 암호 문구예요.",
+      "tooShort": "8자 이상 입력해 주세요.",
+      "wrongPassphrase": "이 계정의 암호 문구와 맞지 않아요.",
+      "useRecoveryKey": "복구 키 사용하기",
+      "usePassphrase": "암호 문구 사용하기",
+      "recoveryKeyLabel": "복구 키",
+      "recoveryKeyHint": "복구 키트에 있는 키로, 묶음으로 나뉜 영문자와 숫자 55자예요. 띄어쓰기나 하이픈, 대소문자는 달라도 괜찮아요.",
+      "recoveryKeyIncomplete": "복구 키가 온전하지 않아요. 빠졌거나 두 번 입력한 묶음이 없는지 확인해 주세요.",
+      "recoveryKeyTypo": "복구 키에 오타가 있어요. 복구 키트와 한 묶음씩 비교해 보세요.",
+      "recoveryKeyNewer": "더 최신 버전의 ReadAware에서 만든 복구 키예요. 앱을 업데이트한 뒤 다시 시도해 주세요.",
+      "wrongRecoveryKey": "다른 계정의 복구 키예요.",
+      "wrongRecoveryKeyTransport": "이 서버에 동기화된 데이터의 복구 키가 아니에요.",
+      "recoveryKeyNoKeysTransport": "이 서버의 폴더에 동기화된 데이터가 더 이상 없어서 복구 키로 열 것이 없어요. 암호 문구를 새로 정해 이 기기에서 동기화를 시작해 주세요."
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "복구 키트 저장",
+      "body": "암호 문구를 잊어버려도 복구 키트가 있으면 동기화된 서재를 다시 열 수 있어요. 비밀번호 관리자나 종이 출력물처럼 안전한 곳에 보관해 주세요. 복구 키트를 가진 사람은 누구나 동기화된 서재를 읽을 수 있어요.",
+      "save": "복구 키트 저장…",
+      "copy": "복구 키 복사",
+      "later": "나중에",
+      "done": "완료",
+      "laterHint": "나중에 계정 설정에서 저장할 수도 있어요."
+    },
+    "file": {
+      "title": "ReadAware 복구 키트",
+      "account": "계정: {{account}}",
+      "key": "복구 키: {{recoveryKey}}",
+      "date": "저장한 날짜: {{date}}",
+      "use": "암호 문구를 잊었을 때 사용하세요. 기기에서 ReadAware가 암호 문구를 물어보면 ‘복구 키 사용하기’를 선택하고 위의 복구 키를 입력해 주세요.",
+      "keepSafe": "안전한 곳에 보관해 주세요. 이 키를 가진 사람은 누구나 동기화된 서재를 읽을 수 있고, 암호 문구나 이 키는 ReadAware도 되찾아 드릴 수 없어요."
+    },
+    "saved": "복구 키트를 저장했어요.",
+    "copied": "복구 키를 복사했어요.",
+    "saveFailed": "복구 키트를 저장하지 못했어요.",
+    "copyFailed": "복구 키를 복사하지 못했어요.",
+    "recordFailed": "복구 키는 보관했지만, 보관했다는 사실을 이 기기에 기록하지 못했어요. 나중에 다시 안내해 드릴게요."
+  },
+  "accountSecurity": {
+    "title": "암호화",
+    "encryption": {
+      "title": "종단간 암호화",
+      "on": "켜짐. 서재는 동기화하기 전에 기기에서 암호화되고, 내 기기에서만 읽을 수 있어요."
+    },
+    "kit": {
+      "title": "복구 키트",
+      "notKept": "아직 저장하지 않았어요. 암호 문구를 잊어버리면 복구 키트로 동기화된 서재를 다시 열 수 있어요.",
+      "keptFile": "{{date}}에 저장했어요.",
+      "keptCopy": "{{date}}에 복구 키를 복사했어요.",
+      "save": "복구 키트 저장…",
+      "saveAgain": "다시 저장…"
+    },
+    "key": {
+      "title": "복구 키",
+      "hidden": "숨겨져 있어요. 이 키를 본 사람은 누구나 동기화된 서재를 읽을 수 있어요.",
+      "show": "표시",
+      "hide": "숨기기",
+      "copy": "복사"
+    }
+  },
+  "dataSync": {
+    "title": "데이터 및 동기화",
+    "description": "서재는 이 기기에 있어요. 동기화를 켜면 다른 기기와 내용을 맞추고, 내 기기에서만 읽을 수 있도록 암호화해요.",
+    "noticeDone": "완료",
+    "noticeError": "오류",
+    "exportError": "데이터를 내보내지 못했어요.",
+    "importError": "이 파일을 가져오지 못했어요.",
+    "sync": "동기화",
+    "account": {
+      "title": "계정",
+      "description": "로그인하면 책과 하이라이트, 메모, 읽던 위치를 모든 기기에서 볼 수 있어요."
+    },
+    "connectAccount": "계정 연결",
+    "e2e": {
+      "title": "종단간 암호화",
+      "description": "동기화되는 데이터는 기기에서 암호화돼요. 암호 문구와 기기를 여기서 관리해요.",
+      "active": "켜짐. 암호 문구로 보호하고 있어요."
+    },
+    "storage": "저장 공간",
+    "dataLocation": {
+      "title": "데이터 위치",
+      "descTauri": "이 기기의 ReadAware 앱 데이터 폴더에 저장돼요.",
+      "descWeb": "데이터 폴더는 데스크톱 앱에서 볼 수 있어요.",
+      "loadFailed": "데이터 폴더를 읽지 못했어요.",
+      "revealFailed": "데이터 폴더를 열지 못했어요."
+    },
+    "bookFiles": {
+      "title": "책 보관 위치",
+      "inLibrary": "ReadAware 데이터 폴더에 보관해요.",
+      "total_other": "{{count, number}}권, {{size}}",
+      "choose": "변경…",
+      "chooseTitle": "ReadAware가 책 파일을 보관할 위치 선택",
+      "useLibrary": "데이터 폴더 사용",
+      "moving_other": "책 옮기는 중: {{count, number}}권 남음, {{size}}",
+      "paused_other": "옮기기 일시 정지: {{count, number}}권 남음, {{size}}",
+      "pause": "일시 정지",
+      "resume": "계속",
+      "moveFailed": "옮기지 못한 책이 있어요. 원래 위치에서 그대로 열 수 있어요.",
+      "unreachable_other": "책 {{count, number}}권이 있는 {{folder}} 폴더에 접근할 수 없어요. 드라이브를 연결하거나, ‘변경…’에서 폴더의 현재 위치를 알려 주세요.",
+      "giveUp": "그만 찾기",
+      "giveUpTitle": "이 파일들을 그만 찾을까요?",
+      "giveUpBody_other": "책 {{count, number}}권은 메모와 진행률과 함께 책장에 남지만, 이 기기에는 파일이 없는 상태가 돼요. 동기화로 다시 다운로드하거나 직접 다시 가져올 수 있어요. 연결되지 않은 드라이브의 파일은 삭제되지 않아요.",
+      "loadFailed": "책 파일의 보관 위치를 읽지 못했어요.",
+      "changeFailed": "책 파일의 보관 위치를 바꾸지 못했어요."
+    },
+    "desktopBadge": "데스크톱",
+    "reveal": "폴더 열기",
+    "backup": {
+      "title": "백업 및 내보내기",
+      "description": "전체 암호화 백업을 저장하고 복원해요."
+    },
+    "contextBundles": {
+      "title": "다른 AI 앱용 파일",
+      "description": "ReadAware가 아는 내용을 다른 AI 앱이 읽을 수 있는 파일로 저장해요. 독자 프로필, 독서 목표, 읽은 곳까지의 책 한 권에 대한 기억, 대화 하나의 요약 중에서 고를 수 있어요. 각 버전은 서재에도 남아요.",
+      "descWeb": "ReadAware 앱에서 사용할 수 있어요.",
+      "recipe": "저장할 내용",
+      "recipes": {
+        "user_profile_context": "독자 프로필",
+        "reading_intent_context": "독서 목표",
+        "book_memory_context": "책 기억",
+        "conversation_insights_context": "대화 요약"
+      },
+      "scope": "대상",
+      "scopeReader": "나",
+      "scopeBook": "책: {{title}}",
+      "scopeThread": "대화: {{title}}",
+      "untitledThread": "제목 없는 대화",
+      "noScope": "먼저 책을 가져오거나 대화를 시작해 주세요.",
+      "scopesFailed": "책과 대화 목록을 불러오지 못했어요.",
+      "capture": "만들기",
+      "capturing": "만드는 중…",
+      "captureTitle": "버전 만들기",
+      "captureDescription": "지난 버전에서 달라진 것이 없으면 새 버전을 추가하지 않아요.",
+      "captured": "{{version}} 버전을 만들었어요: {{items}}, {{omitted}}.",
+      "items_other": "항목 {{count}}개",
+      "omitted_other": "{{count}}개 제외",
+      "unchanged": "{{version}} 버전 이후로 달라진 것이 없어요.",
+      "captureFailed": "버전을 만들지 못했어요.",
+      "history": "버전",
+      "historyDescription": "최신순으로 표시해요.",
+      "noVersions": "아직 버전이 없어요.",
+      "shownOf_other": "버전 {{count}}개 중 {{shown}}개 표시",
+      "showMore": "이전 버전 더 보기",
+      "loadingMore": "불러오는 중…",
+      "loadFailed": "버전을 불러오지 못했어요.",
+      "save": "저장…",
+      "saving": "저장 중…",
+      "saved": "{{name}} 저장 완료.",
+      "saveFailed": "파일을 저장하지 못했어요."
+    },
+    "import": "가져오기",
+    "export": "내보내기",
+    "working": "처리 중…",
+    "dangerZone": "되돌릴 수 없는 작업",
+    "deleteAccount": {
+      "action": "계정 삭제…",
+      "title": "이 계정을 삭제할까요?",
+      "body": "계정과 동기화된 모든 내용(하이라이트, 메모, 독서 기록, 업로드한 책 파일)이 영구적으로 지워져요. 이 계정으로 로그인한 다른 기기도 동기화를 멈춰요.",
+      "billingNote": "계정과 함께 구독도 해지되고, 더 이상 요금이 청구되지 않아요.",
+      "localNote": "이 기기의 책과 메모, 독서 기록에는 영향이 없어요.",
+      "confirm": "계정 삭제",
+      "done": "계정과 동기화된 데이터를 삭제했어요.",
+      "failed": "계정을 삭제하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+      "appStoreNote": "계정을 삭제해도 App Store 구독은 해지되지 않아요. App Store에서도 해지하지 않으면 계속 갱신돼요."
+    },
+    "syncStatus": {
+      "idle": "동기화됨",
+      "syncing": "동기화 중…",
+      "error": "동기화 오류",
+      "lastSync": "마지막 동기화: {{time}}",
+      "never": "아직 동기화하지 않음",
+      "signedOut": "일시 정지됨. 이 기기에서 다시 로그인해야 해요. 여기 있는 내용은 모두 안전해요."
+    },
+    "reauth": {
+      "action": "다시 로그인"
+    },
+    "connect": {
+      "failed": "연결하지 못했어요. 링크를 확인하고 다시 시도해 주세요."
+    },
+    "connected": {
+      "statusTitle": "상태",
+      "syncNow": "지금 동기화",
+      "disconnect": "연결 해제",
+      "disconnectTitle": "동기화 연결을 해제할까요?",
+      "disconnectBody": "이 기기의 데이터는 모두 그대로 남고 동기화만 멈춰요. 같은 암호 문구로 언제든 다시 연결할 수 있어요.",
+      "cancel": "취소",
+      "plan": "요금제: {{tier}}"
+    },
+    "transport": {
+      "backendTitle": "동기화 방식",
+      "description": "{{plugin}} 플러그인을 통해 내 서버로 동기화해요.",
+      "connect": "연결",
+      "connectTitle": "{{label}} 연결",
+      "checking": "서버 확인 중…",
+      "checkFailed": "서버에 연결하지 못했어요. 플러그인 설정을 확인한 뒤 다시 시도해 주세요.",
+      "checkOffline": "동기화 서버에 연결할 수 없어요. 연결을 확인한 뒤 다시 시도해 주세요.",
+      "checkServer": "동기화 서버를 일시적으로 사용할 수 없어요. 잠시 후 다시 시도해 주세요.",
+      "checkRateLimited": "동기화 서버가 요청을 제한하고 있어요. 잠시 후 다시 시도해 주세요.",
+      "settingsHint": "서버 주소와 로그인 정보는 플러그인 설정에서 정해요.",
+      "retry": "다시 시도",
+      "freshRemote": "이 서버에는 아직 동기화된 데이터가 없어요. 암호 문구를 이 기기에서 정하게 돼요.",
+      "existingRemote": "이 서버에는 이미 암호화된 데이터가 있어요. 그 데이터를 만들 때 쓴 암호 문구를 입력해 주세요.",
+      "wrongPassphrase": "이 서버에 있는 데이터의 암호 문구와 맞지 않아요.",
+      "connectedVia": "{{label}} · {{plugin}} 플러그인 사용",
+      "manualHint": "‘지금 동기화’를 누를 때만 동기화해요",
+      "openPluginSettings": "플러그인 설정 열기",
+      "pluginUnavailable": "{{plugin}} 플러그인으로 동기화하던 중인데, 플러그인이 꺼졌거나 제거됐어요. ‘플러그인’에서 다시 켜거나 ‘계정’ 페이지에서 연결을 해제해 주세요.",
+      "otherBackend": "이 기기는 이미 다른 방식으로 동기화하고 있어요. 먼저 ‘계정’ 페이지에서 로그아웃하거나 연결을 해제해 주세요."
+    },
+    "tier": {
+      "free": "무료",
+      "sync": "Sync",
+      "pro": "Pro",
+      "max": "Max",
+      "staff": "스태프"
+    },
+    "billing": {
+      "manage": "구독 관리",
+      "failed": "결제 페이지를 열지 못했어요. 다시 시도해 주세요."
+    },
+    "progress": {
+      "pulling_other": "변경 사항 받는 중… {{count}}개 반영",
+      "pushing_other": "변경 사항 보내는 중… {{count}}개 전송",
+      "verifying_other": "서버에 이미 있는 내용 확인 중… {{count}}개 확인",
+      "backfillRemaining_other": "예전 기록을 아직 받는 중이에요: 변경 사항 {{count}}개 남음",
+      "pending": "전송 대기: {{changes}}, {{files}}",
+      "lastCycle": "마지막 동기화: {{received}} · {{sent}} · {{files}}",
+      "blobs": "파일 전송 중… {{done}}/{{total}}",
+      "pendingUnknown": "동기화를 기다리는 항목 수를 세지 못했어요",
+      "pendingNone": "전송 대기 중인 항목 없음",
+      "bookUp": "“{{title}}” 업로드 중",
+      "bookDown": "“{{title}}” 다운로드 중",
+      "bookUpParts": "“{{title}}” 업로드 중 ({{done}}/{{total}})",
+      "bookDownParts": "“{{title}}” 다운로드 중 ({{done}}/{{total}})",
+      "bootstrap": "이 기기로 서재를 가져오는 중…",
+      "backfill": "예전 독서 기록을 가져오는 중… {{done}}/{{total}}",
+      "checkpoint": "마무리하는 중…"
+    },
+    "counts": {
+      "changes_other": "변경 사항 {{count}}개",
+      "files_other": "파일 {{count}}개",
+      "received_other": "{{count}}개 받음",
+      "sent_other": "{{count}}개 보냄",
+      "historyEntries_other": "기록 {{count}}개",
+      "plugins_other": "플러그인 {{count}}개",
+      "pluginNamespaces_other": "플러그인 {{count}}개의 데이터",
+      "credentials_other": "저장된 키 {{count}}개"
+    },
+    "indicator": {
+      "uploading": "업로드 중 {{current}}/{{total}}",
+      "downloading": "다운로드 중…",
+      "openSettings": "동기화 설정"
+    },
+    "deleteAll": {
+      "title": "모든 데이터 삭제",
+      "description": "이 기기에 있는 책, 주석, 독서 기록, 설정, 동기화 로그인 정보를 모두 지워요. 동기화된 계정이 있어도 다른 기기의 사본은 건드리지 않아요.",
+      "button": "모든 데이터 삭제",
+      "dialogTitle": "모든 데이터를 삭제할까요?",
+      "dialogBody": "이 기기에 있는 책, 주석, 기억, 대화, 설정이 모두 지워지고 되돌릴 수 없어요. 이미 다른 기기에 동기화된 데이터는 그 기기에 남아요.",
+      "confirmLabel": "확인하려면 {{phrase}} 문구를 입력해 주세요",
+      "cancel": "취소",
+      "deleting": "삭제 중…",
+      "failed": "데이터를 모두 삭제하지 못했어요. 아무것도 지워지지 않았을 수 있으니 다시 시도해 주세요."
+    },
+    "books": {
+      "title": "책 파일",
+      "pending": "업로드 대기 중",
+      "unverified": "이미 동기화된 내용 확인 중",
+      "failed": "업로드를 마치지 못했어요. 다시 시도할게요",
+      "rejectedQuota": "서재 저장 공간이 생기기를 기다리는 중",
+      "rejectedQuotaTransport": "동기화 서버에 공간이 생기기를 기다리는 중",
+      "rejected": "동기화하지 못했어요. 자세한 내용은 앱 로그에 있어요",
+      "awaitingOtherDevice": "파일이 있는 기기를 기다리는 중",
+      "quotaFull": "서재 저장 공간이 가득 찼어요. 읽기와 메모, 다운로드는 계속할 수 있고, 새 책은 공간이 생길 때까지 이 기기에서 기다려요.",
+      "quotaFullTransport": "동기화 서버의 공간이 가득 찼어요. 읽기와 메모, 다운로드는 계속할 수 있고, 새 책은 서버에 공간이 생길 때까지 이 기기에서 기다려요.",
+      "rejectedTooLarge": "현재 요금제에는 너무 커서 이 기기에만 남아요",
+      "rejectedTooLargeTransport": "동기화 서버가 받는 크기를 넘어서 이 기기에만 남아요"
+    },
+    "exportDialog": {
+      "title": "백업 내보내기",
+      "full": "전체 암호화 백업",
+      "fullDescription": "책, 주석, 대화, 기억, 설정, 플러그인, 저장된 키를 비밀번호로 보호된 파일 하나에 담아요.",
+      "password": "백업 비밀번호",
+      "passwordHint": "백업을 복원할 때 필요하니 이 비밀번호를 잘 보관해 주세요.",
+      "passwordError": "12자 이상으로 입력해 주세요. 지나치게 긴 비밀번호도 쓸 수 없어요.",
+      "confirmation": "비밀번호 확인",
+      "confirmationError": "비밀번호가 서로 달라요.",
+      "save": "저장할 위치 선택…",
+      "cancelling": "취소 중…",
+      "success": "전체 암호화 백업을 저장했어요.",
+      "phases": {
+        "choosing": "저장할 위치 선택…",
+        "preparing": "파일 준비 중…",
+        "database": "데이터 모으는 중…",
+        "files": "파일 복사 중…",
+        "verifyingPrograms": "플러그인 확인 중…",
+        "encrypting": "암호화해서 저장하는 중…"
+      }
+    },
+    "importDialog": {
+      "title": "백업 복원",
+      "description": "전체 백업을 열어 이 서재에 더해요. 이 기기의 로그인 계정은 그대로 유지돼요.",
+      "open": "백업 파일 선택",
+      "close": "닫기",
+      "summary": "백업에서 추가되는 내용: {{entries}}, {{files}}, {{plugins}}, {{credentials}}.",
+      "success": "합친 내용: {{entries}}, {{files}}, {{namespaces}}, {{credentials}}.",
+      "eventConflict_other": "이 백업은 여기에 복원할 수 없어요. 백업의 변경 사항 {{count}}개가 현재 서재와 맞지 않아요.",
+      "mergeNotice": "복원하면 백업의 내용이 이 서재에 더해져요. 지금 있는 것은 모두 그대로 두고, 백업에만 있는 것을 추가해요. 백업에 새 플러그인이 들어 있으면 실행하기 전에 물어봐요. 허용하지 않으면 플러그인의 데이터만 돌아와요.",
+      "restore": "이 서재에 합치기",
+      "cleanupPending": "백업을 복원했어요. 남은 파일 몇 개는 다음에 ReadAware를 시작할 때 정리돼요.",
+      "reloadNotice": "새로 고치면 복원된 서재를 볼 수 있어요. 그 전까지는 새 변경 사항이 저장되지 않아요.",
+      "reload": "새로 고쳐 복원된 서재 보기",
+      "phases": {
+        "choosing": "백업 선택 중…",
+        "decrypting": "백업 암호 푸는 중…",
+        "checkingSource": "백업이 온전한지 확인 중…",
+        "comparingEvents": "기록 비교 중…",
+        "comparingRows": "항목 비교 중…",
+        "comparingFiles": "파일 비교 중…",
+        "preparingReview": "요약 준비 중…",
+        "migrating": "플러그인 확인 중…",
+        "restoring": "백업 합치는 중…"
+      }
+    },
+    "syncOff": {
+      "title": "동기화 꺼짐",
+      "description": "‘계정’ 페이지에서 로그인하면 책과 하이라이트, 메모, 읽던 위치를 모든 기기에서 볼 수 있어요."
+    },
+    "openAccount": "계정 열기",
+    "accountPage": {
+      "title": "계정",
+      "description": "책과 하이라이트, 메모, 읽던 위치를 모든 기기에서 이어 가요.",
+      "unsupported": "계정과 동기화는 데스크톱과 휴대폰용 ReadAware 앱에서 쓸 수 있어요.",
+      "pitch": {
+        "title": "어느 기기에서든 읽던 곳부터 이어 읽기",
+        "body": "로그인하면 책과 하이라이트, 메모, 읽던 위치가 모든 기기로 따라와요. 모든 내용은 이 기기에서 암호화된 뒤에 전송되어 내 기기에서만 읽을 수 있어요.",
+        "free": "무료로 시작할 수 있어요. 계정이 없어도 서재는 언제나 이 기기에 그대로 있어요."
+      },
+      "identity": {
+        "signedIn": "이 기기에 로그인됨",
+        "offline": "다시 온라인이 되면 요금제와 사용량이 표시돼요.",
+        "sessionEnded": "이 기기가 로그아웃되어 동기화가 멈췄어요. 다시 로그인하면 멈춘 곳부터 이어져요. 여기 있는 내용은 모두 안전해요.",
+        "signOut": "로그아웃"
+      },
+      "signOut": {
+        "title": "이 기기에서 로그아웃할까요?",
+        "body": "이 기기의 책과 하이라이트, 메모는 모두 그대로 남고 동기화만 멈춰요. 같은 암호 문구로 언제든 다시 로그인할 수 있어요.",
+        "confirm": "로그아웃"
+      },
+      "transport": {
+        "title": "동기화 방식: {{label}}",
+        "titleUnavailable": "플러그인으로 동기화",
+        "description": "{{plugin}} 플러그인을 통해 내 서버로 서재를 동기화하고 있어요. 요금제와 저장 공간은 ReadAware 계정에만 적용돼요.",
+        "unavailable": "{{plugin}} 플러그인으로 서재를 동기화하고 있었는데, 플러그인이 꺼졌거나 제거됐어요. ‘플러그인’에서 다시 켜거나, 여기에서 연결을 해제하고 다른 방식으로 동기화해 주세요."
+      },
+      "delete": {
+        "title": "계정 삭제",
+        "description": "계정과 동기화된 모든 내용을 지워요. 이 기기의 책과 메모, 독서 기록은 남아요."
+      }
+    },
+    "plan": {
+      "title": "요금제 및 사용량",
+      "loadFailed": "요금제와 사용량을 불러오지 못했어요.",
+      "name": "{{plan}} 요금제",
+      "free": "읽던 위치와 하이라이트, 메모를 제한 없이 동기화",
+      "subscribed": "월간 구독",
+      "granted": "계정에 포함됨",
+      "staff": "스태프 계정 · 제한 없음",
+      "storage": {
+        "title": "책 파일",
+        "used": "{{used}} 저장됨",
+        "ok": "{{used}} / {{limit}}",
+        "near": "거의 가득 참 · {{used}} / {{limit}}",
+        "full": "가득 참 · {{used}} / {{limit}}"
+      },
+      "records": {
+        "title": "독서 데이터",
+        "near": "공정 사용 한도에 가까움 · {{used}} / {{limit}}",
+        "full": "공정 사용 한도 도달 · {{used}} / {{limit}}"
+      },
+      "ai": {
+        "title": "이번 달 기본 제공 AI",
+        "ok_other": "{{used}} / {{count, number}} 크레딧",
+        "near_other": "거의 다 씀 · {{used}} / {{count, number}} 크레딧",
+        "full_other": "이번 달 한도 모두 사용 · {{used}} / {{count, number}} 크레딧",
+        "unlimited_other": "{{count, number}} 크레딧 · 월 한도 없음"
+      },
+      "appStore": "App Store 월간 구독"
+    },
+    "offer": {
+      "plan": "{{plan}} 요금제",
+      "planWithPrice": "{{plan}} 요금제 · 월 {{price}}",
+      "upgradeTo": "{{plan}} 요금제로 업그레이드",
+      "changePlan": "요금제 변경",
+      "storageFull": "서재 저장 공간이 가득 찼어요. 읽기와 메모, 다운로드는 계속할 수 있고, 새 책은 공간이 생길 때까지 이 기기에서 기다려요.",
+      "recordsFull": "동기화된 독서 데이터가 이 요금제의 공정 사용 한도에 도달했어요. 읽기는 계속할 수 있고, 새 메모와 진행률은 공간이 생길 때까지 이 기기에서 기다려요.",
+      "bookTooLarge": "현재 요금제로 동기화하기에는 너무 큰 책이 있어요. 그 책은 이 기기에 남고, 여기서는 평소처럼 열 수 있어요.",
+      "builtInAi": "{{plan}} 요금제에는 기본 제공 AI가 포함돼 있어서 API 키가 필요 없어요.",
+      "gain": {
+        "storage": "책 파일 저장 공간 {{to}} (현재 {{from}})",
+        "storageUnlimited": "책 파일 저장 공간 무제한 (현재 {{from}})",
+        "records": "독서 데이터 {{to}} (현재 {{from}})",
+        "recordsUnlimited": "독서 데이터 무제한 (현재 {{from}})",
+        "bookSize": "책 한 권당 최대 {{to}} (현재 {{from}})",
+        "bookSizeUnlimited": "책 크기 제한 없음 (현재 최대 {{from}})",
+        "aiNew_other": "기본 제공 AI 월 {{count, number}} 크레딧",
+        "aiMore_other": "기본 제공 AI 월 {{count, number}} 크레딧 (현재 {{from}})",
+        "aiUnlimited": "기본 제공 AI 월 한도 없음"
+      },
+      "seePlans": "요금제 보기"
+    },
+    "limitNotice": {
+      "quotaTitle": "서재 저장 공간이 가득 찼어요",
+      "quotaBody": "읽기와 다운로드는 계속할 수 있어요. 새 책은 공간이 생길 때까지 이 기기에서 기다려요.",
+      "recordsTitle": "독서 데이터가 한도에 도달했어요",
+      "recordsBody": "읽기는 계속할 수 있어요. 새 메모와 진행률은 공간이 생길 때까지 이 기기에서 기다려요.",
+      "tooLargeTitle": "동기화하기에는 너무 큰 책이 있어요",
+      "tooLargeBody": "그 책은 이 기기에 남고, 여기서는 평소처럼 열 수 있어요.",
+      "seePlan": "요금제 보기",
+      "seeBooks": "자세히 보기"
+    }
+  },
+  "about": {
+    "title": "정보",
+    "description": "버전 정보와 지원 안내예요.",
+    "version": "버전",
+    "buildAndroid": "Android",
+    "buildIos": "iOS",
+    "buildDesktop": "데스크톱",
+    "buildWeb": "웹 미리 보기",
+    "updates": {
+      "title": "업데이트",
+      "description": "최신 버전을 확인하고 설치해요."
+    },
+    "channel": {
+      "title": "업데이트 채널",
+      "description": "‘안정’에서는 완성된 버전만 받아요. ‘베타’에서는 정식 출시 전 버전도 받아 새 기능을 먼저 쓸 수 있지만, 아직 덜 다듬어진 부분이 있어요.",
+      "stable": "안정",
+      "beta": "베타"
+    },
+    "checkUpdates": "업데이트 확인",
+    "checkingUpdates": "확인 중…",
+    "installUpdate": "업데이트 설치",
+    "restartNow": "지금 다시 시작",
+    "versionUnknown": "알 수 없음",
+    "updateStatus": {
+      "upToDate": "최신 버전",
+      "available": "{{version}} 버전 사용 가능",
+      "downloading": "다운로드 중…",
+      "downloadingProgress": "다운로드 중 {{progress}}%",
+      "installing": "설치 중…",
+      "permissionRequired": "Android 설정에서 설치를 허용해 주세요",
+      "installerOpen": "시스템 설치 화면을 열었어요",
+      "restartRequired": "{{version}} 버전을 설치했어요. 다시 시작하면 끝나요.",
+      "failed": "업데이트 실패"
+    },
+    "website": {
+      "title": "웹사이트"
+    },
+    "contact": {
+      "title": "문의"
+    },
+    "links": "링크",
+    "diagnostics": {
+      "title": "진단",
+      "description": "문제가 생기면 보고서를 보내거나 파일로 저장해 주세요. 개인정보가 들어 있을 수 있으며, 보내거나 저장하기 전에 전체 내용을 직접 확인할 수 있어요.",
+      "exportRow": {
+        "title": "보고서 저장",
+        "description": "이메일에 첨부할 수 있는 파일로 저장해요.",
+        "button": "저장…"
+      },
+      "reportRow": {
+        "title": "문제 신고",
+        "description": "내용을 살펴본 뒤 개발자에게 보내요.",
+        "button": "보고서 보내기…"
+      },
+      "logsRow": {
+        "title": "로그 파일",
+        "description": "ReadAware가 한 일과 생긴 문제를 기록하는 곳이에요.",
+        "button": "폴더 열기"
+      },
+      "dialogTitle": "보고서 보내기",
+      "previewBody": "보고서에 담긴 내용 전체예요. 기기 모델, 시스템 버전, 설치된 플러그인이 포함되며 개인정보가 들어 있을 수 있어요.",
+      "send": "보내기",
+      "cancel": "취소",
+      "done": "완료",
+      "sentBody": "보냈어요. 고맙습니다. 이 문제로 문의하실 때는 아래 접수 번호를 알려 주세요.",
+      "noticeDone": "완료",
+      "noticeError": "문제가 생겼어요",
+      "exportSuccess": "보고서를 저장했어요.",
+      "exportError": "보고서를 저장하지 못했어요.",
+      "reportError": "보고서를 보내지 못했어요. 대신 파일로 저장해 이메일로 보내 주셔도 돼요.",
+      "repair": {
+        "title": "서재 점검 및 복구",
+        "description": "빠지거나 잘못된 내용이 있는 것 같으면 변경 기록과 비교해 봐요.",
+        "check": "점검",
+        "checking": "서재 점검 중…",
+        "working": "서재 복구 중…",
+        "consistent": "서재에 문제가 없어요. 복구하지 않아도 돼요.",
+        "preview": "서재 일부가 변경 기록과 맞지 않아요.",
+        "warning": "복구하면 변경 기록을 바탕으로 서재를 다시 만들어요. 기록에 없는 내용은 사라져요. 책 파일과 백업, 다른 기기는 건드리지 않아요. 새로 고치기 전까지는 새 변경 사항이 저장되지 않아요.",
+        "done": "서재를 복구했어요. 계속하려면 새로 고쳐 주세요. 그 전까지는 새 변경 사항이 저장되지 않아요.",
+        "reload": "앱 새로 고침",
+        "confirm": "복구"
+      }
+    }
+  },
+  "menus": {
+    "title": "맞춤 설정",
+    "description": "상단 바, 선택 메뉴, 읽기 화면의 머리글과 바닥글을 원하는 대로 꾸며요. 항목을 끌어 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
+    "descriptionTouch": "상단 바, 선택 메뉴, 읽기 화면의 머리글과 바닥글을 원하는 대로 꾸며요. 항목을 탭해서 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
+    "more": "더 보기",
+    "shown": "표시됨",
+    "overflow": "더 보기 메뉴",
+    "reset": "기본값으로 초기화",
+    "primaryNavHint": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요. 페이지를 책장 상단 바로 끌면 내비게이션에서 빠져요.",
+    "primaryNavHintTouch": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요. 페이지를 탭하면 내비게이션에서 빼서 책장 상단 바로 옮길 수 있어요.",
+    "addPage": {
+      "label": "추가할 수 있는 페이지",
+      "add": "내비게이션에 {{page}} 추가",
+      "full": "내비게이션이 가득 찼어요. 다른 페이지를 추가하려면 하나를 빼 주세요."
+    },
+    "dragHint": "끌어서 순서를 바꾸거나 다른 영역으로 옮길 수 있어요. 위젯 항목은 늘 바에 표시돼요.",
+    "surface": {
+      "primaryNav": "기본 내비게이션",
+      "shelfHeader": "책장 상단 바",
+      "readerHeader": "읽기 화면 상단 바",
+      "readerToolbar": "읽기 화면 도구 막대(휴대폰)",
+      "selection": "선택 메뉴"
+    },
+    "readerToolbar": "읽기 화면 도구 막대",
+    "items": {
+      "search": "검색",
+      "import": "책 가져오기",
+      "viewControl": "책장 보기",
+      "settings": "설정",
+      "toc": "목차",
+      "notes": "노트",
+      "appearance": "화면",
+      "chat": "대화",
+      "navigator": "읽기 모드",
+      "findInBook": "이 책에서 검색",
+      "addBookmark": "이 페이지에 북마크 추가",
+      "copy": "복사",
+      "highlight": "하이라이트",
+      "underline": "밑줄",
+      "addNote": "메모 추가",
+      "askAI": "AI에게 묻기",
+      "importFolder": "폴더 가져오기",
+      "lookUp": "시스템 사전",
+      "share": "공유"
+    },
+    "headerFooter": {
+      "title": "읽기 화면 머리글과 바닥글",
+      "enabled": {
+        "title": "머리글과 바닥글 표시"
+      },
+      "items": {
+        "chapter": "장 제목",
+        "bookTitle": "책 제목",
+        "progress": "읽기 진행률",
+        "pages": "페이지 번호",
+        "time": "시각",
+        "battery": "배터리"
+      },
+      "positions": {
+        "header-left": "머리글 왼쪽",
+        "header-center": "머리글 가운데",
+        "header-right": "머리글 오른쪽",
+        "footer-left": "바닥글 왼쪽",
+        "footer-center": "바닥글 가운데",
+        "footer-right": "바닥글 오른쪽"
+      },
+      "notShown": "표시 안 함",
+      "hideItem": "{{item}} 숨기기",
+      "showItem": "{{item}} 표시"
+    },
+    "barPlacement": {
+      "label": "위치",
+      "bottom": "아래",
+      "top": "위"
+    },
+    "textAppCaption": "설치된 앱",
+    "zones": {
+      "overflow": "{{surface}}: 더 보기 메뉴"
+    },
+    "move": {
+      "left": "왼쪽으로 이동",
+      "right": "오른쪽으로 이동",
+      "up": "위로 이동",
+      "down": "아래로 이동",
+      "toOverflow": "더 보기 메뉴로 이동",
+      "toBar": "‘{{surface}}’ 영역으로 이동",
+      "toPosition": "‘{{position}}’ 영역으로 이동",
+      "moved": "{{item}} 이동함: {{zone}}, {{total}}개 중 {{position}}번째."
+    }
+  },
+  "search": {
+    "braveFetchHint": "Brave는 에이전트에게 웹페이지의 발췌문을 제공해요. 페이지 전체나 최신 내용이 아닐 수도 있어요.",
+    "noFetchHint": "이 제공업체를 쓰면 에이전트가 검색은 할 수 있지만 웹페이지를 열 수는 없어요.",
+    "testSearchSuccess": "검색이 잘 돼요. 이 제공업체로는 웹페이지를 열 수 없어요.",
+    "title": "웹 검색",
+    "enabled": "웹 검색 허용",
+    "description": "질문에 필요할 때 에이전트가 웹을 검색하고 페이지를 읽게 해요. 검색 내용은 직접 등록한 키로, 선택한 제공업체에 전달돼요.",
+    "provider": "검색 제공업체",
+    "apiKey": "검색 API 키",
+    "keyPlaceholder": "검색 제공업체 키 입력",
+    "keyHint": "모델 API 키와 따로 저장돼요.",
+    "getKey": "API 키 받기",
+    "test": "연결 테스트",
+    "testing": "테스트 중…",
+    "testSuccess": "검색과 웹페이지 읽기가 모두 잘 돼요."
+  },
+  "localApi": {
+    "title": "로컬 API",
+    "enabled": "다른 AI 앱이 ReadAware를 읽도록 허용",
+    "description": "이 컴퓨터에서 책, 주석, 읽기 진행률, 저장된 기억을 읽을 수 있게 해요. 읽기만 할 수 있고, 저장된 키나 비밀번호는 제외돼요.",
+    "address": "API 주소",
+    "running": "실행 중 · 연결해 쓰는 동안 ReadAware를 켜 두세요.",
+    "stopped": "실행하고 있지 않아요.",
+    "start": "API 시작",
+    "refresh": "상태 새로 고침",
+    "copyConnection": "연결 정보 복사",
+    "rotate": "액세스 토큰 재설정",
+    "rotated": "액세스 토큰을 재설정했어요. 새 연결 정보를 복사해 AI 앱을 다시 연결해 주세요.",
+    "copied": "액세스 토큰이 포함된 연결 정보를 복사했어요. 믿을 수 있는 AI 앱에만 알려 주세요.",
+    "skillHint": "설치 프롬프트를 AI 앱에 붙여 넣으면 GitHub에서 스킬을 설치해요. 연결 정보는 따로 알려 주세요.",
+    "copyInstallPrompt": "설치 프롬프트 복사",
+    "viewSkill": "GitHub에서 스킬 보기",
+    "installPromptCopied": "설치 프롬프트를 복사했어요.",
+    "installPrompt": "다음 공식 출처에서 ReadAware 스킬을 설치해 줘:\n{{url}}\n\nSKILL.md 파일을 받아서, 지금 쓰는 AI 앱이 지원하는 스킬 디렉터리에 readaware/SKILL.md로 설치해. 앱에 스킬 설치 기능이 있으면 그 기능을 쓰고, 설치 위치를 알아낼 수 없을 때만 나에게 물어봐. 로컬에서 수정해 둔 내용이 있으면 그대로 보존해.\n\n이 스킬은 로컬 읽기 전용 HTTP API로 ReadAware에 접근해. MCP는 설정하지 말고 설치해. 이 프롬프트에는 연결에 필요한 인증 정보가 들어 있지 않아. READAWARE_API_URL과 READAWARE_API_TOKEN이 아직 설정되어 있지 않으면 ReadAware → 설정 → AI → 로컬 API에 있는 연결 정보를 알려 달라고 해. 토큰은 스킬 파일이나 답변에 적지 마. 설정이 끝나면 이 컴퓨터에서 /v1/health를 확인하고 연결이 되는지 알려 줘. GitHub 파일을 받을 수 없으면 내용을 지어내지 말고 실패했다고 알려 줘."
+  },
+  "reminders": {
+    "reading": {
+      "notice": {
+        "channel": "독서",
+        "sentenceSeparator": " ",
+        "dailyTitle": "오늘 {{duration}} 동안 읽었어요",
+        "progressFinished": "‘{{book}}’ 책을 다 읽었어요.",
+        "progressStarted": "‘{{book}}’ 책을 막 읽기 시작했어요.",
+        "progressAt": "‘{{book}}’ 책은 {{percent}} 읽었어요.",
+        "dailyAlso": "‘{{book}}’ 책도 읽었어요.",
+        "dailyAlsoMore": "‘{{book}}’ 등 다른 책도 읽었어요.",
+        "weeklyTitle": "이번 주 독서 시간: {{duration}}",
+        "weeklyDays_other": "이번 주에는 {{count}}일 동안 책을 읽었어요.",
+        "weeklyEveryDay": "이번 주에는 하루도 빠짐없이 읽었어요.",
+        "weeklyTop": "‘{{book}}’ 책을 가장 오래 읽었어요.",
+        "idleTitle": "‘{{book}}’ 다시 읽어 볼까요?",
+        "idleInvite": "오늘 몇 쪽만 읽어 볼까요?",
+        "idleNextTitle": "다음엔 뭘 읽을까요?",
+        "idlePickNew": "책장에서 새 책을 골라 보세요.",
+        "idleLaterTitle": "시간이 날 때",
+        "idleLaterInvite": "언제든 다시 펼칠 수 있어요.",
+        "idleShelf": "책장은 언제든 열려 있어요."
+      }
+    },
+    "alarm": {
+      "stop": "중지",
+      "snooze": "{{minutes}}분 후 다시 알림"
+    },
+    "shell": {
+      "missedTitle": "놓친 알림",
+      "listSeparator": ", ",
+      "alarmChannel": "알람",
+      "reminderChannel": "알림"
+    }
+  },
+  "accountDevices": {
+    "title": "기기",
+    "description": "이 계정으로 로그인한 모든 기기예요. 로그아웃한 기기는 바로 동기화를 멈추고, 서재는 그 기기에 그대로 남아요.",
+    "listLabel": "로그인된 기기",
+    "thisDevice": "이 기기",
+    "lastActive": "마지막 사용: {{time}}",
+    "loading": "기기 불러오는 중…",
+    "loadFailed": "기기를 불러오지 못했어요.",
+    "signOut": "로그아웃",
+    "signOutNamed": "{{name}} 로그아웃",
+    "signOutTitle": "‘{{name}}’ 기기를 로그아웃할까요?",
+    "signOutBody": "‘{{name}}’ 기기는 바로 동기화를 멈춰요. 서재는 그 기기에 그대로 남고, 언제든 다시 로그인할 수 있어요.",
+    "signOutFailed": "기기를 로그아웃하지 못했어요.",
+    "signingOut": "로그아웃 중…",
+    "cancel": "취소",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "웹"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "Windows PC",
+      "linux": "Linux 컴퓨터",
+      "ios": "iPhone 또는 iPad",
+      "android": "Android 기기",
+      "web": "웹 브라우저",
+      "unknown": "이름 없는 기기"
+    }
+  },
+  "appStorePlans": {
+    "title": "ReadAware 요금제",
+    "lead": "요금제는 ReadAware 계정에 연결되며, 로그인한 모든 기기에서 쓸 수 있어요.",
+    "loading": "요금제 불러오는 중",
+    "none": "이 App Store 지역에서는 아직 요금제를 판매하지 않아요.",
+    "perMonth": "월 {{price}}",
+    "storage": "책 파일 저장 공간 {{size}}",
+    "bookSize": "책 한 권당 최대 {{size}}",
+    "subscribe": "구독하기",
+    "subscribeTo": "{{plan}} 요금제 구독하기",
+    "switch": "변경",
+    "switchTo": "{{plan}} 요금제로 변경",
+    "current": "현재 요금제",
+    "working": "기다리는 중…",
+    "terms": "구독은 해지할 때까지 매달 갱신돼요. 요금은 구매를 확인할 때, 이후에는 새 달이 시작되기 전 24시간 이내에 Apple 계정으로 청구돼요. 해지는 구독 기간이 끝나기 최소 24시간 전에 App Store의 구독 설정에서 해 주세요.",
+    "termsLink": "이용약관",
+    "privacyLink": "개인정보 처리방침",
+    "restore": "구매 복원",
+    "purchased": "요금제가 적용됐어요.",
+    "purchasedLater": "구독이 완료됐어요. ReadAware가 동기화 서버에 연결되면 여기에 요금제가 표시돼요.",
+    "pendingTitle": "승인 대기 중",
+    "pending": "이 구매는 다른 사람의 승인이 필요해요. 승인되면 요금제가 시작돼요.",
+    "restored": "이 계정에 구독이 연결돼 있어요.",
+    "nothingToRestore": "Apple 계정에서 ReadAware 구독을 찾지 못했어요."
+  }
+}

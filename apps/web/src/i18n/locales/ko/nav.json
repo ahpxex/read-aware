@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "description": "EPUB과 PDF를 맥락까지 깊이 읽는 AI 네이티브 독서 공간."
+  },
+  "header": {
+    "back": {
+      "allBooks": "모든 책",
+      "toShelf": "책장으로 돌아가기"
+    },
+    "search": "검색",
+    "import": "가져오기",
+    "importing": "가져오는 중…",
+    "library": "서재",
+    "agent": "에이전트",
+    "annotations": "노트",
+    "primaryNavigation": "기본 내비게이션",
+    "stats": "독서 통계",
+    "settings": "설정",
+    "more": "더 보기",
+    "importFolder": "폴더 가져오기"
+  },
+  "update": {
+    "available": "업데이트 있음",
+    "availableVersion": "{{version}} 버전을 설치할 수 있어요",
+    "downloading": "업데이트 다운로드 중…",
+    "downloadingProgress": "다운로드 중 {{progress}}%",
+    "installing": "업데이트 설치 중…",
+    "failed": "업데이트 실패. 다시 시도",
+    "failedFinal": "업데이트 실패",
+    "restartRequired": "다시 시작하여 업데이트 완료",
+    "restartRequiredVersion": "{{version}} 버전을 설치했어요. ReadAware를 다시 시작하면 업데이트가 끝나요.",
+    "whatsNewTitle": "ReadAware가 v{{version}} 버전으로 업데이트됐어요",
+    "whatsNewBody": "이번 버전에서 달라진 점을 살펴보세요.",
+    "whatsNewChangelog": "변경 내역 보기",
+    "whatsNewDone": "계속 읽기",
+    "whatsNewNew": "새 기능",
+    "whatsNewImproved": "개선",
+    "whatsNewFixed": "수정",
+    "whatsNewThanks": "도움 주신 분",
+    "letItSnow": "눈 내리기"
+  },
+  "error": {
+    "title": "문제가 생겨 읽기가 중단됐어요.",
+    "body": "페이지를 새로 고치면 계속 읽을 수 있어요. 문제가 계속되면 책장에서 책을 다시 열어 주세요."
+  },
+  "notFound": {
+    "title": "페이지를 찾을 수 없어요.",
+    "body": "기본 읽기 화면으로 돌아가 읽던 곳부터 이어서 읽어 보세요."
+  },
+  "window": {
+    "minimize": "최소화",
+    "maximize": "최대화",
+    "restore": "이전 크기로 복원",
+    "close": "창 닫기"
+  }
+}

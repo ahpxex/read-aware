@@ -1,0 +1,97 @@
+{
+  "title": "Estatísticas de leitura",
+  "periodTablist": "Período de leitura",
+  "readingCalendar": "Calendário de leitura",
+  "annotationCountsFailed": "Não foi possível contar suas notas e destaques, então eles ficaram fora destas estatísticas.",
+  "readingTimeFailed": "Não foi possível ler seu tempo de leitura",
+  "empty": {
+    "title": "Nenhuma leitura ainda",
+    "description": "Abra um livro. Seu tempo de leitura, suas sequências e um calendário do seu hábito vão aparecer aqui."
+  },
+  "summary": {
+    "books_one": "{{duration}} em {{count}} livro",
+    "books_many": "{{duration}} em {{count}} de livros",
+    "books_other": "{{duration}} em {{count}} livros",
+    "streak_one": "sequência de {{count}} dia",
+    "streak_many": "sequência de {{count}} de dias",
+    "streak_other": "sequência de {{count}} dias"
+  },
+  "period": {
+    "tab": {
+      "week": "Semana",
+      "month": "Mês",
+      "year": "Ano",
+      "all": "Tudo"
+    },
+    "range": {
+      "week": "Últimos 7 dias",
+      "month": "Últimos 30 dias",
+      "year": "Últimos 12 meses",
+      "all": "Todo o período"
+    }
+  },
+  "overview": {
+    "totalTime": "Tempo total",
+    "booksRead": "Livros lidos",
+    "daysRead": "Dias de leitura",
+    "avgPerDay": "Média / dia",
+    "dailyReading": "Leitura por dia",
+    "monthlyReading": "Leitura por mês",
+    "byBook": "Por livro",
+    "milestones": "Marcos",
+    "noBooksInPeriod": "Nenhum livro lido neste período."
+  },
+  "breakdown": {
+    "time": "Tempo",
+    "progress": "Progresso",
+    "days": "Dias",
+    "notes": "Notas"
+  },
+  "achievements": {
+    "totalReading": "Leitura total",
+    "longestStreak": "Maior sequência",
+    "bestDay": "Melhor dia",
+    "daysRead": "Dias de leitura",
+    "booksRead": "Livros lidos",
+    "mostRead": "Mais lido",
+    "next": "próximo: {{duration}}",
+    "allPassed": "todos os marcos alcançados",
+    "current_one": "atual: {{count}} d",
+    "current_many": "atual: {{count}} d",
+    "current_other": "atual: {{count}} d"
+  },
+  "rhythm": {
+    "byWeekday": "Por dia da semana",
+    "byTimeOfDay": "Por hora do dia",
+    "peak": "pico: {{hour}}",
+    "buildsUp": "Vai se formando conforme você lê."
+  },
+  "heatmap": {
+    "less": "Menos",
+    "more": "Mais"
+  },
+  "weekly": {
+    "last7Days": "Últimos 7 dias"
+  },
+  "delta": {
+    "vsPrevious": "em relação ao período anterior"
+  },
+  "book": {
+    "totalTime": "Tempo total",
+    "thisWeek": "Esta semana",
+    "dayStreak": "Dias seguidos",
+    "daysRead": "Dias de leitura",
+    "notes": "Notas",
+    "highlights": "Destaques",
+    "notStarted": "Não iniciado",
+    "best_one": "recorde: {{count}} d",
+    "best_many": "recorde: {{count}} d",
+    "best_other": "recorde: {{count}} d",
+    "summary": "{{percent}} lido · Início: {{start}} · Última leitura: {{last}}"
+  },
+  "days": {
+    "compact_one": "{{count}} d",
+    "compact_many": "{{count}} d",
+    "compact_other": "{{count}} d"
+  }
+}

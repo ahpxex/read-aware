@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "description": "Espaço de leitura com IA nativa para ler EPUB e PDF com todo o contexto."
+  },
+  "header": {
+    "back": {
+      "allBooks": "Todos os livros",
+      "toShelf": "Voltar à estante"
+    },
+    "search": "Buscar",
+    "import": "Importar",
+    "importing": "Importando...",
+    "library": "Biblioteca",
+    "agent": "Agente",
+    "annotations": "Notas",
+    "primaryNavigation": "Navegação principal",
+    "stats": "Estatísticas de leitura",
+    "settings": "Configurações",
+    "more": "Mais",
+    "importFolder": "Importar pasta"
+  },
+  "update": {
+    "available": "Atualização disponível",
+    "availableVersion": "A versão {{version}} está pronta para instalar",
+    "downloading": "Baixando atualização...",
+    "downloadingProgress": "Baixando {{progress}}%",
+    "installing": "Instalando atualização...",
+    "failed": "A atualização falhou. Tentar de novo",
+    "failedFinal": "A atualização falhou",
+    "restartRequired": "Reinicie para concluir a atualização",
+    "restartRequiredVersion": "A versão {{version}} foi instalada. Reinicie o ReadAware para concluir a atualização.",
+    "whatsNewTitle": "O ReadAware agora está na v{{version}}",
+    "whatsNewBody": "Veja o que mudou nesta versão.",
+    "whatsNewChangelog": "Ver histórico de versões",
+    "whatsNewDone": "Continuar lendo",
+    "whatsNewNew": "Novo",
+    "whatsNewImproved": "Melhorado",
+    "whatsNewFixed": "Corrigido",
+    "whatsNewThanks": "Agradecimentos a",
+    "letItSnow": "Fazer nevar"
+  },
+  "error": {
+    "title": "Algo interrompeu a leitura.",
+    "body": "Atualize a página para continuar. Se o problema persistir, abra o livro de novo pela estante."
+  },
+  "notFound": {
+    "title": "Esta página não existe.",
+    "body": "Volte à área de leitura e continue de onde parou."
+  },
+  "window": {
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Fechar janela"
+  }
+}

@@ -10,6 +10,7 @@ import { ReadingSessionController } from "../domain/reading-session-controller";
 import { ReadingAiActions } from "./reading-ai-actions";
 import { readingAiPrompt } from "../features/ai/lib/reading-ai-prompts";
 import { actorCause, causalActor, type DomainActor } from "../platform/domain-actor";
+import { LOCALES } from "@/i18n/config";
 
 const deferred = () => {
   let resolve!: () => void;
@@ -289,7 +290,7 @@ test("reentrant delivery is at most once and a real accepted send wins over canc
 });
 
 test("localized intents cover every supported locale and keep extracted chapter numbering explicit", () => {
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "es", "fr", "ru"]) {
+  for (const locale of LOCALES) {
     for (const action of READING_AI_ACTIONS) expect(readingAiPrompt(locale, action, 6)).toBeTruthy();
     expect(readingAiPrompt(locale, "summarizeChapter", 6)).toContain("7");
   }

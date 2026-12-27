@@ -11,7 +11,7 @@ import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 const SITE = "https://readaware.app";
 
 /** The site has a plugin's page in each of its languages. */
-const PLUGIN_PATH = /^(?:\/(?:zh|zh-hant|ja|fr|de|ru|es))?\/plugins\/([a-z0-9][a-z0-9-]{0,63})\/?$/;
+const PLUGIN_PATH = /^(?:\/(?:zh|zh-hant|ja|fr|de|ru|es|ko|pt-br|it))?\/plugins\/([a-z0-9][a-z0-9-]{0,63})\/?$/;
 
 /** The plugin a link asked for, until the Plugins page shows it. */
 export const requestedMarketplacePluginAtom = atom<string | null>(null);

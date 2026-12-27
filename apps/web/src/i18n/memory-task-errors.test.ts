@@ -2,11 +2,12 @@ import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { initI18n, i18n } from "./index";
+import { LOCALES } from "./config";
 
 if (process.env.GRAPH_QUEUE_LOCALE_CASE === "1")
   test("graph queue capacity has retryable localized copy without exposing raw errors", async () => {
     await initI18n("en");
-    for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+    for (const locale of LOCALES) {
       await i18n.changeLanguage(locale);
       const common = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
       expect(common.errors.memoryTaskLimit).toBeTruthy();
@@ -25,5 +26,5 @@ else
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("32 expect() calls");
+    expect(output).toContain(`${4 * LOCALES.length} expect() calls`);
   });

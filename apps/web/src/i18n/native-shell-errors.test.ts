@@ -15,6 +15,7 @@ import {
 } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { initI18n, setLocale } from "./index";
+import { LOCALES } from "./config";
 
 test("native plugin, update and export failures have localized copy and honest retry semantics", async () => {
   const cases = [
@@ -30,7 +31,7 @@ test("native plugin, update and export failures have localized copy and honest r
     [ERR_UPDATE_RESTART_FAILED, "updateRestartFailed", true],
     [ERR_EXPORT_TARGET_INVALID, "exportTargetInvalid", false],
   ] as const;
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"] as const) {
+  for (const locale of LOCALES) {
     await initI18n(locale);
     await setLocale(locale);
     const catalog = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();

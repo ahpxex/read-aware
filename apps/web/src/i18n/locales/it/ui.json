@@ -1,0 +1,27 @@
+{
+  "loading": "Caricamento",
+  "progress": "Avanzamento",
+  "tabs": "Schede",
+  "breadcrumb": "Percorso di navigazione",
+  "avatar": "Avatar",
+  "remove": "Rimuovi {{name}}",
+  "ratingNone": "Senza valutazione",
+  "ratingValue_one": "{{count}} stella",
+  "ratingValue_many": "{{count}} di stelle",
+  "ratingValue_other": "{{count}} stelle",
+  "date": {
+    "year": "Anno",
+    "month": "Mese",
+    "day": "Giorno"
+  },
+  "validation": {
+    "dateInvalid": "Scegli una data.",
+    "dateRange": "Scegli una data compresa tra {{min}} e {{max}}.",
+    "dateMin": "La data deve essere {{min}} o successiva.",
+    "dateMax": "La data deve essere {{max}} o precedente.",
+    "choiceUnknown": "Scegli una delle opzioni in elenco.",
+    "minSelected_one": "Scegli almeno {{count}} opzione.",
+    "minSelected_many": "Scegli almeno {{count}} di opzioni.",
+    "minSelected_other": "Scegli almeno {{count}} opzioni."
+  }
+}

@@ -49,6 +49,25 @@ describe("settings", () => {
   });
 });
 
+describe("the first start", () => {
+  // Portuguese has one catalog, Brazil's, which a system set to Portugal's gets too.
+  for (const [system, lang, shelf] of [
+    ["ko-KR", "ko", "서재"],
+    ["pt-PT", "pt-BR", "Biblioteca"],
+    ["it-IT", "it", "Libreria"],
+  ] as const) {
+    test(`speaks the system's language: ${system}`, async () => {
+      const app = await launchReadAware({ locale: system });
+      try {
+        await expect(app.getByRole("button", { name: shelf, exact: true })).toBeVisible();
+        await expect(app.locator("html")).toHaveAttribute("lang", lang);
+      } finally {
+        await app.close();
+      }
+    });
+  }
+});
+
 describe("AI settings", () => {
   let app: LaunchedApp;
   beforeAll(async () => {

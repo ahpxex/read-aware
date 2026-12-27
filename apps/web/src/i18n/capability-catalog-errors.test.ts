@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { AppError } from "@read-aware/core";
 import { describeError } from "./describe-error";
 import { initI18n } from "./index";
+import { LOCALES } from "./config";
 
 test("capability query failures have safe non-retryable copy in every locale", async () => {
   await initI18n("en");
@@ -15,7 +16,7 @@ test("capability query failures have safe non-retryable copy in every locale", a
     expect(copy.body).toBeTruthy();
     expect(copy.retryable).toBe(false);
   }
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru"]) {
+  for (const locale of LOCALES) {
     const common = await Bun.file(new URL(`./locales/${locale}/common.json`, import.meta.url)).json();
     for (const key of ["capabilityQueryInvalid", "capabilityCatalogChanged", "capabilityCatalogUnavailable"])
       expect(common.errors[key]).toBeTruthy();

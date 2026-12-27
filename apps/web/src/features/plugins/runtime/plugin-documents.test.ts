@@ -6,6 +6,7 @@ import { PluginLifecycleController } from "./plugin-lifecycle";
 import { AppError } from "@read-aware/core";
 import { describeError } from "@/i18n/describe-error";
 import { initI18n } from "@/i18n";
+import { LOCALES } from "@/i18n/config";
 
 const revision = "a".repeat(32);
 let native: NativeShell;
@@ -28,7 +29,7 @@ test("document service failures have explicit localized copy without blind retry
     expect(result.retryable).toBe(false);
     expect(result.body).not.toContain("PRIVATE_DETAILS");
   }
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es"]) {
+  for (const locale of LOCALES) {
     const catalog = await Bun.file(new URL(`../../../i18n/locales/${locale}/common.json`, import.meta.url)).json();
     expect(catalog.errors.pluginInvalidArgument).toBeTruthy();
     expect(catalog.errors.pluginQuotaExceeded).toBeTruthy();

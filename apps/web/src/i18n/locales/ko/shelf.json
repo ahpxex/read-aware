@@ -1,0 +1,252 @@
+{
+  "actions": {
+    "import": "가져오기",
+    "create": "만들기",
+    "cancel": "취소",
+    "remove": "제거",
+    "delete": "삭제",
+    "close": "닫기",
+    "done": "완료"
+  },
+  "books_other": "{{count}}권",
+  "workspace": {
+    "errorTitle": "서재 오류",
+    "importTitle": "가져오기",
+    "emptyTitle": "첫 책을 가져와 보세요",
+    "emptyCollection": "이 컬렉션에는 책이 없어요.",
+    "nothingToShow": "표시할 내용이 없어요.",
+    "loadFailed": "서재를 불러오지 못했어요"
+  },
+  "importNotice": {
+    "duplicate_other": "이미 서재에 있는 책 {{count}}권은 건너뛰었어요.",
+    "duplicateSingle": "“{{title}}” 책은 이미 서재에 있어요.",
+    "combined_other": "{{skipped}} 새 책 {{count}}권을 가져왔어요.",
+    "failedTitle": "가져오지 못한 책이 있어요",
+    "failed_other": "“{{title}}” 등 책 {{count}}권을 가져오지 못했어요.",
+    "failedSingle": "“{{title}}” 책을 가져오지 못했어요."
+  },
+  "importDialog": {
+    "title": "책 가져오기",
+    "filterName": "책"
+  },
+  "dropImport": {
+    "hint": "여기에 책을 놓아 가져오기",
+    "libraryUnread": "서재를 읽지 못해서 끌어다 놓은 책을 가져오지 못했어요."
+  },
+  "book": {
+    "cover": "{{title}} 표지",
+    "star": "{{title}} 별표 표시",
+    "unstar": "{{title}} 별표 해제",
+    "info": "{{title}} 정보",
+    "remove": "{{title}} 제거",
+    "export": "{{title}} 원본 파일 내보내기",
+    "menu": {
+      "star": "별표 표시",
+      "unstar": "별표 해제",
+      "info": "책 정보",
+      "addToCollection": "컬렉션에 추가…",
+      "select": "선택",
+      "export": "원본 파일 내보내기…",
+      "remove": "제거",
+      "label": "책 메뉴"
+    }
+  },
+  "status": {
+    "finished": "완독",
+    "notStarted": "시작 전"
+  },
+  "details": {
+    "title": "책 상세 정보",
+    "fieldTitle": "제목",
+    "fieldAuthor": "저자",
+    "fieldFormat": "형식",
+    "fieldReading": "독서 시간",
+    "edit": "편집",
+    "save": "저장",
+    "progress": "진행률",
+    "highlights": "하이라이트",
+    "notes": "메모",
+    "annotations": "메모 및 하이라이트",
+    "back": "책 상세 정보로 돌아가기",
+    "openPassageFailed": "이 구절을 열지 못했어요"
+  },
+  "removeBook": {
+    "title": "책을 제거할까요?",
+    "body": "서재에서 <strong>{{title}}</strong> 책을 제거하고, 이 기기에 저장된 파일도 삭제할까요?"
+  },
+  "removeBooks": {
+    "title_other": "책 {{count}}권을 제거할까요?",
+    "body_other": "서재에서 책 {{count}}권을 제거하고, 이 기기에 저장된 파일도 삭제할까요? 되돌릴 수 없어요.",
+    "bodySingle": "서재에서 이 책을 제거하고, 이 기기에 저장된 파일도 삭제할까요? 되돌릴 수 없어요.",
+    "cleanupPending_other": "책 {{count}}권을 제거했지만, 이 기기의 파일 정리는 끝나지 않았어요."
+  },
+  "collectionDialog": {
+    "title_other": "책 {{count}}권을 추가할 컬렉션",
+    "newLabel": "새 컬렉션",
+    "newPlaceholder": "예: 읽을 책",
+    "removeFromCollection": "컬렉션에서 빼기"
+  },
+  "collection": {
+    "nameLabel": "컬렉션 이름",
+    "rename": "이름 변경",
+    "renameAction": "컬렉션 이름 변경",
+    "deleteTooltip": "컬렉션 삭제",
+    "deleteAction": "컬렉션 삭제",
+    "deleteTitle": "컬렉션을 삭제할까요?",
+    "deleteBody": "<strong>{{name}}</strong> 컬렉션을 삭제할까요? 책은 서재에 남고 묶음만 풀려요."
+  },
+  "manage": {
+    "layout": "레이아웃",
+    "groupBy": "묶는 기준",
+    "sortBy": "정렬 기준",
+    "selectBooks": "책 선택",
+    "tags": "태그 관리"
+  },
+  "layout": {
+    "grid": "격자",
+    "list": "목록"
+  },
+  "group": {
+    "none": "없음",
+    "status": "읽기 상태",
+    "author": "저자",
+    "format": "형식"
+  },
+  "sort": {
+    "recent": "최근 연 순",
+    "added": "최근 추가한 순",
+    "title": "제목",
+    "author": "저자",
+    "progress": "진행률"
+  },
+  "groupSection": {
+    "reading": "읽는 중",
+    "unread": "읽을 책",
+    "finished": "완독",
+    "unknownAuthor": "저자 미상",
+    "collections": "컬렉션"
+  },
+  "toolbar": {
+    "selected_other": "{{count}}권 선택됨",
+    "clear": "선택 해제",
+    "selectAll": "모두 선택",
+    "edit": "편집",
+    "editSelected": "선택한 책 편집",
+    "addToCollection": "컬렉션에 추가",
+    "addSelected": "선택한 책을 컬렉션에 추가",
+    "export": "원본 파일 내보내기",
+    "exportSelected": "선택한 책의 원본 파일 내보내기",
+    "removeTooltip": "제거",
+    "removeSelected": "선택한 책 제거"
+  },
+  "export": {
+    "doneTitle": "내보내기 완료",
+    "folderDialogTitle": "내보낸 책을 저장할 폴더 선택",
+    "savedOne": "“{{title}}” 책을 내보냈어요",
+    "savedMany_other": "책 {{count}}권을 내보냈어요",
+    "partialTitle": "{{total}}권 중 {{exported}}권을 내보냈어요",
+    "unavailableMany_other": "책 {{count}}권은 파일이 이 기기에 없어요.",
+    "failedMany_other": "책 {{count}}권을 내보내지 못했어요.",
+    "failedTitle": "내보내지 못했어요",
+    "failed": "원본 파일을 내보내지 못했어요."
+  },
+  "errors": {
+    "generic": "서재를 업데이트하는 중에 문제가 생겼어요.",
+    "unsupportedFormat": "지원하지 않는 파일 형식이에요: {{name}}. 지원 형식: EPUB, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, TXT, HTML, Markdown, DOCX, ODT, RTF, PDF."
+  },
+  "dragDock": {
+    "newCollectionTitle_other": "책 {{count}}권으로 새 컬렉션 만들기"
+  },
+  "folderImport": {
+    "dialogTitle": "책이 든 폴더 선택",
+    "doneTitle": "“{{folder}}” 폴더를 가져왔어요",
+    "doneTitleMany_other": "폴더 {{count}}개를 가져왔어요",
+    "imported_other": "새 책 {{count}}권.",
+    "duplicates_other": "{{count}}권은 이미 서재에 있었어요.",
+    "agentHint": "원래 폴더대로 묶고 싶으면 에이전트에게 부탁해 보세요.",
+    "empty": "“{{folder}}” 폴더에는 가져올 책이 없어요."
+  },
+  "batchEdit": {
+    "title_other": "책 {{count}}권 편집",
+    "addTags": "태그 추가",
+    "removeTags": "태그 제거",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
+    "keep": "바꾸지 않음",
+    "willClear": "모든 책에서 비워짐",
+    "willReset": "모든 책에서 자동 값으로",
+    "undo": "책마다 원래 값 유지",
+    "fieldActions": "{{field}} 메뉴 더 보기",
+    "clear": "모든 책에서 비우기",
+    "reset": "모든 책에 자동 값 사용",
+    "clearRatings": "평점 지우기",
+    "keepRatings": "평점 유지",
+    "ratingCleared": "모든 평점이 지워져요.",
+    "failed": "책을 편집하지 못했어요"
+  },
+  "tagManager": {
+    "title": "태그",
+    "empty": "아직 태그가 없어요. 책 상세 정보에서 태그를 달거나, ‘책 선택’으로 여러 권에 한꺼번에 달아 보세요.",
+    "renameTag": "{{name}} 이름 변경",
+    "removeTag": "{{name}} 제거",
+    "newName": "{{name}} 태그의 새 이름",
+    "mergeHint": "‘{{name}}’ 태그가 이미 있어요. 두 태그가 하나로 합쳐져요.",
+    "merge": "합치기",
+    "rename": "이름 변경",
+    "removeConfirm": "‘{{name}}’ 태그를 모든 책에서 뗄까요?",
+    "remove": "제거",
+    "renameFailed": "태그 이름을 바꾸지 못했어요",
+    "removeFailed": "태그를 제거하지 못했어요",
+    "loadFailed": "태그를 불러오지 못했어요"
+  },
+  "cover": {
+    "change": "표지 변경",
+    "choose": "이미지 선택…",
+    "reset": "자동 표지 사용",
+    "chooseFailed": "표지를 바꾸지 못했어요",
+    "resetFailed": "자동 표지로 되돌리지 못했어요"
+  },
+  "metadata": {
+    "information": "책 정보",
+    "rating": "평점",
+    "yourRating": "내 평점",
+    "tags": "태그",
+    "addTag": "태그 추가",
+    "subtitle": "부제",
+    "authors": "저자",
+    "authorsHint": "이름은 쉼표로 구분해 주세요",
+    "authorSort": "정렬용 저자 이름",
+    "authorSortHint": "책장을 저자순으로 정렬할 때 써요(예: “Herbert, Frank”)",
+    "series": "시리즈",
+    "seriesIndex": "시리즈 번호",
+    "seriesEntry": "{{series}} #{{index}}",
+    "publisher": "출판사",
+    "published": "출간일",
+    "publishedHint": "YYYY, YYYY-MM 또는 YYYY-MM-DD",
+    "language": "언어",
+    "isbn": "ISBN",
+    "identifiers": "식별자",
+    "subjects": "주제",
+    "description": "책 소개",
+    "noInformation": "이 책에 대한 다른 정보는 아직 없어요.",
+    "sourceUser": "직접 수정함",
+    "sourceProvider": "출처: {{name}}",
+    "resetField": "자동 값 사용",
+    "saveFailed": "책 정보를 저장하지 못했어요",
+    "ratingFailed": "평점을 저장하지 못했어요",
+    "tagsFailed": "태그를 저장하지 못했어요",
+    "loadFailed": "책 정보를 불러오지 못했어요",
+    "lookUp": "{{name}}에서 찾기",
+    "lookUpFailed": "{{name}}에서 이 책을 찾는 데 실패했어요",
+    "lookUpEmpty": "{{name}}에는 이 책의 정보가 없어요",
+    "role": {
+      "trl": "옮긴이",
+      "edt": "엮은이",
+      "ill": "그린이",
+      "art": "작화",
+      "clr": "채색",
+      "nrt": "낭독",
+      "cov": "표지 그림",
+      "other": "기여자"
+    }
+  }
+}

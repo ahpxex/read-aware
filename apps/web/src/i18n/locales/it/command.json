@@ -1,0 +1,95 @@
+{
+  "partial": "L’impostazione è stata salvata, ma la sua pagina non si è aperta",
+  "search": {
+    "placeholder": "Cerca libri, raccolte, comandi…",
+    "libraryPlaceholder": "Cerca libri e note…"
+  },
+  "noMatches": "Nessun risultato per “{{query}}”",
+  "results_one": "{{count}} risultato",
+  "results_many": "{{count}} di risultati",
+  "results_other": "{{count}} risultati",
+  "footer": {
+    "navigate": "↑↓ Naviga",
+    "run": "↵ Esegui",
+    "close": "Esc Chiudi"
+  },
+  "groups": {
+    "goto": "Vai a",
+    "shelf": "Scaffale",
+    "collections": "Raccolte",
+    "books": "Libri",
+    "notes": "Evidenziazioni e note",
+    "plugins": "Plugin"
+  },
+  "actions": {
+    "openBook": { "title": "Apri libro" },
+    "openCollection": { "title": "Apri raccolta" },
+    "goShelf": {
+      "title": "Libreria"
+    },
+    "goStats": {
+      "title": "Statistiche di lettura"
+    },
+    "openSettings": {
+      "title": "Impostazioni",
+      "keywords": "preferenze aspetto"
+    },
+    "import": {
+      "title": "Importa libro",
+      "keywords": "aggiungi file epub pdf"
+    },
+    "select": {
+      "title": "Seleziona libri",
+      "keywords": "gruppo più libri gestisci"
+    },
+    "goAgent": {
+      "title": "Chiedi a ReadAware"
+    },
+    "importFolder": {
+      "title": "Importa cartella",
+      "keywords": "aggiungi cartella directory libreria libri in blocco"
+    }
+  },
+  "destinations": {
+    "library": {
+      "keywords": "scaffale libri home Libreria"
+    },
+    "agent": {
+      "keywords": "agente ia ai chat chiedi contesto ReadAware"
+    },
+    "annotations": {
+      "keywords": "note evidenziazioni annotazioni sottolineature estratti"
+    },
+    "stats": {
+      "keywords": "statistiche grafici serie tempo Statistiche di lettura"
+    }
+  },
+  "layout": {
+    "grid": "Passa alla vista griglia",
+    "list": "Passa alla vista elenco",
+    "keywords": "layout griglia elenco lista vista"
+  },
+  "sort": {
+    "keywords": "ordine ordina",
+    "by": {
+      "recent": "Ordina per apertura recente",
+      "added": "Ordina per aggiunta recente",
+      "title": "Ordina per titolo",
+      "author": "Ordina per autore",
+      "progress": "Ordina per avanzamento"
+    }
+  },
+  "group": {
+    "keywords": "raggruppa gruppo sezione",
+    "none": "Non raggruppare",
+    "by": {
+      "status": "Raggruppa per stato di lettura",
+      "author": "Raggruppa per autore",
+      "format": "Raggruppa per formato"
+    }
+  },
+  "collection": {
+    "subtitle": "Raccolta",
+    "keywords": "raccolta collezione cartella gruppo"
+  }
+}

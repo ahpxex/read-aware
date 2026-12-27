@@ -1,0 +1,286 @@
+{
+  "actions": {
+    "import": "Importar",
+    "create": "Criar",
+    "cancel": "Cancelar",
+    "remove": "Remover",
+    "delete": "Excluir",
+    "close": "Fechar",
+    "done": "Concluído"
+  },
+  "books_one": "{{count}} livro",
+  "books_many": "{{count}} de livros",
+  "books_other": "{{count}} livros",
+  "workspace": {
+    "errorTitle": "Erro na biblioteca",
+    "importTitle": "Importar",
+    "emptyTitle": "Importe seu primeiro livro",
+    "emptyCollection": "Nenhum livro nesta coleção.",
+    "nothingToShow": "Nada para mostrar.",
+    "loadFailed": "Não foi possível ler sua biblioteca"
+  },
+  "importNotice": {
+    "duplicate_one": "{{count}} livro que já estava na sua biblioteca foi ignorado.",
+    "duplicate_many": "{{count}} de livros que já estavam na sua biblioteca foram ignorados.",
+    "duplicate_other": "{{count}} livros que já estavam na sua biblioteca foram ignorados.",
+    "duplicateSingle": "“{{title}}” já está na sua biblioteca.",
+    "combined_one": "{{skipped}} {{count}} livro novo importado.",
+    "combined_many": "{{skipped}} {{count}} de livros novos importados.",
+    "combined_other": "{{skipped}} {{count}} livros novos importados.",
+    "failedTitle": "Alguns livros não foram importados",
+    "failed_one": "Não foi possível importar {{count}} livro: “{{title}}”.",
+    "failed_many": "Não foi possível importar {{count}} de livros, entre eles “{{title}}”.",
+    "failed_other": "Não foi possível importar {{count}} livros, entre eles “{{title}}”.",
+    "failedSingle": "Não foi possível importar “{{title}}”."
+  },
+  "importDialog": {
+    "title": "Importar livros",
+    "filterName": "Livros"
+  },
+  "dropImport": {
+    "hint": "Solte os livros aqui para importar",
+    "libraryUnread": "Os livros que você soltou não foram importados porque não foi possível ler sua biblioteca."
+  },
+  "book": {
+    "cover": "Capa de {{title}}",
+    "star": "Adicionar {{title}} aos favoritos",
+    "unstar": "Remover {{title}} dos favoritos",
+    "info": "Informações sobre {{title}}",
+    "remove": "Remover {{title}}",
+    "export": "Exportar o arquivo original de {{title}}",
+    "menu": {
+      "star": "Adicionar aos favoritos",
+      "unstar": "Remover dos favoritos",
+      "info": "Informações do livro",
+      "addToCollection": "Adicionar a uma coleção…",
+      "select": "Selecionar",
+      "export": "Exportar arquivo original…",
+      "remove": "Remover",
+      "label": "Ações do livro"
+    }
+  },
+  "status": {
+    "finished": "Lido",
+    "notStarted": "Não iniciado"
+  },
+  "details": {
+    "title": "Detalhes do livro",
+    "fieldTitle": "Título",
+    "fieldAuthor": "Autor",
+    "fieldFormat": "Formato",
+    "fieldReading": "Tempo de leitura",
+    "edit": "Editar",
+    "save": "Salvar",
+    "progress": "Progresso",
+    "highlights": "Destaques",
+    "notes": "Notas",
+    "annotations": "Notas e destaques",
+    "back": "Voltar aos detalhes do livro",
+    "openPassageFailed": "Não foi possível abrir este trecho"
+  },
+  "removeBook": {
+    "title": "Remover o livro?",
+    "body": "Remover <strong>{{title}}</strong> da sua biblioteca e excluir o arquivo guardado neste dispositivo?"
+  },
+  "removeBooks": {
+    "title_one": "Remover {{count}} livro?",
+    "title_many": "Remover {{count}} de livros?",
+    "title_other": "Remover {{count}} livros?",
+    "body_one": "Remover {{count}} livro da sua biblioteca e excluir o arquivo guardado neste dispositivo? Esta ação não pode ser desfeita.",
+    "body_many": "Remover {{count}} de livros da sua biblioteca e excluir os arquivos guardados neste dispositivo? Esta ação não pode ser desfeita.",
+    "body_other": "Remover estes {{count}} livros da sua biblioteca e excluir os arquivos guardados neste dispositivo? Esta ação não pode ser desfeita.",
+    "bodySingle": "Remover este livro da sua biblioteca e excluir o arquivo guardado neste dispositivo? Esta ação não pode ser desfeita.",
+    "cleanupPending_one": "{{count}} livro foi removido, mas a limpeza do arquivo local não terminou.",
+    "cleanupPending_many": "{{count}} de livros foram removidos, mas a limpeza dos arquivos locais não terminou.",
+    "cleanupPending_other": "Os {{count}} livros foram removidos, mas a limpeza dos arquivos locais não terminou."
+  },
+  "collectionDialog": {
+    "title_one": "Adicionar {{count}} livro a…",
+    "title_many": "Adicionar {{count}} de livros a…",
+    "title_other": "Adicionar {{count}} livros a…",
+    "newLabel": "Nova coleção",
+    "newPlaceholder": "ex.: Para ler",
+    "removeFromCollection": "Remover da coleção"
+  },
+  "collection": {
+    "nameLabel": "Nome da coleção",
+    "rename": "Renomear",
+    "renameAction": "Renomear coleção",
+    "deleteTooltip": "Excluir coleção",
+    "deleteAction": "Excluir coleção",
+    "deleteTitle": "Excluir a coleção?",
+    "deleteBody": "Excluir <strong>{{name}}</strong>? Os livros continuam na sua biblioteca, só deixam de estar agrupados."
+  },
+  "manage": {
+    "layout": "Layout",
+    "groupBy": "Agrupar por",
+    "sortBy": "Ordenar por",
+    "selectBooks": "Selecionar livros",
+    "tags": "Gerenciar etiquetas"
+  },
+  "layout": {
+    "grid": "Grade",
+    "list": "Lista"
+  },
+  "group": {
+    "none": "Nenhum",
+    "status": "Status de leitura",
+    "author": "Autor",
+    "format": "Formato"
+  },
+  "sort": {
+    "recent": "Abertos recentemente",
+    "added": "Adicionados recentemente",
+    "title": "Título",
+    "author": "Autor",
+    "progress": "Progresso"
+  },
+  "groupSection": {
+    "reading": "Lendo agora",
+    "unread": "A seguir",
+    "finished": "Lidos",
+    "unknownAuthor": "Autor desconhecido",
+    "collections": "Coleções"
+  },
+  "toolbar": {
+    "selected_one": "{{count}} selecionado",
+    "selected_many": "{{count}} selecionados",
+    "selected_other": "{{count}} selecionados",
+    "clear": "Limpar",
+    "selectAll": "Selecionar tudo",
+    "edit": "Editar",
+    "editSelected": "Editar os livros selecionados",
+    "addToCollection": "Adicionar a uma coleção",
+    "addSelected": "Adicionar os selecionados a uma coleção",
+    "export": "Exportar arquivos originais",
+    "exportSelected": "Exportar os arquivos originais dos livros selecionados",
+    "removeTooltip": "Remover",
+    "removeSelected": "Remover os selecionados"
+  },
+  "export": {
+    "doneTitle": "Exportação concluída",
+    "folderDialogTitle": "Escolha uma pasta para os livros exportados",
+    "savedOne": "“{{title}}” foi exportado",
+    "savedMany_one": "{{count}} livro exportado",
+    "savedMany_many": "{{count}} de livros exportados",
+    "savedMany_other": "{{count}} livros exportados",
+    "partialTitle": "{{exported}} de {{total}} exportados",
+    "unavailableMany_one": "O arquivo de {{count}} livro não está neste dispositivo.",
+    "unavailableMany_many": "Os arquivos de {{count}} de livros não estão neste dispositivo.",
+    "unavailableMany_other": "Os arquivos de {{count}} livros não estão neste dispositivo.",
+    "failedMany_one": "Não foi possível exportar {{count}} livro.",
+    "failedMany_many": "Não foi possível exportar {{count}} de livros.",
+    "failedMany_other": "Não foi possível exportar {{count}} livros.",
+    "failedTitle": "Não foi possível exportar",
+    "failed": "Não foi possível exportar o arquivo original."
+  },
+  "errors": {
+    "generic": "Algo deu errado ao atualizar sua biblioteca.",
+    "unsupportedFormat": "Tipo de arquivo não compatível: {{name}}. Formatos compatíveis: EPUB, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, TXT, HTML, Markdown, DOCX, ODT, RTF, PDF."
+  },
+  "dragDock": {
+    "newCollectionTitle_one": "Nova coleção para {{count}} livro",
+    "newCollectionTitle_many": "Nova coleção para {{count}} de livros",
+    "newCollectionTitle_other": "Nova coleção para {{count}} livros"
+  },
+  "folderImport": {
+    "dialogTitle": "Escolha uma pasta de livros",
+    "doneTitle": "“{{folder}}” foi importada",
+    "doneTitleMany_one": "{{count}} pasta importada",
+    "doneTitleMany_many": "{{count}} de pastas importadas",
+    "doneTitleMany_other": "{{count}} pastas importadas",
+    "imported_one": "{{count}} livro novo.",
+    "imported_many": "{{count}} de livros novos.",
+    "imported_other": "{{count}} livros novos.",
+    "duplicates_one": "{{count}} já estava na sua biblioteca.",
+    "duplicates_many": "{{count}} já estavam na sua biblioteca.",
+    "duplicates_other": "{{count}} já estavam na sua biblioteca.",
+    "agentHint": "Para agrupá-los pelas pastas originais, peça ao Agente.",
+    "empty": "“{{folder}}” não tem livros para importar."
+  },
+  "batchEdit": {
+    "title_one": "Editar {{count}} livro",
+    "title_many": "Editar {{count}} de livros",
+    "title_other": "Editar {{count}} livros",
+    "addTags": "Adicionar etiquetas",
+    "removeTags": "Remover etiquetas",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
+    "keep": "Sem alteração",
+    "willClear": "Vazio em todos",
+    "willReset": "Automático em todos",
+    "undo": "Manter o valor de cada livro",
+    "fieldActions": "Mais opções para {{field}}",
+    "clear": "Deixar vazio em todos os livros",
+    "reset": "Usar o valor automático em todos os livros",
+    "clearRatings": "Limpar avaliações",
+    "keepRatings": "Manter avaliações",
+    "ratingCleared": "Todas as avaliações serão apagadas.",
+    "failed": "Não foi possível editar os livros"
+  },
+  "tagManager": {
+    "title": "Etiquetas",
+    "empty": "Nenhuma etiqueta ainda. Adicione etiquetas nos detalhes de um livro, ou a vários de uma vez com “Selecionar livros”.",
+    "renameTag": "Renomear {{name}}",
+    "removeTag": "Remover {{name}}",
+    "newName": "Novo nome para {{name}}",
+    "mergeHint": "“{{name}}” já existe: as duas etiquetas vão virar uma só.",
+    "merge": "Mesclar",
+    "rename": "Renomear",
+    "removeConfirm": "Tirar “{{name}}” de todos os livros que têm essa etiqueta?",
+    "remove": "Remover",
+    "renameFailed": "Não foi possível renomear a etiqueta",
+    "removeFailed": "Não foi possível remover a etiqueta",
+    "loadFailed": "Não foi possível ler suas etiquetas"
+  },
+  "cover": {
+    "change": "Trocar capa",
+    "choose": "Escolher uma imagem…",
+    "reset": "Usar a capa automática",
+    "chooseFailed": "Não foi possível trocar a capa",
+    "resetFailed": "Não foi possível voltar à capa automática"
+  },
+  "metadata": {
+    "information": "Informações",
+    "rating": "Avaliação",
+    "yourRating": "Sua avaliação",
+    "tags": "Etiquetas",
+    "addTag": "Adicionar uma etiqueta",
+    "subtitle": "Subtítulo",
+    "authors": "Autores",
+    "authorsHint": "Separe os nomes com vírgulas",
+    "authorSort": "Ordenar autor como",
+    "authorSortHint": "Define a posição na ordem por autor, ex.: “Herbert, Frank”",
+    "series": "Série",
+    "seriesIndex": "Número na série",
+    "seriesEntry": "{{series}} #{{index}}",
+    "publisher": "Editora",
+    "published": "Publicação",
+    "publishedHint": "AAAA, AAAA-MM ou AAAA-MM-DD",
+    "language": "Idioma",
+    "isbn": "ISBN",
+    "identifiers": "Identificadores",
+    "subjects": "Assuntos",
+    "description": "Descrição",
+    "noInformation": "Ainda não há mais nada sobre este livro.",
+    "sourceUser": "Editado",
+    "sourceProvider": "De {{name}}",
+    "resetField": "Usar o valor automático",
+    "saveFailed": "Não foi possível salvar as informações do livro",
+    "ratingFailed": "Não foi possível salvar a avaliação",
+    "tagsFailed": "Não foi possível salvar as etiquetas",
+    "loadFailed": "Não foi possível ler as informações do livro",
+    "lookUp": "Consultar em {{name}}",
+    "lookUpFailed": "Não foi possível consultar este livro em {{name}}",
+    "lookUpEmpty": "{{name}} não encontrou nada sobre este livro",
+    "role": {
+      "trl": "Tradução",
+      "edt": "Edição",
+      "ill": "Ilustração",
+      "art": "Arte",
+      "clr": "Cores",
+      "nrt": "Narração",
+      "cov": "Arte da capa",
+      "other": "Colaboração"
+    }
+  }
+}

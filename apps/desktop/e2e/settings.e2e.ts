@@ -49,7 +49,8 @@ describe("settings", () => {
   });
 });
 
-describe("the first start", () => {
+// A Windows app always gets the user's own display language (see `locale` in readaware.ts).
+describe.skipIf(process.platform === "win32")("the first start", () => {
   // Portuguese has one catalog, Brazil's, which a system set to Portugal's gets too.
   for (const [system, lang, shelf] of [
     ["ko-KR", "ko", "서재"],

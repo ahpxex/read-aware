@@ -138,7 +138,11 @@ export interface ReadAwareLaunchOptions {
   viewport?: Viewport;
   /** Leave the profile (data, `app.log`) behind on close; see `KEEP_PROFILES_ENV`. */
   keepProfile?: boolean;
-  /** The system language the app starts under; English unless a test asks for another. */
+  /**
+   * The system language the app starts under; English unless a test asks for
+   * another. Not on Windows: there wry gives WebView2 the user's own display
+   * language, which nothing a launch passes overrides.
+   */
   locale?: string;
   /**
    * The sync relay this device talks to instead of `E2E_RELAY_ORIGIN`: a
@@ -169,13 +173,14 @@ export const KEEP_PROFILES_ENV = "READAWARE_E2E_KEEP_PROFILES";
 /** Starts an isolated ReadAware with a throwaway library. */
 export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Promise<LaunchedApp> {
   await prepareOnce();
+  const locale = options.locale ?? "en-US";
   return launch({
     binary: appBinary(),
     identifier: E2E_IDENTIFIER,
-    env: await virtualDisplay(),
+    env: { ...(await virtualDisplay()), ...linuxLocale(locale) },
     viewport: options.viewport,
     keepProfile: options.keepProfile ?? process.env[KEEP_PROFILES_ENV] === "1",
-    locale: options.locale ?? "en-US",
+    locale,
     seed: async (profile) => {
       if (options.resume) resumeProfile(options.resume, profile);
       if (options.data) cloneDirectory(options.data, profile.dataDir);
@@ -194,6 +199,15 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     },
     ready: frontendMounted,
   });
+}
+
+/**
+ * WebKitGTK reads its languages from the process's locale (`setlocale`), not
+ * from `LANGUAGE`, the one variable Understudy's `locale` sets. The system
+ * must have the locale generated: with one it lacks, the webview says English.
+ */
+function linuxLocale(locale: string): Record<string, string> {
+  return process.platform === "linux" ? { LC_ALL: `${locale.replace("-", "_")}.UTF-8` } : {};
 }
 
 /** Copies a directory, sharing its files' blocks where the file system can: a library of thousands of books at once. */

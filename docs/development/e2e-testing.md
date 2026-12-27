@@ -57,6 +57,8 @@ CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS、Linux 和 Windows ru
   `apps/desktop/understudy.config.ts` 把这些交给 Understudy 的测试运行器和命令行。
 - 测试文件是 `apps/desktop/e2e/*.e2e.ts`，通过 `launchReadAware({ library })` 启动实例。实例的系统语言
   固定为 `en-US`（Understudy 的 `locale` 选项），选择器用英文界面的名字，不随开发机语言变化。
+  测试可以用 `launchReadAware({ locale })` 换一种系统语言。Linux 上系统要先有这个 locale（`locale-gen`，
+  CI 已生成测试用到的几种）；Windows 上 wry 总是用系统的显示语言，换不了，这类测试在那里跳过。
   foliate-js 把书渲染在 closed shadow root 里的 iframe 中，用 `app.locator("iframe").frame()` 进入；
   判断内容在不在当前页用 `toBeInViewport`，`toBeVisible` 不能区分。
 

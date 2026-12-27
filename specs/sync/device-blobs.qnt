@@ -59,11 +59,13 @@ module deviceBlobs {
   action sameReader = unsent' = unsent
   action sameLimits = all { edits' = edits, deaths' = deaths }
 
-  /** `register_blob_inner`: the outbox is decided by content. */
+  /** `register_blob_inner`: the outbox is decided by content. Bytes that owe
+   *  a push go on owing it when they are chosen again; "pending" stands here
+   *  for "failed" and "rejected" too. */
   def registered(old: int, was: str, content: int): str =
-    if (old == content and was == "synced") "synced"
-    else if (old == content) "unverified"
-    else "pending"
+    if (old != content or was == "pending") "pending"
+    else if (was == "synced") "synced"
+    else "unverified"
 
   // ── The reader ────────────────────────────────────────────────────────────
 
@@ -103,7 +105,10 @@ module deviceBlobs {
 
   // ── The cycle ─────────────────────────────────────────────────────────────
 
-  /** Verify: HEAD the key, and settle a row that is still unverified. */
+  /** Verify: HEAD the key, and settle a row that is still unverified. The
+   *  real answer compares sizes, so it takes another cover of the very same
+   *  size for this one; the model leaves that out, and the random histories
+   *  (sync-model.test.ts), whose covers share one size, look for it. */
   action ask = all {
     cycle.at == "rest", state == "unverified",
     cycle' = { at: "answered", content: file, held: shelf == file, upto: 0 },

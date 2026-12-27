@@ -135,9 +135,16 @@ pub fn register_blob_inner(
         .is_some_and(|prior_sha| prior_sha == sha256.as_str());
     let next_state = match &prior {
         // Identical bytes: whatever the relay knew stays true. A confirmed
-        // row stays confirmed; anything else asks the relay before pushing.
-        Some((_, Some(state))) if same_content && state == "synced" => "synced",
-        Some(_) if same_content => "unverified",
+        // row stays confirmed, and bytes that still owe a push go on owing
+        // it: the relay may hold what this key named before them (a cover
+        // chosen, then chosen again before it was sent), and its answer
+        // gives sizes, which two covers can share. Only a row nobody has
+        // settled asks the relay before pushing.
+        Some((_, state)) if same_content => match state.as_deref() {
+            Some("synced") => "synced",
+            Some("pending" | "failed" | "rejected") => "pending",
+            _ => "unverified",
+        },
         // Changed content, or a key the registry never saw: owes a push.
         _ => "pending",
     };

@@ -4698,6 +4698,14 @@ fn re_registering_identical_bytes_never_re_enqueues_an_upload() {
     // Different bytes owe a push.
     put_blob_inner(&conn, &dir, "bookfile:b1", None, b"other").unwrap();
     assert_eq!(sync_outbox_blobs_inner(&conn, 10).unwrap().len(), 1);
+    // Chosen again before it was sent, it still owes that push: the relay may
+    // hold "bytes" under this key, and its answer tells sizes, not contents.
+    for owed in ["pending", "failed", "rejected"] {
+        sync_mark_blobs_inner(&mut conn, &["bookfile:b1".into()], owed, None).unwrap();
+        put_blob_inner(&conn, &dir, "bookfile:b1", None, b"other").unwrap();
+        assert_eq!(sync_outbox_blobs_inner(&conn, 10).unwrap().len(), 1);
+        assert!(sync_unverified_blobs_inner(&conn, 10).unwrap().is_empty());
+    }
     // A brand-new key owes a push too.
     put_blob_inner(&conn, &dir, "bookfile:b2", None, b"new").unwrap();
     assert_eq!(sync_outbox_blobs_inner(&conn, 10).unwrap().len(), 2);

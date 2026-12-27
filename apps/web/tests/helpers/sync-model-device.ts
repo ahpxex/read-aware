@@ -318,8 +318,12 @@ export class ModelDevice {
     const priorState = this.blobSync.get(key)?.state;
     this.blobs.set(key, { bytes: bytes.slice(), sha, deleted: false });
     if (!syncRequired(key)) return;
-    const next: BlobPushState =
-      live && sameContent && priorState === "synced" ? "synced" : live && sameContent ? "unverified" : "pending";
+    const settled = priorState === "synced" || priorState === undefined || priorState === "unverified";
+    const next: BlobPushState = !(live && sameContent && settled)
+      ? "pending"
+      : priorState === "synced"
+        ? "synced"
+        : "unverified";
     this.blobSync.set(key, { state: next, lastError: null, order: ++this.order });
   }
 

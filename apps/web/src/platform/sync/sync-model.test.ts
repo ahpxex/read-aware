@@ -154,6 +154,26 @@ describe("histories a random run once broke", () => {
     });
   });
 
+  test("a cover chosen twice while the previous one uploads still replaces it on the relay", async () => {
+    await runScenario({
+      backend: "relay",
+      batchSize: 2,
+      tightQuota: false,
+      commands: [
+        { t: "write", dev: 0, kind: "import", n: 0 },
+        { t: "start", dev: 0, op: "sync", n: 0 },
+        { t: "write", dev: 0, kind: "cover", n: 0 },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "deliver", pick: 0, fate: "ok" },
+        { t: "write", dev: 0, kind: "cover", n: 735 },
+        { t: "write", dev: 0, kind: "cover", n: 735 },
+        { t: "deliver", pick: 0, fate: "ok" },
+      ],
+    });
+  });
+
   test("a device that bootstraps over its own unconfirmed font keeps the font's file", async () => {
     const report = await runScenario({
       backend: "relay",

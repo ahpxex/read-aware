@@ -73,18 +73,21 @@ permissions:
   contents: read
 
 jobs:
-  # A commit named by hand is built with the signing key, so the workflow, not
-  # the person, makes sure of it: a full SHA, part of main (GitHub also serves
-  # the commits of forks' pull requests by SHA), and passed by ci. The check
-  # itself runs from the branch the workflow was started on, before anything
-  # of the named commit does. A tag from release.yml was checked there.
+  # What a person starts is built with the signing key, so the workflow, not the
+  # person, makes sure of it: a full SHA or a version tag's commit, part of main
+  # (GitHub also serves the commits of forks' pull requests by SHA), and passed
+  # by ci. The check itself runs from the branch the workflow was started on,
+  # before anything of the named commit does, and the build takes the commit
+  # examined here, not the tag looked up again. release.yml checks its own.
   checked:
-    if: github.event_name == 'workflow_dispatch' && inputs.commit != ''
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 130
     permissions:
       contents: read
       actions: read
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,19 +95,29 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: The commit is on main and passed ci
+        id: commit
         env:
           GITHUB_TOKEN: ${{ github.token }}
           COMMIT: ${{ inputs.commit }}
+          TAG: ${{ inputs.tag }}
         run: |
+          if [ -z "$COMMIT" ]; then
+            if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "TestFlight takes stable version tags only (got $TAG)" >&2
+              exit 1
+            fi
+            COMMIT="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          fi
           if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$COMMIT" origin/main; then
             echo "commit must be the full SHA of a commit on main" >&2
             exit 1
           fi
           bun scripts/require-green-ci.ts "$COMMIT"
+          echo "sha=$COMMIT" >> "$GITHUB_OUTPUT"
 
   testflight:
     needs: checked
-    if: ${{ !cancelled() && (needs.checked.result == 'success' || needs.checked.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.checked.result == 'success' || github.event_name != 'workflow_dispatch') }}
     runs-on: macos-latest
     timeout-minutes: 120
     env:
@@ -114,7 +127,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.commit || inputs.tag }}
+          ref: ${{ needs.checked.outputs.commit || inputs.commit }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 

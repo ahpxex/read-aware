@@ -69,3 +69,38 @@ test("an on-screen keyboard covering the trigger keeps the picker open; a scroll
   expect(picker()).toBeNull();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
 });
+
+test("an action inside a row can put the picker away for the question it asks", async () => {
+  let asked = false;
+  await dom.render(
+    <SearchSelect
+      label="Font"
+      value="a"
+      options={[
+        {
+          value: "a",
+          label: "Font A",
+          accessory: (close) => (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                close();
+                asked = true;
+              }}
+            >
+              Remove font
+            </button>
+          ),
+        },
+      ]}
+      onChange={() => {}}
+      searchLabel="Search fonts"
+      emptyText="No fonts"
+    />,
+  );
+  await dom.user.click(dom.screen.getByRole("button", { name: "Font Font A" }));
+  await dom.user.click(await dom.screen.findByRole("button", { name: "Remove font" }));
+  expect(asked).toBe(true);
+  expect(dom.screen.queryByRole("dialog", { name: "Font" })).toBeNull();
+});

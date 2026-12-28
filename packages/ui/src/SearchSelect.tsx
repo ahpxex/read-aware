@@ -65,7 +65,7 @@ export function SearchSelect({
       </span>
       <span className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
         {option.detail && <span>{option.detail}</span>}
-        {option.accessory}
+        {typeof option.accessory === "function" ? option.accessory(picker.close) : option.accessory}
         {option.value === value && <Check size={14} aria-hidden="true" />}
       </span>
     </li>

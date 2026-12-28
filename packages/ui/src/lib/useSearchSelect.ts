@@ -19,7 +19,7 @@ export type SearchSelectOption = {
   description?: string;
   detail?: string;
   /** Right-aligned content before the selection check — badges, inline actions. */
-  accessory?: ReactNode;
+  accessory?: ReactNode | ((close: () => void) => ReactNode);
   /**
    * Section this option belongs to. Consecutive filtered rows sharing a
    * `group` render under one heading; options without one stay unlabeled.

@@ -34,7 +34,7 @@ export function FontField({ className, ...options }: FontFieldProps) {
           value: option.value,
           label: option.label,
           group: t("font.imported"),
-          accessory: (
+          accessory: (close: () => void) => (
             <span className="flex shrink-0 items-center gap-2 text-fg-subtle">
               {!option.font.bytesLocal && <CloudArrowDown size={14} aria-hidden="true" />}
               <span className="text-[11px]">
@@ -46,6 +46,8 @@ export function FontField({ className, ...options }: FontFieldProps) {
                 label={t("font.remove")}
                 onClick={(event) => {
                   event.stopPropagation();
+                  // The list lies above dialogs, and would cover the question.
+                  close();
                   manager.askRemoval(option.font);
                 }}
               />

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
-import { Body, Button, Dialog, Heading, IconButton, TextField, Tooltip } from "@read-aware/ui";
+import { Body, Button, Dialog, Heading, IconButton, TextField, Tooltip, useEscapeLayer } from "@read-aware/ui";
 import { Trans, useTranslation } from "@/i18n";
 import type { Collection } from "@/features/library/lib/library-types";
 import { PluginContextMenu } from "@/features/plugins/components/PluginContextMenu";
@@ -37,6 +37,12 @@ export function CollectionHeader({
     setEditing(false);
   }
 
+  // Escape gives up the new name; it does not also leave the collection.
+  useEscapeLayer(editing, () => {
+    setDraft(collection.name);
+    setEditing(false);
+  });
+
   // At the end of the row their tooltips would reach past the page, which could then scroll sideways.
   const tooltipAlign = nameInHeader ? "end" : undefined;
   const countLine = <Body className="text-sm tabular-nums text-fg-muted">{t("books", { count })}</Body>;
@@ -55,10 +61,6 @@ export function CollectionHeader({
             onBlur={commit}
             onKeyDown={(event) => {
               if (event.key === "Enter") commit();
-              if (event.key === "Escape") {
-                setDraft(collection.name);
-                setEditing(false);
-              }
             }}
             className="min-w-0 flex-1"
           />

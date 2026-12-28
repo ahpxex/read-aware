@@ -28,10 +28,10 @@ export interface ChatRequest {
   body: Record<string, unknown>;
 }
 
-/** What the model answers: text, calls of the request's tools, or an HTTP error. */
+/** What the model answers: text or calls of the request's tools, after a thought where it shows one, or an HTTP error. */
 export type Reply =
-  | { text: string }
-  | { toolCalls: { name: string; arguments: Record<string, unknown> }[] }
+  | { text: string; thought?: string }
+  | { toolCalls: { name: string; arguments: Record<string, unknown> }[]; thought?: string }
   | { error: { status: number; message: string } };
 
 interface Rule {
@@ -194,6 +194,7 @@ export class FakeModel {
     const chunk = (delta: Record<string, unknown>, finish: string | null = null, extra: Record<string, unknown> = {}) =>
       `data: ${JSON.stringify({ id, object: "chat.completion.chunk", created, model: chat.model, choices: [{ index: 0, delta, finish_reason: finish }], ...extra })}\n\n`;
     const events: string[] = [chunk({ role: "assistant", content: "" })];
+    if (reply.thought) events.push(chunk({ reasoning_content: reply.thought }));
     const toolCalls = this.toolCalls(reply);
     if (toolCalls) {
       toolCalls.forEach((call, index) => events.push(chunk({ tool_calls: [{ index, ...call }] })));

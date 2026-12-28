@@ -123,7 +123,7 @@ function InformationLine({
     >
       <Caption as="span" className="min-w-0 truncate text-fg-subtle transition-colors group-hover:text-fg-muted">
         <span className="sr-only">{t("metadata.information")}: </span>
-        <span className="uppercase tracking-wide">{format}</span>
+        <span className="uppercase tracking-[0.08em]">{format}</span>
         {summary && ` · ${summary}`}
       </Caption>
       <CaretRight
@@ -434,7 +434,7 @@ export function BookDetailsPanel({
                           onOpen={openInformation}
                         />
                       ) : (
-                        <Caption className="block uppercase tracking-wide text-fg-subtle">{book.format}</Caption>
+                        <Caption className="block uppercase tracking-[0.08em] text-fg-subtle">{book.format}</Caption>
                       )}
                     </div>
                     {metadata?.record && (

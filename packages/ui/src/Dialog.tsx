@@ -30,7 +30,7 @@ const EXIT_DURATION_MS = 240;
  */
 export function DialogTitle({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
   return (
-    <h2 id={id} className={cn("text-lg font-semibold tracking-tight text-fg", className)}>
+    <h2 id={id} className={cn("text-balance text-lg font-semibold tracking-tight text-fg", className)}>
       {children}
     </h2>
   );

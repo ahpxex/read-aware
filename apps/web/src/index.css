@@ -152,6 +152,48 @@
   --ra-reader-bar-height-full: calc(3rem + var(--ra-safe-top-full));
 }
 
+/* The punctuation Unicode shares between Chinese and Latin, from the font that
+   draws the Chinese (see han-punctuation.ts, which names these same faces for
+   book pages): Inter comes first in the stack and has its own, narrow and on
+   the baseline. */
+@font-face {
+  font-family: "ra-han-punctuation-sans";
+  font-weight: 100 500;
+  src: local("PingFang SC"), local("Microsoft YaHei"), local("Noto Sans CJK SC");
+  unicode-range: U+201C-201D, U+2026, U+2014, U+00B7;
+}
+@font-face {
+  font-family: "ra-han-punctuation-sans";
+  font-weight: 600 900;
+  src: local("PingFang SC Semibold"), local("Microsoft YaHei Bold"), local("Noto Sans CJK SC Bold");
+  unicode-range: U+201C-201D, U+2026, U+2014, U+00B7;
+}
+@font-face {
+  font-family: "ra-han-punctuation-serif";
+  font-weight: 100 500;
+  src: local("Songti SC"), local("SimSun"), local("Noto Serif CJK SC");
+  unicode-range: U+201C-201D, U+2026, U+2014;
+}
+@font-face {
+  font-family: "ra-han-punctuation-serif";
+  font-weight: 600 900;
+  src: local("Songti SC Bold"), local("Noto Serif CJK SC Bold");
+  unicode-range: U+201C-201D, U+2026, U+2014;
+}
+
+:root:lang(zh) {
+  --font-sans: "ra-han-punctuation-sans", Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Large letters in an alphabet are set closer; characters that fill their
+   square have no white between them to take out. */
+:root:lang(zh),
+:root:lang(ja),
+:root:lang(ko) {
+  --tracking-tight: 0em;
+}
+
 /* Korean puts spaces between words, and a line breaks at them, not inside one. */
 :root:lang(ko) {
   word-break: keep-all;
@@ -319,6 +361,31 @@ html[data-tauri="true"][data-os="ios"] #root {
 @layer base {
   #root {
     min-height: 100vh;
+  }
+
+  /* Titles, notes and replies mix Chinese with Latin letters and figures: a
+     little air where they meet, unless the text has a space there. Not in what
+     is typed or set in columns. */
+  :root {
+    text-autospace: normal;
+  }
+
+  input,
+  textarea,
+  pre,
+  code,
+  kbd,
+  samp,
+  .font-mono,
+  .pdf-text-layer {
+    text-autospace: no-autospace;
+  }
+
+  /* No paragraph ends on a line of one word. Characters break anywhere, so
+     there it would only shorten the lines; and a reply being written would keep
+     moving the words it already has. */
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) p:not(.ra-chat-markdown *) {
+    text-wrap: pretty;
   }
 
   body {
@@ -684,6 +751,9 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
    who sizes up gets a bigger reply, not a reply with document-scale headings
    glued to 14px body text. The margins scale off the *base* size rather than
    each heading's own, which would compound the ratio into a chasm. */
+.ra-chat-markdown :is(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
 .ra-chat-markdown h1 {
   font-size: 1.357em;
   margin-top: calc(var(--ra-content-font-size) * 1.43);
@@ -787,6 +857,7 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   border-bottom: 1px solid var(--color-border);
 }
 .ra-chat-markdown [data-streamdown="table-cell"] {
+  font-variant-numeric: tabular-nums;
   padding: 0.4375rem 0.875rem;
   vertical-align: top;
 }

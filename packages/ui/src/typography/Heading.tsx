@@ -18,6 +18,9 @@ type HeadingProps<T extends ElementType = "h2"> = {
 export function Heading<T extends ElementType = "h2">({ as, size = "2xl", className, ...props }: HeadingProps<T>) {
   const Tag = (as || "h2") as ElementType;
   return (
-    <Tag className={cn("font-sans font-semibold tracking-tight text-fg", sizeClasses[size], className)} {...props} />
+    <Tag
+      className={cn("text-balance font-sans font-semibold tracking-tight text-fg", sizeClasses[size], className)}
+      {...props}
+    />
   );
 }

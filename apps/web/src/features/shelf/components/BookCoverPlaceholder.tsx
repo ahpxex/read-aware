@@ -55,7 +55,11 @@ export function BookCoverPlaceholder({ title, author, format, className, compact
         )}
       >
         <BookOpen size={20} aria-hidden="true" />
-        {format && <span className="max-w-full truncate font-sans text-[9px] font-medium uppercase">{format}</span>}
+        {format && (
+          <span className="max-w-full truncate font-sans text-[9px] font-medium uppercase tracking-[0.08em]">
+            {format}
+          </span>
+        )}
       </div>
     );
 
@@ -70,7 +74,7 @@ export function BookCoverPlaceholder({ title, author, format, className, compact
     >
       <div className="flex h-full flex-col justify-between p-[10%]">
         {format && (
-          <span className={cn("font-sans text-[10px] font-medium uppercase tracking-wide", surface.meta)}>
+          <span className={cn("font-sans text-[10px] font-medium uppercase tracking-[0.08em]", surface.meta)}>
             {format}
           </span>
         )}

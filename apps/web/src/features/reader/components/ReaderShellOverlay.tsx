@@ -923,7 +923,7 @@ export function ReaderShellOverlay({
               {/* Phones name the chapter there too; the percentage keeps
                   its place when a long chapter name truncates. */}
               {isPhone && currentChapterLabel ? (
-                <span className="mt-0.5 flex justify-center gap-1 font-sans text-[11px] leading-none text-fg-subtle">
+                <span className="flex justify-center gap-1 font-sans text-[11px] leading-tight text-fg-subtle">
                   <span className="min-w-0 truncate">{currentChapterLabel}</span>
                   {percent != null && (
                     <>
@@ -934,7 +934,7 @@ export function ReaderShellOverlay({
                 </span>
               ) : (
                 progressLabel && (
-                  <span className="mt-0.5 block truncate font-sans text-[11px] leading-none tabular-nums text-fg-subtle">
+                  <span className="block truncate font-sans text-[11px] leading-tight tabular-nums text-fg-subtle">
                     {progressLabel}
                   </span>
                 )
@@ -1226,7 +1226,7 @@ function ChatPageBar({ ref, bookTitle, onBack }: { ref: Ref<HTMLDivElement>; boo
       </div>
       <div className="min-w-0 flex-1 px-2 text-center">
         <Body className="truncate text-[15px] font-semibold leading-tight text-fg">{t("chat")}</Body>
-        <span className="mt-0.5 block truncate font-sans text-[11px] leading-none text-fg-subtle">{bookTitle}</span>
+        <span className="block truncate font-sans text-[11px] leading-tight text-fg-subtle">{bookTitle}</span>
       </div>
       {/* As wide as the way back, so that the title stays centered. */}
       <div aria-hidden="true" className="w-9 shrink-0" />

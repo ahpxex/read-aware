@@ -17,6 +17,9 @@ type DisplayProps<T extends ElementType = "h1"> = {
 export function Display<T extends ElementType = "h1">({ as, size = "7xl", className, ...props }: DisplayProps<T>) {
   const Tag = (as || "h1") as ElementType;
   return (
-    <Tag className={cn("font-serif leading-display tracking-tight text-fg", sizeClasses[size], className)} {...props} />
+    <Tag
+      className={cn("text-balance font-serif leading-display tracking-tight text-fg", sizeClasses[size], className)}
+      {...props}
+    />
   );
 }

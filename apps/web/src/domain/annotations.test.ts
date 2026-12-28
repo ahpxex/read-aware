@@ -3,7 +3,7 @@ import { AppError } from "@read-aware/core";
 import type { PluginDisposable, PluginPermission } from "@read-aware/plugin-types";
 import * as db from "../features/annotations/lib/annotation-db";
 import * as mutations from "../features/annotations/lib/annotation-mutations";
-import type { Ask, Highlight } from "../features/annotations/lib/annotation-types";
+import type { Ask, Highlight, Observed } from "../features/annotations/lib/annotation-types";
 import { createAnnotationsPort } from "../features/ai/agent/ports/annotations-port";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import { createAnnotationsDomain } from "./annotations";
@@ -27,13 +27,14 @@ const ask: Ask = {
   createdAt: "2026-09-09T00:00:00Z",
   updatedAt: "2026-09-09T00:00:00Z",
 };
-const highlight: Highlight = {
+const highlight: Observed<Highlight> = {
   ...ask,
   id: "highlight",
   type: "highlight",
   color: "blue",
   style: "underline",
   updatedAt: ask.createdAt,
+  revision: "ann1:test",
 };
 function plugin(permission?: PluginPermission, extra: PluginPermission[] = []) {
   const disposables: PluginDisposable[] = [];

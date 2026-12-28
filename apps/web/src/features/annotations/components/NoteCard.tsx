@@ -4,7 +4,7 @@ import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { Button, IconButton, Kbd, TextArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import type { Note } from "../lib/annotation-types";
+import type { Note, Observed } from "../lib/annotation-types";
 import { ExchangeEntry, type ThreadExchange } from "./ExchangeEntry";
 import { ThreadEntry } from "./ThreadEntry";
 
@@ -20,7 +20,7 @@ export type NoteCardTalk = {
 
 export type NoteCardProps = {
   /** The passage's notes, oldest first — a dated thread the draft adds to. */
-  notes: Note[];
+  notes: Observed<Note>[];
   /** What was talked over about the passage, shown in the thread by when it was said. */
   exchanges?: readonly ThreadExchange[];
   /** Without it the card only takes notes. */
@@ -38,8 +38,8 @@ export type NoteCardProps = {
   text: string;
   onTextChange: (text: string) => void;
   /** Edit one of the notes (null: back to writing a new one). */
-  onEdit: (note: Note | null) => void;
-  onDelete: (note: Note) => void;
+  onEdit: (note: Observed<Note> | null) => void;
+  onDelete: (note: Observed<Note>) => void;
   /** Save and close. Escape and the shortcut do the same: closing is saving. */
   onDone: () => void;
   isSaving?: boolean;

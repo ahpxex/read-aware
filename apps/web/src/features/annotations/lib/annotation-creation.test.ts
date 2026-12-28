@@ -3,7 +3,7 @@ import { AppError } from "@read-aware/core";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import * as events from "@/platform/domain-events";
 import { createHighlight } from "./annotation-db";
-import type { Highlight } from "./annotation-types";
+import type { Highlight, Observed } from "./annotation-types";
 
 let native: NativeShell;
 const cleanups: (() => void)[] = [];
@@ -54,7 +54,7 @@ test("native conflict never broadcasts; cancellation after commit still returns 
   await expect(create({ range })).rejects.toMatchObject({ code: "reader/stale-location" });
   expect(f.broadcast).not.toHaveBeenCalled();
   const controller = new AbortController();
-  const stored: Highlight = {
+  const stored: Observed<Highlight> = {
     id: "stored",
     bookId: "book",
     type: "highlight",
@@ -66,6 +66,7 @@ test("native conflict never broadcasts; cancellation after commit still returns 
     text: "Quote",
     color: "blue",
     style: "underline",
+    revision: `ann1:${"0".repeat(63)}1`,
   };
   native
     .answer("commit_events", () => {

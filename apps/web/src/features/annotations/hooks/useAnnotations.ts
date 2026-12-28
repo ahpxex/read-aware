@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { errorCode } from "@read-aware/core";
-import type { Annotation } from "../lib/annotation-types";
+import type { Observed } from "../lib/annotation-types";
 import { changeObservedAnnotation } from "../lib/native-annotation-mutations";
 import { observeAllAnnotations, observeBookAnnotations } from "@/domain/annotations";
 import { createLogger } from "@/platform/logger";
@@ -9,12 +9,12 @@ const log = createLogger("annotations");
 type Scope = { kind: "all" } | { kind: "book"; bookId: string };
 type Snapshot = {
   scopeKey: string | null;
-  annotations: Annotation[];
+  annotations: Observed[];
   isLoading: boolean;
   loadFailed: boolean;
   loadErrorCode?: string;
 };
-const empty = { annotations: [] as Annotation[], isLoading: false, loadFailed: false, loadErrorCode: undefined };
+const empty = { annotations: [] as Observed[], isLoading: false, loadFailed: false, loadErrorCode: undefined };
 
 export function useAnnotations(scope: Scope | null) {
   const kind = scope?.kind;

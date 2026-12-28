@@ -12,10 +12,12 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
-import type { Highlight } from "@/features/annotations";
+import { storeKeepsAnnotations, type StoredRow } from "@tests/helpers/annotation-store";
+import type { Highlight, Observed } from "@/features/annotations";
 import { DEFAULT_COLOR_KEY, getDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
 import { registerSelectionActionContribution } from "@/features/plugins/state/plugin-store";
 import type { LibraryBook } from "@/features/library";
+import { createReaderAnnotationMarks } from "../lib/observe-reader-annotations";
 import { useReaderTextActions } from "./useReaderTextActions";
 
 let app: AppDom;
@@ -33,7 +35,7 @@ afterEach(async () => {
 
 const dune: LibraryBook = { ...libraryBookRow("dune", { title: "Dune", author: "Frank Herbert" }), coverUrl: null };
 const at = "2026-12-20T10:00:00.000Z";
-const stored = (id: string, patch: Partial<Highlight> = {}): Highlight => ({
+const stored = (id: string, patch: Partial<Highlight> = {}): Observed<Highlight> => ({
   id,
   bookId: "dune",
   type: "highlight",
@@ -59,9 +61,32 @@ const unit = { text: "I must not fear.", cfiRange: "epubcfi(/6/4!/4/1)" };
 type Options = Parameters<typeof useReaderTextActions>[0];
 type Actions = ReturnType<typeof useReaderTextActions>;
 
-/** The actions of a reader with nothing chosen but what `options` gives. */
-async function reader(options: Partial<Options> = {}) {
+/** The marks an open book shows, `shown` read from the store; no page draws them here. */
+function openBook(shown: StoredRow[] = []) {
+  const quiet = async () => undefined;
+  const marks = createReaderAnnotationMarks(
+    "dune",
+    { addAnnotation: quiet, deleteAnnotation: quiet },
+    { current: [] },
+    { current: [] },
+    () => {},
+  );
+  void marks.show(shown);
+  return {
+    dispose: () => marks.lifetime.abort(),
+    created: (row: Parameters<typeof marks.created>[0]) => void marks.created(row),
+    changed: (row: Parameters<typeof marks.changed>[0]) => void marks.changed(row),
+    removed: (id: string) => void marks.removed(id),
+    highlight: marks.highlight,
+    highlightOn: marks.highlightOn,
+  };
+}
+
+/** The actions of a reader with nothing chosen but what `options` gives, in a book that shows `shown`. */
+async function reader(options: Partial<Options> = {}, shown: StoredRow[] = []) {
   const told: unknown[] = [];
+  const marks = openBook(shown);
+  const marksRef = { current: marks };
   let actions!: Actions;
   function Reader() {
     actions = useReaderTextActions({
@@ -72,7 +97,7 @@ async function reader(options: Partial<Options> = {}) {
       textUnitNavigator: { current: null, position: null },
       clearSelection: () => told.push("cleared"),
       currentChapterHrefRef: { current: "one.xhtml" },
-      onMarkSaved: (mark) => told.push(["saved", mark.id]),
+      marksRef,
       ...options,
     });
     return <p>{actions.noteEditor.isOpen ? `Noting: ${actions.noteEditor.target?.text}` : "No note open"}</p>;
@@ -80,41 +105,112 @@ async function reader(options: Partial<Options> = {}) {
   await app.render(<Reader />);
   return {
     told,
+    marks,
     run: (action: (actions: Actions) => unknown) =>
       act(async () => {
         await action(actions);
       }),
   };
 }
-function committed() {
-  const commits = app.native.callsTo("commit_events") as Array<{ events: Array<{ type: string; payload: unknown }> }>;
-  return commits.flatMap((commit) => commit.events.map((event) => [event.type, event.payload]));
-}
-/** The store takes a new mark and reads it back. */
-const storeTakesMarks = () =>
-  app.native.answer("commit_events", { appended: 1, applied: 1 }).answer("annotation_get", ({ id }: { id: string }) => {
-    // Read back on its own, a mark comes without the token its list read gives.
-    const { revision: _, ...mark } = stored(id);
-    return mark;
-  });
+/** The mark a row holds, for comparing. */
+const looks = ({ id, style, color }: Highlight) => ({ id, style, color });
 const asked = () => getDefaultStore().get(askAiRequestAtom);
 const noteOpen = () => app.screen.queryByText(/^Noting:/)?.textContent ?? null;
 
-test("a selection is marked in the reader's last color, drawn at once, and let go", async () => {
-  storeTakesMarks();
-  const { told, run } = await reader({ selection });
+test("a selection is marked in the reader's last color, shown at once, and let go", async () => {
+  const store = storeKeepsAnnotations(app.native);
+  const { told, marks, run } = await reader({ selection });
   await run((actions) => actions.handleHighlight());
+  expect(store.committed).toEqual([
+    {
+      type: "highlight.created",
+      payload: expect.objectContaining({
+        bookId: "dune",
+        anchor: selection.cfiRange,
+        chapterHref: "one.xhtml",
+        text: selection.text,
+        color: "green",
+        style: "highlight",
+      }),
+    },
+  ]);
+  expect(marks.highlightOn(selection.cfiRange)).toEqual(store.rows()[0] as Observed<Highlight>);
+  expect(told).toEqual(["cleared"]);
+});
+
+test("words already marked keep their one mark, restyled", async () => {
+  const store = storeKeepsAnnotations(app.native);
+  const { told, run } = await reader({ selection });
+  // A double press, then the other style: the selection is still there until the store answers.
+  await run((actions) => Promise.all([actions.handleHighlight(), actions.handleHighlight()]));
   await run((actions) => actions.handleUnderline());
-  const passage = { bookId: "dune", anchor: selection.cfiRange, chapterHref: "one.xhtml", text: selection.text };
-  await eventually(() =>
-    expect(committed()).toEqual([
-      ["highlight.created", expect.objectContaining({ ...passage, color: "green", style: "highlight" })],
-      ["highlight.created", expect.objectContaining({ ...passage, color: "green", style: "underline" })],
+  expect(store.rows()).toHaveLength(1);
+  expect(store.rows()[0]).toMatchObject({ style: "underline", color: "green" });
+  expect(store.committed.map(({ type }) => type)).toEqual(["highlight.created", "highlight.recolored"]);
+  expect(told).toEqual(["cleared", "cleared", "cleared"]);
+});
+
+test("the note card's row marks, restyles, recolors and clears a passage, each press from the one before", async () => {
+  const store = storeKeepsAnnotations(app.native);
+  const { marks, run } = await reader();
+  const passage = { text: selection.text, cfiRange: selection.cfiRange, chapterHref: "one.xhtml" };
+  // One after another, as fast as the presses come: none waits for the store.
+  await run((actions) =>
+    Promise.all([
+      actions.markPassage(passage, { style: "underline" }),
+      actions.markPassage(passage, { color: "blue" }),
+      actions.markPassage(passage, { style: "highlight" }),
+      actions.markPassage(passage, { color: "pink" }),
     ]),
   );
-  await eventually(() =>
-    expect(told).toEqual([["saved", expect.any(String)], "cleared", ["saved", expect.any(String)], "cleared"]),
+  expect(app.screen.queryByRole("status") === null).toBe(true);
+  expect(store.rows()).toHaveLength(1);
+  expect(store.rows()[0]).toMatchObject({ style: "highlight", color: "pink" });
+  expect(marks.highlightOn(passage.cfiRange)).toEqual(store.rows()[0] as Observed<Highlight>);
+  expect(getDefaultMarkColor()).toBe("pink");
+  // What is chosen already writes nothing.
+  const writes = store.committed.length;
+  await run((actions) => actions.markPassage(passage, { style: "highlight" }));
+  await run((actions) => actions.markPassage(passage, { color: "pink" }));
+  expect(store.committed).toHaveLength(writes);
+
+  await run((actions) =>
+    Promise.all([actions.removePassageMark(passage.cfiRange), actions.removePassageMark(passage.cfiRange)]),
   );
+  expect(store.rows()).toEqual([]);
+  expect(marks.highlightOn(passage.cfiRange)).toBeNull();
+  await run((actions) => actions.markPassage(passage, { style: "underline" }));
+  expect(store.rows()[0]).toMatchObject({ style: "underline", color: "pink" });
+  expect(app.screen.queryByRole("status") === null).toBe(true);
+});
+
+test("a note just written, or just edited, can be edited again at once", async () => {
+  const store = storeKeepsAnnotations(app.native);
+  const written: StoredRow[] = [];
+  const shown = openBook();
+  const marksRef = {
+    current: {
+      ...shown,
+      created: (row: StoredRow) => void written.push(row),
+      changed: (row: StoredRow) => void written.push(row),
+    } as typeof shown,
+  };
+  const { run } = await reader({ marksRef, selection });
+  await run((actions) => actions.handleAddNote());
+  await run((actions) => actions.noteEditor.setText("one"));
+  await run((actions) => actions.noteEditor.done());
+  for (const text of ["two", "three"]) {
+    await run((actions) => actions.handleAddNote());
+    const note = written.at(-1)!;
+    if (note.type !== "note") throw new Error("the note was not shown");
+    await run((actions) => actions.noteEditor.edit(note));
+    await run((actions) => actions.noteEditor.setText(text));
+    await run((actions) => actions.noteEditor.done());
+    expect(noteOpen()).toBeNull();
+  }
+  expect(app.screen.queryByRole("status") === null).toBe(true);
+  expect(store.rows()).toEqual([expect.objectContaining({ type: "note", content: "three" })]);
+  expect(written.at(-1)).toEqual(store.rows()[0]!);
 });
 
 test("a mark the store refuses keeps the selection, and says why", async () => {
@@ -192,13 +288,16 @@ test("with nothing selected, tapped or being read, no action does anything", asy
 });
 
 test("the unit being read is marked as it stands", async () => {
-  storeTakesMarks();
-  const { told, run } = await reader({ textUnitNavigator: { current: unit, position: null } });
+  const store = storeKeepsAnnotations(app.native);
+  const { marks, run } = await reader({ textUnitNavigator: { current: unit, position: null } });
   await run((actions) => actions.handleNavigatorMark("underline"));
-  expect(committed()).toEqual([
-    ["highlight.created", expect.objectContaining({ text: unit.text, anchor: unit.cfiRange, style: "underline" })],
+  expect(store.committed).toEqual([
+    {
+      type: "highlight.created",
+      payload: expect.objectContaining({ text: unit.text, anchor: unit.cfiRange, style: "underline" }),
+    },
   ]);
-  expect(told).toEqual([["saved", expect.any(String)]]);
+  expect(marks.highlightOn(unit.cfiRange)).toMatchObject({ style: "underline" });
 });
 
 test("while a removed book is not kept, marks and notes wait and say why", async () => {
@@ -243,27 +342,28 @@ test("looking a word up runs the dictionary plugin on the passage, with the word
 });
 
 test("a tapped mark takes a new color, which new marks then use, and can be removed", async () => {
-  app.native.answer("annotations_commit", { atomic: true, changes: [{ annotationId: "h1", revision: null }] });
-  const { told, run } = await reader({
-    activeAnnotation: { highlight: stored("h1"), anchorRect: selection.anchorRect },
-  });
-  const changes = () =>
-    (app.native.callsTo("annotations_commit") as Array<{ events: Array<{ type: string; payload: unknown }> }>).flatMap(
-      ({ events }) => events.map(({ type, payload }) => [type, payload]),
-    );
+  const store = storeKeepsAnnotations(app.native, [stored("h1", { style: "underline" })]);
+  const { told, marks, run } = await reader(
+    { activeAnnotation: { highlight: stored("h1"), anchorRect: selection.anchorRect } },
+    store.rows(),
+  );
   await run((actions) => actions.handleRecolorAnnotation("pink"));
   expect(getDefaultMarkColor()).toBe("pink");
-  expect(changes()).toEqual([["highlight.recolored", { highlightId: "h1", color: "pink" }]]);
+  expect(store.committed).toEqual([{ type: "highlight.recolored", payload: { highlightId: "h1", color: "pink" } }]);
+  expect(looks(marks.highlight("h1")!)).toEqual({ id: "h1", style: "underline", color: "pink" });
   expect(told).toEqual([["active", null]]);
   await run((actions) => actions.handleRemoveAnnotation());
-  expect(changes().at(-1)).toEqual(["highlight.removed", { highlightId: "h1" }]);
+  expect(store.rows()).toEqual([]);
+  expect(marks.highlight("h1")).toBeNull();
 });
 
-test("a change to a mark the store refuses closes its menu and says why", async () => {
-  app.native.fail("annotations_commit", "annotations/conflict", "revision mismatch");
-  const { told, run } = await reader({
-    activeAnnotation: { highlight: stored("h1"), anchorRect: selection.anchorRect },
-  });
+test("a change to a mark another device changed first is refused, closes its menu and says why", async () => {
+  storeKeepsAnnotations(app.native, [stored("h1", { color: "blue" })]);
+  const { told, marks, run } = await reader(
+    { activeAnnotation: { highlight: stored("h1"), anchorRect: selection.anchorRect } },
+    // The page still shows it as it was before that.
+    [{ ...stored("h1"), revision: `ann1:${"f".repeat(64)}` }],
+  );
   await run((actions) => actions.handleRecolorAnnotation("pink"));
   expect((await app.screen.findByRole("status")).textContent).toContain("Couldn't update the highlight");
   await run((actions) => actions.handleRemoveAnnotation());
@@ -272,6 +372,7 @@ test("a change to a mark the store refuses closes its menu and says why", async 
       true,
     ),
   );
+  expect(marks.highlight("h1")).not.toBeNull();
   expect(told).toEqual([
     ["active", null],
     ["active", null],

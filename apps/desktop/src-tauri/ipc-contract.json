@@ -8263,7 +8263,7 @@
       "result": {
         "anyOf": [
           {
-            "$ref": "#/$defs/results/Annotation"
+            "$ref": "#/$defs/results/ObservedAnnotation"
           },
           {
             "type": "null"

@@ -9,7 +9,7 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { Bookmark } from "@read-aware/core";
-import type { Note } from "@/features/annotations";
+import type { Note, Observed } from "@/features/annotations";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { useBookAnnotations } from "@/features/annotations/hooks/useBookAnnotations";
 import { seedLocalKV } from "@tests/helpers/local-kv";
@@ -45,7 +45,7 @@ const sietch: Bookmark = {
   updatedAt: "2026-12-20T10:00:00.000Z",
 };
 
-const stillsuit: Note = {
+const stillsuit: Observed<Note> = {
   id: "n-stillsuit",
   bookId: "book-dune",
   type: "note",

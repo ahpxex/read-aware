@@ -91,8 +91,8 @@ import { ReaderSelectionHighlight } from "./ReaderSelectionHighlight";
 import { ReaderSelectionMenu } from "./ReaderSelectionMenu";
 import { ReaderCompletionScreen } from "./ReaderCompletionScreen";
 import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
-import type { Note, Highlight } from "@/features/annotations/lib/annotation-types";
-import { observeReaderAnnotations, type ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
+import type { Highlight, Note, Observed } from "@/features/annotations/lib/annotation-types";
+import { markOn, observeReaderAnnotations, type ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
 import { hasCoarsePointer, isIOS, isMobileOS, suppressNativeContextMenu } from "@/platform/environment";
 import { localKV } from "@/platform/local-store";
 import { ReaderHoldMenu } from "./ReaderHoldMenu";
@@ -110,7 +110,6 @@ import { useReaderTypography } from "../hooks/useReaderTypography";
 import { useFixedLayoutZoom } from "../hooks/useFixedLayoutZoom";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
 import { ReaderNoteCard } from "./ReaderNoteCard";
-import { getDefaultMarkColor } from "@/features/annotations";
 import { useReaderEngineLoadSource } from "../hooks/useReaderEngineLoadSource";
 import { useReaderPagination } from "../hooks/useReaderPagination";
 import { setRendererAtRest, useReaderRest } from "../hooks/useReaderRest";
@@ -423,14 +422,14 @@ export function FoliateReaderView({
   const shellTapRef = useRef<ShellTap | null>(null);
   if (shellTapRef.current == null) shellTapRef.current = createShellTap();
   const shellTap = shellTapRef.current;
-  const highlightsRef = useRef<Highlight[]>([]);
-  const notesRef = useRef<Note[]>([]);
+  const highlightsRef = useRef<Observed<Highlight>[]>([]);
+  const notesRef = useRef<Observed<Note>[]>([]);
   // The same notes and marks as state, for the note card (a passage's notes and its mark).
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [marks, setMarks] = useState<Highlight[]>([]);
+  const [notes, setNotes] = useState<Observed<Note>[]>([]);
+  const [marks, setMarks] = useState<Observed<Highlight>[]>([]);
   // The passages the reader talked over with the AI draw the note line too.
   const askedRef = useRef<AskedPassage[]>([]);
-  // The open session's stored marks; the reader's own saves are drawn through it.
+  // The open session's stored marks; what the reader does to them goes through it.
   const annotationMarksRef = useRef<ReaderAnnotationMarks | null>(null);
   // New one-click marks use this colour; recoloring a mark updates it (persisted).
   const isFixedLayoutRef = useRef(false);
@@ -1242,7 +1241,7 @@ export function FoliateReaderView({
     pluginInputForSource,
     systemTextPassageFor,
     noteEditor,
-    setPassageMark,
+    markPassage,
     removePassageMark,
   } = useReaderTextActions({
     selectedBook,
@@ -1252,7 +1251,7 @@ export function FoliateReaderView({
     textUnitNavigator,
     clearSelection,
     currentChapterHrefRef,
-    onMarkSaved: (highlight) => annotationMarksRef.current?.adopt(highlight),
+    marksRef: annotationMarksRef,
     marksPaused,
   });
   // A note held by the book's removal: leaving the book shows it instead (ReaderWorkspace).
@@ -1293,10 +1292,10 @@ export function FoliateReaderView({
     return notes.filter((note) => note.cfiRange === cfi).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }, [notes, noteEditor.target?.cfiRange]);
   const noteDoneShortcut = useMemo(() => (isMobileOS() ? null : chordToTokens({ key: "Enter", mod: true })), []);
-  // The passage's mark, as the page draws it: the first mark on its range.
+  // The passage's mark, as the page draws it.
   const passageMark = useMemo(() => {
     const cfi = noteEditor.target?.cfiRange;
-    return cfi ? (marks.find((mark) => mark.cfiRange === cfi) ?? null) : null;
+    return cfi ? markOn(marks, cfi) : null;
   }, [marks, noteEditor.target?.cfiRange]);
   // Selecting another passage closes the card (saving), as it does the mark menu.
   const noteCardCfi = noteEditor.target?.cfiRange ?? null;
@@ -1750,7 +1749,7 @@ export function FoliateReaderView({
       }
       if (shortcut === "selection-underline") {
         event.preventDefault();
-        handleUnderline();
+        void handleUnderline();
         return;
       }
       if (shortcut === "selection-add-note") {
@@ -3030,7 +3029,9 @@ export function FoliateReaderView({
         onHighlight={() => {
           void handleHighlight();
         }}
-        onUnderline={handleUnderline}
+        onUnderline={() => {
+          void handleUnderline();
+        }}
         onAddNote={handleAddNote}
         onAskAI={handleAskAI}
         marksPaused={marksPaused}
@@ -3233,12 +3234,11 @@ export function FoliateReaderView({
             !noteEditor.held && noteEditor.target?.cfiRange
               ? {
                   mark: passageMark,
-                  defaultColor: getDefaultMarkColor(),
-                  onMark: (style, color) => {
-                    if (noteEditor.target) void setPassageMark(noteEditor.target, passageMark, style, color);
+                  onMark: (change) => {
+                    if (noteEditor.target) void markPassage(noteEditor.target, change);
                   },
                   onRemove: () => {
-                    if (passageMark) void removePassageMark(passageMark);
+                    if (noteEditor.target?.cfiRange) void removePassageMark(noteEditor.target.cfiRange);
                   },
                 }
               : null

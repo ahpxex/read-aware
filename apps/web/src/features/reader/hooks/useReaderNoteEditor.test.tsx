@@ -5,10 +5,13 @@ import { createRoot } from "react-dom/client";
 import { AppError } from "@read-aware/core";
 import * as mutations from "@/features/annotations/lib/native-annotation-mutations";
 import * as annotationDb from "@/features/annotations/lib/annotation-db";
-import type { Note } from "@/features/annotations/lib/annotation-types";
+import type { Note, Observed } from "@/features/annotations/lib/annotation-types";
 import { useReaderNoteEditor } from "./useReaderNoteEditor";
 
 type State = ReturnType<typeof useReaderNoteEditor>;
+
+/** No book open to show what is written; that is the reader's to check. */
+const noMarks = { current: null };
 
 /** Mount the hook in a jsdom root; `run` drives it and the root is torn down after. */
 async function withHook(
@@ -37,6 +40,7 @@ async function withHook(
       (error, action) => {
         errors.push([error, action]);
       },
+      noMarks,
     );
     return null;
   }
@@ -60,7 +64,7 @@ async function withHook(
   }
 }
 
-const note = (overrides: Partial<Note> = {}): Note => ({
+const note = (overrides: Partial<Observed<Note>> = {}): Observed<Note> => ({
   id: "note",
   bookId: "book",
   type: "note",
@@ -107,8 +111,8 @@ test("an edit pins its token, preserves conflicts, joins one save and isolates r
       let release!: () => void;
       write.mockImplementation(
         () =>
-          new Promise<void>((resolve) => {
-            release = resolve;
+          new Promise<null>((resolve) => {
+            release = () => resolve(null);
           }),
       );
       await act(async () => {
@@ -162,7 +166,7 @@ test("an edit pins its token, preserves conflicts, joins one save and isolates r
 
 test("closing saves: a new note is written once, an empty or unchanged draft writes nothing", async () => {
   const create = spyOn(annotationDb, "createNote").mockResolvedValue(note({ id: "created" }));
-  const write = spyOn(mutations, "changeObservedAnnotation").mockResolvedValue(undefined);
+  const write = spyOn(mutations, "changeObservedAnnotation").mockResolvedValue(null);
   try {
     await withHook(async ({ state, clears }) => {
       await act(async () => {
@@ -218,7 +222,7 @@ test("closing saves: a new note is written once, an empty or unchanged draft wri
 
 test("appending: saving one note leaves the card open for the next, and moving on saves first", async () => {
   const create = spyOn(annotationDb, "createNote").mockResolvedValue(note({ id: "created" }));
-  const write = spyOn(mutations, "changeObservedAnnotation").mockResolvedValue(undefined);
+  const write = spyOn(mutations, "changeObservedAnnotation").mockResolvedValue(null);
   try {
     await withHook(async ({ state }) => {
       await act(async () => {

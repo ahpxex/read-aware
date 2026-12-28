@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { AppError } from "@read-aware/core";
-import type { Note } from "@/features/annotations/lib/annotation-types";
+import type { Note, Observed } from "@/features/annotations/lib/annotation-types";
 import { createNote } from "@/features/annotations/lib/annotation-db";
 import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
+import type { ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
 import type { ActionTarget } from "../lib/reader-types";
 import type { SelectionOverlayRect } from "@/features/selection";
 
@@ -12,7 +13,7 @@ import type { SelectionOverlayRect } from "@/features/selection";
  * observation updates never rebase it or discard the user's text, so a save
  * carries the original revision and a concurrent writer surfaces as a conflict.
  */
-type Draft = { base: Note | null; text: string };
+type Draft = { base: Observed<Note> | null; text: string };
 type Card = { owner: number; bookId: string; target: ActionTarget; anchorRect: SelectionOverlayRect | null };
 
 const emptyDraft: Draft = { base: null, text: "" };
@@ -25,10 +26,20 @@ function pending(draft: Draft): boolean {
   return text.length > 0 && draft.text !== draft.base.content;
 }
 
-/** Write `draft` on the passage `card` holds: a new note, or an edit of the note it began from. */
-async function writeDraft(card: Card, draft: Draft): Promise<void> {
-  if (draft.base) await changeObservedAnnotation(draft.base, { op: "updateNote", body: draft.text });
-  else await createNote(card.bookId, card.target.cfiRange, card.target.chapterHref, card.target.text, draft.text);
+/**
+ * Write `draft` on the passage `card` holds: a new note, or an edit of the note
+ * it began from. The book's `marks` have it at once, so it can be edited again
+ * before the book's annotations are read anew.
+ */
+async function writeDraft(card: Card, draft: Draft, marks: ReaderAnnotationMarks | null): Promise<void> {
+  if (draft.base) {
+    const now = await changeObservedAnnotation(draft.base, { op: "updateNote", body: draft.text });
+    if (now) marks?.changed(now);
+    return;
+  }
+  const { cfiRange, chapterHref, text } = card.target;
+  const note = await createNote(card.bookId, cfiRange, chapterHref, text, draft.text);
+  marks?.created(note);
 }
 
 /**
@@ -50,6 +61,7 @@ export function useReaderNoteEditor(
   bookId: string | undefined,
   clearSelection: () => void,
   report: (error: unknown, action: "save" | "delete") => void,
+  marksRef: RefObject<ReaderAnnotationMarks | null>,
   held = false,
 ) {
   const [card, setCard] = useState<Card | null>(null);
@@ -90,10 +102,10 @@ export function useReaderNoteEditor(
           new AppError("library/book-not-found", "The note's book was removed before it was saved"),
           "save",
         );
-      else writeDraft(card, draft).catch((error: unknown) => reportRef.current(error, "save"));
+      else writeDraft(card, draft, marksRef.current).catch((error: unknown) => reportRef.current(error, "save"));
     }
     generation.current++;
-  }, []);
+  }, [marksRef]);
 
   useEffect(() => {
     generation.current++;
@@ -117,7 +129,7 @@ export function useReaderNoteEditor(
     setIsSaving(true);
     const done = (async () => {
       try {
-        await writeDraft(current, snapshot);
+        await writeDraft(current, snapshot, marksRef.current);
         // Written: the next draft on this card starts as a new note.
         if (generation.current === owner && draftRef.current === snapshot) setDraft(emptyDraft);
         return true;
@@ -134,7 +146,7 @@ export function useReaderNoteEditor(
     })();
     inFlight.current = { owner, done };
     return done;
-  }, [bookId, report, setDraft]);
+  }, [bookId, marksRef, report, setDraft]);
 
   const close = useCallback(() => {
     generation.current++;
@@ -158,7 +170,7 @@ export function useReaderNoteEditor(
    * its notes. An open card is saved first; if that fails it stays open.
    */
   const open = useCallback(
-    async (target: ActionTarget, anchorRect: SelectionOverlayRect | null, edit: Note | null = null) => {
+    async (target: ActionTarget, anchorRect: SelectionOverlayRect | null, edit: Observed<Note> | null = null) => {
       if (!bookId || (edit && edit.bookId !== bookId)) return;
       if (cardRef.current && !(await commit())) return;
       generation.current++;
@@ -172,7 +184,7 @@ export function useReaderNoteEditor(
 
   /** Edit one of the passage's notes (or, with null, go back to a new one); the current draft is saved first. */
   const edit = useCallback(
-    async (note: Note | null) => {
+    async (note: Observed<Note> | null) => {
       if (!cardRef.current || draftRef.current.base?.id === note?.id) return;
       if (!(await commit())) return;
       setDraft(note ? { base: structuredClone(note), text: note.content } : emptyDraft);
@@ -184,16 +196,18 @@ export function useReaderNoteEditor(
 
   /** Delete one of the passage's notes. Deleting the note being edited drops that edit. */
   const remove = useCallback(
-    async (note: Note) => {
+    async (note: Observed<Note>) => {
       const owner = cardRef.current?.owner;
+      const marks = marksRef.current;
       try {
         await changeObservedAnnotation(note, { op: "remove" });
+        marks?.removed(note.id);
         if (cardRef.current?.owner === owner && draftRef.current.base?.id === note.id) setDraft(emptyDraft);
       } catch (error) {
         report(error, "delete");
       }
     },
-    [report, setDraft],
+    [marksRef, report, setDraft],
   );
 
   const current = card?.bookId === bookId ? card : null;

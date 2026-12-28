@@ -4,15 +4,12 @@ import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { HIGHLIGHT_COLORS, MARK_COLORS, type Highlight } from "@/features/annotations";
-
-type MarkStyle = NonNullable<Highlight["style"]>;
+import type { MarkChange, MarkStyle } from "../lib/reader-types";
 
 type ReaderPassageMarksProps = {
   /** The passage's mark, if it has one. */
   mark: Highlight | null;
-  /** The color a new mark takes when only a style is chosen. */
-  defaultColor: Highlight["color"];
-  onMark: (style: MarkStyle, color: Highlight["color"]) => void;
+  onMark: (change: MarkChange) => void;
   onRemove: () => void;
   className?: string;
 };
@@ -22,16 +19,15 @@ type ReaderPassageMarksProps = {
  * its color. Choosing either marks an unmarked passage; with a mark, they
  * restyle or recolor it, and the eraser removes it (the notes stay).
  */
-export function ReaderPassageMarks({ mark, defaultColor, onMark, onRemove, className }: ReaderPassageMarksProps) {
+export function ReaderPassageMarks({ mark, onMark, onRemove, className }: ReaderPassageMarksProps) {
   const { t } = useTranslation("reader");
   const style: MarkStyle | null = mark ? (mark.style ?? "highlight") : null;
-  const color = mark?.color ?? defaultColor;
   const styleButton = (value: MarkStyle, label: string, icon: ReactNode) => (
     <IconButton
       size="sm"
       label={label}
       aria-pressed={style === value}
-      onClick={() => onMark(value, color)}
+      onClick={() => onMark({ style: value })}
       className={cn(style === value ? "bg-fg/10 text-fg" : "text-fg-muted hover:text-fg")}
       icon={icon}
     />
@@ -49,7 +45,7 @@ export function ReaderPassageMarks({ mark, defaultColor, onMark, onRemove, class
             type="button"
             aria-label={t("recolor", { color: t(`colors.${value}`) })}
             aria-pressed={!!mark && value === mark.color}
-            onClick={() => onMark(style ?? "highlight", value)}
+            onClick={() => onMark({ color: value })}
             className="flex h-7 w-7 touch-target items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
           >
             <span

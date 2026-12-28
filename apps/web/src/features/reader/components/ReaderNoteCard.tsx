@@ -6,7 +6,7 @@ import { usePassageTalk } from "@/features/ai";
 import { useScreenKeyboard } from "@/features/navigation";
 import { useAnchoredMenuPosition } from "@/features/selection";
 import type { SelectionOverlayRect } from "@/features/selection";
-import type { ActionTarget } from "../lib/reader-types";
+import type { ActionTarget, MarkChange } from "../lib/reader-types";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";
 import { ReaderSheet } from "./ReaderSheet";
 
@@ -29,8 +29,7 @@ type PassageNotesProps = Pick<
   /** The passage's mark controls; null where the passage cannot be marked (no anchor). */
   marks: {
     mark: Highlight | null;
-    defaultColor: Highlight["color"];
-    onMark: (style: NonNullable<Highlight["style"]>, color: Highlight["color"]) => void;
+    onMark: (change: MarkChange) => void;
     onRemove: () => void;
   } | null;
   /** Show the book's chat with the passage in it, which explains how to connect an AI. */

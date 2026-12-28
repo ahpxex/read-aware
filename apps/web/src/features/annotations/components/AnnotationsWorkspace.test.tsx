@@ -15,7 +15,7 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import type { LibraryBook } from "@/features/library";
 import { AppHeader } from "@/features/navigation/components/AppHeader";
-import type { Highlight } from "../lib/annotation-types";
+import type { Highlight, Observed } from "../lib/annotation-types";
 import { useAnnotationsHeaderSearch } from "../hooks/useAnnotationsHeaderSearch";
 import {
   annotationsSearchOpenAtom,
@@ -46,7 +46,7 @@ const books = [{ id: "walden", title: "Walden", author: "Henry David Thoreau", c
 
 const revisionOf = (id: string) => `ann1:${id.charCodeAt(1).toString(16).padStart(64, "0")}`;
 
-function highlight(id: string, text: string): Highlight {
+function highlight(id: string, text: string): Observed<Highlight> {
   return {
     id,
     bookId: "walden",

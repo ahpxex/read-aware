@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { observeBookAnnotations } from "@/domain/annotations";
-import type { Annotation, Highlight, Note } from "@/features/annotations/lib/annotation-types";
+import type { Highlight, Note, Observed } from "@/features/annotations/lib/annotation-types";
 import { observeConversationNotes, type ConversationNote } from "@/features/ai";
 import { createLogger } from "@/platform/logger";
 import type { FoliateView } from "./foliate-engine";
@@ -8,13 +8,30 @@ import { reconcileAnnotationMarks, type AskedPassage, type ReaderMarkItem } from
 
 const log = createLogger("reader-annotations");
 
+/**
+ * The marks and notes one reader session shows, and what its reader just did to
+ * them. A write is shown as soon as the store has taken it, without waiting for
+ * the observer to read the whole book again, and the next change starts from
+ * it. The observer stays the authority: its next snapshot finds the same rows,
+ * or corrects them.
+ */
 export type ReaderAnnotationMarks = {
   dispose(): void;
-  /** Show a row the store returned for this reader's own write without waiting
-   *  for the observer to re-read the whole book. The observer stays the
-   *  authority: its next snapshot finds the mark already drawn, or removes it. */
-  adopt(annotation: Annotation): void;
+  /** A row the reader made. One the observer has listed meanwhile stays as listed. */
+  created(annotation: Observed): void;
+  /** A row the reader changed, as the store now holds it. */
+  changed(annotation: Observed): void;
+  removed(id: string): void;
+  /** The mark as it stands, if it still exists. */
+  highlight(id: string): Observed<Highlight> | null;
+  /** The mark on exactly this passage, as the page draws it: the first on its range. */
+  highlightOn(cfiRange: string): Observed<Highlight> | null;
 };
+
+/** The first mark on a passage is the one the page draws, and the one its controls act on. */
+export function markOn(marks: readonly Observed<Highlight>[], cfiRange: string): Observed<Highlight> | null {
+  return marks.find((mark) => mark.cfiRange === cfiRange) ?? null;
+}
 
 /** The passages a book's questions were asked about, as the page draws them. */
 export function askedPassages(notes: readonly ConversationNote[]): AskedPassage[] {
@@ -35,7 +52,7 @@ export function askedPassages(notes: readonly ConversationNote[]): AskedPassage[
 
 /**
  * The marks one reader session shows for a book: each snapshot of its
- * annotations, an adopted stored row, or a reading of its questions replaces
+ * annotations, a write of the reader's own, or a reading of its questions replaces
  * the session's lists and repaints only what changed. Repaints run one after
  * another, each from what the last one drew, so two sources changing at once
  * never leave a mark the newer state does not have.
@@ -43,9 +60,9 @@ export function askedPassages(notes: readonly ConversationNote[]): AskedPassage[
 export function createReaderAnnotationMarks(
   bookId: string,
   view: Pick<FoliateView, "addAnnotation" | "deleteAnnotation">,
-  highlights: RefObject<Highlight[]>,
-  notes: RefObject<Note[]>,
-  changed: (highlights: Highlight[], notes: Note[]) => void,
+  highlights: RefObject<Observed<Highlight>[]>,
+  notes: RefObject<Observed<Note>[]>,
+  changed: (highlights: Observed<Highlight>[], notes: Observed<Note>[]) => void,
   asked: RefObject<AskedPassage[]> = { current: [] },
 ) {
   const lifetime = new AbortController();
@@ -63,9 +80,15 @@ export function createReaderAnnotationMarks(
     });
     return painting;
   };
-  const show = (items: Annotation[]) => {
-    highlights.current = items.filter((item): item is Highlight => item.type === "highlight");
-    notes.current = items.filter((item): item is Note => item.type === "note");
+  // The session's own copy: a change still on its way when the book is left
+  // finds the rows it began with, not the next book's.
+  let rows: readonly Observed[] = [];
+  const isHighlight = (item: Observed): item is Observed<Highlight> => item.type === "highlight";
+  const show = (items: readonly Observed[]) => {
+    rows = items;
+    if (lifetime.signal.aborted) return Promise.resolve();
+    highlights.current = items.filter(isHighlight);
+    notes.current = items.filter((item): item is Observed<Note> => item.type === "note");
     changed(highlights.current, notes.current);
     return repaint();
   };
@@ -76,12 +99,14 @@ export function createReaderAnnotationMarks(
       asked.current = passages;
       return repaint();
     },
-    adopt: (annotation: Annotation) => {
-      if (lifetime.signal.aborted || annotation.bookId !== bookId) return Promise.resolve();
-      if (annotation.type !== "highlight" && annotation.type !== "note") return Promise.resolve();
-      const current = [...highlights.current, ...notes.current];
-      return show([annotation, ...current.filter((item) => item.id !== annotation.id)]);
-    },
+    created: (annotation: Observed) =>
+      annotation.bookId !== bookId || rows.some(({ id }) => id === annotation.id)
+        ? Promise.resolve()
+        : show([annotation, ...rows]),
+    changed: (annotation: Observed) => show(rows.map((row) => (row.id === annotation.id ? annotation : row))),
+    removed: (id: string) => show(rows.filter((row) => row.id !== id)),
+    highlight: (id: string) => rows.filter(isHighlight).find((row) => row.id === id) ?? null,
+    highlightOn: (cfiRange: string) => markOn(rows.filter(isHighlight), cfiRange),
     lifetime,
   };
 }
@@ -89,15 +114,16 @@ export function createReaderAnnotationMarks(
 export function observeReaderAnnotations(
   bookId: string,
   view: FoliateView,
-  highlights: RefObject<Highlight[]>,
-  notes: RefObject<Note[]>,
-  changed: (highlights: Highlight[], notes: Note[]) => void,
+  highlights: RefObject<Observed<Highlight>[]>,
+  notes: RefObject<Observed<Note>[]>,
+  changed: (highlights: Observed<Highlight>[], notes: Observed<Note>[]) => void,
   asked: RefObject<AskedPassage[]>,
 ): ReaderAnnotationMarks {
   const marks = createReaderAnnotationMarks(bookId, view, highlights, notes, changed, asked);
   const stop = observeBookAnnotations(
     bookId,
-    (event) => marks.show(event.status === "ready" ? event.result : []),
+    // A failed read is logged and tried again; the page keeps what it shows meanwhile.
+    (event) => (event.status === "ready" ? marks.show(event.result) : undefined),
     marks.lifetime.signal,
   );
   // A failed read keeps what the page shows: the questions are still there,
@@ -119,8 +145,10 @@ export function observeReaderAnnotations(
       stop();
       stopQuestions();
     },
-    adopt: (annotation) => {
-      void marks.adopt(annotation);
-    },
+    created: (annotation) => void marks.created(annotation),
+    changed: (annotation) => void marks.changed(annotation),
+    removed: (id) => void marks.removed(id),
+    highlight: marks.highlight,
+    highlightOn: marks.highlightOn,
   };
 }

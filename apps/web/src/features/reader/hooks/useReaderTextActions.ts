@@ -21,9 +21,10 @@ import type { SelectionActionInput, SelectionActionSource } from "@/features/plu
 import { createHighlight } from "@/features/annotations/lib/annotation-db";
 import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
 import { useReaderNoteEditor } from "./useReaderNoteEditor";
-import type { ActionTarget } from "../lib/reader-types";
+import type { ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
+import type { ActionTarget, MarkChange, MarkStyle } from "../lib/reader-types";
 import { getDefaultMarkColor, setDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
-import type { Highlight, Note } from "@/features/annotations/lib/annotation-types";
+import type { Highlight, Note, Observed } from "@/features/annotations/lib/annotation-types";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import type { SelectionOverlayRect } from "@/features/selection";
 import type { SystemTextPassage } from "@/features/selection";
@@ -63,9 +64,8 @@ type Options = {
   };
   clearSelection: () => void;
   currentChapterHrefRef: RefObject<string | null>;
-  /** Receives the stored row of a mark this reader just saved, so it is drawn
-   *  without waiting for the next annotation snapshot. */
-  onMarkSaved: (highlight: Highlight) => void;
+  /** The marks and notes the open book shows; what the reader does here goes into them at once. */
+  marksRef: RefObject<ReaderAnnotationMarks | null>;
   /**
    * The book was removed and the reader has not kept it (useBookRemoval): no
    * new marks or notes. The surfaces show their controls disabled; a shortcut
@@ -73,6 +73,9 @@ type Options = {
    */
   marksPaused?: boolean;
 };
+
+/** A mark from before marks had styles is a highlight. */
+const styleOf = (mark: Highlight): MarkStyle => mark.style ?? "highlight";
 
 async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
@@ -90,7 +93,7 @@ export function useReaderTextActions({
   textUnitNavigator,
   clearSelection,
   currentChapterHrefRef,
-  onMarkSaved,
+  marksRef,
   marksPaused = false,
 }: Options) {
   const { toast } = useToast();
@@ -107,9 +110,6 @@ export function useReaderTextActions({
     });
   };
 
-  const onMarkSavedRef = useRef(onMarkSaved);
-  onMarkSavedRef.current = onMarkSaved;
-
   const dispatchAskAi = useSetAtom(askAiRequestAtom);
   const pluginSelectionActions = useAtomValue(selectionActionsAtom);
   const lookupAction =
@@ -121,7 +121,7 @@ export function useReaderTextActions({
     log.error(action === "save" ? "failed to save note" : "failed to delete note", error);
     failToastRef.current(action === "save" ? "annotations.noteSaveFailed" : "annotations.deleteFailed", error);
   }, []);
-  const noteEditor = useReaderNoteEditor(selectedBook?.id, clearSelection, reportNoteFailure, marksPaused);
+  const noteEditor = useReaderNoteEditor(selectedBook?.id, clearSelection, reportNoteFailure, marksRef, marksPaused);
   const openNoteCard = noteEditor.open;
   /** Whether a new mark or note must wait; a shortcut that asks anyway is told why. */
   const pausedRef = useRef<() => boolean>(() => false);
@@ -204,51 +204,118 @@ export function useReaderTextActions({
     [dispatchAskAi, selectedBook],
   );
 
-  /** Persist and draw a mark over a passage. Returns whether it saved. */
-  const saveMark = useCallback(
-    async (
-      target: ActionTarget,
-      color: Highlight["color"],
-      style: NonNullable<Highlight["style"]>,
-    ): Promise<boolean> => {
-      if (!selectedBook || pausedRef.current()) return false;
-      let saved: Highlight;
+  // Marks change one after another, each from what the last left: a second
+  // press before the store has answered the first acts on its result.
+  const markingRef = useRef<Promise<unknown>>(Promise.resolve());
+  const inTurn = useCallback(<T>(work: () => Promise<T>): Promise<T> => {
+    // Each piece of work reports its own failure and never rejects, so the line never stalls.
+    const done = markingRef.current.then(work);
+    markingRef.current = done;
+    return done;
+  }, []);
+
+  /** Restyle or recolor a mark. A color chosen becomes the one new marks take. */
+  const restyle = useCallback(
+    async (marks: ReaderAnnotationMarks, mark: Observed<Highlight>, { style, color }: MarkChange): Promise<boolean> => {
       try {
-        saved = await createHighlight(selectedBook.id, target.cfiRange, target.chapterHref, target.text, color, style);
-      } catch (highlightError) {
-        log.error("failed to save highlight", highlightError);
-        failToastRef.current("annotations.saveFailed", highlightError);
+        // Persist the default before recoloring; failed preferences use the same error surface.
+        if (color) await setDefaultMarkColor(color);
+        if ((color ?? mark.color) === mark.color && (style ?? styleOf(mark)) === styleOf(mark)) return true;
+        const now = await changeObservedAnnotation(mark, {
+          op: "recolorHighlight",
+          color: color ?? mark.color,
+          ...(style ? { style } : {}),
+        });
+        if (now) marks.changed(now);
+        return true;
+      } catch (error) {
+        log.error("failed to change a mark", error);
+        failToastRef.current("annotations.updateFailed", error);
         return false;
       }
-      onMarkSavedRef.current(saved);
-      return true;
     },
-    [selectedBook],
+    [],
+  );
+
+  /**
+   * Mark a passage. One that has a mark keeps that one, restyled or recolored:
+   * a passage never has two. Returns whether it is marked as asked.
+   */
+  const markPassage = useCallback(
+    (target: ActionTarget, change: MarkChange): Promise<boolean> => {
+      if (!selectedBook) return Promise.resolve(false);
+      // The marks of the book the reader was in when they asked.
+      const marks = marksRef.current;
+      return inTurn(async () => {
+        const existing = target.cfiRange ? marks?.highlightOn(target.cfiRange) : null;
+        if (marks && existing) return restyle(marks, existing, change);
+        if (pausedRef.current()) return false;
+        try {
+          const mark = await createHighlight(
+            selectedBook.id,
+            target.cfiRange,
+            target.chapterHref,
+            target.text,
+            change.color ?? getDefaultMarkColor(),
+            change.style ?? "highlight",
+          );
+          marks?.created(mark);
+        } catch (error) {
+          log.error("failed to save highlight", error);
+          failToastRef.current("annotations.saveFailed", error);
+          return false;
+        }
+        try {
+          if (change.color) await setDefaultMarkColor(change.color);
+        } catch (error) {
+          // The mark is saved; only the remembered color failed, which the next mark will retry.
+          log.warn("failed to remember the mark color", error);
+        }
+        return true;
+      });
+    },
+    [inTurn, marksRef, restyle, selectedBook],
+  );
+
+  /** Remove the mark `find` gives when its turn comes; one that is gone already needs nothing. */
+  const removeMark = useCallback(
+    (find: (marks: ReaderAnnotationMarks) => Observed<Highlight> | null): Promise<void> => {
+      const marks = marksRef.current;
+      return inTurn(async () => {
+        const mark = marks && find(marks);
+        if (!mark) return;
+        try {
+          await changeObservedAnnotation(mark, { op: "remove" });
+          marks.removed(mark.id);
+        } catch (error) {
+          log.error("failed to remove annotation", error);
+          failToastRef.current("annotations.deleteFailed", error);
+        }
+      });
+    },
+    [inTurn, marksRef],
   );
 
   // ── Against the live selection ─────────────────────────────────────────────
 
-  const handleHighlight = useCallback(
-    async (color: Highlight["color"] = getDefaultMarkColor(), style: NonNullable<Highlight["style"]> = "highlight") => {
+  const markSelection = useCallback(
+    async (style: MarkStyle) => {
       if (!selection) return;
-      const saved = await saveMark(
+      const saved = await markPassage(
         {
           text: selection.text,
           cfiRange: selection.cfiRange,
           chapterHref: selection.chapterHref,
           range: selection.captured?.range,
         },
-        color,
-        style,
+        { style },
       );
       if (saved) clearSelection();
     },
-    [clearSelection, saveMark, selection],
+    [clearSelection, markPassage, selection],
   );
-
-  const handleUnderline = useCallback(() => {
-    void handleHighlight(getDefaultMarkColor(), "underline");
-  }, [handleHighlight]);
+  const handleHighlight = useCallback(() => markSelection("highlight"), [markSelection]);
+  const handleUnderline = useCallback(() => markSelection("underline"), [markSelection]);
 
   const handleLookUp = useCallback(() => {
     if (!selection) return;
@@ -306,73 +373,30 @@ export function useReaderTextActions({
   const handleRecolorAnnotation = useCallback(
     async (color: Highlight["color"]) => {
       if (!activeAnnotation) return;
-      try {
-        // Persist the default before recoloring; failed preferences use the same error surface.
-        await setDefaultMarkColor(color);
-        await changeObservedAnnotation(activeAnnotation.highlight, { op: "recolorHighlight", color });
-      } catch (recolorError) {
-        log.error("failed to recolor annotation", recolorError);
-        failToastRef.current("annotations.updateFailed", recolorError);
-      }
+      const { id } = activeAnnotation.highlight;
+      const marks = marksRef.current;
+      await inTurn(async () => {
+        const mark = marks?.highlight(id);
+        if (marks && mark) await restyle(marks, mark, { color });
+      });
       setActiveAnnotation(null);
     },
-    [activeAnnotation, setActiveAnnotation],
+    [activeAnnotation, inTurn, marksRef, restyle, setActiveAnnotation],
   );
 
   const handleRemoveAnnotation = useCallback(async () => {
     if (!activeAnnotation) return;
-    const { highlight } = activeAnnotation;
-    try {
-      await changeObservedAnnotation(highlight, { op: "remove" });
-    } catch (removeError) {
-      log.error("failed to remove annotation", removeError);
-      failToastRef.current("annotations.deleteFailed", removeError);
-    }
+    const { id } = activeAnnotation.highlight;
+    await removeMark((marks) => marks.highlight(id));
     setActiveAnnotation(null);
-  }, [activeAnnotation, setActiveAnnotation]);
+  }, [activeAnnotation, removeMark, setActiveAnnotation]);
 
   // ── Against the note card's passage ────────────────────────────────────────
 
-  /**
-   * Mark the open note card's passage: restyle or recolor its mark, or create
-   * one. The color becomes the default for new marks, as a recolor does.
-   */
-  const setPassageMark = useCallback(
-    async (
-      target: ActionTarget,
-      existing: Highlight | null,
-      style: NonNullable<Highlight["style"]>,
-      color: Highlight["color"],
-    ) => {
-      if (!existing) {
-        if (!(await saveMark(target, color, style))) return;
-        try {
-          await setDefaultMarkColor(color);
-        } catch (preferenceError) {
-          // The mark is saved; only the remembered color failed, which the next mark will retry.
-          log.warn("failed to remember the mark color", preferenceError);
-        }
-        return;
-      }
-      try {
-        await setDefaultMarkColor(color);
-        await changeObservedAnnotation(existing, { op: "recolorHighlight", color, style });
-      } catch (recolorError) {
-        log.error("failed to restyle annotation", recolorError);
-        failToastRef.current("annotations.updateFailed", recolorError);
-      }
-    },
-    [saveMark],
+  const removePassageMark = useCallback(
+    (cfiRange: string) => removeMark((marks) => marks.highlightOn(cfiRange)),
+    [removeMark],
   );
-
-  const removePassageMark = useCallback(async (existing: Highlight) => {
-    try {
-      await changeObservedAnnotation(existing, { op: "remove" });
-    } catch (removeError) {
-      log.error("failed to remove annotation", removeError);
-      failToastRef.current("annotations.deleteFailed", removeError);
-    }
-  }, []);
 
   const handleAddNoteForAnnotation = useCallback(() => {
     const target = activeAnnotationTarget();
@@ -406,12 +430,11 @@ export function useReaderTextActions({
   }, [currentChapterHrefRef, textUnitNavigator, selectedBook?.id]);
 
   const handleNavigatorMark = useCallback(
-    async (style: NonNullable<Highlight["style"]>) => {
+    async (style: MarkStyle) => {
       const target = navigatorTarget();
-      if (!target) return;
-      await saveMark(target, getDefaultMarkColor(), style);
+      if (target) await markPassage(target, { style });
     },
-    [navigatorTarget, saveMark],
+    [markPassage, navigatorTarget],
   );
 
   /** `anchorRect` is the menu's anchor when one opened it; a shortcut has none. */
@@ -513,7 +536,7 @@ export function useReaderTextActions({
     systemTextPassageFor,
     // note editor
     noteEditor,
-    setPassageMark,
+    markPassage,
     removePassageMark,
   };
 }

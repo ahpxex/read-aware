@@ -29,9 +29,8 @@ async function show(mark: Highlight | null) {
   await app.render(
     <ReaderPassageMarks
       mark={mark}
-      defaultColor="blue"
-      onMark={(style, color) => asked.push([style, color])}
-      onRemove={() => asked.push("remove")}
+      onMark={(change) => void asked.push(change)}
+      onRemove={() => void asked.push("remove")}
     />,
   );
   return asked;
@@ -43,7 +42,7 @@ const pressed = () =>
     .map((element) => element.getAttribute("aria-label") ?? "")
     .sort((a, b) => a.localeCompare(b));
 
-test("the row shows the passage's own style and color, whatever the default", async () => {
+test("the row shows the passage's own style and color", async () => {
   await show(highlight());
   expect(pressed()).toEqual(["Highlight", "Recolor green"]);
   await show(highlight({ style: "underline", color: "pink" }));
@@ -59,16 +58,13 @@ test("an unmarked passage shows nothing chosen, offers no removal, and is marked
   expect(app.screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
   await app.user.click(button("Underline"));
   await app.user.click(button("Recolor pink"));
-  expect(asked).toEqual([
-    ["underline", "blue"],
-    ["highlight", "pink"],
-  ]);
+  expect(asked).toEqual([{ style: "underline" }, { color: "pink" }]);
 });
 
-test("a mark keeps its color when restyled and its style when recolored, and can be removed", async () => {
+test("each press asks only for what it names, and the eraser removes the mark", async () => {
   const asked = await show(highlight({ style: "underline" }));
   await app.user.click(button("Highlight"));
   await app.user.click(button("Recolor yellow"));
   await app.user.click(app.screen.getByRole("button", { name: /^Remove/ }));
-  expect(asked).toEqual([["highlight", "green"], ["underline", "yellow"], "remove"]);
+  expect(asked).toEqual([{ style: "highlight" }, { color: "yellow" }, "remove"]);
 });

@@ -1,7 +1,7 @@
 import type { DomainActor } from "@/platform/domain-actor";
 /**
  * Storage for annotations (highlights, notes, asks): the desktop SQLite
- * `annotations` table (Rust `annotation_*` commands; search is FTS5-backed).
+ * `annotations` table (Rust `annotation_*` commands).
  * Desktop-only — the browser build is a pure UI shell (Storybook feeds
  * components fixture props): reads come back empty so surfaces render their
  * empty states, writes throw instead of pretending to persist.
@@ -9,7 +9,7 @@ import type { DomainActor } from "@/platform/domain-actor";
 
 import { invoke } from "@/platform/ipc";
 import { normalizeAnnotationPageQuery, type AnnotationPageQuery, type BookTextRange } from "@read-aware/core";
-import type { Annotation, AnnotationFilters, Highlight, Note } from "./annotation-types";
+import type { Annotation, Highlight, Note, Observed } from "./annotation-types";
 import { isTauri } from "@/platform/environment";
 import { commitDomainEventBatch, type DomainEventDraft } from "@/platform/domain-events";
 
@@ -27,29 +27,15 @@ function assertDesktop(what: string): never | void {
   }
 }
 
-/** Filter + newest-first sort applied to the SQLite result set. */
-function filterAndSortAnnotations(annotations: Annotation[], filters?: AnnotationFilters): Annotation[] {
-  let result = annotations;
-  if (filters?.bookId) result = result.filter((a) => a.bookId === filters.bookId);
-  if (filters?.type) result = result.filter((a) => a.type === filters.type);
-  if (filters?.searchQuery) {
-    const query = filters.searchQuery.toLowerCase();
-    result = result.filter(
-      (a) => a.text.toLowerCase().includes(query) || ("content" in a && a.content?.toLowerCase().includes(query)),
-    );
-  }
-  return [...result].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-}
-
 // Generic annotation operations.
 //
 // Every intent-level function below states its change as an event and lets
 // `commitDomainEvents` append + apply it in one transaction, then reads the
 // stored row back — the projection is derived, never written here.
 
-export async function getAnnotation(id: string): Promise<Annotation | null> {
+export async function getAnnotation(id: string): Promise<Observed | null> {
   if (!isTauri()) return null;
-  return (await invoke<Annotation | null>("annotation_get", { id })) ?? null;
+  return (await invoke<Observed | null>("annotation_get", { id })) ?? null;
 }
 
 export async function pageAnnotations(
@@ -74,33 +60,17 @@ export async function countAnnotationsByBook(): Promise<BookAnnotationCountRow[]
 }
 
 /** Read back a row the store just derived from an event. */
-async function requireStored(id: string): Promise<Annotation> {
+async function requireStored(id: string): Promise<Observed> {
   const stored = await getAnnotation(id);
   if (!stored) throw new Error(`Annotation ${id} was not persisted`);
   return stored;
 }
 
-export async function listAnnotations(filters?: AnnotationFilters): Promise<Annotation[]> {
+/** A book's annotations, or every one, newest first; each can be changed from what was read. */
+export async function listAnnotations(filters?: { bookId?: string }): Promise<Observed[]> {
   if (!isTauri()) return [];
-  const query = filters?.searchQuery?.trim();
-  if (query) {
-    // FTS5-backed (annotations_fts, CJK bigram segmentation — see storage.rs
-    // migration v4): word/bigram matching with English prefix support, instead
-    // of loading every annotation and substring-scanning.
-    const matched = await invoke<Annotation[]>("annotations_search", {
-      query,
-      bookId: filters?.bookId ?? null,
-      kind: filters?.type ?? null,
-    });
-    // Rust returns relevance (BM25) order; the annotation lists render
-    // newest-first, so re-sort here (searchQuery already applied).
-    return filterAndSortAnnotations(matched, {
-      bookId: filters?.bookId,
-      type: filters?.type,
-    });
-  }
-  const all = await invoke<Annotation[]>("annotations_list", { bookId: filters?.bookId ?? null });
-  return filterAndSortAnnotations(all, filters);
+  const all = await invoke<Observed[]>("annotations_list", { bookId: filters?.bookId ?? null });
+  return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
 // Highlight operations
@@ -113,7 +83,7 @@ export async function createHighlight(
   style: NonNullable<Highlight["style"]> = "highlight",
   origin?: DomainActor,
   source?: CreationSource,
-): Promise<Highlight> {
+): Promise<Observed<Highlight>> {
   const highlightId = crypto.randomUUID();
   await commitCreation(
     {
@@ -132,7 +102,7 @@ export async function createHighlight(
     },
     source,
   );
-  return requireStored(highlightId) as Promise<Highlight>;
+  return requireStored(highlightId) as Promise<Observed<Highlight>>;
 }
 
 /** One annotation brought in from another reading app (docs/features/annotation-import.md). */
@@ -202,11 +172,6 @@ export async function commitImportedAnnotations(
   await commitDomainEventBatch(drafts, source);
 }
 
-export async function listHighlights(bookId?: string): Promise<Highlight[]> {
-  const annotations = await listAnnotations({ bookId, type: "highlight" });
-  return annotations as Highlight[];
-}
-
 // Note operations
 export async function createNote(
   bookId: string,
@@ -216,7 +181,7 @@ export async function createNote(
   content: string,
   origin?: DomainActor,
   source?: CreationSource,
-): Promise<Note> {
+): Promise<Observed<Note>> {
   const noteId = crypto.randomUUID();
   await commitCreation(
     {
@@ -234,10 +199,5 @@ export async function createNote(
     },
     source,
   );
-  return requireStored(noteId) as Promise<Note>;
-}
-
-export async function listNotes(bookId?: string): Promise<Note[]> {
-  const annotations = await listAnnotations({ bookId, type: "note" });
-  return annotations as Note[];
+  return requireStored(noteId) as Promise<Observed<Note>>;
 }

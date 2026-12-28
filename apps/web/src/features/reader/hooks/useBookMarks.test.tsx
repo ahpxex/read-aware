@@ -4,12 +4,19 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { AppError, ERR_DB_LOCKED } from "@read-aware/core";
 import * as db from "@/features/annotations/lib/annotation-db";
-import type { Annotation } from "@/features/annotations/lib/annotation-types";
+import type { Observed } from "@/features/annotations/lib/annotation-types";
 import { useBookMarks, type BookMarks } from "./useBookMarks";
 
-const base = { bookId: "book", cfiRange: null, chapterHref: null, createdAt: "2026-12-15", updatedAt: "2026-12-15" };
-const highlight = { ...base, id: "h", type: "highlight", text: "quote", color: "yellow" } as Annotation;
-const ask = { ...base, id: "a", type: "ask", text: "question" } as Annotation;
+const base = {
+  bookId: "book",
+  cfiRange: null,
+  chapterHref: null,
+  createdAt: "2026-12-15",
+  updatedAt: "2026-12-15",
+  revision: "ann1:test",
+};
+const highlight = { ...base, id: "h", type: "highlight", text: "quote", color: "yellow" } as Observed;
+const ask = { ...base, id: "a", type: "ask", text: "question" } as Observed;
 
 test("a failed marks read keeps what it threw, and retry reads again and drops ask traces", async () => {
   const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost" });

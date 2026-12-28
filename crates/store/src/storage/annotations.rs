@@ -69,6 +69,24 @@ pub struct ObservedAnnotation {
     pub revision: String,
 }
 
+impl From<super::annotation_mutations::AnnotationSnapshot> for ObservedAnnotation {
+    fn from(snapshot: super::annotation_mutations::AnnotationSnapshot) -> Self {
+        Self {
+            annotation: snapshot.annotation,
+            revision: snapshot.revision,
+        }
+    }
+}
+
+/// One row with its token, as [`annotations_observe_inner`] lists it.
+pub fn annotation_observe_inner(
+    conn: &mut Connection,
+    id: &str,
+) -> Result<Option<ObservedAnnotation>, CommandError> {
+    let snapshot = super::annotation_mutations::annotation_inspect_inner(conn, id)?;
+    Ok(snapshot.map(ObservedAnnotation::from))
+}
+
 pub fn annotations_observe_inner(
     conn: &mut Connection,
     book_id: Option<&str>,
@@ -80,11 +98,8 @@ pub fn annotations_observe_inner(
     let snapshots = rows
         .into_iter()
         .map(|annotation| {
-            let snapshot = super::annotation_mutations::snapshot_for_annotation(&tx, annotation)?;
-            Ok(ObservedAnnotation {
-                annotation: snapshot.annotation,
-                revision: snapshot.revision,
-            })
+            super::annotation_mutations::snapshot_for_annotation(&tx, annotation)
+                .map(ObservedAnnotation::from)
         })
         .collect::<Result<Vec<_>, CommandError>>()?;
     tx.commit()?;

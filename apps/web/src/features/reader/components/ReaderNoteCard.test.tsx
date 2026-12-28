@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
-import type { Note } from "@/features/annotations";
+import type { Note, Observed } from "@/features/annotations";
 import { watchScreenKeyboard } from "@/platform/screen-keyboard";
 import { ReaderNoteCard } from "./ReaderNoteCard";
 
@@ -12,7 +12,7 @@ beforeEach(async () => {
 });
 afterEach(() => app.cleanup());
 
-const note: Note = {
+const note: Observed<Note> = {
   id: "n1",
   bookId: "b1",
   type: "note",
@@ -22,6 +22,7 @@ const note: Note = {
   content: "Compare with the first chapter",
   createdAt: "2026-12-20T10:00:00.000Z",
   updatedAt: "2026-12-20T10:00:00.000Z",
+  revision: `ann1:${"0".repeat(63)}1`,
 };
 async function show(props: Partial<Parameters<typeof ReaderNoteCard>[0]> = {}) {
   const asked: unknown[] = [];
@@ -44,8 +45,7 @@ async function show(props: Partial<Parameters<typeof ReaderNoteCard>[0]> = {}) {
         doneShortcut={["⌘", "↩"]}
         marks={{
           mark: null,
-          defaultColor: "yellow",
-          onMark: (style, color) => asked.push([style, color]),
+          onMark: (change) => asked.push(change),
           onRemove: () => asked.push("unmark"),
         }}
         {...props}
@@ -75,7 +75,7 @@ test("a closed card is gone, and presses on the page are the page's again", asyn
 test("the card marks the passage above its notes, where the passage can be marked", async () => {
   const asked = await show();
   await app.user.click(app.screen.getByRole("button", { name: "Underline" }));
-  expect(asked).toEqual([["underline", "yellow"]]);
+  expect(asked).toEqual([{ style: "underline" }]);
   await show({ marks: null });
   expect(app.screen.queryByRole("button", { name: "Underline" }) === null).toBe(true);
 });
@@ -84,7 +84,7 @@ test("Escape closes the card from the passage's colors as from its field", async
   const asked = await show();
   await app.user.click(app.screen.getByRole("button", { name: "Recolor green" }));
   await app.user.keyboard("{Escape}");
-  expect(asked).toEqual([["highlight", "green"], "done"]);
+  expect(asked).toEqual([{ color: "green" }, "done"]);
 });
 
 test("on a phone the card is a sheet that quotes the passage it covers", async () => {

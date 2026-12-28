@@ -30,7 +30,7 @@ import {
   pageAnnotations,
   type BookAnnotationCountRow,
 } from "../features/annotations/lib/annotation-db";
-import type { Annotation } from "../features/annotations/lib/annotation-types";
+import type { Annotation, Observed } from "../features/annotations/lib/annotation-types";
 import { inspectAnnotation, commitAnnotationMutations } from "../features/annotations/lib/annotation-mutations";
 import { ANNOTATION_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
 import { AnnotationObserver, type AnnotationQueryObservation } from "./annotation-observer";
@@ -52,7 +52,7 @@ const nativeObserver = new AnnotationObserver(observationDeps);
 
 /** Host-only collection surface; this does not enlarge the public Worker query. */
 export function observeAllAnnotations(
-  handler: (event: AnnotationQueryObservation<Annotation[]>) => unknown,
+  handler: (event: AnnotationQueryObservation<Observed[]>) => unknown,
   lifetime?: AbortSignal,
 ): () => void {
   return nativeObserver.observeSnapshot(
@@ -75,7 +75,7 @@ export function countAllAnnotations(): Promise<BookAnnotationCountRow[]> {
 /** Native surfaces already need the whole book; do not enlarge the public Worker payload contract. */
 export function observeBookAnnotations(
   bookId: string,
-  handler: (event: AnnotationQueryObservation<Annotation[]>) => unknown,
+  handler: (event: AnnotationQueryObservation<Observed[]>) => unknown,
   lifetime?: AbortSignal,
 ): () => void {
   if (typeof bookId !== "string" || !bookId.trim() || bookId.length > 512) {

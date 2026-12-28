@@ -23,9 +23,6 @@ export interface BaseAnnotation {
   text: string;
   createdAt: string;
   updatedAt: string;
-  /** Device-local read token, not persisted annotation content. Native observed
-   * lists include it; create/search/legacy objects are not editable snapshots. */
-  readonly revision?: string;
 }
 
 export interface Highlight extends BaseAnnotation {
@@ -51,16 +48,21 @@ export interface Ask extends BaseAnnotation {
 export type Annotation = Highlight | Note | Ask;
 
 /**
+ * An annotation as this device read it, with the token of that read: a change
+ * to it goes through only while the store still holds what was read
+ * (`changeObservedAnnotation`). The token is device-local and never part of
+ * the annotation. Whatever the reader can change must be one of these; a
+ * search result or an imported row is not.
+ */
+export type Observed<T extends Annotation = Annotation> = T & { readonly revision: string };
+
+/**
  * The reader's own marks: highlights and notes. An `ask` records a question
  * put to the agent about a passage — it is not something the reader marked,
  * so lists and counts of a book's highlights and notes leave it out.
  */
-export function isReaderMark(annotation: Annotation): annotation is Highlight | Note {
+export function isReaderMark<T extends Annotation>(
+  annotation: T,
+): annotation is Extract<T, { type: "highlight" | "note" }> {
   return annotation.type === "highlight" || annotation.type === "note";
-}
-
-export interface AnnotationFilters {
-  bookId?: string;
-  type?: AnnotationType;
-  searchQuery?: string;
 }

@@ -4,7 +4,7 @@
  */
 
 // The reader lists and searches a book's marks.
-export type { Annotation, Highlight, Note } from "./lib/annotation-types";
+export type { Annotation, Highlight, Note, Observed } from "./lib/annotation-types";
 export { isReaderMark } from "./lib/annotation-types";
 
 // The reader's notes view lists marks, and the questions asked about the book, with the shared rows.

@@ -2,13 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { NoteExchange } from "@/features/ai";
-import type { Note } from "../lib/annotation-types";
+import type { Note, Observed } from "../lib/annotation-types";
 import { NoteCard, type NoteCardProps } from "./NoteCard";
 
 const passage =
   "Every action you take is a vote for the type of person you wish to become. No single instance will transform your beliefs, but as the votes build up, so does the evidence of your new identity.";
 
-const note = (id: string, content: string, createdAt: string, updatedAt = createdAt): Note => ({
+const note = (id: string, content: string, createdAt: string, updatedAt = createdAt): Observed<Note> => ({
   id,
   bookId: "atomic-habits",
   type: "note",
@@ -18,9 +18,10 @@ const note = (id: string, content: string, createdAt: string, updatedAt = create
   chapterHref: "ch02.xhtml",
   createdAt,
   updatedAt,
+  revision: `ann1:${"0".repeat(63)}1`,
 });
 
-const thread: Note[] = [
+const thread: Observed<Note>[] = [
   note(
     "n1",
     "Identity-based habits — tie this back to the introduction's outcome/process/identity layers.",
@@ -35,7 +36,7 @@ const thread: Note[] = [
 ];
 
 /** The card as the reader drives it: the draft lives outside, edits switch it. */
-function Interactive(props: Partial<NoteCardProps> & { notes: Note[] }) {
+function Interactive(props: Partial<NoteCardProps> & { notes: Observed<Note>[] }) {
   const [text, setText] = useState(props.text ?? "");
   const [editingId, setEditingId] = useState<string | null>(props.editingId ?? null);
   return (

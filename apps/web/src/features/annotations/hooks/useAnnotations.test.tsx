@@ -6,7 +6,7 @@ import { AppError } from "@read-aware/core";
 import * as domain from "@/domain/annotations";
 import { AnnotationObserver } from "@/domain/annotation-observer";
 import * as mutations from "../lib/native-annotation-mutations";
-import type { Annotation, Note } from "../lib/annotation-types";
+import type { Note, Observed } from "../lib/annotation-types";
 import { useAnnotations } from "./useAnnotations";
 
 test("all/book collections observe failures and recovery, release scopes, and delete the displayed revision without late UI mutation", async () => {
@@ -30,7 +30,7 @@ test("all/book collections observe failures and recovery, release scopes, and de
       reports.push(error);
     },
   });
-  const note: Note = {
+  const note: Observed<Note> = {
     id: "note",
     bookId: "one",
     type: "note",
@@ -42,7 +42,7 @@ test("all/book collections observe failures and recovery, release scopes, and de
     updatedAt: "then",
     revision: `ann1:${"a".repeat(64)}`,
   };
-  let read = async (): Promise<Annotation[]> => [note];
+  let read = async (): Promise<Observed[]> => [note];
   const all = spyOn(domain, "observeAllAnnotations").mockImplementation((handler, signal) => {
     signals.push(signal!);
     return observer.observeSnapshot(() => read(), handler, signal);
@@ -97,8 +97,8 @@ test("all/book collections observe failures and recovery, release scopes, and de
     let finishWrite!: () => void, pending!: Promise<void>;
     write.mockImplementation(
       () =>
-        new Promise<void>((resolve) => {
-          finishWrite = resolve;
+        new Promise<null>((resolve) => {
+          finishWrite = () => resolve(null);
         }),
     );
     await act(async () => {
@@ -119,7 +119,7 @@ test("all/book collections observe failures and recovery, release scopes, and de
     });
     expect(state.annotations).toEqual([note]);
 
-    let finishRead!: (rows: Annotation[]) => void;
+    let finishRead!: (rows: Observed[]) => void;
     read = () =>
       new Promise((resolve) => {
         finishRead = resolve;

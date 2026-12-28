@@ -50,6 +50,9 @@ const passage = {
   chapterHref: "chapter1.xhtml",
 };
 
+/** No page shows what is written. */
+const noMarks = { current: null };
+
 /** The reader's note card for the selected passage, wired as FoliateReaderView wires it. */
 function NoteCardHarness({ selectedBook }: { selectedBook: LibraryBook | null }) {
   const { handleAddNote, noteEditor } = useReaderTextActions({
@@ -60,7 +63,7 @@ function NoteCardHarness({ selectedBook }: { selectedBook: LibraryBook | null })
     textUnitNavigator: { current: null, position: null },
     clearSelection: () => {},
     currentChapterHrefRef: { current: passage.chapterHref },
-    onMarkSaved: () => {},
+    marksRef: noMarks,
   });
   return (
     <>
@@ -107,6 +110,7 @@ function storeAcceptsNotes(accepted: () => unknown = () => ({ appended: 1, appli
     chapterHref: passage.chapterHref,
     createdAt: "2026-12-21T00:00:00.000Z",
     updatedAt: "2026-12-21T00:00:00.000Z",
+    revision: `ann1:${"0".repeat(63)}1`,
   }));
 }
 

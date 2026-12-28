@@ -95,6 +95,11 @@ fn native_observed_rows_share_inspect_tokens_and_detect_equal_millisecond_aba() 
         condition(&mut conn, "n").expected_revision
     );
     let json = serde_json::to_value(observed).unwrap();
+    // Read back alone, as the reader does with a mark it just made, it is the same row.
+    let alone = super::super::annotations::annotation_observe_inner(&mut conn, "n").unwrap();
+    assert_eq!(serde_json::to_value(alone).unwrap(), json);
+    let missing = super::super::annotations::annotation_observe_inner(&mut conn, "gone").unwrap();
+    assert!(missing.is_none());
     assert_eq!(json["id"], "n");
     assert_eq!(json["type"], "note");
     assert_eq!(json["bookId"], "book");

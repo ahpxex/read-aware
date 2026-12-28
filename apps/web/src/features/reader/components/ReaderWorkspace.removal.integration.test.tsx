@@ -12,7 +12,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { useEffect, useEffectEvent, useRef } from "react";
-import type { Note } from "@/features/annotations/lib/annotation-types";
+import type { Note, Observed } from "@/features/annotations/lib/annotation-types";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
@@ -341,6 +341,9 @@ const passage = {
   chapterHref: "chapter1.xhtml",
 };
 
+/** No page shows what is written. */
+const noMarks = { current: null };
+
 /**
  * The open book's note card as the reader wires it — FoliateReaderView's
  * text actions paused by ReaderWorkspace's removal, the card held — with the
@@ -357,7 +360,7 @@ function NoteOnRemovedBook({ book }: { book: LibraryBook }) {
     textUnitNavigator: { current: null, position: null },
     clearSelection: () => {},
     currentChapterHrefRef: { current: passage.chapterHref },
-    onMarkSaved: () => {},
+    marksRef: noMarks,
     marksPaused: removal.removal !== null,
   });
   return (
@@ -384,8 +387,8 @@ function NoteOnRemovedBook({ book }: { book: LibraryBook }) {
         editingId={noteEditor.editing?.id ?? null}
         text={noteEditor.text}
         onTextChange={noteEditor.setText}
-        onEdit={(note: Note | null) => void noteEditor.edit(note)}
-        onDelete={(note: Note) => void noteEditor.remove(note)}
+        onEdit={(note: Observed<Note> | null) => void noteEditor.edit(note)}
+        onDelete={(note: Observed<Note>) => void noteEditor.remove(note)}
         onDone={() => void noteEditor.done()}
         isSaving={noteEditor.isSaving}
         doneShortcut={["⌘", "↩"]}
@@ -416,6 +419,7 @@ function storeAcceptsNotes() {
       chapterHref: passage.chapterHref,
       createdAt: "2026-12-22T09:00:00.000Z",
       updatedAt: "2026-12-22T09:00:00.000Z",
+      revision: `ann1:${"0".repeat(63)}1`,
     }));
 }
 

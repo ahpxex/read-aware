@@ -1,3 +1,4 @@
+import type { Highlight } from "@/features/annotations";
 import type { BookFormat } from "@/features/library/lib/library-types";
 import type { Book, BookFile } from "@foliate/book";
 import type { BookArchive } from "@foliate/book-loader";
@@ -93,3 +94,8 @@ export type TocNavItem = {
   label?: string;
   subitems?: TocNavItem[] | null;
 };
+
+export type MarkStyle = NonNullable<Highlight["style"]>;
+
+/** What a press asks of a passage's mark. Only what it names changes: the rest is the mark's own, or a new mark's defaults. */
+export type MarkChange = { style?: MarkStyle; color?: Highlight["color"] };

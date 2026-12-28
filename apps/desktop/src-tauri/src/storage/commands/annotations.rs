@@ -30,24 +30,18 @@ pub async fn annotation_counts<R: tauri::Runtime>(
     .await
 }
 
+/// One row as `annotations_list` gives it, its revision included: the reader
+/// draws a mark it just made from this read, and changes it from there.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn annotation_get<R: tauri::Runtime>(
     id: String,
     app: tauri::AppHandle<R>,
-) -> Result<Option<Annotation>, CommandError> {
+) -> Result<Option<ObservedAnnotation>, CommandError> {
     crate::storage::blocking("annotation_get", move || {
         let db = tauri::Manager::state::<Db>(&app);
-        let conn = db.0.lock()?;
-        match conn.query_row(
-            "SELECT * FROM annotations WHERE id = ?1",
-            params![id],
-            row_to_annotation,
-        ) {
-            Ok(a) => Ok(Some(a)),
-            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-            Err(e) => Err(e.into()),
-        }
+        let mut conn = db.0.lock()?;
+        annotation_observe_inner(&mut conn, &id)
     })
     .await
 }

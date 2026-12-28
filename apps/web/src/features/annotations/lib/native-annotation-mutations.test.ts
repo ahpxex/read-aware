@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import type { Annotation } from "./annotation-types";
+import type { Highlight, Note, Observed } from "./annotation-types";
 import { observedAnnotationMutation } from "./native-annotation-mutations";
 
-const note: Annotation & { revision: string } = {
+const note: Observed<Note> = {
   id: "n",
   bookId: "b",
   type: "note",
@@ -26,12 +26,11 @@ test("native update/delete use exactly the revision displayed, never synthesize 
     kind: "note",
     expectedRevision: note.revision,
   });
-  expect(() => observedAnnotationMutation({ ...note, revision: undefined }, { op: "remove" })).toThrow();
   expect(() => observedAnnotationMutation(note, { op: "recolorHighlight", color: "blue" })).toThrow();
 });
 
 test("native recolor changes color only and cannot restore a stale style", () => {
-  const highlight: Annotation = { ...note, type: "highlight", color: "yellow", style: "underline" };
+  const highlight: Observed<Highlight> = { ...note, type: "highlight", color: "yellow", style: "underline" };
   expect(observedAnnotationMutation(highlight, { op: "recolorHighlight", color: "blue" })).toEqual({
     op: "recolorHighlight",
     color: "blue",

@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChatCircleDots } from "@phosphor-icons/react";
 import { EmptyState, InlineError, ScrollArea, Spinner } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { useTranslation, type ErrorDescription } from "@/i18n";
 import { useReplyPacing } from "../hooks/useReplyPacing";
 import { useTranscriptAutoScroll } from "../hooks/useTranscriptAutoScroll";
 import type { SelectionActionInput } from "@/features/plugins";
 import type { AnswerMarks } from "../hooks/useAnswerMarks";
 import { useReplySelection } from "../hooks/useReplySelection";
+import { chatColumnClassName } from "../lib/chat-column";
 import type { ChatAssistantPart, ChatMessage, ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-types";
 import { passageOf, quoteOf } from "../lib/message-attachments";
 import { quotedRange } from "../lib/reply-selection";
@@ -261,7 +263,7 @@ export function ChatTranscript({
           max-w-2xl caps line length for readability on wide surfaces (the
           Context page); the ScrollArea stays full-width so the scrollbar sits
           at the surface edge. In the reader panel the cap is a no-op. */}
-        <div ref={contentRef} className="ra-chat-selectable mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4">
+        <div ref={contentRef} className={cn("ra-chat-selectable flex flex-col gap-4 py-4", chatColumnClassName(scope))}>
           {marks?.loadFailure && (
             <InlineError
               compact

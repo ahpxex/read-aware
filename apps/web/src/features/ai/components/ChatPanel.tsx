@@ -137,7 +137,12 @@ export function ChatPanel({
       ) : (
         <div className="min-h-0 flex-1" />
       )}
-      <ChatTurnRequest request={turnRequests.request} onAccept={turnRequests.accept} onDismiss={turnRequests.dismiss} />
+      <ChatTurnRequest
+        surface="book"
+        request={turnRequests.request}
+        onAccept={turnRequests.accept}
+        onDismiss={turnRequests.dismiss}
+      />
       <ChatComposer
         target={{ kind: "book", id: bookId }}
         readerBookId={bookId}

@@ -87,7 +87,12 @@ export function AgentWorkspace() {
           />
         }
       />
-      <ChatTurnRequest request={turnRequests.request} onAccept={turnRequests.accept} onDismiss={turnRequests.dismiss} />
+      <ChatTurnRequest
+        surface="global"
+        request={turnRequests.request}
+        onAccept={turnRequests.accept}
+        onDismiss={turnRequests.dismiss}
+      />
       <ChatComposer
         target={{ kind: "global", id: activeThreadId }}
         ref={composerRef}

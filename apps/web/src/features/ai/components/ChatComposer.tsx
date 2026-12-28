@@ -4,6 +4,7 @@ import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import type { ConversationTarget } from "@read-aware/core";
+import { chatColumnClassName } from "../lib/chat-column";
 import type { ChatAttachment } from "../lib/chat-types";
 import { composerDraftAttachments, composerDraftSends } from "../lib/composer-draft";
 import { composerKeySends } from "../lib/composer-keys";
@@ -113,8 +114,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     // The composer always sits at the very bottom of its surface (Context
     // page and reader chat sheet alike), so it pads itself clear of the
     // home indicator; --ra-safe-bottom is zero on desktop.
-    <div className="shrink-0 border-t border-border px-3 pt-3 pb-[calc(0.75rem+var(--ra-safe-bottom))]">
-      <div className="mx-auto w-full max-w-2xl">
+    <div className="shrink-0 border-t border-border pt-3 pb-[calc(0.75rem+var(--ra-safe-bottom))]">
+      <div className={chatColumnClassName(target.kind)}>
         {draft.images.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {draft.images.map((attachment, index) => (

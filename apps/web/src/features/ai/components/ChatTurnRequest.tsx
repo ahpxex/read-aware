@@ -1,13 +1,17 @@
 import { ArrowUp, ArrowCounterClockwise, PencilSimple, X } from "@phosphor-icons/react";
+import type { ConversationTarget } from "@read-aware/core";
 import { Body, Caption, IconButton } from "@read-aware/ui";
 import type { ConversationTurnProposal } from "../hooks/useConversationTurnRequests";
+import { chatColumnClassName } from "../lib/chat-column";
 import { useTranslation } from "@/i18n";
 
 export function ChatTurnRequest({
+  surface,
   request,
   onAccept,
   onDismiss,
 }: {
+  surface: ConversationTarget["kind"];
   request: ConversationTurnProposal | null;
   onAccept(id: string): void;
   onDismiss(id: string): void;
@@ -16,11 +20,11 @@ export function ChatTurnRequest({
   if (!request) return null;
   const label = t(`chat.turnRequest.${request.action}`);
   return (
-    <section aria-label={label} className="shrink-0 border-t border-border px-3 py-2">
-      <div className="mx-auto w-full max-w-2xl">
+    <section aria-label={label} className="shrink-0 border-t border-border py-2">
+      <div className={chatColumnClassName(surface)}>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <Body className="text-sm">{label}</Body>
+            <Body size="sm">{label}</Body>
             <Caption className="break-words">{request.from}</Caption>
           </div>
           <IconButton
@@ -45,7 +49,10 @@ export function ChatTurnRequest({
           />
         </div>
         {request.text && (
-          <Body className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">
+          <Body
+            size="sm"
+            className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+          >
             {request.text}
           </Body>
         )}

@@ -180,3 +180,26 @@ test("maxLength reaches the text input and textarea, and a longer stored value i
     await view.unmount();
   }
 });
+
+test("a number out of its range says so under the field, and one between two steps is taken", async () => {
+  // The browser's own check knows the bounds and the step too, and would hold the form back without a word of the app's.
+  const outside: PluginFormValues[] = [];
+  let view = await mount(
+    reminderForm(outside, [{ kind: "number", id: "days", label: "Days", value: 30, min: 1, max: 9 }]),
+  );
+  try {
+    await view.submit();
+    expect(outside).toEqual([]);
+    expect(view.document.body.textContent).toContain("Enter a number from 1 to 9.");
+  } finally {
+    await view.unmount();
+  }
+  const between: PluginFormValues[] = [];
+  view = await mount(reminderForm(between, [{ kind: "number", id: "hours", label: "Hours", value: 1.5, step: 1 }]));
+  try {
+    await view.submit();
+    expect(between).toMatchObject([{ hours: 1.5 }]);
+  } finally {
+    await view.unmount();
+  }
+});

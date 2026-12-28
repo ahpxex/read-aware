@@ -493,7 +493,10 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
   };
 
   return (
+    // The host checks what the fields declare and says so in the app's words;
+    // the browser's own check would hold the form back before it is asked.
     <form
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
         submit();

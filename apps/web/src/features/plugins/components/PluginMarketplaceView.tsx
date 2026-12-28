@@ -118,16 +118,18 @@ export function PluginMarketplaceView({
         // would plant a second same-id plugin beside it.
         const builtin = installedPlugin?.builtin === true;
         return (
+          // The action stands beside the whole entry; on a phone beside its
+          // name only, and the description takes the full width below.
           <div
             key={entry.id}
-            className="flex items-start justify-between gap-6 border-t border-border py-3.5 first:border-t-0"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-t border-border py-3.5 first:border-t-0 sm:gap-x-6"
           >
-            <div className="min-w-0">
-              <span className="flex items-baseline gap-2">
-                <span className="font-sans text-sm font-medium text-fg">{pluginDisplayName(entry)}</span>
-                <Caption className="text-fg-subtle">v{entry.version}</Caption>
-                {entry.author && <Caption className="text-fg-subtle">{entry.author}</Caption>}
-              </span>
+            <span className="col-start-1 row-start-1 flex flex-wrap items-baseline gap-x-2 max-sm:self-center">
+              <span className="font-sans text-sm font-medium text-fg">{pluginDisplayName(entry)}</span>
+              <Caption className="text-fg-subtle">v{entry.version}</Caption>
+              {entry.author && <Caption className="text-fg-subtle">{entry.author}</Caption>}
+            </span>
+            <div className="col-span-full row-start-2 min-w-0 sm:col-span-1">
               {entry.description && (
                 <p className="mt-0.5 font-sans text-sm text-fg-muted">{pluginDisplayDescription(entry)}</p>
               )}
@@ -139,7 +141,7 @@ export function PluginMarketplaceView({
                 ))}
               </span>
             </div>
-            <div className="flex shrink-0 items-center gap-1 pt-0.5">
+            <div className="col-start-2 row-start-1 flex items-center gap-1 pt-0.5 pointer-coarse:gap-2 max-sm:-mr-1.5 max-sm:pt-0 sm:row-span-2">
               {builtin ? (
                 <Caption className="text-fg-subtle">{t("settings.builtin")}</Caption>
               ) : upToDate ? (

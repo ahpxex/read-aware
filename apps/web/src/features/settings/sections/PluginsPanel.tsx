@@ -156,8 +156,6 @@ export function PluginsPanel() {
       ) : filteredInstalled.length === 0 ? (
         <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.noMatches")}</Caption>
       ) : (
-        // As wide as the search field above, so a row's hover fill lines up
-        // with the field's edges.
         <ItemList className="mt-1">
           {filteredInstalled.map((plugin) => {
             const { manifest } = plugin;
@@ -224,6 +222,7 @@ export function PluginsPanel() {
             folderInstall ? (
               <DropdownMenu
                 align="right"
+                className="-mr-4"
                 disabled={installing}
                 trigger={
                   <span className={buttonClassName({ variant: "ghost", size: "sm" })}>
@@ -237,12 +236,23 @@ export function PluginsPanel() {
                 ]}
               />
             ) : (
-              <Button size="sm" variant="ghost" disabled={!desktop || installing} onClick={() => void install("zip")}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="-mr-4"
+                disabled={!desktop || installing}
+                onClick={() => void install("zip")}
+              >
                 {installing ? t("settings.installing") : t("settings.install")}
               </Button>
             )
           ) : (
-            <Button size="sm" variant="ghost" onClick={() => setMarketRefreshToken((token) => token + 1)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="-mr-4"
+              onClick={() => setMarketRefreshToken((token) => token + 1)}
+            >
               {t("settings.refresh")}
             </Button>
           )

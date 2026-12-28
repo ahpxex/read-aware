@@ -146,6 +146,9 @@ export function Tabs({
         ref={stripRef}
         className={cn(
           "flex",
+          // Where the actions do not fit beside the tabs they go above them: the
+          // line the tabs stand on stays right under them.
+          trailing && "flex-wrap-reverse gap-x-4 gap-y-3",
           fill && "shrink-0",
           usesUnderlineIndicator && "relative",
           stretch && "w-full",
@@ -216,8 +219,9 @@ export function Tabs({
             className={cn(
               "ml-auto flex items-center gap-2",
               // Underline/nav labels are a 20px line over pb-3; pull the (taller)
-              // actions up so their text centers on the same 10px axis.
-              usesUnderlineIndicator ? "-mt-1.5 self-start" : "self-center",
+              // actions up so their text centers on the same 10px axis. (The
+              // strip wraps in reverse, so its top is the cross axis's end.)
+              usesUnderlineIndicator ? "-mt-1.5 self-end" : "self-center",
             )}
           >
             {trailing}

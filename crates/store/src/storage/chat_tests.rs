@@ -47,6 +47,7 @@ fn stub(id: &str, seq: i64, error: &str) -> AiMessage {
         error: Some(error.into()),
         error_code: None,
         chapter_href: None,
+        question_id: None,
     }
 }
 
@@ -882,6 +883,96 @@ fn an_upgrade_gives_questions_the_chapters_their_logged_appends_carry() {
     run_migrations(&mut conn).unwrap();
     let loaded = chat::ai_chat_load_inner(&conn, CONVERSATION).unwrap();
     assert_eq!(loaded[0].chapter_href.as_deref(), Some("ch3.xhtml"));
+    assert_replay_matches_live(&mut conn);
+}
+
+/// The answer `id` to `question`, as a save logs it.
+fn answers(event: &str, wall: i64, id: &str, question: &str, seq: i64) -> EventRow {
+    ev(
+        event,
+        wall,
+        "aiMessage.appended",
+        json!({ "messageId": id, "conversationId": CONVERSATION, "role": "assistant", "seq": seq,
+                "content": format!("about {question}"), "questionId": question }),
+    )
+}
+
+fn transcript(conn: &Connection) -> Vec<String> {
+    chat::ai_chat_load_inner(conn, CONVERSATION)
+        .unwrap()
+        .into_iter()
+        .map(|message| message.id)
+        .collect()
+}
+
+#[test]
+fn two_devices_asking_at_once_keep_each_answer_with_its_question() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    // Both number what they add from the same transcript, and this device's
+    // answer comes last: by `seq` and time alone it would be the other's.
+    let mine = [
+        asked_in("e4", 2_000, "u2", 2, "ch1.xhtml"),
+        answers("e5", 2_009, "a2", "u2", 3),
+    ];
+    let theirs = [
+        asked_in("p1", 2_001, "u3", 2, "ch2.xhtml"),
+        answers("p2", 2_002, "a3", "u3", 3),
+    ];
+    commit_events_inner(&mut conn, &mine).unwrap();
+    commit_events_inner(&mut conn, &theirs).unwrap();
+    assert_eq!(transcript(&conn), ["u1", "a1", "u2", "a2", "u3", "a3"]);
+    let threads = chat::ai_chat_book_threads_inner(&conn, None).unwrap();
+    assert!(threads.messages.is_empty(), "no such book in the library");
+    let all: Vec<String> = chat::ai_chat_load_all_inner(&conn)
+        .unwrap()
+        .into_iter()
+        .map(|message| message.id)
+        .collect();
+    assert_eq!(all, transcript(&conn));
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn an_answer_to_a_question_deleted_elsewhere_is_no_part_of_the_transcript() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    commit_events_inner(&mut conn, &[asked_in("e4", 2_000, "u2", 2, "ch1.xhtml")]).unwrap();
+    // The other device deletes the question while this one writes its answer.
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "p1",
+            2_001,
+            "aiMessage.removed",
+            json!({ "messageId": "u2", "conversationId": CONVERSATION }),
+        )],
+    )
+    .unwrap();
+    commit_events_inner(&mut conn, &[answers("e5", 2_002, "a2", "u2", 3)]).unwrap();
+    assert_eq!(transcript(&conn), ["u1", "a1"]);
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn an_upgrade_gives_answers_the_questions_their_logged_appends_name() {
+    let mut conn = migrated_conn();
+    // An old build applied a newer device's answer without its question.
+    commit_events_inner(
+        &mut conn,
+        &[
+            asked_in("e1", 1_000, "u1", 0, "ch1.xhtml"),
+            answers("e2", 1_001, "a1", "u1", 1),
+        ],
+    )
+    .unwrap();
+    conn.execute_batch("ALTER TABLE ai_messages DROP COLUMN question_id;")
+        .unwrap();
+    conn.execute("DELETE FROM schema_migrations WHERE version >= 85", [])
+        .unwrap();
+    run_migrations(&mut conn).unwrap();
+    let loaded = chat::ai_chat_load_inner(&conn, CONVERSATION).unwrap();
+    assert_eq!(loaded[1].question_id.as_deref(), Some("u1"));
     assert_replay_matches_live(&mut conn);
 }
 

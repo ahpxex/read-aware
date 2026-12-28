@@ -37,6 +37,9 @@ pub struct AiMessage {
     /// turns, logged since v80): where a question without a passage belongs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chapter_href: Option<String>,
+    /// The question an assistant message answers (logged since v85).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question_id: Option<String>,
 }
 
 pub fn row_to_ai_message(row: &rusqlite::Row) -> rusqlite::Result<AiMessage> {
@@ -52,21 +55,36 @@ pub fn row_to_ai_message(row: &rusqlite::Row) -> rusqlite::Result<AiMessage> {
         error: row.get("error")?,
         error_code: row.get("error_code")?,
         chapter_href: row.get("chapter_href")?,
+        question_id: row.get("question_id")?,
     })
 }
 
+/// Transcripts as every reader of them has them (`m`), up to the reader's own
+/// conditions. An answer comes with the question it answers: when two devices
+/// ask in one conversation before they sync, each answer keeps its question
+/// in the merged transcript, and one whose question was deleted meanwhile on
+/// the other device belongs nowhere, so it is not part of it.
+const TRANSCRIPT: &str = "SELECT m.* FROM ai_messages m
+     LEFT JOIN ai_messages q ON q.id = m.question_id AND q.conversation_id = m.conversation_id
+     WHERE (m.question_id IS NULL OR q.id IS NOT NULL)";
+
+/// Display order. `seq` alone is not unique across devices (each device
+/// numbers its own transcript); `created_at` then `id` break ties
+/// deterministically so merged conversations interleave the same way
+/// everywhere. An answer from before v85 names no question and keeps the
+/// place its `seq` gives it.
+const IN_TRANSCRIPT_ORDER: &str = "ORDER BY m.conversation_id,
+     COALESCE(q.seq, m.seq), COALESCE(q.created_at, m.created_at), COALESCE(q.id, m.id),
+     q.id IS NOT NULL, m.seq, m.created_at, m.id";
+
 /// One conversation's transcript as the chat reads it, in display order.
-/// `seq` alone is not unique across devices (each device numbers its own
-/// transcript); `created_at` then `id` break ties deterministically so merged
-/// conversations interleave the same way everywhere.
 pub fn ai_chat_load_inner(
     conn: &Connection,
     conversation_id: &str,
 ) -> Result<Vec<AiMessage>, CommandError> {
-    let mut stmt = conn.prepare(
-        "SELECT * FROM ai_messages WHERE conversation_id = ?1
-         ORDER BY seq, created_at, id",
-    )?;
+    let mut stmt = conn.prepare(&format!(
+        "{TRANSCRIPT} AND m.conversation_id = ?1 {IN_TRANSCRIPT_ORDER}"
+    ))?;
     let rows = stmt.query_map(params![conversation_id], row_to_ai_message)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
@@ -74,8 +92,7 @@ pub fn ai_chat_load_inner(
 /// Every transcript (the agent's conversation search), grouped by conversation
 /// in display order.
 pub fn ai_chat_load_all_inner(conn: &Connection) -> Result<Vec<AiMessage>, CommandError> {
-    let mut stmt =
-        conn.prepare("SELECT * FROM ai_messages ORDER BY conversation_id, seq, created_at, id")?;
+    let mut stmt = conn.prepare(&format!("{TRANSCRIPT} {IN_TRANSCRIPT_ORDER}"))?;
     let rows = stmt.query_map([], row_to_ai_message)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
@@ -103,14 +120,16 @@ pub fn ai_chat_replace_inner(
         tx.execute(
             "INSERT INTO ai_messages
                 (id, conversation_id, role, seq, content, created_at,
-                 attachments_json, parts_json, error, error_code, chapter_href)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
+                 attachments_json, parts_json, error, error_code, chapter_href,
+                 question_id)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)
              ON CONFLICT(id) DO UPDATE SET
                 role=excluded.role, seq=excluded.seq, content=excluded.content,
                 created_at=excluded.created_at,
                 attachments_json=excluded.attachments_json,
                 parts_json=excluded.parts_json, error=excluded.error,
-                error_code=excluded.error_code, chapter_href=excluded.chapter_href",
+                error_code=excluded.error_code, chapter_href=excluded.chapter_href,
+                question_id=excluded.question_id",
             params![
                 message.id,
                 conversation_id,
@@ -123,6 +142,7 @@ pub fn ai_chat_replace_inner(
                 message.error,
                 message.error_code,
                 message.chapter_href,
+                message.question_id,
             ],
         )?;
     }
@@ -213,8 +233,8 @@ pub fn ai_chat_commit_inner(
         tx.execute(
             "INSERT INTO ai_messages
                 (id, conversation_id, role, seq, content, created_at,
-                 attachments_json, parts_json, error, error_code)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
+                 attachments_json, parts_json, error, error_code, question_id)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
              ON CONFLICT(id) DO NOTHING",
             params![
                 stub.id,
@@ -227,6 +247,7 @@ pub fn ai_chat_commit_inner(
                 stub.parts_json,
                 stub.error,
                 stub.error_code,
+                stub.question_id,
             ],
         )?;
     }
@@ -285,24 +306,44 @@ pub fn ai_chat_list_inner(conn: &Connection) -> Result<Vec<AiChatSummary>, Comma
 /// the upgraded rows. Adding the column only when it is missing keeps the
 /// step safe to run again.
 pub fn add_question_chapters(tx: &Transaction<'_>) -> Result<(), CommandError> {
+    add_logged_message_column(tx, "chapter_href", "$.chapterHref")
+}
+
+/// v85: `ai_messages.question_id`, the question an answer is to, with what a
+/// newer device's answers already in the log say of it.
+pub fn add_answered_questions(tx: &Transaction<'_>) -> Result<(), CommandError> {
+    add_logged_message_column(tx, "question_id", "$.questionId")
+}
+
+/// Add a text column of `ai_messages` that `aiMessage.appended` carries at
+/// `path`, filled in from each message's last logged append.
+fn add_logged_message_column(
+    tx: &Transaction<'_>,
+    column: &str,
+    path: &str,
+) -> Result<(), CommandError> {
     let present: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('ai_messages') WHERE name = 'chapter_href')",
-        [],
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('ai_messages') WHERE name = ?1)",
+        params![column],
         |row| row.get(0),
     )?;
     if !present {
-        tx.execute_batch("ALTER TABLE ai_messages ADD COLUMN chapter_href TEXT;")?;
+        tx.execute_batch(&format!(
+            "ALTER TABLE ai_messages ADD COLUMN {column} TEXT;"
+        ))?;
     }
     tx.execute(
-        "UPDATE ai_messages SET chapter_href = (
-            SELECT NULLIF(json_extract(e.payload_json, '$.chapterHref'), '')
-              FROM domain_events e
-             WHERE e.type = 'aiMessage.appended'
-               AND json_extract(e.payload_json, '$.messageId') = ai_messages.id
-             ORDER BY e.hlc_wall_ms DESC, e.hlc_counter DESC, e.hlc_device DESC
-             LIMIT 1)
-          WHERE error IS NULL",
-        [],
+        &format!(
+            "UPDATE ai_messages SET {column} = (
+                SELECT NULLIF(json_extract(e.payload_json, ?1), '')
+                  FROM domain_events e
+                 WHERE e.type = 'aiMessage.appended'
+                   AND json_extract(e.payload_json, '$.messageId') = ai_messages.id
+                 ORDER BY e.hlc_wall_ms DESC, e.hlc_counter DESC, e.hlc_device DESC
+                 LIMIT 1)
+              WHERE error IS NULL"
+        ),
+        params![path],
     )?;
     Ok(())
 }
@@ -389,8 +430,7 @@ pub fn ai_chat_book_threads_inner(
     let scope = "conversation_id IN (SELECT id FROM books WHERE ?1 IS NULL OR id = ?1)";
     let messages = {
         let mut stmt = tx.prepare(&format!(
-            "SELECT * FROM ai_messages WHERE {scope} AND error IS NULL
-              ORDER BY conversation_id, seq, created_at, id"
+            "{TRANSCRIPT} AND m.{scope} AND m.error IS NULL {IN_TRANSCRIPT_ORDER}"
         ))?;
         let rows = stmt.query_map(params![book_id], |row| {
             let mut message = row_to_ai_message(row)?;

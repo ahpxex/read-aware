@@ -1353,6 +1353,15 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // of a folder import.
         "CREATE INDEX IF NOT EXISTS ix_books_file ON books (file_name, file_size);",
     ),
+    (
+        85,
+        "answers_name_their_question",
+        // An answer names the question it is to (`aiMessage.appended.
+        // questionId`), so that two devices asking in one conversation at the
+        // same time do not end up with each other's answers. The column is
+        // added by `chat::add_answered_questions` (the hook below).
+        "SELECT 1;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1371,7 +1380,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 84;
+pub const SCHEMA_VERSION: i64 = 85;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1443,6 +1452,9 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             }
             if *version == 80 {
                 super::chat::add_question_chapters(&tx)?;
+            }
+            if *version == 85 {
+                super::chat::add_answered_questions(&tx)?;
             }
             if *version == 81 {
                 super::chat::add_answer_mark_style(&tx)?;

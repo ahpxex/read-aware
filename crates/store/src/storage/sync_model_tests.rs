@@ -1417,6 +1417,7 @@ impl World {
                 error: Some("timed out".into()),
                 error_code: Some("ai/timeout".into()),
                 chapter_href: None,
+                question_id: None,
             }]
         } else {
             Vec::new()

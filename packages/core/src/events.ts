@@ -481,6 +481,12 @@ export type DomainEvent =
          * belongs to, as the reader's chapter href.
          */
         chapterHref?: string;
+        /**
+         * The question an assistant message answers (Conversations 1.9). In a
+         * transcript two devices wrote at the same time it keeps the two
+         * together; without its question the answer is no part of it.
+         */
+        questionId?: Id;
         attachments?: Array<
           | {
               attachmentId: Id;

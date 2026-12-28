@@ -341,6 +341,7 @@ fn save_failed_chat(peer: &mut Peer) {
         error: Some("The API key was rejected.".into()),
         error_code: Some("ai/invalid-key".into()),
         chapter_href: None,
+        question_id: None,
     };
     ai_chat_commit_inner(&mut peer.conn(), thread, &events, &presentation, &[stub]).unwrap();
 }

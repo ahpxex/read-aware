@@ -46,6 +46,12 @@
               "null"
             ]
           },
+          "questionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "role": {
             "type": "string"
           },
@@ -2462,6 +2468,12 @@
             "type": "string"
           },
           "partsJson": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "questionId": {
             "type": [
               "string",
               "null"

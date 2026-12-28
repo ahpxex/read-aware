@@ -386,7 +386,7 @@ The current public roster is:
 | Library | books, source files, metadata, TOC, collections, import and removal | `library:read`, `library:write` |
 | Reading | active session, navigation, location, progress, reading time | `reading:read`, `reading:write` |
 | Annotations 2.0 | highlights, notes, passive question traces, conditional edits and query observations | `annotations:read`, `annotations:write` |
-| Conversations 1.8 | threads and their titles, rolling summaries, live state, projection invalidation, thread management, host-confirmed turn requests and the reader's marks on messages | `conversations:read`, `conversations:write` |
+| Conversations 1.9 | threads and their titles, rolling summaries, live state, projection invalidation, thread management, host-confirmed turn requests and the reader's marks on messages | `conversations:read`, `conversations:write` |
 | Settings | catalog, resolved values, targets, validation, change events | exact path grants |
 | Memory | active memory search, chapter graphs and conditional feedback | `memory:read`, `memory:write` (1.1) |
 | Reminders 1.1 | the reader's reminders and alarms (synced library data) | `reminders:read`, `reminders:write`; built-in `reminders:manage` |
@@ -606,6 +606,11 @@ message (`aiMessage.removed`) or a clear. Plugins observe these events through
 [代码] A question may quote words of an earlier reply: an `aiMessage.appended`
 attachment `{kind: "quote", text, messageId}`. It belongs to the place of the reply
 it quotes, unless it carries a passage of its own.
+
+[代码] Since Conversations 1.9 an answer's `aiMessage.appended` names the question it
+is to (`questionId`; absent on earlier answers). In a transcript two devices wrote
+at the same time every answer stands under its own question, and an answer whose
+question was deleted on another device is not part of the transcript.
 
 [代码] With a question's place in its conversation, the app no longer records an
 `ask.recorded` trace at the end of a book turn. Asks recorded earlier stay in the

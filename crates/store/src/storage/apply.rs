@@ -1002,15 +1002,18 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             // turns, since v80): the chapter a question without a passage
             // belongs to.
             let chapter_href = str_of(p, "chapterHref").filter(|href| !href.is_empty());
+            // The question an answer is to (since v85): the transcript keeps
+            // them together whatever else is merged in (`chat::TRANSCRIPT`).
+            let question_id = str_of(p, "questionId").filter(|id| !id.is_empty());
             tx.execute(
                 "INSERT INTO ai_messages
                     (id, conversation_id, role, seq, content, created_at, attachments_json,
-                     chapter_href)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8)
+                     chapter_href, question_id)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)
                  ON CONFLICT(id) DO UPDATE SET
                     role=excluded.role, seq=excluded.seq, content=excluded.content,
                     attachments_json=excluded.attachments_json,
-                    chapter_href=excluded.chapter_href",
+                    chapter_href=excluded.chapter_href, question_id=excluded.question_id",
                 params![
                     require(p, "messageId", t)?,
                     conversation_id,
@@ -1020,6 +1023,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                     at,
                     attachments,
                     chapter_href,
+                    question_id,
                 ],
             )?;
             // A message after a clear reactivates the conversation: the

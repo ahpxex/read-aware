@@ -4,6 +4,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { execFileSync } from "node:child_process";
 import { defineConfig, type UserConfig } from "vite";
 import { archiveSourcemaps } from "./build/archive-sourcemaps";
+import { countCoverage } from "./build/count-coverage";
 import { olderWebViews } from "./build/older-webviews";
 import { pathAliases } from "./build/path-aliases";
 import { pluginSandboxPolicy, workerEntryFileName } from "./build/plugin-sandbox-policy";
@@ -36,6 +37,9 @@ function buildCommit(): string {
 
 const commit = buildCommit();
 
+/** Set by `bun run test:e2e:coverage` alone: this build counts what runs in it (build/count-coverage.ts). */
+const coverageMap = process.env.READAWARE_COVERAGE_MAP;
+
 /**
  * The app's Vite config. Storybook (its dev server, and the story tests in
  * vitest.config.ts) renders stories rather than the app: no route generation,
@@ -53,9 +57,10 @@ export function readAwareViteConfig({ storybook: isStorybook }: { storybook: boo
     },
     // Maps for exactly the bytes that ship, written beside them and moved out of
     // dist/ before anything can bundle it (build/archive-sourcemaps.ts).
-    build: { sourcemap: isStorybook ? false : "hidden" },
+    build: { sourcemap: isStorybook || coverageMap ? false : "hidden" },
     css: { postcss: { plugins: olderWebViews() } },
     plugins: [
+      coverageMap && countCoverage(coverageMap),
       pluginSandboxPolicy(!isStorybook),
       tailwindcss(),
       // Router plugin must run before the React plugin so generated routes are transformed.
@@ -64,7 +69,7 @@ export function readAwareViteConfig({ storybook: isStorybook }: { storybook: boo
       // surfaces are split at the component level in App.tsx instead.
       !isStorybook && tanstackRouter({ target: "react", autoCodeSplitting: false }),
       react(),
-      !isStorybook && archiveSourcemaps(commit),
+      !isStorybook && !coverageMap && archiveSourcemaps(commit),
     ].filter(Boolean),
     worker: {
       rollupOptions: { output: { entryFileNames: workerEntryFileName } },

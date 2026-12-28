@@ -12,6 +12,7 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 | 要做什么 | 命令（仓库根目录） |
 | --- | --- |
 | 跑全部桌面端到端测试 | `bun run test:e2e`（可加文件名过滤或 `bun test` 参数，如 `bun run test:e2e reader`） |
+| 量桌面用例走到了应用的哪些部分 | `bun run test:e2e:coverage`（可加文件名过滤） |
 | 在 iOS 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:ios` |
 | 在 Android 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:android` |
 | 桌面、iPhone、Android 三端同一账号同步 | `bun run --filter @read-aware/desktop test:e2e:devices` |
@@ -402,6 +403,19 @@ stand-in，由用例代答：选了哪些文件、哪个文件夹、存到哪里
   书已经在第 3 章（上一个用例里另一台在那里划线），在目录里点第 3 章什么也不记录，只在与"采用同步来的位置"
   赛跑时偶尔记下，于是第一台的第 1 章才是最新位置，现在第三台先回到第 1 章再去第 3 章。本机用
   `taskpolicy -c background` 降低优先级可以复现。
+
+## 量覆盖率
+
+`bun run test:e2e:coverage`（`apps/desktop/scripts/e2e-coverage.ts`）打一份带计数的前端，跑桌面用例，把结果写到
+`target/e2e-coverage/report.md`：每个功能区走到了多少，以及**没有用例按过的控件**和没有走到的函数，都带文件和行号。
+`--report` 用上一次的数据重写报告。判断该补什么先看控件清单：百分比高不代表按钮都按过。
+
+- 用 Istanbul 在打包时插入计数（`apps/web/build/count-coverage.ts`，只有这条命令打开），因为 macOS 和 Linux 的
+  webview 是 JavaScriptCore，V8 自带的覆盖率只在 Windows 和 Android 上有。
+- 每个动作和断言之后取一次计数（`e2e/coverage.ts`），所以重启、刷新之前走到的也算。
+- "控件"指直接写在 `onClick={() => …}` 这类属性里的函数；传进来的命名函数算在函数里。
+- 不计入：worker 里的代码、阅读引擎 foliate-js（由阅读器运行时套件覆盖）、Rust。只在手机、Windows 或
+  App Store 版本里出现的控件在 macOS 上走不到，会一直列在清单里。
 
 ## 没有覆盖的部分
 

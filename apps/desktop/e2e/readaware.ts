@@ -20,6 +20,7 @@ import {
   type ReadyCheck,
   type Viewport,
 } from "@ahpx/understudy";
+import { collectCoverage } from "./coverage";
 import { failOnUnexpectedErrors } from "./unexpected-errors";
 import { virtualDisplay } from "./virtual-display";
 
@@ -208,7 +209,10 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
       if (options.relay) setRelayOverride(profile.dataDir, options.relay);
     },
     // Asked of every start, a restart's too.
-    ready: (app, timeout) => checked(app, timeout),
+    ready: async (app, timeout) => {
+      await checked(app, timeout);
+      collectCoverage(app);
+    },
   });
 }
 

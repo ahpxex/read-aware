@@ -1,18 +1,26 @@
+import { useState } from "react";
+import { useAtom } from "jotai";
 import { Check, Copy, X } from "@phosphor-icons/react";
 import { Button, Dialog, IconButton, buttonClassName } from "@read-aware/ui";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { useTranslation } from "@/i18n";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
+import { openingLinkAtom } from "../state/opening-link";
 
-/** Confirms leaving the app for a link in a reply; opening goes through the native opener. */
-export function MarkdownLinkDialog({ isOpen, onClose, url }: { isOpen: boolean; onClose: () => void; url: string }) {
+/** Confirms leaving the app for a link in a reply; opening goes through the native opener. Mounted once in App. */
+export function MarkdownLinkDialog() {
   const { t } = useTranslation("ai");
+  const [link, setLink] = useAtom(openingLinkAtom);
+  const [url, setUrl] = useState("");
+  // The address stays while the dialog leaves.
+  if (link !== null && link !== url) setUrl(link);
+  const onClose = () => setLink(null);
   const openLink = useExternalLink(onClose);
   const { copied, copy } = useCopyToClipboard(t("chat.externalLink.copyFailed"));
 
   return (
     <Dialog
-      open={isOpen}
+      open={link !== null}
       onClose={onClose}
       title={t("chat.externalLink.title")}
       backdrop="dim"

@@ -9,6 +9,7 @@ import { createLogger } from "./platform/logger";
 import { purchaseChannel } from "./platform/purchase-channel";
 import { startAppStoreDelivery } from "./platform/sync/app-store-delivery";
 import { AIConsentDialog } from "./features/ai/components/AIConsentDialog";
+import { MarkdownLinkDialog } from "./features/ai/components/MarkdownLinkDialog";
 import { DropImportOverlay } from "./features/library/components/DropImportOverlay";
 import { LibraryWorkspace } from "./features/library/components/LibraryWorkspace";
 import { useBookPickerWarmup } from "./features/library/hooks/useBookPickerWarmup";
@@ -712,6 +713,7 @@ function App() {
 
       {purchaseChannel() === "app-store" && <AppStorePlansDialog />}
       <AIConsentDialog />
+      <MarkdownLinkDialog />
 
       <PluginToastBridge />
       <PluginDialogHost />

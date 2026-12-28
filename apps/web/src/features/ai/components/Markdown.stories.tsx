@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Markdown } from "./Markdown";
+import { MarkdownLinkDialog } from "./MarkdownLinkDialog";
 
 // One sample exercising every element the reply surface styles: headings,
 // list, table, fenced code, blockquote, inline code, emphasis.
@@ -60,6 +61,15 @@ export const StreamingFragment: Story = {
 
 /** Clicking a citation opens our themed confirmation, with a plain dim backdrop. */
 export const ExternalLinkConfirmation: Story = {
+  // The app mounts it once, for every reply.
+  decorators: [
+    (Story) => (
+      <>
+        <Story />
+        <MarkdownLinkDialog />
+      </>
+    ),
+  ],
   args: {
     children: "Source: [非洲 — Wikipedia](https://zh.wikipedia.org/wiki/%E9%9D%9E%E6%B4%B2).",
   },

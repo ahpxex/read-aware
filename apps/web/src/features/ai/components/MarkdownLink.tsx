@@ -1,10 +1,11 @@
-import { useState, type ComponentProps, type MouseEvent } from "react";
+import type { ComponentProps, MouseEvent } from "react";
+import { useSetAtom } from "jotai";
 import type { ExtraProps } from "streamdown";
 import { cn } from "@read-aware/ui/cn";
 import { preferredScrollBehavior } from "@/features/settings";
 import { createLogger } from "@/platform/logger";
 import { MARKDOWN_REPLY_CLASS, fragmentTargetId, isFragmentHref } from "../lib/markdown-fragment";
-import { MarkdownLinkDialog } from "./MarkdownLinkDialog";
+import { openingLinkAtom } from "../state/opening-link";
 
 const log = createLogger("chat-markdown");
 
@@ -55,18 +56,15 @@ function FragmentLink({ href, ...props }: ComponentProps<"a"> & { href: string }
 }
 
 function ExternalLink({ href, ...props }: ComponentProps<"a"> & { href: string }) {
-  const [confirming, setConfirming] = useState(false);
+  const askToOpen = useSetAtom(openingLinkAtom);
   return (
-    <>
-      <a
-        {...props}
-        href={href}
-        onClick={(event) => {
-          event.preventDefault();
-          setConfirming(true);
-        }}
-      />
-      <MarkdownLinkDialog url={href} isOpen={confirming} onClose={() => setConfirming(false)} />
-    </>
+    <a
+      {...props}
+      href={href}
+      onClick={(event) => {
+        event.preventDefault();
+        askToOpen(href);
+      }}
+    />
   );
 }

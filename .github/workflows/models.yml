@@ -1,12 +1,14 @@
-# Sync under every order of steps (docs/development/testing.md, 「同步的形式化模型」).
+# Sync, and a book's conversation, under every order of steps
+# (docs/development/testing.md, 「形式化模型」).
 #
-# - models: the Quint models in specs/sync, checked in full by TLC. On a pull
-#   request that touches sync or the models; at night with the larger instances.
+# - models: the Quint models in specs, checked in full by TLC. On a pull request
+#   that touches what they describe or the models; at night with the larger
+#   instances.
 # - random: the tests that run the real code under random histories and random
 #   orders. ci.yml runs them on every change with a small budget; what they
 #   find grows with time, so every night they run far longer with new seeds. A
 #   failure prints its seed and its smallest case, which becomes a fixed test.
-name: sync-models
+name: models
 
 on:
   schedule:
@@ -14,20 +16,25 @@ on:
   pull_request:
     paths:
       - "specs/**"
-      - "scripts/check-sync-models.ts"
+      - "scripts/check-models.ts"
       - "apps/relay/src/**"
       - "apps/web/src/platform/sync/**"
       - "crates/store/src/storage/sync*.rs"
       - "crates/store/src/storage/blob*.rs"
       - "plugins/webdav-sync/src/**"
-      - ".github/workflows/sync-models.yml"
+      - "apps/web/src/domain/conversation-*.ts"
+      - "apps/web/src/features/ai/hooks/useBookConversation*"
+      - "apps/web/src/features/ai/lib/conversation-store.ts"
+      - "apps/web/src/features/ai/lib/live-turns.ts"
+      - "crates/store/src/storage/chat.rs"
+      - ".github/workflows/models.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: sync-models-${{ github.ref }}
+  group: models-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -64,6 +71,9 @@ jobs:
           - name: devices and backends, random histories
             dir: apps/web
             test: src/platform/sync/sync-model.test.ts
+          - name: a book's conversation, any order of what happens to it
+            dir: apps/web
+            test: src/features/ai/hooks/useBookConversation.interleaving.test.tsx
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -75,6 +85,7 @@ jobs:
           SYNC_INTERLEAVINGS: "300000"
           SYNC_MODEL_CASES: "5000"
           SYNC_MODEL_MAX_COMMANDS: "120"
+          CONVERSATION_INTERLEAVINGS: "1000000"
         run: bun test --timeout=3000000 ./${{ matrix.test }}
 
   store:
@@ -90,7 +101,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ". -> target"
-          key: sync-models-store
+          key: models-store
           cache-on-failure: true
       - name: Random devices and schedules
         env:

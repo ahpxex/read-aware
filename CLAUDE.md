@@ -214,7 +214,7 @@ Use bun from the repo root. Available scripts include `bun run dev` (Tauri),
 `bun run dev:web`, `bun run dev:landing`, `bun run storybook`, `bun run test`,
 `bun run typecheck`, `bun run lint`, `bun run format`, `bun run lint:deps`, `bun run build`,
 `bun run build:desktop`, `bun run check:docs`, and `bun run check:models` (the Quint models of
-sync in `specs/sync`: change the model with the rule). `bun run ci` mirrors the `ci`
+sync and of a book's conversation in `specs`: change the model with the rule). `bun run ci` mirrors the `ci`
 workflow's TypeScript job end to end; run it before pushing (`git push` runs it
 automatically once `core.hooksPath` is set to `.githooks`, which the root
 `prepare` script wires on `bun install`). Select relevant commands; package

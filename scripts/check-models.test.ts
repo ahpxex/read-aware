@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { instancesOf, verdictOf } from "./check-sync-models";
+import { instancesOf, verdictOf } from "./check-models";
 
 describe("the instances of a model", () => {
   test("say by their names what is expected of them", () => {

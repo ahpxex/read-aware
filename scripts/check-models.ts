@@ -1,6 +1,7 @@
 /**
- * Checks the models of sync in `specs/sync` (docs/development/testing.md) with
- * Quint and TLC: every state a model can reach, not a sample of them.
+ * Checks the models in `specs` (docs/development/testing.md) with Quint and
+ * TLC: every state a model can reach, not a sample of them. Each directory
+ * holds the models of one area: `sync`, `conversation`.
  *
  * Each file ends in instances of its model, and their names say what is
  * expected of the invariant `safe`:
@@ -11,7 +12,7 @@
  *   violated, which shows that the rule is needed and that the model can see
  *   the failure it is there for.
  *
- *   bun scripts/check-sync-models.ts [--deep] [--trace] [<file or file:instance>…]
+ *   bun scripts/check-models.ts [--deep] [--trace] [<file or file:instance>…]
  *
  * `--trace` prints the steps to every violation, the expected ones included.
  * Needs Java 21 or later (JAVA_HOME, or `java` on the PATH). The first run
@@ -23,7 +24,6 @@ import { basename, delimiter, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
 const SPECS = join(ROOT, "specs");
-const MODELS = join(SPECS, "sync");
 const QUINT = join(SPECS, "node_modules/.bin/quint");
 const MIN_JAVA = 21;
 /** Far above what any instance takes; a run that reaches it hangs. */
@@ -31,8 +31,18 @@ const TIMEOUT_MS = 30 * 60_000;
 /** The heap Quint gives TLC. */
 const CHECK_MEMORY = 8 * 1024 ** 3;
 
+/** `file` is the model's path under `specs`. */
 type Instance = { file: string; name: string; expected: "holds" | "violated" };
 type Outcome = { ok: boolean; line: string; output: string };
+
+/** Every model, area by area; the checker's own packages are no models. */
+export function modelFiles(): string[] {
+  return readdirSync(SPECS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== "node_modules")
+    .flatMap((area) => readdirSync(join(SPECS, area.name)).map((file) => `${area.name}/${file}`))
+    .filter((file) => file.endsWith(".qnt"))
+    .sort();
+}
 
 export function instancesOf(file: string, source: string): Instance[] {
   const names = [...source.matchAll(/^module (\w+)/gm)].map((match) => match[1]!);
@@ -100,7 +110,7 @@ async function check(instance: Instance, scratch: string, env: Record<string, st
       "--invariant=safe",
       `--server-endpoint=localhost:${freePort()}`,
       "--verbosity=3",
-      join(MODELS, instance.file),
+      join(SPECS, instance.file),
     ],
     {
       cwd: dir,
@@ -155,10 +165,8 @@ async function main(args: string[]): Promise<number> {
   const unknown = args.filter((arg) => arg.startsWith("--") && arg !== "--deep" && arg !== "--trace");
   if (unknown.length > 0) throw new Error(`Unknown option: ${unknown.join(", ")}`);
 
-  const instances = readdirSync(MODELS)
-    .filter((file) => file.endsWith(".qnt"))
-    .sort()
-    .flatMap((file) => instancesOf(file, readFileSync(join(MODELS, file), "utf8")))
+  const instances = modelFiles()
+    .flatMap((file) => instancesOf(file, readFileSync(join(SPECS, file), "utf8")))
     .filter(({ file, name }) =>
       wanted.length > 0
         ? wanted.some(([f, n]) => basename(f!, ".qnt") === basename(file, ".qnt") && (n === undefined || n === name))

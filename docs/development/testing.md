@@ -11,7 +11,7 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 | 桌面命令 | 一个 Tauri 命令自己的规则：参数、错误码、文件和授权的边界、`rablob` / `raplugin` 的回答 | Rust 测试 + Tauri 的 mock runtime + 临时目录里真实的库，不开窗口 | `cargo test -p read-aware-desktop --lib` | `apps/desktop/src-tauri/src/`，见下文「桌面命令」 |
 | 阅读器运行时 | foliate 引擎和整个阅读界面在真实浏览器里的分页、选区、点按和布局 | 无头 Chrome（发布的 macOS/iOS 引擎是 WebKit，对布局敏感的改动仍要在 Tauri 里看） | `bun run --cwd apps/web test:runtime` | `apps/web/tests/runtime/` |
 | 端到端 | 真实的桌面应用：SQLite、导入、同步、插件、原生对话框 | Understudy 驱动的隔离 Tauri 实例 | `bun run test:e2e` | `apps/desktop/e2e/`，见[端到端测试](./e2e-testing.md) |
-| 形式化模型 | 同步的规则本身：几台设备和中继的步骤以任何顺序交错、任何一步中断，都不违反不变量 | Quint 写的模型，TLC 穷尽全部状态，不跑产品代码 | `bun run check:models` | `specs/sync/`，见下文「同步的形式化模型」 |
+| 形式化模型 | 同步和书中对话的规则本身：几台设备、中继、保存和读者的操作以任何顺序交错、任何一步中断，都不违反不变量 | Quint 写的模型，TLC 穷尽全部状态，不跑产品代码 | `bun run check:models` | `specs/`，见下文「形式化模型」 |
 | 性能 | 重的书、几千本的书库下，每个操作的耗时、停顿、掉帧、内存和 CPU 不超过上限 | 同端到端，优化构建，一次一个文件 | `bun run test:e2e:perf` | `apps/desktop/e2e/perf/`，见[性能测试](./performance.md) |
 | 混合版本 | 发布过的版本的存储和同步客户端与当前版本在同一个账号上同步 | 发布版自己的代码（tag 的临时 worktree）+ 进程内的中继 | `crates/store/tests/mixed_version/run.sh <tag>`、`apps/relay/compat/run.sh <tag>` | `crates/store/tests/mixed_version/`、`apps/relay/compat/`，见下文「混合版本」 |
 
@@ -19,7 +19,7 @@ ReadAware 的测试按「证明的是哪一层」分开，每层用最便宜但�
 
 文件内的测试也不能依赖顺序：每个测试自己设好它依赖的模块状态（默认 Jotai store、会话内的缓存）。`test-order` workflow 每晚用随机顺序把全部测试跑几遍；本机用 `bun run test -- --randomize`，失败时照输出的种子加 `--seed=<n>` 重现。一个模块在一次会话里只初始化一次、测试又需要它「第一次」的状态时，给这个测试单独一个文件（例如 `curated-font-loader.refused-open.test.ts`）。
 
-CI 的 `ci` workflow 跑除形式化模型、混合版本和性能以外的全部这些层（端到端在 macOS、Linux 和 Windows）；性能由 `perf-nightly` workflow 每晚跑；形式化模型由 `sync-models` workflow、混合版本由 `compat` workflow 每晚和改到同步的 pull request 上跑。
+CI 的 `ci` workflow 跑除形式化模型、混合版本和性能以外的全部这些层（端到端在 macOS、Linux 和 Windows）；性能由 `perf-nightly` workflow 每晚跑；形式化模型由 `models` workflow、混合版本由 `compat` workflow 每晚和改到相应代码的 pull request 上跑。
 
 ## 组件测试：按角色和名称找，用真实的事件操作
 
@@ -298,11 +298,12 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 各自操作，再互相交换日志），确认它在修复前失败，在根因处修复；属于设计如此的差异
 写进该文件开头的排除说明，而不是放宽判定。
 
-## 同步的形式化模型：每一种顺序
+## 形式化模型：每一种顺序
 
 同步的一步常常要「读存储、问中继、再写存储」，中间可能插进读者的操作、另一台设备的请求
-或一次退出。这类错误只在某个特定的先后顺序下出现，随机测试碰得到碰不到要看运气。
-`specs/sync` 用 [Quint](https://quint-lang.org) 写下这些规则，由 TLC 检查模型能到达的
+或一次退出。书中对话也一样：一轮问答要存两次，中间读者可能删掉一问、再问一句、离开这本书，
+另一台设备的消息也可能合并进来。这类错误只在某个特定的先后顺序下出现，随机测试碰得到碰不到要看运气。
+`specs` 用 [Quint](https://quint-lang.org) 写下这些规则，由 TLC 检查模型能到达的
 **每一个**状态：
 
 | 模型 | 规则对应的代码 | 不变量 |
@@ -318,12 +319,18 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 | `transport-feed` | WebDAV 的批次列表与欠下的批次（`transport-feed.ts`） | 游标走过的批次要么已合并，要么记在欠账里 |
 | `transport-keys` | 两台设备同时初始化一个 WebDAV 文件夹 | 都使用文件夹里的那一把密钥 |
 
+以上在 `specs/sync`，下面这个在 `specs/conversation`：
+
+| 模型 | 规则对应的代码 | 不变量 |
+| --- | --- | --- |
+| `book-conversation` | 一本书的对话：提问、回答、保存被拒、重新生成、停止、删除、离开再回来，与另一台设备的消息和删除交错（`useBookConversation.ts`、`live-turns.ts`、`conversation-store.ts`、`conversation-runtime.ts`） | 没人要删的不会被删；删掉的不会回来；收下的问题都会问出去；正在回答的问题在屏幕上；停下来时，屏幕上的就是存储里的 |
+
 每个文件末尾是几个实例。`holds…` 是代码现在的规则，不变量必须成立；`without…`、`with…`
 拿掉或换掉其中一条规则，不变量**必须被违反**：这证明那条规则确实需要，也证明模型看得见
 它要防的错误。
 
 ```sh
-bun run check:models                                  # 全部，约一分钟
+bun run check:models                                  # 全部，一两分钟
 bun run check:models device-blobs                     # 一个模型
 bun run check:models device-blobs:withoutCursor --trace   # 一个实例，并打印走到违反的每一步
 bun run check:models --deep                           # 加上状态更多的 holdsDeep… 实例
@@ -338,12 +345,17 @@ bun run check:models --deep                           # 加上状态更多的 ho
   存储调用的先后，也决定某个请求在哪一步死掉。
 - `apps/web/src/platform/sync/sync-interleaving.test.ts`：同步引擎的一轮、一次下载和读者的操作
   同时进行，每次存储调用和请求排队等顺序。
+- `apps/web/src/features/ai/hooks/useBookConversation.interleaving.test.tsx`：真实的对话 hook、
+  存储和生命周期，跑在按 `ai_chat_commit` 规则应用事件的存储上，读者、模型、存储和另一台设备
+  的每一步由 fast-check 排顺序。它还检查模型略去的先后：每条回答都在自己的问题下面，屏幕上
+  出现过的话不会中途消失。
 
-它们随 `bun run test` 以较小的次数运行；`RELAY_INTERLEAVINGS`（默认 300）和
-`SYNC_INTERLEAVINGS`（默认 3000）加大次数。`sync-models` workflow 每晚用新的种子把这两组、
+它们随 `bun run test` 以较小的次数运行；`RELAY_INTERLEAVINGS`（默认 300）、
+`SYNC_INTERLEAVINGS`（默认 3000）和 `CONVERSATION_INTERLEAVINGS`（默认 200）加大次数。
+`models` workflow 每晚用新的种子把这三组、
 下文的两个随机模型测试和 `--deep` 的模型跑得久得多。
 
-改同步的规则时：先改模型，看不变量是否仍成立，再改代码；新增一条规则就加一个拿掉它的
+改这些规则时：先改模型，看不变量是否仍成立，再改代码；新增一条规则就加一个拿掉它的
 `without…` 实例，并确认在代码里撤掉它时交错测试或一个固定测试会失败。发现的问题照旧留下
 一个写明步骤的固定测试。
 

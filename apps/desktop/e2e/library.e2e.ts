@@ -84,4 +84,24 @@ describe("the library shelf", () => {
     await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
     await backToShelf(app);
   });
+
+  test("walks the command palette's results with the arrow keys", async () => {
+    await app.getByRole("button", { name: "Search", exact: true }).click();
+    const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    const field = palette.getByRole("combobox");
+    await field.fill("go to");
+    const chosen = palette.getByRole("option", { selected: true });
+    const first = await chosen.innerText();
+    await field.press("ArrowDown");
+    await expect(chosen).toHaveCount(1);
+    const second = await chosen.innerText();
+    assert(second).not.toBe(first);
+    await field.press("ArrowUp");
+    await expect(chosen).toHaveText(first);
+    // Words nothing matches say so; Escape puts the palette away.
+    await field.fill("no such thing anywhere");
+    await expect(palette.getByText("No matches for “no such thing anywhere”")).toBeVisible();
+    await field.press("Escape");
+    await expect(palette).toHaveCount(0);
+  });
 });

@@ -62,6 +62,11 @@ describe("a folder for book files", () => {
     await eventually(() => booksIn(folder).length === 2, "both books are in the folder");
     await expect(settings.getByRole("progressbar")).toHaveCount(0, MOVED);
     await expect(settings.getByRole("alert")).toHaveCount(0);
+    // The folder is shown where it is.
+    await app.standIns.queue("opener.reveal", true);
+    await settings.getByRole("button", { name: "Reveal", exact: true }).last().click();
+    const reveal = await app.standIns.waitForRequest("opener.reveal");
+    assert((reveal.request as { path: string }).path).toBe(folder);
     // The old copies go once nothing can still be reading them.
     await eventually(() => booksIn(dataFolder()).length === 0, "the data folder holds no book");
     await closeSettings(app);
@@ -116,5 +121,32 @@ describe("a folder for book files", () => {
     await eventually(() => booksIn(join(volume.folder, "ReadAware Books")).length === 0, "the folder holds no book");
     await closeSettings(app);
     await openBook(app, BOOKS.refactoring.title);
+  }, 120_000);
+
+  test("books in a folder that is gone for good stay on the shelf without their files", async () => {
+    await leaveReader(app);
+    await app.standIns.queue("dialog.open", [volume.folder]);
+    let settings = await storage();
+    await settings.getByRole("button", { name: "Change…" }).click();
+    await eventually(() => booksIn(dataFolder()).length === 0, "the data folder holds no book");
+    await expect(settings.getByRole("progressbar")).toHaveCount(0, MOVED);
+    const lost = await volume.moveElsewhere();
+    app = await app.restart();
+
+    settings = await storage();
+    const giveUp = settings.getByRole("button", { name: "Stop looking for them" });
+    await giveUp.click();
+    const question = app.getByRole("dialog", { name: "Stop looking for these files?" });
+    await expect(question).toContainText("3 books stay on your shelf with their notes and progress");
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(question).toHaveCount(0);
+    await giveUp.click();
+    await question.getByRole("button", { name: "Stop looking for them" }).click();
+    await expect(giveUp).toHaveCount(0);
+    await closeSettings(app);
+
+    await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible();
+    // The missing drive's files are left as they are.
+    assert(booksIn(join(lost, "ReadAware Books"))).toHaveLength(3);
   }, 120_000);
 });

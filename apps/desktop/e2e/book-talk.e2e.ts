@@ -293,6 +293,16 @@ describe("one conversation in the chat, the note cards and the notes panel", () 
     assert(sent).toContain("> with Martin Fowler");
     assert(sent).toContain(BYLINE);
     await expect(thread.getByRole("button", { name: "Remove quote" })).toHaveCount(0);
+
+    // The passage at the head of the thread leads to its page.
+    await app.keyboard.press("Escape");
+    const slider = app.getByRole("slider", { name: "Reading position" });
+    await showReaderControls(app);
+    await slider.press("End");
+    await expect(byline(app)).not.toBeInViewport();
+    await openReaderPanel(app, "Notes");
+    await thread.getByRole("button", { name: BYLINE }).click();
+    await expect(byline(app)).toBeInViewport();
   });
 
   test("shows a mark made, recolored or taken back in one place in the others", async () => {

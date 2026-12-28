@@ -4,7 +4,16 @@ import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { refuseReports, release, sentReports, standInForMarketplace } from "./marketplace";
 import { launchReadAware } from "./readaware";
-import { BOOKS, closeSettings, goTo, installPluginFolder, openBook, openSettings, showReaderControls } from "./ui";
+import {
+  BOOKS,
+  closeSettings,
+  goTo,
+  installPluginFolder,
+  leaveReader,
+  openBook,
+  openSettings,
+  showReaderControls,
+} from "./ui";
 
 const SPECIMENS = join(import.meta.dir, "specimen-plugin");
 
@@ -217,6 +226,43 @@ describe("what a plugin shows", () => {
     await dialog.getByRole("button", { name: "Leave" }).click();
     await expect(toast(app, "Left")).toBeVisible();
     await expect(dialog).toHaveCount(0);
+  });
+
+  test("a plugin's actions are put in the bars themselves, where one opens its page and one a popup", async () => {
+    await leaveReader(app);
+    const settings = await openSettings(app, "Customize");
+    /** Moves an action from a bar's More menu into the bar, by its keyboard menu. */
+    const pin = async (bar: string, action: string) => {
+      const item = settings
+        .getByRole("list", { name: `${bar}: More menu`, exact: true })
+        .getByRole("button", { name: action, exact: true });
+      await item.focus();
+      await app.keyboard.press("Enter");
+      await app.getByRole("menuitem", { name: `Move to ${bar}` }).click();
+      await expect(item).toHaveCount(0);
+    };
+    await pin("Shelf header", "Specimens");
+    await pin("Reader header", "Specimens beside the book");
+    await closeSettings(app);
+
+    await app.getByRole("button", { name: "Specimens", exact: true }).click();
+    await expect(app.getByRole("main").getByRole("button", { name: "Table", exact: true })).toBeVisible();
+    await goTo(app, "Library");
+
+    await openBook(app, BOOKS.refactoring.title);
+    await showReaderControls(app);
+    const action = app.getByRole("button", { name: "Specimens beside the book", exact: true });
+    await action.click();
+    const popup = app.getByRole("dialog", { name: "Specimens beside the book" });
+    await popup.getByRole("button", { name: "Table", exact: true }).click();
+    const table = app.getByRole("dialog", { name: "Table" });
+    await expect(table.getByRole("button", { name: "Open Bergen" })).toBeVisible();
+    // Escape closes one layer at a time.
+    await app.keyboard.press("Escape");
+    await expect(table).toHaveCount(0);
+    await expect(popup).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
   });
 });
 

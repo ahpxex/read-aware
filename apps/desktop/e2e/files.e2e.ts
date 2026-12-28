@@ -179,6 +179,15 @@ describe("data saved and loaded through the system's panels", () => {
     assert(bundle.version).toMatch(/^cb1:[0-9a-f]{64}$/);
     const { request } = await app.standIns.waitForRequest("dialog.save");
     assert(request.defaultPath).toBe(`user_profile_context-${bundle.version.slice(4)}.json`);
+
+    // What one book holds is saved the same way, for the only book here.
+    await settings.getByRole("combobox", { name: "What to save" }).click();
+    await app.getByRole("option", { name: "Book memory" }).click();
+    await expect(settings.getByRole("combobox", { name: "About" })).toContainText(`Book: ${BOOKS.refactoring.title}`);
+    await settings.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(app.getByRole("status").filter({ hasText: /Version \S+ created: / })).toBeVisible();
+    await settings.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(app.getByRole("status").filter({ hasText: /Nothing has changed since version \S+\./ })).toBeVisible();
     await closeSettings(app);
   });
 

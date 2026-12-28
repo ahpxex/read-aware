@@ -52,11 +52,12 @@ async function diskImage(): Promise<OtherVolume> {
     await hdiutil("attach", "-nobrowse", "-mountpoint", folder, image);
     return folder;
   };
+  let moves = 0;
   const volume: OtherVolume = {
     folder: await attach(join(home, "drive")),
     moveElsewhere: async () => {
       await onceLetGo(() => hdiutil("detach", volume.folder));
-      volume.folder = await attach(join(home, "drive at another path"));
+      volume.folder = await attach(join(home, `drive at another path ${++moves}`));
       return volume.folder;
     },
     release: async () => {
@@ -69,10 +70,11 @@ async function diskImage(): Promise<OtherVolume> {
 
 /** A folder standing for the drive: Windows does not rename one with an open file in it either. */
 function folderOn(home: string): OtherVolume {
+  let moves = 0;
   const volume: OtherVolume = {
     folder: join(home, "drive"),
     moveElsewhere: async () => {
-      const elsewhere = join(home, "drive at another path");
+      const elsewhere = join(home, `drive at another path ${++moves}`);
       await onceLetGo(() => renameSync(volume.folder, elsewhere));
       volume.folder = elsewhere;
       return elsewhere;

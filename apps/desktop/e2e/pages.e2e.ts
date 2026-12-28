@@ -3,7 +3,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware, REPO_ROOT } from "./readaware";
-import { BOOKS, backToShelf, closeSettings, escapeRegExp, expectStillOpen, openBook, openSettings } from "./ui";
+import {
+  BOOKS,
+  backToShelf,
+  bookPage,
+  closeSettings,
+  escapeRegExp,
+  expectStillOpen,
+  openBook,
+  openSettings,
+} from "./ui";
 
 /** How long the reader reads before leaving the book: the stats count active reading time. */
 const READING_TIME_MS = 2_000;
@@ -43,6 +52,18 @@ describe("the app's other pages", () => {
         .getByRole("tabpanel", { name: "All" })
         .getByRole("button", { name: new RegExp(`^${escapeRegExp(BOOKS.refactoring.title)} `) }),
     ).toBeVisible();
+
+    // A book's row leads back into it.
+    await app
+      .getByRole("tabpanel", { name: "All" })
+      .getByRole("button", { name: new RegExp(`^${escapeRegExp(BOOKS.refactoring.title)} `) })
+      .click();
+    await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
+    // Leaving it leads back to the stats.
+    await backToShelf(app);
+    await expect(app.getByRole("tab", { name: "Week" })).toBeVisible();
+    // The reader's own button of this name leaves with it.
+    await expect(app.getByRole("button", { name: "Back to shelf" })).toHaveCount(1);
     await app.getByRole("button", { name: "Back to shelf" }).click();
     await expect(app.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
   });

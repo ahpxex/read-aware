@@ -26,8 +26,8 @@ type ReaderTypographyControlsProps = {
   showFontSize?: boolean;
 };
 
-/** A slider takes the width under its label, so its row is the list's divider and spacing. */
-const SLIDER_ROW = "border-t border-border py-3.5";
+/** A slider takes the width under its label, so its row is only the list's spacing. */
+const SLIDER_ROW = "py-3.5";
 
 /**
  * The shared reader typography block — preset tiers or exact values behind

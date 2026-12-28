@@ -10,7 +10,6 @@ function SizeRow() {
   return (
     <div className="w-80">
       <OptionStepperRow
-        borderless
         label="Font size"
         value={value}
         options={SIZES}

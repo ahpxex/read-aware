@@ -72,14 +72,7 @@ export function ReaderAppearanceFields({
   return (
     <div className="flex w-full flex-col gap-5">
       <div>
-        <ChoiceGroup
-          layout="row"
-          borderless
-          label={t("applyTo")}
-          value={scope}
-          options={scopeOptions}
-          onChange={setScope}
-        />
+        <ChoiceGroup layout="row" label={t("applyTo")} value={scope} options={scopeOptions} onChange={setScope} />
         <Caption className="block text-fg-subtle">
           {scope === "book" ? t("scopeHintBook") : t(fixedLayout ? "scopeHintGlobal" : "scopeHintGlobalFonts")}
         </Caption>
@@ -122,7 +115,6 @@ export function ReaderAppearanceFields({
           <div>
             <ChoiceGroup
               layout="row"
-              borderless
               label={t("fixedLayoutColor")}
               value={prefs.fixedLayoutColor}
               options={fixedLayoutColorOptions(t)}
@@ -151,7 +143,6 @@ export function ReaderAppearanceFields({
         {fixedLayout ? (
           <ChoiceGroup
             layout="row"
-            borderless
             label={t("readingMode")}
             value={prefs.fixedLayoutReadingMode}
             options={readingModeOptions(t)}
@@ -160,7 +151,6 @@ export function ReaderAppearanceFields({
         ) : (
           <ChoiceGroup
             layout="row"
-            borderless
             label={t("readingMode")}
             value={prefs.readingMode}
             options={readingModeOptions(t)}

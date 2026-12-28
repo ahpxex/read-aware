@@ -86,14 +86,8 @@ const SETTINGS = [
 function SettingsList({ width }: { width: number }) {
   return (
     <div style={{ width }}>
-      {SETTINGS.map((setting, index) => (
-        <ControlledChoiceGroup
-          key={setting.label}
-          layout="row"
-          borderless={index === 0}
-          {...setting}
-          onChange={() => {}}
-        />
+      {SETTINGS.map((setting) => (
+        <ControlledChoiceGroup key={setting.label} layout="row" {...setting} onChange={() => {}} />
       ))}
     </div>
   );

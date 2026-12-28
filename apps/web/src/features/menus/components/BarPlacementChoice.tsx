@@ -12,7 +12,6 @@ export function BarPlacementChoice({ surface }: { surface: keyof typeof PLACEMEN
   return (
     <ChoiceGroup<BarPlacement>
       layout="row"
-      borderless
       label={t("menus.barPlacement.label")}
       value={placement}
       onChange={setPlacement}

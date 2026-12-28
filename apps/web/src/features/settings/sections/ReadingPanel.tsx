@@ -70,7 +70,6 @@ export function ReadingPanel() {
       <SettingsGroup title={t("reading.layout")}>
         <ChoiceGroup
           layout="row"
-          borderless
           label={t("reading.readingMode")}
           value={prefs.readingMode}
           options={readingModeOptions(tReader)}
@@ -127,7 +126,6 @@ function PageTurnGroup() {
     <SettingsGroup title={t("reading.pageTurn.title")} description={t("reading.pageTurn.description")}>
       <ChoiceGroup
         layout="row"
-        borderless
         label={t("reading.pageTurn.tapZones.label")}
         value={pageTurn.tapZones}
         options={tapZoneOptions}
@@ -145,6 +143,7 @@ function PageTurnGroup() {
       {isAndroid() && (
         <>
           <SettingsRow
+            borderless
             title={t("reading.pageTurn.volumeKeys.title")}
             description={t("reading.pageTurn.volumeKeys.description")}
             control={

@@ -8,8 +8,6 @@ type OptionStepperRowProps<T extends string> = {
   onChange: (value: T) => void;
   decrementLabel: string;
   incrementLabel: string;
-  /** Drop the hairline above, for the first row of a list. */
-  borderless?: boolean;
 };
 
 /**
@@ -25,7 +23,6 @@ export function OptionStepperRow<T extends string>({
   onChange,
   decrementLabel,
   incrementLabel,
-  borderless,
 }: OptionStepperRowProps<T>) {
   const index = Math.max(
     0,
@@ -37,7 +34,7 @@ export function OptionStepperRow<T extends string>({
   };
   return (
     <SettingsRow
-      borderless={borderless}
+      borderless
       className="gap-x-4 py-1"
       title={label}
       control={

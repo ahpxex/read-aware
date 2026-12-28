@@ -21,12 +21,10 @@ type ChoiceGroupProps<T extends string> = {
   className?: string;
   error?: string;
   /** `inline` reads as a row of words under the label; `row` is one line of a
-   * settings list, the label leading and the words at the trailing edge; `list`
-   * stacks full-width rows and checks the active one, for longer option sets in
-   * narrow menus. */
+   * settings list, the label leading and the words at the trailing edge, set
+   * apart from the next by room rather than a rule; `list` stacks full-width
+   * rows and checks the active one, for longer option sets in narrow menus. */
   layout?: "inline" | "row" | "list";
-  /** `row` only: drop the hairline above, for the first row of a list. */
-  borderless?: boolean;
 };
 
 /**
@@ -44,7 +42,6 @@ export function ChoiceGroup<T extends string>({
   className,
   error,
   layout = "inline",
-  borderless,
 }: ChoiceGroupProps<T>) {
   const id = useId();
   const row = layout === "row";
@@ -137,13 +134,7 @@ export function ChoiceGroup<T extends string>({
         <legend className="float-left mb-2 w-full font-sans text-[13px] font-medium text-fg-muted">{label}</legend>
       )}
       {row ? (
-        <SettingsRow
-          borderless={borderless}
-          className="gap-x-4 py-2.5"
-          title={label}
-          control={choices}
-          droppedControl="start"
-        />
+        <SettingsRow borderless className="gap-x-4 py-2.5" title={label} control={choices} droppedControl="start" />
       ) : (
         choices
       )}

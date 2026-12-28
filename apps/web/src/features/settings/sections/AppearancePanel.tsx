@@ -114,7 +114,6 @@ export function AppearancePanel() {
               />
               <div>
                 <OptionStepperRow
-                  borderless
                   label={t("appearance.contentType.fontSize")}
                   value={content.fontSize}
                   options={contentSizeOptions}

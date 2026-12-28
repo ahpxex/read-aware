@@ -38,7 +38,6 @@ export function GeneralPanel() {
       <SettingsGroup title={t("general.onLaunch")}>
         <ChoiceGroup
           layout="row"
-          borderless
           label={t("general.startView")}
           value={settings.startView}
           options={startViewOptions}

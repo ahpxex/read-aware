@@ -4,7 +4,7 @@ import { Button } from "./Button";
 import { cn } from "./lib/cn";
 
 type InlineErrorProps = {
-  /** Short failure statement ("Reply failed"). Omit in compact mode. */
+  /** Short failure statement ("Reply failed"), where the body alone does not say what failed. */
   title?: string;
   /** Localized, user-facing body copy — never raw error text (house rule). */
   children: ReactNode;
@@ -15,7 +15,7 @@ type InlineErrorProps = {
   action?: ReactNode;
   /**
    * Single-line row treatment for dense surfaces (settings rows, status
-   * lines): no card chrome, body + affordances inline.
+   * lines): no card chrome, title, body + affordances inline.
    */
   compact?: boolean;
   className?: string;
@@ -60,6 +60,7 @@ export function InlineError({
         role="alert"
         className={cn("inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted", className)}
       >
+        {title && <span className="font-medium text-fg">{title}</span>}
         <span className="[overflow-wrap:anywhere]">{children}</span>
         {action}
         {retry}

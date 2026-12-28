@@ -1,4 +1,6 @@
 import { memo } from "react";
+import { ArrowsClockwise } from "@phosphor-icons/react";
+import { Button } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { LiveAnswer, PlaceExchange } from "../hooks/usePlaceChat";
 import type { ChatAssistantPart, ChatMessage, ChatQuoteAttachment } from "../lib/chat-types";
@@ -65,7 +67,7 @@ function LiveAnswerParts({ live }: { live: LiveAnswer }) {
  * words, under the words of an earlier answer they reply to, then the answer,
  * as it is written or with the reader's marks on it. A question that only
  * pointed at the passage shows its answer alone. An answer that failed says
- * so while it can be asked for again.
+ * so while it can be asked for again, and so can one that never came.
  *
  * The words say which reply they are of (`reply-selection`), so a list of
  * these can offer marking and answering to them. Memoized, as the settled
@@ -82,6 +84,7 @@ export const NoteExchange = memo(function NoteExchange({
   /** Show the words of an earlier answer this question replies to. */
   onShowQuote?: (quote: ChatQuoteAttachment) => void;
 }) {
+  const { t } = useTranslation("ai");
   const { live, retry } = exchange;
   const question = exchange.question.content.trim();
   const quote = quoteOf(exchange.question);
@@ -123,6 +126,13 @@ export const NoteExchange = memo(function NoteExchange({
         );
       })}
       {live && <LiveAnswerParts live={live} />}
+      {/* Stopped before a word came, or the app was closed meanwhile. */}
+      {retry && !live && exchange.answers.length === 0 && (
+        <Button variant="ghost" size="sm" onClick={retry} className="-ml-2 gap-1 self-start px-2 text-fg-muted">
+          <ArrowsClockwise size={13} aria-hidden="true" />
+          {t("chat.message.retry")}
+        </Button>
+      )}
     </div>
   );
 });

@@ -251,6 +251,16 @@ export function ChatTranscript({
     </>
   );
 
+  const notSaved = saveFailure && !isStreaming && (
+    <InlineError
+      title={t("ai:chat.notSaved")}
+      onRetry={saveFailure.retryable ? onRetrySave : undefined}
+      retryLabel={t("common:errorBoundary.retry")}
+    >
+      {saveFailure.body}
+    </InlineError>
+  );
+
   return (
     // The menus over selected words float over the scrolling text, in its box.
     // overflow-x-hidden: the transcript must never scroll sideways — wide
@@ -286,18 +296,14 @@ export function ChatTranscript({
             >
               {liveMessages.map(itemFor)}
               {streamingBlock}
+              {/* Under the reply, not under the room reserved for it, which may end out of sight. */}
+              {notSaved}
             </div>
           ) : (
-            streamingBlock
-          )}
-          {saveFailure && !isStreaming && (
-            <InlineError
-              title={t("ai:chat.notSaved")}
-              onRetry={saveFailure.retryable ? onRetrySave : undefined}
-              retryLabel={t("common:errorBoundary.retry")}
-            >
-              {saveFailure.body}
-            </InlineError>
+            <>
+              {streamingBlock}
+              {notSaved}
+            </>
           )}
         </div>
       </ScrollArea>

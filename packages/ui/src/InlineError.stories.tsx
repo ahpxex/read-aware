@@ -45,3 +45,13 @@ export const Compact: Story = {
     retryLabel: "Retry",
   },
 };
+
+export const CompactWithTitle: Story = {
+  args: {
+    compact: true,
+    title: "Not saved yet",
+    children: "ReadAware is busy with your library. Try again in a moment.",
+    onRetry: () => {},
+    retryLabel: "Try again",
+  },
+};

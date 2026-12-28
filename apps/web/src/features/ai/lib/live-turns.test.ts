@@ -79,8 +79,8 @@ test("messages deleted beside the chat leave what a turn says and what is unsave
   turns.removeMessages("thread", new Set(["a2"]), "user", (left) => left.every((item) => item.id === "q2"));
   expect(turns.held("thread")).toBeNull();
   // An answer whose question is deleted is not written any further.
-  const stops: string[] = [];
-  turns.start("thread", { ...turn("q2"), stop: (source) => stops.push(String(source)) }, "user", [q1, a1, q2]);
+  const stops: unknown[] = [];
+  turns.start("thread", { ...turn("q2"), stop: (source) => stops.push(source) }, "user", [q1, a1, q2]);
   turns.removeMessages("thread", new Set(["q1"]), "user", () => true);
   expect(stops).toEqual([]);
   turns.removeMessages("thread", new Set(["q2"]), "user", () => true);

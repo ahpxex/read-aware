@@ -8,8 +8,8 @@ import {
 import { BUILTIN_READER_PALETTES } from "./reader-theme";
 import {
   buildReaderContentCss,
-  computeReaderMaxInlineSize,
   getReaderPreviewStyle,
+  readerLayoutAttributes,
   readerLayoutSpacing,
   readerTextMargins,
   resolveReaderTypography,
@@ -219,7 +219,10 @@ describe("buildReaderContentCss custom typography", () => {
   });
 });
 
-describe("readerLayoutSpacing / computeReaderMaxInlineSize custom margins", () => {
+const maxInlineSize = (...layout: Parameters<typeof readerLayoutAttributes>) =>
+  Number.parseFloat(readerLayoutAttributes(...layout)["max-inline-size"]);
+
+describe("readerLayoutSpacing / readerLayoutAttributes custom margins", () => {
   test("custom pageMarginPercent maps to a matching gap (paginated) and its scroll inverse", () => {
     expect(readerLayoutSpacing(CUSTOM, "paginated-single").gap).toBe("10%");
     expect(readerLayoutSpacing(CUSTOM, "paginated-double").gap).toBe("10%");
@@ -235,9 +238,9 @@ describe("readerLayoutSpacing / computeReaderMaxInlineSize custom margins", () =
   });
 
   test("custom fill measure divides by the spread columns", () => {
-    expect(computeReaderMaxInlineSize(CUSTOM, 1200, "paginated-single", 1)).toBe(1200);
-    expect(computeReaderMaxInlineSize(CUSTOM, 1200, "paginated-double", 2)).toBe(600);
-    expect(computeReaderMaxInlineSize(CUSTOM, 2000, "scroll", 1)).toBe(84 * 16);
+    expect(maxInlineSize(CUSTOM, "paginated-single", 1200, 1)).toBe(1200);
+    expect(maxInlineSize(CUSTOM, "paginated-double", 1200, 2)).toBe(600);
+    expect(maxInlineSize(CUSTOM, "scroll", 2000, 1)).toBe(84 * 16);
   });
 });
 
@@ -251,8 +254,9 @@ describe("the reading measure", () => {
   /** The width of a line in the text's own size, by the paginator's arithmetic. */
   const lineEm = (settings: ReaderSettings, mode: ReaderSettings["readingMode"], columns: number, width: number) => {
     const { fontSizeRem, margins } = resolveReaderTypography(settings);
-    const size = computeReaderMaxInlineSize(settings, width, mode, columns);
-    const g = Number.parseFloat(readerLayoutSpacing(settings, mode).gap) / 100;
+    const attributes = readerLayoutAttributes(settings, mode, width, columns);
+    const size = Number.parseFloat(attributes["max-inline-size"]);
+    const g = Number.parseFloat(attributes.gap) / 100;
     const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
     const page = Math.min(size * columns, width * (1 - g));
     const share = g / (1 - g);
@@ -274,8 +278,24 @@ describe("the reading measure", () => {
 
   test("a window too narrow for it gives each column its share, so a spread stays two pages", () => {
     const large = { ...DEFAULT_READER_SETTINGS, pageMargins: "wide" as const, fontSize: "xxx-large" as const };
-    expect(computeReaderMaxInlineSize(large, 1190, "paginated-double", 2)).toBe(595);
-    expect(computeReaderMaxInlineSize(large, 700, "paginated-single", 1)).toBe(700);
+    expect(maxInlineSize(large, "paginated-double", 1190, 2)).toBe(595);
+    expect(maxInlineSize(large, "paginated-single", 700, 1)).toBe(700);
+  });
+
+  test("a spread shares what its lines leave over evenly, and keeps its least margin without any", () => {
+    const wide = { ...DEFAULT_READER_SETTINGS, pageMargins: "wide" as const };
+    // Two pages of 38em of 17px and 12px of padding on each side leave 580px of 1920.
+    expect(readerLayoutAttributes(wide, "paginated-double", 1920, 2)).toEqual({
+      gap: "10.069%",
+      margin: "20px",
+      "max-inline-size": "960px",
+    });
+    expect(readerLayoutAttributes(wide, "paginated-double", 1200, 2).gap).toBe("3%");
+    // An upright page shows one column, centered by its cap.
+    expect(readerLayoutAttributes(wide, "paginated-double", 1000, 1)).toMatchObject({
+      gap: "3%",
+      "max-inline-size": "692px",
+    });
   });
 
   test("exact values start from lines as long as the preset's", () => {
@@ -340,7 +360,9 @@ describe("readerTextMargins", () => {
     expect(readerTextMargins(wide, "paginated-single", false).left).toBe(
       "calc(max(7%, var(--ra-safe-left), (100% - min(100%, 751px)) / 2 + min(100%, 751px) * 0.03763) + 1.5rem)",
     );
-    expect(readerTextMargins(wide, "paginated-double", false).left).toContain("min(100%, 1430px)");
+    expect(readerTextMargins(wide, "paginated-double", false).left).toBe(
+      "calc(max(3%, var(--ra-safe-left), (100% - 1340px) / 3) + 0.75rem)",
+    );
     expect(readerTextMargins(wide, "paginated-double", true).left).toContain("min(100%, 692px)");
     expect(readerTextMargins(wide, "scroll", false).left).toBe(
       "calc(max(7%, var(--ra-safe-left), (100% - min(100%, 694px)) / 2) + 1.5rem)",

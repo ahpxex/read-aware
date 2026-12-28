@@ -120,11 +120,7 @@ import { useReaderEngineLoadSource } from "../hooks/useReaderEngineLoadSource";
 import { useReaderPagination } from "../hooks/useReaderPagination";
 import { setRendererAtRest, useReaderRest } from "../hooks/useReaderRest";
 import { useReaderTextActions } from "../hooks/useReaderTextActions";
-import {
-  computeReaderMaxInlineSize,
-  layoutForReadingMode,
-  readerLayoutSpacing,
-} from "@/features/settings/lib/reader-css";
+import { layoutForReadingMode, readerLayoutAttributes } from "@/features/settings/lib/reader-css";
 import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
 import { chordToTokens, isEinkActive, prefersReducedMotion } from "@/features/settings";
 import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
@@ -2481,14 +2477,9 @@ export function FoliateReaderView({
           const width = readerRootRef.current?.clientWidth ?? window.innerWidth;
           const height = readerRootRef.current?.clientHeight ?? window.innerHeight;
           const effectiveColumns = width > height ? maxColumnCount : 1;
-          const { gap, margin } = readerLayoutSpacing(readerSettingsRef.current, readingMode);
           if (view.renderer && "setLayoutAttributes" in view.renderer)
             view.renderer.setLayoutAttributes(
-              {
-                gap,
-                margin,
-                "max-inline-size": `${computeReaderMaxInlineSize(readerSettingsRef.current, width, readingMode, effectiveColumns)}px`,
-              },
+              readerLayoutAttributes(readerSettingsRef.current, readingMode, width, effectiveColumns),
               openingContext,
             );
         }

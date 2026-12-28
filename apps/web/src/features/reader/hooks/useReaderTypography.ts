@@ -11,9 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { getDefaultStore, useAtomValue } from "jotai";
 import {
   buildReaderContentCss,
-  computeReaderMaxInlineSize,
   readerFontWeightsNeeded,
-  readerLayoutSpacing,
+  readerLayoutAttributes,
 } from "@/features/settings/lib/reader-css";
 import { curatedFontId, isPluginFont, userFontId } from "@/features/settings/lib/reader-settings";
 import type { ReaderSettings, ReadingMode } from "@/features/settings/lib/reader-settings";
@@ -100,11 +99,9 @@ export function useReaderTypography({
   );
 
   /**
-   * Drive the responsive text measure through foliate's `max-inline-size`
-   * attribute. The paginator caps the column to that value (px) and writes it
-   * onto the body with inline `!important`, so a width set via injected CSS is
-   * ignored — the attribute is the only lever, and it must be recomputed from
-   * the live reader width (it cannot use vw).
+   * Drive the text's measure and margins through the paginator's layout
+   * attributes: a width set via injected CSS is ignored, and both must be
+   * recomputed from the live reader width (they cannot use vw).
    */
   const applyMaxInlineSize = useCallback(
     (origin: DomainActor = "system") => {
@@ -117,15 +114,9 @@ export function useReaderTypography({
       // max-column-count, so size the measure for the columns that will
       // actually show — halving it in portrait would just shrink the one column.
       const effectiveColumns = width > height ? maxColumnCount : 1;
-      const { gap, margin } = readerLayoutSpacing(settingsRef.current, readingModeRef.current);
-      const px = computeReaderMaxInlineSize(settingsRef.current, width, readingModeRef.current, effectiveColumns);
       if ("setLayoutAttributes" in renderer)
         renderer.setLayoutAttributes(
-          {
-            "max-inline-size": `${px}px`,
-            gap,
-            margin,
-          },
+          readerLayoutAttributes(settingsRef.current, readingModeRef.current, width, effectiveColumns),
           readingRenderContext(origin),
         );
     },

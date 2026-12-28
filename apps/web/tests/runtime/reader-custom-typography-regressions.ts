@@ -1,9 +1,8 @@
 import type { Paginator } from "@foliate/paginator";
 import {
   buildReaderContentCss,
-  computeReaderMaxInlineSize,
   layoutForReadingMode,
-  readerLayoutSpacing,
+  readerLayoutAttributes,
   resolveReaderFontStack,
 } from "@/features/settings/lib/reader-css";
 import { DEFAULT_READER_SETTINGS, type ReaderSettings } from "@/features/settings/lib/reader-settings";
@@ -52,14 +51,10 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
     );
     try {
       const { flow, maxColumnCount } = layoutForReadingMode(mode);
-      const spacing = readerLayoutSpacing(settings, mode);
-      const columns = maxColumnCount;
       renderer.setLayoutAttributes({
         flow,
-        gap: spacing.gap,
-        margin: spacing.margin,
         "max-column-count": String(maxColumnCount),
-        "max-inline-size": `${computeReaderMaxInlineSize(settings, 1200, mode, columns)}px`,
+        ...readerLayoutAttributes(settings, mode, 1200, maxColumnCount),
       });
       renderer.setStyles(buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm }));
       renderer.open({ sections: [{ id: 0, size: 100, load: () => url }] });
@@ -109,6 +104,27 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
           assert(Math.abs(left - (1200 - box.width) / 2) < 6, `The column starts at ${left}px, not centered`);
         },
       );
+  await run(
+    "paginated-double: the room a spread has to spare goes evenly left, right and between",
+    { ...DEFAULT_READER_SETTINGS, pageMargins: "wide", readingMode: "paginated-double", fontSize: "xx-small" },
+    "paginated-double",
+    "",
+    (doc, frameLeft) => {
+      const prose = doc.getElementById("prose")!;
+      const [first, second] = [...prose.getClientRects()] as [DOMRect, DOMRect];
+      const em = first.width / parseFloat(doc.defaultView!.getComputedStyle(prose).fontSize);
+      assert(em >= 38 && em < 38.3, `A line is ${em.toFixed(2)}em long`);
+      const left = frameLeft + first.left;
+      const between = second.left - first.right;
+      const right = 1200 - (frameLeft + second.right);
+      // The two pages meet with their paddings (12px each); the outer sides have one.
+      for (const [side, px] of [
+        ["left", left],
+        ["right", right],
+      ] as const)
+        assert(Math.abs(between - 12 - px) < 3, `${side} ${px.toFixed(1)}px, between ${between.toFixed(1)}px`);
+    },
+  );
   await run(
     "paginated-single: custom textIndent reaches computed style at 2×font-size",
     custom({ textIndentEm: 2 }),

@@ -46,9 +46,8 @@ import {
 import { ensureUsableToc, navigationState } from "@/features/reader/lib/toc-synthesis";
 import {
   buildReaderContentCss,
-  computeReaderMaxInlineSize,
   layoutForReadingMode,
-  readerLayoutSpacing,
+  readerLayoutAttributes,
 } from "@/features/settings/lib/reader-css";
 import {
   DEFAULT_READER_SETTINGS,
@@ -451,13 +450,8 @@ async function prepareRender(requested?: string): Promise<RenderSetup> {
       renderer.setLayoutAttributes({ flow, "max-column-count": String(maxColumnCount) });
     const { width, height } = stage.getBoundingClientRect();
     const columns = width > height ? maxColumnCount : 1;
-    const { gap, margin } = readerLayoutSpacing(settings, mode);
     if ("setLayoutAttributes" in renderer)
-      renderer.setLayoutAttributes({
-        gap,
-        margin,
-        "max-inline-size": `${computeReaderMaxInlineSize(settings, width, mode, columns)}px`,
-      });
+      renderer.setLayoutAttributes(readerLayoutAttributes(settings, mode, width, columns));
     if ("setStyles" in renderer)
       renderer.setStyles(
         buildReaderContentCss(

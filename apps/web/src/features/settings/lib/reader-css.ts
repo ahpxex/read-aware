@@ -253,18 +253,24 @@ const columnGapShare = (gap: string) => {
   return g / (1 - g);
 };
 
-/**
- * What one column has to be given (px) for its lines to come out at the
- * measure: the text, the body's padding, and in pages the column's gap. Null
- * where the text has no measure and fills the page.
- */
-function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode, columns: number): number | null {
+/** The width (px) of a body whose lines come out at the measure: the text and
+ *  its padding. Null where the text has no measure and fills the page. */
+function measuredBodyPx(settings: ReaderTypographySettings, mode: ReadingMode): number | null {
   const { fontSizeRem, margins } = resolveReaderTypography(settings);
   if (margins.measureEm === null) return null;
   const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
-  const body = (margins.measureEm * fontSizeRem + 2 * Number.parseFloat(padding)) * REM_PX;
+  return (margins.measureEm * fontSizeRem + 2 * Number.parseFloat(padding)) * REM_PX;
+}
+
+/**
+ * What a page's only column has to be given (px) for its lines to come out at
+ * the measure: the body, and in pages the column's gap.
+ */
+function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode): number | null {
+  const body = measuredBodyPx(settings, mode);
+  if (body === null) return null;
   // A scrolled column has no gap of its own; the page keeps it clear outside.
-  const gapShare = mode === "scroll" ? 0 : columns * columnGapShare(readerLayoutSpacing(settings, mode).gap);
+  const gapShare = mode === "scroll" ? 0 : columnGapShare(readerLayoutSpacing(settings, mode).gap);
   // Rounded up: a fraction of a pixel short costs a line its last character.
   return Math.ceil(body / (1 - gapShare));
 }
@@ -274,44 +280,66 @@ function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode,
  * the reader's width, for what is set in line with it (the header and footer
  * strips). It adds up what the paginator and the injected stylesheet do: the
  * gap or the safe area, whichever is wider; on a page wider than its text,
- * half of what the centered columns leave over; and the body's own padding.
- * An upright page shows a spread's text in one column.
+ * half of what the centered column leaves over, or a third of what the two
+ * pages of a spread do; and the body's own padding. An upright page shows a
+ * spread's text in one column.
  */
 export function readerTextMargins(settings: ReaderTypographySettings, mode: ReadingMode, portrait: boolean) {
   const { horizontalPadding, spreadHorizontalPadding } = resolveReaderTypography(settings).margins;
   const { gap } = readerLayoutSpacing(settings, mode);
   const spread = mode === "paginated-double";
   const columns = spread && !portrait ? 2 : 1;
-  const column = measuredColumnPx(settings, mode, columns);
-  const page = `min(100%, ${column === null ? `${FILL_MAX_REM * columns}rem` : `${column * columns}px`})`;
+  const body = measuredBodyPx(settings, mode);
+  const column = measuredColumnPx(settings, mode);
+  const page = `min(100%, ${column === null ? `${FILL_MAX_REM * columns}rem` : `${column}px`})`;
   const inner = mode === "scroll" ? 0 : Number((columnGapShare(gap) / 2).toFixed(5));
   const centered = `(100% - ${page}) / 2${inner ? ` + ${page} * ${inner}` : ""}`;
+  const left = columns === 2 && body !== null ? `(100% - ${2 * body}px) / 3` : centered;
   const edge = (safe: string) =>
-    `calc(max(${gap}, ${safe}, ${centered}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
+    `calc(max(${gap}, ${safe}, ${left}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
   return { left: edge("var(--ra-safe-left)"), right: edge("var(--ra-safe-right)") };
 }
 
 /**
- * The px value of foliate's `max-inline-size` attribute. The paginator caps
- * each column to it and writes that onto the body with inline `!important`, so
- * no stylesheet of ours can set the width: the attribute is the only lever.
+ * The paginator's layout attributes for a reader this wide, showing this many
+ * columns. Lines follow the text size, not the window (see
+ * `READER_PAGE_MARGINS`); these say where the rest of the window goes.
  *
- * It follows the text size, not the window (see `READER_PAGE_MARGINS`), and is
- * never more than a column's share of the page. foliate derives the column
- * count from it (`ceil(container / measure)` capped at max-column-count), so a
- * larger value would collapse a two-page spread to a single column.
+ * `max-inline-size` caps each column, and the paginator writes it onto the body
+ * with inline `!important`, so no stylesheet of ours can set the width. It
+ * centers what it caps, which is right for one column. Capping the two pages of
+ * a spread would push them together and leave all the room outside, so there the
+ * gap takes it: the paginator keeps the same gap left, right and between, and
+ * the margins of a spread come out even.
+ *
+ * The cap is never more than a column's share of the page: foliate derives the
+ * column count from it (`ceil(container / measure)`, at most max-column-count),
+ * and a larger value would collapse a spread to a single column.
  */
-export function computeReaderMaxInlineSize(
+export function readerLayoutAttributes(
   settings: ReaderTypographySettings,
-  containerWidthPx: number,
   mode: ReadingMode,
-  columnCount = 1,
-): number {
-  const share = containerWidthPx / Math.max(1, columnCount);
-  const column = measuredColumnPx(settings, mode, columnCount);
-  if (column !== null) return Math.round(Math.min(column, share));
+  widthPx: number,
+  columns: number,
+) {
+  const { gap: leastGap, margin } = readerLayoutSpacing(settings, mode);
+  const share = widthPx / Math.max(1, columns);
+  const body = measuredBodyPx(settings, mode);
+  const attributes = (gap: string, maxInlineSize: number) => ({
+    gap,
+    margin,
+    "max-inline-size": `${Math.round(maxInlineSize)}px`,
+  });
+  if (columns === 2 && body !== null) {
+    const even = ((1 - (2 * body) / widthPx) / 3) * 100;
+    // Rounded down: a fraction of a pixel short costs a line its last character.
+    const gap = Math.max(Number.parseFloat(leastGap), Math.floor(even * 1000) / 1000);
+    return attributes(`${gap}%`, share);
+  }
+  const column = measuredColumnPx(settings, mode);
+  if (column !== null) return attributes(leastGap, Math.min(column, share));
   const filled = Math.max(FILL_MIN_REM * REM_PX, Math.min(share, FILL_MAX_REM * REM_PX));
-  return Math.round(Math.min(filled, containerWidthPx));
+  return attributes(leastGap, Math.min(filled, widthPx));
 }
 
 /**

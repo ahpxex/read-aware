@@ -41,6 +41,8 @@ interface Rule {
   remaining?: number;
   delayMs?: number;
   paceMs?: number;
+  startAfter?: Promise<unknown>;
+  finishAfter?: Promise<unknown>;
 }
 
 export interface RespondOptions {
@@ -50,6 +52,10 @@ export interface RespondOptions {
   delayMs?: number;
   /** Pause between two pieces of a streamed answer, as a real model writes; at once otherwise. */
   paceMs?: number;
+  /** Say nothing before this settles: the test decides what happens while the model thinks. */
+  startAfter?: Promise<unknown>;
+  /** Hold the last words of a streamed answer until this settles: what happens while it is written. */
+  finishAfter?: Promise<unknown>;
 }
 
 export const FAKE_MODEL_ID = "understudy-fake";
@@ -69,6 +75,8 @@ export class FakeModel {
     const server = Bun.serve({
       hostname: "127.0.0.1",
       port,
+      // A test may hold an answer for as long as it needs.
+      idleTimeout: 0,
       fetch: (request) => {
         if (!model) return new Response("Starting", { status: 503 });
         return model.handle(request);
@@ -98,6 +106,8 @@ export class FakeModel {
       remaining: options.times,
       delayMs: options.delayMs,
       paceMs: options.paceMs,
+      startAfter: options.startAfter,
+      finishAfter: options.finishAfter,
     });
   }
 
@@ -137,9 +147,10 @@ export class FakeModel {
     }
     if (rule.remaining !== undefined) rule.remaining -= 1;
     if (rule.delayMs) await Bun.sleep(rule.delayMs);
+    await rule.startAfter;
     const reply = rule.reply(chat);
     if ("error" in reply) return error(reply.error.status, "scripted", reply.error.message);
-    return chat.stream ? this.stream(chat, reply, rule.paceMs) : Response.json(this.completion(chat, reply));
+    return chat.stream ? this.stream(chat, reply, rule) : Response.json(this.completion(chat, reply));
   }
 
   private toolCalls(reply: Reply) {
@@ -173,7 +184,11 @@ export class FakeModel {
     };
   }
 
-  private stream(chat: ChatRequest, reply: Exclude<Reply, { error: unknown }>, paceMs = 0): Response {
+  private stream(
+    chat: ChatRequest,
+    reply: Exclude<Reply, { error: unknown }>,
+    { paceMs = 0, finishAfter }: Pick<Rule, "paceMs" | "finishAfter">,
+  ): Response {
     const id = `chatcmpl-${Date.now()}`;
     const created = Math.floor(Date.now() / 1000);
     const chunk = (delta: Record<string, unknown>, finish: string | null = null, extra: Record<string, unknown> = {}) =>
@@ -186,19 +201,27 @@ export class FakeModel {
       // Several deltas, the way a model streams, so the UI's incremental path runs.
       for (const piece of reply.text.match(/[\s\S]{1,24}/g) ?? []) events.push(chunk({ content: piece }));
     }
+    const last = events.length - 1;
     events.push(chunk({}, toolCalls ? "tool_calls" : "stop"));
     events.push(
       `data: ${JSON.stringify({ id, object: "chat.completion.chunk", created, model: chat.model, choices: [], usage: USAGE })}\n\n`,
     );
     events.push("data: [DONE]\n\n");
     const encoder = new TextEncoder();
+    let gone = false;
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
-        for (const event of events) {
+        for (const [index, event] of events.entries()) {
           if (paceMs > 0) await Bun.sleep(paceMs);
+          if (index === last) await finishAfter;
+          // The reader stopped the answer, or the app closed.
+          if (gone) return;
           controller.enqueue(encoder.encode(event));
         }
         controller.close();
+      },
+      cancel() {
+        gone = true;
       },
     });
     return new Response(body, {

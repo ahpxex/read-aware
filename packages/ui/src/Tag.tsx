@@ -17,7 +17,7 @@ export function Tag({ children, variant = "default", onRemove, removeLabel, clas
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-mark font-sans text-caption",
-        variant === "default" && "bg-fill px-2 py-0.5 text-fg-muted",
+        variant === "default" && "bg-fill-strong px-2 py-0.5 text-fg-muted",
         variant === "outline" && "border border-border px-2 py-0.5 text-fg-muted",
         className,
       )}
@@ -28,7 +28,8 @@ export function Tag({ children, variant = "default", onRemove, removeLabel, clas
           type="button"
           onClick={onRemove}
           aria-label={removeLabel ?? t("remove", { name: typeof children === "string" ? children : "" })}
-          className="ml-0.5 text-fg-subtle hover:text-fg-muted"
+          // Over a field right under the chip, whose text box reaches a little out of it.
+          className="ml-0.5 touch-target pointer-coarse:z-[1] text-fg-subtle hover:text-fg-muted"
         >
           <X size={12} weight="bold" />
         </button>

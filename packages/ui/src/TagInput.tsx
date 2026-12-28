@@ -68,14 +68,15 @@ export function TagInput({
       <div
         className={cn(
           "flex flex-wrap items-center gap-1.5",
+          // Room for a finger on a chip's button, above the field.
+          "pointer-coarse:gap-y-3",
           !inline && "border-b border-border pb-2 focus-within:border-fg",
         )}
       >
         {values.map((value) => (
           <Tag
             key={value}
-            // Inline, the chips sit straight on the page's paper, which the
-            // default fill matches in the light themes; an outline keeps them chips.
+            // Inline, the chips are among the words of the page: an outline is quieter than a fill.
             variant={inline ? "outline" : "default"}
             onRemove={disabled ? undefined : () => onChange(values.filter((other) => other !== value))}
           >

@@ -119,7 +119,7 @@ function InformationLine({
       ref={buttonRef}
       type="button"
       onClick={onOpen}
-      className="group -mx-1.5 -my-0.5 flex max-w-full items-center gap-1 rounded-control px-1.5 py-0.5 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+      className="group touch-target -mx-1.5 -my-0.5 flex max-w-full items-center gap-1 rounded-control px-1.5 py-0.5 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
     >
       <Caption as="span" className="min-w-0 truncate text-fg-subtle transition-colors group-hover:text-fg-muted">
         <span className="sr-only">{t("metadata.information")}: </span>
@@ -501,7 +501,7 @@ export function BookDetailsPanel({
             )}
 
             {/* Actions */}
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
               {editing ? (
                 <>
                   <Button variant="ghost" size="sm" onClick={handleCancel}>

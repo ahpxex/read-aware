@@ -75,7 +75,7 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
             onChange={(event) => setMode({ ...mode, draft: event.target.value })}
             helperText={target ? t("tagManager.mergeHint", { name: target.name }) : undefined}
           />
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setMode(null)}>
               {t("actions.cancel")}
             </Button>
@@ -92,7 +92,7 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
           <Body size="sm" className="text-fg">
             {t("tagManager.removeConfirm", { name: tag.name })}
           </Body>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setMode(null)}>
               {t("actions.cancel")}
             </Button>
@@ -109,7 +109,7 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
       );
     }
     return (
-      <div key={tag.name} className="flex items-center gap-2 py-1">
+      <div key={tag.name} className="flex items-center gap-2 py-1 pointer-coarse:gap-4 pointer-coarse:py-2">
         <Body className="min-w-0 flex-1 truncate text-sm text-fg">{tag.name}</Body>
         <Caption className="shrink-0 tabular-nums text-fg-muted">{t("books", { count: tag.bookCount })}</Caption>
         <IconButton

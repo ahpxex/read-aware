@@ -60,7 +60,7 @@ export function SearchConfigPanel() {
       <Caption>
         {t("search.keyHint")}{" "}
         <a
-          className="underline underline-offset-4"
+          className="touch-target underline underline-offset-4"
           href={WEB_PROVIDERS[state.config.provider].keyUrl}
           onClick={openExternalLink}
           target="_blank"

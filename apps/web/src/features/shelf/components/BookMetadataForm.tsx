@@ -162,7 +162,7 @@ export function BookMetadataForm({ title, author, authorSort, record, onSubmit, 
   return (
     <form
       id={formId}
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         const change = metadataEdit(initial, draft, record);
@@ -175,7 +175,7 @@ export function BookMetadataForm({ title, author, authorSort, record, onSubmit, 
       {input("authors", t("metadata.authors"), { helperText: t("metadata.authorsHint") })}
       {input("authorSort", t("metadata.authorSort"), { helperText: t("metadata.authorSortHint") })}
       {input("subtitle", t("metadata.subtitle"))}
-      <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_9rem] gap-3">
         {input("series", t("metadata.series"))}
         {input("seriesIndex", t("metadata.seriesIndex"), { inputMode: "decimal" })}
       </div>

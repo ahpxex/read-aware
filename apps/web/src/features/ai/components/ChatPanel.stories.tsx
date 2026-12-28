@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { BookChatProvider } from "./BookChatProvider";
 import { ChatPanel } from "./ChatPanel";
 
 /**
@@ -14,22 +15,18 @@ import { ChatPanel } from "./ChatPanel";
  * conversation store over Tauri IPC, so it renders empty here; `ChatTranscript`
  * and `ChatComposer` carry the message and streaming states in their own
  * stories.
- *
- * Hence only two stories. The panel's other props — the book title, the live
- * reading cursor — change nothing you can see: the title belongs to the note
- * panel's chrome, and the cursor is sampled at send time. Stories for them
- * rendered byte-identical markup, which is worse than no story at all.
  */
 const meta = {
   title: "Interface/AI/ChatPanel",
   component: ChatPanel,
   parameters: { layout: "fullscreen" },
-  args: { bookId: "book-pale-fire", bookTitle: "Pale Fire" },
   decorators: [
     (Story) => (
-      <div className="flex h-[36rem] w-full max-w-lg flex-col border-l border-border">
-        <Story />
-      </div>
+      <BookChatProvider bookId="book-pale-fire" bookTitle="Pale Fire">
+        <div className="flex h-[36rem] w-full max-w-lg flex-col border-l border-border">
+          <Story />
+        </div>
+      </BookChatProvider>
     ),
   ],
 } satisfies Meta<typeof ChatPanel>;

@@ -10,6 +10,7 @@ import { act } from "react";
 import { getDefaultStore } from "jotai";
 import { AppError } from "@read-aware/core";
 import { connectAI, disconnectAI } from "@tests/helpers/ai-connection";
+import { BookChatPanel } from "@tests/helpers/book-chat-panel";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { conversationSnapshot } from "@/domain/conversation-control";
@@ -17,7 +18,6 @@ import { getChatTransport, setChatTransport } from "../lib/chat-transport";
 import type { ChatStreamChunk, ChatTurnRequest } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
 import { composerDraftsAtom, updateComposerDraftAtom } from "../state/composer-drafts";
-import { ChatPanel } from "./ChatPanel";
 
 const original = getChatTransport();
 const store = getDefaultStore();
@@ -78,7 +78,7 @@ let book = 0;
 /** Opens a book's chat no other test used, with its conversation read. */
 async function open() {
   const bookId = `walden-reply-${++book}`;
-  await app.render(<ChatPanel bookId={bookId} bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId={bookId} bookTitle="Walden" />);
   await app.screen.findByText("Ask about this book");
   return bookId;
 }
@@ -367,7 +367,7 @@ test("a closed chat is no longer a conversation the app can act on, and another 
 
 test("a book's empty chat says that AI is not set up, and where to do it", async () => {
   await disconnectAI();
-  await app.render(<ChatPanel bookId="walden" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden" bookTitle="Walden" />);
   expect(await app.screen.findByRole("heading", { name: "AI isn’t set up yet" })).toBeDefined();
   expect(app.screen.getByRole("button", { name: "Open settings" })).toBeDefined();
   expect(app.screen.queryByText("Ask about this book")).toBeNull();

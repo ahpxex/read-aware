@@ -1179,14 +1179,7 @@ export function ReaderShellOverlay({
             </>
           )}
           <div className="min-h-0 flex-1">
-            <ChatPanel
-              bookId={bookId}
-              bookTitle={title}
-              focusRequestId={chatFocusRequestId}
-              focusOrigin={chatFocusOrigin}
-              readingCursor={readingCursor}
-              revealed={chatShown}
-            />
+            <ChatPanel focusRequestId={chatFocusRequestId} focusOrigin={chatFocusOrigin} revealed={chatShown} />
           </div>
         </section>
       </div>

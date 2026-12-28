@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { act } from "react";
+import { BookChatPanel } from "@tests/helpers/book-chat-panel";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { installSyncDevice, type SyncDevice } from "@tests/helpers/sync-device";
@@ -16,7 +17,6 @@ import { installRelay, type Peer, type TestRelay } from "@tests/helpers/sync-rel
 import { getChatTransport, setChatTransport } from "../lib/chat-transport";
 import type { ChatStreamChunk } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
-import { ChatPanel } from "./ChatPanel";
 
 const original = getChatTransport();
 let app: AppDom;
@@ -108,7 +108,7 @@ afterEach(async () => {
 });
 
 test("the phone's messages appear in the chat open here once a sync brings them", async () => {
-  await app.render(<ChatPanel bookId="book-dune" bookTitle="Dune" />);
+  await app.render(<BookChatPanel bookId="book-dune" bookTitle="Dune" />);
   await app.screen.findByRole("textbox", { name: "Message" });
 
   await peer.push([
@@ -129,7 +129,7 @@ test("the phone's messages arriving while a reply streams here wait for it, and 
       yield { type: "text", text: await reply } satisfies ChatStreamChunk;
     },
   });
-  await app.render(<ChatPanel bookId="book-dune" bookTitle="Dune" />);
+  await app.render(<BookChatPanel bookId="book-dune" bookTitle="Dune" />);
   await app.user.type(await app.screen.findByRole("textbox", { name: "Message" }), "Who is Paul?{Enter}");
   await app.screen.findByText("Who is Paul?");
 
@@ -157,7 +157,7 @@ test("the phone's messages arriving while a reply streams here wait for it, and 
 test("a transcript that cannot be read again after a sync keeps what the chat shows", async () => {
   await peer.push([fromThePhone(0, "user", "Who are the Fremen?")]);
   relay.ring();
-  await app.render(<ChatPanel bookId="book-dune" bookTitle="Dune" />);
+  await app.render(<BookChatPanel bookId="book-dune" bookTitle="Dune" />);
   expect(await app.screen.findByText("Who are the Fremen?")).toBeDefined();
 
   // The store is busy when the next pull asks the chat to read it again.

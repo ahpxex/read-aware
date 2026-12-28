@@ -25,10 +25,10 @@ export type AnswerMarks = {
 
 /**
  * The reader's marks on one conversation's replies, followed while it is
- * shown, and the commands to add, change and remove them. A failed write says so in
+ * shown (none for a null conversation), and the commands to add, change and remove them. A failed write says so in
  * a toast; the marks on screen are always the store's.
  */
-export function useAnswerMarks(conversationId: string): AnswerMarks {
+export function useAnswerMarks(conversationId: string | null): AnswerMarks {
   const { t } = useTranslation("ai");
   const { toast } = useToast();
   const [state, setState] = useState<{ id: string; marks: readonly AnswerMark[]; failure: unknown } | null>(null);
@@ -36,6 +36,7 @@ export function useAnswerMarks(conversationId: string): AnswerMarks {
   const retryLoad = useCallback(() => setRequest((value) => value + 1), []);
 
   useEffect(() => {
+    if (conversationId === null) return;
     const lifetime = new AbortController();
     const stop = observeAnswerMarks(
       conversationId,
@@ -78,6 +79,7 @@ export function useAnswerMarks(conversationId: string): AnswerMarks {
   );
   const mark = useCallback(
     ({ messageId, anchor }: AnswerSelection, style: HighlightStyle) => {
+      if (conversationId === null) return;
       const commands = conversationNoteCommands("user");
       const words = compactText(anchor.quote);
       const marked = byMessage

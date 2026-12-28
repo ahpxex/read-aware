@@ -9,12 +9,12 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { act, useState } from "react";
+import { BookChatPanel } from "@tests/helpers/book-chat-panel";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { getChatTransport, setChatTransport } from "../lib/chat-transport";
 import type { ChatStreamChunk, ChatTurnRequest } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
-import { ChatPanel } from "./ChatPanel";
 
 const original = getChatTransport();
 let app: AppDom;
@@ -59,7 +59,7 @@ test("a look-back question dispatched before the conversation is read is sent on
   const read = deferred<Row[]>();
   app.native.answer("ai_chat_load", () => read.promise).answer("ai_chat_commit", accept);
   getDefaultStore().set(askAiRequestAtom, { id: "ask-1", bookId: "walden", prompt: "How does it end?" });
-  await app.render(<ChatPanel bookId="walden" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden" bookTitle="Walden" />);
   await read.settle([]);
   expect(await app.screen.findByText("It ends at Walden Pond.")).toBeDefined();
   expect(requests.map((r) => r.message.content)).toEqual(["How does it end?"]);
@@ -78,7 +78,7 @@ test("a question dispatched while a reply streams is sent after it", async () =>
     },
   });
   app.native.answer("ai_chat_load", []).answer("ai_chat_commit", accept);
-  await app.render(<ChatPanel bookId="walden-2" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-2" bookTitle="Walden" />);
   await app.user.type(await app.screen.findByRole("textbox", { name: "Message" }), "Who is he?{Enter}");
   await eventually(() => expect(requests).toEqual(["Who is he?"]));
   await act(async () =>
@@ -93,7 +93,7 @@ test("a question dispatched into a conversation that could not be read is sent o
   const requests = model(() => "Two years.");
   app.native.fail("ai_chat_load", "db/locked", "database is locked").answer("ai_chat_commit", accept);
   getDefaultStore().set(askAiRequestAtom, { id: "ask-3", bookId: "walden-3", prompt: "How long did he stay?" });
-  await app.render(<ChatPanel bookId="walden-3" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-3" bookTitle="Walden" />);
   const retry = await app.screen.findByRole("button", { name: "Try again" });
   expect(requests).toEqual([]);
   app.native.answer("ai_chat_load", []);
@@ -115,7 +115,7 @@ test("a passage asked about goes into the composer and is sent with the question
       chapterHref: "ch1.xhtml",
     },
   });
-  await app.render(<ChatPanel bookId="walden-4" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-4" bookTitle="Walden" />);
   await app.screen.findByText(/I went to the woods/);
   await app.user.type(await app.screen.findByRole("textbox", { name: "Message" }), "Where?{Enter}");
   expect(await app.screen.findByText("A cabin.")).toBeDefined();
@@ -135,20 +135,20 @@ test("each book's chat keeps its own unsent question and passage when the reader
     },
   });
   const composer = async () => (await app.screen.findByRole("textbox", { name: "Message" })) as HTMLTextAreaElement;
-  await app.render(<ChatPanel bookId="walden-5" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-5" bookTitle="Walden" />);
   await app.screen.findByText(/I went to the woods/);
   await app.user.type(await composer(), "Why the woods");
 
-  await app.render(<ChatPanel bookId="dune-5" bookTitle="Dune" />);
+  await app.render(<BookChatPanel bookId="dune-5" bookTitle="Dune" />);
   await eventually(() => expect(app.screen.queryByText(/I went to the woods/)).toBeNull());
   expect((await composer()).value).toBe("");
   await app.user.type(await composer(), "What is the spice");
 
-  await app.render(<ChatPanel bookId="walden-5" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-5" bookTitle="Walden" />);
   expect(await app.screen.findByText(/I went to the woods/)).toBeDefined();
   expect((await composer()).value).toBe("Why the woods");
 
-  await app.render(<ChatPanel bookId="dune-5" bookTitle="Dune" />);
+  await app.render(<BookChatPanel bookId="dune-5" bookTitle="Dune" />);
   expect((await composer()).value).toBe("What is the spice");
 });
 
@@ -156,7 +156,7 @@ test("sending from a book's chat clears that book's draft only, and keeps its pa
   const requests = model(() => "A cabin.");
   app.native.answer("ai_chat_load", []).answer("ai_chat_commit", accept);
   const composer = async () => (await app.screen.findByRole("textbox", { name: "Message" })) as HTMLTextAreaElement;
-  await app.render(<ChatPanel bookId="dune-6" bookTitle="Dune" />);
+  await app.render(<BookChatPanel bookId="dune-6" bookTitle="Dune" />);
   await app.user.type(await composer(), "What is the spice");
   // The reader asks about a passage in another book, which opens that book's chat.
   await act(async () =>
@@ -166,7 +166,7 @@ test("sending from a book's chat clears that book's draft only, and keeps its pa
       attachment: { kind: "selection", text: "I went to the woods", cfiRange: null, chapterHref: null },
     }),
   );
-  await app.render(<ChatPanel bookId="walden-6" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-6" bookTitle="Walden" />);
   await app.screen.findByRole("button", { name: "Remove passage" });
   await app.user.type(await composer(), "Where?{Enter}");
 
@@ -177,7 +177,7 @@ test("sending from a book's chat clears that book's draft only, and keeps its pa
   expect(app.screen.getByRole("button", { name: "Remove passage" })).toBeDefined();
   expect((await composer()).placeholder).toBe("Follow up on this passage…");
 
-  await app.render(<ChatPanel bookId="dune-6" bookTitle="Dune" />);
+  await app.render(<BookChatPanel bookId="dune-6" bookTitle="Dune" />);
   expect((await composer()).value).toBe("What is the spice");
 });
 
@@ -188,7 +188,7 @@ test("a passage asked about while the panel is still hidden puts the caret in th
   function Host() {
     const [revealed, setRevealed] = useState(false);
     show = setRevealed;
-    return <ChatPanel bookId="walden" bookTitle="Walden" revealed={revealed} />;
+    return <BookChatPanel bookId="walden" bookTitle="Walden" revealed={revealed} />;
   }
   getDefaultStore().set(askAiRequestAtom, {
     id: "ask-passage",
@@ -225,7 +225,7 @@ test("the caret waits for a panel whose first frames are still hidden", async ()
     draw = setDrawn;
     return (
       <div style={{ visibility: drawn ? "visible" : "hidden" }}>
-        <ChatPanel bookId="walden" bookTitle="Walden" focusRequestId={1} />
+        <BookChatPanel bookId="walden" bookTitle="Walden" focusRequestId={1} />
       </div>
     );
   }

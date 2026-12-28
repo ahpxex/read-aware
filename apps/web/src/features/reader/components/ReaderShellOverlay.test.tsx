@@ -31,6 +31,7 @@ if (process.env.READER_SHELL_INERT_CASE === "1") {
   const { readerPanels } = await import("@/services/reader-panels");
   const { useReaderControls } = await import("../hooks/useReaderControls");
   const { ReaderShellOverlay } = await import("./ReaderShellOverlay");
+  const { BookChatProvider } = await import("@/features/ai/components/BookChatProvider");
   type LibraryBook = import("@/features/library/lib/library-types").LibraryBook;
 
   const book: LibraryBook = {
@@ -65,7 +66,14 @@ if (process.env.READER_SHELL_INERT_CASE === "1") {
     const controls = useReaderControls();
     useLayoutEffect(() => readingRuntime.bindControls(sessionId, controls.controls), [controls.controls]);
     return (
-      <ReaderShellOverlay visible={controls.visible} visibilityOrigin={controls.origin} onBack={() => {}} book={book} />
+      <BookChatProvider bookId={book.id} bookTitle={book.title}>
+        <ReaderShellOverlay
+          visible={controls.visible}
+          visibilityOrigin={controls.origin}
+          onBack={() => {}}
+          book={book}
+        />
+      </BookChatProvider>
     );
   }
 

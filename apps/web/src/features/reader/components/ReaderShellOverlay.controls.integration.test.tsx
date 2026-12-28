@@ -15,6 +15,7 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { readingRuntime } from "@/domain/reading-runtime";
+import { BookChatProvider } from "@/features/ai/components/BookChatProvider";
 import type { LibraryBook } from "@/features/library";
 import { MENU_CONFIG_KEY } from "@/features/menus/state/menu-config";
 import { READER_TOOLBAR_PLACEMENT_KEY } from "@/features/menus/state/bar-placement";
@@ -96,20 +97,22 @@ function Reader({ sessionId, ...props }: Partial<ComponentProps<typeof ReaderShe
   const { controls, visible, origin } = useReaderControls();
   useLayoutEffect(() => readingRuntime.bindControls(sessionId, controls), [controls, sessionId]);
   return (
-    <ReaderShellOverlay
-      visible={visible}
-      visibilityOrigin={origin}
-      onBack={() => asked.push("back")}
-      book={book}
-      progress={0.62}
-      currentPage={298}
-      totalPages={480}
-      tocEntries={toc}
-      currentChapterHref="poem.xhtml"
-      onChapterSelect={(href) => asked.push(["chapter", href])}
-      onSeek={(fraction) => asked.push(["seek", fraction])}
-      {...props}
-    />
+    <BookChatProvider bookId={book.id} bookTitle={book.title} readingCursor={props.readingCursor}>
+      <ReaderShellOverlay
+        visible={visible}
+        visibilityOrigin={origin}
+        onBack={() => asked.push("back")}
+        book={book}
+        progress={0.62}
+        currentPage={298}
+        totalPages={480}
+        tocEntries={toc}
+        currentChapterHref="poem.xhtml"
+        onChapterSelect={(href) => asked.push(["chapter", href])}
+        onSeek={(fraction) => asked.push(["seek", fraction])}
+        {...props}
+      />
+    </BookChatProvider>
   );
 }
 

@@ -20,6 +20,7 @@ import { useSyncedPositionOffer } from "../hooks/useSyncedPositionOffer";
 import { useBookRemoval } from "../hooks/useBookRemoval";
 import { FoliateReaderView } from "./FoliateReaderView";
 import { ReaderShellOverlay } from "./ReaderShellOverlay";
+import { BookChatProvider } from "@/features/ai";
 import { useReaderDockReservation } from "../hooks/useReaderDockReservation";
 import { useReaderHeaderPinned } from "../hooks/useReaderPins";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
@@ -269,173 +270,182 @@ export function ReaderWorkspace({
     [recordActivity, onEpubProgressChange],
   );
 
+  // Where the reader is; until the page reports it, the place it opened at.
+  const cursor = readingCursor ?? {
+    ...(selectedEpubProgress?.cfi ? { anchor: selectedEpubProgress.cfi } : {}),
+    ...(currentChapterHref ? { chapter: currentChapterHref } : {}),
+    ...(readerProgress !== undefined ? { bookProgress: readerProgress } : {}),
+    ...(totalPages > 0 ? { location: { current: currentPage, total: totalPages } } : {}),
+  };
+
   return (
-    <div
-      // Deliberately no entrance fade: the shelf dissolves ON TOP of this
-      // surface when a book opens (see App.tsx), and a cross-fade only reads
-      // cleanly when the incoming layer is already opaque — two simultaneous
-      // fades let the body background flash through.
-      className="relative h-screen w-full"
-      ref={workspaceRef}
-      tabIndex={-1}
-      style={{ backgroundColor: themeBg }}
+    // The page's note cards and the panels beside it share the one conversation.
+    <BookChatProvider
+      bookId={selectedBook.id}
+      bookTitle={selectedBook.title}
+      readingCursor={cursor}
+      active={chromeMounted && !standby}
     >
-      {/* The page column: the window less the pinned top bar above it and the
+      <div
+        // Deliberately no entrance fade: the shelf dissolves ON TOP of this
+        // surface when a book opens (see App.tsx), and a cross-fade only reads
+        // cleanly when the incoming layer is already opaque — two simultaneous
+        // fades let the body background flash through.
+        className="relative h-screen w-full"
+        ref={workspaceRef}
+        tabIndex={-1}
+        style={{ backgroundColor: themeBg }}
+      >
+        {/* The page column: the window less the pinned top bar above it and the
           docks that sit beside it. The book lays itself out in this box, so
           pinning the bar or opening, closing or resizing a dock reflows the
           text once instead of hiding part of it. */}
-      <div
-        className="absolute bottom-0"
-        style={
-          {
-            left: docks.left,
-            right: docks.right,
-            // A dock beside the page covers the inset on its side as well.
-            ...(docks.left ? { "--ra-safe-left": "0px" } : {}),
-            ...(docks.right ? { "--ra-safe-right": "0px" } : {}),
-            // The pinned bar already clears the status bar above the column,
-            // so nothing inside the column has that inset left to clear.
-            ...(headerPinned
-              ? { top: "var(--ra-reader-bar-height)", "--ra-safe-top": "0px", "--ra-safe-top-full": "0px" }
-              : { top: 0 }),
-          } as CSSProperties
-        }
-      >
-        {readerSource ? (
-          <FoliateReaderView
-            selectedBook={selectedBook}
-            initialBook={readerSource.data}
-            readerSettings={readerSettings}
-            shellVisible={overlayVisible}
-            stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
-            pageTurns={pageTurns}
-            scrollMotion={scrollMotion}
-            floatingTopBar={!headerPinned && (!isPhone || headerFooterLayout.header != null)}
-            onCloseReader={closeReader}
-            onRetryOpen={() => onRetryOpen(selectedBook)}
-            onContentClick={onToggleShell}
-            onContentScroll={onHideShell}
-            onReadingActivity={recordActivity}
-            readingClock={readingClock}
-            onPageChange={handlePageChange}
-            onProgressChange={handleProgressChange}
-            onFractionChange={onReaderFractionChange}
-            onTocChange={onTocChange}
-            onCurrentChapterChange={onCurrentChapterChange}
-            onReadingCursorChange={setReadingCursor}
-            onBookReady={(foliateBook) => onBookReady(selectedBook, foliateBook)}
-            onFixedLayoutChange={setIsFixedLayout}
-            // A function is the value: the updater form would call it.
-            onPageLocatorChange={(pageAt) => setPageLocator(() => pageAt)}
-            textUnitModeActive={textUnitModeActive}
-            textUnitMode={textUnitMode}
-            textUnitModeSupport={modeSupport}
-            modeController={modeControl.controller}
-            modeRequest={modeControl.request}
-            onModeUnitChange={modeControl.setUnit}
-            onExitTextUnitMode={exitTextUnitMode}
-            onTextUnitModeStep={onHideShell}
-            initialProgress={selectedEpubProgress}
-            chapterNavigationRequest={chapterNavigationRequest}
-            annotationNavigationRequest={annotationNavigationRequest}
-            fractionNavigationRequest={fractionNavigationRequest}
-            positionRestoreRequest={syncedPosition.restoreRequest}
-            standby={standby}
-            onStandbyFailure={onStandbyFailure}
-            marksPaused={removal.removal !== null}
-            onHeldNoteDraft={holdNote}
-          />
-        ) : null}
+        <div
+          className="absolute bottom-0"
+          style={
+            {
+              left: docks.left,
+              right: docks.right,
+              // A dock beside the page covers the inset on its side as well.
+              ...(docks.left ? { "--ra-safe-left": "0px" } : {}),
+              ...(docks.right ? { "--ra-safe-right": "0px" } : {}),
+              // The pinned bar already clears the status bar above the column,
+              // so nothing inside the column has that inset left to clear.
+              ...(headerPinned
+                ? { top: "var(--ra-reader-bar-height)", "--ra-safe-top": "0px", "--ra-safe-top-full": "0px" }
+                : { top: 0 }),
+            } as CSSProperties
+          }
+        >
+          {readerSource ? (
+            <FoliateReaderView
+              selectedBook={selectedBook}
+              initialBook={readerSource.data}
+              readerSettings={readerSettings}
+              shellVisible={overlayVisible}
+              stripSpace={{ top: headerFooterLayout.header != null, bottom: headerFooterLayout.footer != null }}
+              pageTurns={pageTurns}
+              scrollMotion={scrollMotion}
+              floatingTopBar={!headerPinned && (!isPhone || headerFooterLayout.header != null)}
+              onCloseReader={closeReader}
+              onRetryOpen={() => onRetryOpen(selectedBook)}
+              onContentClick={onToggleShell}
+              onContentScroll={onHideShell}
+              onReadingActivity={recordActivity}
+              readingClock={readingClock}
+              onPageChange={handlePageChange}
+              onProgressChange={handleProgressChange}
+              onFractionChange={onReaderFractionChange}
+              onTocChange={onTocChange}
+              onCurrentChapterChange={onCurrentChapterChange}
+              onReadingCursorChange={setReadingCursor}
+              onBookReady={(foliateBook) => onBookReady(selectedBook, foliateBook)}
+              onFixedLayoutChange={setIsFixedLayout}
+              // A function is the value: the updater form would call it.
+              onPageLocatorChange={(pageAt) => setPageLocator(() => pageAt)}
+              textUnitModeActive={textUnitModeActive}
+              textUnitMode={textUnitMode}
+              textUnitModeSupport={modeSupport}
+              modeController={modeControl.controller}
+              modeRequest={modeControl.request}
+              onModeUnitChange={modeControl.setUnit}
+              onExitTextUnitMode={exitTextUnitMode}
+              onTextUnitModeStep={onHideShell}
+              initialProgress={selectedEpubProgress}
+              chapterNavigationRequest={chapterNavigationRequest}
+              annotationNavigationRequest={annotationNavigationRequest}
+              fractionNavigationRequest={fractionNavigationRequest}
+              positionRestoreRequest={syncedPosition.restoreRequest}
+              standby={standby}
+              onStandbyFailure={onStandbyFailure}
+              marksPaused={removal.removal !== null}
+              onHeldNoteDraft={holdNote}
+            />
+          ) : null}
 
-        {!readerSource && !standby && (
-          <div className="absolute inset-0 flex items-center justify-center bg-paper px-8">
-            {readerLoadError ? (
-              <ReaderFailureView
-                title={t("openErrorTitle")}
-                bookTitle={selectedBook.title}
-                message={
-                  readerLoadError.kind === "generic"
-                    ? readerLoadError.message
-                    : t(`fileMissing.${readerLoadError.reason}`)
-                }
-                action={recoveryAction}
-                onBack={onCloseReader}
-              />
-            ) : (
-              showSourceLoader && <Spinner size="md" label={t("opening", { name: selectedBook.title })} />
-            )}
-          </div>
-        )}
+          {!readerSource && !standby && (
+            <div className="absolute inset-0 flex items-center justify-center bg-paper px-8">
+              {readerLoadError ? (
+                <ReaderFailureView
+                  title={t("openErrorTitle")}
+                  bookTitle={selectedBook.title}
+                  message={
+                    readerLoadError.kind === "generic"
+                      ? readerLoadError.message
+                      : t(`fileMissing.${readerLoadError.reason}`)
+                  }
+                  action={recoveryAction}
+                  onBack={onCloseReader}
+                />
+              ) : (
+                showSourceLoader && <Spinner size="md" label={t("opening", { name: selectedBook.title })} />
+              )}
+            </div>
+          )}
 
-        {readerSource && !standby && (
-          <ReaderHeaderFooter
-            layout={headerFooterLayout}
-            palette={readerPalette}
-            // The bar covers the page's header strip only when it is not pinned above the page.
-            dimmed={headerVisible && !headerPinned}
-            headerInBarRoom={isMobileOS() && !headerPinned && reflowsInPages}
-            sideMargins={stripMargins}
-            bookTitle={selectedBook.title}
-            chapterTitle={chapterTitleAt(currentChapterHref)}
-            chapterTitleAt={chapterTitleAt}
-            pageTurns={pageTurns}
-            scrollMotion={scrollMotion}
+          {readerSource && !standby && (
+            <ReaderHeaderFooter
+              layout={headerFooterLayout}
+              palette={readerPalette}
+              // The bar covers the page's header strip only when it is not pinned above the page.
+              dimmed={headerVisible && !headerPinned}
+              headerInBarRoom={isMobileOS() && !headerPinned && reflowsInPages}
+              sideMargins={stripMargins}
+              bookTitle={selectedBook.title}
+              chapterTitle={chapterTitleAt(currentChapterHref)}
+              chapterTitleAt={chapterTitleAt}
+              pageTurns={pageTurns}
+              scrollMotion={scrollMotion}
+              progress={readerProgress}
+              currentPage={currentPage}
+              totalPages={totalPages}
+            />
+          )}
+        </div>
+
+        {/* The chrome, its panels and the book's conversation belong to a
+          reading: a standing reader mounts none of them. */}
+        {chromeMounted && !standby && (
+          <ReaderShellOverlay
+            visible={headerVisible}
+            visibilityOrigin={overlayOrigin}
+            onBack={closeReader}
+            book={selectedBook}
             progress={readerProgress}
             currentPage={currentPage}
             totalPages={totalPages}
+            tocEntries={readerToc}
+            currentChapterHref={currentChapterHref}
+            readingCursor={cursor}
+            onChapterSelect={onChapterSelect}
+            onAnnotationSelect={onAnnotationSelect}
+            onSeek={onSeek}
+            pageAt={pageLocator ?? undefined}
+            textUnitMode={textUnitMode}
+            textUnitModeActive={textUnitModeActive}
+            modeSnapshot={modeControl.snapshot}
+            onToggleTextUnitMode={toggleTextUnitMode}
+            fixedLayout={isFixedLayout}
+            textUnitModeSupported={modeSupport === "supported"}
+            docks={docks}
+            bookRemoval={
+              removal.removal && {
+                removedElsewhere: removal.removal.removedElsewhere,
+                keeping: removal.keeping,
+                failure: removal.keepFailure,
+                onKeep: () => void removal.keep(),
+              }
+            }
+            syncedPosition={
+              syncedPosition.prompt && {
+                place: syncedPosition.prompt.place,
+                onGo: syncedPosition.go,
+                onDismiss: syncedPosition.dismiss,
+              }
+            }
           />
         )}
       </div>
-
-      {/* The chrome, its panels and the book's conversation belong to a
-          reading: a standing reader mounts none of them. */}
-      {chromeMounted && !standby && (
-        <ReaderShellOverlay
-          visible={headerVisible}
-          visibilityOrigin={overlayOrigin}
-          onBack={closeReader}
-          book={selectedBook}
-          progress={readerProgress}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          tocEntries={readerToc}
-          currentChapterHref={currentChapterHref}
-          readingCursor={
-            readingCursor ?? {
-              ...(selectedEpubProgress?.cfi ? { anchor: selectedEpubProgress.cfi } : {}),
-              ...(currentChapterHref ? { chapter: currentChapterHref } : {}),
-              ...(readerProgress !== undefined ? { bookProgress: readerProgress } : {}),
-              ...(totalPages > 0 ? { location: { current: currentPage, total: totalPages } } : {}),
-            }
-          }
-          onChapterSelect={onChapterSelect}
-          onAnnotationSelect={onAnnotationSelect}
-          onSeek={onSeek}
-          pageAt={pageLocator ?? undefined}
-          textUnitMode={textUnitMode}
-          textUnitModeActive={textUnitModeActive}
-          modeSnapshot={modeControl.snapshot}
-          onToggleTextUnitMode={toggleTextUnitMode}
-          fixedLayout={isFixedLayout}
-          textUnitModeSupported={modeSupport === "supported"}
-          docks={docks}
-          bookRemoval={
-            removal.removal && {
-              removedElsewhere: removal.removal.removedElsewhere,
-              keeping: removal.keeping,
-              failure: removal.keepFailure,
-              onKeep: () => void removal.keep(),
-            }
-          }
-          syncedPosition={
-            syncedPosition.prompt && {
-              place: syncedPosition.prompt.place,
-              onGo: syncedPosition.go,
-              onDismiss: syncedPosition.dismiss,
-            }
-          }
-        />
-      )}
-    </div>
+    </BookChatProvider>
   );
 }

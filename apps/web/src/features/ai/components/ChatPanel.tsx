@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
-import { useAnswerMarks } from "../hooks/useAnswerMarks";
 import { useQuoteReply } from "../hooks/useQuoteReply";
-import { useBookConversation } from "../hooks/useBookConversation";
-import type { ChatReadingCursor } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
 import { withComposerPassage } from "../lib/composer-draft";
 import { updateComposerDraftAtom } from "../state/composer-drafts";
+import { useBookChat, type BookChat } from "./BookChatProvider";
 import { ChatComposer, type ChatComposerHandle } from "./ChatComposer";
 import { ChatTranscript } from "./ChatTranscript";
 import { ChatTurnRequest } from "./ChatTurnRequest";
@@ -14,24 +12,10 @@ import { useConversationTurnRequests } from "../hooks/useConversationTurnRequest
 import { useReadingAiSurface } from "../hooks/useReadingAiSurface";
 import { actorFromEvent, causalActor, type DomainActor } from "@/platform/domain-actor";
 
-/**
- * The book's AI conversation, rendered as panel content (the note panel owns the
- * tab chrome). One persistent conversation per book; "Ask AI about this" feeds a
- * passage into the composer rather than opening a new thread.
- */
-export function ChatPanel({
-  bookId,
-  bookTitle,
-  focusRequestId = 0,
-  focusOrigin,
-  readingCursor = null,
-  revealed = true,
-}: {
-  bookId: string;
-  bookTitle: string;
+type ChatPanelProps = {
   /**
-   * Whether the host currently shows the panel. The conversation binding stays
-   * live while hidden (agent and plugin turn requests target it), but the
+   * Whether the host currently shows the panel. The conversation stays live
+   * while hidden (agent and plugin turn requests target it), but the
    * transcript renders from the first reveal on: laying out a long Markdown
    * history behind a closed panel was a large share of opening a book.
    */
@@ -45,11 +29,26 @@ export function ChatPanel({
    */
   focusRequestId?: number;
   focusOrigin?: DomainActor;
-  /** Live viewport snapshot, sampled again by the conversation hook at send time. */
-  readingCursor?: ChatReadingCursor | null;
-}) {
-  const conversation = useBookConversation(bookId, bookTitle, "book", readingCursor);
-  const answerMarks = useAnswerMarks(bookId);
+};
+
+/**
+ * The open book's conversation (`BookChatProvider`), rendered as panel content
+ * (the host owns the panel around it). One persistent conversation per book;
+ * talking about a passage feeds it into the composer rather than opening a new
+ * thread.
+ */
+export function ChatPanel(props: ChatPanelProps) {
+  const chat = useBookChat();
+  return chat && <BookChatPanel chat={chat} {...props} />;
+}
+
+function BookChatPanel({
+  chat: { book, conversation, marks: answerMarks },
+  focusRequestId = 0,
+  focusOrigin,
+  revealed = true,
+}: ChatPanelProps & { chat: BookChat }) {
+  const bookId = book.id;
   useReadingAiSurface(bookId, conversation);
   const askAiRequest = useAtomValue(askAiRequestAtom);
   const store = useStore();
@@ -58,8 +57,6 @@ export function ChatPanel({
   const turnRequests = useConversationTurnRequests({ kind: "book", id: bookId }, conversation, composerRef);
   const [transcriptShown, setTranscriptShown] = useState(revealed);
   if (revealed && !transcriptShown) setTranscriptShown(true);
-
-  const book = useMemo(() => ({ id: bookId, title: bookTitle }), [bookId, bookTitle]);
 
   const quoteReply = useQuoteReply({ kind: "book", id: bookId }, conversation.messages, composerRef);
 

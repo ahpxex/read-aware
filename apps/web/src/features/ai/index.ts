@@ -19,6 +19,8 @@ export {
   type AIProvider,
 } from "./lib/ai-config";
 export { isCatalogProvider } from "./lib/model-catalog";
+// The reader holds the open book's conversation for its panels and note cards.
+export { BookChatProvider } from "./components/BookChatProvider";
 // The AI settings form edits the connection: it drafts, writes and clears it,
 // and follows the configuration as the store reads it back.
 export {

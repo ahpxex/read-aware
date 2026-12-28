@@ -26,6 +26,9 @@ function useConversationValue<T>(initial: T, id: string) {
   return [state.value, set, state] as const;
 }
 
+/** A chapter a question is asked on; null for questions that never had one. */
+export type QuestionChapter = { chapterHref: string | null };
+
 export interface BookConversation {
   messages: ChatMessage[];
   /**
@@ -53,8 +56,10 @@ export interface BookConversation {
   /**
    * Send a new turn. Like `retry` and `edit`, it is taken (true) while the
    * last turn's reply is still being saved, and starts once that save settles.
+   * `place` is the chapter whose questions it goes on with; without it a
+   * question with no passage belongs to the chapter being read.
    */
-  send: (text: string, attachments?: ChatAttachment[]) => boolean;
+  send: (text: string, attachments?: ChatAttachment[], place?: QuestionChapter) => boolean;
   /**
    * Retry a failed model step from the runtime checkpoint; successful replies
    * regenerate from scratch. No-op while streaming or on an empty transcript.
@@ -101,6 +106,11 @@ export function useBookConversation(
   thread: "book" | "global" = "book",
   /** Live reader viewport sampled at send time; book thread only. */
   readingCursor: ChatReadingCursor | null = null,
+  /**
+   * Nothing is read, bound or sent until it is true: a reader that opens, or
+   * stands by, holds its book before the book's conversation is wanted.
+   */
+  active = true,
 ): BookConversation {
   const { t } = useTranslation("ai");
   const [messages, setMessages, messagesSource] = useConversationValue<ChatMessage[]>([], bookId);
@@ -148,6 +158,7 @@ export function useBookConversation(
     streaming: typeof streamingSource;
   } | null>(null);
   useEffect(() => {
+    if (!active) return;
     const source =
       thread === "global" ? getDefaultStore().get(activeGlobalThreadSourceAtom) : readingRuntime.snapshot();
     openingSource.current =
@@ -159,9 +170,9 @@ export function useBookConversation(
       binding.dispose();
       if (bindingRef.current === binding) bindingRef.current = null;
     };
-  }, [bookId, thread]);
+  }, [active, bookId, thread]);
   useEffect(() => {
-    if ([messagesSource, loadingSource, streamingSource].some((value) => value.id !== bookId)) return;
+    if (!active || [messagesSource, loadingSource, streamingSource].some((value) => value.id !== bookId)) return;
     const previous = published.current;
     const sources = [
       ...(!previous || previous.messages.value.length !== messages.length ? [messagesSource] : []),
@@ -174,13 +185,14 @@ export function useBookConversation(
         actorFromEvent(mergeEventCauses(sources, {})),
       );
     published.current = { messages: messagesSource, loading: loadingSource, streaming: streamingSource };
-  }, [bookId, thread, isLoading, isStreaming, messages.length, messagesSource, loadingSource, streamingSource]);
+  }, [active, bookId, thread, isLoading, isStreaming, messages.length, messagesSource, loadingSource, streamingSource]);
 
   // (Re)load the persisted conversation when the book changes, or when the
   // reader retries a read that failed. A turn still running in the previous
   // conversation goes on and commits there. A failed read stays loading (the
   // conversation is not on screen, so nothing is sent into it) and says so.
   useEffect(() => {
+    if (!active) return;
     let alive = true;
     const source = openingSource.current;
     reloadRevision.current++;
@@ -202,7 +214,7 @@ export function useBookConversation(
     return () => {
       alive = false;
     };
-  }, [bookId, thread, loadRequest, setMessages, setIsLoading]);
+  }, [active, bookId, thread, loadRequest, setMessages, setIsLoading]);
 
   /**
    * Re-read the persisted transcript (a sync pull may have merged peer
@@ -217,6 +229,8 @@ export function useBookConversation(
    */
   const reloadFromStore = useCallback(
     (origin: DomainActor) => {
+      // Not opened yet: opening reads it as it is then.
+      if (!bindingRef.current) return;
       const source = actorFromEvent(
         mergeEventCauses(
           [...(pendingReloadRef.current ? [pendingReloadRef.current] : []), stampEventCause({}, origin)],
@@ -420,13 +434,14 @@ export function useBookConversation(
   );
 
   const send = useCallback(
-    (text: string, attachments?: ChatAttachment[]) => {
+    (text: string, attachments?: ChatAttachment[], place?: QuestionChapter) => {
       const trimmed = text.trim();
       const hasAttachment = !!attachments && attachments.length > 0;
       if (!trimmed && !hasAttachment) return false;
       // A book question belongs, as a note, to its passage, or else to the
-      // chapter the reader is in now.
-      const chapterHref = thread === "book" ? readingCursorRef.current?.chapter : undefined;
+      // chapter whose questions it goes on with, or the one the reader is in now.
+      const chapterHref =
+        thread === "book" ? (place ? place.chapterHref : readingCursorRef.current?.chapter) : undefined;
       const userMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: "user",

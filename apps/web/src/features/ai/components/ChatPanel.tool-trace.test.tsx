@@ -9,12 +9,12 @@
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
+import { BookChatPanel } from "@tests/helpers/book-chat-panel";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { getChatTransport, setChatTransport } from "../lib/chat-transport";
 import type { ChatAssistantPart, ChatStreamChunk } from "../lib/chat-types";
 import { askAiAdoptedIdAtom, askAiRequestAtom } from "../state/chat-intent";
-import { ChatPanel } from "./ChatPanel";
 
 const original = getChatTransport();
 let app: AppDom;
@@ -82,7 +82,7 @@ test("a failed call says Failed and why in the app's words, beside a call that f
     },
   });
   app.native.answer("ai_chat_load", []).answer("ai_chat_commit", accept);
-  await app.render(<ChatPanel bookId="walden" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden" bookTitle="Walden" />);
   await ask("Where does he write about practice?");
   await app.screen.findByText("I could not search the book this time.");
 
@@ -121,7 +121,7 @@ test("a call running when the reader stops the reply says Interrupted, and is sa
     },
   });
   app.native.answer("ai_chat_load", []).answer("ai_chat_commit", accept);
-  await app.render(<ChatPanel bookId="walden-2" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-2" bookTitle="Walden" />);
   await ask("How deep is the pond?");
   await app.screen.findByText("Let me look that up.");
 
@@ -160,7 +160,7 @@ test("a saved reply with a call that never got its result reads as Interrupted, 
       partsJson: JSON.stringify(parts),
     },
   ]);
-  await app.render(<ChatPanel bookId="walden-3" bookTitle="Walden" />);
+  await app.render(<BookChatPanel bookId="walden-3" bookTitle="Walden" />);
 
   await app.user.click(await app.screen.findByRole("button", { name: "1 tool call · 1 interrupted" }));
   // No trace to open: the row is plain text, read by its words.

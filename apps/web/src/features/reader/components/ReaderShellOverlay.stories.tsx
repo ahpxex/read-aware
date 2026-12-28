@@ -7,6 +7,7 @@ import { readingRuntime } from "@/domain/reading-runtime";
 import { seed, withAtoms } from "@/story-support/atoms";
 import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuConfig } from "@/features/menus/state/menu-config";
 import type { ReadingEngineAdapter } from "@/domain/reading-session-controller";
+import { BookChatProvider } from "@/features/ai/components/BookChatProvider";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import { useReaderControls } from "../hooks/useReaderControls";
@@ -124,7 +125,7 @@ const meta = {
     onToggleTextUnitMode: () => {},
   },
   decorators: [
-    (Story) => (
+    (Story, { args }) => (
       <div className="relative h-[36rem] w-full overflow-hidden" style={{ backgroundColor: page.bg, color: page.text }}>
         <div className="px-16 py-24 font-serif text-sm leading-7">
           <p>
@@ -132,7 +133,9 @@ const meta = {
             — and I lived on, flew on, in the reflected sky.
           </p>
         </div>
-        <Story />
+        <BookChatProvider bookId={args.book.id} bookTitle={args.book.title}>
+          <Story />
+        </BookChatProvider>
       </div>
     ),
   ],

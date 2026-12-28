@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, Select, SettingsRow, Stack, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, ScrollArea, Select, SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import {
@@ -194,10 +194,12 @@ function SelectionGroup() {
 function ReadingPreview({ style, palette }: { style: React.CSSProperties; palette: ReaderPalette }) {
   const { t } = useTranslation("settings");
   return (
-    <div className="overflow-hidden rounded-surface border border-border" aria-label={t("reading.previewLabel")}>
-      <div className="relative px-6 py-5 transition-colors" style={style}>
-        <ReaderBackgroundLayer palette={palette} />
-        <blockquote className="relative m-0">
+    <div className="relative overflow-hidden rounded-surface border border-border transition-colors" style={style}>
+      <ReaderBackgroundLayer palette={palette} />
+      {/* Held to a height whatever the type size: the card is pinned, and large
+          text would leave the controls under it no room. The rest scrolls. */}
+      <ScrollArea aria-label={t("reading.previewLabel")} className="relative max-h-[min(16rem,36vh)] px-6 py-5">
+        <blockquote className="m-0">
           <p className="m-0" style={{ textIndent: "var(--ra-reader-preview-text-indent)" }}>
             {t("reading.previewText")}
           </p>
@@ -210,9 +212,9 @@ function ReadingPreview({ style, palette }: { style: React.CSSProperties; palett
           >
             {t("reading.previewTextSecondary")}
           </p>
-          <footer className="mt-3 font-sans text-caption leading-5 opacity-70">{t("reading.previewSource")}</footer>
+          <p className="mt-3 mb-0 font-sans text-caption leading-5 opacity-70">{t("reading.previewSource")}</p>
         </blockquote>
-      </div>
+      </ScrollArea>
     </div>
   );
 }

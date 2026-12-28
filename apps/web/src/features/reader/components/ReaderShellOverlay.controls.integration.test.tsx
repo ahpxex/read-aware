@@ -515,8 +515,7 @@ test("a phone with its controls at the top shows appearance as a sheet, and clos
     // The title band names the chapter there.
     expect(app.screen.getByText("Canto One")).toBeDefined();
     await press("Reading appearance");
-    const sheet = await app.screen.findByRole("dialog", { name: "Reading appearance" });
-    await act(async () => app.within(sheet).getAllByRole("button")[0]!.focus());
+    expect(await app.screen.findByRole("dialog", { name: "Reading appearance" })).toBeDefined();
     await app.user.keyboard("{Escape}");
     await eventually(() => expect(dialogOpen("Reading appearance")).toBe(false));
   } finally {

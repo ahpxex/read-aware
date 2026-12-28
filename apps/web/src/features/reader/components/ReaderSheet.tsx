@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type TransitionEvent } from "react";
+import { useEscapeLayer } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useDrawerDragDismiss } from "../hooks/useDrawerDragDismiss";
 import { usePanelSwipeDismiss } from "../hooks/usePanelSwipeDismiss";
@@ -47,6 +48,8 @@ export function ReaderSheet<K extends string>({
     setGestureClosed(true);
     onClose();
   };
+  // Whatever holds the focus: a sheet with nothing in it to press takes none.
+  useEscapeLayer(open, onClose);
   useDrawerDragDismiss(growRef, { open, onDismiss: dismissByGesture });
   usePanelSwipeDismiss(sheetRef, { open, enabled: open, exit: "left", onDismiss: dismissByGesture });
   // No collapse runs to report its end, so let go of the content now.
@@ -77,9 +80,6 @@ export function ReaderSheet<K extends string>({
         aria-label={content?.title}
         aria-hidden={!open}
         inert={!open}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") onClose();
-        }}
         className="pointer-events-auto absolute inset-x-0 bottom-0 z-30"
       >
         <div

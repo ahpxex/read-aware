@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties, type ReactNode, type Ref, type TransitionEvent } from "react";
+import { useEscapeLayer } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useDrawerDragDismiss } from "../hooks/useDrawerDragDismiss";
 import { useRetainedWhileClosing } from "../hooks/useRetainedWhileClosing";
@@ -55,6 +56,7 @@ export function ReaderBottomBar<K extends string>({
   const open = drawer !== null;
   const content = shown !== null ? renderDrawer(shown) : null;
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  useEscapeLayer(open && visible && !covered, onCloseDrawer);
   useDrawerDragDismiss(drawerRef, { open, onDismiss: onCloseDrawer });
 
   const onCollapseEnd = (event: TransitionEvent<HTMLDivElement>) => {
@@ -80,9 +82,6 @@ export function ReaderBottomBar<K extends string>({
         aria-hidden={!open}
         inert={!open}
         onTransitionEnd={onCollapseEnd}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") onCloseDrawer();
-        }}
         className={cn(
           "grid transition-[grid-template-rows] duration-250 ease-out motion-reduce:transition-none",
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",

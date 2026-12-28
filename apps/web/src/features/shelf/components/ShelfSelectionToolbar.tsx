@@ -62,62 +62,70 @@ export function ShelfSelectionToolbar({
 
   return createPortal(
     <div className="fixed bottom-[calc(1.5rem+var(--ra-safe-bottom))] left-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2">
-      <div className="flex items-center gap-1 rounded-surface border border-border bg-[var(--ra-main-surface-color)] py-1.5 pl-4 pr-2 shadow-lg">
-        <span className="text-sm font-medium text-fg tabular-nums">{t("toolbar.selected", { count })}</span>
-        <Button variant="link" size="sm" onClick={allSelected ? onClear : onSelectAll} className="ml-2">
-          {allSelected ? t("toolbar.clear") : t("toolbar.selectAll")}
-        </Button>
+      {/* On a phone the words of most languages leave the actions no room beside
+          them: the actions then take a line of their own, a fingertip below. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-1 rounded-surface border border-border bg-[var(--ra-main-surface-color)] py-1.5 pl-4 pr-2 shadow-lg">
+        <div className="flex flex-auto items-center justify-between whitespace-nowrap max-sm:pr-4">
+          <span className="text-sm font-medium text-fg tabular-nums">{t("toolbar.selected", { count })}</span>
+          <Button variant="link" size="sm" onClick={allSelected ? onClear : onSelectAll} className="ml-3">
+            {allSelected ? t("toolbar.clear") : t("toolbar.selectAll")}
+          </Button>
+        </div>
 
-        <span className="mx-1.5 h-5 w-px bg-border" aria-hidden="true" />
+        {/* A line between the two only where they always share a row. */}
+        <span className="mx-1.5 h-5 w-px bg-border max-sm:hidden" aria-hidden="true" />
 
-        <Tooltip content={t("toolbar.edit")} side="top">
-          <IconButton
-            label={t("toolbar.editSelected")}
-            size="sm"
-            // Imports still in flight have no record to edit yet.
-            disabled={selected.length === 0}
-            onClick={() => setEditOpen(true)}
-            icon={<PencilSimple size={16} weight="regular" aria-hidden="true" />}
-          />
-        </Tooltip>
-        <Tooltip content={t("toolbar.addToCollection")} side="top">
-          <IconButton
-            label={t("toolbar.addSelected")}
-            size="sm"
-            disabled={disabled}
-            onClick={() => setCollectionOpen(true)}
-            icon={<FolderPlus size={16} weight="regular" aria-hidden="true" />}
-          />
-        </Tooltip>
-        {onExport && (
-          <Tooltip content={t("toolbar.export")} side="top">
+        <div className="-ml-2 flex flex-auto items-center gap-3 sm:ml-0 sm:gap-1">
+          <Tooltip content={t("toolbar.edit")} side="top">
             <IconButton
-              label={t("toolbar.exportSelected")}
+              label={t("toolbar.editSelected")}
               size="sm"
-              // Only books whose files are on this device have one to export.
-              disabled={exporting || !selected.some(canExportBook)}
-              aria-busy={exporting}
-              onClick={onExport}
-              icon={exporting ? <Spinner size="sm" /> : <Export size={16} weight="regular" aria-hidden="true" />}
+              // Imports still in flight have no record to edit yet.
+              disabled={selected.length === 0}
+              onClick={() => setEditOpen(true)}
+              icon={<PencilSimple size={16} weight="regular" aria-hidden="true" />}
             />
           </Tooltip>
-        )}
-        <Tooltip content={t("toolbar.removeTooltip")} side="top">
-          <IconButton
-            label={t("toolbar.removeSelected")}
-            size="sm"
-            disabled={disabled}
-            onClick={() => setRemoveOpen(true)}
-            className="hover:text-danger"
-            icon={<Trash size={16} weight="regular" aria-hidden="true" />}
-          />
-        </Tooltip>
+          <Tooltip content={t("toolbar.addToCollection")} side="top">
+            <IconButton
+              label={t("toolbar.addSelected")}
+              size="sm"
+              disabled={disabled}
+              onClick={() => setCollectionOpen(true)}
+              icon={<FolderPlus size={16} weight="regular" aria-hidden="true" />}
+            />
+          </Tooltip>
+          {onExport && (
+            <Tooltip content={t("toolbar.export")} side="top">
+              <IconButton
+                label={t("toolbar.exportSelected")}
+                size="sm"
+                // Only books whose files are on this device have one to export.
+                disabled={exporting || !selected.some(canExportBook)}
+                aria-busy={exporting}
+                onClick={onExport}
+                icon={exporting ? <Spinner size="sm" /> : <Export size={16} weight="regular" aria-hidden="true" />}
+              />
+            </Tooltip>
+          )}
+          <Tooltip content={t("toolbar.removeTooltip")} side="top">
+            <IconButton
+              label={t("toolbar.removeSelected")}
+              size="sm"
+              disabled={disabled}
+              onClick={() => setRemoveOpen(true)}
+              className="hover:text-danger"
+              icon={<Trash size={16} weight="regular" aria-hidden="true" />}
+            />
+          </Tooltip>
 
-        <span className="mx-1.5 h-5 w-px bg-border" aria-hidden="true" />
-
-        <Button variant="ghost" size="sm" onClick={onDone}>
-          {t("actions.done")}
-        </Button>
+          <div className="ml-auto flex items-center gap-2.5 pl-1.5">
+            <span className="h-5 w-px bg-border" aria-hidden="true" />
+            <Button variant="ghost" size="sm" onClick={onDone} className="whitespace-nowrap">
+              {t("actions.done")}
+            </Button>
+          </div>
+        </div>
       </div>
 
       <BooksRemoveDialog

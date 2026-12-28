@@ -46,7 +46,7 @@ export function ReaderAppearanceMenu({ bookId, fixedLayout = false, open, onOpen
       trigger={<TextAa size={18} weight="regular" aria-hidden="true" />}
       open={open}
       onOpenChange={onOpenChange}
-      panelClassName="max-h-[min(72vh,34rem)] w-80 overflow-y-auto"
+      panelClassName="max-h-[min(72vh,34rem)] w-96 overflow-y-auto"
     >
       <ReaderAppearanceFields bookId={bookId} fixedLayout={fixedLayout} />
     </Popover>
@@ -72,8 +72,15 @@ export function ReaderAppearanceFields({
   return (
     <div className="flex w-full flex-col gap-5">
       <div>
-        <ChoiceGroup label={t("applyTo")} value={scope} options={scopeOptions} onChange={setScope} />
-        <Caption className="mt-1.5 block text-fg-subtle">
+        <ChoiceGroup
+          layout="row"
+          borderless
+          label={t("applyTo")}
+          value={scope}
+          options={scopeOptions}
+          onChange={setScope}
+        />
+        <Caption className="block text-fg-subtle">
           {scope === "book" ? t("scopeHintBook") : t(fixedLayout ? "scopeHintGlobal" : "scopeHintGlobalFonts")}
         </Caption>
       </div>
@@ -110,16 +117,18 @@ export function ReaderAppearanceFields({
                 its percentage over the page while it changes. */}
           <div>
             <FixedLayoutFitChoice bookId={bookId} scrolled={prefs.fixedLayoutReadingMode === "scroll"} />
-            <Caption className="mt-1.5 block text-fg-subtle">{t("pageZoomHint")}</Caption>
+            <Caption className="block text-fg-subtle">{t("pageZoomHint")}</Caption>
           </div>
           <div>
             <ChoiceGroup
+              layout="row"
+              borderless
               label={t("fixedLayoutColor")}
               value={prefs.fixedLayoutColor}
               options={fixedLayoutColorOptions(t)}
               onChange={(fixedLayoutColor) => updatePrefs({ ...prefs, fixedLayoutColor })}
             />
-            <Caption className="mt-1.5 block text-fg-subtle">{t("fixedLayoutColorHint")}</Caption>
+            <Caption className="block text-fg-subtle">{t("fixedLayoutColorHint")}</Caption>
           </div>
           <Caption className="block text-fg-subtle">{t("fixedLayoutHint")}</Caption>
         </>
@@ -138,26 +147,32 @@ export function ReaderAppearanceFields({
 
       {/* Fixed-layout books (PDF, comics) read on their own mode axis, so a
             layout chosen here never drags novels along — and vice versa. */}
-      {fixedLayout ? (
-        <ChoiceGroup
-          label={t("readingMode")}
-          value={prefs.fixedLayoutReadingMode}
-          options={readingModeOptions(t)}
-          onChange={(fixedLayoutReadingMode) => updatePrefs({ ...prefs, fixedLayoutReadingMode })}
+      <div>
+        {fixedLayout ? (
+          <ChoiceGroup
+            layout="row"
+            borderless
+            label={t("readingMode")}
+            value={prefs.fixedLayoutReadingMode}
+            options={readingModeOptions(t)}
+            onChange={(fixedLayoutReadingMode) => updatePrefs({ ...prefs, fixedLayoutReadingMode })}
+          />
+        ) : (
+          <ChoiceGroup
+            layout="row"
+            borderless
+            label={t("readingMode")}
+            value={prefs.readingMode}
+            options={readingModeOptions(t)}
+            onChange={(readingMode) => updatePrefs({ ...prefs, readingMode })}
+          />
+        )}
+        <ScrollHeaderFooterRow
+          prefs={prefs}
+          readingMode={readingModeForBook(prefs, fixedLayout)}
+          onChange={updatePrefs}
         />
-      ) : (
-        <ChoiceGroup
-          label={t("readingMode")}
-          value={prefs.readingMode}
-          options={readingModeOptions(t)}
-          onChange={(readingMode) => updatePrefs({ ...prefs, readingMode })}
-        />
-      )}
-      <ScrollHeaderFooterRow
-        prefs={prefs}
-        readingMode={readingModeForBook(prefs, fixedLayout)}
-        onChange={updatePrefs}
-      />
+      </div>
     </div>
   );
 }

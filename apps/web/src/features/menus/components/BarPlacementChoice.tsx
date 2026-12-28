@@ -11,6 +11,8 @@ export function BarPlacementChoice({ surface }: { surface: keyof typeof PLACEMEN
   const [placement, setPlacement] = useAtom(PLACEMENTS[surface]);
   return (
     <ChoiceGroup<BarPlacement>
+      layout="row"
+      borderless
       label={t("menus.barPlacement.label")}
       value={placement}
       onChange={setPlacement}

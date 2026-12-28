@@ -18,6 +18,8 @@ export function FixedLayoutFitChoice({ bookId, scrolled, inline = false, classNa
   const { zoom, setFit } = useFixedLayoutZoomSetting(bookId);
   return (
     <ChoiceGroup
+      layout={inline ? "inline" : "row"}
+      borderless
       label={inline ? undefined : t("pageFit")}
       ariaLabel={inline ? t("pageFit") : undefined}
       value={resolveFixedLayoutFit(zoom.fit, scrolled)}

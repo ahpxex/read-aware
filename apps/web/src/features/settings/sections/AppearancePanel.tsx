@@ -6,6 +6,7 @@ import { contributionText } from "@/i18n/plugin-text";
 import { toPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import { FontField } from "../components/FontField";
+import { OptionStepperRow } from "../components/OptionStepperRow";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { isEinkActive, type AppThemePreference } from "../lib/app-settings";
@@ -111,18 +112,24 @@ export function AppearancePanel() {
                 defaultLabel={t("appearance.contentType.appDefaultFont")}
                 onChange={(fontFamily: ReaderFontFamily | null) => setContent({ ...content, fontFamily })}
               />
-              <ChoiceGroup
-                label={t("appearance.contentType.fontSize")}
-                value={content.fontSize}
-                options={contentSizeOptions}
-                onChange={(fontSize) => setContent({ ...content, fontSize })}
-              />
-              <ChoiceGroup
-                label={t("appearance.contentType.lineSpacing")}
-                value={content.lineSpacing}
-                options={contentSpacingOptions}
-                onChange={(lineSpacing) => setContent({ ...content, lineSpacing })}
-              />
+              <div>
+                <OptionStepperRow
+                  borderless
+                  label={t("appearance.contentType.fontSize")}
+                  value={content.fontSize}
+                  options={contentSizeOptions}
+                  onChange={(fontSize) => setContent({ ...content, fontSize })}
+                  decrementLabel={tReader("fontSizeSmaller")}
+                  incrementLabel={tReader("fontSizeLarger")}
+                />
+                <ChoiceGroup
+                  layout="row"
+                  label={t("appearance.contentType.lineSpacing")}
+                  value={content.lineSpacing}
+                  options={contentSpacingOptions}
+                  onChange={(lineSpacing) => setContent({ ...content, lineSpacing })}
+                />
+              </div>
             </>
           )}
         </Stack>

@@ -68,15 +68,15 @@ export function ReadingPanel() {
       </SettingsGroup>
 
       <SettingsGroup title={t("reading.layout")}>
-        <Stack gap="lg">
-          <ChoiceGroup
-            label={t("reading.readingMode")}
-            value={prefs.readingMode}
-            options={readingModeOptions(tReader)}
-            onChange={(readingMode) => setPrefs({ ...prefs, readingMode })}
-          />
-          <ScrollHeaderFooterRow prefs={prefs} readingMode={prefs.readingMode} onChange={setPrefs} />
-        </Stack>
+        <ChoiceGroup
+          layout="row"
+          borderless
+          label={t("reading.readingMode")}
+          value={prefs.readingMode}
+          options={readingModeOptions(tReader)}
+          onChange={(readingMode) => setPrefs({ ...prefs, readingMode })}
+        />
+        <ScrollHeaderFooterRow prefs={prefs} readingMode={prefs.readingMode} onChange={setPrefs} />
       </SettingsGroup>
 
       <PageTurnGroup />
@@ -125,45 +125,45 @@ function PageTurnGroup() {
 
   return (
     <SettingsGroup title={t("reading.pageTurn.title")} description={t("reading.pageTurn.description")}>
-      <Stack gap="lg">
-        <ChoiceGroup
-          label={t("reading.pageTurn.tapZones.label")}
-          value={pageTurn.tapZones}
-          options={tapZoneOptions}
-          onChange={(tapZones) => setPageTurn({ ...pageTurn, tapZones })}
-        />
-        <ChoiceGroup
-          label={t("reading.pageTurn.tapZoneWidth.label")}
-          value={pageTurn.tapZoneWidth}
-          options={tapZoneWidthOptions}
-          disabled={pageTurn.tapZones === "off"}
-          onChange={(tapZoneWidth) => setPageTurn({ ...pageTurn, tapZoneWidth })}
-        />
-        {/* Only Android can capture the volume buttons. */}
-        {isAndroid() && (
-          <>
-            <SettingsRow
-              borderless
-              className="py-0"
-              title={t("reading.pageTurn.volumeKeys.title")}
-              description={t("reading.pageTurn.volumeKeys.description")}
-              control={
-                <Toggle
-                  aria-label={t("reading.pageTurn.volumeKeys.title")}
-                  checked={pageTurn.volumeKeys}
-                  onChange={(volumeKeys) => setPageTurn({ ...pageTurn, volumeKeys })}
-                />
-              }
-            />
-            <ChoiceGroup
-              label={t("reading.pageTurn.volumeKeyDirection.label")}
-              value={pageTurn.volumeKeyDirection}
-              options={volumeKeyDirectionOptions}
-              onChange={(volumeKeyDirection) => setPageTurn({ ...pageTurn, volumeKeyDirection })}
-            />
-          </>
-        )}
-      </Stack>
+      <ChoiceGroup
+        layout="row"
+        borderless
+        label={t("reading.pageTurn.tapZones.label")}
+        value={pageTurn.tapZones}
+        options={tapZoneOptions}
+        onChange={(tapZones) => setPageTurn({ ...pageTurn, tapZones })}
+      />
+      <ChoiceGroup
+        layout="row"
+        label={t("reading.pageTurn.tapZoneWidth.label")}
+        value={pageTurn.tapZoneWidth}
+        options={tapZoneWidthOptions}
+        disabled={pageTurn.tapZones === "off"}
+        onChange={(tapZoneWidth) => setPageTurn({ ...pageTurn, tapZoneWidth })}
+      />
+      {/* Only Android can capture the volume buttons. */}
+      {isAndroid() && (
+        <>
+          <SettingsRow
+            title={t("reading.pageTurn.volumeKeys.title")}
+            description={t("reading.pageTurn.volumeKeys.description")}
+            control={
+              <Toggle
+                aria-label={t("reading.pageTurn.volumeKeys.title")}
+                checked={pageTurn.volumeKeys}
+                onChange={(volumeKeys) => setPageTurn({ ...pageTurn, volumeKeys })}
+              />
+            }
+          />
+          <ChoiceGroup
+            layout="row"
+            label={t("reading.pageTurn.volumeKeyDirection.label")}
+            value={pageTurn.volumeKeyDirection}
+            options={volumeKeyDirectionOptions}
+            onChange={(volumeKeyDirection) => setPageTurn({ ...pageTurn, volumeKeyDirection })}
+          />
+        </>
+      )}
     </SettingsGroup>
   );
 }

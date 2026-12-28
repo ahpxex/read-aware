@@ -6,6 +6,9 @@ type SettingsRowProps = {
   description?: ReactNode;
   /** The control rendered on the trailing edge (toggle, select, button). */
   control?: ReactNode;
+  /** Where the control stands once a narrow row has dropped it to its own line:
+   * at the trailing edge, or under the title when it reads as a line of words. */
+  droppedControl?: "end" | "start";
   /**
    * Block content under the label and control, across the row's full width
    * (a usage meter, a short list). The description is a paragraph, so a
@@ -18,7 +21,15 @@ type SettingsRowProps = {
 };
 
 /** A label/description pair with a trailing control, divided by a hairline. */
-export function SettingsRow({ title, description, control, detail, borderless, className }: SettingsRowProps) {
+export function SettingsRow({
+  title,
+  description,
+  control,
+  droppedControl = "end",
+  detail,
+  borderless,
+  className,
+}: SettingsRowProps) {
   return (
     <div
       className={cn(
@@ -34,12 +45,24 @@ export function SettingsRow({ title, description, control, detail, borderless, c
       )}
     >
       {/* A description needs a line's width before it is worth sharing one; a lone
-          title takes little, but never less than its longest word. */}
-      <div className={cn("flex-1", description ? "min-w-0 basis-52" : "min-w-min basis-24")}>
+          title takes little, but never less than its longest word, or its whole line
+          where the control reads well under it. */}
+      <div
+        className={cn(
+          "flex-1",
+          description ? "min-w-0 basis-52" : cn("min-w-min", droppedControl === "start" ? "basis-auto" : "basis-24"),
+        )}
+      >
         <p className="font-sans text-sm font-medium text-fg">{title}</p>
         {description && <p className="mt-0.5 font-sans text-[13px] leading-5 text-fg-muted">{description}</p>}
       </div>
-      {control && <div className={cn("ml-auto flex max-w-full items-center", description && "pt-0.5")}>{control}</div>}
+      {control && (
+        <div
+          className={cn("flex max-w-full items-center", droppedControl === "end" && "ml-auto", description && "pt-0.5")}
+        >
+          {control}
+        </div>
+      )}
       {detail && <div className="w-full min-w-0 basis-full">{detail}</div>}
     </div>
   );

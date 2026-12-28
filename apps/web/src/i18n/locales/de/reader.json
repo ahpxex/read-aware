@@ -102,6 +102,8 @@
   "scopeBookOnly": "Nur für dieses Buch",
   "fontSizeSmaller": "Kleinere Schrift",
   "fontSizeLarger": "Größere Schrift",
+  "fontWeightLighter": "Dünnere Schrift",
+  "fontWeightBolder": "Fettere Schrift",
   "fixedLayoutHint": "Feste Seitenlayouts (PDF, Comics) bringen ihre eigene Typografie mit — Schrift und Abstände lassen sich hier nicht ändern.",
   "fixedLayoutColor": "Seitendarstellung",
   "fixedLayoutColorHint": "Eine dunkle Seitenfarbe zeichnet die Seiten in zwei Tönen neu; ihre Farbe geht dabei verloren.",

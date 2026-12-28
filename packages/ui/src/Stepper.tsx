@@ -55,10 +55,7 @@ export function Stepper({
       >
         {decrementIcon ?? <Minus size={16} aria-hidden="true" />}
       </button>
-      <output
-        aria-live="polite"
-        className="min-w-0 flex-1 truncate text-center font-sans text-[13px] tabular-nums text-fg-muted"
-      >
+      <output aria-live="polite" className="min-w-0 flex-1 truncate text-center font-sans text-sm tabular-nums text-fg">
         {valueText}
       </output>
       <button

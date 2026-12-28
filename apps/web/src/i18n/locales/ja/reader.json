@@ -101,6 +101,8 @@
   "scopeBookOnly": "この本だけに適用",
   "fontSizeSmaller": "文字を小さく",
   "fontSizeLarger": "文字を大きく",
+  "fontWeightLighter": "文字を細く",
+  "fontWeightBolder": "文字を太く",
   "fixedLayoutHint": "固定レイアウトの本（PDF・コミック）は組版が作品側で決まっているため、フォントや行間はここでは変更できません。",
   "fixedLayoutColor": "ページの描画",
   "fixedLayoutColorHint": "暗いページカラーではページが2階調で描き直され、元の色は失われます。",

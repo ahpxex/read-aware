@@ -103,6 +103,8 @@
   "scopeBookOnly": "Solo este libro",
   "fontSizeSmaller": "Texto más pequeño",
   "fontSizeLarger": "Texto más grande",
+  "fontWeightLighter": "Texto más fino",
+  "fontWeightBolder": "Texto más grueso",
   "fixedLayoutHint": "Los libros de diseño fijo (PDF, cómics) traen su propia tipografía: aquí no se pueden cambiar la fuente ni los espaciados.",
   "fixedLayoutColor": "Representación de página",
   "fixedLayoutColorHint": "Un color de página oscuro redibuja las páginas en dos tonos y descarta su color.",

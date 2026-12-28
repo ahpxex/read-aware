@@ -169,9 +169,11 @@ describe("reading, annotating and coming back", () => {
     await showReaderControls(app);
     await app.getByRole("button", { name: "Reading appearance" }).click();
     const sizes = app.getByRole("group", { name: "Font Size" });
-    await expect(sizes.getByRole("button", { name: "Medium", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await sizes.getByRole("button", { name: "XL", exact: true }).click();
-    await expect(sizes.getByRole("button", { name: "XL", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(sizes.getByText("Medium", { exact: true })).toBeVisible();
+    await sizes.getByRole("button", { name: "Larger text" }).click();
+    await expect(sizes.getByText("Large", { exact: true })).toBeVisible();
+    await sizes.getByRole("button", { name: "Larger text" }).click();
+    await expect(sizes.getByText("XL", { exact: true })).toBeVisible();
     await app.keyboard.press("Escape");
     await expect(sizes).toHaveCount(0);
     await expect(async () => assert(await fontSize()).toBeGreaterThan(before)).toPass();

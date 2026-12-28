@@ -103,6 +103,8 @@
   "scopeBookOnly": "Uniquement ce livre",
   "fontSizeSmaller": "Texte plus petit",
   "fontSizeLarger": "Texte plus grand",
+  "fontWeightLighter": "Texte plus fin",
+  "fontWeightBolder": "Texte plus gras",
   "fixedLayoutHint": "Les livres à mise en page fixe (PDF, bandes dessinées) ont leur propre typographie : la police et les espacements ne se règlent pas ici.",
   "fixedLayoutColor": "Rendu des pages",
   "fixedLayoutColorHint": "Une couleur de page sombre redessine les pages en deux tons et abandonne leur couleur.",

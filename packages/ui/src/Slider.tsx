@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "./lib/cn";
 
 type SliderProps = {
-  /** Row label on the left, matched to ChoiceGroup's legend typography. */
+  /** Row label on the left, matched to SettingsRow's title. */
   label: string;
   value: number;
   min: number;
@@ -45,8 +45,8 @@ export function Slider({ label, value, min, max, step, onChange, formatValue, di
   return (
     <label className={cn("block", disabled && "opacity-50", className)}>
       <span className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="font-sans text-[13px] font-medium text-fg-muted">{label}</span>
-        <span className="font-sans text-[13px] tabular-nums text-fg-subtle">{text}</span>
+        <span className="font-sans text-sm font-medium text-fg">{label}</span>
+        <span className="font-sans text-sm tabular-nums text-fg-muted">{text}</span>
       </span>
       <input
         ref={inputRef}

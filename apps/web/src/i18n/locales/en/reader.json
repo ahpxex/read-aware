@@ -102,6 +102,8 @@
   "scopeBookOnly": "Only this book",
   "fontSizeSmaller": "Smaller text",
   "fontSizeLarger": "Larger text",
+  "fontWeightLighter": "Lighter text",
+  "fontWeightBolder": "Bolder text",
   "fixedLayoutHint": "Fixed-layout books (PDF, comics) come with their own typography — font and spacing cannot be changed here.",
   "fixedLayoutColor": "Page Rendering",
   "fixedLayoutColorHint": "A dark page color redraws pages in two tones, dropping their color.",

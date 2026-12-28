@@ -101,6 +101,8 @@
   "scopeBookOnly": "僅用於這本書",
   "fontSizeSmaller": "縮小字級",
   "fontSizeLarger": "放大字級",
+  "fontWeightLighter": "調細字重",
+  "fontWeightBolder": "調粗字重",
   "fixedLayoutHint": "固定版式書籍（PDF、漫畫）的排版由檔案本身決定，字體和間距無法在此調整。",
   "fixedLayoutColor": "頁面算繪",
   "fixedLayoutColorHint": "深色的頁面顏色會把頁面重繪為雙色調，原有色彩會遺失。",

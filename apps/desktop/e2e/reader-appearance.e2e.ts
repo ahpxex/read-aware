@@ -52,6 +52,16 @@ function pageColors(app: App) {
 
 const brightness = (channels: number[]) => channels.reduce((sum, channel) => sum + channel, 0) / channels.length;
 
+/** Presses one end of a stepper (text size, font weight) until it stands at the step asked for. */
+async function stepTo(app: App, group: string, button: string, value: string): Promise<void> {
+  const stepper = app.getByRole("group", { name: group, exact: true });
+  const reached = stepper.getByText(value, { exact: true });
+  for (let presses = 0; presses < 8 && (await reached.count()) === 0; presses += 1) {
+    await stepper.getByRole("button", { name: button, exact: true }).click();
+  }
+  await expect(reached).toBeVisible();
+}
+
 /** Opens the reading appearance popover, unless it is open already. */
 async function openAppearance(app: App): Promise<void> {
   const mode = app.getByRole("group", { name: "Reading Mode" });
@@ -94,9 +104,9 @@ describe("reading appearance", () => {
   afterAll(() => app?.close());
 
   test("each typography choice changes the paragraph it names", async () => {
-    await choose(app, "Font Size", "Medium");
+    await stepTo(app, "Font Size", "Larger text", "Medium");
     const medium = (await paragraphStyle(app)).fontSize;
-    await choose(app, "Font Size", "Large");
+    await stepTo(app, "Font Size", "Larger text", "Large");
     await expect(async () => assert((await paragraphStyle(app)).fontSize).toBeGreaterThan(medium)).toPass();
 
     await choose(app, "Line Spacing", "Compact");
@@ -119,9 +129,9 @@ describe("reading appearance", () => {
     await choose(app, "Text Alignment", "Left");
     await expectParagraph(app, { align: "start" });
 
-    await choose(app, "Font Weight", "Bold");
+    await stepTo(app, "Font Weight", "Bolder text", "Bold");
     await expectParagraph(app, { fontWeight: "700" });
-    await choose(app, "Font Weight", "Regular");
+    await stepTo(app, "Font Weight", "Lighter text", "Regular");
     await expectParagraph(app, { fontWeight: "400" });
   });
 

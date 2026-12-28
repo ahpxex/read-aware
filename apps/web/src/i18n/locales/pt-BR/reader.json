@@ -103,6 +103,8 @@
   "scopeBookOnly": "Só este livro",
   "fontSizeSmaller": "Texto menor",
   "fontSizeLarger": "Texto maior",
+  "fontWeightLighter": "Texto mais fino",
+  "fontWeightBolder": "Texto mais grosso",
   "fixedLayoutHint": "Livros de layout fixo (PDF, quadrinhos) já vêm com a própria tipografia, então não dá para mudar a fonte nem o espaçamento aqui.",
   "fixedLayoutColor": "Exibição da página",
   "fixedLayoutColorHint": "Com uma cor da página escura, as páginas são redesenhadas em dois tons e perdem as cores.",

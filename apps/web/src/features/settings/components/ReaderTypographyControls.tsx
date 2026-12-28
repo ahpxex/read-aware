@@ -1,4 +1,4 @@
-import { Caption, ChoiceGroup, Slider, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, SettingsRow, Slider, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
   customTypographyFromPresets,
@@ -17,6 +17,7 @@ import {
   textAlignOptions,
   textIndentOptions,
 } from "../lib/reader-setting-options";
+import { OptionStepperRow } from "./OptionStepperRow";
 
 type ReaderTypographyControlsProps = {
   prefs: ReaderSettingsPreferences;
@@ -25,10 +26,14 @@ type ReaderTypographyControlsProps = {
   showFontSize?: boolean;
 };
 
+/** A slider takes the width under its label, so its row is the list's divider and spacing. */
+const SLIDER_ROW = "border-t border-border py-3.5";
+
 /**
  * The shared reader typography block — preset tiers or exact values behind
- * one toggle. Render-only: every surface (the in-reader popover, the compact
- * drawer, Settings → Reading) binds it to its own preferences write.
+ * one toggle, a line for each setting. Render-only: every surface (the
+ * in-reader popover, the compact drawer, Settings → Reading) binds it to its
+ * own preferences write.
  */
 export function ReaderTypographyControls({ prefs, onChange, showFontSize = true }: ReaderTypographyControlsProps) {
   const { t } = useTranslation("reader");
@@ -50,15 +55,18 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
   // Choice groups stay grouped ahead of sliders in either mode, so the shared
   // ones are elements reused across both branches rather than duplicated JSX.
   const fontWeightChoice = (
-    <ChoiceGroup
+    <OptionStepperRow
       label={t("fontWeight")}
       value={resolveReaderFontWeight(prefs.fontWeight, prefs.fontFamily)}
       options={fontWeightOptions(t, prefs.fontFamily)}
       onChange={(fontWeight) => onChange({ ...prefs, fontWeight })}
+      decrementLabel={t("fontWeightLighter")}
+      incrementLabel={t("fontWeightBolder")}
     />
   );
   const textAlignChoice = (
     <ChoiceGroup
+      layout="row"
       label={t("textAlign")}
       value={prefs.textAlign}
       options={textAlignOptions(t)}
@@ -67,21 +75,20 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
   );
 
   return (
-    <>
-      <div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-sans text-[13px] font-medium text-fg-muted">{t("typographyAdvanced")}</span>
-          <Toggle aria-label={t("typographyAdvanced")} checked={custom} onChange={setMode} />
-        </div>
-        <Caption className="mt-1.5 block text-fg-subtle">
-          {t(custom ? "typographyAdvancedHintCustom" : "typographyAdvancedHintPreset")}
-        </Caption>
-      </div>
+    <div>
+      <SettingsRow
+        borderless
+        className="pt-0"
+        title={t("typographyAdvanced")}
+        description={t(custom ? "typographyAdvancedHintCustom" : "typographyAdvancedHintPreset")}
+        control={<Toggle aria-label={t("typographyAdvanced")} checked={custom} onChange={setMode} />}
+      />
       {custom ? (
         <>
           {fontWeightChoice}
           {textAlignChoice}
           <ChoiceGroup
+            layout="row"
             label={t("textIndent")}
             value={values.textIndentEm === null ? "book" : "custom"}
             options={customTextIndentOptions(t)}
@@ -89,6 +96,7 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
           />
           {showFontSize && (
             <Slider
+              className={SLIDER_ROW}
               label={t("fontSize")}
               value={values.fontSizePx}
               min={limits.fontSizePx.min}
@@ -99,6 +107,7 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
             />
           )}
           <Slider
+            className={SLIDER_ROW}
             label={t("lineSpacing")}
             value={values.lineHeight}
             min={limits.lineHeight.min}
@@ -108,6 +117,7 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
             formatValue={(value) => value.toFixed(2)}
           />
           <Slider
+            className={SLIDER_ROW}
             label={t("paragraphSpacing")}
             value={values.paragraphSpacingEm}
             min={limits.paragraphSpacingEm.min}
@@ -118,6 +128,7 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
           />
           {values.textIndentEm !== null && (
             <Slider
+              className={SLIDER_ROW}
               label={t("textIndentAmount")}
               value={values.textIndentEm}
               min={limits.textIndentEm.min}
@@ -128,6 +139,7 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
             />
           )}
           <Slider
+            className={SLIDER_ROW}
             label={t("pageMargins")}
             value={values.pageMarginPercent}
             min={limits.pageMarginPercent.min}
@@ -140,27 +152,32 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
       ) : (
         <>
           {showFontSize && (
-            <ChoiceGroup
+            <OptionStepperRow
               label={t("fontSize")}
               value={prefs.fontSize}
               options={fontSizeOptions(t)}
               onChange={(fontSize) => onChange({ ...prefs, fontSize })}
+              decrementLabel={t("fontSizeSmaller")}
+              incrementLabel={t("fontSizeLarger")}
             />
           )}
           {fontWeightChoice}
           <ChoiceGroup
+            layout="row"
             label={t("lineSpacing")}
             value={prefs.lineSpacing}
             options={lineSpacingOptions(t)}
             onChange={(lineSpacing) => onChange({ ...prefs, lineSpacing })}
           />
           <ChoiceGroup
+            layout="row"
             label={t("paragraphSpacing")}
             value={prefs.paragraphSpacing}
             options={paragraphSpacingOptions(t)}
             onChange={(paragraphSpacing) => onChange({ ...prefs, paragraphSpacing })}
           />
           <ChoiceGroup
+            layout="row"
             label={t("textIndent")}
             value={prefs.textIndent}
             options={textIndentOptions(t)}
@@ -168,6 +185,7 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
           />
           {textAlignChoice}
           <ChoiceGroup
+            layout="row"
             label={t("pageMargins")}
             value={prefs.pageMargins}
             options={pageMarginsOptions(t)}
@@ -175,6 +193,6 @@ export function ReaderTypographyControls({ prefs, onChange, showFontSize = true 
           />
         </>
       )}
-    </>
+    </div>
   );
 }

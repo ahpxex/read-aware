@@ -101,6 +101,8 @@
   "scopeBookOnly": "이 책에만",
   "fontSizeSmaller": "글자 작게",
   "fontSizeLarger": "글자 크게",
+  "fontWeightLighter": "글자 가늘게",
+  "fontWeightBolder": "글자 굵게",
   "fixedLayoutHint": "PDF나 만화처럼 레이아웃이 고정된 책은 자체 글꼴과 간격을 쓰기 때문에 여기서 바꿀 수 없어요.",
   "fixedLayoutColor": "페이지 표시 방식",
   "fixedLayoutColorHint": "어두운 페이지 색을 고르면 페이지를 두 가지 색조로 다시 그려 원래 색이 사라져요.",

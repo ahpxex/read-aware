@@ -48,7 +48,10 @@ module.exports = {
       comment:
         "A feature may use another feature only through that feature's public src/features/<name>/index.ts, or its runtime.ts: the part with no components, for what those components depend on. Add the export there instead of reaching into its internals.",
       from: { path: "^src/features/([^/]+)/" },
-      to: { path: "^src/features/[^/]+/", pathNot: ["^src/features/$1/", "^src/features/[^/]+/(index|runtime)\\.tsx?$"] },
+      to: {
+        path: "^src/features/[^/]+/",
+        pathNot: ["^src/features/$1/", "^src/features/[^/]+/(index|runtime)\\.tsx?$"],
+      },
     },
     {
       name: "tauri-core-only-in-ipc",

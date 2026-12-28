@@ -88,7 +88,14 @@ export const NoteExchange = memo(function NoteExchange({
   const images = exchange.question.attachments?.filter((item) => item.kind === "image") ?? [];
   return (
     <div className="flex flex-col gap-1.5">
-      {quote && <AttachmentChip attachment={quote} onShow={onShowQuote && (() => onShowQuote(quote))} />}
+      {quote && (
+        // Among notes the words stand on the bare surface, in line with what replies to them.
+        <AttachmentChip
+          attachment={quote}
+          onShow={onShowQuote && (() => onShowQuote(quote))}
+          className="bg-transparent p-0"
+        />
+      )}
       {images.map((image) => (
         <ChatImageAttachment key={image.cacheKey} attachment={image} />
       ))}

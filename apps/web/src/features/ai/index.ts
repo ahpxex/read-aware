@@ -58,6 +58,8 @@ export { useQuestionNotes, type QuestionNotes } from "./hooks/useQuestionNotes";
 // A passage's note card shows what was talked over about it among its notes, and talks on.
 export { NoteExchange } from "./components/NoteExchange";
 export { usePassageTalk, type PassageTalk } from "./hooks/usePassageTalk";
+// The notes panel opens a thread in place of its list, and talks on there.
+export { PlaceThread } from "./components/PlaceThread";
 // The Agent page's threads mark their answers as a book's conversation does.
 export { useAnswerMarks } from "./hooks/useAnswerMarks";
 // And answer to words of a reply the same way.

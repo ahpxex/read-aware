@@ -1,4 +1,5 @@
-import type { QuestionThread } from "@/features/annotations";
+import type { AnswerMarkEntry, QuestionThread } from "@/features/annotations";
+import type { AnswerMark } from "./conversation-store";
 import { exchangeAnswerText, noteMessageIds, type ConversationNote } from "./conversation-notes";
 import { markdownPlainText } from "./markdown-plain-text";
 
@@ -10,6 +11,7 @@ export function questionThread(note: ConversationNote): QuestionThread {
     type: "question",
     id: `question:${note.bookId}:${note.key}`,
     bookId: note.bookId,
+    placeKey: note.key,
     cfiRange: place.kind === "passage" ? place.cfiRange : null,
     chapterHref: place.kind === "unplaced" ? null : place.chapterHref,
     text,
@@ -31,4 +33,31 @@ export function questionThread(note: ConversationNote): QuestionThread {
       ]),
     ].join("\n"),
   };
+}
+
+/** The reader's marks on the answers in `notes`, as the notes lists show them. */
+export function answerMarkEntries(notes: readonly ConversationNote[], marks: readonly AnswerMark[]): AnswerMarkEntry[] {
+  const answers = new Map(
+    notes.flatMap((note) => {
+      const thread = questionThread(note);
+      return note.exchanges.flatMap(({ question, answers: replies }) =>
+        replies.map((reply) => [reply.id, { thread, question: question.content.trim() }] as const),
+      );
+    }),
+  );
+  return marks.flatMap((mark) => {
+    const answer = answers.get(mark.messageId);
+    if (!answer) return [];
+    return [
+      {
+        type: "answer-mark" as const,
+        id: mark.id,
+        ...answer,
+        messageId: mark.messageId,
+        text: mark.quote.replace(/\s+/g, " ").trim(),
+        color: mark.color,
+        createdAt: mark.createdAt,
+      },
+    ];
+  });
 }

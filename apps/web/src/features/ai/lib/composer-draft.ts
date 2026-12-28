@@ -29,9 +29,15 @@ export const EMPTY_COMPOSER_DRAFT: ComposerDraft = Object.freeze({
   quote: null,
 });
 
-/** A conversation's draft key: a book's conversation and a global thread never share one. */
-export function composerDraftKey(target: ConversationTarget): string {
-  return `${target.kind}:${target.id}`;
+/**
+ * What a composer writes into: a conversation, or one place of a book's
+ * (`placeKey`), whose thread has a composer of its own beside the chat's.
+ */
+export type ComposerTarget = ConversationTarget & { place?: string };
+
+/** A composer's draft key: a book's conversation, a place in it and a global thread never share one. */
+export function composerDraftKey({ kind, id, place }: ComposerTarget): string {
+  return place ? `${kind}:${id}:${place}` : `${kind}:${id}`;
 }
 
 export function isEmptyComposerDraft(draft: ComposerDraft): boolean {

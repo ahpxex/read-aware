@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useSetAtom, useStore } from "jotai";
-import { AppError, MODEL_IMAGES_MAX_COUNT, type ConversationTarget } from "@read-aware/core";
+import { AppError, MODEL_IMAGES_MAX_COUNT } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { describeError } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { storeChatImage } from "../lib/chat-image";
 import type { ChatImageAttachment } from "../lib/chat-types";
-import { composerDraftKey } from "../lib/composer-draft";
+import { composerDraftKey, type ComposerTarget } from "../lib/composer-draft";
 import { composerDraftsAtom, updateComposerDraftAtom } from "../state/composer-drafts";
 
 const log = createLogger("chat-images");
@@ -17,7 +17,7 @@ const log = createLogger("chat-images");
  * the draft it was added to, not the one now on screen; leaving the chat
  * surface altogether abandons it.
  */
-export function useChatImages(target: ConversationTarget) {
+export function useChatImages(target: ComposerTarget) {
   const store = useStore();
   const update = useSetAtom(updateComposerDraftAtom);
   // One staging at a time per conversation, by draft key.
@@ -34,7 +34,7 @@ export function useChatImages(target: ConversationTarget) {
   const key = composerDraftKey(target);
 
   async function add(files: File[]) {
-    const into: ConversationTarget = { kind: target.kind, id: target.id };
+    const into: ComposerTarget = { kind: target.kind, id: target.id, place: target.place };
     const intoKey = key;
     if (active.current.has(intoKey)) return;
     const controller = new AbortController();

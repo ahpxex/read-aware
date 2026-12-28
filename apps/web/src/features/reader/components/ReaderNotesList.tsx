@@ -4,9 +4,11 @@ import { useTranslation, type ErrorDescription } from "@/i18n";
 import { describeError, describeErrorCode } from "@/i18n/describe-error";
 import {
   AnnotationRow,
+  AnswerMarkRow,
   isReaderMark,
   QuestionThreadRow,
   type Annotation,
+  type AnswerMarkEntry,
   type QuestionThread,
 } from "@/features/annotations";
 import { groupMarksByChapter, type ChapterAnchor, type Mark } from "../lib/notes-grouping";
@@ -19,6 +21,10 @@ export type NotesListQuestions = {
   onRetry?: () => void;
   onOpen: (thread: QuestionThread) => void;
   onDelete: (thread: QuestionThread) => void;
+  /** The reader's marks on their answers, listed as marks of their own. */
+  marks?: readonly AnswerMarkEntry[];
+  onOpenMark?: (mark: AnswerMarkEntry) => void;
+  onDeleteMark?: (mark: AnswerMarkEntry) => void;
 };
 
 /** From this many marks on, only those near the viewport are mounted: a page of thousands took a second to show. */
@@ -43,8 +49,8 @@ function MarkRows({ rows, windowed }: { rows: { key: string; content: ReactNode 
 
 /**
  * The notes view of the reader's side panel: the book's bookmarks,
- * highlights, notes and the questions asked about it in one list, grouped by
- * chapter in reading order and newest first within a chapter. The host
+ * highlights, notes, the questions asked about it and the marks on their
+ * answers in one list, grouped by chapter in reading order and newest first within a chapter. The host
  * scrolls.
  */
 export function ReaderNotesList({
@@ -89,9 +95,47 @@ export function ReaderNotesList({
           ? [{ kind: "annotation", annotation: entry }]
           : [],
     ),
+    ...(questions?.marks ?? []).map((mark) => ({ kind: "answer-mark" as const, mark })),
   ];
   const questionsFailure = questions?.failure;
   const groups = groupMarksByChapter(marks, tocEntries);
+  const rowOf = (mark: Mark): { key: string; content: ReactNode } => {
+    switch (mark.kind) {
+      case "bookmark":
+        return {
+          key: `b:${mark.bookmark.id}`,
+          content: (
+            <BookmarkRow
+              bookmark={mark.bookmark}
+              onOpen={bookmarks!.onOpen}
+              onRename={bookmarks!.onRename}
+              onRemove={bookmarks!.onRemove}
+            />
+          ),
+        };
+      case "question":
+        return {
+          key: mark.thread.id,
+          content: <QuestionThreadRow thread={mark.thread} onOpen={questions!.onOpen} onDelete={questions!.onDelete} />,
+        };
+      case "answer-mark":
+        return {
+          key: `m:${mark.mark.id}`,
+          content: (
+            <AnswerMarkRow
+              mark={mark.mark}
+              onOpen={(entry) => questions?.onOpenMark?.(entry)}
+              onDelete={(entry) => questions?.onDeleteMark?.(entry)}
+            />
+          ),
+        };
+      case "annotation":
+        return {
+          key: mark.annotation.id,
+          content: <AnnotationRow annotation={mark.annotation} onNavigate={onNavigate} onDelete={onDelete} />,
+        };
+    }
+  };
   const failure = describeErrorCode(loadErrorCode);
   const bookmarksFailure = bookmarks?.failed
     ? describeError(bookmarks.error, { fallback: t("bookmarksLoadFailed") })
@@ -149,40 +193,7 @@ export function ReaderNotesList({
                 {group.label}
               </p>
             )}
-            <MarkRows
-              windowed={windowed ?? marks.length >= WINDOWED_FROM}
-              rows={group.items.map((mark) =>
-                mark.kind === "bookmark"
-                  ? {
-                      key: `b:${mark.bookmark.id}`,
-                      content: (
-                        <BookmarkRow
-                          bookmark={mark.bookmark}
-                          onOpen={bookmarks!.onOpen}
-                          onRename={bookmarks!.onRename}
-                          onRemove={bookmarks!.onRemove}
-                        />
-                      ),
-                    }
-                  : mark.kind === "question"
-                    ? {
-                        key: mark.thread.id,
-                        content: (
-                          <QuestionThreadRow
-                            thread={mark.thread}
-                            onOpen={questions!.onOpen}
-                            onDelete={questions!.onDelete}
-                          />
-                        ),
-                      }
-                    : {
-                        key: mark.annotation.id,
-                        content: (
-                          <AnnotationRow annotation={mark.annotation} onNavigate={onNavigate} onDelete={onDelete} />
-                        ),
-                      },
-              )}
-            />
+            <MarkRows windowed={windowed ?? marks.length >= WINDOWED_FROM} rows={group.items.map(rowOf)} />
           </div>
         ))
       )}

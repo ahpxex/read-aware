@@ -80,7 +80,7 @@ type ReaderWorkspaceProps = {
   onCurrentChapterChange: (href: string | null) => void;
   onBookReady: (book: LibraryBook, foliateBook: FoliateBook) => void;
   onChapterSelect: (href: string) => void;
-  onAnnotationSelect: (cfiRange: string) => void;
+  onAnnotationSelect: (cfiRange: string, options?: { keepControls?: boolean }) => void;
   /**
    * The reader holds this book ready behind the shelf and nobody is reading
    * it (see FoliateReaderView's `standby`). Only the engine is mounted: no

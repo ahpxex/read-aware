@@ -484,8 +484,46 @@ describe("the agent, with a model connected", () => {
     await chat.getByRole("button", { name: "Close chat" }).click();
     const notes = await openReaderPanel(app, "Notes");
     await expect(notes.getByRole("button", { name: /Summarize this chapter in one line\./ })).toBeVisible();
-    await notes.getByRole("button", { name: /Who said this\?/ }).click();
+    // The words marked in the answer are listed as well, over the same question.
+    await expect(notes.getByRole("button", { name: /^child-rearing/ })).toContainText("Who said this?");
+    await notes.getByRole("button", { name: /stinks, change it.*Who said this\?/ }).click();
     await expect(bookPage(app).getByText(/^“If it stinks, change it\.”/)).toBeInViewport();
+  });
+
+  test("talks on in a thread opened from the notes, and lists the marks on its answers", async () => {
+    const goesOn = "Is she in the book?";
+    const asks = turn(isCompanion, goesOn);
+    model.respond(asks, { text: "Only in this epigraph." });
+    await showReaderControls(app);
+    const thread = app.getByRole("group", { name: "Conversation about this place" });
+    await expect(thread.getByText("Grandma Beck, on child-rearing.")).toBeVisible();
+    await expect(thread.getByText("Summarize this chapter in one line.")).toHaveCount(0);
+
+    // What is said there goes on about the passage, and is answered there.
+    await thread.getByRole("textbox", { name: "Message" }).fill(goesOn);
+    await thread.getByRole("button", { name: "Send" }).click();
+    const answer = thread.getByRole("paragraph").filter({ hasText: "Only in this epigraph." });
+    await expect(answer).toBeVisible();
+    assert(lastUserText(model.requests.filter(asks).at(-1) as ChatRequest)).toContain("“If it stinks, change it.”");
+
+    // Words marked there are listed among the book's marks, and lead back to the thread.
+    await answer.selectText({ text: "this epigraph" });
+    await thread.getByRole("button", { name: "Highlight" }).click();
+    await expect(thread.locator("mark").filter({ hasText: "this epigraph" })).toBeVisible();
+    await thread.getByRole("button", { name: "All notes" }).click();
+    await expect(thread).toHaveCount(0);
+    const notes = app.getByRole("region", { name: "Notes" });
+    const mark = notes.getByRole("button", { name: /^this epigraph/ });
+    await mark.click();
+    await expect(thread.locator("mark").filter({ hasText: "this epigraph" })).toBeInViewport();
+
+    // A thread whose last question goes is no longer there to read; one that keeps some stays open.
+    await thread.getByRole("button", { name: "Delete question" }).nth(1).click();
+    await expect(thread.getByText(goesOn)).toHaveCount(0);
+    await expect(thread.getByText("Who said this?")).toBeVisible();
+    await thread.getByRole("button", { name: "All notes" }).click();
+    // The mark went with the answer it was on.
+    await expect(mark).toHaveCount(0);
     await showReaderControls(app);
     await closeReaderPanel(app, "Notes");
     await backToShelf(app);

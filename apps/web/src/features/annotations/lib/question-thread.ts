@@ -1,3 +1,5 @@
+import type { Highlight } from "./annotation-types";
+
 /**
  * The questions asked about one place in a book, as the notes lists show
  * them: summed up by the first of them and its answer, among the book's
@@ -10,6 +12,8 @@ export interface QuestionThread {
   /** Unique across books, and apart from any annotation's id. */
   id: string;
   bookId: string;
+  /** The place in the book the questions are on, as the conversation names it. */
+  placeKey: string;
   /** The passage asked about; null for a chapter's (or an unplaced) questions. */
   cfiRange: string | null;
   chapterHref: string | null;
@@ -29,4 +33,17 @@ export interface QuestionThread {
   messageIds: string[];
   /** Everything the thread says, for the lists' search. */
   searchText: string;
+}
+
+/** Words of an answer the reader marked: listed among the book's marks, and found in the thread the answer is in. */
+export interface AnswerMarkEntry {
+  type: "answer-mark";
+  id: string;
+  thread: QuestionThread;
+  /** The answer they are words of, and the question it answers ("" for one that only pointed at the passage). */
+  messageId: string;
+  question: string;
+  text: string;
+  color: Highlight["color"];
+  createdAt: string;
 }

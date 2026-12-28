@@ -31,8 +31,10 @@ export type PlaceChat = {
   marks: AnswerMarks;
   /** A question asked here is being answered. */
   answering: boolean;
-  /** The conversation takes nothing now: a reply is being written, here or elsewhere, or it is still being read. */
-  busy: boolean;
+  /** A question asked elsewhere in the book is being answered: this place waits for it. */
+  answeringElsewhere: boolean;
+  /** The conversation is being read: what was said here is not known yet. */
+  isLoading: boolean;
   /** The conversation could not be read: this place's part of it is not known. */
   loadFailure: ErrorDescription | null;
   retryLoad: () => void;
@@ -106,7 +108,8 @@ export function usePlaceChat(key: string | null): PlaceChat | null {
     exchanges,
     marks: chat.marks,
     answering,
-    busy: conversation.isLoading || conversation.isStreaming || isStreaming,
+    answeringElsewhere: (conversation.isStreaming || isStreaming) && !isLast,
+    isLoading: conversation.isLoading,
     loadFailure: conversation.loadFailure,
     retryLoad: conversation.retryLoad,
     saveFailure: isLast && !isStreaming ? conversation.saveFailure : null,

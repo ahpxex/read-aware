@@ -8,6 +8,8 @@ import { seed, withAtoms } from "@/story-support/atoms";
 import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuConfig } from "@/features/menus/state/menu-config";
 import type { ReadingEngineAdapter } from "@/domain/reading-session-controller";
 import { BookChatProvider } from "@/features/ai/components/BookChatProvider";
+import { clearConversation, saveConversation } from "@/features/ai/lib/conversation-store";
+import { BACK_REQUEST_EVENT } from "@/platform/back-navigation";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import { useReaderControls } from "../hooks/useReaderControls";
@@ -607,6 +609,60 @@ export const PhoneNotesSheet: Story = {
     await expect(
       within(sheet).getByText("No bookmarks, highlights or notes yet. Select text to mark it, or bookmark a page."),
     ).toBeVisible();
+  },
+};
+
+const waxwing = {
+  kind: "selection" as const,
+  text: "I was the shadow of the waxwing slain",
+  cfiRange: "epubcfi(/6/4!/4[q1])",
+  chapterHref: "poem.xhtml#c1",
+};
+
+/**
+ * Phone width: what was talked over about a passage opens in the same sheet,
+ * over the notes. The page under it stays where it is; the way back (Android's
+ * back gesture too) is to the notes first, then to the page.
+ */
+export const PhoneNoteThread: Story = {
+  ...Phone,
+  args: { book: panelBook },
+  render: (args) => <OpenBook {...args} />,
+  beforeEach: async () => {
+    await saveConversation(panelBook.id, [
+      {
+        id: "q1",
+        role: "user",
+        content: "Whose shadow is it?",
+        createdAt: "2026-06-28T18:00:00.000Z",
+        attachments: [waxwing],
+      },
+      {
+        id: "a1",
+        role: "assistant",
+        content: "Shade's own: he imagines himself as the bird that struck the glass.",
+        createdAt: "2026-06-28T18:01:00.000Z",
+      },
+    ]);
+    const restore = await closedPanels();
+    return async () => {
+      await clearConversation(panelBook.id);
+      await restore();
+    };
+  },
+  play: async ({ canvasElement }) => {
+    await phoneWidth(canvasElement);
+    await userEvent.click(await control(canvasElement, "Notes"));
+    const sheet = within(await within(canvasElement).findByRole("dialog", { name: "Notes" }));
+    const open = () => sheet.findByRole("button", { name: /Whose shadow is it\?/ }).then((row) => userEvent.click(row));
+    await open();
+    const thread = { name: "Conversation about this place" };
+    await expect(await sheet.findByRole("group", thread)).toBeVisible();
+    canvasElement.ownerDocument.defaultView?.dispatchEvent(new Event(BACK_REQUEST_EVENT, { cancelable: true }));
+    await waitFor(() => expect(sheet.queryByRole("group", thread)).toBeNull());
+    await open();
+    const opened = within(await sheet.findByRole("group", thread));
+    await expect(await opened.findByText(/the bird that struck the glass/)).toBeVisible();
   },
 };
 

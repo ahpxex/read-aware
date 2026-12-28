@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { ComponentProps } from "react";
 import { ERR_DB_LOCKED, type Bookmark } from "@read-aware/core";
-import type { Highlight, QuestionThread } from "@/features/annotations";
+import type { AnswerMarkEntry, Highlight, QuestionThread } from "@/features/annotations";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import type { ReaderBookmarks } from "./ReaderBookmarkList";
 import { ReaderNotesList } from "./ReaderNotesList";
@@ -41,6 +41,7 @@ const thread = {
   type: "question",
   id: "spice",
   bookId: "dune",
+  placeKey: "chapter:two.xhtml",
   cfiRange: null,
   chapterHref: "two.xhtml",
   text: "",
@@ -99,6 +100,37 @@ test("a row opens what it lists, and its own control removes it", async () => {
     ["go to", highlight.cfiRange],
     ["open thread", "spice"],
     ["delete thread", "spice"],
+  ]);
+});
+
+test("words marked in an answer are a mark of their own, under the question's chapter", async () => {
+  const mark = {
+    type: "answer-mark",
+    id: "drug",
+    thread,
+    messageId: "a1",
+    question: "What is the spice?",
+    text: "A drug",
+    color: "green",
+    createdAt: at,
+  } satisfies AnswerMarkEntry;
+  await show({
+    questions: {
+      onOpen: () => {},
+      onDelete: () => {},
+      marks: [mark],
+      onOpenMark: ({ id }) => asked.push(["open mark", id]),
+      onDeleteMark: ({ id }) => asked.push(["delete mark", id]),
+    },
+  });
+  const row = button(/^A drug/);
+  const text = app.document.body.textContent!;
+  expect(text.indexOf("Arrakis")).toBeLessThan(text.indexOf("A drugWhat is the spice?"));
+  await app.user.click(row);
+  await app.user.click(app.within(row.parentElement!).getByRole("button", { name: "Delete" }));
+  expect(asked).toEqual([
+    ["open mark", "drug"],
+    ["delete mark", "drug"],
   ]);
 });
 

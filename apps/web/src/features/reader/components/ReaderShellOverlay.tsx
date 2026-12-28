@@ -21,7 +21,7 @@ import { describeError, formatPercent, useLocale, useTranslation } from "@/i18n"
 import { createLogger } from "@/platform/logger";
 import { ChatPanel } from "@/features/ai/components/ChatPanel";
 import { useBookAnnotations } from "@/features/annotations/hooks/useBookAnnotations";
-import { useQuestionThreads } from "@/features/ai";
+import { PlaceThread, useQuestionThreads } from "@/features/ai";
 import type { QuestionThread } from "@/features/annotations";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
@@ -89,7 +89,8 @@ type ReaderShellOverlayProps = {
   currentChapterHref?: string | null;
   readingCursor?: ReadingCursor | null;
   onChapterSelect?: (href: string) => void;
-  onAnnotationSelect?: (cfiRange: string) => void;
+  /** `keepControls` leaves the shell on screen: the reader goes on in the panel they came from. */
+  onAnnotationSelect?: (cfiRange: string, options?: { keepControls?: boolean }) => void;
   /** Jump to a position in the book, 0..1 — the progress bar's drag target. */
   onSeek?: (fraction: number) => void;
   /** The open book's page count by position, for the progress bar's readout. */
@@ -243,6 +244,10 @@ export function ReaderShellOverlay({
       setSearchOpen(false);
       return true;
     }
+    if (annotationsOpen && !appearanceOpen && openThread) {
+      setOpenedThread(null);
+      return true;
+    }
     if (appearanceOpen || annotationsOpen) {
       if (appearanceOpen) setAppearanceOpen(false);
       if (annotationsOpen) setAnnotationsOpen(false);
@@ -275,6 +280,10 @@ export function ReaderShellOverlay({
     () => [...annotations, ...questionThreads.threads],
     [annotations, questionThreads.threads],
   );
+  // The thread open in the notes panel, in place of the list. One whose last
+  // question was deleted is gone from the threads, and the list is back.
+  const [openedThread, setOpenedThread] = useState<{ id: string; markId: string | null } | null>(null);
+  const openThread = openedThread && questionThreads.threads.find((thread) => thread.id === openedThread.id);
   // Kept stable for the same reason as the bookmarks' failure below.
   const marksFailure = useMemo(
     () => (annotationsLoadFailed ? { cause: { code: annotationsLoadErrorCode }, onRetry: refreshAnnotations } : null),
@@ -408,6 +417,9 @@ export function ReaderShellOverlay({
           onRetry: questionThreads.retryLoad,
           onOpen: openQuestionThread,
           onDelete: questionThreads.remove,
+          marks: questionThreads.marks,
+          onOpenMark: (mark) => openQuestionThread(mark.thread, mark.id),
+          onDeleteMark: questionThreads.unmark,
         },
         bookmarks: {
           ...bookmarkSection,
@@ -418,6 +430,21 @@ export function ReaderShellOverlay({
           },
         },
       }}
+      thread={
+        openThread && (
+          <PlaceThread
+            key={`${openThread.id}:${openedThread.markId ?? ""}`}
+            thread={openThread}
+            chapterLabel={(openThread.chapterHref && chapterLabel(openThread.chapterHref)) || null}
+            markId={openedThread.markId}
+            onBack={() => setOpenedThread(null)}
+            onShowPassage={(cfiRange) => {
+              onAnnotationSelect?.(cfiRange, { keepControls: !isPhone });
+              closeTocSheetOnPhone();
+            }}
+          />
+        )
+      }
       entries={tocEntries}
       activeIndex={activeTocIndex}
       onChapterSelect={(href) => {
@@ -777,15 +804,12 @@ export function ReaderShellOverlay({
   const closeTocSheetOnPhone = () => {
     if (isPhone) closeSide();
   };
-  // A passage's questions open at the passage, whose dashed line holds them; a
-  // chapter's go to the chapter, with the conversation they were asked in.
-  const openQuestionThread = (thread: QuestionThread) => {
-    if (thread.cfiRange) onAnnotationSelect?.(thread.cfiRange);
-    else {
-      if (thread.chapterHref) onChapterSelect?.(thread.chapterHref);
-      setNotesOpen(true);
-    }
-    closeTocSheetOnPhone();
+  // A thread opens in the panel, with its passage on the page beside it. A
+  // phone's sheet covers the page, which stays where it is until the reader
+  // goes to the passage from the thread; a chapter's thread moves nothing.
+  const openQuestionThread = (thread: QuestionThread, markId: string | null = null) => {
+    setOpenedThread({ id: thread.id, markId });
+    if (thread.cfiRange && !isPhone) onAnnotationSelect?.(thread.cfiRange, { keepControls: true });
   };
 
   return (

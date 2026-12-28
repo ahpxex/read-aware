@@ -41,10 +41,12 @@ const observed = (patch: Partial<ObservedAnnotations> = {}): ObservedAnnotations
 });
 const questions: QuestionNotes = {
   threads: [],
+  marks: [],
   isLoading: false,
   loadFailure: null,
   retryLoad: () => {},
   remove: () => {},
+  unmark: () => {},
   open: () => {},
 };
 type Props = { open?: boolean; annotations?: ObservedAnnotations; onClose?: () => void };

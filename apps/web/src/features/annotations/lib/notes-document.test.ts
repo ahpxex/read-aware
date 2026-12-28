@@ -42,6 +42,7 @@ function thread(exchanges: QuestionThread["exchanges"], fields: Partial<Question
     type: "question",
     id: exchanges[0]!.question,
     bookId: "walden",
+    placeKey: "chapter:one.xhtml",
     cfiRange: null,
     chapterHref: "one.xhtml",
     text: "",

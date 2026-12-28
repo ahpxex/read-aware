@@ -1,5 +1,6 @@
-import { useRef, type ComponentProps } from "react";
+import { useRef, type ComponentProps, type ReactNode } from "react";
 import { ScrollArea } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { useReaderFocusTarget } from "../hooks/useReaderFocusTarget";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderNotesList } from "./ReaderNotesList";
@@ -12,13 +13,15 @@ export type ReaderSideView = "contents" | "notes";
 
 /**
  * The reader's left panel: the table of contents, or the book's notes
- * (bookmarks, highlights and notes in one list), chosen from the header.
+ * (bookmarks, highlights and notes in one list), chosen from the header. A
+ * thread of the notes opens over their list, which keeps its place under it.
  */
 export function ReaderContentsPanel({
   bookId,
   shown,
   view,
   notes,
+  thread,
   entries,
   activeIndex,
   onChapterSelect,
@@ -28,6 +31,8 @@ export function ReaderContentsPanel({
   shown: boolean;
   view: ReaderSideView;
   notes: ComponentProps<typeof ReaderNotesList>;
+  /** The thread open from the notes. */
+  thread?: ReactNode;
   entries: TocEntry[];
   activeIndex: number;
   onChapterSelect: (href: string) => void;
@@ -36,11 +41,14 @@ export function ReaderContentsPanel({
   useReaderFocusTarget(bookId, "toc", listRef);
   if (view === "notes")
     return (
-      <ScrollArea className="h-full min-h-0">
-        <div className={SCROLL_BODY}>
-          <ReaderNotesList {...notes} />
-        </div>
-      </ScrollArea>
+      <div className="relative h-full min-h-0">
+        <ScrollArea inert={Boolean(thread)} className={cn("h-full", thread && "invisible")}>
+          <div className={SCROLL_BODY}>
+            <ReaderNotesList {...notes} />
+          </div>
+        </ScrollArea>
+        {thread && <div className="absolute inset-0">{thread}</div>}
+      </div>
     );
   return (
     <ScrollArea className="h-full min-h-0">

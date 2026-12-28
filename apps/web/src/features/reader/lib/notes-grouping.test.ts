@@ -41,6 +41,7 @@ const thread = (id: string, chapterHref: string | null, createdAt: string, updat
     type: "question",
     id,
     bookId: "b",
+    placeKey: chapterHref ? `chapter:${chapterHref}` : "unplaced",
     cfiRange: null,
     chapterHref,
     text: "",
@@ -54,8 +55,15 @@ const thread = (id: string, chapterHref: string | null, createdAt: string, updat
     searchText: id,
   } satisfies QuestionThread,
 });
-const ids = (marks: Mark[]) =>
-  marks.map((m) => (m.kind === "bookmark" ? m.bookmark.id : m.kind === "annotation" ? m.annotation.id : m.thread.id));
+const idOf = (mark: Mark) =>
+  mark.kind === "bookmark"
+    ? mark.bookmark.id
+    : mark.kind === "annotation"
+      ? mark.annotation.id
+      : mark.kind === "question"
+        ? mark.thread.id
+        : mark.mark.id;
+const ids = (marks: Mark[]) => marks.map(idOf);
 
 test("bookmarks and annotations share chapter groups, newest first", () => {
   const groups = groupMarksByChapter(

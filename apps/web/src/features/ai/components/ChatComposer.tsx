@@ -3,10 +3,9 @@ import { ArrowUp, Stop, ImageSquare } from "@phosphor-icons/react";
 import { IconButton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import type { ConversationTarget } from "@read-aware/core";
 import { chatColumnClassName } from "../lib/chat-column";
 import type { ChatAttachment } from "../lib/chat-types";
-import { composerDraftAttachments, composerDraftSends } from "../lib/composer-draft";
+import { composerDraftAttachments, composerDraftSends, type ComposerTarget } from "../lib/composer-draft";
 import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
 import { useComposerDraft } from "../hooks/useComposerDraft";
@@ -25,8 +24,10 @@ export type ChatComposerHandle = {
 };
 
 type ChatComposerProps = {
-  /** The conversation the composer writes into; its draft is the one shown. */
-  target: ConversationTarget;
+  /** What the composer writes into; its draft is the one shown. */
+  target: ComposerTarget;
+  /** What an empty field says while the draft carries nothing. */
+  placeholder?: string;
   readerBookId?: string;
   isStreaming: boolean;
   disabled?: boolean;
@@ -50,7 +51,7 @@ const MAX_HEIGHT = 160;
  * draft and leaves this one's in place for the reader's return.
  */
 export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function ChatComposer(
-  { target, isStreaming, disabled = false, onSend, onStop, readerBookId },
+  { target, placeholder, isStreaming, disabled = false, onSend, onStop, readerBookId },
   ref,
 ) {
   const { t } = useTranslation("ai");
@@ -177,7 +178,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
                 ? t("chat.placeholderWithQuote")
                 : draft.passage
                   ? t(draft.passageAsked ? "chat.placeholderFollowUp" : "chat.placeholderWithPassage")
-                  : t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder")
+                  : (placeholder ?? t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder"))
             }
             // Sized with the transcript: what you type should read the same
             // as what comes back.

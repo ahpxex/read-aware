@@ -459,13 +459,14 @@ export function useReaderSession({
     [setChapterNavigationRequest, setShellVisible],
   );
 
+  // `keepControls`: the reader goes on in the panel they came from, so it stays, and the shell with it.
   const handleAnnotationSelect = useCallback(
-    (cfiRange: string) => {
+    (cfiRange: string, { keepControls = false }: { keepControls?: boolean } = {}) => {
       setAnnotationNavigationRequest((previous) => ({
         cfiRange,
         requestId: (previous?.requestId ?? 0) + 1,
       }));
-      setShellVisible(false);
+      if (!keepControls) setShellVisible(false);
     },
     [setAnnotationNavigationRequest, setShellVisible],
   );

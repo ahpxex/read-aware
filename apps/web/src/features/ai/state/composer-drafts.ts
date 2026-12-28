@@ -1,6 +1,11 @@
 import { atom } from "jotai";
-import type { ConversationTarget } from "@read-aware/core";
-import { composerDraftKey, EMPTY_COMPOSER_DRAFT, withComposerDraft, type ComposerDraft } from "../lib/composer-draft";
+import {
+  composerDraftKey,
+  EMPTY_COMPOSER_DRAFT,
+  withComposerDraft,
+  type ComposerDraft,
+  type ComposerTarget,
+} from "../lib/composer-draft";
 
 /**
  * Every conversation's unsent composer, by conversation (`composerDraftKey`).
@@ -17,13 +22,13 @@ export const composerDraftsAtom = atom<ReadonlyMap<string, ComposerDraft>>(new M
 /** Change one conversation's draft; a draft left empty is dropped. */
 export const updateComposerDraftAtom = atom(
   null,
-  (_get, set, target: ConversationTarget, change: (draft: ComposerDraft) => ComposerDraft) => {
+  (_get, set, target: ComposerTarget, change: (draft: ComposerDraft) => ComposerDraft) => {
     set(composerDraftsAtom, (drafts) => withComposerDraft(drafts, composerDraftKey(target), change));
   },
 );
 
 /** Drop one conversation's draft: it was sent, or its thread was deleted. */
-export const discardComposerDraftAtom = atom(null, (_get, set, target: ConversationTarget) => {
+export const discardComposerDraftAtom = atom(null, (_get, set, target: ComposerTarget) => {
   set(updateComposerDraftAtom, target, () => EMPTY_COMPOSER_DRAFT);
 });
 
@@ -32,7 +37,7 @@ export const discardComposerDraftAtom = atom(null, (_get, set, target: Conversat
  * a welcome suggestion, or a plugin's or the agent's proposed message. Refused
  * (false) when the reader has already typed something there.
  */
-export const adoptComposerDraftAtom = atom(null, (get, set, target: ConversationTarget, text: string): boolean => {
+export const adoptComposerDraftAtom = atom(null, (get, set, target: ComposerTarget, text: string): boolean => {
   if (get(composerDraftsAtom).get(composerDraftKey(target))?.text) return false;
   set(updateComposerDraftAtom, target, (draft) => ({ ...draft, text }));
   return true;

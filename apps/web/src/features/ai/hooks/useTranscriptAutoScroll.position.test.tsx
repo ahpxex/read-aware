@@ -18,17 +18,19 @@ const store = getDefaultStore();
 const original = store.get(aiPreferencesAtom);
 let app: AppDom;
 let height: number;
+let viewport: number;
 beforeEach(async () => {
   app = await installAppDom();
   app.native.answer("set_kv", null); // the reading mode is a stored preference
   height = 1000;
+  viewport = VIEWPORT;
   const prototype = app.window.HTMLElement.prototype;
   Object.defineProperties(prototype, {
-    clientHeight: { configurable: true, get: () => VIEWPORT },
+    clientHeight: { configurable: true, get: () => viewport },
     scrollHeight: { configurable: true, get: () => height },
   });
   prototype.scrollTo = function (this: HTMLElement, options: ScrollToOptions) {
-    moveTo(this, Math.min(options.top!, height - VIEWPORT));
+    moveTo(this, Math.min(options.top!, height - viewport));
   } as typeof prototype.scrollTo;
 });
 afterEach(async () => {
@@ -164,6 +166,22 @@ test("a settling scroll of one pixel is not the reader scrolling up; two are", a
   height = 1400;
   await show({ messages: asked, isStreaming: true, streamingParts: text("two") });
   expect(log().scrollTop).toBe(798);
+});
+
+test("a transcript that grows taller moves up to keep its lines in place, and goes on following", async () => {
+  await follow(true);
+  await show({ messages: asked, isStreaming: true });
+  // The reader's top bar leaves: 48 px more room, taken at the top.
+  viewport = VIEWPORT + 48;
+  moveTo(log(), 552);
+  height = 1200;
+  await show({ messages: asked, isStreaming: true, streamingParts: text("one") });
+  expect(log().scrollTop).toBe(1200 - VIEWPORT - 48);
+  // The reader scrolling up is still told apart.
+  moveTo(log(), 500);
+  height = 1400;
+  await show({ messages: asked, isStreaming: true, streamingParts: text("two") });
+  expect(log().scrollTop).toBe(500);
 });
 
 test("a new question brings the view back to the end after the reader scrolled away", async () => {

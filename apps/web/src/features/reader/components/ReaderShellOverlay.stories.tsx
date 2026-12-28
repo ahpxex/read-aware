@@ -438,7 +438,8 @@ export const FloatingChatPin: Story = {
 /**
  * The chat pinned beside a page that made room for it (the reader workspace
  * insets the page by `docks`): the dock stays on screen when the chrome hides,
- * and its band still names it, unpins it and closes it. The click must reach
+ * and its band moves up to the window's edge, where it still names it, unpins it
+ * and closes it. The click must reach
  * the band's button, not a transparent bar over it — on engines without
  * `inert` the hidden bar is only kept out of the way by being invisible.
  */
@@ -454,9 +455,61 @@ export const ReservedChatDock: Story = {
     await readingRuntime.setControls(false, undefined, { sessionId });
     const close = within(dock).getByRole("button", { name: "Close chat" });
     await expect(dock).not.toHaveAttribute("inert");
+    // No empty strip is left where the bar was: the band is the dock's top.
+    const gap = () => close.getBoundingClientRect().top - dock.getBoundingClientRect().top;
+    await waitFor(() => expect(gap()).toBeLessThan(12));
+    await reachable(canvasElement, close);
+    await readingRuntime.setControls(true, undefined, { sessionId });
+    await waitFor(() => expect(gap()).toBeGreaterThanOrEqual(48));
     await reachable(canvasElement, close);
     await userEvent.click(close);
     await waitFor(() => expect(dock).toHaveAttribute("inert"));
+  },
+};
+
+/**
+ * The contents pinned beside the page and scrolled partway: the bar coming and
+ * going takes its room from the top of the list, and the chapters being looked
+ * at stay where they are.
+ */
+export const ReservedContentsDock: Story = {
+  args: {
+    book: panelBook,
+    docks: { left: 288, right: 0 },
+    tocEntries: Array.from({ length: 60 }, (_, i) => ({
+      id: `r${i}`,
+      href: `ch${i}.xhtml`,
+      label: `Chapter ${i + 1}`,
+      depth: 0,
+      spineIndex: i,
+      fraction: i / 60,
+    })),
+    currentChapterHref: "ch30.xhtml",
+  },
+  render: (args) => <OpenBook {...args} />,
+  beforeEach: closedPanels,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await control(canvasElement, "Table of contents"));
+    const dock = await openSidePanel(canvasElement, "Table of contents");
+    const { sessionId } = readingRuntime.snapshot();
+    if (!sessionId) throw new Error("the story's reading session is not open");
+    const close = within(dock).getByRole("button", { name: "Close contents" });
+    const chapter = await within(dock).findByRole("button", { name: "Chapter 31" });
+    const top = () => chapter.getBoundingClientRect().top;
+    // The list opens at the current chapter; its place is read once it rests.
+    let rest = Number.NaN;
+    await waitFor(() => {
+      const before = rest;
+      rest = top();
+      return expect(rest).toBe(before);
+    });
+    const gap = () => close.getBoundingClientRect().top - dock.getBoundingClientRect().top;
+    await readingRuntime.setControls(false, undefined, { sessionId });
+    await waitFor(() => expect(gap()).toBeLessThan(12));
+    await expect(Math.abs(top() - rest)).toBeLessThanOrEqual(1);
+    await readingRuntime.setControls(true, undefined, { sessionId });
+    await waitFor(() => expect(gap()).toBeGreaterThanOrEqual(48));
+    await expect(Math.abs(top() - rest)).toBeLessThanOrEqual(1);
   },
 };
 

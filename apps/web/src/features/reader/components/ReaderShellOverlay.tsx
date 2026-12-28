@@ -46,6 +46,7 @@ import type { ReadingPageLocator } from "../lib/reading-pagination";
 import type { SyncedPlace } from "../lib/synced-position";
 import { buildProgressMarks } from "../lib/reader-progress";
 import { NO_DOCK_RESERVATION, type ReaderDockReservation } from "../lib/reader-dock-layout";
+import { useDockTop } from "../hooks/useDockTop";
 import { useReaderPanels } from "../hooks/useReaderPanels";
 import { useReaderPanelSizes } from "../hooks/useReaderPanelSizes";
 import { useReaderPins } from "../hooks/useReaderPins";
@@ -1026,10 +1027,9 @@ export function ReaderShellOverlay({
           then re-opening the header restores whatever was showing (and avoids
           a re-fetch flash); phone sheets are closed by the hook when the
           chrome hides. Off a phone the zone runs up under the top bar, so a
-          dock fills the window's height and its content never moves as the
-          chrome toggles: the bar covers the dock's top, and the dock's band
-          (title, pin and close) sits just below the bar, reachable whether
-          the bar shows or not. On a phone the zone is no layer of its own, so
+          dock fills the window's height: the dock's band (title, pin and
+          close) sits just below the bar, and takes the bar's place at the
+          window's edge when a pinned dock stays without it. On a phone the zone is no layer of its own, so
           that the chat page in it can lie over both bars. */}
       <div
         className={cn(
@@ -1118,6 +1118,7 @@ export function ReaderShellOverlay({
               title={sideView === "notes" ? t("notes") : t("contents")}
               closeLabel={sideView === "notes" ? t("closeNotesPanel") : t("closeContents")}
               onClose={closeSide}
+              underBar={topBarShown || !leftShown}
               pinned={pins.left}
               onTogglePin={() => togglePin("left")}
             />
@@ -1171,6 +1172,7 @@ export function ReaderShellOverlay({
                 title={t("chat")}
                 closeLabel={t("closeChat")}
                 onClose={() => setNotesOpen(false)}
+                underBar={topBarShown || !rightShown}
                 pinned={pins.right}
                 onTogglePin={() => togglePin("right")}
               />
@@ -1234,31 +1236,41 @@ function ChatPageBar({ ref, bookTitle, onBack }: { ref: Ref<HTMLDivElement>; boo
   );
 }
 
-/** A dock's top: a strip as tall as the top bar, which covers it while the bar
- * shows, then the band naming the dock, with its pin and close buttons. The
- * band sits below the bar, so it is in reach whether the chrome shows or not:
- * a floating dock shows only with the chrome, and a pinned one stays without
- * it. The pin keeps the dock beside the page; the button shows the choice even
- * where the window is too narrow and the pinned dock floats. */
+/** A dock's top: the room the top bar covers while it shows, then the band
+ * naming the dock, with its pin and close buttons. A floating dock shows only
+ * with the chrome; a pinned one stays without it, and gives up the bar's room
+ * (`useDockTop`). The pin keeps the dock beside the page; the button shows the
+ * choice even where the window is too narrow and the pinned dock floats. */
 function DockBand({
   title,
   closeLabel,
   onClose,
+  underBar,
   pinned,
   onTogglePin,
 }: {
   title: string;
   closeLabel: string;
   onClose: () => void;
+  /** The top bar is over the dock, or leaving together with it. */
+  underBar: boolean;
   pinned: boolean;
   onTogglePin: () => void;
 }) {
   const { t } = useTranslation("reader");
   const pinLabel = pinned ? t("unpinPanel") : t("pinPanel");
+  const roomRef = useRef<HTMLDivElement | null>(null);
+  const bandRef = useRef<HTMLDivElement | null>(null);
+  useDockTop(roomRef, bandRef, underBar);
   return (
     <>
-      <div aria-hidden="true" className="shrink-0" style={{ height: "var(--ra-reader-bar-height)" }} />
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 pl-4 pr-2">
+      <div ref={roomRef} aria-hidden="true" className="shrink-0" />
+      {/* On the dock's own surface, above the list it passes over as it moves. */}
+      <div
+        ref={bandRef}
+        className="relative z-[1] flex h-9 shrink-0 items-center justify-between gap-2 pl-4 pr-2"
+        style={{ backgroundColor: "var(--ra-main-surface-color)" }}
+      >
         <span className="min-w-0 truncate text-caption text-fg-muted">{title}</span>
         <div className="flex shrink-0 items-center gap-0.5">
           <Tooltip content={pinLabel} side="bottom">

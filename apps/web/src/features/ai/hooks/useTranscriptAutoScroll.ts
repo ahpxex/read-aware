@@ -73,12 +73,16 @@ export function useTranscriptAutoScroll({
     containerRef.current = node;
     if (!node) return;
     lastScrollTopRef.current = node.scrollTop;
+    let height = node.clientHeight;
     const onScroll = () => {
       const previous = lastScrollTopRef.current;
       const top = node.scrollTop;
       lastScrollTopRef.current = top;
-      // Our own scrolls only ever move down; an upward move is the user.
-      if (top < previous - 1) {
+      const resized = node.clientHeight !== height;
+      height = node.clientHeight;
+      // Our own scrolls only ever move down; an upward move is the user, unless
+      // the transcript changed height, which moves it to keep its lines in place.
+      if (top < previous - 1 && !resized) {
         engagedRef.current = false;
         return;
       }

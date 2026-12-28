@@ -46,7 +46,7 @@ const drag = async (from: number, ...to: number[]) => {
   await dom.user.pointer([
     { keys: "[MouseLeft>]", target, coords: { clientX: from } },
     ...to.map((clientX) => ({ target, coords: { clientX } })),
-    { keys: "[/MouseLeft]", target, coords: { clientX: to.at(-1) } },
+    { keys: "[/MouseLeft]", target, coords: { clientX: to[to.length - 1] } },
   ]);
 };
 

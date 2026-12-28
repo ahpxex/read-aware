@@ -193,4 +193,23 @@ describe("the Notes page", () => {
     assert((await marks(app)).some(({ text }) => text === "the dilemma")).toBe(false);
     await expect(row("the first edition")).toBeVisible();
   });
+
+  test("a book whose last mark is deleted stays open on the page, and says it has none", async () => {
+    await books()
+      .getByRole("button", { name: new RegExp(`^${REFACTORING}`) })
+      .click();
+    const left = app.getByRole("region", { name: REFACTORING }).getByRole("button", { name: "Delete", exact: true });
+    await expect(async () => {
+      if ((await left.count()) > 0) await left.first().click();
+      await expect(left).toHaveCount(0, { timeout: 500 });
+    }).toPass();
+    const entry = books().getByRole("button", { name: new RegExp(`^${REFACTORING}`) });
+    await expect(entry).toContainText("0");
+    await entry.click();
+    await expect(app.getByRole("heading", { name: REFACTORING, level: 2 })).toBeVisible();
+    await books()
+      .getByRole("button", { name: /^All books/ })
+      .click();
+    await expect(entry).toHaveCount(0);
+  });
 });

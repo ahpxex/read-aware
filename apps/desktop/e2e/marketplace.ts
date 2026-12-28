@@ -33,7 +33,9 @@ export function release(directory: string, version: string): { listed: Listed; f
   };
 }
 
-type MarketPage = { __market__?: { files: Record<string, string>; reports: unknown[]; refuse: boolean } };
+type MarketPage = {
+  __market__?: { files: Record<string, string>; reports: unknown[]; refuse: boolean; away: boolean };
+};
 
 /** Serves `releases` to the page as the marketplace from now on, for as long as the page lives. */
 export async function standInForMarketplace(app: App, releases: ReturnType<typeof release>[]): Promise<void> {
@@ -48,12 +50,13 @@ export async function standInForMarketplace(app: App, releases: ReturnType<typeo
         page.__market__.files = files;
         return;
       }
-      const market = (page.__market__ = { files, reports: [] as unknown[], refuse: false });
+      const market = (page.__market__ = { files, reports: [] as unknown[], refuse: false, away: false });
       const real = window.fetch.bind(window);
       const serve = async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = input instanceof Request ? input.url : String(input);
         const path = url.replace(new RegExp(mirrors), "");
         if (path !== url) {
+          if (market.away) throw new TypeError("Load failed");
           const body = market.files[path];
           return body === undefined ? new Response("", { status: 404 }) : new Response(body);
         }
@@ -81,4 +84,12 @@ export async function refuseReports(app: App, refuse: boolean): Promise<void> {
 /** The reports sent so far. */
 export function sentReports(app: App): Promise<unknown[]> {
   return app.evaluate(() => (window as unknown as MarketPage).__market__?.reports ?? []);
+}
+
+/** Whether the marketplace itself cannot be reached. */
+export async function refuseListing(app: App, away: boolean): Promise<void> {
+  await app.evaluate((away) => {
+    const market = (window as unknown as MarketPage).__market__;
+    if (market) market.away = away;
+  }, away);
 }

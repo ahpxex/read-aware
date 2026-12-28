@@ -330,6 +330,26 @@ describe("one conversation in the chat, the note cards and the notes panel", () 
     await expect(thread.locator("mark")).toHaveCount(0);
   });
 
+  test("a mark on an answer is deleted where the book's notes are listed", async () => {
+    const chat = chatOf(app);
+    const thread = threadOf(app);
+    await says(thread, "On most of it.").selectText({ text: "most of it" });
+    await thread.getByRole("button", { name: "Highlight" }).click();
+    // The selection grew to the whole sentence, as one in a book does.
+    await expect(chat.locator("mark").filter({ hasText: "On most of it." })).toHaveCount(1);
+    await thread.getByRole("button", { name: "All notes" }).click();
+    const notes = app.getByRole("region", { name: "Notes" });
+    const row = notes.getByRole("button", { name: /^On most of it\. Did they agree/ });
+    await expect(row).toBeVisible();
+    await notes.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(row).toHaveCount(0);
+    await expect(chat.locator("mark")).toHaveCount(0);
+
+    await notes.getByRole("button", { name: /Who wrote this chapter with whom\?/ }).click();
+    await expect(says(thread, "On most of it.")).toBeVisible();
+    await expect(thread.locator("mark")).toHaveCount(0);
+  });
+
   test("deletes a place's questions while another is answered, and the answer still comes", async () => {
     const question = "How many smells are there?";
     const held = gate();

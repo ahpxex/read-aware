@@ -1,0 +1,21 @@
+{
+  "id": "asking-specimen",
+  "name": "Asking Specimen",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.7.0",
+  "description": "Proposes what to ask in the open conversation, for the desktop end-to-end tests.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "conversations:write"
+  ],
+  "requires": {
+    "domains": {
+      "conversations": "^1.0.0"
+    },
+    "contributions": {
+      "commands": "^1.0.0"
+    }
+  }
+}

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test"
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { copiedTexts } from "./clipboard";
 import { launchReadAware } from "./readaware";
-import { BOOKS, bookPage, closeReaderPanel, goToChapter3, openBook, showReaderControls } from "./ui";
+import { BOOKS, bookPage, clickWords, closeReaderPanel, goToChapter3, openBook, showReaderControls } from "./ui";
 
 describe("the Sentence Reader plugin", () => {
   let app: LaunchedApp;
@@ -107,6 +107,33 @@ describe("the Sentence Reader plugin", () => {
         .getByRole("button", { name: /^“by Kent Beck and Martin Fowler” The authors of this chapter\./ }),
     ).toBeVisible();
     await closeReaderPanel(app, "Notes");
+  });
+
+  test("the menu of the sentence in focus highlights it, underlines it and takes it to the chat", async () => {
+    const line = bookPage(app).getByText(/^“If it stinks, change it\.”/);
+    const menu = app.getByRole("toolbar", { name: "Actions for the selection" });
+    const mark = app.getByRole("toolbar", { name: "Actions for the mark" });
+    await toolbar().getByRole("button", { name: "Next sentence" }).click();
+    await expect(app.getByText(/^\d+ \/ \d+$/)).toHaveText(/^3 \/ /);
+    // The first test highlighted the paragraph it is in.
+    await clickWords(line, "it stinks");
+    await mark.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(mark).toHaveCount(0);
+    for (const style of ["Highlight", "Underline"]) {
+      await clickWords(line, "it stinks");
+      await menu.getByRole("button", { name: style, exact: true }).click();
+      await expect(menu).toHaveCount(0);
+      await clickWords(line, "it stinks");
+      await expect(mark).toBeVisible();
+      await mark.getByRole("button", { name: "Remove", exact: true }).click();
+      await expect(mark).toHaveCount(0);
+    }
+    await clickWords(line, "it stinks");
+    await menu.getByRole("button", { name: "Talk this over" }).click();
+    const chat = app.getByRole("region", { name: "Chat" });
+    await expect(chat).toContainText("If it stinks, change it.");
+    await chat.getByRole("button", { name: "Close chat" }).click();
+    await expect(chat).not.toBeInViewport();
   });
 
   test("its readout changes between the time read and the time of day, and its toolbar opens the reader's panels", async () => {

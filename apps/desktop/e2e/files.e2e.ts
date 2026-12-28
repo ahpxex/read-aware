@@ -9,6 +9,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { strToU8, zipSync } from "fflate";
 import { launchReadAware, REPO_ROOT } from "./readaware";
 import { writeSettingInBackground } from "./seams";
 import {
@@ -139,7 +140,11 @@ describe("data saved and loaded through the system's panels", () => {
   let app: LaunchedApp;
   const files = mkdtempSync(join(tmpdir(), "readaware-e2e-data-files-"));
   beforeAll(async () => {
-    app = await launchReadAware({ library: [BOOKS.refactoring.file] });
+    app = await launchReadAware({
+      library: [BOOKS.refactoring.file],
+      // A zip that holds no plugin.
+      errors: [/plugin install failed .*manifest\.json not found/],
+    });
   });
   afterAll(async () => {
     await app?.close();
@@ -274,6 +279,49 @@ describe("data saved and loaded through the system's panels", () => {
     const settings = await installPluginFolder(app, plugin, "From Disk");
     await expect(settings.getByRole("switch", { name: "Enable From Disk", exact: true })).toBeChecked();
     assert((await app.standIns.waitForRequest("dialog.open")).request).toMatchObject({ directory: true });
+    await closeSettings(app);
+  });
+
+  test("a plugin is installed from a zip, and a zip that holds none is refused", async () => {
+    const manifest = {
+      id: "e2e-from-zip",
+      name: "From Zip",
+      version: "1.0.0",
+      schemaVersion: 1,
+      minAppVersion: "0.6.0",
+      description: "A plugin the e2e test zips.",
+      author: "ReadAware e2e",
+      main: "main.js",
+      permissions: [],
+      requires: {},
+    };
+    const zip = join(files, "from-zip.zip");
+    const empty = join(files, "no-plugin.zip");
+    writeFileSync(
+      zip,
+      zipSync({
+        "manifest.json": strToU8(JSON.stringify(manifest)),
+        "main.js": strToU8("export default { async activate() {} };\n"),
+      }),
+    );
+    writeFileSync(empty, zipSync({ "readme.txt": strToU8("No plugin here.") }));
+
+    const settings = await openSettings(app, "Plugins");
+    const choose = async (path: string) => {
+      await app.standIns.queue("dialog.open", [path]);
+      await settings.getByRole("button", { name: "Install plugin" }).click();
+      await app.getByRole("menuitem", { name: "From zip…" }).click();
+    };
+    await choose(empty);
+    const refused = app.getByRole("status").filter({ hasText: "This file isn't a valid plugin package." });
+    await expect(refused).toBeVisible();
+    await refused.getByRole("button", { name: "Dismiss" }).click();
+    await expect(refused).toHaveCount(0);
+
+    await choose(zip);
+    const consent = app.getByRole("dialog", { name: "Install From Zip?" });
+    await consent.getByRole("button", { name: "Install", exact: true }).click();
+    await expect(settings.getByRole("switch", { name: "Enable From Zip", exact: true })).toBeChecked();
     await closeSettings(app);
   });
 });

@@ -1,9 +1,22 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { connectModel } from "./ai";
 import { copiedTexts } from "./clipboard";
+import { FAKE_MODEL_ID, FakeModel } from "./fake-model";
+import { FakeWeb } from "./fake-web";
 import { launchReadAware } from "./readaware";
-import { BOOKS, closeSettings, coverOf, goToChapter3, leaveReader, openBook, openSettings, readerPosition } from "./ui";
+import {
+  BOOKS,
+  closeSettings,
+  coverOf,
+  goToChapter3,
+  leaveReader,
+  openBook,
+  openPluginPage,
+  openSettings,
+  readerPosition,
+} from "./ui";
 
 /** Presses the switch and waits until it shows the other state. */
 async function flip(settings: Locator, name: string): Promise<void> {
@@ -237,6 +250,72 @@ describe("what is chosen in Settings is kept", () => {
     await expect(rebind("Previous chapter")).toHaveText("[");
     await closeSettings(app);
   });
+
+  test("the shortcut of a plugin turned off is listed apart, where it is dropped", async () => {
+    const settings = await openSettings(app, "Shortcuts");
+    const words = settings.getByRole("button", { name: /^Rebind Dictionary: saved words: / });
+    await words.click();
+    await app.keyboard.press("ControlOrMeta+Shift+Y");
+    await expect(words).toContainText("Y");
+    await closeSettings(app);
+    await openSettings(app, "Plugins");
+    await flip(settings, "Enable Dictionary");
+    await closeSettings(app);
+    await openSettings(app, "Shortcuts");
+    await expect(settings.getByText("Unavailable commands")).toBeVisible();
+    await expect(words).toHaveCount(0);
+    await settings.getByRole("button", { name: /^Reset .*dictionary/ }).click();
+    await expect(settings.getByText("Unavailable commands")).toHaveCount(0);
+    await closeSettings(app);
+    await openSettings(app, "Plugins");
+    await flip(settings, "Enable Dictionary");
+    await closeSettings(app);
+    await openSettings(app, "Shortcuts");
+    await expect(words).toHaveText("Not set");
+    await closeSettings(app);
+  });
+
+  test("the bars and the page's header and footer go back to their own layout", async () => {
+    const settings = await openSettings(app, "Customize");
+    const more = settings.getByRole("list", { name: "Shelf header: More menu", exact: true });
+    const search = settings
+      .getByRole("list", { name: "Shelf header", exact: true })
+      .getByRole("button", { name: "Search", exact: true });
+    await search.focus();
+    await app.keyboard.press("Enter");
+    await app.getByRole("menuitem", { name: "Move to the More menu" }).click();
+    await expect(more.getByRole("button", { name: "Search", exact: true })).toBeVisible();
+    // The groups of a settings page have no role of their own.
+    const group = (title: string) =>
+      settings.locator("section").filter({ has: app.getByRole("heading", { name: title, exact: true }) });
+    const reset = (title: string) => group(title).getByRole("button", { name: "Reset to defaults" });
+    await reset("Shelf header").click();
+    await expect(search).toBeVisible();
+    await expect(more.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+
+    await flip(settings, "Show header and footer");
+    const hide = settings.getByRole("button", { name: "Hide Chapter title" });
+    const show = settings.getByRole("button", { name: "Show Chapter title" });
+    await hide.click();
+    await expect(show).toBeVisible();
+    await expect(hide).toHaveCount(0);
+    await reset("Reader header & footer").click();
+    await expect(hide).toBeVisible();
+    await closeSettings(app);
+  });
+
+  test("a search key is shown only when asked", async () => {
+    const settings = await openAdvanced();
+    const key = settings.getByRole("textbox", { name: "Search API key" });
+    await key.fill("a-secret");
+    await expect(key).toHaveAttribute("type", "password");
+    const shows = settings.getByRole("button", { name: "Show", exact: true });
+    await shows.last().click();
+    await expect(key).toHaveAttribute("type", "text");
+    await settings.getByRole("button", { name: "Hide", exact: true }).click();
+    await expect(key).toHaveAttribute("type", "password");
+    await closeSettings(app);
+  });
 });
 
 describe("Settings that reach outside the window", () => {
@@ -379,5 +458,79 @@ describe("Settings that reach outside the window", () => {
     await app.standIns.queue("dialog.open", [BOOKS.refactoring.file]);
     await app.getByRole("button", { name: "Import", exact: true }).first().click();
     await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+describe("what Settings sends away or hands to a plugin", () => {
+  let app: LaunchedApp;
+  const relay = FakeWeb.start();
+  const model = FakeModel.start();
+  beforeAll(async () => {
+    app = await launchReadAware({ relay: new URL(relay.url("/")).origin, errors: [/report/] });
+  });
+  afterAll(async () => {
+    await app?.close();
+    await Promise.all([relay.stop(), model.stop()]);
+  });
+
+  test("a report is sent once it was looked over, and says so when it could not be", async () => {
+    let up = false;
+    relay.route("POST /v1/report", () =>
+      up ? Response.json({ ok: true, reportId: "receipt-42" }) : new Response("{}", { status: 503 }),
+    );
+    const settings = await openSettings(app, "About");
+    const open = settings.getByRole("button", { name: "Send report…" });
+    const dialog = app.getByRole("dialog", { name: "Send a report" });
+    await open.click();
+    await expect(dialog.getByText("This is everything in the report.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    assert(relay.requested("/v1/report")).toEqual([]);
+
+    await open.click();
+    await dialog.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(app.getByText(/^The report couldn't be sent\./)).toBeVisible();
+    up = true;
+    await expect(async () => {
+      if (!(await dialog.isVisible())) await open.click();
+      await dialog.getByRole("button", { name: "Send", exact: true }).click({ timeout: 2_000 });
+      await expect(dialog.getByText("receipt-42")).toBeVisible({ timeout: 5_000 });
+    }).toPass();
+    assert(JSON.parse(relay.requested("/v1/report").at(-1)!.body)).toMatchObject({
+      platform: assert.any(String),
+      bundle: { plugins: assert.any(Array) },
+    });
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(dialog).toHaveCount(0);
+    await closeSettings(app);
+  });
+
+  test("a plugin's own model leads to AI settings without one, and is chosen apart from the app's", async () => {
+    await openPluginPage(app, "Dictionary");
+    const page = () => app.getByRole("dialog", { name: "Settings" });
+    const separate = () => page().getByRole("switch", { name: "Use a separate model" });
+    const own = () => page().getByRole("textbox", { name: "Model", exact: true });
+    await page().getByRole("button", { name: "Open AI settings" }).click();
+    await expect(page().getByRole("heading", { name: "AI", level: 1 })).toBeVisible();
+    await closeSettings(app);
+    await connectModel(app, model);
+
+    await openPluginPage(app, "Dictionary");
+    await expect(separate()).not.toBeChecked();
+    await page().getByText("Use a separate model", { exact: true }).click();
+    await expect(separate()).toBeChecked();
+    // Turned on, it goes on with the model in use until another is chosen.
+    await expect(own()).toHaveValue(FAKE_MODEL_ID);
+    await own().fill("word-expert");
+    await own().blur();
+    await closeSettings(app);
+
+    app = await app.restart();
+    await openPluginPage(app, "Dictionary");
+    await expect(own()).toHaveValue("word-expert");
+    await separate().click();
+    await expect(own()).toHaveCount(0);
+    await expect(page().getByText(`Uses the app's Fast model: ${FAKE_MODEL_ID}`)).toBeVisible();
+    await closeSettings(app);
   });
 });

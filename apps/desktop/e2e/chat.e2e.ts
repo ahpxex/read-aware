@@ -1,5 +1,6 @@
 /** What a conversation offers besides question and answer: the agent's own questions, pictures, links, thoughts, and the list of conversations. */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { join } from "node:path";
 import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import {
   answerBackgroundWork,
@@ -21,7 +22,17 @@ import {
 } from "./fake-model";
 import { png } from "./images";
 import { launchReadAware } from "./readaware";
-import { BOOKS, DILEMMA, goTo, goToChapter3, openBook, selectPassage } from "./ui";
+import {
+  BOOKS,
+  closeSettings,
+  DILEMMA,
+  goTo,
+  goToChapter3,
+  installPluginFolder,
+  leaveReader,
+  openBook,
+  selectPassage,
+} from "./ui";
 
 const asks = (question: string) => (request: ChatRequest) =>
   isLibrarian(request) && lastUserText(request).includes(question);
@@ -414,6 +425,55 @@ describe("a conversation on the Agent page", () => {
     await expect(quote).toBeVisible();
     await quote.click();
     await expect(quote).toHaveCount(0);
+  });
+
+  test("what a plugin proposes to ask is the reader's to take, to send or to wave away", async () => {
+    const question = "What should I read after this one?";
+    await leaveReader(app);
+    const settings = await installPluginFolder(app, join(import.meta.dir, "asking-plugin"), "Asking Specimen");
+    await expect(settings.getByRole("switch", { name: "Enable Asking Specimen", exact: true })).toBeChecked();
+    await closeSettings(app);
+    await goTo(app, "Agent");
+    await startNewConversation(app);
+    const propose = async (command: string) => {
+      // On this page the shortcut searches the conversations; the button searches everything.
+      await app.getByRole("button", { name: "Search", exact: true }).click();
+      const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+      await palette.getByRole("combobox").fill(command);
+      await palette.getByRole("option", { name: new RegExp(`^${command}`) }).click();
+      await expect(palette).toHaveCount(0);
+    };
+    const field = main.getByRole("textbox", { name: "Message" });
+
+    await propose("Propose a draft");
+    const draft = main.getByRole("region", { name: "Use draft" });
+    await expect(draft).toContainText("Asking Specimen");
+    await expect(draft).toContainText(question);
+    await draft.getByRole("button", { name: "Dismiss request" }).click();
+    await expect(draft).toHaveCount(0);
+    await expect(field).toHaveValue("");
+    await propose("Propose a draft");
+    await draft.getByRole("button", { name: "Use draft" }).click();
+    await expect(field).toHaveValue(question);
+    await expect(draft).toHaveCount(0);
+    await field.fill("");
+
+    model.respond(asks(question), { text: "Something shorter." });
+    model.respond(asks(question), { text: "Something longer." }, { times: 1 });
+    await propose("Propose a message");
+    const message = main.getByRole("region", { name: "Send proposed message" });
+    await expect(message).toContainText(question);
+    // Nothing is asked before the reader says so.
+    assert(model.requests.filter(asks(question))).toEqual([]);
+    await message.getByRole("button", { name: "Send proposed message" }).click();
+    await expect(main.getByText("Something longer.")).toBeVisible();
+    await propose("Propose another answer");
+    await main
+      .getByRole("region", { name: "Retry last message" })
+      .getByRole("button", { name: "Retry last message" })
+      .click();
+    await expect(main.getByText("Something shorter.")).toBeVisible();
+    await expect(main.getByText("Something longer.")).toHaveCount(0);
   });
 
   test("sends the model nothing the tests did not script", () => {

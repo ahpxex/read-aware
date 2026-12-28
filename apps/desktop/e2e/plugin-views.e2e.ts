@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
-import { refuseReports, release, sentReports, standInForMarketplace } from "./marketplace";
+import { refuseListing, refuseReports, release, sentReports, standInForMarketplace } from "./marketplace";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
@@ -271,8 +271,8 @@ describe("the marketplace", () => {
   beforeAll(async () => {
     app = await launchReadAware({
       library: [BOOKS.refactoring.file],
-      // The keepers of the marketplace cannot be reached.
-      errors: [/plugin report failed/],
+      // The marketplace and its keepers cannot be reached.
+      errors: [/plugin report failed/, /marketplace registry fetch failed/],
     });
   });
   afterAll(() => app?.close());
@@ -346,6 +346,21 @@ describe("the marketplace", () => {
     await expect(app.getByRole("button", { name: "Select books" })).toBeVisible();
     await expect(app.getByRole("button", { name: "Specimens", exact: true })).toHaveCount(0);
     await app.keyboard.press("Escape");
+  });
+
+  test("a marketplace that cannot be reached is tried again", async () => {
+    await standInForMarketplace(app, []);
+    await refuseListing(app, true);
+    const settings = await openSettings(app, "Plugins");
+    await settings.getByRole("tab", { name: "Marketplace" }).click();
+    const market = settings.getByRole("tabpanel", { name: "Marketplace" });
+    await settings.getByRole("button", { name: "Refresh" }).click();
+    await expect(market.getByRole("button", { name: "Retry" })).toBeVisible();
+    await standInForMarketplace(app, [release(SPECIMENS, "1.0.0")]);
+    await refuseListing(app, false);
+    await market.getByRole("button", { name: "Retry" }).click();
+    await expect(market.getByText("View Specimens")).toBeVisible();
+    await closeSettings(app);
   });
 
   test("a plugin's reach over the shelf is narrowed when it is installed, and changed on its page", async () => {

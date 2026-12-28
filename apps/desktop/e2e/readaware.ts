@@ -20,6 +20,7 @@ import {
   type ReadyCheck,
   type Viewport,
 } from "@ahpx/understudy";
+import { standInForClipboard } from "./clipboard";
 import { collectCoverage } from "./coverage";
 import { failOnUnexpectedErrors } from "./unexpected-errors";
 import { virtualDisplay } from "./virtual-display";
@@ -211,6 +212,7 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     // Asked of every start, a restart's too.
     ready: async (app, timeout) => {
       await checked(app, timeout);
+      await standInForClipboard(app);
       collectCoverage(app);
     },
   });

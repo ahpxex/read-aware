@@ -70,6 +70,14 @@ module.exports = {
       to: { path: npm("@tauri-apps/plugin-dialog/") },
     },
     {
+      name: "opener-plugin-only-in-native-opener",
+      severity: "error",
+      comment:
+        "platform/native-opener.ts is the seam to other applications: in an isolated Understudy instance the e2e test hears what would open. Import openUrl/revealItemInDir from it.",
+      from: { pathNot: "^src/platform/native-opener(\\.test)?\\.ts$" },
+      to: { path: npm("@tauri-apps/plugin-opener/") },
+    },
+    {
       name: "no-jotai-in-domain-or-platform",
       severity: "error",
       comment:

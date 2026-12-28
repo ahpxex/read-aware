@@ -1,7 +1,7 @@
 import { AppError, ERR_DESKTOP_ONLY, errorCode, isRetryable } from "@read-aware/core";
 import { appDataDir } from "@tauri-apps/api/path";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { isMobileOS, isTauri } from "./environment";
+import { revealItemInDir } from "./native-opener";
 
 async function nativeCall<T>(operation: () => Promise<T>): Promise<T> {
   try {

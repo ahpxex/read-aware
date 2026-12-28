@@ -7,7 +7,7 @@ import { isTauri } from "./environment";
 
 export async function openExternalUrl(url: string): Promise<void> {
   if (isTauri()) {
-    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    const { openUrl } = await import("./native-opener");
     await openUrl(url);
     return;
   }

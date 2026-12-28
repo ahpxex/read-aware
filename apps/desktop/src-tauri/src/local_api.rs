@@ -87,10 +87,11 @@ pub struct Reply {
 }
 
 fn port<R: Runtime>(app: &tauri::AppHandle<R>) -> u16 {
-    if app.config().identifier.ends_with(".dev") {
-        19281
-    } else {
-        19280
+    // Development and test builds run beside the installed app, each on its own.
+    match app.config().identifier.rsplit('.').next() {
+        Some("dev") => 19281,
+        Some("e2e") => 19282,
+        _ => 19280,
     }
 }
 fn status<R: Runtime>(app: &tauri::AppHandle<R>, inner: &Inner<R>) -> ApiStatus {

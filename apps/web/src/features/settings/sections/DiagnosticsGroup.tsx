@@ -6,7 +6,7 @@
  * surface.
  */
 import { Button, Dialog, SettingsRow, Spinner } from "@read-aware/ui";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { revealItemInDir } from "@/platform/native-opener";
 import { isMobileOS, isTauri } from "@/platform/environment";
 import { createLogger } from "@/platform/logger";
 import { useTranslation } from "@/i18n";

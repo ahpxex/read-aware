@@ -3,6 +3,28 @@ import { useActiveBar } from "../hooks/useActiveBar";
 import type { StatsBar } from "../lib/reading-insights";
 import { BAR_CURSOR, barFill, CHART_MARGIN, DurationTooltip, INK, TOOLTIP_POSITION } from "./ChartKit";
 
+type AxisTickProps = { className?: string; x: number | string; y: number | string; payload: { value: string } };
+
+/**
+ * A bar's label, with the year on a line below it where one begins: beside the
+ * month it ran into the next. The class name is how the chart finds the size
+ * of the type it measures the labels in.
+ */
+function AxisTick({ className, x, y, bar }: AxisTickProps & { bar?: StatsBar }) {
+  return (
+    <text className={className} x={x} y={y} fontSize={10} fill={INK.subtle} textAnchor="middle">
+      <tspan x={x} dy="0.71em">
+        {bar?.label}
+      </tspan>
+      {bar?.year && (
+        <tspan x={x} dy="1.2em">
+          {bar.year}
+        </tspan>
+      )}
+    </text>
+  );
+}
+
 type ReadingBarsProps = {
   bars: StatsBar[];
   /** Chart height in px (default 160). */
@@ -21,12 +43,11 @@ export function ReadingBars({ bars, height = 160, className }: ReadingBarsProps)
 
   const data = bars.map((bar) => ({
     key: bar.key,
-    label: bar.label,
     ms: bar.ms,
     isCurrent: bar.isCurrent,
     caption: bar.key,
   }));
-  const labelByKey = new Map(data.map((d) => [d.key, d.label]));
+  const barByKey = new Map(bars.map((bar) => [bar.key, bar]));
   const { onChartClick, isEmphasized } = useActiveBar(data.map((d) => d.key));
 
   return (
@@ -35,12 +56,13 @@ export function ReadingBars({ bars, height = 160, className }: ReadingBarsProps)
         <BarChart data={data} margin={CHART_MARGIN} barCategoryGap={dense ? "12%" : "22%"} onClick={onChartClick}>
           <XAxis
             dataKey="key"
-            tickFormatter={(k: string) => labelByKey.get(k) ?? ""}
-            interval={dense ? Math.floor(data.length / 8) : 0}
+            tickFormatter={(k: string) => barByKey.get(k)?.label ?? ""}
+            // Every label, or every other one and so on where the chart is too narrow for all.
+            interval={dense ? Math.floor(data.length / 8) : "equidistantPreserveStart"}
             tickLine={false}
             axisLine={{ stroke: INK.border }}
-            tick={{ fontSize: 10, fill: INK.subtle }}
-            minTickGap={4}
+            tick={(tick: AxisTickProps) => <AxisTick {...tick} bar={barByKey.get(tick.payload.value)} />}
+            minTickGap={2}
           />
           <YAxis hide domain={[0, "dataMax"]} />
           <Tooltip

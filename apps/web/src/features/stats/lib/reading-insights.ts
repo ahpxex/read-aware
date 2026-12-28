@@ -222,6 +222,8 @@ export type HeatmapGrid = {
 
 /** Minimum trailing span (week columns) so the grid always fills its width. */
 const MIN_WEEKS = 53;
+/** Week columns a month label takes up, whatever the language. */
+const MIN_LABEL_COLUMNS = 3;
 
 /**
  * One continuous GitHub-style contribution grid ending on the current week, so
@@ -277,6 +279,10 @@ export function buildHeatmapGrid(daily: DailyReadingMap, now: number): HeatmapGr
     // Anchor a month label at the column where a new month starts (by its Sunday).
     const month = column[0].date.getMonth();
     if (month !== lastMonth) {
+      // The window opens mid-month: too few weeks of it left to hold its name
+      // before the next month's, and it goes unnamed.
+      const previous = monthLabels[monthLabels.length - 1];
+      if (previous && colIndex - previous.col < MIN_LABEL_COLUMNS) monthLabels.pop();
       monthLabels.push({ col: colIndex, label: monthShort[month] });
       lastMonth = month;
     }
@@ -339,6 +345,8 @@ export type StatsBar = {
   key: string;
   /** Friendly axis label; the chart thins these on dense ranges. */
   label: string;
+  /** The year that starts with this month, set under the label. */
+  year?: string;
   ms: number;
   /** The bucket containing "now" (today / this month) — rendered emphasized. */
   isCurrent: boolean;
@@ -373,8 +381,8 @@ function monthlyBars(daily: DailyReadingMap, now: number, months: number, locale
     const y = d.getFullYear();
     const m = d.getMonth();
     const mk = `${String(y).padStart(4, "0")}-${String(m + 1).padStart(2, "0")}`;
-    const label = m === 0 ? `${monthShort[m]} ’${String(y).slice(2)}` : monthShort[m];
-    bars.push({ key: mk, label, ms: byMonth.get(mk) ?? 0, isCurrent: i === 0 });
+    const year = m === 0 ? `’${String(y).slice(2)}` : undefined;
+    bars.push({ key: mk, label: monthShort[m], year, ms: byMonth.get(mk) ?? 0, isCurrent: i === 0 });
   }
   return bars;
 }

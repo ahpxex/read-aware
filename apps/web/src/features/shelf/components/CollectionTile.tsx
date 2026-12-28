@@ -150,7 +150,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
 
   if (layout === "list") {
     return (
-      <div className="flex min-w-0 items-center">
+      <div className="-mx-2 flex min-w-0 items-center">
         {/* oxlint-disable-next-line react/forbid-elements -- collection list row that is also a drop target */}
         <button
           type="button"

@@ -40,6 +40,7 @@
     "info": "{{title}} 정보",
     "remove": "{{title}} 제거",
     "export": "{{title}} 원본 파일 내보내기",
+    "actions": "{{title}} 작업",
     "menu": {
       "star": "별표 표시",
       "unstar": "별표 해제",

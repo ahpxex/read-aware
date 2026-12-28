@@ -40,6 +40,7 @@
     "info": "{{title}}の情報",
     "remove": "{{title}}を削除",
     "export": "{{title}} の元ファイルを書き出す",
+    "actions": "{{title}}の操作",
     "menu": {
       "star": "スターを付ける",
       "unstar": "スターを外す",

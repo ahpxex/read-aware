@@ -48,6 +48,7 @@
     "info": "Información sobre {{title}}",
     "remove": "Quitar {{title}}",
     "export": "Exportar el archivo original de {{title}}",
+    "actions": "Acciones de {{title}}",
     "menu": {
       "star": "Destacar",
       "unstar": "Quitar destacado",

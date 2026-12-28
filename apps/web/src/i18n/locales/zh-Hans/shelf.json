@@ -40,6 +40,7 @@
     "info": "关于 {{title}} 的信息",
     "remove": "移除 {{title}}",
     "export": "导出 {{title}} 的原文件",
+    "actions": "{{title}} 的操作",
     "menu": {
       "star": "标星",
       "unstar": "取消标星",

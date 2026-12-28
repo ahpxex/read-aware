@@ -44,6 +44,7 @@
     "info": "Info about {{title}}",
     "remove": "Remove {{title}}",
     "export": "Export the original file of {{title}}",
+    "actions": "Actions for {{title}}",
     "menu": {
       "star": "Star",
       "unstar": "Unstar",

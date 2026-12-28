@@ -48,6 +48,7 @@
     "info": "Informations sur {{title}}",
     "remove": "Retirer {{title}}",
     "export": "Exporter le fichier d’origine de {{title}}",
+    "actions": "Actions pour {{title}}",
     "menu": {
       "star": "Épingler",
       "unstar": "Désépingler",

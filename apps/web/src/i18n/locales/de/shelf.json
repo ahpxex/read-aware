@@ -44,6 +44,7 @@
     "info": "Informationen zu {{title}}",
     "remove": "{{title}} entfernen",
     "export": "Originaldatei von {{title}} exportieren",
+    "actions": "Aktionen für {{title}}",
     "menu": {
       "star": "Markieren",
       "unstar": "Markierung entfernen",

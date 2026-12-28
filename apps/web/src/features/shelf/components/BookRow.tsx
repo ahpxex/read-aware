@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { Check, Export, Info, Star, Trash } from "@phosphor-icons/react";
+import { Check, DotsThreeVertical, Export, Info, Star, Trash } from "@phosphor-icons/react";
 import { DropdownMenu, IconButton, Progress, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatPercent, useTranslation } from "@/i18n";
@@ -93,7 +93,8 @@ export const BookRow = memo(function BookRow({
     <div
       {...dropProps}
       className={cn(
-        "group relative flex items-center gap-4 rounded-control px-2 py-2 transition-colors",
+        // The cover stands on the page's edge; the row's fill reaches a little past it.
+        "group relative -mx-2 flex items-center gap-4 rounded-control px-2 py-2 transition-colors",
         selected ? "bg-fg/[0.06]" : "hover:bg-fg/5",
         // The same treatment a collection row takes as a drop target.
         dropOver && "bg-fg/5 ring-1 ring-fg",
@@ -153,7 +154,18 @@ export const BookRow = memo(function BookRow({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="block truncate font-serif text-sm font-medium text-fg">{book.title}</span>
+          <span className="flex items-center gap-1.5">
+            <span className="min-w-0 truncate font-serif text-sm font-medium text-fg">{book.title}</span>
+            {/* The mark itself; the star button beside the row says it where there is one. */}
+            {book.starred && (
+              <Star
+                size={12}
+                weight="fill"
+                aria-hidden="true"
+                className="hidden shrink-0 text-fg-muted pointer-coarse:block"
+              />
+            )}
+          </span>
           <span className="mt-0.5 block truncate font-sans text-[13px] text-fg-muted">{book.author}</span>
         </div>
         <div className="hidden w-40 shrink-0 sm:block">
@@ -172,8 +184,20 @@ export const BookRow = memo(function BookRow({
         </div>
       </button>
 
+      {/* A fingertip needs more room than these leave the title of a book: on
+          touch one button opens the row's menu, which holds them all. */}
       {!selecting && (
-        <div className="flex shrink-0 items-center gap-1">
+        <DropdownMenu
+          align="right"
+          className="hidden shrink-0 pointer-coarse:inline-flex"
+          triggerLabel={t("book.actions", { title: book.title })}
+          triggerClassName="-mr-2.25 h-9 w-9 items-center justify-center rounded-control text-fg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+          trigger={<DotsThreeVertical size={18} weight="bold" aria-hidden="true" />}
+          items={menuItems}
+        />
+      )}
+      {!selecting && (
+        <div className="flex shrink-0 items-center gap-1 pointer-coarse:hidden">
           <PluginContextMenu input={{ surface: "book", book }} />
           <IconButton
             label={book.starred ? t("book.unstar", { title: book.title }) : t("book.star", { title: book.title })}
@@ -184,12 +208,11 @@ export const BookRow = memo(function BookRow({
               "transition-opacity",
               book.starred
                 ? "text-fg opacity-100"
-                : "text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100",
+                : "text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 group-focus-within:opacity-100",
             )}
             icon={<Star size={16} weight={book.starred ? "fill" : "regular"} aria-hidden="true" />}
           />
-          {/* pointer-coarse: no hover on touch — keep the actions visible. */}
-          <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
+          <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
             <IconButton
               label={t("book.info", { title: book.title })}
               size="sm"

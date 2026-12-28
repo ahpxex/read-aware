@@ -16,6 +16,7 @@ import { ReaderBackgroundLayer } from "../components/ReaderBackgroundLayer";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { getReaderPreviewStyle } from "../lib/reader-css";
+import { readerFontSizeAdjust } from "../lib/reader-x-height";
 import { applyReaderThemeSelection, type ReaderPalette } from "../lib/reader-theme";
 import type { ReaderThemePreference } from "../lib/reader-settings";
 import type { PageTurnTapZoneWidth, PageTurnTapZones, VolumeKeyDirection } from "@/domain/settings/page-turn-settings";
@@ -52,6 +53,7 @@ export function ReadingPanel() {
           style={getReaderPreviewStyle(effective, {
             palette: previewPalette,
             pluginFont: previewPluginFont,
+            fontSizeAdjust: readerFontSizeAdjust(effective.fontFamily),
           })}
         />
       </div>

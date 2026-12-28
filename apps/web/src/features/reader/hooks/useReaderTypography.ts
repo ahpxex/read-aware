@@ -17,7 +17,7 @@ import {
 import { curatedFontId, isPluginFont, userFontId } from "@/features/settings/lib/reader-settings";
 import type { ReaderSettings, ReadingMode } from "@/features/settings/lib/reader-settings";
 import { ensureCuratedFontFaceCss, localCuratedFontFaceCss } from "@/features/settings/lib/curated-font-loader";
-import { findUserFont, userFontFaceCss, userFontsAtom } from "@/features/settings";
+import { findUserFont, readerFontSizeAdjust, userFontFaceCss, userFontsAtom } from "@/features/settings";
 import { resolveReaderPalette } from "@/features/settings/lib/reader-theme";
 import { useDisplayMode } from "@/features/settings";
 import { pluginFontFaceCss } from "@/features/settings/hooks/usePluginFonts";
@@ -34,7 +34,7 @@ import {
   type DomainActor,
 } from "@/platform/domain-actor";
 import { readingRenderContext } from "../lib/reading-render-context";
-import { normalizeReaderTextSizes } from "../lib/reader-document-layout";
+import { markReaderJustified, normalizeReaderTextSizes } from "../lib/reader-document-layout";
 import { createLogger } from "@/platform/logger";
 
 const log = createLogger("reader-typography");
@@ -196,13 +196,17 @@ export function useReaderTypography({
             palette,
             fontFaceCss,
             pluginFont,
+            fontSizeAdjust: readerFontSizeAdjust(settings.fontFamily),
             reducedMotion: display.reducedMotion,
           }),
           context,
         );
         // Re-evaluate fixed publisher sizes too: a readable 14px note can become
         // too small when the reader increases their body font to 24px.
-        for (const { doc } of renderer.getContents()) normalizeReaderTextSizes(doc);
+        for (const { doc } of renderer.getContents()) {
+          markReaderJustified(doc);
+          normalizeReaderTextSizes(doc);
+        }
         styled.resolve();
       };
       const run = async () => {

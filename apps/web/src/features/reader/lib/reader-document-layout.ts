@@ -1,7 +1,7 @@
 import type { Book, ResolvedNavigation } from "@foliate/book";
 import { LayoutWindow } from "@foliate/paginator-window";
 import type { ChapterMap } from "@foliate/chapter-map";
-import { isAlphabeticLanguage, isAlphabeticText } from "./book-language";
+import { inferBookLanguage, isAlphabeticLanguage, isAlphabeticText, normalizeBookLanguage } from "./book-language";
 
 const chapterBlocks = "h1, h2, h3, h4, h5, h6, p, section, article, div";
 type ChapterStarts = ReadonlyMap<number, readonly ResolvedNavigation[]>;
@@ -239,6 +239,34 @@ export function markReaderScript(doc: Document): void {
     "data-ra-alphabetic",
     isAlphabeticText(sample) ?? isAlphabeticLanguage(root.lang || root.getAttribute("xml:lang")),
   );
+  // Too little text for its script to show: the declared language decides here too.
+  const enough = (sample.match(/\p{Letter}/gu)?.length ?? 0) >= 20;
+  const language = enough
+    ? inferBookLanguage(sample)
+    : normalizeBookLanguage(root.lang || root.getAttribute("xml:lang"));
+  root.toggleAttribute("data-ra-han", language === "zh");
+}
+
+/** Paragraphs enough to tell how a document is set. */
+const ALIGNMENT_SAMPLE = 12;
+
+/**
+ * Mark a document whose paragraphs are justified, by its publisher or by the
+ * reader's setting: a stylesheet cannot ask, and only such text is hyphenated.
+ * Called after each stylesheet, as the setting may have changed.
+ */
+export function markReaderJustified(doc: Document): void {
+  const win = doc.defaultView;
+  if (!win || !doc.body) return;
+  let paragraphs = 0;
+  let justified = 0;
+  for (const p of doc.body.getElementsByTagName("p")) {
+    if ((p.textContent?.length ?? 0) < 80) continue;
+    if (win.getComputedStyle(p).textAlign === "justify") justified += 1;
+    paragraphs += 1;
+    if (paragraphs === ALIGNMENT_SAMPLE) break;
+  }
+  doc.documentElement.toggleAttribute("data-ra-justified", justified * 2 > paragraphs);
 }
 
 const scriptOrGraphic = "sup, sub, rt, rp, svg, math, pre, code, kbd, samp";

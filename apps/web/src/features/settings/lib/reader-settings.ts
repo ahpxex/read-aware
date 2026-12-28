@@ -163,6 +163,10 @@ export function interfaceLanguage(): string | undefined {
   return typeof document === "undefined" ? undefined : document.documentElement.lang;
 }
 
+export function interfaceIsAlphabetic(): boolean {
+  return isAlphabeticLanguage(interfaceLanguage());
+}
+
 /** The margin-bottom behind each paragraph-spacing preset, in the text's own size. */
 export const READER_PARAGRAPH_SPACING_EM = {
   tight: "0.6em",

@@ -20,6 +20,7 @@ export { findUserFont, userFontFaceCss, userFontsAtom } from "./lib/user-fonts";
 // the margins its header and footer line up with.
 export { readingModeForBook } from "./lib/reader-settings";
 export { readerTextMargins } from "./lib/reader-css";
+export { readerFontSizeAdjust } from "./lib/reader-x-height";
 
 export { BUILTIN_READER_PALETTES, readerPaletteTokens } from "./lib/reader-theme";
 export type { ReaderPalette } from "./lib/reader-theme";

@@ -92,7 +92,7 @@ describe("buildReaderContentCss", () => {
       { palette: BUILTIN_READER_PALETTES.warm },
     );
 
-    expect(css.indexOf("text-align: justify")).toBeLessThan(css.indexOf("figcaption"));
+    expect(css.indexOf("text-align: justify")).toBeLessThan(css.indexOf("figcaption {"));
   });
 
   test("hides EPUB 3 inline note asides (both attribute spellings)", () => {
@@ -341,6 +341,51 @@ describe("headings and scripts", () => {
       expect(rule.trim()).toStartWith(":where(");
       expect(rule).not.toContain("!important");
     }
+  });
+});
+
+describe("setting the page", () => {
+  const css = (settings: Partial<ReaderSettings> = {}, fontSizeAdjust: number | null = null) =>
+    buildReaderContentCss(
+      { ...DEFAULT_READER_SETTINGS, ...settings },
+      { palette: BUILTIN_READER_PALETTES.warm, fontSizeAdjust },
+    );
+  const margins = (tag: string, sheet = css()) => {
+    const [, top, bottom] =
+      sheet.match(
+        new RegExp(
+          `\\n    ${tag} \\{\\s*margin: calc\\(1\\.0625rem \\* ([\\d.]+)\\) 0 calc\\(1\\.0625rem \\* ([\\d.]+)\\)`,
+        ),
+      ) ?? [];
+    return { top: Number(top), bottom: Number(bottom) };
+  };
+
+  test("a heading stands nearer to its text than paragraphs do to each other", () => {
+    for (const tag of ["h2", "h3", "h4"]) {
+      const { top, bottom } = margins(tag);
+      expect(bottom).toBeLessThan(1.2);
+      expect(top / bottom).toBeGreaterThan(3);
+    }
+  });
+
+  test("Chinese pages take their shared punctuation from a Chinese font, in a Latin reading font only", () => {
+    expect(css({ fontFamily: "curated:inter" })).toContain('font-family: "ra-han-punctuation-sans", "Inter"');
+    expect(css({ fontFamily: "curated:literata" })).toContain('font-family: "ra-han-punctuation-serif", "Literata"');
+    for (const fontFamily of ["curated:lxgw", "system:Georgia"] as const)
+      expect(css({ fontFamily })).not.toContain("ra-han-punctuation");
+    // It must not reach code: its rule is no stronger than the font rule it repeats.
+    expect(css().indexOf("data-ra-han")).toBeLessThan(css().indexOf("ui-monospace, SFMono-Regular"));
+  });
+
+  test("breaks lines for the whole paragraph in alphabets only", () => {
+    expect(css().match(/([^\n]*)\{\s*text-wrap: pretty;/)?.[1]).toContain("html[data-ra-alphabetic]");
+    expect(css().match(/text-wrap: pretty/g)).toHaveLength(1);
+  });
+
+  test("evens the font out in alphabets, and leaves code alone", () => {
+    expect(css({}, 0.546)).toMatch(/html\[data-ra-alphabetic\] body \{[^}]*font-size-adjust: 0\.546;/);
+    expect(css()).not.toMatch(/font-size-adjust: \d/);
+    expect(css()).toMatch(/samp \{\s*font-family: ui-monospace[^}]*font-size-adjust: none;/);
   });
 });
 

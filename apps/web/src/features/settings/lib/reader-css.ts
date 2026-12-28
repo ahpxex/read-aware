@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import {
   curatedFontId,
   customTypographyFromPresets,
+  interfaceIsAlphabetic,
   interfaceLanguage,
   READER_ALPHABETIC_LINE_HEIGHT,
   READER_CUSTOM_PADDING_REM,
@@ -23,6 +24,7 @@ import {
   type ReadingMode,
 } from "./reader-settings";
 import { curatedFallback, getCuratedFont, type CuratedFontKind } from "./curated-fonts";
+import { hanPunctuation } from "./han-punctuation";
 import type { ReaderPalette } from "./reader-theme";
 import { INLINE_FOOTNOTE_SELECTOR } from "@/services/inline-footnote";
 
@@ -419,11 +421,20 @@ export type ReaderContentAssets = {
   palette: ReaderPalette;
   fontFaceCss?: string;
   pluginFont?: PluginFontStackSource | null;
+  /** What evens the font out with the others (see `readerFontSizeAdjust`). */
+  fontSizeAdjust?: number | null;
   /** Motion is off (setting, e-ink mode or OS): stop the book's own
    *  animations, transitions and smooth scrolling, as the app stylesheet
    *  does outside the frame. */
   reducedMotion?: boolean;
 };
+
+/** Between justified words the white can only grow, so long words may break. */
+const HYPHENATION_CSS = `
+      hyphens: auto;
+      -webkit-hyphenate-limit-before: 3;
+      -webkit-hyphenate-limit-after: 3;
+      hyphenate-limit-chars: 6 3 3;`;
 
 const REDUCED_MOTION_CONTENT_CSS = `
     html, *, *::before, *::after {
@@ -451,6 +462,7 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
   const paragraphSpacing = typography.paragraphSpacing;
   const { bodyPadding } = readerLayoutSpacing(settings, settings.readingMode);
   const theme = assets.palette;
+  const punctuation = hanPunctuation(settings.fontFamily);
   // Headings and their spacing are set against the text size, so the page keeps
   // its proportions at every step. Against the body's size rather than `em`:
   // a publisher's own size on a wrapper would compound with ours.
@@ -462,7 +474,7 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
   // (body, p, …) matching every namespace, as they do today.
   return `
     @namespace epub url("http://www.idpf.org/2007/ops");
-    ${fontFaceCss}
+    ${fontFaceCss}${punctuation?.css ?? ""}
     html {
       background: ${theme.background ? "transparent" : theme.bg} !important;
       /* As the app around the page, so the same face at the same weight looks
@@ -484,7 +496,50 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
 
     /* The document pass marks text in an alphabet (markReaderScript). */
     html[data-ra-alphabetic] body {
-      line-height: ${typography.alphabeticLineHeight} !important;
+      line-height: ${typography.alphabeticLineHeight} !important;${
+        assets.fontSizeAdjust ? `\n      font-size-adjust: ${assets.fontSizeAdjust};` : ""
+      }
+    }
+
+    /* A quarter of a character's worth of air where Chinese meets Latin
+       letters or figures. A space the text already has there is left alone. */
+    html:not([data-ra-alphabetic]) body {
+      text-autospace: normal;
+    }
+
+    /* Lines are broken for the paragraph, not one at a time, so none ends on a
+       line of a single word. Chinese and Japanese break between any two
+       characters: there it would only leave every line short of the margin. */
+    :where(html[data-ra-alphabetic] body) :where(p, li, dd, blockquote) {
+      text-wrap: pretty;
+    }
+
+    /* A heading's lines come out about as long as each other. */
+    :where(h1, h2, h3, h4, h5, h6, figcaption) {
+      text-wrap: balance;
+    }
+
+    /* A page neither starts nor ends on one line of a paragraph, and a heading
+       stays with what it heads. */
+    p,
+    li,
+    dd {
+      orphans: 2 !important;
+      widows: 2 !important;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      break-after: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* The document pass marks a book set justified (markReaderJustified). */
+    :where(html[data-ra-alphabetic][data-ra-justified] body) :where(p, li, dd, blockquote) {${HYPHENATION_CSS}
     }
 ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     ${
@@ -506,6 +561,17 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
        !important conflicts also resolve our way.) */
     body :where(*) {
       font-family: ${fontFamily} !important;
+    }
+    ${
+      punctuation
+        ? `
+    /* The document pass marks Chinese text (markReaderScript). */
+    :where(html[data-ra-han]) body,
+    :where(html[data-ra-han]) body :where(*) {
+      font-family: "${punctuation.family}", ${fontFamily} !important;
+    }
+    `
+        : ""
     }
 
     /* Same story for color, and it is the one that breaks a book outright:
@@ -542,6 +608,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     math,
     math :where(*) {
       font-family: revert !important;
+      font-size-adjust: none;
     }
 
     body > * {
@@ -609,14 +676,17 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
       line-height: 1.3 !important;
     }
 
+    /* A heading stands nearer to its text than that text's paragraphs do to
+       each other, and three times as far from the section it follows: distance
+       alone says what it belongs to. */
     h2 {
-      margin: ${scaled(2.6)} 0 ${scaled(1.2)} 0 !important;
+      margin: ${scaled(2.6)} 0 ${scaled(0.75)} 0 !important;
       font-size: ${scaled(1.65)} !important;
       line-height: 1.35 !important;
     }
 
     h3 {
-      margin: ${scaled(2.1)} 0 ${scaled(0.95)} 0 !important;
+      margin: ${scaled(2.1)} 0 ${scaled(0.6)} 0 !important;
       font-size: ${scaled(1.3)} !important;
       line-height: 1.4 !important;
     }
@@ -659,7 +729,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
       width: auto !important;
       max-width: min(100%, 32rem) !important;
       height: auto !important;
-      margin: 1.75rem auto !important;
+      margin: ${scaled(1.65)} auto !important;
     }
 
     /* Image-only pages use publisher wrappers for positioning, not tabular
@@ -732,21 +802,31 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     figure {
-      margin: 2rem auto !important;
+      margin: ${scaled(1.9)} auto !important;
       max-width: min(100%, 32rem) !important;
     }
 
+    /* The figure keeps the distance; inside it the caption stays by its picture. */
+    figure :where(img, svg, video, canvas):where(:not([data-ra-inline-media])) {
+      margin: 0 auto !important;
+    }
+
     h4 {
-      margin: ${scaled(1.75)} 0 ${scaled(0.7)} 0 !important;
+      margin: ${scaled(1.75)} 0 ${scaled(0.5)} 0 !important;
       font-size: ${scaled(1.1)} !important;
       line-height: 1.45 !important;
     }
 
     h5,
     h6 {
-      margin: ${scaled(1.4)} 0 ${scaled(0.5)} 0 !important;
+      margin: ${scaled(1.4)} 0 ${scaled(0.4)} 0 !important;
       font-size: ${fontSize} !important;
       line-height: 1.5 !important;
+    }
+
+    /* A heading right under another belongs to it, not to a section before. */
+    :is(h1, h2, h3, h4, h5) + :is(h2, h3, h4, h5, h6) {
+      margin-top: ${scaled(0.75)} !important;
     }
 
     /* Links read as body text with a quiet underline, not a bright accent. */
@@ -799,6 +879,9 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     kbd,
     samp {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace !important;
+      font-size-adjust: none;
+      text-autospace: no-autospace;
+      hyphens: none;
     }
 
     code,
@@ -849,6 +932,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
       border: 1px solid ${theme.rule} !important;
       text-align: start !important;
       vertical-align: top !important;
+      font-variant-numeric: tabular-nums;
     }
 
     th {
@@ -856,7 +940,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     figcaption {
-      margin-top: 0.6rem !important;
+      margin-top: ${scaled(0.6)} !important;
       color: ${theme.muted} !important;
       font-size: 0.85em !important;
       text-align: center !important;
@@ -875,7 +959,7 @@ ${assets.reducedMotion ? REDUCED_MOTION_CONTENT_CSS : ""}  `;
  */
 export function getReaderPreviewStyle(
   settings: ReaderSettings,
-  assets: Pick<ReaderContentAssets, "palette" | "pluginFont">,
+  assets: Pick<ReaderContentAssets, "palette" | "pluginFont" | "fontSizeAdjust">,
 ): CSSProperties & {
   "--ra-reader-preview-paragraph-spacing": string;
   "--ra-reader-preview-text-indent": string;
@@ -891,6 +975,7 @@ export function getReaderPreviewStyle(
     color: theme.text,
     fontFamily: resolveReaderFontStack(settings.fontFamily, assets.pluginFont),
     fontSize: typography.fontSize,
+    ...(assets.fontSizeAdjust && interfaceIsAlphabetic() ? { fontSizeAdjust: assets.fontSizeAdjust } : {}),
     fontWeight: READER_FONT_WEIGHTS[resolveReaderFontWeight(settings.fontWeight, settings.fontFamily)],
     // The preview's text is in the interface's language.
     lineHeight:

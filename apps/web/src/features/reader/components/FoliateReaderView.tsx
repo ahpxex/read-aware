@@ -153,6 +153,7 @@ import {
   readerChapterStarts,
   markReaderChapterStarts,
   markReaderInlineMedia,
+  markReaderJustified,
   markReaderScript,
   normalizeReaderTextSizes,
 } from "../lib/reader-document-layout";
@@ -2627,6 +2628,7 @@ export function FoliateReaderView({
         const onEnterLayout = (event: Event) => {
           if (session.closed || fixedLayout) return;
           const { doc, content } = (event as CustomEvent<FoliateEnterLayoutDetail>).detail;
+          markReaderJustified(doc);
           normalizeReaderTextSizes(doc, content);
         };
 

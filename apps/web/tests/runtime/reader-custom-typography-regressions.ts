@@ -6,6 +6,7 @@ import {
   resolveReaderFontStack,
 } from "@/features/settings/lib/reader-css";
 import { DEFAULT_READER_SETTINGS, type ReaderSettings } from "@/features/settings/lib/reader-settings";
+import { markReaderJustified, markReaderScript } from "@/features/reader/lib/reader-document-layout";
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 
 type Result = { name: string; passed: boolean; details?: string };
@@ -125,6 +126,62 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
         assert(Math.abs(between - 12 - px) < 3, `${side} ${px.toFixed(1)}px, between ${between.toFixed(1)}px`);
     },
   );
+  const width = (doc: Document, id: string) => doc.getElementById(id)!.getBoundingClientRect().width;
+  await run(
+    "a Chinese page leaves air around Latin and figures, once, and none in code",
+    { ...DEFAULT_READER_SETTINGS, readingMode: "scroll" },
+    "scroll",
+    "",
+    (doc) => {
+      markReaderScript(doc);
+      if (!CSS.supports("text-autospace", "normal")) return;
+      const size = parseFloat(doc.defaultView!.getComputedStyle(doc.getElementById("tight")!).fontSize);
+      const added = width(doc, "tight") - width(doc, "off");
+      assert(added > size * 0.15 && added < size * 0.55, `${added.toFixed(1)}px added at ${size}px`);
+      assert(Math.abs(width(doc, "spaced") - width(doc, "spaced-off")) < 0.5, "A written space was widened");
+      assert(Math.abs(width(doc, "code") - width(doc, "code-off")) < 0.5, "Code was spaced out");
+    },
+    `<p>${"这是一本中文书，我们在阅读时使用自己喜欢的字体。".repeat(4)}</p>
+     <p><span id="tight">在56岁的</span></p><p><span id="off" style="text-autospace:no-autospace">在56岁的</span></p>
+     <p><span id="spaced">在 56 岁的</span></p><p><span id="spaced-off" style="text-autospace:no-autospace">在 56 岁的</span></p>
+     <p><code id="code">在56岁的</code></p><p><code id="code-off" style="text-autospace:no-autospace">在56岁的</code></p>`,
+  );
+  await run(
+    "a caption stays by its picture, and a heading by its text",
+    { ...DEFAULT_READER_SETTINGS, readingMode: "scroll" },
+    "scroll",
+    "",
+    (doc) => {
+      const box = (id: string) => doc.getElementById(id)!.getBoundingClientRect();
+      const caption = box("caption").top - box("picture").bottom;
+      assert(caption > 4 && caption < 16, `The caption is ${caption.toFixed(1)}px below its picture`);
+      const under = box("below").top - box("heading").bottom;
+      const between = box("next").top - box("below").bottom;
+      const above = box("heading").top - box("next-above").bottom;
+      assert(under < between && above > under * 3, `${above} above, ${under} below, ${between} between paragraphs`);
+      const sub = box("subheading").top - box("title").bottom;
+      assert(sub < between, `The subheading is ${sub}px from the heading over it`);
+    },
+    `<h2 id="title">Title</h2><h3 id="subheading">Subheading</h3><p id="next-above">Some text of the section before.</p>
+     <h2 id="heading">Heading</h2><p id="below">Its text.</p><p id="next">More of its text.</p>
+     <figure><img id="picture" width="200" height="100" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'/%3E"><figcaption id="caption">A caption</figcaption></figure>`,
+  );
+  for (const [align, hyphens] of [
+    ["justify", "auto"],
+    ["left", "manual"],
+  ] as const)
+    await run(
+      `a book set ${align} has hyphens: ${hyphens}`,
+      { ...DEFAULT_READER_SETTINGS, readingMode: "scroll" },
+      "scroll",
+      `p { text-align: ${align}; }`,
+      (doc) => {
+        markReaderScript(doc);
+        markReaderJustified(doc);
+        const value = doc.defaultView!.getComputedStyle(doc.getElementById("prose")!).hyphens;
+        assert(value === hyphens, `hyphens is ${value}`);
+      },
+    );
   await run(
     "paginated-single: custom textIndent reaches computed style at 2×font-size",
     custom({ textIndentEm: 2 }),

@@ -74,7 +74,7 @@ test("alphabets are told from the language and from the text", () => {
 });
 
 test("a document is marked by what it is written in, whatever language it declares", () => {
-  const marked = (html: string) => {
+  const marked = (html: string, attribute = "data-ra-alphabetic") => {
     const page = new JSDOM(html);
     // jsdom has the walker, its constants live on its own window.
     const globals = globalThis as { NodeFilter?: unknown };
@@ -82,7 +82,7 @@ test("a document is marked by what it is written in, whatever language it declar
     globals.NodeFilter = page.window.NodeFilter;
     try {
       markReaderScript(page.window.document);
-      return page.window.document.documentElement.hasAttribute("data-ra-alphabetic");
+      return page.window.document.documentElement.hasAttribute(attribute);
     } finally {
       globals.NodeFilter = before;
       page.window.close();
@@ -97,4 +97,12 @@ test("a document is marked by what it is written in, whatever language it declar
   // Too little text to tell: the declared language decides.
   expect(marked(`<html lang="en"><body><h1>Part I</h1></body></html>`)).toBe(true);
   expect(marked(`<html lang="zh"><body><h1>第一部</h1></body></html>`)).toBe(false);
+  // Chinese takes its own punctuation; Japanese and English pages do not.
+  const han = (html: string) => marked(html, "data-ra-han");
+  expect(han(`<html lang="en"><body><p>${chinese}</p></body></html>`)).toBe(true);
+  expect(han(`<html lang="zh"><body><h1>第一部</h1></body></html>`)).toBe(true);
+  expect(han(`<html lang="zh"><body><p>${english}</p></body></html>`)).toBe(false);
+  expect(
+    han(`<html><body><p>${"これは日本語の本です。漢字とかなが混ざっています。".repeat(3)}</p></body></html>`),
+  ).toBe(false);
 });

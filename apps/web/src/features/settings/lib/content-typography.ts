@@ -20,6 +20,7 @@
 import { localKV } from "@/platform/local-store";
 import { readerFontSizeRem, resolveReaderFontStack } from "./reader-css";
 import type { PluginFontStackSource } from "./reader-css";
+import { hanPunctuation } from "./han-punctuation";
 import {
   customTypographyFromPresets,
   DEFAULT_READER_SETTINGS,
@@ -162,7 +163,11 @@ export function resolveContentTypography(
   pluginFont?: PluginFontStackSource | null,
 ): ResolvedContentTypography {
   const font = activeContentFont(settings, reader);
-  const fontFamily = font ? resolveReaderFontStack(font, pluginFont) : null;
+  // As on a Chinese book's page: replies and notes are in the interface's language.
+  const punctuation = font && interfaceLanguage()?.startsWith("zh") ? hanPunctuation(font) : null;
+  const fontFamily = font
+    ? `${punctuation ? `"${punctuation.family}", ` : ""}${resolveReaderFontStack(font, pluginFont)}`
+    : null;
 
   if (!settings.followReader) {
     return {

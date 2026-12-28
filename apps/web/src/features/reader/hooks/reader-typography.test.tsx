@@ -411,7 +411,8 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
         stampEventCause({ ...appearance.effective, fontFamily: "curated:inter" } as ReaderSettings),
       );
       expect(rendered.length).toBe(styledCount + 1);
-      expect(rendered.at(-1)!.css).not.toContain("@font-face");
+      // Nothing of the reading font yet; the faces for Chinese punctuation are the system's own.
+      expect(rendered.at(-1)!.css).not.toMatch(/src: (?!local)/);
       download.resolve("/* downloaded inter */");
       await tick();
       expect(rendered.length).toBe(styledCount + 2);

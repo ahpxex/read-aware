@@ -45,8 +45,8 @@ export function Slider({ label, value, min, max, step, onChange, formatValue, di
   return (
     <label className={cn("block", disabled && "opacity-50", className)}>
       <span className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="font-sans text-sm font-medium text-fg">{label}</span>
-        <span className="font-sans text-sm tabular-nums text-fg-muted">{text}</span>
+        <span className="font-sans text-[13px] leading-5 font-medium text-fg-muted">{label}</span>
+        <span className="font-sans text-[13px] leading-5 tabular-nums text-fg">{text}</span>
       </span>
       <input
         ref={inputRef}
@@ -62,10 +62,10 @@ export function Slider({ label, value, min, max, step, onChange, formatValue, di
         className={cn(
           "h-4 w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed",
           "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
-          // Thin quiet track; the fill-strong token keeps it visible on paper.
-          "[&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-fill-strong",
-          "[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-fill-strong",
-          "[&::-webkit-slider-thumb]:mt-[-4px] [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-fg",
+          // The hairline ChoiceGroup's track stands on.
+          "[&::-webkit-slider-runnable-track]:h-px [&::-webkit-slider-runnable-track]:bg-border-strong",
+          "[&::-moz-range-track]:h-px [&::-moz-range-track]:bg-border-strong",
+          "[&::-webkit-slider-thumb]:mt-[-5.5px] [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-fg",
           "[&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-fg",
         )}
       />

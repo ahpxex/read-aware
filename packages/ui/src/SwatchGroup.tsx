@@ -1,5 +1,6 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { cn } from "./lib/cn";
+import { useNamesFit } from "./lib/use-names-fit";
 
 /** The two colors a swatch paints: its fill and the "Aa" set on it. */
 export type SwatchColors = { background: string; foreground: string };
@@ -25,11 +26,16 @@ type SwatchGroupProps<T extends string> = {
    *  on hover), for a row whose colors speak for themselves. */
   showLabels?: boolean;
   /** Spread the swatches across the row's width instead of packing them at
-   *  its start (a row that overflows scrolls either way). */
+   *  its start (a row that overflows scrolls either way). Names that have no
+   *  room between the circles give way to the chosen one's, beside the label. */
   spread?: boolean;
   onChange: (value: T) => void;
   className?: string;
 };
+
+/** A swatch's circle, and what a spread row reaches over its panel's margin on each side (px). */
+const CIRCLE = 44;
+const MARGIN = 16;
 
 /**
  * A single-select row of color swatches, each a circle showing "Aa" in the
@@ -50,6 +56,15 @@ export function SwatchGroup<T extends string>({
   className,
 }: SwatchGroupProps<T>) {
   const id = useId();
+  const row = useRef<HTMLDivElement>(null);
+  const fit = useNamesFit(
+    row,
+    options.map((option) => option.label).join("\n"),
+    // From the middle of one circle to the next, less some air; never less than the least gap leaves.
+    (width) => Math.max(CIRCLE + 12, (width - 2 * MARGIN - CIRCLE) / Math.max(1, options.length - 1)) - 4,
+    spread && showLabels && label !== undefined,
+  );
+  const chosen = options.find((option) => option.value === value);
   return (
     <fieldset
       aria-label={label ? undefined : ariaLabel}
@@ -59,17 +74,27 @@ export function SwatchGroup<T extends string>({
     >
       {label && (
         // Floated for the same WebKit flex-item legend gap as ChoiceGroup.
-        <legend id={`${id}-label`} className="float-left mb-2 w-full font-sans text-[13px] font-medium text-fg-muted">
-          {label}
+        <legend className="float-left mb-2 flex w-full items-baseline justify-between gap-3 font-sans text-[13px]">
+          <span id={`${id}-label`} className="font-medium text-fg-muted">
+            {label}
+          </span>
+          {!fit && chosen && (
+            // The pressed button says it already.
+            <span aria-hidden="true" className="truncate text-fg">
+              {chosen.label}
+            </span>
+          )}
         </legend>
       )}
       {/* Vertical padding leaves room for the selection outline inside the
           scroller, which would otherwise clip it. No scrollbar: a swatch cut
           off at the edge is the cue that the row goes on. */}
       <div
+        ref={row}
         className={cn(
-          "-mx-1 clear-both flex gap-3 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          spread && "justify-between",
+          "clear-both flex gap-3 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          // Spread, a name at either end may reach past its circle, over the panel's own margin.
+          spread ? "-mx-4 justify-between px-4" : "-mx-1 px-1",
         )}
       >
         {options.map((option) => {
@@ -84,7 +109,8 @@ export function SwatchGroup<T extends string>({
               onClick={() => onChange(option.value)}
               className={cn(
                 "group/swatch flex shrink-0 flex-col items-center gap-1.5 focus-visible:outline-none",
-                showLabels && "w-16",
+                // Spread, the circles themselves stand at the row's ends; a name may be wider than its circle.
+                showLabels && (spread ? "w-11" : "w-16"),
               )}
             >
               <span
@@ -111,8 +137,11 @@ export function SwatchGroup<T extends string>({
               </span>
               {showLabels && (
                 <span
+                  data-name=""
                   className={cn(
-                    "max-w-full truncate font-sans text-[11px] leading-tight",
+                    "font-sans text-[11px] leading-tight",
+                    spread ? "whitespace-nowrap" : "max-w-full truncate",
+                    !fit && "h-0 w-0 overflow-hidden opacity-0",
                     active ? "text-fg" : "text-fg-subtle",
                   )}
                 >

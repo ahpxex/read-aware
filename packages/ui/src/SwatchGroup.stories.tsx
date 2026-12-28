@@ -42,6 +42,25 @@ export const Labeled: Story = {
   args: { ...PageColors.args, label: "Page Color", ariaLabel: undefined },
 };
 
+/** Spread over the row, the first and last circles at its ends. */
+export const Spread: Story = {
+  args: { ...Labeled.args, spread: true },
+  render: (args) => (
+    <div className="w-80">
+      <ControlledSwatchGroup {...args} />
+    </div>
+  ),
+};
+
+/** A name longer than the way to the next circle: the chosen one is named beside the label instead. */
+export const SpreadWithoutRoomForNames: Story = {
+  ...Spread,
+  args: {
+    ...Spread.args,
+    options: [...OPTIONS, { ...OPTIONS[0]!, value: "gutenberg", label: "Johannes Gutenberg" }],
+  },
+};
+
 /** Without names: the colors speak for themselves; names are announced only. */
 export const Unlabeled: Story = {
   ...PageColors,

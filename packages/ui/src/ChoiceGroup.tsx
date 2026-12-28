@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { Check } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
+import { ChoiceTrack } from "./ChoiceTrack";
 import { SettingsRow } from "./SettingsRow";
 
 type ChoiceOption<T extends string> = {
@@ -23,8 +24,12 @@ type ChoiceGroupProps<T extends string> = {
   /** `inline` reads as a row of words under the label; `row` is one line of a
    * settings list, the label leading and the words at the trailing edge, set
    * apart from the next by room rather than a rule; `list` stacks full-width
-   * rows and checks the active one, for longer option sets in narrow menus. */
-  layout?: "inline" | "row" | "list";
+   * rows and checks the active one, for longer option sets in narrow menus;
+   * `track` fills the row, each choice a share of one line under the label, for
+   * a panel of settings: the bar over the chosen one can be dragged. */
+  layout?: "inline" | "row" | "list" | "track";
+  /** `track` only: what stands at the label's trailing edge while no option is the value. */
+  valueText?: string;
 };
 
 /**
@@ -42,10 +47,21 @@ export function ChoiceGroup<T extends string>({
   className,
   error,
   layout = "inline",
+  valueText,
 }: ChoiceGroupProps<T>) {
   const id = useId();
   const row = layout === "row";
-  const choices = (
+  const track = layout === "track";
+  const choices = track ? (
+    <ChoiceTrack
+      label={label}
+      value={value}
+      options={options}
+      onChange={onChange}
+      disabled={disabled}
+      valueText={valueText}
+    />
+  ) : (
     <div
       className={cn(
         "clear-both",
@@ -130,7 +146,7 @@ export function ChoiceGroup<T extends string>({
       {/* Floated so it lays out as an ordinary block: WebKit counts a rendered
           legend's height twice when the fieldset is a flex item, opening a
           gap under every group in a flex column. Still the fieldset's name. */}
-      {label && !row && (
+      {label && !row && !track && (
         <legend className="float-left mb-2 w-full font-sans text-[13px] font-medium text-fg-muted">{label}</legend>
       )}
       {row ? (

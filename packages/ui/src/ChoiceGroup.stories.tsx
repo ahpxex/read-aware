@@ -44,6 +44,46 @@ export const Default: Story = {
   render: (args) => <ControlledChoiceGroup {...args} />,
 };
 
+/** A setting of a panel: the line is shared out among the choices, and the bar can be dragged along it. */
+export const Track: Story = {
+  args: {
+    label: "Line Spacing",
+    value: "comfortable",
+    layout: "track",
+    options: [
+      { value: "compact", label: "Compact" },
+      { value: "comfortable", label: "Comfortable" },
+      { value: "relaxed", label: "Relaxed" },
+    ],
+    onChange: () => {},
+  },
+  render: (args) => (
+    <div className="w-80">
+      <ControlledChoiceGroup {...args} />
+    </div>
+  ),
+};
+
+/** No choice is the value: no bar, and the label's line says the value instead. */
+export const TrackBetweenChoices: Story = {
+  ...Track,
+  args: { ...Track.args, value: "", valueText: "1.7" },
+};
+
+/** More names than the line has room for: the label's line names the chosen one, and what the pointer is over. */
+export const TrackWithoutRoomForNames: Story = {
+  ...Track,
+  args: {
+    ...Track.args,
+    label: "Font Weight",
+    value: "semibold",
+    options: ["Light", "Regular", "Medium", "Semibold", "Bold", "Extra Bold", "Black"].map((label) => ({
+      value: label.toLowerCase(),
+      label,
+    })),
+  },
+};
+
 /** Stacked rows for longer sets in a narrow menu, such as the shelf's sort order. */
 export const List: Story = {
   args: {

@@ -65,6 +65,7 @@ export { ChoiceGroup } from "./ChoiceGroup";
 export { CheckboxGroup } from "./CheckboxGroup";
 export { Stepper } from "./Stepper";
 export { Slider } from "./Slider";
+export { SpecimenGroup } from "./SpecimenGroup";
 export { SwatchGroup, type SwatchColors } from "./SwatchGroup";
 export { ScrollArea } from "./ScrollArea";
 export { surfaceBleedClassName } from "./surface-inset";

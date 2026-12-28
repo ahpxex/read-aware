@@ -98,9 +98,14 @@ export function hasSelectionIn(root: Element): boolean {
   return !!selection && !selection.isCollapsed && !!selection.anchorNode && root.contains(selection.anchorNode);
 }
 
-/** Whether something between the touch and `root` scrolls sideways in this direction. */
+/**
+ * Whether something between the touch and `root` moves sideways itself: it
+ * scrolls in this direction, or is dragged along its own line, which it says
+ * with `data-drag-x`.
+ */
 export function scrollsHorizontally(target: Element | null, root: Element, dx: number): boolean {
   for (let node = target; node && node !== root; node = node.parentElement) {
+    if (node.hasAttribute("data-drag-x")) return true;
     if (node.scrollWidth <= node.clientWidth + 1) continue;
     const overflow = getComputedStyle(node).overflowX;
     if (overflow !== "auto" && overflow !== "scroll") continue;

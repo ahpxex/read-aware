@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { createLogger } from "@/platform/logger";
+import { onAppEvent } from "@/platform/app-events";
 import { isMobileOS, isTauri } from "@/platform/environment";
 import { userDomain } from "@/domain";
 import { listLibraryBooks } from "@/features/library/lib/library-db";
@@ -132,17 +133,31 @@ export function useContextBundles() {
     const parent = lifetime.current;
     const signal = parent ? AbortSignal.any([parent.signal, controller.signal]) : controller.signal;
     setHistory({ status: "loading" });
+    // Changes just synced are still being applied: the store answers once they
+    // are, which it announces, possibly before its refusal has arrived here.
+    let applied = false;
+    let waiting = false;
+    const readAgain = () => setRevision((value) => value + 1);
+    const stop = onAppEvent("projections-invalidated", () => {
+      applied = true;
+      if (waiting) readAgain();
+    });
     void contextBundleSettingsHost.history({ ...selector, limit: HISTORY_LIMIT }, signal).then(
       (page) => {
         if (!signal.aborted) setHistory({ status: "ready", page, loadingMore: false });
       },
       (error) => {
         if (signal.aborted) return;
-        log.error("Loading context bundle history failed", error);
+        if (errorCode(error) === "memory/conflict") {
+          log.warn("Context bundle history is not readable yet", error);
+          if (applied) return readAgain();
+          waiting = true;
+        } else log.error("Loading context bundle history failed", error);
         setHistory({ status: "failed", error });
       },
     );
     return () => {
+      stop();
       controller.abort();
     };
     // The selector's identity is its serialized form; revision forces a reload after publication.

@@ -5,9 +5,11 @@
  * (`library_load`, `ai_chat_list`, `context_bundle_history`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
 import type { ContextBundleHistoryQuery } from "@read-aware/core";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { emitAppEvent } from "@/platform/app-events";
 import { ContextBundlesGroup } from "./ContextBundlesGroup";
 
 let app: AppDom;
@@ -68,5 +70,18 @@ test("a library that is really empty says to import a book", async () => {
   await chooseRecipe("Book memory");
 
   expect(await app.screen.findByText("Import a book or start a conversation first.")).toBeDefined();
+  expect(app.screen.queryByRole("alert")).toBeNull();
+});
+
+test("versions asked for while synced changes are being applied show once they are, without a retry", async () => {
+  app.native.answer("library_load", [book]);
+  app.native.answer("ai_chat_list", []);
+  app.native.fail("context_bundle_history", "memory/conflict", "Context history is awaiting projection replay");
+  await app.render(<ContextBundlesGroup />);
+  await app.screen.findByRole("alert");
+
+  emptyHistory();
+  await act(async () => emitAppEvent("projections-invalidated", { source: "remote" }));
+  await app.screen.findByText("No versions yet.");
   expect(app.screen.queryByRole("alert")).toBeNull();
 });

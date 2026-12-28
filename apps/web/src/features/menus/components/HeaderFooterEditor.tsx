@@ -116,9 +116,15 @@ export function HeaderFooterEditor() {
       role="list"
       aria-label={t(`menus.headerFooter.positions.${position}`)}
       className={cn(
-        "flex min-h-7 min-w-0 flex-1 flex-wrap items-center gap-1 rounded-control px-1 py-0.5",
+        "flex min-h-7 flex-1 flex-wrap items-center gap-1 rounded-control px-1 py-0.5",
+        // Thirds of a phone's width cut the names short: there a position is as
+        // wide as the longest name it holds, one to a line, and the empty ones
+        // share what is left.
+        "max-sm:flex-col max-sm:flex-nowrap max-sm:justify-center",
+        settings.slots[position].length > 0 ? "min-w-0 max-sm:basis-auto" : "min-w-8",
+        align === "start" && "max-sm:items-start",
         align === "center" && "justify-center",
-        align === "end" && "justify-end",
+        align === "end" && "justify-end max-sm:items-end",
         settings.slots[position].length === 0 && "border border-dashed border-border",
         zoneHighlighted(position) && "bg-fg/5",
       )}

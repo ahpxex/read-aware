@@ -16,6 +16,8 @@ const MENU_CAP = 240;
 const TITLE_MENU_CAP = 400;
 /** A title's listbox is as wide as its options, between this and the room beside it. */
 const TITLE_MENU_MIN_WIDTH = 208;
+/** A title's listbox ends where its page's text does: the page margin the title itself starts at. */
+const TITLE_MENU_MARGIN = 24;
 /** The listbox never shrinks below this, even with less room on both sides. */
 const MENU_MIN_HEIGHT = 96;
 
@@ -25,7 +27,7 @@ type MenuPosition = {
   fontFamily: string;
   left: number;
   width: number;
-  /** From the trigger's left edge to the end of the window. */
+  /** The widest a title's listbox may get: from the title to the margin at the end of the window. */
   room: number;
   maxHeight: number;
   placeBelow: boolean;
@@ -174,7 +176,7 @@ export function Select({
     setPosition({
       left: rect.left,
       width: rect.width,
-      room: viewport.right - MENU_GAP - rect.left,
+      room: viewport.right - TITLE_MENU_MARGIN - rect.left,
       maxHeight,
       placeBelow,
       offset,

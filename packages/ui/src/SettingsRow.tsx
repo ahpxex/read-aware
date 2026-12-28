@@ -33,7 +33,9 @@ export function SettingsRow({ title, description, control, detail, borderless, c
         className,
       )}
     >
-      <div className="min-w-0 flex-1 basis-52">
+      {/* A description needs a line's width before it is worth sharing one; a lone
+          title takes little, but never less than its longest word. */}
+      <div className={cn("flex-1", description ? "min-w-0 basis-52" : "min-w-min basis-24")}>
         <p className="font-sans text-sm font-medium text-fg">{title}</p>
         {description && <p className="mt-0.5 font-sans text-[13px] leading-5 text-fg-muted">{description}</p>}
       </div>

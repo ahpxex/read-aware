@@ -109,14 +109,14 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       onClick={onClick}
       className={cn(
         "flex w-full min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg disabled:opacity-40",
-        actions ? "flex-1 pr-1" : "pr-2",
+        actions ? "flex-1 pr-3" : "pr-2",
         wrap,
       )}
     >
       {content}
     </button>
   ) : (
-    <div className={cn("flex w-full min-w-0 items-center gap-3 py-2.5 pl-2", actions ? "flex-1 pr-1" : "pr-2", wrap)}>
+    <div className={cn("flex w-full min-w-0 items-center gap-3 py-2.5 pl-2", actions ? "flex-1 pr-3" : "pr-2", wrap)}>
       {content}
     </div>
   );

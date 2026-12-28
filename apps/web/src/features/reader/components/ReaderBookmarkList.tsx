@@ -94,8 +94,9 @@ export function BookmarkRow({
       </button>
       <DropdownMenu
         // Like the notes' delete control: on the date line's right end, shown
-        // on hover or focus for a mouse and always for touch.
-        className="absolute right-1 bottom-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+        // on hover or focus for a mouse and always for touch. An open menu
+        // stays whole when the pointer leaves the row for it: it lies over the next.
+        className="absolute right-1 bottom-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
         triggerLabel={t("bookmarkActions", { name: bookmark.name })}
         align="right"
         trigger={

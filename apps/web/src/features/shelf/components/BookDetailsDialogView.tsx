@@ -371,7 +371,7 @@ export function BookDetailsPanel({
                     align="left"
                     triggerLabel={t("cover.change")}
                     className={cn(
-                      "absolute bottom-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+                      "absolute bottom-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100",
                       cover.busy && "opacity-100",
                     )}
                     trigger={

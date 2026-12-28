@@ -9,7 +9,7 @@
  * themselves.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type DeviceApp, expect } from "@ahpx/understudy";
+import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
 import type { MobileLaunchOptions } from "./mobile";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
 import { expectFingerSizedControls, expectOneRow, expectUnderlinedWords } from "./touch-targets";
@@ -42,6 +42,26 @@ export type Swipe = (from: Point, to: Point, options: { scale: number; ms?: numb
 /** Keys a phone does not have, and what only a computer has: windows, a pointer, a desktop. */
 const COMPUTER_WORDS =
   /\b(?:ctrl|cmd|esc|shortcuts?|keyboard|mouse|click|hover|drag|windows?|desktop|computer|tray|menu bar)\b|[⌘⌥⇧⌫⌦↵↑↓]/i;
+
+/** Where the first letter in an element stands, whatever room its box has before it. */
+function textStart(locator: Locator): Promise<number> {
+  return locator.evaluate((element) => {
+    if (element instanceof HTMLTextAreaElement)
+      return element.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(element).paddingLeft);
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    return words.getBoundingClientRect().left;
+  });
+}
+
+/** Over how many lines an element's words run. */
+function lineCount(locator: Locator): Promise<number> {
+  return locator.evaluate((element) => {
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    return new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;
+  });
+}
 
 /** Checks that nothing on the screen, scrolled out of sight or not, speaks of keys or of a computer. */
 async function expectNoComputerWords(app: DeviceApp, screen: string): Promise<void> {
@@ -262,17 +282,25 @@ export function phoneSuite(
       await expectFingerSizedControls(app, "the conversations");
       await expectNoComputerWords(app, "the conversations");
       // It drops from the title and stays within the screen, with no keyboard called up over it.
-      const [from, box] = [await title.boundingBox(), await list.boundingBox()];
       const width = await app.evaluate(() => window.innerWidth);
-      assert(Math.round(box!.x)).toBe(Math.round(from!.x));
-      assert(box!.y).toBeGreaterThanOrEqual(from!.y + from!.height);
-      assert(box!.x + box!.width).toBeLessThanOrEqual(width - from!.x + 1);
+      await expect(async () => {
+        // Asked again until it has finished growing into its place.
+        const [from, box] = [await title.boundingBox(), await list.boundingBox()];
+        assert(Math.round(box!.x)).toBe(Math.round(from!.x));
+        assert(box!.y).toBeGreaterThanOrEqual(from!.y + from!.height);
+        assert(box!.x + box!.width).toBeLessThanOrEqual(width - from!.x + 1);
+      }).toPass();
       await expect(list.getByRole("combobox")).not.toBeFocused();
 
       await listed("What Ivan believes").click();
       await expect(list).toHaveCount(0);
       await expect(title).toHaveText("What Ivan believes");
       await expect(app.getByText("Tell me: What Ivan believes")).toBeVisible();
+      // What is said, the title over it and the field under it start at one edge.
+      const edges = await Promise.all(
+        [title, app.getByText("Gladly."), app.getByRole("textbox", { name: "Message" })].map(textStart),
+      );
+      assert(Math.max(...edges) - Math.min(...edges)).toBeLessThanOrEqual(1);
 
       await title.click();
       await list.getByRole("combobox", { name: "Search conversations" }).fill("fowler");
@@ -332,6 +360,9 @@ export function phoneSuite(
       await button("Select books").click();
       await coverOf(app, BOOKS.berger.title).click();
       await expect(app.getByText("1 selected", { exact: true })).toBeVisible();
+      for (const words of ["1 selected", "Select all", "Done"])
+        assert({ words, lines: await lineCount(app.getByText(words, { exact: true })) }).toEqual({ words, lines: 1 });
+      await expectFingerSizedControls(app, "the bar for selected books");
       await expect(navigation).not.toBeInViewport();
       await button("Done").click();
       await expect(navigation).toBeInViewport();
@@ -537,6 +568,16 @@ export function phoneSuite(
         if (section === "Reading" || section === "Appearance") {
           await expectUnderlinedWords(app, `Settings, ${section}`);
         }
+        if (section === "About") {
+          // The version stands beside its name, as there is room for both.
+          const middles = await Promise.all(
+            [settings.getByText("Version", { exact: true }), settings.getByText(/^\d+\.\d+\.\d+/)].map(async (text) => {
+              const box = await text.boundingBox();
+              return box!.y + box!.height / 2;
+            }),
+          );
+          assert(Math.abs(middles[0] - middles[1])).toBeLessThanOrEqual(2);
+        }
         await closeSettings(app);
       }
     });
@@ -664,6 +705,10 @@ export function phoneSuite(
       await title.click();
       await expect(app.getByRole("group", { name: "Books" }).getByRole("option")).toHaveCount(1);
       await expectFingerSizedControls(app, "what the notes page can show");
+      // The list keeps the page's margin on its far side too, however long a book's title is.
+      const [from, list] = [await title.boundingBox(), await app.getByRole("listbox").boundingBox()];
+      const width = await app.evaluate(() => window.innerWidth);
+      assert(list!.x + list!.width).toBeLessThanOrEqual(width - from!.x + 1);
       await app.getByRole("option", { name: /^Notes/ }).click();
       await expect(mark).toHaveCount(0);
       await choose(/^Highlights/);

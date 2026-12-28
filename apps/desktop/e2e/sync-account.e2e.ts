@@ -417,7 +417,9 @@ describe("three devices on one account, apart for a while", () => {
     // chapter, and stays where the reader is.
     const offer = first.getByRole("group", { name: "Reading position from another device" });
     await expect(offer).toBeVisible({ timeout: 60_000 });
-    await expect(offer).toContainText(/Another device left off in Chapter 3\s*Bad Smells in Code/);
+    // It names the last section begun on that page, as the header does: a page
+    // that opens the chapter may hold the start of its first section too.
+    await expect(offer).toContainText(/Another device left off in (Chapter 3\s*Bad Smells in Code|Mysterious Name)/);
     await expect(bookPage(first).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
 
     await offer.getByRole("button", { name: "Go there", exact: true }).click();

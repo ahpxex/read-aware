@@ -156,6 +156,25 @@ bun run test:runtime reader-view --only=highlight  # 名称里含这个词的测
 
 页面上方的控件（目录、外观、更多、注释卡、图片查看器）不依赖引擎的布局，用组件或集成测试；例子见 `ReaderShellOverlay.controls.integration.test.tsx`。
 
+## 阅读排版：任何书、任何设置、任何窗口
+
+阅读器的排版是一组规则（行长、页边距、标题贴近正文、中文和字母文字各自的行距与断行），不是某一页的样子，所以用 fast-check 随机生成输入，检查规则在每一页上都成立。两层共用 `apps/web/tests/helpers/reader-typography-arbitrary.ts` 生成的设置、窗口和文字（拉丁、西里尔、希腊、中文、日文、韩文、阿拉伯文、泰文）：
+
+- `src/features/settings/lib/reader-typography.property.test.ts` 检查计算本身，不需要浏览器：每行的字数不随字号和窗口变；页边距选得越窄，行不会越短；双页的左、中、右留白相等；从预设切到精确数值时页面不动；一页不会同时被当作中文和字母文字；字体名不会改变别的样式。默认每条 1000 个输入。
+- 运行时套件 `typography-fuzz`（`tests/runtime/reader-typography-fuzz.ts`）在真实浏览器里排随机的书页：随机的标题、段落、引文、列表、图、代码，加上出版社样式表里常见的写法（固定页宽、改根字号、强制行高、标题没有间距等），经真实的分页器排好后量出来：正文的字号和行长、文字与页眉页脚对齐、没有东西伸出栏外、段落拆页时两边至少两行、标题离自己的正文比离上文近、图注贴着图。默认 80 页，外加 300 个古怪的字体名。
+
+跑得更久，或重现一次失败（在 `apps/web` 里）：
+
+```sh
+TYPOGRAPHY_CASES=100000 bun test src/features/settings/lib/reader-typography.property.test.ts
+TYPOGRAPHY_SEED=7 bun test src/features/settings/lib/reader-typography.property.test.ts
+bun run test:runtime typography-fuzz --cases=2000 --seed=7
+```
+
+失败时打印种子和收缩后的最小输入：在根因处修复，再把它写成 `reader-css.test.ts` 或 `custom-typography` 套件里的固定用例。`reader-typography` workflow 每晚用新种子跑得更久。
+
+两条规则有写明的例外：恰好三行的段落，浏览器会拆成两行和一行；「标题不单独留在页尾」只在浏览器自己做得到时检查。Chrome 做得到，macOS 和 iOS 用的 WebKit 在标题后面是多行段落时做不到，标题偶尔会落在页尾。所以这个套件通过不代表 WebKit 里没有这种情况。
+
 ## 桌面命令：真实的 IPC 和库，没有窗口
 
 `apps/desktop/src-tauri/src/test_shell.rs` 的 `Shell` 在 Tauri 的 mock runtime 上启动桌面壳：同样的 managed state，数据目录是测试自己的临时目录，库由 `init_db` 打开。命令经 Tauri 自己的 IPC 调用，所以测试看到的就是 webview 看到的：参数名、请求头、原始字节，失败是 `{ code, message }`。它不打开窗口、系统对话框，也不碰用户的目录。

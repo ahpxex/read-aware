@@ -1,0 +1,41 @@
+# The reader's typography on random books, settings and windows, nightly
+# (docs/development/testing.md, 「阅读排版」).
+#
+# ci.yml runs the same tests on every change with a small budget; what they find
+# grows with time, so every night they run far longer with new seeds. A failure
+# prints its seed and its smallest page, which becomes a fixed test.
+name: reader-typography
+
+on:
+  schedule:
+    - cron: "19 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reader-typography-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  random:
+    name: random pages (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No bun-version: setup-bun reads packageManager from package.json.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - name: The rules as arithmetic
+        working-directory: apps/web
+        env:
+          TYPOGRAPHY_CASES: "10000"
+        run: bun test --timeout=1200000 ./src/features/settings/lib/reader-typography.property.test.ts
+      - name: The rules on pages set by headless Chrome
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: bun run test:runtime typography-fuzz --cases=3000

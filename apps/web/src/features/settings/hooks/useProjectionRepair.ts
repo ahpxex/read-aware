@@ -14,6 +14,6 @@ export function useProjectionRepair() {
     state,
     close: projectionRepair.close,
     confirm: projectionRepair.confirm,
-    open: () => projectionRepair.open({ action: "repair" }),
+    open: projectionRepair.start,
   };
 }

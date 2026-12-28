@@ -41,6 +41,21 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
     await act(async () => {
       root.render(<ProjectionRepair />);
     });
+    const button = (name: string) =>
+      Array.from(document.querySelectorAll("button")).find((candidate) => candidate.textContent === name)!;
+    // The reader's own press opens the same report, and leaving it changes nothing.
+    await act(async () => {
+      button("Check").click();
+      await Bun.sleep(0);
+    });
+    expect(document.body.textContent).toContain("doesn't match the history of your changes");
+    await act(async () => {
+      button("Done").click();
+      await Bun.sleep(0);
+    });
+    expect(writes).toBe(0);
+    expect(button("Check").disabled).toBe(false);
+
     const caller = new AbortController();
     let request!: Promise<unknown>;
     await act(async () => {
@@ -49,7 +64,7 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
     });
     expect(writes).toBe(0);
     expect(document.body.textContent).toContain("doesn't match the history of your changes");
-    const confirm = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Repair")!;
+    const confirm = button("Repair");
     expect(confirm).toBeDefined();
     await act(async () => {
       confirm.click();

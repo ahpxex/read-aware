@@ -33,6 +33,8 @@ export class ProjectionRepairController {
     this.state = state ? stampEventCause(state, origin) : null;
     for (const listener of this.listeners) listener();
   }
+  /** The reader pressed the control: a new action of theirs, not a request that brings its cause. */
+  start = () => this.open(stampEventCause({ action: "repair" as const }, causalActor("user")));
   open = (_request: { action: "repair" }, signal?: AbortSignal) => {
     if (this.state) throw new AppError("ui/unavailable", "Projection repair controls are already active");
     signal?.throwIfAborted();

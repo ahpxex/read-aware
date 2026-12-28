@@ -4,6 +4,7 @@
  *   bun run test:runtime            # from apps/web
  *   bun run test:runtime reader-view zoom          # those suites alone
  *   bun run test:runtime reader-view --only=note   # reader view tests whose name contains it
+ *   bun run test:runtime typography-fuzz --cases=2000 --seed=7   # random pages, longer or again
  *   CHROME_PATH=/path/to/chrome bun run test:runtime
  *
  * Starts the web dev server on a free port, opens tests/runtime/index.html in a fresh
@@ -83,10 +84,12 @@ async function main(): Promise<number> {
     await devtools.send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
     await serveChromeInput(devtools, sessionId);
     const page = new URL("tests/runtime/index.html", origin);
-    const only = process.argv.find((argument) => argument.startsWith("--only="))?.slice("--only=".length);
     const suites = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
     if (suites.length > 0) page.searchParams.set("suite", suites.join(","));
-    if (only) page.searchParams.set("only", only);
+    for (const option of ["only", "cases", "seed"]) {
+      const value = process.argv.find((argument) => argument.startsWith(`--${option}=`))?.split("=", 2)[1];
+      if (value) page.searchParams.set(option, value);
+    }
     const opened = await devtools.send<{ errorText?: string }>("Page.navigate", { url: page.href }, sessionId);
     if (opened.errorText) throw new Error(`The test page did not open: ${opened.errorText}`);
 

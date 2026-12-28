@@ -34,6 +34,7 @@ import { runViewRegressions } from "./foliate-view-regressions";
 import { runVisibleRangeRegressions } from "./foliate-visible-range-regressions";
 import { runDocumentLayoutRegressions } from "./reader-document-layout-regressions";
 import { runCustomTypographyRegressions } from "./reader-custom-typography-regressions";
+import { runTypographyFuzz } from "./reader-typography-fuzz";
 import { runSectionCspRegressions } from "./reader-section-csp-regressions";
 import { runReaderViewRegressions } from "./reader-view-regressions";
 import { runEvalBookParityRegressions } from "./eval-book-parity-regressions";
@@ -62,7 +63,8 @@ function engine<T>(name: string): Promise<T> {
 }
 
 async function run(report: RuntimeReport): Promise<void> {
-  // `?suite=pdf,zoom` runs those suites alone; `?only=` narrows the reader view's tests by name.
+  // `?suite=pdf,zoom` runs those suites alone; `?only=` narrows the reader view's tests by name;
+  // `?cases=` and `?seed=` are the random typography suite's.
   const query = new URLSearchParams(location.search);
   if (!("__TAURI_INTERNALS__" in window))
     Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {}, configurable: true });
@@ -114,6 +116,10 @@ async function run(report: RuntimeReport): Promise<void> {
     ["scroll-chapter", () => runScrollChapterRegressions(view.View)],
     ["document-layout", () => runDocumentLayoutRegressions(view.View)],
     ["custom-typography", () => runCustomTypographyRegressions(paginator.Paginator)],
+    [
+      "typography-fuzz",
+      () => runTypographyFuzz(paginator.Paginator, { cases: query.get("cases"), seed: query.get("seed") }),
+    ],
     ["section-csp", () => runSectionCspRegressions(view.View)],
     ["fit", () => runFitRegressions(view.View)],
     ["open-layout", () => runOpenLayoutRegressions(view.View)],

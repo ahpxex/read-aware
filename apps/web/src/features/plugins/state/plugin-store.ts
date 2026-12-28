@@ -508,12 +508,6 @@ export function forgetPluginBookAccess(id: string, origin: DomainActor = "user")
 
 // ─── Placement (user-owned pinning; docs/plugins/plugin-system.md §7) ────────────────
 
-/**
- * Pin caps are a sanity rail, not a curation stance — the user arranges their
- * own bars, folding starts only past this count.
- */
-export const HEADER_PIN_LIMIT = 5;
-
 export type PluginPlacement = {
   shelfHeader: ContributionKey[];
   readerHeader: ContributionKey[];

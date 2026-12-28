@@ -34,7 +34,7 @@ import {
   pluginMenuId,
   resolveSurfaceLayout,
 } from "@/features/menus/state/menu-config";
-import { PluginHeaderItem } from "@/features/plugins/components/PluginHeaderCluster";
+import { PluginHeaderItem } from "@/features/plugins/components/PluginHeaderItem";
 import { openHeaderActionDialog } from "@/features/plugins/lib/open-header-action";
 import { resolvePluginText } from "@/i18n/plugin-text";
 import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";

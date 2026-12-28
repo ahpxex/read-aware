@@ -1,7 +1,7 @@
 import { useAtomValue } from "jotai";
 import { activeGlobalThreadAtom } from "@/features/ai/state/global-thread";
 import type { HeaderActionEntry } from "@/features/navigation/lib/header-actions";
-import { PluginHeaderItem } from "../components/PluginHeaderCluster";
+import { PluginHeaderItem } from "../components/PluginHeaderItem";
 import { headerActionsAtom } from "../state/plugin-store";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 import { contributionText } from "@/i18n/plugin-text";

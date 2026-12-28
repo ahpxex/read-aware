@@ -2002,8 +2002,8 @@
   {
     "type": "dependency",
     "from": "src/features/reader/components/ReaderShellOverlay.tsx",
-    "to": "src/features/plugins/components/PluginHeaderCluster.tsx",
-    "unresolvedTo": "@/features/plugins/components/PluginHeaderCluster",
+    "to": "src/features/plugins/components/PluginHeaderItem.tsx",
+    "unresolvedTo": "@/features/plugins/components/PluginHeaderItem",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

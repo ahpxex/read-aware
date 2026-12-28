@@ -43,7 +43,7 @@ export { remindersProvider } from "./runtime/reminders-provider";
 
 // The app header renders shelf contributions (buttons, page links, overflow
 // rows) on the user-arranged surfaces the menus feature resolves.
-export { PluginHeaderItem } from "./components/PluginHeaderCluster";
+export { PluginHeaderItem } from "./components/PluginHeaderItem";
 export { openHeaderActionDialog } from "./lib/open-header-action";
 export { renderPluginIcon } from "./lib/plugin-icons";
 export {

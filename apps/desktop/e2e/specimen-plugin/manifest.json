@@ -1,0 +1,27 @@
+{
+  "id": "view-specimens",
+  "name": "View Specimens",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.7.0",
+  "description": "Every kind of view a plugin can show, for the desktop end-to-end tests.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "library:read"
+  ],
+  "requires": {
+    "domains": {
+      "library": "^1.0.0"
+    },
+    "contributions": {
+      "headerActions": "^1.0.0"
+    },
+    "services": {
+      "ui": "^1.2.0"
+    },
+    "schemas": {
+      "views": "^1.15.0"
+    }
+  }
+}

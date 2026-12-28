@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { appearanceChoice, chooseAppearance, closeAppearance, openAppearance, setBookOnly } from "./appearance";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
 import { launchReadAware } from "./readaware";
 import {
@@ -19,15 +20,6 @@ import {
 /** The top bar's position slider; its value text reads "page / pages · percent". */
 function positionSlider(app: App) {
   return app.getByRole("slider", { name: "Reading position" });
-}
-
-/** Opens the reading appearance popover from the top bar. */
-async function openAppearance(app: App) {
-  await showReaderControls(app);
-  await app.getByRole("button", { name: "Reading appearance" }).click();
-  const mode = app.getByRole("group", { name: "Reading Mode" });
-  await expect(mode).toBeVisible();
-  return mode;
 }
 
 /**
@@ -237,13 +229,13 @@ describe("the reader's tools", () => {
     // The reader engine's layout, which the appearance setting drives.
     const engine = app.locator("foliate-paginator");
     await expect(engine).not.toHaveAttribute("flow", "scrolled");
-    let mode = await openAppearance(app);
-    await app.getByRole("group", { name: "Apply to" }).getByRole("button", { name: "This book" }).click();
-    await mode.getByRole("button", { name: "Scroll" }).click();
+    await openAppearance(app, "Advanced typography");
+    await setBookOnly(app, true);
+    await openAppearance(app, "Page");
+    await appearanceChoice(app, "Reading Mode", "Scroll").click();
     // Escape at once, while the book re-opens in the new layout, still closes
     // the popover, and without an error.
-    await app.keyboard.press("Escape");
-    await expect(mode).toHaveCount(0);
+    await closeAppearance(app);
     await expect(app.getByText("Something went wrong", { exact: false })).toHaveCount(0);
     await expect(engine).toHaveAttribute("flow", "scrolled");
 
@@ -272,10 +264,9 @@ describe("the reader's tools", () => {
     await leaveReader(app);
     await openBook(app, BOOKS.refactoring.title);
     await expect(engine).not.toHaveAttribute("flow", "scrolled");
-    mode = await openAppearance(app);
-    await expect(mode.getByRole("button", { name: "Two Pages" })).toHaveAttribute("aria-pressed", "true");
-    await app.keyboard.press("Escape");
-    await expect(mode).toHaveCount(0);
+    await openAppearance(app, "Page");
+    await expect(appearanceChoice(app, "Reading Mode", "Two Pages")).toHaveAttribute("aria-pressed", "true");
+    await closeAppearance(app);
   });
 
   test("a scrolled book has no header and footer until asked for, then fades out at them, and no line stays faded", async () => {
@@ -284,21 +275,19 @@ describe("the reader's tools", () => {
     await app.keyboard.press("Escape");
     await expect(settings).toHaveCount(0);
     await expect(app.getByLabel("Header", { exact: true })).toHaveCount(1);
-    let mode = await openAppearance(app);
+    await openAppearance(app, "Page");
     const strips = app.getByRole("switch", { name: "Header and footer in scroll mode" });
     await expect(strips).toHaveCount(0);
-    await mode.getByRole("button", { name: "Scroll" }).click();
+    await chooseAppearance(app, "Reading Mode", "Scroll");
     await expect(strips).toHaveAttribute("aria-checked", "false");
-    await app.keyboard.press("Escape");
-    await expect(mode).toHaveCount(0);
+    await closeAppearance(app);
     await expect(app.locator("foliate-paginator")).toHaveAttribute("flow", "scrolled");
     await expectTextToTheEdges(app);
 
-    mode = await openAppearance(app);
+    await openAppearance(app, "Page");
     await strips.click();
     await expect(strips).toHaveAttribute("aria-checked", "true");
-    await app.keyboard.press("Escape");
-    await expect(mode).toHaveCount(0);
+    await closeAppearance(app);
     await expectSoftPageEdges(app);
   });
 });

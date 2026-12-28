@@ -385,14 +385,30 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await expect(bookPage(app).getByRole("heading", { name: /^Chapter 3\s*Bad Smells in Code$/ })).toBeInViewport();
         await sheet("Reading appearance");
         await expectFingerSizedControls(app, "the reader's appearance");
-        for (const part of ["Font", "More layout settings"]) {
-          await button(part, "starts").click();
-          await lookThrough(`the reader's appearance, ${part}`);
+        const tab = (name: string) => app.getByRole("tab", { name: say(name) });
+        for (const name of ["Layout", "Page"]) {
+          await tab(name).click();
+          await lookThrough(`the reader's appearance, ${name}`);
+          await expectFingerSizedControls(app, `the reader's appearance, ${name}`);
+        }
+        for (const [name, page] of [
+          [
+            "Text",
+            app
+              .getByRole("button")
+              .filter({ hasText: new RegExp(say("Change font").source.replace("^", "")) })
+              .first(),
+          ],
+          ["Layout", button("Advanced typography")],
+        ] as const) {
+          await tab(name).click();
+          await page.click();
+          await lookThrough(`the reader's appearance, a page of ${name}`);
           // The way back in its head, before the toolbar's button of the same name.
           await button("Reading appearance").click();
         }
         await app.keyboard.press("Escape");
-        await expect(button("Font", "starts")).toHaveCount(0);
+        await expect(tab("Text")).toHaveCount(0);
         await selectPassage(app, DILEMMA, MARKED[languages.indexOf(language)]!);
         await look("the menu of a selection");
         await button("Add a note").click();

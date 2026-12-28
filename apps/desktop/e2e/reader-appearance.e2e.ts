@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
-import { BOOKS, bookPage, goToChapter3, leaveReader, openBook, showReaderControls } from "./ui";
+import {
+  appearanceChoice as choice,
+  chooseAppearance as choose,
+  closeAppearance,
+  openAppearance,
+  setBookOnly,
+} from "./appearance";
+import { BOOKS, bookPage, goToChapter3, leaveReader, openBook } from "./ui";
 
 /**
  * What each reading appearance control does to the page itself, not to its own
@@ -53,63 +60,31 @@ function pageColors(app: App) {
 
 const brightness = (channels: number[]) => channels.reduce((sum, channel) => sum + channel, 0) / channels.length;
 
-/** Presses one end of a stepper (text size, font weight) until it stands at the step asked for. */
-async function stepTo(app: App, group: string, button: string, value: string): Promise<void> {
-  const stepper = app.getByRole("group", { name: group, exact: true });
-  const reached = stepper.getByText(value, { exact: true });
-  for (let presses = 0; presses < 8 && (await reached.count()) === 0; presses += 1) {
-    await stepper.getByRole("button", { name: button, exact: true }).click();
-  }
-  await expect(reached).toBeVisible();
-}
-
-/** Opens the reading appearance popover, unless it is open already. */
-async function openAppearance(app: App): Promise<void> {
-  const mode = app.getByRole("group", { name: "Reading Mode" });
-  if ((await mode.count()) > 0) return;
-  await showReaderControls(app);
-  await app.getByRole("button", { name: "Reading appearance" }).click();
-  await expect(mode).toBeVisible();
-}
-
-async function closeAppearance(app: App): Promise<void> {
-  await app.keyboard.press("Escape");
-  await expect(app.getByRole("group", { name: "Reading Mode" })).toHaveCount(0);
-}
-
-const choice = (app: App, group: string, option: string) =>
-  app.getByRole("group", { name: group, exact: true }).getByRole("button", { name: option, exact: true });
-
-async function choose(app: App, group: string, option: string): Promise<void> {
-  await choice(app, group, option).click();
-  await expect(choice(app, group, option)).toHaveAttribute("aria-pressed", "true");
-}
-
-async function choosePageColor(app: App, name: string): Promise<void> {
-  const picker = app.getByRole("combobox", { name: "Page Color" });
-  await picker.click();
-  await app.getByRole("option", { name, exact: true }).click();
-  await expect(picker).toContainText(name);
-}
-
 describe("reading appearance", () => {
   let app: LaunchedApp;
   beforeAll(async () => {
     app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] });
     await openBook(app, BOOKS.refactoring.title);
     await goToChapter3(app);
-    await openAppearance(app);
-    // One column, so the page margins alone decide how wide a line is.
+    await openAppearance(app, "Page");
+    // One column, so the text width alone decides how wide a line is.
     await choose(app, "Reading Mode", "Single Page");
   });
   afterAll(() => app?.close());
 
   test("each typography choice changes the paragraph it names", async () => {
-    await stepTo(app, "Font Size", "Larger text", "Medium");
+    await openAppearance(app, "Text");
+    await choose(app, "Font Size", "Medium");
     const medium = (await paragraphStyle(app)).fontSize;
-    await stepTo(app, "Font Size", "Larger text", "Large");
+    await choose(app, "Font Size", "Large");
     await expect(async () => assert((await paragraphStyle(app)).fontSize).toBeGreaterThan(medium)).toPass();
 
+    await choose(app, "Font Weight", "Bold");
+    await expectParagraph(app, { fontWeight: "700" });
+    await choose(app, "Font Weight", "Regular");
+    await expectParagraph(app, { fontWeight: "400" });
+
+    await openAppearance(app, "Layout");
     await choose(app, "Line Spacing", "Compact");
     // The book is in English: text in an alphabet is set closer than Chinese.
     await expectParagraph(app, { lineHeight: 1.4 });
@@ -131,32 +106,33 @@ describe("reading appearance", () => {
     await expectParagraph(app, { align: "justify" });
     await choose(app, "Text Alignment", "Left");
     await expectParagraph(app, { align: "start" });
-
-    await stepTo(app, "Font Weight", "Bolder text", "Bold");
-    await expectParagraph(app, { fontWeight: "700" });
-    await stepTo(app, "Font Weight", "Lighter text", "Regular");
-    await expectParagraph(app, { fontWeight: "400" });
   });
 
-  test("narrower page margins make the lines longer, and wide ones bring them back", async () => {
-    await expect(choice(app, "Page margins", "Wide")).toHaveAttribute("aria-pressed", "true");
-    const { width: wide, fontSize } = await paragraphStyle(app);
+  test("a wider text makes the lines longer, up to the whole window, and the narrow one brings them back", async () => {
+    await openAppearance(app, "Page");
+    await expect(choice(app, "Text width", "Narrow")).toHaveAttribute("aria-pressed", "true");
+    const { width: narrow, fontSize } = await paragraphStyle(app);
     // The reading measure: 38 of the text's own size, however wide the window.
-    assert(Math.round(wide / fontSize)).toBe(38);
-    await choose(app, "Page margins", "Narrow");
-    await expect(async () => assert((await paragraphStyle(app)).width).toBeGreaterThan(wide + 40)).toPass();
-    await choose(app, "Page margins", "Wide");
-    await expectParagraph(app, { width: wide });
+    assert(Math.round(narrow / fontSize)).toBe(38);
+    let before = narrow;
+    for (const wider of ["Medium", "Wide", "Full"]) {
+      await choose(app, "Text width", wider);
+      await expect(async () => assert((await paragraphStyle(app)).width).toBeGreaterThan(before + 40)).toPass();
+      before = (await paragraphStyle(app)).width;
+    }
+    assert(before).toBeGreaterThan((await app.viewport()).width * 0.85);
+    await choose(app, "Text width", "Narrow");
+    await expectParagraph(app, { width: narrow });
   });
 
   test("the page color repaints the page and keeps its text readable", async () => {
-    await choosePageColor(app, "Dark");
+    await choose(app, "Page Color", "Dark");
     await expect(async () => {
       const { background, text } = await pageColors(app);
       assert(brightness(background)).toBeLessThan(70);
       assert(brightness(text)).toBeGreaterThan(160);
     }).toPass();
-    await choosePageColor(app, "Warm");
+    await choose(app, "Page Color", "Warm");
     await expect(async () => {
       const { background, text } = await pageColors(app);
       assert(brightness(background)).toBeGreaterThan(200);
@@ -168,18 +144,16 @@ describe("reading appearance", () => {
 
   test("advanced typography sets the exact values it shows", async () => {
     const before = await paragraphStyle(app);
-    await app.getByRole("switch", { name: "Advanced typography" }).click();
+    await openAppearance(app, "Advanced typography");
     const size = app.getByRole("slider", { name: "Font Size" });
-    // Switching modes seeds the exact values from the presets: the text stays put.
+    // They start from the choices made by name.
     await expect(size).toHaveAttribute("aria-valuetext", `${before.fontSize} px`);
-    await expectParagraph(app, { fontSize: before.fontSize, lineHeight: before.lineHeight });
-    // The exact margin steps by a percent of the window on each side.
-    const { width } = await app.viewport();
-    assert(Math.abs((await paragraphStyle(app)).width - before.width)).toBeLessThanOrEqual(width / 50);
-
     await size.fill("23");
     await expect(size).toHaveAttribute("aria-valuetext", "23 px");
-    await expectParagraph(app, { fontSize: 23 });
+    await expectParagraph(app, { fontSize: 23, lineHeight: before.lineHeight });
+    // The exact width steps by a percent of the window on each side.
+    const { width } = await app.viewport();
+    assert(Math.abs((await paragraphStyle(app)).width - before.width)).toBeLessThanOrEqual(width / 50);
     await app.getByRole("slider", { name: "Line Spacing" }).fill("1.7");
     await expectParagraph(app, { fontSize: 23, lineHeight: 1.7 });
   });
@@ -192,23 +166,24 @@ describe("reading appearance", () => {
     await openBook(app, BOOKS.refactoring.title);
     await expectParagraph(app, chosen);
     assert(await pageColors(app)).toEqual(colors);
-    await openAppearance(app);
-    await expect(app.getByRole("switch", { name: "Advanced typography" })).toBeChecked();
+    await openAppearance(app, "Advanced typography");
     await expect(app.getByRole("slider", { name: "Font Size" })).toHaveAttribute("aria-valuetext", "23 px");
-    await expect(app.getByRole("combobox", { name: "Page Color" })).toContainText("Warm");
+    await openAppearance(app, "Page");
+    await expect(choice(app, "Page Color", "Warm")).toHaveAttribute("aria-pressed", "true");
     await expect(choice(app, "Reading Mode", "Single Page")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("a look given to one book leaves the others alone, and following all books again drops it", async () => {
-    await choose(app, "Apply to", "This book");
+    await openAppearance(app, "Advanced typography");
+    await setBookOnly(app, true);
     await app.getByRole("slider", { name: "Font Size" }).fill("31");
     await expectParagraph(app, { fontSize: 31 });
     await closeAppearance(app);
 
     await leaveReader(app);
     await openBook(app, BOOKS.berger.title);
-    await openAppearance(app);
-    await expect(choice(app, "Apply to", "All books")).toHaveAttribute("aria-pressed", "true");
+    await openAppearance(app, "Advanced typography");
+    await expect(app.getByRole("switch", { name: "Only this book" })).not.toBeChecked();
     await expect(app.getByRole("slider", { name: "Font Size" })).toHaveAttribute("aria-valuetext", "23 px");
     const bodySize = () =>
       bookPage(app)
@@ -220,8 +195,8 @@ describe("reading appearance", () => {
     await leaveReader(app);
     await openBook(app, BOOKS.refactoring.title);
     await expectParagraph(app, { fontSize: 31 });
-    await openAppearance(app);
-    await choose(app, "Apply to", "All books");
+    await openAppearance(app, "Advanced typography");
+    await setBookOnly(app, false);
     await expectParagraph(app, { fontSize: 23 });
   });
 });

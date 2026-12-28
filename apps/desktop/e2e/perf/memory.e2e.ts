@@ -4,6 +4,7 @@
  */
 import { describe, test } from "bun:test";
 import { expect, metric } from "@ahpx/understudy";
+import { openAppearance } from "../appearance";
 import { launchReadAware } from "../readaware";
 import { BOOKS, leaveReader, openBook, showReaderControls } from "../ui";
 import { settled, turnPages, visit } from "./actions";
@@ -30,8 +31,12 @@ describe("books opened and left again and again", () => {
       try {
         await settled(app);
         await openBook(app, PERF_BOOKS[name].title);
-        await showReaderControls(app);
-        await app.getByRole("button", { name: "Reading appearance" }).click();
+        if (name === "novel") await openAppearance(app, "Page");
+        else {
+          // A book of fixed pages has its few settings on one page.
+          await showReaderControls(app);
+          await app.getByRole("button", { name: "Reading appearance" }).click();
+        }
         const modes = app.getByRole("group", { name: "Reading Mode" });
         const mode = modes.getByRole("button", { name: scrolled ? "Scroll" : "Single Page" });
         await mode.click();

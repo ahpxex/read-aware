@@ -345,6 +345,12 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
         );
     }
 
+    /** One of several choices of one width, whose names stand in the middle of their shares of the row. */
+    const share = (control: Element | null) => {
+      const widths = [...(control?.parentElement?.children ?? [])].map((each) => each.getBoundingClientRect().width);
+      return !!control?.matches("button") && widths.length > 1 && Math.max(...widths) - Math.min(...widths) < 1;
+    };
+
     // What nearly lines up: words that start a few pixels off the edge most lines of the surface share.
     const surface = [...document.querySelectorAll("[role=dialog], dialog[open]")].filter(seen).at(-1) ?? document.body;
     const starts = words
@@ -371,7 +377,8 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
     for (const { line } of starts) tally.set(Math.round(line.left), (tally.get(Math.round(line.left)) ?? 0) + 1);
     const [edge, many] = [...tally].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
     if (many >= 2) {
-      for (const { text, line } of starts) {
+      for (const { element, text, line } of starts) {
+        if (share(element.closest("button"))) continue;
         const off = line.left - edge;
         if (Math.abs(off) > 1.5 && Math.abs(off) < 12)
           add("near-edge", text, `${round(off)}px off the edge at ${edge}`, line);
@@ -437,6 +444,7 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
     const far = sides.right - (edge - sides.left);
     for (const control of controls) {
       if (!surface.contains(control) || !control.textContent!.trim() || !control.matches("button")) continue;
+      if (share(control)) continue;
       const own = getComputedStyle(control);
       const drawn = Number.parseFloat(own.borderRightWidth) > 0 || own.backgroundColor !== "rgba(0, 0, 0, 0)";
       // The answers of a dialog over the page stand together at its foot, drawn and undrawn.

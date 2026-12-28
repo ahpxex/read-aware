@@ -10,6 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
+import { chooseAppearance, openAppearance } from "./appearance";
 import type { MobileLaunchOptions } from "./mobile";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
 import { expectFingerSizedControls, expectOneRow, expectUnderlinedWords } from "./touch-targets";
@@ -849,12 +850,9 @@ export function phoneSuite(
     test("a scrolled book has the whole screen, without the header and footer its pages have", async () => {
       await expect(app.getByLabel("Header", { exact: true })).toHaveCount(1);
       await expect(app.getByLabel("Footer", { exact: true })).toHaveCount(1);
-      await showReaderControls(app);
-      await app.getByRole("button", { name: "Reading appearance" }).click();
-      const scroll = app.getByRole("button", { name: "Scroll", exact: true });
-      await expect(scroll).toBeVisible();
+      await openAppearance(app, "Page");
       await expect(stripsInScroll()).toHaveCount(0);
-      await scroll.click();
+      await chooseAppearance(app, "Reading Mode", "Scroll");
       await expect(stripsInScroll()).toHaveAttribute("aria-checked", "false");
       await app.keyboard.press("Escape");
       await expect(stripsInScroll()).toHaveCount(0);
@@ -863,8 +861,7 @@ export function phoneSuite(
     });
 
     test("a scrolled book's header and footer, once asked for, step aside while it scrolls and leave their room to the text", async () => {
-      await showReaderControls(app);
-      await app.getByRole("button", { name: "Reading appearance" }).click();
+      await openAppearance(app, "Page");
       await stripsInScroll().click();
       await expect(stripsInScroll()).toHaveAttribute("aria-checked", "true");
       await app.keyboard.press("Escape");

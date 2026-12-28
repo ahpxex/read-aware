@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { appearanceChoice, chooseAppearance, closeAppearance, openAppearance } from "./appearance";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
@@ -166,16 +167,10 @@ describe("reading, annotating and coming back", () => {
     const paragraph = bookPage(app).getByText(/^“If it stinks, change it\.”/);
     const fontSize = () => paragraph.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     const before = await fontSize();
-    await showReaderControls(app);
-    await app.getByRole("button", { name: "Reading appearance" }).click();
-    const sizes = app.getByRole("group", { name: "Font Size" });
-    await expect(sizes.getByText("Medium", { exact: true })).toBeVisible();
-    await sizes.getByRole("button", { name: "Larger text" }).click();
-    await expect(sizes.getByText("Large", { exact: true })).toBeVisible();
-    await sizes.getByRole("button", { name: "Larger text" }).click();
-    await expect(sizes.getByText("XL", { exact: true })).toBeVisible();
-    await app.keyboard.press("Escape");
-    await expect(sizes).toHaveCount(0);
+    await openAppearance(app, "Text");
+    await expect(appearanceChoice(app, "Font Size", "Medium")).toHaveAttribute("aria-pressed", "true");
+    await chooseAppearance(app, "Font Size", "XL");
+    await closeAppearance(app);
     await expect(async () => assert(await fontSize()).toBeGreaterThan(before)).toPass();
   });
 

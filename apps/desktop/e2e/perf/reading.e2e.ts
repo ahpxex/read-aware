@@ -5,6 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, test } from "bun:test";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { openAppearance } from "../appearance";
 import { launchReadAware } from "../readaware";
 import { BOOKS, closeReaderPanel, openBook, leaveReader, showReaderControls } from "../ui";
 import { measureClosing, measureOpening, settled, turnPages, visit } from "./actions";
@@ -145,13 +146,13 @@ describe("the reader's tools over a long book", () => {
       await showReaderControls(app);
       await app.getByRole("button", { name: "Reading appearance" }).click();
       if (reflow) {
-        const advanced = app.getByRole("switch", { name: "Advanced typography" });
-        if (!(await advanced.isChecked())) await advanced.click();
+        await openAppearance(app, "Advanced typography");
         const size = app.getByRole("slider", { name: "Font Size" });
         const resized = [];
         for (const value of ["24", "18"]) resized.push(await app.measure(() => size.fill(value), { settle: 1_200 }));
         within(`text size of ${name}`, resized, reflow);
       }
+      if (reflow) await openAppearance(app, "Page");
       const modes = app.getByRole("group", { name: "Reading Mode" });
       const scroll = modes.getByRole("button", { name: "Scroll" });
       within(`scroll mode of ${name}`, await app.measure(() => scroll.click(), { settle: 1_500 }), scrolled);

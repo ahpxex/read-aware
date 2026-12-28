@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { chooseAppearance, setBookOnly } from "./appearance";
 import { FORMAT_BOOKS, writeFormatBooks } from "./format-fixtures";
 import { launchReadAware } from "./readaware";
 import { backToShelf, bookPage, coverOf, leaveReader, openBook, openReaderPanel, showReaderControls } from "./ui";
@@ -77,10 +78,9 @@ describe("books in other formats", () => {
     await openBook(app, FORMAT_BOOKS.pdf.title);
     await showReaderControls(app);
     await app.getByRole("button", { name: "Reading appearance" }).click();
-    await app.getByRole("group", { name: "Apply to" }).getByRole("button", { name: "This book" }).click();
-    await app.getByRole("combobox", { name: "Page Color" }).click();
-    await app.getByRole("option", { name: "Dark", exact: true }).click();
-    await app.getByRole("group", { name: "Reading Mode" }).getByRole("button", { name: "Scroll" }).click();
+    await setBookOnly(app, true);
+    await chooseAppearance(app, "Page Color", "Dark");
+    await chooseAppearance(app, "Reading Mode", "Scroll");
     await app.keyboard.press("Escape");
     // A PDF is laid out by the fixed-layout engine, which the setting drives too.
     await expect(app.locator("foliate-fxl")).toHaveAttribute("flow", "scrolled");

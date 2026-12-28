@@ -15,8 +15,8 @@ export type LiveTurn = Readonly<{
   /** Human-readable progress from the transport (e.g. "Thinking…"). */
   status: string | null;
   stop: (source: DomainActor) => void;
-  /** The view session that started it; another view reloads the transcript when it ends. */
-  owner: object | null;
+  /** The id of the question it answers. */
+  question: string;
 }>;
 
 /**
@@ -29,8 +29,12 @@ export type UnsavedTranscript = Readonly<{ messages: readonly ChatMessage[]; err
 export type ConversationTurnState = Readonly<{
   streaming: TurnStreaming;
   turn: LiveTurn | null;
-  /** Once the turn has ended: settles when what it committed is on disk. */
-  committed: Promise<void> | null;
+  /**
+   * What the conversation says while a turn holds it: up to its question
+   * while it runs, with its reply until that is saved. Every view shows this,
+   * whichever one sent the turn; null when the store has it all.
+   */
+  transcript: readonly ChatMessage[] | null;
   /** The transcript the last turn left unsaved, if its save failed. */
   unsaved: UnsavedTranscript | null;
 }>;
@@ -46,6 +50,7 @@ export type ConversationTurnState = Readonly<{
 export class LiveTurns {
   private states = new Map<string, ConversationTurnState>();
   private listeners = new Map<string, Set<() => void>>();
+  private left = new Map<string, readonly ChatMessage[]>();
 
   get(id: string): ConversationTurnState | undefined {
     return this.states.get(id);
@@ -65,11 +70,11 @@ export class LiveTurns {
     };
   }
 
-  start(id: string, turn: LiveTurn, source: DomainActor): LiveTurn {
+  start(id: string, turn: LiveTurn, source: DomainActor, transcript: readonly ChatMessage[]): LiveTurn {
     this.publish(id, {
       streaming: stampEventCause({ value: true, id }, source),
       turn,
-      committed: null,
+      transcript,
       unsaved: null,
     });
     return turn;
@@ -84,35 +89,61 @@ export class LiveTurns {
     return next;
   }
 
-  end(id: string, turn: LiveTurn, source: DomainActor, committed: Promise<void>): void {
+  /** The turn is over; `transcript` is on screen, its save still out. */
+  end(id: string, turn: LiveTurn, source: DomainActor, transcript: readonly ChatMessage[]): void {
     if (this.states.get(id)?.turn !== turn) return;
+    this.left.set(id, transcript);
     this.publish(id, {
       streaming: stampEventCause({ value: false, id }, source),
       turn: null,
-      committed,
+      transcript,
       unsaved: null,
     });
   }
 
-  /**
-   * The turn that ended with `committed` could not save `unsaved`; ignored
-   * once a newer turn has started.
-   */
-  keepUnsaved(id: string, committed: Promise<void>, unsaved: UnsavedTranscript): void {
-    const state = this.states.get(id);
-    if (!state || state.turn || state.committed !== committed) return;
-    this.publish(id, { ...state, unsaved });
+  /** The transcript the last turn left, saved or not: what the next one builds on when no view shows it. */
+  last(id: string): readonly ChatMessage[] | null {
+    return this.left.get(id) ?? null;
   }
 
-  /** A save of `unsaved` settled: `next` is what is still unsaved (null once on disk). */
-  settleUnsaved(id: string, unsaved: UnsavedTranscript, next: UnsavedTranscript | null): void {
+  /** The ended turn's save settled: its transcript is stored, or stays as `unsaved`. */
+  saved(id: string, unsaved: UnsavedTranscript | null): void {
     const state = this.states.get(id);
-    if (state?.unsaved !== unsaved) return;
-    this.publish(id, { ...state, unsaved: next });
+    if (state && !state.turn) this.publish(id, { ...state, transcript: null, unsaved });
+  }
+
+  /** What `id` shows in place of what the store holds, while there is something. */
+  held(id: string): readonly ChatMessage[] | null {
+    const state = this.states.get(id);
+    return state?.unsaved?.messages ?? state?.transcript ?? null;
+  }
+
+  /**
+   * Messages were deleted beside the chat: they leave what is held here too.
+   * Nothing is unsaved any more once the store has had all that is left, and
+   * an answer to a question that is gone has nowhere to go: its turn stops.
+   */
+  removeMessages(
+    id: string,
+    removed: ReadonlySet<string>,
+    source: DomainActor,
+    isStored: (messages: readonly ChatMessage[]) => boolean,
+  ): void {
+    const state = this.states.get(id);
+    if (!state) return;
+    const left = (messages: readonly ChatMessage[]) => messages.filter((message) => !removed.has(message.id));
+    const unsaved = state.unsaved && { ...state.unsaved, messages: left(state.unsaved.messages) };
+    this.publish(id, {
+      ...state,
+      transcript: state.transcript && left(state.transcript),
+      unsaved: unsaved && isStored(unsaved.messages) ? null : unsaved,
+    });
+    if (state.turn && removed.has(state.turn.question)) state.turn.stop(source);
   }
 
   /** The conversation was cleared: nothing it showed is waiting to be saved. */
   discardUnsaved(id: string): void {
+    this.left.delete(id);
     const state = this.states.get(id);
     if (state?.unsaved) this.publish(id, { ...state, unsaved: null });
   }

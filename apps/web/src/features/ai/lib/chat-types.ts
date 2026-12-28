@@ -218,6 +218,12 @@ export interface ChatMessage {
    */
   chapterHref?: string;
   /**
+   * The question an assistant message answers. Another device may have asked
+   * in this conversation meanwhile; the two stay together in the merged one.
+   * Absent on answers saved before it was recorded.
+   */
+  questionId?: string;
+  /**
    * The assistant turn as an ordered timeline (prose, thinking, tool calls).
    * `content` stays the plain-text reply — the projection older messages,
    * persistence consumers and the agent's own history read. Absent on user

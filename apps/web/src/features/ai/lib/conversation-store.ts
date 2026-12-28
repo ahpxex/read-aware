@@ -25,11 +25,13 @@ const log = createLogger("conversation-store");
  * (storage.rs migration v6) — one row per message, tombstoned clear.
  * This store is the ONE transcript writer: the chat surface saves through it,
  * and the agent runtime only reads (ConversationPort in @read-aware/agent).
- * Saves derive the conversation domain events by diffing against the
- * last-known persisted transcript: `aiConversation.started` on the empty →
- * non-empty transition, `aiMessage.appended` per committed message (origin
- * "user"/"agent" by role), `aiMessage.removed` per truncated one (without it,
- * replay would resurrect retried turns). `ai_chat_commit` appends and applies
+ * Saves derive the conversation domain events from the transcript and what the
+ * store was seen to hold: `aiConversation.started` on the empty → non-empty
+ * transition, `aiMessage.appended` per message never stored before (origin
+ * "user"/"agent" by role), `aiMessage.removed` per message the turn replaced
+ * (without it, replay would resurrect retried turns). What the store holds
+ * and the transcript does not is left alone: a sync merged it in, and the
+ * chat has not read it yet. specs/conversation has the rules. `ai_chat_commit` appends and applies
  * those events AND writes the presentation-only state — rendered `parts`, the
  * display `seq`, device-local error stubs — in ONE native transaction. It never
  * writes an event-owned column itself and never touches rows this webview
@@ -79,6 +81,8 @@ interface AiMessageRow {
   errorCode?: string;
   /** Where a book question was asked (store v80; absent on older ones). */
   chapterHref?: string;
+  /** The question an answer is to (store v85; absent on older ones). */
+  questionId?: string;
 }
 
 function rowToMessage(row: AiMessageRow): ChatMessage {
@@ -93,6 +97,7 @@ function rowToMessage(row: AiMessageRow): ChatMessage {
     error: row.error || undefined,
     errorCode: (row.error && row.errorCode) || undefined,
     ...(row.chapterHref ? { chapterHref: row.chapterHref } : {}),
+    ...(row.questionId ? { questionId: row.questionId } : {}),
   };
 }
 
@@ -109,6 +114,7 @@ function messageToRow(conversationId: string, message: ChatMessage, seq: number)
     error: message.error,
     errorCode: message.error ? message.errorCode : undefined,
     chapterHref: message.chapterHref,
+    questionId: message.questionId,
   };
 }
 
@@ -128,39 +134,84 @@ function presentationRows(conversationId: string, messages: ChatMessage[]) {
 
 const memoryStore = new Map<string, ChatMessage[]>();
 
-// ─── Event dual-write bookkeeping ────────────────────────────────────────────
+// ─── What this webview knows of a stored conversation ────────────────────────
 
-/** Ids of the event-covered (non-error) messages last seen persisted. */
-const knownEventIds = new Map<string, Set<string>>();
-
-/**
- * Counts this webview's writes to each conversation (saves and clears). A
- * read that a write overtook answers with what the store held before it, so
- * it must not become the baseline the next save is diffed against: that save
- * would append again what was already saved (and start the conversation a
- * second time).
- */
-const writeCounts = new Map<string, number>();
-
-/** The baseline after this webview wrote the conversation. */
-function wrote(conversationId: string, ids: Set<string>): void {
-  writeCounts.set(conversationId, (writeCounts.get(conversationId) ?? 0) + 1);
-  knownEventIds.set(conversationId, ids);
+/** Only messages that events describe: a failed turn's stub is not one. */
+type Ledger = {
+  /**
+   * Every message ever seen stored. Ids are never reused, so one of them that
+   * is not there any more was removed, here or on another device, and is
+   * never appended again by a chat that still shows it.
+   */
+  known: Set<string>;
+  /** What the last read or write found there; null before the first. */
+  stored: Set<string> | null;
+  /** Replaced on screen (a retry, an edit), and not removed by a save yet. */
+  replaced: Set<string>;
+  /** Deleted beside the chat: no save brings them back, failed turns included. */
+  deleted: Set<string>;
+  /** Counts the changes to the conversation; a read that one overtook is out of date. */
+  changes: number;
+  /** The write under way: they run one at a time, each on what the last one left. */
+  writing: Promise<unknown> | null;
+};
+const ledgers = new Map<string, Ledger>();
+function ledgerOf(conversationId: string): Ledger {
+  let ledger = ledgers.get(conversationId);
+  if (!ledger) {
+    ledger = { known: new Set(), stored: null, replaced: new Set(), deleted: new Set(), changes: 0, writing: null };
+    ledgers.set(conversationId, ledger);
+  }
+  return ledger;
 }
 
-const eventable = (messages: ChatMessage[]): ChatMessage[] => messages.filter((message) => !message.error);
+function found(ledger: Ledger, ids: Iterable<string>): void {
+  ledger.stored = new Set(ids);
+  for (const id of ledger.stored) ledger.known.add(id);
+}
+
+function inOrder<T>(ledger: Ledger, write: () => Promise<T>): Promise<T> {
+  const work = ledger.writing ? ledger.writing.then(write) : write();
+  // The next write runs whether or not this one was taken; its caller hears of the failure.
+  const settled = work.then(
+    () => {},
+    () => {},
+  );
+  ledger.writing = settled;
+  void settled.then(() => {
+    if (ledger.writing === settled) ledger.writing = null;
+  });
+  return work;
+}
+
+const eventable = <T extends { error?: string }>(messages: readonly T[]): T[] =>
+  messages.filter((message) => !message.error);
+const idsOf = (messages: readonly { id: string; error?: string }[]) => eventable(messages).map((message) => message.id);
+
+/** `messages` without what was deleted beside the chat. */
+export function withoutDeleted(conversationId: string, messages: readonly ChatMessage[]): ChatMessage[] {
+  const deleted = ledgers.get(conversationId)?.deleted;
+  return messages.filter((message) => !deleted?.has(message.id));
+}
 
 /**
- * Messages removed from a conversation by a write its own chat did not make
- * (a note's exchange deleted beside the page). A chat view still showing them
- * saves what it shows; without this, that save would append them again. Ids
- * are never reused, so the set only grows for the session.
+ * Whether there is nothing left to save of `messages`: the store has had every
+ * one, and what they took the place of has left it.
  */
-const retiredIds = new Map<string, Set<string>>();
-const withoutRetired = (conversationId: string, messages: ChatMessage[]): ChatMessage[] => {
-  const retired = retiredIds.get(conversationId);
-  return retired ? messages.filter((message) => !retired.has(message.id)) : messages;
-};
+export function isStored(conversationId: string, messages: readonly ChatMessage[]): boolean {
+  const ledger = ledgers.get(conversationId);
+  return !ledger?.replaced.size && messages.every((message) => !message.error && ledger?.known.has(message.id));
+}
+
+/** Something else changed the conversation in the store (a sync merge): a read under way reads again. */
+export function conversationChanged(conversationId: string): void {
+  ledgerOf(conversationId).changes++;
+}
+
+const toRemovedDraft = (conversationId: string, messageId: string): DomainEventDraft => ({
+  type: "aiMessage.removed",
+  payload: { messageId, conversationId },
+});
 
 function toAppendedDraft(conversationId: string, message: ChatMessage, seq: number): DomainEventDraft {
   return {
@@ -172,6 +223,7 @@ function toAppendedDraft(conversationId: string, message: ChatMessage, seq: numb
       seq,
       content: message.content,
       chapterHref: message.chapterHref || undefined,
+      questionId: message.questionId,
       attachments: message.attachments?.map((attachment) =>
         attachment.kind === "image"
           ? {
@@ -202,20 +254,19 @@ function toAppendedDraft(conversationId: string, message: ChatMessage, seq: numb
   };
 }
 
-/** Diff the new transcript against the last persisted one into event drafts. */
-async function conversationEventDrafts(conversationId: string, messages: ChatMessage[]): Promise<DomainEventDraft[]> {
-  let prev = knownEventIds.get(conversationId);
-  if (!prev) {
-    // First save without a prior load (defensive) — baseline from the store.
-    const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
-    prev = new Set(rows.filter((row) => !row.error).map((row) => row.id));
-    knownEventIds.set(conversationId, prev);
+/** The events that bring the store from what it is known to hold to `messages`. */
+async function conversationEventDrafts(
+  conversationId: string,
+  ledger: Ledger,
+  messages: ChatMessage[],
+): Promise<DomainEventDraft[]> {
+  if (!ledger.stored) {
+    // First save without a prior load (defensive).
+    found(ledger, idsOf(await invoke<AiMessageRow[]>("ai_chat_load", { conversationId })));
   }
   const next = eventable(messages);
-  const nextIds = new Set(next.map((message) => message.id));
   const drafts: DomainEventDraft[] = [];
-
-  if (prev.size === 0 && next.length > 0) {
+  if (!ledger.stored?.size && next.length > 0) {
     drafts.push({
       type: "aiConversation.started",
       payload: {
@@ -227,25 +278,23 @@ async function conversationEventDrafts(conversationId: string, messages: ChatMes
   }
   // Removals first: a retried turn's replacement reuses the removed message's
   // position, so the tombstone must precede the append in the applied order.
-  for (const id of prev) {
-    if (!nextIds.has(id)) {
-      drafts.push({ type: "aiMessage.removed", payload: { messageId: id, conversationId } });
-    }
-  }
-  for (const [seq, message] of next.entries()) {
-    if (!prev.has(message.id)) drafts.push(toAppendedDraft(conversationId, message, seq));
-  }
+  for (const id of ledger.replaced) if (ledger.known.has(id)) drafts.push(toRemovedDraft(conversationId, id));
+  for (const [seq, message] of next.entries())
+    if (!ledger.known.has(message.id)) drafts.push(toAppendedDraft(conversationId, message, seq));
   return drafts;
 }
 
 export async function loadConversation(conversationId: string): Promise<ChatMessage[]> {
   if (!isTauri()) return memoryStore.get(conversationId) ?? [];
-  const writes = writeCounts.get(conversationId) ?? 0;
-  const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
-  // A write that landed while this read was out is already the baseline.
-  if ((writeCounts.get(conversationId) ?? 0) === writes)
-    knownEventIds.set(conversationId, new Set(rows.filter((row) => !row.error).map((row) => row.id)));
-  return rows.map(rowToMessage);
+  const ledger = ledgerOf(conversationId);
+  // A change that landed while the read was out may be missing from it.
+  for (;;) {
+    const { changes } = ledger;
+    const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
+    if (ledger.changes !== changes) continue;
+    found(ledger, idsOf(rows));
+    return rows.map(rowToMessage);
+  }
 }
 
 /** 全量转录（agent 的 search_conversation 原话检索用）。 */
@@ -259,45 +308,65 @@ export async function loadAllConversations(): Promise<Record<string, ChatMessage
   return grouped;
 }
 
+/** Commit events and the presentation of the transcript they leave, in one transaction. */
+async function commitTranscript(conversationId: string, drafts: DomainEventDraft[], messages: ChatMessage[]) {
+  const { presentation, errorStubs } = presentationRows(conversationId, messages);
+  await commitDomainEventBatch(drafts, {
+    dispatch: (events) => invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
+  });
+  const ledger = ledgerOf(conversationId);
+  ledger.changes++;
+  found(ledger, idsOf(messages));
+}
+
+/**
+ * Save the transcript a turn left on screen. `replaced` are the messages it
+ * took out (the answer asked for again, an edited question): only those leave
+ * the store. A save the store refuses keeps them for the next one.
+ */
 export async function saveConversation(
   conversationId: string,
   messages: ChatMessage[],
   origin?: DomainActor,
+  replaced: readonly string[] = [],
 ): Promise<void> {
   const source = origin === undefined ? undefined : stampEventCause({}, causalActor(origin));
   if (!isTauri()) {
-    memoryStore.set(conversationId, withoutRetired(conversationId, messages));
+    memoryStore.set(conversationId, withoutDeleted(conversationId, messages));
     return;
   }
-  const captured = structuredClone(withoutRetired(conversationId, messages));
-  return runDomainWrite(async () => {
-    try {
-      // The events carry the conversation facts (role/seq/content/attachments);
-      // the presentation carries only what no event describes — exactly the
-      // columns DIFF_SPECS in storage/apply.rs excludes from the consistency
-      // check. Both land in one transaction or neither does.
-      const drafts = (await conversationEventDrafts(conversationId, captured)).map((draft) =>
-        source ? { ...draft, origin: actorFromEvent(source, actorOrigin(draft.origin ?? origin!)) } : draft,
-      );
-      const { presentation, errorStubs } = presentationRows(conversationId, captured);
-      await commitDomainEventBatch(drafts, {
-        dispatch: (events) =>
-          invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
-      });
-      wrote(conversationId, new Set(eventable(captured).map((m) => m.id)));
-    } catch (err) {
-      // Keep the live transcript, but do not report durable completion on failure.
-      log.error("persist failed", err);
-      throw err;
-    }
-  });
+  const captured = structuredClone(messages);
+  const ledger = ledgerOf(conversationId);
+  for (const id of replaced) ledger.replaced.add(id);
+  return runDomainWrite(() =>
+    inOrder(ledger, async () => {
+      try {
+        const next = withoutDeleted(conversationId, captured);
+        // The events carry the conversation facts (role/seq/content/attachments);
+        // the presentation carries only what no event describes — exactly the
+        // columns DIFF_SPECS in storage/apply.rs excludes from the consistency
+        // check. Both land in one transaction or neither does.
+        const drafts = (await conversationEventDrafts(conversationId, ledger, next)).map((draft) =>
+          source ? { ...draft, origin: actorFromEvent(source, actorOrigin(draft.origin ?? origin!)) } : draft,
+        );
+        const removing = [...ledger.replaced];
+        await commitTranscript(conversationId, drafts, next);
+        for (const id of removing) ledger.replaced.delete(id);
+      } catch (err) {
+        // Keep the live transcript, but do not report durable completion on failure.
+        log.error("persist failed", err);
+        throw err;
+      }
+    }),
+  );
 }
 
 /**
  * Remove messages from a conversation, as their own events, keeping the rest
- * as saved: a note's exchanges deleted from beside the page. The caller keeps
- * the conversation's turns out meanwhile (`conversationCommands.removeExchanges`).
- * Reads the transcript afresh, so what a sync merged in stays.
+ * as saved: a note's exchanges deleted from beside the page. Reads the
+ * transcript afresh, so what a sync merged in stays. A turn may be running
+ * meanwhile: what it shows and saves leaves the deleted messages out, and
+ * messages no save has stored yet are deleted all the same.
  */
 export async function removeConversationMessages(
   conversationId: string,
@@ -306,10 +375,13 @@ export async function removeConversationMessages(
 ): Promise<void> {
   const removed = new Set(messageIds);
   if (removed.size === 0) return;
-  const retired = retiredIds.get(conversationId) ?? new Set<string>();
+  const ledger = ledgerOf(conversationId);
+  const gone = () => {
+    for (const id of removed) ledger.deleted.add(id);
+    liveTurns.removeMessages(conversationId, removed, origin, (left) => isStored(conversationId, left));
+  };
   if (!isTauri()) {
-    for (const id of removed) retired.add(id);
-    retiredIds.set(conversationId, retired);
+    gone();
     const kept = (memoryStore.get(conversationId) ?? []).filter((message) => !removed.has(message.id));
     memoryStore.set(conversationId, kept);
     const marks = memoryMarks.get(conversationId);
@@ -320,22 +392,24 @@ export async function removeConversationMessages(
       );
     return;
   }
-  return runDomainWrite(async () => {
-    const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
-    const current = rows.map(rowToMessage);
-    knownEventIds.set(conversationId, new Set(eventable(current).map((message) => message.id)));
-    const kept = current.filter((message) => !removed.has(message.id));
-    if (kept.length === current.length) return;
-    const drafts = (await conversationEventDrafts(conversationId, kept)).map((draft) => ({ ...draft, origin }));
-    const { presentation, errorStubs } = presentationRows(conversationId, kept);
-    await commitDomainEventBatch(drafts, {
-      dispatch: (events) =>
-        invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
-    });
-    wrote(conversationId, new Set(eventable(kept).map((message) => message.id)));
-    for (const id of removed) retired.add(id);
-    retiredIds.set(conversationId, retired);
-  });
+  return runDomainWrite(() =>
+    inOrder(ledger, async () => {
+      const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
+      found(ledger, idsOf(rows));
+      const replaced = [...ledger.replaced];
+      const leaves = (id: string) => removed.has(id) || ledger.replaced.has(id);
+      const current = rows.map(rowToMessage);
+      const kept = current.filter((message) => !leaves(message.id));
+      if (kept.length < current.length) {
+        const drafts = idsOf(current)
+          .filter(leaves)
+          .map((id) => ({ ...toRemovedDraft(conversationId, id), origin }));
+        await commitTranscript(conversationId, drafts, kept);
+      }
+      for (const id of replaced) ledger.replaced.delete(id);
+      gone();
+    }),
+  );
 }
 
 export async function clearConversation(
@@ -352,8 +426,11 @@ export async function clearConversation(
     // tombstones in the same transaction. No second projection write can
     // overwrite the event timestamp or erase a subsequently appended turn.
     const draft: DomainEventDraft = { type: "aiConversation.cleared", payload: { conversationId }, origin };
-    await commitDomainEventBatch([draft], { signal });
-    wrote(conversationId, new Set());
+    const ledger = ledgerOf(conversationId);
+    await inOrder(ledger, () => commitDomainEventBatch([draft], { signal }));
+    ledger.changes++;
+    ledger.replaced.clear();
+    found(ledger, []);
   }
   // Whatever a turn left unsaved went with the conversation.
   liveTurns.discardUnsaved(conversationId);

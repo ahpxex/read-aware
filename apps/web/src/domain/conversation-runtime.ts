@@ -5,7 +5,12 @@ import { AppError, type ConversationSessionState, type ConversationTarget } from
 export class ConversationRuntime {
   private sessions = new Map<string, ConversationSessionState>();
   private flights = new Map<string, Set<{ abort(source: DomainActor): void; done: Promise<void> }>>();
-  private blocked = new Set<string>();
+  /** The clear or stop at work in a conversation. */
+  private controls = new Map<string, Promise<void>>();
+  /** How often a conversation was stopped or cleared. */
+  private halts = new Map<string, number>();
+  /** How many starts wait in a conversation (`whenFree`). */
+  private waits = new Map<string, number>();
   private listeners = new Set<(source: object) => void>();
   revision = 0;
   private source = stampEventCause({}, "system");
@@ -62,19 +67,35 @@ export class ConversationRuntime {
     };
   }
   canStart(id: string) {
-    return !this.blocked.has(id) && !this.flights.get(id)?.size;
+    return !this.controls.has(id) && !this.flights.get(id)?.size;
   }
   /**
-   * Settles once nothing is in flight in `id` any more: its turns and their
-   * saves have finished, however they ended. A flight that started meanwhile
-   * is waited for too.
+   * Runs `start` as soon as nothing is in flight in `id` and no clear or stop
+   * is at work: at once if that is now. Those that wait run in the order they
+   * came, each after what the one before it set off.
    */
-  async settled(id: string): Promise<void> {
-    for (let flights = this.flights.get(id); flights?.size; flights = this.flights.get(id))
-      await Promise.allSettled([...flights].map((flight) => flight.done));
+  async whenFree(id: string, start: () => void): Promise<void> {
+    if (this.canStart(id)) return start();
+    this.waits.set(id, (this.waits.get(id) ?? 0) + 1);
+    do {
+      const flights = [...(this.flights.get(id) ?? [])].map((flight) => flight.done);
+      await Promise.allSettled([...flights, this.controls.get(id)]);
+    } while (!this.canStart(id));
+    const left = this.waits.get(id)! - 1;
+    if (left) this.waits.set(id, left);
+    else this.waits.delete(id);
+    start();
+  }
+  /** Something waits to start in `id`. */
+  isWaited(id: string): boolean {
+    return this.waits.has(id);
+  }
+  /** Changes when `id` is stopped or cleared: what was waiting to start in it no longer applies. */
+  haltCount(id: string): number {
+    return this.halts.get(id) ?? 0;
   }
   isControlling(id: string) {
-    return this.blocked.has(id);
+    return this.controls.has(id);
   }
   track(id: string, abort: (source: DomainActor) => void, done: Promise<void>) {
     const set = this.flights.get(id) ?? new Set(),
@@ -98,8 +119,10 @@ export class ConversationRuntime {
   ): Promise<T> {
     origin = causalActor(origin);
     signal?.throwIfAborted();
-    if (this.blocked.has(id)) throw new AppError("ui/unavailable", "Conversation control is already in progress");
-    this.blocked.add(id);
+    if (this.controls.has(id)) throw new AppError("ui/unavailable", "Conversation control is already in progress");
+    const control = Promise.withResolvers<void>();
+    this.controls.set(id, control.promise);
+    this.halts.set(id, this.haltCount(id) + 1);
     try {
       const flights = [...(this.flights.get(id) ?? [])];
       for (const flight of flights) flight.abort(origin);
@@ -107,7 +130,8 @@ export class ConversationRuntime {
       signal?.throwIfAborted();
       return await action();
     } finally {
-      this.blocked.delete(id);
+      this.controls.delete(id);
+      control.resolve();
       this.changed(origin);
     }
   }

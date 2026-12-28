@@ -119,27 +119,20 @@ export function conversationCommands(origin: DomainActor) {
       return { status: "completed" as const, target };
     },
     /**
-     * Remove messages from a conversation — a note's exchanges, deleted from
-     * beside the page. A turn already running finishes first; it is not
-     * stopped for this. The chat then shows the conversation without them,
-     * and the agent's next turn starts from what is saved.
+     * Remove messages from a conversation: a note's exchanges, deleted from
+     * beside the page. They go at once, a turn that is running goes on
+     * without them, and the agent's next turn starts from what is saved.
      */
     removeMessages: async (input: ConversationTarget, messageIds: readonly string[], signal?: AbortSignal) => {
       const source = causalActor(origin);
       const target = await validate(input, signal);
-      await conversationRuntime.settled(target.id);
+      const { resetAgentThread } = await import("../features/ai/agent/agent-runtime");
       signal?.throwIfAborted();
-      await conversationRuntime.quiesce(
-        target.id,
-        async () => {
-          await removeConversationMessages(target.id, messageIds, source);
-          const { resetAgentThread } = await import("../features/ai/agent/agent-runtime");
-          resetAgentThread(target.kind, target.id);
-          emitAppEvent("conversations-changed", {}, source);
-        },
-        signal,
-        source,
-      );
+      await removeConversationMessages(target.id, messageIds, source);
+      emitAppEvent("conversations-changed", {}, source);
+      conversationRuntime
+        .whenFree(target.id, () => resetAgentThread(target.kind, target.id))
+        .catch((error: unknown) => log.warn("The agent may still know of the deleted messages", error));
       return { status: "completed" as const, target };
     },
     clear: async (input: ConversationTarget, signal?: AbortSignal) => {

@@ -4,6 +4,8 @@ import { installNativeShell } from "@tests/helpers/native-shell";
 import {
   ANSWER_MARK_CONTEXT_CHARS,
   changeAnswerMark,
+  isStored,
+  loadConversation,
   markAnswer,
   removeConversationMessages,
   saveConversation,
@@ -192,6 +194,88 @@ test("messages removed beside the chat leave as events, and a stale view's save 
     ["aiMessage.appended", "a2"],
   ]);
   expect(next.presentation.map((row: any) => row.id)).toEqual(["u2", "a2"]);
+});
+
+const row = (conversationId: string, id: string, role: "user" | "assistant", seq: number) => ({
+  id,
+  conversationId,
+  role,
+  seq,
+  content: id,
+  createdAt: `2026-09-27T00:00:0${seq}Z`,
+});
+const facts = (args: any) => args.events.map((event: any) => [event.type, event.payload.messageId ?? null]);
+
+test("a save removes what its turn replaced, and leaves alone what a sync merged in and the chat has not read", async () => {
+  const h = host();
+  const [q, a] = [row("book-merge", "q1", "user", 0), row("book-merge", "a1", "assistant", 1)];
+  h.native.answer("ai_chat_load", [q, a]);
+  const shown = await loadConversation("book-merge");
+  // Another device's question arrives, and the agent reads the conversation before the chat does.
+  h.native.answer("ai_chat_load", [q, a, row("book-merge", "peer", "user", 2)]);
+  await loadConversation("book-merge");
+  const again: ChatMessage = { ...answer, id: "a2", questionId: "q1" };
+  await saveConversation("book-merge", [shown[0]!, again], "user", ["a1"]);
+  expect(facts(h.commits()[0]!.args)).toEqual([
+    ["aiMessage.removed", "a1"],
+    ["aiMessage.appended", "a2"],
+  ]);
+  expect(h.commits()[0]!.args.events[1].payload).toMatchObject({ questionId: "q1" });
+});
+
+test("a message another device deleted is not appended again by a chat that still shows it", async () => {
+  const h = host();
+  const [q, a] = [row("book-gone", "q1", "user", 0), row("book-gone", "a1", "assistant", 1)];
+  h.native.answer("ai_chat_load", [q, a]);
+  const shown = await loadConversation("book-gone");
+  h.native.answer("ai_chat_load", []);
+  await loadConversation("book-gone");
+  await saveConversation("book-gone", [...shown, { ...user, id: "q2" }]);
+  expect(facts(h.commits()[0]!.args)).toEqual([
+    ["aiConversation.started", null],
+    ["aiMessage.appended", "q2"],
+  ]);
+});
+
+test("a removal the store refused is still to be saved, and goes with the next save", async () => {
+  const h = host();
+  h.native.answer("ai_chat_load", [row("book-refused", "q1", "user", 0), row("book-refused", "a1", "assistant", 1)]);
+  const [question] = await loadConversation("book-refused");
+  expect(isStored("book-refused", [question!])).toBe(true);
+  h.native.fail("ai_chat_commit", "db/locked", "synthetic commit failure");
+  await expect(saveConversation("book-refused", [question!], "user", ["a1"])).rejects.toMatchObject({
+    code: "db/locked",
+  });
+  expect(isStored("book-refused", [question!])).toBe(false);
+  h.native.answer("ai_chat_commit", (args: any) => ({ appended: args.events.length, applied: args.events.length }));
+  await saveConversation("book-refused", [question!]);
+  expect(facts(h.commits()[1]!.args)).toEqual([["aiMessage.removed", "a1"]]);
+  expect(isStored("book-refused", [question!])).toBe(true);
+});
+
+test("an exchange deleted before any save took it never reaches the store", async () => {
+  const h = host();
+  await removeConversationMessages("book-unsaved", ["u1", "a1"]);
+  expect(h.commits()).toEqual([]);
+  await saveConversation("book-unsaved", [user, answer, { ...user, id: "u2" }]);
+  expect(facts(h.commits()[0]!.args)).toEqual([
+    ["aiConversation.started", null],
+    ["aiMessage.appended", "u2"],
+  ]);
+});
+
+test("a read that a save overtook is made again", async () => {
+  const h = host();
+  const [q, a] = [row("book-overtaken", "u1", "user", 0), row("book-overtaken", "a1", "assistant", 1)];
+  h.native.answer("ai_chat_load", []);
+  await loadConversation("book-overtaken");
+  const early = Promise.withResolvers<(typeof q)[]>();
+  h.native.answer("ai_chat_load", () => early.promise);
+  const reading = loadConversation("book-overtaken");
+  await saveConversation("book-overtaken", [user, answer]);
+  h.native.answer("ai_chat_load", [q, a]);
+  early.resolve([]);
+  expect((await reading).map((message) => message.id)).toEqual(["u1", "a1"]);
 });
 
 test("a mark on an answer is its own event, its context bounded to what the store keeps", async () => {

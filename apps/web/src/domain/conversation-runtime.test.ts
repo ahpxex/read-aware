@@ -84,20 +84,52 @@ test("old session disposal cannot remove a replacement and cancelled/failed drai
   expect(runtime.snapshot()).toEqual([]);
 });
 
-test("settled waits for every turn and save in flight, whatever their outcome, and for flights started meanwhile", async () => {
+test("what waits to start does so once every turn and save in flight has settled, whatever their outcome", async () => {
   const runtime = new ConversationRuntime(() => {});
-  await runtime.settled("thread-a");
+  const started: string[] = [];
+  await runtime.whenFree("thread-a", () => void started.push("at once"));
+  expect(started).toEqual(["at once"]);
   let failSave!: (error: unknown) => void;
   runtime.track("thread-a", () => {}, new Promise<void>((_, reject) => (failSave = reject)));
-  let finishNext!: () => void;
-  let settled = false;
-  const waiting = runtime.settled("thread-a").then(() => (settled = true));
-  runtime.track("thread-a", () => {}, new Promise<void>((resolve) => (finishNext = resolve)));
+  const first = Promise.withResolvers<void>();
+  expect(runtime.isWaited("thread-a")).toBe(false);
+  // The first sets off a turn of its own; the second waits for that as well.
+  const waiting = [
+    runtime.whenFree("thread-a", () => {
+      started.push("first");
+      runtime.track("thread-a", () => {}, first.promise);
+    }),
+    runtime.whenFree("thread-a", () => void started.push("second")),
+  ];
+  expect(runtime.isWaited("thread-a")).toBe(true);
+  expect(runtime.isWaited("thread-b")).toBe(false);
   failSave(Error("database is locked"));
-  await Promise.resolve();
-  await Promise.resolve();
-  expect(settled).toBe(false);
-  finishNext();
-  await waiting;
+  await waiting[0];
+  await Bun.sleep(0);
+  expect(started).toEqual(["at once", "first"]);
+  expect(runtime.isWaited("thread-a")).toBe(true);
+  first.resolve();
+  await waiting[1];
+  expect(started).toEqual(["at once", "first", "second"]);
+  expect(runtime.isWaited("thread-a")).toBe(false);
   expect(runtime.canStart("thread-a")).toBe(true);
+});
+
+test("a stop or a clear is counted, so that what waited for the last turn knows it was let go", async () => {
+  const runtime = new ConversationRuntime(() => {});
+  const turn = Promise.withResolvers<void>();
+  runtime.track("thread-a", () => turn.resolve(), turn.promise);
+  const asked = runtime.haltCount("thread-a");
+  const cleared = Promise.withResolvers<void>();
+  const clear = runtime.quiesce("thread-a", () => cleared.promise);
+  let started = false;
+  const waiting = runtime.whenFree("thread-a", () => (started = true));
+  await Bun.sleep(0);
+  // The turn has ended; the clear is still at work.
+  expect(started).toBe(false);
+  cleared.resolve();
+  await Promise.all([clear, waiting]);
+  expect(started).toBe(true);
+  expect(runtime.haltCount("thread-a")).not.toBe(asked);
+  expect(runtime.haltCount("thread-b")).toBe(0);
 });

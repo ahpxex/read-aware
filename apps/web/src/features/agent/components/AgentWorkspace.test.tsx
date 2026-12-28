@@ -256,6 +256,7 @@ test("a read of the store that started before a save and lands after it does not
 
   await send("Who wrote it?");
   await waitUntil(() => app.native.callsTo("ai_chat_commit").length === 1);
+  app.native.answer("ai_chat_load", [row("thread-stale-read", 0, "user", "Who wrote it?")]);
   await stale.settle([]);
   // From here the store holds what was saved; the deferred re-read reads it.
   app.native.answer("ai_chat_load", [

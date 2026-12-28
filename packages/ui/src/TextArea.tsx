@@ -55,12 +55,12 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         {...props}
       />
       {hasError && (
-        <p id={`${id}-error`} className="text-[11px] leading-tight text-danger">
+        <p id={`${id}-error`} className="text-[11px] leading-4 text-danger">
           {error}
         </p>
       )}
       {!hasError && helperText && (
-        <p id={`${id}-helper`} className="text-[11px] leading-tight text-fg-muted">
+        <p id={`${id}-helper`} className="text-[11px] leading-4 text-fg-muted">
           {helperText}
         </p>
       )}

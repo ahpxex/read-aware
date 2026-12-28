@@ -121,7 +121,7 @@ export function ChoiceGroup<T extends string>({
         })}
       </div>
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-[11px] leading-tight text-danger">
+        <p id={`${id}-error`} className="mt-1 text-[11px] leading-4 text-danger">
           {error}
         </p>
       )}

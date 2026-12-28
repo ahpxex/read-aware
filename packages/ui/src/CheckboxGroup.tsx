@@ -84,12 +84,12 @@ export function CheckboxGroup<T extends string | number>({
         ))}
       </div>
       {error && (
-        <p id={`${id}-error`} className="mt-2 text-[11px] leading-tight text-danger">
+        <p id={`${id}-error`} className="mt-2 text-[11px] leading-4 text-danger">
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p id={`${id}-helper`} className="mt-2 text-[11px] leading-tight text-fg-muted">
+        <p id={`${id}-helper`} className="mt-2 text-[11px] leading-4 text-fg-muted">
           {helperText}
         </p>
       )}

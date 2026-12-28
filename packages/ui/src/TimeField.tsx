@@ -118,8 +118,8 @@ export function TimeField({
           onChange={(next) => emit(hours, next)}
         />
       </div>
-      {hasError && <p className="text-[11px] leading-tight text-danger">{error}</p>}
-      {!hasError && helperText && <p className="text-[11px] leading-tight text-fg-muted">{helperText}</p>}
+      {hasError && <p className="text-[11px] leading-4 text-danger">{error}</p>}
+      {!hasError && helperText && <p className="text-[11px] leading-4 text-fg-muted">{helperText}</p>}
     </div>
   );
 }

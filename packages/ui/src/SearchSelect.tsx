@@ -112,7 +112,7 @@ export function SearchSelect({
         <CaretDown size={16} className="shrink-0 text-fg-muted" />
       </button>
       {helperText && (
-        <p id={`${picker.id}-helper`} className="text-[11px] leading-tight text-fg-muted">
+        <p id={`${picker.id}-helper`} className="text-[11px] leading-4 text-fg-muted">
           {helperText}
         </p>
       )}

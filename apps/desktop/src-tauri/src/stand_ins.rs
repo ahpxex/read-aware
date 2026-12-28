@@ -1,4 +1,5 @@
-//! Native panels in an isolated Understudy instance (the desktop e2e tests).
+//! Native panels, and folders shown in the file manager, in an isolated
+//! Understudy instance (the desktop e2e tests).
 //!
 //! Synthetic page events cannot reach an `NSOpenPanel` or a save dialog, and
 //! an isolated instance must never put one in front of the user. So each place
@@ -10,7 +11,8 @@
 //!
 //! Requests follow Understudy's `dialog.open` and `dialog.save` contract
 //! (`StandInKinds` in `@ahpx/understudy`). The webview's own dialogs ask the
-//! same stand-ins through `apps/web/src/platform/native-dialog.ts`.
+//! same stand-ins through `apps/web/src/platform/native-dialog.ts`, and what
+//! it hands to other applications through `native-opener.ts`.
 
 #[cfg(desktop)]
 use std::path::PathBuf;
@@ -68,6 +70,18 @@ pub(crate) async fn save<R: tauri::Runtime>(
     request: &SaveDialog,
 ) -> Option<Result<Option<PathBuf>, CommandError>> {
     answer(app, "dialog.save", request).await
+}
+
+/// Tells a test which path the system's file manager would have shown; `None`
+/// outside an isolated instance.
+#[cfg(desktop)]
+pub(crate) async fn reveal<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    path: &std::path::Path,
+) -> Option<Result<(), CommandError>> {
+    let request = serde_json::json!({ "path": path });
+    let answered = answer::<_, serde_json::Value>(app, "opener.reveal", &request).await?;
+    Some(answered.map(|_| ()))
 }
 
 #[cfg(all(desktop, feature = "understudy"))]

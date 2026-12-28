@@ -343,12 +343,18 @@ pub async fn book_storage_give_up<R: tauri::Runtime>(
 pub async fn book_storage_reveal<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
 ) -> Result<(), CommandError> {
+    let store = app.clone();
+    let folder = blocking("book_storage_reveal", move || {
+        let db = store.state::<Db>();
+        let conn = db.0.lock()?;
+        storage::current_book_folder(&conn, &store.state::<DataDir>().0)
+    })
+    .await?;
+    #[cfg(desktop)]
+    if let Some(answered) = crate::stand_ins::reveal(&app, &folder).await {
+        return answered;
+    }
     blocking("book_storage_reveal", move || {
-        let folder = {
-            let db = app.state::<Db>();
-            let conn = db.0.lock()?;
-            storage::current_book_folder(&conn, &app.state::<DataDir>().0)?
-        };
         tauri_plugin_opener::reveal_item_in_dir(folder)
             .map_err(|error| CommandError::internal(format!("revealing the book folder: {error}")))
     })

@@ -43,8 +43,10 @@ export function ReadingPanel() {
       {/* Live preview pinned to the top of the scroll area, so every control
           below shows its effect without scrolling back up. The negative margins
           bleed the opaque backdrop to the panel edges, covering controls that
-          scroll underneath. */}
-      <div className="sticky top-0 z-10 -mx-6 bg-[var(--ra-main-surface-color)] px-6 pb-4 sm:-mx-10 sm:px-10">
+          scroll underneath, and a pixel of it runs over the top edge: where
+          that edge falls between two pixels of the screen, a sliver of the
+          controls would show above the card. */}
+      <div className="sticky -top-px z-10 -mx-6 bg-[var(--ra-main-surface-color)] px-6 pt-px pb-4 sm:-mx-10 sm:px-10">
         <ReadingPreview
           palette={previewPalette}
           style={getReaderPreviewStyle(effective, {

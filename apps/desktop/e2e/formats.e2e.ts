@@ -140,6 +140,85 @@ describe("books in other formats", () => {
     await backToShelf(app);
   });
 
+  /** The PDF's page with text, one page at a time. */
+  const openHelloPage = async () => {
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Reading appearance" }).click();
+    await chooseAppearance(app, "Reading Mode", "Single Page");
+    await app.keyboard.press("Escape");
+    const contents = await openReaderPanel(app, "Table of contents");
+    await contents.getByRole("button", { name: "Chapter One", exact: true }).click();
+    await expect(contents).not.toBeInViewport();
+    await expect(bookPage(app).getByText("Hello PDF world")).toBeInViewport();
+  };
+
+  test("a PDF page is zoomed, holds its zoom while locked, and is fitted to the width or whole", async () => {
+    await openBook(app, FORMAT_BOOKS.pdf.title);
+    await openHelloPage();
+    const zoom = app.getByRole("status").filter({ hasText: /^Zoom/ });
+    /** How wide the page is drawn, in pixels of the window. */
+    const width = () =>
+      bookPage(app)
+        .locator("canvas")
+        .first()
+        .evaluate((canvas) => canvas.getBoundingClientRect().width);
+    const fitted = await width();
+
+    await showReaderControls(app);
+    await app.keyboard.press("ControlOrMeta+=");
+    await expect(zoom).toContainText(/1[1-9]\d%/);
+    await expect(async () => assert(await width()).toBeGreaterThan(fitted)).toPass();
+    const zoomed = await width();
+
+    // Locked, the view holds through a turn of the page.
+    await zoom.getByRole("button", { name: "Lock the zoomed view" }).click();
+    await app.keyboard.press("PageDown");
+    await expect(async () => assert(await width()).toBeCloseTo(zoomed, 0)).toPass();
+    await zoom.getByRole("button", { name: "Unlock the view" }).click();
+    await zoom.getByRole("button", { name: "Reset zoom to fit" }).click();
+    await expect(async () => assert(await width()).toBeCloseTo(fitted, 0)).toPass();
+    await expect(zoom.getByRole("button")).toHaveCount(0);
+
+    // The whole page is as high as the window, the page's width as wide.
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Reading appearance" }).click();
+    await chooseAppearance(app, "Reading Mode", "Scroll");
+    await chooseAppearance(app, "Fit", "Whole page");
+    await expect(async () => assert(await width()).toBeLessThan(900)).toPass();
+    await chooseAppearance(app, "Fit", "Page width");
+    await expect(async () => assert(await width()).toBeGreaterThan(1200)).toPass();
+    await chooseAppearance(app, "Fit", "Whole page");
+    await app.keyboard.press("Escape");
+    await backToShelf(app);
+  });
+
+  test("the rendering of a PDF on a dark page color keeps the book's own colors when asked", async () => {
+    await openBook(app, FORMAT_BOOKS.pdf.title);
+    await openHelloPage();
+    /** The brightness of the drawn page's corner: its paper. */
+    const paper = () =>
+      bookPage(app)
+        .locator("canvas")
+        .first()
+        .evaluate((element) => {
+          const source = element as HTMLCanvasElement;
+          const copy = document.createElement("canvas");
+          copy.width = copy.height = 8;
+          const context = copy.getContext("2d")!;
+          context.drawImage(source, 0, 0, 8, 8, 0, 0, 8, 8);
+          return context.getImageData(4, 4, 1, 1).data[0]!;
+        });
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Reading appearance" }).click();
+    await chooseAppearance(app, "Page Color", "Dark");
+    await chooseAppearance(app, "Page Rendering", "Follow page color");
+    await expect(async () => assert(await paper()).toBeLessThan(80)).toPass();
+    await chooseAppearance(app, "Page Rendering", "Original");
+    await expect(async () => assert(await paper()).toBeGreaterThan(240)).toPass();
+    await app.keyboard.press("Escape");
+    await backToShelf(app);
+  });
+
   test("pages through a comic", async () => {
     await openBook(app, FORMAT_BOOKS.cbz.title);
     await picturesLoaded();

@@ -168,6 +168,15 @@ describe("the reader's tools", () => {
     await expect(finishedToggle).toBeVisible();
     await app.getByRole("button", { name: "Back to the book" }).click();
     await expect(completion).toHaveCount(0);
+
+    // What the reader marked is quoted there, and leads back to its page.
+    await expect(async () => {
+      await app.keyboard.press("ArrowRight");
+      await expect(completion).toBeVisible({ timeout: 1_500 });
+    }).toPass();
+    await app.getByRole("button", { name: "industry-standard A standard, unevenly supported." }).click();
+    await expect(completion).toHaveCount(0);
+    await expect(bookPage(app).getByRole("heading", { name: "About This E-Book" })).toBeInViewport();
     await backToShelf(app);
 
     // Grouped by reading status, the shelf files the book under Finished. (A

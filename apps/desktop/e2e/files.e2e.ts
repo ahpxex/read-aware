@@ -219,6 +219,26 @@ describe("data saved and loaded through the system's panels", () => {
     const { request } = await app.standIns.waitForRequest("dialog.open");
     assert(request).toMatchObject({ title: "Choose font files", multiple: true });
     assert(request.filters?.[0]?.extensions).toEqual(["ttf", "otf", "ttc", "woff", "woff2"]);
+
+    // Its row carries the way to take it out again.
+    const imported = app.getByRole("group", { name: "Imported fonts" });
+    await imported.getByRole("button", { name: "Remove font" }).click();
+    const remove = app.getByRole("dialog", { name: "Remove this font?" });
+    await expect(remove).toContainText("Literata will be removed from all your devices.");
+    await remove.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(remove).toHaveCount(0);
+    await font.click();
+    await expect(app.getByRole("option", { name: "Literata", exact: true })).toBeVisible();
+    await expect(imported).toHaveCount(0);
+
+    // The list is searched, and chosen from by the keys alone.
+    const search = app.getByRole("combobox", { name: "Search fonts" });
+    await search.fill("no such font");
+    await expect(app.getByText("No matching fonts")).toBeVisible();
+    await search.fill("litera");
+    await search.press("Enter");
+    await expect(settings.getByRole("button", { name: "Font Literata", exact: true })).toBeVisible();
+    await font.click();
     await app.keyboard.press("Escape");
     await closeSettings(app);
   });

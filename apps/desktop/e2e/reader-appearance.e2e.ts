@@ -156,6 +156,36 @@ describe("reading appearance", () => {
     assert(Math.abs((await paragraphStyle(app)).width - before.width)).toBeLessThanOrEqual(width / 50);
     await app.getByRole("slider", { name: "Line Spacing" }).fill("1.7");
     await expectParagraph(app, { fontSize: 23, lineHeight: 1.7 });
+
+    // The other measures, each taken back to its named choice at once.
+    await app.getByRole("slider", { name: "Paragraph Spacing" }).fill("1.5");
+    await expectParagraph(app, { spacing: 34.5 });
+    await app.getByRole("slider", { name: "Indent" }).fill("3");
+    await expectParagraph(app, { indent: 3 });
+    const text = app.getByRole("slider", { name: "Text width" });
+    await text.fill("90");
+    await expect(text).toHaveAttribute("aria-valuetext", "90%");
+    await expect(async () => assert((await paragraphStyle(app)).width).toBeGreaterThan(width * 0.8)).toPass();
+    await app.getByRole("button", { name: "Restore presets" }).click();
+    await expectParagraph(app, before);
+    await expect(app.getByRole("button", { name: "Restore presets" })).toHaveCount(0);
+    await size.fill("23");
+    await app.getByRole("slider", { name: "Line Spacing" }).fill("1.7");
+    await expectParagraph(app, { fontSize: 23, lineHeight: 1.7 });
+  });
+
+  test("the font chosen from the list is the page's", async () => {
+    const family = () =>
+      bookPage(app)
+        .getByText(PARAGRAPH)
+        .evaluate((element) => getComputedStyle(element).fontFamily);
+    await openAppearance(app, "Text");
+    await app.getByRole("button", { name: /Change font$/ }).click();
+    await app.getByRole("button", { name: "Literata", exact: true }).click();
+    await expect(async () => assert(await family()).toMatch(/^"?Literata/)).toPass();
+    // The way back, after the toolbar's button of the same name.
+    await app.getByRole("button", { name: "Reading appearance" }).last().click();
+    await expect(app.getByRole("button", { name: "Literata Change font" })).toBeVisible();
   });
 
   test("everything chosen survives a restart, on the page and in the controls", async () => {

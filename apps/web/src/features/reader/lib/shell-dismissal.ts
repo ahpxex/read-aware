@@ -32,22 +32,26 @@ export type ReadingLocation = {
  * Reasons that mean the reader moved rather than the text re-flowed under it.
  * `anchor` is a re-layout; `navigation` and `selection` are programmatic jumps
  * the app itself issued, and a missing reason (a fixed-layout `goTo`) is the
- * same kind of jump.
+ * same kind of jump. A turn that crosses into another chapter is a navigation
+ * to the engine and says apart that it was a turn.
  */
 const MOVED_REASONS: readonly FoliateRelocateReason[] = ["page", "snap", "scroll"];
 
 export function relocateDismissesShell({
   reason,
+  turn = false,
   previous,
   next,
 }: {
   reason: FoliateRelocateReason | undefined;
+  /** The reader turned the page into another chapter. */
+  turn?: boolean;
   /** The position the previous relocation reported; null before the first one. */
   previous: ReadingLocation | null;
   next: ReadingLocation;
 }): boolean {
   if (previous == null) return false;
-  if (reason === undefined || !MOVED_REASONS.includes(reason)) return false;
+  if (!turn && (reason === undefined || !MOVED_REASONS.includes(reason))) return false;
 
   const movedPage = next.current !== previous.current;
   const movedCfi = next.cfi != null && previous.cfi != null && next.cfi !== previous.cfi;

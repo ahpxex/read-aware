@@ -2574,6 +2574,7 @@ export function FoliateReaderView({
             readingModeRef.current !== "scroll" &&
             relocateDismissesShell({
               reason: detail.reason ?? undefined,
+              turn: detail.turn,
               previous: prevReadingLocationRef.current,
               next: { current, cfi },
             })

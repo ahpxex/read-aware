@@ -8,6 +8,12 @@ export type RelocateDetail = {
   fraction?: number;
   size?: number;
   context?: object;
+  /**
+   * READAWARE: a turn of the page that went on into the next section or
+   * chapter, or back into the one before. It is shown by a navigation, and its
+   * `reason` says so; for the reader it is a turn like any other.
+   */
+  turn?: boolean;
 };
 /** READAWARE: a page of the laid-out section, as a relocation to it would describe it. */
 export type PagePlace = { index: number; range: Range; fraction: number; size: number };

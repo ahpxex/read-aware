@@ -33,7 +33,7 @@ export type Location = ReturnType<SectionProgress["getProgress"]> & {
   cfi: string;
   range: Range | null;
 };
-export type ViewRelocateDetail = Location & Pick<RelocateDetail, "reason" | "context">;
+export type ViewRelocateDetail = Location & Pick<RelocateDetail, "reason" | "context" | "turn">;
 export type ViewSearchOptions = SearchMatcherOptions & {
   query: string;
   index?: number;
@@ -178,7 +178,7 @@ export class View extends HTMLElement {
     ])
       .then(() => {
         if (generation === this.#generation && this.#lastRelocateDetail)
-          this.#onRelocate({ ...this.#lastRelocateDetail, reason: "anchor" });
+          this.#onRelocate({ ...this.#lastRelocateDetail, reason: "anchor", turn: undefined });
       })
       .catch((error: unknown) => console.error("Could not initialize reading progress", error));
   }
@@ -240,14 +240,14 @@ export class View extends HTMLElement {
   }
   #onRelocate(detail: RelocateDetail) {
     if (!this.#sectionProgress || !this.#book?.sections[detail.index]) return;
-    const { reason, range, index, fraction, size, context } = detail;
+    const { reason, range, index, fraction, size, context, turn } = detail;
     this.#lastRelocateDetail = detail;
     const progress = this.#sectionProgress.getProgress(index, fraction, size);
     const { tocItem, pageItem } = this.getProgressOf(index, range);
     const cfi = this.getCFI(index, range);
     this.lastLocation = { ...progress, tocItem, pageItem, cfi, range };
     if (reason === "snap" || reason === "page" || reason === "scroll") this.history.replaceState(cfi);
-    this.#emit<ViewRelocateDetail>("relocate", { ...this.lastLocation, reason, context });
+    this.#emit<ViewRelocateDetail>("relocate", { ...this.lastLocation, reason, context, ...(turn ? { turn } : {}) });
   }
   #onLoad({ doc, index, context }: LoadDetail) {
     doc.documentElement.lang ||= this.language.canonical ?? "";

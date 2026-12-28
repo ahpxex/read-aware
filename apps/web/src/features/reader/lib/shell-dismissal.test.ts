@@ -54,6 +54,10 @@ describe("relocateDismissesShell", () => {
     expect(relocateDismissesShell({ reason: undefined, previous: at(4), next: at(40) })).toBe(false);
   });
 
+  test("a page turn into the next chapter dismisses, though the engine navigates to it", () => {
+    expect(relocateDismissesShell({ reason: "navigation", turn: true, previous: at(4), next: at(5) })).toBe(true);
+  });
+
   test("a snap that moved nothing does not dismiss", () => {
     // The engine reports one right after a tap that only toggled the chrome.
     expect(relocateDismissesShell({ reason: "snap", previous: at(16), next: at(16) })).toBe(false);

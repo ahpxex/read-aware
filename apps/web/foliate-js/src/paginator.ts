@@ -165,6 +165,8 @@ export class Paginator extends HTMLElement {
   #scrollFeedback: { position: number; context: object } | undefined;
   #justAnchored = false;
   #locked = false; // while true, prevent any further navigation
+  /** READAWARE: the navigation a page turn started by leaving its section (see `RelocateDetail.turn`). */
+  #turnNavigation: number | undefined;
   #styles: Styles;
   #styleRevision = 0;
   #layoutValues = new Map<string, string | null>();
@@ -1433,6 +1435,7 @@ export class Paginator extends HTMLElement {
 
     const index = this.#index;
     const detail: RelocateDetail = { reason, range, index, context };
+    if (reason === "navigation" && this.#turnNavigation === this.#navigation) detail.turn = true;
     if (this.scrolled)
       // An estimate while a long section is still being laid out, as in #pageFraction.
       detail.fraction =
@@ -2053,7 +2056,7 @@ export class Paginator extends HTMLElement {
       this.#windowing--;
     }
     if (turned && edge) {
-      const navigation = ++this.#navigation;
+      const navigation = (this.#turnNavigation = ++this.#navigation);
       this.#building = navigation;
       // Same-file chapter turns swap the scroll surface too; keep the
       // old momentum layer retired until the new chapter is anchored.
@@ -2072,7 +2075,8 @@ export class Paginator extends HTMLElement {
     }
     const index = this.#adjacentIndex(dir, edge?.index);
     if (index !== undefined) {
-      await this.#goTo({ index, anchor: dir < 0 ? 1 : 0, context });
+      const navigation = (this.#turnNavigation = ++this.#navigation);
+      await this.#goTo({ index, anchor: dir < 0 ? 1 : 0, context }, navigation);
       return;
     }
     // READAWARE: a turn with nowhere to go — past the last page or before

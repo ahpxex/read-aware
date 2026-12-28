@@ -146,8 +146,14 @@ export async function runChapterRegressions(ViewClass: typeof View): Promise<Res
           );
           await view.goTo("0#two");
         } else {
+          // Shown by a navigation, a turn into the next section says it is one.
+          const turns: unknown[] = [];
+          const told = (event: Event) => turns.push((event as CustomEvent<{ turn?: boolean }>).detail.turn);
+          view.addEventListener("relocate", told);
           await renderer.next();
           await settle();
+          view.removeEventListener("relocate", told);
+          assert(turns.includes(true), "A turn into the next section was not reported as a turn");
           assert(
             renderer.getContents()[0]?.index === 1 && text().startsWith("Chapter two continues"),
             "Cross-file chapter continuation was skipped or a blank step was added",

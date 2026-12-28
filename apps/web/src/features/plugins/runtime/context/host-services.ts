@@ -12,7 +12,7 @@ import { canUseHostService } from "@read-aware/core";
 import { hostIO } from "@/services/host-io";
 import { checkOperationAvailability } from "@/services/operation-availability";
 import { hostSync } from "@/services/sync";
-import { getAIConfig, getPluginModel, resolveAgentRuntime } from "@/features/ai";
+import { getAIConfig, getPluginModel, resolveAgentRuntime } from "@/features/ai/runtime";
 import { createPluginLlm } from "../plugin-llm";
 import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import type { PluginActorKit } from "./kit";

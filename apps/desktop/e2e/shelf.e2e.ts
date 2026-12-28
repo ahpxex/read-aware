@@ -6,7 +6,10 @@ import { goTo } from "./ui";
 describe("a fresh install", () => {
   let app: LaunchedApp;
   beforeAll(async () => {
-    app = await launchReadAware();
+    app = await launchReadAware({
+      // Asked before a model is connected.
+      errors: [/AI is not configured/],
+    });
   });
   afterAll(() => app?.close());
 

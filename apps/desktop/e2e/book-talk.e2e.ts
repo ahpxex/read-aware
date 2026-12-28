@@ -94,7 +94,11 @@ describe("one conversation in the chat, the note cards and the notes panel", () 
   answerBackgroundWork(model);
 
   beforeAll(async () => {
-    app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] });
+    app = await launchReadAware({
+      library: [BOOKS.refactoring.file, BOOKS.berger.file],
+      // The model refuses a turn, and another program holds the library while an answer is saved.
+      errors: [/chat turn failed .*"code":"scripted"/, /ai_chat_commit: database is locked/],
+    });
     await connectModel(app, model);
     await openBook(app, BOOKS.refactoring.title);
     await goToChapter3(app);

@@ -87,6 +87,11 @@ ReadAware 的源码和构建环境，所以每个 release 附带一个**测试�
 `packages/agent/fixtures`；`refactoring.epub` 去掉了图片，书页里没有图。用例需要的图片由 `images.ts`
 当场生成，不在仓库里放二进制文件。
 
+关掉一个实例时，`launchReadAware` 会看它的 `app.log`：有用例没说过的 `ERROR`，这次运行就算失败
+（`unexpected-errors.ts`；Linux 和 Windows 上暂时只打印）。用例没去看的失败因此也会被发现，比如一闪而过的
+报错提示、后台任务失败。用例故意制造的失败写在启动参数 `errors` 里。这一条只管走到了的操作：没有用例
+按过的按钮，还是要有用例去按。
+
 内置插件（`src-tauri/src/plugin_bundled.rs` 嵌入的那些）各自带一个端到端测试文件
 `plugin-<id>.e2e.ts`，在运行的应用里走一遍它的主要流程。`bun run lint` 里的 `scripts/check-plugin-e2e.ts`
 检查这一点：新加的内置插件没有自己的文件、或文件里没有 `test(…)`，lint 就失败。

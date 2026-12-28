@@ -68,7 +68,11 @@ function firstLineTop(app: App): Promise<number> {
 describe("the reader's tools", () => {
   let app: LaunchedApp;
   beforeAll(async () => {
-    app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.karamazov.file] });
+    app = await launchReadAware({
+      library: [BOOKS.refactoring.file, BOOKS.karamazov.file],
+      // Asked before a model is connected.
+      errors: [/AI is not configured/],
+    });
   });
   afterAll(() => app?.close());
 

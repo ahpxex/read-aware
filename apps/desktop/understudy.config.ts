@@ -9,7 +9,7 @@ export default defineConfig({
   // `understudy launch -- --library book.epub …`
   launch: ({ viewport, args }) => {
     const { values } = parseArgs({ args, options: { library: { type: "string", multiple: true } } });
-    return launchReadAware({ viewport, library: values.library });
+    return launchReadAware({ viewport, library: values.library, errors: "any" });
   },
   test: { dir: "e2e" },
 });

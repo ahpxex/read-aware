@@ -76,7 +76,7 @@ export class FaultyRelay {
   /** Launches a device whose relay is a lane of its own. */
   async device(name: string, options: Omit<ReadAwareLaunchOptions, "relay"> = {}): Promise<Device> {
     const lane = this.proxy.lane(name);
-    const device = new Device(name, await launchReadAware({ ...options, relay: lane.origin }), lane);
+    const device = new Device(name, await launchReadAware({ errors: "any", ...options, relay: lane.origin }), lane);
     this.devices.push(device);
     return device;
   }

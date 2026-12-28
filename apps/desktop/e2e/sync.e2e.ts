@@ -54,7 +54,12 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
   const stored = () => dav.files("/ReadAware");
 
   beforeAll(async () => {
-    [first, second] = await Promise.all([launchReadAware({ library: [BOOKS.refactoring.file] }), launchReadAware()]);
+    // The server fails for a while, and refuses the old password once it is changed.
+    const errors = [/manual sync failed .* answered (503|401)/];
+    [first, second] = await Promise.all([
+      launchReadAware({ library: [BOOKS.refactoring.file], errors }),
+      launchReadAware({ errors }),
+    ]);
     await Promise.all([installWebdav(first), installWebdav(second)]);
   });
   afterAll(async () => {

@@ -37,7 +37,11 @@ describe("a folder for book files", () => {
   beforeAll(async () => {
     volume = await otherVolume();
     folder = join(volume.folder, "ReadAware Books");
-    app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] });
+    app = await launchReadAware({
+      library: [BOOKS.refactoring.file, BOOKS.berger.file],
+      // A book is opened while its drive is away.
+      errors: [/opening book failed .* cannot be reached/],
+    });
   });
   afterAll(async () => {
     await app?.close();

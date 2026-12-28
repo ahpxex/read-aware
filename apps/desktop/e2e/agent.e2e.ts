@@ -51,7 +51,11 @@ describe("the agent, with a model connected", () => {
   answerBackgroundWork(model);
 
   beforeAll(async () => {
-    app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] });
+    app = await launchReadAware({
+      library: [BOOKS.refactoring.file, BOOKS.berger.file],
+      // The model refuses a turn.
+      errors: [/chat turn failed .*"code":"scripted"/],
+    });
   });
   afterAll(async () => {
     await app?.close();

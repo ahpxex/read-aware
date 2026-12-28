@@ -20,6 +20,7 @@ import {
   type ReadyCheck,
   type Viewport,
 } from "@ahpx/understudy";
+import { failOnUnexpectedErrors } from "./unexpected-errors";
 import { virtualDisplay } from "./virtual-display";
 
 export const REPO_ROOT = resolve(import.meta.dir, "../../..");
@@ -157,6 +158,13 @@ export interface ReadAwareLaunchOptions {
    * starts as that device, with its library, settings and webview storage.
    */
   resume?: string;
+  /**
+   * What this app may log as an error: the failures its tests cause on purpose,
+   * matched against the log line. Anything else fails the test file as the app
+   * closes (unexpected-errors.ts). "any" for an app nobody asserts about, or
+   * one whose tests are made of failures.
+   */
+  errors?: RegExp[] | "any";
   /** Hears of the new profile as soon as it holds the resumed device, before the app starts. */
   onProfile?: (profile: Profile) => void;
 }
@@ -174,6 +182,7 @@ export const KEEP_PROFILES_ENV = "READAWARE_E2E_KEEP_PROFILES";
 export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Promise<LaunchedApp> {
   await prepareOnce();
   const locale = options.locale ?? "en-US";
+  let checked: ReadyCheck = frontendMounted;
   return launch({
     binary: appBinary(),
     identifier: E2E_IDENTIFIER,
@@ -184,6 +193,7 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
     seed: async (profile) => {
       if (options.resume) resumeProfile(options.resume, profile);
       if (options.data) cloneDirectory(options.data, profile.dataDir);
+      if (options.errors !== "any") checked = failOnUnexpectedErrors(frontendMounted, profile, options.errors);
       options.onProfile?.(profile);
       if (!options.library?.length && !options.relay) return;
       if (!existsSync(join(profile.dataDir, "read-aware.db"))) {
@@ -197,7 +207,8 @@ export async function launchReadAware(options: ReadAwareLaunchOptions = {}): Pro
       }
       if (options.relay) setRelayOverride(profile.dataDir, options.relay);
     },
-    ready: frontendMounted,
+    // Asked of every start, a restart's too.
+    ready: (app, timeout) => checked(app, timeout),
   });
 }
 

@@ -299,10 +299,12 @@ describe("three devices on one account, apart for a while", () => {
 
   beforeAll(async () => {
     relay = await LocalRelay.start();
+    // The relay goes away under them.
+    const errors = [/sync cycle failed · TypeError: Load failed/];
     [first, second, third] = await Promise.all([
-      launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] }),
-      launchReadAware(),
-      launchReadAware(),
+      launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file], errors }),
+      launchReadAware({ errors }),
+      launchReadAware({ errors }),
     ]);
   });
   afterAll(async () => {

@@ -327,6 +327,8 @@ class Host implements HostCommands {
       locale: record.locale,
       viewport: record.viewport,
       keepProfile: true,
+      // Driven by hand: its log is there to be read, not to fail a run.
+      errors: "any",
       onProfile: (profile) => {
         // Recorded before the app starts: the old profile is gone by now, and
         // a start that fails must not lose the device's data with it.

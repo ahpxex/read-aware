@@ -9,6 +9,29 @@ const CHART_H = 110;
 /** Hour-axis ticks (others stay unlabelled). */
 const HOUR_TICKS = ["0", "6", "12", "18"];
 
+type HourTickProps = { className?: string; x: number | string; y: number | string; payload: { value: string } };
+
+/**
+ * An hour under its bar. The first one starts at the chart's edge instead: in
+ * the middle under so narrow a bar the edge would cut it, "12 AM" to "2 AM".
+ */
+function HourTick({ className, x, y, payload }: HourTickProps) {
+  const first = payload.value === HOUR_TICKS[0];
+  return (
+    <text
+      className={className}
+      x={first ? CHART_MARGIN.left : x}
+      y={y}
+      dy="0.71em"
+      fontSize={9}
+      fill={INK.subtle}
+      textAnchor={first ? "start" : "middle"}
+    >
+      {formatHour(Number(payload.value))}
+    </text>
+  );
+}
+
 /**
  * Reading time by weekday (Mon→Sun), the busiest day inked darker. Only
  * meaningful once the window spans several weeks, so callers hide it on the
@@ -90,11 +113,10 @@ export function TimeOfDayChart({ byHour, className }: { byHour: number[]; classN
               <XAxis
                 dataKey="key"
                 ticks={HOUR_TICKS}
-                tickFormatter={(k: string) => formatHour(Number(k))}
                 interval={0}
                 tickLine={false}
                 axisLine={{ stroke: INK.border }}
-                tick={{ fontSize: 9, fill: INK.subtle }}
+                tick={(tick: HourTickProps) => <HourTick {...tick} />}
               />
               <YAxis hide domain={[0, "dataMax"]} />
               <Tooltip

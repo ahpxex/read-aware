@@ -35,7 +35,8 @@ const DEFAULT_FONT_STACK = `ui-sans-serif, system-ui, ${SYSTEM_FONT_FALLBACK}`;
 
 /** Strip characters that could break out of the `font-family` declaration. */
 function sanitizeFamily(family: string): string {
-  return family.replace(/["\\;{}<>]/g, "").trim();
+  // A line break ends a CSS string where it stands, quotes or not.
+  return family.replace(/["\\;{}<>\p{Cc}]/gu, "").trim();
 }
 
 /**
@@ -99,7 +100,7 @@ export function readerFontWeightsNeeded(fontWeight: ReaderFontWeight, fontFamily
 const REM_PX = 16;
 
 // The measure of a page whose lines fill it ("narrow" margins, exact margins):
-// a readable floor, and a ceiling no line passes even on the widest screen.
+// a readable floor, and a ceiling for the widest screens (see `filledColumnPx`).
 const FILL_MIN_REM = 32;
 const FILL_MAX_REM = 84;
 
@@ -224,8 +225,15 @@ export function layoutForReadingMode(mode: ReadingMode): {
   }
 }
 
-/** Keep the paginator's outer spacing and injected body padding in sync. */
-export function readerLayoutSpacing(settings: ReaderTypographySettings, mode: ReadingMode) {
+/**
+ * Keep the paginator's outer spacing and injected body padding in sync.
+ * `columns` is how many the page shows: an upright window shows a spread's text in one.
+ */
+export function readerLayoutSpacing(
+  settings: ReaderTypographySettings,
+  mode: ReadingMode,
+  columns = layoutForReadingMode(mode).maxColumnCount,
+) {
   const resolved = resolveReaderTypography(settings).margins;
   const spread = mode === "paginated-double";
   const horizontalPadding = spread ? resolved.spreadHorizontalPadding : resolved.horizontalPadding;
@@ -240,7 +248,7 @@ export function readerLayoutSpacing(settings: ReaderTypographySettings, mode: Re
         : resolved.gap
       : mode === "scroll"
         ? `${(resolved.outerFraction / (1 + resolved.outerFraction)) * 100}%`
-        : `${(spread ? Math.min(resolved.outerFraction, SPREAD_MAX_OUTER_FRACTION) : resolved.outerFraction) * 100}%`;
+        : `${(columns === 2 ? Math.min(resolved.outerFraction, SPREAD_MAX_OUTER_FRACTION) : resolved.outerFraction) * 100}%`;
   return {
     gap,
     margin: spread ? "20px" : "48px",
@@ -265,16 +273,32 @@ function measuredBodyPx(settings: ReaderTypographySettings, mode: ReadingMode): 
 }
 
 /**
- * What a page's only column has to be given (px) for its lines to come out at
- * the measure: the body, and in pages the column's gap.
+ * The width (px) each column has to be given for a body this wide. In pages the
+ * gap comes out of it, and that is a share of all the columns together.
  */
-function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode): number | null {
-  const body = measuredBodyPx(settings, mode);
-  if (body === null) return null;
+function columnPxForBody(body: number, gap: string, mode: ReadingMode, columns: number): number {
   // A scrolled column has no gap of its own; the page keeps it clear outside.
-  const gapShare = mode === "scroll" ? 0 : columnGapShare(readerLayoutSpacing(settings, mode).gap);
+  const gapShare = mode === "scroll" ? 0 : columnGapShare(gap) * columns;
   // Rounded up: a fraction of a pixel short costs a line its last character.
   return Math.ceil(body / (1 - gapShare));
+}
+
+/** What a page's only column has to be given (px) for its lines to come out at the measure. */
+function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode, gap: string): number | null {
+  const body = measuredBodyPx(settings, mode);
+  return body === null ? null : columnPxForBody(body, gap, mode, 1);
+}
+
+/**
+ * The most a column whose lines fill the page is given (px). At a large size
+ * the fixed ceiling is a shorter line than the longest measure is, and asking
+ * for lines that fill the page must never make them shorter.
+ */
+function filledColumnPx(settings: ReaderTypographySettings, mode: ReadingMode, gap: string, columns: number): number {
+  const { fontSizeRem, margins } = resolveReaderTypography(settings);
+  const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
+  const body = (READER_PAGE_MARGINS.medium.measureEm * fontSizeRem + 2 * Number.parseFloat(padding)) * REM_PX;
+  return Math.max(FILL_MAX_REM * REM_PX, columnPxForBody(body, gap, mode, columns));
 }
 
 /**
@@ -288,17 +312,19 @@ function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode)
  */
 export function readerTextMargins(settings: ReaderTypographySettings, mode: ReadingMode, portrait: boolean) {
   const { horizontalPadding, spreadHorizontalPadding } = resolveReaderTypography(settings).margins;
-  const { gap } = readerLayoutSpacing(settings, mode);
   const spread = mode === "paginated-double";
   const columns = spread && !portrait ? 2 : 1;
+  const { gap } = readerLayoutSpacing(settings, mode, columns);
   const body = measuredBodyPx(settings, mode);
-  const column = measuredColumnPx(settings, mode);
-  const page = `min(100%, ${column === null ? `${FILL_MAX_REM * columns}rem` : `${column}px`})`;
+  const column = measuredColumnPx(settings, mode, gap);
+  const page = `min(100%, ${column ?? filledColumnPx(settings, mode, gap, columns) * columns}px)`;
   const inner = mode === "scroll" ? 0 : Number((columnGapShare(gap) / 2).toFixed(5));
   const centered = `(100% - ${page}) / 2${inner ? ` + ${page} * ${inner}` : ""}`;
   const left = columns === 2 && body !== null ? `(100% - ${2 * body}px) / 3` : centered;
+  // Scrolled text is kept clear by the whole of the scaled gap.
+  const least = mode === "scroll" ? `${Number((columnGapShare(gap) * 100).toFixed(3))}%` : gap;
   const edge = (safe: string) =>
-    `calc(max(${gap}, ${safe}, ${left}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
+    `calc(max(${least}, ${safe}, ${left}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
   return { left: edge("var(--ra-safe-left)"), right: edge("var(--ra-safe-right)") };
 }
 
@@ -324,7 +350,7 @@ export function readerLayoutAttributes(
   widthPx: number,
   columns: number,
 ) {
-  const { gap: leastGap, margin } = readerLayoutSpacing(settings, mode);
+  const { gap: leastGap, margin } = readerLayoutSpacing(settings, mode, columns);
   const share = widthPx / Math.max(1, columns);
   const body = measuredBodyPx(settings, mode);
   const attributes = (gap: string, maxInlineSize: number) => ({
@@ -338,9 +364,9 @@ export function readerLayoutAttributes(
     const gap = Math.max(Number.parseFloat(leastGap), Math.floor(even * 1000) / 1000);
     return attributes(`${gap}%`, share);
   }
-  const column = measuredColumnPx(settings, mode);
+  const column = measuredColumnPx(settings, mode, leastGap);
   if (column !== null) return attributes(leastGap, Math.min(column, share));
-  const filled = Math.max(FILL_MIN_REM * REM_PX, Math.min(share, FILL_MAX_REM * REM_PX));
+  const filled = Math.max(FILL_MIN_REM * REM_PX, Math.min(share, filledColumnPx(settings, mode, leastGap, columns)));
   return attributes(leastGap, Math.min(filled, widthPx));
 }
 
@@ -445,6 +471,14 @@ const REDUCED_MOTION_CONTENT_CSS = `
 `;
 
 /**
+ * Our lengths, for a book's document. There `rem` is the publisher's: books
+ * made from web pages set the root to 10px, and what was a 17px text to the
+ * reader would be 10.6px on the page.
+ */
+const inBookPx = (lengths: string) =>
+  lengths.replace(/(\d*\.?\d+)rem\b/g, (_, rem: string) => `${Number.parseFloat(rem) * REM_PX}px`);
+
+/**
  * Build the stylesheet injected into the foliate section iframe.
  *
  * `assets.fontFaceCss` carries the `@font-face` rules for the active webfont
@@ -456,11 +490,11 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
   const fontFaceCss = assets.fontFaceCss ?? "";
   const fontFamily = resolveReaderFontStack(settings.fontFamily, assets.pluginFont);
   const typography = resolveReaderTypography(settings);
-  const fontSize = typography.fontSize;
+  const fontSize = inBookPx(typography.fontSize);
   const fontWeight = READER_FONT_WEIGHTS[resolveReaderFontWeight(settings.fontWeight, settings.fontFamily)];
   const lineHeight = typography.lineHeight;
   const paragraphSpacing = typography.paragraphSpacing;
-  const { bodyPadding } = readerLayoutSpacing(settings, settings.readingMode);
+  const bodyPadding = inBookPx(readerLayoutSpacing(settings, settings.readingMode).bodyPadding);
   const theme = assets.palette;
   const punctuation = hanPunctuation(settings.fontFamily);
   // Headings and their spacing are set against the text size, so the page keeps
@@ -485,6 +519,9 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
 
     body {
       box-sizing: border-box !important;
+      /* The lines are as long as the reader has them, not as a page was wide. */
+      width: auto !important;
+      min-width: 0 !important;
       padding: ${bodyPadding} !important;
       color: ${theme.text} !important;
       background: ${theme.background ? "transparent" : theme.bg} !important;
@@ -647,7 +684,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     body [data-ra-chapter-start="next"] {
       ${
         settings.readingMode === "scroll"
-          ? "margin-block-start: 4rem !important; padding-block-start: 2rem !important;"
+          ? "margin-block-start: 64px !important; padding-block-start: 32px !important;"
           : "break-before: column !important;"
       }
     }
@@ -727,7 +764,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     :where(img, svg, video, canvas):where(:not([data-ra-inline-media])) {
       display: block !important;
       width: auto !important;
-      max-width: min(100%, 32rem) !important;
+      max-width: min(100%, 512px) !important;
       height: auto !important;
       margin: ${scaled(1.65)} auto !important;
     }
@@ -803,7 +840,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
 
     figure {
       margin: ${scaled(1.9)} auto !important;
-      max-width: min(100%, 32rem) !important;
+      max-width: min(100%, 512px) !important;
     }
 
     /* The figure keeps the distance; inside it the caption stays by its picture. */
@@ -894,15 +931,15 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
       padding: 0.1em 0.35em !important;
       background: ${theme.faint} !important;
       /* The design system's mark radius (radius.css), as chat inline code uses. */
-      border-radius: 0.25rem !important;
+      border-radius: 4px !important;
     }
 
     pre {
       margin: 0 0 ${paragraphSpacing} 0 !important;
-      padding: 1rem 1.15rem !important;
+      padding: 16px 18.4px !important;
       background: ${theme.faint} !important;
       /* The design system's surface radius (radius.css), as chat code blocks use. */
-      border-radius: 0.5rem !important;
+      border-radius: 8px !important;
       line-height: 1.5 !important;
       overflow-x: auto !important;
     }
@@ -914,7 +951,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     hr {
-      margin: 2.5rem auto !important;
+      margin: 40px auto !important;
       border: none !important;
       border-top: 1px solid ${theme.rule} !important;
     }
@@ -947,7 +984,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     blockquote {
-      padding-left: 1.25rem !important;
+      padding-left: 20px !important;
       border-left: 2px solid ${theme.rule} !important;
     }
 ${assets.reducedMotion ? REDUCED_MOTION_CONTENT_CSS : ""}  `;

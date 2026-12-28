@@ -73,6 +73,24 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
     }
   };
 
+  // Found by reader-typography-fuzz.ts: a scrolled page let it run off the screen.
+  for (const mode of ["paginated-single", "paginated-double", "scroll"] as const)
+    await run(
+      `${mode}: an address longer than a line is broken inside its column`,
+      { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" },
+      mode,
+      "",
+      (doc) => {
+        const prose = doc.getElementById("prose")!;
+        const range = doc.createRange();
+        range.selectNodeContents(prose);
+        const [column] = prose.getClientRects();
+        const right = Math.max(...[...range.getClientRects()].map((line) => line.right));
+        assert(right <= column!.right + 1, `It runs ${(right - column!.right).toFixed(1)}px out of the column`);
+      },
+      `<p id="prose">See https://example.com/${"path".repeat(60)}</p>`,
+    );
+
   for (const mode of ["paginated-single", "paginated-double", "scroll"] as const) {
     await run(
       `${mode}: custom pageMarginPercent lands the measured outer margin at 10% ± 1.5`,

@@ -56,7 +56,8 @@ const UNICODE_RANGE =
 
 /** Strip characters that could break out of a `font-family` declaration. */
 function sanitizeFamilyName(family: string): string {
-  return family.replace(/["\\;{}<>]/g, "").trim();
+  // A line break ends a CSS string where it stands, quotes or not.
+  return family.replace(/["\\;{}<>\p{Cc}]/gu, "").trim();
 }
 
 // ─── Refs ────────────────────────────────────────────────────────────────────

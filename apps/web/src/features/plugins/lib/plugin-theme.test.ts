@@ -182,6 +182,9 @@ describe("validateFontContributions", () => {
   test("strips family characters that could escape the declaration", () => {
     const [font] = validateFontContributions([{ ...VALID_FONT, family: 'Ga"ramond;{}' }]);
     expect(font.family).toBe("Garamond");
+    // A line break ends a CSS string, and the rest of the sheet with it.
+    const [broken] = validateFontContributions([{ ...VALID_FONT, family: "EB\nGaramond\f" }]);
+    expect(broken.family).toBe("EBGaramond");
   });
 });
 

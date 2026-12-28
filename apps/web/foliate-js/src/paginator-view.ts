@@ -273,6 +273,8 @@ export class SectionView {
       "column-width": "auto",
       height: "auto",
       width: "auto",
+      // force wrap long words
+      "overflow-wrap": "break-word",
     });
     setStylesImportant(doc.body, {
       [vertical ? "max-height" : "max-width"]: `${columnWidth}px`,

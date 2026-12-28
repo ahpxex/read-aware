@@ -234,6 +234,8 @@ export function markReaderScript(doc: Document): void {
     // Code is in Latin letters whatever the prose around it is.
     if (!node.parentElement?.closest("script, style, pre, code, kbd, samp, math, svg")) sample += node.nodeValue ?? "";
   }
+  // One piece of text may be a whole chapter; both marks go by the same opening.
+  sample = sample.slice(0, SCRIPT_SAMPLE_LENGTH);
   const root = doc.documentElement;
   root.toggleAttribute(
     "data-ra-alphabetic",

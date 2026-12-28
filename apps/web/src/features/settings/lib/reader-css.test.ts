@@ -212,7 +212,7 @@ describe("buildReaderContentCss custom typography", () => {
 
   test("preset defaults produce the preset values", () => {
     const css = build(DEFAULT_READER_SETTINGS);
-    expect(css).toContain("font-size: 1.0625rem !important");
+    expect(css).toContain("font-size: 17px !important");
     expect(css).toContain("line-height: 1.85 !important");
     expect(css).toContain("margin: 0 0 1.2em 0 !important");
     expect(css).not.toContain("text-indent");
@@ -298,6 +298,20 @@ describe("the reading measure", () => {
     });
   });
 
+  // Each of these was first found by reader-typography.property.test.ts.
+  test("narrower margins never make a line shorter, at any size", () => {
+    const width = (pageMargins: ReaderSettings["pageMargins"]) =>
+      lineEm({ ...DEFAULT_READER_SETTINGS, fontSize: "xxx-large", pageMargins }, "paginated-single", 1, 2560);
+    // Sizes are whole pixels, a fiftieth of a letter here.
+    expect(width("narrow")).toBeGreaterThan(width("medium") - 0.05);
+  });
+
+  test("an upright window shows one page, which takes an exact margin whole", () => {
+    const wide = { ...CUSTOM, customTypography: { ...CUSTOM.customTypography!, pageMarginPercent: 40 } };
+    expect(readerLayoutAttributes(wide, "paginated-double", 1000, 1).gap).toBe("40%");
+    expect(readerLayoutAttributes(wide, "paginated-double", 1600, 2).gap).toBe("25%");
+  });
+
   test("exact values start from lines as long as the preset's", () => {
     for (const [mode, columns] of MODES) {
       const preset = { ...DEFAULT_READER_SETTINGS, pageMargins: "wide" as const, readingMode: mode };
@@ -319,13 +333,13 @@ describe("headings and scripts", () => {
     buildReaderContentCss({ ...DEFAULT_READER_SETTINGS, ...settings }, { palette: BUILTIN_READER_PALETTES.warm });
 
   test("headings and their spacing follow the text size", () => {
-    for (const [fontSize, rem] of [
-      ["xx-small", "0.8125rem"],
-      ["xxx-large", "1.75rem"],
+    for (const [fontSize, size] of [
+      ["xx-small", "13px"],
+      ["xxx-large", "28px"],
     ] as const) {
       const sheet = css({ fontSize });
-      expect(sheet).toContain(`font-size: calc(${rem} * 1.65) !important`);
-      expect(sheet).toContain(`font-size: calc(${rem} * 1.3) !important`);
+      expect(sheet).toContain(`font-size: calc(${size} * 1.65) !important`);
+      expect(sheet).toContain(`font-size: calc(${size} * 1.3) !important`);
     }
   });
 
@@ -353,9 +367,7 @@ describe("setting the page", () => {
   const margins = (tag: string, sheet = css()) => {
     const [, top, bottom] =
       sheet.match(
-        new RegExp(
-          `\\n    ${tag} \\{\\s*margin: calc\\(1\\.0625rem \\* ([\\d.]+)\\) 0 calc\\(1\\.0625rem \\* ([\\d.]+)\\)`,
-        ),
+        new RegExp(`\\n    ${tag} \\{\\s*margin: calc\\(17px \\* ([\\d.]+)\\) 0 calc\\(17px \\* ([\\d.]+)\\)`),
       ) ?? [];
     return { top: Number(top), bottom: Number(bottom) };
   };
@@ -366,6 +378,20 @@ describe("setting the page", () => {
       expect(bottom).toBeLessThan(1.2);
       expect(top / bottom).toBeGreaterThan(3);
     }
+  });
+
+  // Each of these was first found by a random page or name, see the property tests.
+  test("a book that sets its own root size or page width does not reach the reader's lengths", () => {
+    const sheet = css();
+    // A `rem` in the sheet is one of the book's document: `html { font-size: 62.5% }` would shrink it.
+    expect(sheet).not.toMatch(/[\d.]rem\b/);
+    expect(sheet).toMatch(/body \{[^}]*width: auto !important;/);
+  });
+
+  test("a font named over two lines cannot end the rule it stands in", () => {
+    const sheet = css({ fontFamily: "system:Odd\n; } body { display: none" });
+    expect(sheet).not.toContain("Odd\n");
+    expect(sheet).toContain("Odd");
   });
 
   test("Chinese pages take their shared punctuation from a Chinese font, in a Latin reading font only", () => {
@@ -393,9 +419,9 @@ describe("readerTextMargins", () => {
   test("adds the gap or the safe area to the body's padding", () => {
     const narrow = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "narrow" as const };
     expect(readerTextMargins(narrow, "paginated-single", true)).toEqual({
-      left: "calc(max(3%, var(--ra-safe-left), (100% - min(100%, 84rem)) / 2 + min(100%, 84rem) * 0.01546) + 0.75rem)",
+      left: "calc(max(3%, var(--ra-safe-left), (100% - min(100%, 1344px)) / 2 + min(100%, 1344px) * 0.01546) + 0.75rem)",
       right:
-        "calc(max(3%, var(--ra-safe-right), (100% - min(100%, 84rem)) / 2 + min(100%, 84rem) * 0.01546) + 0.75rem)",
+        "calc(max(3%, var(--ra-safe-right), (100% - min(100%, 1344px)) / 2 + min(100%, 1344px) * 0.01546) + 0.75rem)",
     });
   });
 
@@ -410,7 +436,7 @@ describe("readerTextMargins", () => {
     );
     expect(readerTextMargins(wide, "paginated-double", true).left).toContain("min(100%, 692px)");
     expect(readerTextMargins(wide, "scroll", false).left).toBe(
-      "calc(max(7%, var(--ra-safe-left), (100% - min(100%, 694px)) / 2) + 1.5rem)",
+      "calc(max(7.527%, var(--ra-safe-left), (100% - min(100%, 694px)) / 2) + 1.5rem)",
     );
   });
 });

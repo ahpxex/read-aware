@@ -308,10 +308,12 @@ function presetPageMarginPercent(
   { width, height }: ReaderPageContext,
 ): number {
   const preset = READER_PAGE_MARGINS[settings.pageMargins];
-  const spread = settings.readingMode === "paginated-double" && width > height;
-  const least = spread ? preset.spread.gapPercent : preset.gapPercent;
+  // An upright window shows a spread's text in one column, with a spread's margins.
+  const double = settings.readingMode === "paginated-double";
+  const spread = double && width > height;
+  const least = double ? preset.spread.gapPercent : preset.gapPercent;
   if (preset.measureEm === null) return least;
-  const column = preset.measureEm * fontSizePx + 2 * 16 * READER_CUSTOM_PADDING_REM[spread ? "spread" : "page"];
+  const column = preset.measureEm * fontSizePx + 2 * 16 * READER_CUSTOM_PADDING_REM[double ? "spread" : "page"];
   // A page is its text and two margins; a spread is two texts and three shares
   // of margin each side and between (see the paginator's gap).
   const margin = spread ? (1 - (2 * column) / width) / 3 : (1 - column / width) / 2;

@@ -27,7 +27,8 @@ function paragraphStyle(app: App) {
         spacing: Math.round(Number.parseFloat(style.marginBottom) * 10) / 10,
         indent: round(Number.parseFloat(style.textIndent) / size),
         align: style.textAlign,
-        width: Math.round(element.getBoundingClientRect().width),
+        // A paragraph that runs on to the next page has a box on each; a line is as wide as one.
+        width: Math.round(element.getClientRects()[0]?.width ?? 0),
       };
     });
 }
@@ -110,14 +111,16 @@ describe("reading appearance", () => {
     await expect(async () => assert((await paragraphStyle(app)).fontSize).toBeGreaterThan(medium)).toPass();
 
     await choose(app, "Line Spacing", "Compact");
-    await expectParagraph(app, { lineHeight: 1.55 });
+    // The book is in English: text in an alphabet is set closer than Chinese.
+    await expectParagraph(app, { lineHeight: 1.4 });
     await choose(app, "Line Spacing", "Relaxed");
-    await expectParagraph(app, { lineHeight: 2.15 });
+    await expectParagraph(app, { lineHeight: 1.85 });
 
     await choose(app, "Paragraph Spacing", "Tight");
-    await expectParagraph(app, { spacing: 9.6 });
+    // Spacing follows the text size: 0.6 and 1.8 of the 19px chosen above.
+    await expectParagraph(app, { spacing: 11.4 });
     await choose(app, "Paragraph Spacing", "Loose");
-    await expectParagraph(app, { spacing: 30.4 });
+    await expectParagraph(app, { spacing: 34.2 });
 
     await choose(app, "First-line indent", "None");
     await expectParagraph(app, { indent: 0 });
@@ -137,7 +140,9 @@ describe("reading appearance", () => {
 
   test("narrower page margins make the lines longer, and wide ones bring them back", async () => {
     await expect(choice(app, "Page margins", "Wide")).toHaveAttribute("aria-pressed", "true");
-    const wide = (await paragraphStyle(app)).width;
+    const { width: wide, fontSize } = await paragraphStyle(app);
+    // The reading measure: 38 of the text's own size, however wide the window.
+    assert(Math.round(wide / fontSize)).toBe(38);
     await choose(app, "Page margins", "Narrow");
     await expect(async () => assert((await paragraphStyle(app)).width).toBeGreaterThan(wide + 40)).toPass();
     await choose(app, "Page margins", "Wide");
@@ -168,6 +173,9 @@ describe("reading appearance", () => {
     // Switching modes seeds the exact values from the presets: the text stays put.
     await expect(size).toHaveAttribute("aria-valuetext", `${before.fontSize} px`);
     await expectParagraph(app, { fontSize: before.fontSize, lineHeight: before.lineHeight });
+    // The exact margin steps by a percent of the window on each side.
+    const { width } = await app.viewport();
+    assert(Math.abs((await paragraphStyle(app)).width - before.width)).toBeLessThanOrEqual(width / 50);
 
     await size.fill("23");
     await expect(size).toHaveAttribute("aria-valuetext", "23 px");

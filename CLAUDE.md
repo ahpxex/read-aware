@@ -144,8 +144,8 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   isolated instance from the shell. Add an e2e test when a change's acceptance can
   be expressed as one. Native open and save panels never appear in an isolated
   instance: the test answers them through Understudy's stand-ins, so open new
-  dialogs through `apps/web/src/platform/native-dialog.ts` or, natively,
-  `src-tauri/src/stand_ins.rs`.
+  dialogs through `apps/web/src/platform/native-dialog.ts`, links and folders
+  through `native-opener.ts` or, natively, both through `src-tauri/src/stand_ins.rs`.
 - `bun run sandbox` ([sandbox](docs/development/sandbox.md)) runs any number of
   instances side by side, each with its own data, around a local relay whose
   network can be broken per device, with a fake model and WebDAV server, and

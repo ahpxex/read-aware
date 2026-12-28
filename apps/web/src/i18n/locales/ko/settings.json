@@ -177,7 +177,7 @@
       "selection-underline": "밑줄",
       "selection-add-note": "메모 추가",
       "selection-look-up": "사전에서 찾기",
-      "selection-ask-ai": "AI에게 묻기",
+      "selection-ask-ai": "이 구절 이야기하기",
       "close": "창 또는 대화 상자 닫기"
     },
     "recording": "단축키를 누르세요…",
@@ -974,7 +974,7 @@
       "highlight": "하이라이트",
       "underline": "밑줄",
       "addNote": "메모 추가",
-      "askAI": "AI에게 묻기",
+      "askAI": "이 구절 이야기하기",
       "importFolder": "폴더 가져오기",
       "lookUp": "시스템 사전",
       "share": "공유"

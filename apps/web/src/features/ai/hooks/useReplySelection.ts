@@ -36,10 +36,10 @@ export function useReplySelection({
   menuRef,
   revision,
 }: {
-  /** The scrolling region: presses in it are presses on the transcript, and menus are placed in its box. */
+  /** The scrolling region: presses in it are presses on the transcript, and words outside it are out of view. */
   viewport: HTMLElement | null;
   contentRef: RefObject<HTMLElement | null>;
-  /** Holds the menus: presses there act on the target. */
+  /** Holds the menus, which are placed in its box: presses there act on the target. */
   menuRef: RefObject<HTMLElement | null>;
   /** Changes when the replies are drawn anew (their marks changed). */
   revision: unknown;
@@ -195,12 +195,13 @@ export function useReplySelection({
     }
     const place = () => {
       const box = viewport.getBoundingClientRect();
+      const frame = (menuRef.current ?? viewport).getBoundingClientRect();
       const rect = targetRange(target)?.getBoundingClientRect();
       const top = rect ? Math.max(rect.top, box.top) : 0;
       const bottom = rect ? Math.min(rect.bottom, box.bottom) : 0;
       const next =
         rect && bottom > top
-          ? { left: rect.left - box.left, top: top - box.top, width: rect.width, height: bottom - top }
+          ? { left: rect.left - frame.left, top: top - frame.top, width: rect.width, height: bottom - top }
           : null;
       setAnchorRect((current) =>
         current && next && (["left", "top", "width", "height"] as const).every((side) => current[side] === next[side])
@@ -217,7 +218,7 @@ export function useReplySelection({
       viewport.removeEventListener("scroll", place, true);
       observer?.disconnect();
     };
-  }, [target, viewport, contentRef, targetRange, revision]);
+  }, [target, viewport, contentRef, menuRef, targetRange, revision]);
 
   /** The action is done: the menu goes, and the selection it acted on with it. */
   const finish = useCallback(() => {

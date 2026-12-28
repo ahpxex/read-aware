@@ -177,7 +177,7 @@
       "selection-underline": "Subrayar",
       "selection-add-note": "Añadir nota",
       "selection-look-up": "Consultar",
-      "selection-ask-ai": "Preguntar a la IA",
+      "selection-ask-ai": "Conversar sobre esto",
       "close": "Cerrar el diálogo o la superposición"
     },
     "recording": "Pulsa un atajo…",
@@ -1032,7 +1032,7 @@
       "highlight": "Subrayar",
       "underline": "Subrayado",
       "addNote": "Añadir nota",
-      "askAI": "Preguntar a la IA",
+      "askAI": "Conversar sobre esto",
       "importFolder": "Importar carpeta",
       "lookUp": "Diccionario del sistema",
       "share": "Compartir"

@@ -6,7 +6,7 @@ import { ChatPanel } from "./ChatPanel";
  * The book's AI conversation as panel content — the note panel owns the tab
  * chrome around it.
  *
- * One persistent conversation per book: "Ask AI about this" feeds a passage
+ * One persistent conversation per book: "Talk this over" feeds a passage
  * into the composer as an attachment rather than opening a new thread, and
  * continuity lives in the memory layer, not in a transcript this panel keeps.
  *

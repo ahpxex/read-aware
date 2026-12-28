@@ -25,10 +25,10 @@ import type { SelectionOverlayRect } from "../lib/selection-text";
 import type { SystemTextHandlers } from "../lib/system-text-handlers";
 import { ActionBar } from "./ActionBar";
 
-/** Asking about the words: in a book "Ask AI about this", in a chat the reply to them. */
+/** Asking about the words: in a book "Talk this over", in a chat the reply to them. */
 export type SelectionMenuAsk = {
   run: () => void;
-  /** Named for the surface; "Ask AI about this" by default. */
+  /** Named for the surface; "Talk this over" by default. */
   label?: string;
   Icon?: PhosphorIcon;
 };

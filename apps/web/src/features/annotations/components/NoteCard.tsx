@@ -1,31 +1,49 @@
 import { quotePassage } from "../lib/quote-passage";
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { ChatCircleText, PencilSimple, Trash } from "@phosphor-icons/react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { Button, IconButton, Kbd, TextArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { formatDate, useTranslation } from "@/i18n";
 import type { Note } from "../lib/annotation-types";
 
 /**
- * A question the reader asked the AI about the passage, with its answer: a
- * note on the passage like any other, which the card shows in its thread.
- * The asking surface renders it (`body`); the card dates it and offers its
- * deletion.
+ * Something the reader said about the passage to talk it over, with the
+ * answer: a note on the passage like any other, which the card shows in its
+ * thread. The conversation renders it (`body`); the card dates it and offers
+ * its deletion, once there is an answer to delete.
  */
 export type NoteCardExchange = {
   id: string;
   askedAt: string;
   body: ReactNode;
-  onDelete: () => void;
+  onDelete?: () => void;
+};
+
+/** Talking the passage over from the card: what is written goes to the conversation instead of being kept as a note. */
+export type NoteCardTalk = {
+  onTalk: () => void;
+  disabled: boolean;
+  /** The answer is being written here: the way to stop it takes the place of sending more. */
+  onStop?: () => void;
+  /** Why nothing can be sent for now. */
+  hint?: string;
 };
 
 export type NoteCardProps = {
   /** The passage's notes, oldest first — a dated thread the draft adds to. */
   notes: Note[];
-  /** The questions asked about the passage, shown in the thread by when they were asked. */
+  /** What was talked over about the passage, shown in the thread by when it was said. */
   exchanges?: readonly NoteCardExchange[];
-  /** Ask the AI about the passage again; the question joins the thread. */
-  onFollowUp?: () => void;
+  /** Without it the card only takes notes. */
+  talk?: NoteCardTalk;
+  /** Words of an answer the draft replies to, above the field. */
+  quote?: ReactNode;
+  /** The thread's scrolling list. */
+  threadRef?: Ref<HTMLUListElement>;
+  /** What stopped the conversation from being read or kept, under the thread. */
+  threadNotice?: ReactNode;
+  /** Laid over the whole card: the menus on the answers' words. */
+  overlay?: ReactNode;
   /** The note being edited in place; null when the draft is a new note. */
   editingId: string | null;
   text: string;
@@ -76,13 +94,20 @@ const wasEdited = (note: Note) => Date.parse(note.updatedAt) - Date.parse(note.c
  * or anything that dismisses it) saves what was written. An emptied note is
  * not deleted; Delete does that.
  *
- * Purely presentational: the reader owns the draft, the saves, and where the
- * card sits.
+ * What is written can be talked over instead (`talk`): it goes to the book's
+ * conversation, and the answer comes into the thread.
+ *
+ * Purely presentational: the reader owns the draft, the saves, the
+ * conversation, and where the card sits.
  */
 export function NoteCard({
   notes,
   exchanges = [],
-  onFollowUp,
+  talk,
+  quote,
+  threadRef,
+  threadNotice,
+  overlay,
   editingId,
   text,
   onTextChange,
@@ -146,7 +171,7 @@ export function NoteCard({
       role="group"
       aria-label={t("note.cardLabel")}
       onKeyDown={onKeyDown}
-      className={cn("flex flex-col font-sans", className)}
+      className={cn("relative flex flex-col font-sans", className)}
     >
       {lead}
       {passage && (
@@ -156,6 +181,7 @@ export function NoteCard({
       )}
       {thread.length > 0 && (
         <ul
+          ref={threadRef}
           className={cn(
             "-mx-1 mb-2 flex flex-col gap-1 overflow-y-auto",
             // Answers run longer than notes; the thread takes more room for them.
@@ -168,22 +194,22 @@ export function NoteCard({
               return (
                 <li
                   key={`exchange:${exchange.id}`}
+                  data-exchange={exchange.id}
                   className="group rounded-control px-1 py-1 contain-layout hover:bg-fg/5"
                 >
                   <div className="flex h-6 items-center justify-between gap-2">
-                    <p className="flex items-center gap-1 text-[11px] text-fg-subtle">
-                      <ChatCircleText size={11} aria-hidden="true" />
-                      {stamp(exchange.askedAt, now)} · {t("note.askedAi")}
-                    </p>
-                    <div className="flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
-                      <IconButton
-                        size="sm"
-                        label={t("note.deleteExchange")}
-                        onClick={exchange.onDelete}
-                        className="text-fg-subtle hover:text-danger"
-                        icon={<Trash size={13} />}
-                      />
-                    </div>
+                    <p className="text-[11px] text-fg-subtle">{stamp(exchange.askedAt, now)}</p>
+                    {exchange.onDelete && (
+                      <div className="flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+                        <IconButton
+                          size="sm"
+                          label={t("note.deleteExchange")}
+                          onClick={exchange.onDelete}
+                          className="text-fg-subtle hover:text-danger"
+                          icon={<Trash size={13} />}
+                        />
+                      </div>
+                    )}
                   </div>
                   {exchange.body}
                 </li>
@@ -227,14 +253,19 @@ export function NoteCard({
           })}
         </ul>
       )}
+      {threadNotice}
       {editingId === null ? (
         // Under a thread, a hairline sets the new note apart from the written ones.
-        <div className={cn(thread.length > 0 && "border-t border-border pt-2")}>{field}</div>
+        <div className={cn(thread.length > 0 && "border-t border-border pt-2")}>
+          {quote && <div className="mb-2">{quote}</div>}
+          {field}
+        </div>
       ) : (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => onEdit(null)}>
           {t("note.addAnother")}
         </Button>
       )}
+      {talk?.hint && editingId === null && <p className="mt-1 text-[11px] text-fg-subtle">{talk.hint}</p>}
       {held ? (
         // Nothing saves until the book is kept: the way out is to let the text go, on purpose.
         <div className="mt-2 flex items-center justify-end gap-1">
@@ -253,11 +284,18 @@ export function NoteCard({
             </span>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            {onFollowUp && (
-              <Button variant="ghost" size="sm" onClick={onFollowUp} disabled={isSaving}>
-                {t("note.followUp")}
-              </Button>
-            )}
+            {/* A note opened for editing is edited; talking starts from new words. */}
+            {talk &&
+              editingId === null &&
+              (talk.onStop ? (
+                <Button variant="ghost" size="sm" onClick={talk.onStop}>
+                  {t("chat.stopGenerating")}
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={talk.onTalk} disabled={talk.disabled || isSaving}>
+                  {t("note.talk")}
+                </Button>
+              ))}
             {/* Quiet: closing the card any way saves, so Done is one way among several, not a commit. */}
             <Button variant="ghost" size="sm" onClick={onDone} disabled={isSaving} aria-busy={isSaving}>
               {t("note.done")}
@@ -265,6 +303,7 @@ export function NoteCard({
           </div>
         </div>
       )}
+      {overlay}
     </div>
   );
 }

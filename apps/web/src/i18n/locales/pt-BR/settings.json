@@ -177,7 +177,7 @@
       "selection-underline": "Sublinhar",
       "selection-add-note": "Adicionar nota",
       "selection-look-up": "Consultar",
-      "selection-ask-ai": "Perguntar à IA",
+      "selection-ask-ai": "Conversar sobre isto",
       "close": "Fechar janela ou painel sobreposto"
     },
     "recording": "Pressione um atalho…",
@@ -1032,7 +1032,7 @@
       "highlight": "Destacar",
       "underline": "Sublinhar",
       "addNote": "Adicionar nota",
-      "askAI": "Perguntar à IA",
+      "askAI": "Conversar sobre isto",
       "importFolder": "Importar pasta",
       "lookUp": "Dicionário do sistema",
       "share": "Compartilhar"

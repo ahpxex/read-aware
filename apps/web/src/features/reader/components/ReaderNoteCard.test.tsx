@@ -32,7 +32,8 @@ async function show(props: Partial<Parameters<typeof ReaderNoteCard>[0]> = {}) {
         open
         phone={false}
         anchorRect={null}
-        passage="The hollow road"
+        target={{ text: "The hollow road", cfiRange: note.cfiRange, chapterHref: note.chapterHref }}
+        onOpenChat={() => asked.push("chat")}
         notes={[note]}
         editingId={null}
         text="A draft"

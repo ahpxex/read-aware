@@ -177,7 +177,7 @@
       "selection-underline": "下划线",
       "selection-add-note": "添加笔记",
       "selection-look-up": "查词",
-      "selection-ask-ai": "询问 AI",
+      "selection-ask-ai": "聊聊这段",
       "close": "关闭对话框或浮层"
     },
     "recording": "请按下快捷键…",
@@ -974,7 +974,7 @@
       "highlight": "高亮",
       "underline": "下划线",
       "addNote": "添加笔记",
-      "askAI": "问 AI",
+      "askAI": "聊聊这段",
       "importFolder": "导入文件夹",
       "lookUp": "系统词典",
       "share": "分享"

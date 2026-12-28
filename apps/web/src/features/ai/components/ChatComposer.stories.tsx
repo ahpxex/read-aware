@@ -69,7 +69,7 @@ export const Streaming: Story = {
   args: { isStreaming: true },
 };
 
-/** A passage pulled in via "Ask AI about this": the chip above the input, removable before sending. */
+/** A passage pulled in via "Talk this over": the chip above the input, removable before sending. */
 export const WithPendingAttachment: Story = {
   decorators: [withPassage(PASSAGE)],
 };

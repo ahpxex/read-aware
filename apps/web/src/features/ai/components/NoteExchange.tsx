@@ -1,36 +1,121 @@
-import type { ConversationExchange } from "../lib/conversation-notes";
+import { memo } from "react";
+import { useTranslation } from "@/i18n";
+import type { LiveAnswer, PlaceExchange } from "../hooks/usePlaceChat";
+import type { ChatAssistantPart, ChatMessage, ChatQuoteAttachment } from "../lib/chat-types";
 import type { AnswerMark } from "../lib/conversation-store";
 import { quoteOf } from "../lib/message-attachments";
+import { ANSWER_MESSAGE_ATTR, CHAT_WORDS_ATTR } from "../lib/reply-selection";
 import { AttachmentChip } from "./AttachmentChip";
+import { ChatActivityStatus } from "./ChatActivityStatus";
+import { ChatImageAttachment } from "./ChatImageAttachment";
+import { ChatInteractionPrompt } from "./ChatInteractionPrompt";
+import { ChatMessageError } from "./ChatMessageActions";
 import { Markdown } from "./Markdown";
+import { ReferenceStack } from "./references/ReferenceStack";
 
-/**
- * One question and its answer, as a passage's note card shows them: the
- * reader's question in their own words, under the words of an earlier answer
- * it replies to, then the answer, with the reader's
- * marks on it. A question that only pointed at the passage shows its answer
- * alone; one that went unanswered shows the question alone.
- */
-export function NoteExchange({
-  exchange,
+const partsOf = (answer: ChatMessage): readonly ChatAssistantPart[] =>
+  answer.parts?.length ? answer.parts : answer.content ? [{ type: "text", text: answer.content }] : [];
+
+/** What a note shows of an answer: what it says, asks and points to, not the work behind it. */
+const shown = (part: ChatAssistantPart) =>
+  part.type === "text" ? part.text.trim().length > 0 : part.type === "reference" || part.type === "interaction";
+
+function AnswerParts({
+  parts,
+  live = false,
   marks,
 }: {
-  exchange: ConversationExchange;
-  /** The reader's marks on the answers, by message. */
-  marks?: ReadonlyMap<string, readonly AnswerMark[]>;
+  parts: readonly ChatAssistantPart[];
+  live?: boolean;
+  marks?: readonly AnswerMark[];
 }) {
-  const question = exchange.question.content.trim();
-  const quote = quoteOf(exchange.question);
-  const answers = exchange.answers.filter((answer) => answer.content.trim());
-  return (
-    <div className="flex flex-col gap-1.5">
-      {quote && <AttachmentChip attachment={quote} />}
-      {question && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fg">{question}</p>}
-      {answers.map((answer) => (
-        <Markdown key={answer.id} variant="note" settled marks={marks?.get(answer.id)}>
-          {answer.content}
+  const last = parts.at(-1);
+  return parts.map((part, index) => {
+    if (!shown(part)) return null;
+    if (part.type === "reference") return <ReferenceStack key={part.id} part={part} />;
+    if (part.type === "interaction") return <ChatInteractionPrompt key={part.id} part={part} />;
+    if (part.type !== "text") return null;
+    return (
+      <div key={index} className="ra-chat-selectable max-w-full" {...{ [CHAT_WORDS_ATTR]: "" }}>
+        <Markdown variant="note" settled={!live} marks={marks}>
+          {part.text}
         </Markdown>
-      ))}
-    </div>
+        {live && part === last && <span className="ra-chat-caret" aria-hidden="true" />}
+      </div>
+    );
+  });
+}
+
+/** The answer as it is written, and what the model is doing while no words come. */
+function LiveAnswerParts({ live }: { live: LiveAnswer }) {
+  const { t } = useTranslation("ai");
+  const last = live.parts.at(-1);
+  const waitsForReader = last?.type === "interaction" && last.state === "pending";
+  const speaking = last?.type === "text" && last.text.trim().length > 0;
+  return (
+    <>
+      <AnswerParts parts={live.parts} live />
+      {!speaking && !waitsForReader && <ChatActivityStatus label={live.status ?? t("chat.thinking")} />}
+    </>
   );
 }
+
+/**
+ * One question and its answer, as notes on a place show them: the reader's
+ * words, under the words of an earlier answer they reply to, then the answer,
+ * as it is written or with the reader's marks on it. A question that only
+ * pointed at the passage shows its answer alone. An answer that failed says
+ * so while it can be asked for again.
+ *
+ * The words say which reply they are of (`reply-selection`), so a list of
+ * these can offer marking and answering to them. Memoized, as the settled
+ * ones stay as they are while another is answered.
+ */
+export const NoteExchange = memo(function NoteExchange({
+  exchange,
+  marks,
+  onShowQuote,
+}: {
+  exchange: PlaceExchange;
+  /** The reader's marks on the answers, by message. */
+  marks?: ReadonlyMap<string, readonly AnswerMark[]>;
+  /** Show the words of an earlier answer this question replies to. */
+  onShowQuote?: (quote: ChatQuoteAttachment) => void;
+}) {
+  const { live, retry } = exchange;
+  const question = exchange.question.content.trim();
+  const quote = quoteOf(exchange.question);
+  const images = exchange.question.attachments?.filter((item) => item.kind === "image") ?? [];
+  return (
+    <div className="flex flex-col gap-1.5">
+      {quote && <AttachmentChip attachment={quote} onShow={onShowQuote && (() => onShowQuote(quote))} />}
+      {images.map((image) => (
+        <ChatImageAttachment key={image.cacheKey} attachment={image} />
+      ))}
+      {question && (
+        <p
+          className="ra-chat-selectable whitespace-pre-wrap break-words text-sm font-medium leading-relaxed text-fg"
+          {...{ [CHAT_WORDS_ATTR]: "" }}
+        >
+          {question}
+        </p>
+      )}
+      {exchange.answers.map((answer) => {
+        const parts = partsOf(answer);
+        const failed = answer.error && retry;
+        if (!failed && !parts.some(shown)) return null;
+        return (
+          <div
+            key={answer.id}
+            className="flex flex-col gap-1.5"
+            {...(answer.error ? {} : { [ANSWER_MESSAGE_ATTR]: answer.id })}
+          >
+            <AnswerParts parts={parts} marks={marks?.get(answer.id)} />
+            {failed && <ChatMessageError code={answer.errorCode} onRetry={retry} />}
+          </div>
+        );
+      })}
+      {live && <LiveAnswerParts live={live} />}
+    </div>
+  );
+});

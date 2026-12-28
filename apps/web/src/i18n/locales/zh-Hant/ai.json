@@ -278,7 +278,7 @@
     },
     "empty": {
       "title": "詢問關於這本書",
-      "description": "選取一段文字並選擇「詢問 AI」，或直接開始輸入。這段對話會與這本書一同保存。"
+      "description": "選取一段文字並選擇「聊聊這段」，或直接開始輸入。這段對話會與這本書一同保存。"
     },
     "error": {
       "generic": "取得回覆時發生問題。"
@@ -299,7 +299,7 @@
   "note": {
     "bodyLabel": "你的筆記",
     "placeholder": "你對這段文字有什麼想法？",
-    "placeholderMore": "再記一條…",
+    "placeholderMore": "接著寫…",
     "addAnother": "再記一條",
     "cardLabel": "這段文字的筆記",
     "done": "完成",
@@ -309,9 +309,9 @@
     "edited": "已編輯",
     "held": "這本書已被移除。在此裝置上保留它即可儲存這則筆記，也可以捨棄這則筆記。",
     "discard": "捨棄筆記",
-    "askedAi": "問過 AI",
     "deleteExchange": "刪除提問",
-    "followUp": "繼續追問",
+    "talk": "聊聊",
+    "talkBusy": "正在回答這本書裡的另一處，稍後再聊。",
     "deleteExchangeFailed": "無法刪除這則提問",
     "threadCount_other": "{{count}} 個提問",
     "deleteThread_other": "刪除 {{count}} 個提問",

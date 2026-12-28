@@ -92,12 +92,7 @@ import { ReaderSelectionMenu } from "./ReaderSelectionMenu";
 import { ReaderCompletionScreen } from "./ReaderCompletionScreen";
 import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
 import type { Note, Highlight } from "@/features/annotations/lib/annotation-types";
-import {
-  observeReaderAnnotations,
-  type ReaderAnnotationMarks,
-  type ReaderConversationNotes,
-} from "../lib/observe-reader-annotations";
-import { usePassageQuestions } from "../hooks/usePassageQuestions";
+import { observeReaderAnnotations, type ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
 import { hasCoarsePointer, isIOS, isMobileOS, suppressNativeContextMenu } from "@/platform/environment";
 import { localKV } from "@/platform/local-store";
 import { ReaderHoldMenu } from "./ReaderHoldMenu";
@@ -348,9 +343,6 @@ function footnoteLabel(type: string | null, t: TFunction<"reader">): string {
   }
 }
 
-/** A book with no questions asked about it, or none read yet. */
-const NO_QUESTIONS: ReaderConversationNotes = { notes: [], marks: [] };
-
 export function FoliateReaderView({
   selectedBook = null,
   initialBook = null,
@@ -436,10 +428,8 @@ export function FoliateReaderView({
   // The same notes and marks as state, for the note card (a passage's notes and its mark).
   const [notes, setNotes] = useState<Note[]>([]);
   const [marks, setMarks] = useState<Highlight[]>([]);
-  // The passages the reader asked the AI about draw the note line too; the
-  // questions themselves, with their answers, join the note card's thread.
+  // The passages the reader talked over with the AI draw the note line too.
   const askedRef = useRef<AskedPassage[]>([]);
-  const [questions, setQuestions] = useState<ReaderConversationNotes>(NO_QUESTIONS);
   // The open session's stored marks; the reader's own saves are drawn through it.
   const annotationMarksRef = useRef<ReaderAnnotationMarks | null>(null);
   // New one-click marks use this colour; recoloring a mark updates it (persisted).
@@ -646,7 +636,7 @@ export function FoliateReaderView({
     anchorRect: SelectionOverlayRect;
   } | null>(null);
 
-  // "Ask AI about this" hands a passage to the note panel's chat (a sibling
+  // "Talk this over" hands a passage to the note panel's chat (a sibling
   // component) via this atom; the shell reveals the Chat tab and the chat panel
   // adopts the passage. Whether the action is offered follows the user's
   // conversational-Q&A preference, read at key time by the key handler.
@@ -667,7 +657,7 @@ export function FoliateReaderView({
   const { lightboxImage, setLightboxImage, closeLightbox } = useImageViewer(selectedBook?.id);
 
   // 逐句模式：点中静息句的 wash → 在点击处开合该句的动作菜单（复制/高亮/
-  // 下划线/笔记/问 AI + 插件 lookup），代替伸到底部工具栏。移动端"够不着"
+  // 下划线/笔记/聊聊这段 + 插件 lookup），代替伸到底部工具栏。移动端"够不着"
   // 的核心修复：动作长在句子上，工具栏只留导航。
   /** Open or close the sentence menu at a click in section document `doc`. */
   const toggleUnitMenuAt = useEffectEvent((doc: Document, clientX: number, clientY: number) => {
@@ -1302,7 +1292,6 @@ export function FoliateReaderView({
     if (!cfi) return [];
     return notes.filter((note) => note.cfiRange === cfi).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }, [notes, noteEditor.target?.cfiRange]);
-  const passageQuestions = usePassageQuestions(selectedBook?.id, questions, noteEditor.target?.cfiRange ?? null);
   const noteDoneShortcut = useMemo(() => (isMobileOS() ? null : chordToTokens({ key: "Enter", mod: true })), []);
   // The passage's mark, as the page draws it: the first mark on its range.
   const passageMark = useMemo(() => {
@@ -2322,7 +2311,6 @@ export function FoliateReaderView({
       askedRef.current = [];
       setNotes([]);
       setMarks([]);
-      setQuestions(NO_QUESTIONS);
     });
 
     clearSelection(openingActor);
@@ -2713,7 +2701,6 @@ export function FoliateReaderView({
                 setMarks(items);
               },
               askedRef,
-              setQuestions,
             );
             annotationMarksRef.current = marks;
             defer(() => {
@@ -3223,20 +3210,15 @@ export function FoliateReaderView({
           open={noteEditor.isOpen}
           phone={phoneLayout}
           anchorRect={noteEditor.anchorRect}
-          passage={noteEditor.target?.text ?? ""}
+          target={noteEditor.target}
           notes={passageNotes}
-          questions={passageQuestions}
-          onFollowUp={
-            noteEditor.held || !noteEditor.target
-              ? undefined
-              : () => {
-                  const target = noteEditor.target;
-                  // The card closes (saving) and the chat takes the passage for the next question.
-                  void noteEditor.done().then(() => {
-                    if (target) askAboutPassage(target);
-                  });
-                }
-          }
+          onOpenChat={() => {
+            const target = noteEditor.target;
+            // The card closes (saving) and the chat takes the passage.
+            void noteEditor.done().then(() => {
+              if (target) askAboutPassage(target);
+            });
+          }}
           editingId={noteEditor.editing?.id ?? null}
           text={noteEditor.text}
           onTextChange={noteEditor.setText}

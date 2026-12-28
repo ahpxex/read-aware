@@ -284,7 +284,7 @@
     },
     "empty": {
       "title": "Posez une question sur ce livre",
-      "description": "Sélectionnez un passage et choisissez Demander à l’IA, ou commencez simplement à écrire. Cette conversation reste liée au livre."
+      "description": "Sélectionnez un passage et choisissez « Discuter de ce passage », ou commencez simplement à écrire. Cette conversation reste liée au livre."
     },
     "error": {
       "generic": "Une erreur s’est produite lors de l’obtention d’une réponse."
@@ -305,7 +305,7 @@
   "note": {
     "bodyLabel": "Votre note",
     "placeholder": "Que pensez-vous de ce passage ?",
-    "placeholderMore": "Ajouter une autre note…",
+    "placeholderMore": "Continuer à écrire…",
     "addAnother": "Ajouter une autre note",
     "cardLabel": "Notes sur ce passage",
     "done": "Terminé",
@@ -315,9 +315,9 @@
     "edited": "modifiée",
     "held": "Le livre a été supprimé. Gardez-le sur cet appareil pour enregistrer cette note, ou abandonnez la note.",
     "discard": "Abandonner la note",
-    "askedAi": "Question à l’IA",
     "deleteExchange": "Supprimer la question",
-    "followUp": "Poser une autre question",
+    "talk": "En discuter",
+    "talkBusy": "Une réponse est en cours ailleurs dans ce livre.",
     "deleteExchangeFailed": "Impossible de supprimer la question",
     "threadCount_one": "{{count}} question",
     "threadCount_many": "{{count}} de questions",

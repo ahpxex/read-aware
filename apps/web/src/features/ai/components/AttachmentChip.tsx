@@ -7,7 +7,7 @@ import type { ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-t
 const TEXT_CLASS = "line-clamp-3 min-w-0 flex-1 text-xs leading-snug text-fg-muted";
 
 /**
- * Words a question is about: a passage of the book ("Ask AI about this"), or
+ * Words a question is about: a passage of the book ("Talk this over"), or
  * words of an earlier reply it answers to. Shown in the composer (with a
  * remove button) before sending, and again on the user turn it was attached
  * to, where a quote leads back to its reply (`onShow`).

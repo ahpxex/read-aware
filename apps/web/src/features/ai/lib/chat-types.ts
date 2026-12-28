@@ -2,7 +2,7 @@
  * Shared types for the per-book AI conversation.
  *
  * ReadAware models AI as one persistent conversation per book (not a thread per
- * selection): "Ask AI about this" pulls a passage into the ongoing conversation
+ * selection): "Talk this over" pulls a passage into the ongoing conversation
  * as an attachment rather than opening a new window. These types are the vocab
  * the UI and the response seam (`chat-transport`) agree on; the system/agent
  * persona, retrieval and memory all live behind the seam, not here.
@@ -14,7 +14,7 @@ import type { DictionaryEntrySnapshot as DictionaryEntry } from "@read-aware/cor
 export type ChatRole = "user" | "assistant";
 
 /**
- * A passage the reader pulled in via "Ask AI about this". Carries the quoted
+ * A passage the reader pulled in via "Talk this over". Carries the quoted
  * text (shown as a chip) plus the location, so a future backend can resolve the
  * exact spot for retrieval or citation.
  */

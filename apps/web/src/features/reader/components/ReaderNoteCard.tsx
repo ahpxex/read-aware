@@ -1,24 +1,31 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import { NoteCard, type Highlight, type NoteCardExchange, type NoteCardProps } from "@/features/annotations";
-import { NoteExchange } from "@/features/ai";
-import type { PassageQuestions } from "../hooks/usePassageQuestions";
+import { NoteCard, type Highlight, type NoteCardProps } from "@/features/annotations";
+import { usePassageTalk } from "@/features/ai";
 import { useScreenKeyboard } from "@/features/navigation";
 import { useAnchoredMenuPosition } from "@/features/selection";
 import type { SelectionOverlayRect } from "@/features/selection";
+import type { ActionTarget } from "../lib/reader-types";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";
 import { ReaderSheet } from "./ReaderSheet";
 
-type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className" | "exchanges" | "lead"> & {
-  /** The questions asked about the passage: they join its notes in the card's thread. */
-  questions?: PassageQuestions;
-  open: boolean;
-  /** The passage's rect in reader-root coordinates; null centers the card. */
-  anchorRect: SelectionOverlayRect | null;
-  passage: string;
-  /** Phone layout: the card rises as a sheet, which covers the page, so it quotes the passage. */
-  phone: boolean;
+type PassageNotesProps = Pick<
+  NoteCardProps,
+  | "notes"
+  | "editingId"
+  | "text"
+  | "onTextChange"
+  | "onEdit"
+  | "onDelete"
+  | "onDone"
+  | "isSaving"
+  | "doneShortcut"
+  | "held"
+  | "focusRequest"
+> & {
+  /** The passage the notes are on; null while no card is open. */
+  target: Pick<ActionTarget, "text" | "cfiRange" | "chapterHref"> | null;
   /** The passage's mark controls; null where the passage cannot be marked (no anchor). */
   marks: {
     mark: Highlight | null;
@@ -26,7 +33,50 @@ type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className" | "exchan
     onMark: (style: NonNullable<Highlight["style"]>, color: Highlight["color"]) => void;
     onRemove: () => void;
   } | null;
+  /** Show the book's chat with the passage in it, which explains how to connect an AI. */
+  onOpenChat: () => void;
 };
+
+type ReaderNoteCardProps = PassageNotesProps & {
+  open: boolean;
+  /** The passage's rect in reader-root coordinates; null centers the card. */
+  anchorRect: SelectionOverlayRect | null;
+  /** Phone layout: the card rises as a sheet, which covers the page, so it quotes the passage. */
+  phone: boolean;
+};
+
+/**
+ * Everything about one passage: its mark, its notes and what was said about it
+ * in the book's conversation, with a field whose words are kept as a note or
+ * talked over. Mounted while the card is open: it follows the conversation.
+ */
+function PassageNotes({
+  target,
+  marks,
+  onOpenChat,
+  quotePassage,
+  focusRequest = 0,
+  ...card
+}: PassageNotesProps & { quotePassage: boolean }) {
+  const { focusRequests, ...talk } = usePassageTalk({
+    passage: target && { text: target.text, cfiRange: target.cfiRange, chapterHref: target.chapterHref },
+    text: card.text,
+    // A removed book's conversation takes nothing new until the book is kept.
+    held: Boolean(card.held),
+    onSent: () => card.onTextChange(""),
+    onUnconfigured: onOpenChat,
+  });
+  return (
+    <NoteCard
+      {...card}
+      {...talk}
+      focusRequest={focusRequest + focusRequests}
+      // The passage's mark sits above its notes: one card for everything on these words.
+      lead={marks && <ReaderPassageMarks {...marks} className="mb-2 border-b border-border pb-2" />}
+      passage={quotePassage ? target?.text : undefined}
+    />
+  );
+}
 
 /**
  * Where the reader shows a passage's note card. On a wide screen it sits
@@ -35,34 +85,10 @@ type ReaderNoteCardProps = Omit<NoteCardProps, "passage" | "className" | "exchan
  * saves and closes it (a tap on the page is handled by the reader, which owns
  * the book's frames). On a phone it is a sheet from the bottom edge.
  */
-const NO_QUESTIONS: PassageQuestions = { exchanges: [], marks: new Map(), remove: () => {} };
-
-export function ReaderNoteCard({
-  open,
-  anchorRect,
-  passage,
-  phone,
-  marks,
-  questions = NO_QUESTIONS,
-  ...rest
-}: ReaderNoteCardProps) {
+export function ReaderNoteCard({ open, anchorRect, phone, ...notes }: ReaderNoteCardProps) {
   const { t } = useTranslation("ai");
-  const { exchanges: asked, marks: answerMarks, remove } = questions;
-  const exchanges = useMemo(
-    (): NoteCardExchange[] =>
-      asked.map((exchange) => ({
-        id: exchange.question.id,
-        askedAt: exchange.question.createdAt,
-        body: <NoteExchange exchange={exchange} marks={answerMarks} />,
-        onDelete: () => remove(exchange),
-      })),
-    [asked, answerMarks, remove],
-  );
-  // The passage's mark sits above its notes: one card for everything on these words.
-  const lead = marks && <ReaderPassageMarks {...marks} className="mb-2 border-b border-border pb-2" />;
-  const card = { ...rest, exchanges, lead };
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect, { prefer: "below" });
-  const { onDone } = card;
+  const { onDone } = notes;
   // On a tablet the keyboard the card brings up lays the page out again, and may
   // take the passage off it: the card quotes the words for as long.
   const keyboardOpen = useScreenKeyboard();
@@ -73,6 +99,9 @@ export function ReaderNoteCard({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && menuRef.current?.contains(target)) return;
+      // A dialog over the app asks about something in the card: a link in an
+      // answer, or the first words sent to an AI service.
+      if (target instanceof Element && target.closest("[aria-modal=true]")) return;
       onDone();
     };
     document.addEventListener("pointerdown", onPointerDown, true);
@@ -92,7 +121,7 @@ export function ReaderNoteCard({
             title: t("note.cardLabel"),
             body: (
               <div className="overflow-y-auto px-4 pt-1 pb-4">
-                <NoteCard {...card} passage={passage} />
+                <PassageNotes {...notes} quotePassage />
               </div>
             ),
           })}
@@ -113,7 +142,7 @@ export function ReaderNoteCard({
         )}
         style={anchorRect ? position : undefined}
       >
-        <NoteCard {...card} passage={keyboardOpen ? passage : undefined} />
+        <PassageNotes {...notes} quotePassage={keyboardOpen} />
       </div>
     </div>
   );

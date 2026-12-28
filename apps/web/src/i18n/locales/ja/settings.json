@@ -177,7 +177,7 @@
       "selection-underline": "下線",
       "selection-add-note": "メモを追加",
       "selection-look-up": "調べる",
-      "selection-ask-ai": "AIに質問",
+      "selection-ask-ai": "この一節を話す",
       "close": "ダイアログまたはオーバーレイを閉じる"
     },
     "recording": "ショートカットを押してください…",
@@ -974,7 +974,7 @@
       "highlight": "ハイライト",
       "underline": "下線",
       "addNote": "ノート追加",
-      "askAI": "AI に聞く",
+      "askAI": "この一節を話す",
       "importFolder": "フォルダを読み込む",
       "lookUp": "システム辞書",
       "share": "共有"

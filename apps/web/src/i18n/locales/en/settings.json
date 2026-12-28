@@ -177,7 +177,7 @@
       "selection-underline": "Underline",
       "selection-add-note": "Add note",
       "selection-look-up": "Look up",
-      "selection-ask-ai": "Ask AI",
+      "selection-ask-ai": "Talk this over",
       "close": "Close dialog or overlay"
     },
     "recording": "Press a shortcut…",
@@ -1003,7 +1003,7 @@
       "highlight": "Highlight",
       "underline": "Underline",
       "addNote": "Add note",
-      "askAI": "Ask AI",
+      "askAI": "Talk this over",
       "importFolder": "Import folder",
       "lookUp": "System dictionary",
       "share": "Share"

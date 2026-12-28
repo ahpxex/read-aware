@@ -17,7 +17,7 @@ const actions = [
   { id: "highlight", label: "Highlight", icon: <Highlighter size={16} aria-hidden="true" />, run: () => {} },
   { id: "underline", label: "Underline", icon: <TextUnderline size={16} aria-hidden="true" />, run: () => {} },
   { id: "note", label: "Add a note", icon: <NotePencil size={16} aria-hidden="true" />, run: () => {} },
-  { id: "ask", label: "Ask AI about this", icon: <ChatCircleDots size={16} aria-hidden="true" />, run: () => {} },
+  { id: "ask", label: "Talk this over", icon: <ChatCircleDots size={16} aria-hidden="true" />, run: () => {} },
   { id: "copy", label: "Copy", icon: <Copy size={16} aria-hidden="true" />, run: () => {} },
   { id: "read", label: "Read aloud", icon: <SpeakerHigh size={16} aria-hidden="true" />, run: () => {} },
 ];

@@ -143,7 +143,7 @@ const askedFirst = asked(
  * Questions asked about the passage join its notes: one thread, by when each
  * was written. A question shows the reader's words and the answer, with the
  * reader's marks on it; deleting one deletes it from the conversation, and
- * the card offers to ask again.
+ * what is written can go on with it.
  */
 export const WithQuestions: Story = {
   args: {
@@ -181,7 +181,7 @@ export const WithQuestions: Story = {
         onDelete: () => {},
       },
     ],
-    onFollowUp: () => {},
+    talk: { onTalk: () => {}, disabled: false },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -190,6 +190,6 @@ export const WithQuestions: Story = {
     await expect(items).toHaveLength(3);
     await expect(items[1]).toHaveTextContent("Isn't this just positive thinking?");
     await expect(canvas.getByRole("button", { name: "Delete question" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Ask a follow-up" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Talk it over" })).toBeVisible();
   },
 };

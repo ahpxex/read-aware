@@ -284,7 +284,7 @@
     },
     "empty": {
       "title": "Pregunta sobre este libro",
-      "description": "Selecciona un pasaje y elige «Preguntar a la IA», o simplemente empieza a escribir. Esta conversación se queda con el libro."
+      "description": "Selecciona un pasaje y elige «Conversar sobre esto», o simplemente empieza a escribir. Esta conversación se queda con el libro."
     },
     "error": {
       "generic": "Algo salió mal al obtener una respuesta."
@@ -305,7 +305,7 @@
   "note": {
     "bodyLabel": "Tu nota",
     "placeholder": "¿Qué opinas de este pasaje?",
-    "placeholderMore": "Añadir otra nota…",
+    "placeholderMore": "Sigue escribiendo…",
     "addAnother": "Añadir otra nota",
     "cardLabel": "Notas sobre este pasaje",
     "done": "Listo",
@@ -315,9 +315,9 @@
     "edited": "editada",
     "held": "El libro se eliminó. Consérvalo en este dispositivo para guardar esta nota, o descarta la nota.",
     "discard": "Descartar nota",
-    "askedAi": "Pregunta a la IA",
     "deleteExchange": "Eliminar pregunta",
-    "followUp": "Seguir preguntando",
+    "talk": "Conversar",
+    "talkBusy": "Se está respondiendo en otra parte de este libro.",
     "deleteExchangeFailed": "No se pudo eliminar la pregunta",
     "threadCount_one": "{{count}} pregunta",
     "threadCount_many": "{{count}} de preguntas",

@@ -177,7 +177,7 @@
       "selection-underline": "加底線",
       "selection-add-note": "新增筆記",
       "selection-look-up": "查詢",
-      "selection-ask-ai": "詢問 AI",
+      "selection-ask-ai": "聊聊這段",
       "close": "關閉對話框或覆蓋層"
     },
     "recording": "請按下快捷鍵…",
@@ -974,7 +974,7 @@
       "highlight": "螢光標記",
       "underline": "底線",
       "addNote": "新增筆記",
-      "askAI": "問 AI",
+      "askAI": "聊聊這段",
       "importFolder": "匯入資料夾",
       "lookUp": "系統字典",
       "share": "分享"

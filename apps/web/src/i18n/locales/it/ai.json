@@ -284,7 +284,7 @@
     },
     "empty": {
       "title": "Fai domande su questo libro",
-      "description": "Seleziona un passaggio e scegli Chiedi all’IA, oppure inizia a scrivere. Questa conversazione resta con il libro."
+      "description": "Seleziona un passaggio e scegli «Parliamone», oppure inizia a scrivere. Questa conversazione resta con il libro."
     },
     "error": {
       "generic": "Qualcosa è andato storto nel ricevere la risposta."
@@ -305,7 +305,7 @@
   "note": {
     "bodyLabel": "La tua nota",
     "placeholder": "Che cosa pensi di questo passaggio?",
-    "placeholderMore": "Aggiungi un’altra nota…",
+    "placeholderMore": "Continua a scrivere…",
     "addAnother": "Aggiungi un’altra nota",
     "cardLabel": "Note su questo passaggio",
     "done": "Fine",
@@ -315,9 +315,9 @@
     "edited": "modificata",
     "held": "Il libro è stato rimosso. Tienilo su questo dispositivo per salvare la nota, oppure scartala.",
     "discard": "Scarta nota",
-    "askedAi": "Domanda all’IA",
     "deleteExchange": "Elimina domanda",
-    "followUp": "Fai un’altra domanda",
+    "talk": "Parliamone",
+    "talkBusy": "È in corso una risposta in un altro punto di questo libro.",
     "deleteExchangeFailed": "Impossibile eliminare la domanda",
     "threadCount_one": "{{count}} domanda",
     "threadCount_many": "{{count}} di domande",

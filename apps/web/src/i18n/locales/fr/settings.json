@@ -177,7 +177,7 @@
       "selection-underline": "Souligner",
       "selection-add-note": "Ajouter une note",
       "selection-look-up": "Rechercher",
-      "selection-ask-ai": "Demander à l’IA",
+      "selection-ask-ai": "Discuter de ce passage",
       "close": "Fermer la boîte de dialogue ou la superposition"
     },
     "recording": "Appuyez sur un raccourci…",
@@ -1032,7 +1032,7 @@
       "highlight": "Surligner",
       "underline": "Souligner",
       "addNote": "Ajouter une note",
-      "askAI": "Demander à l IA",
+      "askAI": "Discuter de ce passage",
       "importFolder": "Importer un dossier",
       "lookUp": "Dictionnaire du système",
       "share": "Partager"

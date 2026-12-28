@@ -1,11 +1,9 @@
 /**
  * The AI feature's public surface for other features (see the
  * `features-via-public-index` dependency rule). Only what another feature
- * legitimately shares is exported here.
+ * legitimately shares is exported here; what plugins run on is in `runtime.ts`.
  */
 
-// Plugin inference runs on the app's one agent runtime, not a parallel client.
-export { getAgentRuntime, resolveAgentRuntime } from "./agent/agent-runtime";
 // A plugin's declared model choices (llm 1.8) resolve against the connection
 // settings, and its settings page picks them with the AI model control.
 export {
@@ -49,24 +47,17 @@ export { discardComposerDraftAtom } from "./state/composer-drafts";
 export {
   conversationNoteCommands,
   observeConversationNotes,
-  type AnswerMark,
   type ConversationNote,
   type ConversationNotesObservation,
 } from "./lib/observe-conversation-notes";
-export {
-  exchangeAnswerText,
-  noteMessageIds,
-  passageNoteKey,
-  type ConversationExchange,
-  type QuestionPlace,
-} from "./lib/conversation-notes";
 // The notes lists show a book's questions as threads among its marks.
 export { questionThread } from "./lib/question-threads";
 export { useQuestionThreads, type QuestionThreads, type QuestionThreadsScope } from "./hooks/useQuestionThreads";
 // The notes pages outside the reader open a thread where it was asked.
 export { useQuestionNotes, type QuestionNotes } from "./hooks/useQuestionNotes";
-// A passage's note card shows its questions and answers among its notes.
+// A passage's note card shows what was talked over about it among its notes, and talks on.
 export { NoteExchange } from "./components/NoteExchange";
+export { usePassageTalk, type PassageTalk } from "./hooks/usePassageTalk";
 // The Agent page's threads mark their answers as a book's conversation does.
 export { useAnswerMarks } from "./hooks/useAnswerMarks";
 // And answer to words of a reply the same way.

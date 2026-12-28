@@ -177,7 +177,7 @@
       "selection-underline": "Sottolinea",
       "selection-add-note": "Aggiungi nota",
       "selection-look-up": "Cerca nel dizionario",
-      "selection-ask-ai": "Chiedi all’IA",
+      "selection-ask-ai": "Parliamone",
       "close": "Chiudi la finestra in primo piano"
     },
     "recording": "Premi una scorciatoia…",
@@ -1032,7 +1032,7 @@
       "highlight": "Evidenzia",
       "underline": "Sottolinea",
       "addNote": "Aggiungi nota",
-      "askAI": "Chiedi all’IA",
+      "askAI": "Parliamone",
       "importFolder": "Importa cartella",
       "lookUp": "Dizionario di sistema",
       "share": "Condividi"

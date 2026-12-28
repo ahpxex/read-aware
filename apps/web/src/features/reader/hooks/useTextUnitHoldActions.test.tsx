@@ -64,7 +64,7 @@ const more = () => labels([...app.screen.queryAllByRole("menuitem"), ...app.scre
 
 test("the row does to the sentence what each action says", async () => {
   await app.render(<Menu moreOpen={false} />);
-  expect(offered()).toEqual(["Highlight", "Underline", "Add a note", "Ask AI about this", "Copy", "Read aloud"]);
+  expect(offered()).toEqual(["Highlight", "Underline", "Add a note", "Talk this over", "Copy", "Read aloud"]);
   for (const name of offered()) await app.user.click(row().getByRole("button", { name: name! }));
   expect(asked).toEqual(["highlight", "underline", "note", "ask", "copy", "read aloud"]);
 });
@@ -77,7 +77,7 @@ test("what cannot be done just now is off, and what is off in the settings is no
         .getAllByRole<HTMLButtonElement>("button")
         .filter((button) => button.disabled),
     );
-  expect(off()).toEqual(["Highlight", "Underline", "Add a note", "Ask AI about this"]);
+  expect(off()).toEqual(["Highlight", "Underline", "Add a note", "Talk this over"]);
   await app.render(
     <Menu
       moreOpen={false}

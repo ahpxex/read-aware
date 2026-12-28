@@ -281,7 +281,7 @@
     },
     "empty": {
       "title": "Ask about this book",
-      "description": "Select a passage and choose Ask AI, or just start typing. This conversation stays with the book."
+      "description": "Select a passage and choose Talk this over, or just start typing. This conversation stays with the book."
     },
     "error": {
       "generic": "Something went wrong getting a reply."
@@ -302,7 +302,7 @@
   "note": {
     "bodyLabel": "Your note",
     "placeholder": "What are your thoughts on this passage?",
-    "placeholderMore": "Add another note…",
+    "placeholderMore": "Write more…",
     "addAnother": "Add another note",
     "cardLabel": "Notes on this passage",
     "done": "Done",
@@ -312,9 +312,9 @@
     "edited": "edited",
     "held": "The book was removed. Keep it on this device to save this note, or discard the note.",
     "discard": "Discard note",
-    "askedAi": "Asked AI",
     "deleteExchange": "Delete question",
-    "followUp": "Ask a follow-up",
+    "talk": "Talk it over",
+    "talkBusy": "Still answering elsewhere in this book.",
     "deleteExchangeFailed": "Couldn’t delete the question",
     "threadCount_one": "{{count}} question",
     "threadCount_other": "{{count}} questions",

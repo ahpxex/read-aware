@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { observeBookAnnotations } from "@/domain/annotations";
 import type { Annotation, Highlight, Note } from "@/features/annotations/lib/annotation-types";
-import { observeConversationNotes, type AnswerMark, type ConversationNote } from "@/features/ai";
+import { observeConversationNotes, type ConversationNote } from "@/features/ai";
 import { createLogger } from "@/platform/logger";
 import type { FoliateView } from "./foliate-engine";
 import { reconcileAnnotationMarks, type AskedPassage, type ReaderMarkItem } from "./highlight-renderer";
@@ -15,9 +15,6 @@ export type ReaderAnnotationMarks = {
    *  authority: its next snapshot finds the mark already drawn, or removes it. */
   adopt(annotation: Annotation): void;
 };
-
-/** The book's questions, as the reader shows them: the notes they make, and the marks on their answers. */
-export type ReaderConversationNotes = { notes: ConversationNote[]; marks: AnswerMark[] };
 
 /** The passages a book's questions were asked about, as the page draws them. */
 export function askedPassages(notes: readonly ConversationNote[]): AskedPassage[] {
@@ -96,7 +93,6 @@ export function observeReaderAnnotations(
   notes: RefObject<Note[]>,
   changed: (highlights: Highlight[], notes: Note[]) => void,
   asked: RefObject<AskedPassage[]>,
-  questionsChanged: (questions: ReaderConversationNotes) => void,
 ): ReaderAnnotationMarks {
   const marks = createReaderAnnotationMarks(bookId, view, highlights, notes, changed, asked);
   const stop = observeBookAnnotations(
@@ -113,7 +109,6 @@ export function observeReaderAnnotations(
         log.warn("Could not read the book's questions", event.error);
         return;
       }
-      questionsChanged({ notes: event.notes, marks: event.marks });
       return marks.showAsked(askedPassages(event.notes));
     },
     marks.lifetime.signal,

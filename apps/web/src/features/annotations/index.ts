@@ -18,7 +18,7 @@ export { type Mark as NotesListMark } from "./lib/marks-by-book";
 export { quotePassage } from "./lib/quote-passage";
 
 // The reader shows a passage's notes in this card.
-export { NoteCard, type NoteCardExchange, type NoteCardProps } from "./components/NoteCard";
+export { NoteCard, type NoteCardExchange, type NoteCardProps, type NoteCardTalk } from "./components/NoteCard";
 
 // A new mark, in a book or on a reply, starts in the reader's remembered color, and recoloring one moves it.
 export { getDefaultMarkColor, MARK_COLORS, setDefaultMarkColor } from "./lib/annotation-prefs";

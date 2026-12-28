@@ -177,7 +177,7 @@
       "selection-underline": "Unterstreichen",
       "selection-add-note": "Notiz hinzufügen",
       "selection-look-up": "Nachschlagen",
-      "selection-ask-ai": "KI fragen",
+      "selection-ask-ai": "Passage besprechen",
       "close": "Dialog oder Overlay schließen"
     },
     "recording": "Kürzel drücken…",
@@ -1003,7 +1003,7 @@
       "highlight": "Markieren",
       "underline": "Unterstreichen",
       "addNote": "Notiz",
-      "askAI": "KI fragen",
+      "askAI": "Passage besprechen",
       "importFolder": "Ordner importieren",
       "lookUp": "Systemwörterbuch",
       "share": "Teilen"

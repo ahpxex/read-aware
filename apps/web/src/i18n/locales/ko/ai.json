@@ -278,7 +278,7 @@
     },
     "empty": {
       "title": "이 책에 대해 물어보세요",
-      "description": "구절을 선택해 ‘AI에게 묻기’를 누르거나, 바로 입력해 보세요. 이 대화는 책과 함께 남아요."
+      "description": "구절을 선택해 ‘이 구절 이야기하기’를 누르거나, 바로 입력해 보세요. 이 대화는 책과 함께 남아요."
     },
     "error": {
       "generic": "답변을 받는 중에 문제가 생겼어요."
@@ -299,7 +299,7 @@
   "note": {
     "bodyLabel": "내 메모",
     "placeholder": "이 구절을 읽고 어떤 생각이 들었나요?",
-    "placeholderMore": "메모 더 쓰기…",
+    "placeholderMore": "이어서 쓰기…",
     "addAnother": "메모 더 추가",
     "cardLabel": "이 구절의 메모",
     "done": "완료",
@@ -309,9 +309,9 @@
     "edited": "수정됨",
     "held": "책이 제거됐어요. 이 메모를 저장하려면 책을 이 기기에 남겨 두세요. 필요 없으면 메모를 버려도 돼요.",
     "discard": "메모 버리기",
-    "askedAi": "AI에게 물어봄",
     "deleteExchange": "질문 삭제",
-    "followUp": "이어서 묻기",
+    "talk": "이야기하기",
+    "talkBusy": "이 책의 다른 곳에 답하는 중이에요. 잠시만 기다려 주세요.",
     "deleteExchangeFailed": "질문을 삭제하지 못했어요",
     "threadCount_other": "질문 {{count}}개",
     "deleteThread_other": "질문 {{count}}개 삭제",

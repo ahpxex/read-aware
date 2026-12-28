@@ -278,7 +278,7 @@
     },
     "empty": {
       "title": "询问关于本书的问题",
-      "description": "选中一段文字并选择“询问 AI”，或直接开始输入。此对话会与本书一同保存。"
+      "description": "选中一段文字并选择“聊聊这段”，或直接开始输入。此对话会与本书一同保存。"
     },
     "error": {
       "generic": "获取回复时出错。"
@@ -299,7 +299,7 @@
   "note": {
     "bodyLabel": "你的笔记",
     "placeholder": "你对这段文字有什么想法？",
-    "placeholderMore": "再记一条…",
+    "placeholderMore": "接着写…",
     "addAnother": "再记一条",
     "cardLabel": "这段文字的笔记",
     "done": "完成",
@@ -309,9 +309,9 @@
     "edited": "已编辑",
     "held": "这本书已被移除。在此设备上保留它即可保存这条笔记，也可以舍弃这条笔记。",
     "discard": "舍弃笔记",
-    "askedAi": "问过 AI",
     "deleteExchange": "删除提问",
-    "followUp": "继续追问",
+    "talk": "聊聊",
+    "talkBusy": "正在回答这本书里的另一处，稍后再聊。",
     "deleteExchangeFailed": "无法删除这条提问",
     "threadCount_other": "{{count}} 个提问",
     "deleteThread_other": "删除 {{count}} 个提问",

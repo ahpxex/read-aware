@@ -72,7 +72,8 @@ function NoteCardHarness({ selectedBook }: { selectedBook: LibraryBook | null })
         open={noteEditor.isOpen}
         phone={false}
         anchorRect={noteEditor.anchorRect}
-        passage={noteEditor.target?.text ?? ""}
+        target={noteEditor.target}
+        onOpenChat={() => {}}
         notes={[]}
         editingId={noteEditor.editing?.id ?? null}
         text={noteEditor.text}

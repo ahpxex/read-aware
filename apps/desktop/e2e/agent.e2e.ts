@@ -277,7 +277,7 @@ describe("the agent, with a model connected", () => {
     await bookPage(app)
       .getByText(/^“If it stinks, change it\.”/)
       .selectText({ text: passage });
-    await app.getByRole("button", { name: "Ask AI about this" }).click();
+    await app.getByRole("button", { name: "Talk this over" }).click();
     const chat = app.getByRole("region", { name: "Chat" });
     await expect(chat.getByText(passage)).toBeVisible();
     await chat.getByRole("textbox", { name: "Message" }).fill(question);
@@ -491,7 +491,7 @@ describe("the agent, with a model connected", () => {
     await backToShelf(app);
   });
 
-  test("keeps a passage's note when the book is reopened: its card asks a follow-up, and a mark on an answer can be taken back", async () => {
+  test("talks a passage over in its note card: the answer and the marks on it are the chat's too", async () => {
     const passage = "“If it stinks, change it.”";
     const followUp = "Did Kent Beck coin the term?";
     const asks = turn(isCompanion, followUp);
@@ -500,26 +500,48 @@ describe("the agent, with a model connected", () => {
     // The book was last opened from the notes page; open it from the shelf this time.
     await goTo(app, "Library");
     await openBook(app, BOOKS.refactoring.title);
-    await clickWords(bookPage(app).getByText(/^“If it stinks, change it\.”/), passage);
+    const passageWords = bookPage(app).getByText(/^“If it stinks, change it\.”/);
+    await clickWords(passageWords, passage);
     const card = app.getByRole("group", { name: "Notes on this passage" });
     await expect(card.getByText("Who said this?")).toBeVisible();
 
-    // The card's follow-up opens the chat on the passage, ready to type.
-    await card.getByRole("button", { name: "Ask a follow-up" }).click();
-    await expect(card).toHaveCount(0);
-    const chat = app.getByRole("region", { name: "Chat" });
-    const message = chat.getByRole("textbox", { name: "Message" });
-    await expect(chat.getByRole("button", { name: "Remove passage" })).toBeVisible();
-    await expect(message).toBeFocused();
-    await message.fill(followUp);
-    await chat.getByRole("button", { name: "Send" }).click();
-    await expect(chat.getByRole("paragraph").filter({ hasText: "He and Fowler named it together." })).toBeVisible();
+    // What is written in the card is answered in the card, and the field is free again.
+    const field = card.getByRole("textbox", { name: "Your note" });
+    await field.fill(followUp);
+    await card.getByRole("button", { name: "Talk it over" }).click();
+    const answer = card.getByRole("paragraph").filter({ hasText: "He and Fowler named it together." });
+    await expect(answer).toBeVisible();
+    await expect(field).toHaveValue("");
     assert(lastUserText(model.requests.filter(asks).at(-1) as ChatRequest)).toContain(passage);
 
-    // Pressing a mark on an answer offers to take it back.
+    // Its words are marked there, from the menu over them (the card's own marks are the passage's).
+    await answer.selectText({ text: "named it together" });
+    await card.getByRole("button", { name: "Highlight" }).last().click();
+    const named = { hasText: "named it together" };
+    await expect(card.locator("mark").filter(named)).toBeVisible();
+
+    // Closing the card keeps no note of what was talked over; the chat has the turn and the mark.
+    await app.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Chat" }).click();
+    const chat = app.getByRole("region", { name: "Chat" });
+    await expect(chat.getByRole("textbox", { name: "Message" })).toBeFocused();
+    await expect(chat.getByText(followUp)).toHaveCount(1);
+    await expect(chat.locator("mark").filter(named)).toBeVisible();
+
+    // A mark taken back in the chat is gone from the card.
     await chat.locator("mark").filter({ hasText: "child-rearing" }).click();
     await chat.getByRole("button", { name: "Remove", exact: true }).click();
+    await chat.locator("mark").filter(named).click();
+    await chat.getByRole("button", { name: "Remove", exact: true }).click();
     await expect(chat.locator("mark")).toHaveCount(0);
+    await chat.getByRole("button", { name: "Close chat" }).click();
+    await clickWords(passageWords, passage);
+    await expect(card.getByText(followUp)).toHaveCount(1);
+    await expect(card.locator("mark")).toHaveCount(0);
+    await app.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
   });
 
   test("starts a new note for a new passage, and deletes a note's questions from the notes list", async () => {
@@ -530,7 +552,7 @@ describe("the agent, with a model connected", () => {
 
     // Another passage replaces the one the composer held: what is asked now is about it.
     await bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: byline });
-    await app.getByRole("button", { name: "Ask AI about this" }).click();
+    await app.getByRole("button", { name: "Talk this over" }).click();
     await expect(chat.getByRole("button", { name: "Remove passage" })).toHaveCount(1);
     await chat.getByRole("textbox", { name: "Message" }).fill(question);
     await chat.getByRole("button", { name: "Send" }).click();

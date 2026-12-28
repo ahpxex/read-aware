@@ -281,7 +281,7 @@
     },
     "empty": {
       "title": "Frag zu diesem Buch",
-      "description": "Wähle eine Passage aus und wähle „KI fragen“, oder tippe einfach los. Diese Unterhaltung bleibt beim Buch."
+      "description": "Wähle eine Passage aus und wähle „Passage besprechen“, oder tippe einfach los. Diese Unterhaltung bleibt beim Buch."
     },
     "error": {
       "generic": "Beim Abrufen einer Antwort ist etwas schiefgelaufen."
@@ -302,7 +302,7 @@
   "note": {
     "bodyLabel": "Deine Notiz",
     "placeholder": "Was denkst du über diese Passage?",
-    "placeholderMore": "Weitere Notiz hinzufügen …",
+    "placeholderMore": "Weiterschreiben …",
     "addAnother": "Weitere Notiz hinzufügen",
     "cardLabel": "Notizen zu dieser Passage",
     "done": "Fertig",
@@ -312,9 +312,9 @@
     "edited": "bearbeitet",
     "held": "Das Buch wurde entfernt. Behalte es auf diesem Gerät, um diese Notiz zu speichern, oder verwirf die Notiz.",
     "discard": "Notiz verwerfen",
-    "askedAi": "KI gefragt",
     "deleteExchange": "Frage löschen",
-    "followUp": "Nachfragen",
+    "talk": "Besprechen",
+    "talkBusy": "Gerade wird an anderer Stelle in diesem Buch geantwortet.",
     "deleteExchangeFailed": "Die Frage konnte nicht gelöscht werden",
     "threadCount_one": "{{count}} Frage",
     "threadCount_other": "{{count}} Fragen",

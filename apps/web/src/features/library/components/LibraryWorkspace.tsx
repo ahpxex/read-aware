@@ -316,7 +316,7 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
           )}
 
           {sections.length === 0 ? (
-            <Body className="py-16 text-center text-sm text-fg-muted">
+            <Body size="sm" className="py-16 text-center text-fg-muted">
               {activeCollection ? t("workspace.emptyCollection") : t("workspace.nothingToShow")}
             </Body>
           ) : (

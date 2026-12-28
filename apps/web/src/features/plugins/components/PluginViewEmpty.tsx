@@ -8,5 +8,9 @@ import { Body } from "@read-aware/ui";
  * one.") as a bold headline inside a dialog or popover.
  */
 export function PluginViewEmpty({ children }: { children: ReactNode }) {
-  return <Body className="py-4 text-sm text-fg-muted">{children}</Body>;
+  return (
+    <Body size="sm" className="py-4 text-fg-muted">
+      {children}
+    </Body>
+  );
 }

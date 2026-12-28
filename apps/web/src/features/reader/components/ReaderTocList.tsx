@@ -129,6 +129,11 @@ export function ReaderTocList({
     [outlineRows, currentRow, toggle, activeIndex, t],
   );
 
-  if (entries.length === 0) return <Body className="px-5 py-2 text-sm text-fg-muted">{t("noToc")}</Body>;
+  if (entries.length === 0)
+    return (
+      <Body size="sm" className="px-5 py-2 text-fg-muted">
+        {t("noToc")}
+      </Body>
+    );
   return <VirtualRows ref={rowsRef} rows={rows} />;
 }

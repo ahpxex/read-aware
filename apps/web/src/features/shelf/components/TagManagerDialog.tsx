@@ -89,7 +89,9 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
     if (mode?.kind === "remove" && mode.name === tag.name) {
       return (
         <div key={tag.name} className="space-y-2 py-2">
-          <Body className="text-sm text-fg">{t("tagManager.removeConfirm", { name: tag.name })}</Body>
+          <Body size="sm" className="text-fg">
+            {t("tagManager.removeConfirm", { name: tag.name })}
+          </Body>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setMode(null)}>
               {t("actions.cancel")}
@@ -146,7 +148,9 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
             {t("tagManager.loadFailed")}
           </InlineError>
         ) : manager.tags?.length === 0 ? (
-          <Body className="text-sm text-fg-muted">{t("tagManager.empty")}</Body>
+          <Body size="sm" className="text-fg-muted">
+            {t("tagManager.empty")}
+          </Body>
         ) : (
           // Bleeds to the dialog's sides so the scrollbar sits at its border.
           <ScrollArea className={cn("min-h-0 max-h-[60vh]", surfaceBleedClassName)}>

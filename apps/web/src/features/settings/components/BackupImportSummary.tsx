@@ -15,7 +15,7 @@ export function BackupImportSummary({ flow, view }: { flow: BackupImportFlow; vi
   const conflicts = view.review.plan.conflictingEvents;
   return (
     <Stack gap="md" aria-busy={view.busy}>
-      <Body>
+      <Body size="sm" className="text-fg-muted">
         {backupAddsText(t, {
           entries: view.review.plan.newEvents,
           files: adds.files,
@@ -23,9 +23,19 @@ export function BackupImportSummary({ flow, view }: { flow: BackupImportFlow; vi
           credentials: adds.credentials,
         })}
       </Body>
-      <Body>{t("dataSync.importDialog.mergeNotice")}</Body>
-      {conflicts > 0 && <Body role="alert">{t("dataSync.importDialog.eventConflict", { count: conflicts })}</Body>}
-      {view.error && <Body role="alert">{view.error}</Body>}
+      <Body size="sm" className="text-fg-muted">
+        {t("dataSync.importDialog.mergeNotice")}
+      </Body>
+      {conflicts > 0 && (
+        <Body size="sm" role="alert">
+          {t("dataSync.importDialog.eventConflict", { count: conflicts })}
+        </Body>
+      )}
+      {view.error && (
+        <Body size="sm" role="alert">
+          {view.error}
+        </Body>
+      )}
       <Stack direction="horizontal" justify="end" gap="sm">
         <Button variant="ghost" disabled={view.busy} onClick={flow.cancel}>
           {t("dataSync.deleteAll.cancel")}

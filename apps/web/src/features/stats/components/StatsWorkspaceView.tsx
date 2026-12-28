@@ -94,7 +94,7 @@ export function StatsWorkspaceView({ books, annotations, readingTime, onOpenBook
     <div className="ra-motion-page-enter mx-auto max-w-5xl px-6 pt-8 pb-[max(2rem,calc(1rem+var(--ra-safe-bottom)))] sm:pt-10 sm:pb-[max(2.5rem,calc(1rem+var(--ra-safe-bottom)))]">
       <div className="mb-6">
         <Heading size="2xl">{t("title")}</Heading>
-        <Body className="mt-1 text-sm text-fg-muted">
+        <Body size="sm" className="mt-1 text-fg-muted">
           {t("summary.books", {
             duration: formatReadingDuration(insights.totalMs),
             count: insights.booksWithReading,

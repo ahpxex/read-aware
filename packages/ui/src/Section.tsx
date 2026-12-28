@@ -29,7 +29,11 @@ export function Section({ title, description, actions, children, className }: Se
         >
           <Stack gap="xs" className="min-w-0">
             {title && <Eyebrow>{title}</Eyebrow>}
-            {description && <Body className="text-sm text-fg-muted">{description}</Body>}
+            {description && (
+              <Body size="sm" className="text-fg-muted">
+                {description}
+              </Body>
+            )}
           </Stack>
           {actions && <div className="shrink-0">{actions}</div>}
         </Stack>

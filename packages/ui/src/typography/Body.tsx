@@ -1,7 +1,9 @@
 import { type ElementType, type ComponentPropsWithRef } from "react";
 import { cn } from "../lib/cn";
 
+/** The body's line height is made for its own size; small text that wraps has a closer one. */
 const sizeClasses = {
+  sm: "text-sm leading-6",
   base: "text-base",
   lg: "text-lg",
 } as const;

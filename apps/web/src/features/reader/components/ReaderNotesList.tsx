@@ -137,7 +137,9 @@ export function ReaderNotesList({
           <Spinner size="sm" />
         </div>
       ) : marks.length === 0 && !loadFailed && !bookmarks?.failed && !questionsFailure ? (
-        <Body className="px-2 py-4 text-sm text-fg-muted">{t("emptyNotes")}</Body>
+        <Body size="sm" className="px-2 py-4 text-fg-muted">
+          {t("emptyNotes")}
+        </Body>
       ) : (
         groups.map((group, index) => (
           <div key={group.label ?? `__rest__${index}`}>

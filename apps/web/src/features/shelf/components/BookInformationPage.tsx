@@ -103,12 +103,16 @@ export function BookInformationPage({
                   <Caption className="block text-fg-subtle">
                     {label(t("metadata.description"), description.field)}
                   </Caption>
-                  <Body className="whitespace-pre-line text-sm leading-6 text-fg">{description.text}</Body>
+                  <Body size="sm" className="whitespace-pre-line">
+                    {description.text}
+                  </Body>
                 </div>
               )}
             </div>
           ) : (
-            <Body className="text-sm text-fg-muted">{t("metadata.noInformation")}</Body>
+            <Body size="sm" className="text-fg-muted">
+              {t("metadata.noInformation")}
+            </Body>
           )}
         </div>
       </ScrollArea>

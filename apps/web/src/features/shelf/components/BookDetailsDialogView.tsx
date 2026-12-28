@@ -413,7 +413,9 @@ export function BookDetailsPanel({
                     <Body as="h2" className="break-words font-serif text-lg font-medium leading-snug text-fg">
                       {book.title}
                     </Body>
-                    <Body className="mt-1 break-words text-sm text-fg-muted">{book.author}</Body>
+                    <Body size="sm" className="mt-1 break-words text-fg-muted">
+                      {book.author}
+                    </Body>
                     {book.series && (
                       <Caption className="mt-1 block text-fg-muted">
                         {typeof book.seriesIndex === "number"

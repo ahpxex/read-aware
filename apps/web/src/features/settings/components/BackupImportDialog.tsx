@@ -23,7 +23,9 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
           }}
         >
           <Stack gap="md">
-            <Body>{t("dataSync.importDialog.description")}</Body>
+            <Body size="sm" className="text-fg-muted">
+              {t("dataSync.importDialog.description")}
+            </Body>
             <TextField
               type="password"
               autoComplete="current-password"
@@ -32,7 +34,7 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
               onChange={(event) => flow.edit({ password: event.target.value })}
             />
             {view.error && (
-              <Body role="alert">
+              <Body size="sm" role="alert">
                 {view.error === "password" ? t("dataSync.exportDialog.passwordError") : view.error}
               </Body>
             )}
@@ -64,7 +66,7 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
         <BackupImportSummary flow={flow} view={view} />
       ) : view?.step === "result" ? (
         <Stack gap="md">
-          <Body>
+          <Body size="sm" className="text-fg-muted">
             {backupMergedText(t, {
               entries: view.receipt.domainRows,
               files: view.receipt.files,
@@ -72,13 +74,21 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
               credentials: view.receipt.credentials,
             })}
           </Body>
-          {view.receipt.cleanupPending && <Body>{t("dataSync.importDialog.cleanupPending")}</Body>}
-          <Body>{t("dataSync.importDialog.reloadNotice")}</Body>
+          {view.receipt.cleanupPending && (
+            <Body size="sm" className="text-fg-muted">
+              {t("dataSync.importDialog.cleanupPending")}
+            </Body>
+          )}
+          <Body size="sm" className="text-fg-muted">
+            {t("dataSync.importDialog.reloadNotice")}
+          </Body>
           <Button onClick={flow.reload}>{t("dataSync.importDialog.reload")}</Button>
         </Stack>
       ) : view?.step === "failure" ? (
         <Stack gap="md">
-          <Body role="alert">{view.error}</Body>
+          <Body size="sm" role="alert">
+            {view.error}
+          </Body>
           <Button onClick={view.restart ? flow.reload : flow.cancel}>
             {t(view.restart ? "dataSync.importDialog.reload" : "dataSync.importDialog.close")}
           </Button>

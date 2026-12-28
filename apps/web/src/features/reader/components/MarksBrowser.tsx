@@ -116,10 +116,12 @@ export function MarksBrowser<TMark extends Mark>({
             </div>
           ) : marks.length === 0 ? (
             partialFailure ? null : (
-              <Body className="px-4 py-4 text-sm text-fg-muted">{emptyMessage}</Body>
+              <Body size="sm" className="px-4 py-4 text-fg-muted">
+                {emptyMessage}
+              </Body>
             )
           ) : shown.length === 0 ? (
-            <Body className="px-4 py-4 text-sm text-fg-muted">
+            <Body size="sm" className="px-4 py-4 text-fg-muted">
               {trimmed ? t("marks.noMatches", { query: trimmed }) : t("marks.nothingToShow")}
             </Body>
           ) : (

@@ -32,7 +32,7 @@ export function PluginFileDrop({
       onDrop={onDrop}
     >
       <Body>{label}</Body>
-      <Body className="text-sm text-fg-muted">
+      <Body size="sm" className="text-fg-muted">
         {t(drop.multiple ? "fileDrop.multiple" : "fileDrop.single")}
         {drop.extensions?.length ? ` (${drop.extensions.join(", ")})` : ""}
       </Body>

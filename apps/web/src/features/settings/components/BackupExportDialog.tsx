@@ -33,7 +33,9 @@ export function BackupExportDialog({
           }}
         >
           <Stack gap="md">
-            <Body>{t("dataSync.exportDialog.fullDescription")}</Body>
+            <Body size="sm" className="text-fg-muted">
+              {t("dataSync.exportDialog.fullDescription")}
+            </Body>
             <TextField
               label={t("dataSync.exportDialog.password")}
               type="password"

@@ -22,7 +22,7 @@ export function ProjectionRepair() {
           {state?.step === "checking" || state?.step === "working" ? (
             <div role="status" className="flex items-center gap-2">
               <Spinner size="sm" />
-              <Body>
+              <Body size="sm" className="text-fg-muted">
                 {t(
                   state.step === "checking"
                     ? "settings:about.diagnostics.repair.checking"
@@ -32,17 +32,23 @@ export function ProjectionRepair() {
             </div>
           ) : state?.step === "preview" ? (
             <>
-              <Body>
+              <Body size="sm" className="text-fg-muted">
                 {t(
                   state.report.consistent
                     ? "settings:about.diagnostics.repair.consistent"
                     : "settings:about.diagnostics.repair.preview",
                 )}
               </Body>
-              {!state.report.consistent && <Body>{t("settings:about.diagnostics.repair.warning")}</Body>}
+              {!state.report.consistent && (
+                <Body size="sm" className="text-fg-muted">
+                  {t("settings:about.diagnostics.repair.warning")}
+                </Body>
+              )}
             </>
           ) : state?.step === "done" ? (
-            <Body>{t("settings:about.diagnostics.repair.done")}</Body>
+            <Body size="sm" className="text-fg-muted">
+              {t("settings:about.diagnostics.repair.done")}
+            </Body>
           ) : state?.step === "failed" ? (
             <Alert variant="destructive">{describeError(state.error).body}</Alert>
           ) : null}

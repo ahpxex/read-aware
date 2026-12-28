@@ -74,8 +74,8 @@ export function BooksEditDialog({ books, open, onClose, onSaved }: BooksEditDial
         : mode.kind === "reset"
           ? t("batchEdit.willReset")
           : (shared ?? t("batchEdit.keep"));
-    // The author line on the shelf follows only a set list of names, so
-    // authors can be set but not emptied or restored here.
+    // The shelf's author line follows a list of names, the user's or the
+    // automatic one, so authors can be set and restored but not emptied here.
     const trailing =
       mode.kind === "clear" || mode.kind === "reset" ? (
         <IconButton
@@ -84,7 +84,7 @@ export function BooksEditDialog({ books, open, onClose, onSaved }: BooksEditDial
           icon={<ArrowCounterClockwise size={14} />}
           onClick={() => setField(field, { kind: "keep" })}
         />
-      ) : field === "authors" ? undefined : (
+      ) : (
         <DropdownMenu
           align="right"
           triggerLabel={t("batchEdit.fieldActions", { field: fieldLabel[field] })}
@@ -94,7 +94,9 @@ export function BooksEditDialog({ books, open, onClose, onSaved }: BooksEditDial
             </span>
           }
           items={[
-            { label: t("batchEdit.clear"), onClick: () => setField(field, { kind: "clear" }) },
+            ...(field === "authors"
+              ? []
+              : [{ label: t("batchEdit.clear"), onClick: () => setField(field, { kind: "clear" }) }]),
             { label: t("batchEdit.reset"), onClick: () => setField(field, { kind: "reset" }) },
           ]}
         />

@@ -560,6 +560,63 @@ fn changing_the_names_drops_the_users_sort_name_unless_the_edit_gives_one() {
     assert_replays(conn);
 }
 
+#[test]
+fn authors_reset_to_automatic_bring_the_author_line_back() {
+    let mut conn = conn();
+    let book = |conn: &Connection| get_book_inner(conn, "b1").unwrap().unwrap();
+    let edited = |counter: i64, mut payload: Value| {
+        payload["bookId"] = json!("b1");
+        event(counter, "book.metadataEdited", payload)
+    };
+    commit_events_inner(
+        &mut conn,
+        &[
+            event(
+                0,
+                "book.imported",
+                json!({ "bookId": "b1", "title": "Dune", "author": "Frank Herbert", "format": "epub", "fileName": "b.epub" }),
+            ),
+            edited(
+                1,
+                json!({ "author": "Someone Else", "fields": { "authors": ["Someone Else"], "authorSort": "Else, Someone" } }),
+            ),
+            // No source names the authors yet: the line has nothing to go back to.
+            edited(2, json!({ "reset": ["authors"] })),
+        ],
+    )
+    .unwrap();
+    assert_eq!(book(&conn).author, "Someone Else");
+    assert_eq!(book(&conn).author_sort.as_deref(), Some("Else, Someone"));
+
+    commit_events_inner(
+        &mut conn,
+        &[
+            event(
+                3,
+                "book.metadataExtracted",
+                json!({ "bookId": "b1", "version": 1, "fields": { "authors": ["Frank Herbert"], "authorSort": "Herbert, Frank" } }),
+            ),
+            edited(4, json!({ "reset": ["authors"] })),
+        ],
+    )
+    .unwrap();
+    // The user's sort name went with the names it was for.
+    assert_eq!(book(&conn).author, "Frank Herbert");
+    assert_eq!(book(&conn).author_sort.as_deref(), Some("Herbert, Frank"));
+
+    // A line the same edit writes stands.
+    commit_events_inner(
+        &mut conn,
+        &[edited(
+            5,
+            json!({ "author": "F. Herbert", "reset": ["authors"] }),
+        )],
+    )
+    .unwrap();
+    assert_eq!(book(&conn).author, "F. Herbert");
+    assert_replays(conn);
+}
+
 /// Merging two books no extractor has read keeps "never extracted" (NULL):
 /// v64–v74 recorded generation 0 instead, and a merge logged before v64 left
 /// NULL in the row while its replay produced 0. Migration v75 turns those 0s

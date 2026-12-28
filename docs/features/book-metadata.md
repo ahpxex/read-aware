@@ -66,7 +66,9 @@ Agent）对书的整理。三者都走事件，随同步与备份保持一致。
   漫画、RTF、Markdown）由引擎补全时写入。`version` 是提取器版本，投影到
   `books.metadata_extracted`；低于当前版本且原文件在本机的书在启动时补提取。
 - `book.metadataEdited` 新增 `fields`（键 → 值或 `null`）与 `reset`（键数组）：分别写入
-  和删除 `user` 来源值。原有 `title`、`author` 不变。
+  和删除 `user` 来源值。原有 `title`、`author` 不变。`reset` 含 `authors` 而没有给出
+  `author` 时，投影把书架的作者行写回剩下来源解析出的作者（全部以 `, ` 连接）；没有
+  任何来源给出作者时保持不变。
 - `book.metadataProvided` `{ bookId, providerId, fields }`：整组替换该插件来源的值；空
   `fields` 表示该来源这次没有找到任何信息。
 - `book.tagsChanged` `{ bookId, add?, remove? }`：给一本书加减标签。

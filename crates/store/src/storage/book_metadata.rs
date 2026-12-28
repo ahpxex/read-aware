@@ -204,11 +204,25 @@ pub fn apply_edited(
     author_line_changed: bool,
 ) -> Result<(), CommandError> {
     let values = fields(payload, true)?;
-    let names_changed = author_line_changed || values.iter().any(|(field, _)| field == "authors");
-    let sort_given = values.iter().any(|(field, _)| field == "authorSort")
-        || string_list(payload, "reset")?
-            .iter()
-            .any(|field| field == "authorSort");
+    let reset = string_list(payload, "reset")?;
+    if let Some(field) = reset.iter().find(|field| !valid_field_key(field)) {
+        return Err(invalid(format!("reset key {field}")));
+    }
+    let gives = |key: &str| values.iter().any(|(field, _)| field == key);
+    for (field, value) in &values {
+        set_value(tx, book_id, field, "user", value, at)?;
+    }
+    for field in &reset {
+        tx.execute(
+            "DELETE FROM book_metadata WHERE book_id = ?1 AND field = ?2 AND source = 'user'",
+            params![book_id, field],
+        )?;
+    }
+    let author_line_restored = reset.iter().any(|field| field == "authors")
+        && payload.get("author").and_then(Value::as_str).is_none()
+        && restore_author_line(tx, book_id)?;
+    let names_changed = author_line_changed || author_line_restored || gives("authors");
+    let sort_given = gives("authorSort") || reset.iter().any(|field| field == "authorSort");
     if names_changed && !sort_given {
         // The user's sort name was for the names this edit replaces
         // (docs/features/book-metadata.md, 排序名).
@@ -217,19 +231,30 @@ pub fn apply_edited(
             params![book_id],
         )?;
     }
-    for (field, value) in values {
-        set_value(tx, book_id, &field, "user", &value, at)?;
-    }
-    for field in string_list(payload, "reset")? {
-        if !valid_field_key(&field) {
-            return Err(invalid(format!("reset key {field}")));
-        }
-        tx.execute(
-            "DELETE FROM book_metadata WHERE book_id = ?1 AND field = ?2 AND source = 'user'",
-            params![book_id, field],
-        )?;
-    }
     Ok(())
+}
+
+/// Writes the shelf's author line from the authors that resolve once the
+/// user's are gone, as an edit of the authors writes theirs. Returns whether
+/// the line changed; with no authors from any source it stays.
+fn restore_author_line(tx: &Transaction<'_>, book_id: &str) -> Result<bool, CommandError> {
+    let names: Vec<String> = get_book_metadata_inner(tx, book_id)?
+        .and_then(|record| {
+            record
+                .fields
+                .into_iter()
+                .find(|field| field.field == "authors")
+        })
+        .and_then(|field| serde_json::from_value(field.value).ok())
+        .unwrap_or_default();
+    if names.is_empty() {
+        return Ok(false);
+    }
+    let changed = tx.execute(
+        "UPDATE books SET author = ?2 WHERE id = ?1 AND author IS NOT ?2",
+        params![book_id, names.join(", ")],
+    )?;
+    Ok(changed > 0)
 }
 
 /// `book.metadataProvided`: one provider's values, replaced as a whole. A

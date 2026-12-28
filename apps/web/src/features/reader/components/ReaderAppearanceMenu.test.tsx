@@ -32,6 +32,7 @@ const every = () => store.get(readerPreferencesAtom);
 const own = () => store.get(readerOverridesAtom).dune;
 const group = (name: string) => app.within(app.screen.getByRole("group", { name }));
 const choose = (name: string, option: string) => app.user.click(group(name).getByRole("button", { name: option }));
+const tab = (name: string) => app.user.click(app.screen.getByRole("tab", { name }));
 const chosen = (name: string) => group(name).getByRole("button", { pressed: true }).textContent;
 async function open(fixedLayout = false) {
   await app.render(<ReaderAppearanceMenu bookId="dune" fixedLayout={fixedLayout} />);
@@ -39,19 +40,27 @@ async function open(fixedLayout = false) {
 }
 
 test("a change goes to every book until it is said to be for this one, and going back keeps this one's aside", async () => {
+  const bookOnly = async () => {
+    await tab("Layout");
+    await app.user.click(app.screen.getByRole("button", { name: "Advanced typography" }));
+    await app.user.click(app.screen.getByRole("switch", { name: "Only this book" }));
+    // The way back, after the button the panel hangs from.
+    await app.user.click(app.screen.getAllByRole("button", { name: "Reading appearance" }).at(-1)!);
+    await tab("Page");
+  };
   await open();
-  expect(chosen("Apply to")).toBe("All books");
+  await tab("Page");
   await choose("Reading Mode", "Scroll");
   expect(every().readingMode).toBe("scroll");
-  await choose("Apply to", "This book");
+  await bookOnly();
   // This book starts from what it was reading with.
   expect(chosen("Reading Mode")).toBe("Scroll");
   await choose("Reading Mode", "Two Pages");
   expect(own()).toMatchObject({ scope: "book", settings: { readingMode: "paginated-double" } });
   expect(every().readingMode).toBe("scroll");
-  await choose("Apply to", "All books");
+  await bookOnly();
   expect(chosen("Reading Mode")).toBe("Scroll");
-  await choose("Apply to", "This book");
+  await bookOnly();
   expect(chosen("Reading Mode")).toBe("Two Pages");
 });
 
@@ -74,6 +83,7 @@ test.each([
   async (_, fixed) => {
     const offered = () => app.screen.queryByRole("switch", { name: "Header and footer in scroll mode" });
     await open(fixed);
+    if (!fixed) await tab("Page");
     await choose("Reading Mode", "Two Pages");
     expect(offered()).toBeNull();
     await choose("Reading Mode", "Scroll");

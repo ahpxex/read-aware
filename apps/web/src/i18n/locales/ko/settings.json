@@ -110,23 +110,7 @@
     "previewText": "‘박제가 되어 버린 천재’를 아시오?",
     "previewTextSecondary": "나는 유쾌하오. 이런 때 연애까지가 유쾌하오.",
     "previewSource": "이상 · 날개",
-    "typography": "글자 모양",
-    "fontSize": "글자 크기",
-    "fontWeight": "글자 굵기",
-    "lineSpacing": "줄 간격",
-    "paragraphSpacing": "문단 간격",
-    "textAlign": "텍스트 정렬",
-    "layout": "레이아웃",
-    "readingMode": "읽기 모드",
-    "pageColor": {
-      "title": "페이지 색",
-      "description": "책의 종이 색이에요. ‘자동’은 앱 테마를 따르고, 나머지는 고른 색 그대로 유지돼요.",
-      "einkDescription": "전자잉크 모드(‘화면’ 설정)에서는 흰 바탕에 검은 글자로 표시돼요. 고른 페이지 색은 그대로 남아 있다가 모드를 끄면 다시 적용돼요."
-    },
-    "pageMargins": "페이지 여백",
     "pageTurn": {
-      "title": "페이지 넘기기",
-      "description": "탭이나 버튼으로 페이지를 넘기는 방식이에요. 이 기기에 저장되고 모든 책에 적용돼요.",
       "tapZones": {
         "label": "탭하여 넘기기",
         "off": "끔",
@@ -150,13 +134,12 @@
       }
     },
     "selection": {
-      "title": "텍스트 선택",
-      "description": "책에서 텍스트를 선택할 때의 동작이에요. 이 기기에 저장되고 모든 책에 적용돼요.",
       "snapToText": {
         "title": "스마트 선택",
         "description": "거의 다 선택한 문장이나 단어에 맞춰 선택 범위를 다듬어요. 빠뜨린 첫 글자나 마지막 문장 부호는 넣고, 다음 문장에서 잘못 딸려 온 글자는 빼요. 페이지 끝을 넘어가는 선택은 문장 끝까지 이어 줘요. 핸들을 다시 끌면 직접 조정한 범위를 그대로 써요."
       }
-    }
+    },
+    "controls": "조작"
   },
   "shortcuts": {
     "title": "단축키",

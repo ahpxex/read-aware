@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FixedLayoutFitChoice } from "./FixedLayoutZoomControls";
+import { FixedLayoutFitChoice } from "./FixedLayoutFitChoice";
 
 /**
  * What a fixed-layout page's 100% fits to: its width or the whole page.
@@ -13,12 +13,19 @@ import { FixedLayoutFitChoice } from "./FixedLayoutZoomControls";
  * A click here writes this Storybook origin's localStorage, and the story's
  * own store does not observe that write, so the selection only moves after a
  * reload. The same control appears in context in the fixed-layout stories of
- * ReaderAppearanceMenu (with its legend) and ReaderAppearanceCompact (inline).
+ * ReaderAppearanceMenu and ReaderAppearanceDrawer.
  */
 const meta = {
   title: "Interface/Reader/FixedLayoutFitChoice",
   component: FixedLayoutFitChoice,
   parameters: { layout: "centered" },
+  decorators: [
+    (Story) => (
+      <div className="w-80">
+        <Story />
+      </div>
+    ),
+  ],
   args: { bookId: "story-fixed-layout-unzoomed", scrolled: false },
 } satisfies Meta<typeof FixedLayoutFitChoice>;
 
@@ -30,9 +37,3 @@ export const Paged: Story = {};
 
 /** A scrolled book on its default fit: the page width. */
 export const Scrolled: Story = { args: { scrolled: true } };
-
-/**
- * Inline in a list row (the compact appearance sheet): the row names the
- * setting, so the choices carry an accessible name but no legend.
- */
-export const Inline: Story = { args: { inline: true } };

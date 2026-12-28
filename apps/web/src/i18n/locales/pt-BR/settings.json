@@ -110,23 +110,7 @@
     "previewText": "Algum tempo hesitei se devia abrir estas memórias pelo princípio ou pelo fim.",
     "previewTextSecondary": "Não tive filhos, não transmiti a nenhuma criatura o legado da nossa miséria.",
     "previewSource": "Machado de Assis · Memórias póstumas de Brás Cubas",
-    "typography": "Tipografia",
-    "fontSize": "Tamanho da fonte",
-    "fontWeight": "Peso da fonte",
-    "lineSpacing": "Espaço entre linhas",
-    "paragraphSpacing": "Espaço entre parágrafos",
-    "textAlign": "Alinhamento do texto",
-    "layout": "Layout",
-    "readingMode": "Modo de leitura",
-    "pageColor": {
-      "title": "Cor da página",
-      "description": "O papel do livro. “Automática” segue o tema do app; as outras são fixas.",
-      "einkDescription": "No modo e-ink (em Aparência), as páginas ficam em preto no branco. Sua cor da página fica guardada para quando ele estiver desativado."
-    },
-    "pageMargins": "Margens da página",
     "pageTurn": {
-      "title": "Virar páginas",
-      "description": "Como os toques e botões viram as páginas. Fica salvo neste dispositivo e vale para todos os livros.",
       "tapZones": {
         "label": "Tocar para virar",
         "off": "Desativado",
@@ -150,13 +134,12 @@
       }
     },
     "selection": {
-      "title": "Seleção de texto",
-      "description": "Como o app trata um texto que você seleciona em um livro. Fica salvo neste dispositivo e vale para todos os livros.",
       "snapToText": {
         "title": "Seleção inteligente",
         "description": "Ajusta a seleção à frase ou palavra que ela quase cobre: inclui a primeira letra ou a pontuação final que faltou, descarta um caractere solto da frase seguinte e, se a seleção passar do fim da página, continua até o fim da frase. Se você arrastar as alças de novo, seu ajuste é mantido."
       }
-    }
+    },
+    "controls": "Controles"
   },
   "shortcuts": {
     "title": "Atalhos",

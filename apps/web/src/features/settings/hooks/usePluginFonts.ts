@@ -4,12 +4,19 @@ import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
 import { buildPluginFontFaceCss, findRegisteredByRef } from "@/features/plugins/lib/plugin-theme";
 import type { RegisteredPluginFont } from "@/features/plugins/lib/plugin-types";
 import { pluginAssetUrl } from "@/features/plugins/runtime/plugin-backend";
+import { readerFontLabel } from "../lib/reader-font-label";
+import { userFontsAtom } from "../lib/user-fonts";
 import { isPluginFont, type ReaderFontFamily } from "../lib/reader-settings";
 
 /** The registered contribution behind a `plugin:` font selection, or null. */
 export function useRegisteredPluginFont(fontFamily: ReaderFontFamily): RegisteredPluginFont | null {
   const fonts = useAtomValue(pluginFontsAtom);
   return useMemo(() => (isPluginFont(fontFamily) ? findRegisteredByRef(fontFamily, fonts) : null), [fontFamily, fonts]);
+}
+
+/** The name of the font chosen, wherever it comes from. */
+export function useReaderFontLabel(fontFamily: ReaderFontFamily): string {
+  return readerFontLabel(fontFamily, useAtomValue(pluginFontsAtom), useAtomValue(userFontsAtom));
 }
 
 /** `@font-face` rules for a registered plugin font (folder-served URLs). */

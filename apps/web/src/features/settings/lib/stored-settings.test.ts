@@ -72,7 +72,7 @@ const READER: Record<string, Field> = {
   fontWeight: oneOf("regular", "light", "medium", "semibold", "bold", "extra-bold", "black"),
   lineSpacing: oneOf("comfortable", "compact", "relaxed"),
   paragraphSpacing: oneOf("normal", "tight", "loose"),
-  pageMargins: oneOf("wide", "narrow", "medium"),
+  pageMargins: oneOf("wide", "narrow", "slim", "medium"),
   textAlign: oneOf("book", "start", "justify"),
   textIndent: oneOf("book", "none", "two"),
   typographyMode: oneOf("preset", "custom"),

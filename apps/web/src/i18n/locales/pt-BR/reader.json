@@ -85,10 +85,7 @@
   "tryAgain": "Tentar de novo",
   "backToLibrary": "Voltar à biblioteca",
   "readingAppearance": "Aparência da leitura",
-  "applyTo": "Aplicar a",
   "scopeHintBook": "As alterações valem só para este livro.",
-  "scopeHintGlobal": "As alterações valem para todos os livros que seguem suas configurações globais.",
-  "scopeHintGlobalFonts": "As fontes e os pesos são lembrados para livros no mesmo idioma. As outras configurações valem para todos os livros que usam as configurações globais.",
   "pageColor": "Cor da página",
   "pageColorEink": "No modo e-ink, as páginas ficam em preto no branco.",
   "fontSize": "Tamanho da fonte",
@@ -99,12 +96,9 @@
   "readingMode": "Modo de leitura",
   "scrollHeaderFooter": "Cabeçalho e rodapé no modo de rolagem",
   "scrollHeaderFooterHint": "Aparecem só enquanto o texto está parado.",
-  "appearanceMoreLayout": "Mais configurações de layout",
   "scopeBookOnly": "Só este livro",
   "fontSizeSmaller": "Texto menor",
   "fontSizeLarger": "Texto maior",
-  "fontWeightLighter": "Texto mais fino",
-  "fontWeightBolder": "Texto mais grosso",
   "fixedLayoutHint": "Livros de layout fixo (PDF, quadrinhos) já vêm com a própria tipografia, então não dá para mudar a fonte nem o espaçamento aqui.",
   "fixedLayoutColor": "Exibição da página",
   "fixedLayoutColorHint": "Com uma cor da página escura, as páginas são redesenhadas em dois tons e perdem as cores.",
@@ -121,10 +115,6 @@
   "pageFitOption": {
     "width": "Largura da página",
     "page": "Página inteira"
-  },
-  "scope": {
-    "global": "Todos os livros",
-    "book": "Este livro"
   },
   "menu": {
     "copied": "Copiado",
@@ -222,25 +212,23 @@
     "justify": "Justificado"
   },
   "typographyAdvanced": "Tipografia avançada",
-  "typographyAdvancedHintPreset": "A tipografia é ajustada por níveis predefinidos.",
-  "typographyAdvancedHintCustom": "Ajuste o tamanho da fonte, os espaços entre linhas e parágrafos, o recuo e as margens com valores exatos.",
   "textIndent": "Recuo da primeira linha",
   "textIndentOption": {
     "book": "Como publicado",
     "none": "Nenhum",
-    "two": "2 caracteres",
-    "custom": "Personalizado"
+    "two": "2 caracteres"
   },
   "textIndentAmount": "Recuo",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} em",
   "percentValue": "{{value}}%",
-  "pageMargins": "Margens da página",
-  "pageMarginsOption": {
-    "narrow": "Estreitas",
-    "medium": "Médias",
-    "wide": "Largas"
+  "textWidth": "Largura do texto",
+  "textWidthOption": {
+    "narrow": "Estreita",
+    "medium": "Média",
+    "wide": "Larga",
+    "full": "Total"
   },
   "readingModeOption": {
     "scroll": "Rolagem",
@@ -384,5 +372,14 @@
     "lookUpFailed": "Não foi possível abrir o dicionário",
     "shareFailed": "Não foi possível compartilhar o texto",
     "openFailed": "Não foi possível abrir {{app}}"
-  }
+  },
+  "appearanceTab": {
+    "text": "Texto",
+    "layout": "Composição",
+    "page": "Página"
+  },
+  "specimenCharacter": "A",
+  "specimenFace": "Ag",
+  "changeFont": "Trocar a fonte",
+  "typographyRestore": "Restaurar os valores predefinidos"
 }

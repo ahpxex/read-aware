@@ -86,10 +86,7 @@
   "tryAgain": "Повторить",
   "backToLibrary": "Назад в библиотеку",
   "readingAppearance": "Внешний вид чтения",
-  "applyTo": "Применить к",
   "scopeHintBook": "Изменения затрагивают только эту книгу.",
-  "scopeHintGlobal": "Изменения затрагивают все книги, следующие вашим глобальным настройкам.",
-  "scopeHintGlobalFonts": "Шрифт и его насыщенность запоминаются для книг на одном языке. Остальные параметры общие для книг с глобальными настройками.",
   "pageColor": "Цвет страницы",
   "pageColorEink": "В режиме электронных чернил страницы чёрные на белом.",
   "fontSize": "Размер шрифта",
@@ -100,12 +97,9 @@
   "readingMode": "Режим чтения",
   "scrollHeaderFooter": "Колонтитулы в режиме прокрутки",
   "scrollHeaderFooterHint": "Видны, только когда текст не движется.",
-  "appearanceMoreLayout": "Другие настройки макета",
   "scopeBookOnly": "Только эта книга",
   "fontSizeSmaller": "Уменьшить шрифт",
   "fontSizeLarger": "Увеличить шрифт",
-  "fontWeightLighter": "Сделать шрифт тоньше",
-  "fontWeightBolder": "Сделать шрифт жирнее",
   "fixedLayoutHint": "Книги с фиксированной вёрсткой (PDF, комиксы) уже свёрстаны — шрифт и интервалы здесь изменить нельзя.",
   "fixedLayoutColor": "Отрисовка страниц",
   "fixedLayoutColorHint": "Тёмный цвет страницы перерисовывает страницы в два тона, отбрасывая их цвет.",
@@ -122,10 +116,6 @@
   "pageFitOption": {
     "width": "По ширине",
     "page": "Страница целиком"
-  },
-  "scope": {
-    "global": "Все книги",
-    "book": "Эта книга"
   },
   "menu": {
     "copied": "Скопировано",
@@ -219,29 +209,27 @@
   },
   "textAlignOption": {
     "book": "Как в книге",
-    "start": "По левому краю",
+    "start": "Слева",
     "justify": "По ширине"
   },
   "typographyAdvanced": "Расширенная типографика",
-  "typographyAdvancedHintPreset": "Типографика настраивается пресетами.",
-  "typographyAdvancedHintCustom": "Точные значения размера шрифта, интерлиньяжа, абзацного отступа и полей.",
   "textIndent": "Абзацный отступ",
   "textIndentOption": {
     "book": "Как в книге",
     "none": "Нет",
-    "two": "2 знака",
-    "custom": "Свой"
+    "two": "2 знака"
   },
   "textIndentAmount": "Отступ",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} em",
   "percentValue": "{{value}}%",
-  "pageMargins": "Поля страницы",
-  "pageMarginsOption": {
-    "narrow": "Узкие",
-    "medium": "Средние",
-    "wide": "Широкие"
+  "textWidth": "Ширина текста",
+  "textWidthOption": {
+    "narrow": "Узкая",
+    "medium": "Средняя",
+    "wide": "Широкая",
+    "full": "Полная"
   },
   "readingModeOption": {
     "scroll": "Прокрутка",
@@ -394,5 +382,14 @@
     "lookUpFailed": "Не удалось открыть словарь",
     "shareFailed": "Не удалось поделиться текстом",
     "openFailed": "Не удалось открыть {{app}}"
-  }
+  },
+  "appearanceTab": {
+    "text": "Текст",
+    "layout": "Вёрстка",
+    "page": "Страница"
+  },
+  "specimenCharacter": "А",
+  "specimenFace": "Аф",
+  "changeFont": "Сменить шрифт",
+  "typographyRestore": "Вернуть готовые значения"
 }

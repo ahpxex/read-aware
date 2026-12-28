@@ -84,10 +84,7 @@
   "tryAgain": "Erneut versuchen",
   "backToLibrary": "Zurück zur Bibliothek",
   "readingAppearance": "Lesedarstellung",
-  "applyTo": "Anwenden auf",
   "scopeHintBook": "Änderungen betreffen nur dieses Buch.",
-  "scopeHintGlobal": "Änderungen betreffen jedes Buch, das deinen globalen Einstellungen folgt.",
-  "scopeHintGlobalFonts": "Schrift und Schriftstärke werden pro Buchsprache gespeichert. Andere Einstellungen gelten für alle Bücher mit globalen Einstellungen.",
   "pageColor": "Seitenfarbe",
   "pageColorEink": "Im E-Ink-Modus sind Seiten schwarz auf weiß.",
   "fontSize": "Schriftgröße",
@@ -98,12 +95,9 @@
   "readingMode": "Lesemodus",
   "scrollHeaderFooter": "Kopf- und Fußzeile im Scrollmodus",
   "scrollHeaderFooterHint": "Nur sichtbar, wenn der Text stillsteht.",
-  "appearanceMoreLayout": "Weitere Layout-Einstellungen",
   "scopeBookOnly": "Nur für dieses Buch",
   "fontSizeSmaller": "Kleinere Schrift",
   "fontSizeLarger": "Größere Schrift",
-  "fontWeightLighter": "Dünnere Schrift",
-  "fontWeightBolder": "Fettere Schrift",
   "fixedLayoutHint": "Feste Seitenlayouts (PDF, Comics) bringen ihre eigene Typografie mit — Schrift und Abstände lassen sich hier nicht ändern.",
   "fixedLayoutColor": "Seitendarstellung",
   "fixedLayoutColorHint": "Eine dunkle Seitenfarbe zeichnet die Seiten in zwei Tönen neu; ihre Farbe geht dabei verloren.",
@@ -120,10 +114,6 @@
   "pageFitOption": {
     "width": "Seitenbreite",
     "page": "Ganze Seite"
-  },
-  "scope": {
-    "global": "Alle Bücher",
-    "book": "Dieses Buch"
   },
   "menu": {
     "copied": "Kopiert",
@@ -221,25 +211,23 @@
     "justify": "Blocksatz"
   },
   "typographyAdvanced": "Erweiterte Typografie",
-  "typographyAdvancedHintPreset": "Typografie wird mit Stufen angepasst.",
-  "typographyAdvancedHintCustom": "Schriftgröße, Zeilenabstand, Absatzabstand, Einzug und Seitenränder mit exakten Werten anpassen.",
   "textIndent": "Erstzeileneinzug",
   "textIndentOption": {
     "book": "Wie publiziert",
     "none": "Keiner",
-    "two": "2 Zeichen",
-    "custom": "Benutzerdefiniert"
+    "two": "2 Zeichen"
   },
   "textIndentAmount": "Einzug",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} em",
   "percentValue": "{{value}}%",
-  "pageMargins": "Seitenränder",
-  "pageMarginsOption": {
+  "textWidth": "Textbreite",
+  "textWidthOption": {
     "narrow": "Schmal",
     "medium": "Mittel",
-    "wide": "Breit"
+    "wide": "Breit",
+    "full": "Voll"
   },
   "readingModeOption": {
     "scroll": "Scrollen",
@@ -374,5 +362,14 @@
     "lookUpFailed": "Das Wörterbuch konnte nicht geöffnet werden",
     "shareFailed": "Der Text konnte nicht geteilt werden",
     "openFailed": "{{app}} konnte nicht geöffnet werden"
-  }
+  },
+  "appearanceTab": {
+    "text": "Schrift",
+    "layout": "Satz",
+    "page": "Seite"
+  },
+  "specimenCharacter": "A",
+  "specimenFace": "Ag",
+  "changeFont": "Schrift ändern",
+  "typographyRestore": "Zu den Stufen zurück"
 }

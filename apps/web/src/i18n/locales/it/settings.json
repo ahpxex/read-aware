@@ -110,23 +110,7 @@
     "previewText": "Una delle poche cose, anzi forse la sola ch’io sapessi di certo era questa: che mi chiamavo Mattia Pascal.",
     "previewTextSecondary": "E me ne approfittavo.",
     "previewSource": "Luigi Pirandello · Il fu Mattia Pascal",
-    "typography": "Tipografia",
-    "fontSize": "Dimensione del testo",
-    "fontWeight": "Spessore del font",
-    "lineSpacing": "Interlinea",
-    "paragraphSpacing": "Spazio tra i paragrafi",
-    "textAlign": "Allineamento del testo",
-    "layout": "Layout",
-    "readingMode": "Modalità di lettura",
-    "pageColor": {
-      "title": "Colore della pagina",
-      "description": "La carta del libro. Automatico segue il tema dell’app; gli altri sono fissi.",
-      "einkDescription": "In modalità e-ink (in Aspetto) le pagine sono in nero su bianco. Il colore che hai scelto viene conservato per quando la disattivi."
-    },
-    "pageMargins": "Margini della pagina",
     "pageTurn": {
-      "title": "Cambio pagina",
-      "description": "Come tocchi e tasti girano le pagine. Queste scelte restano su questo dispositivo e valgono per tutti i libri.",
       "tapZones": {
         "label": "Tocca per cambiare pagina",
         "off": "Disattivato",
@@ -150,13 +134,12 @@
       }
     },
     "selection": {
-      "title": "Selezione del testo",
-      "description": "Come viene gestito il testo che selezioni in un libro. Queste scelte restano su questo dispositivo e valgono per tutti i libri.",
       "snapToText": {
         "title": "Selezione intelligente",
         "description": "Adatta la selezione alla frase o alla parola che copre quasi per intero: aggiunge un primo carattere o una punteggiatura finale mancanti, toglie un carattere di troppo della frase successiva e, se la selezione esce dalla pagina, la prolunga fino alla fine della frase. Se trascini di nuovo le maniglie, la tua regolazione resta."
       }
-    }
+    },
+    "controls": "Comandi"
   },
   "shortcuts": {
     "title": "Scorciatoie",

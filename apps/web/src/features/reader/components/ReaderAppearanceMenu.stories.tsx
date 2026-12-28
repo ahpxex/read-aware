@@ -32,13 +32,14 @@ function appearance(
 /**
  * The in-reader appearance controls.
  *
- * The "Apply to" toggle at the top decides where edits land — the shared global
- * preferences, or this book alone — and every control below binds to whichever
- * scope is active. Both live in atoms, so the stories seed them rather than
- * depending on what this Storybook origin's localStorage happens to hold.
+ * Text, layout and page stand on a tab each; the exact values open in place of
+ * the tabs, and there "Only this book" decides where edits land — the shared
+ * global preferences, or this book alone. Both live in atoms, so the stories
+ * seed them rather than depending on what this Storybook origin's localStorage
+ * happens to hold.
  *
- * Fixed-layout books (PDFs, comics) hide the typography controls entirely:
- * their pages are pictures of a page the publisher already set.
+ * Fixed-layout books (PDFs, comics) have no typography to set: their pages are
+ * pictures of a page the publisher already set.
  */
 const meta = {
   title: "Interface/Reader/ReaderAppearanceMenu",
@@ -61,7 +62,7 @@ export const BookScope: Story = {
 
 /**
  * A fixed-layout book. Typography is meaningless against a rendered page, so
- * only the page-color and reading-mode controls remain.
+ * only what still changes one remains.
  */
 export const FixedLayout: Story = {
   args: { fixedLayout: true },
@@ -112,12 +113,12 @@ export const WenKaiWeights: Story = {
   decorators: [appearance({ fontFamily: "curated:lxgw", fontWeight: "bold" })],
 };
 
-/** The full weight range wraps inside the same popover. */
+/** Seven weights: where their names have no room under the line, the label names the chosen one. */
 export const HeavyWeights: Story = {
   decorators: [appearance({ fontFamily: "curated:inter", fontWeight: "black" })],
 };
 
-/** Custom-typography mode: sliders with exact values, incl. the indent row. */
+/** Values set by hand: where one lies between the named ones, the label says it and no bar is drawn. */
 export const CustomMode: Story = {
   decorators: [
     appearance({

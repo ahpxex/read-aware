@@ -12,7 +12,9 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
   // `waiting` stands in for a font's download, `stored` for faces already on this device.
   const waiting = new Map<string, Promise<string>>(),
     stored = new Map<string, string>();
+  const loader = { ...(await import("@/features/settings/lib/curated-font-loader")) };
   mock.module("@/features/settings/lib/curated-font-loader", () => ({
+    ...loader,
     ensureCuratedFontFaceCss: (id: string) => waiting.get(id) ?? Promise.resolve(""),
     localCuratedFontFaceCss: (id: string) => Promise.resolve(stored.get(id) ?? null),
   }));

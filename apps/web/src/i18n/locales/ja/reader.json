@@ -83,10 +83,7 @@
   "tryAgain": "再試行",
   "backToLibrary": "ライブラリに戻る",
   "readingAppearance": "読書の外観",
-  "applyTo": "適用先",
   "scopeHintBook": "この本のみに変更が適用されます。",
-  "scopeHintGlobal": "グローバル設定に従うすべての本に変更が適用されます。",
-  "scopeHintGlobalFonts": "フォントと太さは同じ言語の本で共有されます。その他の設定はグローバル設定を使うすべての本に適用されます。",
   "pageColor": "ページの色",
   "pageColorEink": "E Ink モードでは、ページは白地に黒で表示されます。",
   "fontSize": "文字サイズ",
@@ -97,12 +94,9 @@
   "readingMode": "読書モード",
   "scrollHeaderFooter": "スクロール時のヘッダーとフッター",
   "scrollHeaderFooterHint": "スクロール中は隠れ、止まると戻ります。",
-  "appearanceMoreLayout": "その他のレイアウト設定",
   "scopeBookOnly": "この本だけに適用",
   "fontSizeSmaller": "文字を小さく",
   "fontSizeLarger": "文字を大きく",
-  "fontWeightLighter": "文字を細く",
-  "fontWeightBolder": "文字を太く",
   "fixedLayoutHint": "固定レイアウトの本（PDF・コミック）は組版が作品側で決まっているため、フォントや行間はここでは変更できません。",
   "fixedLayoutColor": "ページの描画",
   "fixedLayoutColorHint": "暗いページカラーではページが2階調で描き直され、元の色は失われます。",
@@ -119,10 +113,6 @@
   "pageFitOption": {
     "width": "ページ幅",
     "page": "ページ全体"
-  },
-  "scope": {
-    "global": "すべての本",
-    "book": "この本"
   },
   "menu": {
     "copied": "コピーしました",
@@ -220,25 +210,23 @@
     "justify": "両端揃え"
   },
   "typographyAdvanced": "詳細なタイポグラフィ",
-  "typographyAdvancedHintPreset": "プリセットでフォントサイズや行間を調整します。",
-  "typographyAdvancedHintCustom": "フォントサイズ・行間・段落間隔・字下げ・余白を正確な数値で調整します。",
   "textIndent": "一字下げ",
   "textIndentOption": {
     "book": "書籍に従う",
     "none": "なし",
-    "two": "2 字",
-    "custom": "カスタム"
+    "two": "2 字"
   },
   "textIndentAmount": "字下げ量",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} 字",
   "percentValue": "{{value}}%",
-  "pageMargins": "余白",
-  "pageMarginsOption": {
+  "textWidth": "本文の幅",
+  "textWidthOption": {
     "narrow": "狭い",
     "medium": "標準",
-    "wide": "広い"
+    "wide": "広い",
+    "full": "全幅"
   },
   "readingModeOption": {
     "scroll": "スクロール",
@@ -364,5 +352,14 @@
     "lookUpFailed": "辞書を開けませんでした",
     "shareFailed": "テキストを共有できませんでした",
     "openFailed": "{{app}} を開けませんでした"
-  }
+  },
+  "appearanceTab": {
+    "text": "文字",
+    "layout": "組版",
+    "page": "ページ"
+  },
+  "specimenCharacter": "文",
+  "specimenFace": "永",
+  "changeFont": "フォントを変更",
+  "typographyRestore": "プリセットに戻す"
 }

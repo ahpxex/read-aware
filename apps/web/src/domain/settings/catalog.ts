@@ -921,7 +921,12 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
         ],
         ["reading.lineSpacing", "Line spacing", "lineSpacing", ["compact", "comfortable", "relaxed"]],
         ["reading.paragraphSpacing", "Paragraph spacing", "paragraphSpacing", ["tight", "normal", "loose"]],
-        ["reading.pageMargins", "Page margins", "pageMargins", ["narrow", "medium", "wide"]],
+        [
+          "reading.pageMargins",
+          "Page margins (wide = narrowest text)",
+          "pageMargins",
+          ["narrow", "slim", "medium", "wide"],
+        ],
         ["reading.readingMode", "Reading mode", "readingMode", ["scroll", "paginated-single", "paginated-double"]],
         [
           "reading.fixedLayoutReadingMode",

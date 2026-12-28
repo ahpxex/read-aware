@@ -110,23 +110,7 @@
     "previewText": "Longtemps, je me suis couché de bonne heure.",
     "previewTextSecondary": "Parfois, à peine ma bougie éteinte, mes yeux se fermaient si vite que je n’avais pas le temps de me dire : « Je m’endors. »",
     "previewSource": "Marcel Proust · À la recherche du temps perdu",
-    "typography": "Typographie",
-    "fontSize": "Taille de police",
-    "fontWeight": "Graisse",
-    "lineSpacing": "Interligne",
-    "paragraphSpacing": "Espacement des paragraphes",
-    "textAlign": "Alignement",
-    "layout": "Mise en page",
-    "readingMode": "Mode de lecture",
-    "pageColor": {
-      "title": "Couleur de la page",
-      "description": "Le papier du livre. Auto suit le thème de l’application ; les autres sont fixes.",
-      "einkDescription": "En mode encre électronique (Apparence), les pages sont en noir sur blanc. Votre couleur de page est conservée pour quand il sera désactivé."
-    },
-    "pageMargins": "Marges de page",
     "pageTurn": {
-      "title": "Tourner les pages",
-      "description": "Comment les touchers et les boutons tournent les pages. Enregistré sur cet appareil, pour tous les livres.",
       "tapZones": {
         "label": "Toucher pour tourner",
         "off": "Désactivé",
@@ -150,13 +134,12 @@
       }
     },
     "selection": {
-      "title": "Sélection de texte",
-      "description": "Comment une sélection de texte dans un livre est traitée. Enregistré sur cet appareil et utilisé pour tous les livres.",
       "snapToText": {
         "title": "Sélection intelligente",
         "description": "Ajuste une sélection à la phrase ou au mot qu'elle couvre presque : un premier caractère ou une ponctuation finale oubliés sont ajoutés, un caractère de trop de la phrase suivante est retiré, et une sélection qui atteint le bord de la page se prolonge jusqu'à la fin de la phrase. Si vous déplacez à nouveau les poignées, votre ajustement est conservé."
       }
-    }
+    },
+    "controls": "Commandes"
   },
   "shortcuts": {
     "title": "Raccourcis",

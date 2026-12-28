@@ -11,16 +11,12 @@ type ScrollHeaderFooterRowProps = {
   onChange: (next: ReaderSettingsPreferences) => void;
 };
 
-/** Whether there is a header or footer to show in this mode, and so a choice to offer. */
-export function useScrollHeaderFooterOffered(readingMode: ReadingMode): boolean {
-  const { enabled } = useAtomValue(headerFooterSettingsAtom);
-  return enabled && readingMode === "scroll";
-}
-
 /** Shows the header and footer in scrolled books too; stands under the reading mode it belongs to. */
 export function ScrollHeaderFooterRow({ prefs, readingMode, onChange }: ScrollHeaderFooterRowProps) {
   const { t } = useTranslation("reader");
-  if (!useScrollHeaderFooterOffered(readingMode)) return null;
+  const { enabled } = useAtomValue(headerFooterSettingsAtom);
+  // Only where there is a header or footer to show in this mode.
+  if (!enabled || readingMode !== "scroll") return null;
   return (
     <SettingsRow
       borderless

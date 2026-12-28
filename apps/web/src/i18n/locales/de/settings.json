@@ -110,23 +110,7 @@
     "previewText": "Als Gregor Samsa eines Morgens aus unruhigen Träumen erwachte, fand er sich in seinem Bett zu einem ungeheueren Ungeziefer verwandelt.",
     "previewTextSecondary": "»Was ist mit mir geschehen?« dachte er. Es war kein Traum…",
     "previewSource": "Franz Kafka · Die Verwandlung",
-    "typography": "Typografie",
-    "fontSize": "Schriftgröße",
-    "fontWeight": "Schriftstärke",
-    "lineSpacing": "Zeilenabstand",
-    "paragraphSpacing": "Absatzabstand",
-    "textAlign": "Textausrichtung",
-    "layout": "Layout",
-    "readingMode": "Lesemodus",
-    "pageColor": {
-      "title": "Seitenfarbe",
-      "description": "Das Papier des Buches. „Auto“ folgt dem App-Design; die anderen sind fest.",
-      "einkDescription": "Im E-Ink-Modus (Darstellung) sind Seiten schwarz auf weiß. Deine Seitenfarbe bleibt für danach erhalten."
-    },
-    "pageMargins": "Seitenränder",
     "pageTurn": {
-      "title": "Umblättern",
-      "description": "Wie Tippen und Tasten umblättern. Auf diesem Gerät gespeichert und für alle Bücher verwendet.",
       "tapZones": {
         "label": "Zum Umblättern tippen",
         "off": "Aus",
@@ -150,13 +134,12 @@
       }
     },
     "selection": {
-      "title": "Textauswahl",
-      "description": "Wie eine Textauswahl im Buch behandelt wird. Auf diesem Gerät gespeichert und für alle Bücher verwendet.",
       "snapToText": {
         "title": "Intelligente Auswahl",
         "description": "Passt eine Auswahl an den Satz oder das Wort an, das sie fast erfasst: Ein ausgelassenes erstes Zeichen oder Satzzeichen am Ende wird ergänzt, ein überzähliges Zeichen aus dem nächsten Satz entfernt, und eine Auswahl bis zum Seitenrand wird bis zum Satzende fortgesetzt. Wenn Sie die Griffe erneut ziehen, bleibt Ihre Anpassung erhalten."
       }
-    }
+    },
+    "controls": "Bedienung"
   },
   "shortcuts": {
     "title": "Tastenkürzel",

@@ -110,23 +110,7 @@
     "previewText": "Era inevitable: el olor de las almendras amargas…",
     "previewTextSecondary": "…el destino de los amores contrariados.",
     "previewSource": "Gabriel García Márquez · El amor en los tiempos del cólera",
-    "typography": "Tipografía",
-    "fontSize": "Tamaño de letra",
-    "fontWeight": "Grosor de letra",
-    "lineSpacing": "Interlineado",
-    "paragraphSpacing": "Espacio entre párrafos",
-    "textAlign": "Alineación",
-    "layout": "Diseño",
-    "readingMode": "Modo de lectura",
-    "pageColor": {
-      "title": "Color de página",
-      "description": "El papel del libro. «Automático» sigue el tema de la app; los demás son fijos.",
-      "einkDescription": "En el modo tinta electrónica (Apariencia), las páginas son negras sobre blanco. Tu color de página se conserva para cuando lo desactives."
-    },
-    "pageMargins": "Márgenes de página",
     "pageTurn": {
-      "title": "Pasar página",
-      "description": "Cómo pasan las páginas los toques y los botones. Se guarda en este dispositivo y se aplica a todos los libros.",
       "tapZones": {
         "label": "Tocar para pasar",
         "off": "Desactivado",
@@ -150,13 +134,12 @@
       }
     },
     "selection": {
-      "title": "Selección de texto",
-      "description": "Cómo se trata una selección de texto en un libro. Se guarda en este dispositivo y se aplica a todos los libros.",
       "snapToText": {
         "title": "Selección inteligente",
         "description": "Ajusta la selección a la frase o palabra que casi abarca: se añade el primer carácter o la puntuación final que faltaban, se quita un carácter sobrante de la frase siguiente y una selección que llega al borde de la página continúa hasta el final de la frase. Si vuelves a mover los tiradores, se mantiene tu ajuste."
       }
-    }
+    },
+    "controls": "Controles"
   },
   "shortcuts": {
     "title": "Atajos",

@@ -1,7 +1,6 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, ScrollArea, Select, SettingsRow, Stack, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, ScrollArea, SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import {
   effectiveReaderSettingsAtom,
   pageTurnSettingsAtom,
@@ -9,104 +8,66 @@ import {
   selectionSettingsAtom,
 } from "@/state/ui";
 import { isAndroid } from "@/platform/environment";
-import { FontField } from "../components/FontField";
-import { ScrollHeaderFooterRow } from "../components/ScrollHeaderFooterRow";
-import { ReaderTypographyControls } from "../components/ReaderTypographyControls";
+import { AppearanceTabs } from "../components/AppearanceTabs";
 import { ReaderBackgroundLayer } from "../components/ReaderBackgroundLayer";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { getReaderPreviewStyle } from "../lib/reader-css";
 import { readerFontSizeAdjust } from "../lib/reader-x-height";
-import { applyReaderThemeSelection, type ReaderPalette } from "../lib/reader-theme";
-import type { ReaderThemePreference } from "../lib/reader-settings";
+import { type ReaderPalette } from "../lib/reader-theme";
 import type { PageTurnTapZoneWidth, PageTurnTapZones, VolumeKeyDirection } from "@/domain/settings/page-turn-settings";
 import { useReaderPalette } from "../hooks/useReaderPalette";
 import { useRegisteredPluginFont } from "../hooks/usePluginFonts";
-import { usePluginReaderThemeOptions } from "../hooks/usePluginReaderThemeOptions";
-import { useDisplayMode } from "../hooks/useDisplayMode";
-import { pageColorOptions, readingModeOptions } from "../lib/reader-setting-options";
 
 export function ReadingPanel() {
   const { t } = useTranslation("settings");
-  // Reader appearance option labels live in the `reader` namespace so this panel
-  // and the in-reader appearance popover share one set of strings.
-  const { t: tReader } = useTranslation("reader");
   const [prefs, setPrefs] = useAtom(readerPreferencesAtom);
   const effective = useAtomValue(effectiveReaderSettingsAtom);
-  const pluginThemes = useAtomValue(pluginThemesAtom);
-  const pluginThemeOptions = usePluginReaderThemeOptions();
   const previewPalette = useReaderPalette(effective.theme);
-  const { eink } = useDisplayMode();
   const previewPluginFont = useRegisteredPluginFont(effective.fontFamily);
 
   return (
     <SettingsPage title={t("reading.title")} description={t("reading.description")}>
-      {/* Live preview pinned to the top of the scroll area, so every control
+      <div>
+        {/* Live preview pinned to the top of the scroll area, so every control
           below shows its effect without scrolling back up. The negative margins
           bleed the opaque backdrop to the panel edges, covering controls that
           scroll underneath, and a pixel of it runs over the top edge: where
           that edge falls between two pixels of the screen, a sliver of the
           controls would show above the card. */}
-      <div className="sticky -top-px z-10 -mx-6 bg-[var(--ra-main-surface-color)] px-6 pt-px pb-4 sm:-mx-10 sm:px-10">
-        <ReadingPreview
-          palette={previewPalette}
-          style={getReaderPreviewStyle(effective, {
-            palette: previewPalette,
-            pluginFont: previewPluginFont,
-            fontSizeAdjust: readerFontSizeAdjust(effective.fontFamily),
-          })}
+        <div className="sticky -top-px z-10 -mx-6 bg-[var(--ra-main-surface-color)] px-6 pt-px pb-6 sm:-mx-10 sm:px-10">
+          <ReadingPreview
+            palette={previewPalette}
+            style={getReaderPreviewStyle(effective, {
+              palette: previewPalette,
+              pluginFont: previewPluginFont,
+              fontSizeAdjust: readerFontSizeAdjust(effective.fontFamily),
+            })}
+          />
+        </div>
+
+        <AppearanceTabs
+          fontPicker="field"
+          prefs={prefs}
+          onChange={setPrefs}
+          more={[
+            {
+              label: t("reading.controls"),
+              content: (
+                <Stack gap="lg">
+                  <PageTurnControls />
+                  <SelectionControls />
+                </Stack>
+              ),
+            },
+          ]}
         />
       </div>
-
-      <SettingsGroup title={t("reading.typography")}>
-        <Stack gap="lg">
-          <FontField
-            value={prefs.fontFamily}
-            fontWeight={prefs.fontWeight}
-            onChange={(fontFamily) => setPrefs({ ...prefs, fontFamily })}
-          />
-          <ReaderTypographyControls prefs={prefs} onChange={setPrefs} />
-        </Stack>
-      </SettingsGroup>
-
-      <SettingsGroup title={t("reading.layout")}>
-        <ChoiceGroup
-          layout="row"
-          label={t("reading.readingMode")}
-          value={prefs.readingMode}
-          options={readingModeOptions(tReader)}
-          onChange={(readingMode) => setPrefs({ ...prefs, readingMode })}
-        />
-        <ScrollHeaderFooterRow prefs={prefs} readingMode={prefs.readingMode} onChange={setPrefs} />
-      </SettingsGroup>
-
-      <PageTurnGroup />
-
-      <SelectionGroup />
-
-      {/* In e-ink mode every page is black on white whatever is chosen, so
-          the choice is kept but not offered. */}
-      <SettingsGroup
-        title={t("reading.pageColor.title")}
-        description={eink ? t("reading.pageColor.einkDescription") : t("reading.pageColor.description")}
-      >
-        {!eink && (
-          <Select
-            ariaLabel={t("reading.pageColor.title")}
-            value={prefs.theme}
-            options={[...pageColorOptions(tReader), ...pluginThemeOptions]}
-            onChange={(theme) =>
-              setPrefs(applyReaderThemeSelection(prefs, theme as ReaderThemePreference, pluginThemes))
-            }
-          />
-        )}
-      </SettingsGroup>
     </SettingsPage>
   );
 }
 
 /** Tap zones and volume keys: device-local input habits, never per book. */
-function PageTurnGroup() {
+function PageTurnControls() {
   const { t } = useTranslation("settings");
   const [pageTurn, setPageTurn] = useAtom(pageTurnSettingsAtom);
   const tapZoneOptions: { value: PageTurnTapZones; label: string }[] = [
@@ -125,16 +86,16 @@ function PageTurnGroup() {
   ];
 
   return (
-    <SettingsGroup title={t("reading.pageTurn.title")} description={t("reading.pageTurn.description")}>
+    <>
       <ChoiceGroup
-        layout="row"
+        layout="track"
         label={t("reading.pageTurn.tapZones.label")}
         value={pageTurn.tapZones}
         options={tapZoneOptions}
         onChange={(tapZones) => setPageTurn({ ...pageTurn, tapZones })}
       />
       <ChoiceGroup
-        layout="row"
+        layout="track"
         label={t("reading.pageTurn.tapZoneWidth.label")}
         value={pageTurn.tapZoneWidth}
         options={tapZoneWidthOptions}
@@ -157,7 +118,7 @@ function PageTurnGroup() {
             }
           />
           <ChoiceGroup
-            layout="row"
+            layout="track"
             label={t("reading.pageTurn.volumeKeyDirection.label")}
             value={pageTurn.volumeKeyDirection}
             options={volumeKeyDirectionOptions}
@@ -165,30 +126,28 @@ function PageTurnGroup() {
           />
         </>
       )}
-    </SettingsGroup>
+    </>
   );
 }
 
 /** Smart selection: a device-local selection habit, never per book. */
-function SelectionGroup() {
+function SelectionControls() {
   const { t } = useTranslation("settings");
   const [selection, setSelection] = useAtom(selectionSettingsAtom);
   return (
-    <SettingsGroup title={t("reading.selection.title")} description={t("reading.selection.description")}>
-      <SettingsRow
-        borderless
-        className="py-0"
-        title={t("reading.selection.snapToText.title")}
-        description={t("reading.selection.snapToText.description")}
-        control={
-          <Toggle
-            aria-label={t("reading.selection.snapToText.title")}
-            checked={selection.snapToText}
-            onChange={(snapToText) => setSelection({ ...selection, snapToText })}
-          />
-        }
-      />
-    </SettingsGroup>
+    <SettingsRow
+      borderless
+      className="py-0"
+      title={t("reading.selection.snapToText.title")}
+      description={t("reading.selection.snapToText.description")}
+      control={
+        <Toggle
+          aria-label={t("reading.selection.snapToText.title")}
+          checked={selection.snapToText}
+          onChange={(snapToText) => setSelection({ ...selection, snapToText })}
+        />
+      }
+    />
   );
 }
 
@@ -199,7 +158,7 @@ function ReadingPreview({ style, palette }: { style: React.CSSProperties; palett
       <ReaderBackgroundLayer palette={palette} />
       {/* Held to a height whatever the type size: the card is pinned, and large
           text would leave the controls under it no room. The rest scrolls. */}
-      <ScrollArea aria-label={t("reading.previewLabel")} className="relative max-h-[min(16rem,36vh)] px-6 py-5">
+      <ScrollArea aria-label={t("reading.previewLabel")} className="relative max-h-[min(16rem,36vh)] px-6 py-4">
         <blockquote className="m-0">
           <p className="m-0" style={{ textIndent: "var(--ra-reader-preview-text-indent)" }}>
             {t("reading.previewText")}

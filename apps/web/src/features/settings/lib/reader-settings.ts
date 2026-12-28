@@ -175,12 +175,13 @@ export const READER_PARAGRAPH_SPACING_EM = {
 } as const;
 
 /**
- * Page margin presets — each drives the text measure, the paginator gap, and
+ * Page margin presets, offered as the width of the text they leave ("wide"
+ * margins are the narrowest text; the names are the stored ones) — each drives the text measure, the paginator gap, and
  * the body padding together (see `reader-css.ts`). The default is
  * device-appropriate: tight margins on phones, where the screen itself keeps
  * lines short, and the reading measure wherever there is room beside it.
  */
-export type ReaderPageMargins = "narrow" | "medium" | "wide";
+export type ReaderPageMargins = "narrow" | "slim" | "medium" | "wide";
 
 /**
  * What each preset is made of.
@@ -197,6 +198,7 @@ export type ReaderPageMargins = "narrow" | "medium" | "wide";
  */
 export const READER_PAGE_MARGINS = {
   narrow: { measureEm: null, gapPercent: 3, paddingRem: 0.75, spread: { gapPercent: 1, paddingRem: 0.25 } },
+  slim: { measureEm: 56, gapPercent: 4, paddingRem: 0.875, spread: { gapPercent: 1.5, paddingRem: 0.375 } },
   medium: { measureEm: 46, gapPercent: 5, paddingRem: 1, spread: { gapPercent: 2, paddingRem: 0.5 } },
   wide: { measureEm: 38, gapPercent: 7, paddingRem: 1.5, spread: { gapPercent: 3, paddingRem: 0.75 } },
 } as const satisfies Record<
@@ -591,7 +593,7 @@ export function normalizeParagraphSpacing(value: unknown): ReaderParagraphSpacin
 
 /** Coerce a persisted page-margin preset to a valid value. */
 export function normalizePageMargins(value: unknown): ReaderPageMargins {
-  if (value === "narrow" || value === "medium" || value === "wide") return value;
+  if (value === "narrow" || value === "slim" || value === "medium" || value === "wide") return value;
   return DEFAULT_READER_SETTINGS.pageMargins;
 }
 

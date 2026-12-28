@@ -83,10 +83,7 @@
   "tryAgain": "重试",
   "backToLibrary": "返回书库",
   "readingAppearance": "阅读外观",
-  "applyTo": "应用到",
   "scopeHintBook": "更改仅影响本书。",
-  "scopeHintGlobal": "更改会影响所有采用全局设置的书籍。",
-  "scopeHintGlobalFonts": "字体和字重自动应用于同语言的书籍；其他设置应用于所有采用全局设置的书籍。",
   "pageColor": "页面颜色",
   "pageColorEink": "墨水屏模式下，书页固定为白底黑字。",
   "fontSize": "字号",
@@ -97,12 +94,9 @@
   "readingMode": "阅读模式",
   "scrollHeaderFooter": "滚动模式下显示页眉页脚",
   "scrollHeaderFooterHint": "滚动时隐去，停下后再出现。",
-  "appearanceMoreLayout": "更多排版设置",
   "scopeBookOnly": "仅用于这本书",
   "fontSizeSmaller": "缩小字号",
   "fontSizeLarger": "放大字号",
-  "fontWeightLighter": "调细字重",
-  "fontWeightBolder": "调粗字重",
   "fixedLayoutHint": "固定版式书籍（PDF、漫画）的排版由文件本身决定，字体和间距无法在此调整。",
   "fixedLayoutColor": "页面渲染",
   "fixedLayoutColorHint": "深色的页面颜色会把页面重绘为双色调，原有色彩会丢失。",
@@ -119,10 +113,6 @@
   "pageFitOption": {
     "width": "页面宽度",
     "page": "整页"
-  },
-  "scope": {
-    "global": "所有书籍",
-    "book": "本书"
   },
   "menu": {
     "copied": "已复制",
@@ -220,25 +210,23 @@
     "justify": "两端对齐"
   },
   "typographyAdvanced": "高级排版",
-  "typographyAdvancedHintPreset": "以预设档位调整字号、行距等排版。",
-  "typographyAdvancedHintCustom": "用精确数值调整字号、行距、段距、缩进和页边距。",
   "textIndent": "首行缩进",
   "textIndentOption": {
     "book": "跟随书籍",
     "none": "不缩进",
-    "two": "2 字",
-    "custom": "自定义"
+    "two": "2 字"
   },
   "textIndentAmount": "缩进量",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} 字",
   "percentValue": "{{value}}%",
-  "pageMargins": "页边距",
-  "pageMarginsOption": {
+  "textWidth": "阅读宽度",
+  "textWidthOption": {
     "narrow": "窄",
     "medium": "适中",
-    "wide": "宽"
+    "wide": "宽",
+    "full": "铺满"
   },
   "readingModeOption": {
     "scroll": "滚动",
@@ -364,5 +352,14 @@
     "lookUpFailed": "无法打开词典",
     "shareFailed": "无法分享这段文字",
     "openFailed": "无法打开 {{app}}"
-  }
+  },
+  "appearanceTab": {
+    "text": "文字",
+    "layout": "排版",
+    "page": "页面"
+  },
+  "specimenCharacter": "文",
+  "specimenFace": "永",
+  "changeFont": "更换字体",
+  "typographyRestore": "恢复预设"
 }

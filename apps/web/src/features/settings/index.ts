@@ -12,8 +12,7 @@ export { isEinkActive, preferredScrollBehavior, prefersReducedMotion } from "./l
 export { useDisplayMode } from "./hooks/useDisplayMode";
 
 // The reader's typography pipeline resolves a `user:` selection against the
-// imported-font registry and emits its @font-face; the compact appearance
-// popover labels it.
+// imported-font registry and emits its @font-face.
 export { findUserFont, userFontFaceCss, userFontsAtom } from "./lib/user-fonts";
 
 // What the page takes from the reader's settings: the mode a book reads in and
@@ -25,10 +24,12 @@ export { readerFontSizeAdjust } from "./lib/reader-x-height";
 export { BUILTIN_READER_PALETTES, readerPaletteTokens } from "./lib/reader-theme";
 export type { ReaderPalette } from "./lib/reader-theme";
 export { ReaderBackgroundLayer } from "./components/ReaderBackgroundLayer";
-// The reader's appearance popovers embed the same typography controls as the
-// Reading settings panel.
-export { ReaderTypographyControls } from "./components/ReaderTypographyControls";
-export { ScrollHeaderFooterRow, useScrollHeaderFooterOffered } from "./components/ScrollHeaderFooterRow";
+// The reader's appearance panel is made of the Reading settings page's controls.
+export { AppearanceTabs } from "./components/AppearanceTabs";
+export { PageColorChoice } from "./components/PageColorChoice";
+export { ScrollHeaderFooterRow } from "./components/ScrollHeaderFooterRow";
+export { fixedLayoutColorOptions, readingModeOptions } from "./lib/reader-setting-options";
+export type { ReaderSettingsPreferences } from "./lib/reader-settings";
 
 // Surfaces that name a shortcut render its keys the way Settings → Shortcuts does.
 export { chordToTokens, resolveBinding } from "./lib/shortcuts";

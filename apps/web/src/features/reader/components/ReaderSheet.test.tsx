@@ -79,6 +79,16 @@ test("a sheet closed by a gesture stays out of view; a tap close still collapses
     expect(grow.classList.contains("transition-none")).toBe(false);
     expect(body()).not.toBeNull();
 
+    // Not by a drag along a control that is itself dragged sideways.
+    await act(async () => {
+      body()!.setAttribute("data-drag-x", "");
+      touch("touchstart", 300, 200);
+      touch("touchmove", 100, 200);
+      touch("touchend", 100, 200);
+      body()!.removeAttribute("data-drag-x");
+    });
+    expect(closes).toBe(1);
+
     // Swiped away to the left: the swipe reaches the sheet (its own dialog),
     // and the close lands collapsed, with no collapse replayed in view.
     await act(async () => {

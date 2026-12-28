@@ -47,7 +47,7 @@ export function FontList({ className, ...options }: FontListProps) {
 
   return (
     <div className={className}>
-      <ItemList>
+      <ItemList className="divide-transparent">
         {fonts.curatedOptions.map(renderFontRow)}
         {(manager.canImport || manager.userFonts.length > 0) && renderSectionHeader(t("font.imported"))}
         {manager.canImport && (

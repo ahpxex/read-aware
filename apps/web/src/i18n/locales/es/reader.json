@@ -85,10 +85,7 @@
   "tryAgain": "Reintentar",
   "backToLibrary": "Volver a la biblioteca",
   "readingAppearance": "Apariencia de lectura",
-  "applyTo": "Aplicar a",
   "scopeHintBook": "Los cambios afectan solo a este libro.",
-  "scopeHintGlobal": "Los cambios afectan a todos los libros que siguen tus ajustes globales.",
-  "scopeHintGlobalFonts": "La fuente y su grosor se recuerdan por idioma. Los demás ajustes se aplican a todos los libros que usan los ajustes globales.",
   "pageColor": "Color de página",
   "pageColorEink": "En el modo tinta electrónica, las páginas son negras sobre blanco.",
   "fontSize": "Tamaño de letra",
@@ -99,12 +96,9 @@
   "readingMode": "Modo de lectura",
   "scrollHeaderFooter": "Encabezado y pie al desplazarse",
   "scrollHeaderFooterHint": "Solo visibles con el texto quieto.",
-  "appearanceMoreLayout": "Más ajustes de diseño",
   "scopeBookOnly": "Solo este libro",
   "fontSizeSmaller": "Texto más pequeño",
   "fontSizeLarger": "Texto más grande",
-  "fontWeightLighter": "Texto más fino",
-  "fontWeightBolder": "Texto más grueso",
   "fixedLayoutHint": "Los libros de diseño fijo (PDF, cómics) traen su propia tipografía: aquí no se pueden cambiar la fuente ni los espaciados.",
   "fixedLayoutColor": "Representación de página",
   "fixedLayoutColorHint": "Un color de página oscuro redibuja las páginas en dos tonos y descarta su color.",
@@ -121,10 +115,6 @@
   "pageFitOption": {
     "width": "Ancho de página",
     "page": "Página completa"
-  },
-  "scope": {
-    "global": "Todos los libros",
-    "book": "Este libro"
   },
   "menu": {
     "copied": "Copiado",
@@ -222,25 +212,23 @@
     "justify": "Justificado"
   },
   "typographyAdvanced": "Tipografía avanzada",
-  "typographyAdvancedHintPreset": "La tipografía se ajusta con niveles predefinidos.",
-  "typographyAdvancedHintCustom": "Ajusta tamaño, interlineado, espacio entre párrafos, sangría y márgenes con valores exactos.",
   "textIndent": "Sangría de primera línea",
   "textIndentOption": {
     "book": "Según la edición",
     "none": "Ninguna",
-    "two": "2 caracteres",
-    "custom": "Personalizado"
+    "two": "2 caracteres"
   },
   "textIndentAmount": "Sangría",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} em",
   "percentValue": "{{value}}%",
-  "pageMargins": "Márgenes de página",
-  "pageMarginsOption": {
-    "narrow": "Estrechos",
-    "medium": "Medios",
-    "wide": "Anchos"
+  "textWidth": "Ancho del texto",
+  "textWidthOption": {
+    "narrow": "Estrecho",
+    "medium": "Medio",
+    "wide": "Ancho",
+    "full": "Completo"
   },
   "readingModeOption": {
     "scroll": "Desplazamiento",
@@ -384,5 +372,14 @@
     "lookUpFailed": "No se pudo abrir el diccionario",
     "shareFailed": "No se pudo compartir el texto",
     "openFailed": "No se pudo abrir {{app}}"
-  }
+  },
+  "appearanceTab": {
+    "text": "Texto",
+    "layout": "Composición",
+    "page": "Página"
+  },
+  "specimenCharacter": "A",
+  "specimenFace": "Ag",
+  "changeFont": "Cambiar la fuente",
+  "typographyRestore": "Restablecer los valores predefinidos"
 }

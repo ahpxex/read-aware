@@ -100,13 +100,12 @@ export function readerFontWeightsNeeded(fontWeight: ReaderFontWeight, fontFamily
 const REM_PX = 16;
 
 // The measure of a page whose lines fill it ("narrow" margins, exact margins):
-// a readable floor, and a ceiling for the widest screens (see `filledColumnPx`).
+// a readable floor. It has no ceiling: a reader who asks for the whole window gets it.
 const FILL_MIN_REM = 32;
-const FILL_MAX_REM = 84;
 
 /** The most of a spread's width an exact margin may take on each side: its two
  *  pages pay for it three times over, and past this nothing is left for text. */
-const SPREAD_MAX_OUTER_FRACTION = 0.25;
+export const SPREAD_MAX_OUTER_FRACTION = 0.25;
 
 /** The settings fields typography resolution reads — preset tiers or the
  * custom numbers behind `typographyMode`. */
@@ -273,32 +272,16 @@ function measuredBodyPx(settings: ReaderTypographySettings, mode: ReadingMode): 
 }
 
 /**
- * The width (px) each column has to be given for a body this wide. In pages the
- * gap comes out of it, and that is a share of all the columns together.
+ * What a page's only column has to be given (px) for its lines to come out at
+ * the measure: the body, and in pages the column's gap.
  */
-function columnPxForBody(body: number, gap: string, mode: ReadingMode, columns: number): number {
-  // A scrolled column has no gap of its own; the page keeps it clear outside.
-  const gapShare = mode === "scroll" ? 0 : columnGapShare(gap) * columns;
-  // Rounded up: a fraction of a pixel short costs a line its last character.
-  return Math.ceil(body / (1 - gapShare));
-}
-
-/** What a page's only column has to be given (px) for its lines to come out at the measure. */
 function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode, gap: string): number | null {
   const body = measuredBodyPx(settings, mode);
-  return body === null ? null : columnPxForBody(body, gap, mode, 1);
-}
-
-/**
- * The most a column whose lines fill the page is given (px). At a large size
- * the fixed ceiling is a shorter line than the longest measure is, and asking
- * for lines that fill the page must never make them shorter.
- */
-function filledColumnPx(settings: ReaderTypographySettings, mode: ReadingMode, gap: string, columns: number): number {
-  const { fontSizeRem, margins } = resolveReaderTypography(settings);
-  const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
-  const body = (READER_PAGE_MARGINS.medium.measureEm * fontSizeRem + 2 * Number.parseFloat(padding)) * REM_PX;
-  return Math.max(FILL_MAX_REM * REM_PX, columnPxForBody(body, gap, mode, columns));
+  if (body === null) return null;
+  // A scrolled column has no gap of its own; the page keeps it clear outside.
+  const gapShare = mode === "scroll" ? 0 : columnGapShare(gap);
+  // Rounded up: a fraction of a pixel short costs a line its last character.
+  return Math.ceil(body / (1 - gapShare));
 }
 
 /**
@@ -317,7 +300,7 @@ export function readerTextMargins(settings: ReaderTypographySettings, mode: Read
   const { gap } = readerLayoutSpacing(settings, mode, columns);
   const body = measuredBodyPx(settings, mode);
   const column = measuredColumnPx(settings, mode, gap);
-  const page = `min(100%, ${column ?? filledColumnPx(settings, mode, gap, columns) * columns}px)`;
+  const page = column === null ? "100%" : `min(100%, ${column}px)`;
   const inner = mode === "scroll" ? 0 : Number((columnGapShare(gap) / 2).toFixed(5));
   const centered = `(100% - ${page}) / 2${inner ? ` + ${page} * ${inner}` : ""}`;
   const left = columns === 2 && body !== null ? `(100% - ${2 * body}px) / 3` : centered;
@@ -366,7 +349,7 @@ export function readerLayoutAttributes(
   }
   const column = measuredColumnPx(settings, mode, leastGap);
   if (column !== null) return attributes(leastGap, Math.min(column, share));
-  const filled = Math.max(FILL_MIN_REM * REM_PX, Math.min(share, filledColumnPx(settings, mode, leastGap, columns)));
+  const filled = Math.max(FILL_MIN_REM * REM_PX, share);
   return attributes(leastGap, Math.min(filled, widthPx));
 }
 

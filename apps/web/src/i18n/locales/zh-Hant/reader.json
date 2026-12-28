@@ -83,10 +83,7 @@
   "tryAgain": "重試",
   "backToLibrary": "返回書庫",
   "readingAppearance": "閱讀外觀",
-  "applyTo": "套用至",
   "scopeHintBook": "變更僅影響這本書。",
-  "scopeHintGlobal": "變更會影響所有跟隨全域設定的書籍。",
-  "scopeHintGlobalFonts": "字體和字重自動套用至同語言的書籍；其他設定套用至所有使用全域設定的書籍。",
   "pageColor": "頁面顏色",
   "pageColorEink": "電子墨水模式下，書頁固定為白底黑字。",
   "fontSize": "字級大小",
@@ -97,12 +94,9 @@
   "readingMode": "閱讀模式",
   "scrollHeaderFooter": "捲動模式下顯示頁首頁尾",
   "scrollHeaderFooterHint": "捲動時隱去，停下後再出現。",
-  "appearanceMoreLayout": "更多排版設定",
   "scopeBookOnly": "僅用於這本書",
   "fontSizeSmaller": "縮小字級",
   "fontSizeLarger": "放大字級",
-  "fontWeightLighter": "調細字重",
-  "fontWeightBolder": "調粗字重",
   "fixedLayoutHint": "固定版式書籍（PDF、漫畫）的排版由檔案本身決定，字體和間距無法在此調整。",
   "fixedLayoutColor": "頁面算繪",
   "fixedLayoutColorHint": "深色的頁面顏色會把頁面重繪為雙色調，原有色彩會遺失。",
@@ -119,10 +113,6 @@
   "pageFitOption": {
     "width": "頁面寬度",
     "page": "整頁"
-  },
-  "scope": {
-    "global": "所有書籍",
-    "book": "這本書"
   },
   "menu": {
     "copied": "已複製",
@@ -220,25 +210,23 @@
     "justify": "左右對齊"
   },
   "typographyAdvanced": "進階排版",
-  "typographyAdvancedHintPreset": "以預設檔位調整字號、行距等排版。",
-  "typographyAdvancedHintCustom": "以精確數值調整字號、行距、段距、縮排與頁邊距。",
   "textIndent": "首行縮排",
   "textIndentOption": {
     "book": "跟隨書籍",
     "none": "不縮排",
-    "two": "2 字",
-    "custom": "自訂"
+    "two": "2 字"
   },
   "textIndentAmount": "縮排量",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} 字",
   "percentValue": "{{value}}%",
-  "pageMargins": "頁邊距",
-  "pageMarginsOption": {
+  "textWidth": "閱讀寬度",
+  "textWidthOption": {
     "narrow": "窄",
     "medium": "適中",
-    "wide": "寬"
+    "wide": "寬",
+    "full": "鋪滿"
   },
   "readingModeOption": {
     "scroll": "捲動",
@@ -364,5 +352,14 @@
     "lookUpFailed": "無法開啟辭典",
     "shareFailed": "無法分享這段文字",
     "openFailed": "無法開啟 {{app}}"
-  }
+  },
+  "appearanceTab": {
+    "text": "文字",
+    "layout": "排版",
+    "page": "頁面"
+  },
+  "specimenCharacter": "文",
+  "specimenFace": "永",
+  "changeFont": "更換字型",
+  "typographyRestore": "恢復預設"
 }

@@ -15,8 +15,6 @@ import {
 import type { ReaderAppearanceScope } from "@/features/settings/lib/reader-overrides";
 import { projectReaderAppearance, type ReaderAppearanceProjection } from "../lib/reader-appearance-source";
 
-export type { ReaderAppearanceScope };
-
 type UseReaderAppearanceResult = {
   /** The book's language, once it is known. */
   language: string | undefined;

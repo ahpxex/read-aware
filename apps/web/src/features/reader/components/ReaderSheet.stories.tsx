@@ -6,7 +6,7 @@ import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-setti
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import ContentsPanelStories from "./ReaderContentsPanel.stories";
 import ResultsStories from "./ReaderContentsResults.stories";
-import { ReaderAppearanceCompact } from "./ReaderAppearanceCompact";
+import { ReaderAppearancePanel } from "./ReaderAppearancePanel";
 import { ReaderContentsPanel, type ReaderSideView } from "./ReaderContentsPanel";
 import SearchPanelStories, { rememberBookSearch } from "./ReaderSearchPanel.stories";
 import { ReaderSearchPanel } from "./ReaderSearchPanel";
@@ -33,8 +33,8 @@ function sheet(key: PhoneSheet): ReaderSheetContent {
       return {
         title: "Reading appearance",
         body: (
-          <div className="min-h-0 overflow-y-auto px-4 pb-5 pt-1">
-            <ReaderAppearanceCompact bookId="book-pale-fire" />
+          <div className="min-h-0 overflow-y-auto px-8 pb-5 pt-1">
+            <ReaderAppearancePanel bookId="book-pale-fire" />
           </div>
         ),
       };

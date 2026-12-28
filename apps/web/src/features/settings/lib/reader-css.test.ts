@@ -240,7 +240,7 @@ describe("readerLayoutSpacing / readerLayoutAttributes custom margins", () => {
   test("custom fill measure divides by the spread columns", () => {
     expect(maxInlineSize(CUSTOM, "paginated-single", 1200, 1)).toBe(1200);
     expect(maxInlineSize(CUSTOM, "paginated-double", 1200, 2)).toBe(600);
-    expect(maxInlineSize(CUSTOM, "scroll", 2000, 1)).toBe(84 * 16);
+    expect(maxInlineSize(CUSTOM, "scroll", 2000, 1)).toBe(2000);
   });
 });
 
@@ -415,13 +415,26 @@ describe("setting the page", () => {
   });
 });
 
+describe("the width of the text", () => {
+  const column = (pageMargins: "wide" | "medium" | "slim" | "narrow", width: number) =>
+    Number.parseFloat(
+      readerLayoutAttributes({ ...DEFAULT_READER_SETTINGS, pageMargins }, "scroll", width, 1)["max-inline-size"],
+    );
+
+  test("each step is wider than the last, and the last takes the whole window however wide", () => {
+    const steps = (["wide", "medium", "slim", "narrow"] as const).map((margins) => column(margins, 2560));
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(new Set(steps).size).toBe(4);
+    expect(steps.at(-1)).toBe(2560);
+  });
+});
+
 describe("readerTextMargins", () => {
   test("adds the gap or the safe area to the body's padding", () => {
     const narrow = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "narrow" as const };
     expect(readerTextMargins(narrow, "paginated-single", true)).toEqual({
-      left: "calc(max(3%, var(--ra-safe-left), (100% - min(100%, 1344px)) / 2 + min(100%, 1344px) * 0.01546) + 0.75rem)",
-      right:
-        "calc(max(3%, var(--ra-safe-right), (100% - min(100%, 1344px)) / 2 + min(100%, 1344px) * 0.01546) + 0.75rem)",
+      left: "calc(max(3%, var(--ra-safe-left), (100% - 100%) / 2 + 100% * 0.01546) + 0.75rem)",
+      right: "calc(max(3%, var(--ra-safe-right), (100% - 100%) / 2 + 100% * 0.01546) + 0.75rem)",
     });
   });
 

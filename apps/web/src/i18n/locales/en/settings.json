@@ -110,23 +110,8 @@
     "previewText": "History, Stephen said, is a nightmare from which I am trying to awake.",
     "previewTextSecondary": "Think you're escaping and run into yourself. Longest way round is the shortest way home.",
     "previewSource": "James Joyce · Ulysses",
-    "typography": "Typography",
-    "fontSize": "Font Size",
-    "fontWeight": "Font Weight",
-    "lineSpacing": "Line Spacing",
-    "paragraphSpacing": "Paragraph Spacing",
-    "textAlign": "Text Alignment",
-    "layout": "Layout",
-    "readingMode": "Reading Mode",
-    "pageColor": {
-      "title": "Page Color",
-      "description": "The book's paper. Auto follows the app theme; the others are fixed.",
-      "einkDescription": "Pages are black on white in e-ink mode (Appearance). Your page color is kept for when it is off."
-    },
-    "pageMargins": "Page margins",
+    "controls": "Controls",
     "pageTurn": {
-      "title": "Page Turning",
-      "description": "How taps and buttons turn pages. Saved on this device and used for every book.",
       "tapZones": {
         "label": "Tap to Turn",
         "off": "Off",
@@ -150,8 +135,6 @@
       }
     },
     "selection": {
-      "title": "Text Selection",
-      "description": "How a text selection you make in a book is handled. Saved on this device and used for every book.",
       "snapToText": {
         "title": "Smart selection",
         "description": "Snaps a selection to the sentence or word it nearly covers: a missed first character or closing punctuation is added, a stray character from the next sentence is dropped, and a selection that runs off the page continues to the end of its sentence. Dragging the handles again keeps your adjustment."

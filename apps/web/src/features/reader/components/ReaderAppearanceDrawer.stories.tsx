@@ -5,7 +5,7 @@ import { IconButton } from "@read-aware/ui";
 import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
 import { seed, withAtoms } from "@/story-support/atoms";
 import { DEFAULT_READER_PREFERENCES, type ReaderSettingsPreferences } from "@/features/settings/lib/reader-settings";
-import { ReaderAppearanceCompact } from "./ReaderAppearanceCompact";
+import { ReaderAppearancePanel } from "./ReaderAppearancePanel";
 import { ReaderBottomBar } from "./ReaderBottomBar";
 
 const BOOK_ID = "book-pale-fire";
@@ -34,8 +34,8 @@ function InBottomBar({ fixedLayout = false }: { fixedLayout?: boolean }) {
         renderDrawer={() => ({
           title: "Reading appearance",
           body: (
-            <div className="min-h-0 overflow-y-auto pb-3 pt-1">
-              <ReaderAppearanceCompact bookId={BOOK_ID} fixedLayout={fixedLayout} />
+            <div className="min-h-0 overflow-y-auto px-8 pb-5 pt-1">
+              <ReaderAppearancePanel bookId={BOOK_ID} fixedLayout={fixedLayout} />
             </div>
           ),
         })}
@@ -52,12 +52,11 @@ function InBottomBar({ fixedLayout = false }: { fixedLayout?: boolean }) {
 }
 
 /**
- * The phone's appearance drawer. Text size and page color lead; each other
- * setting is one line, the font and the finer typography opening as pages
- * in place.
+ * The phone's appearance drawer: the desktop's panel, over the bottom bar's
+ * icons. The font and the exact values open as pages in place of the tabs.
  */
 const meta = {
-  title: "Interface/Reader/ReaderAppearanceCompact",
+  title: "Interface/Reader/ReaderAppearanceDrawer",
   component: InBottomBar,
   parameters: { layout: "centered" },
   decorators: [appearance()],
@@ -68,13 +67,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** Applying to this book only: the switch is on and says what it means. */
+/** Another page color and text size, set for this book alone. */
 export const BookScope: Story = { decorators: [appearance({ theme: "dark", fontSize: "large" }, true)] };
 
-/** A fixed-layout book: no text size or font, its own page rendering line. */
+/** A fixed-layout book: no text or layout to set, and no tabs. */
 export const FixedLayout: Story = { args: { fixedLayout: true } };
 
-/** Custom-typography mode: the layout subpage shows exact-value sliders. */
+/** Exact values between the named ones: the label says the value, and no bar is drawn. */
 export const CustomMode: Story = {
   decorators: [
     appearance({

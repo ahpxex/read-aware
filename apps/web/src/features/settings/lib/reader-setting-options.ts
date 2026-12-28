@@ -55,23 +55,18 @@ export function paragraphSpacingOptions(t: TFunction<"reader">): { value: Reader
   }));
 }
 
-export function pageMarginsOptions(t: TFunction<"reader">): { value: ReaderPageMargins; label: string }[] {
-  return (["narrow", "medium", "wide"] as const).map((value) => ({
-    value,
-    label: t(`pageMarginsOption.${value}`),
-  }));
+/** The page margins as the width they leave the text, from the narrowest: the widest margins come first. */
+export function textWidthOptions(t: TFunction<"reader">): { value: ReaderPageMargins; label: string }[] {
+  return [
+    { value: "wide", label: t("textWidthOption.narrow") },
+    { value: "medium", label: t("textWidthOption.medium") },
+    { value: "slim", label: t("textWidthOption.wide") },
+    { value: "narrow", label: t("textWidthOption.full") },
+  ];
 }
 
 export function textIndentOptions(t: TFunction<"reader">): { value: ReaderTextIndent; label: string }[] {
   return (["book", "none", "two"] as const).map((value) => ({
-    value,
-    label: t(`textIndentOption.${value}`),
-  }));
-}
-
-/** The custom mode's indent choice: follow the book, or an exact em value. */
-export function customTextIndentOptions(t: TFunction<"reader">): { value: "book" | "custom"; label: string }[] {
-  return (["book", "custom"] as const).map((value) => ({
     value,
     label: t(`textIndentOption.${value}`),
   }));

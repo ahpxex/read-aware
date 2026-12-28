@@ -84,10 +84,7 @@
   "tryAgain": "Try again",
   "backToLibrary": "Back to library",
   "readingAppearance": "Reading appearance",
-  "applyTo": "Apply to",
   "scopeHintBook": "Changes affect this book only.",
-  "scopeHintGlobal": "Changes affect every book that follows your global settings.",
-  "scopeHintGlobalFonts": "Fonts and weights are remembered for books in the same language. Other settings apply to all books using global settings.",
   "pageColor": "Page Color",
   "pageColorEink": "Pages are black on white in e-ink mode.",
   "fontSize": "Font Size",
@@ -98,12 +95,9 @@
   "readingMode": "Reading Mode",
   "scrollHeaderFooter": "Header and footer in scroll mode",
   "scrollHeaderFooterHint": "Shown only while the text is still.",
-  "appearanceMoreLayout": "More layout settings",
   "scopeBookOnly": "Only this book",
   "fontSizeSmaller": "Smaller text",
   "fontSizeLarger": "Larger text",
-  "fontWeightLighter": "Lighter text",
-  "fontWeightBolder": "Bolder text",
   "fixedLayoutHint": "Fixed-layout books (PDF, comics) come with their own typography — font and spacing cannot be changed here.",
   "fixedLayoutColor": "Page Rendering",
   "fixedLayoutColorHint": "A dark page color redraws pages in two tones, dropping their color.",
@@ -120,10 +114,6 @@
   "pageFitOption": {
     "width": "Page width",
     "page": "Whole page"
-  },
-  "scope": {
-    "global": "All books",
-    "book": "This book"
   },
   "menu": {
     "copied": "Copied",
@@ -221,25 +211,23 @@
     "justify": "Justified"
   },
   "typographyAdvanced": "Advanced typography",
-  "typographyAdvancedHintPreset": "Typography is adjusted with preset tiers.",
-  "typographyAdvancedHintCustom": "Adjust font size, line spacing, paragraph spacing, indent, and margins with exact values.",
   "textIndent": "First-line indent",
   "textIndentOption": {
     "book": "As published",
     "none": "None",
-    "two": "2 chars",
-    "custom": "Custom"
+    "two": "2 chars"
   },
   "textIndentAmount": "Indent",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} em",
   "percentValue": "{{value}}%",
-  "pageMargins": "Page margins",
-  "pageMarginsOption": {
+  "textWidth": "Text width",
+  "textWidthOption": {
     "narrow": "Narrow",
     "medium": "Medium",
-    "wide": "Wide"
+    "wide": "Wide",
+    "full": "Full"
   },
   "readingModeOption": {
     "scroll": "Scroll",
@@ -374,5 +362,14 @@
     "lookUpFailed": "Couldn't open the dictionary",
     "shareFailed": "Couldn't share the text",
     "openFailed": "Couldn't open {{app}}"
-  }
+  },
+  "appearanceTab": {
+    "text": "Text",
+    "layout": "Layout",
+    "page": "Page"
+  },
+  "specimenCharacter": "A",
+  "specimenFace": "Ag",
+  "changeFont": "Change font",
+  "typographyRestore": "Restore presets"
 }

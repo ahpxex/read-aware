@@ -83,10 +83,7 @@
   "tryAgain": "다시 시도",
   "backToLibrary": "서재로 돌아가기",
   "readingAppearance": "읽기 화면 설정",
-  "applyTo": "적용 대상",
   "scopeHintBook": "바꾼 설정이 이 책에만 적용돼요.",
-  "scopeHintGlobal": "바꾼 설정이 전체 설정을 따르는 모든 책에 적용돼요.",
-  "scopeHintGlobalFonts": "글꼴과 굵기는 같은 언어의 책끼리 기억해요. 나머지 설정은 전체 설정을 따르는 모든 책에 적용돼요.",
   "pageColor": "페이지 색",
   "pageColorEink": "전자잉크 모드에서는 흰 바탕에 검은 글자로 표시돼요.",
   "fontSize": "글자 크기",
@@ -97,12 +94,9 @@
   "readingMode": "읽기 모드",
   "scrollHeaderFooter": "스크롤 모드에서 머리글과 바닥글 표시",
   "scrollHeaderFooterHint": "스크롤을 멈췄을 때만 보여요.",
-  "appearanceMoreLayout": "레이아웃 설정 더 보기",
   "scopeBookOnly": "이 책에만",
   "fontSizeSmaller": "글자 작게",
   "fontSizeLarger": "글자 크게",
-  "fontWeightLighter": "글자 가늘게",
-  "fontWeightBolder": "글자 굵게",
   "fixedLayoutHint": "PDF나 만화처럼 레이아웃이 고정된 책은 자체 글꼴과 간격을 쓰기 때문에 여기서 바꿀 수 없어요.",
   "fixedLayoutColor": "페이지 표시 방식",
   "fixedLayoutColorHint": "어두운 페이지 색을 고르면 페이지를 두 가지 색조로 다시 그려 원래 색이 사라져요.",
@@ -119,10 +113,6 @@
   "pageFitOption": {
     "width": "페이지 너비",
     "page": "페이지 전체"
-  },
-  "scope": {
-    "global": "모든 책",
-    "book": "이 책"
   },
   "menu": {
     "copied": "복사됨",
@@ -220,25 +210,23 @@
     "justify": "양쪽"
   },
   "typographyAdvanced": "글자 모양 세부 설정",
-  "typographyAdvancedHintPreset": "글자 모양을 미리 정해진 단계로 조절해요.",
-  "typographyAdvancedHintCustom": "글자 크기, 줄 간격, 문단 간격, 들여쓰기, 여백을 정확한 값으로 조절해요.",
   "textIndent": "첫 줄 들여쓰기",
   "textIndentOption": {
     "book": "원본대로",
     "none": "없음",
-    "two": "2글자",
-    "custom": "직접 지정"
+    "two": "2글자"
   },
   "textIndentAmount": "들여쓰기",
   "fontSizeValue": "{{value}} px",
   "emValue": "{{value}} em",
   "indentValue": "{{value}} em",
   "percentValue": "{{value}}%",
-  "pageMargins": "페이지 여백",
-  "pageMarginsOption": {
+  "textWidth": "본문 너비",
+  "textWidthOption": {
     "narrow": "좁게",
     "medium": "보통",
-    "wide": "넓게"
+    "wide": "넓게",
+    "full": "가득"
   },
   "readingModeOption": {
     "scroll": "스크롤",
@@ -364,5 +352,14 @@
     "lookUpFailed": "사전을 열지 못했어요",
     "shareFailed": "텍스트를 공유하지 못했어요",
     "openFailed": "{{app}} 앱을 열지 못했어요"
-  }
+  },
+  "appearanceTab": {
+    "text": "글자",
+    "layout": "배치",
+    "page": "페이지"
+  },
+  "specimenCharacter": "글",
+  "specimenFace": "글",
+  "changeFont": "글꼴 바꾸기",
+  "typographyRestore": "기본 단계로 되돌리기"
 }

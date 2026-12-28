@@ -64,8 +64,8 @@ import { useReaderBookmarks } from "../hooks/useReaderBookmarks";
 import { useReaderBookmarkActions } from "../hooks/useReaderBookmarkActions";
 import { ReaderProgressScrubber } from "./ReaderProgressScrubber";
 import { ReaderResizeHandle } from "./ReaderResizeHandle";
-import { ReaderAppearanceFields, ReaderAppearanceMenu } from "./ReaderAppearanceMenu";
-import { ReaderAppearanceCompact } from "./ReaderAppearanceCompact";
+import { ReaderAppearanceMenu } from "./ReaderAppearanceMenu";
+import { ReaderAppearancePanel } from "./ReaderAppearancePanel";
 import { ReaderModePicker } from "./ReaderModePicker";
 import { ReaderBottomBar, type ReaderBottomBarDrawer } from "./ReaderBottomBar";
 import { useToolbarSlotCapacity } from "../hooks/useToolbarSlotCapacity";
@@ -743,8 +743,8 @@ export function ReaderShellOverlay({
         ? {
             title: t("readingAppearance"),
             body: (
-              <div className="min-h-0 overflow-y-auto px-4 pb-5 pt-1">
-                <ReaderAppearanceCompact bookId={bookId} fixedLayout={fixedLayout} />
+              <div className="min-h-0 overflow-y-auto px-8 pb-5 pt-1">
+                <ReaderAppearancePanel bookId={bookId} fixedLayout={fixedLayout} />
               </div>
             ),
           }
@@ -754,8 +754,8 @@ export function ReaderShellOverlay({
   const renderDrawer = (): ReaderBottomBarDrawer => ({
     title: t("readingAppearance"),
     body: (
-      <div className="min-h-0 overflow-y-auto px-4 pb-5 pt-1">
-        <ReaderAppearanceCompact bookId={bookId} fixedLayout={fixedLayout} />
+      <div className="min-h-0 overflow-y-auto px-8 pb-5 pt-1">
+        <ReaderAppearancePanel bookId={bookId} fixedLayout={fixedLayout} />
       </div>
     ),
   });
@@ -809,7 +809,7 @@ export function ReaderShellOverlay({
           title={t("readingAppearance")}
           className="max-h-full overflow-y-auto"
         >
-          <ReaderAppearanceFields bookId={bookId} fixedLayout={fixedLayout} />
+          <ReaderAppearancePanel bookId={bookId} fixedLayout={fixedLayout} />
         </Dialog>
       )}
       {/* Top bar — doubles as the window drag region on desktop. Non-interactive

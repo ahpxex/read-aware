@@ -110,23 +110,7 @@
     "previewText": "有時，有些悲哀與痛苦的深度是說不出的，有些愛的深度是再愛不到的，它在身體內發生後，那個地方就空掉了。",
     "previewTextSecondary": "如果水要流向我，我拿什麼阻截？她天生就會對我如此，根本無須情節。",
     "previewSource": "邱妙津 · 《鱷魚手記》",
-    "typography": "字體排印",
-    "fontSize": "字級大小",
-    "fontWeight": "字重",
-    "lineSpacing": "行距",
-    "paragraphSpacing": "段落間距",
-    "textAlign": "對齊方式",
-    "layout": "版面",
-    "readingMode": "閱讀模式",
-    "pageColor": {
-      "title": "頁面顏色",
-      "description": "書籍的紙張。「自動」會跟隨應用程式主題；其餘為固定顏色。",
-      "einkDescription": "電子墨水模式（外觀）下，書頁固定為白底黑字。關閉後會恢復你選擇的頁面顏色。"
-    },
-    "pageMargins": "頁邊距",
     "pageTurn": {
-      "title": "翻頁",
-      "description": "點擊和按鍵翻頁的方式。儲存在本裝置，對所有書生效。",
       "tapZones": {
         "label": "點擊翻頁",
         "off": "關閉",
@@ -150,13 +134,12 @@
       }
     },
     "selection": {
-      "title": "選取文字",
-      "description": "在書中選取文字時的處理方式。儲存在本裝置，對所有書生效。",
       "snapToText": {
         "title": "智慧選取",
         "description": "選取範圍自動貼合到差一點就選全的句子或單字：漏選的第一個字、句末標點會補上，多帶的下一句的字會去掉，選到頁面邊緣時會延伸到這句話結束。再次拖動選取控點時，以你的調整為準。"
       }
-    }
+    },
+    "controls": "操作"
   },
   "shortcuts": {
     "title": "快捷鍵",

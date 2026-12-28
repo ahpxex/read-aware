@@ -118,7 +118,7 @@ export function useReaderTypography({
       // actually show — halving it in portrait would just shrink the one column.
       const effectiveColumns = width > height ? maxColumnCount : 1;
       const { gap, margin } = readerLayoutSpacing(settingsRef.current, readingModeRef.current);
-      const px = computeReaderMaxInlineSize(settingsRef.current, width, effectiveColumns);
+      const px = computeReaderMaxInlineSize(settingsRef.current, width, readingModeRef.current, effectiveColumns);
       if ("setLayoutAttributes" in renderer)
         renderer.setLayoutAttributes(
           {

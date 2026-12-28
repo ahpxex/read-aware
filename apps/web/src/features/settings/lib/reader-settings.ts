@@ -1,9 +1,9 @@
-import { hasCoarsePointer } from "@/platform/environment";
+import { hasCoarsePointer, hasPhoneScreen } from "@/platform/environment";
 import { localKV } from "@/platform/local-store";
 import { copyEventCause, type DomainActor } from "@/platform/domain-actor";
 import { isPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { getCuratedFont } from "./curated-font-catalog";
-import { normalizeBookLanguage } from "@/features/reader/lib/book-language";
+import { isAlphabeticLanguage, normalizeBookLanguage } from "@/features/reader/lib/book-language";
 
 export const READER_PREFERENCES_KEY = "read-aware-reader-settings";
 const STORAGE_KEY = READER_PREFERENCES_KEY;
@@ -146,20 +146,67 @@ export const READER_LINE_HEIGHT = {
   relaxed: "2.15",
 } as const;
 
-/** The margin-bottom behind each paragraph-spacing preset. */
-export const READER_PARAGRAPH_SPACING_REM = {
-  tight: "0.6rem",
-  normal: "1.25rem",
-  loose: "1.9rem",
+/** The same presets for text in an alphabet (see `isAlphabeticLanguage`). */
+export const READER_ALPHABETIC_LINE_HEIGHT = {
+  compact: "1.4",
+  comfortable: "1.6",
+  relaxed: "1.85",
+} as const satisfies Record<ReaderLineSpacing, string>;
+
+/** The line height a preset gives text of this language. */
+export function readerLineHeight(spacing: ReaderLineSpacing, language: string | undefined): string {
+  return (isAlphabeticLanguage(language) ? READER_ALPHABETIC_LINE_HEIGHT : READER_LINE_HEIGHT)[spacing];
+}
+
+/** The language the interface is in, for text of ours and where no book says better. */
+export function interfaceLanguage(): string | undefined {
+  return typeof document === "undefined" ? undefined : document.documentElement.lang;
+}
+
+/** The margin-bottom behind each paragraph-spacing preset, in the text's own size. */
+export const READER_PARAGRAPH_SPACING_EM = {
+  tight: "0.6em",
+  normal: "1.2em",
+  loose: "1.8em",
 } as const;
 
 /**
  * Page margin presets — each drives the text measure, the paginator gap, and
  * the body padding together (see `reader-css.ts`). The default is
- * device-appropriate: mobile-typical tight margins on touch screens, the
- * roomier editorial measure on desktop.
+ * device-appropriate: tight margins on phones, where the screen itself keeps
+ * lines short, and the reading measure wherever there is room beside it.
  */
 export type ReaderPageMargins = "narrow" | "medium" | "wide";
+
+/**
+ * What each preset is made of.
+ *
+ * `measureEm` is the longest line, in the text's own size, whatever the window:
+ * the eye has to find the next line from the end of this one, and how far that
+ * is counts in letters, not in pixels. 38em is 38 Chinese characters, or two to
+ * three alphabets of Latin text (about 77 letters in Inter). What a window has
+ * beyond it becomes margin. `null` has no such limit: the lines fill the page.
+ *
+ * `gapPercent` (of the reader's width) and `paddingRem` are the least margin
+ * kept beside the text where the window is too narrow for the measure. A spread
+ * shares the window between two pages, so each keeps less.
+ */
+export const READER_PAGE_MARGINS = {
+  narrow: { measureEm: null, gapPercent: 3, paddingRem: 0.75, spread: { gapPercent: 1, paddingRem: 0.25 } },
+  medium: { measureEm: 46, gapPercent: 5, paddingRem: 1, spread: { gapPercent: 2, paddingRem: 0.5 } },
+  wide: { measureEm: 38, gapPercent: 7, paddingRem: 1.5, spread: { gapPercent: 3, paddingRem: 0.75 } },
+} as const satisfies Record<
+  ReaderPageMargins,
+  {
+    measureEm: number | null;
+    gapPercent: number;
+    paddingRem: number;
+    spread: { gapPercent: number; paddingRem: number };
+  }
+>;
+
+/** The body padding under an exact page margin: a floor, so 0% never touches the window's edge. */
+export const READER_CUSTOM_PADDING_REM = { page: 0.75, spread: 0.25 } as const;
 
 /**
  * Whether the four typography settings are preset tiers (`preset`, today's
@@ -191,7 +238,7 @@ export const READER_CUSTOM_TYPOGRAPHY_LIMITS = {
   fontSizePx: { min: 12, max: 40, step: 1 },
   lineHeight: { min: 1, max: 3, step: 0.05 },
   paragraphSpacingEm: { min: 0, max: 3, step: 0.1 },
-  pageMarginPercent: { min: 0, max: 25, step: 1 },
+  pageMarginPercent: { min: 0, max: 40, step: 1 },
   textIndentEm: { min: 0, max: 4, step: 0.5 },
 } as const;
 
@@ -233,19 +280,55 @@ export function normalizeCustomTypography(value: unknown): ReaderCustomTypograph
   return { fontSizePx, lineHeight, paragraphSpacingEm, pageMarginPercent, textIndentEm };
 }
 
+/** What the presets depend on beside the settings themselves. */
+export type ReaderPageContext = {
+  /** The reader's size in px. */
+  width: number;
+  height: number;
+  /** The language of the text; it decides what a line-spacing preset comes to. */
+  language: string | undefined;
+};
+
+/** The window as it is, its text in the interface's language unless a book says better. */
+export function currentPageContext(language: string | undefined = interfaceLanguage()): ReaderPageContext {
+  // Without a window (tests, a worker) the app's own opening size stands in.
+  return typeof window === "undefined"
+    ? { width: 1200, height: 800, language }
+    : { width: window.innerWidth, height: window.innerHeight, language };
+}
+
+/** The exact page margin that keeps a preset's lines as long as they are on this page. */
+function presetPageMarginPercent(
+  settings: Pick<ReaderSettings, "pageMargins" | "readingMode">,
+  fontSizePx: number,
+  { width, height }: ReaderPageContext,
+): number {
+  const preset = READER_PAGE_MARGINS[settings.pageMargins];
+  const spread = settings.readingMode === "paginated-double" && width > height;
+  const least = spread ? preset.spread.gapPercent : preset.gapPercent;
+  if (preset.measureEm === null) return least;
+  const column = preset.measureEm * fontSizePx + 2 * 16 * READER_CUSTOM_PADDING_REM[spread ? "spread" : "page"];
+  // A page is its text and two margins; a spread is two texts and three shares
+  // of margin each side and between (see the paginator's gap).
+  const margin = spread ? (1 - (2 * column) / width) / 3 : (1 - column / width) / 2;
+  return snapCustomTypographyValue("pageMarginPercent", Math.max(least, margin * 100));
+}
+
 /** Seed custom values from the live presets, so switching modes does not move
  *  the text: same size, same leading, same measure, same indent intent. */
 export function customTypographyFromPresets(
-  settings: Pick<ReaderSettings, "fontSize" | "lineSpacing" | "paragraphSpacing" | "pageMargins" | "textIndent">,
+  settings: Pick<
+    ReaderSettings,
+    "fontSize" | "lineSpacing" | "paragraphSpacing" | "pageMargins" | "textIndent" | "readingMode"
+  >,
+  page: ReaderPageContext = currentPageContext(),
 ): ReaderCustomTypography {
   const fontSizePx = Math.round(parseFloat(READER_FONT_SIZE_REM[settings.fontSize]) * 16);
   return {
     fontSizePx,
-    lineHeight: parseFloat(READER_LINE_HEIGHT[settings.lineSpacing]),
-    paragraphSpacingEm:
-      Math.round(((parseFloat(READER_PARAGRAPH_SPACING_REM[settings.paragraphSpacing]) * 16) / fontSizePx) * 10) / 10,
-    // The preset tiers measured against a desktop-width reader.
-    pageMarginPercent: { narrow: 2, medium: 8, wide: 14 }[settings.pageMargins],
+    lineHeight: parseFloat(readerLineHeight(settings.lineSpacing, page.language)),
+    paragraphSpacingEm: parseFloat(READER_PARAGRAPH_SPACING_EM[settings.paragraphSpacing]),
+    pageMarginPercent: presetPageMarginPercent(settings, fontSizePx, page),
     textIndentEm: { book: null, none: 0, two: 2 }[settings.textIndent],
   };
 }
@@ -404,10 +487,10 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   textAlign: "book",
   textIndent: "book",
   typographyMode: "preset",
-  // Touch screens read with mobile-typical tight margins by default; desktop
-  // keeps the roomier editorial measure. Evaluated once — it's a device trait.
-  pageMargins: hasCoarsePointer() ? "narrow" : "wide",
-  // Same device split: phones page one column at a time, desktop opens as a
+  // Phones read with tight margins by default; a tablet has room for the
+  // reading measure, as a desktop does. Evaluated once — it's a device trait.
+  pageMargins: hasPhoneScreen() ? "narrow" : "wide",
+  // Touch screens page one column at a time, desktop opens as a
   // two-page spread (the renderer already folds a spread to one column while
   // the viewport is portrait, so narrow desktop windows stay readable).
   readingMode: hasCoarsePointer() ? "paginated-single" : "paginated-double",

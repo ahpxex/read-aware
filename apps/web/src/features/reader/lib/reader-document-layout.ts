@@ -1,6 +1,7 @@
 import type { Book, ResolvedNavigation } from "@foliate/book";
 import { LayoutWindow } from "@foliate/paginator-window";
 import type { ChapterMap } from "@foliate/chapter-map";
+import { isAlphabeticLanguage, isAlphabeticText } from "./book-language";
 
 const chapterBlocks = "h1, h2, h3, h4, h5, h6, p, section, article, div";
 type ChapterStarts = ReadonlyMap<number, readonly ResolvedNavigation[]>;
@@ -213,6 +214,31 @@ export function markReaderInlineMedia(doc: Document): void {
     }
     el.toggleAttribute("data-ra-inline-media", inline);
   }
+}
+
+/** Enough text to tell what a document is written in. */
+const SCRIPT_SAMPLE_LENGTH = 2048;
+
+/**
+ * Marks a document written in an alphabet, whose lines and headings the reader
+ * stylesheet sets closer. Told from the text itself: books are published with
+ * the wrong language often enough (a converter's default "en" on a Chinese
+ * novel), and each document may be in its own. The declared language decides
+ * only where there is too little text, as on a title page.
+ */
+export function markReaderScript(doc: Document): void {
+  if (!doc.body) return;
+  let sample = "";
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node && sample.length < SCRIPT_SAMPLE_LENGTH; node = walker.nextNode()) {
+    // Code is in Latin letters whatever the prose around it is.
+    if (!node.parentElement?.closest("script, style, pre, code, kbd, samp, math, svg")) sample += node.nodeValue ?? "";
+  }
+  const root = doc.documentElement;
+  root.toggleAttribute(
+    "data-ra-alphabetic",
+    isAlphabeticText(sample) ?? isAlphabeticLanguage(root.lang || root.getAttribute("xml:lang")),
+  );
 }
 
 const scriptOrGraphic = "sup, sub, rt, rp, svg, math, pre, code, kbd, samp";

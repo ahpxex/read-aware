@@ -59,7 +59,7 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
         gap: spacing.gap,
         margin: spacing.margin,
         "max-column-count": String(maxColumnCount),
-        "max-inline-size": `${computeReaderMaxInlineSize(settings, 1200, columns)}px`,
+        "max-inline-size": `${computeReaderMaxInlineSize(settings, 1200, mode, columns)}px`,
       });
       renderer.setStyles(buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm }));
       renderer.open({ sections: [{ id: 0, size: 100, load: () => url }] });
@@ -93,6 +93,22 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
       },
     );
   }
+  for (const mode of ["paginated-single", "scroll"] as const)
+    for (const fontSize of ["x-small", "large"] as const)
+      await run(
+        `${mode}: a ${fontSize} line is 38em long on a page with room to spare`,
+        { ...DEFAULT_READER_SETTINGS, pageMargins: "wide", readingMode: mode, fontSize },
+        mode,
+        "",
+        (doc, frameLeft) => {
+          const prose = doc.getElementById("prose")!;
+          const box = prose.getClientRects()[0]!;
+          const em = box.width / parseFloat(doc.defaultView!.getComputedStyle(prose).fontSize);
+          assert(em >= 38 && em < 38.3, `A line is ${em.toFixed(2)}em long`);
+          const left = frameLeft + box.left;
+          assert(Math.abs(left - (1200 - box.width) / 2) < 6, `The column starts at ${left}px, not centered`);
+        },
+      );
   await run(
     "paginated-single: custom textIndent reaches computed style at 2×font-size",
     custom({ textIndentEm: 2 }),

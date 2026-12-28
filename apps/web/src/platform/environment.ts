@@ -114,10 +114,19 @@ export function desktopChromeKind(): DesktopChromeKind {
 /**
  * True when the primary pointer is coarse (a touchscreen). Layout code uses
  * this for touch-specific ergonomics that aren't about viewport width — e.g.
- * tighter reading margins on tablets.
+ * opening a book one page at a time.
  */
 export function hasCoarsePointer(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
+}
+
+/**
+ * True on a touchscreen too narrow for a page with room beside its text: a
+ * phone, not a tablet. Read off the screen, not the window, so it is a trait
+ * of the device whichever way it is held or split.
+ */
+export function hasPhoneScreen(): boolean {
+  return hasCoarsePointer() && Math.min(window.screen.width, window.screen.height) < 600;
 }
 
 /**

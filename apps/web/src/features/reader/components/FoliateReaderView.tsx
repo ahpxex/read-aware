@@ -157,6 +157,7 @@ import {
   readerChapterStarts,
   markReaderChapterStarts,
   markReaderInlineMedia,
+  markReaderScript,
   normalizeReaderTextSizes,
 } from "../lib/reader-document-layout";
 import {
@@ -2486,7 +2487,7 @@ export function FoliateReaderView({
               {
                 gap,
                 margin,
-                "max-inline-size": `${computeReaderMaxInlineSize(readerSettingsRef.current, width, effectiveColumns)}px`,
+                "max-inline-size": `${computeReaderMaxInlineSize(readerSettingsRef.current, width, readingMode, effectiveColumns)}px`,
               },
               openingContext,
             );
@@ -2624,6 +2625,7 @@ export function FoliateReaderView({
           if (!fixedLayout) {
             markReaderChapterStarts(doc, index, chapterStarts);
             markReaderInlineMedia(doc);
+            markReaderScript(doc);
           }
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           attachDocListeners(doc, index);

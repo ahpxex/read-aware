@@ -18,6 +18,8 @@ import { projectReaderAppearance, type ReaderAppearanceProjection } from "../lib
 export type { ReaderAppearanceScope };
 
 type UseReaderAppearanceResult = {
+  /** The book's language, once it is known. */
+  language: string | undefined;
   /** Global fonts are shared by book language; other global settings by all books. */
   scope: ReaderAppearanceScope;
   /** The preferences the controls bind to — global prefs or the book override. */
@@ -99,5 +101,5 @@ export function useReaderAppearance(bookId: string): UseReaderAppearanceResult {
     [bookId, overrides, scope, globalPrefs, language, setGlobalPrefs, setOverrides],
   );
 
-  return { scope, prefs, effective, setScope, updatePrefs };
+  return { language, scope, prefs, effective, setScope, updatePrefs };
 }

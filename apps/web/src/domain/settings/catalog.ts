@@ -22,6 +22,7 @@ import type { GeneralSettings } from "@/features/settings/lib/general-settings";
 import type { ReaderOverrides } from "@/features/settings/lib/reader-overrides";
 import type { ReaderBookLanguages } from "@/features/settings/lib/reader-languages";
 import {
+  currentPageContext,
   customTypographyFromPresets,
   READER_CUSTOM_TYPOGRAPHY_LIMITS,
   readerPreferencesForLanguage,
@@ -239,7 +240,8 @@ function readingPrefs(draft: SettingsDraft, target: SettingsQueryTarget): Reader
 function writeReading(
   draft: SettingsDraft,
   target: SettingsTarget,
-  update: (current: ReaderSettingsPreferences) => ReaderSettingsPreferences,
+  /** `language` is the book's, where one is meant. */
+  update: (current: ReaderSettingsPreferences, language?: string) => ReaderSettingsPreferences,
 ): void {
   if (target.kind === "global") {
     draft.reading = update(draft.reading);
@@ -258,7 +260,7 @@ function writeReading(
     for (const [bookId, override] of Object.entries(draft.readerOverrides)) {
       draft.readerOverrides[bookId] = {
         ...override,
-        settings: update(override.settings),
+        settings: update(override.settings, draft.bookLanguages?.[bookId]),
       };
     }
     return;
@@ -270,7 +272,7 @@ function writeReading(
     existing?.scope === "book"
       ? existing.settings
       : readerPreferencesForLanguage(draft.reading, draft.bookLanguages?.[bookId]);
-  draft.readerOverrides[bookId] = { scope: "book", settings: update(base) };
+  draft.readerOverrides[bookId] = { scope: "book", settings: update(base, draft.bookLanguages?.[bookId]) };
 }
 
 function assertThinkingLevel(value: SettingValue): ThinkingLevel {
@@ -976,7 +978,8 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
         nullable: key === "textIndentEm",
         read: (state, target) => {
           const prefs = readingPrefs(state, target);
-          return (prefs.customTypography ?? customTypographyFromPresets(prefs))[key];
+          const language = target.kind === "book" ? state.bookLanguages?.[target.bookId] : undefined;
+          return (prefs.customTypography ?? customTypographyFromPresets(prefs, currentPageContext(language)))[key];
         },
         validate: (value) => {
           if (value === null) {
@@ -994,10 +997,10 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
           return snapCustomTypographyValue(key, value as number);
         },
         write: (state, value, target) => {
-          writeReading(state, target, (current) => ({
+          writeReading(state, target, (current, language) => ({
             ...current,
             customTypography: {
-              ...(current.customTypography ?? customTypographyFromPresets(current)),
+              ...(current.customTypography ?? customTypographyFromPresets(current, currentPageContext(language))),
               [key]: value,
             },
           }));

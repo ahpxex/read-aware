@@ -1,6 +1,7 @@
 import { ChoiceGroup, SettingsRow, Slider, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
+  currentPageContext,
   customTypographyFromPresets,
   READER_CUSTOM_TYPOGRAPHY_LIMITS,
   resolveReaderFontWeight,
@@ -24,6 +25,8 @@ type ReaderTypographyControlsProps = {
   onChange: (next: ReaderSettingsPreferences) => void;
   /** False on the compact drawer, whose main page steps the size instead. */
   showFontSize?: boolean;
+  /** The open book's language, where there is one: exact values start from what its text is set in. */
+  language?: string;
 };
 
 /** A slider takes the width under its label, so its row is only the list's spacing. */
@@ -35,20 +38,25 @@ const SLIDER_ROW = "py-3.5";
  * in-reader popover, the compact drawer, Settings → Reading) binds it to its
  * own preferences write.
  */
-export function ReaderTypographyControls({ prefs, onChange, showFontSize = true }: ReaderTypographyControlsProps) {
+export function ReaderTypographyControls({
+  prefs,
+  onChange,
+  showFontSize = true,
+  language,
+}: ReaderTypographyControlsProps) {
   const { t } = useTranslation("reader");
   const custom = prefs.typographyMode === "custom";
   // Resolved values: stored numbers while present, else seeded from the live
   // presets — switching modes never moves the text, and writing a custom
   // value before the object exists seeds it rather than dropping the write.
-  const values = prefs.customTypography ?? customTypographyFromPresets(prefs);
+  const values = prefs.customTypography ?? customTypographyFromPresets(prefs, currentPageContext(language));
   const setCustom = (patch: Partial<ReaderCustomTypography>) =>
     onChange({ ...prefs, customTypography: { ...values, ...patch } });
   const setMode = (on: boolean) =>
     onChange({
       ...prefs,
       typographyMode: on ? "custom" : "preset",
-      ...(on && !prefs.customTypography ? { customTypography: customTypographyFromPresets(prefs) } : {}),
+      ...(on && !prefs.customTypography ? { customTypography: values } : {}),
     });
   const limits = READER_CUSTOM_TYPOGRAPHY_LIMITS;
 

@@ -39,6 +39,7 @@ import { parseBookFile } from "@/features/reader/lib/parse-book";
 import {
   markReaderChapterStarts,
   markReaderInlineMedia,
+  markReaderScript,
   normalizeReaderTextSizes,
   readerChapterStarts,
 } from "@/features/reader/lib/reader-document-layout";
@@ -433,6 +434,7 @@ async function prepareRender(requested?: string): Promise<RenderSetup> {
       const { doc, index } = (event as CustomEvent<FoliateLoadDetail>).detail;
       markReaderChapterStarts(doc, index, chapterStarts);
       markReaderInlineMedia(doc);
+      markReaderScript(doc);
     });
     next.addEventListener("enter-layout", (event) => {
       if (fixedLayout) return;
@@ -454,7 +456,7 @@ async function prepareRender(requested?: string): Promise<RenderSetup> {
       renderer.setLayoutAttributes({
         gap,
         margin,
-        "max-inline-size": `${computeReaderMaxInlineSize(settings, width, columns)}px`,
+        "max-inline-size": `${computeReaderMaxInlineSize(settings, width, mode, columns)}px`,
       });
     if ("setStyles" in renderer)
       renderer.setStyles(

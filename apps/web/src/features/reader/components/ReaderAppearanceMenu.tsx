@@ -60,7 +60,7 @@ export function ReaderAppearanceFields({
 }: Pick<ReaderAppearanceMenuProps, "bookId" | "fixedLayout">) {
   const { t } = useTranslation("reader");
   const { eink } = useDisplayMode();
-  const { scope, prefs, setScope, updatePrefs } = useReaderAppearance(bookId);
+  const { language, scope, prefs, setScope, updatePrefs } = useReaderAppearance(bookId);
   const pluginThemes = useAtomValue(pluginThemesAtom);
   const pluginThemeOptions = usePluginReaderThemeOptions();
 
@@ -131,7 +131,7 @@ export function ReaderAppearanceFields({
             fontWeight={prefs.fontWeight}
             onChange={(fontFamily) => updatePrefs({ ...prefs, fontFamily })}
           />
-          <ReaderTypographyControls prefs={prefs} onChange={updatePrefs} />
+          <ReaderTypographyControls prefs={prefs} onChange={updatePrefs} language={language} />
         </>
       )}
 

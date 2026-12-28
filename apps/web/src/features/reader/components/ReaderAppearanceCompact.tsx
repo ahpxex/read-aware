@@ -11,6 +11,7 @@ import {
 } from "@/features/settings/lib/reader-setting-options";
 import { applyReaderThemeSelection, readerThemeSwatch } from "@/features/settings/lib/reader-theme";
 import {
+  currentPageContext,
   customTypographyFromPresets,
   READER_CUSTOM_TYPOGRAPHY_LIMITS,
   readingModeForBook,
@@ -48,7 +49,7 @@ type Page = "main" | "font" | "layout";
  */
 export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderAppearanceCompactProps) {
   const { t } = useTranslation(["reader", "settings"]);
-  const { scope, prefs, setScope, updatePrefs } = useReaderAppearance(bookId);
+  const { language, scope, prefs, setScope, updatePrefs } = useReaderAppearance(bookId);
   const pluginThemes = useAtomValue(pluginThemesAtom);
   const pluginFonts = useAtomValue(pluginFontsAtom);
   const userFonts = useAtomValue(userFontsAtom);
@@ -73,7 +74,7 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
     return (
       <Subpage title={t("appearanceMoreLayout")} backLabel={t("readingAppearance")} onBack={() => setPage("main")}>
         <div className="flex flex-col gap-5">
-          <ReaderTypographyControls prefs={prefs} onChange={updatePrefs} showFontSize={false} />
+          <ReaderTypographyControls prefs={prefs} onChange={updatePrefs} showFontSize={false} language={language} />
         </div>
       </Subpage>
     );
@@ -87,7 +88,7 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
   // Custom mode steps exact px instead of the preset ladder — same gesture,
   // the numbers behind it.
   const customSize = prefs.typographyMode === "custom";
-  const customValues = prefs.customTypography ?? customTypographyFromPresets(prefs);
+  const customValues = prefs.customTypography ?? customTypographyFromPresets(prefs, currentPageContext(language));
   const pxLimits = READER_CUSTOM_TYPOGRAPHY_LIMITS.fontSizePx;
   const stepSize = (by: number) => {
     if (customSize) {

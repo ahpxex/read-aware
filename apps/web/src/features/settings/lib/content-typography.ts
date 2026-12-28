@@ -23,6 +23,8 @@ import type { PluginFontStackSource } from "./reader-css";
 import {
   customTypographyFromPresets,
   DEFAULT_READER_SETTINGS,
+  interfaceLanguage,
+  readerLineHeight,
   type ReaderFontFamily,
   type ReaderLineSpacing,
   type ReaderSettingsPreferences,
@@ -173,7 +175,7 @@ export function resolveContentTypography(
   const followed = readerFontSizeRem(reader) * FOLLOW_RATIO;
   const clamped = Math.min(FOLLOW_MAX_REM, Math.max(FOLLOW_MIN_REM, followed));
   // Custom mode has no named tier to look up — scale the exact line-height
-  // off the comfortable preset's 1.85↔1.65 relationship and keep the result
+  // off what the comfortable preset is on each side and keep the result
   // inside the content ladder's usable band.
   const lineHeight =
     reader.typographyMode === "custom"
@@ -183,7 +185,10 @@ export function resolveContentTypography(
             Math.max(
               1.3,
               Math.round(
-                (((reader.customTypography ?? customTypographyFromPresets(reader)).lineHeight * 1.65) / 1.85) * 100,
+                (((reader.customTypography ?? customTypographyFromPresets(reader)).lineHeight *
+                  Number(CONTENT_LINE_HEIGHT.comfortable)) /
+                  Number(readerLineHeight("comfortable", interfaceLanguage()))) *
+                  100,
               ) / 100,
             ),
           ),

@@ -2,10 +2,15 @@ import type { CSSProperties } from "react";
 import {
   curatedFontId,
   customTypographyFromPresets,
+  interfaceLanguage,
+  READER_ALPHABETIC_LINE_HEIGHT,
+  READER_CUSTOM_PADDING_REM,
   READER_FONT_SIZE_REM,
   READER_FONT_WEIGHTS,
   READER_LINE_HEIGHT,
-  READER_PARAGRAPH_SPACING_REM,
+  READER_PAGE_MARGINS,
+  READER_PARAGRAPH_SPACING_EM,
+  readerLineHeight,
   resolveReaderFontWeight,
   isPluginFont,
   isUserFont,
@@ -13,7 +18,6 @@ import {
   userFontId,
   type ReaderFontFamily,
   type ReaderFontWeight,
-  type ReaderPageMargins,
   type ReaderSettings,
   type ReaderTextAlign,
   type ReadingMode,
@@ -90,57 +94,29 @@ export function readerFontWeightsNeeded(fontWeight: ReaderFontWeight, fontFamily
   return [...new Set([weight, 400, 700])].sort((a, b) => a - b);
 }
 
-const FONT_SIZE_MAP = READER_FONT_SIZE_REM;
-const LINE_HEIGHT_MAP = READER_LINE_HEIGHT;
-const PARAGRAPH_SPACING_MAP = READER_PARAGRAPH_SPACING_REM;
-
-// Responsive text measure. foliate's paginator caps the column to its
-// `max-inline-size` (a px value it parses from the attribute) and writes that
-// onto the body with inline `!important`, which overrides any width we inject
-// via a stylesheet. So we drive the measure through the attribute instead —
-// scaling it with the live reader width between a readable floor and a generous
-// ceiling so the column widens on large screens. See `computeReaderMaxInlineSize`.
 const REM_PX = 16;
 
-// Fixed reading measure: a readable floor, a viewport-scaled preferred width,
-// and a generous ceiling so the column widens on large screens without ever
-// running edge to edge.
-const MEASURE_MIN_REM = 32;
-const MEASURE_VIEWPORT_FRACTION = 0.8;
-const MEASURE_MAX_REM = 84;
+// The measure of a page whose lines fill it ("narrow" margins, exact margins):
+// a readable floor, and a ceiling no line passes even on the widest screen.
+const FILL_MIN_REM = 32;
+const FILL_MAX_REM = 84;
 
-/**
- * Page-margin presets: each drives the three knobs that together read as the
- * page margin — the text measure (how much of the container the column fills),
- * foliate's `gap` (edge/column padding, a percentage of the container), and
- * the body's own horizontal padding.
- *
- * "narrow" is the mobile-typical look (measure fills the container; the gap
- * and padding alone are the margin); "wide" is the roomier desktop editorial
- * measure. The device-appropriate default lives in `reader-settings.ts`.
- */
-const READER_MARGIN_PRESETS = {
-  narrow: { measureFraction: "fill", gap: "3%", horizontalPadding: "0.75rem" },
-  medium: { measureFraction: 0.9, gap: "5%", horizontalPadding: "1rem" },
-  wide: { measureFraction: MEASURE_VIEWPORT_FRACTION, gap: "7%", horizontalPadding: "1.5rem" },
-} as const satisfies Record<
-  ReaderPageMargins,
-  { measureFraction: number | "fill"; gap: string; horizontalPadding: string }
->;
-
-// Spreads share the viewport between two pages. Give each column more room
-// without changing the user's chosen margin preset or the single-page measure.
-const READER_SPREAD_MARGIN_PRESETS = {
-  narrow: { gap: "1%", horizontalPadding: "0.25rem" },
-  medium: { gap: "2%", horizontalPadding: "0.5rem" },
-  wide: { gap: "3%", horizontalPadding: "0.75rem" },
-} as const satisfies Record<ReaderPageMargins, { gap: string; horizontalPadding: string }>;
+/** The most of a spread's width an exact margin may take on each side: its two
+ *  pages pay for it three times over, and past this nothing is left for text. */
+const SPREAD_MAX_OUTER_FRACTION = 0.25;
 
 /** The settings fields typography resolution reads — preset tiers or the
  * custom numbers behind `typographyMode`. */
 export type ReaderTypographySettings = Pick<
   ReaderSettings,
-  "fontSize" | "lineSpacing" | "paragraphSpacing" | "pageMargins" | "textIndent" | "typographyMode" | "customTypography"
+  | "fontSize"
+  | "lineSpacing"
+  | "paragraphSpacing"
+  | "pageMargins"
+  | "textIndent"
+  | "readingMode"
+  | "typographyMode"
+  | "customTypography"
 >;
 
 export type ResolvedReaderTypography = {
@@ -148,12 +124,15 @@ export type ResolvedReaderTypography = {
   fontSize: string;
   fontSizeRem: number;
   lineHeight: string;
-  /** CSS margin-bottom for paragraphs (`rem` preset, `em` custom). */
+  /** The line height of a document in an alphabet; exact numbers are the same for every script. */
+  alphabeticLineHeight: string;
+  /** CSS margin-bottom for paragraphs, in the text's own size. */
   paragraphSpacing: string;
   /** CSS text-indent, or null to leave the publisher's alone. */
   textIndent: string | null;
   margins: {
-    measureFraction: number | "fill";
+    /** The longest line in the text's own size; null lets it fill the page. */
+    measureEm: number | null;
     gap: string;
     horizontalPadding: string;
     spreadGap: string;
@@ -186,32 +165,33 @@ export function resolveReaderTypography(settings: ReaderTypographySettings): Res
       fontSize: `${custom.fontSizePx}px`,
       fontSizeRem: custom.fontSizePx / 16,
       lineHeight: String(custom.lineHeight),
+      alphabeticLineHeight: String(custom.lineHeight),
       paragraphSpacing: `${custom.paragraphSpacingEm}em`,
       textIndent: custom.textIndentEm === null ? null : `${custom.textIndentEm}em`,
       margins: {
-        measureFraction: "fill",
+        measureEm: null,
         gap: `${custom.pageMarginPercent}%`,
         spreadGap: `${custom.pageMarginPercent}%`,
-        horizontalPadding: "0.75rem",
-        spreadHorizontalPadding: "0.25rem",
+        horizontalPadding: `${READER_CUSTOM_PADDING_REM.page}rem`,
+        spreadHorizontalPadding: `${READER_CUSTOM_PADDING_REM.spread}rem`,
         outerFraction: custom.pageMarginPercent / 100,
       },
     };
   }
-  const preset = READER_MARGIN_PRESETS[settings.pageMargins];
-  const spread = READER_SPREAD_MARGIN_PRESETS[settings.pageMargins];
+  const preset = READER_PAGE_MARGINS[settings.pageMargins];
   return {
-    fontSize: FONT_SIZE_MAP[settings.fontSize],
-    fontSizeRem: Number.parseFloat(FONT_SIZE_MAP[settings.fontSize]),
-    lineHeight: LINE_HEIGHT_MAP[settings.lineSpacing],
-    paragraphSpacing: PARAGRAPH_SPACING_MAP[settings.paragraphSpacing],
+    fontSize: READER_FONT_SIZE_REM[settings.fontSize],
+    fontSizeRem: Number.parseFloat(READER_FONT_SIZE_REM[settings.fontSize]),
+    lineHeight: READER_LINE_HEIGHT[settings.lineSpacing],
+    alphabeticLineHeight: READER_ALPHABETIC_LINE_HEIGHT[settings.lineSpacing],
+    paragraphSpacing: READER_PARAGRAPH_SPACING_EM[settings.paragraphSpacing],
     textIndent: { book: null, none: "0", two: "2em" }[settings.textIndent],
     margins: {
-      measureFraction: preset.measureFraction,
-      gap: preset.gap,
-      horizontalPadding: preset.horizontalPadding,
-      spreadGap: spread.gap,
-      spreadHorizontalPadding: spread.horizontalPadding,
+      measureEm: preset.measureEm,
+      gap: `${preset.gapPercent}%`,
+      horizontalPadding: `${preset.paddingRem}rem`,
+      spreadGap: `${preset.spread.gapPercent}%`,
+      spreadHorizontalPadding: `${preset.spread.paddingRem}rem`,
       outerFraction: null,
     },
   };
@@ -258,7 +238,7 @@ export function readerLayoutSpacing(settings: ReaderTypographySettings, mode: Re
         : resolved.gap
       : mode === "scroll"
         ? `${(resolved.outerFraction / (1 + resolved.outerFraction)) * 100}%`
-        : `${resolved.outerFraction * 100}%`;
+        : `${(spread ? Math.min(resolved.outerFraction, SPREAD_MAX_OUTER_FRACTION) : resolved.outerFraction) * 100}%`;
   return {
     gap,
     margin: spread ? "20px" : "48px",
@@ -266,52 +246,72 @@ export function readerLayoutSpacing(settings: ReaderTypographySettings, mode: Re
   };
 }
 
+/** The share of a page's width the paginator leaves between its columns, and
+ *  half of it at each side: its gap attribute, scaled up (see `#beforeRender`). */
+const columnGapShare = (gap: string) => {
+  const g = Number.parseFloat(gap) / 100;
+  return g / (1 - g);
+};
+
+/**
+ * What one column has to be given (px) for its lines to come out at the
+ * measure: the text, the body's padding, and in pages the column's gap. Null
+ * where the text has no measure and fills the page.
+ */
+function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode, columns: number): number | null {
+  const { fontSizeRem, margins } = resolveReaderTypography(settings);
+  if (margins.measureEm === null) return null;
+  const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
+  const body = (margins.measureEm * fontSizeRem + 2 * Number.parseFloat(padding)) * REM_PX;
+  // A scrolled column has no gap of its own; the page keeps it clear outside.
+  const gapShare = mode === "scroll" ? 0 : columns * columnGapShare(readerLayoutSpacing(settings, mode).gap);
+  // Rounded up: a fraction of a pixel short costs a line its last character.
+  return Math.ceil(body / (1 - gapShare));
+}
+
 /**
  * How far the text starts from the page's side edges, as CSS lengths against
  * the reader's width, for what is set in line with it (the header and footer
- * strips on phones and tablets). It adds up what the paginator and the injected
- * stylesheet do: the gap or the safe area, whichever is wider; on a page wider
- * than the measure, half of what the centered column leaves over; and the
- * body's own padding. An upright page shows a spread's text in one column.
+ * strips). It adds up what the paginator and the injected stylesheet do: the
+ * gap or the safe area, whichever is wider; on a page wider than its text,
+ * half of what the centered columns leave over; and the body's own padding.
+ * An upright page shows a spread's text in one column.
  */
 export function readerTextMargins(settings: ReaderTypographySettings, mode: ReadingMode, portrait: boolean) {
-  const { measureFraction, horizontalPadding, spreadHorizontalPadding } = resolveReaderTypography(settings).margins;
+  const { horizontalPadding, spreadHorizontalPadding } = resolveReaderTypography(settings).margins;
   const { gap } = readerLayoutSpacing(settings, mode);
   const spread = mode === "paginated-double";
-  const measure =
-    measureFraction === "fill"
-      ? `min(100%, ${MEASURE_MAX_REM}rem)`
-      : `min(100%, clamp(${MEASURE_MIN_REM}rem, ${measureFraction * 100}%, ${MEASURE_MAX_REM}rem))`;
-  // Two columns of the preset measures always fill the page. The column's own
-  // gap counts against its measure, scaled as the paginator scales it.
-  const g = Number.parseFloat(gap) / 100;
-  const inner = Number((g / (1 - g) / 2).toFixed(5));
-  const centered = spread && !portrait ? "" : `, (100% - ${measure}) / 2 + ${measure} * ${inner}`;
+  const columns = spread && !portrait ? 2 : 1;
+  const column = measuredColumnPx(settings, mode, columns);
+  const page = `min(100%, ${column === null ? `${FILL_MAX_REM * columns}rem` : `${column * columns}px`})`;
+  const inner = mode === "scroll" ? 0 : Number((columnGapShare(gap) / 2).toFixed(5));
+  const centered = `(100% - ${page}) / 2${inner ? ` + ${page} * ${inner}` : ""}`;
   const edge = (safe: string) =>
-    `calc(max(${gap}, ${safe}${centered}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
+    `calc(max(${gap}, ${safe}, ${centered}) + ${spread ? spreadHorizontalPadding : horizontalPadding})`;
   return { left: edge("var(--ra-safe-left)"), right: edge("var(--ra-safe-right)") };
 }
 
 /**
- * Text measure (px) for foliate's `max-inline-size` attribute, derived from the
- * live reader width so the column is responsive. Capped to the container so it
- * never overflows a small window.
+ * The px value of foliate's `max-inline-size` attribute. The paginator caps
+ * each column to it and writes that onto the body with inline `!important`, so
+ * no stylesheet of ours can set the width: the attribute is the only lever.
  *
- * The measure is per column, and foliate derives the column count from it
- * (`ceil(container / measure)` capped at max-column-count) — so the "fill"
- * preset divides by the columns that will actually render; a full-container
- * measure would collapse two-page mode to a single column.
+ * It follows the text size, not the window (see `READER_PAGE_MARGINS`), and is
+ * never more than a column's share of the page. foliate derives the column
+ * count from it (`ceil(container / measure)` capped at max-column-count), so a
+ * larger value would collapse a two-page spread to a single column.
  */
 export function computeReaderMaxInlineSize(
   settings: ReaderTypographySettings,
   containerWidthPx: number,
+  mode: ReadingMode,
   columnCount = 1,
 ): number {
-  const { measureFraction } = resolveReaderTypography(settings).margins;
-  const preferred =
-    measureFraction === "fill" ? containerWidthPx / Math.max(1, columnCount) : measureFraction * containerWidthPx;
-  const clamped = Math.max(MEASURE_MIN_REM * REM_PX, Math.min(preferred, MEASURE_MAX_REM * REM_PX));
-  return Math.round(Math.min(clamped, containerWidthPx));
+  const share = containerWidthPx / Math.max(1, columnCount);
+  const column = measuredColumnPx(settings, mode, columnCount);
+  if (column !== null) return Math.round(Math.min(column, share));
+  const filled = Math.max(FILL_MIN_REM * REM_PX, Math.min(share, FILL_MAX_REM * REM_PX));
+  return Math.round(Math.min(filled, containerWidthPx));
 }
 
 /**
@@ -423,6 +423,10 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
   const paragraphSpacing = typography.paragraphSpacing;
   const { bodyPadding } = readerLayoutSpacing(settings, settings.readingMode);
   const theme = assets.palette;
+  // Headings and their spacing are set against the text size, so the page keeps
+  // its proportions at every step. Against the body's size rather than `em`:
+  // a publisher's own size on a wrapper would compound with ours.
+  const scaled = (ratio: number) => `calc(${fontSize} * ${ratio})`;
 
   // Must lead the sheet: @namespace is only honored before style rules (after
   // @charset / @import), and the footnote rules below select on the namespaced
@@ -433,6 +437,10 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
     ${fontFaceCss}
     html {
       background: ${theme.background ? "transparent" : theme.bg} !important;
+      /* As the app around the page, so the same face at the same weight looks
+         the same in both: a book's document inherits nothing from the app's. */
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     body {
@@ -444,6 +452,11 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
       font-size: ${fontSize} !important;
       font-weight: ${fontWeight} !important;
       line-height: ${lineHeight} !important;
+    }
+
+    /* The document pass marks text in an alphabet (markReaderScript). */
+    html[data-ra-alphabetic] body {
+      line-height: ${typography.alphabeticLineHeight} !important;
     }
 ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     ${
@@ -563,21 +576,49 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     h1 {
-      margin: 0 0 1.5rem 0 !important;
-      font-size: 2.25rem !important;
-      line-height: 1.05 !important;
+      margin: 0 0 ${scaled(1.4)} 0 !important;
+      font-size: ${scaled(2.1)} !important;
+      line-height: 1.3 !important;
     }
 
     h2 {
-      margin: 2.75rem 0 1.25rem 0 !important;
-      font-size: 1.75rem !important;
-      line-height: 1.12 !important;
+      margin: ${scaled(2.6)} 0 ${scaled(1.2)} 0 !important;
+      font-size: ${scaled(1.65)} !important;
+      line-height: 1.35 !important;
     }
 
     h3 {
-      margin: 2.25rem 0 1rem 0 !important;
-      font-size: 1.375rem !important;
-      line-height: 1.18 !important;
+      margin: ${scaled(2.1)} 0 ${scaled(0.95)} 0 !important;
+      font-size: ${scaled(1.3)} !important;
+      line-height: 1.4 !important;
+    }
+
+    /* The larger the letters, the wider the white between them looks, across
+       and down: headings in an alphabet are set closer both ways. Characters
+       that fill their square have no such white to take out. The tracking has
+       no specificity and no !important, so a publisher's own stands. */
+    html[data-ra-alphabetic] h1 {
+      line-height: 1.1 !important;
+    }
+
+    html[data-ra-alphabetic] h2 {
+      line-height: 1.15 !important;
+    }
+
+    html[data-ra-alphabetic] :where(h3, h4, h5, h6) {
+      line-height: 1.25 !important;
+    }
+
+    :where(html[data-ra-alphabetic] h1) {
+      letter-spacing: -0.022em;
+    }
+
+    :where(html[data-ra-alphabetic] h2) {
+      letter-spacing: -0.018em;
+    }
+
+    :where(html[data-ra-alphabetic] h3) {
+      letter-spacing: -0.012em;
     }
 
     /* Media sitting on a text line — publisher glyph substitutes ("补字图"),
@@ -668,16 +709,16 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     h4 {
-      margin: 1.85rem 0 0.75rem 0 !important;
-      font-size: 1.15rem !important;
-      line-height: 1.25 !important;
+      margin: ${scaled(1.75)} 0 ${scaled(0.7)} 0 !important;
+      font-size: ${scaled(1.1)} !important;
+      line-height: 1.45 !important;
     }
 
     h5,
     h6 {
-      margin: 1.5rem 0 0.5rem 0 !important;
-      font-size: 1rem !important;
-      line-height: 1.3 !important;
+      margin: ${scaled(1.4)} 0 ${scaled(0.5)} 0 !important;
+      font-size: ${fontSize} !important;
+      line-height: 1.5 !important;
     }
 
     /* Links read as body text with a quiet underline, not a bright accent. */
@@ -823,7 +864,11 @@ export function getReaderPreviewStyle(
     fontFamily: resolveReaderFontStack(settings.fontFamily, assets.pluginFont),
     fontSize: typography.fontSize,
     fontWeight: READER_FONT_WEIGHTS[resolveReaderFontWeight(settings.fontWeight, settings.fontFamily)],
-    lineHeight: typography.lineHeight,
+    // The preview's text is in the interface's language.
+    lineHeight:
+      settings.typographyMode === "custom"
+        ? typography.lineHeight
+        : readerLineHeight(settings.lineSpacing, interfaceLanguage()),
     // The preview text is ours, so `book` — "whatever the publisher chose" —
     // has no publisher to defer to; it shows the unforced default.
     textAlign: settings.textAlign === "justify" ? "justify" : "start",

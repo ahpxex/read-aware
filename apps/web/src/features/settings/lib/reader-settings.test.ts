@@ -53,15 +53,28 @@ describe("normalizeCustomTypography", () => {
 describe("customTypographyFromPresets", () => {
   test("seeds the exact values behind the presets", () => {
     expect(
-      customTypographyFromPresets({
-        ...DEFAULT_READER_PREFERENCES,
-        fontSize: "medium",
-        lineSpacing: "comfortable",
-        paragraphSpacing: "normal",
-        pageMargins: "wide",
-        textIndent: "two",
-      }),
-    ).toEqual({ fontSizePx: 17, lineHeight: 1.85, paragraphSpacingEm: 1.2, pageMarginPercent: 14, textIndentEm: 2 });
+      customTypographyFromPresets(
+        {
+          ...DEFAULT_READER_PREFERENCES,
+          fontSize: "medium",
+          lineSpacing: "comfortable",
+          paragraphSpacing: "normal",
+          pageMargins: "wide",
+          textIndent: "two",
+          readingMode: "scroll",
+        },
+        { width: 1200, height: 800, language: "zh" },
+      ),
+    ).toEqual({ fontSizePx: 17, lineHeight: 1.85, paragraphSpacingEm: 1.2, pageMarginPercent: 22, textIndentEm: 2 });
+  });
+
+  test("seeds the line height the text is read at in its own script", () => {
+    const seed = (language: string | undefined) =>
+      customTypographyFromPresets(DEFAULT_READER_PREFERENCES, { width: 1200, height: 800, language }).lineHeight;
+    expect(seed("en")).toBe(1.6);
+    expect(seed("ru")).toBe(1.6);
+    expect(seed("ja")).toBe(1.85);
+    expect(seed("und")).toBe(1.85);
   });
 });
 

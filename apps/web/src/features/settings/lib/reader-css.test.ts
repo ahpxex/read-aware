@@ -108,9 +108,9 @@ describe("buildReaderContentCss", () => {
 
 describe("getReaderPreviewStyle", () => {
   const spacings = [
-    ["tight", "0.6rem"],
-    ["normal", "1.25rem"],
-    ["loose", "1.9rem"],
+    ["tight", "0.6em"],
+    ["normal", "1.2em"],
+    ["loose", "1.8em"],
   ] as const satisfies readonly (readonly [ReaderParagraphSpacing, string])[];
 
   for (const [paragraphSpacing, expected] of spacings) {
@@ -142,10 +142,11 @@ describe("resolveReaderTypography", () => {
     const resolved = resolveReaderTypography(DEFAULT_READER_SETTINGS);
     expect(resolved.fontSize).toBe("1.0625rem");
     expect(resolved.lineHeight).toBe("1.85");
-    expect(resolved.paragraphSpacing).toBe("1.25rem");
+    expect(resolved.alphabeticLineHeight).toBe("1.6");
+    expect(resolved.paragraphSpacing).toBe("1.2em");
     expect(resolved.textIndent).toBeNull();
     expect(resolved.margins.outerFraction).toBeNull();
-    expect(resolved.margins.measureFraction).not.toBe("fill");
+    expect(resolved.margins.measureEm).toBe(38);
   });
 
   test("custom mode emits the exact numbers", () => {
@@ -154,7 +155,7 @@ describe("resolveReaderTypography", () => {
     expect(resolved.lineHeight).toBe("1.75");
     expect(resolved.paragraphSpacing).toBe("0.8em");
     expect(resolved.textIndent).toBe("2em");
-    expect(resolved.margins.measureFraction).toBe("fill");
+    expect(resolved.margins.measureEm).toBeNull();
     expect(resolved.margins.outerFraction).toBe(0.1);
   });
 
@@ -209,11 +210,11 @@ describe("buildReaderContentCss custom typography", () => {
     expect(build(DEFAULT_READER_SETTINGS)).not.toContain("@layer");
   });
 
-  test("preset defaults produce the same stylesheet as before the seam", () => {
+  test("preset defaults produce the preset values", () => {
     const css = build(DEFAULT_READER_SETTINGS);
     expect(css).toContain("font-size: 1.0625rem !important");
     expect(css).toContain("line-height: 1.85 !important");
-    expect(css).toContain("margin: 0 0 1.25rem 0 !important");
+    expect(css).toContain("margin: 0 0 1.2em 0 !important");
     expect(css).not.toContain("text-indent");
   });
 });
@@ -227,10 +228,99 @@ describe("readerLayoutSpacing / computeReaderMaxInlineSize custom margins", () =
     expect(readerLayoutSpacing(CUSTOM, "scroll").gap).toBe(`${(0.1 / 1.1) * 100}%`);
   });
 
+  test("an exact margin leaves a spread's pages room for text", () => {
+    const wide = { ...CUSTOM, customTypography: { ...CUSTOM.customTypography!, pageMarginPercent: 40 } };
+    expect(readerLayoutSpacing(wide, "paginated-single").gap).toBe("40%");
+    expect(readerLayoutSpacing(wide, "paginated-double").gap).toBe("25%");
+  });
+
   test("custom fill measure divides by the spread columns", () => {
-    expect(computeReaderMaxInlineSize(CUSTOM, 1200, 1)).toBe(1200);
-    expect(computeReaderMaxInlineSize(CUSTOM, 1200, 2)).toBe(600);
-    expect(computeReaderMaxInlineSize(CUSTOM, 2000, 1)).toBe(84 * 16);
+    expect(computeReaderMaxInlineSize(CUSTOM, 1200, "paginated-single", 1)).toBe(1200);
+    expect(computeReaderMaxInlineSize(CUSTOM, 1200, "paginated-double", 2)).toBe(600);
+    expect(computeReaderMaxInlineSize(CUSTOM, 2000, "scroll", 1)).toBe(84 * 16);
+  });
+});
+
+describe("the reading measure", () => {
+  const MODES = [
+    ["scroll", 1],
+    ["paginated-single", 1],
+    ["paginated-double", 2],
+  ] as const;
+
+  /** The width of a line in the text's own size, by the paginator's arithmetic. */
+  const lineEm = (settings: ReaderSettings, mode: ReaderSettings["readingMode"], columns: number, width: number) => {
+    const { fontSizeRem, margins } = resolveReaderTypography(settings);
+    const size = computeReaderMaxInlineSize(settings, width, mode, columns);
+    const g = Number.parseFloat(readerLayoutSpacing(settings, mode).gap) / 100;
+    const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
+    const page = Math.min(size * columns, width * (1 - g));
+    const share = g / (1 - g);
+    const column = mode === "scroll" ? Math.min(size, width * (1 - 2 * share)) : page / columns - page * share;
+    return (column - 2 * Number.parseFloat(padding) * 16) / (fontSizeRem * 16);
+  };
+
+  for (const [mode, columns] of MODES) {
+    test(`${mode}: a line holds as many letters at every size and on every wide window`, () => {
+      for (const fontSize of ["xx-small", "medium", "xxx-large"] as const)
+        for (const width of [2560, 3840]) {
+          const settings = { ...DEFAULT_READER_SETTINGS, pageMargins: "wide" as const, fontSize };
+          const em = lineEm(settings, mode, columns, width);
+          expect(em).toBeGreaterThanOrEqual(38);
+          expect(em).toBeLessThan(38.2);
+        }
+    });
+  }
+
+  test("a window too narrow for it gives each column its share, so a spread stays two pages", () => {
+    const large = { ...DEFAULT_READER_SETTINGS, pageMargins: "wide" as const, fontSize: "xxx-large" as const };
+    expect(computeReaderMaxInlineSize(large, 1190, "paginated-double", 2)).toBe(595);
+    expect(computeReaderMaxInlineSize(large, 700, "paginated-single", 1)).toBe(700);
+  });
+
+  test("exact values start from lines as long as the preset's", () => {
+    for (const [mode, columns] of MODES) {
+      const preset = { ...DEFAULT_READER_SETTINGS, pageMargins: "wide" as const, readingMode: mode };
+      const page = { width: 1512, height: 900, language: "zh" };
+      const seeded = {
+        ...preset,
+        typographyMode: "custom" as const,
+        customTypography: customTypographyFromPresets(preset, page),
+      };
+      const exact = lineEm(seeded, mode, columns, page.width);
+      // Whole percents of the page's width are the finest step there is.
+      expect(Math.abs(exact - Math.min(38, lineEm(preset, mode, columns, page.width)))).toBeLessThan(1.5);
+    }
+  });
+});
+
+describe("headings and scripts", () => {
+  const css = (settings: Partial<ReaderSettings> = {}) =>
+    buildReaderContentCss({ ...DEFAULT_READER_SETTINGS, ...settings }, { palette: BUILTIN_READER_PALETTES.warm });
+
+  test("headings and their spacing follow the text size", () => {
+    for (const [fontSize, rem] of [
+      ["xx-small", "0.8125rem"],
+      ["xxx-large", "1.75rem"],
+    ] as const) {
+      const sheet = css({ fontSize });
+      expect(sheet).toContain(`font-size: calc(${rem} * 1.65) !important`);
+      expect(sheet).toContain(`font-size: calc(${rem} * 1.3) !important`);
+    }
+  });
+
+  test("a document in an alphabet has its own line height, unless the reader gave an exact one", () => {
+    expect(css()).toMatch(/html\[data-ra-alphabetic\] body \{\s*line-height: 1\.6 !important/);
+    expect(css(CUSTOM)).toMatch(/html\[data-ra-alphabetic\] body \{\s*line-height: 1\.75 !important/);
+  });
+
+  test("heading tracking yields to the publisher's", () => {
+    const tracking = css().match(/[^\n]*\{\s*letter-spacing:[^}]*\}/g) ?? [];
+    expect(tracking).toHaveLength(3);
+    for (const rule of tracking) {
+      expect(rule.trim()).toStartWith(":where(");
+      expect(rule).not.toContain("!important");
+    }
   });
 });
 
@@ -244,14 +334,16 @@ describe("readerTextMargins", () => {
     });
   });
 
-  test("follows a column narrower than the page, and leaves a spread its full width unless it is upright", () => {
-    const medium = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "medium" as const };
-    expect(readerTextMargins(medium, "paginated-single", false).left).toBe(
-      "calc(max(5%, var(--ra-safe-left), (100% - min(100%, clamp(32rem, 90%, 84rem))) / 2 + min(100%, clamp(32rem, 90%, 84rem)) * 0.02632) + 1rem)",
+  test("follows the text of a page wider than its measure, in one column or two", () => {
+    const wide = { ...DEFAULT_READER_SETTINGS, typographyMode: "preset" as const, pageMargins: "wide" as const };
+    // 38em of 17px and 24px of padding on each side, scaled up by the gap: 694 / (1 - 0.07 / 0.93).
+    expect(readerTextMargins(wide, "paginated-single", false).left).toBe(
+      "calc(max(7%, var(--ra-safe-left), (100% - min(100%, 751px)) / 2 + min(100%, 751px) * 0.03763) + 1.5rem)",
     );
-    expect(readerTextMargins(medium, "paginated-double", false).left).toBe(
-      "calc(max(2%, var(--ra-safe-left)) + 0.5rem)",
+    expect(readerTextMargins(wide, "paginated-double", false).left).toContain("min(100%, 1430px)");
+    expect(readerTextMargins(wide, "paginated-double", true).left).toContain("min(100%, 692px)");
+    expect(readerTextMargins(wide, "scroll", false).left).toBe(
+      "calc(max(7%, var(--ra-safe-left), (100% - min(100%, 694px)) / 2) + 1.5rem)",
     );
-    expect(readerTextMargins(medium, "paginated-double", true).left).toContain("(100% - min(100%, clamp(32rem, 90%");
   });
 });

@@ -14,6 +14,31 @@ export function normalizeBookLanguage(value: unknown): string | null {
   }
 }
 
+const ALPHABETIC_SCRIPTS: ReadonlySet<string> = new Set(["Latn", "Cyrl", "Grek"]);
+
+/**
+ * Whether a language is written in an alphabet of the Latin kind. Its small
+ * letters leave white above and below them on every line, so its lines stand
+ * closer than those of a script whose characters fill the whole line (Chinese)
+ * or reach far out of it (Arabic, Thai).
+ */
+export function isAlphabeticLanguage(value: unknown): boolean {
+  if (typeof value !== "string" || !normalizeBookLanguage(value)) return false;
+  const script = new Intl.Locale(value.trim().replaceAll("_", "-")).maximize().script;
+  return script !== undefined && ALPHABETIC_SCRIPTS.has(script);
+}
+
+/**
+ * The same of a passage, or null when it is too short to tell. A few words
+ * quoted from another script do not change what a page is written in.
+ */
+export function isAlphabeticText(text: string): boolean | null {
+  const letters = text.match(/\p{Letter}/gu)?.length ?? 0;
+  if (letters < 20) return null;
+  const alphabetic = text.match(/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}]/gu)?.length ?? 0;
+  return alphabetic > letters * 0.9;
+}
+
 /** Only infer scripts that distinguish these languages; Latin alone is not English. */
 export function inferBookLanguage(text: string): string | null {
   const sample = text.slice(0, 4096);

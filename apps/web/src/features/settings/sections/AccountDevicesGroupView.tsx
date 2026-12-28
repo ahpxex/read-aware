@@ -124,7 +124,7 @@ export function AccountDevicesGroupView({
       >
         <div className="space-y-4">
           <p>{t("settings:accountDevices.signOutBody", { name: confirming ? nameOf(confirming) : "" })}</p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" disabled={signingOut} onClick={onCancelSignOut}>
               {t("settings:accountDevices.cancel")}
             </Button>

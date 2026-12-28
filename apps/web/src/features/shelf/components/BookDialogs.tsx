@@ -77,7 +77,7 @@ export function BookRemoveDialog({ book, open, onClose, onConfirm }: BookRemoveD
             components={{ strong: <strong /> }}
           />
         </p>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>
             {t("actions.cancel")}
           </Button>
@@ -105,7 +105,7 @@ export function BooksRemoveDialog({ count, open, onClose, onConfirm }: BooksRemo
       <div className="space-y-4">
         {/* "This book" is its own message: the `one` form also reads 21 in Russian. */}
         <p>{count === 1 ? t("removeBooks.bodySingle") : t("removeBooks.body", { count })}</p>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>
             {t("actions.cancel")}
           </Button>

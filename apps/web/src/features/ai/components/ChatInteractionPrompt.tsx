@@ -65,7 +65,7 @@ function SettledInteraction({ part, title }: { part: ChatInteractionPart; title:
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={() => setExpanded((open) => !open)}
-        className="h-auto w-full justify-start gap-1 p-0 text-left font-normal hover:bg-transparent active:bg-transparent"
+        className="h-auto w-full justify-start gap-1 whitespace-normal p-0 text-left font-normal hover:bg-transparent active:bg-transparent"
       >
         <CaretRight
           size={12}

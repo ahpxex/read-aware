@@ -229,7 +229,7 @@ export function SyncDisconnectDialog({
     >
       <div className="space-y-4">
         <p>{account ? t("dataSync.accountPage.signOut.body") : t("dataSync.connected.disconnectBody")}</p>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
             {t("dataSync.connected.cancel")}
           </Button>

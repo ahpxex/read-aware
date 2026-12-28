@@ -85,7 +85,7 @@ export function ChatToolStep({ part, liveTrace = false }: { part: ChatToolPart; 
           aria-expanded={expanded}
           aria-controls={contentId}
           onClick={() => setOverride(!expanded)}
-          className="h-auto w-full justify-start gap-1 p-0 text-left font-normal hover:bg-transparent active:bg-transparent"
+          className="h-auto w-full justify-start gap-1 whitespace-normal p-0 text-left font-normal hover:bg-transparent active:bg-transparent"
         >
           {row}
         </Button>

@@ -106,7 +106,7 @@ export function CollectionHeader({
               components={{ strong: <strong /> }}
             />
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setDeleteOpen(false)}>
               {t("actions.cancel")}
             </Button>

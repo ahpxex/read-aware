@@ -71,7 +71,7 @@ function ReportForm({ sending, failed, onClose, onSend }: Omit<PluginReportDialo
         <Caption className="block text-fg-muted">{t("report.privacy")}</Caption>
         {failed && <InlineError>{t("report.failed")}</InlineError>}
       </div>
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={sending}>
           {t("report.cancel")}
         </Button>

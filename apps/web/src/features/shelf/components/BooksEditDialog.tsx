@@ -198,7 +198,7 @@ export function BooksEditDialog({ books, open, onClose, onSaved }: BooksEditDial
 
         <section className="grid grid-cols-2 gap-x-4 gap-y-3">{BATCH_FIELDS.map(fieldInput)}</section>
 
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
           <Button variant="ghost" size="sm" onClick={close}>
             {t("actions.cancel")}
           </Button>

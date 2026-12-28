@@ -36,7 +36,7 @@ export function BackupImportSummary({ flow, view }: { flow: BackupImportFlow; vi
           {view.error}
         </Body>
       )}
-      <Stack direction="horizontal" justify="end" gap="sm">
+      <Stack direction="horizontal" justify="end" gap="sm" wrap>
         <Button variant="ghost" disabled={view.busy} onClick={flow.cancel}>
           {t("dataSync.deleteAll.cancel")}
         </Button>

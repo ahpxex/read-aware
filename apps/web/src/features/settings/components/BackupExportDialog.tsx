@@ -55,7 +55,7 @@ export function BackupExportDialog({
               onChange={(event) => flow.edit({ confirmation: event.target.value })}
               error={view.form.confirmationError ? t("dataSync.exportDialog.confirmationError") : undefined}
             />
-            <Stack direction="horizontal" justify="end" gap="sm">
+            <Stack direction="horizontal" justify="end" gap="sm" wrap>
               <Button type="button" variant="ghost" onClick={flow.cancel}>
                 {t("dataSync.deleteAll.cancel")}
               </Button>

@@ -28,7 +28,7 @@ export function UserFontRemoveDialog({ font, busy, onClose, onConfirm }: UserFon
             components={{ strong: <strong /> }}
           />
         </p>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
             {t("font.cancel")}
           </Button>

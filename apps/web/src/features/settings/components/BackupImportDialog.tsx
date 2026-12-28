@@ -38,7 +38,7 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
                 {view.error === "password" ? t("dataSync.exportDialog.passwordError") : view.error}
               </Body>
             )}
-            <Stack direction="horizontal" justify="end" gap="sm">
+            <Stack direction="horizontal" justify="end" gap="sm" wrap>
               <Button type="button" variant="ghost" onClick={flow.cancel}>
                 {t("dataSync.deleteAll.cancel")}
               </Button>

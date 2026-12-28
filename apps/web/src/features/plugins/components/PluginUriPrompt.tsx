@@ -24,7 +24,7 @@ export function PluginUriPrompt() {
           >
             {prompt.link.url}
           </ScrollArea>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={close}>
               {t("uri.cancel")}
             </Button>

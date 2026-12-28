@@ -160,7 +160,7 @@ export function PluginEditorViewBody({ view, busy, onResult }: PluginEditorViewB
         <Caption aria-live="polite" className="text-fg-subtle">
           {state.draft.length} / {view.maxLength}
         </Caption>
-        <Stack direction="horizontal" gap="sm" justify="end">
+        <Stack direction="horizontal" gap="sm" justify="end" wrap>
           <Button type="button" size="sm" variant="ghost" disabled={busy || saving} onClick={cancel}>
             {view.cancelLabel ? contributionText(view.cancelLabel) : t("externalResource.cancel")}
           </Button>

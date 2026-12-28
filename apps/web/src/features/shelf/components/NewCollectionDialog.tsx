@@ -42,7 +42,7 @@ export function NewCollectionDialog({ open, count, onClose, onCreate }: NewColle
           }}
           autoFocus
         />
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>
             {t("actions.cancel")}
           </Button>

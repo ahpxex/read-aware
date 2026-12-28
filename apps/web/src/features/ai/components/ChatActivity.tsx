@@ -40,7 +40,7 @@ export function ChatActivity({
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={toggle}
-        className="h-auto max-w-full justify-start gap-1 p-0 text-left font-normal text-fg-subtle hover:bg-transparent hover:text-fg-muted active:bg-transparent"
+        className="h-auto max-w-full justify-start gap-1 whitespace-normal p-0 text-left font-normal text-fg-subtle hover:bg-transparent hover:text-fg-muted active:bg-transparent"
       >
         <CaretRight
           size={12}

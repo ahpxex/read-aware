@@ -52,7 +52,7 @@ export function ProjectionRepair() {
           ) : state?.step === "failed" ? (
             <Alert variant="destructive">{describeError(state.error).body}</Alert>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             {state?.step === "done" ? (
               <Button onClick={() => window.location.reload()}>{t("settings:about.diagnostics.repair.reload")}</Button>
             ) : (

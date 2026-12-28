@@ -25,7 +25,7 @@ export function PluginUninstallDialog({ open, pluginName, busy, onClose, onConfi
     >
       <div className="space-y-4">
         <p className="font-sans text-sm leading-6 text-fg-muted">{t("settings.uninstallDialog.body")}</p>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
             {t("settings.uninstallDialog.cancel")}
           </Button>

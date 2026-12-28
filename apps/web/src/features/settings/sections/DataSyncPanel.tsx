@@ -150,7 +150,7 @@ export function DataSyncPanel() {
                 autoComplete="off"
                 spellCheck={false}
               />
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" size="sm" disabled={deleting} onClick={closeDeleteDialog}>
                   {t("dataSync.deleteAll.cancel")}
                 </Button>

@@ -58,7 +58,7 @@ export function ChatThinking({ text }: { text: string }) {
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={() => setExpanded((open) => !open)}
-        className="h-auto w-fit justify-start gap-1 p-0 text-left font-normal text-fg-subtle hover:bg-transparent hover:text-fg-muted active:bg-transparent"
+        className="h-auto w-fit justify-start gap-1 whitespace-normal p-0 text-left font-normal text-fg-subtle hover:bg-transparent hover:text-fg-muted active:bg-transparent"
       >
         <CaretRight
           size={12}

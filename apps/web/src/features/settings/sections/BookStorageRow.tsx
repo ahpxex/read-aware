@@ -134,7 +134,7 @@ export function BookStorageRowView({
       <Dialog open={givingUp} onClose={() => setGivingUp(false)} title={t("settings:dataSync.bookFiles.giveUpTitle")}>
         <div className="space-y-4">
           <p>{t("settings:dataSync.bookFiles.giveUpBody", { count: location.unreachableBooks })}</p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setGivingUp(false)}>
               {t("settings:dataSync.deleteAll.cancel")}
             </Button>

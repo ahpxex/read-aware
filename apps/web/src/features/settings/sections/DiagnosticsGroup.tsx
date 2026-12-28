@@ -102,7 +102,7 @@ export function DiagnosticsGroup() {
             <pre className="max-h-64 overflow-auto rounded-control border border-border bg-fill px-3 py-2 font-mono text-xs leading-5 text-fg-muted">
               {JSON.stringify(report.bundle, null, 2)}
             </pre>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" size="sm" disabled={report.step === "working"} onClick={close}>
                 {t("about.diagnostics.cancel")}
               </Button>

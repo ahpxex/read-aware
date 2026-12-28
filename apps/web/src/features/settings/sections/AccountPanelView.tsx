@@ -320,7 +320,7 @@ function AccountPanelBody({
             </div>
           )}
           <p>{t("dataSync.deleteAccount.localNote")}</p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" disabled={accountBusy} onClick={() => onDeleteAccountOpenChange(false)}>
               {t("dataSync.connected.cancel")}
             </Button>

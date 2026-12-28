@@ -3,7 +3,7 @@
  * is the trust boundary): who the plugin is, the trust warning, and every
  * declared permission spelled out, before any file lands or code runs.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAtomValue } from "jotai";
 import { Badge, Button, Caption, Dialog, InlineError } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
@@ -17,9 +17,18 @@ import { isValidPluginBookAccess, PluginBookAccessSelector } from "./PluginBookA
 export function PluginInstallConsentDialog() {
   const { t } = useTranslation("plugins");
   const request = useAtomValue(pluginInstallConsentAtom);
-  const [grant, setGrant] = useState<PluginBookAccess>({ mode: "all" });
+  const [grant, setGrant] = useState<PluginBookAccess>(request?.currentGrant ?? { mode: "all" });
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  // Every question starts from its own grant, in the render that first shows it. In an effect
+  // the reset could still be waiting when the reader made a choice, and would widen it again.
+  const [shownRequest, setShownRequest] = useState(request);
+  if (request !== shownRequest) {
+    setShownRequest(request);
+    setGrant(request?.currentGrant ?? { mode: "all" });
+    setBusy(false);
+    setInvalid(false);
+  }
   const manifest = request?.manifest;
   // Consent for a plugin already on this device replaces it: the dialog says it is an update.
   const installedVersion = request?.installedVersion;
@@ -45,12 +54,6 @@ export function PluginInstallConsentDialog() {
   const settingGrants = (["discover", "read", "write"] as const).flatMap((operation) =>
     (settingsAccess?.[operation] ?? []).map((path) => ({ operation, path })),
   );
-
-  useEffect(() => {
-    setGrant(request?.currentGrant ?? { mode: "all" });
-    setBusy(false);
-    setInvalid(false);
-  }, [request]);
 
   const valid = isValidPluginBookAccess(grant, books);
 

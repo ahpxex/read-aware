@@ -98,3 +98,35 @@ test("an update starts from the grant the plugin already holds", async () => {
 test("a narrowed grant stays visible and kept even where the question would not be asked", async () => {
   expect(await approve(["ui:themes"], { mode: "current" })).toEqual({ asked: true, grant: { mode: "current" } });
 });
+
+test("a choice made the moment the question appears is kept", async () => {
+  // Outside `act`, so that the click lands between the commit and its passive effects.
+  Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, writable: true, value: false });
+  const pressed = Promise.withResolvers<void>();
+  const observer = new dom.window.MutationObserver(() => {
+    const choice = [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (button) => button.textContent === "One specific book",
+    );
+    if (!choice) return;
+    observer.disconnect();
+    choice.click();
+    pressed.resolve();
+  });
+  observer.observe(dom.window.document.body, { childList: true, subtree: true });
+  let grant: PluginBookAccess | undefined;
+  getDefaultStore().set(pluginInstallConsentAtom, {
+    manifest: manifest(["library:read"]),
+    books,
+    currentGrant: { mode: "all" },
+    resolve: (_approved, next) => {
+      grant = next;
+    },
+  });
+  await pressed.promise;
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")]
+    .find((button) => button.textContent === "Install")!
+    .click();
+  expect(grant).toEqual({ mode: "book", bookId: "first" });
+  Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, writable: true, value: true });
+});

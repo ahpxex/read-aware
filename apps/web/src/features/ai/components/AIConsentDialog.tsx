@@ -36,7 +36,7 @@ export function AIConsentDialogView({ open, recipient, onAnswer }: AIConsentDial
   const service = recipient?.service ?? "";
   return (
     <Dialog open={open} onClose={() => onAnswer(false)} title={t("consent.title", { service })} bounded>
-      <div className="mt-2 min-h-0 flex-1 space-y-3 overflow-y-auto text-sm leading-relaxed text-fg">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm leading-relaxed text-fg">
         <p>{t("consent.what", { service })}</p>
         <p>{t(recipient?.viaReadAware ? "consent.viaReadAware" : "consent.direct")}</p>
         <p className="text-fg-muted">{t("consent.background")}</p>
@@ -50,7 +50,7 @@ export function AIConsentDialogView({ open, recipient, onAnswer }: AIConsentDial
           {t("consent.privacy")}
         </a>
       </div>
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button variant="outline" size="sm" onClick={() => onAnswer(false)}>
           {t("consent.decline")}
         </Button>

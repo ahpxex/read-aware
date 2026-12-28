@@ -268,7 +268,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
       className="max-h-full overflow-y-auto"
     >
       {current === "intro" ? (
-        <div className="mt-4 space-y-5">
+        <div className="space-y-5">
           <h3 className="font-serif text-lg leading-tight text-fg">{t("syncConnect.intro.heading")}</h3>
           <ul className="space-y-3">
             {(

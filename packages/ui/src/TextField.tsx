@@ -100,16 +100,17 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           </span>
         )}
         {trailingAction && (
-          <span className={cn("absolute", variant === "outlined" ? "right-1" : "right-0")}>{trailingAction}</span>
+          // Under a line alone, the button's icon ends where the line does.
+          <span className={cn("absolute", variant === "outlined" ? "right-1" : "-right-1.5")}>{trailingAction}</span>
         )}
       </div>
       {hasError && (
-        <p id={`${id}-error`} className="text-[11px] leading-tight text-danger">
+        <p id={`${id}-error`} className="text-[11px] leading-4 text-danger">
           {error}
         </p>
       )}
       {!hasError && helperText && (
-        <p id={`${id}-helper`} className="text-[11px] leading-tight text-fg-muted">
+        <p id={`${id}-helper`} className="text-[11px] leading-4 text-fg-muted">
           {helperText}
         </p>
       )}

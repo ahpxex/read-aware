@@ -38,7 +38,7 @@ export function FontList({ className, ...options }: FontListProps) {
   };
 
   const renderSectionHeader = (title: string) => (
-    <li className="px-2 pb-1 pt-4">
+    <li className="pb-1 pt-4">
       <Caption as="span" className="text-fg-subtle">
         {title}
       </Caption>
@@ -92,9 +92,7 @@ export function FontList({ className, ...options }: FontListProps) {
         {fonts.installedOptions.length > 0 && renderSectionHeader(t("font.installed"))}
         {fonts.installedOptions.map(renderFontRow)}
       </ItemList>
-      <div className="px-2">
-        <FontChoiceStatus fonts={fonts} />
-      </div>
+      <FontChoiceStatus fonts={fonts} />
       <UserFontRemoveDialog
         font={manager.pendingRemoval}
         busy={manager.removing}

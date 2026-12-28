@@ -195,7 +195,7 @@ export function ReaderCompletionScreenView({
         label={t("completion.backToBook")}
         size="sm"
         onClick={onDismiss}
-        className="absolute right-[calc(1rem+var(--ra-safe-right))] z-10 transition-[top] duration-250 ease-out"
+        className="absolute right-[calc(1rem+var(--ra-safe-right))] max-sm:right-[calc(1.625rem+var(--ra-safe-right))] z-10 transition-[top] duration-250 ease-out"
         style={{
           color: palette.muted,
           // The top bar is `fixed` and paints over this screen. Sitting under it
@@ -213,7 +213,7 @@ export function ReaderCompletionScreenView({
               variant="ghost"
               size="sm"
               onClick={onCloseReader}
-              className="-ml-3"
+              className="-ml-4"
               style={{ color: palette.muted }}
             >
               <ArrowLeft size={15} />
@@ -242,12 +242,12 @@ export function ReaderCompletionScreenView({
             })}
           </Caption>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3 max-sm:flex-col max-sm:flex-nowrap max-sm:items-start">
             <Button variant={finished ? "solid" : "outline"} onClick={onToggleFinished} style={finishedButtonStyle}>
               <CheckCircle size={17} weight={finished ? "fill" : "regular"} />
               {finished ? t("completion.markedFinished") : t("completion.markFinished")}
             </Button>
-            <Button variant="ghost" onClick={askForLookBack} style={{ color: palette.muted }}>
+            <Button variant="ghost" onClick={askForLookBack} className="max-sm:-ml-4" style={{ color: palette.muted }}>
               <Sparkle size={16} />
               {t("completion.lookBack")}
             </Button>

@@ -25,7 +25,7 @@ export function MarkdownLinkDialog({ isOpen, onClose, url }: { isOpen: boolean; 
         onClick={onClose}
         className="absolute right-3 top-3"
       />
-      <div className="mt-3 space-y-4">
+      <div className="space-y-4">
         <p>{t("chat.externalLink.description")}</p>
         <div
           dir="ltr"

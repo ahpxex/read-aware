@@ -39,7 +39,7 @@ export function AnnotationImportDialog({
     >
       {state.step === "choose" && (
         <>
-          <p className="mt-2">{t("marks.import.intro")}</p>
+          <p>{t("marks.import.intro")}</p>
           <Actions>
             <Button variant="ghost" onClick={onClose}>
               {t("marks.import.cancel")}
@@ -199,5 +199,5 @@ function Skips({ skipped }: { skipped: ImportSkips }) {
 }
 
 function Actions({ children }: { children: ReactNode }) {
-  return <div className="mt-6 flex justify-end gap-2">{children}</div>;
+  return <div className="mt-6 flex flex-wrap justify-end gap-2">{children}</div>;
 }

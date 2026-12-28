@@ -361,8 +361,11 @@ html[data-tauri="true"][data-os="ios"] #root {
  * live, so we get a custom thumb that holds a fixed --ra-scrollbar-size width,
  * has no track, and never expands on hover. (Verified in the desktop webview:
  * `scrollbar-width: auto` reserves the 3px custom bar; `thin` renders 0px and
- * reverts to the native overlay.) */
-*::-webkit-scrollbar {
+ * reverts to the native overlay.)
+ *
+ * Android keeps its own: a bar styled here takes room from the page there, so
+ * a page that scrolls would end its lines 3px before one that does not. */
+:where(html:not([data-os="android"]), html:not([data-os="android"]) *)::-webkit-scrollbar {
   width: var(--ra-scrollbar-size);
   height: var(--ra-scrollbar-size);
 }

@@ -118,7 +118,7 @@ export function PluginSettingsSectionPanel({
             label={t("settings.pinToRail")}
             aria-pressed={pin.pinned}
             onClick={pin.toggle}
-            className={cn(pin.pinned && "text-fg")}
+            className={cn("-mr-1.5", pin.pinned && "text-fg")}
             icon={<PushPin size={16} weight={pin.pinned ? "fill" : "regular"} aria-hidden="true" />}
           />
         </Tooltip>

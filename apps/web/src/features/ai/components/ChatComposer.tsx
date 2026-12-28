@@ -132,7 +132,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
         {/* Fully bare — no frame at rest or on focus. The textarea spans the full
               width so its overflow scrollbar sits at the outer right edge instead
               of wedged between the text and an inline button; the send button is
-              overlaid at the bottom-right, kept clear of the scrollbar. */}
+              overlaid at the bottom-right, kept clear of the scrollbar. On touch
+              the scrollbar takes no room, and the icon ends where the page does. */}
         <div className="relative">
           {/* oxlint-disable-next-line react/forbid-elements -- hidden native file picker for image attachments */}
           <input
@@ -188,14 +189,14 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
             icon={<ImageSquare size={16} />}
             disabled={disabled || isStreaming || imageInput.loading}
             onClick={() => fileRef.current?.click()}
-            className="absolute right-9 bottom-1 text-fg-muted pointer-coarse:right-12"
+            className="absolute right-9 bottom-1 text-fg-muted pointer-coarse:right-9.5"
           />
           {isStreaming ? (
             <IconButton
               label={t("chat.stopGenerating")}
               size="sm"
               onClick={onStop}
-              className="absolute bottom-1 right-1 rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg"
+              className="absolute bottom-1 right-1 pointer-coarse:-right-1.5 rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg"
               icon={<Stop size={15} weight="fill" aria-hidden="true" />}
             />
           ) : (
@@ -205,7 +206,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
               onClick={submit}
               disabled={!canSend}
               className={cn(
-                "absolute bottom-1 right-1 rounded-control transition-colors disabled:pointer-events-none",
+                "absolute bottom-1 right-1 pointer-coarse:-right-1.5 rounded-control transition-colors disabled:pointer-events-none",
                 canSend ? "text-fg hover:bg-fg/5" : "text-fg-subtle",
               )}
               icon={<ArrowUp size={15} weight="bold" aria-hidden="true" />}

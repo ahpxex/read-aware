@@ -40,6 +40,10 @@ type ItemListItemProps = {
 };
 
 /**
+ * A row's words and its hairline start and end where the rest of the page
+ * does; its fill and its button reach 8px past them on both sides, so a list
+ * needs that much padding around it.
+ *
  * Rows are separated by square hairlines. A highlighted row (hovered or
  * selected) shows a rounded fill instead, so the hairlines touching it step
  * aside rather than cut across its corners.
@@ -77,7 +81,8 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
 ) {
   const content = (
     <>
-      {icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center text-fg-muted">{icon}</span>}
+      {/* An icon starts where the titles of the rows without one do. */}
+      {icon && <span className="flex h-7 w-5 shrink-0 items-center text-fg-muted">{icon}</span>}
       <span className={cn("min-w-0 flex-1", wrapAccessories && "max-w-full basis-auto")}>
         <Body as="span" className="block truncate text-sm text-fg">
           {title}
@@ -108,17 +113,15 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       aria-current={selected || undefined}
       onClick={onClick}
       className={cn(
-        "flex w-full min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg disabled:opacity-40",
-        actions ? "flex-1 pr-3" : "pr-2",
+        "-ml-2 flex min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg disabled:opacity-40",
+        actions ? "flex-1 pr-3" : "w-[calc(100%+1rem)] pr-2",
         wrap,
       )}
     >
       {content}
     </button>
   ) : (
-    <div className={cn("flex w-full min-w-0 items-center gap-3 py-2.5 pl-2", actions ? "flex-1 pr-3" : "pr-2", wrap)}>
-      {content}
-    </div>
+    <div className={cn("flex w-full min-w-0 items-center gap-3 py-2.5", actions && "flex-1 pr-3", wrap)}>{content}</div>
   );
 
   // The fill belongs to the whole row, so hovering a trailing control still
@@ -133,7 +136,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       className={cn(
         highlight &&
           cn(
-            "relative isolate transition-colors before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-control before:transition-colors",
+            "relative isolate transition-colors before:pointer-events-none before:absolute before:inset-y-0 before:-inset-x-2 before:-z-10 before:rounded-control before:transition-colors",
             selected ? "before:bg-fill" : "hover:before:bg-fg/5",
           ),
         actions && "flex items-center",
@@ -142,7 +145,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
     >
       {row}
       {actions && (
-        <Stack direction="horizontal" gap="sm" align="center" className="shrink-0 pr-2">
+        <Stack direction="horizontal" gap="sm" align="center" className="shrink-0">
           {actions}
         </Stack>
       )}

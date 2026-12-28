@@ -343,7 +343,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           <Select
             ariaLabel={label}
             variant="outlined"
-            className="w-56 max-w-full"
+            className="w-max min-w-56 max-w-full"
             options={field.options.map((option) => ({
               value: option.value,
               label: contributionText(option.label),

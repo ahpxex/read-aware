@@ -283,7 +283,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
       <Button
         size="sm"
         variant="ghost"
-        className="order-last justify-self-end sm:order-none"
+        className="order-last -mr-4 justify-self-end sm:order-none"
         onClick={() => resetSurfaceLayout(surface)}
       >
         {t("menus.reset")}
@@ -325,7 +325,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
           aria-label={zoneName(surface, "overflow")}
           {...dropTarget("overflow", null)}
           className={cn(
-            "ml-auto mr-2 w-56 rounded-surface border bg-[var(--ra-main-surface-color)] p-1 sm:col-span-2 sm:mr-12",
+            "ml-auto mr-2 w-max min-w-56 max-w-[calc(100%-0.5rem)] rounded-surface border bg-[var(--ra-main-surface-color)] p-1 sm:col-span-2 sm:mr-12",
             layout.overflow.length === 0
               ? "border-dashed border-border"
               : "border-border shadow-[0_4px_16px_-6px_rgba(28,25,23,0.15)]",

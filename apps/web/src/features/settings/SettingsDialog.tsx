@@ -444,7 +444,8 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
               label={t("dialog.close")}
               size="sm"
               onClick={onClose}
-              className="shrink-0"
+              // The icon, not the button around it, ends where the page does.
+              className="mr-1.5 shrink-0"
               icon={<X size={16} weight="regular" aria-hidden="true" />}
             />
           </div>

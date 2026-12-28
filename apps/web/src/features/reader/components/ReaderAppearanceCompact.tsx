@@ -65,7 +65,6 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
           value={prefs.fontFamily}
           fontWeight={prefs.fontWeight}
           onChange={(fontFamily) => updatePrefs({ ...prefs, fontFamily })}
-          className="-mx-2"
         />
       </Subpage>
     );
@@ -109,6 +108,8 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
       <div className="flex flex-col gap-4 px-4 pb-4">
         {!fixedLayout && (
           <Stepper
+            // Its letters end where the swatches under them do, not its wider buttons.
+            className="-mr-4 -ml-4.5"
             label={t("fontSize")}
             valueText={
               customSize ? t("fontSizeValue", { value: customValues.fontSizePx }) : (sizes[sizeIndex]?.label ?? "")
@@ -147,7 +148,7 @@ export function ReaderAppearanceCompact({ bookId, fixedLayout = false }: ReaderA
         )}
       </div>
 
-      <ItemList className="border-t border-border/60 px-2">
+      <ItemList className="border-t border-border/60 px-4">
         <ItemList.Item
           title={t("readingMode")}
           disclosure="none"

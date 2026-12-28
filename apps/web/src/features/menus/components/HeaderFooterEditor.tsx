@@ -76,7 +76,7 @@ export function HeaderFooterEditor() {
       data-hf-item={item}
       role="listitem"
       className={cn(
-        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-xs text-fg pointer-coarse:py-2",
+        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-xs text-fg pointer-coarse:py-2.5",
         "[touch-action:none]",
         draggingItem === item && "opacity-40",
         disabled && "cursor-default",
@@ -178,6 +178,8 @@ export function HeaderFooterEditor() {
           <Button
             size="sm"
             variant="ghost"
+            // The words end where the page does.
+            className="-mr-4"
             disabled={disabled}
             onClick={() => setSettings({ ...settings, slots: { ...defaultSlots } })}
           >

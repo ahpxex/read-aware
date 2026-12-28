@@ -145,12 +145,12 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       className="max-h-full overflow-y-auto"
     >
       {step.name === "probing" ? (
-        <div className="mt-6 flex min-h-24 items-center justify-center gap-2 text-fg-muted">
+        <div className="flex min-h-24 items-center justify-center gap-2 text-fg-muted">
           <Spinner size="sm" />
           <Caption>{t("dataSync.transport.checking")}</Caption>
         </div>
       ) : step.name === "unreachable" ? (
-        <div className="mt-4 space-y-4">
+        <div className="space-y-4">
           <p className="text-caption leading-relaxed text-danger">{step.message}</p>
           <Caption className="text-fg-muted">{t("dataSync.transport.settingsHint")}</Caption>
           <div className="flex justify-end">
@@ -174,7 +174,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
           </div>
         </div>
       ) : step.name === "passphrase" ? (
-        <div className="mt-4 space-y-4">
+        <div className="space-y-4">
           <p className="text-caption leading-relaxed text-fg-muted">
             {step.hasKeys ? t("dataSync.transport.existingRemote") : t("dataSync.transport.freshRemote")}
           </p>

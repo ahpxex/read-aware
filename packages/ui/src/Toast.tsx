@@ -49,7 +49,8 @@ const titleClasses = {
 } as const;
 
 /**
- * Transient notices, stacked in the top-right corner: auto-dismissed after a
+ * Transient notices, stacked in the top-right corner (across the top of a
+ * phone, at its margins): auto-dismissed after a
  * few seconds and always manually dismissable. For one-shot events (import
  * results, background failures) that should never park permanently in the
  * page flow — persistent state belongs to Alert.
@@ -135,7 +136,7 @@ export function ToastProvider({
       {createPortal(
         <div
           aria-live="polite"
-          className="pointer-events-none fixed right-[calc(1rem+var(--ra-safe-right,0px))] top-[calc(1rem+var(--ra-safe-top,0px))] z-[80] flex w-80 max-w-[calc(100vw-2rem-var(--ra-safe-left,0px)-var(--ra-safe-right,0px))] flex-col gap-2"
+          className="pointer-events-none fixed right-[calc(1rem+var(--ra-safe-right,0px))] top-[calc(1rem+var(--ra-safe-top,0px))] z-[80] flex flex-col gap-2 max-sm:left-[calc(1rem+var(--ra-safe-left,0px))] sm:w-80"
         >
           {toasts.map((entry) => (
             <div

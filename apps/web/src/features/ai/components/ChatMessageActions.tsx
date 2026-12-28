@@ -55,7 +55,8 @@ export function ChatMessageActions({
         "flex items-center gap-0.5 pointer-coarse:gap-4 pointer-coarse:py-1",
         !persistent &&
           "opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100 pointer-coarse:opacity-100",
-        align === "end" && "justify-end",
+        // The icons, not the unseen boxes around them, end where the words do.
+        align === "end" ? "-mr-1.25 justify-end" : "-ml-1.25",
       )}
     >
       {text && (

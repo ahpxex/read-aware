@@ -151,7 +151,7 @@ export function Dialog({
         }}
       >
         {title && (
-          <DialogTitle id={titleId} className={cn(bounded && "shrink-0")}>
+          <DialogTitle id={titleId} className={cn("mb-3", bounded && "shrink-0")}>
             {title}
           </DialogTitle>
         )}

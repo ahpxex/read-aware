@@ -74,17 +74,16 @@ export function AddToCollectionDialog({
 
         {collections.length > 0 && (
           // Bleeds to the dialog's sides so the scrollbar sits at its border;
-          // the rows keep the one-step outdent that lines their text up with
-          // the field above.
+          // the rows reach out of it so that their text lines up with the field above.
           <ScrollArea className={cn("max-h-60", surfaceBleedClassName)}>
-            <div className="-mx-1 flex flex-col">
+            <div className="-mx-2 flex flex-col">
               {collections.map((collection) => (
                 // oxlint-disable-next-line react/forbid-elements -- collection picker list row
                 <button
                   key={collection.id}
                   type="button"
                   onClick={() => assign(collection.id)}
-                  className="truncate rounded-control px-2 py-2 text-left font-sans text-sm text-fg transition-colors hover:bg-fg/5"
+                  className="truncate rounded-control px-2 py-2 pointer-coarse:py-3 text-left font-sans text-sm text-fg transition-colors hover:bg-fg/5"
                 >
                   {collection.name}
                 </button>
@@ -93,12 +92,12 @@ export function AddToCollectionDialog({
           </ScrollArea>
         )}
 
-        <div className="-mx-1 border-t border-border pt-2">
+        <div className="border-t border-border pt-2">
           {/* oxlint-disable-next-line react/forbid-elements -- picker's trailing list row (remove from collection), aligned with the rows above */}
           <button
             type="button"
             onClick={() => assign(null)}
-            className="flex w-full items-center gap-2 rounded-control px-2 py-2 text-left font-sans text-sm text-fg-muted transition-colors hover:bg-fg/5 hover:text-fg"
+            className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-control px-2 py-2 pointer-coarse:py-3 text-left font-sans text-sm text-fg-muted transition-colors hover:bg-fg/5 hover:text-fg"
           >
             <Prohibit size={15} weight="regular" aria-hidden="true" />
             {t("collectionDialog.removeFromCollection")}

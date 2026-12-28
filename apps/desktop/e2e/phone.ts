@@ -301,6 +301,8 @@ export function phoneSuite(
         [title, app.getByText("Gladly."), app.getByRole("textbox", { name: "Message" })].map(textStart),
       );
       assert(Math.max(...edges) - Math.min(...edges)).toBeLessThanOrEqual(1);
+      // It was opened to be read; the caret, and the keyboard over half the page, wait for a new one.
+      await expect(app.getByRole("textbox", { name: "Message" })).not.toBeFocused();
 
       await title.click();
       await list.getByRole("combobox", { name: "Search conversations" }).fill("fowler");

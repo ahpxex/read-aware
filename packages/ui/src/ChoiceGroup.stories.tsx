@@ -109,7 +109,7 @@ export const Row: Story = {
     const canvas = within(canvasElement);
     for (const { label, options } of SETTINGS) {
       const group = canvas.getByRole("group", { name: label });
-      const last = edges(within(group).getByRole("button", { name: options.at(-1)!.label }));
+      const last = edges(within(group).getByRole("button", { name: options[options.length - 1]!.label }));
       const title = edges(canvas.getByText(label));
       await expect(Math.abs(last.right - edges(group).right)).toBeLessThan(1);
       await expect(Math.abs((last.top + last.bottom) / 2 - (title.top + title.bottom) / 2)).toBeLessThan(1);

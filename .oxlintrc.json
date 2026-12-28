@@ -20,6 +20,8 @@
     "eslint/no-unsafe-finally": "error",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
+    // A button without a type submits the form it is in.
+    "react/button-has-type": "error",
 
     // Destructuring a key away (`{ origin: _, ...event }`) is how this codebase
     // omits fields; the rest sibling is the used value.

@@ -28,7 +28,7 @@ test("the reader owns selection until feedback, even when its last-choice picker
   let state!: ReturnType<typeof useReaderModeSelection>;
   function Harness({ show }: { show: boolean }) {
     state = useReaderModeSelection("picker-book", mode.snapshot());
-    return show ? <button>Provider</button> : null;
+    return show ? <button type="button">Provider</button> : null;
   }
   let release: (() => void) | undefined;
   try {

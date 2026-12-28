@@ -275,6 +275,7 @@ export function DropdownMenu({
           >
             {items.map((item, i) => (
               <button
+                type="button"
                 key={item.label}
                 ref={(el) => {
                   itemRefs.current[i] = el;

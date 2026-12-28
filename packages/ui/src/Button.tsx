@@ -46,5 +46,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant = "solid", size = "md", className, type = "button", ...props },
   ref,
 ) {
+  // oxlint-disable-next-line react/button-has-type -- the caller's type, "button" unless it says otherwise
   return <button ref={ref} type={type} className={buttonClassName({ variant, size, className })} {...props} />;
 });

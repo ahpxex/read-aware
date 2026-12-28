@@ -55,7 +55,7 @@ if (process.env.AI_TEST_FLOW_CASE === "1") {
         flushes++;
       });
       return (
-        <button ref={ref} onClick={() => void flow.handleTest()}>
+        <button type="button" ref={ref} onClick={() => void flow.handleTest()}>
           Test
         </button>
       );

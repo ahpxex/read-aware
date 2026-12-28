@@ -117,7 +117,9 @@ if (process.env.BACKUP_HOOK_CASE === "1") {
       flow = useBackupActions();
       return (
         <>
-          <button onClick={() => void flow.run("export")}>Export</button>
+          <button type="button" onClick={() => void flow.run("export")}>
+            Export
+          </button>
           <BackupExportDialog flow={flow.exportDialog} />
           <BackupImportDialog flow={flow.importDialog} />
         </>

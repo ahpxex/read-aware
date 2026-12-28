@@ -51,6 +51,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   return (
     <button
       ref={ref}
+      // oxlint-disable-next-line react/button-has-type -- the caller's type, "button" unless it says otherwise
       type={type}
       aria-label={label}
       className={cn(iconButtonClassName({ size, tone }), className)}

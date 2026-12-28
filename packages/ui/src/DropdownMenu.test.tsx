@@ -187,3 +187,23 @@ test("an item's trigger can carry a tooltip, a drag source and a ref, and keeps 
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(menuItem("Move right")).toBeDefined();
 });
+
+test("choosing from a menu inside a form does not submit the form", async () => {
+  // The shelf's batch edit was saved and closed by its fields' own menus.
+  const chosen: string[] = [];
+  let submitted = 0;
+  await dom.render(
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submitted += 1;
+      }}
+    >
+      <DropdownMenu trigger={<span>Actions</span>} items={[{ label: "Clear", onClick: () => chosen.push("Clear") }]} />
+    </form>,
+  );
+  await dom.user.click(dom.screen.getByRole("button", { name: "Actions" }));
+  await dom.user.click(menuItem("Clear"));
+  expect(chosen).toEqual(["Clear"]);
+  expect(submitted).toBe(0);
+});

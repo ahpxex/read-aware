@@ -284,7 +284,7 @@ export function PaletteGroup({ label, children }: { label: string; children: Rea
         className={
           anchored
             ? "px-2.5 pt-1 pb-1 text-eyebrow font-medium text-fg-subtle"
-            : "px-4 pt-2 pb-1 text-xs lowercase text-fg-subtle"
+            : "px-4 pt-2 pb-1 text-xs text-fg-subtle"
         }
       >
         {label}

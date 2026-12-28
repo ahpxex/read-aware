@@ -1776,6 +1776,7 @@ export function FoliateReaderView({
       if (noteEditor.isOpen) finishNoteCard();
       else if (selectionRef.current) clearSelection();
       else if (activeAnnotation) setActiveAnnotation(null);
+      else if (textUnitMenu.anchor) textUnitMenu.close();
       else if (textUnitModeEngineActive) onExitTextUnitMode?.();
     }
     // Vertical keys map to forward/back directly, a zoomed fixed-layout page
@@ -1837,9 +1838,13 @@ export function FoliateReaderView({
         hitValue: hit[0],
         restingCfi: textUnitNavigator.current?.cfiRange,
         modeActive: textUnitModeEngineActive,
+        marked: [highlightsRef, notesRef, askedRef].some((marks) =>
+          marks.current.some((mark) => mark.cfiRange === hit[0]),
+        ),
       });
       cancelPendingShellOpen();
-      if (tap === "unit-menu") {
+      if (tap === "annotation") textUnitMenu.close();
+      else {
         // Touch has one sentence menu — the hold menu — opened by tap or hold alike.
         if (hasCoarsePointer()) toggleHoldMenuAt(doc, event.clientX, event.clientY);
         else toggleUnitMenuAt(doc, event.clientX, event.clientY);

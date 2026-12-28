@@ -623,8 +623,9 @@ describe("custom typography settings", () => {
     expect(setting(snapshot.settings, "reading.custom.fontSize").value).toBe(22);
     // Writing a custom value is not a mode switch.
     expect(setting(snapshot.settings, "reading.typographyMode").value).toBe("preset");
-    // The rest of the object was seeded from the live presets, not dropped.
-    expect(setting(snapshot.settings, "reading.custom.pageMargins").value).toBe(14);
+    // The rest of the object was seeded from the live presets, not dropped: a
+    // spread in the app's opening window has only its least margin.
+    expect(setting(snapshot.settings, "reading.custom.pageMargins").value).toBe(3);
   });
 
   test("custom paths validate their range and snap to the step", async () => {
@@ -634,7 +635,7 @@ describe("custom typography settings", () => {
     );
     await expect(
       port.updateSettings([{ path: "reading.custom.pageMargins", value: -1, target: global }]),
-    ).rejects.toThrow("reading.custom.pageMargins must be between 0 and 25");
+    ).rejects.toThrow("reading.custom.pageMargins must be between 0 and 40");
     await port.updateSettings([{ path: "reading.custom.lineHeight", value: 1.234, target: global }]);
     const snapshot = await port.getSettings();
     expect(setting(snapshot.settings, "reading.custom.lineHeight").value).toBe(1.25);

@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { copiedTexts } from "./clipboard";
 import { FaultProxy, type ProxyLane } from "./fault-proxy";
 import { LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
@@ -286,6 +287,64 @@ describe("a recovery kit stands in for a forgotten passphrase", () => {
     await connectAccount(second, "existing", { recoveryKey });
     await expect(coverOf(second, BOOKS.refactoring.title)).toBeVisible({ timeout: 30_000 });
     // The book's file comes down and opens: the key unlocked the account's data.
+    await openBook(second, BOOKS.refactoring.title);
+    await backToShelf(second);
+  });
+
+  test("the Account page shows the key when asked, copies it, and saves the kit again", async () => {
+    const settings = await accountPage(first);
+    await expect(settings.getByText(/^Saved on /)).toBeVisible();
+    await expect(settings.getByText(recoveryKey)).toHaveCount(0);
+    await settings.getByRole("button", { name: "Show", exact: true }).click();
+    await expect(settings.getByText(recoveryKey)).toBeVisible();
+    await settings.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect(first.getByRole("status").filter({ hasText: "Recovery key copied." })).toBeVisible();
+    assert(await copiedTexts(first)).toEqual([recoveryKey]);
+    await expect(settings.getByText(/^Recovery key copied on /)).toBeVisible();
+    await settings.getByRole("button", { name: "Hide", exact: true }).click();
+    await expect(settings.getByText(recoveryKey)).toHaveCount(0);
+
+    const again = join(files, "again.txt");
+    await first.standIns.queue("dialog.save", again);
+    await settings.getByRole("button", { name: "Save again…" }).click();
+    await expect(settings.getByText(/^Saved on /)).toBeVisible();
+    assert(readFileSync(again, "utf8")).toContain(`Recovery key: ${recoveryKey}\n`);
+    await closeSettings(first);
+  });
+
+  test("signing out can be thought better of", async () => {
+    const settings = await accountPage(first);
+    await settings.getByRole("button", { name: "Sign out", exact: true }).click();
+    const confirm = first.getByRole("dialog", { name: "Sign out on this device?" });
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(settings.getByText("Signed in on this device")).toBeVisible();
+    await closeSettings(first);
+  });
+
+  test("a deleted account is gone from the relay and from every device, whose library stays", async () => {
+    const settings = await accountPage(first);
+    const ask = settings.getByRole("button", { name: "Delete account…" });
+    const confirm = first.getByRole("dialog", { name: "Delete this account?" });
+    await ask.click();
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(settings.getByText(EMAIL, { exact: true })).toBeVisible();
+
+    await ask.click();
+    await confirm.getByRole("button", { name: "Delete account", exact: true }).click();
+    await expect(
+      first.getByRole("status").filter({ hasText: "Your account and its synced data were deleted." }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(settings.getByRole("button", { name: "Connect account" })).toBeVisible();
+    await closeSettings(first);
+    await expect(coverOf(first, BOOKS.refactoring.title)).toBeVisible();
+    assert(await relay.account(EMAIL)).toBeUndefined();
+
+    // The other device is told that its account is no more.
+    const signedOut = await accountPage(second);
+    await expect(signedOut.getByRole("button", { name: "Sign in again" })).toBeVisible({ timeout: 60_000 });
+    await closeSettings(second);
     await openBook(second, BOOKS.refactoring.title);
     await backToShelf(second);
   });

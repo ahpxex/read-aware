@@ -167,11 +167,15 @@ export class LocalRelay {
     return files;
   }
 
-  /**
-   * The bytes the relay charges `email`'s account for stored files — its
-   * ledger in D1, read through wrangler as the operator would.
-   */
+  /** The bytes the relay charges `email`'s account for stored files. */
   async blobBytesUsed(email: string): Promise<number> {
+    const row = await this.account(email);
+    if (!row) throw new Error(`the relay has no account for ${email}`);
+    return row.used;
+  }
+
+  /** `email`'s line in the relay's ledger in D1, read through wrangler as the operator would; none without an account. */
+  async account(email: string): Promise<{ used: number } | undefined> {
     const child = Bun.spawn(
       [
         WRANGLER,
@@ -193,9 +197,7 @@ export class LocalRelay {
     ]);
     if (code !== 0) throw new Error(`reading the relay's ledger failed (${code}):\n${(stdout + stderr).slice(-4_000)}`);
     const [result] = JSON.parse(stdout) as Array<{ results: Array<{ used: number }> }>;
-    const row = result?.results[0];
-    if (!row) throw new Error(`the relay has no account for ${email}`);
-    return row.used;
+    return result?.results[0];
   }
 
   /** Stops the Worker and removes its state, unless it was started on a directory of the caller's. */

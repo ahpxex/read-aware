@@ -24,6 +24,7 @@ import {
   goToChapter3,
   openBook,
   openDetails,
+  openSettings,
   clickWords,
 } from "./ui";
 
@@ -252,5 +253,43 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
       await expect(coverOf(app, later)).toBeVisible();
       await expect(coverOf(app, earlier)).toHaveCount(0);
     }
+  });
+
+  test("the Account page leads to the plugin that syncs, and there the device stops syncing", async () => {
+    let settings = await openSettings(first, "Account");
+    await expect(settings.getByText("Syncing through WebDAV")).toBeVisible();
+    await settings.getByRole("button", { name: "Open plugin settings" }).click();
+    await expect(settings.getByRole("heading", { name: "WebDAV Sync", level: 1 })).toBeVisible();
+
+    const confirm = first.getByRole("dialog", { name: "Disconnect sync?" });
+    await settings.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(settings.getByRole("button", { name: "Sync now" })).toBeVisible();
+    await settings.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await confirm.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await expect(settings.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
+    await expect(settings.getByRole("button", { name: "Sync now" })).toHaveCount(0);
+    await closeSettings(first);
+
+    settings = await openSettings(first, "Account");
+    await expect(settings.getByRole("button", { name: "Connect account" })).toBeVisible();
+    await closeSettings(first);
+    await expect(first.getByRole("button", { name: /^Refactoring, as renamed afterwards cover$/ })).toBeVisible();
+  });
+
+  test("with the plugin turned off, the device disconnects on the Account page", async () => {
+    let settings = await openSettings(second, "Plugins");
+    await settings.getByRole("switch", { name: "Enable WebDAV Sync" }).click();
+    await expect(settings.getByRole("switch", { name: "Enable WebDAV Sync" })).not.toBeChecked();
+    await closeSettings(second);
+
+    settings = await openSettings(second, "Account");
+    await expect(settings.getByText("Syncing through a plugin")).toBeVisible();
+    await settings.getByRole("button", { name: "Disconnect", exact: true }).click();
+    const confirm = second.getByRole("dialog", { name: "Disconnect sync?" });
+    await confirm.getByRole("button", { name: "Disconnect", exact: true }).click();
+    await expect(settings.getByRole("button", { name: "Connect account" })).toBeVisible();
+    await closeSettings(second);
   });
 });

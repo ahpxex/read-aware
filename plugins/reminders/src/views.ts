@@ -1,7 +1,8 @@
 /**
- * Settings → Reminders, as host-rendered views: the reminders (a list whose
- * rows open a detail with an on/off switch, Edit and Delete), what this
- * device missed, its reading notifications, and how it notifies and rings.
+ * Settings → Reminders, as host-rendered views: what stands in the way of
+ * notifications on this device, what it missed, the reminders (a list whose
+ * rows open a detail with an on/off switch, Edit and Delete) with whether they
+ * ring here, and its reading notifications.
  *
  * Every write the reader makes here records the reader's act (`as:
  * "reader"`), so a reminder set on this page shows as theirs, not the
@@ -92,7 +93,7 @@ export function createReminderViews(ctx: PluginContext) {
    * Asks for the permission to notify the first time it matters (saving a
    * reminder, turning a notification on), never on opening the page; the host
    * asks only while the OS still can. What was saved stays saved either way,
-   * and "This device" shows the answer.
+   * and the page shows the answer.
    */
   const askToNotify = async () => {
     try {
@@ -271,14 +272,19 @@ export function createReminderViews(ctx: PluginContext) {
     if (!reminder) return { kind: "blocks", title: t("title"), blocks: [{ kind: "text", text: t("reminderGone") }] };
     const book = await bookTitle(reminder.bookId);
     const rows = [
-      { label: t("scheduleRow"), value: scheduleSummary(reminder.schedule, scheduleWords(), ctx.locale) },
+      {
+        label: t("scheduleRow"),
+        value: [scheduleSummary(reminder.schedule, scheduleWords(), ctx.locale), reminder.alarm ? t("alarm") : null]
+          .filter(Boolean)
+          .join(t("separator")),
+      },
       ...(reminder.schedule.kind === "weekly" && reminder.enabled && reminder.nextAt
         ? [{ label: t("nextRow"), value: momentLabel(reminder.nextAt, ctx.locale) }]
         : []),
       ...(book ? [{ label: t("bookRow"), value: book }] : []),
       ...(reminder.note ? [{ label: t("fieldNote"), value: reminder.note }] : []),
     ];
-    const tags = [reminder.alarm ? t("alarm") : null, setBy(reminder)].filter((tag): tag is string => !!tag);
+    const author = setBy(reminder);
     return {
       kind: "detail",
       title: reminder.title,
@@ -301,24 +307,7 @@ export function createReminderViews(ctx: PluginContext) {
           },
         },
         { kind: "keyValue", layout: "inline", rows },
-        ...(tags.length ? [{ kind: "tags" as const, values: tags }] : []),
-        { kind: "divider" },
-        {
-          kind: "actions",
-          align: "start",
-          actions: [
-            {
-              id: "delete",
-              label: t("deleteReminder"),
-              icon: "trash",
-              variant: "danger",
-              run: async () => {
-                await commands.remove(reminder.id, asReader);
-                return { view: await root(), navigation: "reset", toast: t("reminderDeleted") };
-              },
-            },
-          ],
-        },
+        ...(author ? [{ kind: "text" as const, variant: "caption" as const, text: author }] : []),
       ],
       actions: [
         {
@@ -330,6 +319,16 @@ export function createReminderViews(ctx: PluginContext) {
             const current = await reminders.queries.get(reminder.id);
             if (!current) return { toast: t("reminderGone") };
             return { view: editor(current) };
+          },
+        },
+        {
+          id: "delete",
+          label: t("deleteReminder"),
+          icon: "trash",
+          variant: "danger",
+          run: async () => {
+            await commands.remove(reminder.id, asReader);
+            return { view: await root(), navigation: "reset", toast: t("reminderDeleted") };
           },
         },
       ],
@@ -379,7 +378,9 @@ export function createReminderViews(ctx: PluginContext) {
   /** The reminders, or why the store could not give them; read once per page. */
   type ListRead = { list: Reminder[] } | { error: unknown };
 
-  const remindersSection = async (read: ListRead): Promise<PluginBlock> => {
+  type Section = Extract<PluginBlock, { kind: "section" }>;
+
+  const remindersSection = async (read: ListRead): Promise<Section> => {
     if ("error" in read) {
       await warn("reminders.list-failed");
       return { kind: "section", title: t("listTitle"), blocks: [{ kind: "error", code: errorCode(read.error) }] };
@@ -417,11 +418,7 @@ export function createReminderViews(ctx: PluginContext) {
       title: t("listTitle"),
       description: full ? t("full", { max: REMINDERS_MAX }) : undefined,
       actions: [create],
-      blocks: [
-        list.length === 0
-          ? { kind: "text", text: `${t("emptyTitle")}. ${t("emptyDescription")}`, tone: "muted" }
-          : { kind: "list", items },
-      ],
+      blocks: [list.length === 0 ? { kind: "text", text: t("emptyList"), tone: "muted" } : { kind: "list", items }],
     };
   };
 
@@ -439,11 +436,11 @@ export function createReminderViews(ctx: PluginContext) {
 
   const readingSection = (device: DeviceSettings): PluginBlock => {
     const shown = { field: "reading", equals: "true" };
-    const toggle = (id: DeviceSetting, label: StringKey, description: StringKey, extra = {}): PluginFormField => ({
+    const toggle = (id: DeviceSetting, label: StringKey, description?: StringKey, extra = {}): PluginFormField => ({
       id,
       kind: "toggle",
       label: t(label),
-      description: t(description),
+      description: description && t(description),
       value: device[id] as boolean,
       ...extra,
     });
@@ -456,7 +453,7 @@ export function createReminderViews(ctx: PluginContext) {
           kind: "form",
           submitMode: "change",
           fields: [
-            toggle("reading", "readingEnabledTitle", "readingEnabledDescription"),
+            toggle("reading", "readingEnabledTitle"),
             toggle("daily", "readingDailyTitle", "readingDailyDescription", { visibleWhen: shown }),
             toggle("weekly", "readingWeeklyTitle", "readingWeeklyDescription", { visibleWhen: shown }),
             toggle("idle", "readingIdleTitle", "readingIdleDescription", { visibleWhen: shown }),
@@ -464,7 +461,6 @@ export function createReminderViews(ctx: PluginContext) {
               id: "time",
               kind: "time",
               label: t("readingTimeTitle"),
-              helperText: t("readingTimeDescription"),
               value: device.time,
               minuteStep: 5,
               visibleWhen: shown,
@@ -479,22 +475,41 @@ export function createReminderViews(ctx: PluginContext) {
     };
   };
 
-  const deviceSection = (
+  /** Why something does not reach this device, with the way to change it while the OS still asks. */
+  const notice = (text: StringKey, allow?: PluginAction): PluginBlock => ({
+    kind: "group",
+    gap: "tight",
+    blocks: [
+      { kind: "text", text: t(text) },
+      ...(allow ? [{ kind: "actions" as const, align: "start" as const, actions: [allow] }] : []),
+    ],
+  });
+
+  /** First on the page, since nothing on it works without: the permission to notify, once something here would. */
+  const notificationNotice = (device: DeviceSettings, permission: Permission): PluginBlock[] => {
+    const notifies = device.receive || (device.reading && (device.daily || device.weekly || device.idle));
+    if (!notifies) return [];
+    if (permission === "denied") return [notice("permissionDenied")];
+    if (permission !== "prompt") return [];
+    return [
+      notice("permissionPrompt", {
+        id: "allow-notifications",
+        label: t("permissionAllow"),
+        variant: "outline",
+        run: async () => {
+          await delivery.requestPermission();
+          return null;
+        },
+      }),
+    ];
+  };
+
+  /** Whether the reminders above ring here, and, once one would ring as an alarm, whether it may. */
+  const ringingBlocks = (
     device: DeviceSettings,
-    permission: Permission,
     alarmPermission: AlarmPermission,
     hasAlarms: boolean,
-  ): PluginBlock => {
-    // Either kind of notification needs the permission to notify.
-    const notifies = device.receive || (device.reading && (device.daily || device.weekly || device.idle));
-    const notice = (title: StringKey, text: StringKey, allow?: PluginAction): PluginBlock => ({
-      kind: "group",
-      gap: "tight",
-      blocks: [
-        { kind: "heading", text: t(title), caption: t(text) },
-        ...(allow ? [{ kind: "actions" as const, align: "start" as const, actions: [allow] }] : []),
-      ],
-    });
+  ): PluginBlock[] => {
     const blocks: PluginBlock[] = [
       {
         kind: "form",
@@ -514,23 +529,9 @@ export function createReminderViews(ctx: PluginContext) {
         },
       },
     ];
-    if (notifies && permission === "prompt")
-      blocks.push(
-        notice("permissionTitle", "permissionPrompt", {
-          id: "allow-notifications",
-          label: t("permissionAllow"),
-          variant: "outline",
-          run: async () => {
-            await delivery.requestPermission();
-            return null;
-          },
-        }),
-      );
-    if (notifies && permission === "denied") blocks.push(notice("permissionTitle", "permissionDenied"));
-    // The alarm permission matters only once a reminder would ring as one.
     if (device.receive && hasAlarms && alarmPermission === "prompt")
       blocks.push(
-        notice("alarmsTitle", "alarmsPrompt", {
+        notice("alarmsPrompt", {
           id: "allow-alarms",
           label: t("alarmsAllow"),
           variant: "outline",
@@ -540,14 +541,13 @@ export function createReminderViews(ctx: PluginContext) {
           },
         }),
       );
-    if (device.receive && hasAlarms && alarmPermission === "denied") blocks.push(notice("alarmsTitle", "alarmsDenied"));
-    return { kind: "section", title: t("deviceTitle"), blocks };
+    if (device.receive && hasAlarms && alarmPermission === "denied") blocks.push(notice("alarmsDenied"));
+    return blocks;
   };
 
   /**
    * This device's part: its settings and what the OS allows. Any of them
-   * unreadable puts one error in place of the device sections; the
-   * reminders above stay usable.
+   * unreadable puts one error in their place; the reminders stay usable.
    */
   const readDeviceState = async () => {
     const [device, permission, alarmPermission] = await Promise.all([
@@ -587,14 +587,21 @@ export function createReminderViews(ctx: PluginContext) {
       kind: "detail",
       title: t("title"),
       content: [
+        ...("error" in deviceState ? [] : notificationNotice(deviceState.device, deviceState.permission)),
         ...missed,
-        reminderBlock,
-        ...("error" in deviceState
-          ? [{ kind: "error" as const, code: deviceState.error }]
-          : [
-              readingSection(deviceState.device),
-              deviceSection(deviceState.device, deviceState.permission, deviceState.alarmPermission, hasAlarms),
-            ]),
+        "error" in deviceState
+          ? reminderBlock
+          : {
+              ...reminderBlock,
+              gap: "relaxed" as const,
+              blocks: [
+                ...reminderBlock.blocks,
+                ...ringingBlocks(deviceState.device, deviceState.alarmPermission, hasAlarms),
+              ],
+            },
+        "error" in deviceState
+          ? { kind: "error" as const, code: deviceState.error }
+          : readingSection(deviceState.device),
       ],
     };
   };

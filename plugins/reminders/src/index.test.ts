@@ -317,7 +317,7 @@ test("the page lists each reminder with its schedule, state, book and who set it
   const items = list(section(await f.root(), "Your reminders")).items;
   expect(items.map((item) => item.title)).toEqual(["Read before bed", "Finish chapter", "Feed digest"]);
   expect(items[0]!.subtitle).toStartWith("Mon, Wed at 9:00 PM · next ");
-  expect(items[1]!.subtitle).toBe("Mon, Wed at 9:00 PM · off · alarm · for Middlemarch · set by the assistant");
+  expect(items[1]!.subtitle).toBe("Mon, Wed at 9:00 PM · off · alarm · for Middlemarch · set by the Agent");
   expect(items[1]!.icon).toBe("alarm");
   expect(items[2]!.subtitle).toEndWith("set by a plugin");
 });
@@ -327,7 +327,7 @@ test("with no reminders the page explains itself, and New reminder heads the sec
   await plugin.activate(f.ctx);
   const root = await f.root();
   const reminders = section(root, "Your reminders");
-  expect(texts(root)).toContain("No reminders yet. Set a time to read, or ask the assistant to remind you.");
+  expect(texts(root)).toContain("No reminders yet. Set a time to read, or ask the Agent to remind you.");
   expect(reminders.actions?.map((entry) => entry.id)).toEqual(["new"]);
   expect(reminders.actions?.[0]?.disabled).toBe(false);
 });
@@ -482,14 +482,14 @@ test("what this device missed is listed above the reminders and can be cleared",
   expect(() => section(after, "Missed on this device")).toThrow();
 });
 
-// ─── This device ──────────────────────────────────────────────────────────────
+// ─── What reaches this device ──────────────────────────────────────────────────────────────
 
 test("turning ringing on writes the device setting and asks to notify while the OS still can", async () => {
   const f = fixture();
   f.settings[DEVICE_SETTINGS.receive] = false;
   f.state.permission = "prompt";
   await plugin.activate(f.ctx);
-  const device = section(await f.root(), "This device");
+  const device = section(await f.root(), "Your reminders");
   await form(device, "receive").onSubmit({ receive: true });
   expect(f.settingWrites).toEqual([[{ path: "general.receiveReminders", value: true }]]);
   expect(f.requests).toEqual(["notify"]);
@@ -502,10 +502,12 @@ test("the permission rows appear only when something here would notify or ring",
   f.state.permission = "prompt";
   f.state.alarmPermission = "prompt";
   await plugin.activate(f.ctx);
-  let device = section(await f.root(), "This device");
-  expect(texts(await f.root())).toContain("ReadAware has not asked to show notifications on this device yet.");
-  await action(device, "allow-notifications").run();
-  await action(device, "allow-alarms").run();
+  const page = await f.root();
+  expect(texts(page)).toContain(
+    "Reminders and reading notifications reach you only once ReadAware may show notifications on this device.",
+  );
+  await action(page, "allow-notifications").run();
+  await action(section(page, "Your reminders"), "allow-alarms").run();
   expect(f.requests).toEqual(["notify", "alarm"]);
 
   f.state.permission = "denied";
@@ -519,9 +521,9 @@ test("the permission rows appear only when something here would notify or ring",
   );
 
   f.settings[DEVICE_SETTINGS.receive] = false;
-  device = section(await f.root(), "This device");
-  expect(texts(await f.root()).some((text) => text.includes("off in system settings"))).toBe(false);
-  expect(() => action(device, "allow-alarms")).toThrow();
+  const silent = await f.root();
+  expect(texts(silent).some((text) => text.includes("off in system settings"))).toBe(false);
+  expect(() => action(silent, "allow-alarms")).toThrow();
 });
 
 test("reading notifications write only what changed, and the kinds and time hide while they are off", async () => {
@@ -548,7 +550,8 @@ test("a failed settings read shows an error in place of the device sections whil
   const root = await f.root();
   expect(allBlocks(root).some((block) => block.kind === "error" && block.code === "settings/denied")).toBe(true);
   expect(list(section(root, "Your reminders")).items).toHaveLength(1);
-  expect(() => section(root, "This device")).toThrow();
+  expect(() => form(root, "receive")).toThrow();
+  expect(() => section(root, "Reading notifications")).toThrow();
 });
 
 test("a notification permission the device cannot read shows an error in place of the device sections while reminders stay usable", async () => {
@@ -560,7 +563,8 @@ test("a notification permission the device cannot read shows an error in place o
     allBlocks(root).some((block) => block.kind === "error" && block.code === "reminders/permission-unavailable"),
   ).toBe(true);
   expect(list(section(root, "Your reminders")).items).toHaveLength(1);
-  expect(() => section(root, "This device")).toThrow();
+  expect(() => form(root, "receive")).toThrow();
+  expect(() => section(root, "Reading notifications")).toThrow();
 });
 
 test("the page reads the reminders once each time it is built", async () => {
@@ -570,7 +574,7 @@ test("the page reads the reminders once each time it is built", async () => {
   const root = await f.root();
   expect(f.state.listReads).toBe(1);
   // The one read still decides whether the alarm permission matters here.
-  expect(() => action(section(root, "This device"), "allow-alarms")).not.toThrow();
+  expect(() => action(section(root, "Your reminders"), "allow-alarms")).not.toThrow();
 });
 
 test("the page republishes after reminder, delivery and settings changes, and stops once disposed", async () => {

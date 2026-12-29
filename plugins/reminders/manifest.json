@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "schemaVersion": 1,
   "minAppVersion": "0.7.1",
-  "description": "Reminders you set, or ask the assistant for, ring as notifications or alarms on each of your devices, and reading notifications sum up your day and week. Turn this plugin off and this device stops ringing; your reminders stay.",
+  "description": "Reminds you to read when you said you would, and sums up your day and week. The Agent can set reminders too. They ring on each of your devices; turning this off silences this one, and your reminders stay.",
   "author": "ReadAware",
   "main": "main.js",
   "permissions": [
@@ -54,43 +54,43 @@
   "translations": {
     "zh-Hans": {
       "name": "提醒",
-      "description": "你设置的提醒，或让助手帮你设的提醒，会在你的每台设备上以通知或闹钟响起；阅读通知会总结你一天和一周的阅读。关闭这个插件后，这台设备不再响铃，提醒本身仍会保留。"
+      "description": "到了你定的时间，提醒你读书；也会告诉你一天、一周读了多少。提醒也可以让伴读来设。每台设备都会响，关闭后这台不再响，提醒仍会保留。"
     },
     "zh-Hant": {
       "name": "提醒",
-      "description": "你設定的提醒，或請助理幫你設的提醒，會在你的每台裝置上以通知或鬧鐘響起；閱讀通知會總結你一天和一週的閱讀。關閉這個外掛程式後，這台裝置不再響鈴，提醒本身仍會保留。"
+      "description": "到了你訂的時間，提醒你讀書；也會告訴你一天、一週讀了多少。提醒也可以請伴讀來設。每台裝置都會響，關閉後這台不再響，提醒仍會保留。"
     },
     "ja": {
       "name": "リマインダー",
-      "description": "自分で設定したリマインダーやアシスタントに頼んだリマインダーが、各デバイスで通知やアラームとして鳴ります。読書通知は一日と一週間の読書をまとめます。このプラグインをオフにするとこのデバイスでは鳴らなくなりますが、リマインダー自体は残ります。"
+      "description": "決めた時間に読書をお知らせし、一日と一週間の読書をまとめます。リマインダーはエージェントにも頼めます。すべてのデバイスで鳴り、オフにするとこのデバイスだけ鳴らなくなります。リマインダーは残ります。"
     },
     "ru": {
       "name": "Напоминания",
-      "description": "Напоминания, которые вы ставите сами или просите поставить ассистента, приходят уведомлениями или будильником на каждое ваше устройство, а уведомления о чтении подводят итоги дня и недели. Если выключить плагин, это устройство перестанет их подавать; сами напоминания сохранятся."
+      "description": "Напоминает о чтении в назначенное время и подводит итоги дня и недели. Напоминание может поставить и агент. Они звучат на всех ваших устройствах; если выключить плагин, замолчит только это, а напоминания сохранятся."
     },
     "fr": {
       "name": "Rappels",
-      "description": "Les rappels que vous créez, ou demandez à l’assistant, sonnent en notification ou en alarme sur chacun de vos appareils, et les notifications de lecture résument votre journée et votre semaine. Désactivez ce module et cet appareil ne sonne plus ; vos rappels sont conservés."
+      "description": "Vous rappelle de lire à l’heure choisie et résume votre journée et votre semaine. L’agent peut aussi créer des rappels. Ils sonnent sur tous vos appareils ; désactivée, l’extension fait taire celui-ci, et vos rappels restent."
     },
     "de": {
       "name": "Erinnerungen",
-      "description": "Erinnerungen, die du selbst stellst oder vom Assistenten stellen lässt, klingeln als Mitteilung oder Wecker auf jedem deiner Geräte, und Lese-Mitteilungen fassen deinen Tag und deine Woche zusammen. Schaltest du dieses Plugin aus, klingelt dieses Gerät nicht mehr; deine Erinnerungen bleiben erhalten."
+      "description": "Erinnert dich zur gewählten Zeit ans Lesen und fasst Tag und Woche zusammen. Auch der Agent kann Erinnerungen stellen. Sie klingeln auf allen deinen Geräten; ausgeschaltet bleibt dieses Gerät still, die Erinnerungen bleiben."
     },
     "es": {
       "name": "Recordatorios",
-      "description": "Los recordatorios que creas, o que le pides al asistente, suenan como notificación o alarma en cada uno de tus dispositivos, y las notificaciones de lectura resumen tu día y tu semana. Si desactivas este complemento, este dispositivo deja de sonar; tus recordatorios se conservan."
+      "description": "Te recuerda leer a la hora que elijas y resume tu día y tu semana. El agente también puede crear recordatorios. Suenan en todos tus dispositivos; si lo desactivas, este deja de sonar y tus recordatorios se conservan."
     },
     "ko": {
       "name": "알림",
-      "description": "직접 설정하거나 어시스턴트에게 부탁한 알림이 각 기기에서 알림 메시지나 알람으로 울리고, 독서 알림 메시지가 하루와 한 주의 독서를 정리해 줘요. 이 플러그인을 끄면 이 기기에서는 더 이상 울리지 않지만, 만들어 둔 알림은 그대로 남아요."
+      "description": "정해 둔 시간에 책 읽을 때를 알려 주고, 하루와 한 주의 독서를 정리해 줘요. 에이전트에게 알림을 부탁할 수도 있어요. 모든 기기에서 울리며, 끄면 이 기기만 조용해지고 알림은 그대로 남아요."
     },
     "pt-BR": {
       "name": "Lembretes",
-      "description": "Os lembretes que você cria, ou pede ao assistente, tocam como notificação ou alarme em cada um dos seus dispositivos, e as notificações de leitura resumem seu dia e sua semana. Se você desativar este plugin, este dispositivo para de tocar; seus lembretes continuam salvos."
+      "description": "Lembra você de ler na hora marcada e resume seu dia e sua semana. O Agente também pode criar lembretes. Eles tocam em todos os seus dispositivos; ao desativar, só este para de tocar, e os lembretes continuam salvos."
     },
     "it": {
       "name": "Promemoria",
-      "description": "I promemoria che imposti, o che chiedi all’assistente, suonano come notifiche o sveglie su ciascuno dei tuoi dispositivi, e le notifiche di lettura riassumono la tua giornata e la tua settimana. Se disattivi questo plugin, questo dispositivo smette di suonare; i tuoi promemoria restano."
+      "description": "Ti ricorda di leggere all’ora che hai scelto e riassume la giornata e la settimana. Anche l’Agente può impostare promemoria. Suonano su tutti i tuoi dispositivi; se lo disattivi, tace solo questo e i promemoria restano."
     }
   }
 }

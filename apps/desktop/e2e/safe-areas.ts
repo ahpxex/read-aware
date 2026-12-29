@@ -112,8 +112,19 @@ function coveredBySystem(app: DeviceApp, safe: Insets): Promise<string[]> {
       for (let at: Element | null = element; at; at = at.parentElement) {
         const style = getComputedStyle(at);
         opacity *= Number(style.opacity);
-        if (clipped && at !== element && at !== document.body && style.overflow !== "visible") {
-          rect = overlap(rect, at.getBoundingClientRect());
+        if (
+          clipped &&
+          at !== element &&
+          at !== document.body &&
+          style.overflow !== "visible" &&
+          style.display !== "inline"
+        ) {
+          // Within its borders, where a box cuts off what it holds.
+          const edge = at.getBoundingClientRect();
+          rect = overlap(
+            rect,
+            new DOMRect(edge.left + at.clientLeft, edge.top + at.clientTop, at.clientWidth, at.clientHeight),
+          );
         }
         // A fixed box is laid out from the window: what scrolls around it does not clip it.
         if (style.position === "fixed") clipped = false;

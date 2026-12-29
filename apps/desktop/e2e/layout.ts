@@ -359,9 +359,12 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
           surface.contains(element) && !element.closest("[role=listbox], [role=menu], [role=toolbar], nav, svg"),
       )
       .filter(({ element }) => {
-        // Words in a box of their own keep its margin, not the page's.
-        for (let box: Element | null = element; box && box !== surface; box = box.parentElement)
-          if (isBox(getComputedStyle(box))) return false;
+        // Words in a box of their own keep its margin, not the page's, and words
+        // in a table wider than the page stand where it is scrolled to.
+        for (let box: Element | null = element; box && box !== surface; box = box.parentElement) {
+          const own = getComputedStyle(box);
+          if (isBox(own) || (scrolls(own, "overflowX") && box.scrollWidth > box.clientWidth + 1)) return false;
+        }
         return true;
       })
       .flatMap(({ element, text, letters }) => letters.slice(0, 1).map((line) => ({ element, text, line })))

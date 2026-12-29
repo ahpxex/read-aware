@@ -46,3 +46,11 @@ test("a call that fails under a lease does not keep it from ending", async () =>
   await lease.end();
   expect(lease.ended).toBe(true);
 });
+
+test("the bytes a call returns are handed on without being listed", async () => {
+  const bytes = new Uint8Array(4);
+  // The one thing that tells whether the members were looked at.
+  Object.defineProperty(bytes, "looked", { enumerable: true, get: () => () => {} });
+  const store = new ConnectionLease().guard({ readPart: async () => bytes });
+  expect(await store.readPart()).toBe(bytes);
+});

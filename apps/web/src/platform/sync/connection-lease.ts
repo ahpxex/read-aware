@@ -20,10 +20,13 @@ export class SyncConnectionEndedError extends AppError {
   }
 }
 
+/** Bytes are ruled out first: listing the members of a file's part makes a value
+ *  of every byte, and froze the app for seconds per part. */
 const holdsCalls = (value: unknown): value is object =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
+  !ArrayBuffer.isView(value) &&
   Object.values(value).some((member) => typeof member === "function");
 
 export class ConnectionLease {

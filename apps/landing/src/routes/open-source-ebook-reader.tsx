@@ -24,7 +24,7 @@ export const Route = createFileRoute("/open-source-ebook-reader")({
       <p>
         A library is one of the more intimate datasets a person has: what you read, what you underline, what you ask
         about a difficult passage at 1&nbsp;a.m. An app that watches you read should be one you can watch back.
-        ReadAware's source is public on{" "}
+        ReadAware’s source is public on{" "}
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
           GitHub
         </a>{" "}
@@ -156,7 +156,7 @@ const FAQS: TopicFaq[] = [
       "No. ReadAware reads DRM-free files and tells you clearly when a file is DRM-protected instead of failing halfway. Books you own without DRM — EPUB, MOBI, AZW3, FB2, PDF, and comic archives — open directly.",
   },
   {
-    question: "Can I sync without using ReadAware's servers?",
+    question: "Can I sync without using ReadAware’s servers?",
     answer:
       "Yes. Install the WebDAV Sync plugin from the built-in marketplace to sync your end-to-end encrypted library through Nextcloud, Jianguoyun, or any standard WebDAV server — free and with no ReadAware account required.",
   },

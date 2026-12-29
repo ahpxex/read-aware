@@ -92,7 +92,7 @@ export const Route = createFileRoute("/koodo-reader-alternative")({
       <h2>End-to-end encrypted WebDAV sync — genuinely free</h2>
       <p>
         If you already keep your files on Nextcloud, Jianguoyun, or another WebDAV host, install the{" "}
-        <strong>WebDAV Sync</strong> plugin from ReadAware's marketplace. Your books, highlights, notes, reading
+        <strong>WebDAV Sync</strong> plugin from ReadAware’s marketplace. Your books, highlights, notes, reading
         progress, and AI memory are encrypted on your device with your passphrase before upload — the WebDAV server only
         stores ciphertext, and you do not need a ReadAware account or subscription. Prefer managed sync? Free ReadAware
         accounts also sync notes and progress through the encrypted relay with no practical limit, plus 50 MB of book

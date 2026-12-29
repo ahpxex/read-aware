@@ -24,7 +24,7 @@ export const Route = createFileRoute("/calibre-alternative")({
         Import single books or a whole folder. ReadAware reads the metadata already inside each file — title, authors
         and their sort name, series and number, publisher, publication date, language, identifiers such as the ISBN, and
         the description — including the series and author-sort fields Calibre writes into the EPUBs it saves. Edit any
-        field and your value wins; reset it and the file's value comes back.
+        field and your value wins; reset it and the file’s value comes back.
       </p>
       <ul>
         <li>
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/calibre-alternative")({
           rating for all of them in one step.
         </li>
         <li>
-          <strong>Collections and sorting.</strong> Group the shelf into collections; sort by author's sort name, title,
+          <strong>Collections and sorting.</strong> Group the shelf into collections; sort by author’s sort name, title,
           date added, or progress.
         </li>
         <li>
@@ -104,7 +104,7 @@ export const Route = createFileRoute("/calibre-alternative")({
         Calibre’s power users learn its search language and save virtual libraries. In ReadAware you can ask the
         assistant: “which unread books did I rate four stars or more?”, “tag everything by Camus as existentialism”,
         “put the books from my Sci-fi folder in a collection”. It filters the shelf by text, tag, rating, reading
-        status, format, and collection, edits metadata and tags with you, and can search inside a book's text. The
+        status, format, and collection, edits metadata and tags with you, and can search inside a book’s text. The
         assistant runs on an API key you bring or on a paid plan; without it, the library and reader work completely.
       </p>
 
@@ -129,7 +129,7 @@ export const Route = createFileRoute("/calibre-alternative")({
       <h2>Bring your Calibre library</h2>
       <p>
         The <strong>Calibre Import</strong> plugin built into the desktop app moves a Calibre library in one pass.
-        Choose your Calibre library folder; the plugin reads Calibre's own database (<code>metadata.db</code>) directly,
+        Choose your Calibre library folder; the plugin reads Calibre’s own database (<code>metadata.db</code>) directly,
         so Calibre does not need to be installed or running, and nothing in the folder is changed. For every book it
         brings:
       </p>
@@ -143,7 +143,7 @@ export const Route = createFileRoute("/calibre-alternative")({
         <li>the cover you set in Calibre</li>
       </ul>
       <p>
-        Run it again later and only books that are new in Calibre are imported. Calibre's custom columns, its own
+        Run it again later and only books that are new in Calibre are imported. Calibre’s custom columns, its own
         annotations, and virtual libraries or saved searches are not carried over.
       </p>
 

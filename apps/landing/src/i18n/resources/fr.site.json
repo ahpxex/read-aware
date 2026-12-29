@@ -4,13 +4,13 @@
     "blog": "Blog",
     "download": "Télécharger",
     "allPosts": "← Tous les articles",
-    "tagline": "Local d'abord. À vous.",
+    "tagline": "Local d’abord. À vous.",
     "more": "Plus",
     "language": "Langue",
     "pricing": "Tarifs",
     "changelog": "Journal des modifications",
     "changelogTitle": "Journal des modifications",
-    "changelogLead": "Ce qui a changé dans chaque version, écrit pour celles et ceux qui utilisent l'application. Les notes complètes et les téléchargements de chaque version sont sur GitHub.",
+    "changelogLead": "Ce qui a changé dans chaque version, écrit pour celles et ceux qui utilisent l’application. Les notes complètes et les téléchargements de chaque version sont sur GitHub.",
     "changelogNew": "Nouveau",
     "changelogImproved": "Amélioré",
     "changelogFixed": "Corrigé",
@@ -30,13 +30,13 @@
     "startTitle": "Démarrer",
     "pluginsTitle": "Extensions",
     "labels": {
-      "overview": "Vue d'ensemble",
+      "overview": "Vue d’ensemble",
       "install": "Téléchargement et installation",
       "gettingStarted": "Démarrage rapide",
-      "pluginsOverview": "Système d'extensions",
+      "pluginsOverview": "Système d’extensions",
       "pluginsDevelop": "Créer une extension",
       "pluginsCapabilities": "Capacités et autorisations",
-      "pluginsApi": "Référence de l'API Extension",
+      "pluginsApi": "Référence de l’API Extension",
       "pluginsPublishing": "Publier une extension"
     }
   },
@@ -48,28 +48,28 @@
     ],
     "heroLead": "Un Calibre moderne, un lecteur d’ebooks élégant et un assistant IA extensible, doté de mémoire.",
     "shelfAlt": "ReadAware sur un ordinateur, un iPad et un téléphone Android : une bibliothèque de classiques, « La Cigale et la Fourmi » avec la gravure de Gustave Doré, et « Chanson d’automne » de Verlaine. Des personnages des gravures de 1894 d’Orgueil et Préjugés les entourent.",
-    "shelfCaption": "Une seule bibliothèque, sur tous vos appareils. Les personnages sont de Hugh Thomson, tirés d'Orgueil et Préjugés, édition de 1894.",
+    "shelfCaption": "Une seule bibliothèque, sur tous vos appareils. Les personnages sont de Hugh Thomson, tirés d’Orgueil et Préjugés, édition de 1894.",
     "readerTitle": "Un endroit calme pour tout lire",
-    "readerBody": "Importez un EPUB, un PDF, un MOBI ou une BD et commencez à lire. Rien n'est converti ni envoyé en ligne. Pour mieux vous concentrer, lisez phrase par phrase : celle que vous lisez reste nette, le reste de la page s'estompe, et la lecture à voix haute peut suivre.",
+    "readerBody": "Importez un EPUB, un PDF, un MOBI ou une BD et commencez à lire. Rien n’est converti ni envoyé en ligne. Pour mieux vous concentrer, lisez phrase par phrase : celle que vous lisez reste nette, le reste de la page s’estompe, et la lecture à voix haute peut suivre.",
     "readerAlt": "Une page de Du côté de chez Swann dans le lecteur ReadAware, une phrase en focus pendant que le reste de la page s’efface ; à côté, Elizabeth Bennet lit ses lettres dans une gravure de 1894.",
     "readerCaption": "Lire Proust une phrase à la fois.",
-    "memoryTitle": "Interrogez un livre, ou toute l'étagère",
-    "memoryBody": "Posez une question sur le passage que vous avez sous les yeux ou sur toute votre bibliothèque. Si une phrase surlignée trois livres plus tôt ou une question de la semaine dernière éclaire la réponse, l'assistant s'en sert. Cette mémoire est conservée sur votre appareil.",
-    "contextAlt": "L'assistant ReadAware qui examine la bibliothèque et les lectures récentes du lecteur, et nomme le fil qui les traverse.",
-    "contextCaption": "La question : qu'ont en commun les livres que j'ai gardés ?",
+    "memoryTitle": "Interrogez un livre, ou toute l’étagère",
+    "memoryBody": "Posez une question sur le passage que vous avez sous les yeux ou sur toute votre bibliothèque. Si une phrase surlignée trois livres plus tôt ou une question de la semaine dernière éclaire la réponse, l’assistant s’en sert. Cette mémoire est conservée sur votre appareil.",
+    "contextAlt": "L’assistant ReadAware qui examine la bibliothèque et les lectures récentes du lecteur, et nomme le fil qui les traverse.",
+    "contextCaption": "La question : qu’ont en commun les livres que j’ai gardés ?",
     "pluginTitle": "Les plugins lui apprennent du nouveau",
-    "pluginBody": "Le catalogue intégré propose des voix de lecture, des dictionnaires, des thèmes et des flux qui se lisent comme des livres. Un plugin peut aussi donner un nouvel outil à l'assistant, qui sait s'en servir dès l'installation.",
-    "pluginAlt": "Le panneau de plugins de ReadAware, avec l'import Calibre, un dictionnaire et des thèmes installés ; à côté, une femme d'une gravure de 1894 pèse le pour et le contre sur une balance.",
-    "pluginCaption": "Voix, dictionnaires, thèmes, flux et nouveaux outils pour l'assistant.",
+    "pluginBody": "Le catalogue intégré propose des voix de lecture, des dictionnaires, des thèmes et des flux qui se lisent comme des livres. Un plugin peut aussi donner un nouvel outil à l’assistant, qui sait s’en servir dès l’installation.",
+    "pluginAlt": "Le panneau de plugins de ReadAware, avec l’import Calibre, un dictionnaire et des thèmes installés ; à côté, une femme d’une gravure de 1894 pèse le pour et le contre sur une balance.",
+    "pluginCaption": "Voix, dictionnaires, thèmes, flux et nouveaux outils pour l’assistant.",
     "syncTitle": "Votre lecture vous suit",
-    "syncBody": "Activez la synchronisation : livres, surlignages, notes, position de lecture et mémoire se retrouvent sur chacun de vos appareils. Tout est chiffré avant de quitter l'appareil ; le serveur ne contient que des données chiffrées. Utilisez le service de ReadAware, avec 50 Mo de livres sur un compte gratuit, ou votre propre serveur WebDAV, sans aucun compte ReadAware.",
+    "syncBody": "Activez la synchronisation : livres, surlignages, notes, position de lecture et mémoire se retrouvent sur chacun de vos appareils. Tout est chiffré avant de quitter l’appareil ; le serveur ne contient que des données chiffrées. Utilisez le service de ReadAware, avec 50 Mo de livres sur un compte gratuit, ou votre propre serveur WebDAV, sans aucun compte ReadAware.",
     "syncAlt": "Un iPad et un iPhone ouverts à la même page de Madame Bovary, la même phrase surlignée sur les deux ; entre eux galope le courrier des gravures de 1894.",
     "syncCaption": "La même page et le même surlignage, d’un appareil à l’autre.",
     "inShortTitle": "Bon à savoir",
     "notes": [
       {
         "title": "Les formats pris en charge",
-        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, et les BD en CBZ, CBR, CB7 et CBT. Vos fichiers d'origine restent tels quels."
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML, et les BD en CBZ, CBR, CB7 et CBT. Vos fichiers d’origine restent tels quels."
       },
       {
         "title": "Venir avec ses livres et ses notes",
@@ -77,34 +77,34 @@
       },
       {
         "title": "Où sont vos données",
-        "body": "Livres, notes et mémoire sont conservés sur votre appareil, et le code est public sous AGPL-3.0. Quand vous utilisez l'IA, le texte utile est envoyé au service d'IA que vous avez choisi."
+        "body": "Livres, notes et mémoire sont conservés sur votre appareil, et le code est public sous AGPL-3.0. Quand vous utilisez l’IA, le texte utile est envoyé au service d’IA que vous avez choisi."
       },
       {
         "title": "Ce que ça coûte",
-        "body": "Lire, surligner et prendre des notes est gratuit. Pour l'IA, utilisez votre propre clé API et payez directement le fournisseur, ou abonnez-vous à une formule ReadAware. Les formules payantes peuvent aussi augmenter l'espace de synchronisation."
+        "body": "Lire, surligner et prendre des notes est gratuit. Pour l’IA, utilisez votre propre clé API et payez directement le fournisseur, ou abonnez-vous à une formule ReadAware. Les formules payantes peuvent aussi augmenter l’espace de synchronisation."
       }
     ],
     "freeLine": "Gratuit et open source.",
     "freeLineWithTag": "Gratuit et open source. {{tag}}.",
     "download": {
       "title": "Obtenir ReadAware",
-      "intro": "Le téléchargement est gratuit, et aucun compte n'est nécessaire pour commencer à lire.",
+      "intro": "Le téléchargement est gratuit, et aucun compte n’est nécessaire pour commencer à lire.",
       "yourPlatform": "— votre plateforme",
       "comingSoon": "Bientôt disponible",
       "download": "Télécharger",
       "choosePlatform": "Choisissez une plateforme",
-      "signingNote": "L'application macOS est signée et notariée. L'application Windows n'est pas encore signée : SmartScreen peut afficher un avertissement. Téléchargez uniquement depuis cette page ou la publication officielle sur GitHub.",
+      "signingNote": "L’application macOS est signée et notariée. L’application Windows n’est pas encore signée : SmartScreen peut afficher un avertissement. Téléchargez uniquement depuis cette page ou la publication officielle sur GitHub.",
       "latest": " La dernière version est {{tag}}.",
       "downloadFor": "Télécharger pour {{name}}",
       "links": {
         "macosArm": "Télécharger le .dmg (Apple Silicon)",
         "macosIntel": ".dmg pour Intel",
-        "windowsInstaller": "Télécharger l'installateur",
+        "windowsInstaller": "Télécharger l’installateur",
         "windowsPortable": ".zip portable",
-        "linuxAppImage": "Télécharger l'.AppImage",
+        "linuxAppImage": "Télécharger l’.AppImage",
         "linuxDeb": ".deb",
         "linuxRpm": ".rpm",
-        "androidApk": "Télécharger l'.apk",
+        "androidApk": "Télécharger l’.apk",
         "iosTestFlight": "Rejoindre la bêta TestFlight"
       }
     }
@@ -117,19 +117,19 @@
     "perMonth": "/mois",
     "recommended": "Recommandée",
     "ctaFree": "Télécharger",
-    "ctaPaid": "S'abonner",
+    "ctaPaid": "S’abonner",
     "ctaPaidBusy": "Ouverture du paiement…",
-    "purchaseSuccess": "Paiement reçu — votre offre est active. Connectez-vous à l'application avec l'e-mail utilisé lors du paiement.",
+    "purchaseSuccess": "Paiement reçu — votre offre est active. Connectez-vous à l’application avec l’e-mail utilisé lors du paiement.",
     "checkoutFailed": "Impossible de démarrer le paiement. Réessayez ou écrivez-nous.",
     "paidNote": "Des questions sur la facturation ?",
     "paidNoteLink": "Écrivez-nous",
     "finePrintTitle": "Les petites lignes, en clair",
     "finePrint": [
-      "Crédits IA : 1 crédit = 0,001 $ d'usage du modèle au tarif public. Une question typique coûte 2 à 4 crédits ; 5 000 crédits représentent environ mille conversations. Remise à zéro chaque mois.",
-      "Aucun abonnement IA ReadAware n'est requis pour utiliser votre propre clé, quel que soit le plan. Le fournisseur du modèle peut facturer les appels API.",
-      "Les données synchronisées sont chiffrées de bout en bout. Le serveur ne stocke qu'un chiffrement illisible ; la phrase secrète ne quitte jamais vos appareils. Si vous préférez l'auto-hébergement, le plugin WebDAV Sync synchronise gratuitement la même bibliothèque chiffrée via votre propre serveur WebDAV (Nextcloud, etc.), sans compte ReadAware.",
-      "Les requêtes de l'IA intégrée transitent par notre relais vers le fournisseur du modèle en TLS et ne sont jamais journalisées ni stockées — seuls les décomptes de tokens sont mesurés. Si ce compromis ne vous convient pas, utilisez votre propre clé.",
-      "Synchroniser progression, surlignages, notes et mémoire n'a pas de limite pratique, quelle que soit la formule. Des plafonds d'usage raisonnable ne servent qu'à empêcher les abus : en Free, 2,5 millions de modifications synchronisées et 1 Go pour les éléments volumineux comme les longues conversations avec l'IA et les points de reprise de synchronisation — bien au-delà d'une lecture courante. Le stockage indiqué pour une formule concerne les fichiers de livres.",
+      "Crédits IA : 1 crédit = 0,001 $ d’usage du modèle au tarif public. Une question typique coûte 2 à 4 crédits ; 5 000 crédits représentent environ mille conversations. Remise à zéro chaque mois.",
+      "Aucun abonnement IA ReadAware n’est requis pour utiliser votre propre clé, quel que soit le plan. Le fournisseur du modèle peut facturer les appels API.",
+      "Les données synchronisées sont chiffrées de bout en bout. Le serveur ne stocke qu’un chiffrement illisible ; la phrase secrète ne quitte jamais vos appareils. Si vous préférez l’auto-hébergement, le plugin WebDAV Sync synchronise gratuitement la même bibliothèque chiffrée via votre propre serveur WebDAV (Nextcloud, etc.), sans compte ReadAware.",
+      "Les requêtes de l’IA intégrée transitent par notre relais vers le fournisseur du modèle en TLS et ne sont jamais journalisées ni stockées — seuls les décomptes de tokens sont mesurés. Si ce compromis ne vous convient pas, utilisez votre propre clé.",
+      "Synchroniser progression, surlignages, notes et mémoire n’a pas de limite pratique, quelle que soit la formule. Des plafonds d’usage raisonnable ne servent qu’à empêcher les abus : en Free, 2,5 millions de modifications synchronisées et 1 Go pour les éléments volumineux comme les longues conversations avec l’IA et les points de reprise de synchronisation — bien au-delà d’une lecture courante. Le stockage indiqué pour une formule concerne les fichiers de livres.",
       "Rétrograder ne supprime jamais rien. Un compte au-dessus du quota continue de lire et de télécharger ses données ; seuls les nouveaux envois sont suspendus."
     ],
     "plans": [
@@ -137,7 +137,7 @@
         "id": "free",
         "name": "Gratuite",
         "price": "0 $",
-        "tagline": "Toute l'application de lecture, sans compte.",
+        "tagline": "Toute l’application de lecture, sans compte.",
         "features": [
           "Toutes les fonctions de lecture — EPUB, PDF, MOBI et plus",
           "Dialogue et mémoire IA avec votre propre clé API",
@@ -150,7 +150,7 @@
         "id": "sync",
         "name": "Sync",
         "price": "5 $",
-        "tagline": "Votre bibliothèque sur chaque appareil. La clé d'IA est la vôtre.",
+        "tagline": "Votre bibliothèque sur chaque appareil. La clé d’IA est la vôtre.",
         "features": [
           "10 Go de fichiers de livres chiffrés de bout en bout",
           "Bibliothèque, annotations, progression, mémoire",
@@ -162,7 +162,7 @@
         "id": "pro",
         "name": "Pro",
         "price": "20 $",
-        "tagline": "La synchronisation plus l'IA intégrée — rien à configurer.",
+        "tagline": "La synchronisation plus l’IA intégrée — rien à configurer.",
         "highlight": true,
         "features": [
           "Tout ce que contient Sync",
@@ -214,12 +214,12 @@
         "letter": {
           "greeting": "Joyeux Noël !",
           "opening": [
-            "Merci d'avoir lu avec ReadAware cette année. C'était au départ une petite liseuse, et si ReadAware est ce qu'il est aujourd'hui, c'est que vous avez été nombreux à continuer de l'utiliser et à nous écrire ce qui n'allait pas.",
-            "Cette version est pour l'essentiel la réponse à ces messages : elle est plus légère, plus stable, et sur téléphone, elle s'utilise enfin bien d'une seule main. Voici ce qui a changé."
+            "Merci d’avoir lu avec ReadAware cette année. C’était au départ une petite liseuse, et si ReadAware est ce qu’il est aujourd’hui, c’est que vous avez été nombreux à continuer de l’utiliser et à nous écrire ce qui n’allait pas.",
+            "Cette version est pour l’essentiel la réponse à ces messages : elle est plus légère, plus stable, et sur téléphone, elle s’utilise enfin bien d’une seule main. Voici ce qui a changé."
           ],
           "closing": [
             "Si quelque chose gêne encore votre lecture, écrivez-nous. Nous lisons chaque message.",
-            "Nous vous souhaitons une soirée tranquille, quelque chose de chaud à boire, et un livre que vous n'aurez pas envie de refermer. À l'année prochaine."
+            "Nous vous souhaitons une soirée tranquille, quelque chose de chaud à boire, et un livre que vous n’aurez pas envie de refermer. À l’année prochaine."
           ],
           "signature": "ahpxex"
         },
@@ -227,11 +227,11 @@
         "notices": [
           {
             "title": "Sur téléphone, la navigation est en bas",
-            "body": "Bibliothèque, Agent et Notes sont passés du coin supérieur gauche au bas de l'écran. Pour les retrouver en haut, ouvrez Paramètres → Personnaliser → Navigation principale et réglez Position sur En haut."
+            "body": "Bibliothèque, Agent et Notes sont passés du coin supérieur gauche au bas de l’écran. Pour les retrouver en haut, ouvrez Paramètres → Personnaliser → Navigation principale et réglez Position sur En haut."
           },
           {
-            "title": "Le mode défilement n'a plus d'en-tête ni de pied de page",
-            "body": "Un livre en défilement remplit désormais toute la fenêtre avec son texte. Pour les faire revenir, activez « En-tête et pied de page en défilement » dans les réglages d'apparence du lecteur."
+            "title": "Le mode défilement n’a plus d’en-tête ni de pied de page",
+            "body": "Un livre en défilement remplit désormais toute la fenêtre avec son texte. Pour les faire revenir, activez « En-tête et pied de page en défilement » dans les réglages d’apparence du lecteur."
           }
         ],
         "groups": [
@@ -240,7 +240,7 @@
             "items": [
               {
                 "title": "Navigation sur téléphone",
-                "body": "Bibliothèque, Agent et Notes se trouvent en bas de l'écran, et un balayage latéral passe à la page voisine."
+                "body": "Bibliothèque, Agent et Notes se trouvent en bas de l’écran, et un balayage latéral passe à la page voisine."
               },
               {
                 "title": "Les questions sont des notes",
@@ -252,11 +252,11 @@
               },
               {
                 "title": "Choisir où sont conservés les livres",
-                "body": "Paramètres → Données et synchronisation → Emplacement des livres déplace vos fichiers de livres vers n'importe quel dossier, y compris un disque externe, pendant que vous continuez à lire."
+                "body": "Paramètres → Données et synchronisation → Emplacement des livres déplace vos fichiers de livres vers n’importe quel dossier, y compris un disque externe, pendant que vous continuez à lire."
               },
               {
                 "title": "Exporter les notes en Markdown",
-                "body": "La page Notes enregistre les notes qu'elle liste dans un fichier Markdown."
+                "body": "La page Notes enregistre les notes qu’elle liste dans un fichier Markdown."
               },
               {
                 "title": "Garder un livre supprimé ailleurs",
@@ -273,19 +273,19 @@
             "items": [
               {
                 "title": "Mémoire",
-                "body": "Lire un PDF scanné n'occupe plus qu'une fraction de la mémoire d'avant, et un livre que vous avez quitté rend sa mémoire au bout de quelques minutes."
+                "body": "Lire un PDF scanné n’occupe plus qu’une fraction de la mémoire d’avant, et un livre que vous avez quitté rend sa mémoire au bout de quelques minutes."
               },
               {
                 "title": "Grandes bibliothèques",
-                "body": "Des étagères et des listes de notes de plusieurs milliers défilent sans à-coups, des dossiers entiers s'importent sans ralentir l'application, et les très longs chapitres s'ouvrent bien plus vite."
+                "body": "Des étagères et des listes de notes de plusieurs milliers défilent sans à-coups, des dossiers entiers s’importent sans ralentir l’application, et les très longs chapitres s’ouvrent bien plus vite."
               },
               {
                 "title": "La lecture sur téléphone",
-                "body": "Les en-têtes se tournent avec la page, le texte en défilement va jusqu'aux bords, la discussion a une page qui lui est propre, et tout se tient à l'écart des encoches, des barres système et du clavier."
+                "body": "Les en-têtes se tournent avec la page, le texte en défilement va jusqu’aux bords, la discussion a une page qui lui est propre, et tout se tient à l’écart des encoches, des barres système et du clavier."
               },
               {
                 "title": "Plus doux pour les yeux et les mains",
-                "body": "Le texte a plus de contraste en clair comme en sombre, les commandes sont plus faciles à toucher, et une plus grande partie de l'application fonctionne au clavier ou avec un lecteur d'écran."
+                "body": "Le texte a plus de contraste en clair comme en sombre, les commandes sont plus faciles à toucher, et une plus grande partie de l’application fonctionne au clavier ou avec un lecteur d’écran."
               },
               {
                 "title": "Des messages plus clairs",
@@ -301,8 +301,8 @@
                 "body": "Deux appareils modifiant simultanément le même livre, la même collection ou les mêmes étiquettes ne perdent plus de changements et ne ramènent plus ceux qui avaient été supprimés, et un grand dossier WebDAV achève sa synchronisation."
               },
               {
-                "title": "Livres venus d'autres applications",
-                "body": "Sur iPhone et Android, un livre ouvert dans ReadAware ou partagé vers ReadAware depuis une autre application s'ouvre."
+                "title": "Livres venus d’autres applications",
+                "body": "Sur iPhone et Android, un livre ouvert dans ReadAware ou partagé vers ReadAware depuis une autre application s’ouvre."
               },
               {
                 "title": "Zoom des PDF",
@@ -310,15 +310,15 @@
               },
               {
                 "title": "Conversations",
-                "body": "Chaque conversation conserve son propre message non envoyé, et une réponse qui n'a pas pu être enregistrée reste à l'écran avec un bouton Réessayer."
+                "body": "Chaque conversation conserve son propre message non envoyé, et une réponse qui n’a pas pu être enregistrée reste à l’écran avec un bouton Réessayer."
               },
               {
                 "title": "Notes",
-                "body": "Une note encore en cours d'écriture à la fermeture du livre est enregistrée."
+                "body": "Une note encore en cours d’écriture à la fermeture du livre est enregistrée."
               },
               {
                 "title": "Sauvegardes",
-                "body": "Une bibliothèque contenant des livres issus d'une extension peut de nouveau être sauvegardée entièrement."
+                "body": "Une bibliothèque contenant des livres issus d’une extension peut de nouveau être sauvegardée entièrement."
               }
             ]
           }
@@ -326,11 +326,11 @@
         "thanks": [
           {
             "name": "gt-sun",
-            "body": "a signalé que l'utilisation de la mémoire était bien trop élevée. Les pages des PDF n'étaient jamais libérées une fois lues ; elles le sont désormais."
+            "body": "a signalé que l’utilisation de la mémoire était bien trop élevée. Les pages des PDF n’étaient jamais libérées une fois lues ; elles le sont désormais."
           },
           {
             "name": "xiachen093-art",
-            "body": "a repéré, avec des photos, que le mode deux pages sur un grand écran Android masquait des lignes et refusait de tourner la page avec le panneau IA épinglé. Les deux sont corrigés, tout comme l'apparence de l'application sur les anciens WebView d'Android."
+            "body": "a repéré, avec des photos, que le mode deux pages sur un grand écran Android masquait des lignes et refusait de tourner la page avec le panneau IA épinglé. Les deux sont corrigés, tout comme l’apparence de l’application sur les anciens WebView d’Android."
           },
           {
             "name": "Gookioge",
@@ -338,7 +338,7 @@
           },
           {
             "name": "balanqinnew",
-            "body": "a demandé des notes exportables indépendamment. Elles s'exportent désormais en Markdown."
+            "body": "a demandé des notes exportables indépendamment. Elles s’exportent désormais en Markdown."
           }
         ]
       },
@@ -346,11 +346,11 @@
         "version": "0.7.1",
         "date": "2026-12-20",
         "codename": "Recalire",
-        "summary": "Votre compte gagne une page qui lui est propre, la synchronisation devient visible et fiable sur ordinateur, iPhone et Android, et les rappels de lecture ainsi que l'exportation de vos fichiers d'origine arrivent.",
+        "summary": "Votre compte gagne une page qui lui est propre, la synchronisation devient visible et fiable sur ordinateur, iPhone et Android, et les rappels de lecture ainsi que l’exportation de vos fichiers d’origine arrivent.",
         "notices": [
           {
             "title": "Le compte a sa propre page",
-            "body": "Votre offre, votre stockage, vos appareils et votre kit de récupération ont déménagé de Données et synchronisation vers Paramètres → Compte, la première entrée des Paramètres. Données et synchronisation conserve l'état de la synchronisation, Synchroniser maintenant, les livres en attente d'envoi, les sauvegardes et le dossier de données."
+            "body": "Votre offre, votre stockage, vos appareils et votre kit de récupération ont déménagé de Données et synchronisation vers Paramètres → Compte, la première entrée des Paramètres. Données et synchronisation conserve l’état de la synchronisation, Synchroniser maintenant, les livres en attente d’envoi, les sauvegardes et le dossier de données."
           }
         ],
         "groups": [
@@ -359,7 +359,7 @@
             "items": [
               {
                 "title": "Page du compte",
-                "body": "Voyez qui est connecté, votre offre et la part que vous en utilisez, tous les appareils de votre compte et votre kit de récupération au même endroit, avec l'offre supérieure comparée juste à côté."
+                "body": "Voyez qui est connecté, votre offre et la part que vous en utilisez, tous les appareils de votre compte et votre kit de récupération au même endroit, avec l’offre supérieure comparée juste à côté."
               },
               {
                 "title": "Appareils",
@@ -371,23 +371,23 @@
               },
               {
                 "title": "Une offre gratuite plus généreuse",
-                "body": "La position de lecture, les surlignages et les notes se synchronisent sans limite pratique sur toutes les offres ; l'offre gratuite ne plafonne que les fichiers de livres, à 50 Mo."
+                "body": "La position de lecture, les surlignages et les notes se synchronisent sans limite pratique sur toutes les offres ; l’offre gratuite ne plafonne que les fichiers de livres, à 50 Mo."
               },
               {
                 "title": "Une synchronisation visible",
-                "body": "Pendant une synchronisation, l'en-tête affiche ce qui est envoyé ou téléchargé, et il disparaît une fois la synchronisation terminée."
+                "body": "Pendant une synchronisation, l’en-tête affiche ce qui est envoyé ou téléchargé, et il disparaît une fois la synchronisation terminée."
               },
               {
                 "title": "Reprendre sur un autre appareil",
-                "body": "Avec un livre ouvert, ReadAware propose l'endroit que vous aviez atteint sur un autre appareil, et n'y va que si vous choisissez Y aller."
+                "body": "Avec un livre ouvert, ReadAware propose l’endroit que vous aviez atteint sur un autre appareil, et n’y va que si vous choisissez Y aller."
               },
               {
                 "title": "Rappels de lecture",
-                "body": "Définissez des rappels et des alarmes de lecture dans Paramètres → Rappels, ou en demandant à l'agent. Ils sonnent sous forme de notifications système sur ordinateur, iPhone et Android."
+                "body": "Définissez des rappels et des alarmes de lecture dans Paramètres → Rappels, ou en demandant à l’agent. Ils sonnent sous forme de notifications système sur ordinateur, iPhone et Android."
               },
               {
-                "title": "Exporter les fichiers d'origine",
-                "body": "Enregistrez le fichier d'origine d'un livre depuis son menu, ou plusieurs depuis la barre d'outils de sélection, sous un nom lisible."
+                "title": "Exporter les fichiers d’origine",
+                "body": "Enregistrez le fichier d’origine d’un livre depuis son menu, ou plusieurs depuis la barre d’outils de sélection, sous un nom lisible."
               }
             ]
           },
@@ -396,19 +396,19 @@
             "items": [
               {
                 "title": "Synchronisation entre appareils",
-                "body": "Les gros fichiers de livres se transfèrent morceau par morceau et reprennent là où ils s'étaient arrêtés, les notes longues ne retardent plus les autres changements, et la synchronisation se reconnecte aussitôt après la mise en veille."
+                "body": "Les gros fichiers de livres se transfèrent morceau par morceau et reprennent là où ils s’étaient arrêtés, les notes longues ne retardent plus les autres changements, et la synchronisation se reconnecte aussitôt après la mise en veille."
               },
               {
                 "title": "La synchronisation en mots simples",
-                "body": "Les messages de synchronisation et de compte parlent de livres, d'appareils et d'espace, et une bibliothèque pleine affiche un avis calme sur ce qui fonctionne encore."
+                "body": "Les messages de synchronisation et de compte parlent de livres, d’appareils et d’espace, et une bibliothèque pleine affiche un avis calme sur ce qui fonctionne encore."
               },
               {
                 "title": "Étagère et lecteur",
                 "body": "Déposez un livre sur un autre pour créer une collection, épinglez les panneaux latéraux du lecteur ou laissez-les flotter au-dessus de la page, et cherchez dans les livres longs bien plus vite."
               },
               {
-                "title": "L'activité de l'agent",
-                "body": "Son activité en direct reste stable pendant qu'il travaille, et les réponses s'affichent au rythme de leur arrivée."
+                "title": "L’activité de l’agent",
+                "body": "Son activité en direct reste stable pendant qu’il travaille, et les réponses s’affichent au rythme de leur arrivée."
               }
             ]
           },
@@ -417,7 +417,7 @@
             "items": [
               {
                 "title": "Position de lecture",
-                "body": "Redimensionner la fenêtre ou lancer une synchronisation ne ramène plus à une page déjà lue, même sur un appareil dont l'horloge est déréglée."
+                "body": "Redimensionner la fenêtre ou lancer une synchronisation ne ramène plus à une page déjà lue, même sur un appareil dont l’horloge est déréglée."
               },
               {
                 "title": "Dialogues",
@@ -439,7 +439,7 @@
         "notices": [
           {
             "title": "Les réglages des extensions ont déménagé",
-            "body": "Les extensions n'ajoutent plus leurs propres entrées dans la barre latérale des Paramètres. Ouvrez Paramètres → Extensions et sélectionnez une extension : ses réglages se trouvent sur sa propre page, avec ses permissions."
+            "body": "Les extensions n’ajoutent plus leurs propres entrées dans la barre latérale des Paramètres. Ouvrez Paramètres → Extensions et sélectionnez une extension : ses réglages se trouvent sur sa propre page, avec ses permissions."
           }
         ],
         "groups": [
@@ -448,7 +448,7 @@
             "items": [
               {
                 "title": "Plus de formats",
-                "body": "Les fichiers Word, OpenDocument, RTF et Markdown s'ouvrent comme des livres, avec leurs titres, listes, tableaux, images, liens et notes de bas de page. Les bandes dessinées CB7 et CBT s'ouvrent comme les fichiers CBR."
+                "body": "Les fichiers Word, OpenDocument, RTF et Markdown s’ouvrent comme des livres, avec leurs titres, listes, tableaux, images, liens et notes de bas de page. Les bandes dessinées CB7 et CBT s’ouvrent comme les fichiers CBR."
               },
               {
                 "title": "Informations du livre",
@@ -456,15 +456,15 @@
               },
               {
                 "title": "Couvertures selon la source",
-                "body": "Choisissez la couverture d'un livre à partir du fichier, d'un fournisseur de métadonnées ou de votre propre image, et revenez à tout moment à la couverture automatique."
+                "body": "Choisissez la couverture d’un livre à partir du fichier, d’un fournisseur de métadonnées ou de votre propre image, et revenez à tout moment à la couverture automatique."
               },
               {
                 "title": "Open Library et Import Calibre",
-                "body": "Deux extensions intégrées : Open Library recherche les informations et la couverture d'un livre, et Import Calibre transfère une bibliothèque Calibre sur l'ordinateur, en lisant son dossier sans le modifier."
+                "body": "Deux extensions intégrées : Open Library recherche les informations et la couverture d’un livre, et Import Calibre transfère une bibliothèque Calibre sur l’ordinateur, en lisant son dossier sans le modifier."
               },
               {
-                "title": "Surlignages d'autres applications",
-                "body": "Importez les surlignages et les notes depuis Kindle, KOReader et Kobo. Chacun n'est placé que là où son passage peut être retrouvé avec certitude, et conserve l'heure à laquelle il a été créé."
+                "title": "Surlignages d’autres applications",
+                "body": "Importez les surlignages et les notes depuis Kindle, KOReader et Kobo. Chacun n’est placé que là où son passage peut être retrouvé avec certitude, et conserve l’heure à laquelle il a été créé."
               },
               {
                 "title": "Rechercher, partager et envoyer vers des applications",
@@ -472,7 +472,7 @@
               },
               {
                 "title": "Un dictionnaire plus rapide",
-                "body": "La recherche s'affiche au fil de l'eau, le sens bref du mot dans son passage en premier. Le dictionnaire peut utiliser son propre modèle, choisi sur sa page d'extension."
+                "body": "La recherche s’affiche au fil de l’eau, le sens bref du mot dans son passage en premier. Le dictionnaire peut utiliser son propre modèle, choisi sur sa page d’extension."
               }
             ]
           },
@@ -481,15 +481,15 @@
             "items": [
               {
                 "title": "Une page par extension",
-                "body": "Chaque extension ouvre sa propre page avec sa version, son auteur, ses permissions, ses planifications et ses réglages, et les extensions intégrées sont nommées et décrites dans toutes les langues de l'application."
+                "body": "Chaque extension ouvre sa propre page avec sa version, son auteur, ses permissions, ses planifications et ses réglages, et les extensions intégrées sont nommées et décrites dans toutes les langues de l’application."
               },
               {
                 "title": "Protection anti-spoiler sur simple demande",
-                "body": "Demandez à l'agent d'activer ou de désactiver la protection anti-spoiler pour un livre, ou de lire et de modifier les informations, les tags et la note d'un livre."
+                "body": "Demandez à l’agent d’activer ou de désactiver la protection anti-spoiler pour un livre, ou de lire et de modifier les informations, les tags et la note d’un livre."
               },
               {
                 "title": "Une lecture plus fluide",
-                "body": "Les changements de page et la mise en page sont plus rapides, et sur les téléphones, les destinations qui ne tiennent pas dans l'en-tête passent dans le menu Plus."
+                "body": "Les changements de page et la mise en page sont plus rapides, et sur les téléphones, les destinations qui ne tiennent pas dans l’en-tête passent dans le menu Plus."
               }
             ]
           },
@@ -498,7 +498,7 @@
             "items": [
               {
                 "title": "PDF sur les anciens Android",
-                "body": "Les pages PDF n'affichent plus leur texte peint par-dessus la page sur les anciens WebView d'Android."
+                "body": "Les pages PDF n’affichent plus leur texte peint par-dessus la page sur les anciens WebView d’Android."
               },
               {
                 "title": "Google AI Studio",
@@ -512,14 +512,14 @@
         "version": "0.6.12",
         "date": "2026-11-22",
         "codename": "Cambria",
-        "summary": "Ce correctif de Cambria aligne une sélection de texte sur la phrase ou le mot que vous visiez, rétablit l'indicateur de batterie et l'import de dossier sur Android, et permet aux extensions de s'installer et de fonctionner sur les téléphones et les tablettes Android plus anciennes.",
+        "summary": "Ce correctif de Cambria aligne une sélection de texte sur la phrase ou le mot que vous visiez, rétablit l’indicateur de batterie et l’import de dossier sur Android, et permet aux extensions de s’installer et de fonctionner sur les téléphones et les tablettes Android plus anciennes.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
                 "title": "Sélection intelligente",
-                "body": "Une sélection faite à la main s'aligne sur la phrase ou le mot qu'elle recouvre presque : un premier caractère oublié ou une ponctuation finale est ajouté, les mots entamés sont complétés, et dans les mises en page paginées une sélection qui déborde de la page se poursuit jusqu'à la fin de sa phrase. Les expressions courtes et les citations restent telles que vous les avez faites. Désactivez-la dans Paramètres → Lecture → Sélection de texte."
+                "body": "Une sélection faite à la main s’aligne sur la phrase ou le mot qu’elle recouvre presque : un premier caractère oublié ou une ponctuation finale est ajouté, les mots entamés sont complétés, et dans les mises en page paginées une sélection qui déborde de la page se poursuit jusqu’à la fin de sa phrase. Les expressions courtes et les citations restent telles que vous les avez faites. Désactivez-la dans Paramètres → Lecture → Sélection de texte."
               }
             ]
           },
@@ -528,11 +528,11 @@
             "items": [
               {
                 "title": "Des réglages plus ordonnés",
-                "body": "La page À propos est plus courte, avec la communauté et l'aide réunies dans une rangée de liens. Sur les téléphones, Paramètres ne liste plus les raccourcis clavier ni les commandes de données propres à l'ordinateur."
+                "body": "La page À propos est plus courte, avec la communauté et l’aide réunies dans une rangée de liens. Sur les téléphones, Paramètres ne liste plus les raccourcis clavier ni les commandes de données propres à l’ordinateur."
               },
               {
                 "title": "Des diagnostics plus utiles",
-                "body": "Un ensemble de diagnostic indique la version, l'appareil, le fuseau horaire et les extensions installées, et les lignes de journal portent leur décalage UTC ; un problème que vous signalez est ainsi plus facile à retracer."
+                "body": "Un ensemble de diagnostic indique la version, l’appareil, le fuseau horaire et les extensions installées, et les lignes de journal portent leur décalage UTC ; un problème que vous signalez est ainsi plus facile à retracer."
               }
             ]
           },
@@ -541,11 +541,11 @@
             "items": [
               {
                 "title": "Batterie et import de dossier sur Android",
-                "body": "L'indicateur de batterie du lecteur et l'import de dossier fonctionnent de nouveau dans les builds de publication sur Android."
+                "body": "L’indicateur de batterie du lecteur et l’import de dossier fonctionnent de nouveau dans les builds de publication sur Android."
               },
               {
                 "title": "Les extensions sur téléphones et anciens Android",
-                "body": "Installer une extension fonctionne sur mobile, à partir d'un fichier zip. Sur Android 12 et antérieur, y compris HarmonyOS 4, les extensions n'échouent plus avec « Permission denied » lorsqu'elles travaillent avec des fichiers."
+                "body": "Installer une extension fonctionne sur mobile, à partir d’un fichier zip. Sur Android 12 et antérieur, y compris HarmonyOS 4, les extensions n’échouent plus avec « Permission denied » lorsqu’elles travaillent avec des fichiers."
               }
             ]
           }
@@ -555,7 +555,7 @@
         "version": "0.6.11",
         "date": "2026-11-18",
         "codename": "Cambria",
-        "summary": "Cette version de Cambria lit les PDF phrase par phrase, place les notes dans une carte à côté du passage, ajoute une page Notes et une page Agent repensée, vous laisse décider quand l'Agent lit en avant et transforme la restauration d'une sauvegarde en fusion.",
+        "summary": "Cette version de Cambria lit les PDF phrase par phrase, place les notes dans une carte à côté du passage, ajoute une page Notes et une page Agent repensée, vous laisse décider quand l’Agent lit en avant et transforme la restauration d’une sauvegarde en fusion.",
         "groups": [
           {
             "kind": "new",
@@ -566,7 +566,7 @@
               },
               {
                 "title": "Les notes dans une carte à côté du passage",
-                "body": "Les notes d'un passage s'ouvrent dans une carte à côté de lui, de la plus ancienne à la plus récente avec leurs dates, avec un champ pour en ajouter une autre. Fermer la carte enregistre ce que vous avez écrit, et un passage annoté porte une ligne en pointillés."
+                "body": "Les notes d’un passage s’ouvrent dans une carte à côté de lui, de la plus ancienne à la plus récente avec leurs dates, avec un champ pour en ajouter une autre. Fermer la carte enregistre ce que vous avez écrit, et un passage annoté porte une ligne en pointillés."
               },
               {
                 "title": "Une page Notes",
@@ -574,15 +574,15 @@
               },
               {
                 "title": "Une page Agent repensée",
-                "body": "Une conversation vide s'ouvre sur des suggestions de messages, Fils liste vos conversations dans une palette consultable, et les conversations sont nommées automatiquement d'après leur premier échange."
+                "body": "Une conversation vide s’ouvre sur des suggestions de messages, Fils liste vos conversations dans une palette consultable, et les conversations sont nommées automatiquement d’après leur premier échange."
               },
               {
-                "title": "Vous décidez quand l'Agent lit en avant",
-                "body": "Lorsqu'une réponse a besoin de texte au-delà de votre position dans un livre, l'Agent le demande avec une carte, et votre approbation ne vaut que pour cette réponse. Les réponses s'affichent désormais au fil de leur écriture."
+                "title": "Vous décidez quand l’Agent lit en avant",
+                "body": "Lorsqu’une réponse a besoin de texte au-delà de votre position dans un livre, l’Agent le demande avec une carte, et votre approbation ne vaut que pour cette réponse. Les réponses s’affichent désormais au fil de leur écriture."
               },
               {
                 "title": "Des collections en piles de couvertures",
-                "body": "Une collection dans la bibliothèque est une pile de ses couvertures. Elle se place parmi les livres dans l'ordre de la bibliothèque et s'ouvre comme une page à part entière."
+                "body": "Une collection dans la bibliothèque est une pile de ses couvertures. Elle se place parmi les livres dans l’ordre de la bibliothèque et s’ouvre comme une page à part entière."
               }
             ]
           },
@@ -590,16 +590,16 @@
             "kind": "improved",
             "items": [
               {
-                "title": "La restauration d'une sauvegarde fusionne",
-                "body": "Restaurer une sauvegarde complète ajoute ce que seule la sauvegarde possède et ne remplace rien dans la bibliothèque actuelle, avec une seule confirmation au lieu d'une revue enregistrement par enregistrement."
+                "title": "La restauration d’une sauvegarde fusionne",
+                "body": "Restaurer une sauvegarde complète ajoute ce que seule la sauvegarde possède et ne remplace rien dans la bibliothèque actuelle, avec une seule confirmation au lieu d’une revue enregistrement par enregistrement."
               },
               {
                 "title": "Zoom PDF plus fluide",
                 "body": "Un zoom à deux doigts suit vos gestes, et le verrouillage du zoom fonctionne désormais dans le défilement continu, où il empêche la page de dériver latéralement pendant que vous la lisez."
               },
               {
-                "title": "L'Agent sait où vous êtes",
-                "body": "Dans un PDF, l'Agent sait quelle partie de la page est à l'écran. Il sait aussi quels fichiers de livres se trouvent sur cet appareil, lesquels la synchronisation peut encore télécharger et lesquels ont disparu."
+                "title": "L’Agent sait où vous êtes",
+                "body": "Dans un PDF, l’Agent sait quelle partie de la page est à l’écran. Il sait aussi quels fichiers de livres se trouvent sur cet appareil, lesquels la synchronisation peut encore télécharger et lesquels ont disparu."
               },
               {
                 "title": "Toutes les pages au même endroit",
@@ -616,18 +616,18 @@
             "items": [
               {
                 "title": "Les thèmes clairs colorent tous les PDF",
-                "body": "Dans Chaud et d'autres thèmes clairs, certains PDF restaient blancs ; la couleur du papier s'applique désormais à tous les PDF."
+                "body": "Dans Chaud et d’autres thèmes clairs, certains PDF restaient blancs ; la couleur du papier s’applique désormais à tous les PDF."
               },
               {
                 "title": "Langue des réponses",
-                "body": "L'Agent répond dans la langue que vous demandez, et une question qui cite une autre langue reçoit une réponse dans la langue de la question."
+                "body": "L’Agent répond dans la langue que vous demandez, et une question qui cite une autre langue reçoit une réponse dans la langue de la question."
               },
               {
                 "title": "Les sauvegardes plus anciennes se restaurent",
-                "body": "Une sauvegarde écrite par une version antérieure est mise à niveau et restaurée au lieu d'être refusée."
+                "body": "Une sauvegarde écrite par une version antérieure est mise à niveau et restaurée au lieu d’être refusée."
               },
               {
-                "title": "Minuteur de session et statistiques de lecture d'accord",
+                "title": "Minuteur de session et statistiques de lecture d’accord",
                 "body": "Le minuteur affiché pendant la lecture par phrase et les statistiques de lecture comptent désormais le même temps actif."
               }
             ]
@@ -645,7 +645,7 @@
             "items": [
               {
                 "title": "Mode encre électronique",
-                "body": "Un interrupteur dans Réglages → Thème arrête toute animation, affiche l'interface et les pages en noir sur blanc, supprime les ombres et fait tourner exactement une page à chaque balayage. Il est activé par défaut sur les appareils Android à encre électronique que l'application reconnaît."
+                "body": "Un interrupteur dans Réglages → Thème arrête toute animation, affiche l’interface et les pages en noir sur blanc, supprime les ombres et fait tourner exactement une page à chaque balayage. Il est activé par défaut sur les appareils Android à encre électronique que l’application reconnaît."
               },
               {
                 "title": "Signets intégrés et synchronisés",
@@ -653,7 +653,7 @@
               },
               {
                 "title": "Rechercher dans tout le livre",
-                "body": "« Rechercher dans ce livre », dans l'en-tête du lecteur, trouve les chapitres par titre ou numéro, les libellés de page, les signets, vos surlignages et notes, ainsi que le texte du livre, le tout groupé par chapitre. La recherche se rouvre sur votre dernière requête pour chaque livre."
+                "body": "« Rechercher dans ce livre », dans l’en-tête du lecteur, trouve les chapitres par titre ou numéro, les libellés de page, les signets, vos surlignages et notes, ainsi que le texte du livre, le tout groupé par chapitre. La recherche se rouvre sur votre dernière requête pour chaque livre."
               },
               {
                 "title": "Retour en arrière après un saut",
@@ -661,7 +661,7 @@
               },
               {
                 "title": "Table des matières repliable et panneaux sur téléphone",
-                "body": "Les tables des matières à plusieurs niveaux se replient, avec la branche du chapitre en cours dépliée. Sur téléphone, la table des matières, les notes et la recherche montent dans un panneau unique que vous tirez vers le bas pour fermer, et Réglages → Personnaliser peut déplacer la barre d'outils en haut."
+                "body": "Les tables des matières à plusieurs niveaux se replient, avec la branche du chapitre en cours dépliée. Sur téléphone, la table des matières, les notes et la recherche montent dans un panneau unique que vous tirez vers le bas pour fermer, et Réglages → Personnaliser peut déplacer la barre d’outils en haut."
               }
             ]
           },
@@ -669,16 +669,16 @@
             "kind": "improved",
             "items": [
               {
-                "title": "Les livres s'ouvrent bien plus vite",
-                "body": "Les fichiers EPUB, CBZ, MOBI et AZW3 sont lus là où ils sont stockés au lieu d'être copiés dans le lecteur, les images et les polices se chargent en parallèle, et les longs chapitres sont mis en page autour de votre position initiale. Le dernier livre lu reste prêt, si bien que vous y revenez immédiatement."
+                "title": "Les livres s’ouvrent bien plus vite",
+                "body": "Les fichiers EPUB, CBZ, MOBI et AZW3 sont lus là où ils sont stockés au lieu d’être copiés dans le lecteur, les images et les polices se chargent en parallèle, et les longs chapitres sont mis en page autour de votre position initiale. Le dernier livre lu reste prêt, si bien que vous y revenez immédiatement."
               },
               {
                 "title": "Réduire les animations arrête tout",
-                "body": "Le réglage Réduire les animations arrête désormais toutes les animations, transitions et défilements fluides, dans l'application comme dans les livres."
+                "body": "Le réglage Réduire les animations arrête désormais toutes les animations, transitions et défilements fluides, dans l’application comme dans les livres."
               },
               {
                 "title": "Jumper est intégré",
-                "body": "Le plugin Jumper est retiré : sa recherche « aller à », ses signets et ses raccourcis d'historique font désormais partie du lecteur."
+                "body": "Le plugin Jumper est retiré : sa recherche « aller à », ses signets et ses raccourcis d’historique font désormais partie du lecteur."
               }
             ]
           },
@@ -686,12 +686,12 @@
             "kind": "fixed",
             "items": [
               {
-                "title": "Les notes de bas de page s'ouvrent de nouveau",
+                "title": "Les notes de bas de page s’ouvrent de nouveau",
                 "body": "Cliquer sur un appel de note ouvre de nouveau la note dans une fenêtre contextuelle ; depuis la version 0.6.0, cela ne faisait rien dans tous les livres."
               },
               {
                 "title": "Numéros de page de la barre de progression",
-                "body": "Survoler ou faire glisser la barre de progression indique la page sur laquelle vous arriverez réellement, au lieu d'une page décalée."
+                "body": "Survoler ou faire glisser la barre de progression indique la page sur laquelle vous arriverez réellement, au lieu d’une page décalée."
               }
             ]
           }
@@ -708,15 +708,15 @@
             "items": [
               {
                 "title": "En-tête et pied de page du lecteur",
-                "body": "Affichez le chapitre, le titre du livre, la progression, les numéros de page, l'heure et la batterie dans de fines bandes au-dessus et en dessous de la page, puis réorganisez-les par glisser-déposer dans Réglages → Personnaliser. Elles sont activées par défaut sur Android et iOS, où le lecteur masque la barre d'état système."
+                "body": "Affichez le chapitre, le titre du livre, la progression, les numéros de page, l’heure et la batterie dans de fines bandes au-dessus et en dessous de la page, puis réorganisez-les par glisser-déposer dans Réglages → Personnaliser. Elles sont activées par défaut sur Android et iOS, où le lecteur masque la barre d’état système."
               },
               {
                 "title": "Typographie avancée",
-                "body": "Réglez des valeurs exactes pour la taille de police, l'interligne, l'espacement des paragraphes, les marges et la graisse au lieu de paliers prédéfinis. L'alinéa de première ligne peut suivre le livre, être désactivé ou être défini manuellement."
+                "body": "Réglez des valeurs exactes pour la taille de police, l’interligne, l’espacement des paragraphes, les marges et la graisse au lieu de paliers prédéfinis. L’alinéa de première ligne peut suivre le livre, être désactivé ou être défini manuellement."
               },
               {
                 "title": "Sélecteur de polices avec recherche",
-                "body": "Les polices sélectionnées, issues d'extensions, importées et installées partagent une même liste avec des titres de section, et vous pouvez y effectuer une recherche par nom."
+                "body": "Les polices sélectionnées, issues d’extensions, importées et installées partagent une même liste avec des titres de section, et vous pouvez y effectuer une recherche par nom."
               },
               {
                 "title": "Voix Xiaomi MiMo pour la lecture à voix haute",
@@ -729,11 +729,11 @@
             "items": [
               {
                 "title": "Plus de texte par page sur téléphone",
-                "body": "La zone de sécurité autour de l'encoche et de l'indicateur d'accueil compte désormais dans les marges de page, si bien que les iPhone ne perdent plus environ trois lignes par page."
+                "body": "La zone de sécurité autour de l’encoche et de l’indicateur d’accueil compte désormais dans les marges de page, si bien que les iPhone ne perdent plus environ trois lignes par page."
               },
               {
                 "title": "Plus de flash de police entre les chapitres",
-                "body": "Un nouveau chapitre n'apparaît qu'une fois sa police chargée, au lieu de montrer brièvement une police de substitution."
+                "body": "Un nouveau chapitre n’apparaît qu’une fois sa police chargée, au lieu de montrer brièvement une police de substitution."
               }
             ]
           },
@@ -742,11 +742,11 @@
             "items": [
               {
                 "title": "Exportations sur iOS",
-                "body": "L'exportation de fichiers sur iPhone et iPad ne produit plus de fichiers vides et n'échoue plus."
+                "body": "L’exportation de fichiers sur iPhone et iPad ne produit plus de fichiers vides et n’échoue plus."
               },
               {
-                "title": "Versions antérieures d'iOS et de Safari",
-                "body": "L'application et le chargement des EPUB fonctionnent d'iOS 16.0 à 16.3. La version minimale d'iOS prise en charge est désormais 16.0."
+                "title": "Versions antérieures d’iOS et de Safari",
+                "body": "L’application et le chargement des EPUB fonctionnent d’iOS 16.0 à 16.3. La version minimale d’iOS prise en charge est désormais 16.0."
               },
               {
                 "title": "Les images de glyphes intégrées restent dans la phrase",
@@ -760,22 +760,22 @@
         "version": "0.6.8",
         "date": "2026-10-21",
         "codename": "Cambria",
-        "summary": "Cette version de Cambria ajoute des fonds d'image pour la lecture, des zones tactiles et des touches de volume pour tourner les pages, l'importation de dossiers entiers et vos propres fichiers de polices sur toutes les plateformes.",
+        "summary": "Cette version de Cambria ajoute des fonds d’image pour la lecture, des zones tactiles et des touches de volume pour tourner les pages, l’importation de dossiers entiers et vos propres fichiers de polices sur toutes les plateformes.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
-                "title": "Fonds d'image pour la lecture",
-                "body": "L'extension intégrée Fond d'image transforme un fichier PNG, JPEG ou WebP local en thème de lecture. Prévisualisez l'image, choisissez un thème de base pour les couleurs et la typographie, puis réglez son opacité et son assombrissement. Vous pouvez basculer entre les thèmes d'image et les couleurs de page habituelles directement depuis la page de l'extension."
+                "title": "Fonds d’image pour la lecture",
+                "body": "L’extension intégrée Fond d’image transforme un fichier PNG, JPEG ou WebP local en thème de lecture. Prévisualisez l’image, choisissez un thème de base pour les couleurs et la typographie, puis réglez son opacité et son assombrissement. Vous pouvez basculer entre les thèmes d’image et les couleurs de page habituelles directement depuis la page de l’extension."
               },
               {
                 "title": "Zones tactiles et touches de volume pour tourner les pages",
-                "body": "Réglages → Lecture → Changement de page permet désormais de tourner la page en touchant les côtés, ou via une zone d'avancement à une main, et sur Android avec les touches de volume. Les deux options sont désactivées par défaut, et l'Agent peut les modifier pour vous."
+                "body": "Réglages → Lecture → Changement de page permet désormais de tourner la page en touchant les côtés, ou via une zone d’avancement à une main, et sur Android avec les touches de volume. Les deux options sont désactivées par défaut, et l’Agent peut les modifier pour vous."
               },
               {
                 "title": "Importer un dossier entier",
-                "body": "Ajoutez tous les livres d'un dossier en une fois sur ordinateur, Android et iOS, ou déposez un dossier sur la fenêtre sur ordinateur. Chaque livre mémorise son dossier, vous pouvez donc demander à l'Agent de regrouper votre bibliothèque par dossier."
+                "body": "Ajoutez tous les livres d’un dossier en une fois sur ordinateur, Android et iOS, ou déposez un dossier sur la fenêtre sur ordinateur. Chaque livre mémorise son dossier, vous pouvez donc demander à l’Agent de regrouper votre bibliothèque par dossier."
               },
               {
                 "title": "Vos propres polices sur toutes les plateformes",
@@ -788,7 +788,7 @@
             "items": [
               {
                 "title": "Un seul menu déroulant pour les polices de lecture",
-                "body": "L'importation et la suppression des polices se font désormais dans le menu déroulant des polices plutôt que dans une liste séparée en dessous."
+                "body": "L’importation et la suppression des polices se font désormais dans le menu déroulant des polices plutôt que dans une liste séparée en dessous."
               }
             ]
           },
@@ -797,11 +797,11 @@
             "items": [
               {
                 "title": "Le mode phrase suit vos autres appareils",
-                "body": "Après une synchronisation, les modes phrase et paragraphe reprennent là où vous aviez arrêté votre lecture sur l'autre appareil, au lieu de revenir à un ancien chapitre."
+                "body": "Après une synchronisation, les modes phrase et paragraphe reprennent là où vous aviez arrêté votre lecture sur l’autre appareil, au lieu de revenir à un ancien chapitre."
               },
               {
                 "title": "Retour par balayage dans Réglages sur iOS",
-                "body": "Le balayage depuis le bord permet de revenir d'un niveau dans Réglages sur iPhone et iPad."
+                "body": "Le balayage depuis le bord permet de revenir d’un niveau dans Réglages sur iPhone et iPad."
               }
             ]
           }
@@ -811,22 +811,22 @@
         "version": "0.6.7",
         "date": "2026-10-13",
         "codename": "Cambria",
-        "summary": "Ce correctif de Cambria rend le changement de page sensible aux balayages courts sur écrans tactiles, empêche l'application de zoomer comme une page web, et garde la liste des modèles d'IA ouverte sur Android.",
+        "summary": "Ce correctif de Cambria rend le changement de page sensible aux balayages courts sur écrans tactiles, empêche l’application de zoomer comme une page web, et garde la liste des modèles d’IA ouverte sur Android.",
         "groups": [
           {
             "kind": "fixed",
             "items": [
               {
                 "title": "Un balayage court tourne la page",
-                "body": "En mode paginé sur téléphones et tablettes, un geste vif tourne la page même si votre doigt ralentit avant de quitter l'écran, et un glissement plus lent la tourne dès qu'il parcourt un quart de la page. Un balayage tourne toujours exactement une page."
+                "body": "En mode paginé sur téléphones et tablettes, un geste vif tourne la page même si votre doigt ralentit avant de quitter l’écran, et un glissement plus lent la tourne dès qu’il parcourt un quart de la page. Un balayage tourne toujours exactement une page."
               },
               {
-                "title": "Fini le zoom sur l'application entière",
-                "body": "Un pincement à deux doigts ou un double appui n'agrandit plus l'application entière sur Android et iOS. Vous pouvez toujours zoomer dans les PDF et les bandes dessinées avec un pincement, et la taille du texte se règle toujours dans les réglages de police du lecteur."
+                "title": "Fini le zoom sur l’application entière",
+                "body": "Un pincement à deux doigts ou un double appui n’agrandit plus l’application entière sur Android et iOS. Vous pouvez toujours zoomer dans les PDF et les bandes dessinées avec un pincement, et la taille du texte se règle toujours dans les réglages de police du lecteur."
               },
               {
                 "title": "La liste des modèles reste ouverte sur Android",
-                "body": "Dans Réglages → IA, le sélecteur de modèles ne se ferme plus dès que le clavier à l'écran apparaît ; le champ se déplace au-dessus du clavier pour que vous puissiez rechercher et choisir."
+                "body": "Dans Réglages → IA, le sélecteur de modèles ne se ferme plus dès que le clavier à l’écran apparaît ; le champ se déplace au-dessus du clavier pour que vous puissiez rechercher et choisir."
               }
             ]
           }
@@ -836,14 +836,14 @@
         "version": "0.6.6",
         "date": "2026-10-12",
         "codename": "Cambria",
-        "summary": "Ce correctif de Cambria laisse les extensions de la boutique se maintenir à jour d'elles-mêmes, explique pourquoi une extension ne fonctionne pas et comment y remédier, et fait fonctionner les citations dans les réponses de l'assistant.",
+        "summary": "Ce correctif de Cambria laisse les extensions de la boutique se maintenir à jour d’elles-mêmes, explique pourquoi une extension ne fonctionne pas et comment y remédier, et fait fonctionner les citations dans les réponses de l’assistant.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
-                "title": "Des extensions qui se mettent à jour d'elles-mêmes",
-                "body": "Les extensions que vous installez ou mettez à jour depuis la boutique restent désormais à jour d'elles-mêmes, vérifiées chaque jour et juste après une mise à jour de ReadAware. Elles conservent leur accès aux livres et leur état activé ou désactivé, et une extension que vous avez désactivée est mise à jour sans être exécutée. Les mises à jour qui demandent de nouvelles autorisations attendent votre approbation dans Réglages → Extensions, et les extensions installées depuis un dossier ou un fichier zip ne sont jamais remplacées. Les extensions installées avant la 0.6.6 annoncent leur prochaine mise à jour une seule fois ; mettez-les à jour depuis la boutique, et elles se mettront à jour automatiquement par la suite."
+                "title": "Des extensions qui se mettent à jour d’elles-mêmes",
+                "body": "Les extensions que vous installez ou mettez à jour depuis la boutique restent désormais à jour d’elles-mêmes, vérifiées chaque jour et juste après une mise à jour de ReadAware. Elles conservent leur accès aux livres et leur état activé ou désactivé, et une extension que vous avez désactivée est mise à jour sans être exécutée. Les mises à jour qui demandent de nouvelles autorisations attendent votre approbation dans Réglages → Extensions, et les extensions installées depuis un dossier ou un fichier zip ne sont jamais remplacées. Les extensions installées avant la 0.6.6 annoncent leur prochaine mise à jour une seule fois ; mettez-les à jour depuis la boutique, et elles se mettront à jour automatiquement par la suite."
               }
             ]
           },
@@ -851,20 +851,20 @@
             "kind": "improved",
             "items": [
               {
-                "title": "Une extension qui ne peut pas s'exécuter explique pourquoi",
-                "body": "Au lieu de vous renvoyer au journal, la ligne de l'extension indique si elle a été conçue pour une version de ReadAware plus ancienne ou s'il lui en faut une plus récente, avec un bouton de mise à jour lorsque la boutique propose une version compatible, ou un raccourci pour vérifier les mises à jour de l'application."
+                "title": "Une extension qui ne peut pas s’exécuter explique pourquoi",
+                "body": "Au lieu de vous renvoyer au journal, la ligne de l’extension indique si elle a été conçue pour une version de ReadAware plus ancienne ou s’il lui en faut une plus récente, avec un bouton de mise à jour lorsque la boutique propose une version compatible, ou un raccourci pour vérifier les mises à jour de l’application."
               },
               {
                 "title": "Les réglages numériques des extensions restent dans les limites",
-                "body": "La page de réglages d'une extension refuse un nombre en dehors de la plage qu'elle déclare et indique les valeurs qu'elle accepte."
+                "body": "La page de réglages d’une extension refuse un nombre en dehors de la plage qu’elle déclare et indique les valeurs qu’elle accepte."
               },
               {
                 "title": "La synchronisation attend aussi longtemps que le serveur le demande",
-                "body": "Lorsque le serveur de synchronisation est occupé, la tentative suivante a lieu au moment qu'il demande, et non après un délai de dix minutes."
+                "body": "Lorsque le serveur de synchronisation est occupé, la tentative suivante a lieu au moment qu’il demande, et non après un délai de dix minutes."
               },
               {
-                "title": "Un kit de création d'extensions pour vous et les agents de code",
-                "body": "Le modèle, les définitions de types et les vérifications du dépôt d'extensions correspondent désormais à cette version, un guide unique accompagne un agent de code pas à pas dans la création d'une extension, et la référence de l'API recense chaque capacité et chaque méthode avec la version que cette publication embarque."
+                "title": "Un kit de création d’extensions pour vous et les agents de code",
+                "body": "Le modèle, les définitions de types et les vérifications du dépôt d’extensions correspondent désormais à cette version, un guide unique accompagne un agent de code pas à pas dans la création d’une extension, et la référence de l’API recense chaque capacité et chaque méthode avec la version que cette publication embarque."
               }
             ]
           },
@@ -872,12 +872,12 @@
             "kind": "fixed",
             "items": [
               {
-                "title": "Les citations en notes de bas de page dans les réponses de l'assistant",
-                "body": "Cliquer sur un appel de note mène à sa note dans la réponse, et la flèche ramène en arrière, au lieu de proposer d'ouvrir un lien externe."
+                "title": "Les citations en notes de bas de page dans les réponses de l’assistant",
+                "body": "Cliquer sur un appel de note mène à sa note dans la réponse, et la flèche ramène en arrière, au lieu de proposer d’ouvrir un lien externe."
               },
               {
                 "title": "Les liens dans les réponses en chinois et en japonais",
-                "body": "Une adresse web en clair suivie d'une ponctuation telle qu'une parenthèse fermante en pleine chasse n'entraîne plus cette ponctuation ni le texte qui suit dans le lien."
+                "body": "Une adresse web en clair suivie d’une ponctuation telle qu’une parenthèse fermante en pleine chasse n’entraîne plus cette ponctuation ni le texte qui suit dans le lien."
               }
             ]
           }
@@ -1218,7 +1218,7 @@
             "items": [
               {
                 "title": "Votre fenêtre reste la vôtre",
-                "body": "L'application de bureau mémorise sa taille, sa position et son état maximisé ou plein écran lorsque vous la fermez. Sortir du mode maximisé conserve la taille et la position précédentes de votre fenêtre, et débrancher un écran ne laisse plus la fenêtre hors de portée. Ces réglages restent propres à chaque appareil."
+                "body": "L’application de bureau mémorise sa taille, sa position et son état maximisé ou plein écran lorsque vous la fermez. Sortir du mode maximisé conserve la taille et la position précédentes de votre fenêtre, et débrancher un écran ne laisse plus la fenêtre hors de portée. Ces réglages restent propres à chaque appareil."
               }
             ]
           },
@@ -1227,15 +1227,15 @@
             "items": [
               {
                 "title": "Des importations plus fiables sur Android",
-                "body": "Les livres choisis via le sélecteur de fichiers d'Android transitent désormais par le cache privé de l'app, ce qui évite les échecs d'importation causés par des dossiers de cache externes indisponibles ou en lecture seule."
+                "body": "Les livres choisis via le sélecteur de fichiers d’Android transitent désormais par le cache privé de l’app, ce qui évite les échecs d’importation causés par des dossiers de cache externes indisponibles ou en lecture seule."
               },
               {
-                "title": "Les EPUB sur les anciens WebView d'Android",
-                "body": "Les métadonnées EPUB ne dépendent plus de fonctions de navigateur récentes absentes de certains WebView Android, ce qui corrige les échecs à l'importation ou à l'ouverture des livres sur ces appareils."
+                "title": "Les EPUB sur les anciens WebView d’Android",
+                "body": "Les métadonnées EPUB ne dépendent plus de fonctions de navigateur récentes absentes de certains WebView Android, ce qui corrige les échecs à l’importation ou à l’ouverture des livres sur ces appareils."
               },
               {
                 "title": "Retour au bon passage",
-                "body": "Les positions de lecture enregistrées et les liens vers des passages ramènent au passage attendu en mode défilement. La navigation en avant et en arrière avance désormais de la hauteur visible du lecteur, au lieu d'un seul pixel."
+                "body": "Les positions de lecture enregistrées et les liens vers des passages ramènent au passage attendu en mode défilement. La navigation en avant et en arrière avance désormais de la hauteur visible du lecteur, au lieu d’un seul pixel."
               }
             ]
           }
@@ -1245,22 +1245,22 @@
         "version": "0.5.2",
         "date": "2026-09-05",
         "codename": "Lake Baikal",
-        "summary": "L'importation devient instantanée et les couvertures cessent de se cacher. Les livres arrivent sur l'étagère avec leur couverture en une fraction de seconde, les couvertures rejoignent vos autres appareils sans que vous ouvriez quoi que ce soit, les livres au format Kindle s'ouvrent de nouveau sans erreur, et les versions macOS sont signées et notariées.",
+        "summary": "L’importation devient instantanée et les couvertures cessent de se cacher. Les livres arrivent sur l’étagère avec leur couverture en une fraction de seconde, les couvertures rejoignent vos autres appareils sans que vous ouvriez quoi que ce soit, les livres au format Kindle s’ouvrent de nouveau sans erreur, et les versions macOS sont signées et notariées.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
                 "title": "Signé et notarié sur macOS",
-                "body": "ReadAware pour macOS est désormais signé avec un Developer ID et notarié par Apple, si bien qu'il s'ouvre au premier lancement comme n'importe quelle application — fini le « Ouvrir quand même », fini le détour par le Terminal."
+                "body": "ReadAware pour macOS est désormais signé avec un Developer ID et notarié par Apple, si bien qu’il s’ouvre au premier lancement comme n’importe quelle application — fini le « Ouvrir quand même », fini le détour par le Terminal."
               },
               {
                 "title": "Une couverture pour chaque livre",
-                "body": "Un livre qui ne déclare aucune couverture affiche désormais sa première illustration intérieure sur l'étagère — EPUB, MOBI, AZW3 et FB2 compris — si bien que les fichiers issus de convertisseurs et de numérisations cessent d'atterrir en tuiles vides."
+                "body": "Un livre qui ne déclare aucune couverture affiche désormais sa première illustration intérieure sur l’étagère — EPUB, MOBI, AZW3 et FB2 compris — si bien que les fichiers issus de convertisseurs et de numérisations cessent d’atterrir en tuiles vides."
               },
               {
-                "title": "Suppression de votre compte dans l'app",
-                "body": "Réglages → Données et synchronisation permet de supprimer purement et simplement votre compte de synchronisation. Le relais annule toute facturation en cours et efface tout ce qu'il détenait pour vous."
+                "title": "Suppression de votre compte dans l’app",
+                "body": "Réglages → Données et synchronisation permet de supprimer purement et simplement votre compte de synchronisation. Le relais annule toute facturation en cours et efface tout ce qu’il détenait pour vous."
               }
             ]
           },
@@ -1268,20 +1268,20 @@
             "kind": "improved",
             "items": [
               {
-                "title": "L'importation en un clin d'œil",
-                "body": "Choisir un livre le copie, vérifie les doublons par contenu, lit ses métadonnées et range sa couverture en une seule étape native ; un EPUB de 36 Mo atteint l'étagère en un dixième de seconde environ, avec son vrai titre, son auteur et sa couverture déjà en place. L'importation d'un livre que vous possédez déjà est reconnue même sous un autre nom de fichier, et ne copie rien."
+                "title": "L’importation en un clin d’œil",
+                "body": "Choisir un livre le copie, vérifie les doublons par contenu, lit ses métadonnées et range sa couverture en une seule étape native ; un EPUB de 36 Mo atteint l’étagère en un dixième de seconde environ, avec son vrai titre, son auteur et sa couverture déjà en place. L’importation d’un livre que vous possédez déjà est reconnue même sous un autre nom de fichier, et ne copie rien."
               },
               {
                 "title": "Couvertures et titres des PDF sur toutes les plateformes",
-                "body": "Windows, Linux, iOS et Android affichent la couverture d'un PDF dès l'importation au lieu d'attendre que vous l'ouvriez, et les titres et auteurs des PDF sont désormais lus depuis le document, partout."
+                "body": "Windows, Linux, iOS et Android affichent la couverture d’un PDF dès l’importation au lieu d’attendre que vous l’ouvriez, et les titres et auteurs des PDF sont désormais lus depuis le document, partout."
               },
               {
-                "title": "Les couvertures suivent vos livres d'un appareil à l'autre",
-                "body": "Les livres synchronisés restaient auparavant sans couverture jusqu'à ce que vous les ouvriez. Les couvertures voyagent désormais avant le fichier du livre, et chaque appareil récupère après chaque synchronisation celles qui lui manquent, en repeignant la tuile dès qu'une couverture arrive."
+                "title": "Les couvertures suivent vos livres d’un appareil à l’autre",
+                "body": "Les livres synchronisés restaient auparavant sans couverture jusqu’à ce que vous les ouvriez. Les couvertures voyagent désormais avant le fichier du livre, et chaque appareil récupère après chaque synchronisation celles qui lui manquent, en repeignant la tuile dès qu’une couverture arrive."
               },
               {
                 "title": "Une étagère plus légère",
-                "body": "Les visuels de couverture ne sont plus embarqués dans les données de la bibliothèque ; chaque tuile charge sa couverture directement depuis le stockage local, si bien que les grosses bibliothèques s'ouvrent plus vite et consomment bien moins de mémoire."
+                "body": "Les visuels de couverture ne sont plus embarqués dans les données de la bibliothèque ; chaque tuile charge sa couverture directement depuis le stockage local, si bien que les grosses bibliothèques s’ouvrent plus vite et consomment bien moins de mémoire."
               },
               {
                 "title": "Repères de chapitres pour les livres Kindle",
@@ -1293,16 +1293,16 @@
             "kind": "fixed",
             "items": [
               {
-                "title": "Les livres MOBI et AZW3 s'ouvrent sans erreur",
-                "body": "La réparation des contenus prenait chaque livre au format Kindle pour un livre sans table des matières exploitable et la remplissait d'entrées que le lecteur ne pouvait résoudre, déclenchant une erreur par chapitre dès l'ouverture du livre."
+                "title": "Les livres MOBI et AZW3 s’ouvrent sans erreur",
+                "body": "La réparation des contenus prenait chaque livre au format Kindle pour un livre sans table des matières exploitable et la remplissait d’entrées que le lecteur ne pouvait résoudre, déclenchant une erreur par chapitre dès l’ouverture du livre."
               },
               {
                 "title": "Changer de livre dans le lecteur",
-                "body": "Ouvrir un autre fichier pendant qu'un livre est ouvert ne déclenche plus d'erreurs de mise en page dues à la fermeture du livre en cours."
+                "body": "Ouvrir un autre fichier pendant qu’un livre est ouvert ne déclenche plus d’erreurs de mise en page dues à la fermeture du livre en cours."
               },
               {
-                "title": "Couvertures EPUB à l'ancienne",
-                "body": "Une page de couverture listée dans le guide, ou une entrée de couverture pointant vers un chemin d'image plutôt qu'un identifiant, est désormais repérée à l'importation, au lieu d'attendre la première ouverture avec un visuel de substitution."
+                "title": "Couvertures EPUB à l’ancienne",
+                "body": "Une page de couverture listée dans le guide, ou une entrée de couverture pointant vers un chemin d’image plutôt qu’un identifiant, est désormais repérée à l’importation, au lieu d’attendre la première ouverture avec un visuel de substitution."
               }
             ]
           }
@@ -1312,22 +1312,22 @@
         "version": "0.5.1",
         "date": "2026-08-31",
         "codename": "Lake Baikal",
-        "summary": "La synchronisation passe à l'auto-hébergement et les PDF gagnent en maturité. Un nouveau plugin WebDAV synchronise votre bibliothèque chiffrée via votre propre serveur ; les PDF s'ouvrent en environ une seconde, défilent comme un seul document continu et permettent une sélection précise du texte ; et la bibliothèque apprend le glisser-déposer.",
+        "summary": "La synchronisation passe à l’auto-hébergement et les PDF gagnent en maturité. Un nouveau plugin WebDAV synchronise votre bibliothèque chiffrée via votre propre serveur ; les PDF s’ouvrent en environ une seconde, défilent comme un seul document continu et permettent une sélection précise du texte ; et la bibliothèque apprend le glisser-déposer.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
                 "title": "Synchronisation via votre propre serveur",
-                "body": "Le nouveau plugin WebDAV Sync transforme n'importe quel hôte WebDAV — Nextcloud, 坚果云 et compagnie — en backend de synchronisation. Votre bibliothèque est chiffrée de bout en bout avant de quitter l'appareil, si bien que le serveur ne stocke que des données scellées qu'il ne peut pas lire ; connectez chaque appareil au même serveur avec la même phrase secrète, et tout converge, livres compris."
+                "body": "Le nouveau plugin WebDAV Sync transforme n’importe quel hôte WebDAV — Nextcloud, 坚果云 et compagnie — en backend de synchronisation. Votre bibliothèque est chiffrée de bout en bout avant de quitter l’appareil, si bien que le serveur ne stocke que des données scellées qu’il ne peut pas lire ; connectez chaque appareil au même serveur avec la même phrase secrète, et tout converge, livres compris."
               },
               {
                 "title": "Les backends de synchronisation deviennent des plugins",
-                "body": "Les développeurs de plugins disposent d'une nouvelle capacité sync:transport : l'application conserve le chiffrement, le journal d'événements et la fusion, tandis que le plugin se contente de transporter des données scellées vers la destination distante de son choix. WebDAV est le premier à s'installer."
+                "body": "Les développeurs de plugins disposent d’une nouvelle capacité sync:transport : l’application conserve le chiffrement, le journal d’événements et la fusion, tandis que le plugin se contente de transporter des données scellées vers la destination distante de son choix. WebDAV est le premier à s’installer."
               },
               {
                 "title": "Les PDF défilent comme des PDF",
-                "body": "Le mode défilement des PDF et des bandes dessinées forme désormais un seul document continu : la barre de défilement couvre toutes les pages, les sauts atterrissent instantanément n'importe où dans le document, et les pages s'enchaînent sans que l'écran bascule. Le défilement devient le mode par défaut pour ces livres, et leur choix de mise en page est mémorisé à part, si bien que tourner les pages d'un roman et faire défiler un article ne se disputent plus le même réglage."
+                "body": "Le mode défilement des PDF et des bandes dessinées forme désormais un seul document continu : la barre de défilement couvre toutes les pages, les sauts atterrissent instantanément n’importe où dans le document, et les pages s’enchaînent sans que l’écran bascule. Le défilement devient le mode par défaut pour ces livres, et leur choix de mise en page est mémorisé à part, si bien que tourner les pages d’un roman et faire défiler un article ne se disputent plus le même réglage."
               },
               {
                 "title": "Glisser-déposer sur la bibliothèque",
@@ -1339,7 +1339,7 @@
             "kind": "improved",
             "items": [
               {
-                "body": "Les gros PDF s'ouvrent en environ une seconde. Un gros livre numérisé pouvait mettre une trentaine de secondes avant que sa première page apparaisse, puis caler à nouveau sur sa table des matières ; le lecteur ne récupère désormais que les octets nécessaires à la page visible."
+                "body": "Les gros PDF s’ouvrent en environ une seconde. Un gros livre numérisé pouvait mettre une trentaine de secondes avant que sa première page apparaisse, puis caler à nouveau sur sa table des matières ; le lecteur ne récupère désormais que les octets nécessaires à la page visible."
               },
               {
                 "body": "Changer de page est instantané en mode page simple comme en mode double page : les pages voisines se préparent devant vous et les pages récemment lues restent chaudes. Les documents courts restent intégralement rendus."
@@ -1353,10 +1353,10 @@
             "kind": "fixed",
             "items": [
               {
-                "body": "L'accès réseau des plugins s'est cassé dans la version 0.5.0 — le rafraîchissement des flux RSS et la synthèse vocale échouaient avec une erreur de permissions qu'aucune permission ne pouvait corriger. Les deux refonctionnent."
+                "body": "L’accès réseau des plugins s’est cassé dans la version 0.5.0 — le rafraîchissement des flux RSS et la synthèse vocale échouaient avec une erreur de permissions qu’aucune permission ne pouvait corriger. Les deux refonctionnent."
               },
               {
-                "body": "Les PDF importés pendant que la fenêtre était masquée ou se trouvait dans un autre Space se retrouvaient sans couverture jusqu'à leur première ouverture ; les couvertures s'affichent désormais quoi qu'il arrive."
+                "body": "Les PDF importés pendant que la fenêtre était masquée ou se trouvait dans un autre Space se retrouvaient sans couverture jusqu’à leur première ouverture ; les couvertures s’affichent désormais quoi qu’il arrive."
               },
               {
                 "body": "Faire glisser un livre dans la bibliothèque ne fait plus apparaître la superposition « Déposer pour importer »."
@@ -1369,22 +1369,22 @@
         "version": "0.5.0",
         "date": "2026-08-30",
         "codename": "Lake Baikal",
-        "summary": "Votre bibliothèque apprend à voyager. La synchronisation chiffrée de bout en bout transporte vos livres, votre progression, vos annotations et vos conversations IA d'un appareil à l'autre ; la mémoire du livre se construit pendant que vous lisez ; et chaque erreur de l'application s'exprime désormais comme une personne.",
+        "summary": "Votre bibliothèque apprend à voyager. La synchronisation chiffrée de bout en bout transporte vos livres, votre progression, vos annotations et vos conversations IA d’un appareil à l’autre ; la mémoire du livre se construit pendant que vous lisez ; et chaque erreur de l’application s’exprime désormais comme une personne.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
                 "title": "Synchronisation entre vos appareils",
-                "body": "Connectez-vous avec Google ou GitHub, choisissez une phrase secrète, et vos livres, positions de lecture, surlignages, notes, conversations IA et couvertures vous suivent — le tout chiffré de bout en bout, si bien que le serveur ne voit jamais rien d'autre que du texte chiffré. Les changements arrivent en direct, les gros livres voyagent en blocs reprenables, et un panneau par livre montre exactement ce qui a rejoint le cloud."
+                "body": "Connectez-vous avec Google ou GitHub, choisissez une phrase secrète, et vos livres, positions de lecture, surlignages, notes, conversations IA et couvertures vous suivent — le tout chiffré de bout en bout, si bien que le serveur ne voit jamais rien d’autre que du texte chiffré. Les changements arrivent en direct, les gros livres voyagent en blocs reprenables, et un panneau par livre montre exactement ce qui a rejoint le cloud."
               },
               {
                 "title": "Des réglages qui voyagent",
-                "body": "Thèmes, typographie, réglages du fournisseur d'IA et clés d'API voyagent avec votre compte. Une installation toute neuve devient la vôtre en à peine une minute après la connexion."
+                "body": "Thèmes, typographie, réglages du fournisseur d’IA et clés d’API voyagent avec votre compte. Une installation toute neuve devient la vôtre en à peine une minute après la connexion."
               },
               {
                 "title": "Une mémoire du livre qui tient la cadence",
-                "body": "Le graphe de personnages et de concepts se construit désormais dans les premières minutes qui suivent l'ouverture d'un livre, au lieu de s'étaler sur des heures d'inactivité. L'assistant l'interroge à la demande, distingue les livres narratifs des ouvrages explicatifs, fusionne les surnoms de personnages et exploite vos anciennes conversations pour en tirer des souvenirs au lieu de les oublier."
+                "body": "Le graphe de personnages et de concepts se construit désormais dans les premières minutes qui suivent l’ouverture d’un livre, au lieu de s’étaler sur des heures d’inactivité. L’assistant l’interroge à la demande, distingue les livres narratifs des ouvrages explicatifs, fusionne les surnoms de personnages et exploite vos anciennes conversations pour en tirer des souvenirs au lieu de les oublier."
               },
               {
                 "title": "Deux canaux de mise à jour",
@@ -1392,7 +1392,7 @@
               },
               {
                 "title": "Suivi après un plantage",
-                "body": "Si ReadAware plante, le lancement suivant propose d'envoyer un rapport de diagnostic — avec un aperçu, et jamais sans votre confirmation."
+                "body": "Si ReadAware plante, le lancement suivant propose d’envoyer un rapport de diagnostic — avec un aperçu, et jamais sans votre confirmation."
               }
             ]
           },
@@ -1400,16 +1400,16 @@
             "kind": "improved",
             "items": [
               {
-                "body": "Toutes les erreurs de l'application ont été reconstruites pour parler clairement : des messages localisés et concrets plutôt que des erreurs brutes déversées telles quelles, la possibilité de réessayer proposée uniquement quand réessayer peut servir, et un lien direct vers le correctif quand il existe."
+                "body": "Toutes les erreurs de l’application ont été reconstruites pour parler clairement : des messages localisés et concrets plutôt que des erreurs brutes déversées telles quelles, la possibilité de réessayer proposée uniquement quand réessayer peut servir, et un lien direct vers le correctif quand il existe."
               },
               {
-                "body": "Le sélecteur de modèles d'OpenRouter recherche désormais dans tout le catalogue, avec les prix affichés directement dans la liste, et Ollama Cloud s'ajoute à la liste des fournisseurs."
+                "body": "Le sélecteur de modèles d’OpenRouter recherche désormais dans tout le catalogue, avec les prix affichés directement dans la liste, et Ollama Cloud s’ajoute à la liste des fournisseurs."
               },
               {
-                "body": "Les mises à jour de plugins se déploient par étapes avec retour arrière automatique, et les plugins peuvent désormais fournir leurs propres thèmes pour l'application et le lecteur."
+                "body": "Les mises à jour de plugins se déploient par étapes avec retour arrière automatique, et les plugins peuvent désormais fournir leurs propres thèmes pour l’application et le lecteur."
               },
               {
-                "body": "Les PDF numérisés voient leur texte extrait, si bien que l'assistant peut enfin les lire. En mode paginé, la molette de la souris tourne désormais les pages."
+                "body": "Les PDF numérisés voient leur texte extrait, si bien que l’assistant peut enfin les lire. En mode paginé, la molette de la souris tourne désormais les pages."
               }
             ]
           },
@@ -1417,7 +1417,7 @@
             "kind": "fixed",
             "items": [
               {
-                "body": "Android peut enfin importer des fichiers TXT — le filtre de types du sélecteur système datait d'avant la prise en charge des TXT et les affichait en gris. Les fichiers TXT proposent aussi ReadAware dans « Ouvrir avec » sur toutes les plateformes."
+                "body": "Android peut enfin importer des fichiers TXT — le filtre de types du sélecteur système datait d’avant la prise en charge des TXT et les affichait en gris. Les fichiers TXT proposent aussi ReadAware dans « Ouvrir avec » sur toutes les plateformes."
               },
               {
                 "body": "Importer deux fois le même livre est désormais reconnu comme un doublon, et une seule copie est conservée."
@@ -1429,22 +1429,22 @@
       {
         "version": "0.4.2",
         "date": "2026-08-12",
-        "summary": "Un patch qui ouvre la porte d'entrée : les fichiers de livres s'ouvrent directement depuis votre gestionnaire de fichiers, l'import par glisser-déposer est disponible, et chaque illustration dispose d'une visionneuse plein écran.",
+        "summary": "Un patch qui ouvre la porte d’entrée : les fichiers de livres s’ouvrent directement depuis votre gestionnaire de fichiers, l’import par glisser-déposer est disponible, et chaque illustration dispose d’une visionneuse plein écran.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
                 "title": "Ouvrir avec ReadAware",
-                "body": "Faites de ReadAware l'application par défaut pour vos fichiers de livres : un double-clic ouvre directement le lecteur, en ajoutant le livre à votre bibliothèque au passage. Si l'application est déjà ouverte, la fenêtre existante prend le relais — pas de seconde copie."
+                "body": "Faites de ReadAware l’application par défaut pour vos fichiers de livres : un double-clic ouvre directement le lecteur, en ajoutant le livre à votre bibliothèque au passage. Si l’application est déjà ouverte, la fenêtre existante prend le relais — pas de seconde copie."
               },
               {
                 "title": "Importer des livres par glisser-déposer",
-                "body": "Faites glisser des fichiers de livres n'importe où sur la fenêtre et ils sont importés sur-le-champ."
+                "body": "Faites glisser des fichiers de livres n’importe où sur la fenêtre et ils sont importés sur-le-champ."
               },
               {
                 "title": "Un regard plus attentif sur les illustrations",
-                "body": "Appuyez sur une image dans un livre pour l'afficher en plein écran. Zoomez autour du curseur avec la molette ou un pincement, faites glisser pour vous déplacer, double-cliquez pour basculer en mode ajustement, et une petite barre d'outils couvre le zoom, la rotation, la copie dans le presse-papiers et la fermeture."
+                "body": "Appuyez sur une image dans un livre pour l’afficher en plein écran. Zoomez autour du curseur avec la molette ou un pincement, faites glisser pour vous déplacer, double-cliquez pour basculer en mode ajustement, et une petite barre d’outils couvre le zoom, la rotation, la copie dans le presse-papiers et la fermeture."
               }
             ]
           }
@@ -1460,11 +1460,11 @@
             "items": [
               {
                 "title": "Touchez les graphiques",
-                "body": "Les barres de statistiques de lecture remettent maintenant l'encre de surlignage à la barre que vous touchez — quotidiens, hebdomadaires et horaires — et elle reste là où vous l'avez mise."
+                "body": "Les barres de statistiques de lecture remettent maintenant l’encre de surlignage à la barre que vous touchez — quotidiens, hebdomadaires et horaires — et elle reste là où vous l’avez mise."
               },
               {
                 "title": "Le lecteur de phrases garde ses propres réglages",
-                "body": "L'unité de pas, le toucher pour avancer et le glissement pour passer sont déplacés dans la page de réglages du plugin, accompagnés de deux nouvelles options : un affichage de position dans le chapitre (12 / 87) et une minuterie de session qui redémarre à chaque entrée et n'est jamais enregistrée. Les deux vivent sur une petite puce flottante que vous pouvez déplacer n'importe où."
+                "body": "L’unité de pas, le toucher pour avancer et le glissement pour passer sont déplacés dans la page de réglages du plugin, accompagnés de deux nouvelles options : un affichage de position dans le chapitre (12 / 87) et une minuterie de session qui redémarre à chaque entrée et n’est jamais enregistrée. Les deux vivent sur une petite puce flottante que vous pouvez déplacer n’importe où."
               }
             ]
           },
@@ -1472,7 +1472,7 @@
             "kind": "improved",
             "items": [
               {
-                "body": "Les infobulles des graphiques ont échangé leur carte flottante contre une étiquette d'encre discrète épinglée au-dessus des barres."
+                "body": "Les infobulles des graphiques ont échangé leur carte flottante contre une étiquette d’encre discrète épinglée au-dessus des barres."
               },
               {
                 "body": "La page À propos affiche le nom de code de la série à côté de la version."
@@ -1483,13 +1483,13 @@
             "kind": "fixed",
             "items": [
               {
-                "body": "Le titre « Temps total » ne déborde plus sur les téléphones, et toucher un graphique ne dessine plus d'anneau de focus."
+                "body": "Le titre « Temps total » ne déborde plus sur les téléphones, et toucher un graphique ne dessine plus d’anneau de focus."
               },
               {
-                "body": "Désactiver les affichages dans les réglages s'applique sans redémarrer l'application."
+                "body": "Désactiver les affichages dans les réglages s’applique sans redémarrer l’application."
               },
               {
-                "body": "iOS n'affiche plus deux menus de sélection à la fois dans le lecteur."
+                "body": "iOS n’affiche plus deux menus de sélection à la fois dans le lecteur."
               }
             ]
           }
@@ -1499,22 +1499,22 @@
         "version": "0.4.0",
         "date": "2026-08-10",
         "codename": "El Alto",
-        "summary": "La première version de la série El Alto, et une version sur la distance : les actions nécessaires pendant la lecture sont déplacées sur la phrase elle-même, les panneaux qui valent la peine d'être ouverts sont à un toucher, et l'assistant a cessé de faire des détours avant de répondre.",
+        "summary": "La première version de la série El Alto, et une version sur la distance : les actions nécessaires pendant la lecture sont déplacées sur la phrase elle-même, les panneaux qui valent la peine d’être ouverts sont à un toucher, et l’assistant a cessé de faire des détours avant de répondre.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
                 "title": "Touchez la phrase",
-                "body": "En lecture phrase ou paragraphe, toucher la phrase surlignée ouvre ses actions juste là — copier, surligner, souligner, note, demander à l'IA, dictionnaire — au lieu d'atteindre la barre du bas."
+                "body": "En lecture phrase ou paragraphe, toucher la phrase surlignée ouvre ses actions juste là — copier, surligner, souligner, note, demander à l’IA, dictionnaire — au lieu d’atteindre la barre du bas."
               },
               {
-                "title": "Des portes au lieu d'une barre d'outils",
-                "body": "La bande de navigation flottante ouvre la table des matières, vos notes, l'apparence de lecture ou le chat en un toucher, et se pagine sur les téléphones pour tenir sur une seule rangée."
+                "title": "Des portes au lieu d’une barre d’outils",
+                "body": "La bande de navigation flottante ouvre la table des matières, vos notes, l’apparence de lecture ou le chat en un toucher, et se pagine sur les téléphones pour tenir sur une seule rangée."
               },
               {
                 "title": "Les mises à jour se présentent",
-                "body": "Après la mise à jour de l'application, un lien discret ouvre ce journal des modifications dans votre langue. Fermez-le, ou laissez-le disparaître tout seul après deux jours."
+                "body": "Après la mise à jour de l’application, un lien discret ouvre ce journal des modifications dans votre langue. Fermez-le, ou laissez-le disparaître tout seul après deux jours."
               }
             ]
           },
@@ -1522,10 +1522,10 @@
             "kind": "improved",
             "items": [
               {
-                "body": "L'assistant de lecture répond dans la langue dans laquelle vous écrivez, rapporte le temps de lecture en heures et minutes plutôt qu'en compteurs bruts, et n'inventorie plus vos statistiques avant de répondre à une question sur le livre."
+                "body": "L’assistant de lecture répond dans la langue dans laquelle vous écrivez, rapporte le temps de lecture en heures et minutes plutôt qu’en compteurs bruts, et n’inventorie plus vos statistiques avant de répondre à une question sur le livre."
               },
               {
-                "body": "La protection contre les spoilers encadre désormais aussi ce que l'assistant pourrait déjà savoir d'un roman célèbre — rien au-delà de votre position de lecture, sauf si vous demandez explicitement à être spoilé."
+                "body": "La protection contre les spoilers encadre désormais aussi ce que l’assistant pourrait déjà savoir d’un roman célèbre — rien au-delà de votre position de lecture, sauf si vous demandez explicitement à être spoilé."
               }
             ]
           },
@@ -1548,7 +1548,7 @@
       {
         "version": "0.3.1",
         "date": "2026-08-10",
-        "summary": "Une version sur les PDF, et sur le chrome du lecteur qui sait quand s'effacer. Une page PDF est une image, donc la couleur de page ne l'atteignait jamais et chaque livre à mise en page fixe restait sur du papier blanc dans une application sombre — c'est corrigé, ainsi que les contrôles que ces livres proposaient mais ne pouvaient pas honorer.",
+        "summary": "Une version sur les PDF, et sur le chrome du lecteur qui sait quand s’effacer. Une page PDF est une image, donc la couleur de page ne l’atteignait jamais et chaque livre à mise en page fixe restait sur du papier blanc dans une application sombre — c’est corrigé, ainsi que les contrôles que ces livres proposaient mais ne pouvaient pas honorer.",
         "groups": [
           {
             "kind": "new",
@@ -1559,7 +1559,7 @@
               },
               {
                 "title": "Rendu de page",
-                "body": "Gardez un livre dans ses couleurs originales pendant que tout le reste suit votre palette. Mémorisé par livre, pour l'art et la photographie où la couleur est essentielle."
+                "body": "Gardez un livre dans ses couleurs originales pendant que tout le reste suit votre palette. Mémorisé par livre, pour l’art et la photographie où la couleur est essentielle."
               }
             ]
           },
@@ -1567,7 +1567,7 @@
             "kind": "improved",
             "items": [
               {
-                "body": "Les livres à mise en page fixe ne proposent plus de typographie qu'ils ne peuvent pas honorer. Un PDF ou une BD est une séquence de pages déjà mis en pages par quelqu'un d'autre, donc la police, la taille, le poids, l'espacement, l'alignement et les marges sont supprimés pour ces livres. La couleur de page et le mode de lecture restent, car les deux font encore un travail visible."
+                "body": "Les livres à mise en page fixe ne proposent plus de typographie qu’ils ne peuvent pas honorer. Un PDF ou une BD est une séquence de pages déjà mis en pages par quelqu’un d’autre, donc la police, la taille, le poids, l’espacement, l’alignement et les marges sont supprimés pour ces livres. La couleur de page et le mode de lecture restent, car les deux font encore un travail visible."
               }
             ]
           },
@@ -1575,10 +1575,10 @@
             "kind": "fixed",
             "items": [
               {
-                "body": "La barre d'outils du lecteur ne clignote plus et ne disparaît plus un instant après avoir touché la page. Tout ce qui re-flux le texte — le clavier logiciel, la rotation de l'appareil, le changement de taille de police — était pris pour un tour de page."
+                "body": "La barre d’outils du lecteur ne clignote plus et ne disparaît plus un instant après avoir touché la page. Tout ce qui re-flux le texte — le clavier logiciel, la rotation de l’appareil, le changement de taille de police — était pris pour un tour de page."
               },
               {
-                "body": "Le compositeur de chat prend le curseur lorsque vous ouvrez le panneau, pas à chaque réapparition de la barre d'outils. Sur un téléphone qui jetait le clavier sur une page que vous souhaitiez simplement regarder."
+                "body": "Le compositeur de chat prend le curseur lorsque vous ouvrez le panneau, pas à chaque réapparition de la barre d’outils. Sur un téléphone qui jetait le clavier sur une page que vous souhaitiez simplement regarder."
               }
             ]
           }
@@ -1587,38 +1587,38 @@
       {
         "version": "0.3.0",
         "date": "2026-08-07",
-        "summary": "La version où l'application cesse d'être un ensemble fixe de fonctionnalités et devient quelque chose que vous étendez. Les plugins tournent dans de vrais sandbox, contribuent à presque toutes les surfaces et sont distribués via un marketplace. L'agent gagne des outils et des traces, le lecteur gagne une fin, et le livre comme la conversation sont désormais à vous de composer.",
+        "summary": "La version où l’application cesse d’être un ensemble fixe de fonctionnalités et devient quelque chose que vous étendez. Les plugins tournent dans de vrais sandbox, contribuent à presque toutes les surfaces et sont distribués via un marketplace. L’agent gagne des outils et des traces, le lecteur gagne une fin, et le livre comme la conversation sont désormais à vous de composer.",
         "groups": [
           {
             "kind": "new",
             "items": [
               {
                 "title": "Plugins",
-                "body": "Un système de plugins complet : des workers sandboxés avec des capacités contrôlées par permissions, un chemin de création TypeScript-first, et un marketplace avec consentement à l'installation. Les plugins contribuent aux menus du lecteur, aux en-têtes, aux entrées de la palette de commandes, à des pages entières, à des outils IA, à des recherches dans le dictionnaire, à des thèmes et polices groupées, à des moteurs de voix, à des tâches planifiées, et même à des livres virtuels qui vivent sur votre étagère comme tout autre titre. Cinq sont inclus — Dictionnaire, Lecteur RSS, Lecteur de phrases, Voix TTS et Thèmes éditoriaux."
+                "body": "Un système de plugins complet : des workers sandboxés avec des capacités contrôlées par permissions, un chemin de création TypeScript-first, et un marketplace avec consentement à l’installation. Les plugins contribuent aux menus du lecteur, aux en-têtes, aux entrées de la palette de commandes, à des pages entières, à des outils IA, à des recherches dans le dictionnaire, à des thèmes et polices groupées, à des moteurs de voix, à des tâches planifiées, et même à des livres virtuels qui vivent sur votre étagère comme tout autre titre. Cinq sont inclus — Dictionnaire, Lecteur RSS, Lecteur de phrases, Voix TTS et Thèmes éditoriaux."
               },
               {
                 "title": "Lecture à voix haute",
-                "body": "Le lecteur parle, en suivant le même navigateur de phrases et de paragraphes que vous utilisez pour lire. N'importe quel moteur TTS peut se brancher, avec des voix par fournisseur et des points de terminaison personnalisés."
+                "body": "Le lecteur parle, en suivant le même navigateur de phrases et de paragraphes que vous utilisez pour lire. N’importe quel moteur TTS peut se brancher, avec des voix par fournisseur et des points de terminaison personnalisés."
               },
               {
                 "title": "Une fin",
-                "body": "Terminer un livre mène maintenant à un écran de fin de livre au lieu d'un arrêt brutal, avec un regard en arrière optionnel écrit par l'agent."
+                "body": "Terminer un livre mène maintenant à un écran de fin de livre au lieu d’un arrêt brutal, avec un regard en arrière optionnel écrit par l’agent."
               },
               {
-                "title": "L'agent comme destination",
-                "body": "L'agent obtient sa propre page principale avec plusieurs fils de discussion, un ancrage dans l'endroit où vous en êtes réellement dans le livre, des traces d'exécution dépliables et des outils qui peuvent lire et modifier vos réglages en toute sécurité."
+                "title": "L’agent comme destination",
+                "body": "L’agent obtient sa propre page principale avec plusieurs fils de discussion, un ancrage dans l’endroit où vous en êtes réellement dans le livre, des traces d’exécution dépliables et des outils qui peuvent lire et modifier vos réglages en toute sécurité."
               },
               {
                 "title": "Plus de formats",
-                "body": "CBZ, CBR, TXT et HTML rejoignent EPUB, MOBI, AZW3, FB2 et PDF. Les couvertures et métadonnées se remplissent à l'importation."
+                "body": "CBZ, CBR, TXT et HTML rejoignent EPUB, MOBI, AZW3, FB2 et PDF. Les couvertures et métadonnées se remplissent à l’importation."
               },
               {
                 "title": "Faites-le vôtre",
                 "body": "La navigation principale et toutes les surfaces de menu sont réorganisables par glisser-déposer. La palette de commandes fonctionne pendant la lecture, et Mod+1..9 saute entre les destinations."
               },
               {
-                "title": "Typographie pour l'application, pas seulement pour le livre",
-                "body": "Les réponses du chat, les notes et les vues de plugin obtiennent leur propre police, taille et interligne — suivant vos réglages de lecture par défaut, ou détachés si vous préférez. L'alignement du texte devient aussi un réglage de lecture, par défaut selon le choix de l'éditeur."
+                "title": "Typographie pour l’application, pas seulement pour le livre",
+                "body": "Les réponses du chat, les notes et les vues de plugin obtiennent leur propre police, taille et interligne — suivant vos réglages de lecture par défaut, ou détachés si vous préférez. L’alignement du texte devient aussi un réglage de lecture, par défaut selon le choix de l’éditeur."
               }
             ]
           },
@@ -1626,28 +1626,28 @@
             "kind": "improved",
             "items": [
               {
-                "body": "La barre de progression dans l'en-tête du lecteur est un curseur que vous pouvez faire glisser."
+                "body": "La barre de progression dans l’en-tête du lecteur est un curseur que vous pouvez faire glisser."
               },
               {
                 "body": "Les livres à mise en page fixe (PDF, BD) acceptent les annotations et les balayages pour tourner les pages."
               },
               {
-                "body": "La configuration du fournisseur IA est plus simple, mémorise un modèle par fournisseur et prend en charge l'effort de réflexion par niveau pour les modèles intelligents et rapides."
+                "body": "La configuration du fournisseur IA est plus simple, mémorise un modèle par fournisseur et prend en charge l’effort de réflexion par niveau pour les modèles intelligents et rapides."
               },
               {
                 "body": "Votre clé API est chiffrée au repos, et les requêtes IA passent par HTTP natif au lieu de la webview."
               },
               {
-                "body": "Tous les changements d'état sont event-sourcés : les projections se reconstruisent à partir d'un journal append-only et peuvent être vérifiées par rapport à celui-ci."
+                "body": "Tous les changements d’état sont event-sourcés : les projections se reconstruisent à partir d’un journal append-only et peuvent être vérifiées par rapport à celui-ci."
               },
               {
-                "body": "La grille de l'étagère remplit les fenêtres larges, et les titres de livres issus de noms de fichiers sortent propres."
+                "body": "La grille de l’étagère remplit les fenêtres larges, et les titres de livres issus de noms de fichiers sortent propres."
               },
               {
-                "body": "L'application de bureau hérite du proxy système macOS."
+                "body": "L’application de bureau hérite du proxy système macOS."
               },
               {
-                "body": "Les builds de développement ont leur propre identité et répertoire de données, afin de ne plus partager la bibliothèque de l'application de version."
+                "body": "Les builds de développement ont leur propre identité et répertoire de données, afin de ne plus partager la bibliothèque de l’application de version."
               },
               {
                 "body": "Les docs et le blog sur readaware.app sont maintenant disponibles en anglais, chinois simplifié et japonais."
@@ -1658,19 +1658,19 @@
             "kind": "fixed",
             "items": [
               {
-                "body": "Les livres dont les feuilles de style fixent une couleur de texte quasi noire ne sont plus invisibles sur la couleur de page sombre — toute une classe d'EPUB convertis avec calibre était illisible en mode sombre."
+                "body": "Les livres dont les feuilles de style fixent une couleur de texte quasi noire ne sont plus invisibles sur la couleur de page sombre — toute une classe d’EPUB convertis avec calibre était illisible en mode sombre."
               },
               {
-                "body": "Les corps de notes de bas de page en ligne EPUB 3 restent cachés et s'ouvrent dans une popover, au lieu de déverser un chapitre de notes dans la prose."
+                "body": "Les corps de notes de bas de page en ligne EPUB 3 restent cachés et s’ouvrent dans une popover, au lieu de déverser un chapitre de notes dans la prose."
               },
               {
-                "body": "Le réglage d'interligne fonctionne maintenant sur les livres qui déclarent leur propre hauteur de ligne sur les paragraphes, où il ne faisait auparavant rien du tout."
+                "body": "Le réglage d’interligne fonctionne maintenant sur les livres qui déclarent leur propre hauteur de ligne sur les paragraphes, où il ne faisait auparavant rien du tout."
               },
               {
                 "body": "Les titres de chapitres dans les vrais fichiers .txt sont reconnus."
               },
               {
-                "body": "Android est livré avec ses plugins intégrés et sert les ressources des plugins via le schéma qu'il utilise réellement."
+                "body": "Android est livré avec ses plugins intégrés et sert les ressources des plugins via le schéma qu’il utilise réellement."
               },
               {
                 "body": "Le marketplace se souvient du dernier miroir qui a fonctionné."

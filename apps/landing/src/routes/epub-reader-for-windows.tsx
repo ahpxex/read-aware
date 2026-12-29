@@ -84,7 +84,7 @@ const FAQS: TopicFaq[] = [
   {
     question: "Is there a portable version?",
     answer:
-      "Yes. Alongside the installer and MSI there's a portable ZIP that unpacks into a folder and runs from there, with nothing to install.",
+      "Yes. Alongside the installer and MSI there’s a portable ZIP that unpacks into a folder and runs from there, with nothing to install.",
   },
   {
     question: "Does it need an internet connection?",

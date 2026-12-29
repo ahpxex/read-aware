@@ -32,7 +32,7 @@ export const Route = createFileRoute("/ai-ebook-reader")({
         <Plate
           base="memory"
           locale="en"
-          alt="The ReadAware assistant surveying the reader's shelf and recent reading, and naming the thread that runs through it."
+          alt="The ReadAware assistant surveying the reader’s shelf and recent reading, and naming the thread that runs through it."
           caption="The assistant answers from your own shelf, highlights, and reading history."
         />
       </div>
@@ -99,7 +99,7 @@ export const Route = createFileRoute("/ai-ebook-reader")({
 
       <h2>Plugins teach the assistant new skills</h2>
       <p>
-        ReadAware's sandboxed <Link to="/docs/plugins/">plugin system</Link> extends both the reader and the agent.
+        ReadAware’s sandboxed <Link to="/docs/plugins/">plugin system</Link> extends both the reader and the agent.
         Marketplace plugins add streaming contextual dictionaries, read-aloud voices, editorial themes, RSS feeds, Open
         Library metadata lookup, and library actions — and plugins can expose typed tools that the assistant uses inside
         the same permission boundaries.

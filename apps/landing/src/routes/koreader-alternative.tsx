@@ -21,7 +21,7 @@ export const Route = createFileRoute("/koreader-alternative")({
     >
       <h2>A visual library instead of a folder tree</h2>
       <p>
-        KOReader's strength is deep per-page control on E-Ink screens, which comes with dense menus and folder-based
+        KOReader’s strength is deep per-page control on E-Ink screens, which comes with dense menus and folder-based
         navigation. ReadAware puts a quiet visual bookshelf first: covers, authors, series, tags, half-star ratings,
         collections, and instant full-text search across every book, without installing custom UI patches or bookshelf
         plugins just to browse your library.
@@ -38,8 +38,8 @@ export const Route = createFileRoute("/koreader-alternative")({
 
       <h2>Bring your KOReader highlights right across</h2>
       <p>
-        You do not have to abandon years of marginalia. ReadAware reads KOReader's per-book sidecar files (
-        <code>&lt;book&gt;.sdr/metadata.&lt;ext&gt;.lua</code>) directly — supporting both KOReader's modern{" "}
+        You do not have to abandon years of marginalia. ReadAware reads KOReader’s per-book sidecar files (
+        <code>&lt;book&gt;.sdr/metadata.&lt;ext&gt;.lua</code>) directly — supporting both KOReader’s modern{" "}
         <code>annotations</code> list and older <code>highlight</code> / <code>bookmarks</code> tables. Highlight colors
         and timestamps are preserved, and each highlight is placed only where its passage can be matched reliably in the
         book. You can also import highlights from Kindle (<code>My Clippings.txt</code>) and Kobo (
@@ -102,7 +102,7 @@ export const Route = createFileRoute("/koreader-alternative")({
       <h2>Where KOReader still wins</h2>
       <p>
         If you read primarily on a jailbroken Kindle, a Kobo, or a PocketBook E-Ink reader, or if you rely on DjVu files
-        and KOReader's granular PDF reflow/crop controls, keep KOReader on that device. Many readers use KOReader on
+        and KOReader’s granular PDF reflow/crop controls, keep KOReader on that device. Many readers use KOReader on
         E-Ink and ReadAware on <Link to="/epub-reader-for-windows/">Windows</Link>, macOS, Linux, and{" "}
         <Link to="/epub-reader-for-android/">Android</Link>, importing their KOReader sidecar highlights whenever they
         want their notes searchable and connected in one place.
@@ -115,7 +115,7 @@ const FAQS: TopicFaq[] = [
   {
     question: "Can ReadAware import highlights from KOReader?",
     answer:
-      "Yes. ReadAware reads KOReader's .sdr sidecar Lua files (metadata.<ext>.lua) directly, preserving highlight colors, notes, and timestamps, and placing each highlight only where the passage matches reliably.",
+      "Yes. ReadAware reads KOReader’s .sdr sidecar Lua files (metadata.<ext>.lua) directly, preserving highlight colors, notes, and timestamps, and placing each highlight only where the passage matches reliably.",
   },
   {
     question: "Does ReadAware run on Kindle or Kobo E-Ink devices?",

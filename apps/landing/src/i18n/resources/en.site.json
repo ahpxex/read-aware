@@ -10,7 +10,7 @@
     "pricing": "Pricing",
     "changelog": "Changelog",
     "changelogTitle": "Changelog",
-    "changelogLead": "What changed in each release, written for the people using it. Every version's complete notes and downloads live on GitHub.",
+    "changelogLead": "What changed in each release, written for the people using it. Every version’s complete notes and downloads live on GitHub.",
     "changelogNew": "New",
     "changelogImproved": "Improved",
     "changelogFixed": "Fixed",
@@ -41,29 +41,29 @@
     }
   },
   "home": {
-    "metaTitle": "ReadAware — Free, Open-Source Ebook Reader That's Aware of You",
+    "metaTitle": "ReadAware — Free, Open-Source Ebook Reader That’s Aware of You",
     "metaDescription": "Free, open-source ebook reader for macOS, Windows, Linux, and Android. Read EPUB, PDF, MOBI, and comics offline with AI memory, plugins, and encrypted sync.",
     "heroTitle": [
       "One app for your whole reading life"
     ],
     "heroLead": "A modern Calibre, an elegant ebook reader, and an extensible reading agent with memory.",
     "shelfAlt": "ReadAware on a computer, an iPad and an Android phone: a shelf of classics, the mouse’s tale from Alice winding down the page in the shape of a tail, and Su Shi’s Red Cliff set in vertical Chinese. Figures from the 1894 engravings of Pride and Prejudice stand among them.",
-    "shelfCaption": "One library, on every device. The figures are Hugh Thomson's, from the 1894 Pride and Prejudice.",
+    "shelfCaption": "One library, on every device. The figures are Hugh Thomson’s, from the 1894 Pride and Prejudice.",
     "readerTitle": "A calm place to read anything",
-    "readerBody": "Import an EPUB, a PDF, a MOBI, or a comic and start reading. Nothing is converted or uploaded. For closer attention, read sentence by sentence: the one you're on stays in view while the rest of the page fades, and read-aloud can follow along.",
+    "readerBody": "Import an EPUB, a PDF, a MOBI, or a comic and start reading. Nothing is converted or uploaded. For closer attention, read sentence by sentence: the one you’re on stays in view while the rest of the page fades, and read-aloud can follow along.",
     "readerAlt": "A page of Ulysses in the ReadAware reader, one sentence held in focus while the rest of the page recedes; beside it, Elizabeth Bennet reads her letters in an 1894 engraving.",
     "readerCaption": "Reading Ulysses one sentence at a time.",
     "memoryTitle": "Ask about one book, or the whole shelf",
     "memoryBody": "Ask about the passage in front of you or about everything you own. When a line you marked three books ago or a question you asked last week has a bearing on the answer, the assistant brings it back. What it remembers is stored on your own device.",
-    "contextAlt": "The ReadAware assistant surveying the reader's shelf and recent reading, and naming the thread that runs through it.",
-    "contextCaption": "The question: what runs through the books I've kept?",
+    "contextAlt": "The ReadAware assistant surveying the reader’s shelf and recent reading, and naming the thread that runs through it.",
+    "contextCaption": "The question: what runs through the books I’ve kept?",
     "pluginTitle": "Plugins teach it new skills",
     "pluginBody": "The built-in marketplace has read-aloud voices, dictionaries, reading themes, and feeds you can read like books. A plugin can also give the assistant a new tool, which it can use as soon as the plugin is installed.",
     "pluginAlt": "The ReadAware plugin panel, with Calibre import, a dictionary and themes installed; beside it, a woman from an 1894 engraving weighs things up on a pair of scales.",
     "pluginCaption": "Voices, dictionaries, themes, feeds, and new tools for the assistant.",
     "syncTitle": "Your reading follows you",
-    "syncBody": "Turn on sync, and your books, highlights, notes, reading position, and memory appear on each of your devices. Everything is encrypted before it leaves the device, so the server only ever holds ciphertext. Use ReadAware's sync, with 50 MB of book files on a free account, or your own WebDAV server, with no account at all.",
-    "syncAlt": "An iPad and an iPhone open at the same page of Pride and Prejudice, the same sentence highlighted on both; between them gallops the post rider from the book's 1894 engravings.",
+    "syncBody": "Turn on sync, and your books, highlights, notes, reading position, and memory appear on each of your devices. Everything is encrypted before it leaves the device, so the server only ever holds ciphertext. Use ReadAware’s sync, with 50 MB of book files on a free account, or your own WebDAV server, with no account at all.",
+    "syncAlt": "An iPad and an iPhone open at the same page of Pride and Prejudice, the same sentence highlighted on both; between them gallops the post rider from the book’s 1894 engravings.",
     "syncCaption": "The same page and the same highlight, carried from one device to the next.",
     "inShortTitle": "Good to know",
     "notes": [
@@ -88,12 +88,12 @@
     "freeLineWithTag": "Free and open source. {{tag}}.",
     "download": {
       "title": "Get ReadAware",
-      "intro": "Free to download, and you don't need an account to start reading.",
+      "intro": "Free to download, and you don’t need an account to start reading.",
       "yourPlatform": "— your platform",
       "comingSoon": "Coming soon",
       "download": "Download",
       "choosePlatform": "Choose a platform",
-      "signingNote": "The macOS app is signed and notarized. The Windows app isn't signed yet, so SmartScreen may show a warning. Download only from this page or the official GitHub release.",
+      "signingNote": "The macOS app is signed and notarized. The Windows app isn’t signed yet, so SmartScreen may show a warning. Download only from this page or the official GitHub release.",
       "latest": " The latest release is {{tag}}.",
       "downloadFor": "Download for {{name}}",
       "links": {
@@ -120,7 +120,7 @@
     "ctaPaid": "Subscribe",
     "ctaPaidBusy": "Opening checkout…",
     "purchaseSuccess": "Payment received — your plan is active. Sign in to the app with the email you used at checkout.",
-    "checkoutFailed": "Couldn't start checkout. Try again, or write to us.",
+    "checkoutFailed": "Couldn’t start checkout. Try again, or write to us.",
     "paidNote": "Questions about billing?",
     "paidNoteLink": "Write to us",
     "finePrintTitle": "The fine print, in plain words",
@@ -128,8 +128,8 @@
       "AI credits: 1 credit = $0.001 of model usage at list price. A typical question costs 2–4 credits, so 5,000 credits is roughly a thousand conversations. Credits reset monthly.",
       "ReadAware charges no AI subscription fee for using your own key on any plan. Your model provider may charge for API usage.",
       "Synced data is end-to-end encrypted. The server stores ciphertext it cannot read; the passphrase never leaves your devices. Prefer self-hosting? The WebDAV Sync plugin syncs the same encrypted library through your own WebDAV server (Nextcloud, Jianguoyun, etc.) for free, with no ReadAware account needed.",
-      "Built-in AI requests pass through our relay to the model provider over TLS and are never logged or stored — only token counts are metered. If that trade-off isn't for you, use your own key.",
-      "Syncing progress, highlights, notes, and memory has no practical limit on any plan. Fair-use ceilings exist only to stop abuse: on Free, 2.5 million synced changes and 1 GB of larger items such as long AI conversations and sync checkpoints — well beyond everyday reading. A plan's listed storage is for book files.",
+      "Built-in AI requests pass through our relay to the model provider over TLS and are never logged or stored — only token counts are metered. If that trade-off isn’t for you, use your own key.",
+      "Syncing progress, highlights, notes, and memory has no practical limit on any plan. Fair-use ceilings exist only to stop abuse: on Free, 2.5 million synced changes and 1 GB of larger items such as long AI conversations and sync checkpoints — well beyond everyday reading. A plan’s listed storage is for book files.",
       "Downgrading never deletes anything. Over-quota accounts keep reading and downloading their data; only new uploads pause."
     ],
     "plans": [
@@ -191,10 +191,10 @@
     "title": "Plugins",
     "lead": "Plugins add to the app: dictionaries, themes, feeds, tools for the assistant. Install them in ReadAware under Settings → Plugins → Marketplace.",
     "loading": "Loading plugins…",
-    "failed": "The marketplace can't be read right now. It is also on",
+    "failed": "The marketplace can’t be read right now. It is also on",
     "all": "← All plugins",
     "missingTitle": "Plugin not found",
-    "missing": "This plugin isn't in the marketplace. It may have been withdrawn.",
+    "missing": "This plugin isn’t in the marketplace. It may have been withdrawn.",
     "open": "Open in ReadAware",
     "get": "Get ReadAware",
     "permissions": "Before it installs a plugin, ReadAware shows what the plugin may do and asks which books it may use.",
@@ -219,11 +219,11 @@
           ],
           "closing": [
             "If something still gets in the way of your reading, write to us. We read every message.",
-            "May you have a quiet evening, something warm to drink, and a book you don't want to put down. See you in the new year."
+            "May you have a quiet evening, something warm to drink, and a book you don’t want to put down. See you in the new year."
           ],
           "signature": "ahpxex"
         },
-        "summary": "A Christmas release: navigation within a thumb's reach on phones, questions that become notes on the book, a folder of your choice for your books, and far less memory for scanned PDFs and large libraries.",
+        "summary": "A Christmas release: navigation within a thumb’s reach on phones, questions that become notes on the book, a folder of your choice for your books, and far less memory for scanned PDFs and large libraries.",
         "notices": [
           {
             "title": "On phones, the navigation is at the bottom",
@@ -231,7 +231,7 @@
           },
           {
             "title": "Scroll mode has no header or footer",
-            "body": "A scrolled book now fills the whole window with text. To bring them back, turn on Header and footer in scroll mode in the reader's appearance controls."
+            "body": "A scrolled book now fills the whole window with text. To bring them back, turn on Header and footer in scroll mode in the reader’s appearance controls."
           }
         ],
         "groups": [
@@ -244,7 +244,7 @@
               },
               {
                 "title": "Questions are notes",
-                "body": "A passage you ask about keeps a dashed line that opens your questions and their answers, and they are listed with the book's notes."
+                "body": "A passage you ask about keeps a dashed line that opens your questions and their answers, and they are listed with the book’s notes."
               },
               {
                 "title": "Mark and answer a reply",
@@ -264,7 +264,7 @@
               },
               {
                 "title": "Reminders are a plugin",
-                "body": "Reading reminders are now a built-in plugin. If you don't use them, turn it off in Settings → Plugins; your reminders are kept."
+                "body": "Reading reminders are now a built-in plugin. If you don’t use them, turn it off in Settings → Plugins; your reminders are kept."
               }
             ]
           },
@@ -387,7 +387,7 @@
               },
               {
                 "title": "Export original files",
-                "body": "Save a book's original file from its menu, or several from the selection toolbar, under a readable name."
+                "body": "Save a book’s original file from its menu, or several from the selection toolbar, under a readable name."
               }
             ]
           },
@@ -404,10 +404,10 @@
               },
               {
                 "title": "Shelf and reader",
-                "body": "Drop a book on another to start a collection, pin the reader's side panels or let them float over the page, and search long books much faster."
+                "body": "Drop a book on another to start a collection, pin the reader’s side panels or let them float over the page, and search long books much faster."
               },
               {
-                "title": "The agent's activity",
+                "title": "The agent’s activity",
                 "body": "Its live activity holds still while it works, and replies flow in at the pace they arrive."
               }
             ]
@@ -456,11 +456,11 @@
               },
               {
                 "title": "Covers by source",
-                "body": "Choose a book's cover from the file, a metadata provider or your own image, and go back to the automatic one at any time."
+                "body": "Choose a book’s cover from the file, a metadata provider or your own image, and go back to the automatic one at any time."
               },
               {
                 "title": "Open Library and Calibre Import",
-                "body": "Two built-in plugins: Open Library looks up a book's information and cover, and Calibre Import brings a Calibre library over on the desktop, reading its folder without changing it."
+                "body": "Two built-in plugins: Open Library looks up a book’s information and cover, and Calibre Import brings a Calibre library over on the desktop, reading its folder without changing it."
               },
               {
                 "title": "Highlights from other apps",
@@ -485,7 +485,7 @@
               },
               {
                 "title": "Spoiler protection by asking",
-                "body": "Ask the agent to turn spoiler protection on or off for a book, or to read and edit a book's information, tags and rating."
+                "body": "Ask the agent to turn spoiler protection on or off for a book, or to read and edit a book’s information, tags and rating."
               },
               {
                 "title": "Smoother reading",
@@ -541,11 +541,11 @@
             "items": [
               {
                 "title": "Battery and folder import on Android",
-                "body": "The reader's battery indicator and folder import work again in Android release builds."
+                "body": "The reader’s battery indicator and folder import work again in Android release builds."
               },
               {
                 "title": "Plugins on phones and older Android",
-                "body": "Installing a plugin works on mobile, from a zip file. On Android 12 and earlier, including HarmonyOS 4, plugins no longer fail with \"Permission denied\" when they work with files."
+                "body": "Installing a plugin works on mobile, from a zip file. On Android 12 and earlier, including HarmonyOS 4, plugins no longer fail with “Permission denied” when they work with files."
               }
             ]
           }
@@ -566,11 +566,11 @@
               },
               {
                 "title": "Notes in a card beside the passage",
-                "body": "A passage's notes open in a card next to it, oldest first with their dates, with a field to add another. Closing the card saves what you wrote, and a noted passage shows a dashed line."
+                "body": "A passage’s notes open in a card next to it, oldest first with their dates, with a field to add another. Closing the card saves what you wrote, and a noted passage shows a dashed line."
               },
               {
                 "title": "A Notes page",
-                "body": "Notes is a new page beside Library and Agent. It lists the books you have marked and shows each book's highlights and notes by chapter, with filters and a search."
+                "body": "Notes is a new page beside Library and Agent. It lists the books you have marked and shows each book’s highlights and notes by chapter, with filters and a search."
               },
               {
                 "title": "A redesigned Agent page",
@@ -599,7 +599,7 @@
               },
               {
                 "title": "The Agent knows where you are",
-                "body": "In a PDF the Agent knows which part of the page is on screen. It can also tell which books' files are on this device, which sync can still download and which are gone."
+                "body": "In a PDF the Agent knows which part of the page is on screen. It can also tell which books’ files are on this device, which sync can still download and which are gone."
               },
               {
                 "title": "Every page in one place",
@@ -649,19 +649,19 @@
               },
               {
                 "title": "Built-in bookmarks that sync",
-                "body": "Bookmarks are now part of your library and sync to your other devices. They sit in the notes list under their chapter, and you add one with \"Bookmark this page\" or Cmd/Ctrl+D. Bookmarks from the Jumper plugin move over automatically."
+                "body": "Bookmarks are now part of your library and sync to your other devices. They sit in the notes list under their chapter, and you add one with “Bookmark this page” or Cmd/Ctrl+D. Bookmarks from the Jumper plugin move over automatically."
               },
               {
                 "title": "Search the whole book",
-                "body": "\"Search this book\" in the reader header finds chapters by title or number, page labels, bookmarks, your highlights and notes, and the book's text, grouped by chapter. It reopens on your last query for each book."
+                "body": "“Search this book” in the reader header finds chapters by title or number, page labels, bookmarks, your highlights and notes, and the book’s text, grouped by chapter. It reopens on your last query for each book."
               },
               {
                 "title": "A way back after a jump",
-                "body": "After jumping to a search hit, a note, a chapter or a point on the progress bar, \"Back to page N\" returns you to where you were reading. Alt+Left and Alt+Right step through your jump history."
+                "body": "After jumping to a search hit, a note, a chapter or a point on the progress bar, “Back to page N” returns you to where you were reading. Alt+Left and Alt+Right step through your jump history."
               },
               {
                 "title": "Foldable contents and phone sheets",
-                "body": "Multi-level tables of contents fold, with the current chapter's branch open. On phones, contents, notes and search rise as one sheet you pull down to close, and Settings → Customize can move the toolbar to the top."
+                "body": "Multi-level tables of contents fold, with the current chapter’s branch open. On phones, contents, notes and search rise as one sheet you pull down to close, and Settings → Customize can move the toolbar to the top."
               }
             ]
           },
@@ -822,7 +822,7 @@
               },
               {
                 "title": "No more zooming the whole app",
-                "body": "A two-finger pinch or a double tap no longer magnifies the entire app on Android and iOS. PDFs and comics still zoom with a pinch, and text size stays in the reader's font settings."
+                "body": "A two-finger pinch or a double tap no longer magnifies the entire app on Android and iOS. PDFs and comics still zoom with a pinch, and text size stays in the reader’s font settings."
               },
               {
                 "title": "The model list stays open on Android",
@@ -836,7 +836,7 @@
         "version": "0.6.6",
         "date": "2026-10-12",
         "codename": "Cambria",
-        "summary": "This Cambria patch keeps marketplace plugins up to date on their own, explains why a plugin isn't running and how to fix it, and makes citations in AI replies work.",
+        "summary": "This Cambria patch keeps marketplace plugins up to date on their own, explains why a plugin isn’t running and how to fix it, and makes citations in AI replies work.",
         "groups": [
           {
             "kind": "new",
@@ -851,12 +851,12 @@
             "kind": "improved",
             "items": [
               {
-                "title": "A plugin that can't run says why",
-                "body": "Instead of pointing you to the log, the plugin's row explains whether it was built for an older ReadAware or needs a newer one, with an Update button when the marketplace has a compatible release, or a shortcut to check for app updates."
+                "title": "A plugin that can’t run says why",
+                "body": "Instead of pointing you to the log, the plugin’s row explains whether it was built for an older ReadAware or needs a newer one, with an Update button when the marketplace has a compatible release, or a shortcut to check for app updates."
               },
               {
                 "title": "Plugin number settings stay in range",
-                "body": "A plugin's settings page refuses a number outside the range the plugin declares and says which values it accepts."
+                "body": "A plugin’s settings page refuses a number outside the range the plugin declares and says which values it accepts."
               },
               {
                 "title": "Sync waits as long as the server asks",
@@ -864,7 +864,7 @@
               },
               {
                 "title": "A plugin kit for people and coding agents",
-                "body": "The plugin repository's template, typings and checks now match this release, a single guide walks a coding agent through building a plugin, and the API reference lists every capability and method with the version this release ships."
+                "body": "The plugin repository’s template, typings and checks now match this release, a single guide walks a coding agent through building a plugin, and the API reference lists every capability and method with the version this release ships."
               }
             ]
           },
@@ -894,11 +894,11 @@
             "items": [
               {
                 "title": "Zoom for PDFs and comics",
-                "body": "Pinch on the trackpad or touch screen, or press ⌘= and ⌘− (Ctrl on Windows and Linux). The spot under your fingers stays put, and a zoomed page scrolls in every direction. Reading appearance lets you choose whether 100% fits the page's width or the whole page."
+                "body": "Pinch on the trackpad or touch screen, or press ⌘= and ⌘− (Ctrl on Windows and Linux). The spot under your fingers stays put, and a zoomed page scrolls in every direction. Reading appearance lets you choose whether 100% fits the page’s width or the whole page."
               },
               {
                 "title": "One click back to the fit",
-                "body": "The percentage shows while you zoom, and while the reader's controls are up a zoomed page keeps it on screen with a button back to 100%. ⌘0 does the same."
+                "body": "The percentage shows while you zoom, and while the reader’s controls are up a zoomed page keeps it on screen with a button back to 100%. ⌘0 does the same."
               },
               {
                 "title": "Lock a zoomed view",
@@ -958,7 +958,7 @@
         "version": "0.6.4",
         "date": "2026-09-25",
         "codename": "Cambria",
-        "summary": "This Cambria patch moves the reader's controls within reach of your thumb on a phone, lets panels swipe away, and opens books faster on iPhone.",
+        "summary": "This Cambria patch moves the reader’s controls within reach of your thumb on a phone, lets panels swipe away, and opens books faster on iPhone.",
         "groups": [
           {
             "kind": "new",
@@ -986,11 +986,11 @@
               },
               {
                 "title": "Controls that appear at once",
-                "body": "A tap on the page no longer waits a quarter second before showing the reader's controls."
+                "body": "A tap on the page no longer waits a quarter second before showing the reader’s controls."
               },
               {
                 "title": "Notes that are easier to scan",
-                "body": "The notes list uses the app's own type rather than the book's, with each highlight's color beside its passage."
+                "body": "The notes list uses the app’s own type rather than the book’s, with each highlight’s color beside its passage."
               }
             ]
           },
@@ -1020,7 +1020,7 @@
             "items": [
               {
                 "title": "Could not start on some Android e-readers",
-                "body": "Devices whose system web engine dates from before late 2023, such as many e-ink readers without Google Play, have stopped at a \"Could not start\" screen since 0.6.0. The app now fills in the engine features it relies on itself, and that screen names the engine version so a report can be acted on."
+                "body": "Devices whose system web engine dates from before late 2023, such as many e-ink readers without Google Play, have stopped at a “Could not start” screen since 0.6.0. The app now fills in the engine features it relies on itself, and that screen names the engine version so a report can be acted on."
               },
               {
                 "title": "Books reopening at a page you had left",
@@ -1041,7 +1041,7 @@
             "items": [
               {
                 "title": "A hold menu for Sentence Reader on phones",
-                "body": "The bottom toolbar is gone on phones and tablets. Press and hold anywhere on the page to open the current sentence's actions under your finger: highlight, underline, note, ask AI, copy and read aloud. Slide onto an action and lift to run it, or lift in place and tap. Navigation, the sentence and paragraph switch, plugin lookups, the panels and exit sit behind More. Tapping the highlighted sentence opens the same menu."
+                "body": "The bottom toolbar is gone on phones and tablets. Press and hold anywhere on the page to open the current sentence’s actions under your finger: highlight, underline, note, ask AI, copy and read aloud. Slide onto an action and lift to run it, or lift in place and tap. Navigation, the sentence and paragraph switch, plugin lookups, the panels and exit sit behind More. Tapping the highlighted sentence opens the same menu."
               }
             ]
           },
@@ -1096,7 +1096,7 @@
               },
               {
                 "title": "Web search on by default",
-                "body": "Add your search provider's API key to use web search with the assistant. The update dialog offers a shortcut to AI settings when the key is missing and respects an existing choice to keep search off."
+                "body": "Add your search provider’s API key to use web search with the assistant. The update dialog offers a shortcut to AI settings when the key is missing and respects an existing choice to keep search off."
               }
             ]
           },
@@ -1163,7 +1163,7 @@
               },
               {
                 "title": "Encrypted backups of your reading workspace",
-                "body": "Create a full encrypted backup of your books, annotations, conversations, memory, settings, and plugin data. Review what will be restored before merging it into another installation, while keeping that device's account session and local settings."
+                "body": "Create a full encrypted backup of your books, annotations, conversations, memory, settings, and plugin data. Review what will be restored before merging it into another installation, while keeping that device’s account session and local settings."
               },
               {
                 "title": "Your library in other assistants",
@@ -1227,7 +1227,7 @@
             "items": [
               {
                 "title": "More reliable Android imports",
-                "body": "Books picked through Android's file picker now pass through the app's private cache, avoiding import failures caused by unavailable or unwritable external cache folders."
+                "body": "Books picked through Android’s file picker now pass through the app’s private cache, avoiding import failures caused by unavailable or unwritable external cache folders."
               },
               {
                 "title": "EPUBs on older Android WebViews",
@@ -1235,7 +1235,7 @@
               },
               {
                 "title": "Return to the right passage",
-                "body": "Saved reading positions and passage links return you to the intended passage in scroll mode. Forward and backward navigation also moves by the reader's visible height instead of a single pixel."
+                "body": "Saved reading positions and passage links return you to the intended passage in scroll mode. Forward and backward navigation also moves by the reader’s visible height instead of a single pixel."
               }
             ]
           }
@@ -1273,7 +1273,7 @@
               },
               {
                 "title": "PDF covers and titles on every platform",
-                "body": "Windows, Linux, iOS and Android render a PDF's cover right after import instead of waiting for you to open it, and PDF titles and authors are read from the document everywhere."
+                "body": "Windows, Linux, iOS and Android render a PDF’s cover right after import instead of waiting for you to open it, and PDF titles and authors are read from the document everywhere."
               },
               {
                 "title": "Covers follow your books across devices",
@@ -1388,7 +1388,7 @@
               },
               {
                 "title": "Two update channels",
-                "body": "Choose Stable or Beta in Settings → About, and a What's New dialog walks you through each upgrade."
+                "body": "Choose Stable or Beta in Settings → About, and a What’s New dialog walks you through each upgrade."
               },
               {
                 "title": "Crash follow-up",
@@ -1417,7 +1417,7 @@
             "kind": "fixed",
             "items": [
               {
-                "body": "Android can finally import TXT files — the system picker's type filter predated TXT support and greyed them out. TXT files also offer ReadAware in \"Open with\" on every platform."
+                "body": "Android can finally import TXT files — the system picker’s type filter predated TXT support and greyed them out. TXT files also offer ReadAware in “Open with” on every platform."
               },
               {
                 "body": "Importing the same book twice now recognizes the duplicate and keeps one copy."
@@ -1464,7 +1464,7 @@
               },
               {
                 "title": "The sentence reader keeps its own settings",
-                "body": "Step unit, tap to advance, and swipe to step moved into the plugin's own settings page, joined by two new options: a chapter position readout (12 / 87) and a session timer that restarts on every entry and is never saved. Both live on a small floating chip you can drag anywhere."
+                "body": "Step unit, tap to advance, and swipe to step moved into the plugin’s own settings page, joined by two new options: a chapter position readout (12 / 87) and a session timer that restarts on every entry and is never saved. Both live on a small floating chip you can drag anywhere."
               }
             ]
           },
@@ -1533,7 +1533,7 @@
             "kind": "fixed",
             "items": [
               {
-                "body": "External links — the About panel, the what's-new door — actually open your browser now."
+                "body": "External links — the About panel, the what’s-new door — actually open your browser now."
               },
               {
                 "body": "A pasted API key is refused without being echoed back into the conversation."
@@ -1618,7 +1618,7 @@
               },
               {
                 "title": "Typography for the app, not just the book",
-                "body": "Chat replies, notes, and plugin views get their own font, size, and line spacing — following your reading settings by default, or detached if you'd rather. Text alignment becomes a reading setting too, defaulting to whatever the publisher chose."
+                "body": "Chat replies, notes, and plugin views get their own font, size, and line spacing — following your reading settings by default, or detached if you’d rather. Text alignment becomes a reading setting too, defaulting to whatever the publisher chose."
               }
             ]
           },
@@ -1647,7 +1647,7 @@
                 "body": "The desktop app inherits your macOS system proxy."
               },
               {
-                "body": "Dev builds get their own identity and data directory, so they no longer share the release app's library."
+                "body": "Dev builds get their own identity and data directory, so they no longer share the release app’s library."
               },
               {
                 "body": "Docs and blog on readaware.app are now available in English, Simplified Chinese, and Japanese."
@@ -1661,7 +1661,7 @@
                 "body": "Books whose stylesheets pin a near-black text color are no longer invisible on the dark page color — a whole class of calibre-converted EPUBs was unreadable in dark mode."
               },
               {
-                "body": "EPUB 3 inline footnote bodies stay hidden and open in a popover, instead of dumping a chapter's worth of notes into the prose."
+                "body": "EPUB 3 inline footnote bodies stay hidden and open in a popover, instead of dumping a chapter’s worth of notes into the prose."
               },
               {
                 "body": "The line-spacing setting now works on books that declare their own line height on paragraphs, where it previously did nothing at all."
@@ -1676,7 +1676,7 @@
                 "body": "The marketplace remembers the last mirror that worked."
               },
               {
-                "body": "Stray taps on the reader's progress bar no longer seek on touch devices."
+                "body": "Stray taps on the reader’s progress bar no longer seek on touch devices."
               },
               {
                 "body": "Plugin pages scroll as pages, virtual rows re-measure when content above them changes, and open settings forms adopt external writes instead of shadowing them."
@@ -1701,25 +1701,25 @@
         "date": "2026-08-30",
         "title": "Lake Baikal: sync that had to be earned",
         "description": "Why 0.5.0 took the longest quiet stretch this project has had: end-to-end encrypted sync, ghost books, an error-handling reckoning, and a wall that was one array long.",
-        "body": "Six weeks ago, in the post about why your library lives on your device, we made a quiet promise: \"Sync, eventually.\" Version 0.5.0 — Lake Baikal — is that eventually. It took eighteen days without a stable release, which is the longest this project has ever gone quiet, and the gap deserves an explanation.\n\n## Why sync is the hard promise\n\nFor a normal app, sync is a feature. For a local-first app, it is a test of everything you claimed to believe.\n\nWe had committed to two things that make sync brutally unforgiving. First, your data is end-to-end encrypted: the relay server stores ciphertext sealed with a key derived from your passphrase, and nothing else. That sounds like a bullet point until you realize what it costs — the server can never merge your data, never repair it, never even look at it to help you debug. Every hard problem must be solved on your devices, by construction.\n\nSecond, ReadAware's storage is an append-only event log; the tables the app reads are projections rebuilt from it. So the unit of sync is not \"your books table\" — it is every event that ever happened, in an order that must converge no matter which device wrote what while offline. Getting a second device to replay your whole reading life and arrive at the same library is less like copying files and more like proving a theorem about your own past.\n\nSo Lake Baikal took the slow road: hybrid logical clocks for ordering, batched replay so a big backlog rebuilds projections once instead of once per page, chunked uploads so a 200 MB scanned book travels in resumable pieces, sign-in that opens the app from a browser link, and a live push channel so a highlight made on your desktop is on your phone before you pick it up. Even your preferences roam — themes, typography, AI settings, API keys — so a fresh install feels like yours in a minute.\n\n## The ghost books\n\nThe first real two-device run produced our favorite bug of the release: books that existed on the new device as covers with no pages. Ghosts.\n\nIt turned out to be three separate failures stacked so neatly that each one hid the next. The bootstrap copied manifest rows for files whose bytes had never finished uploading. The webview's security policy silently blocked the app from reaching the relay on one platform. And when the relay refused a file for being over the free tier's size cap, the refusal was recorded — silently — in a column nothing displayed. Three quiet failures, one spooky symptom, days of forensics.\n\nThe fix was partly code and partly philosophy: sync now has a per-book panel that shows exactly what has and hasn't reached the cloud, and why. A system allowed to fail silently will; the only cure is making its state visible.\n\n## The audit the ghosts demanded\n\nThat \"silently recorded refusal\" bothered us enough that, once sync stabilized, we audited error handling across the entire app. The findings were humbling: fourteen places showed users raw internal errors, eight places swallowed failures a user deserved to know about, and one migration path could quietly delete data after a failed import.\n\nLake Baikal ships the rebuild: every failure now carries a stable code, surfaces as a localized, actionable message — never a stack trace — distinguishes \"empty\" from \"broken\", and offers retry only when retrying can honestly help. And if the app ever crashes, the next launch offers (asks — never auto-sends) a diagnostics report.\n\n## The wall that was one array long\n\nA user reported that Android couldn't import TXT files. We were confused: TXT support shipped months ago. Both things were true. The format support lived in the app; the wall lived in a hardcoded list of MIME types handed to Android's system file picker, written before TXT support existed and never updated. Every .txt file on every Android device was being greyed out by six lines of configuration.\n\nIt is the most instructive bug of the release: a feature is not what the code can do, it is what a user can reach. We now test the reach.\n\n## What else is in the lake\n\nThe book memory got dramatically faster — the character and concept graph that used to build over hours of idle time now races you, building in the first minutes after you open a book, and the assistant queries it like a tool instead of having it stapled to every prompt. There are two update channels now (Beta, if you like the fast lane), a real OpenRouter model picker with prices, plugins that can theme the whole app and update themselves with rollback, and page turns on the mouse wheel.\n\nSync ships with a free tier, and paid plans raise the storage when your library outgrows it — that, plainly, is what funds the relay.\n\nLake Baikal holds a fifth of the world's fresh water, unfrozen under a meter of ice, and has quietly kept everything ever given to it. That felt like the right name for the release where your library learned to survive anything happening to any one device. The lake is deep. Toss your books in."
+        "body": "Six weeks ago, in the post about why your library lives on your device, we made a quiet promise: “Sync, eventually.” Version 0.5.0 — Lake Baikal — is that eventually. It took eighteen days without a stable release, which is the longest this project has ever gone quiet, and the gap deserves an explanation.\n\n## Why sync is the hard promise\n\nFor a normal app, sync is a feature. For a local-first app, it is a test of everything you claimed to believe.\n\nWe had committed to two things that make sync brutally unforgiving. First, your data is end-to-end encrypted: the relay server stores ciphertext sealed with a key derived from your passphrase, and nothing else. That sounds like a bullet point until you realize what it costs — the server can never merge your data, never repair it, never even look at it to help you debug. Every hard problem must be solved on your devices, by construction.\n\nSecond, ReadAware’s storage is an append-only event log; the tables the app reads are projections rebuilt from it. So the unit of sync is not “your books table” — it is every event that ever happened, in an order that must converge no matter which device wrote what while offline. Getting a second device to replay your whole reading life and arrive at the same library is less like copying files and more like proving a theorem about your own past.\n\nSo Lake Baikal took the slow road: hybrid logical clocks for ordering, batched replay so a big backlog rebuilds projections once instead of once per page, chunked uploads so a 200 MB scanned book travels in resumable pieces, sign-in that opens the app from a browser link, and a live push channel so a highlight made on your desktop is on your phone before you pick it up. Even your preferences roam — themes, typography, AI settings, API keys — so a fresh install feels like yours in a minute.\n\n## The ghost books\n\nThe first real two-device run produced our favorite bug of the release: books that existed on the new device as covers with no pages. Ghosts.\n\nIt turned out to be three separate failures stacked so neatly that each one hid the next. The bootstrap copied manifest rows for files whose bytes had never finished uploading. The webview’s security policy silently blocked the app from reaching the relay on one platform. And when the relay refused a file for being over the free tier’s size cap, the refusal was recorded — silently — in a column nothing displayed. Three quiet failures, one spooky symptom, days of forensics.\n\nThe fix was partly code and partly philosophy: sync now has a per-book panel that shows exactly what has and hasn’t reached the cloud, and why. A system allowed to fail silently will; the only cure is making its state visible.\n\n## The audit the ghosts demanded\n\nThat “silently recorded refusal” bothered us enough that, once sync stabilized, we audited error handling across the entire app. The findings were humbling: fourteen places showed users raw internal errors, eight places swallowed failures a user deserved to know about, and one migration path could quietly delete data after a failed import.\n\nLake Baikal ships the rebuild: every failure now carries a stable code, surfaces as a localized, actionable message — never a stack trace — distinguishes “empty” from “broken”, and offers retry only when retrying can honestly help. And if the app ever crashes, the next launch offers (asks — never auto-sends) a diagnostics report.\n\n## The wall that was one array long\n\nA user reported that Android couldn’t import TXT files. We were confused: TXT support shipped months ago. Both things were true. The format support lived in the app; the wall lived in a hardcoded list of MIME types handed to Android’s system file picker, written before TXT support existed and never updated. Every .txt file on every Android device was being greyed out by six lines of configuration.\n\nIt is the most instructive bug of the release: a feature is not what the code can do, it is what a user can reach. We now test the reach.\n\n## What else is in the lake\n\nThe book memory got dramatically faster — the character and concept graph that used to build over hours of idle time now races you, building in the first minutes after you open a book, and the assistant queries it like a tool instead of having it stapled to every prompt. There are two update channels now (Beta, if you like the fast lane), a real OpenRouter model picker with prices, plugins that can theme the whole app and update themselves with rollback, and page turns on the mouse wheel.\n\nSync ships with a free tier, and paid plans raise the storage when your library outgrows it — that, plainly, is what funds the relay.\n\nLake Baikal holds a fifth of the world’s fresh water, unfrozen under a meter of ice, and has quietly kept everything ever given to it. That felt like the right name for the release where your library learned to survive anything happening to any one device. The lake is deep. Toss your books in."
       },
       "plugins-v1": {
         "date": "2026-07-22",
         "title": "Plugins: the reader, extended",
-        "description": "ReadAware now has a plugin system and a community marketplace. Selection actions, native-looking pages, agent tools, and books that aren't files.",
-        "body": "ReadAware now has a plugin system. You can write a plugin in an evening, install it from a folder while you develop it, and submit it to a community marketplace where anyone can install it in one click.\n\n## What you can build\n\nA plugin is a folder with a manifest and one JavaScript module, and it can contribute:\n\n- **Selection actions** — select text in any book and act on it: send a word to Anki, translate a passage, post a quote to your notes app.\n- **Header buttons and pages** — a popover on the reader's top bar, or a full page on the shelf.\n- **Commands** — everything lands in the command palette automatically.\n- **Tools for the assistant** — this is the one we care most about. A plugin can hand the reading agent a new tool, and the agent decides when to call it mid-conversation. \"Which of these words are already in my Anki deck?\" becomes answerable.\n- **Books that aren't files** — a content provider serves chapters on demand, so an RSS feed can sit on your shelf and be read, highlighted, and discussed exactly like a book.\n\n## Native by construction\n\nWe took the interface philosophy from Raycast: plugins do not render their own UI. They declare views — markdown, lists, forms, structured blocks — and the app renders them with its own design system. A plugin page is indistinguishable from a built-in one, because it is built from the same parts. Plugin authors do zero design work; the app stays one calm surface.\n\nAnd you stay in charge of the furniture: plugins contribute capabilities, but Settings → Menus decides which buttons appear where, in what order. New plugin actions arrive in the overflow menu, not in your face.\n\n## Honest about trust\n\nThe trust model is Obsidian's, stated plainly: plugins run inside the app, and installing one is trusting its author. Manifests declare permissions — network, reading data, AI, clipboard — and the API enforces them, which catches accidents, not malice. So the app shows you every permission in plain language before a single file is copied, and the marketplace reviews every submission in the open, readable source required. No dark corners, no \"it's sandboxed\" theater.\n\n## Start here\n\nThe [API reference](/docs/plugins/api) documents the whole contract, and the [marketplace repository](https://github.com/ahpxex/readaware-plugins) has a TypeScript template plus the official plugins as working examples. Write one, and when it is good, [send it in](/docs/plugins/publishing) — the marketplace tab in Settings is waiting for its first community plugins."
+        "description": "ReadAware now has a plugin system and a community marketplace. Selection actions, native-looking pages, agent tools, and books that aren’t files.",
+        "body": "ReadAware now has a plugin system. You can write a plugin in an evening, install it from a folder while you develop it, and submit it to a community marketplace where anyone can install it in one click.\n\n## What you can build\n\nA plugin is a folder with a manifest and one JavaScript module, and it can contribute:\n\n- **Selection actions** — select text in any book and act on it: send a word to Anki, translate a passage, post a quote to your notes app.\n- **Header buttons and pages** — a popover on the reader’s top bar, or a full page on the shelf.\n- **Commands** — everything lands in the command palette automatically.\n- **Tools for the assistant** — this is the one we care most about. A plugin can hand the reading agent a new tool, and the agent decides when to call it mid-conversation. “Which of these words are already in my Anki deck?” becomes answerable.\n- **Books that aren’t files** — a content provider serves chapters on demand, so an RSS feed can sit on your shelf and be read, highlighted, and discussed exactly like a book.\n\n## Native by construction\n\nWe took the interface philosophy from Raycast: plugins do not render their own UI. They declare views — markdown, lists, forms, structured blocks — and the app renders them with its own design system. A plugin page is indistinguishable from a built-in one, because it is built from the same parts. Plugin authors do zero design work; the app stays one calm surface.\n\nAnd you stay in charge of the furniture: plugins contribute capabilities, but Settings → Menus decides which buttons appear where, in what order. New plugin actions arrive in the overflow menu, not in your face.\n\n## Honest about trust\n\nThe trust model is Obsidian’s, stated plainly: plugins run inside the app, and installing one is trusting its author. Manifests declare permissions — network, reading data, AI, clipboard — and the API enforces them, which catches accidents, not malice. So the app shows you every permission in plain language before a single file is copied, and the marketplace reviews every submission in the open, readable source required. No dark corners, no “it’s sandboxed” theater.\n\n## Start here\n\nThe [API reference](/docs/plugins/api) documents the whole contract, and the [marketplace repository](https://github.com/ahpxex/readaware-plugins) has a TypeScript template plus the official plugins as working examples. Write one, and when it is good, [send it in](/docs/plugins/publishing) — the marketplace tab in Settings is waiting for its first community plugins."
       },
       "local-first": {
         "date": "2026-07-14",
         "title": "Your library is not a cloud feature",
         "description": "Why ReadAware keeps your books, annotations, and memory on your device, and what the network is actually for.",
-        "body": "ReadAware stores your books, your annotations, and the memory it builds about your reading on your device. Not cached locally with a cloud copy as the real one — stored, as the source of truth, in a local database the app reads and writes directly.\n\nThis is unusual enough for a modern app that it deserves an explanation, because it is not an implementation detail. It is the design.\n\n## A reading app knows too much\n\nA library is one of the more intimate datasets a person has. What you read, what you underline, what you ask about a difficult passage at 1 a.m. — an app that watches you read holds something closer to a diary than to a media collection.\n\nReadAware's whole premise makes this sharper. The product is memory: it distills your highlights and conversations into a durable profile of what you read and how you think. Building that and then shipping it to someone else's server by default seemed, to put it mildly, like the wrong trade. So the rule is simple: the data lives with you, and the app must be fully usable offline. Import, read, annotate, search — none of it touches a network.\n\n## What the network is for\n\nTwo things, both optional:\n\n- **Inference.** The assistant runs on an API key you bring. Requests go from your machine to your provider — OpenAI, Anthropic, Google, a local-network endpoint, whoever you chose. There is no ReadAware server in the middle, which also means nobody to meter you, upsell you, or log your questions.\n- **Sync, eventually.** Multi-device sync is coming, and its design follows the same rule: the server is a dumb relay for end-to-end encrypted change logs. Your devices reconcile; the server stores ciphertext it cannot read. Since there is no server-side feature that needs your plaintext, there is nothing to trade away.\n\n## The quiet benefits\n\nPrivacy is the argument that fits in a sentence, but daily life with a local-first app is mostly about other things. Everything is fast, because every read is a local read. Nothing spins. The app works on a plane, in a dead zone, and in ten years — if we disappeared tomorrow, your library and every note in it still open on your machine, and your books are still the original files you imported.\n\nSoftware you rely on for thinking should be structured like something you own, not something you rent. This one is."
+        "body": "ReadAware stores your books, your annotations, and the memory it builds about your reading on your device. Not cached locally with a cloud copy as the real one — stored, as the source of truth, in a local database the app reads and writes directly.\n\nThis is unusual enough for a modern app that it deserves an explanation, because it is not an implementation detail. It is the design.\n\n## A reading app knows too much\n\nA library is one of the more intimate datasets a person has. What you read, what you underline, what you ask about a difficult passage at 1 a.m. — an app that watches you read holds something closer to a diary than to a media collection.\n\nReadAware’s whole premise makes this sharper. The product is memory: it distills your highlights and conversations into a durable profile of what you read and how you think. Building that and then shipping it to someone else’s server by default seemed, to put it mildly, like the wrong trade. So the rule is simple: the data lives with you, and the app must be fully usable offline. Import, read, annotate, search — none of it touches a network.\n\n## What the network is for\n\nTwo things, both optional:\n\n- **Inference.** The assistant runs on an API key you bring. Requests go from your machine to your provider — OpenAI, Anthropic, Google, a local-network endpoint, whoever you chose. There is no ReadAware server in the middle, which also means nobody to meter you, upsell you, or log your questions.\n- **Sync, eventually.** Multi-device sync is coming, and its design follows the same rule: the server is a dumb relay for end-to-end encrypted change logs. Your devices reconcile; the server stores ciphertext it cannot read. Since there is no server-side feature that needs your plaintext, there is nothing to trade away.\n\n## The quiet benefits\n\nPrivacy is the argument that fits in a sentence, but daily life with a local-first app is mostly about other things. Everything is fast, because every read is a local read. Nothing spins. The app works on a plane, in a dead zone, and in ten years — if we disappeared tomorrow, your library and every note in it still open on your machine, and your books are still the original files you imported.\n\nSoftware you rely on for thinking should be structured like something you own, not something you rent. This one is."
       },
       "reading-that-remembers": {
         "date": "2026-07-08",
         "title": "Reading that remembers",
         "description": "ReadAware 0.1 is out. Why we built another reading app: highlights that go somewhere, and an assistant with a memory.",
-        "body": "ReadAware 0.1 is out today, for macOS, Windows, and Linux. It is a reading app — another one — and this post is about why we thought the world needed it anyway.\n\n## Highlights go nowhere\n\nEvery serious reader we know has the same ritual. You read, you mark the passages that matter, and the marks accumulate somewhere you will honestly never look again. The highlight was the point of contact — the moment a book actually changed what you were thinking — and the software treats it as an archive entry.\n\nThe AI chat era made this stranger, not better. You can now paste a chapter into a chatbot and have a genuinely good conversation about it. But the conversation evaporates. Next book, next chat, blank slate. The assistant that discussed Meditations with you last month has no idea it ever happened.\n\n## Memory, not transcripts\n\nReadAware is built around one idea: the unit of intelligence in a reading app is not the book, it is your reading — the trail of highlights, notes, questions, and conversations you leave across books. So the app is designed memory-first:\n\n- Every book has one continuous conversation. You never manage chat threads inside a book; you just keep talking.\n- The assistant does not reread an ever-growing transcript. What matters is distilled into durable memory — what you are reading, what you asked, what you keep coming back to — and recalled when it is relevant.\n- Your highlights and notes are not an archive. They are material the assistant actually works from.\n\nAsk \"how does this connect to the last book I read?\" and that question makes sense here. That is the product.\n\n## One reader, every format\n\nThe mundane half of the product had to be right, too. EPUB, MOBI, AZW3, FB2, and PDF all open in the same reader with the same selection, annotation, and progress model. Nothing is converted — the file you import is the file you keep. DRM-locked files are the one thing we cannot open.\n\n## Yours, on your machine\n\nYour library, annotations, and the memory the app builds all live on your device. AI runs on a key you bring, talking directly to your provider. There is no account and no server reading your books. More on this in a coming post — it is a deliberate architecture, not a temporary state.\n\nReadAware is free, and it is young — 0.1 means 0.1. If you read seriously and want your reading to accumulate into something, [install it](/docs/install) and tell us what breaks."
+        "body": "ReadAware 0.1 is out today, for macOS, Windows, and Linux. It is a reading app — another one — and this post is about why we thought the world needed it anyway.\n\n## Highlights go nowhere\n\nEvery serious reader we know has the same ritual. You read, you mark the passages that matter, and the marks accumulate somewhere you will honestly never look again. The highlight was the point of contact — the moment a book actually changed what you were thinking — and the software treats it as an archive entry.\n\nThe AI chat era made this stranger, not better. You can now paste a chapter into a chatbot and have a genuinely good conversation about it. But the conversation evaporates. Next book, next chat, blank slate. The assistant that discussed Meditations with you last month has no idea it ever happened.\n\n## Memory, not transcripts\n\nReadAware is built around one idea: the unit of intelligence in a reading app is not the book, it is your reading — the trail of highlights, notes, questions, and conversations you leave across books. So the app is designed memory-first:\n\n- Every book has one continuous conversation. You never manage chat threads inside a book; you just keep talking.\n- The assistant does not reread an ever-growing transcript. What matters is distilled into durable memory — what you are reading, what you asked, what you keep coming back to — and recalled when it is relevant.\n- Your highlights and notes are not an archive. They are material the assistant actually works from.\n\nAsk “how does this connect to the last book I read?” and that question makes sense here. That is the product.\n\n## One reader, every format\n\nThe mundane half of the product had to be right, too. EPUB, MOBI, AZW3, FB2, and PDF all open in the same reader with the same selection, annotation, and progress model. Nothing is converted — the file you import is the file you keep. DRM-locked files are the one thing we cannot open.\n\n## Yours, on your machine\n\nYour library, annotations, and the memory the app builds all live on your device. AI runs on a key you bring, talking directly to your provider. There is no account and no server reading your books. More on this in a coming post — it is a deliberate architecture, not a temporary state.\n\nReadAware is free, and it is young — 0.1 means 0.1. If you read seriously and want your reading to accumulate into something, [install it](/docs/install) and tell us what breaks."
       }
     }
   }

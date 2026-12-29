@@ -29,7 +29,7 @@ export const Route = createFileRoute("/cbz-cbr-reader")({
 
       <h2>Comics and books on one shelf</h2>
       <p>
-        Comic readers tend to be a separate world from ebook readers. ReadAware's single engine reads CBZ, CBR, CB7, and
+        Comic readers tend to be a separate world from ebook readers. ReadAware’s single engine reads CBZ, CBR, CB7, and
         CBT alongside EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, and HTML, so one library holds your
         whole collection — graphic novels next to prose, manga next to reference PDFs — with one reading history across
         all of it.
@@ -61,12 +61,12 @@ const FAQS: TopicFaq[] = [
   {
     question: "What are CBZ and CBR files?",
     answer:
-      "Comic book archives: a CBZ is a ZIP and a CBR is a RAR, each containing the comic's pages as images in reading order. ReadAware opens both directly, without unpacking or converting them.",
+      "Comic book archives: a CBZ is a ZIP and a CBR is a RAR, each containing the comic’s pages as images in reading order. ReadAware opens both directly, without unpacking or converting them.",
   },
   {
     question: "Do I need to convert my comics first?",
     answer:
-      "No. Import the CBZ or CBR as-is and start reading. The original archive stays untouched — it's the copy you keep.",
+      "No. Import the CBZ or CBR as-is and start reading. The original archive stays untouched — it’s the copy you keep.",
   },
   {
     question: "Is it free?",

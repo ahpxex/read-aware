@@ -101,7 +101,7 @@ describe("a folder for book files", () => {
     app = await app.restart();
 
     const settings = await storage();
-    await expect(settings.getByText(`3 books are in ${folder}, which can't be reached.`)).toBeVisible();
+    await expect(settings.getByText(`3 books are in ${folder}, which can’t be reached.`)).toBeVisible();
     // The folder the reader names is the one with these books in it: found, not copied.
     await app.standIns.queue("dialog.open", [elsewhere]);
     await settings.getByRole("button", { name: "Change…" }).click();

@@ -45,7 +45,7 @@ const GENERAL_SWITCHES = [
   "Keep running in the background",
   "File associations",
   "Automatically check for updates",
-  'Show the "what\'s new" notice after updates',
+  "Show the “what’s new” notice after updates",
   "Ask to send a report after a crash",
 ];
 const AI_SWITCHES = [

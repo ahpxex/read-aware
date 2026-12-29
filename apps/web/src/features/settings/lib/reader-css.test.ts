@@ -183,7 +183,7 @@ describe("buildReaderContentCss custom typography", () => {
     const css = build(CUSTOM);
     expect(css).toContain("font-size: 21px !important");
     expect(css).toContain("line-height: 1.75 !important");
-    expect(css).toContain("margin: 0 0 0.8em 0 !important");
+    expect(css).toContain("margin-block-end: 0.8em !important");
   });
 
   test("emits a text-indent rule for a custom em value", () => {
@@ -214,13 +214,13 @@ describe("buildReaderContentCss custom typography", () => {
     const css = build(DEFAULT_READER_SETTINGS);
     expect(css).toContain("font-size: 17px !important");
     expect(css).toContain("line-height: 1.85 !important");
-    expect(css).toContain("margin: 0 0 1.2em 0 !important");
+    expect(css).toContain("margin-block-end: 1.2em !important");
     expect(css).not.toContain("text-indent");
   });
 });
 
-const maxInlineSize = (...layout: Parameters<typeof readerLayoutAttributes>) =>
-  Number.parseFloat(readerLayoutAttributes(...layout)["max-inline-size"]);
+const maxInlineSize = (settings: ReaderSettings, mode: ReaderSettings["readingMode"], width: number, columns: number) =>
+  Number.parseFloat(readerLayoutAttributes(settings, mode, width, columns, 800)["max-inline-size"]);
 
 describe("readerLayoutSpacing / readerLayoutAttributes custom margins", () => {
   test("custom pageMarginPercent maps to a matching gap (paginated) and its scroll inverse", () => {
@@ -254,7 +254,7 @@ describe("the reading measure", () => {
   /** The width of a line in the text's own size, by the paginator's arithmetic. */
   const lineEm = (settings: ReaderSettings, mode: ReaderSettings["readingMode"], columns: number, width: number) => {
     const { fontSizeRem, margins } = resolveReaderTypography(settings);
-    const attributes = readerLayoutAttributes(settings, mode, width, columns);
+    const attributes = readerLayoutAttributes(settings, mode, width, columns, 800);
     const size = Number.parseFloat(attributes["max-inline-size"]);
     const g = Number.parseFloat(attributes.gap) / 100;
     const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
@@ -285,14 +285,15 @@ describe("the reading measure", () => {
   test("a spread shares what its lines leave over evenly, and keeps its least margin without any", () => {
     const wide = { ...DEFAULT_READER_SETTINGS, pageMargins: "wide" as const };
     // Two pages of 38em of 17px and 12px of padding on each side leave 580px of 1920.
-    expect(readerLayoutAttributes(wide, "paginated-double", 1920, 2)).toEqual({
+    expect(readerLayoutAttributes(wide, "paginated-double", 1920, 2, 800)).toEqual({
       gap: "10.069%",
       margin: "20px",
       "max-inline-size": "960px",
+      "max-vertical-inline-size": "755px",
     });
-    expect(readerLayoutAttributes(wide, "paginated-double", 1200, 2).gap).toBe("3%");
+    expect(readerLayoutAttributes(wide, "paginated-double", 1200, 2, 800).gap).toBe("3%");
     // An upright page shows one column, centered by its cap.
-    expect(readerLayoutAttributes(wide, "paginated-double", 1000, 1)).toMatchObject({
+    expect(readerLayoutAttributes(wide, "paginated-double", 1000, 1, 800)).toMatchObject({
       gap: "3%",
       "max-inline-size": "692px",
     });
@@ -308,8 +309,8 @@ describe("the reading measure", () => {
 
   test("an upright window shows one page, which takes an exact margin whole", () => {
     const wide = { ...CUSTOM, customTypography: { ...CUSTOM.customTypography!, pageMarginPercent: 40 } };
-    expect(readerLayoutAttributes(wide, "paginated-double", 1000, 1).gap).toBe("40%");
-    expect(readerLayoutAttributes(wide, "paginated-double", 1600, 2).gap).toBe("25%");
+    expect(readerLayoutAttributes(wide, "paginated-double", 1000, 1, 800).gap).toBe("40%");
+    expect(readerLayoutAttributes(wide, "paginated-double", 1600, 2, 800).gap).toBe("25%");
   });
 
   test("exact values start from lines as long as the preset's", () => {
@@ -367,7 +368,9 @@ describe("setting the page", () => {
   const margins = (tag: string, sheet = css()) => {
     const [, top, bottom] =
       sheet.match(
-        new RegExp(`\\n    ${tag} \\{\\s*margin: calc\\(17px \\* ([\\d.]+)\\) 0 calc\\(17px \\* ([\\d.]+)\\)`),
+        new RegExp(
+          `\\n    ${tag} \\{\\s*margin-block-start: calc\\(17px \\* ([\\d.]+)\\) !important; margin-block-end: calc\\(17px \\* ([\\d.]+)\\)`,
+        ),
       ) ?? [];
     return { top: Number(top), bottom: Number(bottom) };
   };
@@ -418,7 +421,7 @@ describe("setting the page", () => {
 describe("the width of the text", () => {
   const column = (pageMargins: "wide" | "medium" | "slim" | "narrow", width: number) =>
     Number.parseFloat(
-      readerLayoutAttributes({ ...DEFAULT_READER_SETTINGS, pageMargins }, "scroll", width, 1)["max-inline-size"],
+      readerLayoutAttributes({ ...DEFAULT_READER_SETTINGS, pageMargins }, "scroll", width, 1, 800)["max-inline-size"],
     );
 
   test("each step is wider than the last, and the last takes the whole window however wide", () => {

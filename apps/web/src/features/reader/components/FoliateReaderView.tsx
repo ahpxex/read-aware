@@ -2473,7 +2473,7 @@ export function FoliateReaderView({
           const effectiveColumns = width > height ? maxColumnCount : 1;
           if (view.renderer && "setLayoutAttributes" in view.renderer)
             view.renderer.setLayoutAttributes(
-              readerLayoutAttributes(readerSettingsRef.current, readingMode, width, effectiveColumns),
+              readerLayoutAttributes(readerSettingsRef.current, readingMode, width, effectiveColumns, height),
               openingContext,
             );
         }

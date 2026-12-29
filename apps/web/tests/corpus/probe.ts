@@ -451,7 +451,7 @@ async function prepareRender(requested?: string): Promise<RenderSetup> {
     const { width, height } = stage.getBoundingClientRect();
     const columns = width > height ? maxColumnCount : 1;
     if ("setLayoutAttributes" in renderer)
-      renderer.setLayoutAttributes(readerLayoutAttributes(settings, mode, width, columns));
+      renderer.setLayoutAttributes(readerLayoutAttributes(settings, mode, width, columns, height));
     if ("setStyles" in renderer)
       renderer.setStyles(
         buildReaderContentCss(

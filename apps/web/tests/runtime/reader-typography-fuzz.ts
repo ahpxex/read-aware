@@ -176,7 +176,7 @@ async function show(PaginatorClass: typeof Paginator, { settings, width, height,
     renderer.setLayoutAttributes({
       flow,
       "max-column-count": String(maxColumnCount),
-      ...readerLayoutAttributes(settings, mode, width, columns),
+      ...readerLayoutAttributes(settings, mode, width, columns, height),
     });
     renderer.addEventListener("load", (event) =>
       markReaderScript((event as CustomEvent<{ doc: Document }>).detail.doc),

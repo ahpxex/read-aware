@@ -152,7 +152,7 @@ async function checkPage(ViewClass: typeof View, input: Page): Promise<void> {
     const renderer = view.renderer as Paginator;
     for (const [name, value] of Object.entries({
       ...{ flow, "max-column-count": "1" },
-      ...readerLayoutAttributes(settings, "paginated-single", 900, 1),
+      ...readerLayoutAttributes(settings, "paginated-single", 900, 1, 1000),
     }))
       renderer.setAttribute(name, value);
     renderer.setStyles(buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm }));

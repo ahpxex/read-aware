@@ -116,7 +116,7 @@ export function useReaderTypography({
       const effectiveColumns = width > height ? maxColumnCount : 1;
       if ("setLayoutAttributes" in renderer)
         renderer.setLayoutAttributes(
-          readerLayoutAttributes(settingsRef.current, readingModeRef.current, width, effectiveColumns),
+          readerLayoutAttributes(settingsRef.current, readingModeRef.current, width, effectiveColumns, height),
           readingRenderContext(origin),
         );
     },

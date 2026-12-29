@@ -55,11 +55,11 @@ const columnsIn = (settings: ReaderSettings, { width, height }: { width: number;
 
 /** The page the paginator makes of the attributes (see its `#top` grid and `#beforeRender`), in px. */
 function pageOf(settings: ReaderSettings, width: number, columns: number) {
-  const attributes = readerLayoutAttributes(settings, settings.readingMode, width, columns);
+  const attributes = readerLayoutAttributes(settings, settings.readingMode, width, columns, 800);
   const gap = Number.parseFloat(attributes.gap) / 100;
   const cap = Number.parseFloat(attributes["max-inline-size"]);
   const { bodyPadding } = readerLayoutSpacing(settings, settings.readingMode);
-  const padding = Number.parseFloat(bodyPadding.split(" ")[1]!) * 16;
+  const padding = Number.parseFloat(bodyPadding.inline) * 16;
   const columnGap = gap / (1 - gap);
   const paged = Math.min(cap * columns, width * (1 - gap));
   const body =
@@ -98,6 +98,21 @@ describe("the page", () => {
       const wanted = columns * (measureEm * fontSize + 2 * padding);
       const room = page.width * (1 - (columns + 1) * side) - wanted;
       if (room > 2) expect(line / fontSize).toBeGreaterThan(measureEm - 0.001);
+    }),
+  );
+
+  holds(
+    "a vertical line is no longer than its measure, and never longer than the window is high",
+    fc.property(presetSettings, readerWindow, (settings, page) => {
+      const attributes = (width: number) =>
+        readerLayoutAttributes(settings, settings.readingMode, width, columnsIn(settings, page), page.height);
+      const cap = Number.parseFloat(attributes(page.width)["max-vertical-inline-size"]);
+      expect(cap).toBeGreaterThan(0);
+      expect(cap).toBeLessThanOrEqual(page.height);
+      const { measureEm } = READER_PAGE_MARGINS[settings.pageMargins];
+      if (measureEm === null) return expect(cap).toBe(page.height);
+      const fontSize = resolveReaderTypography(settings).fontSizeRem * 16;
+      if (page.height > 2 * measureEm * fontSize) expect(cap).toBeGreaterThan(measureEm * fontSize);
     }),
   );
 

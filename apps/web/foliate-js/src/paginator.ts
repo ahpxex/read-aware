@@ -96,7 +96,15 @@ export class Paginator extends HTMLElement {
   heads: Element[] | null = null;
   feet: Element[] | null = null;
 
-  static observedAttributes = ["flow", "gap", "margin", "max-inline-size", "max-block-size", "max-column-count"];
+  static observedAttributes = [
+    "flow",
+    "gap",
+    "margin",
+    "max-inline-size",
+    "max-vertical-inline-size",
+    "max-block-size",
+    "max-column-count",
+  ];
   #root = this.attachShadow({ mode: "closed" });
   #observer = new RendererResizeObserver(
     () => this.#anchorContext,
@@ -196,6 +204,9 @@ export class Paginator extends HTMLElement {
             --_gap: 7%;
             --_margin: 48px;
             --_max-inline-size: 720px;
+            /* ReadAware patch: vertical text has its lines down the page, so
+               their longest is a length of its own. */
+            --_max-vertical-inline-size: var(--_max-inline-size);
             --_max-block-size: 1440px;
             --_max-column-count: 2;
             --_max-column-count-portrait: 1;
@@ -236,7 +247,7 @@ export class Paginator extends HTMLElement {
         #top.vertical {
             --_max-column-count-spread: var(--_max-column-count-portrait);
             --_max-width: var(--_max-block-size);
-            --_max-height: calc(var(--_max-inline-size) * var(--_max-column-count-spread));
+            --_max-height: calc(var(--_max-vertical-inline-size) * var(--_max-column-count-spread));
             /* Lines run down the page: the gap pads them above and below, and
                the first line sits at the container's own side. */
             --_side-left: max(var(--_half-gap), var(--foliate-reserved-left, 0px));
@@ -566,6 +577,7 @@ export class Paginator extends HTMLElement {
         this.#top.style.setProperty("--_" + name, value);
         break;
       case "max-inline-size":
+      case "max-vertical-inline-size":
         // needs explicit `render()` as it doesn't necessarily resize
         this.#top.style.setProperty("--_" + name, value);
         this.render();
@@ -576,7 +588,16 @@ export class Paginator extends HTMLElement {
    * their resulting anchor feedback, including deferred CE reactions. */
   setLayoutAttributes(
     values: Partial<
-      Record<"flow" | "gap" | "margin" | "max-inline-size" | "max-block-size" | "max-column-count", string>
+      Record<
+        | "flow"
+        | "gap"
+        | "margin"
+        | "max-inline-size"
+        | "max-vertical-inline-size"
+        | "max-block-size"
+        | "max-column-count",
+        string
+      >
     >,
     context: object = {},
   ) {
@@ -886,7 +907,9 @@ export class Paginator extends HTMLElement {
     const size = vertical ? height : width;
 
     const style = getComputedStyle(this.#top);
-    const maxInlineSize = parseFloat(style.getPropertyValue("--_max-inline-size"));
+    const maxInlineSize = parseFloat(
+      style.getPropertyValue(vertical ? "--_max-vertical-inline-size" : "--_max-inline-size"),
+    );
     const maxColumnCount = parseInt(style.getPropertyValue("--_max-column-count-spread"));
     const margin = parseFloat(style.getPropertyValue("--_margin"));
     this.#margin = margin;
@@ -930,7 +953,9 @@ export class Paginator extends HTMLElement {
     const columnWidth = size / divisor - gap;
     this.setAttribute("dir", rtl ? "rtl" : "ltr");
 
-    const marginalDivisor = vertical ? Math.min(2, Math.ceil(width / maxInlineSize)) : divisor;
+    const marginalDivisor = vertical
+      ? Math.min(2, Math.ceil(width / parseFloat(style.getPropertyValue("--_max-inline-size"))))
+      : divisor;
     const marginalStyle = {
       gridTemplateColumns: `repeat(${marginalDivisor}, 1fr)`,
       gap: `${gap}px`,

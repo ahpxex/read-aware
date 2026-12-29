@@ -40,10 +40,10 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
     publisherCss: string,
     check: (doc: Document, frameLeft: number) => void,
     body = `<p id="prose">${"Four score and seven years ago our fathers brought forth. ".repeat(120)}</p>`,
+    { width, height } = { width: 1200, height: 800 },
   ) => {
     const renderer = new PaginatorClass();
-    renderer.style.cssText =
-      "display:block;position:fixed;left:0;top:0;width:1200px;height:800px;opacity:0;pointer-events:none;z-index:-1";
+    renderer.style.cssText = `display:block;position:fixed;left:0;top:0;width:${width}px;height:${height}px;opacity:0;pointer-events:none;z-index:-1`;
     document.body.append(renderer);
     const url = URL.createObjectURL(
       new Blob([`<!doctype html><html><head><style>${publisherCss}</style></head><body>${body}</body></html>`], {
@@ -55,7 +55,7 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
       renderer.setLayoutAttributes({
         flow,
         "max-column-count": String(maxColumnCount),
-        ...readerLayoutAttributes(settings, mode, 1200, maxColumnCount),
+        ...readerLayoutAttributes(settings, mode, width, width > height ? maxColumnCount : 1, height),
       });
       renderer.setStyles(buildReaderContentCss(settings, { palette: BUILTIN_READER_PALETTES.warm }));
       renderer.open({ sections: [{ id: 0, size: 100, load: () => url }] });
@@ -123,6 +123,49 @@ export async function runCustomTypographyRegressions(PaginatorClass: typeof Pagi
           assert(Math.abs(left - (1200 - box.width) / 2) < 6, `The column starts at ${left}px, not centered`);
         },
       );
+  // The lines of vertical text were as long as the window is wide, which left half of an upright one empty.
+  const columnsOfText = `<p id="prose">${"吾輩は猫である。名前はまだ無い。".repeat(60)}</p>`;
+  for (const mode of ["paginated-single", "scroll"] as const)
+    for (const [pageMargins, longest] of [
+      ["narrow", Number.POSITIVE_INFINITY],
+      ["wide", 38],
+    ] as const)
+      await run(
+        `${mode}: a line of vertical text runs down the whole window or its ${pageMargins} measure`,
+        { ...DEFAULT_READER_SETTINGS, pageMargins, readingMode: mode, fontSize: "medium" },
+        mode,
+        "html { writing-mode: vertical-rl; }",
+        (doc) => {
+          const prose = doc.getElementById("prose")!;
+          const em = parseFloat(doc.defaultView!.getComputedStyle(prose).fontSize);
+          const line = prose.getClientRects()[0]!.height;
+          // Beside the text of a page: its margins, a gap at each end and the body's padding.
+          const window = 1000 - 2 * 48 - 2 * 0.07 * 1000 - 2 * 24;
+          const wanted = Math.min(longest * em, window);
+          assert(line >= wanted - em, `A line is ${line.toFixed(1)}px long in a window of 1000px, not ${wanted}px`);
+          assert(line < longest * em + em, `A line is ${(line / em).toFixed(1)}em long`);
+        },
+        columnsOfText,
+        { width: 600, height: 1000 },
+      );
+  await run(
+    "the paragraphs of vertical text stand apart, and the heading over them",
+    { ...DEFAULT_READER_SETTINGS, pageMargins: "narrow", readingMode: "scroll", fontSize: "medium" },
+    "scroll",
+    "html { writing-mode: vertical-rl; }",
+    (doc) => {
+      const [heading, first, second] = ["heading", "first", "second"].map((id) =>
+        doc.getElementById(id)!.getBoundingClientRect(),
+      );
+      const em = parseFloat(doc.defaultView!.getComputedStyle(doc.getElementById("first")!).fontSize);
+      const apart = (first!.left - second!.right) / em;
+      assert(Math.abs(apart - 1.2) < 0.05, `Paragraphs stand ${apart.toFixed(2)}em apart, not 1.2em`);
+      const under = (heading!.left - first!.right) / em;
+      assert(Math.abs(under - 0.75) < 0.05, `The heading stands ${under.toFixed(2)}em from its text, not 0.75em`);
+    },
+    `<h2 id="heading">一</h2><p id="first">吾輩は猫である。</p><p id="second">名前はまだ無い。</p>`,
+    { width: 600, height: 1000 },
+  );
   await run(
     "paginated-double: the room a spread has to spare goes evenly left, right and between",
     { ...DEFAULT_READER_SETTINGS, pageMargins: "wide", readingMode: "paginated-double", fontSize: "xx-small" },

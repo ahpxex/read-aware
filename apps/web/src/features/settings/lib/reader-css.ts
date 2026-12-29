@@ -251,7 +251,10 @@ export function readerLayoutSpacing(
   return {
     gap,
     margin: spread ? "20px" : "48px",
-    bodyPadding: spread ? `1rem ${horizontalPadding} 1.5rem` : `2rem ${horizontalPadding} 4rem`,
+    /** Before the first line, at both ends of every line, and after the last. */
+    bodyPadding: spread
+      ? { start: "1rem", inline: horizontalPadding, end: "1.5rem" }
+      : { start: "2rem", inline: horizontalPadding, end: "4rem" },
   };
 }
 
@@ -326,20 +329,27 @@ export function readerTextMargins(settings: ReaderTypographySettings, mode: Read
  * The cap is never more than a column's share of the page: foliate derives the
  * column count from it (`ceil(container / measure)`, at most max-column-count),
  * and a larger value would collapse a spread to a single column.
+ *
+ * Vertical text has its lines down the page, so what caps them is the window's
+ * height. Which way a book's text runs is known only once a section is loaded:
+ * the paginator is told both, and takes `max-vertical-inline-size` for that.
  */
 export function readerLayoutAttributes(
   settings: ReaderTypographySettings,
   mode: ReadingMode,
   widthPx: number,
   columns: number,
+  heightPx: number,
 ) {
   const { gap: leastGap, margin } = readerLayoutSpacing(settings, mode, columns);
   const share = widthPx / Math.max(1, columns);
   const body = measuredBodyPx(settings, mode);
+  const capped = (gap: string, room: number) => Math.min(measuredColumnPx(settings, mode, gap) ?? room, room);
   const attributes = (gap: string, maxInlineSize: number) => ({
     gap,
     margin,
     "max-inline-size": `${Math.round(maxInlineSize)}px`,
+    "max-vertical-inline-size": `${Math.round(capped(gap, heightPx))}px`,
   });
   if (columns === 2 && body !== null) {
     const even = ((1 - (2 * body) / widthPx) / 3) * 100;
@@ -347,8 +357,7 @@ export function readerLayoutAttributes(
     const gap = Math.max(Number.parseFloat(leastGap), Math.floor(even * 1000) / 1000);
     return attributes(`${gap}%`, share);
   }
-  const column = measuredColumnPx(settings, mode, leastGap);
-  if (column !== null) return attributes(leastGap, Math.min(column, share));
+  if (body !== null) return attributes(leastGap, capped(leastGap, share));
   const filled = Math.max(FILL_MIN_REM * REM_PX, share);
   return attributes(leastGap, Math.min(filled, widthPx));
 }
@@ -462,6 +471,16 @@ const inBookPx = (lengths: string) =>
   lengths.replace(/(\d*\.?\d+)rem\b/g, (_, rem: string) => `${Number.parseFloat(rem) * REM_PX}px`);
 
 /**
+ * A block's margins along the text, whichever way it runs: before and after it,
+ * and at the ends of its lines. Longhands, since an old WebView knows no
+ * `margin-block`.
+ */
+const flowMargins = (before: string, after: string, ends = "0") =>
+  Object.entries({ "block-start": before, "block-end": after, "inline-start": ends, "inline-end": ends })
+    .map(([side, size]) => `margin-${side}: ${size} !important;`)
+    .join(" ");
+
+/**
  * Build the stylesheet injected into the foliate section iframe.
  *
  * `assets.fontFaceCss` carries the `@font-face` rules for the active webfont
@@ -477,7 +496,7 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
   const fontWeight = READER_FONT_WEIGHTS[resolveReaderFontWeight(settings.fontWeight, settings.fontFamily)];
   const lineHeight = typography.lineHeight;
   const paragraphSpacing = typography.paragraphSpacing;
-  const bodyPadding = inBookPx(readerLayoutSpacing(settings, settings.readingMode).bodyPadding);
+  const { bodyPadding } = readerLayoutSpacing(settings, settings.readingMode);
   const theme = assets.palette;
   const punctuation = hanPunctuation(settings.fontFamily);
   // Headings and their spacing are set against the text size, so the page keeps
@@ -505,7 +524,11 @@ export function buildReaderContentCss(settings: ReaderSettings, assets: ReaderCo
       /* The lines are as long as the reader has them, not as a page was wide. */
       width: auto !important;
       min-width: 0 !important;
-      padding: ${bodyPadding} !important;
+      /* Along the text, whichever way it runs. */
+      padding-block-start: ${inBookPx(bodyPadding.start)} !important;
+      padding-block-end: ${inBookPx(bodyPadding.end)} !important;
+      padding-inline-start: ${inBookPx(bodyPadding.inline)} !important;
+      padding-inline-end: ${inBookPx(bodyPadding.inline)} !important;
       color: ${theme.text} !important;
       background: ${theme.background ? "transparent" : theme.bg} !important;
       font-family: ${fontFamily} !important;
@@ -661,7 +684,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
 
     body a[data-ra-chapter-start] {
       display: block !important;
-      margin-bottom: 0 !important;
+      margin-block-end: 0 !important;
     }
 
     body [data-ra-chapter-start="next"] {
@@ -687,11 +710,11 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     ul,
     ol,
     blockquote {
-      margin: 0 0 ${paragraphSpacing} 0 !important;
+      ${flowMargins("0", paragraphSpacing)}
     }
 
     h1 {
-      margin: 0 0 ${scaled(1.4)} 0 !important;
+      ${flowMargins("0", scaled(1.4))}
       font-size: ${scaled(2.1)} !important;
       line-height: 1.3 !important;
     }
@@ -700,13 +723,13 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
        each other, and three times as far from the section it follows: distance
        alone says what it belongs to. */
     h2 {
-      margin: ${scaled(2.6)} 0 ${scaled(0.75)} 0 !important;
+      ${flowMargins(scaled(2.6), scaled(0.75))}
       font-size: ${scaled(1.65)} !important;
       line-height: 1.35 !important;
     }
 
     h3 {
-      margin: ${scaled(2.1)} 0 ${scaled(0.6)} 0 !important;
+      ${flowMargins(scaled(2.1), scaled(0.6))}
       font-size: ${scaled(1.3)} !important;
       line-height: 1.4 !important;
     }
@@ -749,7 +772,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
       width: auto !important;
       max-width: min(100%, 512px) !important;
       height: auto !important;
-      margin: ${scaled(1.65)} auto !important;
+      ${flowMargins(scaled(1.65), scaled(1.65), "auto")}
     }
 
     /* Image-only pages use publisher wrappers for positioning, not tabular
@@ -781,7 +804,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     html[data-foliate-image-page] body :where(img, svg, video, canvas) {
-      margin: 0 auto !important;
+      ${flowMargins("0", "0", "auto")}
     }
 
     /* 掌阅式内联脚注（<img zy-footnote="注文" class="epub-footnote">）：这是
@@ -822,31 +845,31 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     figure {
-      margin: ${scaled(1.9)} auto !important;
+      ${flowMargins(scaled(1.9), scaled(1.9), "auto")}
       max-width: min(100%, 512px) !important;
     }
 
     /* The figure keeps the distance; inside it the caption stays by its picture. */
     figure :where(img, svg, video, canvas):where(:not([data-ra-inline-media])) {
-      margin: 0 auto !important;
+      ${flowMargins("0", "0", "auto")}
     }
 
     h4 {
-      margin: ${scaled(1.75)} 0 ${scaled(0.5)} 0 !important;
+      ${flowMargins(scaled(1.75), scaled(0.5))}
       font-size: ${scaled(1.1)} !important;
       line-height: 1.45 !important;
     }
 
     h5,
     h6 {
-      margin: ${scaled(1.4)} 0 ${scaled(0.4)} 0 !important;
+      ${flowMargins(scaled(1.4), scaled(0.4))}
       font-size: ${fontSize} !important;
       line-height: 1.5 !important;
     }
 
     /* A heading right under another belongs to it, not to a section before. */
     :is(h1, h2, h3, h4, h5) + :is(h2, h3, h4, h5, h6) {
-      margin-top: ${scaled(0.75)} !important;
+      margin-block-start: ${scaled(0.75)} !important;
     }
 
     /* Links read as body text with a quiet underline, not a bright accent. */
@@ -864,7 +887,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
 
     ul,
     ol {
-      padding-left: 1.6em !important;
+      padding-inline-start: 1.6em !important;
     }
 
     ul {
@@ -876,8 +899,8 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     li {
-      margin: 0 0 0.4em 0 !important;
-      padding-left: 0.25em !important;
+      ${flowMargins("0", "0.4em")}
+      padding-inline-start: 0.25em !important;
     }
 
     li::marker {
@@ -888,7 +911,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     ul ol,
     ol ul,
     ol ol {
-      margin: 0.4em 0 0 0 !important;
+      ${flowMargins("0.4em", "0")}
     }
 
     /* Must stay below the body-wide font-family override: equal specificity,
@@ -918,7 +941,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     pre {
-      margin: 0 0 ${paragraphSpacing} 0 !important;
+      ${flowMargins("0", paragraphSpacing)}
       padding: 16px 18.4px !important;
       background: ${theme.faint} !important;
       /* The design system's surface radius (radius.css), as chat code blocks use. */
@@ -934,14 +957,14 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     hr {
-      margin: 40px auto !important;
+      ${flowMargins("40px", "40px", "auto")}
       border: none !important;
-      border-top: 1px solid ${theme.rule} !important;
+      border-block-start: 1px solid ${theme.rule} !important;
     }
 
     table {
       width: 100% !important;
-      margin: 0 0 ${paragraphSpacing} 0 !important;
+      ${flowMargins("0", paragraphSpacing)}
       border-collapse: collapse !important;
       font-size: 0.95em !important;
     }
@@ -960,15 +983,15 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
     }
 
     figcaption {
-      margin-top: ${scaled(0.6)} !important;
+      margin-block-start: ${scaled(0.6)} !important;
       color: ${theme.muted} !important;
       font-size: 0.85em !important;
       text-align: center !important;
     }
 
     blockquote {
-      padding-left: 20px !important;
-      border-left: 2px solid ${theme.rule} !important;
+      padding-inline-start: 20px !important;
+      border-inline-start: 2px solid ${theme.rule} !important;
     }
 ${assets.reducedMotion ? REDUCED_MOTION_CONTENT_CSS : ""}  `;
 }

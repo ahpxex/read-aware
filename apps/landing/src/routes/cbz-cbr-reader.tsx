@@ -38,7 +38,8 @@ export const Route = createFileRoute("/cbz-cbr-reader")({
       <div className="my-10">
         <Plate
           base="library"
-          alt="The ReadAware library — comics and books across many formats and languages on one shelf."
+          locale="en"
+          alt="The ReadAware library — a grid of book covers, from Pride and Prejudice and Ulysses to Leaves of Grass."
           caption="One library for comics and books alike."
         />
       </div>

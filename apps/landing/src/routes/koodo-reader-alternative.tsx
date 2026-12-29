@@ -30,7 +30,8 @@ export const Route = createFileRoute("/koodo-reader-alternative")({
       <div className="my-10">
         <Plate
           base="reader"
-          alt="A page of Pride and Prejudice in the ReadAware reader, one sentence held in focus while the rest of the page recedes."
+          locale="en"
+          alt="A page of Ulysses in the ReadAware reader, one sentence held in focus while the rest of the page recedes."
           caption="Calm typography, sentence-by-sentence focus mode, and persistent annotations."
         />
       </div>

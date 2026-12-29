@@ -31,7 +31,8 @@ export const Route = createFileRoute("/zh-hant/epub-reader-for-windows")({
       <div className="my-8">
         <Plate
           base="reader"
-          alt="ReadAware 桌面閱讀介面，展示內文、工具列與閱讀進度。"
+          locale="zh-hant"
+          alt="ReadAware 桌面閱讀介面中邱妙津的《鱷魚手記》，一個句子被聚焦，其餘文字退後。"
           caption="ReadAware 桌面版實際閱讀介面。"
         />
       </div>

@@ -31,7 +31,8 @@ export const Route = createFileRoute("/ja/epub-reader-for-windows")({
       <div className="my-8">
         <Plate
           base="reader"
-          alt="ReadAware のリーダーで開いた『高慢と偏見』。一文に焦点が当たり、残りの文章は後ろに引く。"
+          locale="ja"
+          alt="ReadAware のリーダーで開いた三島由紀夫『仮面の告白』の一節。一文に焦点が当たり、残りの文章は後ろに引く。"
           caption="デスクトップ版 ReadAware の実際の読書画面。"
         />
       </div>

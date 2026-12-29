@@ -39,8 +39,9 @@ export const Route = createFileRoute("/epub-reader-for-windows")({
       <div className="my-10">
         <Plate
           base="reader"
-          alt="A page of Pride and Prejudice in the ReadAware reader on desktop, one sentence held in focus while the rest of the page recedes."
-          caption="Reading Pride and Prejudice one sentence at a time."
+          locale="en"
+          alt="A page of Ulysses in the ReadAware reader, one sentence held in focus while the rest of the page recedes."
+          caption="Reading Ulysses one sentence at a time."
         />
       </div>
 

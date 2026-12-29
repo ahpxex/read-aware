@@ -18,8 +18,8 @@
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/hero-dark.webp" />
-  <img src="apps/landing/public/illustrations/hero-light.webp" alt="电脑、iPad 和 Android 手机上的 ReadAware，周围是 1894 年版《傲慢与偏见》里 Hugh Thomson 画的人物" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/zh/hero-dark.webp" />
+  <img src="apps/landing/public/illustrations/zh/hero-light.webp" alt="电脑、iPad 和 Android 手机上的 ReadAware：中文经典的书架、竖排的《赤壁赋》和李白的《月下独酌》，周围是 1894 年版《傲慢与偏见》里 Hugh Thomson 画的人物" />
 </picture>
 
 > ReadAware 免费且完全开源。如果它让你的阅读更好，欢迎给项目
@@ -53,12 +53,12 @@ iOS。它的中心是一个 agent——能调用工具、结合上下文回答�
 <table>
   <tr>
     <td width="50%"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/reader-dark.webp" />
-  <img src="apps/landing/public/illustrations/reader-light.webp" alt="逐句阅读《傲慢与偏见》，伊丽莎白在一旁读信" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/zh/reader-dark.webp" />
+  <img src="apps/landing/public/illustrations/zh/reader-light.webp" alt="逐句阅读王小波的《黄金时代》，伊丽莎白在一旁读信" />
 </picture></td>
     <td width="50%"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/memory-dark.webp" />
-  <img src="apps/landing/public/illustrations/memory-light.webp" alt="伴读说出贯穿整个书架的线索，两旁是交谈中的班纳特先生和伊丽莎白" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/illustrations/zh/memory-dark.webp" />
+  <img src="apps/landing/public/illustrations/zh/memory-light.webp" alt="伴读说出贯穿整个书架的线索，两旁是交谈中的班纳特先生和伊丽莎白" />
 </picture></td>
   </tr>
 </table>

@@ -132,27 +132,27 @@ export function HomePage({ locale }: { locale: Locale }) {
 
           {/* The app on every device */}
           <div className="mt-8 sm:mt-16">
-            <HeroPlate alt={content.shelfAlt} caption={content.shelfCaption} />
+            <HeroPlate locale={locale} alt={content.shelfAlt} caption={content.shelfCaption} />
           </div>
 
           {/* The page */}
           <Feature title={content.readerTitle} body={content.readerBody}>
-            <Plate base="reader" alt={content.readerAlt} caption={content.readerCaption} />
+            <Plate base="reader" locale={locale} alt={content.readerAlt} caption={content.readerCaption} />
           </Feature>
 
           {/* The memory */}
           <Feature title={content.memoryTitle} body={content.memoryBody}>
-            <Plate base="memory" alt={content.contextAlt} caption={content.contextCaption} />
+            <Plate base="memory" locale={locale} alt={content.contextAlt} caption={content.contextCaption} />
           </Feature>
 
           {/* The plugins */}
           <Feature title={content.pluginTitle} body={content.pluginBody}>
-            <Plate base="plugins" alt={content.pluginAlt} caption={content.pluginCaption} />
+            <Plate base="plugins" locale={locale} alt={content.pluginAlt} caption={content.pluginCaption} />
           </Feature>
 
           {/* The sync */}
           <Feature title={content.syncTitle} body={content.syncBody}>
-            <Plate base="sync" alt={content.syncAlt} caption={content.syncCaption} />
+            <Plate base="sync" locale={locale} alt={content.syncAlt} caption={content.syncCaption} />
           </Feature>
 
           {/* In short */}

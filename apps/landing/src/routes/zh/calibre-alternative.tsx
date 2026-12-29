@@ -114,7 +114,8 @@ export const Route = createFileRoute("/zh/calibre-alternative")({
       <div className="my-10">
         <Plate
           base="library"
-          alt="ReadAware 书架界面，展示多种语言和格式的书籍封面。"
+          locale="zh"
+          alt="ReadAware 书架界面，摆着《红楼梦》《彷徨》《黄金时代》等书的封面。"
           caption="ReadAware 桌面版书架。"
         />
       </div>

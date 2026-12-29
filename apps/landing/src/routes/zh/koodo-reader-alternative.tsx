@@ -30,7 +30,8 @@ export const Route = createFileRoute("/zh/koodo-reader-alternative")({
       <div className="my-10">
         <Plate
           base="reader"
-          alt="ReadAware 桌面阅读界面，一句话保持聚焦，其余文字退后。"
+          locale="zh"
+          alt="ReadAware 桌面阅读界面中王小波的《黄金时代》，一句话保持聚焦，其余文字退后。"
           caption="安静的排版、逐句专注阅读与持久批注。"
         />
       </div>

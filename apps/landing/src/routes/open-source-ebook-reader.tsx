@@ -118,7 +118,8 @@ export const Route = createFileRoute("/open-source-ebook-reader")({
       <div className="my-10">
         <Plate
           base="library"
-          alt="The ReadAware library — a grid of book covers across many languages and formats."
+          locale="en"
+          alt="The ReadAware library — a grid of book covers, from Pride and Prejudice and Ulysses to Leaves of Grass."
           caption="Your library — every format in one place, on your device."
         />
       </div>

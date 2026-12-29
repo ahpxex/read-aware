@@ -1,8 +1,15 @@
+import type { Locale } from "../lib/i18n";
+import type { TopicLocale } from "./TopicPage";
+
 // Cache-buster for the illustrations (bump when drawing them again); the
 // homepage's preloads in scripts/prerender.mjs carry the same one.
-const ILLUSTRATION_VERSION = "?v=2612";
+const ILLUSTRATION_VERSION = "?v=2613";
 
-/** The illustrations of public/illustrations, and the size each is drawn at. */
+/**
+ * The illustrations of public/illustrations/<locale>, and the size each is
+ * drawn at. Every language has its own, with its own books in them; the shelf
+ * alone is drawn for the languages that have topic pages.
+ */
 const ILLUSTRATIONS = {
   library: { width: 1400, height: 910 },
   reader: { width: 1800, height: 1120 },
@@ -11,7 +18,13 @@ const ILLUSTRATIONS = {
   sync: { width: 1800, height: 960 },
 } as const;
 
-const source = (name: string, theme: "light" | "dark") => `/illustrations/${name}-${theme}.webp${ILLUSTRATION_VERSION}`;
+const source = (locale: Locale, name: string, theme: "light" | "dark") =>
+  `/illustrations/${locale}/${name}-${theme}.webp${ILLUSTRATION_VERSION}`;
+
+type PlateProps = { alt: string; caption: string } & (
+  | { base: "library"; locale: TopicLocale }
+  | { base: Exclude<keyof typeof ILLUSTRATIONS, "library">; locale: Locale }
+);
 
 const DARK = "(prefers-color-scheme: dark)";
 const NARROW = "(max-width: 639px)";
@@ -27,13 +40,13 @@ const STANDS_OUT = "relative left-1/2 block h-auto max-w-none -translate-x-1/2";
  * and a dark take; the <picture> serves whichever matches the visitor's color
  * scheme, so the app in it always wears the page's palette.
  */
-export function Plate({ base, alt, caption }: { base: keyof typeof ILLUSTRATIONS; alt: string; caption: string }) {
+export function Plate({ base, locale, alt, caption }: PlateProps) {
   return (
     <figure className="m-0">
       <picture>
-        <source media={DARK} srcSet={source(base, "dark")} />
+        <source media={DARK} srcSet={source(locale, base, "dark")} />
         <img
-          src={source(base, "light")}
+          src={source(locale, base, "light")}
           alt={alt}
           {...ILLUSTRATIONS[base]}
           loading="lazy"
@@ -50,15 +63,20 @@ export function Plate({ base, alt, caption }: { base: keyof typeof ILLUSTRATIONS
  * the text column where the window has the room. On a phone the row would be
  * too small to read, so it gets the tablet and the phone alone.
  */
-export function HeroPlate({ alt, caption }: { alt: string; caption: string }) {
+export function HeroPlate({ locale, alt, caption }: { locale: Locale; alt: string; caption: string }) {
   return (
     <figure className="m-0">
       <picture>
-        <source media={`${NARROW} and ${DARK}`} srcSet={source("hero-narrow", "dark")} width={1370} height={910} />
-        <source media={NARROW} srcSet={source("hero-narrow", "light")} width={1370} height={910} />
-        <source media={DARK} srcSet={source("hero", "dark")} />
+        <source
+          media={`${NARROW} and ${DARK}`}
+          srcSet={source(locale, "hero-narrow", "dark")}
+          width={1370}
+          height={910}
+        />
+        <source media={NARROW} srcSet={source(locale, "hero-narrow", "light")} width={1370} height={910} />
+        <source media={DARK} srcSet={source(locale, "hero", "dark")} />
         <img
-          src={source("hero", "light")}
+          src={source(locale, "hero", "light")}
           alt={alt}
           width={2738}
           height={910}

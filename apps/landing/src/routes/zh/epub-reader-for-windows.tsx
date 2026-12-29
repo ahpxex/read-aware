@@ -31,7 +31,8 @@ export const Route = createFileRoute("/zh/epub-reader-for-windows")({
       <div className="my-8">
         <Plate
           base="reader"
-          alt="ReadAware 桌面阅读界面，展示正文、工具栏和阅读进度。"
+          locale="zh"
+          alt="ReadAware 桌面阅读界面中王小波的《黄金时代》，一句话保持聚焦，其余文字退后。"
           caption="ReadAware 桌面版实际阅读界面。"
         />
       </div>

@@ -5,6 +5,21 @@ import { withContributionActivation } from "./contribution-activation";
 import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 
 describe("contribution registry", () => {
+  test("plugins keep their places, whichever starts first and whichever starts again", () => {
+    const registry = createContributionRegistry("commands", { catalog: false });
+    const add = (pluginId: string, name: string) => registry.register({ key: `${pluginId}:${name}`, pluginId });
+    const keys = () => registry.list().map((entry) => entry.key);
+    add("rss", "feeds");
+    const words = add("dictionary", "words");
+    add("reminders", "alarm");
+    add("rss", "add");
+    add("dictionary", "look-up");
+    const order = ["dictionary:words", "dictionary:look-up", "reminders:alarm", "rss:feeds", "rss:add"];
+    expect(keys()).toEqual(order);
+    words.dispose();
+    add("dictionary", "words");
+    expect(keys().map((key) => key.split(":")[0])).toEqual(order.map((key) => key.split(":")[0]));
+  });
   test("selected entries retain exact replacement and removal sources across batched unrelated publications", () => {
     const registry = createContributionRegistry("commands", { catalog: false });
     const item = { key: "active:main", pluginId: "active" };

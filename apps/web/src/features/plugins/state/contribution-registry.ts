@@ -80,6 +80,16 @@ function validateIdentity(item: ContributionIdentity): void {
   }
 }
 
+/**
+ * `entries` with `item` in its place: plugins in the order of their ids, each
+ * with its entries as it registered them. Plugins start side by side, so by the
+ * order of registration menus would be in another order after every start.
+ */
+function placed<T extends ContributionIdentity>(entries: T[], item: T): T[] {
+  const next = entries.findIndex((entry) => entry.pluginId > item.pluginId);
+  return next < 0 ? [...entries, item] : entries.toSpliced(next, 0, item);
+}
+
 /** Shared ownership, replacement, disposal, and inspection for every point. */
 export function createContributionRegistry<T extends ContributionIdentity>(
   point: ContributionPoint,
@@ -218,7 +228,10 @@ export function createContributionRegistry<T extends ContributionIdentity>(
         publish();
       });
       owners.set(item.key, owner);
-      entries = [...entries.filter((entry) => entry.key !== item.key), item];
+      entries = placed(
+        entries.filter((entry) => entry.key !== item.key),
+        item,
+      );
       change(owner, origin);
       return {
         isCurrent: () => !owner.disposed && owners.get(item.key) === owner,

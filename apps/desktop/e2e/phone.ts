@@ -90,16 +90,20 @@ function navigationFade(app: DeviceApp): Promise<boolean> {
   return app.locator("[data-ra-nav-fade]").evaluate((fade) => getComputedStyle(fade).opacity !== "0");
 }
 
-/** Which end of the screen the primary navigation is at, whether it runs to the edge, and whether the page ends above it. */
+/**
+ * Which end of the screen the primary navigation is at, whether it runs to the
+ * edge, and whether the page ends at it: at most behind its top, above the names.
+ */
 function navigationPlace(app: DeviceApp): Promise<{ side: "top" | "bottom"; toEdge: boolean; underPage: boolean }> {
   return app.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Primary navigation"]')!;
     const box = nav.getBoundingClientRect();
     const page = document.querySelector("main > header + div")!.getBoundingClientRect();
+    const behind = page.bottom - box.top;
     return {
       side: box.top > window.innerHeight / 2 ? "bottom" : "top",
       toEdge: Math.abs(window.innerHeight - box.bottom) < 1,
-      underPage: Math.abs(page.bottom - box.top) < 1,
+      underPage: behind > -1 && behind < 17,
     } as const;
   });
 }

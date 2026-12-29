@@ -168,6 +168,10 @@
   --ra-safe-right: env(safe-area-inset-right, 0px);
   --ra-safe-bottom: env(safe-area-inset-bottom, 0px);
   --ra-safe-left: env(safe-area-inset-left, 0px);
+
+  /* How far a page runs on behind a phone's bottom navigation, as far as the
+     names in it: the page fades out there. */
+  --ra-nav-overlap: 1rem;
   /* The top inset with the status bar shown, whether or not it is. Immersive
      reading hides the bar and gives --ra-safe-top back; a page laid out against
      that would reflow each time the reader's chrome comes or goes. Android sets
@@ -282,6 +286,8 @@ html[data-eink] {
   --color-fill-strong: #d9d9d9;
   --color-border-strong: #595959;
   --ra-main-surface-color: #ffffff;
+  /* The page ends at the navigation's line. */
+  --ra-nav-overlap: 0px;
   --ra-scrollbar-color: #595959;
   --ra-reader-selection-color: rgb(0 0 0 / 0.2);
   --ra-reader-selection-highlight-color: rgb(0 0 0 / 0.28);

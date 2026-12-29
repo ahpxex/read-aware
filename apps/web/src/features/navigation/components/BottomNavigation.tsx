@@ -42,24 +42,34 @@ export function BottomNavigation({
   if (destinations.length === 0) return null;
 
   return (
-    <div hidden={keyboardOpen} className="relative shrink-0">
-      {/* The page dissolves into the bar instead of ending at a line. An
-          e-paper panel cannot draw a fade, and keeps the line. */}
+    <div
+      hidden={keyboardOpen}
+      className={cn(
+        "relative shrink-0 transition-[margin] duration-200 ease-out motion-reduce:transition-none",
+        shown && "-mt-[var(--ra-nav-overlap)]",
+      )}
+    >
+      {/* One surface with the page, as the header is. The page runs on behind
+          the top of the bar and dissolves just above the names, instead of
+          ending at a line. An e-paper panel cannot draw a fade, and keeps the line. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-[var(--ra-nav-overlap)] bottom-0 bg-[var(--ra-main-surface-color)] transition-colors duration-150"
+      />
       <div
         aria-hidden="true"
         data-ra-nav-fade=""
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-full h-7 bg-[var(--ra-main-surface-color)] transition-[opacity,background-color] duration-200 eink:hidden",
+          "pointer-events-none absolute inset-x-0 top-[calc(var(--ra-nav-overlap)-1.5rem)] h-6 bg-[var(--ra-main-surface-color)] transition-[opacity,background-color] duration-200 eink:hidden",
           continuesBelow && shown ? "opacity-100" : "opacity-0",
         )}
         style={{ WebkitMaskImage: FADE, maskImage: FADE }}
       />
-      <Collapse open={shown}>
+      <Collapse open={shown} className="relative">
         <nav
           aria-label={t("header.primaryNavigation")}
           className={cn(
-            // One surface with the page, as the header is.
-            "bg-[var(--ra-main-surface-color)] transition-colors duration-150 eink:border-t",
+            "transition-colors duration-150 eink:border-t",
             continuesBelow ? "border-border" : "border-transparent",
           )}
           style={{

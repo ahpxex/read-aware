@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
 import { BOOKS, backToShelf, bookPage, clickWords, goToChapter3, openBook } from "./ui";
+import { VERTICAL_BOOK, writeVerticalBook } from "./vertical-book";
 
 /**
  * Marking a passage of the book, and changing the mark, from each place that
@@ -187,5 +191,38 @@ describe("marking a passage", () => {
     // The note stays without its mark.
     assert((await rows(app, "note")).map(({ content }) => content)).toEqual(["Both authors"]);
     await closeCard(app);
+  });
+});
+
+describe("marking a passage of a vertical book", () => {
+  let app: LaunchedApp;
+  const dir = mkdtempSync(join(tmpdir(), "readaware-vertical-"));
+
+  beforeAll(async () => {
+    app = await launchReadAware({ library: [writeVerticalBook(dir)] });
+    await openBook(app, VERTICAL_BOOK.title);
+  });
+  afterAll(async () => {
+    await app?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("an underline runs beside the column, and a press on it opens the mark", async () => {
+    const { verse } = VERTICAL_BOOK;
+    const paragraph = bookPage(app).getByText(verse);
+    await paragraph.selectText({ text: verse });
+    await press(selectionBar(app), "Underline");
+    await expectMarks(app, [`${verse} underline yellow`]);
+    const line = app.locator("line");
+    await expect(line).toHaveCount(1);
+    const [x1, y1, x2, y2] = await Promise.all(["x1", "y1", "x2", "y2"].map((end) => line.getAttribute(end)));
+    assert(x1).toBe(x2);
+    // As long as the sixteen characters are, and not a stroke under the last of them.
+    const column = await paragraph.boundingBox();
+    assert(Number(y2) - Number(y1)).toBeGreaterThan(column!.width * 5);
+    await clickWords(paragraph, verse, "line");
+    await press(markBar(app), "Remove");
+    await expect(line).toHaveCount(0);
+    await expectMarks(app, []);
   });
 });

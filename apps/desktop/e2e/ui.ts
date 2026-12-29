@@ -59,10 +59,11 @@ export function bookPage(app: App): Locator {
 
 /**
  * Clicks the middle of some words of a paragraph, as a reader presses a passage
- * they marked to open what it holds, or the line drawn just under them.
+ * they marked to open what it holds, or the line drawn just past them: under
+ * the words, or to the right of a vertical column.
  */
 export async function clickWords(paragraph: Locator, words: string, on: "words" | "line" = "words"): Promise<void> {
-  const middle = await paragraph.evaluate((element, wanted) => {
+  const at = await paragraph.evaluate((element, wanted) => {
     const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const nodes: Array<{ node: Node; start: number }> = [];
     let text = "";
@@ -80,14 +81,16 @@ export async function clickWords(paragraph: Locator, words: string, on: "words" 
     range.setEnd(holder.node, middle - holder.start + 1);
     const letter = range.getBoundingClientRect();
     const box = element.getBoundingClientRect();
+    const x = letter.left + letter.width / 2 - box.left;
+    const y = letter.top + letter.height / 2 - box.top;
+    const vertical = getComputedStyle(element).writingMode.startsWith("vertical");
     return {
-      x: letter.left + letter.width / 2 - box.left,
-      words: letter.top + letter.height / 2 - box.top,
-      line: letter.bottom + 1 - box.top,
+      words: { x, y },
+      line: vertical ? { x: letter.right + 1 - box.left, y } : { x, y: letter.bottom + 1 - box.top },
     };
   }, words);
-  if (!middle) throw new Error(`The paragraph has no “${words}”.`);
-  await paragraph.click({ position: { x: middle.x, y: middle[on] } });
+  if (!at) throw new Error(`The paragraph has no “${words}”.`);
+  await paragraph.click({ position: at[on] });
 }
 
 /**

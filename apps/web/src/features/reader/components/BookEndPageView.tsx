@@ -79,11 +79,13 @@ export function BookEndPageView({
       }}
       className={cn(
         "absolute inset-0 z-20 overflow-y-auto overscroll-contain text-fg outline-none",
+        // Borders, which scrolling text does not run through: it stops where a phone's own bars begin, as a page of the book does.
+        "border-t-[length:var(--ra-safe-top)] border-r-[length:var(--ra-safe-right)] border-b-[length:var(--ra-safe-bottom)] border-l-[length:var(--ra-safe-left)] border-transparent",
         leaving ? "ra-motion-surface-exit pointer-events-none" : "ra-motion-fade-in",
       )}
       style={{ ...readerPaletteTokens(palette), backgroundColor: palette.bg, color: palette.text }}
     >
-      <div className="flex min-h-full flex-col items-center gap-10 px-6 pt-[calc(3rem+var(--ra-safe-top))] pb-[calc(2.5rem+var(--ra-safe-bottom))] pl-[calc(1.5rem+var(--ra-safe-left))] pr-[calc(1.5rem+var(--ra-safe-right))]">
+      <div className="flex min-h-full flex-col items-center gap-10 px-6 pt-12 pb-10">
         <div className="my-auto flex min-h-[21rem] w-full max-w-[36rem] items-center">
           {colophon && <Colophon {...colophon} />}
         </div>

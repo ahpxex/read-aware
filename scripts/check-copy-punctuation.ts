@@ -5,9 +5,10 @@
  * a catalog comes out of a keyboard with the straight forms, so without a check
  * the two kinds mix, sometimes in one sentence.
  *
- * Checked: the app's catalogs, and the manifests and string tables of the
- * first-party plugins. The full-width marks of Chinese have their own test
- * (apps/web/src/i18n/zh-punctuation.test.ts).
+ * Checked: the app's catalogs, the manifests and string tables of the
+ * first-party plugins, and the site: its resources, whose Markdown may hold
+ * code, and the English pages written in place. The full-width marks of Chinese
+ * have their own tests (zh-punctuation.test.ts in the app and in the site).
  *
  *   bun scripts/check-copy-punctuation.ts
  */
@@ -16,6 +17,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 
 const CATALOG = /^apps\/web\/src\/i18n\/locales\/([^/]+)\/[^/]+\.json$/;
+const SITE_RESOURCE = /^apps\/landing\/src\/i18n\/resources\/([^/.]+)\.[^/]+\.json$/;
+const SITE_PAGE = /^apps\/landing\/src\/(?:routes|components)\/.+\.tsx$/;
 const PLUGIN_COPY = /^plugins\/[^/]+\/(?:manifest\.json|src\/[a-z-]*strings\.ts)$/;
 
 /** What is wrong with `text`, in words; nothing when it is set as it should be. */
@@ -28,16 +31,25 @@ export function typewriterMarks(text: string, simplifiedChinese: boolean): strin
   return marks;
 }
 
+/** What of a Markdown text is read as words: not its code, link targets, tags and addresses, nor the value `"*"`. */
+export function prose(markdown: string): string {
+  if (/^\s*\{\n/.test(markdown)) return ""; // a sample file
+  return markdown.replace(/```[\s\S]*?```|`[^`\n]*`|\]\([^)]*\)|<[^>\n]+>|https?:\/\/\S+|"\*"/g, " ");
+}
+
 /** Simplified Chinese by its characters: a plugin's table holds every language in one file. */
 const isSimplified = (text: string) => /[这们为个还没让页读开关设该应时间样从对]/.test(text);
 
 function literals(file: string): string[] {
   // A JSON file is an expression in TypeScript's grammar once it stands in parentheses.
+  const json = file.endsWith(".json");
   const text = readFileSync(file, "utf8");
-  const source = ts.createSourceFile(file, file.endsWith(".json") ? `(${text})` : text, ts.ScriptTarget.Latest, true);
+  const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const source = ts.createSourceFile(file, json ? `(${text})` : text, ts.ScriptTarget.Latest, true, kind);
   const found: string[] = [];
   const visit = (node: ts.Node) => {
-    if (ts.isStringLiteralLike(node)) found.push(node.text);
+    if (ts.isJsxElement(node) && /^(?:code|pre)$/.test(node.openingElement.tagName.getText(source))) return;
+    if (ts.isStringLiteralLike(node) || ts.isJsxText(node)) found.push(node.text);
     else if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) found.push(node.text);
     ts.forEachChild(node, visit);
   };
@@ -52,9 +64,12 @@ if (import.meta.main) {
   const findings: string[] = [];
   for (const file of files) {
     const locale = CATALOG.exec(file)?.[1];
-    if (locale === undefined && !PLUGIN_COPY.test(file)) continue;
-    for (const text of literals(file)) {
-      const simplified = locale === undefined ? isSimplified(text) : locale === "zh-Hans";
+    const site = SITE_RESOURCE.exec(file)?.[1] ?? (SITE_PAGE.test(file) ? "en" : undefined);
+    if (locale === undefined && site === undefined && !PLUGIN_COPY.test(file)) continue;
+    for (const literal of literals(file)) {
+      const text = site === undefined ? literal : prose(literal);
+      const simplified =
+        locale !== undefined ? locale === "zh-Hans" : site !== undefined ? site === "zh" : isSimplified(text);
       for (const mark of typewriterMarks(text, simplified)) findings.push(`${file}  ${mark}: ${text.slice(0, 80)}`);
     }
   }

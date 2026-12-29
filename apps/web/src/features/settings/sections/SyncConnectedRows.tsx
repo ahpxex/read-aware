@@ -20,6 +20,8 @@ import {
   movingBookText,
   pendingText,
   syncCycleFraction,
+  syncMoving,
+  waitingText,
   type SyncBacklog,
   type SyncBookBacklogRow,
 } from "@/features/sync";
@@ -61,7 +63,7 @@ export function SyncStatusRow({
   onSyncNow,
 }: SyncStatusRowProps) {
   const { t } = useTranslation("settings");
-  const syncing = status.state === "syncing";
+  const syncing = syncMoving(status);
   const fraction = syncCycleFraction(status);
   const pending = backlog !== null && backlog.events + backlog.blobs > 0 ? backlog : null;
   // An unrecognized failure may well pass: it keeps Sync now.
@@ -85,13 +87,16 @@ export function SyncStatusRow({
         .join(" · ")
     ) : (
       [
-        status.lastSyncAt
-          ? t("dataSync.syncStatus.lastSync", {
-              time: new Date(status.lastSyncAt).toLocaleTimeString(),
-            })
-          : t("dataSync.syncStatus.never"),
+        status.waiting
+          ? waitingText(t, status.waiting)
+          : status.lastSyncAt
+            ? t("dataSync.syncStatus.lastSync", {
+                time: new Date(status.lastSyncAt).toLocaleTimeString(),
+              })
+            : t("dataSync.syncStatus.never"),
         backlogError !== null ? t("dataSync.progress.pendingUnknown") : pending && pendingText(t, pending),
-        hint,
+        // How a sync starts is beside the point while one goes on by itself.
+        status.waiting ? null : hint,
       ]
         .filter(Boolean)
         .join(" · ")

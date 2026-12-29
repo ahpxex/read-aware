@@ -7,12 +7,14 @@ import {
   idle,
   pulling,
   pushing,
+  sendingBetweenFiles,
   singleBlobNoTotals,
   snapshot,
   unauthenticated,
   uploadingBook,
+  waitingForServer,
 } from "../components/sync.fixtures";
-import { syncActivity, syncCycleFraction } from "./sync-progress";
+import { syncActivity, syncCycleFraction, syncMoving } from "./sync-progress";
 import { movingBookText, syncActivityText } from "./sync-progress-text";
 
 /** Echoes the key and its values, so a test reads which string was chosen. */
@@ -49,7 +51,24 @@ describe("what the header chip says", () => {
     expect(syncActivity(finished)).toEqual({ kind: "uploading", current: 3, total: 3 });
   });
 
-  test("a download is never counted, since its pass counters may be an earlier cycle's", () => {
+  test("between two batches of a long queue the count and the bar keep to the files", () => {
+    expect(syncActivity(sendingBetweenFiles)).toEqual({ kind: "uploading", current: 41, total: 212 });
+    expect(syncCycleFraction(sendingBetweenFiles)).toBeCloseTo(40 / 212);
+    // With the last file up, what is left are the changes.
+    const { progress } = sendingBetweenFiles;
+    const after = snapshot({ ...sendingBetweenFiles, progress: { ...progress!, blobsDone: 212 } });
+    expect(syncActivity(after)).toEqual({ kind: "syncing" });
+    expect(syncCycleFraction(after)).toBeCloseTo(12 / 24);
+  });
+
+  test("a run that waits for its server moves nothing, unless a book is fetched meanwhile", () => {
+    expect(syncMoving(pushing)).toBe(true);
+    expect(syncMoving(idle)).toBe(false);
+    expect(syncMoving(waitingForServer)).toBe(false);
+    expect(syncMoving(snapshot({ ...waitingForServer, progress: downloadingBook.progress }))).toBe(true);
+  });
+
+  test("a download is never counted, since it shares its counters with an upload beside it", () => {
     expect(syncActivity(downloadingBook)).toEqual({ kind: "downloading" });
     expect(syncActivity(singleBlobNoTotals)).toEqual({ kind: "downloading" });
     expect(syncActivityText(t, { kind: "downloading" })).toBe("dataSync.indicator.downloading");

@@ -793,6 +793,31 @@ describe("two devices through one relay", () => {
     expect(a.blobOutbox.size).toBe(0);
   });
 
+  test("files refused for their size do not hold up the ones behind them; a full account does", async () => {
+    const relay = await realRelay();
+    let answer: "relay/blob-part-too-large" | "relay/blob-quota-exceeded" = "relay/blob-part-too-large";
+    const refusing: SyncRelayApi = {
+      ...relay,
+      async putBlob() {
+        throw new RelayError(413, "refused", answer);
+      },
+    };
+    const a = fakeDevice();
+    for (const name of ["b1", "b2", "b3", "b4", "b5"]) a.putLocalBlob(`bookfile:${name}`, new Uint8Array(10));
+    const engine = engineFor(a, refusing, key, { blobBatchSize: 2 });
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 0, blobsFailed: 0, moreBlobs: true });
+    answer = "relay/blob-quota-exceeded";
+    expect(await engine.syncOnce()).toMatchObject({ blobs: 0, blobsFailed: 0, moreBlobs: false });
+  });
+
+  test("a cycle counts the files that went back in the queue", async () => {
+    const relay = await realRelay();
+    relay.network.inject((route) => route.path.startsWith("/v1/blobs"), { kind: "status", status: 503 }, 1);
+    const a = fakeDevice();
+    for (const name of ["b1", "b2"]) a.putLocalBlob(`bookfile:${name}`, new Uint8Array(10));
+    expect(await engineFor(a, relay).syncOnce()).toMatchObject({ blobs: 1, blobsFailed: 1, moreBlobs: false });
+  });
+
   test("a full file pass that landed nothing does not ask to be followed at once", async () => {
     const relay = await realRelay();
     relay.network.inject((route) => route.path.startsWith("/v1/blobs"), { kind: "status", status: 503 }, 10);

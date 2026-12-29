@@ -22,13 +22,14 @@ import type { ReactNode } from "react";
 import { describeSyncErrorCode, useTranslation } from "@/i18n";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import type { SyncBacklog } from "../hooks/useSyncStatus";
-import { syncCycleFraction } from "../lib/sync-progress";
+import { syncCycleFraction, syncMoving } from "../lib/sync-progress";
 import {
   backfillRemainingText,
   lastCycleText,
   movingBookText,
   pendingText,
   syncPhaseText,
+  waitingText,
 } from "../lib/sync-progress-text";
 import { SyncActivityMark } from "./SyncActivityMark";
 
@@ -69,7 +70,7 @@ export function SyncProgressDetail({
 }: SyncProgressDetailProps) {
   const { t } = useTranslation("settings");
   const { progress } = status;
-  const syncing = status.state === "syncing";
+  const syncing = syncMoving(status);
   const fraction = syncCycleFraction(status);
   const movingBook = syncing ? movingBookText(t, progress, movingTitle) : null;
 
@@ -84,6 +85,8 @@ export function SyncProgressDetail({
           <Item icon={<SyncActivityMark fraction={fraction} />}>
             {progress ? syncPhaseText(t, progress) : t("dataSync.syncStatus.syncing")}
           </Item>
+        ) : status.waiting ? (
+          <Item icon={<ClockCounterClockwise {...ICON} />}>{waitingText(t, status.waiting)}</Item>
         ) : status.state === "unauthenticated" ? (
           <Item tone="error" icon={<WarningCircle {...ICON} />}>
             {t("dataSync.syncStatus.signedOut")}

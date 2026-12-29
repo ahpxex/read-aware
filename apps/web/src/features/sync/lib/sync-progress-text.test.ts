@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { initI18n, LOCALES } from "@/i18n";
 import { i18n } from "@/i18n/instance";
 import type { SyncCycleProgress } from "@/platform/sync/sync-engine";
-import { backfillRemainingText, lastCycleText, pendingText, syncPhaseText } from "./sync-progress-text";
+import { backfillRemainingText, lastCycleText, pendingText, syncPhaseText, waitingText } from "./sync-progress-text";
 
 beforeAll(async () => {
   await initI18n("en");
@@ -23,9 +23,12 @@ const progress = (patch: Partial<SyncCycleProgress>): SyncCycleProgress => ({
   backfillFrontier: 0,
   backfillCursor: 0,
   pulled: 0,
+  received: 0,
   pushed: 0,
   blobsDone: 0,
   blobsTotal: 0,
+  blobsUploaded: 0,
+  blobsFailed: 0,
   blobKey: null,
   blobDirection: null,
   blobPartsDone: 0,
@@ -83,4 +86,16 @@ test("the live phase counts take the plural form of their number in every langua
       }
     }
   }
+});
+
+test("an interrupted sync says why it stands still and when it goes on, in every language", () => {
+  const until = new Date(2026, 11, 30, 14, 32).getTime();
+  const en = settings("en");
+  expect(waitingText(en, { until, code: "sync/network" })).toStartWith("Can’t reach the sync server. Sync resumes");
+  expect(waitingText(en, { until, code: "sync/rate-limited" })).toStartWith("The server isn’t accepting more");
+  expect(waitingText(en, { until, code: "sync/server" })).toStartWith("The server isn’t accepting more");
+  expect(waitingText(en, { until, code: null })).toStartWith("Some files didn’t get through.");
+  for (const locale of LOCALES)
+    for (const code of ["sync/network", "sync/server", null])
+      expect(waitingText(settings(locale), { until, code }), locale).toContain("32");
 });

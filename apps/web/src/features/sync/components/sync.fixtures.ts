@@ -24,6 +24,7 @@ const base: SyncStatusSnapshot = {
   lastSyncAt: LAST_SYNC,
   lastErrorCode: null,
   progress: null,
+  waiting: null,
   cycleTotals: null,
   lastCycle: { pulled: 12, pushed: 4, blobs: 1 },
   backfillRemaining: 0,
@@ -36,9 +37,12 @@ const emptyProgress: SyncCycleProgress = {
   backfillFrontier: 0,
   backfillCursor: 0,
   pulled: 0,
+  received: 0,
   pushed: 0,
   blobsDone: 0,
   blobsTotal: 0,
+  blobsUploaded: 0,
+  blobsFailed: 0,
   blobKey: null,
   blobDirection: null,
   blobPartsDone: 0,
@@ -116,6 +120,24 @@ export const singleBlobNoTotals = snapshot({
     blobPartsDone: 2,
     blobPartsTotal: 9,
   },
+});
+
+/** Between two batches of a long queue: the bar keeps to the files. */
+export const sendingBetweenFiles = snapshot({
+  state: "syncing",
+  backend: "transport",
+  transportRef: "plugin:webdav-sync:webdav",
+  cycleTotals: { events: 24, blobs: 172 },
+  progress: { ...emptyProgress, phase: "push", pushed: 12, blobsDone: 40, blobsTotal: 212 },
+});
+
+/** The WebDAV server took no more for now; the run goes on by itself. */
+export const waitingForServer = snapshot({
+  state: "syncing",
+  backend: "transport",
+  transportRef: "plugin:webdav-sync:webdav",
+  waiting: { until: LAST_SYNC + 4 * 60_000, code: "sync/rate-limited" },
+  lastCycle: { pulled: 0, pushed: 130, blobs: 130 },
 });
 
 /** The cycle failed; the relay's own message is what surfaces. */

@@ -9,6 +9,7 @@ import { invoke } from "@/platform/ipc";
 import { isTauri } from "@/platform/environment";
 import { createLogger } from "@/platform/logger";
 import { getSyncStatusSnapshot, subscribeSyncStatus } from "@/platform/sync/sync-scheduler";
+import { syncMoving } from "../lib/sync-progress";
 
 const log = createLogger("sync");
 
@@ -42,7 +43,7 @@ const UNREAD: BacklogRead<never> = { value: null, error: null };
 function useStoreBacklog<T>(active: boolean, command: string, what: string): BacklogRead<T> {
   const status = useSyncStatus();
   const [read, setRead] = useState<BacklogRead<T>>(UNREAD);
-  const syncing = status.state === "syncing";
+  const syncing = syncMoving(status);
 
   useEffect(() => {
     if (!active || !isTauri()) {

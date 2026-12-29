@@ -580,7 +580,10 @@
       "error": "Synchronisierungsfehler",
       "lastSync": "Zuletzt synchronisiert {{time}}",
       "never": "Noch nicht synchronisiert",
-      "signedOut": "Pausiert – dieses Gerät muss sich erneut anmelden. Hier bleibt alles erhalten."
+      "signedOut": "Pausiert – dieses Gerät muss sich erneut anmelden. Hier bleibt alles erhalten.",
+      "waitingServer": "Der Server nimmt gerade nichts mehr an. Um {{time}} geht es von selbst weiter",
+      "waitingNetwork": "Der Sync-Server ist nicht erreichbar. Um {{time}} geht es von selbst weiter",
+      "waitingFiles": "Einige Dateien sind nicht angekommen. Um {{time}} geht es von selbst weiter"
     },
     "reauth": {
       "action": "Erneut anmelden"

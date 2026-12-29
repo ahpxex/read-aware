@@ -590,7 +590,10 @@
       "error": "Errore di sincronizzazione",
       "lastSync": "Ultima sincronizzazione: {{time}}",
       "never": "Non ancora sincronizzato",
-      "signedOut": "In pausa: questo dispositivo deve accedere di nuovo. Tutto ciò che è qui è al sicuro."
+      "signedOut": "In pausa: questo dispositivo deve accedere di nuovo. Tutto ciò che è qui è al sicuro.",
+      "waitingServer": "Per ora il server non accetta altro. La sincronizzazione riprende da sola alle {{time}}",
+      "waitingNetwork": "Impossibile raggiungere il server di sincronizzazione. Riprende da sola alle {{time}}",
+      "waitingFiles": "Alcuni file non sono arrivati. La sincronizzazione riprende da sola alle {{time}}"
     },
     "reauth": {
       "action": "Accedi di nuovo"

@@ -16,5 +16,5 @@ export {
   type SyncBookBacklogRow,
 } from "./hooks/useSyncStatus";
 export { useBlobBookTitle } from "./hooks/useBlobBookTitle";
-export { syncCycleFraction } from "./lib/sync-progress";
-export { movingBookText, pendingText } from "./lib/sync-progress-text";
+export { syncCycleFraction, syncMoving } from "./lib/sync-progress";
+export { movingBookText, pendingText, waitingText } from "./lib/sync-progress-text";

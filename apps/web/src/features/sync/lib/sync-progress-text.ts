@@ -5,7 +5,10 @@
  * What to say is decided in `sync-progress.ts`; this only phrases it.
  */
 import type { TFunction } from "i18next";
+import { ERR_SYNC_NETWORK } from "@read-aware/core";
+import { formatTime } from "@/i18n";
 import type { SyncCycleProgress } from "@/platform/sync/sync-engine";
+import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import type { SyncActivity } from "./sync-progress";
 
 type T = TFunction<"settings">;
@@ -51,6 +54,16 @@ export function pendingText(t: T, backlog: { events: number; blobs: number }): s
     changes: t("dataSync.counts.changes", { count: backlog.events }),
     files: t("dataSync.counts.files", { count: backlog.blobs }),
   });
+}
+
+/** Why an interrupted run stands still, and when it goes on by itself. */
+export function waitingText(t: T, waiting: NonNullable<SyncStatusSnapshot["waiting"]>): string {
+  const time = formatTime(waiting.until);
+  if (waiting.code === null) return t("dataSync.syncStatus.waitingFiles", { time });
+  return t(
+    waiting.code === ERR_SYNC_NETWORK ? "dataSync.syncStatus.waitingNetwork" : "dataSync.syncStatus.waitingServer",
+    { time },
+  );
 }
 
 /** What the last cycle moved, each count in its own plural form. */

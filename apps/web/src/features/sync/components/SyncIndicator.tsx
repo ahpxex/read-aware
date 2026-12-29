@@ -2,7 +2,7 @@
  * The header's sync indicator. It is on screen only while a sync is actually
  * happening, and only once a cycle has run long enough to notice
  * (`useSyncIndicatorVisible`): near-instant doorbell cycles stay invisible,
- * and errors, idle and disconnected say nothing here — their account lives in
+ * and errors, idle, disconnected and a run waiting for its server say nothing here — their account lives in
  * Settings → Data & Sync, or on a transport's plugin page. Both backends run
  * through the same scheduler snapshot, so a plugin transport (WebDAV) shows
  * here exactly like the relay.
@@ -23,12 +23,13 @@ import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { useBlobBookTitle } from "../hooks/useBlobBookTitle";
 import { useSyncIndicatorVisible } from "../hooks/useSyncIndicatorVisible";
 import { useSyncBacklog, useSyncStatus } from "../hooks/useSyncStatus";
+import { syncMoving } from "../lib/sync-progress";
 import { SyncIndicatorView } from "./SyncIndicatorView";
 
 export function SyncIndicator() {
   const { t } = useTranslation("settings");
   const status = useSyncStatus();
-  const syncing = status.state === "syncing";
+  const syncing = syncMoving(status);
   const visible = useSyncIndicatorVisible(syncing);
   const [open, setOpen] = useState(false);
   const backlog = useSyncBacklog(open);

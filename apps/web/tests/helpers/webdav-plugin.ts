@@ -8,8 +8,8 @@
  *
  * The plugin's requests count against the host's per-minute network budget
  * (`services/network-transfer-budget`), which is process state: each test
- * gets a budget of its own, with the app's limits and a clock the test moves
- * (`advanceClock`), as each launch of the app starts with a fresh one.
+ * gets a budget of its own, with the app's limits, as each launch of the app
+ * starts with a fresh one.
  *
  * The plugin is on the host's list of installed plugins for the test's
  * lifetime (`setInstalledPlugins`), as the plugin host lists it at launch.
@@ -27,11 +27,7 @@ import type { PluginManifest } from "@/features/plugins/lib/plugin-types";
 import { startPluginWorker, type SandboxedPlugin } from "@/features/plugins/runtime/plugin-worker-host";
 import { pluginStoragePrefix } from "@/features/plugins/runtime/context/helpers";
 import { setInstalledPlugins } from "@/features/plugins/state/plugin-store";
-import {
-  NETWORK_TRANSFER_LIMITS,
-  NetworkTransferBudget,
-  networkTransferBudget,
-} from "@/services/network-transfer-budget";
+import { NetworkTransferBudget, networkTransferBudget } from "@/services/network-transfer-budget";
 import { seedLocalKV } from "./local-kv";
 import type { NativeShell } from "./native-shell";
 
@@ -52,8 +48,6 @@ export type WebdavPlugin = {
   start(): Promise<void>;
   /** Turns the plugin off: its sandbox ends and its transport leaves the registry. */
   stop(): Promise<void>;
-  /** Moves the network budget's clock: a new window opens a minute on. */
-  advanceClock(ms: number): void;
   /** Ends the test's plugin: turns it off and gives the process its network budget back. */
   release(): Promise<void>;
 };
@@ -71,8 +65,7 @@ export function seedWebdavSettings(settings: WebdavSettings | null): Promise<voi
  */
 export async function startWebdavPlugin(native: NativeShell): Promise<WebdavPlugin> {
   native.answer("durable_job_list", []);
-  let now = 0;
-  const budget = new NetworkTransferBudget(NETWORK_TRANSFER_LIMITS, () => now);
+  const budget = new NetworkTransferBudget();
   const charge = spyOn(networkTransferBudget, "charge").mockImplementation((...args) => budget.charge(...args));
   let sandbox: SandboxedPlugin | null = null;
   const plugin: WebdavPlugin = {
@@ -96,9 +89,6 @@ export async function startWebdavPlugin(native: NativeShell): Promise<WebdavPlug
       await act(async () => {
         await running?.terminate();
       });
-    },
-    advanceClock(ms) {
-      now += ms;
     },
     async release() {
       await plugin.stop();

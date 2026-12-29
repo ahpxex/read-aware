@@ -570,7 +570,10 @@
       "error": "同步出錯",
       "lastSync": "上次同步 {{time}}",
       "never": "尚未同步",
-      "signedOut": "已暫停——此裝置需要重新登入。此裝置上的內容都在。"
+      "signedOut": "已暫停——此裝置需要重新登入。此裝置上的內容都在。",
+      "waitingServer": "伺服器暫時不再接收，{{time}} 會自動繼續",
+      "waitingNetwork": "無法連線同步伺服器，{{time}} 會自動繼續",
+      "waitingFiles": "有檔案沒傳過去，{{time}} 會自動繼續"
     },
     "reauth": {
       "action": "重新登入"

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import type { PlainEvent } from "@/platform/sync-envelope";
 import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
-import { TRANSPORT_RATE_LIMIT_WAIT_MS } from "@/platform/sync/sync-scheduler";
+import { RUN_WAITS_MS } from "@/platform/sync/sync-run";
 import { localKV } from "@/platform/local-store";
 import { deletePluginSecret, deleteSecretAsync, setPluginSecret } from "@/platform/secret-store";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
@@ -43,17 +43,15 @@ let limitWaits: LimitWaits;
 type LimitWaits = {
   /** Waits for a request window to reopen that have not elapsed yet. */
   readonly pending: number;
-  /** The minute they wait for passes: each runs, as its timer would. */
+  /** What they wait for passes: each runs, as its timer would. */
   elapse(): Promise<void>;
   restore(): void;
 };
 
 /**
- * The app's waits for a plugin's request window to reopen
- * (`TRANSPORT_RATE_LIMIT_WAIT_MS`) are held here rather than taking a real
- * minute: the test lets the minute pass, for the plugin's network budget
- * (`plugin.advanceClock`) and for these, when it says so. Every other timer
- * of the page runs as usual.
+ * The app's waits for a server that takes no more for now (`RUN_WAITS_MS`)
+ * are held here rather than taking real minutes: the test lets them pass when
+ * it says so. Every other timer of the page runs as usual.
  */
 function holdLimitWaits(window: Window): LimitWaits {
   const held = new Map<number, () => void>();
@@ -62,7 +60,7 @@ function holdLimitWaits(window: Window): LimitWaits {
   const clearTimeout = window.clearTimeout;
   const timers = window as unknown as { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout };
   timers.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
-    if (timeout !== TRANSPORT_RATE_LIMIT_WAIT_MS || typeof handler !== "function")
+    if (timeout === undefined || !RUN_WAITS_MS.includes(timeout) || typeof handler !== "function")
       return setTimeout.call(window, handler, timeout, ...args);
     const id = next++;
     held.set(id, () => handler(...args));
@@ -519,33 +517,93 @@ test("the server limiting requests from the start: the status says to wait, not 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true));
   expect(app.screen.queryByText(/Can’t reach the sync server/)).toBeNull();
-  // Refused before anything moved: the next window would not lift it by
-  // itself, so the sync stops here and the reader decides when to ask again.
+  // Refused before anything moved: the sync stops here, and the reader decides
+  // when to ask again.
   expect(limitWaits.pending).toBe(0);
 });
 
-test("a folder needing more requests than a minute allows: one Sync now finishes it, syncing all the while", async () => {
+/** The server answers the next `count` reads of batches, then refuses every request with `status`. */
+function serverTiresAfter(count: number, status: number) {
+  let left = count;
+  server.network.inject(
+    (route) => {
+      if (route.method === "GET" && route.path.includes("/events/")) left -= 1;
+      return left < 0;
+    },
+    { kind: "status", status },
+  );
+}
+
+const WAITING = /^The server isn’t accepting more right now\. Sync resumes by itself at \d/;
+
+test("a folder of any size is one Sync now's work: a plugin's requests per minute do not ration it", async () => {
   // Each batch file is one request; the host allows a plugin 120 a minute.
   await folderWithHistory(130);
   await openConnect();
   await connectWith("Encryption passphrase", "correct horse battery");
 
-  // The minute's requests run out partway: what arrived is kept, and the
-  // sync waits for the window to reopen instead of stopping.
-  await eventually(() => expect(limitWaits.pending).toBe(1));
-  const first = device.applied.length;
-  expect(first).toBeGreaterThan(0);
-  expect(first).toBeLessThan(130);
-  expect(statusRowSays("Syncing…")).toBe(true);
-  expect(app.screen.queryByText(RATE_LIMITED)).toBeNull();
-  expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
-
-  // A minute on, the window reopens and the sync carries on by itself.
-  plugin.advanceClock(60_000);
-  await limitWaits.elapse();
   await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
   expect(new Set(device.applied.map((event) => event.id)).size).toBe(130);
-  expect(device.applied.length).toBe(130);
+  expect(limitWaits.pending).toBe(0);
+});
+
+test.each([429, 503])(
+  "a server that answers %i partway: the row says when the sync goes on, and it does by itself",
+  async (status) => {
+    const phone = await connected();
+    for (let index = 0; index < 30; index += 1)
+      await phone.push([note(`note-${index}`, "device-phone", 1_000 + index)]);
+    // What a page of batches brought is kept once the page is whole.
+    device.queue(note("note-from-mac", "device-test"));
+    serverTiresAfter(0, status);
+
+    await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+    await eventually(() => expect(limitWaits.pending).toBe(1));
+    expect(device.pushed.has("note-from-mac")).toBe(true);
+    await app.screen.findByText(WAITING);
+    // Waiting is not a failure, and nothing is asked of the reader.
+    expect(app.screen.queryByText(RATE_LIMITED)).toBeNull();
+    expect(app.screen.queryByText(SERVER_DOWN)).toBeNull();
+
+    // Still refused when the wait is over: it waits again, longer.
+    await limitWaits.elapse();
+    await eventually(() => expect(limitWaits.pending).toBe(1));
+
+    server.network.heal();
+    await limitWaits.elapse();
+    await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+    expect(device.applied.filter((event) => event.id.startsWith("note-")).length).toBe(30);
+    expect(limitWaits.pending).toBe(0);
+  },
+);
+
+test("Sync now during the wait goes on at once, in place of the wait", async () => {
+  const phone = await connected();
+  await phone.push([note("note-from-phone", "device-phone")]);
+  device.queue(note("note-from-mac", "device-test"));
+  serverTiresAfter(0, 503);
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await app.screen.findByText(WAITING);
+
+  server.network.heal();
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  expect(device.applied.map((event) => event.id)).toContain("note-from-phone");
+  expect(limitWaits.pending).toBe(0);
+});
+
+test("disconnecting during the wait ends the sync with it", async () => {
+  const phone = await connected();
+  await phone.push([note("note-from-phone", "device-phone")]);
+  device.queue(note("note-from-mac", "device-test"));
+  serverTiresAfter(0, 503);
+  await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
+  await app.screen.findByText(WAITING);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Disconnect" }));
+  const confirm = await app.screen.findByRole("dialog", { name: "Disconnect sync?" });
+  await app.user.click(app.within(confirm).getByRole("button", { name: "Disconnect" }));
+  await app.screen.findByRole("button", { name: "Connect" });
   expect(limitWaits.pending).toBe(0);
 });
 

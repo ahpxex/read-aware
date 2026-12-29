@@ -12,6 +12,7 @@ import {
   NetworkTransferBudget,
   networkTransferBudget,
 } from "@/services/network-transfer-budget";
+import { driveSyncStatus } from "@tests/helpers/sync-status";
 import { NETWORK_RETRY_POLICY } from "@/services/network-retry";
 
 const lifecycles: PluginLifecycleController[] = [];
@@ -452,5 +453,36 @@ test("pre-cancel, in-flight cancellation and retirement prevent subsequent hops"
     release(new Response(null, { status: 302, headers: { location: "/next" } }));
     await expect(pending).rejects.toThrow();
     expect(next.calls).toHaveLength(1);
+  }
+});
+
+test("a sync through the plugin's transport is not rationed by requests per minute; its bytes and other plugins are", async () => {
+  const budget = new NetworkTransferBudget({ ...NETWORK_TRANSFER_LIMITS, maxOwnerRequests: 2, maxOwnerBytes: 8 });
+  const charge = spyOn(networkTransferBudget, "charge").mockImplementation((...args) => budget.charge(...args));
+  const sync = driveSyncStatus({
+    state: "syncing",
+    backend: "transport",
+    transportRef: "plugin:webdav-sync:webdav",
+  });
+  const limited = { code: "plugin/network-rate-limited" };
+  const empty = () => new Response(null);
+  try {
+    const { service } = harness(undefined, empty, "plugin:webdav-sync");
+    for (let request = 0; request < 5; request++) await service.fetch("https://a.test");
+    await expect(service.fetch("https://a.test", { method: "PUT", body: "123456789" })).rejects.toMatchObject(limited);
+
+    const other = harness(undefined, empty, "plugin:webdav").service;
+    for (let request = 0; request < 2; request++) await other.fetch("https://a.test");
+    await expect(other.fetch("https://a.test")).rejects.toMatchObject(limited);
+
+    // It asks for nothing while it waits for its server, so what it asks counts.
+    await sync.publish({ waiting: { until: Date.now() + 60_000, code: null } });
+    for (let request = 0; request < 2; request++) await service.fetch("https://a.test");
+    await expect(service.fetch("https://a.test")).rejects.toMatchObject(limited);
+    await sync.publish({ waiting: null, state: "idle" });
+    await expect(service.fetch("https://a.test")).rejects.toMatchObject(limited);
+  } finally {
+    sync.restore();
+    charge.mockRestore();
   }
 });

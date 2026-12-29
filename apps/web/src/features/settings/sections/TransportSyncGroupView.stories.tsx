@@ -11,7 +11,14 @@ import {
 import { encodeRecoveryKey } from "@/platform/sync/recovery-key";
 import type { SyncProfile } from "@/platform/sync/sync-store";
 import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
-import { backlog, failed, idle, snapshot, uploadingBook } from "@/features/sync/components/sync.fixtures";
+import {
+  backlog,
+  failed,
+  idle,
+  snapshot,
+  uploadingBook,
+  waitingForServer,
+} from "@/features/sync/components/sync.fixtures";
 import type { SyncBookBacklogRow } from "@/features/sync/hooks/useSyncStatus";
 import { NoAccountKeysError, type useSyncConnection } from "../hooks/useSyncConnection";
 import { TransportSyncGroupView } from "./TransportSyncGroupView";
@@ -105,6 +112,16 @@ export const Disconnected: Story = {
 /** Mid-cycle, with the book that is moving right now. */
 export const Syncing: Story = {
   args: { status: uploadingBook, movingBookTitle: pendingBook.title, backlog },
+};
+
+/** The server took no more for now: the row says when the sync goes on, and Sync now asks at once. */
+export const WaitingForServer: Story = {
+  args: { status: waitingForServer, backlog: { events: 12, blobs: 82 } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/^The server isn’t accepting more right now\. Sync resumes by itself/)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Sync now" })).toBeEnabled();
+  },
 };
 
 /** The last requested cycle failed; the row speaks in the warning tone. */

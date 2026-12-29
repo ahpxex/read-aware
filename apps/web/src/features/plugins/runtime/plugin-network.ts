@@ -8,6 +8,7 @@ import { PLUGIN_NETWORK_LIMITS, PluginNetworkRequests } from "./plugin-network-r
 import { NETWORK_TRANSFER_LIMITS, networkTransferBudget } from "@/services/network-transfer-budget";
 import { NETWORK_RETRY_POLICY, NetworkRetry } from "@/services/network-retry";
 import { createLogger } from "@/platform/logger";
+import { getSyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 
 const MAX_REDIRECTS = 10;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -25,6 +26,17 @@ function allowRetry(options?: { retry?: "none" | "safe" }): boolean {
     throw new AppError("plugin/invalid-input", "Invalid network retry options");
   }
   return options?.retry === "safe";
+}
+
+/**
+ * Whether `owner` (`plugin:<id>`) provides the transport a sync runs on now.
+ * What it asks of its server then is the reader's own sync, as long as their
+ * library makes it, and not the plugin's to be rationed. A sync that waits for
+ * its server asks for nothing, so while it does the plugin's requests count.
+ */
+function isSyncingThrough(owner: string): boolean {
+  const { backend, state, waiting, transportRef } = getSyncStatusSnapshot();
+  return backend === "transport" && state === "syncing" && !waiting && transportRef?.startsWith(`${owner}:`) === true;
 }
 
 export function createPluginNetworkService(
@@ -63,7 +75,12 @@ export function createPluginNetworkService(
       const response = await retries.run(() => {
         lifecycle.assertActive("services.network.fetch");
         authorizePluginNetworkUrl(origins, url.href);
-        networkTransferBudget.charge(owner, 1, body instanceof ArrayBuffer ? body.byteLength : 0);
+        // Its bytes count all the same.
+        networkTransferBudget.charge(
+          owner,
+          isSyncingThrough(owner) ? 0 : 1,
+          body instanceof ArrayBuffer ? body.byteLength : 0,
+        );
         return transport(url.href, {
           ...request.init,
           method,

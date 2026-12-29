@@ -138,6 +138,9 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
   let uploadErrorCode: string | undefined;
   /** What the next cycle reports about files still queued behind its pass. */
   let moreBlobs = false;
+  /** On a transport: how many full batches the queue holds, one per round. */
+  let batches = 0;
+  let blobsFailed = 0;
   /** While set, a cycle (or push) waits here — a cycle "in flight". */
   let gate: Promise<void> | null = null;
   /** A page of other devices' changes lands before the cycle fails. */
@@ -153,14 +156,18 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
       if (gate) await gate;
       if (landsBeforeFailing) engineOptions?.onRemoteLanded?.();
       if (cycleFailure) throw cycleFailure;
+      const full = batches > 0;
+      if (full) batches--;
       return {
         pulled: 0,
+        received: 0,
         pushed: 0,
-        blobs: 0,
+        blobs: full ? 8 : 0,
+        blobsFailed,
         verified: 0,
         backfilled: 0,
         backfillRemaining: 0,
-        moreBlobs,
+        moreBlobs: moreBlobs || full,
         bootstrapped: false,
         uploadErrorCode,
       };
@@ -205,6 +212,8 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     landsBeforeFailing = false;
     uploadErrorCode = undefined;
     moreBlobs = false;
+    batches = 0;
+    blobsFailed = 0;
     gate = null;
     ticketCalls = 0;
     ticket = () => new Promise<string>(() => {});
@@ -267,6 +276,131 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     } finally {
       dispose();
     }
+  });
+
+  const startTransport = async () => {
+    profile.remoteAccountId = transportAccountId("plugin:webdav-sync:webdav", "reader@dav.example.com/ReadAware");
+    const dispose = scheduler.startSyncScheduler();
+    await settle();
+    return dispose;
+  };
+  const minutes = (count: number) => count * 60_000;
+  const serverDown = () => Object.assign(new Error("answered 503"), { code: "sync/server" });
+
+  test("one sync now on a transport works through the whole queue, and never reads as done in between", async () => {
+    reset();
+    const dispose = await startTransport();
+    const states: string[] = [];
+    const unsubscribe = scheduler.subscribeSyncStatus(() => states.push(scheduler.getSyncStatusSnapshot().state));
+    try {
+      batches = 25;
+      expect(await scheduler.syncNow()).toMatchObject({ blobs: 8, moreBlobs: true });
+      for (let round = 0; round < 25; round++) await settle();
+      // 25 full batches, and the round that finds nothing left.
+      expect(cycles).toBe(26);
+      expect(new Set(states.slice(0, -1))).toEqual(new Set(["syncing"]));
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "idle", lastCycle: { blobs: 200 } });
+      expect(timers).toEqual([]);
+    } finally {
+      unsubscribe();
+      dispose();
+    }
+  });
+
+  test("a transport's server failing partway is asked again after growing waits, then the failure is told", async () => {
+    reset();
+    const dispose = await startTransport();
+    try {
+      batches = 2;
+      gate = Promise.resolve();
+      const started = scheduler.syncNow();
+      await started;
+      cycleFailure = serverDown();
+      await settle();
+      const waited: number[] = [];
+      while (pendingDelays().length > 0) {
+        const { state, waiting, progress } = scheduler.getSyncStatusSnapshot();
+        expect({ state, progress, code: waiting?.code }).toEqual({
+          state: "syncing",
+          progress: null,
+          code: "sync/server",
+        });
+        waited.push(...pendingDelays());
+        fire(() => true);
+        await settle();
+      }
+      expect(waited).toEqual([minutes(1), minutes(2), minutes(4), minutes(8), minutes(16)]);
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({
+        state: "error",
+        lastErrorCode: "sync/server",
+        waiting: null,
+        // What did get across before is not forgotten with the failure.
+        lastCycle: { blobs: 8 },
+      });
+    } finally {
+      dispose();
+    }
+  });
+
+  test("something getting across starts the waits over, and a sync now takes the wait's place", async () => {
+    reset();
+    const dispose = await startTransport();
+    try {
+      batches = 1;
+      await scheduler.syncNow();
+      cycleFailure = serverDown();
+      await settle();
+      fire(() => true);
+      await settle();
+      expect(pendingDelays()).toEqual([minutes(2)]);
+
+      cycleFailure = null;
+      batches = 1;
+      blobsFailed = 1;
+      await scheduler.syncNow();
+      // The next round has nothing but the file that failed: asked again soon.
+      await settle();
+      expect(pendingDelays()).toEqual([minutes(1)]);
+      expect(scheduler.getSyncStatusSnapshot().waiting).toMatchObject({ code: null });
+
+      blobsFailed = 0;
+      fire(() => true);
+      await settle();
+      expect(pendingDelays()).toEqual([]);
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "idle", waiting: null });
+    } finally {
+      dispose();
+    }
+  });
+
+  test("a refusal that would come back the same is told at once, even in the middle of a queue", async () => {
+    reset();
+    const dispose = await startTransport();
+    try {
+      batches = 1;
+      await scheduler.syncNow();
+      cycleFailure = Object.assign(new Error("answered 401"), { code: "sync/unauthorized" });
+      await settle();
+      expect(pendingDelays()).toEqual([]);
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "error", lastErrorCode: "sync/unauthorized" });
+    } finally {
+      dispose();
+    }
+  });
+
+  test("a wait ends with its connection", async () => {
+    reset();
+    const dispose = await startTransport();
+    batches = 1;
+    await scheduler.syncNow();
+    cycleFailure = serverDown();
+    await settle();
+    expect(pendingDelays()).toEqual([minutes(1)]);
+    dispose();
+    expect(pendingDelays()).toEqual([]);
+    const before = cycles;
+    await settle();
+    expect(cycles).toBe(before);
   });
 
   test("quota is visible across retries, clears on recovery and cannot follow a new account", async () => {
@@ -932,6 +1066,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("25 pass");
+    expect(output).toContain("30 pass");
   });
 }

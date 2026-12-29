@@ -570,7 +570,10 @@
       "error": "同步出错",
       "lastSync": "上次同步 {{time}}",
       "never": "尚未同步",
-      "signedOut": "已暂停——本设备需要重新登录。本设备上的内容都在。"
+      "signedOut": "已暂停——本设备需要重新登录。本设备上的内容都在。",
+      "waitingServer": "服务器暂时不接收了，{{time}} 会自动继续",
+      "waitingNetwork": "连不上同步服务器，{{time}} 会自动继续",
+      "waitingFiles": "有文件没传过去，{{time}} 会自动继续"
     },
     "reauth": {
       "action": "重新登录"

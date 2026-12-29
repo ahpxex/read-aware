@@ -590,7 +590,10 @@
       "error": "Erreur de synchronisation",
       "lastSync": "Dernière synchro {{time}}",
       "never": "Pas encore synchronisé",
-      "signedOut": "En pause — cet appareil doit se reconnecter. Tout ce qui est ici est en sécurité."
+      "signedOut": "En pause — cet appareil doit se reconnecter. Tout ce qui est ici est en sécurité.",
+      "waitingServer": "Le serveur n’accepte plus rien pour l’instant. Reprise automatique à {{time}}",
+      "waitingNetwork": "Impossible de joindre le serveur de synchronisation. Reprise automatique à {{time}}",
+      "waitingFiles": "Certains fichiers ne sont pas passés. Reprise automatique à {{time}}"
     },
     "reauth": {
       "action": "Se reconnecter"

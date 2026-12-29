@@ -580,7 +580,10 @@
       "error": "Sync error",
       "lastSync": "Last synced {{time}}",
       "never": "Not synced yet",
-      "signedOut": "Paused — this device needs to sign in again. Everything here is safe."
+      "signedOut": "Paused — this device needs to sign in again. Everything here is safe.",
+      "waitingServer": "The server isn’t accepting more right now. Sync resumes by itself at {{time}}",
+      "waitingNetwork": "Can’t reach the sync server. Sync resumes by itself at {{time}}",
+      "waitingFiles": "Some files didn’t get through. Sync resumes by itself at {{time}}"
     },
     "reauth": {
       "action": "Sign in again"

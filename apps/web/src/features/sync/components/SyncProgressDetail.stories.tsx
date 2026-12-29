@@ -10,10 +10,12 @@ import {
   neverSynced,
   pulling,
   pushing,
+  sendingBetweenFiles,
   singleBlobNoTotals,
   snapshot,
   unauthenticated,
   uploadingBook,
+  waitingForServer,
 } from "./sync.fixtures";
 
 /**
@@ -47,6 +49,16 @@ export const Pulling: Story = {};
 /** Pushing, where the outbox size gives an honest fraction — so a bar appears. */
 export const Pushing: Story = {
   args: { status: pushing },
+};
+
+/** A long queue, between two batches of files: the bar stays with the files. */
+export const BetweenFiles: Story = {
+  args: { status: sendingBetweenFiles },
+};
+
+/** The server took no more for now: when the sync goes on by itself. */
+export const WaitingForServer: Story = {
+  args: { status: waitingForServer, backlog: { events: 12, blobs: 82 } },
 };
 
 /** Uploading a book, with its title resolved by the caller. */

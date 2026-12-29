@@ -33,16 +33,16 @@ import { actorFromEvent, causalActor, ObservationCauses, stampEventCause, type D
  *
  * Cadence (plugin transport): none. A transport is dumb storage the user
  * pointed us at — a WebDAV folder on a rate-limited provider, typically — so
- * the scheduler only binds the connection and reports status; every cycle is
- * an explicit "sync now" (settings, Agent). No interval, no
- * focus pull, no push-on-write, no retry timer.
+ * the scheduler only binds the connection and reports status; every sync is
+ * an explicit "sync now" (settings, Agent). No interval, no focus pull, no
+ * push-on-write. That one sync works through the whole outbox, cycle after
+ * cycle, and waits when the server stops answering partway (sync-run.ts).
  */
 import { flushRestoredCredentialPublications } from "../restored-credential-publication";
 import {
   ERR_SYNC_FILE_TOO_LARGE,
   ERR_SYNC_NETWORK,
   ERR_SYNC_QUOTA,
-  ERR_SYNC_RATE_LIMITED,
   ERR_SYNC_RECORD_QUOTA,
   ERR_SYNC_REQUEST_TOO_LARGE,
   type OperationCondition,
@@ -67,11 +67,13 @@ import { ConnectionLease, SyncConnectionEndedError } from "./connection-lease";
 import { createDevicePresence, forgetDevicesMoment, oweDevicesMoment } from "./device-presence";
 import {
   createSyncEngine,
+  freshProgress,
   nextSyncDelayMs,
   type SyncCycleOutcome,
   type SyncCycleProgress,
   type SyncEngine,
 } from "./sync-engine";
+import { owesMore, SyncRun, type RunStep } from "./sync-run";
 import { adoptSyncAccount, createIpcSyncStore, getSyncProfile, setSyncProfile } from "./sync-store";
 import {
   findSyncTransport,
@@ -128,12 +130,19 @@ export type SyncStatusSnapshot = {
   /** Live counters while `state === "syncing"`, null otherwise. */
   progress: SyncCycleProgress | null;
   /**
+   * The run is interrupted, and goes on by itself at `until`: the server failed
+   * it with `code`, or (null) only some files did not get across. The state
+   * stays "syncing", since the run is not over; Sync now asks again at once.
+   * Null when nothing waits.
+   */
+  waiting: { until: number; code: string | null } | null;
+  /**
    * Outbox size measured at cycle start — the denominators that turn the live
    * counters into a fraction. Pull has no denominator (the relay never says
    * how much is left), so pull renders indeterminate.
    */
   cycleTotals: { events: number; blobs: number } | null;
-  /** What the last completed cycle moved (for the detail surfaces).
+  /** What the last sync moved, all its rounds together (for the detail surfaces).
    *  `pulled` counts what other devices wrote: this device's own changes
    *  coming back with the pull are not something it received. */
   lastCycle: { pulled: number; pushed: number; blobs: number; backfilled?: number } | null;
@@ -150,6 +159,7 @@ let status: SyncStatusSnapshot = stampEventCause({
   lastSyncAt: null,
   lastErrorCode: null,
   progress: null,
+  waiting: null,
   cycleTotals: null,
   lastCycle: null,
   backfillRemaining: 0,
@@ -192,7 +202,7 @@ function settleStatus(
   origin?: DomainActor,
 ): void {
   settledState = next.state;
-  setStatus(next, origin);
+  setStatus({ waiting: null, ...next }, origin);
 }
 
 // ── The singleton engine ─────────────────────────────────────────────────────
@@ -246,6 +256,8 @@ let connectionChange: Promise<void> | null = null;
  *  began. The engine has one set of counters for all of them. */
 type NarratedWork = { lease: ConnectionLease; origin: DomainActor };
 const narrated: NarratedWork[] = [];
+/** The rounds of the sync under way, taken together. */
+let syncRun = new SyncRun();
 /** The running cycle's note that other devices' changes reached this device. */
 let landedSink: (() => void) | undefined;
 
@@ -267,7 +279,13 @@ function showProgress(lease: ConnectionLease, progress: SyncCycleProgress): void
   if (lease.ended) return;
   const work = narrated.findLast((candidate) => candidate.lease === lease);
   // The background flush is quiet: nothing narrates it.
-  if (work) setStatus({ state: "syncing", progress }, work.origin);
+  if (!work) return;
+  // A download on its own has no queue: the pass counters it reports are the
+  // last cycle's.
+  const shown = runningCycle?.full
+    ? syncRun.show(progress, status.cycleTotals?.blobs ?? null)
+    : { ...progress, blobsDone: 0, blobsTotal: 0 };
+  setStatus({ state: "syncing", progress: shown }, work.origin);
 }
 
 /** End what runs on the current connection: its engine sends and stores nothing
@@ -276,6 +294,7 @@ function endConnection(): Promise<void> {
   const ended = connectionLease;
   connectionLease = new ConnectionLease();
   engine = null;
+  syncRun = new SyncRun();
   transportSessions.stop();
   transportSessions = newTransportSessions();
   return ended.end();
@@ -334,7 +353,7 @@ const FOLLOW_UP_MS = 1_500;
 type CycleKind = "full" | "push";
 type CycleRequest = { isCurrent: () => boolean; origin: DomainActor; kind: CycleKind };
 /** null: no request was still current when the run was admitted. */
-type CycleRun = { kind: CycleKind; outcome: SyncCycleOutcome } | null;
+type CycleRun = { kind: CycleKind; outcome: SyncCycleOutcome; next: RunStep } | null;
 /**
  * What a request does when a cycle is already running:
  * - `follow-up`: it carries news the running cycle may already have passed
@@ -397,10 +416,10 @@ function beginCycle(requests: CycleRequest[]): Promise<CycleRun> {
   // A full cycle pushes too, so one full request makes the merged run full.
   const kind: CycleKind = live.some((request) => request.kind === "full") ? "full" : "push";
   const origin = live[0].origin;
-  const promise = (async (): Promise<CycleRun> => ({
-    kind,
-    outcome: kind === "full" ? await runAcceptedCycle(origin) : await runAcceptedPush(),
-  }))();
+  const promise = (async (): Promise<CycleRun> =>
+    kind === "full"
+      ? { kind, ...(await runAcceptedCycle(origin)) }
+      : { kind, outcome: await runAcceptedPush(), next: "done" })();
   runningCycle = { promise, full: kind === "full" };
   const settled = () => {
     // Hand over synchronously, before any caller's continuation can admit a
@@ -436,6 +455,7 @@ async function runAcceptedPush(): Promise<SyncCycleOutcome> {
     backfilled: 0,
     backfillRemaining: status.backfillRemaining,
     moreBlobs: false,
+    blobsFailed: 0,
     bootstrapped: false,
   };
 }
@@ -457,9 +477,10 @@ async function announceLanded(origin: DomainActor): Promise<void> {
   await refreshRoamingPreferences(origin);
 }
 
-async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> {
+async function runAcceptedCycle(origin: DomainActor): Promise<{ outcome: SyncCycleOutcome; next: RunStep }> {
   const work = narrate(origin);
   const { lease } = work;
+  const run = syncRun;
   // Pages commit one by one: a cycle that fails after one landed (a later
   // page, the push it rethrows, the checkpoint) has still changed what the
   // views show, and the next cycle has nothing left to pull for it.
@@ -482,21 +503,8 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
     setStatus(
       {
         state: "syncing",
-        progress: {
-          phase: "pull",
-          pulled: 0,
-          pushed: 0,
-          verified: 0,
-          backfilled: 0,
-          backfillFrontier: 0,
-          backfillCursor: 0,
-          blobsDone: 0,
-          blobsTotal: 0,
-          blobKey: null,
-          blobDirection: null,
-          blobPartsDone: 0,
-          blobPartsTotal: 0,
-        },
+        progress: run.show({ ...freshProgress(), phase: "pull" }, cycleTotals?.blobs ?? null),
+        waiting: null,
         cycleTotals,
       },
       origin,
@@ -515,22 +523,11 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
       }
       throw error;
     }
-    const { pulled, pushed, blobs, bootstrapped } = outcome;
+    const { pulled, bootstrapped } = outcome;
     if (landed || pulled > 0 || bootstrapped) await announceLanded(origin);
     // Its connection has ended: how it went says nothing about the one there is.
-    if (lease.ended) return outcome;
-    settleStatus(
-      {
-        state: outcome.uploadErrorCode ? "error" : "idle",
-        lastSyncAt: outcome.uploadErrorCode ? status.lastSyncAt : Date.now(),
-        lastErrorCode: outcome.uploadErrorCode ?? null,
-        progress: null,
-        cycleTotals: null,
-        lastCycle: { pulled: outcome.received, pushed, blobs, backfilled: outcome.backfilled },
-        backfillRemaining: outcome.backfillRemaining,
-      },
-      origin,
-    );
+    if (lease.ended) return { outcome, next: "done" };
+    const next = settleRound(run, outcome, origin);
     // Covers other devices extracted: fetch whatever the shelf still lacks.
     // Runs after EVERY cycle (not just pulls) because the peer's cover upload
     // produces no event to pull — only its bytes appearing on the relay.
@@ -538,13 +535,64 @@ async function runAcceptedCycle(origin: DomainActor): Promise<SyncCycleOutcome> 
     // Imported fonts converge the same way: fetch missing bytes, release
     // bytes a pulled removal queued up.
     void hydrateMissingFonts(fetchRemoteBlob, { reset: pulled > 0 || bootstrapped, origin });
-    return outcome;
+    return { outcome, next };
   } catch (error) {
+    // The relay's cadence tries again on its own terms; a transport's run
+    // decides in `syncNow` whether it waits.
+    if (!lease.ended && status.backend !== "transport") syncRun = new SyncRun();
     throw lease.ended ? new SyncConnectionEndedError(error) : error;
   } finally {
     endNarration(work);
     landedSink = undefined;
   }
+}
+
+/**
+ * What the status says after a round that ended, and what follows it. On a
+ * transport the run itself goes on (`carryOnTransportRun`) and the status keeps
+ * saying so; on the relay the cadence starts the next round, and between two of
+ * them nothing runs.
+ */
+function settleRound(run: SyncRun, outcome: SyncCycleOutcome, origin: DomainActor): RunStep {
+  const step = run.ended(outcome);
+  const next = status.backend === "transport" ? step : "done";
+  const refused = run.uploadErrorCode(outcome);
+  const facts = {
+    lastSyncAt: refused ? status.lastSyncAt : Date.now(),
+    lastCycle: run.totals,
+    backfillRemaining: outcome.backfillRemaining,
+  };
+  if (next === "again") settleStatus({ ...facts, state: "syncing", lastErrorCode: null }, origin);
+  else if (next !== "done") settleWaiting(next.waitMs, null, facts, origin);
+  else {
+    // The relay's next round, if one is owed, belongs to the same queue.
+    if (status.backend === "transport" || !owesMore(outcome)) syncRun = new SyncRun();
+    settleStatus(
+      { ...facts, state: refused ? "error" : "idle", lastErrorCode: refused, progress: null, cycleTotals: null },
+      origin,
+    );
+  }
+  return next;
+}
+
+/** The run waits for its server: still syncing, with nothing moving. */
+function settleWaiting(
+  waitMs: number,
+  code: string | null,
+  facts: Partial<SyncStatusSnapshot>,
+  origin: DomainActor,
+): void {
+  settleStatus(
+    {
+      ...facts,
+      state: "syncing",
+      lastErrorCode: null,
+      progress: null,
+      cycleTotals: null,
+      waiting: { until: Date.now() + waitMs, code },
+    },
+    origin,
+  );
 }
 
 /**
@@ -717,54 +765,35 @@ let disposeScheduler: (() => void) | null = null;
 let stopCadence: (() => void) | null = null;
 let connectionGeneration = 0;
 
-/**
- * How long a transport sync that ran into a request limit waits before it
- * carries on: the host's per-plugin network window (a fixed minute,
- * `services/network-transfer-budget`), which is also a fair wait for a
- * server's own 429, since transports report no Retry-After.
- */
-export const TRANSPORT_RATE_LIMIT_WAIT_MS = 60_000;
+/** A transport's run waiting for its server, to carry on when the wait is over. */
+let transportWait: number | null = null;
 
-/** A transport sync waiting out a request limit, to carry on when it reopens. */
-let transportContinuation: number | null = null;
-
-function cancelTransportContinuation(): void {
-  if (transportContinuation !== null) window.clearTimeout(transportContinuation);
-  transportContinuation = null;
+function cancelTransportWait(): void {
+  if (transportWait !== null) window.clearTimeout(transportWait);
+  transportWait = null;
 }
 
 /**
- * A transport syncs only when asked, and a large folder can need more requests
- * than one limit window allows: its pages say more follows. When a sync that
- * was getting somewhere (it merged, sent, verified or moved files before the
- * refusal; what it got is kept) is refused for its request rate, it carries on
- * by itself once the window reopens, and the status stays "syncing" meanwhile,
- * so one Sync now finishes the job. A refusal before any progress is a limit
- * the next window cannot lift either: that one is reported as the failure.
+ * A transport syncs only when asked, and nothing but this carries a run past
+ * its first round: the next one at once while files are queued behind a full
+ * batch, or after a wait when the server stopped answering partway. The status
+ * stays "syncing" throughout, so one Sync now empties the outbox. A run that
+ * outlives its connection ends with it.
  */
-function carryOnAfterRateLimit(error: unknown, origin: DomainActor): boolean {
-  if (status.backend !== "transport" || classifySyncError(error) !== ERR_SYNC_RATE_LIMITED) return false;
-  const progress = status.progress;
-  const advanced =
-    !!progress &&
-    (progress.pulled > 0 ||
-      progress.pushed > 0 ||
-      progress.verified > 0 ||
-      progress.backfilled > 0 ||
-      progress.blobsDone > 0);
-  if (!advanced) return false;
-  const generation = connectionGeneration;
-  cancelTransportContinuation();
-  settleStatus({ state: "syncing", lastErrorCode: null, progress: null, cycleTotals: null }, origin);
-  transportContinuation = window.setTimeout(() => {
-    transportContinuation = null;
-    // Disconnected or reconnected meanwhile: that connection's sync is not this one.
-    if (generation !== connectionGeneration) return;
+function carryOnTransportRun(step: RunStep, lease: ConnectionLease, origin: DomainActor): void {
+  if (step === "done" || lease.ended) return;
+  const nextRound = () => {
+    if (lease.ended) return;
     void syncNow(origin).catch(() => {
       // syncNow logged the failure and published it in the status.
     });
-  }, TRANSPORT_RATE_LIMIT_WAIT_MS);
-  return true;
+  };
+  if (step === "again") return nextRound();
+  cancelTransportWait();
+  transportWait = window.setTimeout(() => {
+    transportWait = null;
+    nextRound();
+  }, step.waitMs);
 }
 export const getSyncConnectionGeneration = () => connectionGeneration;
 
@@ -783,28 +812,43 @@ export function noteRelayFailure(error: unknown, generation: number, origin: Dom
   rejectSession?.(origin);
 }
 
-/** Manual "sync now" (settings panel). Throws so the panel can toast failure. */
+/**
+ * Manual "sync now" (settings panel). Throws so the panel can toast failure.
+ * On a transport this starts a run: the promise settles with its first round,
+ * and the rest of the queue follows in the background. A run that is waiting
+ * for its server goes on now instead of when the wait is over.
+ */
 export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOutcome | null> {
   origin = causalActor(origin);
-  // A sync waiting out a request limit is still running: it carries on by itself.
-  if (transportContinuation !== null) return null;
+  cancelTransportWait();
+  const lease = connectionLease;
   try {
     // HostSyncReceipt promises `already-running` (null) for a request made
     // while a round runs; it is not queued again.
     const run = await runCycle({ isCurrent: () => true, origin, kind: "full" }, "skip");
+    if (run) carryOnTransportRun(run.next, lease, origin);
     return run?.outcome ?? null;
   } catch (error) {
     // The indicator belongs to the connection there is now.
     if (error instanceof SyncConnectionEndedError) throw error;
-    if (carryOnAfterRateLimit(error, origin)) {
-      log.info("transport sync reached its request limit; it carries on when the window reopens", error);
-      return null;
+    const code = classifySyncError(error);
+    if (status.backend === "transport") {
+      const step = syncRun.failed(code);
+      if (typeof step === "object") {
+        log.info(`the sync server takes no more for now; going on in ${step.waitMs / 60_000} min`, error);
+        settleWaiting(step.waitMs, code, { lastCycle: syncRun.totals }, origin);
+        carryOnTransportRun(step, lease, origin);
+        return null;
+      }
     }
+    const moved = syncRun.totals;
+    syncRun = new SyncRun();
     log.error("manual sync failed", error);
     settleStatus(
       {
+        ...(moved.pulled + moved.pushed + moved.blobs > 0 && { lastCycle: moved }),
         state: isAuthRejection(error) ? "unauthenticated" : "error",
-        lastErrorCode: classifySyncError(error),
+        lastErrorCode: code,
         progress: null,
         cycleTotals: null,
       },
@@ -827,7 +871,7 @@ export function startSyncScheduler(origin: DomainActor = "system"): () => void {
 /** Start the cadence on the connection there is, whose work may be running. */
 function beginScheduler(origin: DomainActor): () => void {
   connectionGeneration++;
-  cancelTransportContinuation();
+  cancelTransportWait();
   stopCadence?.();
   // Restarting is also the account-boundary transition. Clear the previous
   // account's live status synchronously while the persisted profile loads.
@@ -942,7 +986,7 @@ function beginScheduler(origin: DomainActor): () => void {
         // slice), or files queued behind a full upload pass — a new book's
         // events wait for its file, so twenty imports must not take four
         // polls to reach the other devices.
-        const owed = result.outcome.backfillRemaining > 0 || result.outcome.moreBlobs;
+        const owed = owesMore(result.outcome);
         schedule(owed ? FOLLOW_UP_MS : PULL_INTERVAL_MS, owed ? origin : undefined);
       })
       .catch((error) => {
@@ -1231,7 +1275,7 @@ function beginScheduler(origin: DomainActor): () => void {
     offBroadcast?.();
     offExternal?.();
     offTransportChanges?.();
-    cancelTransportContinuation();
+    cancelTransportWait();
     stopWakeWatch?.();
     stopCoverHydration();
     stopFontHydration();

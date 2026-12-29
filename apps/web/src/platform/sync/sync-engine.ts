@@ -416,14 +416,17 @@ export type SyncRelayApi = BlobReclaimRelay & {
 /**
  * Live counters for the cycle in flight — what the sync indicator and the
  * Data & Sync panel narrate. Counts are cumulative within one `syncOnce`;
- * `blobsTotal` is this PASS's queue (at most `blobBatchSize`), not the whole
- * backlog — the backlog is a store question (`sync_outbox_counts`).
+ * from the engine, `blobsDone` counts attempts and `blobsTotal` is this PASS's
+ * queue (at most `blobBatchSize`). The scheduler, which knows the backlog and
+ * the passes before, shows both over the whole queue (`SyncRun.show`).
  */
 export type SyncCycleProgress = {
   /** A refused upload need not stop the rest of the cycle. */
   uploadErrorCode?: typeof ERR_SYNC_QUOTA | typeof ERR_SYNC_RECORD_QUOTA | typeof ERR_SYNC_FILE_TOO_LARGE;
   phase: "bootstrap" | "pull" | "verify" | "push" | "blobs" | "backfill" | "checkpoint";
   pulled: number;
+  /** Of the `pulled` events, those another device wrote. */
+  received: number;
   pushed: number;
   /** Bookkeeping rows settled by the verify phase this cycle. */
   verified: number;
@@ -433,6 +436,10 @@ export type SyncCycleProgress = {
   backfillCursor: number;
   blobsDone: number;
   blobsTotal: number;
+  /** Of the `blobsDone` attempted: files that got across, and files that
+   *  failed for now and are back in the queue. The rest were refused. */
+  blobsUploaded: number;
+  blobsFailed: number;
   /** The blob moving right now (null between blobs) and which way it goes —
    *  the UI resolves `bookfile:<id>` to a title for "syncing <book>…". */
   blobKey: string | null;
@@ -473,6 +480,26 @@ export type SyncEngineOptions = {
   now?: () => number;
 };
 
+/** Every counter at zero: a cycle about to begin. */
+export const freshProgress = (): SyncCycleProgress => ({
+  phase: "verify",
+  pulled: 0,
+  received: 0,
+  pushed: 0,
+  verified: 0,
+  backfilled: 0,
+  backfillFrontier: 0,
+  backfillCursor: 0,
+  blobsDone: 0,
+  blobsTotal: 0,
+  blobsUploaded: 0,
+  blobsFailed: 0,
+  blobKey: null,
+  blobDirection: null,
+  blobPartsDone: 0,
+  blobPartsTotal: 0,
+});
+
 export type SyncCycleOutcome = {
   uploadErrorCode?: SyncCycleProgress["uploadErrorCode"];
   pushed: number;
@@ -485,9 +512,11 @@ export type SyncCycleOutcome = {
   backfilled: number;
   /** Pre-frontier events still to backfill (0 = the log is complete). */
   backfillRemaining: number;
-  /** The file pass took a full batch and landed files: more are likely
-   *  queued behind it (a pass is bounded by `blobBatchSize`). */
+  /** The file pass took a full batch and got through files of it: more are
+   *  likely queued behind it (a pass is bounded by `blobBatchSize`). */
   moreBlobs: boolean;
+  /** Files of the pass that failed for now and are back in the queue. */
+  blobsFailed: number;
   bootstrapped: boolean;
 };
 
@@ -558,21 +587,6 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
   // Cycle-scoped counters; `syncOnce` zeroes them, each step patches and
   // emits a copy. Standalone pull/push calls report too — their consumer is
   // the same status snapshot.
-  const freshProgress = (): SyncCycleProgress => ({
-    phase: "verify",
-    pulled: 0,
-    pushed: 0,
-    verified: 0,
-    backfilled: 0,
-    backfillFrontier: 0,
-    backfillCursor: 0,
-    blobsDone: 0,
-    blobsTotal: 0,
-    blobKey: null,
-    blobDirection: null,
-    blobPartsDone: 0,
-    blobPartsTotal: 0,
-  });
   let progress: SyncCycleProgress = freshProgress();
   function report(patch: Partial<SyncCycleProgress>): void {
     progress = { ...progress, ...patch };
@@ -591,7 +605,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
    *  quota reading for room, and that file while its answer is pending. */
   let lastQuotaProbeAt: number | null = null;
   let quotaProbeKey: string | null = null;
-  /** The last file pass took a full batch and landed at least one file. */
+  /** The last file pass took a full batch and shortened the queue. */
   let blobPassFull = false;
 
   /**
@@ -746,7 +760,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     let staging = false;
     // Announced before the first page is asked for, for the same reason as
     // the push: waiting on the relay is part of receiving.
-    report({ phase: "pull", pulled: merged });
+    report({ phase: "pull", pulled: merged, received });
     try {
       for (;;) {
         const page = await relay.pullEvents(after, batchSize);
@@ -767,7 +781,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           merged += page.events.length;
           options.onRemoteLanded?.();
           received += plains.filter((event) => event.hlc.deviceId !== own).length;
-          report({ phase: "pull", pulled: merged });
+          report({ phase: "pull", pulled: merged, received });
         }
         after = page.next;
         if (page.events.length < batchSize && !page.more) break;
@@ -1220,8 +1234,12 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
     await requeueQuotaRejected();
     const tasks = await store.outboxBlobs(blobBatchSize);
     let uploaded = 0;
+    /** Files that left the queue on their own account: sent, or refused for
+     *  what they are. A file refused for want of room says nothing of the next. */
+    let settled = 0;
+    let failed = 0;
     blobPassFull = false;
-    report({ phase: "blobs", blobsDone: 0, blobsTotal: tasks.length });
+    report({ phase: "blobs", blobsDone: 0, blobsTotal: tasks.length, blobsUploaded: 0, blobsFailed: 0 });
     for (const task of tasks) {
       report({ blobKey: task.key, blobDirection: "up", blobPartsDone: 0, blobPartsTotal: 0 });
       // Whatever comes of the attempt is recorded for these bytes alone.
@@ -1232,12 +1250,14 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           // Manifest-only or vanished bytes: nothing to push, ever.
           await store.markBlobsRejected([sent], ERR_SYNC_NO_LOCAL_BYTES);
           if (task.key === quotaProbeKey) quotaProbeKey = null;
+          settled += 1;
           continue;
         }
         sent = { key: task.key, sha256: source.digest };
         await uploadBlob(key, task.key, source);
         await store.markBlobsPushed([sent]);
         uploaded += 1;
+        settled += 1;
         await quotaProbeLanded(task.key);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -1245,6 +1265,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           // Signed out or throttled: the blob stays queued, and the cycle
           // fails with the relay's answer so the scheduler can act on it.
           await store.markBlobsFailed([sent], message);
+          failed += 1;
           throw error;
         }
         // A permanent refusal (too large, malformed, a transport's coded
@@ -1258,15 +1279,18 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
           await store.markBlobsRejected([sent], code);
           // That refusal is the backend's latest answer about its room.
           if (code === ERR_SYNC_QUOTA && !relay.blobQuota) lastQuotaProbeAt = clock();
+          if (!isAccountCapacity(code)) settled += 1;
           // A refused probe has had its answer.
           if (task.key === quotaProbeKey) quotaProbeKey = null;
         } else {
           await store.markBlobsFailed([sent], message);
+          failed += 1;
         }
       } finally {
-        // Attempts, not successes: the bar reflects queue movement either way.
         report({
           blobsDone: progress.blobsDone + 1,
+          blobsUploaded: uploaded,
+          blobsFailed: failed,
           blobKey: null,
           blobDirection: null,
           blobPartsDone: 0,
@@ -1274,9 +1298,11 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         });
       }
     }
-    // Only a pass that moved files says more are worth asking for soon; one
-    // whose files all failed waits like any other failure.
-    blobPassFull = tasks.length >= blobBatchSize && uploaded > 0;
+    // Only a pass that shortened the queue says more are worth asking for
+    // soon; one whose files all failed, or met a full account, waits like any
+    // other failure. Files refused for their size must not hold up the ones
+    // behind them.
+    blobPassFull = tasks.length >= blobBatchSize && settled > 0;
     return uploaded;
   }
 
@@ -1464,6 +1490,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
         backfilled: backfill.appended,
         backfillRemaining: backfill.remaining,
         moreBlobs: blobPassFull,
+        blobsFailed: progress.blobsFailed,
         bootstrapped,
       };
     },

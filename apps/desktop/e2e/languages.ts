@@ -1,8 +1,8 @@
 /**
  * The app's words in its other languages, so that a test written with the
  * English ones can use the app in any of them. Read from the catalogs the app
- * itself reads, and the plugins' manifests: a word that is in neither fails the
- * test that says it.
+ * itself reads, and the plugins' manifests and strings: a word that is in none
+ * of them fails the test that says it.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +22,14 @@ export const LANGUAGES = {
   "zh-Hans": "简体中文",
 } as const;
 export type Language = keyof typeof LANGUAGES;
+
+/** The copy a plugin keeps in its source rather than its manifest: `{ default, "zh-Hans", … }` for each text. */
+const PLUGIN_COPY: unknown[] = await Promise.all(
+  readdirSync(PLUGINS)
+    .flatMap((plugin) => ["strings.ts", "copy.ts"].map((file) => join(PLUGINS, plugin, "src", file)))
+    .filter((file) => existsSync(file))
+    .map((file) => import(file)),
+);
 
 type Json = string | { [key: string]: Json } | Json[];
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8")) as Json;
@@ -62,6 +70,19 @@ function dictionary(language: Language): Map<string, Set<string>> {
     pair(content, own?.[language]);
     texts(content);
   }
+  const copy = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    const { default: english, translations, ...rest } = value as Record<string, unknown>;
+    if (typeof english === "string") {
+      add(english, english);
+      const said = ((translations as Record<string, unknown>) ?? rest)[language];
+      if (typeof said === "string") add(english, said);
+      return;
+    }
+    for (const part of Object.values(value)) copy(part);
+  };
+  // A module's own exports; a default export of one would be mistaken for a text.
+  for (const module of PLUGIN_COPY) for (const part of Object.values(module as object)) copy(part);
   return words;
 }
 
@@ -76,7 +97,7 @@ export function speaking(language: Language): Say {
     // A part filled in as the app runs (a count, a title) can be anything.
     const any = [...said].map((text) =>
       text
-        .split(/\{\{[^}]*\}\}/)
+        .split(/\{\{[^}]*\}\}|\{\w+\}/)
         .map(escapeRegExp)
         .join(".*"),
     );

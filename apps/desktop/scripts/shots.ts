@@ -10,10 +10,10 @@
  *
  * A set of pictures belongs to a commit, or to a commit with the changes on top
  * of it, and stays in target/shots/sets. Without --against the page compares
- * with the set taken before this one, whatever it is of. It is for looking at:
+ * with the last set taken of any of the same devices. It is for looking at:
  * no picture ever fails a test.
  *
- * The pictures come from walks through the app: e2e/shots/desktop.e2e.ts, and
+ * The pictures come from walks through the app: those in e2e/shots, and
  * the phones' e2e/phone-layout.ts, which also measures what it sees.
  */
 import {
@@ -48,9 +48,9 @@ const LOOKS: Look[] = [
 ];
 
 const DEVICES = {
-  desktop: { walk: "e2e/shots/desktop.e2e.ts", prepare: prepareDesktop },
-  ios: { walk: "e2e/ios/layout.e2e.ts", prepare: prepareIos },
-  android: { walk: "e2e/android/layout.e2e.ts", prepare: prepareAndroid },
+  desktop: { walks: ["e2e/shots/desktop.e2e.ts", "e2e/shots/plugins.e2e.ts"], prepare: prepareDesktop },
+  ios: { walks: ["e2e/ios/layout.e2e.ts"], prepare: prepareIos },
+  android: { walks: ["e2e/android/layout.e2e.ts"], prepare: prepareAndroid },
 } as const;
 type Device = keyof typeof DEVICES;
 
@@ -90,10 +90,10 @@ async function takePictures(dir: string): Promise<boolean> {
   try {
     for (const device of devices) prepared.push(await DEVICES[device].prepare((line) => console.log(line)));
     for (const device of devices) if (device !== "desktop") steady.push(await steadyStatusBar(device));
-    const walk = async (device: Device, worn: Look[]) => {
+    const walk = async (device: Device, file: string, worn: Look[]) => {
       const names = worn.map(lookName).join(",");
       const started = performance.now();
-      const test = Bun.spawn([process.execPath, "test", "--timeout=180000", join(DESKTOP, DEVICES[device].walk)], {
+      const test = Bun.spawn([process.execPath, "test", "--timeout=180000", join(DESKTOP, file)], {
         cwd: DESKTOP,
         env: { ...process.env, [PREPARED_ENV]: "1", [SHOTS_ENV]: dir, [LOOKS_ENV]: names },
         stdout: "pipe",
@@ -109,9 +109,11 @@ async function takePictures(dir: string): Promise<boolean> {
       if (status !== 0) console.log(`${output}\n${errors}`.trim().replace(/^/gm, "  "));
       return status === 0;
     };
-    // A simulator shows one app; the desktop has room for one per look.
+    // A simulator shows one app; the desktop has room for one per look and walk.
     const walks = devices.flatMap((device) =>
-      device === "desktop" ? looks.map((look) => walk(device, [look])) : [walk(device, looks)],
+      DEVICES[device].walks.flatMap((file) =>
+        device === "desktop" ? looks.map((look) => walk(device, file, [look])) : [walk(device, file, looks)],
+      ),
     );
     return (await Promise.all(walks)).every(Boolean);
   } finally {
@@ -203,6 +205,14 @@ else {
   now = keep(taking, version);
 }
 if (!now) throw new Error("No pictures yet: run it without --report");
-const page = await writeComparison(DIR, SETS, now, before ?? sets().find(({ name }) => name !== now.name));
+/** The devices a set has pictures of. */
+const devicesOf = ({ name }: PictureSet) =>
+  readdirSync(join(SETS, name), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+const taken = devicesOf(now);
+// A set of other devices has nothing to compare: the last one with a device of this one.
+const last = sets().find((set) => set.name !== now.name && devicesOf(set).some((device) => taken.includes(device)));
+const page = await writeComparison(DIR, SETS, now, before ?? last);
 console.log(`\n${page}`);
 process.exit(whole ? 0 : 1);

@@ -1,7 +1,7 @@
 /** Steps of a walk that looks at every screen of the app, on a desktop and on a phone. */
 import type { App } from "@ahpx/understudy";
 
-/** Waits until nothing on the screen moves any more. */
+/** Waits until nothing on the screen moves or loads any more. */
 export const rest = (app: App) =>
   app.evaluate(async () => {
     const until = Date.now() + 3_000;
@@ -12,8 +12,11 @@ export const rest = (app: App) =>
           (animation) =>
             animation.playState === "running" && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
         );
+    // A page a plugin draws arrives after the page around it.
+    const loading = () =>
+      [...document.querySelectorAll("svg[role=status]")].some((spinner) => spinner.checkVisibility());
     do await new Promise((resolve) => setTimeout(resolve, 100));
-    while (moving() && Date.now() < until);
+    while ((moving() || loading()) && Date.now() < until);
   });
 
 /** Scrolls the page or the dialog on top to its `step`th screenful; false past its end. */

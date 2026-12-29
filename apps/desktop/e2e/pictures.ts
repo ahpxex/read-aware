@@ -56,11 +56,14 @@ const slug = (text: string) =>
 
 /** Runs in the page: takes out what differs from run to run, and between two pictures of the same screen. */
 function steady(): void {
-  // A caret blinks: half the pictures would have one.
-  if (!document.getElementById("no-caret")) {
+  // A caret blinks, a spinner turns, and the tip of the button pressed last comes and goes.
+  if (!document.getElementById("steady")) {
     const style = document.createElement("style");
-    style.id = "no-caret";
-    style.textContent = "* { caret-color: transparent !important }";
+    style.id = "steady";
+    style.textContent = `
+      * { caret-color: transparent !important }
+      [role=status] { animation: none !important }
+      [role=tooltip] { visibility: hidden !important }`;
     document.head.append(style);
   }
   // Settings name the directory the app keeps its data in, which is a new one in every run.

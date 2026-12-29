@@ -3,7 +3,7 @@ import { cn } from "./lib/cn";
 
 type TextFieldProps = {
   label: string;
-  helperText?: string;
+  helperText?: ReactNode;
   error?: string;
   leadingIcon?: ReactNode;
   /** Decorative trailing icon; does not receive pointer events. */

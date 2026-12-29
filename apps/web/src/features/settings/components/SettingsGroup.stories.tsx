@@ -23,12 +23,10 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     title: "Desktop integration",
-    description: "How ReadAware behaves as an application on this device.",
     children: (
       <>
         <SettingsRow
           title="Launch at startup"
-          description="Open ReadAware automatically when you sign in."
           control={<Toggle aria-label="Launch at startup" checked onChange={() => {}} />}
         />
         <SettingsRow
@@ -65,7 +63,6 @@ export const WithAside: Story = {
 export const WithChoiceControl: Story = {
   args: {
     title: "Theme",
-    description: "How the app chrome is drawn. System follows the OS setting.",
     children: (
       <ChoiceGroup
         value="system"

@@ -3,6 +3,7 @@ import { cn } from "./lib/cn";
 
 type SettingsRowProps = {
   title: ReactNode;
+  /** What the title cannot say: a consequence, where data goes, why it is off. Never the title in other words. */
   description?: ReactNode;
   /** The control rendered on the trailing edge (toggle, select, button). */
   control?: ReactNode;

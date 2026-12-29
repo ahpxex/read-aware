@@ -23,9 +23,9 @@ type Story = StoryObj<typeof meta>;
 /** The canonical row: title + helper description with a trailing toggle. */
 export const Default: Story = {
   args: {
-    title: "Launch at startup",
-    description: "Open ReadAware automatically when you sign in to this device.",
-    control: <Toggle aria-label="Launch at startup" checked onChange={() => {}} />,
+    title: "Keep running in the background",
+    description: "Closing the window keeps ReadAware in the menu bar, so reminders still ring.",
+    control: <Toggle aria-label="Keep running in the background" checked onChange={() => {}} />,
   },
 };
 
@@ -67,7 +67,6 @@ export const RowList: Story = {
     <div>
       <SettingsRow
         title="Launch at startup"
-        description="Open ReadAware automatically when you sign in to this device."
         control={<Toggle aria-label="Launch at startup" checked onChange={() => {}} />}
       />
       <SettingsRow

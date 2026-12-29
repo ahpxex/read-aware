@@ -1196,7 +1196,7 @@ macro_rules! ipc_commands {
             storage::bookmarks_adopt_plugin_documents,
             storage::annotations_search,
             storage::annotations_page,
-            storage::annotation_counts,
+            storage::annotations_made,
             storage::annotation_inspect,
             storage::annotations_commit,
             storage::annotation_get,

@@ -492,27 +492,6 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   border-radius: 9999px;
 }
 
-/* Recharts 3's accessibility layer makes the chart focusable — tabIndex=0 on
-   the <svg> plus tabIndex=-1 on every inner zIndex-layer <g> — and engines
-   draw their default focus ring on whichever one a click/tap lands on.
-   Suppress the ring for pointer focus anywhere inside a chart; keyboard focus
-   (:focus-visible) keeps the default outline. */
-.recharts-wrapper :focus:not(:focus-visible) {
-  outline: none;
-}
-
-/* On touch devices there is no keyboard to serve, so also drop the ring
-   unconditionally along with the platform tap highlight. */
-.recharts-wrapper {
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (pointer: coarse) {
-  .recharts-wrapper :focus {
-    outline: none;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .ra-motion-page-enter {
     animation: ra-page-enter 280ms var(--ra-ease-out-quart);

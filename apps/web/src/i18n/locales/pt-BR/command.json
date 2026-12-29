@@ -32,7 +32,7 @@
       "title": "Biblioteca"
     },
     "goStats": {
-      "title": "Estatísticas de leitura"
+      "title": "Estatísticas"
     },
     "openSettings": {
       "title": "Configurações",
@@ -65,7 +65,7 @@
       "keywords": "notas destaques anotações sublinhados trechos"
     },
     "stats": {
-      "keywords": "estatísticas gráficos sequência tempo de leitura"
+      "keywords": "estatísticas gráficos sequência tempo de leitura estatísticas de leitura"
     }
   },
   "layout": {

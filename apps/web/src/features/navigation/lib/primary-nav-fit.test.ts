@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fitPrimaryNav } from "./primary-nav-fit";
 
-// Library / Agent / Notes / Reading stats, roughly as a phone header sets them.
+// Library / Agent / Notes / Stats, roughly as a phone header sets them.
 const widths = [50, 40, 40, 90];
 const gap = 20;
 const full = 50 + 40 + 40 + 90 + 3 * gap; // 280
@@ -23,9 +23,9 @@ describe("fitPrimaryNav", () => {
   });
 
   test("a folded current page takes the last slot that still fits", () => {
-    // Reading stats is active: Library + Reading stats = 50 + 20 + 90 = 160.
+    // Stats is active: Library + Stats = 50 + 20 + 90 = 160.
     expect(fitPrimaryNav(widths, gap, 169, 3)).toEqual([0, 3]);
-    // Library + Agent + Reading stats = 220.
+    // Library + Agent + Stats = 220.
     expect(fitPrimaryNav(widths, gap, 220, 3)).toEqual([0, 1, 3]);
     expect(fitPrimaryNav(widths, gap, 219, 3)).toEqual([0, 3]);
   });

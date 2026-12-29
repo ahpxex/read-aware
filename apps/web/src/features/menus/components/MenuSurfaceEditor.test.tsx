@@ -206,7 +206,7 @@ test("every item is a button named for it, in a list named for its zone, that op
   registerHighlights();
   await app.render(<MenuSurfaceEditor surface="shelfHeader" />);
 
-  expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Reading stats", "Settings"]);
+  expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Stats", "Settings"]);
   expectItems("Shelf header: More menu", ["Import folder", "Recent highlights"]);
   // A plugin's item is named for itself and described by the plugin it comes from.
   const highlights = app.screen.getByRole("button", { name: "Recent highlights" });
@@ -238,7 +238,7 @@ test("the keyboard alone moves an item along the bar, into the More menu and bac
   expect(app.document.activeElement).toBe(app.screen.getByRole("menuitem", { name: "Move right" }));
   await app.user.keyboard("{Enter}");
 
-  expectItems("Shelf header", ["Import book", "Search", "Shelf view", "Reading stats", "Settings"]);
+  expectItems("Shelf header", ["Import book", "Search", "Shelf view", "Stats", "Settings"]);
   expect(app.document.activeElement).toBe(search());
   expect(announced("Search moved to Shelf header, position 2 of 5.")).toBeDefined();
   await eventually(() =>
@@ -253,7 +253,7 @@ test("the keyboard alone moves an item along the bar, into the More menu and bac
 
   // Its last move puts it at the end of the More menu, where focus follows it.
   await app.user.keyboard("{Enter}{End}{Enter}");
-  expectItems("Shelf header", ["Import book", "Shelf view", "Reading stats", "Settings"]);
+  expectItems("Shelf header", ["Import book", "Shelf view", "Stats", "Settings"]);
   expectItems("Shelf header: More menu", ["Import folder", "Search"]);
   expect(app.document.activeElement).toBe(search());
   expect(announced("Search moved to Shelf header: More menu, position 2 of 2.")).toBeDefined();
@@ -263,7 +263,7 @@ test("the keyboard alone moves an item along the bar, into the More menu and bac
   await app.user.keyboard("{Enter}");
   expect(app.document.activeElement).toBe(app.screen.getByRole("menuitem", { name: "Move up" }));
   await app.user.keyboard("{ArrowDown}{Enter}");
-  expectItems("Shelf header", ["Import book", "Shelf view", "Reading stats", "Settings", "Search"]);
+  expectItems("Shelf header", ["Import book", "Shelf view", "Stats", "Settings", "Search"]);
   expect(app.document.activeElement).toBe(search());
   expect(announced("Search moved to Shelf header, position 5 of 5.")).toBeDefined();
   await eventually(() => expect(lastSaved().shelfHeader.visible.at(-1)).toBe("core:search"));
@@ -287,7 +287,7 @@ test("a page moved by the keyboard crosses from the navigation to the shelf head
   await app.user.keyboard("{End}{Enter}");
 
   expectItems("Primary navigation", ["Library", "Agent"]);
-  expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Reading stats", "Settings", "Notes"]);
+  expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Stats", "Settings", "Notes"]);
   const notes = app.screen.getByRole("button", { name: "Notes" });
   expect(app.document.activeElement).toBe(notes);
   expect(announced("Notes moved to Shelf header, position 6 of 6.")).toBeDefined();
@@ -336,16 +336,16 @@ test("the pages the navigation does not hold are listed below it, and one press 
   const add = (page: string) => app.screen.queryByRole("button", { name: `Add ${page} to the navigation` });
   expect(itemsIn("Pages you can add")).toHaveLength(3);
 
-  await app.user.click(add("Reading stats")!);
-  expectItems("Primary navigation", ["Library", "Agent", "Notes", "Reading stats"]);
+  await app.user.click(add("Stats")!);
+  expectItems("Primary navigation", ["Library", "Agent", "Notes", "Stats"]);
   // It left the shelf header, and focus is on it in its new place, which is announced.
   expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Settings"]);
-  expect(app.document.activeElement).toBe(app.screen.getByRole("button", { name: "Reading stats" }));
-  expect(announced("Reading stats moved to Primary navigation, position 4 of 4.")).toBeDefined();
+  expect(app.document.activeElement).toBe(app.screen.getByRole("button", { name: "Stats" }));
+  expect(announced("Stats moved to Primary navigation, position 4 of 4.")).toBeDefined();
   await eventually(() => expect(lastSaved().primaryNav.visible.at(-1)).toBe("core:stats"));
 
   // Four are all it holds: the others wait, and the list says why.
-  expect(add("Reading stats")).toBeNull();
+  expect(add("Stats")).toBeNull();
   const full = "The navigation is full. Move a page out of it to add another.";
   expect(itemsIn(full)).toHaveLength(2);
   for (const button of itemsIn(full)) expect(button.hasAttribute("disabled")).toBe(true);
@@ -354,7 +354,7 @@ test("the pages the navigation does not hold are listed below it, and one press 
   await app.user.click(app.screen.getByRole("menuitem", { name: "Move to Shelf header" }));
   expect(itemsIn("Pages you can add")).toHaveLength(3);
   await app.user.click(add("Feeds")!);
-  expectItems("Primary navigation", ["Library", "Agent", "Reading stats", "Feeds"]);
+  expectItems("Primary navigation", ["Library", "Agent", "Stats", "Feeds"]);
 });
 
 test("a keyboard move the store refuses goes back, and says it was not saved", async () => {

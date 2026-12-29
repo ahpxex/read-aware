@@ -15,7 +15,7 @@
  * macOS/iOS, Share off Android) are simply not known there.
  *
  * Destinations — the pages the app can land on: Library, Agent, Notes,
- * Reading stats and plugin pages — are offered by both the primary
+ * Stats and plugin pages — are offered by both the primary
  * navigation and the shelf header, and live in exactly ONE place: in the
  * primary navigation, or else in the shelf header (inline or in its "More"
  * menu). The primary navigation therefore has no hidden zone of its own:
@@ -47,7 +47,7 @@ export const CORE_DESTINATION_IDS = ["core:library", "core:agent", "core:annotat
 
 /** Built-in item ids per surface, in their default order. */
 export const CORE_MENU_DEFAULTS: Record<MenuSurface, string[]> = {
-  // The centered text switcher. Destinations left out of it (Reading stats,
+  // The centered text switcher. Destinations left out of it (Stats,
   // plugin pages) live in the shelf header instead.
   primaryNav: ["core:library", "core:agent", "core:annotations"],
   shelfHeader: ["core:search", "core:import", "core:viewControl", "core:stats", "core:settings"],

@@ -9,7 +9,7 @@ function StatsSurface({ broken }: { broken: boolean }) {
   if (broken) throw new Error("Story: the reading chart could not lay out its axes");
   return (
     <div className="flex h-full items-center justify-center px-6 text-center">
-      <p className="text-sm text-fg">Reading stats rendered.</p>
+      <p className="text-sm text-fg">Stats rendered.</p>
     </div>
   );
 }
@@ -93,7 +93,7 @@ export const RetryRecovers: Story = {
     await canvas.findByRole("heading", { name: "This view ran into a problem" });
     await userEvent.click(canvas.getByRole("button", { name: "Repair the surface" }));
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(canvas.getByText("Reading stats rendered.")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Stats rendered.")).toBeVisible());
   },
 };
 
@@ -104,6 +104,6 @@ export const ClearsOnNavigation: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { name: "This view ran into a problem" });
     await userEvent.click(canvas.getByRole("button", { name: "Navigate to other content" }));
-    await waitFor(() => expect(canvas.getByText("Reading stats rendered.")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Stats rendered.")).toBeVisible());
   },
 };

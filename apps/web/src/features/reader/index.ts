@@ -23,7 +23,13 @@ export { stepReadingHistory } from "./lib/reading-history";
 
 // The stats page and a book's details report reading time in the reader's own
 // duration format.
-export { formatReadingDuration, getBookReadingStats } from "./lib/reading-stats";
+export {
+  type BookReadingStats,
+  formatReadingDuration,
+  getBookReadingStats,
+  localDayKey,
+  type ReadingStatsStore,
+} from "./lib/reading-stats";
 
 // A book's details and the highlights & notes page list marks the way the
 // reader's notes view does — grouped by chapter, filtered and searched with

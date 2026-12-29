@@ -27,7 +27,7 @@
       "title": "Library"
     },
     "goStats": {
-      "title": "Reading stats"
+      "title": "Stats"
     },
     "openSettings": {
       "title": "Settings",
@@ -60,7 +60,7 @@
       "keywords": "notes highlights annotations underlines excerpts"
     },
     "stats": {
-      "keywords": "statistics charts streak time Reading stats"
+      "keywords": "statistics charts streak time reading stats"
     }
   },
   "layout": {

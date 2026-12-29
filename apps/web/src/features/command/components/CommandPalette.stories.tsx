@@ -90,7 +90,7 @@ const destinations: CommandDestination[] = [
   {
     id: "core:stats",
     topNav: "stats",
-    title: "Reading stats",
+    title: "Stats",
     icon: <ChartLineUp size={16} />,
     hostCommand: { id: "go-stats" },
   },

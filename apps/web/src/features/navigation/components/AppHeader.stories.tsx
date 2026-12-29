@@ -354,23 +354,23 @@ export const PhoneNavigationFolds: Story = {
   decorators: [narrowPhone, withAtoms(seed(menuConfigAtom, primaryNavConfig(allFourDestinations)))],
   play: async ({ canvasElement }) => {
     await expectPhoneWidth(canvasElement);
-    await expect(navLabels(canvasElement)).not.toContain("Reading stats");
-    await expect(await moreRows(canvasElement)).toContain("Reading stats");
-    await expectEachPlacedOnce(canvasElement, ["Library", "Agent", "Notes", "Reading stats"]);
+    await expect(navLabels(canvasElement)).not.toContain("Stats");
+    await expect(await moreRows(canvasElement)).toContain("Stats");
+    await expectEachPlacedOnce(canvasElement, ["Library", "Agent", "Notes", "Stats"]);
   },
 };
 
-/** The same phone on the Reading stats page: the current page takes a slot. */
+/** The same phone on the Stats page: the current page takes a slot. */
 export const PhoneNavigationFoldsOnStats: Story = {
   ...PhoneNavigationFolds,
   args: { activeTopNav: "stats" },
   play: async ({ canvasElement }) => {
     await expectPhoneWidth(canvasElement);
     const nav = within(canvasElement).getByRole("navigation", { name: "Primary navigation" });
-    await expect(within(nav).getByRole("button", { name: "Reading stats" })).toHaveAttribute("aria-current", "page");
+    await expect(within(nav).getByRole("button", { name: "Stats" })).toHaveAttribute("aria-current", "page");
     // It took the slot of the destination before it, which went into the dots menu.
     await expect(navLabels(canvasElement)).not.toContain("Notes");
-    await expectEachPlacedOnce(canvasElement, ["Library", "Agent", "Notes", "Reading stats"]);
+    await expectEachPlacedOnce(canvasElement, ["Library", "Agent", "Notes", "Stats"]);
   },
 };
 
@@ -421,13 +421,13 @@ export const PhoneNavigationRearranged: Story = {
     // A destination before the current page goes away.
     await userEvent.click(canvas.getByRole("button", { name: "Remove Agent" }));
     await waitFor(() => expect(navLabels(canvasElement)).not.toContain("Agent"));
-    await expect(navLabels(canvasElement)).toContain("Reading stats");
-    await expectEachPlacedOnce(canvasElement, ["Library", "Notes", "Reading stats"]);
+    await expect(navLabels(canvasElement)).toContain("Stats");
+    await expectEachPlacedOnce(canvasElement, ["Library", "Notes", "Stats"]);
 
     // The same destinations in another order: the bar follows the new order.
     await userEvent.click(canvas.getByRole("button", { name: "Reverse order" }));
-    await waitFor(() => expect(navLabels(canvasElement)[0]).toBe("Reading stats"));
-    const order = ["Reading stats", "Notes", "Agent", "Library"];
+    await waitFor(() => expect(navLabels(canvasElement)[0]).toBe("Stats"));
+    const order = ["Stats", "Notes", "Agent", "Library"];
     await expect(navLabels(canvasElement)).toEqual(order.slice(0, navLabels(canvasElement).length));
     await expectEachPlacedOnce(canvasElement, order);
   },

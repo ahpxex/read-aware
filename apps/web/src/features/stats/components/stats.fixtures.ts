@@ -1,231 +1,215 @@
 /**
- * Deterministic sample data for the stats stories.
+ * A year and a half of one reader's books, for the stats stories.
  *
- * One shared module rather than four inlined copies: PeriodOverview,
- * BookBreakdown, Achievements and StatsWorkspace all need the same shape of
- * reading store, and hand-rolled duplicates would drift apart the first time
- * the store type gains a field. Nothing in the product imports this — it is
- * story-only, and every value is derived from a fixed seed, so the shape of
- * the charts is identical on every mount.
+ * It ends today: the page reads the clock itself, and a history that ended on
+ * some day in the past would leave its latest month emptier each time. What was
+ * read on which day comes from a fixed seed, so its shape stays the same.
+ * Nothing in the product imports this.
  */
+import type { Annotation } from "@/features/annotations";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import {
-  emptyHourBuckets,
+  emptyBookStats,
   localDayKey,
   type BookReadingStats,
   type ReadingStatsStore,
 } from "@/features/reader/lib/reading-stats";
-import type { AnnotationCounts } from "../hooks/useAnnotationCounts";
-
-/**
- * The clock the sample history is anchored to, resolved once at load.
- *
- * It is deliberately NOT a fixed date. `StatsWorkspace` reads `Date.now()`
- * itself, so a history pinned to some day in the past would leave its Week and
- * Month tabs empty and get emptier as time passed. Anchoring to load time keeps
- * every relative window populated; the *shape* of the data stays deterministic,
- * because it is seeded rather than random.
- */
-export const NOW = Date.now();
+import type { DayMarks } from "../hooks/useDayMarks";
 
 const MINUTE = 60_000;
-
-/** Knuth-style integer hash: stable pseudo-randomness with no Math.random. */
-function seeded(n: number): number {
-  return ((n * 2654435761) >>> 0) / 0xffffffff;
-}
-
-type BookSeedOptions = {
-  /** How far back this book's reading history reaches, in days. */
-  days: number;
-  /** Rough share of days actually read (0..1). */
-  density: number;
-  /** Typical session length in minutes; actual sessions vary around it. */
-  minutesPerDay: number;
-  /** Offset into the hash space so two books never share a pattern. */
-  seed: number;
-  /** Days ago the book was last touched (default 0 — read today). */
-  lastReadDaysAgo?: number;
+const DAY = 24 * 60 * MINUTE;
+const today = new Date();
+today.setHours(12, 0, 0, 0);
+const daysAgo = (count: number) => {
+  const date = new Date(today);
+  date.setDate(date.getDate() - count);
+  return date;
 };
 
-/**
- * One book's reading history: a daily map plus the hour histogram implied by
- * it. Sessions land in a book-specific band of the clock (an evening reader,
- * a commuter) so TimeOfDayChart has a real peak to ink.
- */
-function seedBook(bookId: string, options: BookSeedOptions): BookReadingStats {
-  const { days, density, minutesPerDay, seed, lastReadDaysAgo = 0 } = options;
-  const daily: Record<string, number> = {};
-  const byHour = emptyHourBuckets();
-  let totalMs = 0;
-  let firstStartedAt: number | null = null;
-  let lastReadAt: number | null = null;
-
-  // The book's habitual reading hour, plus an hour of jitter each session.
-  const baseHour = 7 + Math.floor(seeded(seed) * 14);
-
-  for (let i = lastReadDaysAgo; i < days + lastReadDaysAgo; i += 1) {
-    const roll = seeded(seed + i * 7919);
-    if (roll > density) continue;
-
-    const day = new Date(NOW);
-    day.setHours(0, 0, 0, 0);
-    day.setDate(day.getDate() - i);
-
-    // 0.4×..1.9× the typical session, so bars have honest variance.
-    const minutes = Math.max(3, Math.round(minutesPerDay * (0.4 + roll * 1.5)));
-    const ms = minutes * MINUTE;
-    daily[localDayKey(day.getTime())] = ms;
-    totalMs += ms;
-
-    const hour = (baseHour + Math.floor(seeded(seed + i) * 2)) % 24;
-    byHour[hour] += ms;
-
-    const at = day.getTime() + hour * 3600_000;
-    if (lastReadAt === null) lastReadAt = at;
-    firstStartedAt = at;
-  }
-
-  return { bookId, firstStartedAt, lastReadAt, totalMs, daily, byHour };
-}
-
-const BOOK_META: {
+type Run = {
   id: string;
   title: string;
   author: string;
-  progressPercent: number;
-  readingStatus: LibraryBook["readingStatus"];
-}[] = [
+  /** The ground and the ink of its cover; absent for a book without a picture. */
+  cover?: [ground: string, ink: string];
+  /** From and to, in days ago; the share of days read; the minutes of such a day. */
+  read: [number, number, number, number];
+  /** 100 is finished, on the last day it was read. */
+  percent: number;
+};
+
+const RUNS: Run[] = [
   {
-    id: "book-pale-fire",
-    title: "Pale Fire",
-    author: "Vladimir Nabokov",
-    progressPercent: 62,
-    readingStatus: "reading",
+    id: "karamazov",
+    title: "The Brothers Karamazov",
+    author: "Fyodor Dostoyevsky",
+    cover: ["#6b2a22", "#f3e6cf"],
+    read: [26, 0, 0.7, 46],
+    percent: 64,
   },
   {
-    id: "book-tractatus",
-    title: "Tractatus Logico-Philosophicus",
-    author: "Ludwig Wittgenstein",
-    progressPercent: 100,
-    readingStatus: "finished",
+    id: "walden",
+    title: "Walden",
+    author: "Henry David Thoreau",
+    cover: ["#50654c", "#eef0e4"],
+    read: [40, 9, 0.45, 28],
+    percent: 100,
   },
   {
-    id: "book-sea",
-    title: "The Sea, The Sea",
-    author: "Iris Murdoch",
-    progressPercent: 24,
-    readingStatus: "reading",
+    id: "sushi",
+    title: "苏轼词选",
+    author: "苏轼",
+    cover: ["#b9ab86", "#2a2620"],
+    read: [90, 4, 0.3, 18],
+    percent: 71,
   },
   {
-    id: "book-annals",
-    title: "The Annals of the Former World",
-    author: "John McPhee",
-    progressPercent: 8,
-    readingStatus: "reading",
+    id: "emma",
+    title: "Emma",
+    author: "Jane Austen",
+    cover: ["#d9b45a", "#2b2118"],
+    read: [82, 44, 0.75, 52],
+    percent: 100,
   },
+  { id: "heike", title: "平家物語", author: "作者不詳", read: [150, 84, 0.5, 38], percent: 100 },
+  {
+    id: "origin",
+    title: "On the Origin of Species",
+    author: "Charles Darwin",
+    cover: ["#2f4a5a", "#e8eef0"],
+    read: [190, 120, 0.4, 41],
+    percent: 57,
+  },
+  {
+    id: "nahan",
+    title: "呐喊",
+    author: "鲁迅",
+    cover: ["#a3352a", "#f7e9d8"],
+    read: [170, 158, 0.9, 33],
+    percent: 100,
+  },
+  {
+    id: "frankenstein",
+    title: "Frankenstein; or, The Modern Prometheus",
+    author: "Mary Shelley",
+    cover: ["#22262b", "#cfd4d8"],
+    read: [225, 196, 0.8, 47],
+    percent: 100,
+  },
+  {
+    id: "meditations",
+    title: "Meditations",
+    author: "Marcus Aurelius",
+    cover: ["#e9e4d8", "#33302a"],
+    read: [420, 20, 0.12, 14],
+    percent: 88,
+  },
+  {
+    id: "middlemarch",
+    title: "Middlemarch",
+    author: "George Eliot",
+    cover: ["#7a6b8a", "#f1edf4"],
+    read: [330, 228, 0.72, 58],
+    percent: 100,
+  },
+  { id: "tale", title: "A Tale of Two Cities", author: "Charles Dickens", read: [520, 350, 0.35, 30], percent: 100 },
 ];
 
-/** Four books with plausible metadata, matching the seeded store's ids. */
-export const sampleBooks: LibraryBook[] = BOOK_META.map((meta, index) => ({
-  id: meta.id,
-  title: meta.title,
-  author: meta.author,
+/** Knuth's integer hash: the same reader every time. */
+const chance = (value: number) => ((value * 2_654_435_761) >>> 0) / 0xffffffff;
+
+function historyOf({ id, read: [from, to, density, minutes] }: Run, index: number): BookReadingStats {
+  const stats = emptyBookStats(id);
+  for (let ago = from; ago >= to; ago -= 1) {
+    const roll = chance((index + 1) * 7919 + ago);
+    // The ends are read, so that a finished book is finished on a day it was read.
+    if (ago !== from && ago !== to && roll > density) continue;
+    const at = daysAgo(ago).getTime();
+    const ms = Math.max(4, Math.round(minutes * (0.4 + chance(ago * 31 + index) * 1.4))) * MINUTE;
+    stats.daily[localDayKey(at)] = ms;
+    stats.totalMs += ms;
+    stats.byHour[21] += ms;
+    stats.firstStartedAt ??= at;
+    stats.lastReadAt = at;
+  }
+  return stats;
+}
+
+function drawnCover(title: string, [ground, ink]: [string, string]): string {
+  const lines = title.split(/[;:]/)[0]!.match(/.{1,11}(?:\s|$)|\S+/gu) ?? [title];
+  const text = lines.map((line, index) => `<tspan x="20" y="${70 + index * 34}">${line.trim()}</tspan>`).join("");
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="${ground}"/><rect x="20" y="24" width="160" height="1.5" fill="${ink}"/><text fill="${ink}" font-family="Georgia, serif" font-size="27">${text}</text></svg>`,
+  )}`;
+}
+
+export const sampleBooks: LibraryBook[] = RUNS.map(({ id, title, author, cover, percent, read }) => ({
+  id,
+  title,
+  author,
   format: "epub",
-  fileName: `${meta.id}.epub`,
+  fileName: `${id}.epub`,
   mimeType: "application/epub+zip",
-  fileSize: 1_400_000 + index * 320_000,
-  coverUrl: null,
-  coverStatus: "none",
+  fileSize: 1_400_000,
+  coverUrl: cover ? drawnCover(title, cover) : null,
+  coverStatus: cover ? "ready" : "none",
   coverBlobKey: null,
-  coverLocal: false,
+  coverLocal: !!cover,
   fileLocal: true,
   annotationCount: 0,
   coverVersion: null,
-  createdAt: new Date(NOW - 540 * 86_400_000).toISOString(),
-  updatedAt: new Date(NOW).toISOString(),
-  lastOpenedAt: new Date(NOW).toISOString(),
-  progressPercent: meta.progressPercent,
-  readingStatus: meta.readingStatus,
-  progress: {
-    currentLocation: 120 + index * 30,
-    totalLocations: 480,
-    progressPercent: meta.progressPercent,
-    cfi: null,
-    href: null,
-  },
-  starred: index === 0,
+  createdAt: new Date(today.getTime() - 540 * DAY).toISOString(),
+  updatedAt: today.toISOString(),
+  lastOpenedAt: daysAgo(read[1]).toISOString(),
+  progressPercent: percent,
+  readingStatus: percent === 100 ? "finished" : "reading",
+  finishedAt: percent === 100 ? daysAgo(read[1]).toISOString() : null,
+  progress: null,
 }));
 
-/**
- * A year-and-a-half of reading across four books: one heavy daily habit, one
- * finished a while back, one sporadic, one barely started. Enough spread that
- * every period tab (week → all) has something to show.
- */
-export const sampleStore: ReadingStatsStore = {
-  "book-pale-fire": seedBook("book-pale-fire", {
-    days: 540,
-    density: 0.62,
-    minutesPerDay: 42,
-    seed: 11,
-  }),
-  "book-tractatus": seedBook("book-tractatus", {
-    days: 90,
-    density: 0.45,
-    minutesPerDay: 25,
-    seed: 29,
-    lastReadDaysAgo: 40,
-  }),
-  "book-sea": seedBook("book-sea", {
-    days: 200,
-    density: 0.22,
-    minutesPerDay: 55,
-    seed: 47,
-    lastReadDaysAgo: 2,
-  }),
-  "book-annals": seedBook("book-annals", {
-    days: 21,
-    density: 0.3,
-    minutesPerDay: 18,
-    seed: 83,
-  }),
-};
+export const sampleStore: ReadingStatsStore = Object.fromEntries(
+  RUNS.map((run, index) => [run.id, historyOf(run, index)]),
+);
 
-/** A store with a single book read only this week — the "just started" shape. */
+/** Someone who opened their first book this week. */
 export const freshStore: ReadingStatsStore = {
-  "book-annals": seedBook("book-annals", {
-    days: 6,
-    density: 0.8,
-    minutesPerDay: 22,
-    seed: 5,
-  }),
+  walden: {
+    ...emptyBookStats("walden"),
+    totalMs: 41 * MINUTE,
+    daily: { [localDayKey(daysAgo(1).getTime())]: 29 * MINUTE, [localDayKey(today.getTime())]: 12 * MINUTE },
+  },
 };
 
-/** Nothing recorded yet: the empty state every period tab must survive. */
-export const emptyStore: ReadingStatsStore = {};
+const mark = (id: string, bookId: string, text: string, content?: string): Annotation => ({
+  id,
+  bookId,
+  cfiRange: null,
+  chapterHref: null,
+  text,
+  createdAt: today.toISOString(),
+  updatedAt: today.toISOString(),
+  ...(content === undefined ? { type: "highlight", color: "yellow", style: "highlight" } : { type: "note", content }),
+});
 
-/** Annotation counts keyed to the sample books; `refresh` is inert in stories. */
-export const sampleAnnotations: AnnotationCounts = {
-  notes: 34,
-  highlights: 128,
-  total: 162,
-  byBook: new Map([
-    ["book-pale-fire", { notes: 21, highlights: 74, total: 95 }],
-    ["book-tractatus", { notes: 11, highlights: 38, total: 49 }],
-    ["book-sea", { notes: 2, highlights: 16, total: 18 }],
-  ]),
-  isLoading: false,
-  loadFailed: false,
-  refresh: async () => {},
+export const sampleMarks: DayMarks = {
+  marks: [
+    mark("1", "karamazov", "Above all, don’t lie to yourself."),
+    mark(
+      "2",
+      "karamazov",
+      "The awful thing is that beauty is mysterious as well as terrible.",
+      "Read this one again when it is quiet.",
+    ),
+    mark(
+      "3",
+      "karamazov",
+      "And what’s strange, what would be marvelous, is not that God should really exist; the marvel is that such an idea could enter the head of such a savage, vicious beast as man.",
+    ),
+  ],
+  failure: null,
+  retry: () => {},
 };
 
-/** The all-zero counterpart, for stories showing books with no annotations. */
-export const emptyAnnotations: AnnotationCounts = {
-  notes: 0,
-  highlights: 0,
-  total: 0,
-  byBook: new Map(),
-  isLoading: false,
-  loadFailed: false,
-  refresh: async () => {},
-};
+export const noMarks: DayMarks = { marks: [], failure: null, retry: () => {} };
+/** The day the reading ends on. */
+export const lastDay = localDayKey(today.getTime());

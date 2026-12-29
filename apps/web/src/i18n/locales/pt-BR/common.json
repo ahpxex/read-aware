@@ -111,7 +111,7 @@
     "workspaceReadingPermission": "Este plugin não tem permissão para sair do livro que você está lendo.",
     "workspaceObserverLimit": "Há coisas demais acontecendo ao mesmo tempo. Espere um pouco e tente de novo.",
     "readingTimeInvalid": "O ReadAware não entendeu essa solicitação, então nada foi alterado.",
-    "readingTimeStale": "Suas estatísticas de leitura ainda estão sendo preparadas. Tente de novo em breve.",
+    "readingTimeStale": "Suas estatísticas ainda estão sendo preparadas. Tente de novo em breve.",
     "readingTimeUnavailable": "Não foi possível carregar o tempo de leitura.",
     "readingTimeLimit": "Há coisas demais acontecendo ao mesmo tempo. Espere um pouco e tente de novo.",
     "bookRemovalInvalid": "O ReadAware não entendeu essa solicitação, então nada foi alterado.",

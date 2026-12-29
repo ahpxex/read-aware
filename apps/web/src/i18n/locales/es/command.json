@@ -28,7 +28,7 @@
       "title": "Biblioteca"
     },
     "goStats": {
-      "title": "Estadísticas de lectura"
+      "title": "Estadísticas"
     },
     "openSettings": {
       "title": "Ajustes",
@@ -61,7 +61,7 @@
       "keywords": "notas resaltados anotaciones subrayados extractos"
     },
     "stats": {
-      "keywords": "estadísticas gráficos racha tiempo de lectura"
+      "keywords": "estadísticas gráficos racha tiempo de lectura estadísticas de lectura"
     }
   },
   "layout": {

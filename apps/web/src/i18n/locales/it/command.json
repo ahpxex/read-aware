@@ -28,7 +28,7 @@
       "title": "Libreria"
     },
     "goStats": {
-      "title": "Statistiche di lettura"
+      "title": "Statistiche"
     },
     "openSettings": {
       "title": "Impostazioni",
@@ -61,7 +61,7 @@
       "keywords": "note evidenziazioni annotazioni sottolineature estratti"
     },
     "stats": {
-      "keywords": "statistiche grafici serie tempo Statistiche di lettura"
+      "keywords": "statistiche grafici serie tempo statistiche di lettura"
     }
   },
   "layout": {

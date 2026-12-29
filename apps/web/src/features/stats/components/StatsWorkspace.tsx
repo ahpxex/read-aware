@@ -1,11 +1,14 @@
 /**
- * The stats page — the container half. It owns the annotation-count load
- * (`useAnnotationCounts`) and whether the reading time could be read
- * (`useReadingTimeLoad`); the page itself is `StatsWorkspaceView`.
+ * The stats page — the container half. It reads whether the reading time could
+ * be read (`useReadingTimeLoad`) and what was marked on the day that is opened
+ * (`useDayMarks`); the page itself is `StatsWorkspaceView`.
  */
+import { useAtomValue } from "jotai";
 import type { LibraryBook } from "@/features/library";
-import { useAnnotationCounts } from "../hooks/useAnnotationCounts";
+import { PageTitle, usePageTitleInHeader } from "@/features/navigation";
+import { useDayMarks } from "../hooks/useDayMarks";
 import { useReadingTimeLoad } from "../hooks/useReadingTimeLoad";
+import { statsPlaceAtom } from "../state/stats-place";
 import { StatsWorkspaceView } from "./StatsWorkspaceView";
 
 export function StatsWorkspace({
@@ -15,9 +18,19 @@ export function StatsWorkspace({
   books: LibraryBook[];
   onOpenBook: (book: LibraryBook) => void;
 }) {
-  const annotations = useAnnotationCounts();
   const readingTime = useReadingTimeLoad();
+  const dayMarks = useDayMarks(useAtomValue(statsPlaceAtom).day);
+  const titleInHeader = usePageTitleInHeader();
   return (
-    <StatsWorkspaceView books={books} annotations={annotations} readingTime={readingTime} onOpenBook={onOpenBook} />
+    <>
+      <PageTitle page="stats" />
+      <StatsWorkspaceView
+        books={books}
+        dayMarks={dayMarks}
+        readingTime={readingTime}
+        titleInHeader={titleInHeader}
+        onOpenBook={onOpenBook}
+      />
+    </>
   );
 }

@@ -111,7 +111,7 @@
     "workspaceReadingPermission": "이 플러그인은 읽고 있는 책에서 다른 화면으로 이동할 수 없어요.",
     "workspaceObserverLimit": "한꺼번에 처리 중인 일이 너무 많아요. 잠시 후 다시 시도해 주세요.",
     "readingTimeInvalid": "요청을 이해하지 못해서 아무것도 바꾸지 않았어요.",
-    "readingTimeStale": "독서 통계를 아직 정리하는 중이에요. 잠시 후 다시 시도해 주세요.",
+    "readingTimeStale": "통계를 아직 정리하는 중이에요. 잠시 후 다시 시도해 주세요.",
     "readingTimeUnavailable": "독서 시간을 불러오지 못했어요.",
     "readingTimeLimit": "한꺼번에 처리 중인 일이 너무 많아요. 잠시 후 다시 시도해 주세요.",
     "bookRemovalInvalid": "요청을 이해하지 못해서 아무것도 바꾸지 않았어요.",

@@ -80,7 +80,7 @@
       "web_search": "Buscando na web",
       "web_fetch": "Lendo uma página da web",
       "query_conversation": "Lendo o histórico da conversa",
-      "query_reading_stats": "Consultando as estatísticas de leitura",
+      "query_reading_stats": "Consultando as estatísticas",
       "query_book_text_tasks": "Verificando se o texto do livro está pronto",
       "manage_book_text_task": "Preparando o texto do livro",
       "reader_panels": "Organizando os painéis do leitor",

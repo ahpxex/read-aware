@@ -1,92 +1,59 @@
 {
-  "title": "Lesestatistik",
-  "periodTablist": "Lesezeitraum",
-  "readingCalendar": "Lesekalender",
-  "annotationCountsFailed": "Deine Notizen und Markierungen konnten nicht gezählt werden; sie fehlen in dieser Statistik.",
+  "title": "Statistik",
+  "views": "Zeitraum",
+  "view": {
+    "month": "Monat",
+    "year": "Jahr"
+  },
   "readingTimeFailed": "Deine Lesezeit konnte nicht gelesen werden",
   "empty": {
     "title": "Noch nichts gelesen",
-    "description": "Öffne ein Buch — deine Lesezeit, deine Serien und ein Kalender deiner Gewohnheit bauen sich hier auf."
+    "description": "Öffne ein Buch. Jeder Tag, an dem du liest, bekommt hier sein Cover, und aus den Monaten stapelt sich ein Jahr."
   },
-  "summary": {
-    "books_one": "{{duration}} in {{count}} Buch",
-    "books_other": "{{duration}} in {{count}} Büchern",
-    "streak_one": "{{count}}-Tage-Serie",
-    "streak_other": "{{count}}-Tage-Serie"
+  "goneBook": "Ein Buch, das nicht mehr in deiner Bibliothek ist",
+  "bookTitle": "„{{title}}“",
+  "days_one": "{{count}} Tag",
+  "days_other": "{{count}} Tage",
+  "daysAndTime": "{{days}} · {{duration}}",
+  "state": {
+    "finishedOn": "Ausgelesen am {{date}}",
+    "finished": "Ausgelesen",
+    "at": "{{percent}} gelesen"
   },
-  "period": {
-    "tab": {
-      "week": "Woche",
-      "month": "Monat",
-      "year": "Jahr",
-      "all": "Alle"
-    },
-    "range": {
-      "week": "Letzte 7 Tage",
-      "month": "Letzte 30 Tage",
-      "year": "Letzte 12 Monate",
-      "all": "Gesamter Zeitraum"
-    }
+  "month": {
+    "previous": "Voriger Monat",
+    "next": "Nächster Monat",
+    "books": "In diesem Monat gelesen",
+    "none": "In diesem Monat wurde nichts gelesen.",
+    "read_one": "An {{count}} Tag gelesen, insgesamt {{duration}}.",
+    "read_other": "An {{count}} Tagen gelesen, insgesamt {{duration}}.",
+    "finished": "Ausgelesen: {{titles}}.",
+    "finishedBooks_one": "{{count}} Buch ausgelesen.",
+    "finishedBooks_other": "{{count}} Bücher ausgelesen.",
+    "both": "{{read}} {{finished}}"
   },
-  "overview": {
-    "totalTime": "Gesamtzeit",
-    "booksRead": "Gelesene Bücher",
-    "daysRead": "Lesetage",
-    "avgPerDay": "Ø / Tag",
-    "dailyReading": "Tägliches Lesen",
-    "monthlyReading": "Monatliches Lesen",
-    "byBook": "Nach Buch",
-    "milestones": "Meilensteine",
-    "noBooksInPeriod": "In diesem Zeitraum keine Bücher gelesen."
+  "day": {
+    "finished": "An diesem Tag ausgelesen",
+    "marks": "An diesem Tag markiert",
+    "marksFailed": "Deine Markierungen von diesem Tag konnten nicht gelesen werden",
+    "more_one": "{{count}} weitere",
+    "more_other": "{{count}} weitere"
   },
-  "breakdown": {
-    "time": "Zeit",
-    "progress": "Fortschritt",
-    "days": "Tage",
-    "notes": "Notizen"
-  },
-  "achievements": {
-    "totalReading": "Gesamtes Lesen",
-    "longestStreak": "Längste Serie",
-    "bestDay": "Bester Tag",
-    "daysRead": "Lesetage",
-    "booksRead": "Gelesene Bücher",
-    "mostRead": "Am meisten gelesen",
-    "next": "nächste {{duration}}",
-    "allPassed": "alle Meilensteine erreicht",
-    "current_one": "aktuell {{count}} T",
-    "current_other": "aktuell {{count}} T"
-  },
-  "rhythm": {
-    "byWeekday": "Nach Wochentag",
-    "byTimeOfDay": "Nach Tageszeit",
-    "peak": "Spitze {{hour}}",
-    "buildsUp": "Baut sich beim Lesen auf."
-  },
-  "heatmap": {
-    "less": "Weniger",
-    "more": "Mehr"
-  },
-  "weekly": {
-    "last7Days": "Letzte 7 Tage"
-  },
-  "delta": {
-    "vsPrevious": "ggü. dem vorherigen Zeitraum"
-  },
-  "book": {
-    "totalTime": "Gesamtzeit",
-    "thisWeek": "Diese Woche",
-    "dayStreak": "Tage-Serie",
-    "daysRead": "Lesetage",
-    "notes": "Notizen",
-    "highlights": "Markierungen",
-    "notStarted": "Nicht begonnen",
-    "best_one": "beste {{count}} T",
-    "best_other": "beste {{count}} T",
-    "summary": "{{percent}} gelesen · Begonnen {{start}} · Zuletzt gelesen {{last}}"
-  },
-  "days": {
-    "compact_one": "{{count}} T",
-    "compact_other": "{{count}} T"
+  "year": {
+    "previous": "Voriges Jahr",
+    "next": "Nächstes Jahr",
+    "none": "In diesem Jahr wurde nichts gelesen.",
+    "nothing": "Nichts",
+    "opened_one": "{{count}} Buch aufgeschlagen",
+    "opened_other": "{{count}} Bücher aufgeschlagen",
+    "finished_one": "{{count}} ausgelesen",
+    "finished_other": "{{count}} ausgelesen",
+    "summary": "{{opened}}, {{finished}}, insgesamt {{duration}}. Je höher der Stapel, desto länger hast du in dem Monat gelesen.",
+    "summaryUnfinished": "{{opened}}, insgesamt {{duration}}. Je höher der Stapel, desto länger hast du in dem Monat gelesen.",
+    "chosen": "{{range}} · {{days}} · {{duration}}",
+    "open": "Öffnen",
+    "done": "Ausgelesen",
+    "reading": "Noch am Lesen",
+    "unfinished": "In dem Jahr nicht ausgelesen"
   }
 }

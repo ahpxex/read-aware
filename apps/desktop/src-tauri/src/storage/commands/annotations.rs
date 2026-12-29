@@ -16,16 +16,18 @@ pub async fn annotations_list<R: tauri::Runtime>(
     .await
 }
 
-/// Per-book note/highlight tallies for the stats page (host-only).
+/// The highlights and notes made in a span of time, for the stats page (host-only).
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn annotation_counts<R: tauri::Runtime>(
+pub async fn annotations_made<R: tauri::Runtime>(
+    from: String,
+    to: String,
     app: tauri::AppHandle<R>,
-) -> Result<Vec<BookAnnotationCounts>, CommandError> {
-    crate::storage::blocking("annotation_counts", move || {
+) -> Result<Vec<Annotation>, CommandError> {
+    crate::storage::blocking("annotations_made", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let conn = db.0.lock()?;
-        annotation_counts_inner(&conn)
+        annotations_made_inner(&conn, &from, &to)
     })
     .await
 }

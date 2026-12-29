@@ -2,12 +2,7 @@ import { normalizeReadingInsightsQuery, type ReadingInsights, type ReadingInsigh
 import { invoke } from "../platform/ipc";
 import type { ReadingTimeWire } from "../platform/interim-projections";
 import { localDayKey, storeFromWire, type ReadingStatsStore } from "../features/reader/lib/reading-stats";
-import {
-  aggregateByHour,
-  computeAchievements,
-  computePeriodInsights,
-  nextTimeMilestone,
-} from "../features/stats/lib/reading-insights";
+import { aggregateByHour, computeAchievements, computePeriodInsights, nextTimeMilestone } from "./reading-periods";
 
 export function deriveReadingInsights(
   store: ReadingStatsStore,
@@ -30,8 +25,8 @@ export function deriveReadingInsights(
     booksRead: period.booksRead,
     avgPerDayMs: period.avgPerDayMs,
     deltaRatio: period.deltaPct,
-    bars: period.bars.map(({ key, ms, isCurrent }) => ({ key, ms, isCurrent })),
-    weekdayMs: period.weekday.map((bucket) => bucket.ms),
+    bars: period.bars,
+    weekdayMs: period.weekdayMs,
     allTimeHourlyMs: aggregateByHour(scoped),
     achievements: { ...achievements, nextMilestoneMs: nextTimeMilestone(achievements.totalMs) },
   };

@@ -4505,145 +4505,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/stats/components/Achievements.tsx",
-    "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "@/features/library/lib/library-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/components/Achievements.tsx",
-    "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "@/features/reader/lib/reading-stats",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/components/BookBreakdown.tsx",
-    "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "@/features/library/lib/library-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/components/BookBreakdown.tsx",
-    "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "@/features/reader/lib/reading-stats",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/components/ChartKit.tsx",
-    "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "@/features/reader/lib/reading-stats",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/components/PeriodOverview.tsx",
-    "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "@/features/library/lib/library-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/components/PeriodOverview.tsx",
-    "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "@/features/reader/lib/reading-stats",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/components/ReadingHeatmap.tsx",
-    "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "@/features/reader/lib/reading-stats",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/stats/components/stats.fixtures.ts",
     "to": "src/features/library/lib/library-types.ts",
     "unresolvedTo": "@/features/library/lib/library-types",
@@ -4663,58 +4524,6 @@
   {
     "type": "dependency",
     "from": "src/features/stats/components/stats.fixtures.ts",
-    "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "@/features/reader/lib/reading-stats",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/lib/reading-insights.ts",
-    "to": "src/features/reader/lib/reading-stats.ts",
-    "unresolvedTo": "@/features/reader/lib/reading-stats",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/lib/stats-mock.ts",
-    "to": "src/features/library/lib/library-types.ts",
-    "unresolvedTo": "@/features/library/lib/library-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/stats/lib/stats-mock.ts",
     "to": "src/features/reader/lib/reading-stats.ts",
     "unresolvedTo": "@/features/reader/lib/reading-stats",
     "dependencyTypes": [
@@ -5494,9 +5303,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/domain/reading-insights.ts",
-    "to": "src/features/stats/lib/reading-insights.ts",
-    "unresolvedTo": "../features/stats/lib/reading-insights",
+    "from": "src/domain/reading-periods.ts",
+    "to": "src/features/reader/lib/reading-stats.ts",
+    "unresolvedTo": "../features/reader/lib/reading-stats",
     "dependencyTypes": [
       "local",
       "import"

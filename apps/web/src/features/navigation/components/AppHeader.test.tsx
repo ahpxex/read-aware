@@ -153,7 +153,7 @@ test("the More menu lists what works on the library, then the other pages, then 
     "Import folder",
     "Select books",
     "—",
-    "Reading stats",
+    "Stats",
     "Feeds",
     "—",
     "Settings",

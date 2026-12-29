@@ -123,6 +123,11 @@ export function formatDuration(ms: number): string {
   return `${unit(hours, "hour")} ${unit(minutes, "minute")}`;
 }
 
+/** A reading duration where the hours are enough, as in a sentence about a year: `42m`, then `285h`. */
+export function formatRoughDuration(ms: number): string {
+  return ms < 3_600_000 ? formatDuration(ms) : unit(Math.round(ms / 3_600_000), "hour");
+}
+
 const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
 
 /** The largest unit that still reads naturally, and how many seconds it holds. */
@@ -152,6 +157,16 @@ export function formatRelativeTime(value: number | Date, now: number | Date = Da
     if (Math.abs(seconds) >= size) return formatter.format(Math.trunc(seconds / size), unit);
   }
   return formatter.format(0, "second");
+}
+
+/** Names in a sentence, joined the way the language does: `A, B, and C`. */
+export function formatList(items: readonly string[]): string {
+  return new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(items);
+}
+
+/** From one day to another, what they share said once: `Mar 5 – 9`; one day is itself. */
+export function formatDateRange(from: Date, to: Date, options: Intl.DateTimeFormatOptions): string {
+  return dateFormatter(currentLocale(), options).formatRange(from, to);
 }
 
 /**

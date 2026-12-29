@@ -111,7 +111,7 @@
     "workspaceReadingPermission": "這個外掛沒有獲准離開你正在讀的書。",
     "workspaceObserverLimit": "同時進行的事情太多了，請稍等片刻再試。",
     "readingTimeInvalid": "ReadAware 沒能理解這個請求，因此沒有做任何變更。",
-    "readingTimeStale": "閱讀統計還在整理，請稍後再試。",
+    "readingTimeStale": "統計還在整理，請稍後再試。",
     "readingTimeUnavailable": "無法讀取閱讀時間。",
     "readingTimeLimit": "同時進行的事情太多了，請稍等片刻再試。",
     "bookRemovalInvalid": "ReadAware 沒能理解這個請求，因此沒有做任何變更。",

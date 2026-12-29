@@ -111,7 +111,7 @@
     "workspaceReadingPermission": "Este complemento no puede salir del libro que estás leyendo.",
     "workspaceObserverLimit": "Hay demasiadas cosas en marcha a la vez. Espera un momento e inténtalo de nuevo.",
     "readingTimeInvalid": "ReadAware no ha entendido esa petición, así que no se ha cambiado nada.",
-    "readingTimeStale": "Tus estadísticas de lectura aún se están preparando. Inténtalo de nuevo en breve.",
+    "readingTimeStale": "Tus estadísticas aún se están preparando. Inténtalo de nuevo en breve.",
     "readingTimeUnavailable": "No se pudo cargar el tiempo de lectura.",
     "readingTimeLimit": "Hay demasiadas cosas en marcha a la vez. Espera un momento e inténtalo de nuevo.",
     "bookRemovalInvalid": "ReadAware no ha entendido esa petición, así que no se ha cambiado nada.",

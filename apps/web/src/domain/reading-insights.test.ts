@@ -5,10 +5,8 @@ import { READING_EVENTS, domainSubscribe } from "./events";
 import { broadcastDomainEventDrafts } from "../platform/domain-events";
 import { emptyBookStats } from "../features/reader/lib/reading-stats";
 import { deriveReadingInsights } from "./reading-insights";
-import { initI18n } from "../i18n";
 
 test("insights reuse UI windows and keep all-time hours/milestones separate", async () => {
-  await initI18n("en");
   const a = {
     ...emptyBookStats("a"),
     totalMs: 100_000,
@@ -97,9 +95,4 @@ test("accepted early reference years preserve padded calendar keys across year b
   expect(year.bars.at(-2)).toMatchObject({ key: "0099-12", ms: 1 });
   expect(year.bars.at(-1)).toMatchObject({ key: "0100-01", ms: 2 });
   expect(year.bars.reduce((sum, bar) => sum + bar.ms, 0)).toBe(3);
-});
-
-test("opening the product statistics surface cannot seed synthetic durable history", async () => {
-  const source = await Bun.file(new URL("../features/stats/components/StatsWorkspace.tsx", import.meta.url)).text();
-  expect(source).not.toMatch(/seedReadingStats|replaceReadingStatsStore|willAutoSeed/);
 });

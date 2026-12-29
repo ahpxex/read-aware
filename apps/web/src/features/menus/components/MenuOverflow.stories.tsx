@@ -18,7 +18,7 @@ const icon = (Glyph: typeof Plus) => <Glyph size={16} weight="regular" aria-hidd
 const actions: MenuOverflowEntry[] = [
   { id: "search", label: "Search", icon: icon(MagnifyingGlass), run: () => {} },
   { id: "import", label: "Import books", icon: icon(Plus), run: () => {} },
-  { id: "stats", label: "Reading stats", icon: icon(ChartLineUp), run: () => {} },
+  { id: "stats", label: "Stats", icon: icon(ChartLineUp), run: () => {} },
   { id: "export", label: "Export library", icon: icon(Export), run: () => {} },
 ];
 

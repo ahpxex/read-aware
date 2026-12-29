@@ -1,92 +1,59 @@
 {
-  "title": "Reading stats",
-  "periodTablist": "Reading period",
-  "readingCalendar": "Reading calendar",
-  "annotationCountsFailed": "Couldn’t count your notes and highlights, so they’re left out of these stats.",
+  "title": "Stats",
+  "views": "Period",
+  "view": {
+    "month": "Month",
+    "year": "Year"
+  },
   "readingTimeFailed": "Couldn’t read your reading time",
   "empty": {
     "title": "No reading yet",
-    "description": "Open a book — your reading time, streaks, and a calendar of your habit will build up here."
+    "description": "Open a book. Each day you read fills with its cover here, and the months pile up into a year."
   },
-  "summary": {
-    "books_one": "{{duration}} across {{count}} book",
-    "books_other": "{{duration}} across {{count}} books",
-    "streak_one": "{{count}}-day streak",
-    "streak_other": "{{count}}-day streak"
+  "goneBook": "A book no longer in your library",
+  "bookTitle": "“{{title}}”",
+  "days_one": "{{count}} day",
+  "days_other": "{{count}} days",
+  "daysAndTime": "{{days}} · {{duration}}",
+  "state": {
+    "finishedOn": "Finished {{date}}",
+    "finished": "Finished",
+    "at": "{{percent}} read"
   },
-  "period": {
-    "tab": {
-      "week": "Week",
-      "month": "Month",
-      "year": "Year",
-      "all": "All"
-    },
-    "range": {
-      "week": "Last 7 days",
-      "month": "Last 30 days",
-      "year": "Last 12 months",
-      "all": "All time"
-    }
+  "month": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "books": "Read this month",
+    "none": "Nothing was read this month.",
+    "read_one": "Read on {{count}} day, {{duration}} in all.",
+    "read_other": "Read on {{count}} days, {{duration}} in all.",
+    "finished": "Finished {{titles}}.",
+    "finishedBooks_one": "Finished {{count}} book.",
+    "finishedBooks_other": "Finished {{count}} books.",
+    "both": "{{read}} {{finished}}"
   },
-  "overview": {
-    "totalTime": "Total time",
-    "booksRead": "Books read",
-    "daysRead": "Days read",
-    "avgPerDay": "Avg / day",
-    "dailyReading": "Daily reading",
-    "monthlyReading": "Monthly reading",
-    "byBook": "By book",
-    "milestones": "Milestones",
-    "noBooksInPeriod": "No books read in this period."
+  "day": {
+    "finished": "Finished this day",
+    "marks": "Marked this day",
+    "marksFailed": "Couldn’t read what you marked this day",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more"
   },
-  "breakdown": {
-    "time": "Time",
-    "progress": "Progress",
-    "days": "Days",
-    "notes": "Notes"
-  },
-  "achievements": {
-    "totalReading": "Total reading",
-    "longestStreak": "Longest streak",
-    "bestDay": "Best day",
-    "daysRead": "Days read",
-    "booksRead": "Books read",
-    "mostRead": "Most read",
-    "next": "next {{duration}}",
-    "allPassed": "all milestones passed",
-    "current_one": "current {{count}}d",
-    "current_other": "current {{count}}d"
-  },
-  "rhythm": {
-    "byWeekday": "By weekday",
-    "byTimeOfDay": "By time of day",
-    "peak": "peak {{hour}}",
-    "buildsUp": "Builds up as you read."
-  },
-  "heatmap": {
-    "less": "Less",
-    "more": "More"
-  },
-  "weekly": {
-    "last7Days": "Last 7 days"
-  },
-  "delta": {
-    "vsPrevious": "vs. the previous period"
-  },
-  "book": {
-    "totalTime": "Total time",
-    "thisWeek": "This week",
-    "dayStreak": "Day streak",
-    "daysRead": "Days read",
-    "notes": "Notes",
-    "highlights": "Highlights",
-    "notStarted": "Not started",
-    "best_one": "best {{count}}d",
-    "best_other": "best {{count}}d",
-    "summary": "{{percent}} read · Started {{start}} · Last read {{last}}"
-  },
-  "days": {
-    "compact_one": "{{count}}d",
-    "compact_other": "{{count}}d"
+  "year": {
+    "previous": "Previous year",
+    "next": "Next year",
+    "none": "Nothing was read this year.",
+    "nothing": "None",
+    "opened_one": "{{count}} book opened",
+    "opened_other": "{{count}} books opened",
+    "finished_one": "{{count}} finished",
+    "finished_other": "{{count}} finished",
+    "summary": "{{opened}}, {{finished}}, {{duration}} in all. The higher the pile, the longer you read that month.",
+    "summaryUnfinished": "{{opened}}, {{duration}} in all. The higher the pile, the longer you read that month.",
+    "chosen": "{{range}} · {{days}} · {{duration}}",
+    "open": "Open",
+    "done": "Finished",
+    "reading": "Still reading",
+    "unfinished": "Not finished that year"
   }
 }

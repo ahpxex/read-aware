@@ -111,7 +111,7 @@
     "workspaceReadingPermission": "Cette extension n’est pas autorisée à quitter le livre que vous lisez.",
     "workspaceObserverLimit": "Trop de choses sont en cours en même temps. Patientez un instant, puis réessayez.",
     "readingTimeInvalid": "ReadAware n’a pas compris cette demande ; rien n’a été modifié.",
-    "readingTimeStale": "Vos statistiques de lecture sont encore en préparation. Réessayez dans un instant.",
+    "readingTimeStale": "Vos statistiques sont encore en préparation. Réessayez dans un instant.",
     "readingTimeUnavailable": "Impossible de charger le temps de lecture.",
     "readingTimeLimit": "Trop de choses sont en cours en même temps. Patientez un instant, puis réessayez.",
     "bookRemovalInvalid": "ReadAware n’a pas compris cette demande ; rien n’a été modifié.",

@@ -23,12 +23,11 @@ import type {
   NoteItem,
 } from "@read-aware/core";
 import {
-  countAnnotationsByBook,
+  annotationsMade,
   createHighlight,
   createNote,
   listAnnotations,
   pageAnnotations,
-  type BookAnnotationCountRow,
 } from "../features/annotations/lib/annotation-db";
 import type { Annotation, Observed } from "../features/annotations/lib/annotation-types";
 import { inspectAnnotation, commitAnnotationMutations } from "../features/annotations/lib/annotation-mutations";
@@ -64,12 +63,11 @@ export function observeAllAnnotations(
 }
 
 /**
- * Host-only library-wide note/highlight tallies (the stats page). An aggregate,
- * not a row read: `queries.list()` is bounded to one public page, and counting
- * must not copy every annotation's text. Not part of the public Worker query.
+ * Host-only: the reader's marks made in a span of time across the library, for
+ * a day on the stats page. Not part of the public Worker query.
  */
-export function countAllAnnotations(): Promise<BookAnnotationCountRow[]> {
-  return countAnnotationsByBook();
+export function listMarksMade(from: Date, to: Date): Promise<Annotation[]> {
+  return annotationsMade(from, to);
 }
 
 /** Native surfaces already need the whole book; do not enlarge the public Worker payload contract. */

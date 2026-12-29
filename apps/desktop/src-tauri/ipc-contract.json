@@ -3127,27 +3127,6 @@
         ],
         "type": "object"
       },
-      "BookAnnotationCounts": {
-        "properties": {
-          "bookId": {
-            "type": "string"
-          },
-          "highlights": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "notes": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "bookId",
-          "notes",
-          "highlights"
-        ],
-        "type": "object"
-      },
       "BookClassificationReceipt": {
         "properties": {
           "changed": {
@@ -8243,22 +8222,6 @@
         "unevaluatedProperties": false
       }
     },
-    "annotation_counts": {
-      "arguments": {
-        "properties": {},
-        "required": [],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "items": {
-          "$ref": "#/$defs/results/BookAnnotationCounts",
-          "unevaluatedProperties": false
-        },
-        "type": "array"
-      }
-    },
     "annotation_get": {
       "arguments": {
         "properties": {
@@ -8385,6 +8348,32 @@
       "result": {
         "items": {
           "$ref": "#/$defs/results/ObservedAnnotation",
+          "unevaluatedProperties": false
+        },
+        "type": "array"
+      }
+    },
+    "annotations_made": {
+      "arguments": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "$ref": "#/$defs/results/Annotation",
           "unevaluatedProperties": false
         },
         "type": "array"

@@ -111,7 +111,7 @@
     "workspaceReadingPermission": "このプラグインには、読んでいる本を閉じる許可がありません。",
     "workspaceObserverLimit": "同時に進めている処理が多すぎます。少し待ってからもう一度お試しください。",
     "readingTimeInvalid": "この依頼の内容を理解できなかったため、何も変更していません。",
-    "readingTimeStale": "読書統計をまとめている途中です。しばらくしてからお試しください。",
+    "readingTimeStale": "統計をまとめている途中です。しばらくしてからお試しください。",
     "readingTimeUnavailable": "読書時間を読み込めませんでした。",
     "readingTimeLimit": "同時に進めている処理が多すぎます。少し待ってからもう一度お試しください。",
     "bookRemovalInvalid": "この依頼の内容を理解できなかったため、何も変更していません。",

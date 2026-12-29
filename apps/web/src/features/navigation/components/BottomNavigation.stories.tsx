@@ -6,7 +6,7 @@ import type { Destination } from "@/features/menus";
 import { CORE_DESTINATIONS } from "@/features/menus";
 import { BottomNavigation } from "./BottomNavigation";
 
-const LABELS = { library: "Library", agent: "Agent", annotations: "Notes", stats: "Reading stats" };
+const LABELS = { library: "Library", agent: "Agent", annotations: "Notes", stats: "Stats" };
 
 const pages: Destination[] = CORE_DESTINATIONS.map((core) => ({
   id: core.id,
@@ -81,7 +81,7 @@ export const Default: Story = {
 export const Four: Story = {
   args: { destinations: pages },
   play: async ({ canvasElement }) => {
-    await expect(labels(canvasElement)).toEqual(["Library", "Agent", "Notes", "Reading stats"]);
+    await expect(labels(canvasElement)).toEqual(["Library", "Agent", "Notes", "Stats"]);
     // Each has the room its name needs, and a finger's.
     for (const button of within(canvasElement).getAllByRole("button")) {
       await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);

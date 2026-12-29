@@ -28,7 +28,7 @@
       "title": "Bibliothèque"
     },
     "goStats": {
-      "title": "Statistiques de lecture"
+      "title": "Statistiques"
     },
     "openSettings": {
       "title": "Paramètres",
@@ -61,7 +61,7 @@
       "keywords": "notes surlignages annotations soulignements extraits"
     },
     "stats": {
-      "keywords": "statistiques graphiques série temps de lecture"
+      "keywords": "statistiques graphiques série temps de lecture statistiques de lecture"
     }
   },
   "layout": {

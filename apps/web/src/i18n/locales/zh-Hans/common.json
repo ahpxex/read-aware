@@ -111,7 +111,7 @@
     "workspaceReadingPermission": "这个插件没有获准离开你正在读的书。",
     "workspaceObserverLimit": "同时进行的事情太多了，请稍等片刻再试。",
     "readingTimeInvalid": "ReadAware 没能理解这个请求，因此没有做任何更改。",
-    "readingTimeStale": "阅读统计还在整理，请稍后再试。",
+    "readingTimeStale": "统计还在整理，请稍后再试。",
     "readingTimeUnavailable": "无法读取阅读时长。",
     "readingTimeLimit": "同时进行的事情太多了，请稍等片刻再试。",
     "bookRemovalInvalid": "ReadAware 没能理解这个请求，因此没有做任何更改。",

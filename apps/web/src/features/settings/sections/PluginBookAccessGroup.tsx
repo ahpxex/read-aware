@@ -1,7 +1,7 @@
 /**
  * A plugin's book access on its settings page (docs/plugins/plugin-system.md,
  * "Book Object Access"): the grant the host enforces, edited as a draft and
- * applied with Save, which drains and restarts the plugin.
+ * applied with Save (there once something changed), which drains and restarts the plugin.
  */
 import { Button, Caption, InlineError } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
@@ -31,16 +31,18 @@ export function PluginBookAccessGroup({ plugin, books, update }: PluginBookAcces
           onChange={editor.change}
         />
         {editor.failed && <InlineError>{t("settings.bookAccess.updateFailed")}</InlineError>}
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            disabled={editor.busy || !editor.dirty || !editor.valid}
-            aria-busy={editor.busy}
-            onClick={() => void editor.save()}
-          >
-            {editor.busy ? t("settings.bookAccess.saving") : t("settings.bookAccess.save")}
-          </Button>
-        </div>
+        {(editor.dirty || editor.busy) && (
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              disabled={editor.busy || !editor.valid}
+              aria-busy={editor.busy}
+              onClick={() => void editor.save()}
+            >
+              {editor.busy ? t("settings.bookAccess.saving") : t("settings.bookAccess.save")}
+            </Button>
+          </div>
+        )}
       </div>
     </SettingsGroup>
   );

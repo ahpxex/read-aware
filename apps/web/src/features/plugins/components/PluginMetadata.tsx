@@ -28,6 +28,7 @@ export function PluginMetadata({ items, layout = "horizontal" }: PluginMetadataP
   );
 }
 
+/** Provenance on one line under a heading. An icon tells what a value is; one without an icon keeps its label. */
 export function PluginMetadataLine({ items }: Pick<PluginMetadataProps, "items">) {
   const visibleItems = items.filter(
     (item): item is Exclude<PluginMetadataItem, { kind: "divider" }> => item.kind !== "divider",
@@ -44,7 +45,11 @@ export function PluginMetadataLine({ items }: Pick<PluginMetadataProps, "items">
             title={`${item.label}: ${value}`}
             className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-fg-subtle"
           >
-            {icon && <span className="shrink-0">{icon}</span>}
+            {icon ? (
+              <span className="shrink-0">{icon}</span>
+            ) : (
+              <Caption className="shrink-0 text-fg-subtle">{item.label}</Caption>
+            )}
             <Caption className="min-w-0 truncate text-fg-subtle">{value}</Caption>
           </span>
         );

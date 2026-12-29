@@ -14,6 +14,7 @@ import {
   Stack,
   Tag,
 } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { Markdown } from "@/features/ai/components/Markdown";
 import { AppError } from "@read-aware/core";
 import { describeError } from "@/i18n/describe-error";
@@ -53,7 +54,10 @@ export function PluginBlocks({ blocks, gap = "normal", stackDepth, busy, onResul
   return (
     <Stack gap={gapMap[gap]}>
       {blocks.map((block, index) => (
-        <PluginBlockRenderer key={index} block={block} stackDepth={stackDepth} busy={busy} onResult={onResult} />
+        // A titled part keeps the distance groups of settings have between them.
+        <div key={index} className={cn("min-w-0", block.kind === "section" && index > 0 && "pt-5")}>
+          <PluginBlockRenderer block={block} stackDepth={stackDepth} busy={busy} onResult={onResult} />
+        </div>
       ))}
     </Stack>
   );
@@ -89,8 +93,8 @@ function PluginBlockRenderer({
   if (block.kind === "heading") {
     return (
       <Stack gap="xs">
-        <Eyebrow>{block.text}</Eyebrow>
-        {block.caption && <Caption className="text-fg-muted">{block.caption}</Caption>}
+        <h3 className="text-balance font-sans text-base font-semibold text-fg">{block.text}</h3>
+        {block.caption && <p className="font-sans text-label text-fg-muted">{block.caption}</p>}
       </Stack>
     );
   }

@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "Aprire il link in {{name}}?",
-    "description": "Quando lo apri, questo link esterno viene passato al plugin selezionato.",
-    "unavailable": "Questa voce del plugin non è disponibile o è cambiata. Chiudi questa finestra e apri un nuovo link dopo aver attivato il plugin.",
+    "description": "Un link esterno a ReadAware vuole aprire questo plugin. Lo riceverà solo se scegli “Apri”.",
+    "unavailable": "Il plugin è disattivato o non può più aprire questo link. Chiudi questo avviso, attiva il plugin e riapri il link.",
     "cancel": "Annulla",
     "open": "Apri"
   },
@@ -69,7 +69,7 @@
       "all": "Tutto",
       "yesterday": "Ieri",
       "unknownDate": "Data sconosciuta",
-      "noItems": "Nessuna parola in questo periodo"
+      "noItems": "Niente in questo periodo"
     }
   },
   "menu": {
@@ -180,7 +180,7 @@
       "reminders_read": "Vedere i tuoi promemoria e quando suonano; il libro di un promemoria solo se questo plugin può accedervi",
       "reminders_write": "Creare promemoria e modificare o eliminare solo quelli impostati da questo plugin",
       "reminders_manage": "Modificare qualsiasi tuo promemoria, come puoi fare tu o l’Agente, e gestirne la consegna su questo dispositivo: permessi per le notifiche e promemoria persi",
-      "agent_tools": "Dare all’Agente nuove capacità",
+      "agent_tools": "Permettere all’Agente di usare questo plugin quando glielo chiedi",
       "agent_context": "Dare all’Agente informazioni di contesto per le sue risposte",
       "agent_retrieval": "Aggiungere fonti in cui l’Agente può cercare",
       "agent_memory": "Suggerire cose da ricordare; è ReadAware a decidere cosa conservare",
@@ -232,7 +232,7 @@
       "label": "Accesso ai libri",
       "description": "Scegli con quali libri può lavorare questo plugin. Quando salvi, il plugin si ferma e riparte con il nuovo accesso.",
       "all": "Tutti i libri",
-      "allDescription": "Il plugin può lavorare con ogni libro della tua libreria, nei limiti dei permessi qui sopra.",
+      "allDescription": "Il plugin può lavorare con ogni libro della tua libreria, nei limiti dei suoi permessi.",
       "current": "Libro attuale",
       "currentDescription": "Segue il libro aperto in quel momento nel lettore.",
       "book": "Un libro specifico",
@@ -249,9 +249,9 @@
     },
     "info": {
       "version": "Versione",
-      "author": "Autore"
+      "author": "Autore",
+      "title": "Informazioni sul plugin"
     },
-    "ownSettings": "Impostazioni",
     "ownSettingsOff": "Attiva {{name}} per modificarne le impostazioni.",
     "builtin": "Integrato",
     "installFailedManifest": "Questo file non è un pacchetto plugin valido.",

@@ -168,11 +168,13 @@ export function PluginListViewBody({
     });
     const rows: VirtualRow[] = [];
     sections.forEach((section, sectionIndex) => {
-      rows.push({
-        key: `header:${section.key}`,
-        size: sectionIndex === 0 ? 28 : 48,
-        content: headerRowNode(section.label, sectionIndex === 0),
-      });
+      // Today's tab holds one day, and names it.
+      if (range !== "today")
+        rows.push({
+          key: `header:${section.key}`,
+          size: sectionIndex === 0 ? 28 : 48,
+          content: headerRowNode(section.label, sectionIndex === 0),
+        });
       section.items.forEach((item) => {
         rows.push({
           key: `item:${item.id}`,

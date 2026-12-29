@@ -42,7 +42,8 @@ export function PluginActionGroup({
         <Button
           key={action.id}
           size="sm"
-          variant={action.variant ?? "outline"}
+          // Beside other commands a destructive one is told by its color, not by weight.
+          variant={action.variant === "danger" ? "danger-outline" : (action.variant ?? "outline")}
           disabled={busy || action.disabled}
           onClick={() => void onResult(action.run)}
         >

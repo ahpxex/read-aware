@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "Abrir o link em {{name}}?",
-    "description": "Ao abrir, este link externo será entregue ao plugin selecionado.",
-    "unavailable": "Este recurso do plugin está indisponível ou mudou. Feche este aviso, ative o plugin e abra o link de novo.",
+    "description": "Um link de fora do ReadAware quer abrir este plugin. Ele só recebe o link se você escolher “Abrir”.",
+    "unavailable": "Este plugin está desativado ou não consegue mais abrir este link. Feche este aviso, ative o plugin e abra o link de novo.",
     "cancel": "Cancelar",
     "open": "Abrir"
   },
@@ -69,7 +69,7 @@
       "all": "Tudo",
       "yesterday": "Ontem",
       "unknownDate": "Data desconhecida",
-      "noItems": "Nenhuma palavra neste período"
+      "noItems": "Nada neste período"
     }
   },
   "menu": {
@@ -180,7 +180,7 @@
       "reminders_read": "Ver seus lembretes e quando tocam; o livro de um lembrete só aparece se este plugin tiver acesso a ele",
       "reminders_write": "Criar lembretes e alterar ou excluir só os que este plugin criou",
       "reminders_manage": "Alterar qualquer lembrete seu, como você ou o Agente, e cuidar da entrega neste dispositivo: permissões de notificação e lembretes perdidos",
-      "agent_tools": "Dar ao Agente novas coisas que ele pode fazer",
+      "agent_tools": "Permitir que o Agente use este plugin quando você pedir",
       "agent_context": "Dar ao Agente informações de contexto para as respostas",
       "agent_retrieval": "Adicionar lugares onde o Agente pode fazer consultas",
       "agent_memory": "Sugerir coisas que vale a pena lembrar; o ReadAware decide o que guarda",
@@ -232,7 +232,7 @@
       "label": "Acesso a livros",
       "description": "Escolha com quais livros este plugin pode trabalhar. Ao salvar, o plugin para e reinicia com o novo acesso.",
       "all": "Todos os livros",
-      "allDescription": "O plugin pode trabalhar com todos os livros da sua biblioteca, dentro das permissões acima.",
+      "allDescription": "O plugin pode trabalhar com todos os livros da sua biblioteca, dentro das permissões que tem.",
       "current": "Livro atual",
       "currentDescription": "Acompanha o livro que estiver aberto no leitor.",
       "book": "Um livro específico",
@@ -249,9 +249,9 @@
     },
     "info": {
       "version": "Versão",
-      "author": "Autor"
+      "author": "Autor",
+      "title": "Sobre este plugin"
     },
-    "ownSettings": "Configurações",
     "ownSettingsOff": "Ative {{name}} para alterar as configurações dele.",
     "builtin": "Integrado",
     "installFailedManifest": "Este arquivo não é um pacote de plugin válido.",

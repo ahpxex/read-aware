@@ -1138,7 +1138,7 @@ export type PluginBlock =
       variant?: "body" | "caption" | "eyebrow" | "heading";
       tone?: "default" | "muted" | "subtle";
     }
-  /** A section header: quiet eyebrow caption over an optional line of text. */
+  /** A section title over an optional line of text. */
   | { kind: "heading"; text: string; caption?: string }
   /** A dictionary entry, rendered with the app's own dictionary UX. */
   | { kind: "dictionary"; entry: PluginDictionaryEntry }

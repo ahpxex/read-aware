@@ -26,7 +26,8 @@ test("short values sit in a settings row; free text takes the full width", () =>
   expect(pluginFormFieldLayout({ kind: "number" })).toBe("row");
   expect(pluginFormFieldLayout({ kind: "select" })).toBe("row");
   expect(pluginFormFieldLayout({ kind: "select", dynamicOptions: true })).toBe("stacked");
-  for (const kind of ["text", "textarea", "secret", "time", "choice", "checkbox"] as const) {
+  expect(pluginFormFieldLayout({ kind: "time" })).toBe("row");
+  for (const kind of ["text", "textarea", "secret", "choice", "checkbox"] as const) {
     expect(pluginFormFieldLayout({ kind })).toBe("stacked");
   }
 });

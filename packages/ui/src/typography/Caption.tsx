@@ -7,5 +7,6 @@ type CaptionProps<T extends ElementType = "span"> = {
 
 export function Caption<T extends ElementType = "span">({ as, className, ...props }: CaptionProps<T>) {
   const Tag = (as || "span") as ElementType;
-  return <Tag className={cn("text-pretty font-sans text-caption text-fg-muted", className)} {...props} />;
+  // The style alone: `text-pretty` would also allow wrapping, and undo a caller's `truncate`.
+  return <Tag className={cn("[text-wrap-style:pretty] font-sans text-caption text-fg-muted", className)} {...props} />;
 }

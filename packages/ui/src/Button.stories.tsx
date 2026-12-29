@@ -7,7 +7,7 @@ const meta = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["solid", "outline", "ghost", "link", "danger"],
+      options: ["solid", "outline", "ghost", "link", "danger", "danger-outline"],
     },
     size: { control: "select", options: ["sm", "md", "lg"] },
     disabled: { control: "boolean" },
@@ -57,6 +57,7 @@ export const AllVariants: Story = {
       <Button variant="ghost">Ghost</Button>
       <Button variant="link">Link</Button>
       <Button variant="danger">Danger</Button>
+      <Button variant="danger-outline">Danger outline</Button>
     </div>
   ),
   args: { children: "" },

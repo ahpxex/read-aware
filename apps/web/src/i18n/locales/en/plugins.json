@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "Open link in {{name}}?",
-    "description": "This external link will be handed to the selected plugin after you open it.",
-    "unavailable": "This plugin entry is unavailable or has changed. Close this prompt and open a fresh link after enabling the plugin.",
+    "description": "A link outside ReadAware asks to open this plugin. It gets the link only if you choose Open.",
+    "unavailable": "This plugin is turned off or can’t open this link any more. Close this, turn the plugin on, then open the link again.",
     "cancel": "Cancel",
     "open": "Open"
   },
@@ -68,7 +68,7 @@
       "all": "All",
       "yesterday": "Yesterday",
       "unknownDate": "Unknown date",
-      "noItems": "No words in this period"
+      "noItems": "Nothing in this period"
     }
   },
   "menu": {
@@ -179,7 +179,7 @@
       "reminders_read": "See your reminders and when they ring; a reminder’s book only within this plugin’s book access",
       "reminders_write": "Create reminders and change or delete only the ones this plugin set",
       "reminders_manage": "Change any of your reminders, as you or the Agent, and run their delivery on this device: notification permissions and missed reminders",
-      "agent_tools": "Give the Agent new things it can do",
+      "agent_tools": "Let the Agent use this plugin when you ask it to",
       "agent_context": "Give the Agent background information for its answers",
       "agent_retrieval": "Add places the Agent can look things up",
       "agent_memory": "Suggest things worth remembering; ReadAware decides what it keeps",
@@ -198,7 +198,7 @@
     "updateTo": "Update to v{{version}}",
     "checkAppUpdate": "Check for updates",
     "placement": "Pinned buttons",
-    "placementHint": "Pinned actions show as buttons; everything else stays in the overflow menu and the command palette.",
+    "placementHint": "Pinned actions show as buttons; everything else stays in the More menu and the command palette.",
     "surface": {
       "shelfHeader": "Shelf header",
       "readerHeader": "Reader header",
@@ -231,7 +231,7 @@
       "label": "Book access",
       "description": "Choose which books this plugin can work with. Saving stops the plugin and restarts it with the new access.",
       "all": "All books",
-      "allDescription": "The plugin can work with every book in your library, within the permissions above.",
+      "allDescription": "The plugin can work with every book in your library, within its permissions.",
       "current": "Current book",
       "currentDescription": "Follow whichever book is open in the reader.",
       "book": "One specific book",
@@ -248,9 +248,9 @@
     },
     "info": {
       "version": "Version",
-      "author": "Author"
+      "author": "Author",
+      "title": "About this plugin"
     },
-    "ownSettings": "Settings",
     "ownSettingsOff": "Turn {{name}} on to change its settings.",
     "builtin": "Built-in",
     "installFailedManifest": "This file isn’t a valid plugin package.",

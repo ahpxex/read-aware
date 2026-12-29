@@ -524,7 +524,7 @@ describe("what Settings sends away or hands to a plugin", () => {
 
     await openPluginPage(app, "Dictionary");
     await expect(separate()).not.toBeChecked();
-    await page().getByText("Use a separate model", { exact: true }).click();
+    await separate().click();
     await expect(separate()).toBeChecked();
     // Turned on, it goes on with the model in use until another is chosen.
     await expect(own()).toHaveValue(FAKE_MODEL_ID);

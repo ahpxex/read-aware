@@ -129,7 +129,7 @@ export const HandlerUnavailable: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     const dialog = await page.findByRole("dialog", { name: `Open link in ${PLUGIN_ID}?` });
-    await waitFor(() => expect(within(dialog).getByText(/This plugin entry is unavailable/)).toBeVisible());
+    await waitFor(() => expect(within(dialog).getByText(/This plugin is turned off/)).toBeVisible());
     await expect(within(dialog).getByRole("button", { name: "Open" })).toBeDisabled();
   },
 };

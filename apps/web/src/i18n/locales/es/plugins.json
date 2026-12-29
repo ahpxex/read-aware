@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "¿Abrir el enlace en {{name}}?",
-    "description": "Este enlace externo se entregará al plugin seleccionado cuando lo abra.",
-    "unavailable": "La entrada del plugin no está disponible o ha cambiado. Cierre el aviso, active el plugin y vuelva a abrir el enlace.",
+    "description": "Un enlace externo a ReadAware quiere abrir este plugin. Solo lo recibirá si eliges «Abrir».",
+    "unavailable": "Este plugin está desactivado o ya no puede abrir este enlace. Cierra este aviso, activa el plugin y vuelve a abrir el enlace.",
     "cancel": "Cancelar",
     "open": "Abrir"
   },
@@ -69,7 +69,7 @@
       "all": "Todos",
       "yesterday": "Ayer",
       "unknownDate": "Fecha desconocida",
-      "noItems": "No hay palabras en este período"
+      "noItems": "No hay nada en este período"
     }
   },
   "menu": {
@@ -180,7 +180,7 @@
       "reminders_read": "Ver tus recordatorios y cuándo suenan; el libro de un recordatorio solo dentro del acceso a libros de este plugin",
       "reminders_write": "Crear recordatorios y cambiar o eliminar solo los que creó este plugin",
       "reminders_manage": "Cambiar cualquiera de tus recordatorios en tu nombre o en el del Agente, y encargarse de su entrega en este dispositivo: permisos de notificación y recordatorios perdidos",
-      "agent_tools": "Dar al agente nuevas capacidades",
+      "agent_tools": "Permitir que el agente use este plugin cuando se lo pidas",
       "agent_context": "Dar al agente información de contexto para sus respuestas",
       "agent_retrieval": "Añadir lugares donde el agente puede consultar información",
       "agent_memory": "Sugerir cosas que recordar; ReadAware decide qué guarda",
@@ -199,7 +199,7 @@
     "updateTo": "Actualizar a v{{version}}",
     "checkAppUpdate": "Buscar actualizaciones",
     "placement": "Botones fijados",
-    "placementHint": "Las acciones fijadas aparecen como botones; el resto queda en el menú de desbordamiento y la paleta de comandos.",
+    "placementHint": "Las acciones fijadas aparecen como botones; el resto queda en el menú «Más» y la paleta de comandos.",
     "surface": {
       "shelfHeader": "Barra de la estantería",
       "readerHeader": "Barra del lector",
@@ -232,7 +232,7 @@
       "label": "Acceso a libros",
       "description": "Elige con qué libros puede trabajar este plugin. Al guardar, el plugin se detiene y se reinicia con el nuevo acceso.",
       "all": "Todos los libros",
-      "allDescription": "El complemento puede trabajar con todos los libros de tu biblioteca, dentro de los permisos de arriba.",
+      "allDescription": "El complemento puede trabajar con todos los libros de tu biblioteca, dentro de sus permisos.",
       "current": "Libro actual",
       "currentDescription": "Sigue el libro abierto en el lector.",
       "book": "Un libro concreto",
@@ -249,9 +249,9 @@
     },
     "info": {
       "version": "Versión",
-      "author": "Autor"
+      "author": "Autor",
+      "title": "Acerca de este plugin"
     },
-    "ownSettings": "Ajustes",
     "ownSettingsOff": "Activa {{name}} para cambiar sus ajustes.",
     "builtin": "Integrado",
     "installFailedManifest": "Este archivo no es un paquete de plugin válido.",

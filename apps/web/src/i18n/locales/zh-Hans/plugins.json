@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "在 {{name}} 中打开链接？",
-    "description": "点击打开后，宿主才会把这条外部链接交给对应插件。",
-    "unavailable": "插件入口不可用或已变更。请关闭提示，启用插件后重新打开链接。",
+    "description": "ReadAware 之外的一条链接想打开这个插件。点「打开」后，插件才会收到它。",
+    "unavailable": "这个插件没有启用，或者已经打不开这条链接。请先关闭这个提示，启用插件，再重新打开链接。",
     "cancel": "取消",
     "open": "打开"
   },
@@ -67,7 +67,7 @@
       "all": "全部",
       "yesterday": "昨天",
       "unknownDate": "日期未知",
-      "noItems": "这个时间段还没有单词"
+      "noItems": "这段时间没有内容"
     }
   },
   "menu": {
@@ -76,7 +76,7 @@
   "settings": {
     "models": {
       "title": "AI 模型",
-      "description": "{{name}} 默认使用应用的模型，也可以另选。这里的选择只对 {{provider}} 生效。",
+      "description": "「{{name}}」默认使用应用的模型，也可以另选。这里的选择只对「{{provider}}」生效。",
       "separate": "使用单独的模型",
       "model": "模型",
       "followsFast": "使用应用的 Fast 模型：{{model}}",
@@ -178,7 +178,7 @@
       "reminders_read": "查看你的提醒及响铃时间；提醒关联的书仅在本插件的书籍权限范围内可见",
       "reminders_write": "创建提醒，并且只能修改或删除本插件自己设置的提醒",
       "reminders_manage": "以你或伴读的名义修改任意提醒，并负责它们在本设备上的送达：通知权限和错过的提醒",
-      "agent_tools": "让伴读多会一些本领",
+      "agent_tools": "让伴读能用这个插件帮你做事",
       "agent_context": "给伴读提供回答时参考的资料",
       "agent_retrieval": "添加伴读可以查找资料的地方",
       "agent_memory": "建议值得记住的内容，由 ReadAware 决定是否保留",
@@ -197,7 +197,7 @@
     "updateTo": "更新到 v{{version}}",
     "checkAppUpdate": "检查更新",
     "placement": "钉选按钮",
-    "placementHint": "钉选的动作以按钮显示，其余收在溢出菜单和命令面板中。",
+    "placementHint": "钉选的动作以按钮显示，其余收在「更多」菜单和命令面板中。",
     "surface": {
       "shelfHeader": "书架顶栏",
       "readerHeader": "阅读器顶栏",
@@ -218,7 +218,7 @@
     "searchPlaceholder": "搜索插件…",
     "noMatches": "没有匹配的插件。",
     "installConfirm": {
-      "title": "安装 {{name}}?",
+      "title": "安装 {{name}}？",
       "updateTitle": "更新 {{name}}？",
       "updateConfirm": "更新",
       "updating": "正在更新…",
@@ -230,7 +230,7 @@
       "label": "书籍访问范围",
       "description": "选择此插件可以访问哪些书。保存后插件会停止，并以新的访问范围重新启动。",
       "all": "全部书籍",
-      "allDescription": "在上面的权限范围内，插件可以使用书库里的每一本书。",
+      "allDescription": "在它的权限范围内，插件可以使用书库里的每一本书。",
       "current": "当前书籍",
       "currentDescription": "跟随阅读器中当前打开的书籍。",
       "book": "指定一本书",
@@ -247,9 +247,9 @@
     },
     "info": {
       "version": "版本",
-      "author": "作者"
+      "author": "作者",
+      "title": "关于这个插件"
     },
-    "ownSettings": "设置",
     "ownSettingsOff": "启用 {{name}} 后才能修改它的设置。",
     "builtin": "内置",
     "installFailedManifest": "这个文件不是有效的插件包。",

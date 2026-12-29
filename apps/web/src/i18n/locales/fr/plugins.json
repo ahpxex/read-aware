@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "Ouvrir le lien dans {{name}} ?",
-    "description": "Ce lien externe sera transmis au plugin sélectionné lorsque vous l’ouvrirez.",
-    "unavailable": "Cette entrée du plugin est indisponible ou a changé. Fermez cette invite, activez le plugin et ouvrez à nouveau le lien.",
+    "description": "Un lien extérieur à ReadAware demande à ouvrir ce plugin. Il ne lui sera transmis que si vous choisissez « Ouvrir ».",
+    "unavailable": "Ce plugin est désactivé ou ne peut plus ouvrir ce lien. Fermez cette fenêtre, activez le plugin, puis rouvrez le lien.",
     "cancel": "Annuler",
     "open": "Ouvrir"
   },
@@ -69,7 +69,7 @@
       "all": "Tout",
       "yesterday": "Hier",
       "unknownDate": "Date inconnue",
-      "noItems": "Aucun mot pour cette période"
+      "noItems": "Rien pour cette période"
     }
   },
   "menu": {
@@ -180,7 +180,7 @@
       "reminders_read": "Voir vos rappels et quand ils sonnent ; le livre d’un rappel seulement dans l’accès aux livres de ce plugin",
       "reminders_write": "Créer des rappels, et modifier ou supprimer uniquement ceux que ce plugin a créés",
       "reminders_manage": "Modifier n’importe lequel de vos rappels en votre nom ou celui de l’Agent, et assurer leur envoi sur cet appareil : autorisation des notifications et rappels manqués",
-      "agent_tools": "Donner de nouvelles capacités à l’agent",
+      "agent_tools": "Permettre à l’agent d’utiliser ce plugin quand vous le lui demandez",
       "agent_context": "Fournir à l’agent des informations de contexte pour ses réponses",
       "agent_retrieval": "Ajouter des endroits où l’agent peut chercher des informations",
       "agent_memory": "Suggérer des choses à retenir ; ReadAware décide de ce qu’il garde",
@@ -199,7 +199,7 @@
     "updateTo": "Mettre à jour vers v{{version}}",
     "checkAppUpdate": "Rechercher des mises à jour",
     "placement": "Boutons épinglés",
-    "placementHint": "Les actions épinglées apparaissent comme boutons ; le reste va dans le menu de dépassement et la palette de commandes.",
+    "placementHint": "Les actions épinglées apparaissent comme boutons ; le reste va dans le menu « Plus » et la palette de commandes.",
     "surface": {
       "shelfHeader": "Barre de la bibliothèque",
       "readerHeader": "Barre du lecteur",
@@ -232,7 +232,7 @@
       "label": "Accès aux livres",
       "description": "Choisissez les livres avec lesquels ce plugin peut travailler. L’enregistrement arrête le plugin puis le redémarre avec le nouvel accès.",
       "all": "Tous les livres",
-      "allDescription": "L’extension peut utiliser tous les livres de votre bibliothèque, dans la limite des autorisations ci-dessus.",
+      "allDescription": "L’extension peut utiliser tous les livres de votre bibliothèque, dans la limite de ses autorisations.",
       "current": "Livre actuel",
       "currentDescription": "Suit le livre ouvert dans le lecteur.",
       "book": "Un livre précis",
@@ -249,9 +249,9 @@
     },
     "info": {
       "version": "Version",
-      "author": "Auteur"
+      "author": "Auteur",
+      "title": "À propos de ce plugin"
     },
-    "ownSettings": "Réglages",
     "ownSettingsOff": "Activez {{name}} pour modifier ses réglages.",
     "builtin": "Intégré",
     "installFailedManifest": "Ce fichier n’est pas un paquet de plugin valide.",

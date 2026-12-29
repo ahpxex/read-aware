@@ -54,14 +54,14 @@ export const PLUGIN_POPOVER_WIDTH: Record<PluginViewSize, string> = {
 
 /**
  * Where a form field sits, matching the app's own settings: a field holding
- * one short value (a switch, a number, a pick from a fixed list) is a settings
+ * one short value (a switch, a number, a time, a pick from a fixed list) is a settings
  * row with its control trailing; free text, credentials and catalogs that may
  * fall back to typing take the full width under their label.
  */
 export function pluginFormFieldLayout(
   field: Pick<PluginFormField, "kind"> & { dynamicOptions?: boolean },
 ): "row" | "stacked" {
-  if (field.kind === "toggle" || field.kind === "number") return "row";
+  if (field.kind === "toggle" || field.kind === "number" || field.kind === "time") return "row";
   if (field.kind === "select" && !field.dynamicOptions) return "row";
   return "stacked";
 }

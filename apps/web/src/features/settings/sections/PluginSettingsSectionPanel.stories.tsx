@@ -136,7 +136,7 @@ export const BookAccessOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: "Current book" })).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByRole("button", { name: "Save access" })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save access" })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "All books" }));
     await expect(canvas.getByRole("button", { name: "Save access" })).toBeEnabled();
   },

@@ -3,7 +3,6 @@ import { CaretLeft } from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, type ReactNode } from "react";
 import {
   InlineError,
-  Body,
   Button,
   Dialog,
   Divider,
@@ -26,6 +25,7 @@ import { PluginFormDraftContext, PluginFormLockContext } from "../hooks/usePlugi
 import type { PluginQueryRunner, PluginResultRunner } from "./plugin-view-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
 import { PluginActionGroup } from "./PluginActionGroup";
+import { PluginControlGroup } from "./PluginControlGroup";
 import { PluginDetailViewBody } from "./PluginDetailViewBody";
 import { PluginFormViewBody } from "./PluginFormViewBody";
 import { PluginListViewBody } from "./PluginListViewBody";
@@ -56,9 +56,10 @@ type PluginViewRendererProps = {
   containerTitle?: string;
   /**
    * The container's own heading (a dialog's plugin name, a page's title),
-   * shown above the view, loading and failure alike. A list, table or tree
-   * with no title of its own puts its toolbar on this line, beside the name
-   * it acts under, rather than on a row of its own.
+   * shown above the root view, loading and failure alike. A view with no title
+   * of its own puts its commands on this line, beside the name it acts under,
+   * rather than on a row of its own. A pushed view takes the line over: the way
+   * back, its title and its commands, so one name stands at the top at a time.
    */
   heading?: ReactNode;
   /** Stable identity of the hosting view; lets a timeline persist its tab. */
@@ -131,19 +132,38 @@ export function PluginViewRenderer({
   // Lifted out of the view's body: the toolbar shares a line with the
   // heading (or the view's title and back control) instead of taking a row of
   // its own, and stays in place while a contained view scrolls.
-  const toolbarActions = current ? headingToolbarActions(current) : [];
+  const pushed = stack.length > 1;
+  const viewRow = pushed || Boolean(title);
+  const rootHeading = pushed ? undefined : heading;
+  // A detail's commands share the line too, except in a dialog, whose footer
+  // holds them, and where there is no line to share.
+  const detail = current?.kind === "detail" && !dialogFooter && (viewRow || rootHeading) ? current : null;
+  const toolbarActions = current ? (detail?.actions ?? headingToolbarActions(current)) : [];
+  const toolbarControls = detail?.controls ?? [];
   const toolbar =
-    toolbarActions.length > 0 ? (
-      <PluginActionGroup actions={toolbarActions} busy={busy} align="end" display="toolbar" onResult={handleResult} />
+    toolbarActions.length > 0 || toolbarControls.length > 0 ? (
+      <Stack direction="horizontal" gap="sm" align="center" justify="end" wrap>
+        {toolbarControls.length > 0 && (
+          <PluginControlGroup controls={toolbarControls} busy={busy} onResult={handleResult} />
+        )}
+        {toolbarActions.length > 0 && (
+          <PluginActionGroup
+            actions={toolbarActions}
+            busy={busy}
+            align="end"
+            display="toolbar"
+            onResult={handleResult}
+          />
+        )}
+      </Stack>
     ) : null;
-  const viewRow = stack.length > 1 || Boolean(title);
   // Heading and title keep their own width (`flex-auto`, not a zero basis),
   // so on a narrow window the toolbar wraps beneath them instead of squeezing
   // the name to nothing.
   const headingLine = (trailing: ReactNode) =>
-    heading ? (
+    rootHeading ? (
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 pb-2">
-        <div className="min-w-0 flex-auto">{heading}</div>
+        <div className="min-w-0 flex-auto">{rootHeading}</div>
         {trailing && <div className="ml-auto shrink-0">{trailing}</div>}
       </div>
     ) : null;
@@ -198,7 +218,8 @@ export function PluginViewRenderer({
             stackDepth={stack.length}
             busy={busy}
             onResult={handleResult}
-            showActions={!dialogFooter}
+            showControls={!detail}
+            showActions={!dialogFooter && !detail}
             metadataPresentation={dialogFooter ? "header" : "footer"}
             scrollBody={dialogFooter}
           />
@@ -227,20 +248,31 @@ export function PluginViewRenderer({
             {liveFailure.body}
           </InlineError>
         )}
-        {(viewRow || (toolbar && !heading)) && (
-          <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
+        {(viewRow || (toolbar && !rootHeading)) && (
+          <div className={cn("flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2", pushed && "pb-2")}>
             {viewRow && (
               <Stack direction="horizontal" gap="xs" align="center" className="min-w-0 flex-auto">
-                {stack.length > 1 && (
+                {pushed && (
                   <IconButton
                     label={t("viewer.back")}
                     size="sm"
                     onClick={session.back}
-                    className="text-fg-muted hover:text-fg"
+                    // The arrow itself, not the button around it, starts where the text does.
+                    className="-ml-1.5 text-fg-muted hover:text-fg"
                     icon={<CaretLeft size={16} weight="regular" aria-hidden="true" />}
                   />
                 )}
-                {title && <Body className="truncate text-sm font-semibold text-fg">{title}</Body>}
+                {title && (
+                  <h2
+                    className={cn(
+                      "min-w-0 text-balance font-semibold text-fg [overflow-wrap:anywhere]",
+                      // In the container's place it is the container's size.
+                      pushed && heading ? "text-lg tracking-tight" : "text-base",
+                    )}
+                  >
+                    {title}
+                  </h2>
+                )}
               </Stack>
             )}
             {toolbar && <div className="ml-auto shrink-0">{toolbar}</div>}

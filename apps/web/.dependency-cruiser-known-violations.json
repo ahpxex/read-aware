@@ -4092,23 +4092,6 @@
   {
     "type": "dependency",
     "from": "src/features/settings/sections/PluginsPanel.tsx",
-    "to": "src/features/plugins/lib/plugin-types.ts",
-    "unresolvedTo": "@/features/plugins/lib/plugin-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/PluginsPanel.tsx",
     "to": "src/features/plugins/lib/search.ts",
     "unresolvedTo": "@/features/plugins/lib/search",
     "dependencyTypes": [

@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "Link in {{name}} öffnen?",
-    "description": "Erst nach dem Öffnen wird dieser externe Link an das ausgewählte Plugin übergeben.",
-    "unavailable": "Der Plugin-Eintrag ist nicht verfügbar oder wurde geändert. Schließen Sie den Dialog, aktivieren Sie das Plugin und öffnen Sie den Link erneut.",
+    "description": "Ein Link von außerhalb von ReadAware möchte dieses Plugin öffnen. Es erhält den Link erst, wenn du „Öffnen“ wählst.",
+    "unavailable": "Dieses Plugin ist ausgeschaltet oder kann diesen Link nicht mehr öffnen. Schließe diesen Hinweis, schalte das Plugin ein und öffne den Link erneut.",
     "cancel": "Abbrechen",
     "open": "Öffnen"
   },
@@ -40,9 +40,9 @@
     "close": "Schließen",
     "more": "Weitere Aktionen",
     "submit": "Absenden",
-    "editorTooLong_one": "Verwenden Sie höchstens {{count}} Zeichen.",
-    "editorTooLong_other": "Verwenden Sie höchstens {{count}} Zeichen.",
-    "editorStale": "Der Text wurde an anderer Stelle geändert. Laden Sie ihn vor dem Speichern neu.",
+    "editorTooLong_one": "Verwende höchstens {{count}} Zeichen.",
+    "editorTooLong_other": "Verwende höchstens {{count}} Zeichen.",
+    "editorStale": "Der Text wurde an anderer Stelle geändert. Lade ihn vor dem Speichern neu.",
     "editorReload": "Neu laden",
     "selectPlaceholder": "Auswählen…",
     "enterManually": "Manuell eingeben…",
@@ -68,7 +68,7 @@
       "all": "Alle",
       "yesterday": "Gestern",
       "unknownDate": "Unbekanntes Datum",
-      "noItems": "Keine Wörter in diesem Zeitraum"
+      "noItems": "Nichts in diesem Zeitraum"
     }
   },
   "menu": {
@@ -179,7 +179,7 @@
       "reminders_read": "Deine Erinnerungen und ihre Klingelzeiten sehen; das Buch einer Erinnerung nur im Buchzugriff dieses Plugins",
       "reminders_write": "Erinnerungen erstellen und nur die selbst gestellten ändern oder löschen",
       "reminders_manage": "Jede deiner Erinnerungen in deinem oder im Namen des Agenten ändern und ihre Zustellung auf diesem Gerät übernehmen: Mitteilungsberechtigungen und verpasste Erinnerungen",
-      "agent_tools": "Dem Agent neue Fähigkeiten geben",
+      "agent_tools": "Der Agent kann dieses Plugin nutzen, wenn du ihn darum bittest",
       "agent_context": "Dem Agent Hintergrundwissen für seine Antworten geben",
       "agent_retrieval": "Orte hinzufügen, an denen der Agent nachschlagen kann",
       "agent_memory": "Vorschlagen, was sich zu merken lohnt; ReadAware entscheidet, was es behält",
@@ -198,7 +198,7 @@
     "updateTo": "Auf v{{version}} aktualisieren",
     "checkAppUpdate": "Nach Updates suchen",
     "placement": "Angeheftete Schaltflächen",
-    "placementHint": "Angeheftete Aktionen erscheinen als Schaltflächen; alles andere bleibt im Überlaufmenü und in der Befehlspalette.",
+    "placementHint": "Angeheftete Aktionen erscheinen als Schaltflächen; alles andere bleibt im Menü „Mehr“ und in der Befehlspalette.",
     "surface": {
       "shelfHeader": "Kopfleiste des Regals",
       "readerHeader": "Kopfleiste des Readers",
@@ -229,9 +229,9 @@
     },
     "bookAccess": {
       "label": "Buchzugriff",
-      "description": "Wählen Sie, mit welchen Büchern dieses Plugin arbeiten darf. Beim Speichern wird das Plugin gestoppt und mit dem neuen Zugriff neu gestartet.",
+      "description": "Wähle, mit welchen Büchern dieses Plugin arbeiten darf. Beim Speichern wird das Plugin gestoppt und mit dem neuen Zugriff neu gestartet.",
       "all": "Alle Bücher",
-      "allDescription": "Das Plugin kann im Rahmen der obigen Berechtigungen mit jedem Buch deiner Bibliothek arbeiten.",
+      "allDescription": "Das Plugin kann im Rahmen seiner Berechtigungen mit jedem Buch deiner Bibliothek arbeiten.",
       "current": "Aktuelles Buch",
       "currentDescription": "Folgt dem Buch, das im Reader geöffnet ist.",
       "book": "Ein bestimmtes Buch",
@@ -239,7 +239,7 @@
       "bookLabel": "Buch",
       "bookPlaceholder": "Buch auswählen…",
       "noBooks": "Keine Bücher zur Auswahl verfügbar.",
-      "invalidBook": "Wählen Sie ein verfügbares Buch, bevor Sie fortfahren.",
+      "invalidBook": "Wähle ein verfügbares Buch, bevor du fortfährst.",
       "restrictedNotice": "Das begrenzt nur, welche Bücher das Plugin verwenden kann, und gibt ihm keine neuen Berechtigungen. Einige Funktionen, die Erinnerungen oder Unterhaltungen brauchen, funktionieren dann möglicherweise nicht mehr.",
       "legacy": "Dieses Plugin wurde installiert, bevor man Bücher auswählen konnte, und kann daher alle verwenden.",
       "save": "Zugriff speichern",
@@ -248,10 +248,10 @@
     },
     "info": {
       "version": "Version",
-      "author": "Autor"
+      "author": "Autor",
+      "title": "Über dieses Plugin"
     },
-    "ownSettings": "Einstellungen",
-    "ownSettingsOff": "Aktivieren Sie {{name}}, um seine Einstellungen zu ändern.",
+    "ownSettingsOff": "Aktiviere {{name}}, um seine Einstellungen zu ändern.",
     "builtin": "Integriert",
     "installFailedManifest": "Diese Datei ist kein gültiges Plugin-Paket.",
     "uninstallFailed": "Deinstallation fehlgeschlagen. Details stehen im App-Protokoll.",

@@ -1,6 +1,4 @@
 import { type ReactNode } from "react";
-import { Body } from "./typography/Body";
-import { Eyebrow } from "./typography/Eyebrow";
 import { Stack } from "./Stack";
 
 type SectionProps = {
@@ -11,14 +9,17 @@ type SectionProps = {
   className?: string;
 };
 
-/** A quiet content section whose hierarchy and spacing stay host-owned. */
+/**
+ * A titled part of a page: its title is the one a group of settings has, larger
+ * and darker than the labels and rows under it.
+ */
 export function Section({ title, description, actions, children, className }: SectionProps) {
   const hasHeader = Boolean(title || description || actions);
 
   return (
     <section className={className}>
       {hasHeader && (
-        // A lone eyebrow sits level with the actions' center; a description
+        // A lone title sits level with the actions' center; a description
         // makes the header two lines, and the actions then top-align with it.
         <Stack
           direction="horizontal"
@@ -28,12 +29,8 @@ export function Section({ title, description, actions, children, className }: Se
           className="mb-3"
         >
           <Stack gap="xs" className="min-w-0">
-            {title && <Eyebrow>{title}</Eyebrow>}
-            {description && (
-              <Body size="sm" className="text-fg-muted">
-                {description}
-              </Body>
-            )}
+            {title && <h3 className="text-balance font-sans text-base font-semibold text-fg">{title}</h3>}
+            {description && <p className="font-sans text-label text-fg-muted">{description}</p>}
           </Stack>
           {actions && <div className="shrink-0">{actions}</div>}
         </Stack>

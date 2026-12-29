@@ -5,7 +5,7 @@
  * affordance, and renders its view vocabulary in a centered column. If the
  * plugin vanishes (disabled/uninstalled) the page exits to the shelf.
  */
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useAtomValue } from "jotai";
 import { Caption, Heading, Stack } from "@read-aware/ui";
 import { showPluginFailureToast } from "../lib/plugin-toast";
@@ -28,7 +28,6 @@ export function PluginPageHost({ navKey, onExit }: PluginPageHostProps) {
   const actions = useAtomValue(headerActionsAtom);
   const action =
     actions.find((entry) => entry.key === key && entry.surface === "shelf" && actionVisible(entry)) ?? null;
-  const [viewDepth, setViewDepth] = useState(0);
   const { view, refresh: refreshView } = usePluginViewSource(
     action?.view,
     action !== null,
@@ -58,18 +57,14 @@ export function PluginPageHost({ navKey, onExit }: PluginPageHostProps) {
     >
       <PluginViewRenderer
         view={view}
-        // A pushed view takes over the page with its own title and back control.
         heading={
-          viewDepth <= 1 ? (
-            <Stack gap="xs">
-              <Heading as="h1">{title}</Heading>
-              {pluginName !== title && <Caption className="text-fg-subtle">{pluginName}</Caption>}
-            </Stack>
-          ) : undefined
+          <Stack gap="xs">
+            <Heading as="h1">{title}</Heading>
+            {pluginName !== title && <Caption className="text-fg-subtle">{pluginName}</Caption>}
+          </Stack>
         }
         containerTitle={title}
         onClose={onExit}
-        onDepthChange={setViewDepth}
         onRequestRefresh={refreshView}
         viewStateKey={action.key}
         scroll="flow"

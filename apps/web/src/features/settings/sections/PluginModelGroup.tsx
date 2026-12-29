@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useSetAtom } from "jotai";
 import type { PluginModelChoiceDeclaration } from "@read-aware/plugin-types";
-import { Button, Caption, Stack, Toggle } from "@read-aware/ui";
+import { Button, Caption, SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { settingsSectionRequestAtom } from "@/state/ui";
 import { isCatalogProvider, PROVIDER_LABELS, type AIProvider } from "@/features/ai";
@@ -91,22 +91,28 @@ function ModelChoiceRow({
   return (
     <Stack gap="sm">
       {heading && <h3 className="font-sans text-label font-medium text-fg">{heading}</h3>}
-      <Toggle
-        label={t("settings.models.separate")}
-        checked={pick !== undefined}
-        // Turning it on pins the model in use now, so nothing changes until a pick.
-        onChange={(checked) => choices.choose(choice.id, checked ? roleModel || null : null)}
-        disabled={!roleModel && pick === undefined}
+      <SettingsRow
+        title={t("settings.models.separate")}
+        description={
+          pick !== undefined
+            ? undefined
+            : roleModel
+              ? t(choice.role === "fast" ? "settings.models.followsFast" : "settings.models.followsSmart", {
+                  model: modelName(roleModel),
+                })
+              : t("settings.models.noAppModel")
+        }
+        control={
+          <Toggle
+            aria-label={t("settings.models.separate")}
+            checked={pick !== undefined}
+            // Turning it on pins the model in use now, so nothing changes until a pick.
+            onChange={(checked) => choices.choose(choice.id, checked ? roleModel || null : null)}
+            disabled={!roleModel && pick === undefined}
+          />
+        }
       />
-      {pick === undefined ? (
-        <Caption className="block text-fg-muted">
-          {roleModel
-            ? t(choice.role === "fast" ? "settings.models.followsFast" : "settings.models.followsSmart", {
-                model: modelName(roleModel),
-              })
-            : t("settings.models.noAppModel")}
-        </Caption>
-      ) : (
+      {pick !== undefined && (
         <ModelField
           provider={provider}
           catalog={catalog}

@@ -53,7 +53,7 @@ test("a root title that repeats the container title is not rendered twice, pushe
       content: [{ kind: "text", text: "Root body" }],
       actions: [{ id: "details", label: "Details", run: () => ({ view: detail }) }],
     };
-    const headings = () => [...dom.window.document.querySelectorAll("p.font-semibold")].map((node) => node.textContent);
+    const headings = () => [...dom.window.document.querySelectorAll("h2")].map((node) => node.textContent);
     await act(async () => {
       root.render(
         <StrictMode>
@@ -117,9 +117,10 @@ test("a list's toolbar shares the heading's line, once, and moves to a pushed vi
     });
     expect(buttons("Purge")).toHaveLength(1);
     expect(headingLine.contains(buttons("Purge")[0])).toBe(false);
-    const titleRow = [...dom.window.document.querySelectorAll("p.font-semibold")].find(
-      (node) => node.textContent === "Archive",
-    )!.parentElement!.parentElement!;
+    // The pushed view's own row stands in for the page's heading, with the way back in it.
+    const titleRow = [...dom.window.document.querySelectorAll("h2")]
+      .find((node) => node.textContent === "Archive")!
+      .closest("div:has(button)")!.parentElement!;
     expect(titleRow.contains(buttons("Purge")[0])).toBe(true);
   });
 });

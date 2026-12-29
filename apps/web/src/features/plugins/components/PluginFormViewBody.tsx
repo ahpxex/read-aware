@@ -336,6 +336,25 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
         ),
       };
     }
+    if (field.kind === "time") {
+      return {
+        description: rowDescription(field.helperText && contributionText(field.helperText), error),
+        control: (
+          <TimeField
+            label={label}
+            hideLabel
+            minuteStep={field.minuteStep}
+            hoursLabel={t("viewer.hours")}
+            minutesLabel={t("viewer.minutes")}
+            value={String(values[field.id] ?? "")}
+            onChange={(value) => {
+              updateValue(field.id, value);
+              if (reactive) flush();
+            }}
+          />
+        ),
+      };
+    }
     if (field.kind === "select") {
       return {
         description: rowDescription(field.helperText && contributionText(field.helperText), error),
@@ -386,23 +405,6 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           value={String(values[field.id] ?? "")}
           onChange={(event) => updateValue(field.id, event.target.value)}
           onBlur={reactive ? flush : undefined}
-        />
-      );
-    }
-    if (field.kind === "time") {
-      return (
-        <TimeField
-          label={contributionText(field.label)}
-          helperText={field.helperText && contributionText(field.helperText)}
-          error={errors[field.id]}
-          minuteStep={field.minuteStep}
-          hoursLabel={t("viewer.hours")}
-          minutesLabel={t("viewer.minutes")}
-          value={String(values[field.id] ?? "")}
-          onChange={(value) => {
-            updateValue(field.id, value);
-            if (reactive) flush();
-          }}
         />
       );
     }

@@ -1,11 +1,12 @@
 /**
- * The facts about one installed plugin at the top of its page: version and
+ * The facts about one installed plugin, after everything that can be set: version and
  * origin, author, what it may do (each permission as the sentence shown at install)
  * and what it runs on a schedule.
  */
 import { Caption, DefinitionList } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { contributionText, type InstalledPlugin, permissionLabelKey, scheduleLabelText } from "@/features/plugins";
+import { SettingsGroup } from "../components/SettingsGroup";
 
 export function PluginInfoGroup({ plugin }: { plugin: InstalledPlugin }) {
   const { t } = useTranslation("plugins");
@@ -38,17 +39,17 @@ export function PluginInfoGroup({ plugin }: { plugin: InstalledPlugin }) {
     },
   ];
   return (
-    <div className="flex flex-col gap-3">
+    <SettingsGroup title={t("settings.info.title")}>
       <DefinitionList variant="inline" items={items} />
       {/* Each line already says it is a schedule ("Scheduled: …"). */}
       {schedules.map((schedule) => (
-        <Caption key={schedule.id} className="block text-fg-muted">
+        <Caption key={schedule.id} className="mt-3 block text-fg-muted">
           {t(schedule.mode === "deferred" ? "settings.deferredScheduleLine" : "settings.scheduleLine", {
             label: contributionText(scheduleLabelText(manifest, schedule)),
             minutes: schedule.everyMinutes,
           })}
         </Caption>
       ))}
-    </div>
+    </SettingsGroup>
   );
 }

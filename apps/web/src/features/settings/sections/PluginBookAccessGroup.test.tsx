@@ -65,7 +65,8 @@ const button = (text: string) =>
   [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")].find(
     (candidate) => candidate.textContent === text,
   )!;
-const saveButton = () => dom.window.document.querySelector<HTMLButtonElement>("button[aria-busy]")!;
+/** There only while something waits to be saved. */
+const saveButton = () => dom.window.document.querySelector<HTMLButtonElement>("button[aria-busy]");
 const pressed = () =>
   [...dom.window.document.querySelectorAll<HTMLButtonElement>("button[aria-pressed='true']")].map(
     (candidate) => candidate.textContent,
@@ -86,29 +87,28 @@ test("saves only a changed grant, and stays busy while the host restarts the plu
     );
 
   await act(async () => render(installed({ mode: "all" })));
-  expect(saveButton().disabled).toBe(true);
+  expect(saveButton()).toBeNull();
 
   await act(async () => button("Current book").click());
-  expect(saveButton().disabled).toBe(false);
+  expect(saveButton()!.disabled).toBe(false);
 
-  await act(async () => saveButton().click());
+  await act(async () => saveButton()!.click());
   expect(updates).toEqual([["example", { mode: "current" }]]);
-  expect(saveButton().disabled).toBe(true);
-  expect(saveButton().textContent).toBe("Saving…");
+  expect(saveButton()!.disabled).toBe(true);
+  expect(saveButton()!.textContent).toBe("Saving…");
 
   // updatePluginBookAccess publishes the new grant before its restart has
   // settled. That prop change must not clear the in-flight busy state.
   await act(async () => render(installed({ mode: "current" })));
-  expect(saveButton().disabled).toBe(true);
-  expect(saveButton().textContent).toBe("Saving…");
+  expect(saveButton()!.disabled).toBe(true);
+  expect(saveButton()!.textContent).toBe("Saving…");
 
   await act(async () => {
     pending.resolve();
     await pending.promise;
   });
-  expect(saveButton().textContent).toBe("Save access");
   // Nothing is pending once the enforced grant matches the draft.
-  expect(saveButton().disabled).toBe(true);
+  expect(saveButton()).toBeNull();
   expect(pressed()).toEqual(["Current book"]);
 });
 
@@ -120,11 +120,11 @@ test("keeps the draft and reports a failed save", async () => {
     root.render(<PluginBookAccessGroup plugin={installed({ mode: "all" })} books={books} update={update} />),
   );
   await act(async () => button("One specific book").click());
-  await act(async () => saveButton().click());
+  await act(async () => saveButton()!.click());
 
   expect(dom.window.document.body.textContent).toContain("Couldn’t change which books this plugin can use");
   expect(pressed()).toEqual(["One specific book"]);
-  expect(saveButton().disabled).toBe(false);
+  expect(saveButton()!.disabled).toBe(false);
 });
 
 test("follows a grant changed elsewhere unless the user is editing", async () => {
@@ -135,13 +135,13 @@ test("follows a grant changed elsewhere unless the user is editing", async () =>
   await act(async () => render(installed({ mode: "all" })));
   await act(async () => render(installed({ mode: "current" })));
   expect(pressed()).toEqual(["Current book"]);
-  expect(saveButton().disabled).toBe(true);
+  expect(saveButton()).toBeNull();
 
   // An unsaved choice survives a change published by another surface.
   await act(async () => button("One specific book").click());
   await act(async () => render(installed({ mode: "all" })));
   expect(pressed()).toEqual(["One specific book"]);
-  expect(saveButton().disabled).toBe(false);
+  expect(saveButton()!.disabled).toBe(false);
 });
 
 test("discloses a legacy grant", async () => {

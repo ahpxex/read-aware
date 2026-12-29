@@ -1,15 +1,16 @@
 /**
  * One installed plugin's page, nested under Plugins and opened from its row
  * there; its pin lists it in the Settings menu as well. Top to bottom: why it is not running (with the fix, when there is
- * one), what it is and may do, its own settings while it is enabled — its
- * registered custom page or the declarative form from its manifest — the AI
- * models it lets the user choose, any registered sync transport, the host's
- * book access for it when that applies, and uninstalling it.
+ * one), its own settings while it is enabled — its registered custom page or the
+ * declarative form from its manifest — the AI models it lets the user choose, any
+ * registered sync transport, the host's book access for it when that applies,
+ * then what it is and may do, and uninstalling it. Its settings carry no heading:
+ * the page is theirs. A view its own page pushed has the page to itself.
  */
-import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { PushPin } from "@phosphor-icons/react";
-import { Caption, IconButton, InlineError, Tooltip } from "@read-aware/ui";
+import { Body, IconButton, InlineError, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { usePluginSettingsPage } from "../hooks/usePluginSettingsPage";
@@ -30,7 +31,6 @@ import {
   pluginDisplayName,
   useOutdatedPluginUpdates,
 } from "@/features/plugins";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
 import { PluginInfoGroup } from "./PluginInfoGroup";
@@ -52,6 +52,8 @@ export function PluginSettingsSectionPanel({
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
   const updateOffer = useOutdatedPluginUpdates([plugin], books, { enabled: isTauri() });
   const custom = usePluginSettingsPage(manifest.id);
+  const [viewDepth, setViewDepth] = useState(1);
+  const inPushedView = Boolean(custom.page) && !custom.failed && viewDepth > 1;
   const pin = usePluginSettingsPin(manifest.id);
   const { t } = useTranslation("plugins");
   // Rebuild the settings view when the plugin's storage changes — an agent
@@ -131,9 +133,8 @@ export function PluginSettingsSectionPanel({
           onCheckAppUpdate={() => setSectionRequest("about")}
         />
       )}
-      <PluginInfoGroup plugin={plugin} />
       {custom.page ? (
-        <SettingsGroup title={t("settings.ownSettings")}>
+        <div className="min-w-0">
           {custom.failed ? (
             <InlineError>{t("viewer.liveFailed")}</InlineError>
           ) : (
@@ -141,37 +142,39 @@ export function PluginSettingsSectionPanel({
               view={custom.view}
               onRequestRefresh={custom.refresh}
               onClose={custom.refresh}
+              onDepthChange={setViewDepth}
               viewStateKey={`plugin-settings:${manifest.id}`}
               containerTitle={pluginDisplayName(manifest)}
               scroll="flow"
             />
           )}
-        </SettingsGroup>
+        </div>
       ) : view ? (
-        <SettingsGroup title={t("settings.ownSettings")}>
-          <PluginViewRenderer
-            view={view}
-            viewStateKey={`plugin-settings:${manifest.id}`}
-            // The settings dialog's own viewport scrolls this panel.
-            scroll="flow"
-            formsLocked={updating}
-          />
-        </SettingsGroup>
+        <PluginViewRenderer
+          view={view}
+          viewStateKey={`plugin-settings:${manifest.id}`}
+          // The settings dialog's own viewport scrolls this panel.
+          scroll="flow"
+          formsLocked={updating}
+        />
       ) : (
         // A turned-off plugin registers nothing; its declared form waits for it.
         !enabled &&
         Boolean(manifest.settings?.length) && (
-          <SettingsGroup title={t("settings.ownSettings")}>
-            <Caption className="block text-fg-muted">
-              {t("settings.ownSettingsOff", { name: pluginDisplayName(manifest) })}
-            </Caption>
-          </SettingsGroup>
+          <Body className="text-sm leading-6 text-fg-muted">
+            {t("settings.ownSettingsOff", { name: pluginDisplayName(manifest) })}
+          </Body>
         )
       )}
-      {Boolean(manifest.modelChoices?.length) && <PluginModelGroup plugin={plugin} />}
-      {providesTransport && <TransportSyncGroup pluginId={manifest.id} settingsUpdating={updating} />}
-      {showsPluginBookAccess(plugin) && <PluginBookAccessGroup key={manifest.id} plugin={plugin} books={books} />}
-      {!plugin.builtin && <PluginUninstallGroup plugin={plugin} />}
+      {!inPushedView && (
+        <>
+          {Boolean(manifest.modelChoices?.length) && <PluginModelGroup plugin={plugin} />}
+          {providesTransport && <TransportSyncGroup pluginId={manifest.id} settingsUpdating={updating} />}
+          {showsPluginBookAccess(plugin) && <PluginBookAccessGroup key={manifest.id} plugin={plugin} books={books} />}
+          <PluginInfoGroup plugin={plugin} />
+          {!plugin.builtin && <PluginUninstallGroup plugin={plugin} />}
+        </>
+      )}
     </SettingsPage>
   );
 }

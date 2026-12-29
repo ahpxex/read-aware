@@ -11,6 +11,10 @@ const variantClasses = {
   link: "touch-target text-fg p-0 hover:text-fg-muted underline-offset-4 hover:underline",
   danger:
     "touch-target whitespace-nowrap bg-danger-fill text-white px-4 hover:bg-danger-fill/90 active:bg-danger-fill/80",
+  // Offers something destructive beside what the page is for; `danger` is the
+  // answer to the question that follows, or the one thing its row does.
+  "danger-outline":
+    "touch-target whitespace-nowrap border border-border-strong text-danger px-4 hover:border-danger hover:bg-danger/5 active:bg-danger/10",
 } as const;
 
 const sizeClasses = {

@@ -149,11 +149,11 @@ export function YearOfPiles({ record, year, book, onYearChange, onBookChange, on
                   />
                   <div className="flex h-12 flex-col justify-end border-t border-fg/70">
                     {ofMonth.length > 0 ? (
-                      // The month and its hours in one button: a small one would reach for a finger up into the pile.
+                      // The month and its hours in one button of a finger's size: a smaller one would reach up into the pile.
                       <Button
                         variant="link"
                         size="sm"
-                        className="h-10 w-full flex-col gap-0 text-caption leading-5 font-normal"
+                        className="h-11 w-full flex-col gap-0 text-caption leading-5 font-normal"
                         onClick={() => onOpenMonth(month)}
                       >
                         <span>{name}</span>{" "}
@@ -162,7 +162,7 @@ export function YearOfPiles({ record, year, book, onYearChange, onBookChange, on
                         </span>
                       </Button>
                     ) : (
-                      <p className="h-10 text-caption leading-5 text-fg-muted">
+                      <p className="h-11 pt-0.5 text-caption leading-5 text-fg-muted">
                         {name}
                         {month <= record.today.slice(0, 7) && (
                           <span className="block text-eyebrow leading-5 text-fg-subtle">{t("year.nothing")}</span>

@@ -1,8 +1,8 @@
 import { cn } from "@read-aware/ui/cn";
-import type { LibraryBook } from "@/features/library";
+import type { LibraryBook } from "../lib/library-types";
 
 type Props = {
-  book: LibraryBook | undefined;
+  book: Pick<LibraryBook, "title" | "coverUrl"> | undefined;
   className?: string;
 };
 

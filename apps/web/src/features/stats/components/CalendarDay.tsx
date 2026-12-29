@@ -1,9 +1,9 @@
 import { cn } from "@read-aware/ui/cn";
+import { BookFace } from "@/features/library";
 import { formatList } from "@/i18n";
 import type { BookWords } from "../hooks/useBookWords";
 import { totalMs, type DayReading, type ReadingRecord } from "../lib/reading-record";
 import { spokenTime, spokenWeekday } from "../lib/words";
-import { BookFace } from "./BookFace";
 import { FOCUS } from "./focus";
 
 type Props = {

@@ -39,3 +39,5 @@ export type { BookQuoteLocations, BookQuoteMatch, BookQuoteResult } from "./lib/
 // The shelf offers "export original file" only for books with a file on this device.
 export { canExportBook } from "./lib/book-export";
 export { exportBookOriginals } from "./lib/export-book-originals";
+// A book drawn small beside its name: the stats, the sync page.
+export { BookFace } from "./components/BookFace";

@@ -1,12 +1,11 @@
 import { Fragment } from "react";
 import { formatDate, useTranslation } from "@/i18n";
-import type { LibraryBook } from "@/features/library";
+import { BookFace, type LibraryBook } from "@/features/library";
 import type { BookWords } from "../hooks/useBookWords";
 import { BOOK, bookPlaces, spaceAfter } from "../lib/book-sentence";
 import { linesOf, type DiaryEntry, type DiaryLine } from "../lib/diary";
 import { dateOfKey, LEAFED_MS, type ReadingRecord } from "../lib/reading-record";
 import { spokenTime, weekdayBeside } from "../lib/words";
-import { BookFace } from "./BookFace";
 import { BookSentence } from "./BookSentence";
 import { Passages } from "./Passages";
 

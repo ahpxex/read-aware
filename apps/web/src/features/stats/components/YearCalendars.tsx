@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { cn } from "@read-aware/ui/cn";
+import { BookFace } from "@/features/library";
 import { useLocale, useTranslation } from "@/i18n";
 import {
   calendarMonth,
@@ -11,7 +12,6 @@ import {
   type ReadingRecord,
 } from "../lib/reading-record";
 import { roughTime, spokenMonth } from "../lib/words";
-import { BookFace } from "./BookFace";
 import { FOCUS } from "./focus";
 
 type Props = {

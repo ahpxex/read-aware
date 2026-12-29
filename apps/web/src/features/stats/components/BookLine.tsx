@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import { cn } from "@read-aware/ui/cn";
-import type { LibraryBook } from "@/features/library";
-import { BookFace } from "./BookFace";
+import { BookFace, type LibraryBook } from "@/features/library";
 import { FOCUS } from "./focus";
 
 type Props = {

@@ -49,7 +49,7 @@ export function BottomNavigation({
         aria-hidden="true"
         data-ra-nav-fade=""
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-full h-14 bg-[var(--ra-main-surface-color)] transition-[opacity,background-color] duration-200 eink:hidden",
+          "pointer-events-none absolute inset-x-0 bottom-full h-7 bg-[var(--ra-main-surface-color)] transition-[opacity,background-color] duration-200 eink:hidden",
           continuesBelow && shown ? "opacity-100" : "opacity-0",
         )}
         style={{ WebkitMaskImage: FADE, maskImage: FADE }}

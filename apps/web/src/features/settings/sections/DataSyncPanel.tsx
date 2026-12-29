@@ -73,7 +73,6 @@ export function DataSyncPanel() {
 
       <SettingsGroup title={t("dataSync.backup.title")} description={t("dataSync.backup.description")}>
         <SettingsRow
-          borderless
           title={t("dataSync.exportDialog.title")}
           description={t("dataSync.exportDialog.fullDescription")}
           control={
@@ -111,7 +110,6 @@ export function DataSyncPanel() {
 
       <SettingsGroup title={t("dataSync.dangerZone")}>
         <SettingsRow
-          borderless
           title={t("dataSync.deleteAll.title")}
           description={t("dataSync.deleteAll.description")}
           control={

@@ -46,7 +46,7 @@ function KeyTokens({ tokens }: { tokens: string[] }) {
     <span className="flex items-center gap-1">
       {tokens.map((token, index) => (
         <Fragment key={index}>
-          {index > 0 && <span className="px-0.5 text-[11px] text-fg-subtle">+</span>}
+          {index > 0 && <span className="px-0.5 text-eyebrow text-fg-subtle">+</span>}
           <Kbd>{token}</Kbd>
         </Fragment>
       ))}
@@ -151,7 +151,7 @@ export function ShortcutsPanel() {
 
         return (
           <SettingsGroup key={category} title={categoryTitle} description={categoryDescription}>
-            {editable.map((shortcut, index) => {
+            {editable.map((shortcut) => {
               const binding = resolveBinding(shortcut.id, bindings);
               const overridden = bindings[shortcut.id] !== undefined;
               const recording = recordingId === shortcut.id;
@@ -160,7 +160,6 @@ export function ShortcutsPanel() {
               return (
                 <SettingsRow
                   key={shortcut.id}
-                  borderless={index === 0}
                   title={label}
                   description={conflictNotice(shortcut.id)}
                   control={
@@ -178,7 +177,8 @@ export function ShortcutsPanel() {
                           startRecording(shortcut.id);
                         }}
                         className={cn(
-                          "rounded-control px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                          // Its fill reaches past the keys; the keys end where the other rows' do.
+                          "rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                           recording ? "bg-fill" : "hover:bg-fill",
                         )}
                       >
@@ -188,7 +188,7 @@ export function ShortcutsPanel() {
                               aria-hidden="true"
                               className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-fg-subtle"
                             />
-                            <span className="font-sans text-[13px] text-fg-muted">{t("shortcuts.recording")}</span>
+                            <span className="font-sans text-label text-fg-muted">{t("shortcuts.recording")}</span>
                           </span>
                         ) : (
                           <KeyTokens tokens={chordToTokens(binding)} />
@@ -209,10 +209,9 @@ export function ShortcutsPanel() {
               );
             })}
 
-            {info.map((shortcut, index) => (
+            {info.map((shortcut) => (
               <SettingsRow
                 key={shortcut.id}
-                borderless={index === 0 && editable.length === 0}
                 title={shortcutLabel(shortcut.id)}
                 control={<KeyTokens tokens={infoShortcutKeys(shortcut, volumeKeyDirection)} />}
               />
@@ -226,7 +225,7 @@ export function ShortcutsPanel() {
           title={String(t("shortcuts.categories.Plugins" as never))}
           description={String(t("shortcuts.categoryDescriptions.plugins" as never))}
         >
-          {pluginCommands.map((command, index) => {
+          {pluginCommands.map((command) => {
             const id = pluginShortcutId(command.key);
             const binding = resolvePluginBinding(id, bindings, command.defaultShortcut);
             const overridden = bindings[id] !== undefined;
@@ -235,7 +234,6 @@ export function ShortcutsPanel() {
             return (
               <SettingsRow
                 key={command.key}
-                borderless={index === 0}
                 title={contributionText(command.title)}
                 description={conflictNotice(id) ?? contributionText(command.pluginName)}
                 control={
@@ -253,7 +251,8 @@ export function ShortcutsPanel() {
                         startRecording(id);
                       }}
                       className={cn(
-                        "rounded-control px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                        // Its fill reaches past the keys; the keys end where the other rows' do.
+                        "rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                         recording ? "bg-fill" : "hover:bg-fill",
                       )}
                     >
@@ -263,12 +262,12 @@ export function ShortcutsPanel() {
                             aria-hidden="true"
                             className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-fg-subtle"
                           />
-                          <span className="font-sans text-[13px] text-fg-muted">{t("shortcuts.recording")}</span>
+                          <span className="font-sans text-label text-fg-muted">{t("shortcuts.recording")}</span>
                         </span>
                       ) : binding ? (
                         <KeyTokens tokens={chordToTokens(binding)} />
                       ) : (
-                        <span className="font-sans text-[13px] text-fg-subtle">{t("shortcuts.notSet")}</span>
+                        <span className="font-sans text-label text-fg-subtle">{t("shortcuts.notSet")}</span>
                       )}
                     </button>
                     {overridden && !recording && (
@@ -290,10 +289,9 @@ export function ShortcutsPanel() {
 
       {dormant.length > 0 && (
         <SettingsGroup title={t("shortcuts.unavailable")}>
-          {dormant.map(([id, binding], index) => (
+          {dormant.map(([id, binding]) => (
             <SettingsRow
               key={id}
-              borderless={index === 0}
               title={<span className="[overflow-wrap:anywhere]">{id.slice(7)}</span>}
               control={
                 <span className="flex items-center gap-1.5">

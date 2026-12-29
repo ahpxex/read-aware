@@ -53,7 +53,6 @@ export function GeneralPanel() {
         {/* Mobile and browser shells have no startup registration at all. */}
         {startup.status !== "unsupported" && (
           <SettingsRow
-            borderless
             title={t("general.desktopIntegration.launchAtStartup.title")}
             description={
               failure ? (
@@ -125,7 +124,6 @@ export function GeneralPanel() {
         {/* Where the store updates the app there is nothing for it to check. */}
         {updates && (
           <SettingsRow
-            borderless={mobile}
             title={t("general.desktopIntegration.autoUpdate.title")}
             description={t("general.desktopIntegration.autoUpdate.description")}
             control={
@@ -139,7 +137,6 @@ export function GeneralPanel() {
           />
         )}
         <SettingsRow
-          borderless={mobile && !updates}
           title={t("general.desktopIntegration.whatsNewDialog.title")}
           description={t("general.desktopIntegration.whatsNewDialog.description")}
           control={
@@ -167,7 +164,6 @@ export function GeneralPanel() {
           />
         </div>
         <SettingsRow
-          borderless
           title={t("general.crashPrompt.title")}
           description={t("general.crashPrompt.description")}
           control={

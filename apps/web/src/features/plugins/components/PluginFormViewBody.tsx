@@ -505,17 +505,13 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
       {/* A fieldset disables every native control inside it — inputs, the
           shared selects' and toggles' buttons, secret fields — while locked. */}
       <fieldset disabled={locked} aria-busy={locked || undefined} className="m-0 flex min-w-0 flex-col border-0 p-0">
-        {visibleFields.map((field, index) => {
+        {visibleFields.map((field) => {
           if (pluginFormFieldLayout(field) === "row") {
             const row = rowField(field);
             if (!row) return null;
-            // Consecutive rows are divided by hairlines, as in the app's own
-            // settings lists; a row after a full-width field starts a new run.
-            const previous = visibleFields[index - 1];
             return (
               <SettingsRow
                 key={field.id}
-                borderless={!previous || pluginFormFieldLayout(previous) !== "row"}
                 title={contributionText(field.label)}
                 description={row.description}
                 control={row.control}
@@ -523,7 +519,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
             );
           }
           return (
-            <div key={field.id} className="py-2.5">
+            <div key={field.id} className="py-3 first:pt-0 last:pb-0">
               {stackedField(field)}
             </div>
           );

@@ -11,7 +11,6 @@ export function LocalApiPanel() {
     <SettingsGroup title={t("localApi.title")}>
       <Stack gap="lg">
         <SettingsRow
-          borderless
           title={t("localApi.enabled")}
           description={t("localApi.description")}
           control={

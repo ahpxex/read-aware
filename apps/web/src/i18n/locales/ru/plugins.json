@@ -132,6 +132,7 @@
     "unpinFromRail": "Открепить от меню настроек",
     "pinFailed": "Не удалось изменить закрепление",
     "permissions": "Разрешения",
+    "permissionsList": "Разрешения: {{list}}",
     "noPermissions": "Без дополнительных разрешений",
     "scheduleLine": "{{label}}: примерно каждые {{minutes}} мин, пока ReadAware открыт",
     "deferredScheduleLine": "{{label}}: по мере надобности, пока ReadAware открыт",

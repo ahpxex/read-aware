@@ -37,7 +37,7 @@ export function SettingsPage({ title, description, children, headingRef, parent,
             {controls}
           </header>
         )}
-        <Stack gap="xl">{children}</Stack>
+        <Stack className="gap-10">{children}</Stack>
       </div>
     );
   return (
@@ -52,7 +52,7 @@ export function SettingsPage({ title, description, children, headingRef, parent,
         </div>
         {lead && <div className="mt-1.5">{lead}</div>}
       </header>
-      <Stack gap="xl">{children}</Stack>
+      <Stack className="gap-10">{children}</Stack>
     </div>
   );
 }

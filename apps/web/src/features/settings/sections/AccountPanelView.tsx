@@ -150,7 +150,6 @@ function AccountPanelBody({
     return (
       <SettingsGroup aside={<PendingBadge>{t("dataSync.desktopBadge")}</PendingBadge>}>
         <SettingsRow
-          borderless
           title={t("dataSync.accountPage.pitch.title")}
           description={t("dataSync.accountPage.unsupported")}
         />
@@ -171,7 +170,7 @@ function AccountPanelBody({
   if (!sync.connected) {
     return (
       <section className="min-w-0 space-y-3">
-        <h2 className="font-serif text-xl leading-tight text-fg">{t("dataSync.accountPage.pitch.title")}</h2>
+        <h2 className="font-serif text-lg leading-tight text-fg">{t("dataSync.accountPage.pitch.title")}</h2>
         <p className="max-w-prose font-sans text-sm leading-6 text-fg-muted">{t("dataSync.accountPage.pitch.body")}</p>
         <div className="pt-1">
           <Button onClick={() => onConnectOpenChange(true)}>{t("dataSync.connectAccount")}</Button>
@@ -192,7 +191,6 @@ function AccountPanelBody({
       <>
         <SettingsGroup>
           <SettingsRow
-            borderless
             title={
               transportEntry
                 ? t("dataSync.accountPage.transport.title", { label: contributionText(transportEntry.label) })
@@ -233,7 +231,6 @@ function AccountPanelBody({
     <>
       <SettingsGroup>
         <SettingsRow
-          borderless
           title={accountLabel}
           description={
             sessionRejected
@@ -286,7 +283,6 @@ function AccountPanelBody({
 
       <SettingsGroup>
         <SettingsRow
-          borderless
           title={t("dataSync.accountPage.delete.title")}
           description={t("dataSync.accountPage.delete.description")}
           control={

@@ -139,7 +139,7 @@ export function ChoiceGroup<T extends string>({
     <fieldset
       aria-label={ariaLabel ?? (row ? label : undefined)}
       disabled={disabled}
-      className={cn("min-w-0 disabled:opacity-50", row && "@container", className)}
+      className={cn("min-w-0 disabled:opacity-50", row && "@container py-3 first:pt-0 last:pb-0", className)}
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? `${id}-error` : undefined}
     >
@@ -147,15 +147,11 @@ export function ChoiceGroup<T extends string>({
           legend's height twice when the fieldset is a flex item, opening a
           gap under every group in a flex column. Still the fieldset's name. */}
       {label && !row && !track && (
-        <legend className="float-left mb-2 w-full font-sans text-[13px] font-medium text-fg-muted">{label}</legend>
+        <legend className="float-left mb-2 w-full font-sans text-label font-medium text-fg-muted">{label}</legend>
       )}
-      {row ? (
-        <SettingsRow borderless className="gap-x-4 py-2.5" title={label} control={choices} droppedControl="start" />
-      ) : (
-        choices
-      )}
+      {row ? <SettingsRow className="gap-x-4 py-0" title={label} control={choices} droppedControl="start" /> : choices}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-[11px] leading-4 text-danger">
+        <p id={`${id}-error`} className="mt-1 text-label text-danger">
           {error}
         </p>
       )}

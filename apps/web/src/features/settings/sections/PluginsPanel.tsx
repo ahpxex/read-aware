@@ -173,18 +173,26 @@ export function PluginsPanel() {
                     <span className="ml-2 text-caption text-fg-subtle">{meta.join(" · ")}</span>
                   </>
                 }
+                // What it does is the row's text; what it may touch is a smaller, fainter note below.
+                wrapSubtitle
                 subtitle={
                   <>
                     {manifest.description && (
-                      <span className="block truncate">{pluginDisplayDescription(manifest)}</span>
+                      <span className="block text-pretty text-label text-fg-muted">
+                        {pluginDisplayDescription(manifest)}
+                      </span>
                     )}
                     {plugin.error ? (
-                      <span className="block truncate text-danger">{t("settings.notRunning")}</span>
+                      <span className="mt-1 block text-danger">{t("settings.notRunning")}</span>
                     ) : (
-                      <span className="block truncate">
+                      <span className="mt-1 block">
                         {permissions.length === 0
                           ? t("settings.noPermissions")
-                          : permissions.map((permission) => t(permissionNameKey(permission) as never)).join(" · ")}
+                          : t("settings.permissionsList", {
+                              list: permissions
+                                .map((permission) => t(permissionNameKey(permission) as never))
+                                .join(" · "),
+                            })}
                       </span>
                     )}
                   </>

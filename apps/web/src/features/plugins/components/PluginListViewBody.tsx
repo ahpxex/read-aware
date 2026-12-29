@@ -128,11 +128,9 @@ export function PluginListViewBody({
     );
   }, [debouncedQuery, view.items, view.searchable]);
 
-  // One item as a virtual row: reuses the design-system ItemList.Item; the
-  // top border stands in for ItemList's own `divide-y` (which a one-item list
-  // can't draw), so consecutive items in a section keep their separator.
-  const itemRowNode = (item: PluginListItem, withDivider: boolean): ReactNode => (
-    <ItemList className={withDivider ? "border-t border-border/60" : undefined}>
+  // One item as a virtual row: reuses the design-system ItemList.Item.
+  const itemRowNode = (item: PluginListItem): ReactNode => (
+    <ItemList>
       <ItemList.Item
         title={item.title}
         subtitle={item.subtitle}
@@ -153,10 +151,10 @@ export function PluginListViewBody({
     <Eyebrow className={cn("block pb-2", first ? "pt-0" : "pt-5")}>{label}</Eyebrow>
   );
 
-  const plainRows: VirtualRow[] = items.map((item, index) => ({
+  const plainRows: VirtualRow[] = items.map((item) => ({
     key: item.id,
     size: item.subtitle ? 60 : 48,
-    content: itemRowNode(item, index > 0),
+    content: itemRowNode(item),
   }));
 
   // Timeline content is built ONLY for the active range — the Tabs component
@@ -175,11 +173,11 @@ export function PluginListViewBody({
         size: sectionIndex === 0 ? 28 : 48,
         content: headerRowNode(section.label, sectionIndex === 0),
       });
-      section.items.forEach((item, itemIndex) => {
+      section.items.forEach((item) => {
         rows.push({
           key: `item:${item.id}`,
           size: item.subtitle ? 60 : 48,
-          content: itemRowNode(item, itemIndex > 0),
+          content: itemRowNode(item),
         });
       });
     });

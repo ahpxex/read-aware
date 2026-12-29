@@ -81,7 +81,6 @@ export function AccountPlanGroup({
   return (
     <SettingsGroup title={t("dataSync.plan.title")}>
       <SettingsRow
-        borderless
         title={t("dataSync.plan.name", { plan: planName })}
         description={planDescription}
         control={

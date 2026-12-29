@@ -120,10 +120,7 @@ export function PluginMarketplaceView({
         return (
           // The action stands beside the whole entry; on a phone beside its
           // name only, and the description takes the full width below.
-          <div
-            key={entry.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-t border-border py-3.5 first:border-t-0 sm:gap-x-6"
-          >
+          <div key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3.5 sm:gap-x-6">
             <span className="col-start-1 row-start-1 flex flex-wrap items-baseline gap-x-2 max-sm:self-center">
               <span className="font-sans text-sm font-medium text-fg">{pluginDisplayName(entry)}</span>
               <Caption className="text-fg-subtle">v{entry.version}</Caption>
@@ -131,11 +128,11 @@ export function PluginMarketplaceView({
             </span>
             <div className="col-span-full row-start-2 min-w-0 sm:col-span-1">
               {entry.description && (
-                <p className="mt-0.5 font-sans text-sm text-fg-muted">{pluginDisplayDescription(entry)}</p>
+                <p className="mt-0.5 font-sans text-label text-fg-muted">{pluginDisplayDescription(entry)}</p>
               )}
               <span className="mt-1.5 flex flex-wrap items-center gap-1">
                 {(entry.permissions ?? []).map((permission) => (
-                  <Badge key={permission} className="text-[11px]">
+                  <Badge key={permission} className="text-eyebrow">
                     {t(permissionNameKey(permission) as never)}
                   </Badge>
                 ))}
@@ -175,8 +172,8 @@ export function PluginMarketplaceView({
         );
       })}
 
-      <Caption className="border-t border-border pt-3 text-fg-subtle">
-        {t("settings.marketplaceHint")} <code className="text-[11px]">{MARKETPLACE_REPO}</code>
+      <Caption className="pt-4 text-fg-subtle">
+        {t("settings.marketplaceHint")} <code className="text-eyebrow">{MARKETPLACE_REPO}</code>
       </Caption>
     </div>
   );

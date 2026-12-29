@@ -120,6 +120,7 @@
     "unpinFromRail": "Desafixar do menu de Configurações",
     "pinFailed": "Não foi possível fixar ou desafixar",
     "permissions": "Permissões",
+    "permissionsList": "Permissões: {{list}}",
     "noPermissions": "Nenhuma permissão extra",
     "settingsAccess": {
       "discover": "Pode ver",

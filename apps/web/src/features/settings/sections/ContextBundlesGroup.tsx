@@ -40,7 +40,6 @@ export function ContextBundlesGroup() {
       }
     >
       <SettingsRow
-        borderless
         title={t("settings:dataSync.contextBundles.recipe")}
         control={
           <Select
@@ -107,7 +106,7 @@ export function ContextBundlesGroup() {
         description={t("settings:dataSync.contextBundles.historyDescription")}
         // The description is a paragraph; the versions are a list under it.
         detail={
-          <div className="font-sans text-[13px] leading-5 text-fg-muted">
+          <div className="font-sans text-label text-fg-muted">
             {bundles.history.status === "loading" && <Spinner size="sm" />}
             {failure && (
               <InlineError
@@ -126,8 +125,8 @@ export function ContextBundlesGroup() {
                 {bundles.history.page.items.map((item) => (
                   <li key={item.version} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <span className="min-w-0">
-                      <span className="font-mono text-xs text-fg">{shortContextBundleVersion(item.version)}</span>
-                      <span className="ml-2 text-xs text-fg-muted">
+                      <span className="font-mono text-caption text-fg">{shortContextBundleVersion(item.version)}</span>
+                      <span className="ml-2 text-caption text-fg-muted">
                         {formatDate(new Date(item.publishedAt), { dateStyle: "medium", timeStyle: "short" })}
                       </span>
                     </span>
@@ -148,7 +147,7 @@ export function ContextBundlesGroup() {
             )}
             {bundles.history.status === "ready" && bundles.history.page.items.length > 0 && (
               <span className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                <span className="text-xs text-fg-muted">
+                <span className="text-caption text-fg-muted">
                   {t("settings:dataSync.contextBundles.shownOf", {
                     shown: bundles.history.page.items.length,
                     count: bundles.history.page.total,

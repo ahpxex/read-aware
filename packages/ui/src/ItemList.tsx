@@ -13,6 +13,8 @@ type ItemListProps = {
 type ItemListItemProps = {
   title: ReactNode;
   subtitle?: ReactNode;
+  /** Shows the whole subtitle, on as many lines as it takes, for a description worth reading; else it is cut to one. */
+  wrapSubtitle?: boolean;
   icon?: ReactNode;
   /**
    * Passive trailing content — tags, status icons, a spinner. It renders inside
@@ -40,27 +42,12 @@ type ItemListItemProps = {
 };
 
 /**
- * A row's words and its hairline start and end where the rest of the page
- * does; its fill and its button reach 8px past them on both sides, so a list
- * needs that much padding around it.
- *
- * Rows are separated by square hairlines. A highlighted row (hovered or
- * selected) shows a rounded fill instead, so the hairlines touching it step
- * aside rather than cut across its corners.
+ * A row's words start and end where the rest of the page does; its fill and
+ * its button reach 8px past them on both sides, so a list needs that much
+ * padding around it. The white between rows is what tells them apart.
  */
 export function ItemList({ children, className }: ItemListProps) {
-  return (
-    <ul
-      className={cn(
-        "divide-y divide-border/60",
-        "[&>[data-highlight]:hover]:border-transparent [&>:has(+[data-highlight]:hover)]:border-transparent",
-        "[&>[data-selected]]:border-transparent [&>:has(+[data-selected])]:border-transparent",
-        className,
-      )}
-    >
-      {children}
-    </ul>
-  );
+  return <ul className={className}>{children}</ul>;
 }
 
 const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function ItemListItem(
@@ -69,6 +56,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
     subtitle,
     icon,
     accessories,
+    wrapSubtitle = false,
     wrapAccessories = false,
     actions,
     onClick,
@@ -84,11 +72,11 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       {/* An icon starts where the titles of the rows without one do. */}
       {icon && <span className="flex h-7 w-5 shrink-0 items-center text-fg-muted">{icon}</span>}
       <span className={cn("min-w-0 flex-1", wrapAccessories && "max-w-full basis-auto")}>
-        <Body as="span" className="block truncate text-sm text-fg">
+        <Body as="span" className="block truncate text-sm leading-5 text-fg">
           {title}
         </Body>
         {subtitle && (
-          <Caption as="span" className="mt-0.5 block truncate text-fg-subtle">
+          <Caption as="span" className={cn("mt-0.5 block text-fg-subtle", !wrapSubtitle && "truncate")}>
             {subtitle}
           </Caption>
         )}
@@ -126,13 +114,10 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
 
   // The fill belongs to the whole row, so hovering a trailing control still
   // reads as hovering this row. It is a rounded layer behind the content
-  // rather than the row's own background: the row keeps its square hairline,
-  // which a rounded border box would bend at the corners.
+  // rather than the row's own background, which would end with the words.
   const highlight = selected || Boolean(onClick);
   return (
     <li
-      data-highlight={highlight || undefined}
-      data-selected={selected || undefined}
       className={cn(
         highlight &&
           cn(

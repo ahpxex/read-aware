@@ -118,6 +118,7 @@
     "unpinFromRail": "설정 메뉴에서 고정 해제",
     "pinFailed": "고정 상태를 바꾸지 못했어요",
     "permissions": "권한",
+    "permissionsList": "권한: {{list}}",
     "noPermissions": "추가 권한 없음",
     "settingsAccess": {
       "discover": "볼 수 있음",

@@ -79,11 +79,7 @@ export function AppStorePlansView({
             const name = t(`dataSync.tier.${plan.tier}`);
             const isCurrent = current === plan.tier;
             return (
-              <li
-                key={plan.tier}
-                aria-label={name}
-                className="flex items-start justify-between gap-4 border-t border-border py-4 first:border-t-0"
-              >
+              <li key={plan.tier} aria-label={name} className="flex items-start justify-between gap-4 py-4">
                 <div className="min-w-0 space-y-1">
                   <p className="font-medium text-fg">{name}</p>
                   <p className="text-sm text-fg">{t("appStorePlans.perMonth", { price: prices.prices[plan.tier] })}</p>

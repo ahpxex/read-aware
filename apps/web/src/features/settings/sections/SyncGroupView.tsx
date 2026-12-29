@@ -86,7 +86,7 @@ export function SyncGroupView({
   if (!supported) {
     return (
       <SettingsGroup title={t("dataSync.sync")} aside={<PendingBadge>{t("dataSync.desktopBadge")}</PendingBadge>}>
-        <SettingsRow borderless title={t("dataSync.syncOff.title")} description={t("dataSync.account.description")} />
+        <SettingsRow title={t("dataSync.syncOff.title")} description={t("dataSync.account.description")} />
       </SettingsGroup>
     );
   }
@@ -95,7 +95,6 @@ export function SyncGroupView({
     return (
       <SettingsGroup title={t("dataSync.sync")}>
         <SettingsRow
-          borderless
           title={t("dataSync.syncOff.title")}
           description={t("dataSync.syncOff.description")}
           control={
@@ -119,7 +118,6 @@ export function SyncGroupView({
     return (
       <SettingsGroup title={t("dataSync.sync")}>
         <SettingsRow
-          borderless
           title={t("dataSync.transport.backendTitle")}
           description={
             transportEntry
@@ -166,7 +164,6 @@ export function SyncGroupView({
   return (
     <SettingsGroup title={t("dataSync.sync")}>
       <SyncStatusRow
-        borderless
         status={status}
         backlog={backlog}
         backlogError={backlogError}

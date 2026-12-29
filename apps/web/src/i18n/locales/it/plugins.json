@@ -120,6 +120,7 @@
     "unpinFromRail": "Togli dal menu Impostazioni",
     "pinFailed": "Impossibile cambiare la voce fissata",
     "permissions": "Permessi",
+    "permissionsList": "Permessi: {{list}}",
     "noPermissions": "Nessun permesso aggiuntivo",
     "settingsAccess": {
       "discover": "Può vedere",

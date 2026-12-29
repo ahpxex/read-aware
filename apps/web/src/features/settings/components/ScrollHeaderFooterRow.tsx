@@ -19,7 +19,6 @@ export function ScrollHeaderFooterRow({ prefs, readingMode, onChange }: ScrollHe
   if (!enabled || readingMode !== "scroll") return null;
   return (
     <SettingsRow
-      borderless
       title={t("scrollHeaderFooter")}
       description={t("scrollHeaderFooterHint")}
       control={

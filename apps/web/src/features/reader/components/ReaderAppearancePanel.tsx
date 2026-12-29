@@ -20,7 +20,6 @@ export function ReaderAppearancePanel({ bookId, fixedLayout = false }: ReaderApp
   const { language, scope, prefs, setScope, updatePrefs } = useReaderAppearance(bookId);
   const bookOnly = (
     <SettingsRow
-      borderless
       className="mt-3 pb-0"
       title={t("scopeBookOnly")}
       description={scope === "book" ? t("scopeHintBook") : undefined}

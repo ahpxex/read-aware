@@ -129,6 +129,7 @@
     "unpinFromRail": "設定メニューから固定を解除",
     "pinFailed": "固定を変更できませんでした",
     "permissions": "権限",
+    "permissionsList": "権限：{{list}}",
     "noPermissions": "追加の権限なし",
     "scheduleLine": "{{label}}：ReadAware を開いている間、約 {{minutes}} 分ごとに実行",
     "deferredScheduleLine": "{{label}}：ReadAware を開いている間、必要なときに実行",

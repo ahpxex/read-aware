@@ -24,7 +24,6 @@ export const InSettingsRow: Story = {
   render: () => (
     <div className="mx-auto max-w-2xl">
       <SettingsRow
-        borderless
         title="Stored memory"
         description="What the assistant has learned about your reading."
         control={

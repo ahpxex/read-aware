@@ -39,11 +39,7 @@ export function AccountSecurityGroupView({
 
   return (
     <SettingsGroup title={t("accountSecurity.title")}>
-      <SettingsRow
-        borderless
-        title={t("accountSecurity.encryption.title")}
-        description={t("accountSecurity.encryption.on")}
-      />
+      <SettingsRow title={t("accountSecurity.encryption.title")} description={t("accountSecurity.encryption.on")} />
       <SettingsRow
         title={t("accountSecurity.kit.title")}
         description={

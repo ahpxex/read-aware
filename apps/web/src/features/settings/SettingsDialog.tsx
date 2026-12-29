@@ -482,8 +482,8 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
                       type="button"
                       onClick={() => setPhoneSection(entry.key)}
                       className={cn(
-                        "flex items-center gap-3 border-b border-border/50 px-5 py-3.5 text-left transition-colors active:bg-fill",
-                        startsPinnedGroup(index) && "mt-3 border-t",
+                        "flex items-center gap-3 px-5 py-3.5 text-left transition-colors active:bg-fill",
+                        startsPinnedGroup(index) && "mt-3 border-t border-border/50 pt-6",
                       )}
                     >
                       <EntryIcon size={18} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted" />

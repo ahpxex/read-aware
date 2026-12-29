@@ -107,7 +107,6 @@ function PageTurnControls() {
       {isAndroid() && (
         <>
           <SettingsRow
-            borderless
             title={t("reading.pageTurn.volumeKeys.title")}
             description={t("reading.pageTurn.volumeKeys.description")}
             control={
@@ -137,7 +136,6 @@ function SelectionControls() {
   const [selection, setSelection] = useAtom(selectionSettingsAtom);
   return (
     <SettingsRow
-      borderless
       className="py-0"
       title={t("reading.selection.snapToText.title")}
       description={t("reading.selection.snapToText.description")}
@@ -160,7 +158,7 @@ function ReadingPreview({ style, palette }: { style: React.CSSProperties; palett
       {/* Held to a height whatever the type size: the card is pinned, and large
           text would leave the controls under it no room. The rest scrolls. */}
       <ScrollArea aria-label={t("reading.previewLabel")} className="relative max-h-[min(16rem,36vh)] px-6 py-4">
-        <blockquote className="m-0">
+        <blockquote className="ra-page-specimen m-0">
           <p className="m-0" style={{ textIndent: "var(--ra-reader-preview-text-indent)" }}>
             {t("reading.previewText")}
           </p>

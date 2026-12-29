@@ -20,7 +20,6 @@ export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
   return (
     <SettingsGroup title={t("settings.uninstallGroup.title")}>
       <SettingsRow
-        borderless
         title={t("settings.uninstallGroup.row")}
         description={t("settings.uninstallDialog.body")}
         control={

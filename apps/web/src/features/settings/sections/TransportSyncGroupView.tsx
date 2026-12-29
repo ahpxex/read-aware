@@ -100,7 +100,6 @@ function TransportSyncRows({
     return (
       <SettingsGroup title={t("dataSync.sync")}>
         <SettingsRow
-          borderless
           title={t("dataSync.transport.backendTitle")}
           description={t("dataSync.transport.otherBackend")}
           control={
@@ -116,10 +115,9 @@ function TransportSyncRows({
   if (!connectedHere) {
     return (
       <SettingsGroup title={t("dataSync.sync")}>
-        {transports.map((transport, index) => (
+        {transports.map((transport) => (
           <SettingsRow
             key={transport.ref}
-            borderless={index === 0}
             title={contributionText(transport.label)}
             description={t("dataSync.transport.description", { plugin: transport.pluginId })}
             control={
@@ -136,7 +134,6 @@ function TransportSyncRows({
   return (
     <SettingsGroup title={t("dataSync.sync")}>
       <SettingsRow
-        borderless
         title={t("dataSync.transport.backendTitle")}
         description={`${contributionText(connectedHere.label)} · ${sync.connectedTransport!.endpointId}`}
         control={

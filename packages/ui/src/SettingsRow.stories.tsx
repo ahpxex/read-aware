@@ -23,7 +23,6 @@ type Story = StoryObj<typeof meta>;
 /** The canonical row: title + helper description with a trailing toggle. */
 export const Default: Story = {
   args: {
-    borderless: true,
     title: "Launch at startup",
     description: "Open ReadAware automatically when you sign in to this device.",
     control: <Toggle aria-label="Launch at startup" checked onChange={() => {}} />,
@@ -33,7 +32,6 @@ export const Default: Story = {
 /** Title only — the description line is omitted, the control stays trailing. */
 export const WithoutDescription: Story = {
   args: {
-    borderless: true,
     title: "Check spelling while typing",
     control: <Toggle aria-label="Check spelling while typing" checked={false} onChange={() => {}} />,
   },
@@ -42,7 +40,6 @@ export const WithoutDescription: Story = {
 /** A button control instead of a toggle, for one-shot actions. */
 export const WithButtonControl: Story = {
   args: {
-    borderless: true,
     title: "Check for updates",
     description: "You’re on version 0.2.6.",
     control: (
@@ -56,21 +53,19 @@ export const WithButtonControl: Story = {
 /** Block content under the row, across its full width — here a usage meter. */
 export const WithDetail: Story = {
   args: {
-    borderless: true,
     title: "Book files",
     description: "412 MB of 1 GB",
     detail: <Progress value={412} max={1024} size="sm" label="Book files" />,
   },
 };
 
-/** A stack of rows with mixed controls: the first borderless, the rest divided
-    by hairlines — the rhythm of a settings list. */
+/** A stack of rows with mixed controls, told apart by the white between them:
+    the rhythm of a settings list. */
 export const RowList: Story = {
   args: { title: "Launch at startup" },
   render: () => (
     <div>
       <SettingsRow
-        borderless
         title="Launch at startup"
         description="Open ReadAware automatically when you sign in to this device."
         control={<Toggle aria-label="Launch at startup" checked onChange={() => {}} />}

@@ -15,19 +15,21 @@ type SettingsRowProps = {
    * block belongs here instead.
    */
   detail?: ReactNode;
-  /** Drop the hairline divider above this row (used for the first row in a list). */
-  borderless?: boolean;
   className?: string;
 };
 
-/** A label/description pair with a trailing control, divided by a hairline. */
+/**
+ * A label/description pair with a trailing control. Rows are told apart by the
+ * white between them, which is several times what stands between a title and its
+ * description. The first and the last of a list add none outside it, so a list
+ * starts and ends where a field or a paragraph in its place would.
+ */
 export function SettingsRow({
   title,
   description,
   control,
   droppedControl = "end",
   detail,
-  borderless,
   className,
 }: SettingsRowProps) {
   return (
@@ -36,11 +38,10 @@ export function SettingsRow({
         // flex-wrap + a minimum basis on the text column: when the row is too
         // narrow for label + control side by side (settings inside a mobile
         // sheet), the control drops to its own line instead of overflowing.
-        "flex flex-wrap justify-between gap-x-6 gap-y-2 py-3.5",
+        "flex flex-wrap justify-between gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0",
         // A lone title sits level with its control, however tall the control
         // (a field, a select); a title over a description leads from the top.
         description ? "items-start" : "items-center",
-        !borderless && "border-t border-border",
         className,
       )}
     >
@@ -54,7 +55,7 @@ export function SettingsRow({
         )}
       >
         <p className="font-sans text-sm font-medium text-fg">{title}</p>
-        {description && <p className="mt-0.5 font-sans text-[13px] leading-5 text-fg-muted">{description}</p>}
+        {description && <p className="mt-0.5 font-sans text-label text-fg-muted">{description}</p>}
       </div>
       {control && (
         <div

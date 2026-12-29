@@ -33,12 +33,11 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
   return (
     <Stack gap="xl">
       <SettingsGroup headingLevel={4} title={t("ai.features.title")} description={t("ai.features.description")}>
-        {AI_FEATURE_KEYS.map((key, index) => {
+        {AI_FEATURE_KEYS.map((key) => {
           const label = t(`ai.featureList.${key}.label`);
           return (
             <SettingsRow
               key={key}
-              borderless={index === 0}
               title={label}
               description={t(`ai.featureList.${key}.description`)}
               control={
@@ -60,7 +59,6 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
 
       <SettingsGroup headingLevel={4} title={t("ai.chat")}>
         <SettingsRow
-          borderless
           title={t("ai.followStreaming.title")}
           description={t("ai.followStreaming.description")}
           control={
@@ -75,7 +73,6 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
 
       <SettingsGroup headingLevel={4} title={t("ai.memory")}>
         <SettingsRow
-          borderless
           title={t("ai.buildMemory.title")}
           description={t("ai.buildMemory.description")}
           control={
@@ -102,7 +99,6 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
 
       <SettingsGroup headingLevel={4} title={t("ai.privacy.title")} description={t("ai.privacy.description")}>
         <SettingsRow
-          borderless
           title={t("ai.sendHighlightedText.title")}
           description={t("ai.sendHighlightedText.description")}
           control={

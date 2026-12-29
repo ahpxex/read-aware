@@ -131,6 +131,7 @@
     "unpinFromRail": "Retirer du menu Réglages",
     "pinFailed": "Impossible de modifier l’épinglage",
     "permissions": "Autorisations",
+    "permissionsList": "Autorisations : {{list}}",
     "noPermissions": "Aucune autorisation supplémentaire",
     "scheduleLine": "{{label}} : s’exécute environ toutes les {{minutes}} min tant que ReadAware est ouvert",
     "deferredScheduleLine": "{{label}} : s’exécute au besoin, tant que ReadAware est ouvert",

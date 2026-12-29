@@ -34,7 +34,6 @@ export function OptionStepperRow<T extends string>({
   };
   return (
     <SettingsRow
-      borderless
       className="gap-x-4 py-1"
       title={label}
       control={

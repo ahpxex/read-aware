@@ -129,6 +129,7 @@
     "unpinFromRail": "从设置菜单取消固定",
     "pinFailed": "无法更改固定状态",
     "permissions": "权限",
+    "permissionsList": "权限：{{list}}",
     "noPermissions": "无额外权限",
     "scheduleLine": "{{label}}：ReadAware 打开时，大约每 {{minutes}} 分钟运行一次",
     "deferredScheduleLine": "{{label}}：ReadAware 打开时，需要时才运行",

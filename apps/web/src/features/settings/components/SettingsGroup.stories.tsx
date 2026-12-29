@@ -27,7 +27,6 @@ export const Default: Story = {
     children: (
       <>
         <SettingsRow
-          borderless
           title="Launch at startup"
           description="Open ReadAware automatically when you sign in."
           control={<Toggle aria-label="Launch at startup" checked onChange={() => {}} />}
@@ -54,7 +53,6 @@ export const WithAside: Story = {
     aside: <PendingBadge />,
     children: (
       <SettingsRow
-        borderless
         title="Sync across devices"
         description="Encrypt and relay your reading events to other devices."
         control={<Toggle aria-label="Sync across devices" checked={false} onChange={() => {}} />}

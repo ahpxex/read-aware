@@ -119,6 +119,7 @@
     "unpinFromRail": "Unpin from the Settings menu",
     "pinFailed": "Couldn’t change the pin",
     "permissions": "Permissions",
+    "permissionsList": "Permissions: {{list}}",
     "noPermissions": "No extra permissions",
     "settingsAccess": {
       "discover": "Can see",

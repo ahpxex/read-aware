@@ -61,7 +61,7 @@ export function AccountDevicesGroupView({
   return (
     <SettingsGroup title={t("settings:accountDevices.title")} description={t("settings:accountDevices.description")}>
       {devices.status === "loading" && (
-        <SettingsRow borderless title={t("settings:accountDevices.loading")} control={<Spinner size="sm" />} />
+        <SettingsRow title={t("settings:accountDevices.loading")} control={<Spinner size="sm" />} />
       )}
       {devices.status === "failed" && (
         <InlineError
@@ -74,7 +74,7 @@ export function AccountDevicesGroupView({
       )}
       {devices.status === "ready" && (
         <ul aria-label={t("settings:accountDevices.listLabel")}>
-          {devices.devices.map((device, index) => {
+          {devices.devices.map((device) => {
             const KindIcon = KIND_ICONS[deviceKind(device)];
             const name = nameOf(device);
             const activity = device.current
@@ -83,9 +83,8 @@ export function AccountDevicesGroupView({
                   time: formatRelativeTime(Date.parse(device.lastSeenAt), now),
                 });
             return (
-              <li key={device.id} aria-label={name}>
+              <li key={device.id} aria-label={name} className="py-3 first:pt-0 last:pb-0">
                 <SettingsRow
-                  borderless={index === 0}
                   title={
                     <span className="flex min-w-0 items-center gap-2">
                       <KindIcon size={16} aria-hidden className="shrink-0 text-fg-muted" />

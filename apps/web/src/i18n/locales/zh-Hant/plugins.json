@@ -129,6 +129,7 @@
     "unpinFromRail": "從設定選單取消釘選",
     "pinFailed": "無法變更釘選狀態",
     "permissions": "權限",
+    "permissionsList": "權限：{{list}}",
     "noPermissions": "無額外權限",
     "scheduleLine": "{{label}}：ReadAware 開啟時，大約每 {{minutes}} 分鐘執行一次",
     "deferredScheduleLine": "{{label}}：ReadAware 開啟時，需要時才執行",

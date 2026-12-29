@@ -72,7 +72,6 @@ export function AppearancePanel() {
 
       <SettingsGroup title={t("appearance.eink.group")}>
         <SettingsRow
-          borderless
           title={t("appearance.eink.title")}
           description={einkDescription}
           control={
@@ -92,7 +91,6 @@ export function AppearancePanel() {
         <Stack gap="lg">
           <ContentTypographyPreview />
           <SettingsRow
-            borderless
             title={t("appearance.contentType.follow.title")}
             description={t("appearance.contentType.follow.description")}
             control={
@@ -136,7 +134,6 @@ export function AppearancePanel() {
 
       <SettingsGroup title={t("appearance.motion")}>
         <SettingsRow
-          borderless
           title={t("appearance.reduceMotion.title")}
           description={eink ? t("appearance.reduceMotion.einkDescription") : t("appearance.reduceMotion.description")}
           control={

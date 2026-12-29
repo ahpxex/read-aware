@@ -130,6 +130,7 @@
     "unpinFromRail": "Vom Einstellungsmenü lösen",
     "pinFailed": "Anheften konnte nicht geändert werden",
     "permissions": "Berechtigungen",
+    "permissionsList": "Berechtigungen: {{list}}",
     "noPermissions": "Keine zusätzlichen Berechtigungen",
     "scheduleLine": "{{label}}: läuft etwa alle {{minutes}} Min., solange ReadAware geöffnet ist",
     "deferredScheduleLine": "{{label}}: läuft bei Bedarf, solange ReadAware geöffnet ist",

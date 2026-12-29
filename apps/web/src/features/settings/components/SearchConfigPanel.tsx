@@ -23,7 +23,6 @@ export function SearchConfigPanel() {
     <Stack gap="lg">
       {state.readError && <InlineError>{state.readError}</InlineError>}
       <SettingsRow
-        borderless
         title={t("search.enabled")}
         description={t("search.description")}
         control={

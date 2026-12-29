@@ -44,7 +44,6 @@ type SyncStatusRowProps = {
    */
   actions?: Partial<Record<ErrorAction, { label: string; onClick: () => void }>>;
   /** The group's first row drops its hairline. */
-  borderless?: boolean;
   onSyncNow: () => void;
 };
 
@@ -59,7 +58,6 @@ export function SyncStatusRow({
   hint,
   control,
   actions = {},
-  borderless,
   onSyncNow,
 }: SyncStatusRowProps) {
   const { t } = useTranslation("settings");
@@ -101,7 +99,6 @@ export function SyncStatusRow({
 
   return (
     <SettingsRow
-      borderless={borderless}
       title={t("dataSync.connected.statusTitle")}
       description={description}
       control={

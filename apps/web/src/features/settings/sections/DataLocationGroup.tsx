@@ -23,7 +23,6 @@ export function DataLocationGroup() {
     <div ref={ref} tabIndex={-1} aria-label={t("settings:dataSync.dataLocation.title")}>
       <SettingsGroup title={t("settings:dataSync.storage")}>
         <SettingsRow
-          borderless
           title={t("settings:dataSync.dataLocation.title")}
           description={
             state.status === "ready" ? (

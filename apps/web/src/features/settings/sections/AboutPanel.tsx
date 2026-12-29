@@ -93,7 +93,6 @@ export function AboutPanel() {
     <SettingsPage title={t("about.title")} description={t("about.description")}>
       <SettingsGroup title="ReadAware">
         <SettingsRow
-          borderless
           title={t("about.version")}
           control={
             <span className="flex items-center gap-1">

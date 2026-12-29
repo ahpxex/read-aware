@@ -24,7 +24,11 @@ tokens (`text-fg`, `bg-surface`, `border-border-strong`, …) instead of raw
 | `--color-border` | `border-border` | `rgb(28 25 23 / 0.1)` | `rgb(231 229 228 / 0.12)` | Hairline dividers |
 | `--color-border-strong` | `border-border-strong` | `#d6d3d1` | `rgb(231 229 228 / 0.18)` | Firmer borders (inputs, emphasis) |
 | `--color-paper` | `bg-paper` | `#f5f5f4` | `#161311` | App canvas |
-| `--color-danger` | `text-danger` | `#c10007` | `#ff797b` | Errors and destructive actions |
+| `--color-danger` | `text-danger` | `#912e27` | `#e88e89` | Errors and destructive actions, as text and icons |
+| `--color-danger-fill` | `bg-danger-fill` | `#912e27` | `#912e27` | A danger button's fill, under white text |
+| `--color-danger-on-dark` | `text-danger-on-dark` | `#e88e89` | `#e88e89` | The same over what is dark in every theme (a cover's actions) |
+| `--color-scrim` | `bg-scrim` | `rgb(28 25 23 / 0.3)` | same | Behind a dialog or palette |
+| `--color-scrim-soft` | `bg-scrim-soft` | `rgb(28 25 23 / 0.12)` | same | Behind a panel beside a page still in view |
 
 <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem", flexWrap: "wrap" }}>
   {["fg", "fg-muted", "fg-subtle", "inverse-fg", "surface", "fill", "fill-strong", "border-strong", "paper", "danger"].map((t) => (
@@ -51,18 +55,30 @@ mode: a component written against the semantic tokens is dark-ready by
 construction. **Never hardcode raw `stone-*` classes in components or story
 harnesses** -- they do not invert and break one of the two themes.
 
-## Functional accents
+## Color
 
-Two colors exist outside the stone range, both strictly functional:
+The interface is ink on paper; the color in it is the books' covers. Two kinds of
+color are ours:
 
-- **Emerald** for success (`Alert` / `Toast` `success` variants).
-- **Red** (`danger`, `text-danger`) for destructive actions -- the `Button`
-  `danger` variant, destructive menu items, delete controls -- and for a field's
-  own validation message.
+- **Madder** (`danger`), for errors and destructive actions: the `Button` `danger`
+  variant, destructive menu items, delete controls, a field's validation message,
+  and the title of a failed `Alert` or `Toast` (its panel stays neutral). No other
+  red. The exception is Windows' own red on the caption close
+  button.
+- **The reader's marks**: ochre, verdigris, Prussian blue and madder, muted because a
+  mark can cover a whole paragraph. A color's wash and line share one hue. They live
+  in `apps/web/src/features/annotations/lib/mark-colors.ts`; what the reader did not
+  mark (a note's line, what the agent points at) is neutral stone.
 
-Other errors are not red: the `destructive` variants of `Alert` and `Toast`
-stay in the stone palette (firmer border, full-value title). No other accent
-color may be introduced without a state to justify it.
+**Success is not green.** An `Alert` or `Toast` with the `success` variant looks like
+any other notice: its words say what happened, and it never outshines a failure.
+
+Book pages have palettes of their own (`reader-theme.ts`): white in a light app and
+dark in a dark one unless the reader chooses, with `warm`, the color of uncoated book
+paper, as a choice. It is never the interface's background.
+
+`bun run lint` rejects Tailwind's stock hues (`bg-emerald-50`, `text-red-400`) in
+product code.
 
 ## Verifying
 

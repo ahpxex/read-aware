@@ -93,7 +93,9 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   shared component so callers do not maintain competing versions.
 - Follow tokens in `apps/web/src/index.css`: paper backgrounds, stone colors,
   `text-eyebrow`, `text-caption`, and `leading-display`. Keep the interface quiet:
-  no gradients, decorative badges or ornamental highlights. Use serif for display
+  no gradients, decorative badges or ornamental highlights. Color is for errors and
+  destructive actions (`danger`) and for the reader's own marks; what went well is not
+  green ([Colors](packages/ui/src/docs/Colors.mdx)). Use serif for display
   and sans for other text; `stone-600` is the minimum body text color on paper.
 - Corners are restrained and named by role (`packages/ui/src/radius.css`):
   `rounded-mark` 4px, `rounded-control` 6px, `rounded-surface` 8px, `rounded-fine`
@@ -222,7 +224,7 @@ scripts provide focused checks, such as `test:runtime` in `apps/web` for the rea
 suites in headless Chrome. `bun run lint` is type-aware oxlint (`.oxlintrc.json`)
 plus checks that no promise rejection is discarded without a log or a comment, that
 no caught failure's own text reaches a user-facing surface, that corners use the
-design system's named radii, that a `transition-[…]` list
+design system's named radii, that colors come from its tokens and not Tailwind's stock hues, that a `transition-[…]` list
 names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
 (not `transform`), that imports use the apps' path aliases, that web tests stand in
 for the native side only through the native shell (no hand-installed

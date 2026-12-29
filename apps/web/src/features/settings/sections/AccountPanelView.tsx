@@ -32,7 +32,7 @@ import type { useSyncConnection } from "../hooks/useSyncConnection";
 import type { QuotaBlock } from "../lib/plan-value";
 import { AccountPlanGroup } from "./AccountPlanGroup";
 import { SyncConnectDialog } from "./SyncConnectDialog";
-import { SyncDisconnectDialog } from "./SyncConnectedRows";
+import { SyncDisconnectDialog } from "./SyncDisconnectDialog";
 
 /**
  * Why the account's plan and usage are not shown although the relay was

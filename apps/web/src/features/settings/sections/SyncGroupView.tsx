@@ -1,8 +1,9 @@
 /**
  * The Sync group of the Data & Sync panel, as pure presentation: the
- * mechanics of syncing, not the account behind it. Status with Sync now, the
- * books still waiting to upload, and — only where a limit is the reason they
- * wait — the plan that would make room.
+ * mechanics of syncing, not the account behind it. Where sync stands, the
+ * books still on their way and the reader's other devices (`SyncOverview`),
+ * and — only where a limit is the reason books wait — the plan that would
+ * make room.
  *
  * Who is signed in, the plan and its usage, signing out and deleting the
  * account all live on the Account page; this group points there instead of
@@ -18,7 +19,7 @@
  * somewhere Storybook cannot reach — a module-level scheduler singleton, the
  * relay, and Tauri IPC. With the data as props, each state renders on its own.
  */
-import type { BillingPlanId } from "@read-aware/core";
+import type { AccountDevice, BillingPlanId } from "@read-aware/core";
 import { Button, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { PurchaseChannel } from "@/platform/purchase-channel";
@@ -32,7 +33,8 @@ import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { planOffer, usageMeter } from "../lib/plan-value";
 import { backlogLimits } from "../lib/sync-backlog";
-import { SyncBookBacklogRows, SyncStatusRow } from "./SyncConnectedRows";
+import { SyncOverview } from "./SyncOverview";
+import { SyncSentence } from "./SyncSentence";
 
 type SyncGroupViewProps = {
   /** The web shell has no store and no sync — it keeps the placeholder row. */
@@ -59,6 +61,10 @@ type SyncGroupViewProps = {
   purchaseBusy: boolean;
   onCheckout: (plan: BillingPlanId) => void;
   onOpenPortal: () => void;
+  /** The account's other devices, as the relay last listed them; null when it never has. */
+  devices: readonly AccountDevice[] | null;
+  /** The clock the page tells time by (fixed in stories). */
+  now?: number;
   /** The live connection: whether it is up, and through which backend. */
   sync: Pick<ReturnType<typeof useSyncConnection>, "connected" | "connectedTransport" | "transports">;
 };
@@ -79,6 +85,8 @@ export function SyncGroupView({
   purchaseBusy,
   onCheckout,
   onOpenPortal,
+  devices,
+  now,
   sync,
 }: SyncGroupViewProps) {
   const { t } = useTranslation("settings");
@@ -93,17 +101,15 @@ export function SyncGroupView({
 
   if (!sync.connected) {
     return (
-      <SettingsGroup title={t("dataSync.sync")}>
-        <SettingsRow
-          title={t("dataSync.syncOff.title")}
-          description={t("dataSync.syncOff.description")}
-          control={
-            <Button size="sm" variant="outline" onClick={onOpenAccount}>
-              {t("dataSync.openAccount")}
-            </Button>
-          }
-        />
-      </SettingsGroup>
+      <SyncSentence
+        says={t("dataSync.syncOff.title")}
+        means={t("dataSync.syncOff.description")}
+        control={
+          <Button size="sm" variant="outline" onClick={onOpenAccount}>
+            {t("dataSync.openAccount")}
+          </Button>
+        }
+      />
     );
   }
 
@@ -162,46 +168,23 @@ export function SyncGroupView({
           : null;
 
   return (
-    <SettingsGroup title={t("dataSync.sync")}>
-      <SyncStatusRow
-        status={status}
-        backlog={backlog}
-        backlogError={backlogError}
-        movingBookTitle={movingBookTitle}
-        // A rejected session makes "sync now" a guaranteed 401; signing in
-        // again happens on the Account page, which this control opens.
-        control={
-          status.state === "unauthenticated" ? (
-            <Button size="sm" variant="outline" onClick={onOpenAccount}>
-              {t("dataSync.openAccount")}
-            </Button>
-          ) : undefined
-        }
-        // A failure that trying again cannot pass leads to its fix: signing
-        // in (again, or to the account the passphrase belongs to) and the
-        // plan with its limits are both on the Account page.
-        actions={{
-          "open-account": { label: t("dataSync.openAccount"), onClick: onOpenAccount },
-          "see-plan": { label: t("dataSync.limitNotice.seePlan"), onClick: onOpenAccount },
-        }}
-        onSyncNow={onSyncNow}
-      />
-      <SyncBookBacklogRows
-        bookBacklog={bookBacklog}
-        error={bookBacklogError}
-        overLimit={storageFull}
-        notice={
-          offer && (
-            <PlanOffer
-              offer={offer}
-              lead={storageFull ? t("dataSync.offer.storageFull") : t("dataSync.offer.bookTooLarge")}
-              busy={purchaseBusy}
-              onCheckout={onCheckout}
-              onOpenPortal={onOpenPortal}
-            />
-          )
-        }
-      />
-    </SettingsGroup>
+    <SyncOverview
+      status={status}
+      backlog={backlog}
+      backlogError={backlogError}
+      bookBacklog={bookBacklog}
+      bookBacklogError={bookBacklogError}
+      movingBookTitle={movingBookTitle}
+      overLimit={storageFull}
+      devices={devices}
+      now={now}
+      // A rejected session, a passphrase of another account and the plan with
+      // its limits are all put right on the Account page.
+      actions={{ "open-account": onOpenAccount, "see-plan": onOpenAccount }}
+      onSyncNow={onSyncNow}
+      offer={
+        offer && <PlanOffer offer={offer} busy={purchaseBusy} onCheckout={onCheckout} onOpenPortal={onOpenPortal} />
+      }
+    />
   );
 }

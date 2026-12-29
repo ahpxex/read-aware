@@ -5,14 +5,15 @@
  * Three states, one group:
  *  - not connected: one row per transport the plugin registers, each with its
  *    Connect button (the passphrase ritual is `TransportConnectDialog`);
- *  - connected through one of this plugin's transports: Backend / Status /
- *    Books / E2E rows — the same grammar as the relay's group, minus account
- *    and plan, plus the reminder that a transport only syncs on request;
+ *  - connected through one of this plugin's transports: where sync stands, as
+ *    Data & Sync tells it (`SyncOverview`), minus devices and plan and with the
+ *    reminder that a transport only syncs on request, then the server and the
+ *    encryption;
  *  - connected elsewhere (the relay, another plugin): a pointer to the
  *    Account page, where that binding is signed out of, because one profile
  *    holds exactly one sync binding.
  */
-import { Button, SettingsRow } from "@read-aware/ui";
+import { Button, SettingsRow, Stack } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
@@ -20,7 +21,8 @@ import { SettingsGroup } from "../components/SettingsGroup";
 import type { SyncBacklog, SyncBookBacklogRow } from "@/features/sync";
 import { contributionText } from "@/i18n/plugin-text";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
-import { SyncBookBacklogRows, SyncDisconnectDialog, SyncStatusRow } from "./SyncConnectedRows";
+import { SyncDisconnectDialog } from "./SyncDisconnectDialog";
+import { SyncOverview } from "./SyncOverview";
 import { TransportConnectDialog } from "./TransportConnectDialog";
 
 type TransportSyncGroupViewProps = {
@@ -132,32 +134,34 @@ function TransportSyncRows({
   }
 
   return (
-    <SettingsGroup title={t("dataSync.sync")}>
-      <SettingsRow
-        title={t("dataSync.transport.backendTitle")}
-        description={`${contributionText(connectedHere.label)} · ${sync.connectedTransport!.endpointId}`}
-        control={
-          <Button size="sm" variant="ghost" onClick={() => onDisconnectOpenChange(true)}>
-            {t("dataSync.connected.disconnect")}
-          </Button>
-        }
-      />
-      <SyncStatusRow
+    <Stack className="gap-7">
+      <SyncOverview
         status={status}
         backlog={backlog}
         backlogError={backlogError}
+        bookBacklog={bookBacklog}
+        bookBacklogError={bookBacklogError}
         movingBookTitle={movingBookTitle}
-        hint={t("dataSync.transport.manualHint")}
         onSyncNow={onSyncNow}
       />
-      <SyncBookBacklogRows backend="transport" bookBacklog={bookBacklog} error={bookBacklogError} />
-      <SettingsRow title={t("dataSync.e2e.title")} description={t("dataSync.e2e.active")} />
+      <div>
+        <SettingsRow
+          title={t("dataSync.transport.backendTitle")}
+          description={`${contributionText(connectedHere.label)} · ${sync.connectedTransport!.endpointId}`}
+          control={
+            <Button size="sm" variant="ghost" onClick={() => onDisconnectOpenChange(true)}>
+              {t("dataSync.connected.disconnect")}
+            </Button>
+          }
+        />
+        <SettingsRow title={t("dataSync.e2e.title")} description={t("dataSync.e2e.active")} />
+      </div>
       <SyncDisconnectDialog
         open={disconnectOpen}
         busy={sync.busy || working}
         onClose={() => onDisconnectOpenChange(false)}
         onConfirm={onDisconnect}
       />
-    </SettingsGroup>
+    </Stack>
   );
 }

@@ -582,7 +582,6 @@
       "failed": "연결하지 못했어요. 링크를 확인하고 다시 시도해 주세요."
     },
     "connected": {
-      "statusTitle": "상태",
       "syncNow": "지금 동기화",
       "disconnect": "연결 해제",
       "disconnectTitle": "동기화 연결을 해제할까요?",
@@ -631,7 +630,6 @@
       "lastCycle": "마지막 동기화: {{received}} · {{sent}} · {{files}}",
       "blobs": "파일 전송 중… {{done}}/{{total}}",
       "pendingUnknown": "동기화를 기다리는 항목 수를 세지 못했어요",
-      "pendingNone": "전송 대기 중인 항목 없음",
       "bookUp": "“{{title}}” 업로드 중",
       "bookDown": "“{{title}}” 다운로드 중",
       "bookUpParts": "“{{title}}” 업로드 중 ({{done}}/{{total}})",
@@ -667,7 +665,6 @@
       "failed": "데이터를 모두 삭제하지 못했어요. 아무것도 지워지지 않았을 수 있으니 다시 시도해 주세요."
     },
     "books": {
-      "title": "책 파일",
       "pending": "업로드 대기 중",
       "unverified": "이미 동기화된 내용 확인 중",
       "failed": "업로드를 마치지 못했어요. 다시 시도할게요",
@@ -675,8 +672,6 @@
       "rejectedQuotaTransport": "동기화 서버에 공간이 생기기를 기다리는 중",
       "rejected": "동기화하지 못했어요. 자세한 내용은 앱 로그에 있어요",
       "awaitingOtherDevice": "파일이 있는 기기를 기다리는 중",
-      "quotaFull": "서재 저장 공간이 가득 찼어요. 읽기와 메모, 다운로드는 계속할 수 있고, 새 책은 공간이 생길 때까지 이 기기에서 기다려요.",
-      "quotaFullTransport": "동기화 서버의 공간이 가득 찼어요. 읽기와 메모, 다운로드는 계속할 수 있고, 새 책은 서버에 공간이 생길 때까지 이 기기에서 기다려요.",
       "rejectedTooLarge": "현재 요금제에는 너무 커서 이 기기에만 남아요",
       "rejectedTooLargeTransport": "동기화 서버가 받는 크기를 넘어서 이 기기에만 남아요"
     },
@@ -798,7 +793,6 @@
       "changePlan": "요금제 변경",
       "storageFull": "서재 저장 공간이 가득 찼어요. 읽기와 메모, 다운로드는 계속할 수 있고, 새 책은 공간이 생길 때까지 이 기기에서 기다려요.",
       "recordsFull": "동기화된 독서 데이터가 이 요금제의 공정 사용 한도에 도달했어요. 읽기는 계속할 수 있고, 새 메모와 진행률은 공간이 생길 때까지 이 기기에서 기다려요.",
-      "bookTooLarge": "현재 요금제로 동기화하기에는 너무 큰 책이 있어요. 그 책은 이 기기에 남고, 여기서는 평소처럼 열 수 있어요.",
       "builtInAi": "{{plan}} 요금제에는 기본 제공 AI가 포함돼 있어서 API 키가 필요 없어요.",
       "gain": {
         "storage": "책 파일 저장 공간 {{to}} (현재 {{from}})",
@@ -822,6 +816,53 @@
       "tooLargeBody": "그 책은 이 기기에 남고, 여기서는 평소처럼 열 수 있어요.",
       "seePlan": "요금제 보기",
       "seeBooks": "자세히 보기"
+    },
+    "overview": {
+      "manual": "‘지금 동기화’를 누를 때만 동기화해요.",
+      "sentences": "{{before}} {{after}}",
+      "lastSync": "마지막 동기화: {{time}}.",
+      "paused": "동기화가 일시 정지됐어요",
+      "pausedMeans": "이 기기에서 다시 로그인해야 해요. 여기 있는 내용은 모두 안전해요.",
+      "stopped": "동기화가 멈췄어요",
+      "partial": "동기화하지 못한 것이 있어요",
+      "serverFull": "동기화 서버의 공간이 가득 찼어요",
+      "fullMeans": "올라가지 못한 것은 이 기기에 남아 있어요. 읽기와 메모, 다운로드는 계속할 수 있어요.",
+      "fullBooks_other": "서재 저장 공간이 가득 차서 책 {{count, number}}권을 올리지 못했어요",
+      "serverFullBooks_other": "동기화 서버의 공간이 가득 차서 책 {{count, number}}권을 올리지 못했어요",
+      "notUploaded_other": "아직 올리지 못한 책이 {{count, number}}권 있어요",
+      "cannotSync": "지금은 동기화할 수 없어요",
+      "resumes": "{{reason}}.",
+      "readingWorks": "읽기와 메모는 평소처럼 쓸 수 있어요.",
+      "connecting": "동기화 서버에 연결하는 중…",
+      "uploading_other": "올리는 중, 책 {{count, number}}권 남음",
+      "bytesLeft": "모두 {{size}} 남았어요.",
+      "keepsGoing": "설정을 닫아도 계속되니 편하게 읽으세요.",
+      "triesAgain": "잠시 후 자동으로 다시 시도해요.",
+      "unsent": "아직 보내지 않은 변경 사항이 있어요",
+      "allBut_other": "책 {{count, number}}권을 빼고 모두 동기화했어요",
+      "allBooks_other": "책 {{count, number}}권을 모두 동기화했어요",
+      "everything": "모두 동기화했어요",
+      "anyDevice": "어느 기기에서든 이어서 읽을 수 있어요",
+      "allBooksSentence_other": "책 {{count, number}}권을 모두 동기화했어요.",
+      "tryNow": "지금 시도",
+      "bookUploading": "올리는 중",
+      "bookUploadingShare": "올리는 중 {{share}}",
+      "bookUploaded": "올림",
+      "uploads": "올리는 중인 책",
+      "coversHint": "흐린 표지는 아직 올리지 않은 책이에요. 고르면 제목이 보여요.",
+      "waitingBooks": "아직 올리지 않은 책",
+      "stuckBooks": "동기화하지 않은 책",
+      "booksInAll_other": "{{count, number}}권, 모두 {{size}}",
+      "more_other": "{{count, number}}권 더",
+      "devices": {
+        "label": "다른 기기",
+        "alone": "지금은 이 기기뿐이에요. 휴대폰이나 다른 컴퓨터에서 같은 계정으로 로그인하면 멈춘 곳부터 이어서 읽을 수 있어요.",
+        "away_other": "다음에 열면 지난 {{count, number}}일 동안의 내용을 자동으로 받아요.",
+        "behind": "여기서 읽은 위치와 메모가 아직 가지 않았어요. 연결되면 가장 먼저 보내요.",
+        "behindSince": "{{time}} 이후에 읽은 위치와 메모가 아직 가지 않았어요. 연결되면 가장 먼저 보내요.",
+        "missing_other": "책 {{count, number}}권을 빼고 열면 바로 이어서 읽을 수 있어요.",
+        "ready": "열면 여기서 멈춘 곳부터 이어서 읽을 수 있고, 하이라이트와 메모도 그대로예요."
+      }
     }
   },
   "about": {

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
+import type { AccountDevice } from "@read-aware/core";
 import {
   AppError,
   ERR_DB_LOCKED,
@@ -8,30 +9,103 @@ import {
   ERR_SYNC_PASSPHRASE,
   ERR_SYNC_QUOTA,
   ERR_SYNC_RECORD_QUOTA,
-  ERR_SYNC_SERVER,
+  ERR_SYNC_NETWORK,
 } from "@read-aware/core";
 import {
   accountInfo,
   backlog,
   bookRow,
-  failed,
   idle,
+  LAST_SYNC,
+  pulling,
   snapshot,
   unauthenticated,
   uploadingBook,
   viaWebdav,
   webdavTransport,
 } from "@/features/sync/components/sync.fixtures";
+import { libraryBooksAtom, type LibraryBook } from "@/features/library";
+import { seed, withAtoms } from "@/story-support/atoms";
 import { inertSync } from "@/story-support/sync-connection";
 import { SyncGroupView } from "./SyncGroupView";
 
 const MB = 1024 * 1024;
+const TITLES = [
+  "Pale Fire",
+  "The Sea, The Sea",
+  "Tractatus Logico-Philosophicus",
+  "The Left Hand of Darkness",
+  "Kindred",
+  "聊斋志异",
+  "The Annals of the Former World",
+  "Invisible Cities",
+  "红楼梦",
+  "An Inquiry into the Nature and Causes of the Wealth of Nations",
+];
+
+const HOUR = 60 * 60_000;
+/** The clock of these stories: a few minutes after the last sync. */
+const NOW = LAST_SYNC + 5 * 60_000;
+
+const device = (id: string, name: string, hoursAgo: number): AccountDevice => ({
+  id,
+  name,
+  platform: "ios",
+  createdAt: new Date(NOW - 2_000 * HOUR).toISOString(),
+  lastSeenAt: new Date(NOW - hoursAgo * HOUR).toISOString(),
+  current: false,
+});
+const devices = [device("d1", "iPhone", 0.2), device("d2", "iPad", 75)];
+
+const queue = (count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    bookRow(`q${index}`, TITLES[index % TITLES.length]!, { byteSize: ((index * 7) % 23) * MB + 2 * MB }),
+  );
+
+const FILLS = ["7c2d12", "1c1917", "14532d", "44403c", "1e3a5f", "78716c", "713f12", "292524"];
+
+/** The shelf behind the queue: most books with a cover, every seventh without. */
+const library = queue(128).map(
+  (row, index): LibraryBook => ({
+    id: row.bookId,
+    title: row.title,
+    author: "",
+    format: "epub",
+    fileName: `${row.bookId}.epub`,
+    mimeType: "application/epub+zip",
+    fileSize: row.byteSize ?? 0,
+    coverUrl:
+      index % 7 === 6
+        ? null
+        : `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='360'%3E%3Crect width='240' height='360' fill='%23${FILLS[index % FILLS.length]}'/%3E%3C/svg%3E`,
+    coverStatus: "none",
+    coverBlobKey: null,
+    coverLocal: false,
+    fileLocal: true,
+    annotationCount: 0,
+    coverVersion: null,
+    createdAt: "2026-01-02T09:00:00.000Z",
+    updatedAt: "2026-06-28T19:00:00.000Z",
+    lastOpenedAt: null,
+    progressPercent: 0,
+    readingStatus: "unread",
+    progress: null,
+    starred: false,
+  }),
+);
+
+/** The first book of the queue going up, 3 of its 8 parts sent. */
+const uploadingFirst = snapshot({
+  ...uploadingBook,
+  progress: { ...uploadingBook.progress!, blobKey: "bookfile:q0" },
+});
 
 /**
- * The Sync group of Data & Sync: the mechanics of syncing. What sync is doing
- * now, which books still wait to upload and why — and, only when a limit is
- * that reason, the plan that would make room. The account itself (who, which
- * plan, signing out) is the Account page, which these rows point to.
+ * The Sync group of Data & Sync: the mechanics of syncing. Where sync stands in
+ * one sentence, the books on their way up by their covers, what the reader has
+ * on the other devices meanwhile — and, only when a limit is why books wait,
+ * the plan that would make room. The account itself (who, which plan, signing
+ * out) is the Account page, which this group points to.
  *
  * Every input comes from somewhere Storybook can't reach — the scheduler
  * singleton, the relay, Tauri IPC — so the container passes them in and these
@@ -45,7 +119,7 @@ const meta = {
     supported: true,
     status: idle,
     accountInfo: accountInfo("free"),
-    backlog: null,
+    backlog: { events: 0, blobs: 0 },
     bookBacklog: [],
     movingBookTitle: null,
     onSyncNow: () => {},
@@ -55,9 +129,12 @@ const meta = {
     purchaseBusy: false,
     onCheckout: () => {},
     onOpenPortal: () => {},
+    devices,
+    now: NOW,
     sync: inertSync(),
   },
   decorators: [
+    withAtoms(seed(libraryBooksAtom, library)),
     (Story) => (
       <div className="mx-auto max-w-2xl">
         <Story />
@@ -69,8 +146,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Connected and settled — one row, the everyday state. */
+/** Everything is across: what that means, and what the other devices have. */
 export const Connected: Story = {};
+
+/** The account has no other device yet: the next step is to have one. */
+export const OnlyDevice: Story = { args: { devices: [] } };
 
 /** Not signed in: the group says sync is off and leads to the Account page. */
 export const Disconnected: Story = {
@@ -82,12 +162,34 @@ export const Unsupported: Story = {
   args: { supported: false },
 };
 
-/** A cycle running, with the book in flight named and part progress shown. */
-export const Syncing: Story = {
-  args: { status: uploadingBook, movingBookTitle: "Pale Fire", backlog },
+/** Books going up: their covers fill with color as they do. */
+export const Uploading: Story = {
+  args: { status: uploadingFirst, bookBacklog: queue(9), backlog: { events: 0, blobs: 9 } },
 };
 
-/** Settled but with work still waiting to send. */
+/** A first sync of a large library: two rows of covers, the rest in a dialog. */
+export const UploadingMany: Story = {
+  args: { status: uploadingFirst, bookBacklog: queue(1240), backlog: { events: 0, blobs: 1240 } },
+};
+
+/** The whole queue, from the last place of the grid. */
+export const UploadingManyListed: Story = {
+  ...UploadingMany,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: /^1,\d+ more$/ }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: "Books still to upload",
+    });
+    await expect(await within(dialog).findByText(/^1,240 books, /)).toBeVisible();
+  },
+};
+
+/** A sync without books, long enough to speak of. */
+export const Syncing: Story = {
+  args: { status: pulling },
+};
+
+/** Changes, but no book, wait to be sent. */
 export const PendingBacklog: Story = {
   args: { backlog },
 };
@@ -109,32 +211,33 @@ export const NeverSynced: Story = {
   args: { status: snapshot({ lastSyncAt: null, lastCycle: null }) },
 };
 
-/** A cycle that failed and will retry: stated plainly, not in red. */
-export const CycleFailed: Story = {
-  args: { status: failed },
-};
-
 type PlayContext = { canvasElement: HTMLElement };
 
-/** The status row's one control: Sync now where trying again can pass, else the fix, or none. */
-async function statusOffers({ canvasElement }: PlayContext, offer: "Sync now" | "See plan" | "Open Account" | null) {
+/** The one control: Try now where trying again can pass, else the fix, or none. */
+async function statusOffers({ canvasElement }: PlayContext, offer: "Try now" | "See plan" | "Open Account" | null) {
   const canvas = within(canvasElement);
-  for (const name of ["Sync now", "See plan", "Open Account"] as const) {
+  for (const name of ["Sync now", "Try now", "See plan", "Open Account"] as const) {
     const button = canvas.queryByRole("button", { name });
     await (name === offer ? expect(button).toBeVisible() : expect(button).not.toBeInTheDocument());
   }
 }
 
-/** The relay is down: the row says it retries by itself, and Sync now stays offered. */
+/**
+ * The relay is down with books still to upload: how many, that it goes on by
+ * itself, and what the other devices lack meanwhile.
+ */
 export const ServerUnavailable: Story = {
-  args: { status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_SERVER }) },
-  play: (context) => statusOffers(context, "Sync now"),
+  args: {
+    status: snapshot({ state: "error", lastErrorCode: ERR_SYNC_NETWORK, retryAt: LAST_SYNC + 151 * 60_000 }),
+    bookBacklog: queue(12),
+    backlog: { events: 4, blobs: 12 },
+  },
+  play: (context) => statusOffers(context, "Try now"),
 };
 
 /**
- * Synced reading data at its fair-use limit: the longest status line, beside
- * what still waits. Syncing again can't make room, so the row leads to the
- * plan in place of Sync now.
+ * Synced reading data at its fair-use limit. Syncing again can't make room, so
+ * the page leads to the plan in place of Sync now.
  */
 export const ReadingDataFull: Story = {
   args: {
@@ -162,12 +265,12 @@ export const AnotherServiceAnswers: Story = {
   play: (context) => statusOffers(context, null),
 };
 
-/** The session ended: Sync now would fail, so the row leads to the Account page. */
+/** The session ended: Sync now would fail, so the page leads to the Account page. */
 export const SessionRejected: Story = {
   args: { status: unauthenticated },
 };
 
-/** Books whose files are not synced yet, each with its reason. */
+/** Books on their way up, one that failed before, and one whose file another device has. */
 export const BookBacklog: Story = {
   args: {
     bookBacklog: [
@@ -179,8 +282,8 @@ export const BookBacklog: Story = {
 };
 
 /**
- * The library space is full: the waiting books say so calmly, and the plan
- * with more room is offered right under them — what still works first.
+ * The library space is full: what still works first, the books that did not fit
+ * by name, and the plan with more room right under them.
  */
 export const StorageFull: Story = {
   args: {
@@ -221,7 +324,7 @@ export const BookTooLarge: Story = {
   },
 };
 
-/** A book larger than any plan takes: no offer, the row says it stays here. */
+/** A book larger than any plan takes: no offer, the book says it stays here. */
 export const BookTooLargeForEveryPlan: Story = {
   args: {
     bookBacklog: [
@@ -231,6 +334,14 @@ export const BookTooLargeForEveryPlan: Story = {
         lastError: "blob exceeds 52428800 bytes",
       }),
     ],
+  },
+};
+
+/** A shelf of books that did not fit: the first few, and the rest behind a count. */
+export const StorageFullManyBooks: Story = {
+  args: {
+    ...StorageFull.args,
+    bookBacklog: queue(40).map((row) => ({ ...row, pushState: "rejected", lastError: ERR_SYNC_QUOTA })),
   },
 };
 

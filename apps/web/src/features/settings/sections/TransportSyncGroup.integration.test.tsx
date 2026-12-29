@@ -145,6 +145,9 @@ async function openConnect() {
   return dialog;
 }
 
+/** What the page says once a sync is over with nothing left to send. */
+const SYNCED = /Last synced .*\. Syncs only when you press Sync now\.$/;
+
 /** Types the secret into the open dialog's field and connects. */
 async function connectWith(label: "Encryption passphrase" | "Recovery key", value: string) {
   const dialog = await app.screen.findByRole("dialog", { name: "Connect WebDAV" });
@@ -165,7 +168,7 @@ test("a device connects to an empty folder, chooses the passphrase and is offere
 
   expect(app.screen.getByText("WebDAV · reader@dav.example.com/dav/ReadAware")).toBeDefined();
   // Connecting asks for the first sync itself: it has run.
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
 });
 
 test("joining a folder another device set up: a wrong passphrase is refused on the field, the right one brings that device's notes", async () => {
@@ -186,7 +189,7 @@ test("joining a folder another device set up: a wrong passphrase is refused on t
 
   await eventually(() => expect(device.applied.map((event) => event.id)).toContain("note-from-phone"));
   expect(app.screen.queryByRole("heading", { name: "Save your recovery kit" })).toBeNull();
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
 });
 
 test("the recovery key opens a folder in place of the passphrase; another folder's key is refused", async () => {
@@ -246,7 +249,7 @@ async function connected() {
   await phone.publishKeys("correct horse battery");
   await openConnect();
   await connectWith("Encryption passphrase", "correct horse battery");
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
   return phone;
 }
 
@@ -294,10 +297,9 @@ async function toastSaying(copy: string) {
   );
 }
 
-/** `copy` on the Sync group's Status row, which outlives the toast. */
-function statusRowSays(copy: string) {
-  // The row has no role of its own: what is left once the toasts are set aside.
-  return app.screen.getAllByText(copy).some((element) => !element.closest('[role="status"]'));
+/** `copy` where the page says how sync stands, which outlives the toast. */
+function pageSays(copy: string) {
+  return app.screen.getByRole("region", { name: "Sync" }).textContent?.includes(copy) ?? false;
 }
 
 const UNAUTHORIZED = "The sync server didn’t accept the username or password. Check them in the plugin’s settings.";
@@ -359,7 +361,7 @@ test("the server lost between the check and Connect: the toast says to try again
   // The dialog keeps what was typed: Connect again once the server answers.
   server.outage(null);
   await app.user.click(app.within(dialog).getByRole("button", { name: "Connect" }));
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
 });
 
 test("the password changed on the server after connecting: Sync now names the credentials, and works again once the settings hold the new one", async () => {
@@ -368,7 +370,7 @@ test("the password changed on the server after connecting: Sync now names the cr
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await toastSaying(UNAUTHORIZED);
-  expect(statusRowSays(UNAUTHORIZED)).toBe(true);
+  expect(pageSays(UNAUTHORIZED)).toBe(true);
   // Pressing it again would be refused the same way: it is not offered.
   expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
 
@@ -379,8 +381,8 @@ test("the password changed on the server after connecting: Sync now names the cr
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
   await eventually(() => expect(device.pushed.has("note-after-fix")).toBe(true));
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
-  expect(statusRowSays(UNAUTHORIZED)).toBe(false);
+  await app.screen.findByText(SYNCED);
+  expect(pageSays(UNAUTHORIZED)).toBe(false);
 });
 
 test("the server down during Sync now: the status says to press Sync now again, which then syncs", async () => {
@@ -390,13 +392,13 @@ test("the server down during Sync now: the status says to press Sync now again, 
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await toastSaying(SERVER_DOWN);
-  expect(statusRowSays(SERVER_DOWN)).toBe(true);
+  expect(pageSays(SERVER_DOWN)).toBe(true);
   expect(device.pushed.has("note-from-mac")).toBe(false);
 
   server.outage(null);
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true));
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
 });
 
 test("the folder changed after connecting: nothing syncs to the new one until the reader reconnects to it", async () => {
@@ -406,7 +408,7 @@ test("the folder changed after connecting: nothing syncs to the new one until th
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await toastSaying(MISMATCH);
-  expect(statusRowSays(MISMATCH)).toBe(true);
+  expect(pageSays(MISMATCH)).toBe(true);
   // Syncing again can't pass until the reader reconnects: it is not offered.
   expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
   // This device's notes went nowhere: not to the old folder, not to the new one.
@@ -428,7 +430,7 @@ test("the folder changed after connecting: nothing syncs to the new one until th
   expect(app.screen.getByText("WebDAV · reader@dav.example.com/dav/Elsewhere")).toBeDefined();
   await eventually(() => expect(device.pushed.has("note-from-mac")).toBe(true));
   expect(batchFilesOfThisDevice("dav/Elsewhere")).not.toEqual([]);
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
 });
 
 test("the plugin turned off: its page loses the Sync group, the Account page offers the disconnect, and turned back on it syncs again", async () => {
@@ -501,11 +503,10 @@ test("the server refusing an upload as too large: the status names the server's 
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
-  const tooLarge =
-    "A file is larger than the sync server accepts. It stays on this device, and everything else keeps syncing.";
-  await eventually(() => expect(statusRowSays(tooLarge)).toBe(true));
+  // The rest is synced, so that is what the page says first; the book names the limit.
+  await app.screen.findByRole("heading", { name: "All synced but 1 book" });
   expect(app.screen.queryByText(/your plan/)).toBeNull();
-  expect(app.screen.getByText(/Larger than the sync server accepts — stays on this device/)).toBeDefined();
+  expect(await app.screen.findByText(/Larger than the sync server accepts — stays on this device/)).toBeDefined();
   expect(server.network.log.some((exchange) => refusesBodies(exchange) && exchange.outcome === "status")).toBe(true);
 });
 
@@ -515,7 +516,7 @@ test("the server limiting requests from the start: the status says to wait, not 
   device.queue(note("note-from-mac", "device-test"));
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true));
+  await eventually(() => expect(pageSays(RATE_LIMITED)).toBe(true));
   expect(app.screen.queryByText(/Can’t reach the sync server/)).toBeNull();
   // Refused before anything moved: the sync stops here, and the reader decides
   // when to ask again.
@@ -542,7 +543,7 @@ test("a folder of any size is one Sync now's work: a plugin's requests per minut
   await openConnect();
   await connectWith("Encryption passphrase", "correct horse battery");
 
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
   expect(new Set(device.applied.map((event) => event.id)).size).toBe(130);
   expect(limitWaits.pending).toBe(0);
 });
@@ -571,7 +572,7 @@ test.each([429, 503])(
 
     server.network.heal();
     await limitWaits.elapse();
-    await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+    await app.screen.findByText(SYNCED);
     expect(device.applied.filter((event) => event.id.startsWith("note-")).length).toBe(30);
     expect(limitWaits.pending).toBe(0);
   },
@@ -587,7 +588,7 @@ test("Sync now during the wait goes on at once, in place of the wait", async () 
 
   server.network.heal();
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
   expect(device.applied.map((event) => event.id)).toContain("note-from-phone");
   expect(limitWaits.pending).toBe(0);
 });
@@ -654,7 +655,7 @@ test("the server, username and folder stay on each device: another device's chan
   ]);
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await eventually(() => expect(device.applied.map((event) => event.id)).toContain("pref-phone-1"));
-  await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+  await app.screen.findByText(SYNCED);
 
   // This device's connection is as it was, and still syncs with its folder.
   expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!)).toEqual({ serverUrl: `${ORIGIN}/dav`, username: "reader" });
@@ -702,7 +703,7 @@ test("two devices reaching one server by different addresses keep their own and 
       expect(device.pushed.has(id)).toBe(true);
       expect(device.applied.map((event) => event.id)).toContain(`note-from-phone-${cycle}`);
     });
-    await app.screen.findByText(/Last synced .* · Syncs only when you press Sync now/);
+    await app.screen.findByText(SYNCED);
     expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!)).toEqual({ serverUrl: `${LAN}/dav`, username: "reader" });
     expect(app.screen.queryByText(/Reconnect to adopt the new server/)).toBeNull();
   }

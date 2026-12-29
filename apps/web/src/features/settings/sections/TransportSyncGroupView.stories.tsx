@@ -70,7 +70,8 @@ const pendingBook: SyncBookBacklogRow = {
 /**
  * The Sync group on a `sync:transport` plugin's own settings page (WebDAV
  * Sync, …): the plugin's transports to connect, or — connected through one —
- * backend, status with the manual-cadence reminder, backlog and encryption.
+ * where sync stands with the manual-cadence reminder, the books on their way,
+ * the server and the encryption.
  * Everything comes from the scheduler singleton and Tauri IPC, so the
  * container passes it in and these stories write it out.
  */
@@ -81,7 +82,7 @@ const meta = {
   args: {
     transports: [webdavTransport],
     status: idle,
-    backlog: null,
+    backlog: { events: 0, blobs: 0 },
     bookBacklog: [],
     movingBookTitle: null,
     connectRef: null,
@@ -124,12 +125,12 @@ export const WaitingForServer: Story = {
   },
 };
 
-/** The last requested cycle failed; the row speaks in the warning tone. */
+/** The last requested sync ran out of room on the server. */
 export const Failed: Story = {
   args: { status: failed },
 };
 
-/** Files the server does not hold yet, listed under the status. */
+/** Files the server does not hold yet, for the next sync the reader asks for. */
 export const WithBacklog: Story = {
   args: { bookBacklog: [pendingBook, { ...pendingBook, bookId: "book-2", title: "Kindred", pushState: "failed" }] },
 };
@@ -150,11 +151,11 @@ export const DisconnectDialogOpen: Story = {
   args: { disconnectOpen: true },
 };
 
-/** A transport's failed Sync now, as its status row words it. */
+/** A transport's failed Sync now, as the page words it. */
 const transportFailure = (code: string) =>
   snapshot({ state: "error", backend: "transport", transportRef: webdavTransport.ref, lastErrorCode: code });
 
-/** Whether the status row offers Sync now: only where trying again can pass. */
+/** Whether the page offers Sync now: only where trying again can pass. */
 async function offersSyncNow({ canvasElement }: { canvasElement: HTMLElement }, offered: boolean) {
   const button = within(canvasElement).queryByRole("button", { name: "Sync now" });
   await (offered ? expect(button).toBeVisible() : expect(button).not.toBeInTheDocument());
@@ -184,8 +185,8 @@ export const FailedRateLimited: Story = {
 
 /**
  * The server refused a file as larger than it takes (a WebDAV server's 413):
- * its own limit, which no plan changes, so neither the status nor the book's
- * line mentions one, and Sync now can't pass it.
+ * its own limit, which no plan changes, so the book's line mentions none.
+ * Everything else is synced and goes on syncing.
  */
 export const FailedFileTooLarge: Story = {
   args: {
@@ -194,13 +195,9 @@ export const FailedFileTooLarge: Story = {
   },
   play: async (context) => {
     const canvas = within(context.canvasElement);
-    await expect(
-      canvas.getByText(
-        "A file is larger than the sync server accepts. It stays on this device, and everything else keeps syncing.",
-      ),
-    ).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "All synced but 1 book" })).toBeVisible();
     await expect(canvas.getByText(/Larger than the sync server accepts — stays on this device/)).toBeVisible();
-    await offersSyncNow(context, false);
+    await offersSyncNow(context, true);
   },
 };
 

@@ -582,7 +582,6 @@
       "failed": "接続できませんでした。リンクを確認して再試行してください。"
     },
     "connected": {
-      "statusTitle": "ステータス",
       "syncNow": "今すぐ同期",
       "disconnect": "接続解除",
       "disconnectTitle": "同期を解除しますか？",
@@ -631,7 +630,6 @@
       "lastCycle": "前回の同期：{{received}}・{{sent}}・{{files}}",
       "blobs": "ファイルを転送中… {{done}}/{{total}}",
       "pendingUnknown": "同期待ちの件数を取得できませんでした",
-      "pendingNone": "送信待ちはありません",
       "bookUp": "「{{title}}」をアップロード中",
       "bookDown": "「{{title}}」をダウンロード中",
       "bookUpParts": "「{{title}}」をアップロード中（{{done}}/{{total}}）",
@@ -667,7 +665,6 @@
       "failed": "削除に失敗しました。データは削除されていない可能性があります——もう一度お試しください。"
     },
     "books": {
-      "title": "書籍ファイル",
       "pending": "アップロード待ち",
       "unverified": "同期済みの内容と照合中",
       "failed": "アップロードが完了しませんでした — 再試行します",
@@ -675,8 +672,6 @@
       "rejectedQuotaTransport": "同期サーバーの空きを待っています",
       "rejected": "同期できませんでした — 詳細はアプリのログにあります",
       "awaitingOtherDevice": "ファイルを持つ端末を待っています",
-      "quotaFull": "ライブラリの容量がいっぱいです。読書・メモ・ダウンロードはこれまでどおり使えます。新しい本は空きができるまでこの端末で待機します。",
-      "quotaFullTransport": "同期サーバーの空き容量がありません。読書、メモ、ダウンロードはそのまま使えます。新しい本はサーバーに空きができるまでこのデバイスで待機します。",
       "rejectedTooLarge": "現在のプランには大きすぎます — この端末に残ります",
       "rejectedTooLargeTransport": "同期サーバーが受け付けるサイズを超えています — このデバイスに残ります"
     },
@@ -798,7 +793,6 @@
       "changePlan": "プランを変更",
       "storageFull": "ライブラリの容量がいっぱいです。読書・メモ・ダウンロードはこれまでどおり使えます。新しい本は空きができるまでこの端末で待機します。",
       "recordsFull": "同期された読書データがこのプランのフェアユース上限に達しました。読書はこれまでどおり使えます。新しいメモと読書の進み具合は、空きができるまでこの端末で待機します。",
-      "bookTooLarge": "一部の本が、現在のプランで扱えるサイズを超えています。これらの本はこの端末に残り、いつもどおり開けます。",
       "builtInAi": "{{plan}}には内蔵 AI が含まれます。キーは不要です。",
       "gain": {
         "storage": "書籍ファイル用に {{to}}（現在 {{from}}）",
@@ -822,6 +816,53 @@
       "tooLargeBody": "その本はこの端末に残り、いつもどおり開けます。",
       "seePlan": "プランを見る",
       "seeBooks": "詳細を見る"
+    },
+    "overview": {
+      "manual": "「今すぐ同期」を押したときだけ同期します。",
+      "sentences": "{{before}}{{after}}",
+      "lastSync": "最終同期は {{time}} です。",
+      "paused": "同期は一時停止中です",
+      "pausedMeans": "この端末でもう一度サインインしてください。ここにあるデータはそのままです。",
+      "stopped": "同期が止まっています",
+      "partial": "同期できなかったものがあります",
+      "serverFull": "同期サーバーの空きがありません",
+      "fullMeans": "入りきらなかったものはこの端末に残ります。読書・メモ・ダウンロードはこれまでどおり使えます。",
+      "fullBooks_other": "ライブラリの容量がいっぱいで、{{count, number}} 冊をアップロードできませんでした",
+      "serverFullBooks_other": "同期サーバーの空きがなく、{{count, number}} 冊をアップロードできませんでした",
+      "notUploaded_other": "まだアップロードしていない本が {{count, number}} 冊あります",
+      "cannotSync": "今は同期できません",
+      "resumes": "{{reason}}。",
+      "readingWorks": "読書とメモはいつもどおり使えます。",
+      "connecting": "同期サーバーに接続しています…",
+      "uploading_other": "アップロード中、残り {{count, number}} 冊",
+      "bytesLeft": "残りは合計 {{size}} です。",
+      "keepsGoing": "設定を閉じても続くので、そのまま読書できます。",
+      "triesAgain": "あとで自動的にもう一度試します。",
+      "unsent": "まだ送っていない変更があります",
+      "allBut_other": "{{count, number}} 冊を除いて、すべて同期済みです",
+      "allBooks_other": "{{count, number}} 冊すべて同期済みです",
+      "everything": "すべて同期済みです",
+      "anyDevice": "どの端末でも、続きから読めます",
+      "allBooksSentence_other": "{{count, number}} 冊すべて同期済みです。",
+      "tryNow": "今すぐ試す",
+      "bookUploading": "アップロード中",
+      "bookUploadingShare": "アップロード中 {{share}}",
+      "bookUploaded": "アップロード済み",
+      "uploads": "アップロード中の本",
+      "coversHint": "色の薄い本はこれからアップロードします。選ぶと書名が出ます。",
+      "waitingBooks": "これからアップロードする本",
+      "stuckBooks": "同期していない本",
+      "booksInAll_other": "{{count, number}} 冊、合計 {{size}}",
+      "more_other": "ほか {{count, number}} 冊",
+      "devices": {
+        "label": "ほかの端末",
+        "alone": "今はこの端末だけです。スマートフォンや別のパソコンで同じアカウントにサインインすると、続きから読めます。",
+        "away_other": "次に開いたとき、この {{count, number}} 日間の分が自動で届きます。",
+        "behind": "ここで読んだ位置とメモは、まだ届いていません。つながったら最初に送ります。",
+        "behindSince": "{{time}} 以降に読んだ位置とメモは、まだ届いていません。つながったら最初に送ります。",
+        "missing_other": "{{count, number}} 冊を除いて、開けば続きから読めます。",
+        "ready": "開けば、ここで止まったところから読めます。ハイライトとメモもあります。"
+      }
     }
   },
   "about": {

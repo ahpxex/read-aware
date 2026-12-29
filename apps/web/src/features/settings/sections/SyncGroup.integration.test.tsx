@@ -1,6 +1,6 @@
 /**
  * What a signed-in reader sees of sync while it runs, as the desktop app
- * shows it: the header's sync chip and its popover, the Status row of
+ * shows it: the header's sync chip and its popover, the top of
  * Settings → Data & Sync, and the app-wide notice a limit raises. Under them
  * run the app's own scheduler, sync engine and relay client against the
  * relay's own router (`installRelay`); only the native store is a stand-in
@@ -139,7 +139,7 @@ test("a sync run reads the same in the header and on Data & Sync, from sending t
   await app.user.click(app.screen.getByRole("button", { name: "Sync settings" }));
   await app.screen.findByRole("heading", { name: "Data & Sync" });
   const settings = app.within(app.screen.getByRole("dialog", { name: "Settings" }));
-  expect(await settings.findByText(/^Syncing… 0%/)).toBeDefined();
+  expect(await settings.findByRole("heading", { name: "Syncing…" })).toBeDefined();
   expect((settings.getByRole("button", { name: "Syncing…" }) as HTMLButtonElement).disabled).toBe(true);
 
   push.release();
@@ -205,8 +205,8 @@ test("another device's write rings the doorbell, and this device pulls it withou
 
 /**
  * Every failure a cycle can end in that the reader is told about, as the
- * relay (or the network) produces it, with the Status row's words and what
- * the row offers: Sync now where trying again can pass, the fix where it
+ * relay (or the network) produces it, with the page's words and what it
+ * offers: Try now where trying again can pass, the fix where it
  * can't, nothing where there is no fix to lead to.
  */
 const failures: Array<{
@@ -214,28 +214,28 @@ const failures: Array<{
   route: RelayRoute;
   fault: NetworkFault;
   says: string;
-  offers: "Sync now" | "See plan" | "Open Account" | null;
+  offers: "Try now" | "See plan" | "Open Account" | null;
 }> = [
   {
     name: "the network is gone",
     route: { path: "/v1/" },
     fault: { kind: "drop" },
-    says: "Can’t reach the sync server. It will retry automatically.",
-    offers: "Sync now",
+    says: "Can’t reach the sync server. Sync resumes by itself at ",
+    offers: "Try now",
   },
   {
     name: "the server is down",
     route: PULL,
     fault: { kind: "status", status: 503 },
-    says: "The sync server is temporarily unavailable. It will retry automatically.",
-    offers: "Sync now",
+    says: "The server isn’t accepting more right now. Sync resumes by itself at ",
+    offers: "Try now",
   },
   {
     name: "the server limits requests",
     route: PULL,
     fault: { kind: "status", status: 429, code: "relay/rate-limited", retryAfterSeconds: 600 },
-    says: "Sync is taking a short break because of too many requests. It will continue by itself.",
-    offers: "Sync now",
+    says: "The server isn’t accepting more right now. Sync resumes by itself at ",
+    offers: "Try now",
   },
   {
     name: "another service answers on the relay's address",
@@ -248,8 +248,8 @@ const failures: Array<{
     name: "the network sends the request to its sign-in page",
     route: PULL,
     fault: { kind: "sign-in-page" },
-    says: "Can’t reach the sync server. It will retry automatically.",
-    offers: "Sync now",
+    says: "Can’t reach the sync server. Sync resumes by itself at ",
+    offers: "Try now",
   },
   {
     name: "the account's synced reading data is at its limit",
@@ -260,7 +260,7 @@ const failures: Array<{
       code: "relay/record-quota-exceeded",
       error: "account blob quota for reading data exceeded",
     },
-    says: "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there’s room.",
+    says: "Reading keeps working. New notes and progress wait on this device until there’s room.",
     offers: "See plan",
   },
   {
@@ -272,6 +272,9 @@ const failures: Array<{
   },
 ];
 
+/** All that the top of Data & Sync says. */
+const pageText = () => app.screen.getByRole("region", { name: "Sync" }).textContent ?? "";
+
 for (const failure of failures) {
   test(`a sync that fails because ${failure.name} says so on Data & Sync`, async () => {
     device.queue(note("evt-1", 1_755_000_000_001));
@@ -279,9 +282,9 @@ for (const failure of failures) {
     await launchSignedIn();
     await openDataSync();
 
-    expect(await app.screen.findByText(failure.says)).toBeDefined();
+    await eventually(() => expect(pageText()).toContain(failure.says));
     const status = app.within(app.screen.getByRole("dialog", { name: "Settings" }));
-    for (const offer of ["Sync now", "See plan", "Open Account"])
+    for (const offer of ["Sync now", "Try now", "See plan", "Open Account"])
       expect(status.queryByRole("button", { name: offer }) !== null).toBe(offer === failure.offers);
     if (failure.offers === "See plan" || failure.offers === "Open Account") {
       await app.user.click(status.getByRole("button", { name: failure.offers }));
@@ -310,7 +313,7 @@ test("an offline device syncs again as soon as the network is back", async () =>
   const undo = relay.network.inject({ path: "/v1/" }, { kind: "drop" });
   await launchSignedIn();
   await openDataSync();
-  await app.screen.findByText("Can’t reach the sync server. It will retry automatically.");
+  await app.screen.findByText(/^Can’t reach the sync server/);
 
   undo();
   await act(async () => {
@@ -343,7 +346,7 @@ test("a rate-limited sync comes back when the server said it could", async () =>
   });
   await launchSignedIn();
   await openDataSync();
-  await app.screen.findByText("Sync is taking a short break because of too many requests. It will continue by itself.");
+  await app.screen.findByText(/^The server isn’t accepting more right now\. Sync resumes by itself at /);
   undo();
 
   // No click: the scheduler waits out the server's Retry-After, then runs.
@@ -360,9 +363,7 @@ test("a session the relay no longer accepts pauses sync and leads to the Account
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
-  expect(
-    await app.screen.findByText("Paused — this device needs to sign in again. Everything here is safe."),
-  ).toBeDefined();
+  expect(await app.screen.findByText("This device needs to sign in again. Everything here is safe.")).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
   await app.user.click(app.screen.getByRole("button", { name: "Open Account" }));
   expect(await app.screen.findByRole("heading", { name: "Account" })).toBeDefined();
@@ -402,9 +403,5 @@ test("synced reading data at its limit raises the reading-data notice and says s
   expect(notice.textContent).toContain("Your reading data has reached its limit");
   await app.user.click(app.within(notice).getByRole("button", { name: "Dismiss" }));
   await openDataSync();
-  expect(
-    await app.screen.findByText(
-      "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there’s room.",
-    ),
-  ).toBeDefined();
+  expect(await app.screen.findByRole("heading", { name: "Your reading data has reached its limit" })).toBeDefined();
 });

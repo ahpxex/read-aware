@@ -582,7 +582,6 @@
       "failed": "連線失敗，請檢查連結後重試。"
     },
     "connected": {
-      "statusTitle": "狀態",
       "syncNow": "立即同步",
       "disconnect": "中斷連線",
       "disconnectTitle": "中斷同步？",
@@ -631,7 +630,6 @@
       "lastCycle": "上次同步：{{received}} · {{sent}} · {{files}}",
       "blobs": "正在傳輸檔案… {{done}}/{{total}}",
       "pendingUnknown": "無法統計待同步的內容",
-      "pendingNone": "沒有待傳送的內容",
       "bookUp": "正在上傳《{{title}}》",
       "bookDown": "正在下載《{{title}}》",
       "bookUpParts": "正在上傳《{{title}}》（{{done}}/{{total}}）",
@@ -667,7 +665,6 @@
       "failed": "刪除失敗，資料可能未被移除——請重試。"
     },
     "books": {
-      "title": "書籍檔案",
       "pending": "等待上傳",
       "unverified": "正在核對已同步的內容",
       "failed": "上傳未完成，稍後會重試",
@@ -675,8 +672,6 @@
       "rejectedQuotaTransport": "等待同步伺服器騰出空間",
       "rejected": "無法同步，詳情已寫入應用程式日誌",
       "awaitingOtherDevice": "等待持有檔案的裝置",
-      "quotaFull": "書庫空間已滿。閱讀、筆記和下載照常可用；新加入的書會先留在此裝置，等有空間再上傳。",
-      "quotaFullTransport": "同步伺服器的空間已滿。閱讀、筆記和下載不受影響；新書會留在本裝置上，等伺服器有空間後再同步。",
       "rejectedTooLarge": "超出目前方案的大小，留在此裝置",
       "rejectedTooLargeTransport": "超出同步伺服器接受的大小——留在本裝置上"
     },
@@ -798,7 +793,6 @@
       "changePlan": "更換方案",
       "storageFull": "書庫空間已滿。閱讀、筆記和下載照常可用；新加入的書會先留在此裝置，等有空間再上傳。",
       "recordsFull": "已同步的閱讀資料已達到此方案的合理使用上限。閱讀照常可用；新的筆記和閱讀進度會先留在此裝置，等有空間再上傳。",
-      "bookTooLarge": "有些書超出了目前方案能同步的大小。它們會留在此裝置上，照常開啟。",
       "builtInAi": "{{plan}} 方案附帶內建 AI，無需自己的 key。",
       "gain": {
         "storage": "書籍檔案空間 {{to}}（目前為 {{from}}）",
@@ -822,6 +816,53 @@
       "tooLargeBody": "它會留在此裝置上，照常開啟。",
       "seePlan": "查看方案",
       "seeBooks": "查看詳情"
+    },
+    "overview": {
+      "manual": "僅在點選「立即同步」時同步。",
+      "sentences": "{{before}}{{after}}",
+      "lastSync": "上次同步在 {{time}}。",
+      "paused": "同步已暫停",
+      "pausedMeans": "此裝置需要重新登入。這裡的內容都在。",
+      "stopped": "同步停下來了",
+      "partial": "有些內容沒能同步",
+      "serverFull": "同步伺服器的空間已滿",
+      "fullMeans": "沒傳上去的都留在此裝置上。閱讀、筆記和下載照常可用。",
+      "fullBooks_other": "書庫空間已滿，{{count, number}} 本書沒能上傳",
+      "serverFullBooks_other": "同步伺服器的空間已滿，{{count, number}} 本書沒能上傳",
+      "notUploaded_other": "還有 {{count, number}} 本書沒傳上去",
+      "cannotSync": "現在無法同步",
+      "resumes": "{{reason}}。",
+      "readingWorks": "閱讀和筆記照常可用。",
+      "connecting": "正在連線到同步伺服器…",
+      "uploading_other": "正在上傳，還剩 {{count, number}} 本書",
+      "bytesLeft": "一共還有 {{size}}。",
+      "keepsGoing": "關掉設定也會繼續，不耽誤讀書。",
+      "triesAgain": "稍後會自動再試。",
+      "unsent": "還有一些變更沒送出去",
+      "allBut_other": "除了 {{count, number}} 本書，都同步好了",
+      "allBooks_other": "{{count, number}} 本書都同步好了",
+      "everything": "都同步好了",
+      "anyDevice": "換到哪台裝置，都能接著讀",
+      "allBooksSentence_other": "{{count, number}} 本書都同步好了。",
+      "tryNow": "現在就試",
+      "bookUploading": "正在上傳",
+      "bookUploadingShare": "正在上傳 {{share}}",
+      "bookUploaded": "已上傳",
+      "uploads": "正在上傳的書",
+      "coversHint": "顏色淡的還沒上傳，點一本看書名。",
+      "waitingBooks": "還沒上傳的書",
+      "stuckBooks": "沒有同步的書",
+      "booksInAll_other": "{{count, number}} 本，一共 {{size}}",
+      "more_other": "還有 {{count, number}} 本",
+      "devices": {
+        "label": "你的其他裝置",
+        "alone": "目前只有這一台裝置。在手機或另一台電腦上登入同一個帳號，就能從停下的地方接著讀。",
+        "away_other": "下次打開時，會自動補上這 {{count, number}} 天的內容。",
+        "behind": "這裡的閱讀位置和筆記還沒過去，連上以後會先傳它們。",
+        "behindSince": "{{time}} 之後的閱讀位置和筆記還沒過去，連上以後會先傳它們。",
+        "missing_other": "除了 {{count, number}} 本書，打開就能接著讀。",
+        "ready": "打開就能從這裡停下的地方接著讀，畫線和筆記也都在。"
+      }
     }
   },
   "about": {

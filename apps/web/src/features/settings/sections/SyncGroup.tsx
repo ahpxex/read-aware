@@ -1,8 +1,9 @@
 /**
  * The Data & Sync panel's Sync group, as a container: the live connection,
  * the outbox backlogs, the relay's account numbers (only to tell whether a
- * limit is why books wait), and the billing hand-off a plan offer starts. The
- * rows themselves are `SyncGroupView`; the account itself is the Account page.
+ * limit is why books wait), its other devices, and the billing hand-off a plan
+ * offer starts. What shows is `SyncGroupView`; the account itself is the
+ * Account page.
  */
 import { useSetAtom } from "jotai";
 import { useSyncExternalStore } from "react";
@@ -17,6 +18,7 @@ import { settingsSectionRequestAtom } from "@/state/ui";
 import { useBlobBookTitle, useSyncBacklog, useSyncBookBacklog } from "@/features/sync";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
+import { useOtherDevices } from "../hooks/useOtherDevices";
 import { useSyncConnection } from "../hooks/useSyncConnection";
 import { quotaBlockOf } from "../lib/plan-value";
 import { SyncGroupView } from "./SyncGroupView";
@@ -34,6 +36,11 @@ export function SyncGroup() {
   const uploadLimit = useSyncExternalStore(subscribeSyncStatus, getRelayUploadLimit, getRelayUploadLimit);
   // Account numbers are the relay's — a transport connection has no account.
   const accountInfo = useSyncAccountInfo(sync.connected && sync.connectedTransport === null, quotaBlockOf(uploadLimit));
+  const devices = useOtherDevices(
+    sync.connected && sync.connectedTransport === null ? (sync.profile?.remoteAccountId ?? null) : null,
+    sync.status.state !== "unauthenticated",
+    sync.status.lastSyncAt,
+  );
   const purchase = usePlanPurchase();
   const movingBookTitle = useBlobBookTitle(
     sync.status.state === "syncing" ? (sync.status.progress?.blobKey ?? null) : null,
@@ -74,6 +81,7 @@ export function SyncGroup() {
       purchaseBusy={purchase.working}
       onCheckout={(plan) => void purchase.checkout(plan)}
       onOpenPortal={() => void purchase.openPortal()}
+      devices={devices}
       sync={sync}
     />
   );

@@ -71,6 +71,20 @@
       }
     },
     {
+      // Understudy's `test` is bun:test's and also names the picture a failure leaves (e2e-testing.md).
+      "files": ["apps/desktop/e2e/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "bun:test", "importNames": ["test", "it"], "message": "Take `test` from @ahpx/understudy." }
+            ]
+          }
+        ]
+      }
+    },
+    {
       // The foliate engine has no React; its `use*` names are ordinary helpers.
       "files": ["apps/web/foliate-js/src/**"],
       "rules": {

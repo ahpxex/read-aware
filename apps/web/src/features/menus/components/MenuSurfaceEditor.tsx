@@ -25,6 +25,7 @@ import { Button, Caption, DropdownMenu } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useLocale, useTranslation } from "@/i18n";
 import {
+  contributionOrigin,
   contributionText,
   headerActionsAtom,
   renderPluginIcon,
@@ -34,7 +35,6 @@ import {
 } from "@/features/plugins";
 import { TextAppIcon } from "@/components/TextAppIcon";
 import { useTextServices } from "@/hooks/useTextServices";
-import { hasCoarsePointer } from "@/platform/environment";
 import { activeTopNavAtom } from "@/state/ui";
 import { useMenuCatalog } from "../hooks/useMenuLayouts";
 import { useMenuItemMoves } from "../hooks/useMenuItemMoves";
@@ -91,7 +91,7 @@ function useEditorItems(surface: MenuSurface, ids: readonly string[]): Map<strin
       return {
         id,
         label: contributionText(action.title),
-        caption: contributionText(action.pluginName),
+        caption: contributionOrigin(action),
         icon: renderPluginIcon(action.icon, 16),
       };
     }
@@ -314,9 +314,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
               </div>
             </div>
           )}
-          <Caption className="text-fg-subtle">
-            {t(hasCoarsePointer() ? "menus.primaryNavHintTouch" : "menus.primaryNavHint")}
-          </Caption>
+          <Caption className="text-fg-subtle">{t("menus.primaryNavHint")}</Caption>
         </div>
       ) : (
         // The overflow menu, opened beneath the dots — drop here to tuck away.

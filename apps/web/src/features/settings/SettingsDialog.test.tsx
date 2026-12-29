@@ -75,7 +75,7 @@ test("a section request opening the closed dialog on a phone lands on that page"
   // Drilled straight into the page, not left on the section list; the
   // request is consumed so it cannot land again.
   const page = container.ownerDocument.querySelector("[role=dialog]")?.textContent ?? "";
-  expect(page).toContain("Version and support.");
+  expect(page).toContain("Update channel");
   expect(page).not.toContain("Data & Sync");
   expect(store.get(settingsSectionRequestAtom)).toBeNull();
   await act(async () => root.unmount());

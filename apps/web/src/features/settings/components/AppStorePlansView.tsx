@@ -74,7 +74,7 @@ export function AppStorePlansView({
       {sold.length === 0 ? (
         <p className="text-sm text-fg">{t("appStorePlans.none")}</p>
       ) : (
-        <ul className="border-y border-border">
+        <ul>
           {sold.map((plan) => {
             const name = t(`dataSync.tier.${plan.tier}`);
             const isCurrent = current === plan.tier;

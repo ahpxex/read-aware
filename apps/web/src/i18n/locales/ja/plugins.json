@@ -113,7 +113,6 @@
     "listFailed": "インストール済みのプラグインを一覧表示できませんでした",
     "uninstall": "アンインストール",
     "uninstallGroup": {
-      "title": "アンインストール",
       "row": "このプラグインをアンインストール"
     },
     "uninstallDialog": {
@@ -129,7 +128,6 @@
     "unpinFromRail": "設定メニューから固定を解除",
     "pinFailed": "固定を変更できませんでした",
     "permissions": "権限",
-    "permissionsList": "権限：{{list}}",
     "noPermissions": "追加の権限なし",
     "scheduleLine": "{{label}}：ReadAware を開いている間、約 {{minutes}} 分ごとに実行",
     "deferredScheduleLine": "{{label}}：ReadAware を開いている間、必要なときに実行",
@@ -230,13 +228,10 @@
     },
     "bookAccess": {
       "label": "書籍へのアクセス",
-      "description": "このプラグインが扱える書籍を選択します。保存するとプラグインが停止し、新しいアクセス権で再起動します。",
+      "description": "保存するとプラグインが再起動します。",
       "all": "すべての書籍",
-      "allDescription": "上の権限の範囲で、ライブラリのすべての本を扱えます。",
       "current": "現在の書籍",
-      "currentDescription": "リーダーで開いている書籍に追従します。",
       "book": "指定した1冊",
-      "bookDescription": "選んだ 1 冊だけを扱えます。",
       "bookLabel": "書籍",
       "bookPlaceholder": "書籍を選択…",
       "noBooks": "選択できる書籍がありません。",

@@ -19,9 +19,6 @@
   },
   "general": {
     "title": "Général",
-    "description": "Comportement global de l’application — ce qui s’ouvre au démarrage, la langue et l’intégration au bureau.",
-    "descriptionMobile": "Comportement global de l’application — ce qui s’ouvre au démarrage, les mises à jour et la langue.",
-    "onLaunch": "Au démarrage",
     "startView": "Vue de démarrage",
     "startViewOptions": {
       "shelf": "Étagère de la bibliothèque",
@@ -29,10 +26,8 @@
     },
     "desktopIntegration": {
       "title": "Intégration au bureau",
-      "description": "Comment ReadAware s’intègre à votre ordinateur.",
       "launchAtStartup": {
-        "title": "Lancer au démarrage",
-        "description": "Ouvrir ReadAware automatiquement à votre connexion."
+        "title": "Lancer au démarrage"
       },
       "fileAssociations": {
         "title": "Associations de fichiers",
@@ -41,12 +36,10 @@
         "descriptionRegistration": "Enregistrer ReadAware comme option pour ouvrir les fichiers de livres pris en charge. Vos applications par défaut restent inchangées."
       },
       "autoUpdate": {
-        "title": "Rechercher automatiquement les mises à jour",
-        "description": "Afficher un avis discret lorsqu’une nouvelle version est disponible."
+        "title": "Rechercher automatiquement les mises à jour"
       },
       "whatsNewDialog": {
-        "title": "Afficher la note « nouveautés » après les mises à jour",
-        "description": "Après une mise à jour, afficher une petite boîte de dialogue une seule fois."
+        "title": "Afficher la note « nouveautés » après les mises à jour"
       },
       "keepRunningInBackground": {
         "title": "Continuer en arrière-plan",
@@ -56,20 +49,16 @@
         "trayQuit": "Quitter ReadAware"
       }
     },
-    "languagePrivacy": "Langue et confidentialité",
     "language": "Langue",
     "crashPrompt": {
       "title": "Proposer d’envoyer un rapport après un plantage",
-      "description": "Si ReadAware plante, l’envoi d’un rapport de diagnostic sera proposé au prochain démarrage. Rien n’est envoyé sans votre confirmation."
+      "description": "Rien n’est envoyé sans votre confirmation."
     }
   },
   "appearance": {
     "title": "Apparence",
-    "description": "L’apparence de l’application elle-même — indépendante de la couleur de page du livre dans Lecture.",
     "theme": {
-      "title": "Thème",
-      "description": "Système suit le réglage clair ou sombre de votre système d’exploitation.",
-      "einkDescription": "Le mode encre électronique utilise son propre thème clair à fort contraste."
+      "title": "Thème"
     },
     "themeOptions": {
       "system": "Système",
@@ -78,10 +67,9 @@
     },
     "contentType": {
       "title": "Typographie du contenu",
-      "description": "La mise en forme des réponses, des notes et des vues d’extension. La page de l’agent et les commandes de l’interface gardent la typographie de l’app.",
+      "description": "La mise en forme des réponses, des notes et des vues d’extension.",
       "follow": {
-        "title": "Suivre les réglages de lecture",
-        "description": "Reprendre la police et l’interligne choisis pour les livres, réduits à l’échelle d’une conversation."
+        "title": "Suivre les réglages de lecture"
       },
       "appDefaultFont": "Par défaut",
       "fontSize": "Taille",
@@ -91,21 +79,16 @@
       "previewAnswer": "Que la réforme a commencé par l’improvisation — une série d’expériences locales que personne n’avait autorisées, maintenues parce qu’elles marchaient."
     },
     "eink": {
-      "group": "Encre électronique",
       "title": "Mode encre électronique",
       "description": "Désactive toutes les animations, affiche l’interface et les pages en noir sur blanc et supprime les fonds assombris et les ombres, pour que l’écran se redessine le moins possible.",
       "detected": "Activé par défaut, car cet appareil a un écran à encre électronique."
     },
-    "motion": "Animations",
     "reduceMotion": {
-      "title": "Réduire les animations",
-      "description": "Désactiver les transitions et les effets d’animation dans toute l’application.",
-      "einkDescription": "Les animations restent désactivées tant que le mode encre électronique est actif."
+      "title": "Réduire les animations"
     }
   },
   "reading": {
     "title": "Lecture",
-    "description": "Le rendu des livres sur la page. Les modifications s’appliquent en direct au lecteur.",
     "previewLabel": "Aperçu de lecture",
     "previewText": "Longtemps, je me suis couché de bonne heure.",
     "previewTextSecondary": "Parfois, à peine ma bougie éteinte, mes yeux se fermaient si vite que je n’avais pas le temps de me dire : « Je m’endors. »",
@@ -124,8 +107,7 @@
         "wide": "Large"
       },
       "volumeKeys": {
-        "title": "Tourner les pages avec les touches de volume",
-        "description": "Quand un livre est ouvert, les touches de volume tournent les pages au lieu de régler le volume. Pendant la saisie, elles règlent le volume comme d’habitude."
+        "title": "Tourner les pages avec les touches de volume"
       },
       "volumeKeyDirection": {
         "label": "Sens des touches de volume",
@@ -136,7 +118,7 @@
     "selection": {
       "snapToText": {
         "title": "Sélection intelligente",
-        "description": "Ajuste une sélection à la phrase ou au mot qu’elle couvre presque : un premier caractère ou une ponctuation finale oubliés sont ajoutés, un caractère de trop de la phrase suivante est retiré, et une sélection qui atteint le bord de la page se prolonge jusqu’à la fin de la phrase. Si vous déplacez à nouveau les poignées, votre ajustement est conservé."
+        "description": "Ajuste une sélection à la phrase ou au mot qu’elle couvre presque. Si vous déplacez à nouveau les poignées, votre ajustement est conservé."
       }
     },
     "controls": "Commandes"
@@ -152,8 +134,7 @@
       "Plugins": "Plugins"
     },
     "categoryDescriptions": {
-      "selection": "Actif lorsque du texte est sélectionné dans le lecteur.",
-      "plugins": "Attribuez des touches aux commandes des plugins."
+      "selection": "Actif lorsque du texte est sélectionné dans le lecteur."
     },
     "actions": {
       "search": "Ouvrir la recherche",
@@ -191,56 +172,43 @@
   },
   "ai": {
     "title": "IA",
-    "description": "Utilisez votre propre clé de modèle, puis choisissez ce que l’assistant peut faire et ce qu’il peut voir.",
     "connection": "Connexion",
     "features": {
-      "title": "Fonctionnalités",
-      "description": "Choisissez comment l’IA vous aide pendant la lecture."
+      "title": "Fonctionnalités"
     },
     "featureList": {
       "explainSelection": {
-        "label": "Expliquer la sélection",
-        "description": "Décrypter un passage surligné en langage clair."
+        "label": "Expliquer la sélection"
       },
       "defineTerm": {
-        "label": "Définir un terme",
-        "description": "Définir un mot ou une expression sélectionnés dans le chat du livre."
+        "label": "Définir un terme"
       },
       "translate": {
         "label": "Traduire",
         "description": "Traduire une sélection dans la langue de votre interface."
       },
       "summarizeChapter": {
-        "label": "Résumer le chapitre",
-        "description": "Condenser le chapitre en cours en points clés."
+        "label": "Résumer le chapitre"
       },
       "askConversation": {
-        "label": "Questions-réponses conversationnelles",
-        "description": "Poser des questions de suivi ancrées dans le livre et vos notes."
+        "label": "Questions-réponses conversationnelles"
       }
     },
     "chat": "Discussion",
     "followStreaming": {
       "title": "Suivre les réponses en continu",
-      "description": "Fait défiler la vue au fil de la réponse. Désactivé, la vue reste au début de la réponse."
+      "description": "Désactivé, la vue reste au début de la réponse."
     },
     "memory": "Mémoire",
     "buildMemory": {
       "title": "Construire une mémoire à long terme",
       "description": "Laissez ReadAware apprendre un profil durable à partir de vos lectures et de vos notes au fil du temps."
     },
-    "storedMemory": {
-      "title": "Mémoire enregistrée",
-      "description": "Consultez ou effacez tout ce que ReadAware a mémorisé à votre sujet."
-    },
-    "clearMemory": "Effacer la mémoire",
     "privacy": {
-      "title": "Confidentialité",
-      "description": "Contrôlez ce qui quitte votre appareil lorsqu’une fonctionnalité d’IA s’exécute."
+      "title": "Confidentialité"
     },
     "sendHighlightedText": {
-      "title": "Envoyer le texte surligné",
-      "description": "Inclure le passage que vous avez sélectionné dans la requête."
+      "title": "Envoyer le texte surligné"
     },
     "sendSurroundingContext": {
       "title": "Envoyer le contexte environnant",
@@ -261,12 +229,10 @@
       "creditsUnlimited_other": "{{count, number}} crédits utilisés ce mois-ci (sans limite)"
     },
     "customBaseUrl": {
-      "label": "URL de base personnalisée",
-      "helper": "Saisissez l’URL de base de votre point de terminaison d’API compatible OpenAI."
+      "label": "URL de base personnalisée"
     },
     "customApi": {
       "label": "Format de l’API",
-      "helper": "Choisissez le format de point de terminaison pris en charge par votre fournisseur.",
       "chatCompletions": "Chat Completions (/chat/completions)",
       "responses": "Responses (/responses)"
     },
@@ -287,33 +253,21 @@
     "hide": "Masquer",
     "model": "Modèle principal",
     "modelDefault": "Par défaut",
-    "modelHelper": "Utilisé par défaut pour les tâches intelligentes et rapides.",
     "advancedSettings": "Paramètres avancés",
     "separateFastModel": "Utiliser un modèle rapide distinct",
-    "getKey": {
-      "openai": "Obtenez votre clé API depuis le <link>tableau de bord OpenAI</link>",
-      "anthropic": "Obtenez votre clé API depuis la <link>console Anthropic</link>",
-      "openrouter": "Obtenez votre clé API depuis <link>OpenRouter</link>",
-      "generic": "Obtenez votre clé API {{provider}} depuis <keyLink>la console du fournisseur</keyLink>."
-    },
     "test": "Tester la connexion",
     "testing": "Test en cours…",
     "clear": "Effacer",
     "testSuccessMessage": "Test réussi ! Réponse : « {{response}} »",
     "testEmptyMessage": "Échec du test : réponse vide du fournisseur d’IA.",
     "testUnknownError": "Erreur inconnue lors du test.",
-    "byok": {
-      "title": "À propos du BYOK (utilisez votre propre clé)",
-      "body": "ReadAware utilise votre clé pour appeler le fournisseur choisi. Elle est chiffrée et stockée uniquement sur cet appareil ; les frais d’utilisation de l’API restent à votre charge."
-    },
     "smartModel": "Modèle intelligent",
     "fastModel": "Modèle rapide",
-    "smartModelHelper": "Chat, intégration et synthèse entre livres — le niveau plus lent et plus performant.",
     "fastModelHelper": "Dictionnaire, mémoire et résumés — le niveau moins cher et plus rapide.",
     "modelPlaceholder": "p. ex. gpt-5.5",
     "fastModelCustomPlaceholder": "Laisser vide pour utiliser le modèle intelligent",
     "thinking": "Effort de réflexion",
-    "thinkingHelper": "Utilisé pour les tâches intelligentes et rapides. Les niveaux élevés réfléchissent plus longtemps ; les modèles sans réflexion l’ignorent.",
+    "thinkingHelper": "Les niveaux élevés réfléchissent plus longtemps ; les modèles sans réflexion l’ignorent.",
     "smartThinking": "Réflexion du modèle intelligent",
     "fastThinking": "Réflexion du modèle rapide",
     "smartThinkingHelper": "Effort de réflexion pour le chat — les niveaux élevés réfléchissent plus longtemps avant de répondre. Les modèles sans réflexion l’ignorent.",
@@ -352,7 +306,8 @@
         "helper": "Slugs séparés par des virgules, essayés dans l’ordre (ex. coreweave, deepinfra). Vide = aucune préférence."
       },
       "allowFallbacks": "Basculer vers d’autres fournisseurs si les préférés sont indisponibles"
-    }
+    },
+    "getKey": "Obtenir une clé API"
   },
   "font": {
     "label": "Police",
@@ -493,7 +448,6 @@
   },
   "dataSync": {
     "title": "Données et synchronisation",
-    "description": "Votre bibliothèque vit sur cet appareil. La synchronisation la tient à jour sur vos autres appareils, chiffrée pour qu’eux seuls puissent la lire.",
     "noticeDone": "Terminé",
     "noticeError": "Erreur",
     "exportError": "Impossible d’exporter vos données.",
@@ -549,12 +503,11 @@
     "desktopBadge": "Bureau",
     "reveal": "Afficher",
     "backup": {
-      "title": "Sauvegarde et export",
-      "description": "Enregistrez et restaurez des sauvegardes complètes chiffrées."
+      "title": "Sauvegarde et export"
     },
     "contextBundles": {
       "title": "Fichiers pour d’autres apps d’IA",
-      "description": "Enregistrez ce que ReadAware sait dans un fichier lisible par une autre app d’IA : votre profil de lecteur, ce que vous attendez de vos lectures, ce qu’il retient d’un livre jusqu’où vous avez lu ou le résumé d’une conversation. Chaque version reste aussi dans votre bibliothèque.",
+      "description": "Enregistrez ce que ReadAware sait dans un fichier lisible par une autre app d’IA.",
       "descWeb": "Disponible dans l’application ReadAware.",
       "recipe": "Quoi enregistrer",
       "recipes": {
@@ -573,7 +526,6 @@
       "capture": "Créer",
       "capturing": "Création…",
       "captureTitle": "Créer une version",
-      "captureDescription": "Si rien n’a changé depuis la dernière version, aucune n’est ajoutée.",
       "captured": "Version {{version}} créée : {{items}}, {{omitted}}.",
       "items_one": "{{count}} élément",
       "items_many": "{{count}} d’éléments",
@@ -584,7 +536,6 @@
       "unchanged": "Rien n’a changé depuis la version {{version}}.",
       "captureFailed": "Impossible de créer cette version.",
       "history": "Versions",
-      "historyDescription": "Les plus récentes d’abord.",
       "noVersions": "Aucune version pour l’instant.",
       "shownOf_one": "{{shown}} version sur {{count}}",
       "shownOf_many": "{{shown}} versions sur {{count}}",
@@ -600,7 +551,6 @@
     "import": "Importer",
     "export": "Exporter",
     "working": "En cours…",
-    "dangerZone": "Zone sensible",
     "deleteAccount": {
       "action": "Supprimer le compte…",
       "title": "Supprimer ce compte ?",
@@ -804,7 +754,6 @@
     "openAccount": "Ouvrir Compte",
     "accountPage": {
       "title": "Compte",
-      "description": "Vos livres, surlignages, notes et votre page, sur chaque appareil où vous lisez.",
       "unsupported": "Le compte et la synchronisation sont proposés dans l’application ReadAware pour ordinateur et téléphone.",
       "pitch": {
         "title": "Reprenez là où vous vous étiez arrêté, sur n’importe quel appareil",
@@ -909,19 +858,17 @@
   },
   "about": {
     "title": "À propos",
-    "description": "Version et assistance.",
     "version": "Version",
     "buildAndroid": "Android",
     "buildIos": "iOS",
     "buildDesktop": "Bureau",
     "buildWeb": "Aperçu web",
     "updates": {
-      "title": "Mises à jour",
-      "description": "Rechercher et installer la dernière version."
+      "title": "Mises à jour"
     },
     "channel": {
       "title": "Canal de mise à jour",
-      "description": "Stable ne reçoit que les versions finales. Bêta reçoit aussi les préversions — les nouveautés plus tôt, avec plus d’aspérités.",
+      "description": "Bêta reçoit les nouveautés plus tôt, mais moins abouties.",
       "stable": "Stable",
       "beta": "Bêta"
     },
@@ -953,17 +900,14 @@
       "description": "En cas de problème, envoyez-nous un rapport ou enregistrez-le dans un fichier. Il peut contenir des données personnelles ; vous voyez tout avant l’envoi ou l’enregistrement.",
       "exportRow": {
         "title": "Enregistrer un rapport",
-        "description": "L’enregistrer dans un fichier à joindre à un e-mail.",
         "button": "Enregistrer…"
       },
       "reportRow": {
         "title": "Signaler un problème",
-        "description": "Relisez-le, puis envoyez-le aux développeurs.",
         "button": "Envoyer un rapport…"
       },
       "logsRow": {
         "title": "Fichiers journaux",
-        "description": "Là où ReadAware note ce qu’il a fait et ce qui a échoué.",
         "button": "Afficher dans le dossier"
       },
       "dialogTitle": "Envoyer un rapport",
@@ -994,20 +938,18 @@
   },
   "menus": {
     "title": "Personnaliser",
-    "description": "Personnalisez les barres, le menu de sélection et l’en-tête/pied de page : glissez les éléments en place, réordonnez-les ou masquez-les.",
-    "descriptionTouch": "Personnalisez les barres, le menu de sélection et l’en-tête/pied de page : touchez un élément pour le déplacer, le réordonner ou le masquer.",
+    "description": "Glissez les éléments pour les déplacer, les réordonner ou les masquer.",
+    "descriptionTouch": "Touchez un élément pour le déplacer, le réordonner ou le masquer.",
     "more": "Plus",
     "shown": "Affichés",
     "overflow": "Menu de dépassement",
     "reset": "Rétablir",
-    "primaryNavHint": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque. Faites glisser une page dans la barre de la bibliothèque pour la retirer de la navigation.",
-    "primaryNavHintTouch": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque. Touchez une page pour la déplacer dans la barre de la bibliothèque et la retirer de la navigation.",
+    "primaryNavHint": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque.",
     "addPage": {
       "label": "Pages que vous pouvez ajouter",
       "add": "Ajouter {{page}} à la navigation",
       "full": "La navigation est pleine. Retirez-en une page pour en ajouter une autre."
     },
-    "dragHint": "Glissez pour réordonner ou déplacer. Les widgets restent en ligne.",
     "surface": {
       "primaryNav": "Navigation principale",
       "shelfHeader": "Barre de la bibliothèque",
@@ -1088,11 +1030,10 @@
     "testSearchSuccess": "La recherche fonctionne. Ce fournisseur ne peut pas ouvrir de pages web.",
     "title": "Recherche web",
     "enabled": "Autoriser la recherche web",
-    "description": "L’agent peut chercher sur le web et lire des pages quand une question le demande. Ses recherches sont envoyées au fournisseur choisi, avec votre propre clé.",
+    "description": "Les recherches sont envoyées au fournisseur choisi, avec votre propre clé.",
     "provider": "Fournisseur de recherche",
     "apiKey": "Clé API de recherche",
     "keyPlaceholder": "Saisissez votre clé API de recherche",
-    "keyHint": "Enregistrée séparément de la clé du modèle.",
     "getKey": "Obtenir une clé API",
     "test": "Tester Search et Fetch",
     "testing": "Test en cours…",

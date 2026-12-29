@@ -57,20 +57,17 @@ export function AppearancePanel() {
   ];
 
   return (
-    <SettingsPage title={t("appearance.title")} description={t("appearance.description")}>
-      <SettingsGroup
-        title={t("appearance.theme.title")}
-        description={eink ? t("appearance.theme.einkDescription") : t("appearance.theme.description")}
-      >
+    <SettingsPage title={t("appearance.title")}>
+      <SettingsGroup>
         <ChoiceGroup
+          layout="row"
+          label={t("appearance.theme.title")}
           value={settings.theme}
           options={themeOptions}
           disabled={eink}
           onChange={(theme) => setSettings({ ...settings, theme })}
         />
-      </SettingsGroup>
-
-      <SettingsGroup title={t("appearance.eink.group")}>
+        {/* Its description says why the choice above and the switch below stand aside while it is on. */}
         <SettingsRow
           title={t("appearance.eink.title")}
           description={einkDescription}
@@ -79,6 +76,17 @@ export function AppearancePanel() {
               aria-label={t("appearance.eink.title")}
               checked={eink}
               onChange={(on) => setSettings({ ...settings, eink: on ? "on" : "off" })}
+            />
+          }
+        />
+        <SettingsRow
+          title={t("appearance.reduceMotion.title")}
+          control={
+            <Toggle
+              aria-label={t("appearance.reduceMotion.title")}
+              checked={eink || settings.motion === "reduced"}
+              disabled={eink}
+              onChange={(reduced) => setSettings({ ...settings, motion: reduced ? "reduced" : "system" })}
             />
           }
         />
@@ -92,7 +100,6 @@ export function AppearancePanel() {
           <ContentTypographyPreview />
           <SettingsRow
             title={t("appearance.contentType.follow.title")}
-            description={t("appearance.contentType.follow.description")}
             control={
               <Toggle
                 aria-label={t("appearance.contentType.follow.title")}
@@ -130,21 +137,6 @@ export function AppearancePanel() {
             </>
           )}
         </Stack>
-      </SettingsGroup>
-
-      <SettingsGroup title={t("appearance.motion")}>
-        <SettingsRow
-          title={t("appearance.reduceMotion.title")}
-          description={eink ? t("appearance.reduceMotion.einkDescription") : t("appearance.reduceMotion.description")}
-          control={
-            <Toggle
-              aria-label={t("appearance.reduceMotion.title")}
-              checked={eink || settings.motion === "reduced"}
-              disabled={eink}
-              onChange={(reduced) => setSettings({ ...settings, motion: reduced ? "reduced" : "system" })}
-            />
-          }
-        />
       </SettingsGroup>
     </SettingsPage>
   );

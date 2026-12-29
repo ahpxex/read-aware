@@ -90,8 +90,8 @@ export function AboutPanel() {
                   : null;
 
   return (
-    <SettingsPage title={t("about.title")} description={t("about.description")}>
-      <SettingsGroup title="ReadAware">
+    <SettingsPage title={t("about.title")}>
+      <SettingsGroup>
         <SettingsRow
           title={t("about.version")}
           control={
@@ -112,7 +112,6 @@ export function AboutPanel() {
           <>
             <SettingsRow
               title={t("about.updates.title")}
-              description={t("about.updates.description")}
               control={
                 <span className="flex items-center gap-2">
                   {status && (

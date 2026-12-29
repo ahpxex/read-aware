@@ -87,7 +87,6 @@ export function ContextBundlesGroup() {
       />
       <SettingsRow
         title={t("settings:dataSync.contextBundles.captureTitle")}
-        description={t("settings:dataSync.contextBundles.captureDescription")}
         control={
           <Button
             size="sm"
@@ -103,8 +102,6 @@ export function ContextBundlesGroup() {
       />
       <SettingsRow
         title={t("settings:dataSync.contextBundles.history")}
-        description={t("settings:dataSync.contextBundles.historyDescription")}
-        // The description is a paragraph; the versions are a list under it.
         detail={
           <div className="font-sans text-label text-fg-muted">
             {bundles.history.status === "loading" && <Spinner size="sm" />}

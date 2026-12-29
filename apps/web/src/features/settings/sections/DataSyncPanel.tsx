@@ -64,14 +64,14 @@ export function DataSyncPanel() {
   };
 
   return (
-    <SettingsPage title={t("dataSync.title")} description={t("dataSync.description")}>
+    <SettingsPage title={t("dataSync.title")}>
       <SyncGroup />
 
       {/* The data directory and context bundles are desktop-only; on a phone
           they would be a disabled button and a block of disabled controls. */}
       {unavailableMaintenanceSurface("data-location") === null && <DataLocationGroup />}
 
-      <SettingsGroup title={t("dataSync.backup.title")} description={t("dataSync.backup.description")}>
+      <SettingsGroup title={t("dataSync.backup.title")}>
         <SettingsRow
           title={t("dataSync.exportDialog.title")}
           description={t("dataSync.exportDialog.fullDescription")}
@@ -108,7 +108,7 @@ export function DataSyncPanel() {
 
       {!isMobileOS() && <ContextBundlesGroup />}
 
-      <SettingsGroup title={t("dataSync.dangerZone")}>
+      <SettingsGroup>
         <SettingsRow
           title={t("dataSync.deleteAll.title")}
           description={t("dataSync.deleteAll.description")}

@@ -115,7 +115,6 @@
     "listFailed": "Impossible de lister les extensions installées",
     "uninstall": "Désinstaller",
     "uninstallGroup": {
-      "title": "Désinstaller",
       "row": "Désinstaller ce plugin"
     },
     "uninstallDialog": {
@@ -131,7 +130,6 @@
     "unpinFromRail": "Retirer du menu Réglages",
     "pinFailed": "Impossible de modifier l’épinglage",
     "permissions": "Autorisations",
-    "permissionsList": "Autorisations : {{list}}",
     "noPermissions": "Aucune autorisation supplémentaire",
     "scheduleLine": "{{label}} : s’exécute environ toutes les {{minutes}} min tant que ReadAware est ouvert",
     "deferredScheduleLine": "{{label}} : s’exécute au besoin, tant que ReadAware est ouvert",
@@ -232,13 +230,10 @@
     },
     "bookAccess": {
       "label": "Accès aux livres",
-      "description": "Choisissez les livres avec lesquels ce plugin peut travailler. L’enregistrement arrête le plugin puis le redémarre avec le nouvel accès.",
+      "description": "L’enregistrement redémarre le plugin.",
       "all": "Tous les livres",
-      "allDescription": "L’extension peut utiliser tous les livres de votre bibliothèque, dans la limite des autorisations ci-dessus.",
       "current": "Livre actuel",
-      "currentDescription": "Suit le livre ouvert dans le lecteur.",
       "book": "Un livre précis",
-      "bookDescription": "L’extension ne peut utiliser que le livre que vous choisissez.",
       "bookLabel": "Livre",
       "bookPlaceholder": "Choisir un livre…",
       "noBooks": "Aucun livre n’est disponible.",

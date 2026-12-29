@@ -102,7 +102,6 @@
     "listFailed": "설치한 플러그인 목록을 불러오지 못했어요",
     "uninstall": "제거",
     "uninstallGroup": {
-      "title": "제거",
       "row": "이 플러그인 제거"
     },
     "uninstallDialog": {
@@ -118,7 +117,6 @@
     "unpinFromRail": "설정 메뉴에서 고정 해제",
     "pinFailed": "고정 상태를 바꾸지 못했어요",
     "permissions": "권한",
-    "permissionsList": "권한: {{list}}",
     "noPermissions": "추가 권한 없음",
     "settingsAccess": {
       "discover": "볼 수 있음",
@@ -230,13 +228,10 @@
     },
     "bookAccess": {
       "label": "책 접근 범위",
-      "description": "이 플러그인이 다룰 수 있는 책을 골라요. 저장하면 플러그인을 멈췄다가 새 범위로 다시 시작해요.",
+      "description": "저장하면 플러그인을 다시 시작해요.",
       "all": "모든 책",
-      "allDescription": "위에 표시된 권한 안에서 서재의 모든 책을 다룰 수 있어요.",
       "current": "현재 책",
-      "currentDescription": "읽기 화면에 열려 있는 책을 따라가요.",
       "book": "특정한 책 한 권",
-      "bookDescription": "선택한 책만 다룰 수 있어요.",
       "bookLabel": "책",
       "bookPlaceholder": "책 선택…",
       "noBooks": "선택할 수 있는 책이 없어요.",

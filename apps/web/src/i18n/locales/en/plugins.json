@@ -103,7 +103,6 @@
     "listFailed": "Couldn’t list your installed plugins",
     "uninstall": "Uninstall",
     "uninstallGroup": {
-      "title": "Uninstall",
       "row": "Uninstall this plugin"
     },
     "uninstallDialog": {
@@ -119,7 +118,6 @@
     "unpinFromRail": "Unpin from the Settings menu",
     "pinFailed": "Couldn’t change the pin",
     "permissions": "Permissions",
-    "permissionsList": "Permissions: {{list}}",
     "noPermissions": "No extra permissions",
     "settingsAccess": {
       "discover": "Can see",
@@ -231,13 +229,10 @@
     },
     "bookAccess": {
       "label": "Book access",
-      "description": "Choose which books this plugin can work with. Saving stops the plugin and restarts it with the new access.",
+      "description": "Saving restarts the plugin.",
       "all": "All books",
-      "allDescription": "The plugin can work with every book in your library, within the permissions above.",
       "current": "Current book",
-      "currentDescription": "Follow whichever book is open in the reader.",
       "book": "One specific book",
-      "bookDescription": "The plugin can work with only the book you choose.",
       "bookLabel": "Book",
       "bookPlaceholder": "Choose a book…",
       "noBooks": "No books are available to choose.",

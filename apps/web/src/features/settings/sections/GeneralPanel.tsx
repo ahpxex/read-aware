@@ -1,7 +1,7 @@
 import { ChoiceGroup, InlineError, Select, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
 import { describeError } from "@/i18n/describe-error";
 import { useGeneralSettings } from "../hooks/useGeneralSettings";
-import { isLinux, isMacOS, isMobileOS, isTauri, isWindows } from "@/platform/environment";
+import { isLinux, isMacOS, isMobileOS, isWindows } from "@/platform/environment";
 import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
 import { LOCALES, LOCALE_LABELS, useLocale, useTranslation } from "@/i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
@@ -20,8 +20,6 @@ export function GeneralPanel() {
   const { settings, startup, busy, update, retry } = useGeneralSettings();
   const failure = startup.status === "failed" ? describeError(startup.error) : null;
   const activeLocale = useLocale();
-  // A phone has no desktop to integrate with: what is left of the group is
-  // about new versions.
   const mobile = isMobileOS();
   const updates = unavailableMaintenanceSurface("updates") === null;
 
@@ -31,11 +29,8 @@ export function GeneralPanel() {
   }));
 
   return (
-    <SettingsPage
-      title={t("general.title")}
-      description={t(mobile ? "general.descriptionMobile" : "general.description")}
-    >
-      <SettingsGroup title={t("general.onLaunch")}>
+    <SettingsPage title={t("general.title")}>
+      <SettingsGroup>
         <ChoiceGroup
           layout="row"
           label={t("general.startView")}
@@ -44,64 +39,86 @@ export function GeneralPanel() {
           disabled={busy}
           onChange={(startView) => void update("startView", startView)}
         />
+        <SettingsRow
+          title={t("general.language")}
+          control={
+            <Select
+              ariaLabel={t("general.language")}
+              variant="outlined"
+              value={settings.language ?? activeLocale}
+              disabled={busy}
+              onChange={(language) => void update("language", language as (typeof LOCALES)[number])}
+              options={LANGUAGE_OPTIONS}
+            />
+          }
+        />
+        <SettingsRow
+          title={t("general.crashPrompt.title")}
+          description={t("general.crashPrompt.description")}
+          control={
+            <Toggle
+              aria-label={t("general.crashPrompt.title")}
+              checked={settings.crashPrompt}
+              disabled={busy}
+              onChange={(crashPrompt) => void update("crashPrompt", crashPrompt)}
+            />
+          }
+        />
       </SettingsGroup>
 
-      <SettingsGroup
-        title={t(mobile ? "about.updates.title" : "general.desktopIntegration.title")}
-        description={isTauri() ? undefined : t("general.desktopIntegration.description")}
-      >
-        {/* Mobile and browser shells have no startup registration at all. */}
-        {startup.status !== "unsupported" && (
-          <SettingsRow
-            title={t("general.desktopIntegration.launchAtStartup.title")}
-            description={
-              failure ? (
-                <InlineError
-                  compact
-                  onRetry={failure.retryable && !busy ? retry : undefined}
-                  retryLabel={t("common:errorBoundary.retry")}
-                >
-                  {failure.body}
-                </InlineError>
-              ) : (
-                t("general.desktopIntegration.launchAtStartup.description")
-              )
-            }
-            control={
-              startup.status === "loading" ? (
-                <Spinner size="sm" />
-              ) : (
+      {/* A phone has no desktop to integrate with. */}
+      {!mobile && (
+        <SettingsGroup title={t("general.desktopIntegration.title")}>
+          {/* The browser shell has no startup registration at all. */}
+          {startup.status !== "unsupported" && (
+            <SettingsRow
+              title={t("general.desktopIntegration.launchAtStartup.title")}
+              description={
+                failure ? (
+                  <InlineError
+                    compact
+                    onRetry={failure.retryable && !busy ? retry : undefined}
+                    retryLabel={t("common:errorBoundary.retry")}
+                  >
+                    {failure.body}
+                  </InlineError>
+                ) : undefined
+              }
+              control={
+                startup.status === "loading" ? (
+                  <Spinner size="sm" />
+                ) : (
+                  <Toggle
+                    aria-label={t("general.desktopIntegration.launchAtStartup.title")}
+                    checked={startup.status === "ready" && startup.enabled}
+                    disabled={busy || startup.status !== "ready"}
+                    aria-busy={busy}
+                    onChange={(launchAtStartup) => void update("launchAtStartup", launchAtStartup)}
+                  />
+                )
+              }
+            />
+          )}
+          {startup.status !== "unsupported" && (
+            <SettingsRow
+              title={t("general.desktopIntegration.keepRunningInBackground.title")}
+              description={
+                isMacOS()
+                  ? t("general.desktopIntegration.keepRunningInBackground.descriptionMac")
+                  : t("general.desktopIntegration.keepRunningInBackground.description")
+              }
+              control={
                 <Toggle
-                  aria-label={t("general.desktopIntegration.launchAtStartup.title")}
-                  checked={startup.status === "ready" && startup.enabled}
-                  disabled={busy || startup.status !== "ready"}
-                  aria-busy={busy}
-                  onChange={(launchAtStartup) => void update("launchAtStartup", launchAtStartup)}
+                  aria-label={t("general.desktopIntegration.keepRunningInBackground.title")}
+                  checked={settings.keepRunningInBackground}
+                  disabled={busy}
+                  onChange={(keepRunningInBackground) =>
+                    void update("keepRunningInBackground", keepRunningInBackground)
+                  }
                 />
-              )
-            }
-          />
-        )}
-        {startup.status !== "unsupported" && (
-          <SettingsRow
-            title={t("general.desktopIntegration.keepRunningInBackground.title")}
-            description={
-              isMacOS()
-                ? t("general.desktopIntegration.keepRunningInBackground.descriptionMac")
-                : t("general.desktopIntegration.keepRunningInBackground.description")
-            }
-            control={
-              <Toggle
-                aria-label={t("general.desktopIntegration.keepRunningInBackground.title")}
-                checked={settings.keepRunningInBackground}
-                disabled={busy}
-                onChange={(keepRunningInBackground) => void update("keepRunningInBackground", keepRunningInBackground)}
-              />
-            }
-          />
-        )}
-        {/* Only a computer's shell takes in the files the system hands over. */}
-        {!mobile && (
+              }
+            />
+          )}
           <SettingsRow
             title={t("general.desktopIntegration.fileAssociations.title")}
             description={
@@ -120,12 +137,14 @@ export function GeneralPanel() {
               />
             }
           />
-        )}
+        </SettingsGroup>
+      )}
+
+      <SettingsGroup title={t("about.updates.title")}>
         {/* Where the store updates the app there is nothing for it to check. */}
         {updates && (
           <SettingsRow
             title={t("general.desktopIntegration.autoUpdate.title")}
-            description={t("general.desktopIntegration.autoUpdate.description")}
             control={
               <Toggle
                 aria-label={t("general.desktopIntegration.autoUpdate.title")}
@@ -138,40 +157,12 @@ export function GeneralPanel() {
         )}
         <SettingsRow
           title={t("general.desktopIntegration.whatsNewDialog.title")}
-          description={t("general.desktopIntegration.whatsNewDialog.description")}
           control={
             <Toggle
               aria-label={t("general.desktopIntegration.whatsNewDialog.title")}
               checked={settings.whatsNewDialog}
               disabled={busy}
               onChange={(whatsNewDialog) => void update("whatsNewDialog", whatsNewDialog)}
-            />
-          }
-        />
-      </SettingsGroup>
-
-      <SettingsGroup title={t("general.languagePrivacy")}>
-        <div className="pb-1">
-          <Select
-            label={t("general.language")}
-            value={settings.language ?? activeLocale}
-            disabled={busy}
-            onChange={(language) => {
-              const next = language as (typeof LOCALES)[number];
-              void update("language", next);
-            }}
-            options={LANGUAGE_OPTIONS}
-          />
-        </div>
-        <SettingsRow
-          title={t("general.crashPrompt.title")}
-          description={t("general.crashPrompt.description")}
-          control={
-            <Toggle
-              aria-label={t("general.crashPrompt.title")}
-              checked={settings.crashPrompt}
-              disabled={busy}
-              onChange={(crashPrompt) => void update("crashPrompt", crashPrompt)}
             />
           }
         />

@@ -115,7 +115,6 @@
     "listFailed": "No se pudieron listar los plugins instalados",
     "uninstall": "Desinstalar",
     "uninstallGroup": {
-      "title": "Desinstalar",
       "row": "Desinstalar este plugin"
     },
     "uninstallDialog": {
@@ -131,7 +130,6 @@
     "unpinFromRail": "Quitar del menú de Ajustes",
     "pinFailed": "No se pudo cambiar la fijación",
     "permissions": "Permisos",
-    "permissionsList": "Permisos: {{list}}",
     "noPermissions": "Sin permisos adicionales",
     "scheduleLine": "{{label}}: se ejecuta cada {{minutes}} min aprox. mientras ReadAware está abierto",
     "deferredScheduleLine": "{{label}}: se ejecuta cuando hace falta, mientras ReadAware está abierto",
@@ -232,13 +230,10 @@
     },
     "bookAccess": {
       "label": "Acceso a libros",
-      "description": "Elige con qué libros puede trabajar este plugin. Al guardar, el plugin se detiene y se reinicia con el nuevo acceso.",
+      "description": "Al guardar, el plugin se reinicia.",
       "all": "Todos los libros",
-      "allDescription": "El complemento puede trabajar con todos los libros de tu biblioteca, dentro de los permisos de arriba.",
       "current": "Libro actual",
-      "currentDescription": "Sigue el libro abierto en el lector.",
       "book": "Un libro concreto",
-      "bookDescription": "El complemento solo puede trabajar con el libro que elijas.",
       "bookLabel": "Libro",
       "bookPlaceholder": "Elige un libro…",
       "noBooks": "No hay libros disponibles para elegir.",

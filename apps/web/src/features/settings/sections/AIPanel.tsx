@@ -1,5 +1,5 @@
 import { useAtom } from "jotai";
-import { Button, SettingsRow, Stack, Toggle } from "@read-aware/ui";
+import { SettingsRow, Stack, Toggle } from "@read-aware/ui";
 import { aiPreferencesAtom } from "@/state/ui";
 import { useTranslation } from "@/i18n";
 import { AIConfigPanel } from "../components/AIConfigPanel";
@@ -7,7 +7,6 @@ import { LocalApiPanel } from "../components/LocalApiPanel";
 import { SearchConfigPanel } from "../components/SearchConfigPanel";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { PendingBadge } from "../components/PendingBadge";
 import { AI_FEATURE_KEYS, type AIPreferences } from "../lib/ai-preferences";
 
 export function AIPanel() {
@@ -15,13 +14,11 @@ export function AIPanel() {
   const [prefs, setPrefs] = useAtom(aiPreferencesAtom);
 
   return (
-    <SettingsPage title={t("ai.title")} description={t("ai.description")}>
+    <SettingsPage title={t("ai.title")}>
       <SettingsGroup title={t("ai.connection")}>
         <AIConfigPanel advancedContent={<AIAdvancedPreferences prefs={prefs} onChange={setPrefs} />} />
       </SettingsGroup>
-      <SettingsGroup title={t("search.title")}>
-        <SearchConfigPanel />
-      </SettingsGroup>
+      <SearchConfigPanel />
       <LocalApiPanel />
     </SettingsPage>
   );
@@ -32,14 +29,15 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
 
   return (
     <Stack gap="xl">
-      <SettingsGroup headingLevel={4} title={t("ai.features.title")} description={t("ai.features.description")}>
+      <SettingsGroup headingLevel={4} title={t("ai.features.title")}>
         {AI_FEATURE_KEYS.map((key) => {
           const label = t(`ai.featureList.${key}.label`);
           return (
             <SettingsRow
               key={key}
               title={label}
-              description={t(`ai.featureList.${key}.description`)}
+              // The other names say it all; this one leaves open which language.
+              description={key === "translate" ? t("ai.featureList.translate.description") : undefined}
               control={
                 <Toggle
                   aria-label={label}
@@ -83,24 +81,11 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
             />
           }
         />
-        <SettingsRow
-          title={t("ai.storedMemory.title")}
-          description={t("ai.storedMemory.description")}
-          control={
-            <span className="flex items-center gap-2">
-              <PendingBadge />
-              <Button variant="outline" size="sm" disabled>
-                {t("ai.clearMemory")}
-              </Button>
-            </span>
-          }
-        />
       </SettingsGroup>
 
-      <SettingsGroup headingLevel={4} title={t("ai.privacy.title")} description={t("ai.privacy.description")}>
+      <SettingsGroup headingLevel={4} title={t("ai.privacy.title")}>
         <SettingsRow
           title={t("ai.sendHighlightedText.title")}
-          description={t("ai.sendHighlightedText.description")}
           control={
             <Toggle
               aria-label={t("ai.sendHighlightedText.title")}

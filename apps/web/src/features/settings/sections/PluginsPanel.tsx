@@ -4,10 +4,10 @@
  * trailing edge; both lists are searchable. Arrangement moved to the Menus
  * settings page (docs/plugins/plugin-system.md §7).
  *
- * An installed plugin is one row: its name, a line of description and its
- * permissions, with the on/off toggle beside it. The row opens the plugin's
- * page, which holds everything else — details, its own settings, book
- * access, a failure and its fix, and uninstalling.
+ * An installed plugin is one row: its name and what it does, with the on/off
+ * toggle beside it. The row opens the plugin's page, which holds everything
+ * else — what it may do, its own settings, book access, a failure and its fix,
+ * and uninstalling.
  */
 import { useState } from "react";
 import { open as openFileDialog } from "@/platform/native-dialog";
@@ -39,7 +39,6 @@ import {
   pluginNameText,
   pluginTextVariants,
 } from "@/i18n/plugin-text";
-import { permissionNameKey } from "@/features/plugins/lib/plugin-types";
 import {
   preparePluginInstall,
   preparePluginZipInstall,
@@ -159,7 +158,6 @@ export function PluginsPanel() {
         <ItemList className="mt-1">
           {filteredInstalled.map((plugin) => {
             const { manifest } = plugin;
-            const permissions = manifest.permissions ?? [];
             const meta = [
               plugin.manifestUnread ? null : `v${manifest.version}`,
               plugin.builtin ? t("settings.builtin") : null,
@@ -173,7 +171,6 @@ export function PluginsPanel() {
                     <span className="ml-2 text-caption text-fg-subtle">{meta.join(" · ")}</span>
                   </>
                 }
-                // What it does is the row's text; what it may touch is a smaller, fainter note below.
                 wrapSubtitle
                 subtitle={
                   <>
@@ -182,19 +179,7 @@ export function PluginsPanel() {
                         {pluginDisplayDescription(manifest)}
                       </span>
                     )}
-                    {plugin.error ? (
-                      <span className="mt-1 block text-danger">{t("settings.notRunning")}</span>
-                    ) : (
-                      <span className="mt-1 block">
-                        {permissions.length === 0
-                          ? t("settings.noPermissions")
-                          : t("settings.permissionsList", {
-                              list: permissions
-                                .map((permission) => t(permissionNameKey(permission) as never))
-                                .join(" · "),
-                            })}
-                      </span>
-                    )}
+                    {plugin.error && <span className="mt-1 block text-danger">{t("settings.notRunning")}</span>}
                   </>
                 }
                 // The hover fill says the row opens the plugin's page; a
@@ -220,6 +205,7 @@ export function PluginsPanel() {
     <SettingsPage headingRef={headingRef} title={t("settings.title")} description={t("settings.trustWarning")}>
       <Tabs
         ariaLabel={t("settings.title")}
+        tabListClassName="border-transparent"
         activeIndex={activeTab}
         onActiveIndexChange={setActiveTab}
         trailing={

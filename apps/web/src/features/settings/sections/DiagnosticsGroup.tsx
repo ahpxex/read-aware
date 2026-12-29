@@ -36,7 +36,6 @@ export function DiagnosticsGroup() {
       <SettingsGroup title={t("about.diagnostics.title")} description={t("about.diagnostics.description")}>
         <SettingsRow
           title={t("about.diagnostics.exportRow.title")}
-          description={t("about.diagnostics.exportRow.description")}
           control={
             <Button
               ref={diagnosticsControlRef}
@@ -52,7 +51,6 @@ export function DiagnosticsGroup() {
         />
         <SettingsRow
           title={t("about.diagnostics.reportRow.title")}
-          description={t("about.diagnostics.reportRow.description")}
           control={
             <Button variant="outline" size="sm" disabled={report !== null} onClick={() => open("send")}>
               {report?.step === "assembling" && report.action === "send" && <Spinner size="sm" />}
@@ -63,7 +61,6 @@ export function DiagnosticsGroup() {
         {isTauri() && !isMobileOS() && (
           <SettingsRow
             title={t("about.diagnostics.logsRow.title")}
-            description={t("about.diagnostics.logsRow.description")}
             control={
               <Button variant="outline" size="sm" onClick={() => void handleRevealLogs()}>
                 {t("about.diagnostics.logsRow.button")}

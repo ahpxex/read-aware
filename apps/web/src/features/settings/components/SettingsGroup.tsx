@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@read-aware/ui/cn";
 
 type SettingsGroupProps = {
+  /** Left out where it would only repeat the page's title or the group's one row. */
   title?: string;
   description?: ReactNode;
   /** Trailing element shown next to the title (e.g. a status badge). */

@@ -104,7 +104,6 @@
     "listFailed": "Não foi possível listar os plugins instalados",
     "uninstall": "Desinstalar",
     "uninstallGroup": {
-      "title": "Desinstalar",
       "row": "Desinstalar este plugin"
     },
     "uninstallDialog": {
@@ -120,7 +119,6 @@
     "unpinFromRail": "Desafixar do menu de Configurações",
     "pinFailed": "Não foi possível fixar ou desafixar",
     "permissions": "Permissões",
-    "permissionsList": "Permissões: {{list}}",
     "noPermissions": "Nenhuma permissão extra",
     "settingsAccess": {
       "discover": "Pode ver",
@@ -232,13 +230,10 @@
     },
     "bookAccess": {
       "label": "Acesso a livros",
-      "description": "Escolha com quais livros este plugin pode trabalhar. Ao salvar, o plugin para e reinicia com o novo acesso.",
+      "description": "Ao salvar, o plugin reinicia.",
       "all": "Todos os livros",
-      "allDescription": "O plugin pode trabalhar com todos os livros da sua biblioteca, dentro das permissões acima.",
       "current": "Livro atual",
-      "currentDescription": "Acompanha o livro que estiver aberto no leitor.",
       "book": "Um livro específico",
-      "bookDescription": "O plugin só pode trabalhar com o livro que você escolher.",
       "bookLabel": "Livro",
       "bookPlaceholder": "Escolha um livro…",
       "noBooks": "Não há livros disponíveis para escolher.",

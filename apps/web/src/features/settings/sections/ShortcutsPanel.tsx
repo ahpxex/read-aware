@@ -6,7 +6,7 @@ import { cn } from "@read-aware/ui/cn";
 import { pageTurnSettingsAtom, shortcutBindingsAtom } from "@/state/ui";
 import { isAndroid } from "@/platform/environment";
 import { useLocale, useTranslation } from "@/i18n";
-import { contributionText, resolvePluginText } from "@/i18n/plugin-text";
+import { contributionOrigin, contributionText, resolvePluginText } from "@/i18n/plugin-text";
 import { resolveReaderModeUnit } from "@/features/plugins/lib/reader-mode";
 import {
   pluginCommandsAtom,
@@ -221,10 +221,7 @@ export function ShortcutsPanel() {
       })}
 
       {pluginCommands.length > 0 && (
-        <SettingsGroup
-          title={String(t("shortcuts.categories.Plugins" as never))}
-          description={String(t("shortcuts.categoryDescriptions.plugins" as never))}
-        >
+        <SettingsGroup title={String(t("shortcuts.categories.Plugins" as never))}>
           {pluginCommands.map((command) => {
             const id = pluginShortcutId(command.key);
             const binding = resolvePluginBinding(id, bindings, command.defaultShortcut);
@@ -235,7 +232,7 @@ export function ShortcutsPanel() {
               <SettingsRow
                 key={command.key}
                 title={contributionText(command.title)}
-                description={conflictNotice(id) ?? contributionText(command.pluginName)}
+                description={conflictNotice(id) ?? contributionOrigin(command)}
                 control={
                   <span className="flex items-center gap-1.5">
                     {/* oxlint-disable-next-line react/forbid-elements -- shortcut recorder keycap that captures the next chord */}

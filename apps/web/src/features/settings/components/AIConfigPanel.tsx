@@ -5,22 +5,10 @@
 
 import { useState, type ReactNode } from "react";
 import type { CustomOpenAIApi } from "@read-aware/agent";
-import {
-  Accordion,
-  Button,
-  Caption,
-  Divider,
-  IconButton,
-  InlineError,
-  Select,
-  Stack,
-  TextField,
-  Toggle,
-} from "@read-aware/ui";
+import { Accordion, Button, Caption, IconButton, InlineError, Select, Stack, TextField, Toggle } from "@read-aware/ui";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { describeError, formatNumber, Trans, useTranslation } from "@/i18n";
-import { useExternalLink } from "@/hooks/useExternalLink";
+import { describeError, formatNumber, useTranslation } from "@/i18n";
 import { purchaseChannel } from "@/platform/purchase-channel";
 import { usePlanPurchase } from "../hooks/usePlanPurchase";
 import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
@@ -39,6 +27,7 @@ import {
   type ThinkingLevel,
 } from "@/features/ai/lib/ai-config";
 import type { AIConfigDraft } from "../lib/ai-config-draft";
+import { KeyLink } from "./KeyLink";
 import { ModelField } from "./ModelField";
 import { useModelCatalog } from "../hooks/useModelCatalog";
 
@@ -48,7 +37,6 @@ type AIConfigPanelProps = {
 
 export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
   const { t } = useTranslation(["settings", "common"]);
-  const openExternalLink = useExternalLink();
   const connectionTestRef = useMaintenanceSurface("ai-connection");
   const form = useAIConfigDraft();
   const {
@@ -186,14 +174,12 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
               onChange={(event) => change({ customBaseUrl: event.target.value })}
               onBlur={flushConfig}
               placeholder="https://api.example.com/v1"
-              helperText={t("aiConfig.customBaseUrl.helper")}
             />
             <Select
               label={t("aiConfig.customApi.label")}
               value={customApi}
               onChange={(value) => change({ customApi: value as CustomOpenAIApi })}
               options={customApiOptions}
-              helperText={t("aiConfig.customApi.helper")}
             />
           </>
         )}
@@ -234,7 +220,17 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
             placeholder={t("aiConfig.apiKey.placeholder", {
               provider: PROVIDER_LABELS[provider],
             })}
-            helperText={t("aiConfig.apiKey.helper")}
+            helperText={
+              <>
+                {t("aiConfig.apiKey.helper")}
+                {keyUrl && (
+                  <>
+                    {" "}
+                    <KeyLink href={keyUrl}>{t("aiConfig.getKey")}</KeyLink>
+                  </>
+                )}
+              </>
+            }
             trailingAction={
               <IconButton
                 size="sm"
@@ -255,28 +251,6 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
           </InlineError>
         )}
 
-        {keyUrl && (
-          <Caption as="p">
-            <Trans
-              t={t}
-              i18nKey="aiConfig.getKey.generic"
-              values={{ provider: PROVIDER_LABELS[provider] }}
-              components={{
-                // Trans treats the HTML void tag "link" as empty, losing its clickable text.
-                keyLink: (
-                  <a
-                    href={keyUrl}
-                    onClick={openExternalLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-4 hover:text-fg"
-                  />
-                ),
-              }}
-            />
-          </Caption>
-        )}
-
         {/* No key yet: the plan that brings built-in AI instead. */}
         {provider !== "readaware" && aiOfferView}
 
@@ -290,7 +264,6 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
           onChange={handleModelChange}
           onBlur={flushConfig}
           placeholder={t("aiConfig.model")}
-          helperText={t("aiConfig.modelHelper")}
         />
       </Stack>
 
@@ -316,7 +289,6 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
       </Stack>
 
       <Accordion
-        className="border-y border-border"
         items={[
           {
             label: t("aiConfig.advancedSettings"),
@@ -399,47 +371,35 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
 
                 {provider === "openrouter" && (
                   <>
-                    <Divider />
-                    <Stack gap="md">
-                      <Select
-                        label={t("aiConfig.openRouter.sort.label")}
-                        value={openRouterSort}
-                        onChange={(value) => change({ openRouterSort: value })}
-                        options={[
-                          { value: "", label: t("aiConfig.openRouter.sort.default") },
-                          { value: "price", label: t("aiConfig.openRouter.sort.price") },
-                          { value: "throughput", label: t("aiConfig.openRouter.sort.throughput") },
-                          { value: "latency", label: t("aiConfig.openRouter.sort.latency") },
-                        ]}
-                        helperText={t("aiConfig.openRouter.sort.helper")}
-                      />
-                      <TextField
-                        label={t("aiConfig.openRouter.order.label")}
-                        value={openRouterOrder}
-                        onChange={(event) => change({ openRouterOrder: event.target.value })}
-                        onBlur={flushConfig}
-                        placeholder="coreweave, deepinfra"
-                        helperText={t("aiConfig.openRouter.order.helper")}
-                      />
-                      <Toggle
-                        label={t("aiConfig.openRouter.allowFallbacks")}
-                        checked={openRouterAllowFallbacks}
-                        onChange={(checked) => change({ openRouterAllowFallbacks: checked })}
-                      />
-                    </Stack>
+                    <Select
+                      label={t("aiConfig.openRouter.sort.label")}
+                      value={openRouterSort}
+                      onChange={(value) => change({ openRouterSort: value })}
+                      options={[
+                        { value: "", label: t("aiConfig.openRouter.sort.default") },
+                        { value: "price", label: t("aiConfig.openRouter.sort.price") },
+                        { value: "throughput", label: t("aiConfig.openRouter.sort.throughput") },
+                        { value: "latency", label: t("aiConfig.openRouter.sort.latency") },
+                      ]}
+                      helperText={t("aiConfig.openRouter.sort.helper")}
+                    />
+                    <TextField
+                      label={t("aiConfig.openRouter.order.label")}
+                      value={openRouterOrder}
+                      onChange={(event) => change({ openRouterOrder: event.target.value })}
+                      onBlur={flushConfig}
+                      placeholder="coreweave, deepinfra"
+                      helperText={t("aiConfig.openRouter.order.helper")}
+                    />
+                    <Toggle
+                      label={t("aiConfig.openRouter.allowFallbacks")}
+                      checked={openRouterAllowFallbacks}
+                      onChange={(checked) => change({ openRouterAllowFallbacks: checked })}
+                    />
                   </>
                 )}
 
-                <Caption as="p" className="leading-relaxed">
-                  {t("aiConfig.byok.body")}
-                </Caption>
-
-                {advancedContent && (
-                  <>
-                    <Divider />
-                    {advancedContent}
-                  </>
-                )}
+                {advancedContent && <div className="pt-4">{advancedContent}</div>}
               </Stack>
             ),
           },

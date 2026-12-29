@@ -23,7 +23,7 @@ function Gallery({ size, weight }: { size: number; weight?: "regular" | "bold" |
       {PLUGIN_ICON_NAMES.map((name) => (
         <div key={name} className="flex flex-col items-center gap-1.5 text-fg">
           {renderPluginIcon(name, size, weight)}
-          <code className="text-[10px] text-fg-muted">{name}</code>
+          <code className="text-eyebrow text-fg-muted">{name}</code>
         </div>
       ))}
     </div>
@@ -42,7 +42,7 @@ export const Sizes: Story = {
       {[13, 14, 15, 16, 20, 24].map((size) => (
         <div key={size} className="flex flex-col items-center gap-2 text-fg">
           {renderPluginIcon("book-open", size)}
-          <code className="text-[10px] text-fg-muted">{size}px</code>
+          <code className="text-eyebrow text-fg-muted">{size}px</code>
         </div>
       ))}
     </div>
@@ -56,7 +56,7 @@ export const Weights: Story = {
       {(["regular", "bold", "fill"] as const).map((weight) => (
         <div key={weight} className="flex flex-col items-center gap-2 text-fg">
           {renderPluginIcon("star", 24, weight)}
-          <code className="text-[10px] text-fg-muted">{weight}</code>
+          <code className="text-eyebrow text-fg-muted">{weight}</code>
         </div>
       ))}
     </div>
@@ -78,7 +78,7 @@ export const UnknownAndMissingNames: Story = {
       ].map((entry) => (
         <div key={entry.label} className="flex flex-col items-center gap-2 text-fg">
           {renderPluginIcon(entry.name, 24)}
-          <code className="text-[10px] text-fg-muted">{entry.label}</code>
+          <code className="text-eyebrow text-fg-muted">{entry.label}</code>
         </div>
       ))}
     </div>

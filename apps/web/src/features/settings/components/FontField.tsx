@@ -37,7 +37,7 @@ export function FontField({ className, ...options }: FontFieldProps) {
           accessory: (close: () => void) => (
             <span className="flex shrink-0 items-center gap-2 text-fg-subtle">
               {!option.font.bytesLocal && <CloudArrowDown size={14} aria-hidden="true" />}
-              <span className="text-[11px]">
+              <span className="text-eyebrow">
                 {fontMeta(option.font, download === "here" ? null : t(FONT_DOWNLOAD_LABEL[download]))}
               </span>
               <IconButton

@@ -3,7 +3,7 @@ import { Caption } from "@read-aware/ui";
 import { formatHour, useTranslation } from "@/i18n";
 import { useActiveBar } from "../hooks/useActiveBar";
 import type { WeekdayBucket } from "../lib/reading-insights";
-import { BAR_CURSOR, barFill, CHART_MARGIN, DurationTooltip, INK, TOOLTIP_POSITION } from "./ChartKit";
+import { AXIS_TEXT_SIZE, BAR_CURSOR, barFill, CHART_MARGIN, DurationTooltip, INK, TOOLTIP_POSITION } from "./ChartKit";
 
 const CHART_H = 110;
 /** Hour-axis ticks (others stay unlabelled). */
@@ -23,7 +23,7 @@ function HourTick({ className, x, y, payload }: HourTickProps) {
       x={first ? CHART_MARGIN.left : x}
       y={y}
       dy="0.71em"
-      fontSize={9}
+      fontSize={AXIS_TEXT_SIZE}
       fill={INK.subtle}
       textAnchor={first ? "start" : "middle"}
     >
@@ -62,7 +62,7 @@ export function WeekdayChart({ weekday, className }: { weekday: WeekdayBucket[];
               interval={0}
               tickLine={false}
               axisLine={{ stroke: INK.border }}
-              tick={{ fontSize: 10, fill: INK.subtle }}
+              tick={{ fontSize: AXIS_TEXT_SIZE, fill: INK.subtle }}
             />
             <YAxis hide domain={[0, "dataMax"]} />
             <Tooltip

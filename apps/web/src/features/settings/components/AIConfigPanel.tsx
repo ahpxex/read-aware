@@ -204,11 +204,11 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
               {t("aiConfig.readaware.description")}
             </Caption>
             {!accountConnected ? (
-              <p className="text-xs leading-relaxed text-fg-muted">{t("aiConfig.readaware.notConnected")}</p>
+              <p className="text-caption leading-relaxed text-fg-muted">{t("aiConfig.readaware.notConnected")}</p>
             ) : aiOfferView ? (
               aiOfferView
             ) : subscriptionInfo ? (
-              <p className="text-xs leading-relaxed text-fg-muted">
+              <p className="text-caption leading-relaxed text-fg-muted">
                 {t("dataSync.connected.plan", {
                   tier: t(`dataSync.tier.${subscriptionInfo.tier ?? "free"}`),
                 })}
@@ -308,7 +308,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
         {testResult && (
           <p
             role="status"
-            className={cn("text-xs leading-relaxed", testResult.success ? "text-fg-muted" : "text-danger")}
+            className={cn("text-caption leading-relaxed", testResult.success ? "text-fg-muted" : "text-danger")}
           >
             {testResult.message}
           </p>

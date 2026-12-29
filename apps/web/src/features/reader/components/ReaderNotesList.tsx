@@ -189,7 +189,7 @@ export function ReaderNotesList({
           <div key={group.label ?? `__rest__${index}`}>
             {/* Pinned while its chapter's marks scroll past, over the panel's surface. */}
             {group.label && (
-              <p className="sticky top-0 z-[1] bg-[var(--ra-panel-surface,var(--ra-main-surface-color))] px-2 py-1.5 font-sans text-xs font-medium text-fg-subtle">
+              <p className="sticky top-0 z-[1] bg-[var(--ra-panel-surface,var(--ra-main-surface-color))] px-2 py-1.5 font-sans text-caption font-medium text-fg-subtle">
                 {group.label}
               </p>
             )}

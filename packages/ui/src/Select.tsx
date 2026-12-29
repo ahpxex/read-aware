@@ -260,7 +260,7 @@ export function Select({
       {label !== undefined && (
         <label
           id={`${id}-label`}
-          className={cn("font-sans text-[13px] font-medium", hasError ? "text-danger" : "text-fg-muted")}
+          className={cn("font-sans text-label font-medium", hasError ? "text-danger" : "text-fg-muted")}
         >
           {label}
         </label>
@@ -376,12 +376,12 @@ export function Select({
       </div>
 
       {hasError && (
-        <p id={`${id}-error`} className="text-[11px] leading-4 text-danger">
+        <p id={`${id}-error`} className="text-label text-danger">
           {error}
         </p>
       )}
       {!hasError && helperText && (
-        <p id={`${id}-helper`} className="text-[11px] leading-4 text-fg-muted">
+        <p id={`${id}-helper`} className="text-label text-fg-muted">
           {helperText}
         </p>
       )}

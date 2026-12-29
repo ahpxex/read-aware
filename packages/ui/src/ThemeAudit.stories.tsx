@@ -30,7 +30,6 @@ import { Toggle } from "./Toggle";
 import { Tooltip } from "./Tooltip";
 import { Body } from "./typography/Body";
 import { Caption } from "./typography/Caption";
-import { Display } from "./typography/Display";
 import { Eyebrow } from "./typography/Eyebrow";
 import { Heading } from "./typography/Heading";
 
@@ -63,7 +62,9 @@ export const AllControls: Story = {
   render: () => (
     <div className="mx-auto max-w-3xl space-y-10">
       <header className="space-y-2">
-        <Display size="5xl">Theme Audit</Display>
+        <Heading as="h1" size="3xl">
+          Theme Audit
+        </Heading>
         <Body>
           Every control rendered on the token-driven canvas. Toggle the theme in the toolbar to confirm nothing
           disappears against the background.
@@ -179,7 +180,7 @@ export const AllControls: Story = {
       <Section title="Containers">
         <Card className="w-72">
           <Card.Header>
-            <Heading size="xl">Card</Heading>
+            <Heading size="lg">Card</Heading>
           </Card.Header>
           <Card.Body>Card body text on a paper surface.</Card.Body>
         </Card>

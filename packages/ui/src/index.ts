@@ -1,5 +1,4 @@
 // Typography
-export { Display } from "./typography/Display";
 export { Heading } from "./typography/Heading";
 export { Body } from "./typography/Body";
 export { Eyebrow } from "./typography/Eyebrow";

@@ -77,7 +77,7 @@ function PluginBlockRenderer({
     const tone = toneClasses[block.tone ?? "default"];
     if (block.variant === "heading") {
       return (
-        <Heading size="xl" className={tone}>
+        <Heading size="lg" className={tone}>
           {block.text}
         </Heading>
       );

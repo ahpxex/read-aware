@@ -11,6 +11,9 @@ export const INK = {
   border: "var(--color-border)",
 } as const;
 
+/** The size of an axis label, `text-eyebrow` in px: recharts measures the labels with it. */
+export const AXIS_TEXT_SIZE = 11;
+
 /** Bar fill: empty buckets read as a faint rule, the emphasized bar as solid ink. */
 export function barFill(ms: number, emphasized: boolean): string {
   if (!(ms > 0)) return INK.border;
@@ -46,7 +49,7 @@ export function DurationTooltip({ active, payload }: DurationTooltipProps) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <div className="rounded-mark bg-fg px-2 py-1 text-xs text-inverse-fg">
+    <div className="rounded-mark bg-fg px-2 py-1 text-caption text-inverse-fg">
       <span className="font-medium tabular-nums">{formatReadingDuration(row.ms)}</span>
       {(row.sub ?? row.caption) && <span className="tabular-nums opacity-70"> · {row.sub ?? row.caption}</span>}
     </div>

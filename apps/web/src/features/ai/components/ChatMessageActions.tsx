@@ -117,7 +117,7 @@ export function ChatMessageError({
           <Button
             variant="link"
             onClick={openSettings}
-            className="h-auto p-0 align-baseline text-xs underline underline-offset-2"
+            className="h-auto p-0 align-baseline text-caption underline underline-offset-2"
           >
             {t("common:actions.openSettings")}
           </Button>

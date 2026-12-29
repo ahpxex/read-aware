@@ -42,7 +42,7 @@ export function SpecimenGroup<T extends string>({
   const named = options.find((option) => option.value === (pointed ?? value));
   return (
     <fieldset aria-label={label} disabled={disabled} className={cn("min-w-0 disabled:opacity-50", className)}>
-      <div className="mb-3 flex items-baseline justify-between gap-2 font-sans text-[13px] leading-5">
+      <div className="mb-3 flex items-baseline justify-between gap-2 font-sans text-label">
         <span className="font-medium text-fg-muted">{label}</span>
         <span className={cn("truncate", pointed && pointed !== value ? "text-fg-subtle" : "text-fg")}>
           {named?.label ?? valueText}

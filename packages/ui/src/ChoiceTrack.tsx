@@ -53,7 +53,7 @@ export function ChoiceTrack<T extends string>({
   return (
     <>
       {(label || said) && (
-        <legend className="float-left flex w-full items-baseline justify-between gap-3 font-sans text-[13px] leading-5">
+        <legend className="float-left flex w-full items-baseline justify-between gap-3 font-sans text-label">
           <span className="font-medium text-fg-muted">{label}</span>
           {said && (
             // The pressed button says it already.

@@ -144,12 +144,12 @@ export const WithPopupHeaderAndAccessories: Story = {
       {
         label: "JetBrains Mono",
         value: "mono",
-        accessory: <span className="text-[11px] text-fg-subtle">WOFF · 27 KB</span>,
+        accessory: <span className="text-eyebrow text-fg-subtle">WOFF · 27 KB</span>,
       },
       {
         label: "Source Serif 4",
         value: "serif",
-        accessory: <span className="text-[11px] text-fg-subtle">OTF · 236 KB</span>,
+        accessory: <span className="text-eyebrow text-fg-subtle">OTF · 236 KB</span>,
       },
     ],
     popupHeader: (close) => (

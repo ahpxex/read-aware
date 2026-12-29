@@ -186,7 +186,9 @@ export function ThreadsPaletteView({
                   {row.title}
                 </span>
                 {isOpen && !titleRef && <Check size={14} aria-hidden="true" className="shrink-0 text-fg-muted" />}
-                <span className="shrink-0 text-xs text-fg-subtle tabular-nums">{timeOf(group.key, row.updatedAt)}</span>
+                <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
+                  {timeOf(group.key, row.updatedAt)}
+                </span>
               </PaletteOption>
             );
           })}

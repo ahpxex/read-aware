@@ -19,7 +19,7 @@ export function PluginUriPrompt() {
         <div className="flex min-w-0 flex-col gap-3">
           <p className="text-sm text-fg-muted">{t(enabled ? "uri.description" : "uri.unavailable")}</p>
           <ScrollArea
-            className="max-h-40 break-all rounded-control border border-border p-2 font-mono text-xs"
+            className="max-h-40 break-all rounded-control border border-border p-2 font-mono text-caption"
             dir="ltr"
           >
             {prompt.link.url}

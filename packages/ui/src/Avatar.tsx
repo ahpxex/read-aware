@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import { cn } from "./lib/cn";
 
 const sizeClasses = {
-  xs: "h-6 w-6 text-[10px]",
-  sm: "h-8 w-8 text-xs",
+  xs: "h-6 w-6 text-eyebrow",
+  sm: "h-8 w-8 text-caption",
   md: "h-10 w-10 text-sm",
   lg: "h-12 w-12 text-base",
   xl: "h-16 w-16 text-lg",

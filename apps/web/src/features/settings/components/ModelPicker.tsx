@@ -48,7 +48,7 @@ export function ModelPicker({ label, value, onChange, catalog, helperText }: Mod
                 {failure.body}
               </InlineError>
             ) : (
-              <span role="status" className="text-xs text-fg-muted">
+              <span role="status" className="text-caption text-fg-muted">
                 {catalog.refreshing
                   ? t("aiConfig.modelPicker.loading")
                   : catalog.checkedAt

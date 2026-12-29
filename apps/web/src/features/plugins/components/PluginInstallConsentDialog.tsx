@@ -102,7 +102,7 @@ export function PluginInstallConsentDialog() {
             <p className="font-sans text-sm text-fg-muted">{pluginDisplayDescription(manifest)}</p>
           )}
 
-          <p className="border-l-2 border-border pl-3 font-sans text-xs leading-5 text-fg-muted">
+          <p className="border-l-2 border-border pl-3 font-sans text-caption leading-5 text-fg-muted">
             {t("settings.trustWarning")}
           </p>
 
@@ -113,16 +113,18 @@ export function PluginInstallConsentDialog() {
               <>
                 {permissions.map((permission) => (
                   <div key={permission} className="flex items-baseline gap-2">
-                    <Badge className="shrink-0 text-[11px]">{t(permissionNameKey(permission) as never)}</Badge>
-                    <span className="font-sans text-xs leading-5 text-fg-muted">
+                    <Badge className="shrink-0 text-eyebrow">{t(permissionNameKey(permission) as never)}</Badge>
+                    <span className="font-sans text-caption leading-5 text-fg-muted">
                       {t(permissionLabelKey(permission) as never)}
                     </span>
                   </div>
                 ))}
                 {settingGrants.map(({ operation, path }) => (
                   <div key={`${operation}:${path}`} className="flex items-baseline gap-2">
-                    <Badge className="shrink-0 text-[11px]">{t(`settings.settingsAccess.${operation}` as never)}</Badge>
-                    <span className="font-mono text-xs leading-5 text-fg-muted">{path}</span>
+                    <Badge className="shrink-0 text-eyebrow">
+                      {t(`settings.settingsAccess.${operation}` as never)}
+                    </Badge>
+                    <span className="font-mono text-caption leading-5 text-fg-muted">{path}</span>
                   </div>
                 ))}
                 {permissions.includes("service:network") && (

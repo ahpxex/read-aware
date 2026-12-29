@@ -20,7 +20,7 @@ export function DeltaBadge({ value, className }: DeltaBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 text-xs tabular-nums",
+        "inline-flex items-center gap-0.5 text-caption tabular-nums",
         up ? "text-fg" : "text-fg-subtle",
         className,
       )}

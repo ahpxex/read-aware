@@ -11,7 +11,7 @@ function row(index: number): VirtualRow {
     content: (
       <div className="border-b border-border px-4 py-3">
         <span className="block font-serif text-sm text-fg">Entry {index + 1}</span>
-        <span className="mt-0.5 block text-xs text-fg-muted">
+        <span className="mt-0.5 block text-caption text-fg-muted">
           Saved from Pale Fire · commentary, line {index * 3 + 1}
         </span>
       </div>
@@ -65,7 +65,7 @@ export const VariableHeightRows: Story = {
       content: (
         <div className="border-b border-border px-4 py-3">
           <span className="block font-serif text-sm text-fg">Entry {i + 1}</span>
-          <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">
+          <p className="mt-0.5 text-caption leading-relaxed text-fg-muted">
             {"A longer note that wraps across several lines. ".repeat((i % 4) + 1)}
           </p>
         </div>

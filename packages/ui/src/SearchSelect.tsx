@@ -61,9 +61,9 @@ export function SearchSelect({
         <span className="block">
           {option.value === picker.customValue ? customLabel?.(option.value) : option.label}
         </span>
-        {option.description && <span className="block text-xs text-fg-muted">{option.description}</span>}
+        {option.description && <span className="block text-caption text-fg-muted">{option.description}</span>}
       </span>
-      <span className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
+      <span className="flex shrink-0 items-center gap-2 text-caption text-fg-muted">
         {option.detail && <span>{option.detail}</span>}
         {typeof option.accessory === "function" ? option.accessory(picker.close) : option.accessory}
         {option.value === value && <Check size={14} aria-hidden="true" />}
@@ -92,7 +92,7 @@ export function SearchSelect({
   }
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span id={`${picker.id}-label`} className="text-[13px] font-medium text-fg-muted">
+      <span id={`${picker.id}-label`} className="text-label font-medium text-fg-muted">
         {label}
       </span>
       <button
@@ -112,7 +112,7 @@ export function SearchSelect({
         <CaretDown size={16} className="shrink-0 text-fg-muted" />
       </button>
       {helperText && (
-        <p id={`${picker.id}-helper`} className="text-[11px] leading-4 text-fg-muted">
+        <p id={`${picker.id}-helper`} className="text-label text-fg-muted">
           {helperText}
         </p>
       )}
@@ -166,7 +166,7 @@ export function SearchSelect({
                           <div
                             id={section.headingId}
                             role="presentation"
-                            className="px-3 pb-1 pt-2 text-[11px] text-fg-subtle"
+                            className="px-3 pb-1 pt-2 text-eyebrow text-fg-subtle"
                           >
                             {section.label}
                           </div>
@@ -177,7 +177,7 @@ export function SearchSelect({
                   : picker.rows.map((option, index) => renderRow(option, index))}
               </ul>
               {picker.rows.length === 0 && (
-                <p role="status" className="px-3 py-3 text-xs text-fg-muted">
+                <p role="status" className="px-3 py-3 text-caption text-fg-muted">
                   {emptyText}
                 </p>
               )}

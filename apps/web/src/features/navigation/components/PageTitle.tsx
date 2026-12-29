@@ -127,13 +127,15 @@ export function PageTitle({ page, text, choice, list, search }: PageTitleProps) 
               <>
                 {/* Read as "Walden, 2", not "Walden2". */}
                 <span className="sr-only">, </span>
-                <span className="shrink-0 font-sans text-xs tabular-nums text-fg-subtle">{formatNumber(count)}</span>
+                <span className="shrink-0 font-sans text-caption tabular-nums text-fg-subtle">
+                  {formatNumber(count)}
+                </span>
               </>
             ),
           }))}
         />
       ) : (
-        <span className="truncate font-serif text-xl text-fg">{text ?? name}</span>
+        <span className="truncate font-serif text-lg text-fg">{text ?? name}</span>
       )}
     </div>,
     slot.element,

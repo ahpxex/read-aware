@@ -27,7 +27,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
       <label
         htmlFor={id}
         className={cn(
-          "font-sans text-[13px] font-medium",
+          "font-sans text-label font-medium",
           hasError ? "text-danger" : "text-fg-muted",
           hideLabel && "sr-only",
         )}
@@ -55,12 +55,12 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         {...props}
       />
       {hasError && (
-        <p id={`${id}-error`} className="text-[11px] leading-4 text-danger">
+        <p id={`${id}-error`} className="text-label text-danger">
           {error}
         </p>
       )}
       {!hasError && helperText && (
-        <p id={`${id}-helper`} className="text-[11px] leading-4 text-fg-muted">
+        <p id={`${id}-helper`} className="text-label text-fg-muted">
           {helperText}
         </p>
       )}

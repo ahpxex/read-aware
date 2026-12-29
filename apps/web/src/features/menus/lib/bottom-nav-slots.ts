@@ -12,5 +12,5 @@ export function bottomNavSlotClass(count: number): string {
 
 /** A name in it, filling its slot. The bar has no mark for the page you are on, so its name is heavier as well. */
 export function bottomNavNameClass(current: boolean): string {
-  return current ? "text-[15px] font-medium text-fg" : "text-[15px] font-normal text-fg-subtle";
+  return current ? "text-sm font-medium text-fg" : "text-sm font-normal text-fg-subtle";
 }

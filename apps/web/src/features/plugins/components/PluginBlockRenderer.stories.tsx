@@ -268,7 +268,7 @@ export const GapPresets: Story = {
     <div className="space-y-8">
       {(["tight", "normal", "relaxed"] as const).map((gap) => (
         <div key={gap}>
-          <code className="mb-2 block text-[10px] text-fg-muted">gap: {gap}</code>
+          <code className="mb-2 block text-eyebrow text-fg-muted">gap: {gap}</code>
           <PluginBlocks
             {...args}
             gap={gap}

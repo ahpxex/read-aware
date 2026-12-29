@@ -16,9 +16,8 @@ type ReadingHeatmapProps = {
 };
 
 const GAP = 2;
-const AXIS_W = 22;
 const AXIS_GAP = 4;
-const MONTH_ROW_H = 14;
+const MONTH_ROW_H = 16;
 
 /** Single-color ink ramp — theme-aware (inverts in dark mode via the `fg` token). */
 const LEVEL_CLASS: Record<HeatmapLevel, string> = {
@@ -60,11 +59,11 @@ export function ReadingHeatmap({ daily, now, cell = 10, className }: ReadingHeat
   return (
     <div className={className}>
       <div className="flex" style={{ gap: AXIS_GAP }}>
-        <div className="flex shrink-0 flex-col" style={{ gap: GAP, width: AXIS_W, paddingTop: MONTH_ROW_H }}>
+        <div className="flex shrink-0 flex-col" style={{ gap: GAP, paddingTop: MONTH_ROW_H }}>
           {weekdayAxis.map((label, row) => (
             <span
               key={row}
-              className="flex items-center text-[9px] leading-none text-fg-subtle"
+              className="flex items-center whitespace-nowrap text-eyebrow leading-none text-fg-subtle"
               style={{ height: cell }}
             >
               {label}
@@ -77,7 +76,7 @@ export function ReadingHeatmap({ daily, now, cell = 10, className }: ReadingHeat
               {monthLabels.map((label) => (
                 <span
                   key={`${label.col}-${label.label}`}
-                  className="absolute top-0 whitespace-nowrap text-[10px] leading-none text-fg-subtle"
+                  className="absolute top-0 whitespace-nowrap text-eyebrow leading-none text-fg-subtle"
                   style={{ left: label.col * colW }}
                 >
                   {label.label}

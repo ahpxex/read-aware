@@ -74,7 +74,7 @@ export function SwatchGroup<T extends string>({
     >
       {label && (
         // Floated for the same WebKit flex-item legend gap as ChoiceGroup.
-        <legend className="float-left mb-2 flex w-full items-baseline justify-between gap-3 font-sans text-[13px]">
+        <legend className="float-left mb-2 flex w-full items-baseline justify-between gap-3 font-sans text-label">
           <span id={`${id}-label`} className="font-medium text-fg-muted">
             {label}
           </span>
@@ -130,7 +130,7 @@ export function SwatchGroup<T extends string>({
                     style={{ backgroundColor: option.alternate.background }}
                   />
                 )}
-                <span className="relative font-serif text-[15px] leading-none">
+                <span className="relative font-serif text-sm leading-none">
                   <span style={{ color: option.colors.foreground }}>A</span>
                   <span style={{ color: (option.alternate ?? option.colors).foreground }}>a</span>
                 </span>
@@ -139,7 +139,7 @@ export function SwatchGroup<T extends string>({
                 <span
                   data-name=""
                   className={cn(
-                    "font-sans text-[11px] leading-tight",
+                    "font-sans text-eyebrow leading-tight",
                     spread ? "whitespace-nowrap" : "max-w-full truncate",
                     !fit && "h-0 w-0 overflow-hidden opacity-0",
                     active ? "text-fg" : "text-fg-subtle",

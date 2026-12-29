@@ -253,7 +253,7 @@ export function Palette({
           <div className="ra-scrollarea max-h-[55vh] min-h-0 overflow-y-auto py-2">{status}</div>
         )}
         {footer && (
-          <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-fg-subtle">
+          <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-caption text-fg-subtle">
             {footer}
           </div>
         )}
@@ -284,7 +284,7 @@ export function PaletteGroup({ label, children }: { label: string; children: Rea
         className={
           anchored
             ? "px-2.5 pt-1 pb-1 text-eyebrow font-medium text-fg-subtle"
-            : "px-4 pt-2 pb-1 text-xs text-fg-subtle"
+            : "px-4 pt-2 pb-1 text-caption text-fg-subtle"
         }
       >
         {label}
@@ -364,7 +364,7 @@ export function PaletteOption({
         )}
         {children}
         {selected && !disabled && !remove && (
-          <span className="shrink-0 text-xs text-fg-subtle pointer-coarse:hidden" aria-hidden="true">
+          <span className="shrink-0 text-caption text-fg-subtle pointer-coarse:hidden" aria-hidden="true">
             ↵
           </span>
         )}

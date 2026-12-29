@@ -109,9 +109,9 @@ export function ReaderProgressScrubber({
           style={{ left: `${readoutPercent}%` }}
         >
           {readoutMark && (
-            <span className="block truncate font-sans text-xs leading-tight text-fg">{readoutMark.label}</span>
+            <span className="block truncate font-sans text-caption leading-tight text-fg">{readoutMark.label}</span>
           )}
-          <span className="block truncate font-sans text-[11px] leading-tight tabular-nums text-fg-muted">
+          <span className="block truncate font-sans text-eyebrow leading-tight tabular-nums text-fg-muted">
             {describe(readoutFraction, pageAt?.(readoutFraction))}
           </span>
         </div>

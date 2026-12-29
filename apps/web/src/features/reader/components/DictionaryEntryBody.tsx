@@ -26,7 +26,7 @@ function inlineEmphasis(text: string): ReactNode {
 export function DictionaryEntryHeading({ headword, pronunciation }: { headword: string; pronunciation?: string }) {
   return (
     <Stack gap="xs" className="min-w-0">
-      <Heading as="h2" size="2xl" className="font-serif leading-tight">
+      <Heading as="h2" size="2xl">
         {headword}
       </Heading>
       {pronunciation && <Caption className="font-mono text-sm text-fg-muted">{pronunciation}</Caption>}
@@ -41,7 +41,7 @@ export function DictionaryEntryBody({ entry }: { entry: DictionaryEntrySnapshot 
       {entry.gist && <Body className="font-serif text-base leading-relaxed text-fg">{inlineEmphasis(entry.gist)}</Body>}
       {entry.senses.map((sense, index) => (
         <div key={index} className="flex gap-3">
-          <span className="mt-0.5 font-mono text-xs tabular-nums text-fg-subtle">{index + 1}</span>
+          <span className="mt-0.5 font-mono text-caption tabular-nums text-fg-subtle">{index + 1}</span>
           <div className="flex flex-col gap-1.5">
             {sense.partOfSpeech && (
               <span className="font-serif text-sm italic text-fg-muted">{sense.partOfSpeech}</span>

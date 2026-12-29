@@ -81,7 +81,7 @@ export function ReaderFootnotePopover({
         style={position}
       >
         <ScrollArea className="min-h-0 py-3 pl-3.5 pr-9">
-          <p className="font-serif text-[0.9375rem] leading-relaxed text-fg-muted">{text}</p>
+          <p className="font-serif text-base leading-relaxed text-fg-muted">{text}</p>
         </ScrollArea>
         {/* Outside the scroller so it stays put while a long note scrolls. */}
         <IconButton

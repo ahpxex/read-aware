@@ -45,8 +45,8 @@ export const UnderAFigure: Story = {
   args: { value: 0.35 },
   render: (args) => (
     <div className="min-w-0">
-      <span className="block text-xs text-fg-subtle">Total time</span>
-      <div className="mt-1 font-serif text-[28px] leading-none tabular-nums text-fg">12h 40m</div>
+      <span className="block text-caption text-fg-subtle">Total time</span>
+      <div className="mt-1 font-serif text-2xl leading-none tabular-nums text-fg">12h 40m</div>
       <DeltaBadge {...args} className="mt-1.5" />
     </div>
   ),

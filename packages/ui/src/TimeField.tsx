@@ -86,7 +86,7 @@ export function TimeField({
     <div className={cn("flex flex-col gap-1.5", className)}>
       <span
         className={cn(
-          "font-sans text-[13px] font-medium",
+          "font-sans text-label font-medium",
           hasError ? "text-danger" : "text-fg-muted",
           hideLabel && "sr-only",
         )}
@@ -118,8 +118,8 @@ export function TimeField({
           onChange={(next) => emit(hours, next)}
         />
       </div>
-      {hasError && <p className="text-[11px] leading-4 text-danger">{error}</p>}
-      {!hasError && helperText && <p className="text-[11px] leading-4 text-fg-muted">{helperText}</p>}
+      {hasError && <p className="text-label text-danger">{error}</p>}
+      {!hasError && helperText && <p className="text-label text-fg-muted">{helperText}</p>}
     </div>
   );
 }

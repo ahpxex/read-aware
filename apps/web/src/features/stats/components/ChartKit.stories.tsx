@@ -47,7 +47,7 @@ export const Swatches: Story = {
   render: () => (
     <div className="space-y-6">
       <div>
-        <span className="mb-2 block text-xs text-fg-subtle">barFill</span>
+        <span className="mb-2 block text-caption text-fg-subtle">barFill</span>
         <div className="flex items-end gap-4">
           {[
             { label: "empty bucket", ms: 0, emphasized: false },
@@ -62,13 +62,13 @@ export const Swatches: Story = {
                   backgroundColor: barFill(bar.ms, bar.emphasized),
                 }}
               />
-              <span className="text-[10px] text-fg-subtle">{bar.label}</span>
+              <span className="text-eyebrow text-fg-subtle">{bar.label}</span>
             </div>
           ))}
         </div>
       </div>
       <div>
-        <span className="mb-2 block text-xs text-fg-subtle">INK</span>
+        <span className="mb-2 block text-caption text-fg-subtle">INK</span>
         <div className="flex gap-4">
           {Object.entries(INK).map(([name, value]) => (
             <div key={name} className="flex flex-col items-center gap-1.5">
@@ -80,7 +80,7 @@ export const Swatches: Story = {
                   border: "1px solid var(--color-border)",
                 }}
               />
-              <code className="text-[10px] text-fg-muted">{name}</code>
+              <code className="text-eyebrow text-fg-muted">{name}</code>
             </div>
           ))}
         </div>

@@ -150,7 +150,7 @@ export function NoteCard({
     >
       {lead}
       {passage && (
-        <p className="mb-3 line-clamp-2 border-l-2 border-border-strong pl-2.5 text-[13px] leading-relaxed text-fg-muted">
+        <p className="mb-3 line-clamp-2 border-l-2 border-border-strong pl-2.5 text-label leading-relaxed text-fg-muted">
           {quotePassage(passage)}
         </p>
       )}
@@ -213,7 +213,7 @@ export function NoteCard({
           {t("note.addAnother")}
         </Button>
       )}
-      {talk?.hint && editingId === null && <p className="mt-1 text-[11px] text-fg-subtle">{talk.hint}</p>}
+      {talk?.hint && editingId === null && <p className="mt-1 text-eyebrow text-fg-subtle">{talk.hint}</p>}
       {held ? (
         // Nothing saves until the book is kept: the way out is to let the text go, on purpose.
         <div className="mt-2 flex items-center justify-end gap-1">
@@ -224,7 +224,7 @@ export function NoteCard({
       ) : (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {doneShortcut && (
-            <span className="flex items-center gap-1 whitespace-nowrap text-[11px] text-fg-subtle">
+            <span className="flex items-center gap-1 whitespace-nowrap text-eyebrow text-fg-subtle">
               {doneShortcut.map((key) => (
                 <Kbd key={key}>{key}</Kbd>
               ))}

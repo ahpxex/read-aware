@@ -18,7 +18,7 @@ export function PrimaryNavigation({
 }) {
   const { t } = useTranslation("nav");
 
-  const itemClass = cn("-mb-0 h-12 px-1 pb-0", compact && "text-[15px]");
+  const itemClass = cn("-mb-0 h-12 px-1 pb-0", compact && "text-sm");
 
   return (
     <nav
@@ -33,7 +33,7 @@ export function PrimaryNavigation({
           {index > 0 && (
             <span
               aria-hidden="true"
-              className={cn("select-none font-sans text-fg-subtle/50", compact ? "text-[15px]" : "text-sm")}
+              className={cn("select-none font-sans text-fg-subtle/50", compact ? "text-sm" : "text-sm")}
             >
               /
             </span>

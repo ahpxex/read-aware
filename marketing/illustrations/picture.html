@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8" />
 <title>Illustrations</title>
-<!-- Draws the scene the address names, #reader-dark for one, on a transparent page. See README.md. -->
+<!-- Draws the scene the address names on a transparent page, with the screens of the directory in the query: ?screens=file:///…/raw/ja#reader-dark. See README.md. -->
 <style>
   html,
   body {
@@ -22,13 +22,15 @@
 <script>
   const [, name, theme] = /^#(.+)-(light|dark)$/.exec(location.hash);
   const dark = theme === "dark";
+  const screens = new URLSearchParams(location.search).get("screens");
+  const screen = (what) => `${screens}/${what}-${theme}.png`;
   const { parts, INK, standOn, device, figure, floor, shade } = createPen({ dark, lines: LINES.fine });
 
   /** What stands in the hero before the tablet. */
   function ladyAtTheShelf() {
     device({
       ...{ id: "computer", x: 236, width: 1079, height: 784, radius: 14, bezel: 10, edge: 16 },
-      image: `assets/mac-${theme}.webp`,
+      image: screen("shelf"),
     });
     figure("assets/lady.webp", { x: -44, scale: 0.8, foot: 1060, width: 620, height: 1140 });
   }
@@ -37,12 +39,12 @@
   function tabletAndPhone(by = 0) {
     device({
       ...{ id: "tablet", x: 1392 - by, width: 496, height: 720, radius: 26, bezel: 14, edge: 14 },
-      image: `assets/ipad-${theme}.webp`,
+      image: screen("tablet"),
     });
     figure("assets/darcy.webp", { x: 1889 - by, scale: 0.8, foot: 1018, width: 371, height: 1060 });
     const phone = device({
       ...{ id: "phone", x: 2188 - by, width: 315, height: 700, radius: 42, bezel: 9, edge: -12 },
-      image: `assets/android-${theme}.webp`,
+      image: screen("phone"),
     });
     // The camera: a screen capture leaves it out.
     parts.push(`<circle cx="${phone.middle}" cy="${phone.y + 30}" r="8" fill="${dark ? "#000" : INK}"/>`);
@@ -64,7 +66,7 @@
   const window600 = (x, image) =>
     device({
       ...{ id: "window", x, width: 900, height: 960, radius: 14, bezel: 10, edge: 16 },
-      image: `assets/${image}-${theme}.webp`,
+      image: screen(image),
     });
 
   /** Each scene's size, the height its floor is at, and what stands on it. */
@@ -131,13 +133,13 @@
         shade(1330, 1750);
         device({
           ...{ id: "tablet", x: 30, width: 570, height: 827, radius: 28, bezel: 14, edge: 14 },
-          image: `assets/sync-ipad-${theme}.webp`,
+          image: screen("sync-tablet"),
         });
         // Drawn before the phone, which hides the last of the horse: they are just setting out.
         figure("assets/post.webp", { x: 590, scale: 0.71, foot: 960, width: 1200, height: 1086 });
         device({
           ...{ id: "phone", x: 1376, width: 359, height: 780, radius: 54, bezel: 10, edge: -12 },
-          image: `assets/sync-iphone-${theme}.webp`,
+          image: screen("sync-phone"),
         });
       },
     },

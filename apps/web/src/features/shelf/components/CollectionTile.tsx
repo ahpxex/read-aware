@@ -119,17 +119,17 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
       )}
     >
       <div className="min-w-0">
-        <span className="line-clamp-1 text-xs font-medium leading-tight break-words text-white/95 pointer-fine:line-clamp-3 pointer-fine:text-sm">
+        <span className="line-clamp-1 text-caption font-medium leading-tight break-words text-white/95 pointer-fine:line-clamp-3 pointer-fine:text-sm">
           {name}
         </span>
-        <span className="mt-0.5 block text-[10px] tabular-nums text-white/70 pointer-fine:mt-1 pointer-fine:text-[11px]">
+        <span className="mt-0.5 block text-eyebrow tabular-nums text-white/70 pointer-fine:mt-1 pointer-fine:text-eyebrow">
           {count}
         </span>
       </div>
       {titles.length > 0 && (
         <ul className="hidden min-w-0 space-y-0.5 pointer-fine:block">
           {titles.map((title, index) => (
-            <li key={index} className="truncate text-[11px] text-white/70">
+            <li key={index} className="truncate text-eyebrow text-white/70">
               {title}
             </li>
           ))}
@@ -166,7 +166,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
           </div>
           <div className="min-w-0 flex-1">
             <span className="block truncate font-sans text-sm font-medium text-fg">{data.name}</span>
-            <span className="mt-0.5 block font-sans text-[13px] tabular-nums text-fg-muted">{countLabel}</span>
+            <span className="mt-0.5 block font-sans text-label tabular-nums text-fg-muted">{countLabel}</span>
           </div>
           <CaretRight size={16} weight="regular" aria-hidden="true" className="shrink-0 text-fg-subtle" />
         </button>

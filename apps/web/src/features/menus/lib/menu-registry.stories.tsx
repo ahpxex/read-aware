@@ -37,8 +37,8 @@ function DestinationTable() {
               <destination.Icon size={16} weight="regular" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1 text-sm text-fg">{t(`header.${destination.labelKey}`)}</span>
-            <code className="text-[11px] text-fg-subtle">{destination.id}</code>
-            <span className="w-28 text-right text-xs text-fg-subtle">
+            <code className="text-eyebrow text-fg-subtle">{destination.id}</code>
+            <span className="w-28 text-right text-caption text-fg-subtle">
               {CORE_MENU_DEFAULTS.primaryNav.includes(destination.id)
                 ? tSettings("menus.surface.primaryNav")
                 : tSettings("menus.surface.shelfHeader")}
@@ -68,8 +68,8 @@ function SurfaceTable({ surface }: { surface: MenuSurface }) {
                 <item.Icon size={16} weight="regular" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1 text-sm text-fg">{t(`menus.items.${item.labelKey}` as never)}</span>
-              <code className="text-[11px] text-fg-subtle">{item.id}</code>
-              <span className="w-20 text-right text-xs text-fg-subtle">{zone}</span>
+              <code className="text-eyebrow text-fg-subtle">{item.id}</code>
+              <span className="w-20 text-right text-caption text-fg-subtle">{zone}</span>
             </div>
           );
         })}
@@ -131,8 +131,8 @@ export const LookupMisses: Story = {
               key={`${surface}/${id}`}
               className="flex items-center gap-3 border-t border-border py-2 first:border-t-0"
             >
-              <code className="w-28 shrink-0 text-[11px] text-fg-subtle">{surface}</code>
-              <code className="min-w-0 flex-1 text-[11px] text-fg-muted">{id}</code>
+              <code className="w-28 shrink-0 text-eyebrow text-fg-subtle">{surface}</code>
+              <code className="min-w-0 flex-1 text-eyebrow text-fg-muted">{id}</code>
               <span className="text-sm text-fg">
                 {found ? (
                   <span className="inline-flex items-center gap-2">

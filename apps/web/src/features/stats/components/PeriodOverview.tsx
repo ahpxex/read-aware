@@ -32,7 +32,7 @@ function BigStat({ label, value, delta }: { label: string; value: string; delta?
   return (
     <div className="min-w-0">
       <Caption className="block text-fg-subtle">{label}</Caption>
-      <div className="truncate font-serif text-[28px] leading-tight text-fg tabular-nums">{value}</div>
+      <div className="truncate font-serif text-2xl leading-tight text-fg tabular-nums">{value}</div>
       {delta !== undefined && <DeltaBadge value={delta} className="mt-1.5" />}
     </div>
   );
@@ -112,7 +112,7 @@ export function PeriodOverview({ period, store, books, annotations, now, onOpenB
       <Divider />
 
       <div>
-        <Heading size="xl" className="mb-3">
+        <Heading size="lg" className="mb-3">
           {t("overview.byBook")}
         </Heading>
         <BookBreakdown
@@ -129,7 +129,7 @@ export function PeriodOverview({ period, store, books, annotations, now, onOpenB
         <>
           <Divider />
           <div>
-            <Heading size="xl" className="mb-4">
+            <Heading size="lg" className="mb-4">
               {t("overview.milestones")}
             </Heading>
             <Achievements facts={achievements} books={books} />

@@ -62,7 +62,7 @@ export function TagInput({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className={cn("font-sans text-[13px] font-medium text-fg-muted", inline && "sr-only")}>
+      <label htmlFor={id} className={cn("font-sans text-label font-medium text-fg-muted", inline && "sr-only")}>
         {label}
       </label>
       <div

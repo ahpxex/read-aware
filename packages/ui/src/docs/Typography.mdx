@@ -4,41 +4,61 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # Typography
 
-ReadAware uses two typefaces: **Inter** (sans-serif) for UI and body text, and the
-system **serif** stack for display headings.
+ReadAware uses two typefaces: the system **serif** for the titles of pages and for
+what comes from books, and **Inter** (sans-serif) for everything else.
 
 ## Type scale
 
-| Component | Font | Size | Weight | Tracking | Leading | Color |
-|-----------|------|------|--------|----------|---------|-------|
-| Display | Serif | 5xl / 6xl / 7xl | Normal | Tight | 0.98 | `text-fg` |
-| Heading | Sans | xl / 2xl / 3xl / 4xl | Semibold | Tight | Default | `text-fg` |
-| Body | Sans | base / lg | Normal | Default | 2rem | `text-fg` |
-| Eyebrow | Sans | 11px | Medium | Default | Default | `text-fg-muted` |
-| Caption | Sans | 12px | Normal | Default | Default | `text-fg-muted` |
+| Class | Size / line | For |
+|-------|-------------|-----|
+| `text-eyebrow` | 11 / 16 | Dates, counts, chart axes: what is glanced at beside something else |
+| `text-caption` | 12 / 18 | Notes beside or below the text they belong to |
+| `text-label` | 13 / 20 | A field's label, and every description, hint and error under a control |
+| `text-sm` | 14 / 20 | The app's text: rows, buttons, menus. Several sentences take `leading-6` |
+| `text-base` | 16 / 24 | The title of a group of settings (semibold), and what is typed into a field |
+| `text-lg` | 18 | The title of a dialog, a panel, or a part of a page |
+| `text-2xl` | 24 | The title of a page (serif), and a figure that is the point of its block |
+| `text-3xl` | 30 | The one title of a screen that holds nothing else (serif) |
+
+Two neighboring levels differ in size **and** in weight, color or face, so that
+nobody has to compare them to tell which is which. A size outside the scale is
+rejected by `bun run lint` (`scripts/check-type-scale.ts`).
+
+## Components
+
+| Component | Font | Size | Weight | Color |
+|-----------|------|------|--------|-------|
+| Heading `2xl`, `3xl` | Serif | 24, 30 | Normal | `text-fg` |
+| Heading `lg` | Sans | 18 | Semibold | `text-fg` |
+| Body | Sans | sm / base / lg, 2rem line height | Normal | `text-fg` |
+| Caption | Sans | 12 | Normal | `text-fg-muted` |
+| Eyebrow | Sans | 11 | Medium | `text-fg-muted` |
 
 Colors are the semantic tokens from the Colors guideline, so the whole type
 system adapts to the dark theme for free -- no `dark:` variants needed.
 
-## Design tokens
+The three smallest sizes are tokens in `apps/web/src/index.css`, in Tailwind v4's
+`--text-*` theme namespace, each with its line height; `cn()` knows them as sizes.
 
-Font sizes live in Tailwind v4's `--text-*` theme namespace (there is no
-`--font-size-*` namespace):
+## Lines
 
-```
---text-eyebrow: 0.6875rem   (11px)
---text-caption: 0.75rem     (12px)
---leading-display: 0.98
---leading-body: 2rem
-```
+- A title or a label that runs to a second line keeps its lines closer to each other
+  than to what follows. Body's 2rem is for prose, never for a row: give a row
+  `leading-5`.
+- No paragraph ends on a line of one word or one character (`text-wrap: pretty` on
+  every `p`, and in `Caption`). A centered text and a title have lines of about the
+  same length (`text-balance`; `Heading` and `EmptyState` have it).
+- What a person has to read is shown whole. Cut a line (`truncate`) only where the
+  rest is one click away and the cut part is not what tells the rows apart.
+
+## Punctuation
+
+Copy uses “x”, ’ and …, never the straight or typed forms; Simplified Chinese
+quotes with 「」. `bun run lint` checks the catalogs and the built-in plugins
+(`scripts/check-copy-punctuation.ts`).
 
 ## Guidelines
 
-- **Display** is reserved for hero-level headings. One per view maximum.
-- `leading-display` is for display sizes only. A smaller serif heading takes `leading-tight`:
-  in most languages it runs to a second line, and at 0.98 the two lines touch.
-- **Eyebrow** labels are small, quiet section and metadata labels (sentence case, no wide tracking).
-- **Body** text uses generous line height (2rem) for comfortable reading.
 - Avoid mixing serif and sans within the same text block.
-- Never use bold for emphasis in body text -- use structure (headings, eyebrows)
-  to create hierarchy instead.
+- Never use bold for emphasis in body text -- use structure to create hierarchy
+  instead.

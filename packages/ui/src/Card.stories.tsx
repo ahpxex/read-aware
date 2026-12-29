@@ -19,7 +19,7 @@ export const Outlined: Story = {
     children: (
       <>
         <Card.Header>
-          <p className="font-sans text-[13px] font-medium text-fg-muted">Chapter 1</p>
+          <p className="font-sans text-label font-medium text-fg-muted">Chapter 1</p>
           <h3 className="mt-1 text-lg font-semibold tracking-tight text-fg">The White Album</h3>
         </Card.Header>
         <Card.Body>

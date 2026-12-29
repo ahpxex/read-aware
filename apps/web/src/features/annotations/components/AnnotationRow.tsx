@@ -50,7 +50,7 @@ export function NotesListRow({
           aria-hidden="true"
           onClick={onDelete}
           style={{ width: -reveal.offset }}
-          className="absolute inset-y-0 right-0 flex items-center justify-center overflow-hidden bg-danger-fill font-sans text-[13px] font-medium text-white"
+          className="absolute inset-y-0 right-0 flex items-center justify-center overflow-hidden bg-danger-fill font-sans text-label font-medium text-white"
         >
           <span className="px-2">{t("annotation.delete")}</span>
         </button>
@@ -123,14 +123,14 @@ export function AnnotationRow({
       deleteLabel={t("annotation.delete")}
       onDelete={() => onDelete(annotation.id)}
     >
-      <p className="line-clamp-3 text-[13px] leading-relaxed text-fg">{quotePassage(annotation.text)}</p>
+      <p className="line-clamp-3 text-label leading-relaxed text-fg">{quotePassage(annotation.text)}</p>
       {annotation.type === "note" && (
-        <p className="mt-1 flex gap-1.5 text-[13px] leading-relaxed text-fg-muted">
+        <p className="mt-1 flex gap-1.5 text-label leading-relaxed text-fg-muted">
           <NotePencil size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-fg-subtle" />
           <span className="line-clamp-3">{annotation.content}</span>
         </p>
       )}
-      <p className="mt-1 text-[11px] text-fg-subtle">{formatTimestamp(annotation.createdAt)}</p>
+      <p className="mt-1 text-eyebrow text-fg-subtle">{formatTimestamp(annotation.createdAt)}</p>
     </NotesListRow>
   );
 }

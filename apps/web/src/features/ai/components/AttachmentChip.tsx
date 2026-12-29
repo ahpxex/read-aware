@@ -4,7 +4,7 @@ import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import type { ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-types";
 
-const TEXT_CLASS = "line-clamp-3 min-w-0 flex-1 text-xs leading-snug text-fg-muted";
+const TEXT_CLASS = "line-clamp-3 min-w-0 flex-1 text-caption leading-snug text-fg-muted";
 
 /**
  * Words a question is about: a passage of the book ("Talk this over"), or

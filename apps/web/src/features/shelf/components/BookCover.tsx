@@ -171,7 +171,7 @@ export const BookCover = memo(function BookCover({
             <span className="block text-left font-serif text-sm leading-tight font-medium break-words text-white/95">
               {book.title}
             </span>
-            <span className="mt-1 block truncate text-left font-sans text-[11px] text-white/70">{book.author}</span>
+            <span className="mt-1 block truncate text-left font-sans text-eyebrow text-white/70">{book.author}</span>
           </div>
 
           <div className="space-y-2">
@@ -216,7 +216,7 @@ export const BookCover = memo(function BookCover({
                   size="sm"
                   className="[&_[role='progressbar']]:bg-white/35 [&_[role='progressbar']>div]:bg-white"
                 />
-                <span className="mt-1 block font-sans text-[11px] tabular-nums text-white/75">
+                <span className="mt-1 block font-sans text-eyebrow tabular-nums text-white/75">
                   {formatPercent(book.progressPercent)}
                 </span>
               </div>

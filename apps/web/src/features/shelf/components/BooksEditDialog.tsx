@@ -35,7 +35,7 @@ type BooksEditDialogProps = {
   onSaved: () => void;
 };
 
-const sectionLabel = "mb-1.5 font-sans text-[13px] font-medium text-fg-muted";
+const sectionLabel = "mb-1.5 font-sans text-label font-medium text-fg-muted";
 
 /**
  * Edit the selected books together: add and remove tags, rate them, and set,

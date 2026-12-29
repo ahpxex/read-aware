@@ -48,7 +48,7 @@ export function AgentWelcome({ greeting, suggestions, onSuggest, shortcuts }: Ag
             })}
           </ul>
           {shortcuts && (
-            <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-sans text-xs text-fg-subtle">
+            <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-sans text-caption text-fg-subtle">
               <Hint keys={shortcuts.search}>{t("agent.threads.search")}</Hint>
               <Hint keys={shortcuts.newConversation}>{t("agent.threads.new")}</Hint>
             </p>

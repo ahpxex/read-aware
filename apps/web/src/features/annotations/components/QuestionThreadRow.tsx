@@ -28,15 +28,15 @@ export function QuestionThreadRow({
       deleteLabel={t("note.deleteThread", { count: thread.count })}
       onDelete={() => onDelete(thread)}
     >
-      {thread.text && <p className="line-clamp-2 text-[13px] leading-relaxed text-fg">{quotePassage(thread.text)}</p>}
+      {thread.text && <p className="line-clamp-2 text-label leading-relaxed text-fg">{quotePassage(thread.text)}</p>}
       {thread.question && (
-        <p className={cn("flex gap-1.5 text-[13px] leading-relaxed text-fg", thread.text && "mt-1")}>
+        <p className={cn("flex gap-1.5 text-label leading-relaxed text-fg", thread.text && "mt-1")}>
           <ChatCircleText size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-fg-subtle" />
           <span className="line-clamp-2">{thread.question}</span>
         </p>
       )}
-      {thread.answer && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-fg-muted">{thread.answer}</p>}
-      <p className="mt-1 text-[11px] text-fg-subtle">
+      {thread.answer && <p className="mt-1 line-clamp-2 text-label leading-relaxed text-fg-muted">{thread.answer}</p>}
+      <p className="mt-1 text-eyebrow text-fg-subtle">
         {formatTimestamp(thread.updatedAt)}
         {thread.count > 1 && ` · ${t("note.threadCount", { count: thread.count })}`}
       </p>

@@ -47,12 +47,12 @@ export const TextSize: Story = {
   args: {
     ...Default.args,
     decrementIcon: (
-      <span aria-hidden="true" className="font-serif text-[13px] leading-none">
+      <span aria-hidden="true" className="font-serif text-label leading-none">
         A
       </span>
     ),
     incrementIcon: (
-      <span aria-hidden="true" className="font-serif text-[20px] leading-none">
+      <span aria-hidden="true" className="font-serif text-lg leading-none">
         A
       </span>
     ),

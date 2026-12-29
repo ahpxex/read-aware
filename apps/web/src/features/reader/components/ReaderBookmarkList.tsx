@@ -86,8 +86,8 @@ export function BookmarkRow({
       >
         <BookmarkSimple size={14} weight="fill" aria-hidden="true" className="mt-[3px] shrink-0 text-fg-subtle" />
         <div className="min-w-0 flex-1 font-sans">
-          <p className="line-clamp-2 text-[13px] leading-relaxed text-fg">{bookmark.name}</p>
-          <p className="mt-1 text-[11px] text-fg-subtle">
+          <p className="line-clamp-2 text-label leading-relaxed text-fg">{bookmark.name}</p>
+          <p className="mt-1 text-eyebrow text-fg-subtle">
             {formatDate(new Date(bookmark.createdAt), { month: "short", day: "numeric" })}
           </p>
         </div>

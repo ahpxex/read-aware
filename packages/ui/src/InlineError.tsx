@@ -47,7 +47,7 @@ export function InlineError({
       size="sm"
       variant="ghost"
       onClick={onRetry}
-      className={cn("h-7 shrink-0 gap-1 px-2 text-xs text-fg-muted hover:text-fg", !compact && "-my-1 -mr-1.5")}
+      className={cn("h-7 shrink-0 gap-1 px-2 text-caption text-fg-muted hover:text-fg", !compact && "-my-1 -mr-1.5")}
     >
       <ArrowsClockwise size={13} aria-hidden="true" />
       {retryLabel}
@@ -58,7 +58,7 @@ export function InlineError({
     return (
       <span
         role="alert"
-        className={cn("inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted", className)}
+        className={cn("inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted", className)}
       >
         {title && <span className="font-medium text-fg">{title}</span>}
         <span className="[overflow-wrap:anywhere]">{children}</span>
@@ -80,7 +80,10 @@ export function InlineError({
         </div>
       )}
       <div
-        className={cn("text-xs leading-relaxed text-fg-muted [overflow-wrap:anywhere]", (title || retry) && "mt-0.5")}
+        className={cn(
+          "text-caption leading-relaxed text-fg-muted [overflow-wrap:anywhere]",
+          (title || retry) && "mt-0.5",
+        )}
       >
         {children}
         {action != null && <> {action}</>}

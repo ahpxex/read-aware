@@ -203,7 +203,7 @@ export const Interactive: Story = {
     return (
       <>
         <FontField value={value} onChange={setValue} fontWeight={fontWeight} className={className} />
-        <p className="mt-3 text-xs text-fg-subtle">
+        <p className="mt-3 text-caption text-fg-subtle">
           selected: <code>{value}</code>
         </p>
       </>

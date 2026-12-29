@@ -88,7 +88,7 @@ function ItemTable() {
   const items: CommandItem[] = usePluginCommandItems();
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="mb-3 text-xs text-fg-subtle">{items.length} contributed commands</p>
+      <p className="mb-3 text-caption text-fg-subtle">{items.length} contributed commands</p>
       {items.length === 0 ? (
         <p className="text-sm text-fg-muted">No plugin contributes a command.</p>
       ) : (
@@ -97,8 +97,8 @@ function ItemTable() {
             <div key={item.id} className="flex items-center gap-3 border-t border-border py-2 first:border-t-0">
               <span className="w-4 shrink-0 text-fg-muted">{item.icon}</span>
               <span className="min-w-0 flex-1 text-sm text-fg">{item.title}</span>
-              <span className="text-xs text-fg-muted">{item.subtitle}</span>
-              <code className="w-24 text-right text-[10px] text-fg-subtle">{item.id}</code>
+              <span className="text-caption text-fg-muted">{item.subtitle}</span>
+              <code className="w-24 text-right text-eyebrow text-fg-subtle">{item.id}</code>
             </div>
           ))}
         </div>

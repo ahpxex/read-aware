@@ -357,7 +357,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
           })}
           {layout.overflow.length === 0 && (
             // An empty list reads as such; the dash only shows it.
-            <div aria-hidden="true" className="px-2 py-1.5 text-center font-sans text-xs text-fg-subtle">
+            <div aria-hidden="true" className="px-2 py-1.5 text-center font-sans text-caption text-fg-subtle">
               —
             </div>
           )}

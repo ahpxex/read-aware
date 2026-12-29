@@ -21,12 +21,12 @@ export function WordReferenceCard({ reference }: { reference: ChatWordReference 
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           <span className="font-serif text-base font-medium text-fg">{reference.term}</span>
           {entry.pronunciation && (
-            <span className="min-w-0 truncate text-xs text-fg-subtle">{entry.pronunciation}</span>
+            <span className="min-w-0 truncate text-caption text-fg-subtle">{entry.pronunciation}</span>
           )}
         </div>
       </div>
 
-      <div className="mt-1.5 flex flex-col gap-2 text-xs">
+      <div className="mt-1.5 flex flex-col gap-2 text-caption">
         {entry.gist && <p className="font-serif text-sm leading-relaxed text-fg">{entry.gist}</p>}
         {entry.senses.map((sense, index) => (
           <div key={index} className="flex flex-col gap-1">

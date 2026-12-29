@@ -79,10 +79,17 @@
 
   /* Font-size utilities generate from the --text-* namespace in Tailwind v4
      (--font-size-* is not a recognized theme namespace and produces nothing). */
+  /* The sizes text comes in: 11, 12, 13, 14 and 16px, then 18 and 24 for
+     titles (Tailwind's sm, base, lg and 2xl) and 30 (3xl) for a screen that
+     holds one thing. What each is for: packages/ui/src/docs/Typography.mdx.
+     `bun run lint` rejects any other. */
   --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1rem;
   --text-caption: 0.75rem;
+  --text-caption--line-height: 1.125rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25rem;
 
-  --leading-display: 0.98;
   --leading-body: 2rem;
 
   /* Streamdown (AI reply Markdown) styles itself with shadcn-style token names.
@@ -694,7 +701,7 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
    notes, so the reader's own words lead and the answer follows them. */
 .ra-chat-markdown.ra-chat-note {
   --ra-content-font-family: var(--font-sans);
-  --ra-content-font-size: 0.8125rem;
+  --ra-content-font-size: var(--text-label);
   --ra-content-line-height: 1.6;
   color: var(--color-fg-muted);
 }

@@ -76,7 +76,7 @@ export function HeaderFooterEditor() {
       data-hf-item={item}
       role="listitem"
       className={cn(
-        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-xs text-fg pointer-coarse:py-2.5",
+        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-caption text-fg pointer-coarse:py-2.5",
         "[touch-action:none]",
         draggingItem === item && "opacity-40",
         disabled && "cursor-default",
@@ -168,7 +168,7 @@ export function HeaderFooterEditor() {
           >
             {hidden.length === 0 ? (
               // An empty list reads as such; the dash only shows it.
-              <span aria-hidden="true" className="px-1 font-sans text-xs text-fg-subtle">
+              <span aria-hidden="true" className="px-1 font-sans text-caption text-fg-subtle">
                 —
               </span>
             ) : (
@@ -196,7 +196,7 @@ export function HeaderFooterEditor() {
       {ghost && (
         <span
           aria-hidden="true"
-          className="pointer-events-none fixed z-[90] inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-xs text-fg shadow-md"
+          className="pointer-events-none fixed z-[90] inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-caption text-fg shadow-md"
           style={{ left: ghost.x, top: ghost.y }}
         >
           <span className="text-fg-muted">{ITEM_ICONS[ghost.item]}</span>

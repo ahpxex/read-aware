@@ -90,7 +90,7 @@ function ModelChoiceRow({
   };
   return (
     <Stack gap="sm">
-      {heading && <h3 className="font-sans text-[13px] font-medium text-fg">{heading}</h3>}
+      {heading && <h3 className="font-sans text-label font-medium text-fg">{heading}</h3>}
       <Toggle
         label={t("settings.models.separate")}
         checked={pick !== undefined}

@@ -65,7 +65,7 @@ export function CheckboxGroup<T extends string | number>({
       {label && (
         <legend
           className={cn(
-            "float-left mb-2 w-full font-sans text-[13px] font-medium",
+            "float-left mb-2 w-full font-sans text-label font-medium",
             error ? "text-danger" : "text-fg-muted",
           )}
         >
@@ -84,12 +84,12 @@ export function CheckboxGroup<T extends string | number>({
         ))}
       </div>
       {error && (
-        <p id={`${id}-error`} className="mt-2 text-[11px] leading-4 text-danger">
+        <p id={`${id}-error`} className="mt-2 text-label text-danger">
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p id={`${id}-helper`} className="mt-2 text-[11px] leading-4 text-fg-muted">
+        <p id={`${id}-helper`} className="mt-2 text-label text-fg-muted">
           {helperText}
         </p>
       )}

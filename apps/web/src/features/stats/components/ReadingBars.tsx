@@ -1,7 +1,7 @@
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useActiveBar } from "../hooks/useActiveBar";
 import type { StatsBar } from "../lib/reading-insights";
-import { BAR_CURSOR, barFill, CHART_MARGIN, DurationTooltip, INK, TOOLTIP_POSITION } from "./ChartKit";
+import { AXIS_TEXT_SIZE, BAR_CURSOR, barFill, CHART_MARGIN, DurationTooltip, INK, TOOLTIP_POSITION } from "./ChartKit";
 
 type AxisTickProps = { className?: string; x: number | string; y: number | string; payload: { value: string } };
 
@@ -12,7 +12,7 @@ type AxisTickProps = { className?: string; x: number | string; y: number | strin
  */
 function AxisTick({ className, x, y, bar }: AxisTickProps & { bar?: StatsBar }) {
   return (
-    <text className={className} x={x} y={y} fontSize={10} fill={INK.subtle} textAnchor="middle">
+    <text className={className} x={x} y={y} fontSize={AXIS_TEXT_SIZE} fill={INK.subtle} textAnchor="middle">
       <tspan x={x} dy="0.71em">
         {bar?.label}
       </tspan>

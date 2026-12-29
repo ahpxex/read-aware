@@ -167,7 +167,9 @@ export function CommandPalette({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{item.title}</span>
-                    {item.subtitle && <span className="block truncate text-xs text-fg-muted">{item.subtitle}</span>}
+                    {item.subtitle && (
+                      <span className="block truncate text-caption text-fg-muted">{item.subtitle}</span>
+                    )}
                   </span>
                   {item.checked && <Check size={16} aria-hidden="true" className="shrink-0" />}
                 </PaletteOption>

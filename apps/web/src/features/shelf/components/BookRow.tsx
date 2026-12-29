@@ -166,18 +166,18 @@ export const BookRow = memo(function BookRow({
               />
             )}
           </span>
-          <span className="mt-0.5 block truncate font-sans text-[13px] text-fg-muted">{book.author}</span>
+          <span className="mt-0.5 block truncate font-sans text-label text-fg-muted">{book.author}</span>
         </div>
         <div className="hidden w-40 shrink-0 sm:block">
           {book.progressPercent > 0 ? (
             <div className="flex items-center gap-2">
               <Progress value={book.progressPercent} size="sm" className="flex-1" />
-              <span className="w-9 shrink-0 text-right font-sans text-[11px] tabular-nums text-fg-muted">
+              <span className="w-9 shrink-0 text-right font-sans text-eyebrow tabular-nums text-fg-muted">
                 {formatPercent(book.progressPercent)}
               </span>
             </div>
           ) : (
-            <span className="font-sans text-[11px] text-fg-subtle">
+            <span className="font-sans text-eyebrow text-fg-subtle">
               {book.readingStatus === "finished" ? t("status.finished") : t("status.notStarted")}
             </span>
           )}

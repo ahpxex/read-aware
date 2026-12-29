@@ -49,7 +49,7 @@ export function ConnectSecretField({ secret, creating }: ConnectSecretFieldProps
         <Button
           variant="link"
           size="sm"
-          className="h-auto text-[13px] text-fg-muted"
+          className="h-auto text-label text-fg-muted"
           onClick={() => secret.switchMode(secret.mode === "passphrase" ? "recoveryKey" : "passphrase")}
         >
           {secret.mode === "passphrase"

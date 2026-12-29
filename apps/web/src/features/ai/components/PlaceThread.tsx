@@ -103,12 +103,12 @@ function BookPlaceThread({
             type="button"
             title={t("note.showPassage")}
             onClick={() => onShowPassage(thread.cfiRange!)}
-            className="mb-2 block w-full border-l-2 border-border-strong pl-2.5 text-left text-[13px] leading-relaxed text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+            className="mb-2 block w-full border-l-2 border-border-strong pl-2.5 text-left text-label leading-relaxed text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
           >
             <span className="line-clamp-4">{quotePassage(thread.text)}</span>
           </button>
         ) : (
-          chapterLabel && <p className="mb-2 text-[13px] leading-relaxed text-fg-muted">{chapterLabel}</p>
+          chapterLabel && <p className="mb-2 text-label leading-relaxed text-fg-muted">{chapterLabel}</p>
         )}
         {chat.isLoading && exchanges.length === 0 ? (
           <div className="flex justify-center py-6">
@@ -126,7 +126,7 @@ function BookPlaceThread({
       {enabled && (
         <>
           <p
-            className={cn("px-4 pb-2 text-[11px] text-fg-subtle", !chat.answeringElsewhere && "sr-only")}
+            className={cn("px-4 pb-2 text-eyebrow text-fg-subtle", !chat.answeringElsewhere && "sr-only")}
             aria-live="polite"
           >
             {chat.answeringElsewhere && t("note.talkBusy")}

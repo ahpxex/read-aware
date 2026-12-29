@@ -60,7 +60,7 @@ const LEAD_IN: Record<string, string> = {
   ja: "：",
 };
 
-const GROUP_HEADING = "text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-fg-muted";
+const GROUP_HEADING = "text-eyebrow font-medium uppercase tracking-[0.12em] text-fg-muted";
 
 const GROUP_ORDER: ChangelogGroupKind[] = ["new", "improved", "fixed"];
 
@@ -109,7 +109,7 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
       <div className="relative flex max-h-[var(--ra-overlay-room)] flex-col">
         <Snowfall falls={christmas ? 1 + moreSnow : 0} />
         <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-6 pb-3 pt-6 sm:px-8 sm:pt-8">
-          <Heading as="h2" size="xl">
+          <Heading as="h2" size="lg">
             {t("update.whatsNewTitle", { version })}
             {codename && (
               <span className="ml-2 font-serif italic font-normal tracking-normal text-fg-muted"> {codename}</span>
@@ -123,7 +123,7 @@ export function WhatsNewDialogView({ version, codename, entry, loading, close }:
             )}
           </Heading>
           {entry?.date && (
-            <time dateTime={entry.date} className="text-xs leading-relaxed text-fg-subtle">
+            <time dateTime={entry.date} className="text-caption leading-relaxed text-fg-subtle">
               {new Date(`${entry.date}T00:00:00Z`).toLocaleDateString(locale, {
                 year: "numeric",
                 month: "long",

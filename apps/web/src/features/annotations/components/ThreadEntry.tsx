@@ -37,7 +37,7 @@ export function ThreadEntry({
   return (
     <li data-exchange={id} className="group px-1 py-1 contain-layout">
       <div className="flex h-6 items-center justify-between gap-2">
-        <p className="text-[11px] text-fg-subtle">
+        <p className="text-eyebrow text-fg-subtle">
           {stamp(at)}
           {edited && ` · ${t("note.edited")}`}
         </p>

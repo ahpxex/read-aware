@@ -20,7 +20,7 @@ function Pages({ start }: { start: TopNav }) {
         {(swipe ? [swipe.from, swipe.to] : [current]).map((page) => (
           <PagePane key={page} page={page} current={current} swipe={swipe} slidIn={slidIn} swipeable>
             <section aria-label={NAMES[page]} className="ra-motion-page-enter min-h-full px-6 pt-5">
-              <h2 className="font-serif text-xl">{NAMES[page]}</h2>
+              <h2 className="font-serif text-lg">{NAMES[page]}</h2>
               <TextField label={`Write in ${NAMES[page]}`} />
               <div role="group" aria-label={`Wide table in ${NAMES[page]}`} className="mt-4 overflow-x-auto">
                 <div className="h-16 w-[60rem] bg-fg/10" />

@@ -22,7 +22,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import type { TFunction } from "i18next";
 import { useAtomValue, useSetAtom } from "jotai";
 import { ArrowLeft, CheckCircle, Sparkle, X } from "@phosphor-icons/react";
-import { Body, Button, Caption, Display, Heading, IconButton, InlineError } from "@read-aware/ui";
+import { Body, Button, Caption, Heading, IconButton, InlineError } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation, describeError } from "@/i18n";
 import { readingStatsAtom } from "@/state/ui";
@@ -221,7 +221,9 @@ export function ReaderCompletionScreenView({
             </Button>
           ) : null}
 
-          <Display className="mt-6 text-[2rem] text-current">{book.title}</Display>
+          <Heading as="h1" size="3xl" className="mt-6 text-current">
+            {book.title}
+          </Heading>
           {book.author ? (
             <Body className="mt-2" style={{ color: palette.muted }}>
               {book.author}
@@ -235,7 +237,7 @@ export function ReaderCompletionScreenView({
               count: insights.daysRead,
             })}
           </Body>
-          <Caption className="mt-1.5 block text-xs" style={{ color: palette.muted }}>
+          <Caption className="mt-1.5 block text-caption" style={{ color: palette.muted }}>
             {t("completion.summaryDetail", {
               perDay: formatDuration(insights.avgPerActiveDayMs, t),
               count: insights.longestStreak,
@@ -265,7 +267,7 @@ export function ReaderCompletionScreenView({
             </div>
           ) : marks.length > 0 ? (
             <div className="mt-14 border-t pt-8" style={rule}>
-              <Heading size="xl" className="font-serif font-normal text-current">
+              <Heading size="lg" className="font-serif font-normal text-current">
                 {t("completion.marksTitle", { total: marks.length })}
               </Heading>
               <ul className="mt-5 space-y-5">
@@ -284,7 +286,7 @@ export function ReaderCompletionScreenView({
                       >
                         <Body className="font-serif leading-relaxed text-current">{entry.text}</Body>
                         {note ? (
-                          <Caption className="mt-1.5 block text-xs" style={{ color: palette.muted }}>
+                          <Caption className="mt-1.5 block text-caption" style={{ color: palette.muted }}>
                             {note}
                           </Caption>
                         ) : null}

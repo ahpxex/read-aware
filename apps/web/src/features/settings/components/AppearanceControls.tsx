@@ -110,12 +110,13 @@ export function TextControls(
           onClick={onPickFont}
           className="group/face mt-1 flex items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
         >
+          {/* A letterform to look at, not text to read: the one size outside the scale. */}
           <span aria-hidden="true" className="text-[52px] leading-none text-fg" style={{ fontFamily, fontWeight }}>
             {t("specimenFace")}
           </span>
           <span className="min-w-0 flex-1 font-sans">
             <span className="block truncate text-sm font-medium text-fg">{fontLabel}</span>
-            <span className="mt-0.5 block text-[13px] text-fg-subtle">{t("changeFont")}</span>
+            <span className="mt-0.5 block text-label text-fg-subtle">{t("changeFont")}</span>
           </span>
           <CaretRight
             size={16}

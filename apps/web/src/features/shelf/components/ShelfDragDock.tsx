@@ -34,7 +34,9 @@ function DockTarget({ icon, label, danger = false, onDropBooks }: DockTargetProp
       <span className="pointer-events-none" aria-hidden="true">
         {icon}
       </span>
-      <span className="pointer-events-none w-full truncate text-center font-sans text-xs font-medium">{label}</span>
+      <span className="pointer-events-none w-full truncate text-center font-sans text-caption font-medium">
+        {label}
+      </span>
     </div>
   );
 }

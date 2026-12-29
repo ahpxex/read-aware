@@ -167,7 +167,7 @@ export function DateField({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <span className={cn("font-sans text-[13px] font-medium", hasError ? "text-danger" : "text-fg-muted")}>
+      <span className={cn("font-sans text-label font-medium", hasError ? "text-danger" : "text-fg-muted")}>
         {label}
       </span>
       <div className="flex flex-wrap items-center gap-2">
@@ -185,8 +185,8 @@ export function DateField({
           />
         ))}
       </div>
-      {hasError && <p className="text-[11px] leading-4 text-danger">{error}</p>}
-      {!hasError && helperText && <p className="text-[11px] leading-4 text-fg-muted">{helperText}</p>}
+      {hasError && <p className="text-label text-danger">{error}</p>}
+      {!hasError && helperText && <p className="text-label text-fg-muted">{helperText}</p>}
     </div>
   );
 }

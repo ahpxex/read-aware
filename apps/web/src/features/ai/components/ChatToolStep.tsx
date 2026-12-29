@@ -114,7 +114,7 @@ function TraceValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <Caption className="mb-1 block text-fg-subtle">{label}</Caption>
-      <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-fg-muted">
+      <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words font-mono text-eyebrow leading-relaxed text-fg-muted">
         {value}
       </pre>
     </div>

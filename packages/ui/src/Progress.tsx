@@ -36,9 +36,7 @@ export function Progress({
     <div className={cn("flex flex-col gap-1.5", className)}>
       {(label || showValue) && (
         <div className="flex min-w-0 items-center justify-between gap-2">
-          {label && (
-            <span className="min-w-0 break-words font-sans text-[13px] font-medium text-fg-muted">{label}</span>
-          )}
+          {label && <span className="min-w-0 break-words font-sans text-label font-medium text-fg-muted">{label}</span>}
           {showValue && (
             <span className="min-w-10 shrink-0 text-end font-sans text-caption text-fg-muted">
               {percent === undefined ? null : `${Math.round(percent)}%`}

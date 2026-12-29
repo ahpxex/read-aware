@@ -72,7 +72,7 @@ function GroupLabel({ label, count, first }: { label: string; count?: number; fi
  */
 function ChapterLabel({ label, count }: { label: string; count: number }) {
   return (
-    <p className="flex items-baseline gap-3 px-4 pt-3 pb-1 font-sans text-[13px] leading-5">
+    <p className="flex items-baseline gap-3 px-4 pt-3 pb-1 font-sans text-label">
       <span className="min-w-0 flex-1 truncate font-medium text-fg">{label}</span>
       <span className="shrink-0 text-caption text-fg-subtle tabular-nums">{formatNumber(count)}</span>
     </p>
@@ -129,7 +129,7 @@ function HitRow({ hit, onClick }: { hit: BookLocationHit; onClick: () => void })
           onClick={onClick}
           className="w-full rounded-control px-2 py-1.5 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
         >
-          <span className="line-clamp-3 block min-w-0 font-sans text-[13px] leading-[21px] break-words text-fg-muted">
+          <span className="line-clamp-3 block min-w-0 font-sans text-label leading-[21px] break-words text-fg-muted">
             {hit.excerpt.pre.trimStart()}
             <span className="font-semibold text-fg">{hit.excerpt.match}</span>
             {hit.excerpt.post.trimEnd()}

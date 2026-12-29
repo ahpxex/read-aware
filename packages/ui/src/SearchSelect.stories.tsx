@@ -56,7 +56,7 @@ export const GroupedWithFooter: Story = {
         value: "user:aaa",
         label: "Alegreya Sans",
         group: "Imported fonts",
-        accessory: <span className="text-[11px] text-fg-subtle">TTF · 471 KB</span>,
+        accessory: <span className="text-eyebrow text-fg-subtle">TTF · 471 KB</span>,
       },
       { value: "system:iowan", label: "Iowan Old Style", group: "Installed on this device" },
       { value: "system:avenir", label: "Avenir Next", group: "Installed on this device" },

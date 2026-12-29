@@ -28,14 +28,14 @@ export function AnswerMarkRow({
       deleteLabel={t("annotation.delete")}
       onDelete={() => onDelete(mark)}
     >
-      <p className="line-clamp-3 text-[13px] leading-relaxed text-fg">{mark.text}</p>
+      <p className="line-clamp-3 text-label leading-relaxed text-fg">{mark.text}</p>
       {question && (
-        <p className="mt-1 flex gap-1.5 text-[13px] leading-relaxed text-fg-muted">
+        <p className="mt-1 flex gap-1.5 text-label leading-relaxed text-fg-muted">
           <ChatCircleText size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-fg-subtle" />
           <span className="line-clamp-1">{question}</span>
         </p>
       )}
-      <p className="mt-1 text-[11px] text-fg-subtle">{formatTimestamp(mark.createdAt)}</p>
+      <p className="mt-1 text-eyebrow text-fg-subtle">{formatTimestamp(mark.createdAt)}</p>
     </NotesListRow>
   );
 }

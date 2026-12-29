@@ -156,7 +156,7 @@ export function ToastProvider({
                   <Button
                     size="sm"
                     variant="link"
-                    className="mt-1 h-auto p-0 text-xs underline underline-offset-2"
+                    className="mt-1 h-auto p-0 text-caption underline underline-offset-2"
                     onClick={() => {
                       try {
                         entry.action?.onClick();

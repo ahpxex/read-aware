@@ -48,18 +48,14 @@ export function BookCoverPlaceholder({ title, author, format, className, compact
         role="img"
         aria-label={t("book.cover", { title })}
         className={cn(
-          "flex h-full w-full flex-col items-center justify-center gap-1 overflow-hidden p-1",
+          "flex h-full w-full flex-col items-center justify-center gap-1 overflow-hidden p-0.5",
           surface.bg,
           surface.title,
           className,
         )}
       >
         <BookOpen size={20} aria-hidden="true" />
-        {format && (
-          <span className="max-w-full truncate font-sans text-[9px] font-medium uppercase tracking-[0.08em]">
-            {format}
-          </span>
-        )}
+        {format && <span className="max-w-full truncate font-sans text-eyebrow font-medium uppercase">{format}</span>}
       </div>
     );
 
@@ -74,7 +70,7 @@ export function BookCoverPlaceholder({ title, author, format, className, compact
     >
       <div className="flex h-full flex-col justify-between p-[10%]">
         {format && (
-          <span className={cn("font-sans text-[10px] font-medium uppercase tracking-[0.08em]", surface.meta)}>
+          <span className={cn("font-sans text-eyebrow font-medium uppercase tracking-[0.08em]", surface.meta)}>
             {format}
           </span>
         )}
@@ -98,7 +94,7 @@ export function BookCoverPlaceholder({ title, author, format, className, compact
             <div className={cn("h-px w-8", surface.rule)} />
             <span
               className={cn(
-                "line-clamp-2 block font-sans text-[11px] leading-tight @max-[8rem]:line-clamp-1",
+                "line-clamp-2 block font-sans text-eyebrow leading-tight @max-[8rem]:line-clamp-1",
                 surface.meta,
               )}
             >

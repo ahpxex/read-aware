@@ -42,7 +42,7 @@ export function DefinitionList({ items, columns = 1, variant = "stacked", classN
         >
           <dt
             className={cn(
-              "[overflow-wrap:anywhere] font-sans text-[13px] font-medium text-fg-subtle",
+              "[overflow-wrap:anywhere] font-sans text-label font-medium text-fg-subtle",
               shared ? "min-w-20 leading-5" : "min-w-0",
             )}
           >

@@ -92,7 +92,7 @@ export function ReaderHoldMenu({
         <span
           aria-live="polite"
           className={cn(
-            "rounded-mark bg-fg px-2 py-1 text-xs text-inverse-fg transition-opacity",
+            "rounded-mark bg-fg px-2 py-1 text-caption text-inverse-fg transition-opacity",
             state.sliding && hoveredLabel ? "opacity-100" : "opacity-0",
           )}
         >

@@ -109,7 +109,7 @@ export function Tooltip({ content, side = "top", align = "center", children, cla
         id={tooltipId}
         role="tooltip"
         className={cn(
-          "pointer-events-none absolute z-50 whitespace-nowrap rounded-mark bg-fg px-2 py-1 text-xs text-inverse-fg opacity-0 transition-opacity",
+          "pointer-events-none absolute z-50 whitespace-nowrap rounded-mark bg-fg px-2 py-1 text-caption text-inverse-fg opacity-0 transition-opacity",
           (hoverOpen || focusOpen) && "opacity-100",
           sideClasses[side],
           (side === "top" || side === "bottom") && alignClasses[align],

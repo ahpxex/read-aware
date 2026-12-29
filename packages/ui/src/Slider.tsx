@@ -45,8 +45,8 @@ export function Slider({ label, value, min, max, step, onChange, formatValue, di
   return (
     <label className={cn("block", disabled && "opacity-50", className)}>
       <span className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="font-sans text-[13px] leading-5 font-medium text-fg-muted">{label}</span>
-        <span className="font-sans text-[13px] leading-5 tabular-nums text-fg">{text}</span>
+        <span className="font-sans text-label font-medium text-fg-muted">{label}</span>
+        <span className="font-sans text-label tabular-nums text-fg">{text}</span>
       </span>
       <input
         ref={inputRef}

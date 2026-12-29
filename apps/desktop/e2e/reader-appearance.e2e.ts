@@ -121,13 +121,17 @@ describe("reading appearance", () => {
     const { width: narrow, fontSize } = await paragraphStyle(app);
     // The reading measure: 38 of the text's own size, however wide the window.
     assert(Math.round(narrow / fontSize)).toBe(38);
+    // Lines that fill the window have nowhere left to grow: on a small screen that is before "Full".
+    const full = (await app.viewport()).width * 0.85;
     let before = narrow;
     for (const wider of ["Medium", "Wide", "Full"]) {
       await choose(app, "Text width", wider);
-      await expect(async () => assert((await paragraphStyle(app)).width).toBeGreaterThan(before + 40)).toPass();
+      await expect(async () =>
+        assert((await paragraphStyle(app)).width).toBeGreaterThan(Math.min(before + 40, full)),
+      ).toPass();
       before = (await paragraphStyle(app)).width;
     }
-    assert(before).toBeGreaterThan((await app.viewport()).width * 0.85);
+    assert(before).toBeGreaterThan(full);
     await choose(app, "Text width", "Narrow");
     await expectParagraph(app, { width: narrow });
   });

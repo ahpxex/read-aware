@@ -14,6 +14,8 @@ import {
   RECOVERY_KEY,
   storedInTheClear,
   SYNCED,
+  syncButton,
+  syncHeading,
   syncIndicator,
   syncNow,
   syncStatus,
@@ -74,8 +76,8 @@ describe("two devices syncing through a ReadAware account", () => {
   test("the first device signs in by email, sets the passphrase and uploads the shelf by itself", async () => {
     await connectAccount(first, "new");
     const settings = await dataAndSync(first);
-    // Every book's file reached the relay: no per-book backlog is listed.
-    await expect(settings.getByText("Book files", { exact: true })).toHaveCount(0);
+    // Every book's file reached the relay: none is shown as still to go.
+    await expect(syncHeading(settings)).toHaveText("2 books, all synced");
     await closeSettings(first);
     // The relay holds both books, encrypted: neither their metadata nor their
     // files appear in the clear.
@@ -185,9 +187,9 @@ describe("two devices syncing through a ReadAware account", () => {
   test("a sync that runs for a while shows in the header until it is over, and leads to Data & Sync", async () => {
     // Settled: the header says nothing about sync.
     let settings = await dataAndSync(first);
-    const syncButton = settings.getByRole("button", { name: "Sync now" });
-    await expect(syncButton).toBeEnabled({ timeout: 30_000 });
-    await expect(syncStatus(first, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+    const syncNowButton = syncButton(settings);
+    await expect(syncNowButton).toBeEnabled({ timeout: 30_000 });
+    await expect(syncStatus(settings)).toHaveText(SYNCED, { timeout: 30_000 });
     await closeSettings(first);
     await expect(syncIndicator(first)).toHaveCount(0);
 
@@ -199,7 +201,7 @@ describe("two devices syncing through a ReadAware account", () => {
     const detail = first.getByRole("dialog").filter({ has: first.getByRole("button", { name: "Sync settings" }) });
     try {
       await expect(async () => {
-        if (await syncButton.isVisible()) await syncButton.click({ timeout: 1_000 });
+        if (await syncNowButton.isVisible()) await syncNowButton.click({ timeout: 1_000 });
         await expect(settings.getByRole("button", { name: "Syncing…" })).toBeVisible({ timeout: 1_000 });
       }).toPass();
       await closeSettings(first);
@@ -216,7 +218,7 @@ describe("two devices syncing through a ReadAware account", () => {
     await detail.getByRole("button", { name: "Sync settings" }).click();
     settings = first.getByRole("dialog", { name: "Settings" });
     await expect(settings.getByRole("heading", { name: "Data & Sync", level: 1 })).toBeVisible();
-    await expect(syncStatus(first, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+    await expect(syncStatus(settings)).toHaveText(SYNCED, { timeout: 30_000 });
     await closeSettings(first);
     await expect(syncIndicator(first)).toHaveCount(0);
   });
@@ -579,10 +581,8 @@ describe("the devices signed in to an account", () => {
     // Its live connection closes, and the next request the relay refuses puts
     // it in its signed-out state without anything pressed on it.
     const signedOut = await dataAndSync(second);
-    await expect(syncStatus(second, signedOut)).toHaveText(
-      "Paused — this device needs to sign in again. Everything here is safe.",
-      { timeout: 30_000 },
-    );
+    await expect(syncHeading(signedOut)).toHaveText("Sync is paused", { timeout: 30_000 });
+    await expect(syncStatus(signedOut)).toHaveText("This device needs to sign in again. Everything here is safe.");
     // Data & Sync points to the Account page, where signing in again is.
     await signedOut.getByRole("button", { name: "Open Account" }).click();
     await expect(signedOut.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();

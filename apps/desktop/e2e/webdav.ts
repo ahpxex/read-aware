@@ -3,10 +3,12 @@
  * now there (WebDAV syncs only when asked), and connecting a device to a
  * server, directly or through a lane of the fault proxy.
  */
+import { expect as assert } from "bun:test";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { outbox } from "./faulty-sync";
 import { REPO_ROOT } from "./readaware";
-import { PASSPHRASE, SYNCED, syncNow as syncThrough, syncStatus } from "./sync";
+import { PASSPHRASE, SYNCED, syncHeading, syncNow as syncThrough, syncStatus } from "./sync";
 import { closeSettings, installPluginFolder, openSettings } from "./ui";
 
 export const USERNAME = "reader";
@@ -43,7 +45,9 @@ export async function importUnsent(app: LaunchedApp, files: string[]): Promise<L
   await expect(async () => {
     if (page) await closeSettings(app);
     page = await openWebdavSettings(app);
-    await expect(syncStatus(app, page)).toContainText(`, ${2 * files.length} files`, { timeout: 2_000 });
+    await expect(syncHeading(page)).toHaveText(`${files.length} books not uploaded yet`, { timeout: 2_000 });
+    // The covers wait too, which the page does not count.
+    assert((await outbox(app)).blobs).toBe(2 * files.length);
   }).toPass({ timeout: 90_000 });
   return page!;
 }
@@ -87,6 +91,6 @@ export async function connectWebdav(app: App, server: { url: string }, remote: "
   }
   await expect(connect).toHaveCount(0, { timeout: 30_000 });
   await expect(settings.getByText(`WebDAV · ${USERNAME}@${new URL(server.url).host}/dav/ReadAware`)).toBeVisible();
-  await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+  await expect(syncStatus(settings)).toHaveText(SYNCED, { timeout: 30_000 });
   await closeSettings(app);
 }

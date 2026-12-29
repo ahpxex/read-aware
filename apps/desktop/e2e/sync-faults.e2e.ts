@@ -9,7 +9,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
 import { expect } from "@ahpx/understudy";
 import { type Device, dataAndSync, expectConverged, FaultyRelay, outbox } from "./faulty-sync";
-import { syncStatus } from "./sync";
+import { RESUMES_BY_ITSELF, syncButton, syncStatus } from "./sync";
 import {
   BOOKS,
   BY_NOW,
@@ -89,11 +89,8 @@ describe("two devices syncing through a network that fails in the middle of thin
     first.lane.inject({}, { kind: "status", status: 503 }, { times: Number.POSITIVE_INFINITY });
     await star(first).click();
     const settings = await dataAndSync(first.app);
-    await settings.getByRole("button", { name: "Sync now" }).click();
-    await expect(syncStatus(first.app, settings)).toHaveText(
-      "The sync server is temporarily unavailable. It will retry automatically.",
-      { timeout: 30_000 },
-    );
+    await syncButton(settings).click();
+    await expect(syncStatus(settings)).toHaveText(RESUMES_BY_ITSELF, { timeout: 30_000 });
     await closeSettings(first.app);
     assert((await outbox(first.app)).events).toBeGreaterThan(0);
 

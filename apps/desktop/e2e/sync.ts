@@ -1,16 +1,22 @@
 /**
  * Sync steps shared by the account (relay) and WebDAV suites: both backends
- * show the same Status row with a Sync now button, on their own settings page.
+ * show the same Sync section, on their own settings page: where sync stands in
+ * a heading, what that means in the line under it, and the one thing to press.
  */
 import { type App, expect, type Locator } from "@ahpx/understudy";
 import { closeSettings } from "./ui";
 
 /**
- * A finished sync with nothing left waiting to send. A transport (WebDAV)
- * adds that it syncs only on request; a waiting change would add "Waiting to
- * send: …" instead.
+ * The line under the heading once a sync has finished with nothing left to
+ * send: only then does it name the last sync. The account's other devices put
+ * the number of books before it; a transport (WebDAV) adds that it syncs only
+ * on request.
  */
-export const SYNCED = /^Last synced [^·]+(?: · Syncs only when you press Sync now)?$/;
+export const SYNCED = /^(?:\d+ books?, all synced\. )?Last synced [^.]+\.(?: Syncs only when you press Sync now\.)?$/;
+
+/** The line while the server takes nothing: when it goes on by itself, and what still works. */
+export const RESUMES_BY_ITSELF =
+  /^The server isn’t accepting more right now\. Sync resumes by itself at \d\d:\d\d(?: [AP]M)?\. Reading and notes work as usual\.$/;
 
 /** Opens the settings page of a sync backend and returns it. */
 export type OpenSyncSettings = (app: App) => Promise<Locator>;
@@ -21,14 +27,22 @@ export type OpenSyncSettings = (app: App) => Promise<Locator>;
  */
 export type RelaySettings = { account: OpenSyncSettings; sync: OpenSyncSettings };
 
-/** The description under the sync "Status" row: progress, the last sync, or an error. */
-export function syncStatus(app: App, settings: Locator): Locator {
-  return settings
-    .locator("div")
-    .filter({ has: app.getByText("Status", { exact: true }) })
-    .last()
-    .locator("p")
-    .nth(1);
+const syncSection = (settings: Locator) => settings.getByRole("region", { name: "Sync", exact: true });
+
+/** Where sync stands, in one sentence. */
+export function syncHeading(settings: Locator): Locator {
+  return syncSection(settings).getByRole("heading").first();
+}
+
+/** The line under the heading: progress, the last sync, or what is wrong and what still works. */
+export function syncStatus(settings: Locator): Locator {
+  // A paragraph has no accessible name; the line is the section's first.
+  return syncSection(settings).locator("p").first();
+}
+
+/** Starts a sync: Sync now, or Try now after one that the server failed. */
+export function syncButton(settings: Locator): Locator {
+  return syncSection(settings).getByRole("button", { name: /^(?:Sync|Try) now$/ });
 }
 
 /**
@@ -47,12 +61,12 @@ export function syncIndicator(app: App): Locator {
  */
 export async function syncNow(app: App, open: OpenSyncSettings): Promise<void> {
   const settings = await open(app);
-  const button = settings.getByRole("button", { name: "Sync now" });
+  const button = syncButton(settings);
   await expect(async () => {
     await expect(button).toBeEnabled({ timeout: 30_000 });
     await button.click();
     await expect(button).toBeEnabled({ timeout: 30_000 });
-    await expect(syncStatus(app, settings)).toHaveText(SYNCED, { timeout: 2_000 });
+    await expect(syncStatus(settings)).toHaveText(SYNCED, { timeout: 2_000 });
   }).toPass({ timeout: 60_000 });
   await closeSettings(app);
 }
@@ -163,7 +177,7 @@ export async function connectRelayAccount(
   if (options.awaitFirstSync === false) return;
   // The first sync starts by itself.
   const sync = await open.sync(app);
-  await expect(syncStatus(app, sync)).toHaveText(SYNCED, { timeout: 30_000 });
+  await expect(syncStatus(sync)).toHaveText(SYNCED, { timeout: 30_000 });
   await closeSettings(app);
 }
 

@@ -19,13 +19,13 @@ import {
   FaultyRelay,
   libraryState,
 } from "../faulty-sync";
-import { syncStatus } from "../sync";
+import { syncButton, syncHeading } from "../sync";
 import { BOOKS, closeSettings, coverOf } from "../ui";
 
 /** Presses Sync now once, unless a sync is running. */
 async function pressSyncNow(device: Device): Promise<void> {
   const settings = await dataAndSync(device.app);
-  const button = settings.getByRole("button", { name: "Sync now" });
+  const button = syncButton(settings);
   if (await button.isVisible()) await button.click();
   await closeSettings(device.app);
 }
@@ -146,14 +146,11 @@ describe("a device back from a long time away, the account's checkpoint, and a d
 
     third.lane.offline = false;
     const sync = await dataAndSync(third.app);
-    const syncNow = sync.getByRole("button", { name: "Sync now" });
+    const syncNow = syncButton(sync);
     await expect(async () => {
       // Back online it may sync by itself first; signed out, it offers no Sync now any more.
       if (await syncNow.isVisible()) await syncNow.click({ timeout: 1_000 });
-      await expect(syncStatus(third.app, sync)).toHaveText(
-        "Paused — this device needs to sign in again. Everything here is safe.",
-        { timeout: 3_000 },
-      );
+      await expect(syncHeading(sync)).toHaveText("Sync is paused", { timeout: 3_000 });
     }).toPass({ timeout: 30_000 });
     await closeSettings(third.app);
     // Its change stays on it, and never reaches the device that stayed.

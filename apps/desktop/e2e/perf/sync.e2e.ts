@@ -4,7 +4,7 @@ import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { writeLibrary } from "../../sandbox/books";
 import { FakeWebdav } from "../fake-webdav";
 import { launchReadAware } from "../readaware";
-import { SYNCED } from "../sync";
+import { SYNCED, syncButton } from "../sync";
 import { BOOKS } from "../ui";
 import { connectWebdav, importUnsent, installWebdav, PASSWORD, USERNAME } from "../webdav";
 import { settled } from "./actions";
@@ -39,7 +39,7 @@ test("ten large books in one Sync now, with the app at hand meanwhile", async ()
   const settings = await importUnsent(app, files);
   await settled(app);
 
-  const sent = await app.measure(() => settings.getByRole("button", { name: "Sync now" }).click(), {
+  const sent = await app.measure(() => syncButton(settings).click(), {
     until: settings.getByText(SYNCED),
     settle: 500,
     timeout: 120_000,

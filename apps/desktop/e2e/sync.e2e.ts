@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { FakeWebdav } from "./fake-webdav";
 import { launchReadAware } from "./readaware";
-import { storedInTheClear, SYNCED, syncIndicator, syncStatus } from "./sync";
+import { storedInTheClear, SYNCED, syncButton, syncIndicator, syncStatus } from "./sync";
 import {
   connectWebdav,
   installWebdav,
@@ -183,7 +183,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
     const release = dav.hold();
     const detail = first.getByRole("dialog").filter({ has: first.getByRole("button", { name: "Sync settings" }) });
     try {
-      await settings.getByRole("button", { name: "Sync now" }).click();
+      await syncButton(settings).click();
       await closeSettings(first);
       await expect(syncIndicator(first)).toBeVisible({ timeout: 10_000 });
       await syncIndicator(first).click();
@@ -198,7 +198,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
     await detail.getByRole("button", { name: "Sync settings" }).click();
     settings = first.getByRole("dialog", { name: "Settings" });
     await expect(settings.getByRole("heading", { name: "WebDAV Sync", level: 1 })).toBeVisible();
-    await expect(syncStatus(first, settings)).toHaveText(SYNCED, { timeout: 30_000 });
+    await expect(syncStatus(settings)).toHaveText(SYNCED, { timeout: 30_000 });
     await closeSettings(first);
     await expect(syncIndicator(first)).toHaveCount(0);
   });
@@ -207,10 +207,10 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
     await first.getByRole("button", { name: `Star ${BOOKS.refactoring.title}`, exact: true }).click();
     dav.unavailable = true;
     const settings = await openWebdavSettings(first);
-    await settings.getByRole("button", { name: "Sync now" }).click();
-    await expect(syncStatus(first, settings)).toHaveText(
+    await syncButton(settings).click();
+    await expect(syncStatus(settings)).toHaveText(
       // WebDAV syncs only when asked: the advice is to ask again, not to wait.
-      "The sync server is temporarily unavailable. Press Sync now to try again.",
+      "The sync server is temporarily unavailable. Press Sync now to try again. Reading and notes work as usual.",
       { timeout: 30_000 },
     );
     await closeSettings(first);
@@ -225,8 +225,8 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
     dav.changePassword(NEW_PASSWORD);
     for (const app of [first, second]) {
       const settings = await openWebdavSettings(app);
-      await settings.getByRole("button", { name: "Sync now" }).click();
-      await expect(syncStatus(app, settings)).toHaveText(
+      await syncButton(settings).click();
+      await expect(syncStatus(settings)).toHaveText(
         "The sync server didn’t accept the username or password. Check them in the plugin’s settings.",
         { timeout: 30_000 },
       );
@@ -265,11 +265,11 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
     await settings.getByRole("button", { name: "Disconnect", exact: true }).click();
     await confirm.getByRole("button", { name: "Cancel" }).click();
     await expect(confirm).toHaveCount(0);
-    await expect(settings.getByRole("button", { name: "Sync now" })).toBeVisible();
+    await expect(syncButton(settings)).toBeVisible();
     await settings.getByRole("button", { name: "Disconnect", exact: true }).click();
     await confirm.getByRole("button", { name: "Disconnect", exact: true }).click();
     await expect(settings.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
-    await expect(settings.getByRole("button", { name: "Sync now" })).toHaveCount(0);
+    await expect(syncButton(settings)).toHaveCount(0);
     await closeSettings(first);
 
     settings = await openSettings(first, "Account");

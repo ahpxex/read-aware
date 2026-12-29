@@ -54,7 +54,7 @@ export class Device {
   /** Waits until Data & Sync says the last sync finished with nothing left to send. */
   async expectSynced(timeout = 60_000): Promise<void> {
     const settings = await dataAndSync(this.app);
-    await expect(syncStatus(this.app, settings)).toHaveText(SYNCED, { timeout });
+    await expect(syncStatus(settings)).toHaveText(SYNCED, { timeout });
     await closeSettings(this.app);
   }
 }

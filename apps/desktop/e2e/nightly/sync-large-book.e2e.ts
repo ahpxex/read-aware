@@ -14,7 +14,7 @@ import { type App, expect } from "@ahpx/understudy";
 import type { RequestMatch } from "../fault-proxy";
 import { type Device, dataAndSync, expectConverged, FaultyRelay } from "../faulty-sync";
 import { LARGE_BOOKS, writeLargeBook } from "../large-book";
-import { syncStatus } from "../sync";
+import { syncHeading } from "../sync";
 import { BOOKS, backToShelf, bookPage, closeSettings, coverOf, leaveReader } from "../ui";
 
 /** The id of the book on `app`'s shelf with this title. */
@@ -108,13 +108,10 @@ describe("large book files, interrupted on the way up and down", () => {
     await expect(coverOf(first.app, LARGE_BOOKS.annotated.title)).toBeVisible({ timeout: 30_000 });
     ids.annotated = await bookId(first.app, LARGE_BOOKS.annotated.title);
     await cut.waitForHits();
-    // One file that failed does not fail the sync: the file and the book's
-    // changes, which wait for it, show as waiting to be sent, and the next
-    // sync sends them.
+    // One file that failed does not fail the sync: the book shows as not
+    // uploaded, and the next sync sends it with its changes.
     const settings = await dataAndSync(first.app);
-    await expect(syncStatus(first.app, settings)).toHaveText(/Waiting to send: \d+ changes?, 1 files?$/, {
-      timeout: 30_000,
-    });
+    await expect(syncHeading(settings)).toHaveText("1 book not uploaded yet", { timeout: 30_000 });
     await closeSettings(first.app);
     await first.syncNow();
 

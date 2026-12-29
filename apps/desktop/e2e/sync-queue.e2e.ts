@@ -12,7 +12,7 @@ import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { writeLibrary } from "../sandbox/books";
 import { FakeWebdav } from "./fake-webdav";
 import { launchReadAware, REPO_ROOT } from "./readaware";
-import { SYNCED, syncIndicator, syncStatus } from "./sync";
+import { RESUMES_BY_ITSELF, SYNCED, syncButton, syncHeading, syncIndicator, syncStatus } from "./sync";
 import { closeSettings } from "./ui";
 import { connectWebdav, importUnsent, installWebdav, openWebdavSettings, PASSWORD, USERNAME } from "./webdav";
 
@@ -52,15 +52,13 @@ describe("a shelf of books synced through a WebDAV server", () => {
 
   test("a server that takes no more partway: the page says when it goes on, and one Sync now sends the rest", async () => {
     const settings = await importUnsent(app, BOOKS.slice(ON_THE_SHELF));
-    const syncNow = settings.getByRole("button", { name: "Sync now" });
+    const syncNow = syncButton(settings);
 
     // Enough for the first round, whose files stay on the server.
     dav.allowance = 60;
     await syncNow.click();
-    await expect(syncStatus(app, settings)).toHaveText(
-      /^The server isn’t accepting more right now\. Sync resumes by itself at \d\d:\d\d(?: [AP]M)? · Waiting to send: \d+ changes?, \d+ files?$/,
-      { timeout: 30_000 },
-    );
+    await expect(syncStatus(settings)).toHaveText(RESUMES_BY_ITSELF, { timeout: 30_000 });
+    await expect(syncHeading(settings)).toHaveText(/^\d+ books? not uploaded yet$/);
     const sent = bookFiles().length;
     assert(sent).toBeGreaterThan(ON_THE_SHELF);
     assert(sent).toBeLessThan(ON_THE_SHELF + IMPORTED_LATER);
@@ -70,8 +68,8 @@ describe("a shelf of books synced through a WebDAV server", () => {
 
     dav.allowance = null;
     const again = await openWebdavSettings(app);
-    await again.getByRole("button", { name: "Sync now" }).click();
-    await expect(syncStatus(app, again)).toHaveText(SYNCED, { timeout: 60_000 });
+    await syncButton(again).click();
+    await expect(syncStatus(again)).toHaveText(SYNCED, { timeout: 60_000 });
     assert(bookFiles()).toHaveLength(ON_THE_SHELF + IMPORTED_LATER);
     // What the first round sent was not sent again.
     const moved = dav.moved.filter(isBookFile);

@@ -20,7 +20,7 @@ import { FakeWebdav } from "../fake-webdav";
 import { FaultProxy } from "../fault-proxy";
 import { bookIds, commit, Device, expectConverged } from "../faulty-sync";
 import { launchReadAware } from "../readaware";
-import { syncStatus } from "../sync";
+import { syncButton, syncStatus } from "../sync";
 import { BOOKS, closeSettings, leaveReader, openBook } from "../ui";
 import {
   connectWebdav,
@@ -108,7 +108,7 @@ describe("two devices syncing through a WebDAV server on a faulty network", () =
       payload: { highlightId, bookId: refactoring, text: "sent once, acknowledged never" },
     });
     const settings = await openWebdavSettings(first.app);
-    await settings.getByRole("button", { name: "Sync now" }).click();
+    await syncButton(settings).click();
     await lost.waitForHits(1, 30_000);
     await closeSettings(first.app);
     const state = await converge();
@@ -124,11 +124,11 @@ describe("two devices syncing through a WebDAV server on a faulty network", () =
     // The sync's first write waits at the proxy while the password changes.
     const held = lane.inject({ method: "PUT" }, { kind: "hold", at: "request" });
     const settings = await openWebdavSettings(first.app);
-    await settings.getByRole("button", { name: "Sync now" }).click();
+    await syncButton(settings).click();
     await held.waitForHits(1, 30_000);
     dav.changePassword(NEW_PASSWORD);
     held.release();
-    await expect(syncStatus(first.app, settings)).toHaveText(
+    await expect(syncStatus(settings)).toHaveText(
       "The sync server didn’t accept the username or password. Check them in the plugin’s settings.",
       { timeout: 30_000 },
     );

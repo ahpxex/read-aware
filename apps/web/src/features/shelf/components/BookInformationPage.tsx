@@ -2,9 +2,11 @@ import type { ReactNode, Ref } from "react";
 import type { MetadataField } from "@read-aware/core";
 import { Body, Button, Caption, DefinitionList, RatingInput, ScrollArea, Tag } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
+import { useExternalLink } from "@/hooks/useExternalLink";
 import { formatNumber, i18n, useTranslation } from "@/i18n";
 import {
   hasBookInformation,
+  informationBySource,
   languageName,
   type BookInformation,
   type BookInformationEntry,
@@ -32,8 +34,10 @@ type BookInformationPageProps = {
  * details page keeps what the reader adds (rating, tags) and opens this page
  * from a single row, so the dialog never shows all of it at once.
  *
- * A value that is not the file's own says where it came from, quietly, under
- * its label. Only the fields scroll; the way back and the lookups stay put.
+ * What a provider answered stands together under its name, after what the file
+ * and the reader say; the reader's own values, the subjects and the description
+ * say where they came from beside their label. Only the fields scroll; the way
+ * back and the lookups stay put.
  */
 export function BookInformationPage({
   information,
@@ -69,10 +73,8 @@ export function BookInformationPage({
         return entry.declaration.label;
     }
   };
-  const items = information.entries.map((entry) => ({
-    label: label(entryLabel(entry), entry.field),
-    value: entryValue(entry, t("metadata.rating")),
-  }));
+  const value = (entry: BookInformationEntry) => entryValue(entry, t("metadata.rating"));
+  const { own, provided } = informationBySource(information.entries);
   const { subjects, description } = information;
   const lookups = onLookUp ? providers : [];
 
@@ -84,8 +86,24 @@ export function BookInformationPage({
       <ScrollArea className="min-h-0 flex-1">
         <div className={cn("px-6", lookups.length === 0 && "pb-6")}>
           {hasBookInformation(information) ? (
-            <div className="space-y-4">
-              {items.length > 0 && <DefinitionList variant="inline" items={items} />}
+            <div className="space-y-5">
+              {own.length > 0 && (
+                <DefinitionList
+                  variant="inline"
+                  items={own.map((entry) => ({ label: label(entryLabel(entry), entry.field), value: value(entry) }))}
+                />
+              )}
+              {provided.map(({ pluginId, entries }) => (
+                <section key={pluginId} className="space-y-2">
+                  <h3 className="font-sans text-label font-semibold text-fg">
+                    {t("metadata.sourceProvider", { name: providerName(pluginId) })}
+                  </h3>
+                  <DefinitionList
+                    variant="inline"
+                    items={entries.map((entry) => ({ label: entryLabel(entry), value: value(entry) }))}
+                  />
+                </section>
+              ))}
               {subjects && (
                 <div className="space-y-1.5">
                   <Caption className="block text-fg-subtle">{label(t("metadata.subjects"), subjects.field)}</Caption>
@@ -117,11 +135,11 @@ export function BookInformationPage({
         </div>
       </ScrollArea>
       {lookups.length > 0 && onLookUp && (
-        <div className="mx-6 mb-6 mt-4 flex shrink-0 flex-wrap gap-2 border-t border-border pt-3">
+        <div className="mx-6 mb-6 mt-4 flex shrink-0 flex-wrap gap-2">
           {lookups.map((provider) => (
             <Button
               key={provider.pluginId}
-              variant="ghost"
+              variant="outline"
               size="sm"
               disabled={lookingUp !== null}
               aria-busy={lookingUp === provider.pluginId}
@@ -133,6 +151,23 @@ export function BookInformationPage({
         </div>
       )}
     </div>
+  );
+}
+
+/** A page a provider named for the book. Only a web address opens; anything else a provider gave stays text. */
+function InformationLink({ href }: { href: string }) {
+  const openExternalLink = useExternalLink();
+  if (!/^https?:\/\//i.test(href)) return <span className="break-all">{href}</span>;
+  return (
+    <a
+      className="touch-target break-all underline underline-offset-4 hover:text-fg"
+      href={href}
+      onClick={openExternalLink}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {href.replace(/^https?:\/\/(www\.)?/i, "")}
+    </a>
   );
 }
 
@@ -171,7 +206,7 @@ function extensionValue(value: unknown, declaration: ExtensionFieldDeclaration, 
     case "list":
       return Array.isArray(value) ? value.map(String).join(", ") : String(value);
     case "url":
-      return typeof value === "string" ? <span className="break-all">{value}</span> : String(value);
+      return typeof value === "string" ? <InformationLink href={value} /> : String(value);
     default:
       return typeof value === "string" ? value : JSON.stringify(value);
   }

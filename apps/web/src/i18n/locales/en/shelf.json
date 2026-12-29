@@ -133,7 +133,8 @@
     "unread": "Up Next",
     "finished": "Finished",
     "unknownAuthor": "Unknown author",
-    "collections": "Collections"
+    "collections": "Collections",
+    "noFile": "No file"
   },
   "toolbar": {
     "selected_one": "{{count}} selected",

@@ -31,6 +31,7 @@ import {
   hasBookInformation,
   type ExtensionFieldDeclaration,
 } from "../lib/book-information";
+import { fileFormatName } from "../lib/file-format-name";
 import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 import { BookMarksPage, type BookMarksFilter } from "./BookMarksPage";
 
@@ -107,7 +108,7 @@ function InformationLine({
   buttonRef,
   onOpen,
 }: {
-  format: string;
+  format: string | undefined;
   summary: string | null;
   buttonRef: (node: HTMLButtonElement | null) => void;
   onOpen: () => void;
@@ -122,9 +123,10 @@ function InformationLine({
       className="group touch-target -mx-1.5 -my-0.5 flex max-w-full items-center gap-1 rounded-control px-1.5 py-0.5 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
     >
       <Caption as="span" className="min-w-0 truncate text-fg-subtle transition-colors group-hover:text-fg-muted">
-        <span className="sr-only">{t("metadata.information")}: </span>
-        <span className="uppercase tracking-[0.08em]">{format}</span>
-        {summary && ` · ${summary}`}
+        {format || summary ? <span className="sr-only">{t("metadata.information")}: </span> : t("metadata.information")}
+        {format && <span className="uppercase tracking-[0.08em]">{format}</span>}
+        {format && summary && " · "}
+        {summary}
       </Caption>
       <CaretRight
         size={12}
@@ -205,6 +207,7 @@ export function BookDetailsPanel({
   const store = useAtomValue(readingStatsAtom);
   // Unknown, not zero, while the reading time could not be read.
   const readingTimeUnknown = useAtomValue(readingStatsLoadFailureAtom) !== null;
+  const fileFormat = fileFormatName(book.format);
   const readingTime = readingTimeUnknown ? "-" : formatReadingDuration(getBookReadingStats(store, book.id).totalMs);
   const highlightCount = marks.marks.filter((mark) => mark.type === "highlight").length;
   const noteCount = marks.marks.length - highlightCount;
@@ -426,7 +429,7 @@ export function BookDetailsPanel({
                     <div className="mt-2">
                       {informationRow && !editing ? (
                         <InformationLine
-                          format={book.format}
+                          format={fileFormat}
                           summary={informationRow.summary}
                           buttonRef={(node) => {
                             returnRefs.current.information = node;
@@ -434,7 +437,9 @@ export function BookDetailsPanel({
                           onOpen={openInformation}
                         />
                       ) : (
-                        <Caption className="block uppercase tracking-[0.08em] text-fg-subtle">{book.format}</Caption>
+                        fileFormat && (
+                          <Caption className="block uppercase tracking-[0.08em] text-fg-subtle">{fileFormat}</Caption>
+                        )
                       )}
                     </div>
                     {metadata?.record && (

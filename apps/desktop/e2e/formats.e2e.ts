@@ -25,7 +25,7 @@ describe("books in other formats", () => {
 
   /** A MOBI or KF8 fixture's cover: they share a title, and the placeholder cover names the format. */
   const palmCover = (format: "mobi" | "azw3") =>
-    coverOf(app, FORMAT_BOOKS[format].title).filter({ has: app.getByText(format, { exact: true }) });
+    coverOf(app, FORMAT_BOOKS[format].title).filter({ has: app.getByText(format.toUpperCase(), { exact: true }) });
 
   /** The top bar's position line, e.g. "2 / 3 · 67%". */
   const position = () => app.getByText(/^\d+ \/ \d+ · \d+%$/);

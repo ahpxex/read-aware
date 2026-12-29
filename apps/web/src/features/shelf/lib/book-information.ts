@@ -96,6 +96,27 @@ export function hasBookInformation(information: BookInformation): boolean {
   return information.entries.length > 0 || information.subjects !== null || information.description !== null;
 }
 
+const PROVIDER_SOURCE = "plugin:";
+
+/** The entries apart by who gave them: the file and the reader first, then each metadata provider, in display order. */
+export function informationBySource(entries: readonly BookInformationEntry[]): {
+  own: BookInformationEntry[];
+  provided: Array<{ pluginId: string; entries: BookInformationEntry[] }>;
+} {
+  const own: BookInformationEntry[] = [];
+  const provided = new Map<string, BookInformationEntry[]>();
+  for (const entry of entries) {
+    const source = entry.field?.source;
+    if (!source?.startsWith(PROVIDER_SOURCE)) {
+      own.push(entry);
+      continue;
+    }
+    const pluginId = source.slice(PROVIDER_SOURCE.length);
+    provided.set(pluginId, [...(provided.get(pluginId) ?? []), entry]);
+  }
+  return { own, provided: [...provided].map(([pluginId, given]) => ({ pluginId, entries: given })) };
+}
+
 /** A language tag's name in the interface language, or the tag when the platform does not know it. */
 export function languageName(code: string, locale: string): string {
   try {

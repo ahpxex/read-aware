@@ -125,7 +125,8 @@
     "unread": "읽을 책",
     "finished": "완독",
     "unknownAuthor": "저자 미상",
-    "collections": "컬렉션"
+    "collections": "컬렉션",
+    "noFile": "파일 없음"
   },
   "toolbar": {
     "selected_other": "{{count}}권 선택됨",

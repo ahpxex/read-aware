@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { authorOrderKey } from "@read-aware/core";
 import type { Collection, LibraryBook, ShelfEntry, ShelfSection } from "@/features/library/lib/library-types";
+import { fileFormatName } from "./file-format-name";
 import type { ShelfGroup, ShelfSort, ShelfView } from "./shelf-view";
 
 /** A collection with its member books, as the shelf orders it among the books. */
@@ -85,7 +86,7 @@ function statusLabel(status: LibraryBook["readingStatus"], t: TFunction<"shelf">
 
 function groupLabel(book: LibraryBook, group: ShelfGroup, t: TFunction<"shelf">): string {
   if (group === "author") return book.author || t("groupSection.unknownAuthor");
-  if (group === "format") return book.format.toUpperCase();
+  if (group === "format") return fileFormatName(book.format) ?? t("groupSection.noFile");
   return "";
 }
 

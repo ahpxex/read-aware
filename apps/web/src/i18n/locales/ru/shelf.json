@@ -149,7 +149,8 @@
     "unread": "На очереди",
     "finished": "Прочитано",
     "unknownAuthor": "Неизвестный автор",
-    "collections": "Коллекции"
+    "collections": "Коллекции",
+    "noFile": "Без файла"
   },
   "toolbar": {
     "selected_one": "Выбрано: {{count}}",

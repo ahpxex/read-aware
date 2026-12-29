@@ -125,7 +125,8 @@
     "unread": "次に読む",
     "finished": "読了",
     "unknownAuthor": "著者不明",
-    "collections": "コレクション"
+    "collections": "コレクション",
+    "noFile": "ファイルなし"
   },
   "toolbar": {
     "selected_other": "{{count}}件選択中",

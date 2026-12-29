@@ -55,12 +55,13 @@ describe("the Open Library plugin", () => {
     await details.getByRole("button", { name: /^Information/ }).click();
     await details.getByRole("button", { name: "Look up with Open Library" }).click();
 
+    await expect(details.getByRole("heading", { name: "From Open Library" })).toBeVisible();
     for (const [label, value] of [
-      ["First published · From Open Library", "1999"],
-      ["Pages · From Open Library", "448"],
-      ["Open Library rating · From Open Library", "4.25"],
-      ["Open Library ratings · From Open Library", "120"],
-      ["Open Library page · From Open Library", "https://openlibrary.org/works/OL1W"],
+      ["First published", "1999"],
+      ["Pages", "448"],
+      ["Rating", "4.25"],
+      ["Number of ratings", "120"],
+      ["Web page", "openlibrary.org/works/OL1W"],
     ] as const) {
       await expect(details.getByText(label, { exact: true })).toBeVisible();
       await expect(details.getByText(value, { exact: true })).toBeVisible();

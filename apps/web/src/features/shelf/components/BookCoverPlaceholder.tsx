@@ -3,6 +3,7 @@ import { BookOpen } from "@phosphor-icons/react";
 import { useTranslation } from "@/i18n";
 import type { BookFormat } from "@/features/library/lib/library-types";
 import { coverSurface } from "../lib/cover-surface";
+import { fileFormatName } from "../lib/file-format-name";
 import { coverTitleSize } from "../lib/cover-title-size";
 
 type BookCoverPlaceholderProps = {
@@ -13,7 +14,14 @@ type BookCoverPlaceholderProps = {
   compact?: boolean;
 };
 
-export function BookCoverPlaceholder({ title, author, format, className, compact = false }: BookCoverPlaceholderProps) {
+export function BookCoverPlaceholder({
+  title,
+  author,
+  format: bookFormat,
+  className,
+  compact = false,
+}: BookCoverPlaceholderProps) {
+  const format = fileFormatName(bookFormat);
   const { t } = useTranslation("shelf");
   const surface = coverSurface(title);
 

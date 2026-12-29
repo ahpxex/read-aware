@@ -16,7 +16,7 @@ describe("a book's details", () => {
     await app.getByRole("button", { name: `Info about ${BOOKS.refactoring.title}`, exact: true }).click();
     await expect(details().getByRole("heading", { name: BOOKS.refactoring.title })).toBeVisible();
     await expect(
-      details().getByRole("button", { name: /^Information: epub · Addison-Wesley Professional · 2018/ }),
+      details().getByRole("button", { name: /^Information: EPUB · Addison-Wesley Professional · 2018/ }),
     ).toBeVisible();
     await expect(details().getByRole("progressbar", { name: "Progress" })).toBeVisible();
     await expect(details().getByText("Not started")).toBeVisible();

@@ -141,7 +141,8 @@
     "unread": "A continuación",
     "finished": "Terminados",
     "unknownAuthor": "Autor desconocido",
-    "collections": "Colecciones"
+    "collections": "Colecciones",
+    "noFile": "Sin archivo"
   },
   "toolbar": {
     "selected_one": "{{count}} seleccionado",

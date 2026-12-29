@@ -92,8 +92,10 @@ async function reader(options: Partial<Options> = {}, shown: StoredRow[] = []) {
     actions = useReaderTextActions({
       selectedBook: dune,
       selection: null,
+      selectionRef: { current: options.selection ?? null },
       activeAnnotation: null,
-      setActiveAnnotation: (value) => told.push(["active", value]),
+      setActiveAnnotation: (change) =>
+        told.push(["active", typeof change === "function" ? change(options.activeAnnotation ?? null) : change]),
       textUnitNavigator: { current: null, position: null },
       clearSelection: () => told.push("cleared"),
       currentChapterHrefRef: { current: "one.xhtml" },
@@ -136,6 +138,44 @@ test("a selection is marked in the reader's last color, shown at once, and let g
   ]);
   expect(marks.highlightOn(selection.cfiRange)).toEqual(store.rows()[0] as Observed<Highlight>);
   expect(told).toEqual(["cleared"]);
+});
+
+test("a passage selected while the mark before it is still being saved stays selected", async () => {
+  storeKeepsAnnotations(app.native);
+  const selectionRef: Options["selectionRef"] = { current: selection };
+  const { told, run } = await reader({ selection, selectionRef });
+  await run((actions) => {
+    const saving = actions.handleHighlight();
+    selectionRef.current = { ...selection, text: "I must not fear.", cfiRange: "epubcfi(/6/4!/4/1)" };
+    return saving;
+  });
+  expect(told).toEqual([]);
+});
+
+test("the menu of a mark opened while the one before is still being changed stays open", async () => {
+  storeKeepsAnnotations(app.native, [stored("h1")]);
+  const other = { highlight: stored("h2"), anchorRect: selection.anchorRect };
+  let open: Options["activeAnnotation"] = { highlight: stored("h1"), anchorRect: selection.anchorRect };
+  const { run } = await reader(
+    {
+      activeAnnotation: open,
+      setActiveAnnotation: (change) => {
+        open = typeof change === "function" ? change(open) : change;
+      },
+    },
+    [stored("h1")],
+  );
+  for (const change of [
+    (actions: Actions) => actions.handleRecolorAnnotation("pink"),
+    (actions: Actions) => actions.handleRemoveAnnotation(),
+  ]) {
+    await run((actions) => {
+      const changing = change(actions);
+      open = other;
+      return changing;
+    });
+    expect(open).toBe(other);
+  }
 });
 
 test("words already marked keep their one mark, restyled", async () => {

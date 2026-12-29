@@ -11,7 +11,7 @@
  * Default mark colour is read at action time from shared preferences.
  */
 import { useCallback, useRef } from "react";
-import type { RefObject } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { ReadingModePosition, ReadingSelectionSnapshot } from "@read-aware/core";
 import { useAtomValue, useSetAtom } from "jotai";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
@@ -54,9 +54,11 @@ type LiveSelection = {
 type Options = {
   selectedBook: LibraryBook | null;
   selection: LiveSelection;
+  /** What is selected now, for an action that ends after the reader has moved on. */
+  selectionRef: RefObject<LiveSelection>;
   activeAnnotation: ActiveAnnotation;
   /** Owned by the view: a relocate clears it, so it cannot live in here. */
-  setActiveAnnotation: (value: ActiveAnnotation) => void;
+  setActiveAnnotation: Dispatch<SetStateAction<ActiveAnnotation>>;
   /** The guided-reading unit currently washed, if that mode is on. */
   textUnitNavigator: {
     current: { text: string; cfiRange: string | null } | null;
@@ -88,6 +90,7 @@ async function copyText(text: string) {
 export function useReaderTextActions({
   selectedBook,
   selection,
+  selectionRef,
   activeAnnotation,
   setActiveAnnotation,
   textUnitNavigator,
@@ -310,9 +313,11 @@ export function useReaderTextActions({
         },
         { style },
       );
-      if (saved) clearSelection();
+      // Saving takes a moment, in which the reader may have selected something else.
+      const now = selectionRef.current;
+      if (saved && now?.cfiRange === selection.cfiRange && now.text === selection.text) clearSelection();
     },
-    [clearSelection, markPassage, selection],
+    [clearSelection, markPassage, selection, selectionRef],
   );
   const handleHighlight = useCallback(() => markSelection("highlight"), [markSelection]);
   const handleUnderline = useCallback(() => markSelection("underline"), [markSelection]);
@@ -370,6 +375,12 @@ export function useReaderTextActions({
     };
   }, [activeAnnotation]);
 
+  /** Closes the menu of a mark once it is changed, unless the reader has opened another one's since. */
+  const closeMenuOf = useCallback(
+    (id: string) => setActiveAnnotation((open) => (open?.highlight.id === id ? null : open)),
+    [setActiveAnnotation],
+  );
+
   const handleRecolorAnnotation = useCallback(
     async (color: Highlight["color"]) => {
       if (!activeAnnotation) return;
@@ -379,17 +390,17 @@ export function useReaderTextActions({
         const mark = marks?.highlight(id);
         if (marks && mark) await restyle(marks, mark, { color });
       });
-      setActiveAnnotation(null);
+      closeMenuOf(id);
     },
-    [activeAnnotation, inTurn, marksRef, restyle, setActiveAnnotation],
+    [activeAnnotation, closeMenuOf, inTurn, marksRef, restyle],
   );
 
   const handleRemoveAnnotation = useCallback(async () => {
     if (!activeAnnotation) return;
     const { id } = activeAnnotation.highlight;
     await removeMark((marks) => marks.highlight(id));
-    setActiveAnnotation(null);
-  }, [activeAnnotation, removeMark, setActiveAnnotation]);
+    closeMenuOf(id);
+  }, [activeAnnotation, closeMenuOf, removeMark]);
 
   // ── Against the note card's passage ────────────────────────────────────────
 

@@ -355,6 +355,7 @@ function NoteOnRemovedBook({ book }: { book: LibraryBook }) {
   const { handleAddNote, noteEditor } = useReaderTextActions({
     selectedBook: book,
     selection: { ...passage, anchorRect: null },
+    selectionRef: { current: null },
     activeAnnotation: null,
     setActiveAnnotation: () => {},
     textUnitNavigator: { current: null, position: null },

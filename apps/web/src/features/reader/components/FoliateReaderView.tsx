@@ -1246,6 +1246,7 @@ export function FoliateReaderView({
   } = useReaderTextActions({
     selectedBook,
     selection,
+    selectionRef,
     activeAnnotation,
     setActiveAnnotation,
     textUnitNavigator,

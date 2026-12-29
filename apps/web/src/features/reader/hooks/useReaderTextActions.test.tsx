@@ -55,9 +55,11 @@ const noMarks = { current: null };
 
 /** The reader's note card for the selected passage, wired as FoliateReaderView wires it. */
 function NoteCardHarness({ selectedBook }: { selectedBook: LibraryBook | null }) {
+  const selection = selectedBook ? { ...passage, anchorRect: null } : null;
   const { handleAddNote, noteEditor } = useReaderTextActions({
     selectedBook,
-    selection: selectedBook ? { ...passage, anchorRect: null } : null,
+    selection,
+    selectionRef: { current: selection },
     activeAnnotation: null,
     setActiveAnnotation: () => {},
     textUnitNavigator: { current: null, position: null },

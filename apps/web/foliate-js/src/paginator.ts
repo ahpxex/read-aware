@@ -2054,6 +2054,7 @@ export class Paginator extends HTMLElement {
     this.#movedAt = performance.now();
     try {
       const move = this.#movePage(dir, distance, context);
+      // Only says when the turn is over; a failure reaches whoever turned, below.
       this.#turning = move.catch(() => undefined);
       const left = await move.finally(() => {
         this.#turning = undefined;

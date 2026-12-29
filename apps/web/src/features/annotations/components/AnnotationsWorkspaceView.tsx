@@ -146,7 +146,10 @@ export function AnnotationsWorkspaceView({
       // gutter as wide as the scrollbar on the other side keeps that column
       // centred on the section, so it stays under the filters.
       filtersClassName={isPhone ? undefined : COLUMN}
-      listClassName={isPhone ? "-mx-4" : "[scrollbar-gutter:stable_both-edges]"}
+      listClassName={cn(
+        "scroll-pb-[var(--ra-safe-bottom)]",
+        isPhone ? "-mx-4" : "[scrollbar-gutter:stable_both-edges]",
+      )}
       listContentClassName={cn("pb-[var(--ra-safe-bottom)]", !isPhone && LIST_COLUMN)}
       controls={!titleChooses}
       marks={scopeMarks}

@@ -622,9 +622,8 @@ function App() {
             ref={pageAreaRef}
             className={cn(
               "flex min-h-0 flex-1 flex-col overflow-hidden pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]",
-              // The navigation below the page clears the home indicator for it,
-              // and covers the end of the page itself.
-              bottomNavStands && "[--ra-safe-bottom:var(--ra-nav-overlap)]",
+              // The navigation lies over the end of the page.
+              bottomNavStands && "[--ra-safe-bottom:var(--ra-bottom-nav-height)]",
             )}
           >
             {/* The track a swipe moves: the page that shows, and beside it the one being swiped in. */}
@@ -680,6 +679,7 @@ function App() {
               destinations={primaryDestinations}
               activeTopNav={activeTopNav}
               shown={bottomNavShown}
+              stepsAside={activeTopNav === "shelf"}
               keyboardOpen={keyboardOpen}
               contentRef={pageAreaRef}
               onNavigate={(topNav) => {

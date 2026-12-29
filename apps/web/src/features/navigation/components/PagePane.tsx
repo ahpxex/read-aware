@@ -24,6 +24,8 @@ export function PagePane({ page, current, swipe, slidIn, swipeable, children }: 
       inert={page !== current}
       className={cn(
         "absolute inset-y-0 w-full [--ra-safe-left:0px] [--ra-safe-right:0px]",
+        // What is scrolled to, or focused, ends above what lies over the end of the page.
+        "scroll-pb-[var(--ra-safe-bottom)]",
         swipeable && "touch-pan-y",
         slidIn === page && "ra-page-slid-in",
       )}

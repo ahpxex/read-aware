@@ -34,10 +34,6 @@
 @custom-variant motion-reduce (&:where([data-motion="reduced"], [data-motion="reduced"] *));
 @custom-variant motion-safe (&:where(:root:not([data-motion="reduced"]), :root:not([data-motion="reduced"]) *));
 
-/* `eink:` drops what an e-paper panel cannot draw, such as a fade, and brings
-   what stands in for it (see the data-eink rule below). */
-@custom-variant eink (&:where([data-eink], [data-eink] *));
-
 @theme {
   /* The app canvas. It is deliberately NOT the reading page's colour: those
      live in BUILTIN_READER_PALETTES (reader-theme.ts) and belong to the
@@ -169,9 +165,9 @@
   --ra-safe-bottom: env(safe-area-inset-bottom, 0px);
   --ra-safe-left: env(safe-area-inset-left, 0px);
 
-  /* How far a page runs on behind a phone's bottom navigation, as far as the
-     names in it: the page fades out there. */
-  --ra-nav-overlap: 1rem;
+  /* A phone's bottom navigation, its line and the home indicator's room
+     included. It lies over the page, which leaves as much room at its end. */
+  --ra-bottom-nav-height: calc(3rem + 1px + var(--ra-safe-bottom));
   /* The top inset with the status bar shown, whether or not it is. Immersive
      reading hides the bar and gives --ra-safe-top back; a page laid out against
      that would reflow each time the reader's chrome comes or goes. Android sets
@@ -286,8 +282,6 @@ html[data-eink] {
   --color-fill-strong: #d9d9d9;
   --color-border-strong: #595959;
   --ra-main-surface-color: #ffffff;
-  /* The page ends at the navigation's line. */
-  --ra-nav-overlap: 0px;
   --ra-scrollbar-color: #595959;
   --ra-reader-selection-color: rgb(0 0 0 / 0.2);
   --ra-reader-selection-highlight-color: rgb(0 0 0 / 0.28);

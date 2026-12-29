@@ -9,7 +9,11 @@
  * themselves.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
+import { DEFAULT_LIBRARY, makeBook } from "../sandbox/books";
 import { chooseAppearance, openAppearance } from "./appearance";
 import type { MobileLaunchOptions } from "./mobile";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
@@ -84,26 +88,23 @@ async function expectNoComputerWords(app: DeviceApp, screen: string): Promise<vo
   }).toPass();
 }
 
-/** Whether the page fades into the navigation at the bottom, as it does while it continues under it. */
-function navigationFade(app: DeviceApp): Promise<boolean> {
-  // Decoration: it has no role to be found by.
-  return app.locator("[data-ra-nav-fade]").evaluate((fade) => getComputedStyle(fade).opacity !== "0");
+/** Whether a line parts the navigation at the bottom from the page behind it. */
+function navigationLine(app: DeviceApp): Promise<boolean> {
+  return app
+    .getByRole("navigation", { name: "Primary navigation" })
+    .evaluate((nav) => getComputedStyle(nav).borderTopColor !== "rgba(0, 0, 0, 0)");
 }
 
-/**
- * Which end of the screen the primary navigation is at, whether it runs to the
- * edge, and whether the page ends at it: at most behind its top, above the names.
- */
-function navigationPlace(app: DeviceApp): Promise<{ side: "top" | "bottom"; toEdge: boolean; underPage: boolean }> {
+/** Which end of the screen the primary navigation is at, whether it runs to the edge, and whether the page goes on behind it to the same edge. */
+function navigationPlace(app: DeviceApp): Promise<{ side: "top" | "bottom"; toEdge: boolean; overPage: boolean }> {
   return app.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Primary navigation"]')!;
     const box = nav.getBoundingClientRect();
     const page = document.querySelector("main > header + div")!.getBoundingClientRect();
-    const behind = page.bottom - box.top;
     return {
       side: box.top > window.innerHeight / 2 ? "bottom" : "top",
       toEdge: Math.abs(window.innerHeight - box.bottom) < 1,
-      underPage: behind > -1 && behind < 17,
+      overPage: Math.abs(page.bottom - box.bottom) < 1,
     } as const;
   });
 }
@@ -358,9 +359,9 @@ export function phoneSuite(
       for (const page of ["Agent", "Notes", "Library"] as const) {
         await goTo(app, page);
         await expect(app.getByRole("heading", { name: pageTitle(page), level: 1 })).toBeVisible();
-        assert(await placed()).toEqual({ side: "bottom", toEdge: true, underPage: true });
+        assert(await placed()).toEqual({ side: "bottom", toEdge: true, overPage: true });
         // None of these pages is longer than the screen: nothing continues under the bar.
-        await expect(async () => assert(await navigationFade(app)).toBe(false)).toPass();
+        await expect(async () => assert(await navigationLine(app)).toBe(false)).toPass();
       }
       await button("More").click();
       await button("Select books").click();
@@ -373,7 +374,7 @@ export function phoneSuite(
       await button("Done").click();
       await expect(navigation).toBeInViewport();
       await expect(async () =>
-        assert(await placed()).toEqual({ side: "bottom", toEdge: true, underPage: true }),
+        assert(await placed()).toEqual({ side: "bottom", toEdge: true, overPage: true }),
       ).toPass();
     });
 
@@ -739,6 +740,64 @@ export function phoneSuite(
       await expect(field).toHaveCount(0);
       await expect(title).toContainText("All notes");
       await goTo(app, "Library");
+    });
+  });
+
+  describe(`a long shelf on ${platform}`, () => {
+    let app: DeviceApp;
+    const files = mkdtempSync(join(tmpdir(), "readaware-long-shelf-"));
+    beforeAll(async () => {
+      const library = Array.from({ length: 24 }, (_, index) => {
+        const file = join(files, `${index}.epub`);
+        writeFileSync(file, makeBook(index, { ...DEFAULT_LIBRARY, chapters: 1, kilobytes: 1 }));
+        return file;
+      });
+      app = await launch({ library });
+    });
+    afterAll(async () => {
+      await app?.close();
+      rmSync(files, { recursive: true, force: true });
+    });
+
+    test("the navigation is out of the way while the shelf is scrolled, and back once it rests", async () => {
+      const navigation = app.getByRole("navigation", { name: "Primary navigation" });
+      await expect(navigation).toBeInViewport();
+      assert(await navigationLine(app)).toBe(true);
+      const screen = await app.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        scale: window.devicePixelRatio,
+      }));
+      // How far down the bar was in each frame, and how tall the page: read back once it is over.
+      await app.evaluate(() => {
+        const seen: { left: number; page: number }[] = [];
+        Object.assign(window, { barSeen: seen });
+        const watch = () => {
+          if (!("barSeen" in window)) return;
+          const bar = document.querySelector('nav[aria-label="Primary navigation"]')!.getBoundingClientRect();
+          const page = document.querySelector("main > header + div")!.getBoundingClientRect();
+          seen.push({ left: window.innerHeight - bar.top, page: page.height });
+          requestAnimationFrame(watch);
+        };
+        watch();
+      });
+      const x = screen.width / 2;
+      await swipe({ x, y: screen.height * 0.7 }, { x, y: screen.height * 0.35 }, { scale: screen.scale, ms: 400 });
+      await expect(async () => {
+        const { left, page } = await app.evaluate(() => {
+          const frames = (window as unknown as { barSeen: { left: number; page: number }[] }).barSeen;
+          return {
+            left: Math.min(...frames.map((frame) => frame.left)),
+            page: new Set(frames.map((f) => f.page)).size,
+          };
+        });
+        assert(left).toBeLessThan(1);
+        assert(page).toBe(1);
+      }).toPass();
+      await expect(async () =>
+        assert(await navigationPlace(app)).toMatchObject({ side: "bottom", toEdge: true }),
+      ).toPass();
+      await app.evaluate(() => Reflect.deleteProperty(window, "barSeen"));
     });
   });
 

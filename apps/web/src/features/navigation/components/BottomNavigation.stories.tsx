@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, ScrollArea } from "@read-aware/ui";
 import { useRef, useState, type ComponentProps } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import type { Destination } from "@/features/menus";
 import { CORE_DESTINATIONS } from "@/features/menus";
 import { BottomNavigation } from "./BottomNavigation";
@@ -43,13 +43,15 @@ const meta = {
     destinations: pages.slice(0, 3),
     activeTopNav: "shelf",
     shown: true,
+    stepsAside: false,
     keyboardOpen: false,
     contentRef: { current: null },
     onNavigate: () => {},
   },
   decorators: [
     (Story) => (
-      <div className="w-[22rem]">
+      // Over the end of a page.
+      <div className="w-[22rem] pt-24">
         <Story />
       </div>
     ),
@@ -106,30 +108,33 @@ export const PluginPageOff: Story = {
   args: { destinations: [...pages.slice(0, 3), pluginPage("Feeds", false)] },
 };
 
-/** While books are selected the bar folds away, out of reach, and leaves its room to the page. */
+/** While books are selected the bar is gone, out of sight and out of reach. */
 export const PutAway: Story = {
   args: { shown: false },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByRole("navigation")).toBeNull();
-    const bar = canvasElement.querySelector("nav")!.closest("[inert]")!;
-    await waitFor(() => expect(bar.getBoundingClientRect().height).toBeLessThan(1));
+    const nav = canvasElement.querySelector("nav")!;
+    const room = nav.closest("[inert]")!;
+    await waitFor(() =>
+      expect(nav.getBoundingClientRect().top).toBeGreaterThanOrEqual(room.getBoundingClientRect().bottom - 1),
+    );
   },
 };
 
 const COVERS = ["First", "Second", "Third"];
 
-/** The bar under a page column, as App lays them out. */
-function BarUnderPage(props: ComponentProps<typeof BottomNavigation>) {
+/** The bar over the end of a page column, as App lays them out. */
+function BarOverPage(props: ComponentProps<typeof BottomNavigation>) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(props.activeTopNav);
   const [books, setBooks] = useState(3);
   return (
     <div className="flex h-96 flex-col">
-      <div ref={contentRef} className="flex min-h-0 flex-1 flex-col">
+      <div ref={contentRef} className="flex min-h-0 flex-1 flex-col [--ra-safe-bottom:var(--ra-bottom-nav-height)]">
         <ScrollArea aria-label="Page" className="h-full min-h-0 flex-1">
           {page === "shelf" ? (
             // As tall as the page and shifted while it comes in, as the shelf is.
-            <div className="ra-motion-page-enter min-h-full px-6 pt-5 pb-8">
+            <div className="ra-motion-page-enter min-h-full px-6 pt-5 pb-[calc(1rem+var(--ra-safe-bottom))]">
               <Button size="sm" onClick={() => setBooks(18)}>
                 Add books
               </Button>
@@ -144,7 +149,7 @@ function BarUnderPage(props: ComponentProps<typeof BottomNavigation>) {
               <ScrollArea aria-label="Conversation" className="min-h-0 flex-1">
                 <div className="h-[60rem] px-6 pt-5">A conversation above its message field.</div>
               </ScrollArea>
-              <p className="h-16 px-6">The message field.</p>
+              <p className="px-6 pt-5 pb-[calc(1.25rem+var(--ra-safe-bottom))]">The message field.</p>
             </div>
           ) : (
             <ScrollArea aria-label="List" className="h-full">
@@ -153,23 +158,33 @@ function BarUnderPage(props: ComponentProps<typeof BottomNavigation>) {
           )}
         </ScrollArea>
       </div>
-      <BottomNavigation {...props} activeTopNav={page} onNavigate={setPage} contentRef={contentRef} />
+      <BottomNavigation
+        {...props}
+        activeTopNav={page}
+        stepsAside={page === "shelf"}
+        onNavigate={setPage}
+        contentRef={contentRef}
+      />
     </div>
   );
 }
 
 /**
- * The page and the bar are one surface, as with the header: the page fades
- * into the bar only while something continues under it, whichever element of the
+ * The page and the bar are one surface, as with the header: the line over the
+ * bar shows only while something continues under it, whichever element of the
  * page scrolls. Three destinations stand centered below a shelf's three covers.
  */
-export const FadeOverMore: Story = {
-  render: (args) => <BarUnderPage {...args} />,
+export const LineOverMore: Story = {
+  render: (args) => <BarOverPage {...args} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const nav = canvas.getByRole("navigation");
-    const veil = canvasElement.querySelector("[data-ra-nav-fade]")!;
-    const fade = (shown: boolean) => waitFor(() => expect(getComputedStyle(veil).opacity).toBe(shown ? "1" : "0"));
+    const line = (shown: boolean) =>
+      waitFor(() =>
+        expect(getComputedStyle(nav).borderTopColor === "rgba(0, 0, 0, 0)" ? "hidden" : "shown").toBe(
+          shown ? "shown" : "hidden",
+        ),
+      );
     const scrollToEnd = (name: string) => {
       const scroller = canvas.getByRole("region", { name });
       scroller.scrollTo({ top: scroller.scrollHeight });
@@ -185,19 +200,46 @@ export const FadeOverMore: Story = {
       await expect(Math.abs(center(cover) - center(destinations[index]!))).toBeLessThan(1);
     }
 
-    await fade(false);
+    await line(false);
     await userEvent.click(canvas.getByRole("button", { name: "Add books" }));
-    await fade(true);
+    await line(true);
     scrollToEnd("Page");
-    await fade(false);
+    await line(false);
 
     await userEvent.click(canvas.getByRole("button", { name: "Notes" }));
-    await fade(true);
+    await line(true);
     scrollToEnd("List");
-    await fade(false);
+    await line(false);
 
     await userEvent.click(canvas.getByRole("button", { name: "Agent" }));
     await expect(canvas.getByRole("region", { name: "Conversation" })).toBeVisible();
-    await fade(false);
+    await line(false);
+  },
+};
+
+/** While the shelf is scrolled by hand the bar is out of its way, and back once it rests. The page stays as it is. */
+export const AsideWhileScrolling: Story = {
+  render: (args) => <BarOverPage {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Add books" }));
+    const nav = canvas.getByRole("navigation");
+    const page = canvas.getByRole("region", { name: "Page" });
+    const size = page.clientHeight;
+    const bottom = nav.parentElement!.getBoundingClientRect().bottom;
+    const place = () => Math.round(bottom - nav.getBoundingClientRect().bottom);
+    const gone = -Math.round(nav.getBoundingClientRect().height);
+    await waitFor(() => expect(place()).toBe(0));
+
+    // What moves the page by itself leaves the bar standing.
+    page.scrollTop = 40;
+    await new Promise((done) => setTimeout(done, 250));
+    await expect(place()).toBe(0);
+
+    await fireEvent.wheel(page, { deltaY: 60 });
+    page.scrollTop = 100;
+    await waitFor(() => expect(place()).toBe(gone), { interval: 16 });
+    await expect(page.clientHeight).toBe(size);
+    await waitFor(() => expect(place()).toBe(0));
   },
 };

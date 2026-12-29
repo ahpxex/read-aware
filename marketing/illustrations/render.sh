@@ -34,10 +34,12 @@ for language in ${*:-en zh-Hans zh-Hant ja ko fr de es it pt-BR ru}; do
   site="$(echo "$language" | sed 's/^zh-Hans$/zh/' | tr '[:upper:]' '[:lower:]')"
   mkdir -p "$public/illustrations/$site"
   for scene in $scenes; do
+    # Only the pages about a subject show the shelf alone, and only these languages have them.
+    case "$scene $language" in library\ en|library\ zh-Hans|library\ zh-Hant|library\ ja) ;; library*) continue ;; esac
     for theme in light dark; do
       capture "$language" "$scene" "$theme"
-      # Lossy WebP shifts the flat page colors, which shows on a page this pale.
-      cwebp -quiet -near_lossless 60 -m 6 "$work/$scene-$theme.png" -o "$public/illustrations/$site/$scene-$theme.webp"
+      # The pages in it stand in a frame, on nothing: a shift of a flat color too small to see is no matter.
+      cwebp -quiet -q 88 -sharp_yuv -alpha_q 100 -m 6 "$work/$scene-$theme.png" -o "$public/illustrations/$site/$scene-$theme.webp"
     done
   done
   echo "Drew $scenes into apps/landing/public/illustrations/$site"

@@ -316,6 +316,7 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 | `device-blobs` | 一台设备上的上传、核对、下载、删除记录，与读者更换或移除文件交错（`sync-engine.ts`、`blob_downloads.rs`） | 没有操作在进行、删除记录也读完时，标为已同步的文件确实在本机和中继上，读者最后选的内容已送到 |
 | `connection` | 换账号、断开、中途退出（`connection-lease.ts`、`sync-scheduler.ts`） | 邮箱里只有用本账号密钥加密的事件；“已发送”和游标说的是它们所属的账号 |
 | `scheduler` | 运行中到达的写入、通知和「立即同步」的合并 | 停下来时，本机的写入都已推送，远端的都已拉取 |
+| `transport-run` | WebDAV 上按一次「立即同步」：一轮接一轮、等待后继续、换连接（`sync-run.ts`、`sync-scheduler.ts`） | 不会在还有文件没传时说「已同步」；传成过东西的一次同步，等完全部几次等待才放弃；每个文件只计一次；没人要求的一轮不会跑 |
 | `status` | 状态行与同时进行的下载 | 静止时显示的是这个连接最后一轮的结果 |
 | `transport-feed` | WebDAV 的批次列表与欠下的批次（`transport-feed.ts`） | 游标走过的批次要么已合并，要么记在欠账里 |
 | `transport-keys` | 两台设备同时初始化一个 WebDAV 文件夹 | 都使用文件夹里的那一把密钥 |

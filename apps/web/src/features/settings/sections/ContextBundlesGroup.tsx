@@ -87,6 +87,7 @@ export function ContextBundlesGroup() {
       />
       <SettingsRow
         title={t("settings:dataSync.contextBundles.captureTitle")}
+        description={t("settings:dataSync.contextBundles.captureDescription")}
         control={
           <Button
             size="sm"

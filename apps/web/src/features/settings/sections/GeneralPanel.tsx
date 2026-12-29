@@ -29,7 +29,10 @@ export function GeneralPanel() {
   }));
 
   return (
-    <SettingsPage title={t("general.title")}>
+    <SettingsPage
+      title={t("general.title")}
+      description={t(mobile ? "general.descriptionMobile" : "general.description")}
+    >
       <SettingsGroup>
         <ChoiceGroup
           layout="row"
@@ -145,6 +148,7 @@ export function GeneralPanel() {
         {updates && (
           <SettingsRow
             title={t("general.desktopIntegration.autoUpdate.title")}
+            description={t("general.desktopIntegration.autoUpdate.description")}
             control={
               <Toggle
                 aria-label={t("general.desktopIntegration.autoUpdate.title")}
@@ -157,6 +161,7 @@ export function GeneralPanel() {
         )}
         <SettingsRow
           title={t("general.desktopIntegration.whatsNewDialog.title")}
+          description={t("general.desktopIntegration.whatsNewDialog.description")}
           control={
             <Toggle
               aria-label={t("general.desktopIntegration.whatsNewDialog.title")}

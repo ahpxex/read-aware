@@ -38,7 +38,12 @@ export function SearchConfigPanel() {
           onChange={(event) => state.change({ apiKey: event.target.value })}
           onBlur={state.flush}
           placeholder={t("search.keyPlaceholder")}
-          helperText={<KeyLink href={WEB_PROVIDERS[state.config.provider].keyUrl}>{t("search.getKey")}</KeyLink>}
+          helperText={
+            <>
+              {t("search.keyHint")}{" "}
+              <KeyLink href={WEB_PROVIDERS[state.config.provider].keyUrl}>{t("search.getKey")}</KeyLink>
+            </>
+          }
           trailingAction={
             <IconButton
               size="sm"

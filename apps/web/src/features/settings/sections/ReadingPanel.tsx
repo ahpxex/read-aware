@@ -26,7 +26,7 @@ export function ReadingPanel() {
   const previewPluginFont = useRegisteredPluginFont(effective.fontFamily);
 
   return (
-    <SettingsPage title={t("reading.title")}>
+    <SettingsPage title={t("reading.title")} description={t("reading.description")}>
       <div>
         {/* Live preview pinned to the top of the scroll area, so every control
           below shows its effect without scrolling back up. The negative margins
@@ -108,6 +108,7 @@ function PageTurnControls() {
         <>
           <SettingsRow
             title={t("reading.pageTurn.volumeKeys.title")}
+            description={t("reading.pageTurn.volumeKeys.description")}
             control={
               <Toggle
                 aria-label={t("reading.pageTurn.volumeKeys.title")}

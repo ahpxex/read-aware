@@ -64,7 +64,7 @@ export function DataSyncPanel() {
   };
 
   return (
-    <SettingsPage title={t("dataSync.title")}>
+    <SettingsPage title={t("dataSync.title")} description={t("dataSync.description")}>
       <SyncGroup />
 
       {/* The data directory and context bundles are desktop-only; on a phone

@@ -19,6 +19,8 @@
   },
   "general": {
     "title": "一般",
+    "description": "全應用程式的行為 — 啟動時開啟的內容、語言與桌面整合。",
+    "descriptionMobile": "全應用程式的行為 — 啟動時開啟的內容、更新與語言。",
     "startView": "起始畫面",
     "startViewOptions": {
       "shelf": "書庫書架",
@@ -36,10 +38,12 @@
         "descriptionRegistration": "將 ReadAware 註冊為支援的書籍檔案的開啟方式，不變更預設應用程式。"
       },
       "autoUpdate": {
-        "title": "自動檢查更新"
+        "title": "自動檢查更新",
+        "description": "發現新版本時，安靜地顯示提示。"
       },
       "whatsNewDialog": {
-        "title": "更新後顯示「新內容」提示"
+        "title": "更新後顯示「新內容」提示",
+        "description": "應用程式更新後，彈出一次小視窗提示可以在哪裡查看更新內容。"
       },
       "keepRunningInBackground": {
         "title": "關閉視窗後在背景執行",
@@ -52,11 +56,12 @@
     "language": "語言",
     "crashPrompt": {
       "title": "當機後詢問是否傳送報告",
-      "description": "未經你確認，不會傳送任何內容。"
+      "description": "如果 ReadAware 當機，下次啟動時會提議傳送診斷報告。未經你確認，不會傳送任何內容。"
     }
   },
   "appearance": {
     "title": "外觀",
+    "description": "應用程式本身的外觀 — 與「閱讀」中的書頁顏色無關。",
     "theme": {
       "title": "主題"
     },
@@ -67,9 +72,10 @@
     },
     "contentType": {
       "title": "內容排版",
-      "description": "聊天回覆、筆記與外掛視圖的排版。",
+      "description": "聊天回覆、筆記與外掛視圖的排版。伴讀頁面與介面控制項保持應用程式本身的字體和字級。",
       "follow": {
-        "title": "跟隨閱讀設定"
+        "title": "跟隨閱讀設定",
+        "description": "沿用你為書籍選擇的字型與行距，按對話的尺度縮小。"
       },
       "appDefaultFont": "應用程式預設",
       "fontSize": "字級",
@@ -84,11 +90,14 @@
       "detected": "已偵測到電子墨水螢幕，預設開啟。"
     },
     "reduceMotion": {
-      "title": "減少動態效果"
+      "title": "減少動態效果",
+      "description": "關閉整個應用程式的過場與動畫效果。",
+      "einkDescription": "電子墨水模式開啟時，動態效果一律關閉。"
     }
   },
   "reading": {
     "title": "閱讀",
+    "description": "書籍在頁面上的呈現方式。變更會即時套用到閱讀器。",
     "previewLabel": "閱讀預覽",
     "previewText": "有時，有些悲哀與痛苦的深度是說不出的，有些愛的深度是再愛不到的，它在身體內發生後，那個地方就空掉了。",
     "previewTextSecondary": "如果水要流向我，我拿什麼阻截？她天生就會對我如此，根本無須情節。",
@@ -107,7 +116,8 @@
         "wide": "寬"
       },
       "volumeKeys": {
-        "title": "音量鍵翻頁"
+        "title": "音量鍵翻頁",
+        "description": "開啟書時，音量鍵用來翻頁而不是調整音量；輸入文字時仍照常調整音量。"
       },
       "volumeKeyDirection": {
         "label": "音量鍵方向",
@@ -118,7 +128,7 @@
     "selection": {
       "snapToText": {
         "title": "智慧選取",
-        "description": "選取範圍自動貼合到差一點就選全的句子或單字。再次拖動選取控點時，以你的調整為準。"
+        "description": "選取範圍自動貼合到差一點就選全的句子或單字：漏選的第一個字、句末標點會補上，多帶的下一句的字會去掉，選到頁面邊緣時會延伸到這句話結束。再次拖動選取控點時，以你的調整為準。"
       }
     },
     "controls": "操作"
@@ -172,32 +182,37 @@
   },
   "ai": {
     "title": "AI",
+    "description": "自備你的模型金鑰，再選擇伴讀可執行的功能與可存取的內容。",
     "connection": "連線",
     "features": {
       "title": "功能"
     },
     "featureList": {
       "explainSelection": {
-        "label": "解釋選取內容"
+        "label": "解釋選取內容",
+        "description": "以淺白的語言解說標示的段落。"
       },
       "defineTerm": {
-        "label": "定義詞語"
+        "label": "定義詞語",
+        "description": "在本書聊天中解釋選取的字詞。"
       },
       "translate": {
         "label": "翻譯",
         "description": "將選取內容翻譯成你的介面語言。"
       },
       "summarizeChapter": {
-        "label": "摘要本章"
+        "label": "摘要本章",
+        "description": "將目前章節濃縮為重點。"
       },
       "askConversation": {
-        "label": "對話式問答"
+        "label": "對話式問答",
+        "description": "根據書籍內容與你的筆記提出追問。"
       }
     },
     "chat": "對話",
     "followStreaming": {
       "title": "跟隨串流回覆捲動",
-      "description": "關閉時檢視停留在回覆開頭。"
+      "description": "回覆生成時自動捲動至最新內容；關閉時檢視停留在回覆開頭。"
     },
     "memory": "記憶",
     "buildMemory": {
@@ -205,10 +220,12 @@
       "description": "讓 ReadAware 隨時間從你的閱讀與筆記中建立持久的個人檔案。"
     },
     "privacy": {
-      "title": "隱私"
+      "title": "隱私",
+      "description": "控制 AI 功能執行時有哪些內容離開你的裝置。"
     },
     "sendHighlightedText": {
-      "title": "傳送標示的文字"
+      "title": "傳送標示的文字",
+      "description": "在請求中包含你選取的段落。"
     },
     "sendSurroundingContext": {
       "title": "傳送周邊上下文",
@@ -225,7 +242,8 @@
       "creditsUnlimited_other": "本月已用 {{count, number}} credits（不限量）"
     },
     "customBaseUrl": {
-      "label": "自訂 Base URL"
+      "label": "自訂 Base URL",
+      "helper": "輸入你的 OpenAI 相容 API 端點的 base URL。"
     },
     "customApi": {
       "label": "API 格式",
@@ -242,15 +260,17 @@
     "apiKey": {
       "label": "API 金鑰",
       "placeholder": "輸入你的 {{provider}} API 金鑰",
-      "helper": "你的 API 金鑰經過加密，僅儲存在此裝置上，不會傳送到 ReadAware 的伺服器。",
+      "helper": "你的 API 金鑰經過加密，僅儲存在此裝置上，不會傳送到 ReadAware 的伺服器。用量由服務商向你收費。",
       "readFailed": "無法讀取你儲存的金鑰。{{reason}}"
     },
     "show": "顯示",
     "hide": "隱藏",
     "model": "主模型",
     "modelDefault": "預設",
+    "modelHelper": "預設同時用於 Smart 與 Fast 任務。",
     "advancedSettings": "進階設定",
     "separateFastModel": "為 Fast 任務使用獨立模型",
+    "getKey": "取得 API 金鑰",
     "test": "測試連線",
     "testing": "測試中…",
     "clear": "清除",
@@ -259,11 +279,12 @@
     "testUnknownError": "測試期間發生未知錯誤。",
     "smartModel": "Smart 模型",
     "fastModel": "Fast 模型",
+    "smartModelHelper": "聊天、引導訪談、跨書綜合——較慢、較聰明的檔位。",
     "fastModelHelper": "查字典、記憶提煉、摘要——較便宜、較快的檔位。",
     "modelPlaceholder": "例如 gpt-5.5",
     "fastModelCustomPlaceholder": "留空則與 Smart 模型相同",
     "thinking": "思考力度",
-    "thinkingHelper": "檔位越高，回答前思考越久；不支援思考的模型會忽略此設定。",
+    "thinkingHelper": "Smart 和 Fast 任務共用。檔位越高，回答前思考越久；不支援思考的模型會忽略此設定。",
     "smartThinking": "Smart 模型思考力度",
     "fastThinking": "Fast 模型思考力度",
     "smartThinkingHelper": "聊天輪次的推理力度——檔位越高，回答前思考越久。不支援思考的模型會忽略此設定。",
@@ -302,8 +323,7 @@
         "helper": "依序嘗試的上游 slug，逗號分隔（如 coreweave, deepinfra）。留空表示不指定。"
       },
       "allowFallbacks": "優先上游不可用時回退到其他上游"
-    },
-    "getKey": "取得 API 金鑰"
+    }
   },
   "font": {
     "label": "字型",
@@ -444,6 +464,7 @@
   },
   "dataSync": {
     "title": "資料與同步",
+    "description": "你的書庫存放在此裝置上。同步會讓其他裝置保持一致，並且全程加密，只有你的裝置能讀取。",
     "noticeDone": "完成",
     "noticeError": "錯誤",
     "exportError": "無法匯出你的資料。",
@@ -493,7 +514,7 @@
     },
     "contextBundles": {
       "title": "給其他 AI 應用程式的資料",
-      "description": "把 ReadAware 了解到的內容存成其他 AI 應用程式能讀的檔案。",
+      "description": "把 ReadAware 了解到的內容存成其他 AI 應用程式能讀的檔案：你的讀者畫像、你想從閱讀中得到什麼、它對某本書（截至你讀到之處）的記憶，或某個對話的摘要。每個版本也會留在書庫裡。",
       "descWeb": "此功能在 ReadAware 應用程式中可用。",
       "recipe": "儲存什麼",
       "recipes": {
@@ -512,6 +533,7 @@
       "capture": "產生",
       "capturing": "正在產生…",
       "captureTitle": "產生一個版本",
+      "captureDescription": "如果和上一個版本相比沒有變化，就不會新增版本。",
       "captured": "已產生版本 {{version}}：{{items}}，{{omitted}}。",
       "items_other": "{{count}} 個條目",
       "omitted_other": "{{count}} 個被省略",
@@ -708,6 +730,7 @@
     "openAccount": "開啟「帳號」",
     "accountPage": {
       "title": "帳號",
+      "description": "你的書、畫線、筆記和閱讀位置，在你讀書的每台裝置上。",
       "unsupported": "帳號與同步需在 ReadAware 桌面版或手機版應用程式中使用。",
       "pitch": {
         "title": "換台裝置，接著往下讀",
@@ -810,7 +833,7 @@
     },
     "channel": {
       "title": "更新通道",
-      "description": "測試版能更早用上新功能，也更可能出問題。",
+      "description": "穩定版只接收正式發佈；測試版還會接收預發佈版本——更早用上新功能，也更可能遇到毛邊。",
       "stable": "穩定版",
       "beta": "測試版"
     },
@@ -842,14 +865,17 @@
       "description": "遇到問題時，可以把報告傳給我們或存成檔案。報告可能包含個人資料，傳送或儲存前你會看到全部內容。",
       "exportRow": {
         "title": "儲存報告",
+        "description": "存成檔案，方便附在郵件裡。",
         "button": "儲存…"
       },
       "reportRow": {
         "title": "回報問題",
+        "description": "先看一遍內容，再傳送給開發者。",
         "button": "傳送回報…"
       },
       "logsRow": {
         "title": "日誌檔案",
+        "description": "ReadAware 記錄自己做了什麼、哪裡出了錯的檔案。",
         "button": "在資料夾中顯示"
       },
       "dialogTitle": "傳送報告",
@@ -880,13 +906,14 @@
   },
   "menus": {
     "title": "自訂",
-    "description": "拖曳項目來移動、排序或隱藏。",
-    "descriptionTouch": "輕觸項目來移動、排序或隱藏。",
+    "description": "自訂頂欄、選取選單與頁首頁尾：拖曳項目到指定位置、調整順序或將其隱藏。",
+    "descriptionTouch": "自訂頂欄、選取選單與頁首頁尾：輕觸項目即可移動位置、調整順序或將其隱藏。",
     "more": "更多",
     "shown": "顯示",
     "overflow": "更多選單",
     "reset": "恢復預設",
-    "primaryNavHint": "每個頁面只出現在一處：這裡或書架頂欄。",
+    "primaryNavHint": "每個頁面只出現在一處：這裡或書架頂欄。把頁面拖到書架頂欄，它就會從主導覽移出。",
+    "primaryNavHintTouch": "每個頁面只出現在一處：這裡或書架頂欄。輕觸頁面，可以把它移到書架頂欄，它就會從主導覽移出。",
     "addPage": {
       "label": "可以加入的頁面",
       "add": "把{{page}}加到主導覽",
@@ -972,10 +999,11 @@
     "testSearchSuccess": "搜尋可以用了。這家服務商不能開啟網頁。",
     "title": "聯網搜尋",
     "enabled": "允許聯網搜尋",
-    "description": "搜尋內容會用你自己的 Key 傳送給所選服務商。",
+    "description": "允許伴讀在需要時上網搜尋、閱讀網頁。搜尋內容會用你自己的 Key 傳送給所選服務商。",
     "provider": "搜尋服務商",
     "apiKey": "搜尋 API Key",
     "keyPlaceholder": "輸入搜尋服務商的 API Key",
+    "keyHint": "與模型 API Key 分開儲存。",
     "getKey": "取得 API Key",
     "test": "測試連線",
     "testing": "正在測試…",

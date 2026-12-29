@@ -19,6 +19,8 @@
   },
   "general": {
     "title": "일반",
+    "description": "시작 화면, 언어, 데스크톱 연동 등 앱 전체의 동작을 설정해요.",
+    "descriptionMobile": "시작 화면, 업데이트, 언어 등 앱 전체의 동작을 설정해요.",
     "startView": "시작 화면",
     "startViewOptions": {
       "shelf": "서재 책장",
@@ -36,10 +38,12 @@
         "descriptionRegistration": "지원하는 책 파일을 여는 앱 목록에 ReadAware를 등록해요. 기본 앱은 바뀌지 않아요."
       },
       "autoUpdate": {
-        "title": "업데이트 자동 확인"
+        "title": "업데이트 자동 확인",
+        "description": "새 버전이 나오면 조용히 알려 드려요."
       },
       "whatsNewDialog": {
-        "title": "업데이트 후 새로운 기능 안내 표시"
+        "title": "업데이트 후 새로운 기능 안내 표시",
+        "description": "업데이트한 뒤, 달라진 점을 볼 수 있는 작은 안내 창을 한 번 표시해요."
       },
       "keepRunningInBackground": {
         "title": "백그라운드에서 계속 실행",
@@ -52,11 +56,12 @@
     "language": "언어",
     "crashPrompt": {
       "title": "비정상 종료 후 보고서 전송 여부 묻기",
-      "description": "확인하기 전에는 아무것도 보내지 않아요."
+      "description": "ReadAware가 비정상 종료되면 다음에 열 때 진단 보고서를 보낼지 물어봐요. 확인하기 전에는 아무것도 보내지 않아요."
     }
   },
   "appearance": {
     "title": "화면",
+    "description": "앱 자체의 모습을 설정해요. 책의 페이지 색은 ‘읽기’에서 따로 바꿀 수 있어요.",
     "theme": {
       "title": "테마"
     },
@@ -67,9 +72,10 @@
     },
     "contentType": {
       "title": "콘텐츠 글꼴",
-      "description": "대화 답변, 메모, 플러그인 화면의 글자 모양을 설정해요.",
+      "description": "대화 답변, 메모, 플러그인 화면의 글자 모양을 설정해요. 에이전트 페이지와 앱 메뉴는 앱 고유의 글꼴을 써요.",
       "follow": {
-        "title": "읽기 설정 따르기"
+        "title": "읽기 설정 따르기",
+        "description": "책에 고른 글꼴과 줄 간격을 대화에 맞게 줄여서 써요."
       },
       "appDefaultFont": "앱 기본값",
       "fontSize": "크기",
@@ -84,11 +90,14 @@
       "detected": "이 기기의 디스플레이가 전자잉크라서 기본으로 켜져 있어요."
     },
     "reduceMotion": {
-      "title": "움직임 줄이기"
+      "title": "움직임 줄이기",
+      "description": "앱 전체의 화면 전환과 애니메이션 효과를 꺼요.",
+      "einkDescription": "전자잉크 모드에서는 움직임이 항상 꺼져 있어요."
     }
   },
   "reading": {
     "title": "읽기",
+    "description": "책이 페이지에 표시되는 모습을 설정해요. 바꾸면 읽기 화면에 바로 적용돼요.",
     "previewLabel": "읽기 미리 보기",
     "previewText": "‘박제가 되어 버린 천재’를 아시오?",
     "previewTextSecondary": "나는 유쾌하오. 이런 때 연애까지가 유쾌하오.",
@@ -107,7 +116,8 @@
         "wide": "넓게"
       },
       "volumeKeys": {
-        "title": "음량 버튼으로 페이지 넘기기"
+        "title": "음량 버튼으로 페이지 넘기기",
+        "description": "책이 열려 있는 동안 음량 버튼을 누르면 음량 대신 페이지가 넘어가요. 글을 입력할 때는 평소처럼 음량을 조절해요."
       },
       "volumeKeyDirection": {
         "label": "음량 버튼 방향",
@@ -118,7 +128,7 @@
     "selection": {
       "snapToText": {
         "title": "스마트 선택",
-        "description": "거의 다 선택한 문장이나 단어에 맞춰 선택 범위를 다듬어요. 핸들을 다시 끌면 직접 조정한 범위를 그대로 써요."
+        "description": "거의 다 선택한 문장이나 단어에 맞춰 선택 범위를 다듬어요. 빠뜨린 첫 글자나 마지막 문장 부호는 넣고, 다음 문장에서 잘못 딸려 온 글자는 빼요. 페이지 끝을 넘어가는 선택은 문장 끝까지 이어 줘요. 핸들을 다시 끌면 직접 조정한 범위를 그대로 써요."
       }
     },
     "controls": "조작"
@@ -172,32 +182,37 @@
   },
   "ai": {
     "title": "AI",
+    "description": "내 모델 키를 연결하고, 어시스턴트가 할 수 있는 일과 볼 수 있는 내용을 정해요.",
     "connection": "연결",
     "features": {
       "title": "기능"
     },
     "featureList": {
       "explainSelection": {
-        "label": "선택한 구절 설명"
+        "label": "선택한 구절 설명",
+        "description": "선택한 구절을 쉬운 말로 풀어 줘요."
       },
       "defineTerm": {
-        "label": "단어 뜻 풀이"
+        "label": "단어 뜻 풀이",
+        "description": "선택한 단어나 표현의 뜻을 책 대화에서 알려 줘요."
       },
       "translate": {
         "label": "번역",
         "description": "선택한 글을 앱에서 쓰는 언어로 번역해요."
       },
       "summarizeChapter": {
-        "label": "장 요약"
+        "label": "장 요약",
+        "description": "지금 읽는 장의 핵심을 간추려 줘요."
       },
       "askConversation": {
-        "label": "대화로 묻고 답하기"
+        "label": "대화로 묻고 답하기",
+        "description": "책과 메모를 바탕으로 궁금한 점을 이어서 물어볼 수 있어요."
       }
     },
     "chat": "대화",
     "followStreaming": {
       "title": "답변을 따라 스크롤",
-      "description": "끄면 답변이 시작된 위치에 머물러요."
+      "description": "답변이 이어지는 대로 화면을 내려요. 끄면 답변이 시작된 위치에 머물러요."
     },
     "memory": "기억",
     "buildMemory": {
@@ -205,10 +220,12 @@
       "description": "ReadAware가 독서와 메모를 통해 나에 대해 차츰 알아 가게 해요."
     },
     "privacy": {
-      "title": "개인정보 보호"
+      "title": "개인정보 보호",
+      "description": "AI 기능을 쓸 때 기기 밖으로 나가는 내용을 정해요."
     },
     "sendHighlightedText": {
-      "title": "선택한 글 보내기"
+      "title": "선택한 글 보내기",
+      "description": "선택한 구절을 요청에 함께 보내요."
     },
     "sendSurroundingContext": {
       "title": "앞뒤 내용 보내기",
@@ -225,7 +242,8 @@
       "creditsUnlimited_other": "이번 달 {{count, number}} 크레딧 사용(무제한)"
     },
     "customBaseUrl": {
-      "label": "사용자 지정 기본 URL"
+      "label": "사용자 지정 기본 URL",
+      "helper": "OpenAI 호환 API 엔드포인트의 기본 URL을 입력해 주세요."
     },
     "customApi": {
       "label": "API 형식",
@@ -242,15 +260,17 @@
     "apiKey": {
       "label": "API 키",
       "placeholder": "{{provider}} API 키 입력",
-      "helper": "API 키는 암호화되어 이 기기에만 저장돼요. ReadAware 서버로는 보내지 않아요.",
+      "helper": "API 키는 암호화되어 이 기기에만 저장돼요. ReadAware 서버로는 보내지 않아요. 사용 요금은 제공업체가 청구해요.",
       "readFailed": "저장된 키를 읽지 못했어요. {{reason}}"
     },
     "show": "표시",
     "hide": "숨기기",
     "model": "기본 모델",
     "modelDefault": "기본값",
+    "modelHelper": "따로 정하지 않으면 스마트 작업과 빠른 작업에 모두 쓰여요.",
     "advancedSettings": "고급 설정",
     "separateFastModel": "빠른 모델 따로 지정",
+    "getKey": "API 키 받기",
     "test": "연결 테스트",
     "testing": "테스트 중…",
     "clear": "지우기",
@@ -259,11 +279,12 @@
     "testUnknownError": "테스트 중에 알 수 없는 오류가 생겼어요.",
     "smartModel": "스마트 모델",
     "fastModel": "빠른 모델",
+    "smartModelHelper": "대화, 첫 설정, 여러 책을 잇는 작업에 쓰여요. 느리지만 더 뛰어난 모델이에요.",
     "fastModelHelper": "사전, 기억, 요약에 쓰여요. 더 저렴하고 빠른 모델이에요.",
     "modelPlaceholder": "예: gpt-5.5",
     "fastModelCustomPlaceholder": "비워 두면 스마트 모델과 같은 모델을 써요",
     "thinking": "사고 수준",
-    "thinkingHelper": "높을수록 답하기 전에 더 오래 생각해요. 사고 기능을 지원하지 않는 모델에는 적용되지 않아요.",
+    "thinkingHelper": "스마트 작업과 빠른 작업에 모두 적용돼요. 높을수록 답하기 전에 더 오래 생각해요. 사고 기능을 지원하지 않는 모델에는 적용되지 않아요.",
     "smartThinking": "스마트 모델 사고 수준",
     "fastThinking": "빠른 모델 사고 수준",
     "smartThinkingHelper": "대화에 적용되는 수준이에요. 높을수록 답하기 전에 더 오래 생각해요. 사고 기능을 지원하지 않는 모델에는 적용되지 않아요.",
@@ -302,8 +323,7 @@
         "helper": "차례로 시도할 제공업체 슬러그를 쉼표로 구분해 입력해 주세요(예: coreweave, deepinfra). 비워 두면 따로 정하지 않아요."
       },
       "allowFallbacks": "선호하는 업스트림을 쓸 수 없으면 다른 업스트림 사용"
-    },
-    "getKey": "API 키 받기"
+    }
   },
   "font": {
     "label": "글꼴",
@@ -444,6 +464,7 @@
   },
   "dataSync": {
     "title": "데이터 및 동기화",
+    "description": "서재는 이 기기에 있어요. 동기화를 켜면 다른 기기와 내용을 맞추고, 내 기기에서만 읽을 수 있도록 암호화해요.",
     "noticeDone": "완료",
     "noticeError": "오류",
     "exportError": "데이터를 내보내지 못했어요.",
@@ -493,7 +514,7 @@
     },
     "contextBundles": {
       "title": "다른 AI 앱용 파일",
-      "description": "ReadAware가 아는 내용을 다른 AI 앱이 읽을 수 있는 파일로 저장해요.",
+      "description": "ReadAware가 아는 내용을 다른 AI 앱이 읽을 수 있는 파일로 저장해요. 독자 프로필, 독서 목표, 읽은 곳까지의 책 한 권에 대한 기억, 대화 하나의 요약 중에서 고를 수 있어요. 각 버전은 서재에도 남아요.",
       "descWeb": "ReadAware 앱에서 사용할 수 있어요.",
       "recipe": "저장할 내용",
       "recipes": {
@@ -512,6 +533,7 @@
       "capture": "만들기",
       "capturing": "만드는 중…",
       "captureTitle": "버전 만들기",
+      "captureDescription": "지난 버전에서 달라진 것이 없으면 새 버전을 추가하지 않아요.",
       "captured": "{{version}} 버전을 만들었어요: {{items}}, {{omitted}}.",
       "items_other": "항목 {{count}}개",
       "omitted_other": "{{count}}개 제외",
@@ -708,6 +730,7 @@
     "openAccount": "계정 열기",
     "accountPage": {
       "title": "계정",
+      "description": "책과 하이라이트, 메모, 읽던 위치를 모든 기기에서 이어 가요.",
       "unsupported": "계정과 동기화는 데스크톱과 휴대폰용 ReadAware 앱에서 쓸 수 있어요.",
       "pitch": {
         "title": "어느 기기에서든 읽던 곳부터 이어 읽기",
@@ -810,7 +833,7 @@
     },
     "channel": {
       "title": "업데이트 채널",
-      "description": "‘베타’에서는 새 기능을 먼저 쓸 수 있지만, 문제가 생길 가능성도 더 커요.",
+      "description": "‘안정’에서는 완성된 버전만 받아요. ‘베타’에서는 정식 출시 전 버전도 받아 새 기능을 먼저 쓸 수 있지만, 아직 덜 다듬어진 부분이 있어요.",
       "stable": "안정",
       "beta": "베타"
     },
@@ -842,14 +865,17 @@
       "description": "문제가 생기면 보고서를 보내거나 파일로 저장해 주세요. 개인정보가 들어 있을 수 있으며, 보내거나 저장하기 전에 전체 내용을 직접 확인할 수 있어요.",
       "exportRow": {
         "title": "보고서 저장",
+        "description": "이메일에 첨부할 수 있는 파일로 저장해요.",
         "button": "저장…"
       },
       "reportRow": {
         "title": "문제 신고",
+        "description": "내용을 살펴본 뒤 개발자에게 보내요.",
         "button": "보고서 보내기…"
       },
       "logsRow": {
         "title": "로그 파일",
+        "description": "ReadAware가 한 일과 생긴 문제를 기록하는 곳이에요.",
         "button": "폴더 열기"
       },
       "dialogTitle": "보고서 보내기",
@@ -880,13 +906,14 @@
   },
   "menus": {
     "title": "맞춤 설정",
-    "description": "항목을 끌어 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
-    "descriptionTouch": "항목을 탭해서 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
+    "description": "상단 바, 선택 메뉴, 읽기 화면의 머리글과 바닥글을 원하는 대로 꾸며요. 항목을 끌어 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
+    "descriptionTouch": "상단 바, 선택 메뉴, 읽기 화면의 머리글과 바닥글을 원하는 대로 꾸며요. 항목을 탭해서 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
     "more": "더 보기",
     "shown": "표시됨",
     "overflow": "더 보기 메뉴",
     "reset": "기본값으로 초기화",
-    "primaryNavHint": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요.",
+    "primaryNavHint": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요. 페이지를 책장 상단 바로 끌면 내비게이션에서 빠져요.",
+    "primaryNavHintTouch": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요. 페이지를 탭하면 내비게이션에서 빼서 책장 상단 바로 옮길 수 있어요.",
     "addPage": {
       "label": "추가할 수 있는 페이지",
       "add": "내비게이션에 {{page}} 추가",
@@ -972,10 +999,11 @@
     "testSearchSuccess": "검색이 잘 돼요. 이 제공업체로는 웹페이지를 열 수 없어요.",
     "title": "웹 검색",
     "enabled": "웹 검색 허용",
-    "description": "검색 내용은 직접 등록한 키로, 선택한 제공업체에 전달돼요.",
+    "description": "질문에 필요할 때 에이전트가 웹을 검색하고 페이지를 읽게 해요. 검색 내용은 직접 등록한 키로, 선택한 제공업체에 전달돼요.",
     "provider": "검색 제공업체",
     "apiKey": "검색 API 키",
     "keyPlaceholder": "검색 제공업체 키 입력",
+    "keyHint": "모델 API 키와 따로 저장돼요.",
     "getKey": "API 키 받기",
     "test": "연결 테스트",
     "testing": "테스트 중…",

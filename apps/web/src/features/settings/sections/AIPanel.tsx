@@ -14,7 +14,7 @@ export function AIPanel() {
   const [prefs, setPrefs] = useAtom(aiPreferencesAtom);
 
   return (
-    <SettingsPage title={t("ai.title")}>
+    <SettingsPage title={t("ai.title")} description={t("ai.description")}>
       <SettingsGroup title={t("ai.connection")}>
         <AIConfigPanel advancedContent={<AIAdvancedPreferences prefs={prefs} onChange={setPrefs} />} />
       </SettingsGroup>
@@ -36,8 +36,7 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
             <SettingsRow
               key={key}
               title={label}
-              // The other names say it all; this one leaves open which language.
-              description={key === "translate" ? t("ai.featureList.translate.description") : undefined}
+              description={t(`ai.featureList.${key}.description`)}
               control={
                 <Toggle
                   aria-label={label}
@@ -83,9 +82,10 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
         />
       </SettingsGroup>
 
-      <SettingsGroup headingLevel={4} title={t("ai.privacy.title")}>
+      <SettingsGroup headingLevel={4} title={t("ai.privacy.title")} description={t("ai.privacy.description")}>
         <SettingsRow
           title={t("ai.sendHighlightedText.title")}
+          description={t("ai.sendHighlightedText.description")}
           control={
             <Toggle
               aria-label={t("ai.sendHighlightedText.title")}

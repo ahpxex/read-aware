@@ -19,6 +19,8 @@
   },
   "general": {
     "title": "通用",
+    "description": "全局行为——启动时打开的内容、语言以及桌面集成。",
+    "descriptionMobile": "全局行为——启动时打开的内容、更新和语言。",
     "startView": "起始视图",
     "startViewOptions": {
       "shelf": "书架",
@@ -36,10 +38,12 @@
         "descriptionRegistration": "将 ReadAware 注册为支持的书籍文件的打开方式，不更改默认应用。"
       },
       "autoUpdate": {
-        "title": "自动检查更新"
+        "title": "自动检查更新",
+        "description": "发现新版本时，安静地显示提示。"
       },
       "whatsNewDialog": {
-        "title": "更新后显示「新内容」提示"
+        "title": "更新后显示「新内容」提示",
+        "description": "应用更新后，弹一次小弹窗提示去哪里查看更新内容。"
       },
       "keepRunningInBackground": {
         "title": "关闭窗口后在后台运行",
@@ -52,11 +56,12 @@
     "language": "语言",
     "crashPrompt": {
       "title": "崩溃后询问是否发送报告",
-      "description": "未经你确认，什么都不会发送。"
+      "description": "如果 ReadAware 崩溃，下次启动时会提议发送诊断报告。未经你确认，什么都不会发送。"
     }
   },
   "appearance": {
     "title": "外观",
+    "description": "应用本身的外观——与阅读界面中的书页颜色无关。",
     "theme": {
       "title": "主题"
     },
@@ -67,9 +72,10 @@
     },
     "contentType": {
       "title": "内容排版",
-      "description": "聊天回复、笔记与插件视图的排版。",
+      "description": "聊天回复、笔记与插件视图的排版。伴读页面与界面控件保持应用自身的字体和字号。",
       "follow": {
-        "title": "跟随阅读设置"
+        "title": "跟随阅读设置",
+        "description": "沿用你为书籍选择的字体与行距，按对话的尺度缩小。"
       },
       "appDefaultFont": "应用默认",
       "fontSize": "字号",
@@ -84,11 +90,14 @@
       "detected": "已识别为墨水屏设备，默认开启。"
     },
     "reduceMotion": {
-      "title": "减弱动效"
+      "title": "减弱动效",
+      "description": "关闭应用中的过渡与动画效果。",
+      "einkDescription": "墨水屏模式开启时，动效始终关闭。"
     }
   },
   "reading": {
     "title": "阅读",
+    "description": "书籍在页面上的呈现方式。更改会实时应用到阅读器。",
     "previewLabel": "阅读预览",
     "previewText": "那一天我二十一岁，在我一生的黄金时代。我有好多奢望。",
     "previewTextSecondary": "我想爱，想吃，还想在一瞬间变成天上半明半暗的云……我觉得自己会永远生猛下去，什么也锤不了我。",
@@ -108,7 +117,8 @@
         "wide": "宽"
       },
       "volumeKeys": {
-        "title": "音量键翻页"
+        "title": "音量键翻页",
+        "description": "打开书时，音量键用来翻页而不是调节音量；输入文字时仍照常调节音量。"
       },
       "volumeKeyDirection": {
         "label": "音量键方向",
@@ -119,7 +129,7 @@
     "selection": {
       "snapToText": {
         "title": "智能选区",
-        "description": "选区自动贴合到差一点就选全的句子或单词。再次拖动选区手柄时，以你的调整为准。"
+        "description": "选区自动贴合到差一点就选全的句子或单词：漏选的第一个字、句末标点会补上，多带的下一句的字会去掉，选到页面边缘时会延伸到这句话结束。再次拖动选区手柄时，以你的调整为准。"
       }
     }
   },
@@ -172,32 +182,37 @@
   },
   "ai": {
     "title": "AI",
+    "description": "自带模型密钥，然后选择伴读可以做什么、能看到什么。",
     "connection": "连接",
     "features": {
       "title": "功能"
     },
     "featureList": {
       "explainSelection": {
-        "label": "解释选中内容"
+        "label": "解释选中内容",
+        "description": "用通俗的语言解读高亮的段落。"
       },
       "defineTerm": {
-        "label": "释义术语"
+        "label": "释义术语",
+        "description": "在本书聊天中解释选中的词或短语。"
       },
       "translate": {
         "label": "翻译",
         "description": "将选中内容翻译为你的界面语言。"
       },
       "summarizeChapter": {
-        "label": "总结章节"
+        "label": "总结章节",
+        "description": "将当前章节浓缩为要点。"
       },
       "askConversation": {
-        "label": "对话式问答"
+        "label": "对话式问答",
+        "description": "结合书籍内容和你的笔记提出追问。"
       }
     },
     "chat": "对话",
     "followStreaming": {
       "title": "跟随流式回答滚动",
-      "description": "关闭时视图停留在回答开头。"
+      "description": "回答生成时自动滚动到最新内容；关闭时视图停留在回答开头。"
     },
     "memory": "记忆",
     "buildMemory": {
@@ -205,10 +220,12 @@
       "description": "让 ReadAware 随时间从你的阅读和笔记中学习，形成持久的个人画像。"
     },
     "privacy": {
-      "title": "隐私"
+      "title": "隐私",
+      "description": "控制 AI 功能运行时哪些内容会离开你的设备。"
     },
     "sendHighlightedText": {
-      "title": "发送高亮文本"
+      "title": "发送高亮文本",
+      "description": "在请求中包含你选中的段落。"
     },
     "sendSurroundingContext": {
       "title": "发送周围上下文",
@@ -225,7 +242,8 @@
       "creditsUnlimited_other": "本月已用 {{count, number}} credits（不限量）"
     },
     "customBaseUrl": {
-      "label": "自定义 Base URL"
+      "label": "自定义 Base URL",
+      "helper": "输入你的 OpenAI 兼容 API 端点的 Base URL。"
     },
     "customApi": {
       "label": "API 格式",
@@ -242,15 +260,17 @@
     "apiKey": {
       "label": "API 密钥",
       "placeholder": "输入你的 {{provider}} API 密钥",
-      "helper": "你的 API 密钥经过加密，仅存储在这台设备上，不会发送到 ReadAware 的服务器。",
+      "helper": "你的 API 密钥经过加密，仅存储在这台设备上，不会发送到 ReadAware 的服务器。用量由服务商向你收费。",
       "readFailed": "无法读取你保存的密钥。{{reason}}"
     },
     "show": "显示",
     "hide": "隐藏",
     "model": "主模型",
     "modelDefault": "默认",
+    "modelHelper": "默认同时用于 Smart 和 Fast 任务。",
     "advancedSettings": "高级设置",
     "separateFastModel": "为 Fast 任务使用单独模型",
+    "getKey": "获取 API 密钥",
     "test": "测试连接",
     "testing": "测试中…",
     "clear": "清除",
@@ -259,11 +279,12 @@
     "testUnknownError": "测试过程中发生未知错误。",
     "smartModel": "Smart 模型",
     "fastModel": "Fast 模型",
+    "smartModelHelper": "聊天、引导访谈、跨书综合——更慢、更聪明的档位。",
     "fastModelHelper": "查词典、记忆提炼、摘要——更便宜、更快的档位。",
     "modelPlaceholder": "例如 gpt-5.5",
     "fastModelCustomPlaceholder": "留空则与 Smart 模型相同",
     "thinking": "思考力度",
-    "thinkingHelper": "档位越高，回答前思考越久；不支持思考的模型会忽略此设置。",
+    "thinkingHelper": "Smart 和 Fast 任务共用。档位越高，回答前思考越久；不支持思考的模型会忽略此设置。",
     "smartThinking": "Smart 模型思考力度",
     "fastThinking": "Fast 模型思考力度",
     "smartThinkingHelper": "聊天轮次的推理力度——档位越高，回答前思考越久。不支持思考的模型会忽略此设置。",
@@ -302,8 +323,7 @@
         "helper": "按顺序尝试的上游 slug，逗号分隔（如 coreweave, deepinfra）。留空表示不指定。"
       },
       "allowFallbacks": "优先上游不可用时回退到其他上游"
-    },
-    "getKey": "获取 API 密钥"
+    }
   },
   "font": {
     "label": "字体",
@@ -444,6 +464,7 @@
   },
   "dataSync": {
     "title": "数据与同步",
+    "description": "你的书库保存在本设备上。同步会让其他设备保持一致，并且全程加密，只有你的设备能读取。",
     "noticeDone": "完成",
     "noticeError": "错误",
     "exportError": "无法导出你的数据。",
@@ -493,7 +514,7 @@
     },
     "contextBundles": {
       "title": "给其他 AI 应用的资料",
-      "description": "把 ReadAware 了解到的内容存成其他 AI 应用能读的文件。",
+      "description": "把 ReadAware 了解到的内容存成其他 AI 应用能读的文件：你的读者画像、你想从阅读中得到什么、它对某本书（截至你读到之处）的记忆，或某个对话的摘要。每个版本也会留在书库里。",
       "descWeb": "此功能在 ReadAware 应用中可用。",
       "recipe": "保存什么",
       "recipes": {
@@ -512,6 +533,7 @@
       "capture": "生成",
       "capturing": "正在生成…",
       "captureTitle": "生成一个版本",
+      "captureDescription": "如果和上一个版本相比没有变化，就不会新增版本。",
       "captured": "已生成版本 {{version}}：{{items}}，{{omitted}}。",
       "items_other": "{{count}} 个条目",
       "omitted_other": "{{count}} 个被省略",
@@ -708,6 +730,7 @@
     "openAccount": "打开「账号」",
     "accountPage": {
       "title": "账号",
+      "description": "你的书、划线、笔记和阅读位置，在你读书的每台设备上。",
       "unsupported": "账号与同步需在 ReadAware 桌面版或手机版应用中使用。",
       "pitch": {
         "title": "换台设备，接着往下读",
@@ -810,7 +833,7 @@
     },
     "channel": {
       "title": "更新通道",
-      "description": "测试版能更早用上新功能，也更可能出问题。",
+      "description": "稳定版只接收正式发布；测试版还会接收预发布版本——更早用上新功能，也更可能遇到毛边。",
       "stable": "稳定版",
       "beta": "测试版"
     },
@@ -842,14 +865,17 @@
       "description": "遇到问题时，可以把报告发给我们或存成文件。报告可能包含个人数据，发送或保存前你会看到全部内容。",
       "exportRow": {
         "title": "保存报告",
+        "description": "存成文件，方便附在邮件里。",
         "button": "保存…"
       },
       "reportRow": {
         "title": "报告问题",
+        "description": "先看一遍内容，再发送给开发者。",
         "button": "发送报告…"
       },
       "logsRow": {
         "title": "日志文件",
+        "description": "ReadAware 记录自己做了什么、哪里出了错的文件。",
         "button": "在文件夹中显示"
       },
       "dialogTitle": "发送报告",
@@ -880,13 +906,14 @@
   },
   "menus": {
     "title": "自定义",
-    "description": "拖动条目来移动、排序或隐藏。",
-    "descriptionTouch": "轻点条目来移动、排序或隐藏。",
+    "description": "自定义顶栏、选区菜单与页眉页脚：拖动条目到指定位置、调整顺序或将其隐藏。",
+    "descriptionTouch": "自定义顶栏、选区菜单与页眉页脚：轻点条目即可移动位置、调整顺序或将其隐藏。",
     "more": "更多",
     "shown": "显示",
     "overflow": "更多菜单",
     "reset": "恢复默认",
-    "primaryNavHint": "每个页面只出现在一处：这里或书架顶栏。",
+    "primaryNavHint": "每个页面只出现在一处：这里或书架顶栏。把页面拖到书架顶栏，它就会从主导航移出。",
+    "primaryNavHintTouch": "每个页面只出现在一处：这里或书架顶栏。轻点页面，可以把它移到书架顶栏，它就会从主导航移出。",
     "addPage": {
       "label": "可以添加的页面",
       "add": "把{{page}}加到主导航",
@@ -972,10 +999,11 @@
     "testSearchSuccess": "搜索可以用了。这家服务商不能打开网页。",
     "title": "联网搜索",
     "enabled": "允许联网搜索",
-    "description": "搜索内容会用你自己的 Key 发送给所选服务商。",
+    "description": "允许伴读在需要时上网搜索、阅读网页。搜索内容会用你自己的 Key 发送给所选服务商。",
     "provider": "搜索服务商",
     "apiKey": "搜索 API Key",
     "keyPlaceholder": "输入搜索服务商的 API Key",
+    "keyHint": "与模型 API Key 分开保存。",
     "getKey": "获取 API Key",
     "test": "测试连接",
     "testing": "正在测试…",

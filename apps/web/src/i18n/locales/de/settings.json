@@ -19,6 +19,8 @@
   },
   "general": {
     "title": "Allgemein",
+    "description": "App-weites Verhalten — was beim Start geöffnet wird, Sprache und Desktop-Integration.",
+    "descriptionMobile": "App-weites Verhalten — was beim Start geöffnet wird, Updates und Sprache.",
     "startView": "Startansicht",
     "startViewOptions": {
       "shelf": "Bibliotheksregal",
@@ -36,10 +38,12 @@
         "descriptionRegistration": "ReadAware als Option zum Öffnen unterstützter Buchdateien registrieren. Ihre Standard-Apps bleiben unverändert."
       },
       "autoUpdate": {
-        "title": "Automatisch nach Updates suchen"
+        "title": "Automatisch nach Updates suchen",
+        "description": "Bei einer neuen Version einen dezenten Hinweis anzeigen."
       },
       "whatsNewDialog": {
-        "title": "Hinweis nach Updates anzeigen"
+        "title": "Hinweis nach Updates anzeigen",
+        "description": "Nach einem Update einmalig einen kleinen Dialog mit den Neuerungen anzeigen."
       },
       "keepRunningInBackground": {
         "title": "Im Hintergrund weiterlaufen",
@@ -52,11 +56,12 @@
     "language": "Sprache",
     "crashPrompt": {
       "title": "Nach einem Absturz fragen, ob ein Bericht gesendet werden soll",
-      "description": "Ohne deine Bestätigung wird nichts gesendet."
+      "description": "Stürzt ReadAware ab, wird beim nächsten Start angeboten, einen Diagnosebericht zu senden. Ohne deine Bestätigung wird nichts gesendet."
     }
   },
   "appearance": {
     "title": "Darstellung",
+    "description": "Wie die App selbst aussieht — unabhängig von der Seitenfarbe des Buches im Lesemodus.",
     "theme": {
       "title": "Design"
     },
@@ -67,9 +72,10 @@
     },
     "contentType": {
       "title": "Inhaltstypografie",
-      "description": "Wie Chatantworten, Notizen und Plugin-Ansichten gesetzt sind.",
+      "description": "Wie Chatantworten, Notizen und Plugin-Ansichten gesetzt sind. Die Agent-Seite und die Bedienelemente behalten die Schrift und Größe der App.",
       "follow": {
-        "title": "Leseeinstellungen folgen"
+        "title": "Leseeinstellungen folgen",
+        "description": "Schrift und Zeilenabstand aus den Leseeinstellungen übernehmen, auf Gesprächsmaß verkleinert."
       },
       "appDefaultFont": "App-Standard",
       "fontSize": "Größe",
@@ -84,11 +90,14 @@
       "detected": "Standardmäßig an, weil dieses Gerät ein E-Ink-Display hat."
     },
     "reduceMotion": {
-      "title": "Bewegung reduzieren"
+      "title": "Bewegung reduzieren",
+      "description": "Übergänge und Animationseffekte in der gesamten App deaktivieren.",
+      "einkDescription": "Solange der E-Ink-Modus an ist, bleibt Bewegung reduziert."
     }
   },
   "reading": {
     "title": "Lesen",
+    "description": "Wie Bücher auf der Seite dargestellt werden. Änderungen wirken sich live auf den Reader aus.",
     "previewLabel": "Lesevorschau",
     "previewText": "Als Gregor Samsa eines Morgens aus unruhigen Träumen erwachte, fand er sich in seinem Bett zu einem ungeheueren Ungeziefer verwandelt.",
     "previewTextSecondary": "»Was ist mit mir geschehen?« dachte er. Es war kein Traum…",
@@ -107,7 +116,8 @@
         "wide": "Breit"
       },
       "volumeKeys": {
-        "title": "Mit den Lautstärketasten umblättern"
+        "title": "Mit den Lautstärketasten umblättern",
+        "description": "Solange ein Buch geöffnet ist, blättern die Lautstärketasten um, statt die Lautstärke zu ändern. Beim Tippen ändern sie wie gewohnt die Lautstärke."
       },
       "volumeKeyDirection": {
         "label": "Richtung der Lautstärketasten",
@@ -118,7 +128,7 @@
     "selection": {
       "snapToText": {
         "title": "Intelligente Auswahl",
-        "description": "Passt eine Auswahl an den Satz oder das Wort an, das sie fast erfasst. Ziehst du die Griffe erneut, bleibt deine Anpassung erhalten."
+        "description": "Passt eine Auswahl an den Satz oder das Wort an, das sie fast erfasst: Ein ausgelassenes erstes Zeichen oder Satzzeichen am Ende wird ergänzt, ein überzähliges Zeichen aus dem nächsten Satz entfernt, und eine Auswahl bis zum Seitenrand wird bis zum Satzende fortgesetzt. Wenn Sie die Griffe erneut ziehen, bleibt Ihre Anpassung erhalten."
       }
     },
     "controls": "Bedienung"
@@ -172,32 +182,37 @@
   },
   "ai": {
     "title": "KI",
+    "description": "Bring deinen eigenen Modellschlüssel mit und wähle dann, was der Assistent tun darf und was er sehen kann.",
     "connection": "Verbindung",
     "features": {
       "title": "Funktionen"
     },
     "featureList": {
       "explainSelection": {
-        "label": "Auswahl erklären"
+        "label": "Auswahl erklären",
+        "description": "Eine markierte Passage in einfacher Sprache aufschlüsseln."
       },
       "defineTerm": {
-        "label": "Begriff definieren"
+        "label": "Begriff definieren",
+        "description": "Ein ausgewähltes Wort oder eine Phrase im Buchchat erklären."
       },
       "translate": {
         "label": "Übersetzen",
         "description": "Eine Auswahl in die Sprache deiner Benutzeroberfläche übersetzen."
       },
       "summarizeChapter": {
-        "label": "Kapitel zusammenfassen"
+        "label": "Kapitel zusammenfassen",
+        "description": "Das aktuelle Kapitel auf die wichtigsten Punkte verdichten."
       },
       "askConversation": {
-        "label": "Dialogbasierte Fragen & Antworten"
+        "label": "Dialogbasierte Fragen & Antworten",
+        "description": "Stelle Rückfragen, die im Buch und deinen Notizen verankert sind."
       }
     },
     "chat": "Chat",
     "followStreaming": {
       "title": "Streaming-Antworten folgen",
-      "description": "Deaktiviert bleibt die Ansicht am Anfang der Antwort."
+      "description": "Scrollt automatisch mit, während die Antwort eintrifft. Deaktiviert bleibt die Ansicht am Anfang der Antwort."
     },
     "memory": "Gedächtnis",
     "buildMemory": {
@@ -205,10 +220,12 @@
       "description": "Lass ReadAware mit der Zeit ein beständiges Profil aus deinem Lesen und deinen Notizen lernen."
     },
     "privacy": {
-      "title": "Datenschutz"
+      "title": "Datenschutz",
+      "description": "Steuere, was dein Gerät verlässt, wenn eine KI-Funktion ausgeführt wird."
     },
     "sendHighlightedText": {
-      "title": "Markierten Text senden"
+      "title": "Markierten Text senden",
+      "description": "Die von dir ausgewählte Passage in die Anfrage einbeziehen."
     },
     "sendSurroundingContext": {
       "title": "Umgebenden Kontext senden",
@@ -227,7 +244,8 @@
       "creditsUnlimited_other": "{{count, number}} Credits diesen Monat verbraucht (unbegrenzt)"
     },
     "customBaseUrl": {
-      "label": "Benutzerdefinierte Basis-URL"
+      "label": "Benutzerdefinierte Basis-URL",
+      "helper": "Gib die Basis-URL für deinen OpenAI-kompatiblen API-Endpunkt ein."
     },
     "customApi": {
       "label": "API-Format",
@@ -244,15 +262,17 @@
     "apiKey": {
       "label": "API-Schlüssel",
       "placeholder": "Gib deinen {{provider}}-API-Schlüssel ein",
-      "helper": "Dein API-Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert. Er wird nie an ReadAware-Server gesendet.",
+      "helper": "Dein API-Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert. Er wird nie an ReadAware-Server gesendet. Die Nutzung berechnet dir dein Anbieter.",
       "readFailed": "Dein gespeicherter Schlüssel konnte nicht gelesen werden. {{reason}}"
     },
     "show": "Anzeigen",
     "hide": "Verbergen",
     "model": "Primärmodell",
     "modelDefault": "Standard",
+    "modelHelper": "Wird standardmäßig für Smart- und Fast-Aufgaben verwendet.",
     "advancedSettings": "Erweiterte Einstellungen",
     "separateFastModel": "Separates Fast-Modell verwenden",
+    "getKey": "API-Schlüssel erhalten",
     "test": "Verbindung testen",
     "testing": "Wird getestet…",
     "clear": "Löschen",
@@ -261,11 +281,12 @@
     "testUnknownError": "Unbekannter Fehler während des Tests.",
     "smartModel": "Smart-Modell",
     "fastModel": "Fast-Modell",
+    "smartModelHelper": "Chat, Onboarding und buchübergreifende Synthese – die langsamere, leistungsfähigere Stufe.",
     "fastModelHelper": "Wörterbuch, Gedächtnis und Zusammenfassungen – die günstigere, schnellere Stufe.",
     "modelPlaceholder": "z. B. gpt-5.5",
     "fastModelCustomPlaceholder": "Leer lassen, um das Smart-Modell zu verwenden",
     "thinking": "Denkaufwand",
-    "thinkingHelper": "Höhere Stufen denken länger nach; Modelle ohne Denkfunktion ignorieren dies.",
+    "thinkingHelper": "Gilt für Smart- und Fast-Aufgaben. Höhere Stufen denken länger nach; Modelle ohne Denkfunktion ignorieren dies.",
     "smartThinking": "Denkaufwand des Smart-Modells",
     "fastThinking": "Denkaufwand des Fast-Modells",
     "smartThinkingHelper": "Denkaufwand für Chat-Antworten – höhere Stufen denken länger nach. Modelle ohne Denkfunktion ignorieren dies.",
@@ -304,8 +325,7 @@
         "helper": "Kommagetrennte Provider-Slugs, der Reihe nach probiert (z. B. coreweave, deepinfra). Leer = keine Präferenz."
       },
       "allowFallbacks": "Auf andere Upstreams ausweichen, wenn bevorzugte nicht verfügbar sind"
-    },
-    "getKey": "API-Schlüssel erhalten"
+    }
   },
   "font": {
     "label": "Schriftart",
@@ -446,6 +466,7 @@
   },
   "dataSync": {
     "title": "Daten & Sync",
+    "description": "Deine Bibliothek liegt auf diesem Gerät. Die Synchronisierung hält sie auf deinen anderen Geräten auf dem gleichen Stand – verschlüsselt, sodass nur sie sie lesen können.",
     "noticeDone": "Fertig",
     "noticeError": "Fehler",
     "exportError": "Deine Daten konnten nicht exportiert werden.",
@@ -500,7 +521,7 @@
     },
     "contextBundles": {
       "title": "Dateien für andere KI-Apps",
-      "description": "Speichere, was ReadAware weiß, als Datei für andere KI-Apps.",
+      "description": "Speichere, was ReadAware weiß, als Datei für andere KI-Apps: dein Leseprofil, deine Leseziele, die Erinnerungen an ein Buch bis zu deiner Lesestelle oder die Zusammenfassung einer Unterhaltung. Jede Version bleibt auch in deiner Bibliothek.",
       "descWeb": "Das gibt es in der ReadAware-App.",
       "recipe": "Was gespeichert wird",
       "recipes": {
@@ -519,6 +540,7 @@
       "capture": "Erstellen",
       "capturing": "Wird erstellt…",
       "captureTitle": "Version erstellen",
+      "captureDescription": "Hat sich seit der letzten Version nichts geändert, kommt keine neue hinzu.",
       "captured": "Version {{version}} erstellt: {{items}}, {{omitted}}.",
       "items_one": "{{count}} Eintrag",
       "items_other": "{{count}} Einträge",
@@ -731,6 +753,7 @@
     "openAccount": "Konto öffnen",
     "accountPage": {
       "title": "Konto",
+      "description": "Deine Bücher, Markierungen, Notizen und deine Leseposition – auf jedem Gerät, auf dem du liest.",
       "unsupported": "Konto und Synchronisierung gibt es in der ReadAware-App für Desktop und Smartphone.",
       "pitch": {
         "title": "Weiterlesen, wo du aufgehört hast – auf jedem Gerät",
@@ -839,7 +862,7 @@
     },
     "channel": {
       "title": "Update-Kanal",
-      "description": "Beta erhält neue Funktionen früher, ist aber weniger ausgereift.",
+      "description": "Stabil erhält nur fertige Releases. Beta erhält auch Vorabversionen — frühere Funktionen, rauere Kanten.",
       "stable": "Stabil",
       "beta": "Beta"
     },
@@ -871,14 +894,17 @@
       "description": "Wenn etwas schiefgeht, sende uns einen Bericht oder speichere ihn als Datei. Er kann persönliche Daten enthalten; du siehst alles, bevor etwas gesendet oder gespeichert wird.",
       "exportRow": {
         "title": "Bericht speichern",
+        "description": "Als Datei speichern, die du an eine E-Mail anhängen kannst.",
         "button": "Speichern…"
       },
       "reportRow": {
         "title": "Problem melden",
+        "description": "Sieh ihn dir an und sende ihn dann an die Entwickler.",
         "button": "Bericht senden…"
       },
       "logsRow": {
         "title": "Protokolldateien",
+        "description": "Hier hält ReadAware fest, was es getan hat und was schiefging.",
         "button": "Im Ordner zeigen"
       },
       "dialogTitle": "Bericht senden",
@@ -909,13 +935,14 @@
   },
   "menus": {
     "title": "Anpassen",
-    "description": "Ziehe Einträge, um sie zu verschieben, neu zu ordnen oder auszublenden.",
-    "descriptionTouch": "Tippe auf einen Eintrag, um ihn zu verschieben, neu zu ordnen oder auszublenden.",
+    "description": "Kopfleisten, Auswahlmenü und Kopf-/Fußzeile anpassen: Einträge an Position ziehen, ordnen oder ausblenden.",
+    "descriptionTouch": "Kopfleisten, Auswahlmenü und Kopf-/Fußzeile anpassen: Tippe auf einen Eintrag, um ihn zu verschieben, neu zu ordnen oder auszublenden.",
     "more": "Mehr",
     "shown": "Sichtbar",
     "overflow": "Überlaufmenü",
     "reset": "Zurücksetzen",
-    "primaryNavHint": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste.",
+    "primaryNavHint": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste. Zieh eine Seite in die Regal-Kopfleiste, um sie aus der Hauptnavigation zu nehmen.",
+    "primaryNavHintTouch": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste. Tippe auf eine Seite, um sie aus der Hauptnavigation in die Regal-Kopfleiste zu verschieben.",
     "addPage": {
       "label": "Seiten, die du hinzufügen kannst",
       "add": "{{page}} zur Hauptnavigation hinzufügen",
@@ -1001,10 +1028,11 @@
     "testSearchSuccess": "Die Suche funktioniert. Dieser Anbieter kann keine Webseiten öffnen.",
     "title": "Websuche",
     "enabled": "Websuche erlauben",
-    "description": "Suchanfragen gehen mit deinem eigenen Schlüssel an den gewählten Anbieter.",
+    "description": "Der Agent darf im Web suchen und Seiten lesen, wenn eine Frage es erfordert. Suchanfragen gehen mit deinem eigenen Schlüssel an den gewählten Anbieter.",
     "provider": "Suchanbieter",
     "apiKey": "API-Schlüssel für die Suche",
     "keyPlaceholder": "Schlüssel des Suchanbieters eingeben",
+    "keyHint": "Wird getrennt vom Modellschlüssel gespeichert.",
     "getKey": "API-Schlüssel erhalten",
     "test": "Search und Fetch testen",
     "testing": "Test läuft…",

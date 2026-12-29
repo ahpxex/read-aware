@@ -5,7 +5,18 @@
 
 import { useState, type ReactNode } from "react";
 import type { CustomOpenAIApi } from "@read-aware/agent";
-import { Accordion, Button, Caption, IconButton, InlineError, Select, Stack, TextField, Toggle } from "@read-aware/ui";
+import {
+  Accordion,
+  Button,
+  Caption,
+  IconButton,
+  InlineError,
+  Select,
+  SettingsRow,
+  Stack,
+  TextField,
+  Toggle,
+} from "@read-aware/ui";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, formatNumber, useTranslation } from "@/i18n";
@@ -174,6 +185,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
               onChange={(event) => change({ customBaseUrl: event.target.value })}
               onBlur={flushConfig}
               placeholder="https://api.example.com/v1"
+              helperText={t("aiConfig.customBaseUrl.helper")}
             />
             <Select
               label={t("aiConfig.customApi.label")}
@@ -264,6 +276,7 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
           onChange={handleModelChange}
           onBlur={flushConfig}
           placeholder={t("aiConfig.model")}
+          helperText={t(useSeparateFastModel ? "aiConfig.smartModelHelper" : "aiConfig.modelHelper")}
         />
       </Stack>
 
@@ -316,10 +329,17 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                   </>
                 )}
 
-                <Toggle
-                  label={t("aiConfig.separateFastModel")}
-                  checked={useSeparateFastModel}
-                  onChange={handleSeparateFastModelChange}
+                {/* What Fast is for is said before the choice, not once it is made. */}
+                <SettingsRow
+                  title={t("aiConfig.separateFastModel")}
+                  description={t("aiConfig.fastModelHelper")}
+                  control={
+                    <Toggle
+                      aria-label={t("aiConfig.separateFastModel")}
+                      checked={useSeparateFastModel}
+                      onChange={handleSeparateFastModelChange}
+                    />
+                  }
                 />
 
                 {useSeparateFastModel && (
@@ -331,7 +351,6 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                     onChange={(value) => change({ fastModel: value })}
                     onBlur={flushConfig}
                     placeholder={t("aiConfig.model")}
-                    helperText={t("aiConfig.fastModelHelper")}
                   />
                 )}
 

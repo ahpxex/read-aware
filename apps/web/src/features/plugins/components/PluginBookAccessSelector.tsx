@@ -98,6 +98,9 @@ export function PluginBookAccessSelector({
           <InlineError compact>{t("settings.bookAccess.noBooks")}</InlineError>
         ))}
 
+      <Caption className="leading-5 text-fg-muted">
+        {t(`settings.bookAccess.${value.mode}Description` as never)}
+      </Caption>
       {value.mode !== "all" && (
         <Caption className="leading-5 text-fg-muted">{t("settings.bookAccess.restrictedNotice")}</Caption>
       )}

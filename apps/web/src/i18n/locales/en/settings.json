@@ -19,6 +19,8 @@
   },
   "general": {
     "title": "General",
+    "description": "App-wide behavior — what opens on launch, language, and desktop integration.",
+    "descriptionMobile": "App-wide behavior — what opens on launch, updates, and language.",
     "startView": "Start view",
     "startViewOptions": {
       "shelf": "Library shelf",
@@ -36,10 +38,12 @@
         "descriptionRegistration": "Register ReadAware as an option for opening supported book files. Your default apps stay unchanged."
       },
       "autoUpdate": {
-        "title": "Automatically check for updates"
+        "title": "Automatically check for updates",
+        "description": "Show a quiet notice when a new version is available."
       },
       "whatsNewDialog": {
-        "title": "Show the “what’s new” notice after updates"
+        "title": "Show the “what’s new” notice after updates",
+        "description": "After an update, show a small dialog once summarizing where to find what changed."
       },
       "keepRunningInBackground": {
         "title": "Keep running in the background",
@@ -52,11 +56,12 @@
     "language": "Language",
     "crashPrompt": {
       "title": "Ask to send a report after a crash",
-      "description": "Nothing is ever sent without your confirmation."
+      "description": "If ReadAware crashes, offer to send a diagnostics report on the next launch. Nothing is ever sent without your confirmation."
     }
   },
   "appearance": {
     "title": "Appearance",
+    "description": "How the app itself looks — independent of the book page color in Reading.",
     "theme": {
       "title": "Theme"
     },
@@ -67,9 +72,10 @@
     },
     "contentType": {
       "title": "Content typography",
-      "description": "How chat replies, notes, and plugin views are set.",
+      "description": "How chat replies, notes, and plugin views are set. The Agent page and app controls keep the app’s own type.",
       "follow": {
-        "title": "Follow the reading settings"
+        "title": "Follow the reading settings",
+        "description": "Use the font and line spacing you picked for books, scaled down for conversation."
       },
       "appDefaultFont": "App default",
       "fontSize": "Size",
@@ -84,11 +90,14 @@
       "detected": "On by default because this device has an e-ink display."
     },
     "reduceMotion": {
-      "title": "Reduce motion"
+      "title": "Reduce motion",
+      "description": "Turn off transitions and animation flourishes across the app.",
+      "einkDescription": "Motion stays off while e-ink mode is on."
     }
   },
   "reading": {
     "title": "Reading",
+    "description": "How books render on the page. Changes apply live to the reader.",
     "previewLabel": "Reading preview",
     "previewText": "History, Stephen said, is a nightmare from which I am trying to awake.",
     "previewTextSecondary": "Think you’re escaping and run into yourself. Longest way round is the shortest way home.",
@@ -108,7 +117,8 @@
         "wide": "Wide"
       },
       "volumeKeys": {
-        "title": "Turn pages with volume keys"
+        "title": "Turn pages with volume keys",
+        "description": "While a book is open, the volume keys turn pages instead of changing the volume. They change the volume as usual while you type."
       },
       "volumeKeyDirection": {
         "label": "Volume Key Direction",
@@ -119,7 +129,7 @@
     "selection": {
       "snapToText": {
         "title": "Smart selection",
-        "description": "Snaps a selection to the sentence or word it nearly covers. Dragging the handles again keeps your adjustment."
+        "description": "Snaps a selection to the sentence or word it nearly covers: a missed first character or closing punctuation is added, a stray character from the next sentence is dropped, and a selection that runs off the page continues to the end of its sentence. Dragging the handles again keeps your adjustment."
       }
     }
   },
@@ -172,32 +182,37 @@
   },
   "ai": {
     "title": "AI",
+    "description": "Bring your own model key, then choose what the assistant can do and what it may see.",
     "connection": "Connection",
     "features": {
       "title": "Features"
     },
     "featureList": {
       "explainSelection": {
-        "label": "Explain selection"
+        "label": "Explain selection",
+        "description": "Unpack a highlighted passage in plain language."
       },
       "defineTerm": {
-        "label": "Define term"
+        "label": "Define term",
+        "description": "Define a selected word or phrase in the book chat."
       },
       "translate": {
         "label": "Translate",
         "description": "Translate a selection into your interface language."
       },
       "summarizeChapter": {
-        "label": "Summarize chapter"
+        "label": "Summarize chapter",
+        "description": "Condense the current chapter into key points."
       },
       "askConversation": {
-        "label": "Conversational Q&A"
+        "label": "Conversational Q&A",
+        "description": "Ask follow-up questions grounded in the book and your notes."
       }
     },
     "chat": "Chat",
     "followStreaming": {
       "title": "Follow streaming replies",
-      "description": "Off keeps the view anchored where the reply begins."
+      "description": "Scroll along as the reply streams in. Off keeps the view anchored where the reply begins."
     },
     "memory": "Memory",
     "buildMemory": {
@@ -205,10 +220,12 @@
       "description": "Let ReadAware learn a durable profile from your reading and notes over time."
     },
     "privacy": {
-      "title": "Privacy"
+      "title": "Privacy",
+      "description": "Control what leaves your device when an AI feature runs."
     },
     "sendHighlightedText": {
-      "title": "Send highlighted text"
+      "title": "Send highlighted text",
+      "description": "Include the passage you selected in the request."
     },
     "sendSurroundingContext": {
       "title": "Send surrounding context",
@@ -227,7 +244,8 @@
       "creditsUnlimited_other": "{{count, number}} credits used this month (unmetered)"
     },
     "customBaseUrl": {
-      "label": "Custom Base URL"
+      "label": "Custom Base URL",
+      "helper": "Enter the base URL for your OpenAI-compatible API endpoint."
     },
     "customApi": {
       "label": "API format",
@@ -244,15 +262,17 @@
     "apiKey": {
       "label": "API Key",
       "placeholder": "Enter your {{provider}} API key",
-      "helper": "Your API key is encrypted and stored only on this device. It is never sent to ReadAware’s servers.",
+      "helper": "Your API key is encrypted and stored only on this device. It is never sent to ReadAware’s servers. Your provider bills you for what you use.",
       "readFailed": "Your saved key couldn’t be read. {{reason}}"
     },
     "show": "Show",
     "hide": "Hide",
     "model": "Primary model",
     "modelDefault": "Default",
+    "modelHelper": "Used for both Smart and Fast tasks by default.",
     "advancedSettings": "Advanced settings",
     "separateFastModel": "Use a separate Fast model",
+    "getKey": "Get an API key",
     "test": "Test Connection",
     "testing": "Testing…",
     "clear": "Clear",
@@ -261,11 +281,12 @@
     "testUnknownError": "Unknown error during test.",
     "smartModel": "Smart model",
     "fastModel": "Fast model",
+    "smartModelHelper": "Chat, onboarding, and cross-book synthesis — the slower, more capable tier.",
     "fastModelHelper": "Dictionary, memory, and summaries — the cheaper, faster tier.",
     "modelPlaceholder": "e.g. gpt-5.5",
     "fastModelCustomPlaceholder": "Leave empty to match the smart model",
     "thinking": "Thinking effort",
-    "thinkingHelper": "Higher levels think longer before answering; models without thinking support ignore this.",
+    "thinkingHelper": "Used by both Smart and Fast tasks. Higher levels think longer before answering; models without thinking support ignore this.",
     "smartThinking": "Smart model thinking",
     "fastThinking": "Fast model thinking",
     "smartThinkingHelper": "Reasoning effort for chat turns — higher levels think longer before answering. Models without thinking support ignore this.",
@@ -304,8 +325,7 @@
         "helper": "Comma-separated provider slugs tried in order (e.g. coreweave, deepinfra). Leave empty for no preference."
       },
       "allowFallbacks": "Fall back to other upstreams when preferred ones are unavailable"
-    },
-    "getKey": "Get an API key"
+    }
   },
   "font": {
     "label": "Font",
@@ -446,6 +466,7 @@
   },
   "dataSync": {
     "title": "Data & Sync",
+    "description": "Your library lives on this device. Sync keeps it in step on your other devices, encrypted so only they can read it.",
     "noticeDone": "Done",
     "noticeError": "Error",
     "exportError": "Could not export your data.",
@@ -500,7 +521,7 @@
     },
     "contextBundles": {
       "title": "Files for other AI apps",
-      "description": "Save what ReadAware knows as a file another AI app can read.",
+      "description": "Save what ReadAware knows as a file another AI app can read: your reader profile, what you want from your reading, what it remembers of one book up to where you’ve read, or one conversation’s summary. Each version is also kept in your library.",
       "descWeb": "This is available in the ReadAware app.",
       "recipe": "What to save",
       "recipes": {
@@ -519,6 +540,7 @@
       "capture": "Create",
       "capturing": "Creating…",
       "captureTitle": "Create a version",
+      "captureDescription": "If nothing has changed since the last version, no new one is added.",
       "captured": "Version {{version}} created: {{items}}, {{omitted}}.",
       "items_one": "{{count}} item",
       "items_other": "{{count}} items",
@@ -731,6 +753,7 @@
     "openAccount": "Open Account",
     "accountPage": {
       "title": "Account",
+      "description": "Your books, highlights, notes and reading place, on every device you read on.",
       "unsupported": "Accounts and sync come with the ReadAware app for desktop and phone.",
       "pitch": {
         "title": "Pick up where you left off, on any device",
@@ -839,7 +862,7 @@
     },
     "channel": {
       "title": "Update channel",
-      "description": "Beta gets new features sooner, with rougher edges.",
+      "description": "Stable gets finished releases. Beta also gets pre-releases — earlier features, rougher edges.",
       "stable": "Stable",
       "beta": "Beta"
     },
@@ -871,14 +894,17 @@
       "description": "If something goes wrong, send us a report or save it to a file. It can include personal data, and you see all of it before anything is sent or saved.",
       "exportRow": {
         "title": "Save a report",
+        "description": "Save it as a file you can attach to an email.",
         "button": "Save…"
       },
       "reportRow": {
         "title": "Report a problem",
+        "description": "Look it over, then send it to the developers.",
         "button": "Send report…"
       },
       "logsRow": {
         "title": "Log files",
+        "description": "Where ReadAware writes down what it did and what went wrong.",
         "button": "Reveal"
       },
       "dialogTitle": "Send a report",
@@ -909,13 +935,14 @@
   },
   "menus": {
     "title": "Customize",
-    "description": "Drag items to move, reorder, or hide them.",
-    "descriptionTouch": "Tap an item to move, reorder, or hide it.",
+    "description": "Arrange the header bars, the selection menu, and the reader header & footer: drag items into position, reorder them, or tuck them away.",
+    "descriptionTouch": "Arrange the header bars, the selection menu, and the reader header & footer: tap an item to move it, reorder it, or tuck it away.",
     "more": "More",
     "shown": "Shown",
     "overflow": "Overflow menu",
     "reset": "Reset to defaults",
-    "primaryNavHint": "Each page appears in one place: here or in the shelf header.",
+    "primaryNavHint": "Each page appears in one place: here or in the shelf header. Drag a page into the shelf header to take it out of the navigation.",
+    "primaryNavHintTouch": "Each page appears in one place: here or in the shelf header. Tap a page to move it to the shelf header and out of the navigation.",
     "addPage": {
       "label": "Pages you can add",
       "add": "Add {{page}} to the navigation",
@@ -1001,10 +1028,11 @@
     "testSearchSuccess": "Search works. This provider can’t open web pages.",
     "title": "Web search",
     "enabled": "Allow web search",
-    "description": "Searches go to the provider you choose, with your own key.",
+    "description": "Let the Agent search the web and read pages when a question needs it. What it searches for goes to the provider you choose, with your own key.",
     "provider": "Search provider",
     "apiKey": "Search API key",
     "keyPlaceholder": "Enter your search provider key",
+    "keyHint": "Saved separately from your model API key.",
     "getKey": "Get an API key",
     "test": "Test connection",
     "testing": "Testing…",

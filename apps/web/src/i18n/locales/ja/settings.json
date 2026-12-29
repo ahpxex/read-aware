@@ -19,6 +19,8 @@
   },
   "general": {
     "title": "一般",
+    "description": "アプリ全体の動作 — 起動時に開く画面、言語、デスクトップ連携。",
+    "descriptionMobile": "アプリ全体の動作 — 起動時に開く画面、アップデート、言語。",
     "startView": "開始画面",
     "startViewOptions": {
       "shelf": "ライブラリの本棚",
@@ -36,10 +38,12 @@
         "descriptionRegistration": "対応する書籍ファイルを開く選択肢として ReadAware を登録します。既定のアプリは変更されません。"
       },
       "autoUpdate": {
-        "title": "アップデートを自動確認"
+        "title": "アップデートを自動確認",
+        "description": "新しいバージョンがあるとき、控えめな通知を表示します。"
       },
       "whatsNewDialog": {
-        "title": "アップデート後にお知らせを表示"
+        "title": "アップデート後にお知らせを表示",
+        "description": "アップデートのあと、変更内容への案内を一度だけダイアログで表示します。"
       },
       "keepRunningInBackground": {
         "title": "ウィンドウを閉じてもバックグラウンドで実行",
@@ -52,11 +56,12 @@
     "language": "言語",
     "crashPrompt": {
       "title": "クラッシュ後にレポート送信を確認する",
-      "description": "確認なしに送信されることはありません。"
+      "description": "ReadAware がクラッシュした場合、次回起動時に診断レポートの送信を提案します。確認なしに送信されることはありません。"
     }
   },
   "appearance": {
     "title": "外観",
+    "description": "アプリ自体の見た目 — 読書中の本のページ色とは独立しています。",
     "theme": {
       "title": "テーマ"
     },
@@ -67,9 +72,10 @@
     },
     "contentType": {
       "title": "コンテンツの組版",
-      "description": "チャットの返信、ノート、プラグインビューの組み方。",
+      "description": "チャットの返信、ノート、プラグインビューの組み方。エージェントページとアプリの操作系はアプリ自身の書体とサイズのままです。",
       "follow": {
-        "title": "読書設定に従う"
+        "title": "読書設定に従う",
+        "description": "本に選んだフォントと行間を、会話向けに縮めて使います。"
       },
       "appDefaultFont": "アプリ標準",
       "fontSize": "サイズ",
@@ -84,11 +90,14 @@
       "detected": "この端末は E Ink ディスプレイと判定されたため、既定でオンです。"
     },
     "reduceMotion": {
-      "title": "モーションを減らす"
+      "title": "モーションを減らす",
+      "description": "アプリ全体のトランジションやアニメーション演出をオフにします。",
+      "einkDescription": "E Ink モードがオンの間、モーションは常にオフです。"
     }
   },
   "reading": {
     "title": "読書",
+    "description": "本がページ上でどう表示されるか。変更はリーダーに即座に反映されます。",
     "previewLabel": "読書プレビュー",
     "previewText": "永いあひだ、私は自分が生れたときの光景を見たことがあると言ひ張つてゐた。",
     "previewTextSecondary": "私には凡てがわかった。一刻も早く逃げなければならぬ。",
@@ -107,7 +116,8 @@
         "wide": "広い"
       },
       "volumeKeys": {
-        "title": "音量キーでめくる"
+        "title": "音量キーでめくる",
+        "description": "本を開いている間、音量キーで音量を変える代わりにページをめくります。文字入力中は通常どおり音量を変更します。"
       },
       "volumeKeyDirection": {
         "label": "音量キーの向き",
@@ -118,7 +128,7 @@
     "selection": {
       "snapToText": {
         "title": "スマート選択",
-        "description": "選択範囲を、あと少しで選び切れていた文や単語に合わせます。ハンドルをもう一度動かしたときは、その調整を優先します。"
+        "description": "選択範囲を、あと少しで選び切れていた文や単語に合わせます。選び漏れた最初の文字や文末の句読点を補い、次の文にはみ出した文字を外し、ページの端まで選んだときはその文の終わりまで広げます。ハンドルをもう一度動かしたときは、その調整を優先します。"
       }
     },
     "controls": "操作"
@@ -172,32 +182,37 @@
   },
   "ai": {
     "title": "AI",
+    "description": "独自のモデルキーを設定し、アシスタントができることと参照できる内容を選びます。",
     "connection": "接続",
     "features": {
       "title": "機能"
     },
     "featureList": {
       "explainSelection": {
-        "label": "選択範囲を説明"
+        "label": "選択範囲を説明",
+        "description": "ハイライトした一節をわかりやすい言葉で読み解きます。"
       },
       "defineTerm": {
-        "label": "用語を定義"
+        "label": "用語を定義",
+        "description": "本のチャットで選択した単語やフレーズを説明します。"
       },
       "translate": {
         "label": "翻訳",
         "description": "選択範囲をインターフェースの言語に翻訳します。"
       },
       "summarizeChapter": {
-        "label": "章を要約"
+        "label": "章を要約",
+        "description": "現在の章を要点にまとめます。"
       },
       "askConversation": {
-        "label": "対話型Q&A"
+        "label": "対話型Q&A",
+        "description": "本とメモに基づいて追加の質問ができます。"
       }
     },
     "chat": "チャット",
     "followStreaming": {
       "title": "ストリーミング返信に追従",
-      "description": "オフの場合は返信の冒頭に留まります。"
+      "description": "返信の生成に合わせて自動でスクロールします。オフの場合は返信の冒頭に留まります。"
     },
     "memory": "メモリ",
     "buildMemory": {
@@ -205,10 +220,12 @@
       "description": "ReadAwareが読書やメモから、時間をかけて永続的なプロフィールを学習します。"
     },
     "privacy": {
-      "title": "プライバシー"
+      "title": "プライバシー",
+      "description": "AI機能の実行時に端末から送信される内容を制御します。"
     },
     "sendHighlightedText": {
-      "title": "ハイライトしたテキストを送信"
+      "title": "ハイライトしたテキストを送信",
+      "description": "選択した一節をリクエストに含めます。"
     },
     "sendSurroundingContext": {
       "title": "周辺のコンテキストを送信",
@@ -225,7 +242,8 @@
       "creditsUnlimited_other": "今月の使用量 {{count, number}} クレジット(無制限)"
     },
     "customBaseUrl": {
-      "label": "カスタムベースURL"
+      "label": "カスタムベースURL",
+      "helper": "OpenAI互換APIエンドポイントのベースURLを入力してください。"
     },
     "customApi": {
       "label": "API形式",
@@ -242,15 +260,17 @@
     "apiKey": {
       "label": "APIキー",
       "placeholder": "{{provider}}のAPIキーを入力",
-      "helper": "APIキーは暗号化され、この端末にのみ保存されます。ReadAwareのサーバーには送信されません。",
+      "helper": "APIキーは暗号化され、この端末にのみ保存されます。ReadAwareのサーバーには送信されません。利用料金はプロバイダーから請求されます。",
       "readFailed": "保存済みのキーを読み込めませんでした。{{reason}}"
     },
     "show": "表示",
     "hide": "非表示",
     "model": "メインモデル",
     "modelDefault": "既定",
+    "modelHelper": "既定ではスマートタスクと高速タスクの両方に使用します。",
     "advancedSettings": "詳細設定",
     "separateFastModel": "高速タスクに別のモデルを使用",
+    "getKey": "API キーを取得",
     "test": "接続をテスト",
     "testing": "テスト中…",
     "clear": "クリア",
@@ -259,11 +279,12 @@
     "testUnknownError": "テスト中に不明なエラーが発生しました。",
     "smartModel": "スマートモデル",
     "fastModel": "高速モデル",
+    "smartModelHelper": "チャット・オンボーディング・横断的な統合など、遅くて賢い段階。",
     "fastModelHelper": "辞書・記憶・要約など、安くて速い段階。",
     "modelPlaceholder": "例：gpt-5.5",
     "fastModelCustomPlaceholder": "空欄の場合はスマートモデルと同じ",
     "thinking": "思考量",
-    "thinkingHelper": "高いほど長く考え、思考非対応モデルでは無視されます。",
+    "thinkingHelper": "スマートタスクと高速タスクの両方に使用します。高いほど長く考え、思考非対応モデルでは無視されます。",
     "smartThinking": "スマートモデルの思考",
     "fastThinking": "高速モデルの思考",
     "smartThinkingHelper": "チャット応答の推論量。高いほど回答前に長く考えます。思考に対応しないモデルでは無視されます。",
@@ -302,8 +323,7 @@
         "helper": "順に試すプロバイダー slug をカンマ区切りで（例: coreweave, deepinfra）。空欄で指定なし。"
       },
       "allowFallbacks": "優先アップストリームが利用できない場合は他へフォールバック"
-    },
-    "getKey": "API キーを取得"
+    }
   },
   "font": {
     "label": "フォント",
@@ -444,6 +464,7 @@
   },
   "dataSync": {
     "title": "データと同期",
+    "description": "ライブラリはこの端末に保存されます。同期すると、ほかの端末でも同じ状態に保たれます。データは暗号化され、読めるのはあなたの端末だけです。",
     "noticeDone": "完了",
     "noticeError": "エラー",
     "exportError": "データをエクスポートできませんでした。",
@@ -493,7 +514,7 @@
     },
     "contextBundles": {
       "title": "ほかの AI アプリ用のファイル",
-      "description": "ReadAware が知っていることを、ほかの AI アプリが読めるファイルに保存します。",
+      "description": "ReadAware が知っていることを、ほかの AI アプリが読めるファイルに保存します。読者プロフィール、読書の目的、読んだところまでの 1 冊の記憶、または会話の要約を選べます。各バージョンはライブラリにも残ります。",
       "descWeb": "ReadAware アプリで利用できます。",
       "recipe": "保存する内容",
       "recipes": {
@@ -512,6 +533,7 @@
       "capture": "作成",
       "capturing": "作成中…",
       "captureTitle": "バージョンを作成",
+      "captureDescription": "前回から変化がなければ、新しいバージョンは追加されません。",
       "captured": "バージョン {{version}} を作成しました：{{items}}、{{omitted}}。",
       "items_other": "{{count}} 項目",
       "omitted_other": "{{count}} 項目を省略",
@@ -708,6 +730,7 @@
     "openAccount": "アカウントを開く",
     "accountPage": {
       "title": "アカウント",
+      "description": "本・ハイライト・メモ・読んでいる位置を、読書に使うすべての端末で。",
       "unsupported": "アカウントと同期は、デスクトップ版とスマートフォン版の ReadAware アプリで使えます。",
       "pitch": {
         "title": "どの端末でも、続きから読める",
@@ -810,7 +833,7 @@
     },
     "channel": {
       "title": "更新チャンネル",
-      "description": "ベータ版では新機能をいち早く使えますが、不具合も多めです。",
+      "description": "安定版は正式リリースのみを受け取ります。ベータ版はプレリリースも受け取ります——新機能をいち早く、ただし粗さも含めて。",
       "stable": "安定版",
       "beta": "ベータ版"
     },
@@ -842,14 +865,17 @@
       "description": "問題が起きたら、レポートを送信するかファイルに保存してください。個人データが含まれる場合がありますが、送信や保存の前に全内容を確認できます。",
       "exportRow": {
         "title": "レポートを保存",
+        "description": "メールに添付できるファイルとして保存します。",
         "button": "保存…"
       },
       "reportRow": {
         "title": "問題を報告",
+        "description": "内容を確認してから開発者に送信します。",
         "button": "報告を送信…"
       },
       "logsRow": {
         "title": "ログファイル",
+        "description": "ReadAware が行ったことや起きた問題の記録です。",
         "button": "フォルダで表示"
       },
       "dialogTitle": "レポートを送信",
@@ -880,13 +906,14 @@
   },
   "menus": {
     "title": "カスタマイズ",
-    "description": "項目をドラッグして、移動・並べ替え・非表示にできます。",
-    "descriptionTouch": "項目をタップして、移動・並べ替え・非表示にできます。",
+    "description": "ヘッダーバー、選択メニュー、ヘッダー/フッターをカスタマイズ：項目をドラッグして配置・並べ替え・非表示にします。",
+    "descriptionTouch": "ヘッダーバー、選択メニュー、ヘッダー/フッターをカスタマイズ：項目をタップして移動・並べ替え・非表示にします。",
     "more": "その他",
     "shown": "表示",
     "overflow": "オーバーフローメニュー",
     "reset": "デフォルトに戻す",
-    "primaryNavHint": "各ページは一か所にだけ表示されます（ここか本棚ヘッダー）。",
+    "primaryNavHint": "各ページは一か所にだけ表示されます（ここか本棚ヘッダー）。ページを本棚ヘッダーへドラッグすると、メインナビゲーションから外れます。",
+    "primaryNavHintTouch": "各ページは一か所にだけ表示されます（ここか本棚ヘッダー）。ページをタップすると本棚ヘッダーへ移せます。移したページはメインナビゲーションから外れます。",
     "addPage": {
       "label": "追加できるページ",
       "add": "{{page}}をメインナビゲーションに追加",
@@ -972,10 +999,11 @@
     "testSearchSuccess": "検索は使えます。このプロバイダーはページを開けません。",
     "title": "ウェブ検索",
     "enabled": "ウェブ検索を許可",
-    "description": "検索内容は、あなたのキーを使って選んだプロバイダーに送られます。",
+    "description": "質問に必要なとき、エージェントがウェブを検索してページを読めるようにします。検索内容は、あなたのキーを使って選んだプロバイダーに送られます。",
     "provider": "検索プロバイダー",
     "apiKey": "検索 API キー",
     "keyPlaceholder": "検索サービスの API キーを入力",
+    "keyHint": "モデルの API キーとは別に保存します。",
     "getKey": "API キーを取得",
     "test": "Search と Fetch をテスト",
     "testing": "テスト中…",

@@ -57,7 +57,7 @@ export function AppearancePanel() {
   ];
 
   return (
-    <SettingsPage title={t("appearance.title")}>
+    <SettingsPage title={t("appearance.title")} description={t("appearance.description")}>
       <SettingsGroup>
         <ChoiceGroup
           layout="row"
@@ -81,6 +81,7 @@ export function AppearancePanel() {
         />
         <SettingsRow
           title={t("appearance.reduceMotion.title")}
+          description={eink ? t("appearance.reduceMotion.einkDescription") : t("appearance.reduceMotion.description")}
           control={
             <Toggle
               aria-label={t("appearance.reduceMotion.title")}
@@ -100,6 +101,7 @@ export function AppearancePanel() {
           <ContentTypographyPreview />
           <SettingsRow
             title={t("appearance.contentType.follow.title")}
+            description={t("appearance.contentType.follow.description")}
             control={
               <Toggle
                 aria-label={t("appearance.contentType.follow.title")}

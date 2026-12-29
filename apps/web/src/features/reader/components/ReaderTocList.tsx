@@ -6,9 +6,10 @@ import { useTranslation } from "@/i18n";
 import { useTocOutline } from "../hooks/useTocOutline";
 import type { TocEntry } from "../lib/reader-types";
 
-/** A contents row label's type (Body's own line height); its toggle slot
- * shares it to align with the first line. */
-export const TOC_LABEL_TYPE = "text-sm";
+/** A contents row label's type; its toggle slot shares it to align with the
+ * first line. A name that runs on keeps its lines much closer to each other
+ * than to the next name. */
+const TOC_LABEL_TYPE = "text-sm leading-5";
 
 /**
  * The book's foldable table of contents. Windowed: a set's contents can run
@@ -64,7 +65,7 @@ export function ReaderTocList({
         const toggleLabel = t(open ? "tocCollapse" : "tocExpand", { label: entry.label });
         return {
           key: entry.id,
-          // One line of Body's line height (2rem) plus the row's vertical padding.
+          // One line of the label plus the row's vertical padding.
           size: 44,
           content: (
             <div className="relative">
@@ -77,7 +78,7 @@ export function ReaderTocList({
                 // whatever that line height resolves to.
                 <Body
                   as="span"
-                  className={cn("absolute top-1.5 z-[1] flex h-lh items-center", TOC_LABEL_TYPE)}
+                  className={cn("absolute top-3 z-[1] flex h-lh items-center", TOC_LABEL_TYPE)}
                   style={{ left: `${entry.depth * 0.85}rem` }}
                 >
                   <IconButton
@@ -104,7 +105,7 @@ export function ReaderTocList({
                 onClick={() => select.current(entry.href)}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
-                  "w-full border-l-2 py-1.5 pr-6 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                  "w-full border-l-2 py-3 pr-6 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                   marksCurrent ? "border-fg bg-fill text-fg" : "border-transparent text-fg-muted hover:text-fg",
                 )}
                 // The row's own inset, so the text sits clear of the toggle

@@ -7,5 +7,5 @@ type CaptionProps<T extends ElementType = "span"> = {
 
 export function Caption<T extends ElementType = "span">({ as, className, ...props }: CaptionProps<T>) {
   const Tag = (as || "span") as ElementType;
-  return <Tag className={cn("font-sans text-caption text-fg-muted", className)} {...props} />;
+  return <Tag className={cn("text-pretty font-sans text-caption text-fg-muted", className)} {...props} />;
 }

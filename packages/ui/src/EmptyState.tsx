@@ -18,14 +18,21 @@ export function EmptyState({ icon, title, description, action, size = "default",
       {icon && <div className="mb-4 text-fg-subtle">{icon}</div>}
       <h3
         className={cn(
-          "text-fg",
+          "text-balance text-fg",
           size === "display" ? "font-serif text-2xl leading-tight" : "font-sans text-base font-semibold",
         )}
       >
         {title}
       </h3>
       {description && (
-        <p className={cn("max-w-sm text-sm text-fg-muted", size === "display" ? "mt-3" : "mt-1.5")}>{description}</p>
+        <p
+          className={cn(
+            "max-w-sm text-balance text-sm leading-6 text-fg-muted",
+            size === "display" ? "mt-3" : "mt-1.5",
+          )}
+        >
+          {description}
+        </p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>

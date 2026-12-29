@@ -409,11 +409,16 @@ html[data-tauri="true"][data-os="ios"] #root {
     text-autospace: no-autospace;
   }
 
-  /* No paragraph ends on a line of one word. Characters break anywhere, so
-     there it would only shorten the lines; and a reply being written would keep
-     moving the words it already has. */
-  :root:not(:lang(zh), :lang(ja), :lang(ko)) p:not(.ra-chat-markdown *) {
+  /* No paragraph ends on a line of one word, or of one character: the app's
+     own are two or three lines, where a leftover 「藏。」 is what one sees
+     first. Not a reply being written, which would keep moving the words it
+     already has, and not a book's pages (reader-css.ts), where Chinese is set
+     flush and shorter lines would show. */
+  p:not(.ra-chat-markdown *) {
     text-wrap: pretty;
+  }
+  :root:is(:lang(zh), :lang(ja), :lang(ko)) .ra-page-specimen p {
+    text-wrap: wrap;
   }
 
   body {

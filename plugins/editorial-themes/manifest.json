@@ -1,7 +1,7 @@
 {
   "id": "editorial-themes",
   "name": "Editorial Themes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
@@ -115,8 +115,8 @@
         "paper": "#f4ecd9",
         "border": "rgba(46, 38, 24, 0.12)",
         "fg": "#2b241a",
-        "fgMuted": "#6b5f4b",
-        "fgSubtle": "#a4977d",
+        "fgMuted": "#584d3b",
+        "fgSubtle": "#655a47",
         "inverseFg": "#f8f3e6",
         "surface": "#fbf6ea",
         "fill": "#eee4cd",
@@ -132,7 +132,7 @@
           "selection": "rgba(151, 129, 83, 0.32)",
           "rule": "rgba(43, 36, 26, 0.16)",
           "faint": "rgba(43, 36, 26, 0.05)",
-          "muted": "rgba(43, 36, 26, 0.55)"
+          "muted": "rgba(43, 36, 26, 0.65)"
         },
         "typography": {
           "fontFamily": "plugin:eb-garamond",
@@ -163,8 +163,8 @@
         "paper": "#14171e",
         "border": "rgba(223, 227, 235, 0.12)",
         "fg": "#e3e6ec",
-        "fgMuted": "#9aa2b1",
-        "fgSubtle": "#626b7d",
+        "fgMuted": "#abb2bf",
+        "fgSubtle": "#929aaa",
         "inverseFg": "#14171e",
         "surface": "#1d222c",
         "fill": "#191d26",
@@ -180,7 +180,7 @@
           "selection": "rgba(154, 162, 177, 0.28)",
           "rule": "rgba(204, 210, 221, 0.18)",
           "faint": "rgba(204, 210, 221, 0.07)",
-          "muted": "rgba(204, 210, 221, 0.55)"
+          "muted": "rgba(204, 210, 221, 0.6)"
         },
         "typography": {
           "fontFamily": "plugin:eb-garamond",

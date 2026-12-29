@@ -20,6 +20,27 @@ function isThemeColor(value: string): boolean {
   return HEX_COLOR.test(value) || FUNC_COLOR.test(value);
 }
 
+/** WCAG contrast of `text`, which may be translucent, on an opaque ground. */
+function contrast(text: string, ground: string): number {
+  const parse = (color: string) =>
+    color.startsWith("#")
+      ? [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16))
+      : (color.match(/[\d.]+/g) ?? []).map(Number);
+  const under = parse(ground);
+  const over = parse(text);
+  const luminance = (color: number[]) => {
+    const [r, g, b] = color.map((value) => {
+      const part = value / 255;
+      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const alpha = over[3] ?? 1;
+  const seen = under.map((value, index) => over[index]! * alpha + value * (1 - alpha));
+  const [low, high] = [luminance(seen), luminance(under)].sort((a, b) => a - b);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
 describe("editorial-themes manifest", () => {
   test("declares the ui:themes permission", () => {
     expect(manifest.permissions).toContain("ui:themes");
@@ -82,6 +103,19 @@ describe("editorial-themes manifest", () => {
       expect(name.default.trim()).not.toBe("");
       expect(Object.keys(name.translations).sort()).toEqual([...LOCALES].sort());
       for (const locale of LOCALES) expect(name.translations[locale]!.trim(), `${theme.id} ${locale}`).not.toBe("");
+    }
+  });
+
+  test("text reads at 4.5:1 on every ground it lies on", () => {
+    for (const { app, reader } of manifest.themes) {
+      for (const text of [app.fg, app.fgMuted, app.fgSubtle]) {
+        for (const ground of [app.paper, app.mainSurface, app.surface, app.fill, app.fillStrong]) {
+          expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      for (const text of [reader.palette.text, reader.palette.muted]) {
+        expect(contrast(text, reader.palette.bg)).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 });

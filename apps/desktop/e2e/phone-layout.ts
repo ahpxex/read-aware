@@ -431,11 +431,17 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await read.click();
         await expect(read).toHaveAttribute("aria-pressed", "true");
         await lookThrough("the stats of a day");
+        // The page stands as it was left, in the next language too.
+        await read.click();
+        await expect(read).toHaveAttribute("aria-pressed", "false");
         await app.getByRole("tab", { name: say("Year") }).click();
         await lookThrough("the stats of a year");
         await read.click();
         await expect(read).toHaveAttribute("aria-pressed", "true");
         await lookThrough("the stats of a year, one book");
+        await read.click();
+        await expect(read).toHaveAttribute("aria-pressed", "false");
+        await app.getByRole("tab", { name: say("Month") }).click();
         await page("Library");
         report();
       });

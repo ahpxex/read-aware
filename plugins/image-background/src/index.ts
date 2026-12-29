@@ -158,6 +158,21 @@ const plugin: PluginModule = {
     };
     const pickImage = () =>
       ctx.services.resources.pick({ extensions: ["png", "jpg", "jpeg", "webp"], multiple: false });
+    const imageThemeRef = (entry: Pick<Background, "id">) => `plugin:image-background:${entry.id}`;
+    const currentTheme = async () =>
+      String((await ctx.domains.settings.queries.read("reading.theme", { kind: "global" })).value);
+    const selectTheme = (ref: string) =>
+      ctx.domains.settings.commands.update([{ path: "reading.theme", value: ref, target: { kind: "global" } }]);
+    /** Make a saved theme the page color; the theme stays saved when that fails, and the page says why. */
+    const wear = async (entry: Background) => {
+      try {
+        await selectTheme(imageThemeRef(entry));
+        return t("nowInUse", { name: displayName(entry) });
+      } catch (error) {
+        await ctx.services.logging.write({ level: "warn", event: "background.theme-select-failed" });
+        return { kind: "error" as const, code: code(error) };
+      }
+    };
     /** Store a picked resource as a private asset and persist the theme; clean up on failure. */
     const saveFromResource = async (
       resource: PickedResource,
@@ -172,13 +187,12 @@ const plugin: PluginModule = {
           name: resource.name,
         });
         image = { key: receipt.asset.key, revision: receipt.asset.revision, name: receipt.asset.name };
-        await store({ ...draft, image }, previous);
+        const next = { ...draft, image };
+        await store(next, previous);
         if (previous) await removeAsset(previous.image);
-        return {
-          view: await root(),
-          navigation: "reset" as const,
-          toast: t("savedSelectAbove"),
-        };
+        // A new theme was made to be read with; a changed one keeps whatever use it had.
+        const toast = previous ? t("themeSaved") : await wear(next);
+        return { view: await root(), navigation: "reset" as const, toast };
       } catch (error) {
         if (image && !saved.some((entry) => entry.image.key === image!.key)) await removeAsset(image);
         throw error;
@@ -289,10 +303,17 @@ const plugin: PluginModule = {
         kind: "blocks",
         title: t("newImageTheme"),
         blocks: [
-          { kind: "image", resourceId: resource.id, alt: resource.name, aspectRatio: 16 / 10 },
+          {
+            kind: "columns",
+            align: "center",
+            cells: [
+              { blocks: [{ kind: "image", resourceId: resource.id, alt: resource.name, aspectRatio: 16 / 10 }] },
+              { blocks: [{ kind: "text", text: t("pictureHint"), tone: "muted" }] },
+            ],
+          },
           {
             kind: "form",
-            submitLabel: t("save"),
+            submitLabel: t("saveAndUse"),
             fields: themeFields(bases, resource.name.replace(/\.[^.]+$/, "")),
             onSubmit: (values) =>
               exclusive(async () => {
@@ -318,53 +339,49 @@ const plugin: PluginModule = {
         await ctx.services.logging.write({ level: "warn", event: "background.preview-failed" });
         preview = { kind: "error", code: code(error) };
       }
-      const bases = await themes.readerBases();
+      const [bases, current] = await Promise.all([
+        themes.readerBases(),
+        // Unknown, it only means the way to use the theme is offered.
+        currentTheme().catch(() => null),
+      ]);
       return {
         kind: "detail",
         title: displayName(value),
         content: [
-          preview,
           {
-            kind: "keyValue",
-            layout: "inline",
-            rows: [
-              { label: t("baseTheme"), value: baseLabel(value.base, bases) },
-              { label: t("imageOpacity"), value: pct(value.opacity) },
-              { label: t("dimming"), value: pct(value.dim) },
-              { label: t("imageFile"), value: value.image.name },
-            ],
-          },
-          { kind: "divider" },
-          {
-            kind: "actions",
-            align: "start",
-            actions: [
+            kind: "columns",
+            cells: [
+              { blocks: [preview] },
               {
-                id: "remove",
-                label: t("deleteTheme"),
-                icon: "trash",
-                variant: "danger",
-                run: () =>
-                  exclusive(async () => {
-                    assertCurrent(value);
-                    const next = named(saved.filter((entry) => entry.id !== value.id));
-                    await persist(next);
-                    registrations.get(value.id)?.dispose();
-                    registrations.delete(value.id);
-                    saved = next;
-                    await settleUnnamed(next);
-                    await removeAsset(value.image);
-                    return {
-                      view: await root(),
-                      navigation: "reset" as const,
-                      toast: t("themeDeleted"),
-                    };
-                  }),
+                blocks: [
+                  {
+                    kind: "keyValue",
+                    layout: "inline",
+                    rows: [
+                      { label: t("baseTheme"), value: baseLabel(value.base, bases) },
+                      { label: t("imageOpacity"), value: pct(value.opacity) },
+                      { label: t("dimming"), value: pct(value.dim) },
+                      { label: t("imageFile"), value: value.image.name },
+                    ],
+                  },
+                ],
               },
             ],
           },
         ],
         actions: [
+          ...(current === imageThemeRef(value)
+            ? []
+            : [
+                {
+                  id: "use",
+                  label: t("use"),
+                  icon: "check",
+                  variant: "solid" as const,
+                  priority: "primary" as const,
+                  run: async () => ({ toast: await wear(value), view: await root(), navigation: "reset" as const }),
+                },
+              ]),
           {
             id: "edit",
             label: t("editTheme"),
@@ -376,20 +393,42 @@ const plugin: PluginModule = {
             id: "replace",
             label: t("replaceImage"),
             icon: "image",
-            priority: "primary",
+            priority: "secondary",
             run: () => exclusive(() => saveWithImage({ ...value, name: displayName(value) }, value)),
+          },
+          {
+            id: "remove",
+            label: t("deleteTheme"),
+            icon: "trash",
+            variant: "danger",
+            priority: "secondary",
+            run: () =>
+              exclusive(async () => {
+                assertCurrent(value);
+                const next = named(saved.filter((entry) => entry.id !== value.id));
+                await persist(next);
+                registrations.get(value.id)?.dispose();
+                registrations.delete(value.id);
+                saved = next;
+                await settleUnnamed(next);
+                await removeAsset(value.image);
+                return {
+                  view: await root(),
+                  navigation: "reset" as const,
+                  toast: t("themeDeleted"),
+                };
+              }),
           },
         ],
         onClose: previewId ? () => ctx.services.resources.release(previewId).catch(releaseFailed) : undefined,
       };
     };
-    const imageThemeRef = (entry: Background) => `plugin:image-background:${entry.id}`;
     const list = async (): Promise<PluginView> => {
       const bases = await themes.readerBases();
       let current: string | undefined;
       let pageColor: PluginBlock;
       try {
-        current = String((await ctx.domains.settings.queries.read("reading.theme", { kind: "global" })).value);
+        current = await currentTheme();
         const options = [
           { value: "auto", label: t("auto") },
           ...bases.map((base) => ({ value: base.ref, label: label(base.name) })),
@@ -412,9 +451,7 @@ const plugin: PluginModule = {
           ],
           onSubmit: async (values) => {
             try {
-              await ctx.domains.settings.commands.update([
-                { path: "reading.theme", value: String(values.theme), target: { kind: "global" } },
-              ]);
+              await selectTheme(String(values.theme));
               return null;
             } catch (error) {
               await ctx.services.logging.write({ level: "warn", event: "background.theme-select-failed" });
@@ -466,11 +503,7 @@ const plugin: PluginModule = {
                 items: saved.map((entry) => ({
                   id: entry.id,
                   title: displayName(entry),
-                  subtitle: [
-                    baseLabel(entry.base, bases),
-                    t("opacityValue", { value: pct(entry.opacity) }),
-                    t("dimValue", { value: pct(entry.dim) }),
-                  ].join(" · "),
+                  subtitle: baseLabel(entry.base, bases),
                   icon: "image",
                   accessories:
                     current === imageThemeRef(entry) ? [{ kind: "text" as const, text: t("inUse") }] : undefined,

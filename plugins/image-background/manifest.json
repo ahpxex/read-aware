@@ -4,7 +4,7 @@
   "version": "1.4.0",
   "schemaVersion": 1,
   "minAppVersion": "0.6.7",
-  "description": "Create reading themes from a base theme and a local background image. Adjust opacity and dimming, then select your theme here or in Reading settings.",
+  "description": "Puts a picture of yours behind the pages you read.",
   "author": "ReadAware",
   "main": "main.js",
   "permissions": [
@@ -39,43 +39,43 @@
   "translations": {
     "zh-Hans": {
       "name": "图片背景",
-      "description": "用基础主题和一张本地背景图片创建阅读主题。调整不透明度和暗度后，可在这里或「阅读」设置中选用。"
+      "description": "把你自己的图片铺在书页的文字后面。"
     },
     "zh-Hant": {
       "name": "圖片背景",
-      "description": "用基礎主題和一張本機背景圖片建立閱讀主題。調整不透明度與暗度後，可在這裡或「閱讀」設定中選用。"
+      "description": "把你自己的圖片鋪在書頁的文字後面。"
     },
     "ja": {
       "name": "画像背景",
-      "description": "ベーステーマとローカルの背景画像から読書用のテーマを作成します。不透明度と暗さを調整したら、ここか「読書」設定でテーマを選べます。"
+      "description": "自分の画像を、読んでいるページの背景に敷きます。"
     },
     "ru": {
       "name": "Фоновое изображение",
-      "description": "Создавайте темы для чтения из базовой темы и локального фонового изображения. Настройте непрозрачность и затемнение, затем выберите тему здесь или в настройках «Чтение»."
+      "description": "Кладёт вашу картинку под текст страниц, которые вы читаете."
     },
     "fr": {
       "name": "Image de fond",
-      "description": "Créez des thèmes de lecture à partir d’un thème de base et d’une image de fond locale. Réglez l’opacité et l’assombrissement, puis choisissez votre thème ici ou dans les réglages Lecture."
+      "description": "Place une de vos images derrière les pages que vous lisez."
     },
     "de": {
       "name": "Hintergrundbild",
-      "description": "Erstelle Lesedesigns aus einem Basisdesign und einem lokalen Hintergrundbild. Passe Deckkraft und Abdunkelung an und wähle dein Design dann hier oder in den Einstellungen unter „Lesen“."
+      "description": "Legt ein Bild von dir hinter die Seiten, die du liest."
     },
     "es": {
       "name": "Imagen de fondo",
-      "description": "Crea temas de lectura a partir de un tema base y una imagen de fondo local. Ajusta la opacidad y el oscurecimiento y elige tu tema aquí o en los ajustes de Lectura."
+      "description": "Pone una imagen tuya detrás de las páginas que lees."
     },
     "ko": {
       "name": "이미지 배경",
-      "description": "기본 테마에 내 배경 이미지를 더해 읽기 테마를 만들어요. 불투명도와 어둡기를 조절한 뒤, 여기나 ‘읽기’ 설정에서 테마를 선택해 주세요."
+      "description": "내 이미지를 읽는 페이지의 배경으로 깔아요."
     },
     "pt-BR": {
       "name": "Imagem de fundo",
-      "description": "Crie temas de leitura a partir de um tema base e de uma imagem de fundo local. Ajuste a opacidade e o escurecimento e escolha seu tema aqui ou nas configurações de Leitura."
+      "description": "Coloca uma imagem sua atrás das páginas que você lê."
     },
     "it": {
       "name": "Immagine di sfondo",
-      "description": "Crea temi di lettura a partire da un tema di base e da un’immagine di sfondo sul tuo dispositivo. Regola opacità e oscuramento, poi scegli il tema qui o nelle impostazioni di Lettura."
+      "description": "Mette una tua immagine dietro le pagine che leggi."
     }
   }
 }

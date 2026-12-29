@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type {
+  PluginBlock,
   PluginCommand,
   PluginContext,
   PluginReaderThemeBase,
@@ -243,17 +244,16 @@ async function action(view: PluginView, id: string) {
   if (view.kind !== "detail") throw new Error("Expected detail");
   return view.actions!.find((entry) => entry.id === id)!.run();
 }
-function removeAction(view: PluginView) {
-  if (view.kind !== "detail") throw new Error("Expected detail");
-  const block = view.content.find((entry) => entry.kind === "actions");
-  if (block?.kind !== "actions") throw new Error("Expected actions block");
-  return block.actions.find((entry) => entry.id === "remove")!;
+/** The two halves of a view that shows the picture beside something about it. */
+function besidePicture(block: PluginBlock | undefined) {
+  if (block?.kind !== "columns") throw new Error("Expected columns");
+  return block.cells.map((cell) => cell.blocks[0]!);
 }
 async function create(f: ReturnType<typeof fixture>, name: string, baseRef = "warm") {
   const result = await (await createAction(f)).run();
   if (result?.view?.kind !== "blocks") throw new Error("Expected draft blocks");
-  const [image, form] = result.view.blocks;
-  if (image?.kind !== "image" || form?.kind !== "form") throw new Error("Expected image and form blocks");
+  const form = result.view.blocks[1];
+  if (form?.kind !== "form") throw new Error("Expected form block");
   return form.onSubmit({ name, base: baseRef, opacity: 40, dim: 35 });
 }
 async function detail(f: ReturnType<typeof fixture>, name: string) {
@@ -281,7 +281,7 @@ test("multiple named themes inherit independent palettes and typography, survive
   await plugin.activate(f.ctx);
   expect(f.active.size).toBe(2);
   expect(f.active.get(night.id)?.readerBackground).toMatchObject({ opacity: 0.4, dim: 0.35 });
-  await removeAction(await detail(f, "Night")).run();
+  await action(await detail(f, "Night"), "remove");
   expect([...f.active.values()].map((entry) => entry.name)).toEqual(["Paper"]);
   expect(f.deleted).toHaveLength(1);
 });
@@ -313,7 +313,11 @@ test("the draft shows the picked image, prefills its name and releases the resou
   await plugin.activate(f.ctx);
   const result = await (await createAction(f)).run();
   if (result?.view?.kind !== "blocks") throw new Error("Expected draft blocks");
-  expect(result.view.blocks[0]).toMatchObject({ kind: "image", resourceId: "picked", alt: "background.png" });
+  expect(besidePicture(result.view.blocks[0])[0]).toMatchObject({
+    kind: "image",
+    resourceId: "picked",
+    alt: "background.png",
+  });
   const form = result.view.blocks[1];
   if (form?.kind !== "form") throw new Error("Expected form");
   expect(form.fields.find((field) => field.id === "name")).toMatchObject({ value: "background" });
@@ -343,7 +347,7 @@ test("closing the draft without saving releases the picked resource once and sto
   expect(f.storedAssets).toHaveLength(0);
 });
 
-test("the list subtitle shows base, opacity and dimming rather than the file name", async () => {
+test("the list subtitle names the theme the colors come from", async () => {
   const f = fixture();
   await plugin.activate(f.ctx);
   await create(f, "Paper");
@@ -352,34 +356,34 @@ test("the list subtitle shows base, opacity and dimming rather than the file nam
   const list = await listBlock(f);
   expect(root.content.some((block) => block.kind === "text")).toBe(false);
   const item = list.items.find((entry) => entry.title === "Paper")!;
-  expect(item.subtitle).toBe("warm · Opacity 40% · Dimming 35%");
-  expect(item.subtitle).not.toContain("background.png");
+  expect(item.subtitle).toBe("warm");
 });
 
-test("the detail shows an image preview and saved values, with a destructive delete at the bottom", async () => {
+test("the detail shows the picture beside its saved values, with its rarer actions in the menu", async () => {
   const f = fixture();
   await plugin.activate(f.ctx);
   await create(f, "Paper");
   const view = await detail(f, "Paper");
   if (view.kind !== "detail") throw new Error("Expected detail");
-  const preview = view.content[0];
+  const [preview, facts] = besidePicture(view.content[0]);
   if (preview?.kind !== "image") throw new Error("Expected image preview");
   const key = [...f.storedAssets][0]!;
   expect(preview).toMatchObject({ resourceId: `asset:${key}`, alt: "background.png" });
-  const facts = view.content[1];
   if (facts?.kind !== "keyValue") throw new Error("Expected keyValue");
   expect(facts.layout).toBe("inline");
   expect(facts.rows).toEqual([
-    { label: "Base theme", value: "warm" },
+    { label: "Colors from", value: "warm" },
     { label: "Image opacity", value: "40%" },
-    { label: "Dimming", value: "35%" },
+    { label: "Darkened", value: "35%" },
     { label: "Image file", value: "background.png" },
   ]);
-  expect(view.actions!.map((entry) => entry.id)).toEqual(["edit", "replace"]);
-  expect(view.content[2]).toEqual({ kind: "divider" });
-  const remove = removeAction(view);
-  expect(remove.variant).toBe("danger");
-  expect(remove.priority).toBeUndefined();
+  // A new theme is already the page color, so there is nothing to choose.
+  expect(view.actions!.map((entry) => [entry.id, entry.priority])).toEqual([
+    ["edit", "primary"],
+    ["replace", "secondary"],
+    ["remove", "secondary"],
+  ]);
+  expect(view.actions!.find((entry) => entry.id === "remove")!.variant).toBe("danger");
   await view.onClose?.({ reason: "closed" });
   expect(f.released[f.released.length - 1]).toBe(`asset:${key}`);
 });
@@ -391,7 +395,7 @@ test("a failed preview renders a localized error and closes without releasing", 
   f.failOpen({ code: "plugin/asset-conflict" });
   const view = await detail(f, "Paper");
   if (view.kind !== "detail") throw new Error("Expected detail");
-  expect(view.content[0]).toEqual({ kind: "error", code: "plugin/asset-conflict" });
+  expect(besidePicture(view.content[0])[0]).toEqual({ kind: "error", code: "plugin/asset-conflict" });
   expect(f.logged).toContainEqual({ level: "warn", event: "background.preview-failed" });
   const released = f.released.length;
   await view.onClose?.({ reason: "closed" });
@@ -460,7 +464,7 @@ test("the page color select lists auto, bases and image themes in order and writ
   if (field?.kind !== "select") throw new Error("Expected select field");
   const id = [...f.active.values()][0]!.id;
   expect(field.id).toBe("theme");
-  expect(field.value).toBe("auto");
+  expect(field.value).toBe(`plugin:image-background:${id}`);
   expect(field.options.map((option) => option.value)).toEqual([
     "auto",
     "warm",
@@ -468,11 +472,11 @@ test("the page color select lists auto, bases and image themes in order and writ
     `plugin:image-background:${id}`,
   ]);
   expect(field.options.map((option) => option.label)).toEqual(["Auto", "warm", "dark", "Paper"]);
-  expect(await form.onSubmit({ theme: `plugin:image-background:${id}` })).toBeNull();
-  expect(f.themeUpdates).toEqual([
-    [{ path: "reading.theme", value: `plugin:image-background:${id}`, target: { kind: "global" } }],
+  expect(await form.onSubmit({ theme: "dark" })).toBeNull();
+  expect(f.themeUpdates[f.themeUpdates.length - 1]).toEqual([
+    { path: "reading.theme", value: "dark", target: { kind: "global" } },
   ]);
-  expect(f.theme).toBe(`plugin:image-background:${id}`);
+  expect(f.theme).toBe("dark");
 });
 
 test("an unknown current theme appears as an unavailable fallback option", async () => {
@@ -513,15 +517,44 @@ test("the image theme matching the global selection carries an in-use accessory"
   expect(list.items.find((entry) => entry.title === "B")!.accessories).toEqual([{ kind: "text", text: "In use" }]);
 });
 
-test("creating and editing themes never write the page color", async () => {
+test("a new theme becomes the page color; editing one leaves the page color alone", async () => {
   const f = fixture();
   await plugin.activate(f.ctx);
-  await create(f, "A");
+  expect(await create(f, "A")).toMatchObject({ toast: "Your pages now use “A”" });
+  const id = [...f.active.values()][0]!.id;
+  expect(f.themeUpdates).toEqual([
+    [{ path: "reading.theme", value: `plugin:image-background:${id}`, target: { kind: "global" } }],
+  ]);
+  f.setTheme("auto");
   const result = await action(await detail(f, "A"), "edit");
   if (result?.view?.kind !== "form") throw new Error("Expected form");
   await result.view.onSubmit({ name: "Renamed", base: "dark", opacity: 30, dim: 0 });
-  expect(f.themeUpdates).toHaveLength(0);
+  expect(f.themeUpdates).toHaveLength(1);
   expect(f.theme).toBe("auto");
+});
+
+test("a theme not in use offers to become the page color", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  await create(f, "A");
+  f.setTheme("auto");
+  const view = await detail(f, "A");
+  expect(view.kind === "detail" && view.actions!.map((entry) => entry.id)).toEqual([
+    "use",
+    "edit",
+    "replace",
+    "remove",
+  ]);
+  expect(await action(view, "use")).toMatchObject({ navigation: "reset", toast: "Your pages now use “A”" });
+  expect(f.theme).toBe(`plugin:image-background:${[...f.active.values()][0]!.id}`);
+});
+
+test("a new theme stays saved when the page color cannot be changed, and the page says why", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  f.failSettingsUpdate();
+  expect(await create(f, "A")).toMatchObject({ toast: { kind: "error", code: "settings/denied" } });
+  expect(f.document).toMatchObject({ themes: [{ name: "A" }] });
 });
 
 test("a failed settings read renders an error block while the theme list stays usable", async () => {
@@ -534,7 +567,7 @@ test("a failed settings read renders an error block while the theme list stays u
   expect(root.content[0]).toEqual({ kind: "error", code: "settings/read-failed" });
   const view = await detail(f, "Paper");
   if (view.kind !== "detail") throw new Error("Expected detail");
-  expect(view.content[0]).toMatchObject({ kind: "image" });
+  expect(besidePicture(view.content[0])[0]).toMatchObject({ kind: "image" });
 });
 
 test("live republishes the root after a settings change and stops after disposal", async () => {
@@ -608,13 +641,15 @@ test("the page follows a language switch made after activation, beyond Chinese",
   if (field?.kind !== "select") throw new Error("Expected select field");
   expect(field.label).toBe("ページの色");
   expect(field.options[0]!.label).toBe("自動");
-  expect((await listBlock(f)).items[0]!.subtitle).toBe("warm · 不透明度 40% · 暗さ 35%");
   f.setLocale("fr");
   // French spaces the percent sign; the exact space character is ICU's choice.
   const fr = new Intl.NumberFormat("fr", { style: "percent" });
-  expect((await listBlock(f)).items[0]!.subtitle).toBe(
-    `warm · Opacité ${fr.format(0.4)} · Assombrissement ${fr.format(0.35)}`,
-  );
+  const view = await detail(f, "Paper");
+  const facts = view.kind === "detail" ? besidePicture(view.content[0])[1] : undefined;
+  expect(facts?.kind === "keyValue" && facts.rows.slice(1, 3).map((row) => row.value)).toEqual([
+    fr.format(0.4),
+    fr.format(0.35),
+  ]);
   expect(fr.format(0.4)).not.toBe("40%");
 });
 
@@ -623,7 +658,7 @@ test("an empty theme list explains itself in the current language", async () => 
   f.setLocale("ru");
   await plugin.activate(f.ctx);
   expect((await listBlock(f)).emptyText).toBe(
-    "Тем с изображением пока нет. Создайте тему и выберите её выше в поле «Цвет страницы».",
+    "Тем с изображением пока нет. Выберите картинку, и она ляжет за текст ваших книг.",
   );
 });
 
@@ -662,11 +697,12 @@ test("a saved theme names its base from the host's current list, not its stored 
   // The snapshot saved with the theme says "warm"; the host now names it per language.
   f.setBases([{ ...base("warm"), name: { default: "Warm", translations: { ja: "ウォーム" } } }, base("dark")]);
   f.setLocale("ja");
-  expect((await listBlock(f)).items[0]!.subtitle).toBe("ウォーム · 不透明度 40% · 暗さ 35%");
+  expect((await listBlock(f)).items[0]!.subtitle).toBe("ウォーム");
   const view = await detail(f, "Paper");
-  if (view.kind !== "detail" || view.content[1]?.kind !== "keyValue") throw new Error("Expected detail facts");
-  expect(view.content[1].rows[0]).toEqual({ label: "ベーステーマ", value: "ウォーム" });
+  const facts = view.kind === "detail" ? besidePicture(view.content[0])[1] : undefined;
+  if (facts?.kind !== "keyValue") throw new Error("Expected detail facts");
+  expect(facts.rows[0]!.value).toBe("ウォーム");
   // A base the host no longer offers keeps the name it was saved with.
   f.setBases([base("dark")]);
-  expect((await listBlock(f)).items[0]!.subtitle).toBe("warm · 不透明度 40% · 暗さ 35%");
+  expect((await listBlock(f)).items[0]!.subtitle).toBe("warm");
 });

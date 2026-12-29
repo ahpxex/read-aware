@@ -1,7 +1,7 @@
 /**
  * Image Background makes reader themes out of the reader's own pictures: a
  * picked image (answered through Understudy's stand-in) becomes a theme, the
- * theme is chosen as the page color, and the reader paints that picture
+ * theme becomes the page color, and the reader paints that picture
  * behind the page.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
@@ -49,16 +49,20 @@ describe("the Image Background plugin", () => {
     assert(request.filters?.[0]?.extensions).toContain("png");
     await expect(page.getByText("New image theme", { exact: true })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Theme name" })).toHaveValue("Harbour");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(
-      app.getByRole("status").filter({ hasText: "Saved. Select this theme under Page color above." }),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Save and use", exact: true }).click();
+    await expect(app.getByRole("status").filter({ hasText: "Your pages now use “Harbour”" })).toBeVisible();
 
     const theme = page.getByRole("button", { name: /^Harbour/ });
     await expect(theme).toBeVisible();
-    await expect(theme).not.toContainText("In use");
+    await expect(theme).toContainText("In use");
+    await expect(page.getByRole("combobox", { name: "Page color" })).toHaveText("Harbour");
+
+    // Another page color, and back from the theme's own page.
     await page.getByRole("combobox", { name: "Page color" }).click();
-    await app.getByRole("listbox").getByRole("option", { name: "Harbour", exact: true }).click();
+    await app.getByRole("listbox").getByRole("option", { name: "Cream", exact: true }).click();
+    await expect(theme).not.toContainText("In use");
+    await theme.click();
+    await page.getByRole("button", { name: "Use this theme" }).click();
     await expect(theme).toContainText("In use");
     await closeSettings(app);
 
@@ -68,7 +72,8 @@ describe("the Image Background plugin", () => {
 
     page = await openPluginPage(app, "Image Background");
     await page.getByRole("button", { name: /^Harbour/ }).click();
-    await page.getByRole("button", { name: "Delete theme" }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
+    await app.getByRole("menuitem", { name: "Delete theme" }).click();
     await expect(app.getByRole("status").filter({ hasText: "Theme deleted" })).toBeVisible();
     await expect(page.getByText(/^No image themes yet\./)).toBeVisible();
     // The page color it was stays chosen, as a theme no longer offered.

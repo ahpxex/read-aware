@@ -1,4 +1,4 @@
-# Sync, and a book's conversation, under every order of steps
+# Sync, a book's conversation and the stats page, under every order of steps
 # (docs/development/testing.md, 「形式化模型」).
 #
 # - models: the Quint models in specs, checked in full by TLC. On a pull request
@@ -27,6 +27,11 @@ on:
       - "apps/web/src/features/ai/lib/conversation-store.ts"
       - "apps/web/src/features/ai/lib/live-turns.ts"
       - "crates/store/src/storage/chat.rs"
+      - "apps/web/src/features/stats/lib/**"
+      - "apps/web/src/features/reader/lib/reading-stats.ts"
+      - "apps/web/src/state/ui.ts"
+      - "crates/store/src/storage/reading_time.rs"
+      - "crates/store/src/storage/apply.rs"
       - ".github/workflows/models.yml"
   workflow_dispatch:
 
@@ -74,6 +79,12 @@ jobs:
           - name: a book's conversation, any order of what happens to it
             dir: apps/web
             test: src/features/ai/hooks/useBookConversation.interleaving.test.tsx
+          - name: the reading time shown, any order of what changes it
+            dir: apps/web
+            test: src/state/reading-stats.interleaving.test.ts
+          - name: the stats page, random libraries and histories
+            dir: apps/web
+            test: src/features/stats/lib/diary.property.test.ts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -86,6 +97,8 @@ jobs:
           SYNC_MODEL_CASES: "5000"
           SYNC_MODEL_MAX_COMMANDS: "120"
           CONVERSATION_INTERLEAVINGS: "1000000"
+          STATS_INTERLEAVINGS: "1000000"
+          STATS_HISTORIES: "500000"
         run: bun test --timeout=3000000 ./${{ matrix.test }}
 
   store:

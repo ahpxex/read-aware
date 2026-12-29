@@ -1,7 +1,7 @@
 /**
  * Checks the models in `specs` (docs/development/testing.md) with Quint and
  * TLC: every state a model can reach, not a sample of them. Each directory
- * holds the models of one area: `sync`, `conversation`.
+ * holds the models of one area: `sync`, `conversation`, `stats`.
  *
  * Each file ends in instances of its model, and their names say what is
  * expected of the invariant `safe`:

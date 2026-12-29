@@ -303,7 +303,7 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 
 同步的一步常常要「读存储、问中继、再写存储」，中间可能插进读者的操作、另一台设备的请求
 或一次退出。书中对话也一样：一轮问答要存两次，中间读者可能删掉一问、再问一句、离开这本书，
-另一台设备的消息也可能合并进来。这类错误只在某个特定的先后顺序下出现，随机测试碰得到碰不到要看运气。
+另一台设备的消息也可能合并进来。统计页则要在同步、删书、重复书合并之后，把每一天仍说得一分不差。这类错误只在某个特定的先后顺序下出现，随机测试碰得到碰不到要看运气。
 `specs` 用 [Quint](https://quint-lang.org) 写下这些规则，由 TLC 检查模型能到达的
 **每一个**状态：
 
@@ -325,6 +325,16 @@ PROPTEST_CASES=500 PROPTEST_RNG_SEED=7 SYNC_MODEL_MAX_OPS=150 cargo test -p read
 | 模型 | 规则对应的代码 | 不变量 |
 | --- | --- | --- |
 | `book-conversation` | 一本书的对话：提问、回答、保存被拒、重新生成、停止、删除、离开再回来，与另一台设备的消息和删除交错（`useBookConversation.ts`、`live-turns.ts`、`conversation-store.ts`、`conversation-runtime.ts`） | 没人要删的不会被删；删掉的不会回来；收下的问题都会问出去；正在回答的问题在屏幕上；停下来时，屏幕上的就是存储里的 |
+
+统计页的两个在 `specs/stats`：
+
+| 模型 | 规则对应的代码 | 不变量 |
+| --- | --- | --- |
+| `reading-time` | 页面上的阅读时间：阅读中的计时、一次阅读的结束、同步送来的时间，与它们各自引起的重读交错（`apps/web/src/state/ui.ts` 的 `reloadReadingStats`） | 页面显示的从不多于读过的；没有书开着、一切停下来时，页面上的就是存储里的全部 |
+| `diary` | 一份事件日志经投影（`apply.rs`）变成统计页的日记（`readingRecord`、`diaryOf`）：阅读、读完、划线、删书、恢复、重复书合并，任意顺序 | 读过的时间都说到，不多不少；每条划线、每本读完的书在它那天说一次；书库里没有的书只剩时间；说“没有读”的日子确实没有读；每天的封面在每台设备上是同一本 |
+
+日志模型里没有“送达”这一步：设备总是按时钟顺序重放它手里的事件，而它此刻手里的那些本身就是模型
+走得到的一份日志，所以对每份日志成立，就是对同步途中每台设备的每一刻成立。
 
 每个文件末尾是几个实例。`holds…` 是代码现在的规则，不变量必须成立；`without…`、`with…`
 拿掉或换掉其中一条规则，不变量**必须被违反**：这证明那条规则确实需要，也证明模型看得见
@@ -350,10 +360,15 @@ bun run check:models --deep                           # 加上状态更多的 ho
   存储和生命周期，跑在按 `ai_chat_commit` 规则应用事件的存储上，读者、模型、存储和另一台设备
   的每一步由 fast-check 排顺序。它还检查模型略去的先后：每条回答都在自己的问题下面，屏幕上
   出现过的话不会中途消失。
+- `apps/web/src/state/reading-stats.interleaving.test.ts`：应用自己的阅读时间状态，跑在每次读取都排队等
+  顺序的存储上：几本书在计时、一次阅读结束、同步送来别的设备的时间、有的读取失败，由 fast-check 排顺序。
+- `apps/web/src/features/stats/lib/diary.property.test.ts`：统计页自己的函数，跑在几十本书、跨几年、
+  时钟相差很远的随机历史上：时间不多不少、每条划线和读完都说到、月和年的翻页走得到每一天。
 
 它们随 `bun run test` 以较小的次数运行；`RELAY_INTERLEAVINGS`（默认 300）、
-`SYNC_INTERLEAVINGS`（默认 3000）和 `CONVERSATION_INTERLEAVINGS`（默认 200）加大次数。
-`models` workflow 每晚用新的种子把这三组、
+`SYNC_INTERLEAVINGS`（默认 3000）、`CONVERSATION_INTERLEAVINGS`（默认 200）、
+`STATS_INTERLEAVINGS`（默认 500）和 `STATS_HISTORIES`（默认 300）加大次数。
+`models` workflow 每晚用新的种子把这五组、
 下文的两个随机模型测试和 `--deep` 的模型跑得久得多。
 
 改这些规则时：先改模型，看不变量是否仍成立，再改代码；新增一条规则就加一个拿掉它的

@@ -391,7 +391,7 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
           await tick();
         });
         expect(dom.window.document.documentElement.dataset.theme).toBe("light");
-        expect(appearance.effective.theme).toBe("warm");
+        expect(appearance.effective.theme).toBe("light");
         expect(actorCause(readingRenderActor(rendered.at(-1)!.context))).toBe(actorCause(origin));
         expect(eventCause(skinCommits.at(-1)!)).toBe(actorCause(origin));
       });

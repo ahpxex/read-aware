@@ -5,7 +5,7 @@ import {
   readerThemeSwatch,
   resolveReaderPalette,
 } from "./reader-theme";
-import { DEFAULT_READER_PREFERENCES, normalizeReaderTheme } from "./reader-settings";
+import { DEFAULT_READER_PREFERENCES, normalizeReaderTheme, resolveReaderTheme } from "./reader-settings";
 import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 
 const NOCTURNE: RegisteredPluginTheme = {
@@ -42,8 +42,8 @@ describe("resolveReaderPalette", () => {
     expect(resolveReaderPalette("plugin:editorial-themes:nocturne", [NOCTURNE]).bg).toBe("#161a22");
   });
 
-  test("a dangling plugin ref falls back to warm", () => {
-    expect(resolveReaderPalette("plugin:gone:theme", [NOCTURNE])).toBe(BUILTIN_READER_PALETTES.warm);
+  test("a dangling plugin ref falls back to the light page", () => {
+    expect(resolveReaderPalette("plugin:gone:theme", [NOCTURNE])).toBe(BUILTIN_READER_PALETTES.light);
   });
 
   test("an app-only theme does not claim the reader mount", () => {
@@ -52,7 +52,16 @@ describe("resolveReaderPalette", () => {
       reader: undefined,
       app: { paper: "#14171e" },
     };
-    expect(resolveReaderPalette("plugin:editorial-themes:nocturne", [appOnly])).toBe(BUILTIN_READER_PALETTES.warm);
+    expect(resolveReaderPalette("plugin:editorial-themes:nocturne", [appOnly])).toBe(BUILTIN_READER_PALETTES.light);
+  });
+});
+
+describe("resolveReaderTheme", () => {
+  test("a page nobody chose a color for is white in a light app and dark in a dark one", () => {
+    expect(DEFAULT_READER_PREFERENCES.theme).toBe("auto");
+    expect(resolveReaderTheme("auto", "light")).toBe("light");
+    expect(resolveReaderTheme("auto", "dark")).toBe("dark");
+    expect(resolveReaderTheme("warm", "dark")).toBe("warm");
   });
 });
 

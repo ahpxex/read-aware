@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
 import { ReaderFailureView } from "./ReaderFailureView";
 
 const meta = {
@@ -15,7 +16,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="relative min-h-screen" style={{ background: "#f5f1e8" }}>
+      <div className="relative min-h-screen" style={{ background: BUILTIN_READER_PALETTES.warm.bg }}>
         <Story />
       </div>
     ),

@@ -16,7 +16,7 @@ import { usePluginReaderThemeOptions } from "./usePluginReaderThemeOptions";
 /**
  * The palette behind a concrete reader theme, tracking the plugin theme
  * registry live — a plugin theme applies the moment its plugin activates and
- * falls back to `warm` when it goes away. E-ink mode paints every theme with
+ * falls back to `light` when it goes away. E-ink mode paints every theme with
  * the e-ink palette.
  */
 export function useReaderPalette(theme: ReaderTheme): ReaderPalette {

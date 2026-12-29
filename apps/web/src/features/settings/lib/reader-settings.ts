@@ -14,7 +14,7 @@ export type BuiltinReaderTheme = "light" | "warm" | "dark";
  * Concrete, render-ready page color: a built-in, or a plugin theme ref
  * (`plugin:<pluginId>:<themeId>`). A ref's palette resolves through the
  * plugin theme registry at render time (`resolveReaderPalette`), falling back
- * to `warm` while the plugin is missing — the stored value survives so
+ * to `light` while the plugin is missing — the stored value survives so
  * re-enabling the plugin restores the look.
  */
 export type ReaderTheme = BuiltinReaderTheme | `plugin:${string}`;
@@ -486,7 +486,7 @@ function normalizeLanguageFonts(value: unknown): Record<string, ReaderFontPrefer
 }
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
-  theme: "warm",
+  theme: "light",
   fontFamily: "curated:inter",
   fontSize: "medium",
   fontWeight: "regular",
@@ -512,7 +512,8 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
 
 export const DEFAULT_READER_PREFERENCES: ReaderSettingsPreferences = {
   ...DEFAULT_READER_SETTINGS,
-  theme: "warm",
+  // White pages in a light app, dark ones in a dark app.
+  theme: "auto",
 };
 
 /** Coerce a persisted font value to a valid selection, migrating legacy presets. */
@@ -680,7 +681,7 @@ export function saveReaderPreferences(prefs: ReaderSettingsPreferences, origin: 
 /** Resolve a (possibly `auto`) page color against the resolved app theme. */
 export function resolveReaderTheme(theme: ReaderThemePreference, appTheme: "light" | "dark"): ReaderTheme {
   if (theme !== "auto") return theme;
-  return appTheme === "dark" ? "dark" : "warm";
+  return appTheme === "dark" ? "dark" : "light";
 }
 
 /** Project stored preferences into render-ready settings for the engine. */

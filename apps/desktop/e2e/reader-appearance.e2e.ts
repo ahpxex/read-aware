@@ -72,6 +72,13 @@ describe("reading appearance", () => {
   });
   afterAll(() => app?.close());
 
+  test("a page nobody chose a color for is white in the light app", async () => {
+    await expect(choice(app, "Page Color", "Auto")).toHaveAttribute("aria-pressed", "true");
+    await expect(async () => {
+      assert((await pageColors(app)).background).toEqual([255, 255, 255]);
+    }).toPass();
+  });
+
   test("each typography choice changes the paragraph it names", async () => {
     await openAppearance(app, "Text");
     await choose(app, "Font Size", "Medium");

@@ -62,7 +62,7 @@ const GENERAL: Record<string, Field> = {
 const FONT_FAMILY_JUNK = [null, 0, "", "Georgia", "curated:", "system:", "user:abc", `user:${"0A".repeat(32)}`];
 // Tests run without a touch screen, so the device-dependent defaults are the desktop's.
 const READER: Record<string, Field> = {
-  theme: { fresh: "warm", choices: ["auto", "light", "dark", "plugin:night:owl"], junk: [null, 1, "", "sepia"] },
+  theme: { fresh: "auto", choices: ["light", "warm", "dark", "plugin:night:owl"], junk: [null, 1, "", "sepia"] },
   fontFamily: {
     fresh: "curated:inter",
     choices: ["curated:literata", "system:Georgia", "plugin:fonts:serif", USER_FONT],

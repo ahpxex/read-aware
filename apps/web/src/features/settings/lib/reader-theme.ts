@@ -3,7 +3,7 @@
  * `ReaderTheme` value and the six-color palette everything renders with.
  *
  * Built-ins live in the table below; a `plugin:<pluginId>:<themeId>` value
- * resolves through the plugin theme registry, falling back to `warm` while
+ * resolves through the plugin theme registry, falling back to `light` while
  * its plugin is missing (disabled, still starting, or uninstalled). Every
  * consumer of a palette — the injected book CSS, the workspace background,
  * the completion screen, the settings preview — goes through
@@ -33,8 +33,13 @@ export type ReaderPalette = {
 /**
  * `muted` is the faintest text on a page (running header and footer, the
  * completion screen's secondary lines): each is the least opacity that still
- * reads at 4.5:1 against its own `bg` (WCAG AA), which the story tests' axe
- * checks hold it to.
+ * reads at 4.5:1 against its own `bg`, also with `faint` over it (WCAG AA),
+ * which the story tests' axe checks hold it to.
+ *
+ * `warm` is the color of uncoated book paper: a yellow that leans a little to
+ * green (CIELAB a* below zero), as the measured white of such paper does
+ * (FOGRA30: 95.9, -0.8, 3.9), with the fuller yellow of the stock novels are
+ * printed on. A paler or pinker beige reads as a web page's background.
  */
 export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> = {
   light: {
@@ -46,12 +51,12 @@ export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> 
     muted: "rgba(28, 25, 23, 0.6)",
   },
   warm: {
-    bg: "#f5f1e8",
+    bg: "#f3efde",
     text: "#292524",
     selection: "rgba(168, 162, 158, 0.34)",
     rule: "rgba(41, 37, 36, 0.16)",
     faint: "rgba(41, 37, 36, 0.05)",
-    muted: "rgba(41, 37, 36, 0.65)",
+    muted: "rgba(41, 37, 36, 0.66)",
   },
   dark: {
     bg: "#1c1917",
@@ -107,7 +112,7 @@ export function findPluginReaderTheme(
 }
 
 /**
- * Resolve a concrete reader theme to its palette (warm fallback for danglers).
+ * Resolve a concrete reader theme to its palette (the light one for danglers).
  * E-ink mode overrides every theme with `EINK_READER_PALETTE`; a swatch, which
  * shows what a choice looks like, resolves without it.
  */
@@ -121,7 +126,7 @@ export function resolveReaderPalette(
     const entry = findPluginReaderTheme(theme, pluginThemes);
     return entry?.reader
       ? { ...entry.reader.palette, background: entry.readerBackground }
-      : BUILTIN_READER_PALETTES.warm;
+      : BUILTIN_READER_PALETTES.light;
   }
   return BUILTIN_READER_PALETTES[theme];
 }

@@ -351,6 +351,13 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
       return !!control?.matches("button") && widths.length > 1 && Math.max(...widths) - Math.min(...widths) < 1;
     };
 
+    /** In a table wider than the page, whose columns stand where it is scrolled to. */
+    const inWideTable = (element: Element) => {
+      for (let box: Element | null = element; box; box = box.parentElement)
+        if (scrolls(getComputedStyle(box), "overflowX") && box.scrollWidth > box.clientWidth + 1) return true;
+      return false;
+    };
+
     // What nearly lines up: words that start a few pixels off the edge most lines of the surface share.
     const surface = [...document.querySelectorAll("[role=dialog], dialog[open]")].filter(seen).at(-1) ?? document.body;
     const starts = words
@@ -359,13 +366,10 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
           surface.contains(element) && !element.closest("[role=listbox], [role=menu], [role=toolbar], nav, svg"),
       )
       .filter(({ element }) => {
-        // Words in a box of their own keep its margin, not the page's, and words
-        // in a table wider than the page stand where it is scrolled to.
-        for (let box: Element | null = element; box && box !== surface; box = box.parentElement) {
-          const own = getComputedStyle(box);
-          if (isBox(own) || (scrolls(own, "overflowX") && box.scrollWidth > box.clientWidth + 1)) return false;
-        }
-        return true;
+        // Words in a box of their own keep its margin, not the page's.
+        for (let box: Element | null = element; box && box !== surface; box = box.parentElement)
+          if (isBox(getComputedStyle(box))) return false;
+        return !inWideTable(element);
       })
       .flatMap(({ element, text, letters }) => letters.slice(0, 1).map((line) => ({ element, text, line })))
       .filter(
@@ -447,7 +451,7 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
     const far = sides.right - (edge - sides.left);
     for (const control of controls) {
       if (!surface.contains(control) || !control.textContent!.trim() || !control.matches("button")) continue;
-      if (share(control)) continue;
+      if (share(control) || inWideTable(control)) continue;
       const own = getComputedStyle(control);
       const drawn = Number.parseFloat(own.borderRightWidth) > 0 || own.backgroundColor !== "rgba(0, 0, 0, 0)";
       // The answers of a dialog over the page stand together at its foot, drawn and undrawn.

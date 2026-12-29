@@ -147,26 +147,28 @@ export function YearOfPiles({ record, year, book, onYearChange, onBookChange, on
                     picked={chosen ? book : null}
                     onPick={pick}
                   />
-                  <div className="border-t border-fg/70 pt-2">
+                  <div className="flex h-12 flex-col justify-end border-t border-fg/70">
                     {ofMonth.length > 0 ? (
+                      // The month and its hours in one button: a small one would reach for a finger up into the pile.
                       <Button
                         variant="link"
                         size="sm"
-                        className="flex h-5 w-full text-caption font-normal"
+                        className="h-10 w-full flex-col gap-0 text-caption leading-5 font-normal"
                         onClick={() => onOpenMonth(month)}
                       >
-                        {name}
+                        <span>{name}</span>{" "}
+                        <span className="text-eyebrow leading-5 text-fg-subtle tabular-nums">
+                          {formatRoughDuration(totalMs(ofMonth))}
+                        </span>
                       </Button>
                     ) : (
-                      <span className="block text-caption leading-5 text-fg-muted">{name}</span>
+                      <p className="h-10 text-caption leading-5 text-fg-muted">
+                        {name}
+                        {month <= record.today.slice(0, 7) && (
+                          <span className="block text-eyebrow leading-5 text-fg-subtle">{t("year.nothing")}</span>
+                        )}
+                      </p>
                     )}
-                    <span className="block text-eyebrow text-fg-subtle tabular-nums">
-                      {ofMonth.length > 0
-                        ? formatRoughDuration(totalMs(ofMonth))
-                        : month <= record.today.slice(0, 7)
-                          ? t("year.nothing")
-                          : "\u00a0"}
-                    </span>
                   </div>
                 </li>
               );

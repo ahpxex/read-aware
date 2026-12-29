@@ -182,7 +182,7 @@ test("a year piles up the books of each month; one picked is told of and opened,
   await app.user.click(button("Open"));
   expect(opened).toHaveBeenCalledWith(books[0]);
 
-  await app.user.click(button("Nov"));
+  await app.user.click(button(/^Nov /));
   expect(app.screen.getByRole("tab", { name: "Month" }).getAttribute("aria-selected")).toBe("true");
   expect(heading("November 2026")).toBeDefined();
 });

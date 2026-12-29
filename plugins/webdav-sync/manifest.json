@@ -17,7 +17,7 @@
       "settings": "^1.1.0"
     }
   },
-  "description": "Sync your end-to-end encrypted library through your own WebDAV server (Nextcloud, 坚果云, …) instead of the ReadAware relay.",
+  "description": "Sync your end-to-end encrypted library through your own WebDAV server (Nextcloud, 坚果云, …) instead of ReadAware’s.",
   "author": "ReadAware",
   "permissions": [
     "service:network",
@@ -27,31 +27,31 @@
   "translations": {
     "zh-Hans": {
       "name": "WebDAV 同步",
-      "description": "通过你自己的 WebDAV 服务器（Nextcloud、坚果云等）同步端到端加密的书库，而不经过 ReadAware 中继。"
+      "description": "用你自己的 WebDAV 服务器（Nextcloud、坚果云等）同步书库，不经过 ReadAware 的服务器。内容端到端加密。"
     },
     "zh-Hant": {
       "name": "WebDAV 同步",
-      "description": "透過你自己的 WebDAV 伺服器（Nextcloud、坚果云等）同步端對端加密的書庫，而不經過 ReadAware 中繼。"
+      "description": "用你自己的 WebDAV 伺服器（Nextcloud、坚果云等）同步書庫，不經過 ReadAware 的伺服器。內容端對端加密。"
     },
     "ja": {
       "name": "WebDAV 同期",
-      "description": "ReadAware の中継の代わりに、自分の WebDAV サーバー（Nextcloud、坚果云など）経由でエンドツーエンド暗号化されたライブラリを同期します。"
+      "description": "ReadAware のサーバーの代わりに、自分の WebDAV サーバー（Nextcloud、坚果云など）でライブラリを同期します。内容はエンドツーエンドで暗号化されます。"
     },
     "ru": {
       "name": "WebDAV-синхронизация",
-      "description": "Синхронизируйте библиотеку со сквозным шифрованием через собственный сервер WebDAV (Nextcloud, 坚果云 и др.) вместо ретранслятора ReadAware."
+      "description": "Синхронизируйте библиотеку через собственный сервер WebDAV (Nextcloud, 坚果云 и др.), а не через сервер ReadAware. Содержимое защищено сквозным шифрованием."
     },
     "fr": {
       "name": "Synchronisation WebDAV",
-      "description": "Synchronisez votre bibliothèque chiffrée de bout en bout via votre propre serveur WebDAV (Nextcloud, 坚果云…) plutôt que par le relais ReadAware."
+      "description": "Synchronisez votre bibliothèque chiffrée de bout en bout via votre propre serveur WebDAV (Nextcloud, 坚果云…) plutôt que celui de ReadAware."
     },
     "de": {
       "name": "WebDAV-Sync",
-      "description": "Synchronisiere deine Ende-zu-Ende-verschlüsselte Bibliothek über deinen eigenen WebDAV-Server (Nextcloud, 坚果云 …) statt über das ReadAware-Relay."
+      "description": "Synchronisiere deine Ende-zu-Ende-verschlüsselte Bibliothek über deinen eigenen WebDAV-Server (Nextcloud, 坚果云 …) statt über den von ReadAware."
     },
     "es": {
       "name": "Sincronización WebDAV",
-      "description": "Sincroniza tu biblioteca cifrada de extremo a extremo a través de tu propio servidor WebDAV (Nextcloud, 坚果云…) en lugar del relé de ReadAware."
+      "description": "Sincroniza tu biblioteca cifrada de extremo a extremo a través de tu propio servidor WebDAV (Nextcloud, 坚果云…) en lugar del de ReadAware."
     },
     "ko": {
       "name": "WebDAV 동기화",
@@ -66,7 +66,11 @@
       "description": "Sincronizza la tua libreria, con crittografia end-to-end, tramite il tuo server WebDAV (Nextcloud, 坚果云, …) invece del server di ReadAware."
     }
   },
-  "networkAccess": { "origins": ["*"] },
+  "networkAccess": {
+    "origins": [
+      "*"
+    ]
+  },
   "settings": [
     {
       "kind": "text",
@@ -90,18 +94,18 @@
       },
       "placeholder": "https://dav.example.com/dav",
       "helperText": {
-        "default": "The WebDAV endpoint, including any path your provider requires (e.g. Nextcloud’s remote.php/dav/files/USERNAME).",
+        "default": "The WebDAV address your provider gives you, with its full path. For Nextcloud it ends in remote.php/dav/files/USERNAME.",
         "translations": {
-          "zh-Hans": "WebDAV 端点，包含服务商要求的路径（如 Nextcloud 的 remote.php/dav/files/用户名，坚果云的 https://dav.jianguoyun.com/dav）。",
-          "zh-Hant": "WebDAV 端點，包含服務商要求的路徑（如 Nextcloud 的 remote.php/dav/files/使用者名稱）。",
-          "ja": "WebDAV エンドポイント。プロバイダが必要とするパスも含めます（例：Nextcloud の remote.php/dav/files/ユーザー名）。",
-          "fr": "Le point d’accès WebDAV, chemin requis par votre fournisseur inclus (p. ex. remote.php/dav/files/UTILISATEUR pour Nextcloud).",
-          "de": "Der WebDAV-Endpunkt einschließlich des vom Anbieter geforderten Pfads (z. B. Nextclouds remote.php/dav/files/BENUTZER).",
-          "ru": "Точка входа WebDAV, включая путь, требуемый провайдером (например, remote.php/dav/files/ИМЯ для Nextcloud).",
-          "es": "El punto de acceso WebDAV, incluida la ruta que exija tu proveedor (p. ej. remote.php/dav/files/USUARIO en Nextcloud).",
-          "ko": "제공업체가 요구하는 경로까지 포함한 WebDAV 주소예요(예: Nextcloud의 remote.php/dav/files/USERNAME).",
-          "pt-BR": "O endpoint WebDAV, com o caminho que seu provedor exigir (ex.: remote.php/dav/files/USUARIO no Nextcloud).",
-          "it": "L’endpoint WebDAV, compreso l’eventuale percorso richiesto dal tuo fornitore (ad es. remote.php/dav/files/NOMEUTENTE per Nextcloud)."
+          "zh-Hans": "服务商给你的 WebDAV 地址，路径要写全。坚果云是 https://dav.jianguoyun.com/dav，Nextcloud 以 remote.php/dav/files/用户名 结尾。",
+          "zh-Hant": "服務商給你的 WebDAV 位址，路徑要寫全。Nextcloud 以 remote.php/dav/files/使用者名稱 結尾。",
+          "ja": "プロバイダから案内された WebDAV のアドレスを、パスまで含めて入力します。Nextcloud では remote.php/dav/files/ユーザー名 で終わります。",
+          "ru": "Адрес WebDAV от вашего провайдера, с полным путём. У Nextcloud он заканчивается на remote.php/dav/files/ИМЯ.",
+          "fr": "L’adresse WebDAV donnée par votre fournisseur, avec son chemin complet. Pour Nextcloud, elle se termine par remote.php/dav/files/UTILISATEUR.",
+          "de": "Die WebDAV-Adresse deines Anbieters mit vollständigem Pfad. Bei Nextcloud endet sie auf remote.php/dav/files/BENUTZER.",
+          "es": "La dirección WebDAV que te da tu proveedor, con la ruta completa. En Nextcloud termina en remote.php/dav/files/USUARIO.",
+          "ko": "제공업체가 알려 준 WebDAV 주소를 경로까지 모두 입력해 주세요. Nextcloud는 remote.php/dav/files/사용자이름으로 끝나요.",
+          "pt-BR": "O endereço WebDAV informado pelo seu provedor, com o caminho completo. No Nextcloud, termina em remote.php/dav/files/USUARIO.",
+          "it": "L’indirizzo WebDAV fornito dal tuo provider, con il percorso completo. Per Nextcloud termina con remote.php/dav/files/NOMEUTENTE."
         }
       }
     },
@@ -144,18 +148,18 @@
         }
       },
       "helperText": {
-        "default": "Many providers require an app-specific password for WebDAV (Nextcloud app password, 坚果云应用密码).",
+        "default": "Many providers want an app password here, not the one you sign in with. Nextcloud and 坚果云 create one in their security settings.",
         "translations": {
-          "zh-Hans": "许多服务商的 WebDAV 需要专用应用密码（如坚果云的应用密码、Nextcloud 的 App password）。",
-          "zh-Hant": "許多服務商的 WebDAV 需要專用應用程式密碼（如 Nextcloud 的 App password）。",
-          "ja": "多くのプロバイダでは WebDAV 用のアプリパスワードが必要です（Nextcloud のアプリパスワードなど）。",
-          "fr": "Beaucoup de fournisseurs exigent un mot de passe d’application pour WebDAV (mot de passe d’application Nextcloud).",
-          "de": "Viele Anbieter verlangen für WebDAV ein App-spezifisches Passwort (z. B. Nextcloud-App-Passwort).",
-          "ru": "Многие провайдеры требуют для WebDAV отдельный пароль приложения (например, пароль приложения Nextcloud).",
-          "es": "Muchos proveedores exigen una contraseña de aplicación para WebDAV (contraseña de aplicación de Nextcloud).",
-          "ko": "WebDAV에 앱 전용 비밀번호를 요구하는 제공업체가 많아요(Nextcloud 앱 비밀번호, 坚果云应用密码).",
-          "pt-BR": "Muitos provedores exigem uma senha específica de app para WebDAV (senha de app do Nextcloud, 坚果云应用密码).",
-          "it": "Molti fornitori richiedono per WebDAV una password specifica per l’app (come la password per le app di Nextcloud)."
+          "zh-Hans": "许多服务商要求在这里填「应用密码」，而不是登录密码。坚果云和 Nextcloud 都在安全设置里生成。",
+          "zh-Hant": "許多服務商要求在這裡填「應用程式密碼」，而不是登入密碼。Nextcloud 在安全設定中產生。",
+          "ja": "多くのプロバイダでは、ログイン用ではなくアプリパスワードが必要です。Nextcloud ではセキュリティ設定で作成できます。",
+          "ru": "Многие провайдеры требуют здесь пароль приложения, а не пароль для входа. В Nextcloud он создаётся в настройках безопасности.",
+          "fr": "Beaucoup de fournisseurs demandent ici un mot de passe d’application, et non celui de connexion. Nextcloud le crée dans les réglages de sécurité.",
+          "de": "Viele Anbieter verlangen hier ein App-Passwort statt des Anmeldepassworts. Bei Nextcloud erstellst du es in den Sicherheitseinstellungen.",
+          "es": "Muchos proveedores piden aquí una contraseña de aplicación, no la de inicio de sesión. Nextcloud la crea en los ajustes de seguridad.",
+          "ko": "로그인 비밀번호가 아니라 앱 비밀번호를 요구하는 제공업체가 많아요. Nextcloud는 보안 설정에서 만들 수 있어요.",
+          "pt-BR": "Muitos provedores pedem aqui uma senha de app, e não a senha de login. No Nextcloud, ela é criada nas configurações de segurança.",
+          "it": "Molti provider richiedono qui una password per app, non quella di accesso. In Nextcloud si crea nelle impostazioni di sicurezza."
         }
       }
     },

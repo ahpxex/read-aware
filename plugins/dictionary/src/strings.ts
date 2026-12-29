@@ -11,6 +11,19 @@
 type Localized = { default: string; [locale: string]: string };
 
 const STRINGS = {
+  export: {
+    default: "Export…",
+    "zh-Hans": "导出…",
+    "zh-Hant": "匯出…",
+    ja: "エクスポート…",
+    ru: "Экспорт…",
+    fr: "Exporter…",
+    de: "Exportieren …",
+    es: "Exportar…",
+    ko: "내보내기…",
+    "pt-BR": "Exportar…",
+    it: "Esporta…",
+  },
   lookUp: {
     default: "Look up",
     "zh-Hans": "查词",

@@ -5,7 +5,11 @@
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
-    "domains": { "reading": "^2.0.0", "library": "^1.0.0", "settings": "^1.2.0" },
+    "domains": {
+      "reading": "^2.0.0",
+      "library": "^1.0.0",
+      "settings": "^1.2.0"
+    },
     "contributions": {
       "selectionActions": "^1.0.0",
       "headerActions": "^1.0.0",
@@ -18,10 +22,17 @@
       "ui": "^1.2.0",
       "llm": "^1.8.0"
     },
-    "schemas": { "views": "^1.14.0" }
+    "schemas": {
+      "views": "^1.14.0"
+    }
   },
-  "description": "Look up words while you read, save them, and revisit full dictionary entries on a searchable timeline.",
-  "settingsAccess": { "read": ["ai.preferences.sendHighlightedText", "ai.preferences.sendSurroundingContext"] },
+  "description": "Look words up while you read. Every word is kept with the sentence it came from.",
+  "settingsAccess": {
+    "read": [
+      "ai.preferences.sendHighlightedText",
+      "ai.preferences.sendSurroundingContext"
+    ]
+  },
   "author": "ReadAware",
   "permissions": [
     "reading:read",
@@ -30,61 +41,81 @@
     "agent:tools",
     "agent:retrieval"
   ],
-  "modelChoices": [{ "id": "lookup", "role": "fast", "label": "Dictionary model" }],
+  "modelChoices": [
+    {
+      "id": "lookup",
+      "role": "fast",
+      "label": "Dictionary model"
+    }
+  ],
   "main": "main.js",
   "translations": {
     "zh-Hans": {
       "name": "词典",
-      "description": "阅读时查词并保存，在可搜索的时间线上回顾完整词条。",
-      "modelChoices": { "lookup": "词典模型" }
+      "description": "阅读时查词。查过的词会和它所在的句子一起留下来。",
+      "modelChoices": {
+        "lookup": "词典模型"
+      }
     },
     "zh-Hant": {
       "name": "字典",
-      "description": "閱讀時查詞並儲存，在可搜尋的時間軸上回顧完整詞條。",
-      "modelChoices": { "lookup": "字典模型" }
+      "description": "閱讀時查詞。查過的詞會和它所在的句子一起留下來。",
+      "modelChoices": {
+        "lookup": "字典模型"
+      }
     },
     "ja": {
       "name": "辞書",
-      "description": "読みながら単語を調べて保存し、検索できるタイムラインで辞書の項目全体を見返せます。",
-      "modelChoices": { "lookup": "辞書モデル" }
+      "description": "読みながら単語を調べます。調べた単語は、出てきた文と一緒に残ります。",
+      "modelChoices": {
+        "lookup": "辞書モデル"
+      }
     },
     "ru": {
       "name": "Словарь",
-      "description": "Ищите слова во время чтения, сохраняйте их и возвращайтесь к полным словарным статьям на ленте с поиском.",
-      "modelChoices": { "lookup": "Модель словаря" }
+      "description": "Ищите слова во время чтения. Каждое остаётся вместе с предложением, в котором встретилось.",
+      "modelChoices": {
+        "lookup": "Модель словаря"
+      }
     },
     "fr": {
       "name": "Dictionnaire",
-      "description": "Cherchez des mots pendant la lecture, enregistrez-les et retrouvez les définitions complètes sur une chronologie consultable.",
-      "modelChoices": { "lookup": "Modèle du dictionnaire" }
+      "description": "Cherchez des mots pendant la lecture. Chacun est conservé avec la phrase où vous l’avez trouvé.",
+      "modelChoices": {
+        "lookup": "Modèle du dictionnaire"
+      }
     },
     "de": {
       "name": "Wörterbuch",
-      "description": "Schlage beim Lesen Wörter nach, speichere sie und sieh dir die vollständigen Wörterbucheinträge in einer durchsuchbaren Zeitleiste wieder an.",
-      "modelChoices": { "lookup": "Wörterbuchmodell" }
+      "description": "Schlage beim Lesen Wörter nach. Jedes wird mit dem Satz aufbewahrt, in dem es stand.",
+      "modelChoices": {
+        "lookup": "Wörterbuchmodell"
+      }
     },
     "es": {
       "name": "Diccionario",
-      "description": "Consulta palabras mientras lees, guárdalas y vuelve a ver las entradas completas del diccionario en una cronología con búsqueda.",
-      "modelChoices": { "lookup": "Modelo del diccionario" }
+      "description": "Consulta palabras mientras lees. Cada una se guarda con la frase en la que apareció.",
+      "modelChoices": {
+        "lookup": "Modelo del diccionario"
+      }
     },
     "ko": {
       "name": "사전",
-      "description": "읽으면서 단어를 찾아보고 저장해 두면, 검색할 수 있는 타임라인에서 사전 내용을 언제든 다시 볼 수 있어요.",
+      "description": "읽으면서 단어를 찾아보세요. 찾아본 단어는 나온 문장과 함께 남아요.",
       "modelChoices": {
         "lookup": "사전 모델"
       }
     },
     "pt-BR": {
       "name": "Dicionário",
-      "description": "Consulte palavras enquanto lê, salve-as e reveja os verbetes completos em uma linha do tempo pesquisável.",
+      "description": "Consulte palavras enquanto lê. Cada uma fica guardada com a frase em que apareceu.",
       "modelChoices": {
         "lookup": "Modelo do dicionário"
       }
     },
     "it": {
       "name": "Dizionario",
-      "description": "Cerca le parole mentre leggi, salvale e ritrova le voci complete del dizionario in una cronologia in cui puoi cercare.",
+      "description": "Cerca le parole mentre leggi. Ognuna resta insieme alla frase in cui l’hai trovata.",
       "modelChoices": {
         "lookup": "Modello del dizionario"
       }

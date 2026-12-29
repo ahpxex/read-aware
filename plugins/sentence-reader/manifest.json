@@ -5,31 +5,39 @@
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
-    "contributions": { "readerModes": "^1.0.0" },
-    "services": { "storage": "^2.0.0" },
-    "schemas": { "settings": "^1.0.0" }
+    "contributions": {
+      "readerModes": "^1.0.0"
+    },
+    "services": {
+      "storage": "^2.0.0"
+    },
+    "schemas": {
+      "settings": "^1.0.0"
+    }
   },
-  "description": "Read reflowable books one sentence or paragraph at a time with guided focus and step controls.",
+  "description": "Read one sentence or paragraph at a time, with the current one in focus. For books whose text reflows, not PDFs or comics.",
   "author": "ReadAware",
-  "permissions": ["reader:modes"],
+  "permissions": [
+    "reader:modes"
+  ],
   "main": "main.js",
   "settings": [
     {
       "kind": "choice",
       "id": "unitId",
       "label": {
-        "default": "Step unit",
+        "default": "Each step moves by",
         "translations": {
-          "zh-Hans": "步进单位",
-          "zh-Hant": "步進單位",
-          "ja": "ステップ単位",
-          "ru": "Единица шага",
-          "fr": "Unité de progression",
-          "de": "Schritteinheit",
-          "es": "Unidad de paso",
-          "ko": "이동 단위",
-          "pt-BR": "Unidade de avanço",
-          "it": "Unità di avanzamento"
+          "zh-Hans": "每次前进",
+          "zh-Hant": "每次前進",
+          "ja": "一度に進む単位",
+          "ru": "Шаг",
+          "fr": "Avancer par",
+          "de": "Schrittweite",
+          "es": "Avanzar por",
+          "ko": "한 번에 넘어가는 단위",
+          "pt-BR": "Avançar por",
+          "it": "Avanza di"
         }
       },
       "value": "sentence",
@@ -37,36 +45,36 @@
         {
           "value": "sentence",
           "label": {
-            "default": "By sentence",
+            "default": "Sentence",
             "translations": {
-              "zh-Hans": "逐句",
-              "zh-Hant": "逐句",
-              "ja": "文ごと",
-              "ru": "По предложениям",
-              "fr": "Par phrase",
-              "de": "Satzweise",
-              "es": "Por frase",
-              "ko": "문장 단위",
-              "pt-BR": "Por frase",
-              "it": "Per frase"
+              "zh-Hans": "一句",
+              "zh-Hant": "一句",
+              "ja": "文",
+              "ru": "Предложение",
+              "fr": "Phrase",
+              "de": "Satz",
+              "es": "Frase",
+              "ko": "문장",
+              "pt-BR": "Frase",
+              "it": "Frase"
             }
           }
         },
         {
           "value": "paragraph",
           "label": {
-            "default": "By paragraph",
+            "default": "Paragraph",
             "translations": {
-              "zh-Hans": "逐段",
-              "zh-Hant": "逐段",
-              "ja": "段落ごと",
-              "ru": "По абзацам",
-              "fr": "Par paragraphe",
-              "de": "Absatzweise",
-              "es": "Por párrafo",
-              "ko": "문단 단위",
-              "pt-BR": "Por parágrafo",
-              "it": "Per paragrafo"
+              "zh-Hans": "一段",
+              "zh-Hant": "一段",
+              "ja": "段落",
+              "ru": "Абзац",
+              "fr": "Paragraphe",
+              "de": "Absatz",
+              "es": "Párrafo",
+              "ko": "문단",
+              "pt-BR": "Parágrafo",
+              "it": "Paragrafo"
             }
           }
         }
@@ -81,28 +89,28 @@
           "zh-Hans": "点按前进",
           "zh-Hant": "點按前進",
           "ja": "タップで進む",
-          "ru": "Переход по касанию",
+          "ru": "Касание — шаг вперёд",
           "fr": "Toucher pour avancer",
           "de": "Tippen zum Weitergehen",
           "es": "Tocar para avanzar",
-          "ko": "탭하여 다음으로",
+          "ko": "탭해서 앞으로",
           "pt-BR": "Tocar para avançar",
           "it": "Tocca per avanzare"
         }
       },
       "description": {
-        "default": "While the navigator is on, tapping the page steps forward. Toolbars open from the floating bar instead.",
+        "default": "In this mode, tapping the page moves one step forward. Use the button on the floating bar to show the toolbars.",
         "translations": {
-          "zh-Hans": "逐句导航开启时，点按正文前进一步；工具栏改由浮动条上的按钮打开。",
-          "zh-Hant": "逐句導航開啟時，點按內文前進一步；工具列改由浮動列上的按鈕開啟。",
-          "ja": "ナビゲーターがオンの間、ページをタップすると次へ進みます。ツールバーはフローティングバーのボタンから開きます。",
-          "ru": "Пока навигатор включён, касание страницы делает шаг вперёд. Панели инструментов открываются кнопкой на плавающей панели.",
-          "fr": "Quand le navigateur est actif, toucher la page fait avancer d’un pas. Les barres d’outils s’ouvrent depuis la barre flottante.",
-          "de": "Solange der Navigator aktiv ist, springt ein Tippen auf die Seite einen Schritt weiter. Die Symbolleisten öffnen sich stattdessen über die schwebende Leiste.",
-          "es": "Con el navegador activo, tocar la página avanza un paso. Las barras de herramientas se abren desde la barra flotante.",
-          "ko": "문장 단위 읽기가 켜져 있을 때 페이지를 탭하면 다음 단위로 넘어가요. 도구 막대는 떠 있는 바에서 열 수 있어요.",
-          "pt-BR": "Com o navegador ativo, um toque na página avança um passo. As barras de ferramentas passam a abrir pela barra flutuante.",
-          "it": "Mentre il navigatore è attivo, un tocco sulla pagina fa avanzare di un passo. Le barre degli strumenti si aprono dalla barra fluttuante."
+          "zh-Hans": "在这种模式下，点一下正文就前进一步。工具栏改用浮动条上的按钮打开。",
+          "zh-Hant": "在這種模式下，點一下正文就前進一步。工具列改用浮動列上的按鈕開啟。",
+          "ja": "このモードでは、ページをタップすると一つ先へ進みます。ツールバーはフローティングバーのボタンで表示します。",
+          "ru": "В этом режиме касание страницы переходит на шаг вперёд. Панели инструментов открываются кнопкой на плавающей панели.",
+          "fr": "Dans ce mode, toucher la page avance d’un pas. Les barres d’outils s’affichent avec le bouton de la barre flottante.",
+          "de": "In diesem Modus geht ein Tippen auf die Seite einen Schritt weiter. Die Symbolleisten öffnest du über die schwebende Leiste.",
+          "es": "En este modo, tocar la página avanza un paso. Las barras de herramientas se muestran con el botón de la barra flotante.",
+          "ko": "이 모드에서는 페이지를 탭하면 한 단계 앞으로 가요. 도구 모음은 떠 있는 막대의 버튼으로 열어요.",
+          "pt-BR": "Neste modo, tocar na página avança um passo. As barras de ferramentas são abertas pelo botão da barra flutuante.",
+          "it": "In questa modalità, toccando la pagina si avanza di un passo. Le barre degli strumenti si aprono dal pulsante sulla barra mobile."
         }
       },
       "value": true
@@ -113,31 +121,31 @@
       "label": {
         "default": "Swipe to step",
         "translations": {
-          "zh-Hans": "滑动步进",
-          "zh-Hant": "滑動步進",
-          "ja": "スワイプで移動",
-          "ru": "Шаг по свайпу",
-          "fr": "Balayer pas à pas",
-          "de": "Schrittweise wischen",
-          "es": "Deslizar por pasos",
-          "ko": "쓸어 넘겨 이동",
+          "zh-Hans": "滑动前进",
+          "zh-Hant": "滑動前進",
+          "ja": "スワイプで進む",
+          "ru": "Шаг смахиванием",
+          "fr": "Balayer pour avancer",
+          "de": "Wischen zum Weitergehen",
+          "es": "Deslizar para avanzar",
+          "ko": "쓸어 넘기기",
           "pt-BR": "Deslizar para avançar",
           "it": "Scorri per avanzare"
         }
       },
       "description": {
-        "default": "While the navigator is on, swiping or scrolling moves one step instead of scrolling the page — one step per gesture: swipe up for the next unit, down for the previous.",
+        "default": "Each swipe or scroll moves one step instead of scrolling the page: up for the next, down for the previous.",
         "translations": {
-          "zh-Hans": "逐句导航开启时，滑动或滚动改为逐步移动，每滑一次只前进或后退一步：上滑前进，下滑后退，页面不再连续滚动。",
-          "zh-Hant": "逐句導航開啟時，滑動或捲動改為逐步移動，每滑一次只前進或後退一步：上滑前進，下滑後退，頁面不再連續捲動。",
-          "ja": "ナビゲーターがオンの間、スワイプやスクロールはページを連続スクロールせず、1回につき1ステップだけ移動します。上へスワイプで次へ、下へスワイプで前へ。",
-          "ru": "Пока навигатор включён, свайп или прокрутка делают один шаг вместо прокрутки страницы — один шаг за жест: вверх — следующий, вниз — предыдущий.",
-          "fr": "Quand le navigateur est actif, balayer ou faire défiler avance d’un pas au lieu de faire défiler la page — un pas par geste : vers le haut pour le suivant, vers le bas pour le précédent.",
-          "de": "Solange der Navigator aktiv ist, bewegt Wischen oder Scrollen einen Schritt, statt die Seite zu scrollen — genau ein Schritt pro Geste: nach oben für den nächsten, nach unten für den vorherigen.",
-          "es": "Con el navegador activo, deslizar o desplazarse mueve un paso en lugar de desplazar la página — un paso por gesto: hacia arriba para el siguiente, hacia abajo para el anterior.",
-          "ko": "문장 단위 읽기가 켜져 있을 때 쓸어 넘기거나 스크롤하면 페이지 대신 한 단위씩 움직여요. 위로 쓸면 다음, 아래로 쓸면 이전 단위로 가요.",
-          "pt-BR": "Com o navegador ativo, deslizar ou rolar move um passo em vez de rolar a página. É um passo por gesto: deslize para cima para ir à próxima unidade e para baixo para voltar à anterior.",
-          "it": "Mentre il navigatore è attivo, scorrere sposta di un passo invece di far scorrere la pagina, un passo per gesto: verso l’alto per l’unità successiva, verso il basso per la precedente."
+          "zh-Hans": "每滑一下只走一步，页面不再连续滚动：上滑到下一处，下滑回上一处。",
+          "zh-Hant": "每滑一下只走一步，頁面不再連續捲動：上滑到下一處，下滑回上一處。",
+          "ja": "スワイプやスクロールのたびに、ページを送る代わりに一つずつ移動します。上へで次、下へで前に移ります。",
+          "ru": "Каждое смахивание или прокрутка — один шаг вместо прокрутки страницы: вверх — вперёд, вниз — назад.",
+          "fr": "Chaque balayage ou défilement avance d’un pas au lieu de faire défiler la page : vers le haut pour la suite, vers le bas pour revenir.",
+          "de": "Jedes Wischen oder Scrollen geht einen Schritt, statt die Seite zu scrollen: nach oben weiter, nach unten zurück.",
+          "es": "Cada deslizamiento o desplazamiento avanza un paso en lugar de mover la página: hacia arriba, el siguiente; hacia abajo, el anterior.",
+          "ko": "쓸거나 스크롤할 때마다 페이지가 움직이는 대신 한 단계씩 옮겨 가요. 위로 쓸면 다음, 아래로 쓸면 이전이에요.",
+          "pt-BR": "Cada deslize ou rolagem anda um passo em vez de rolar a página: para cima, o próximo; para baixo, o anterior.",
+          "it": "Ogni scorrimento fa un passo invece di far scorrere la pagina: verso l’alto il successivo, verso il basso il precedente."
         }
       },
       "value": false
@@ -161,18 +169,18 @@
         }
       },
       "description": {
-        "default": "The floating bar shows your position within the chapter, e.g. 12 / 87.",
+        "default": "Your place in the chapter, such as 12 / 87, on the floating bar.",
         "translations": {
-          "zh-Hans": "浮动条显示当前在本章中的位置，如 12 / 87。",
-          "zh-Hant": "浮動列顯示目前在本章中的位置，如 12 / 87。",
-          "ja": "フローティングバーに章内での位置（例：12 / 87）を表示します。",
-          "ru": "Плавающая панель показывает позицию в главе, например 12 / 87.",
-          "fr": "La barre flottante affiche votre position dans le chapitre, p. ex. 12 / 87.",
-          "de": "Die schwebende Leiste zeigt die Position im Kapitel, z. B. 12 / 87.",
-          "es": "La barra flotante muestra tu posición en el capítulo, p. ej. 12 / 87.",
-          "ko": "떠 있는 바에 장 안에서의 위치를 표시해요(예: 12 / 87).",
-          "pt-BR": "A barra flutuante mostra sua posição no capítulo, ex.: 12 / 87.",
-          "it": "La barra fluttuante mostra la tua posizione nel capitolo, ad es. 12 / 87."
+          "zh-Hans": "在浮动条上显示读到本章的第几处，如 12 / 87。",
+          "zh-Hant": "在浮動列上顯示讀到本章的第幾處，如 12 / 87。",
+          "ja": "フローティングバーに、章の中の位置を 12 / 87 のように表示します。",
+          "ru": "Место в главе, например 12 / 87, на плавающей панели.",
+          "fr": "Votre position dans le chapitre, par exemple 12 / 87, sur la barre flottante.",
+          "de": "Deine Stelle im Kapitel, z. B. 12 / 87, auf der schwebenden Leiste.",
+          "es": "Tu posición en el capítulo, por ejemplo 12 / 87, en la barra flotante.",
+          "ko": "떠 있는 막대에 장 안에서의 위치를 12 / 87처럼 보여 줘요.",
+          "pt-BR": "Sua posição no capítulo, como 12 / 87, na barra flutuante.",
+          "it": "La tua posizione nel capitolo, ad esempio 12 / 87, sulla barra mobile."
         }
       },
       "value": true
@@ -181,33 +189,33 @@
       "kind": "toggle",
       "id": "sessionTimer",
       "label": {
-        "default": "Session timer",
+        "default": "Reading timer",
         "translations": {
-          "zh-Hans": "本次阅读计时",
-          "zh-Hant": "本次閱讀計時",
-          "ja": "セッションタイマー",
-          "ru": "Таймер сеанса",
-          "fr": "Minuteur de session",
-          "de": "Sitzungs-Timer",
-          "es": "Temporizador de sesión",
-          "ko": "읽은 시간 재기",
-          "pt-BR": "Cronômetro da sessão",
-          "it": "Timer della sessione"
+          "zh-Hans": "阅读计时",
+          "zh-Hant": "閱讀計時",
+          "ja": "読書タイマー",
+          "ru": "Таймер чтения",
+          "fr": "Minuteur de lecture",
+          "de": "Lesezeit anzeigen",
+          "es": "Temporizador de lectura",
+          "ko": "읽기 시간",
+          "pt-BR": "Cronômetro de leitura",
+          "it": "Timer di lettura"
         }
       },
       "description": {
-        "default": "Counts active reading time, pausing in the background or after one minute without activity. Tap to switch to the current time. Resets on each entry; nothing is saved.",
+        "default": "How long you’ve been reading this time, on the floating bar; it pauses after a minute without activity. Tap it to see the clock instead. The time isn’t saved.",
         "translations": {
-          "zh-Hans": "显示本次阅读用时，切到后台或 1 分钟无操作时暂停，继续阅读时恢复。点击可切换当前时间。每次进入重新计时，不做保存。",
-          "zh-Hant": "顯示本次閱讀用時，切到背景或 1 分鐘無操作時暫停，繼續閱讀時恢復。點擊可切換目前時間。每次進入重新計時，不做儲存。",
-          "ja": "読書時間を表示し、バックグラウンド時や1分間操作がない場合は一時停止します。操作すると再開し、タップで現在時刻に切り替えます。毎回リセットされ、保存されません。",
-          "ru": "Считает время чтения, приостанавливаясь в фоне или после минуты без действий. Действия возобновляют отсчёт; нажатие переключает на текущее время. Каждый вход сбрасывает таймер; данные не сохраняются.",
-          "fr": "Compte le temps de lecture, avec une pause en arrière-plan ou après une minute d’inactivité. Reprend à la prochaine action. Touchez pour afficher l’heure. Remis à zéro à chaque entrée ; rien n’est enregistré.",
-          "de": "Zählt die Lesezeit und pausiert im Hintergrund oder nach einer Minute ohne Aktivität. Bei Aktivität läuft die Zeit weiter. Antippen zeigt die Uhrzeit. Jeder Einstieg setzt den Timer zurück; nichts wird gespeichert.",
-          "es": "Cuenta el tiempo de lectura y se pausa en segundo plano o tras un minuto sin actividad. Se reanuda al interactuar. Toca para ver la hora actual. Se reinicia en cada entrada; no se guarda nada.",
-          "ko": "실제로 읽은 시간을 재요. 앱이 백그라운드에 있거나 1분 동안 움직임이 없으면 멈춰요. 탭하면 현재 시각으로 바뀌어요. 들어올 때마다 처음부터 다시 재고, 기록은 저장하지 않아요.",
-          "pt-BR": "Conta o tempo de leitura ativo e pausa em segundo plano ou depois de um minuto sem atividade. Toque para mudar para a hora atual. Recomeça a cada entrada; nada é salvo.",
-          "it": "Conta il tempo di lettura attiva e si ferma quando l’app è in background o dopo un minuto di inattività. Tocca per vedere l’ora attuale. Riparte da zero ogni volta; non viene salvato nulla."
+          "zh-Hans": "在浮动条上显示这次读了多久，一分钟没有操作就暂停。点一下可以换成当前时间。时长不会保存。",
+          "zh-Hant": "在浮動列上顯示這次讀了多久，一分鐘沒有操作就暫停。點一下可以換成目前時間。時長不會儲存。",
+          "ja": "フローティングバーに今回の読書時間を表示し、1 分間操作がないと止まります。タップすると現在時刻に切り替わります。時間は保存されません。",
+          "ru": "Сколько вы читаете в этот раз, на плавающей панели; через минуту без действий таймер останавливается. Коснитесь, чтобы увидеть часы. Время не сохраняется.",
+          "fr": "Le temps de lecture de cette séance, sur la barre flottante ; il s’arrête après une minute sans activité. Touchez-le pour voir l’heure. La durée n’est pas enregistrée.",
+          "de": "Wie lange du diesmal liest, auf der schwebenden Leiste; nach einer Minute ohne Aktivität pausiert die Zeit. Antippen zeigt die Uhrzeit. Die Zeit wird nicht gespeichert.",
+          "es": "Cuánto llevas leyendo esta vez, en la barra flotante; se detiene tras un minuto sin actividad. Tócalo para ver la hora. El tiempo no se guarda.",
+          "ko": "이번에 읽은 시간을 떠 있는 막대에 보여 주고, 1분 동안 움직임이 없으면 멈춰요. 탭하면 현재 시각으로 바뀌어요. 시간은 저장하지 않아요.",
+          "pt-BR": "Há quanto tempo você está lendo desta vez, na barra flutuante; ele para após um minuto sem atividade. Toque nele para ver a hora. O tempo não é salvo.",
+          "it": "Da quanto stai leggendo questa volta, sulla barra mobile; si ferma dopo un minuto senza attività. Toccalo per vedere l’ora. Il tempo non viene salvato."
         }
       },
       "value": true
@@ -216,43 +224,43 @@
   "translations": {
     "zh-Hans": {
       "name": "逐句阅读",
-      "description": "逐句或逐段阅读可重排的书，聚焦当前句段，一步一步向前读。"
+      "description": "一次只读一句或一段，当前的句段始终突出显示。适用于文字可以重新排版的书，不支持 PDF 和漫画。"
     },
     "zh-Hant": {
       "name": "逐句閱讀",
-      "description": "逐句或逐段閱讀可重排的書，聚焦目前句段，一步一步向前讀。"
+      "description": "一次只讀一句或一段，目前的句段始終突顯。適用於文字可以重新排版的書，不支援 PDF 和漫畫。"
     },
     "ja": {
       "name": "文ごとに読む",
-      "description": "リフロー型の本を一文ずつ、または一段落ずつ読めます。今読んでいる箇所に焦点を合わせ、ステップ操作で進みます。"
+      "description": "一文または一段落ずつ、今読んでいる箇所を際立たせて読み進めます。文字が流し込まれる本が対象で、PDF とコミックには対応していません。"
     },
     "ru": {
       "name": "Чтение по предложениям",
-      "description": "Читайте книги с подстраиваемой вёрсткой по одному предложению или абзацу: текущий фрагмент в фокусе, переход — по шагам."
+      "description": "Читайте по одному предложению или абзацу: текущий всегда выделен. Для книг с перетекающим текстом, не для PDF и комиксов."
     },
     "fr": {
       "name": "Lecture par phrase",
-      "description": "Lisez les livres à mise en page fluide phrase par phrase ou paragraphe par paragraphe, avec un focus guidé et des commandes pas à pas."
+      "description": "Lisez une phrase ou un paragraphe à la fois, celui en cours restant mis en valeur. Pour les livres dont le texte s’adapte à la page, pas les PDF ni les BD."
     },
     "de": {
       "name": "Satzweises Lesen",
-      "description": "Umbrechbare Bücher Satz für Satz oder Absatz für Absatz lesen, mit geführtem Fokus und Schrittsteuerung."
+      "description": "Lies Satz für Satz oder Absatz für Absatz, der aktuelle bleibt hervorgehoben. Für Bücher mit fließendem Text, nicht für PDFs oder Comics."
     },
     "es": {
       "name": "Lectura por frases",
-      "description": "Lee libros de diseño adaptable frase a frase o párrafo a párrafo, con enfoque guiado y controles de avance."
+      "description": "Lee una frase o un párrafo cada vez, con el actual siempre destacado. Para libros cuyo texto se adapta a la página, no para PDF ni cómics."
     },
     "ko": {
       "name": "문장 단위 읽기",
-      "description": "리플로우 책을 한 번에 한 문장이나 한 문단씩 읽어요. 지금 읽는 곳을 또렷이 보여 주고, 앞뒤로 한 단위씩 옮겨 갈 수 있어요."
+      "description": "한 문장이나 한 문단씩, 지금 읽는 부분을 돋보이게 하며 읽어요. 글이 화면에 맞춰 흐르는 책에서 쓸 수 있고, PDF와 만화는 지원하지 않아요."
     },
     "pt-BR": {
       "name": "Leitura por frase",
-      "description": "Leia livros de layout ajustável uma frase ou um parágrafo por vez, com foco guiado e controles de avanço."
+      "description": "Leia uma frase ou um parágrafo por vez, com o atual sempre em destaque. Para livros com texto ajustável, não para PDFs ou quadrinhos."
     },
     "it": {
       "name": "Lettura per frase",
-      "description": "Leggi i libri a layout fluido una frase o un paragrafo alla volta, con un punto di attenzione guidato e i comandi per avanzare."
+      "description": "Leggi una frase o un paragrafo alla volta, con quello corrente sempre in evidenza. Per i libri con testo adattabile, non per PDF o fumetti."
     }
   }
 }

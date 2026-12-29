@@ -108,14 +108,16 @@ export async function notebookView(ctx: DictionaryContext): Promise<PluginListVi
     searchable: true,
     searchPlaceholder: tr(ctx.locale, "searchSavedWords"),
     timeline: true,
-    actions: [
-      {
-        id: "export",
-        label: tr(ctx.locale, "exportSavedWords"),
-        icon: "export",
-        run: () => exportSavedWords(ctx, saved),
-      },
-    ],
+    actions: saved.length
+      ? [
+          {
+            id: "export",
+            label: tr(ctx.locale, "export"),
+            icon: "export",
+            run: () => exportSavedWords(ctx, saved),
+          },
+        ]
+      : [],
     items: saved.map((doc) => ({
       id: doc.id,
       title: doc.data.term,

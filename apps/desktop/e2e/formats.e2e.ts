@@ -180,13 +180,14 @@ describe("books in other formats", () => {
     await expect(zoom.getByRole("button")).toHaveCount(0);
 
     // The whole page is as high as the window, the page's width as wide.
+    const { width: window } = await app.viewport();
     await showReaderControls(app);
     await app.getByRole("button", { name: "Reading appearance" }).click();
     await chooseAppearance(app, "Reading Mode", "Scroll");
     await chooseAppearance(app, "Fit", "Whole page");
-    await expect(async () => assert(await width()).toBeLessThan(900)).toPass();
+    await expect(async () => assert(await width()).toBeLessThan(window * 0.75)).toPass();
     await chooseAppearance(app, "Fit", "Page width");
-    await expect(async () => assert(await width()).toBeGreaterThan(1200)).toPass();
+    await expect(async () => assert(await width()).toBeGreaterThan(window * 0.9)).toPass();
     await chooseAppearance(app, "Fit", "Whole page");
     await app.keyboard.press("Escape");
     await backToShelf(app);

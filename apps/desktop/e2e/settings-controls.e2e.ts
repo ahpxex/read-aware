@@ -110,10 +110,17 @@ describe("what is chosen in Settings is kept", () => {
   test("e-ink mode and reduced motion dress the whole app at once", async () => {
     const settings = await openSettings(app, "Appearance");
     const root = app.locator("html");
+    // A computer that asks for less motion itself, as CI's do, is heeded whatever the switch says.
+    const system = await app.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const expectSystemMotion = () =>
+      system
+        ? expect(root).toHaveAttribute("data-motion", "reduced")
+        : expect(root).not.toHaveAttribute("data-motion", "reduced");
+    await expectSystemMotion();
     await flip(settings, "Reduce motion");
     await expect(root).toHaveAttribute("data-motion", "reduced");
     await flip(settings, "Reduce motion");
-    await expect(root).not.toHaveAttribute("data-motion", "reduced");
+    await expectSystemMotion();
     await flip(settings, "E-ink mode");
     await expect(root).toHaveAttribute("data-eink");
     // E-ink brings its own: there is nothing left to choose.

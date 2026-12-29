@@ -95,8 +95,11 @@ describe("the panels beside the page", () => {
     await Bun.sleep(1_000);
     const back = app.getByRole("button", { name: "Back to shelf" });
     await expect(back).toBeVisible();
+    // From the chapter's first page: with the bar's room it has more lines, and still opens the chapter.
+    await app.keyboard.press("ArrowLeft");
+    await expect(heading(app, CHAPTER_3_HEADING)).toBeInViewport();
     await app.getByRole("button", { name: "Unpin the top bar" }).click();
-    // With the bar's room the page has more lines: the chapter's first page holds what was on its second.
+    await expect(app.getByRole("button", { name: "Pin the top bar" })).toBeVisible();
     await expect(heading(app, CHAPTER_3_HEADING)).toBeInViewport();
     // Back over the chapter's beginning: a turn like any other, so the controls go.
     await app.keyboard.press("ArrowLeft");

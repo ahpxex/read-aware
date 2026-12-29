@@ -252,7 +252,9 @@ describe("a conversation on the Agent page", () => {
       { text: "Two of them." },
     );
     await expect(says(main, "Two of them.")).toBeVisible();
-    await main.getByRole("button", { name: "1 tool call" }).click();
+    // A finished answer replaces the one being written and starts folded: open its steps once it is there.
+    await expect(main.getByRole("button", { name: "Regenerate response" })).toBeVisible();
+    await main.getByRole("button", { name: "1 tool call", exact: true }).click();
     const thought = main.getByText("I should count the shelf before I speak.");
     await expect(thought).toHaveCount(0);
     const disclosure = main.getByRole("button", { name: "Thought process" });

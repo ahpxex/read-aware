@@ -18,7 +18,7 @@ beforeEach(async () => {
 });
 afterEach(() => app.cleanup());
 
-const WHATS_NEW = 'Show the "what\'s new" notice after updates';
+const WHATS_NEW = "Show the “what’s new” notice after updates";
 
 test("a setting the store refuses to keep goes back to its old value and says why", async () => {
   app.native.answer("desktop_startup_enabled", false);

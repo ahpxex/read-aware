@@ -57,7 +57,7 @@ test("a popup that failed for a reason retrying cannot fix offers the fix, not a
   await open(action);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("AI isn't set up yet");
+  expect(alert.textContent).toContain("AI isn’t set up yet");
   expect(alert.textContent).not.toContain("no provider key");
   expect(app.screen.getByRole("button", { name: "Open settings" })).toBeDefined();
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
@@ -70,7 +70,7 @@ test("a popup that failed for a passing reason offers a retry, which opens it", 
   );
   await open(action);
 
-  await app.screen.findByText("Couldn't reach the AI provider. Check your connection and try again.");
+  await app.screen.findByText("Couldn’t reach the AI provider. Check your connection and try again.");
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
 
   expect(await app.screen.findByText("Three new highlights")).toBeDefined();

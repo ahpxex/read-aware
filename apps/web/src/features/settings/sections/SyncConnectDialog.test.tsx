@@ -62,7 +62,7 @@ test("a sign-in link the sync server can't be reached for says to check the conn
 
   const toast = await sendRefused();
 
-  expect(toast.textContent).toContain("Can't reach the sync server. Check your connection and try again.");
+  expect(toast.textContent).toContain("Can’t reach the sync server. Check your connection and try again.");
   expect(toast.textContent).not.toContain("Check the address");
 });
 
@@ -94,7 +94,7 @@ test("an address the sync server turns down is the address to check", async () =
 
   const toast = await sendRefused();
 
-  expect(toast.textContent).toContain("Couldn't send the sign-in link. Check the address and try again.");
+  expect(toast.textContent).toContain("Couldn’t send the sign-in link. Check the address and try again.");
   expect(toast.textContent).not.toContain("invalid email");
 });
 

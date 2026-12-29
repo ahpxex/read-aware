@@ -97,7 +97,7 @@ describe("a folder for book files", () => {
     app = await app.restart();
     await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible();
     await coverOf(app, BOOKS.berger.title).click();
-    await expect(app.getByText(/The folder your books are kept in can't be reached/).first()).toBeVisible();
+    await expect(app.getByText(/The folder your books are kept in can’t be reached/).first()).toBeVisible();
     app = await app.restart();
 
     const settings = await storage();

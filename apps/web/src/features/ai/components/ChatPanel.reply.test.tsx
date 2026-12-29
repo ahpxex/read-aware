@@ -339,7 +339,7 @@ test("a message carries up to four images; a fifth is refused in words and keeps
 
   await app.user.upload(picker(), [picture("e.png")]);
   expect(
-    await app.screen.findByText("That's more pictures than the AI can look at. Use fewer or smaller ones."),
+    await app.screen.findByText("That’s more pictures than the AI can look at. Use fewer or smaller ones."),
   ).toBeDefined();
   expect(app.screen.getAllByRole("img")).toHaveLength(4);
 

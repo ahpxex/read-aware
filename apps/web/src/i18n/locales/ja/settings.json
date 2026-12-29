@@ -293,7 +293,7 @@
       "generic": "{{provider}} のコンソールで API キーを取得：<keyLink>開く</keyLink>。"
     },
     "test": "接続をテスト",
-    "testing": "テスト中...",
+    "testing": "テスト中…",
     "clear": "クリア",
     "testSuccessMessage": "テスト成功！応答：「{{response}}」",
     "testEmptyMessage": "テスト失敗：AIプロバイダーからの応答が空です。",

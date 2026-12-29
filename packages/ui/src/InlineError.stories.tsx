@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     title: "Reply failed",
-    children: "Couldn't reach the AI provider. Check your connection and try again.",
+    children: "Couldn’t reach the AI provider. Check your connection and try again.",
     onRetry: () => {},
     retryLabel: "Retry",
   },
@@ -28,7 +28,7 @@ export const BodyOnly: Story = {
 export const WithFixAction: Story = {
   args: {
     title: "Reply failed",
-    children: "AI isn't set up yet — add an API key to start chatting.",
+    children: "AI isn’t set up yet — add an API key to start chatting.",
     action: (
       <Button variant="link" className="h-auto p-0 align-baseline text-xs underline underline-offset-2">
         Open settings

@@ -293,7 +293,7 @@
       "generic": "從 {{provider}} 主控台取得 API 金鑰：<keyLink>前往</keyLink>。"
     },
     "test": "測試連線",
-    "testing": "測試中...",
+    "testing": "測試中…",
     "clear": "清除",
     "testSuccessMessage": "測試成功！回應：「{{response}}」",
     "testEmptyMessage": "測試失敗：AI 供應商回傳空白回應。",

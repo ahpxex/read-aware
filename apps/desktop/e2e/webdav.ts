@@ -59,7 +59,7 @@ export async function connectWebdav(app: App, server: { url: string }, remote: "
   if (remote === "existing") {
     await passphrase.fill("not the passphrase");
     await connect.getByRole("button", { name: "Connect" }).click();
-    await expect(connect).toContainText("That passphrase doesn't match this server's data.");
+    await expect(connect).toContainText("That passphrase doesn’t match this server’s data.");
   }
   await passphrase.fill(PASSPHRASE);
   await connect.getByRole("button", { name: "Connect" }).click();

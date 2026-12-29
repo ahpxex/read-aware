@@ -310,7 +310,7 @@ if (process.env.CONTEXT_BUNDLE_SETTINGS_CASE === "1") {
         await tick();
       });
       expect(body()).not.toContain("PRIVATE UNKNOWN ERROR");
-      expect(body()).toContain("Couldn't save the file.");
+      expect(body()).toContain("Couldn’t save the file.");
       f.controls.saveFailure = null;
 
       await act(async () => {

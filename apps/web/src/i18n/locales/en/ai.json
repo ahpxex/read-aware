@@ -15,7 +15,7 @@
     "send": "Send",
     "stopGenerating": "Stop generating",
     "loadingConversation": "Loading conversation",
-    "loadFailed": "Couldn't open this conversation",
+    "loadFailed": "Couldn’t open this conversation",
     "notSaved": "Not saved yet",
     "thinking": "Thinking…",
     "thought": "Thought process",
@@ -39,7 +39,7 @@
       "search_memory": "Recalling memories",
       "remember": "Saving a memory",
       "search_conversation": "Searching past conversations",
-      "get_conversation_insights": "Reviewing the book's thread",
+      "get_conversation_insights": "Reviewing the book’s thread",
       "list_books": "Scanning the shelf",
       "get_book_overview": "Looking up the book",
       "get_annotations": "Reading your highlights",
@@ -78,8 +78,8 @@
       "web_fetch": "Reading web page",
       "query_conversation": "Reading conversation history",
       "query_reading_stats": "Checking reading statistics",
-      "query_book_text_tasks": "Checking whether the book's text is ready",
-      "manage_book_text_task": "Preparing the book's text",
+      "query_book_text_tasks": "Checking whether the book’s text is ready",
+      "manage_book_text_task": "Preparing the book’s text",
       "reader_panels": "Managing reader panels",
       "model_catalog": "Checking the available models",
       "acquire_resource": "Preparing a file",
@@ -127,42 +127,42 @@
         },
         "manageEntity": {
           "question": "Change who or what this is?",
-          "description": "{{subject}}\n\nReadAware will treat names that mean the same person or thing as one, everywhere and on your synced devices. Joining two can't be undone here, so approve only if you're sure they are the same.",
+          "description": "{{subject}}\n\nReadAware will treat names that mean the same person or thing as one, everywhere and on your synced devices. Joining two can’t be undone here, so approve only if you’re sure they are the same.",
           "approve": "Apply"
         },
         "updateProfile": {
           "question": "Replace your profile?",
-          "description": "The text below replaces your profile summary; if it's empty, the summary is cleared. Your future conversations will use it, also on your synced devices. Memories and past conversations stay.\n\n{{subject}}",
+          "description": "The text below replaces your profile summary; if it’s empty, the summary is cleared. Your future conversations will use it, also on your synced devices. Memories and past conversations stay.\n\n{{subject}}",
           "approve": "Save profile"
         },
         "downloadResource": {
           "question": "Download this file?",
-          "description": "The file at this address (up to 64 MB) is downloaded for this conversation. None of your sign-ins are sent. If the address leads somewhere else, you're asked again.\n\n{{subject}}",
+          "description": "The file at this address (up to 64 MB) is downloaded for this conversation. None of your sign-ins are sent. If the address leads somewhere else, you’re asked again.\n\n{{subject}}",
           "approve": "Download file"
         },
         "pluginTool": {
           "question": "Let this plugin do this?",
-          "description": "It may change or delete data. You're allowing it this once, exactly as shown.\n\n{{subject}}",
+          "description": "It may change or delete data. You’re allowing it this once, exactly as shown.\n\n{{subject}}",
           "approve": "Allow once"
         },
         "mergeBooks": {
           "question": "Merge these duplicate books?",
-          "description": "The first book stays and takes over the others' highlights, notes and reading time. Past conversations stay as they are. This can't be undone.\n\n{{subject}}",
+          "description": "The first book stays and takes over the others’ highlights, notes and reading time. Past conversations stay as they are. This can’t be undone.\n\n{{subject}}",
           "approve": "Merge books"
         },
         "importResource": {
           "question": "Add this file to your shelf?",
-          "description": "{{subject}} is copied into your library; the original file isn't changed. If you sync, the book syncs too.",
+          "description": "{{subject}} is copied into your library; the original file isn’t changed. If you sync, the book syncs too.",
           "approve": "Import book"
         },
         "accessBookFile": {
-          "question": "Save a copy of this book's file?",
-          "description": "You'll choose where to save “{{subject}}” next. The book itself isn't changed, and its file isn't sent to the AI.",
+          "question": "Save a copy of this book’s file?",
+          "description": "You’ll choose where to save “{{subject}}” next. The book itself isn’t changed, and its file isn’t sent to the AI.",
           "approve": "Continue"
         },
         "manageSchedule": {
           "question": "Change when this plugin runs?",
-          "description": "{{subject}}. This applies to this device. If the plugin runs, what it does can't be undone from here.",
+          "description": "{{subject}}. This applies to this device. If the plugin runs, what it does can’t be undone from here.",
           "approve": "Approve"
         },
         "syncNow": {
@@ -182,12 +182,12 @@
         },
         "generateBookGraph": {
           "question": "Make chapter notes for this book?",
-          "description": "{{subject}}\n\nThe text of this book's chapters is sent to your AI model, which may cost money (chapters at most: {{maxChapters}}). Existing chapter notes are replaced only when the new ones are ready. If you stop, finished chapters stay.",
+          "description": "{{subject}}\n\nThe text of this book’s chapters is sent to your AI model, which may cost money (chapters at most: {{maxChapters}}). Existing chapter notes are replaced only when the new ones are ready. If you stop, finished chapters stay.",
           "approve": "Make notes"
         },
         "classifyBook": {
           "question": "Change what kind of book this is?",
-          "description": "{{subject}}\n\nFor non-fiction the Agent doesn't hold back what comes later in the book. The book's chapter notes are rewritten over time; earlier answers stay as they are.",
+          "description": "{{subject}}\n\nFor non-fiction the Agent doesn’t hold back what comes later in the book. The book’s chapter notes are rewritten over time; earlier answers stay as they are.",
           "approve": "Change"
         },
         "manageMemory": {
@@ -242,7 +242,7 @@
       "showFewer": "Show fewer",
       "missingBook": "No longer on the shelf",
       "openBook": "Open {{title}}",
-      "openBookFailed": "Couldn't open the book",
+      "openBookFailed": "Couldn’t open the book",
       "saveWord": "Add to vocabulary",
       "removeWord": "Remove from vocabulary",
       "imageUnavailable": "Image unavailable",
@@ -254,14 +254,14 @@
       "title": "Open external link?",
       "description": "This link will open in your default browser.",
       "copy": "Copy link",
-      "copyFailed": "Couldn't copy the link",
+      "copyFailed": "Couldn’t copy the link",
       "open": "Open link",
       "close": "Close"
     },
     "message": {
       "copy": "Copy message",
       "copied": "Copied",
-      "copyFailed": "Couldn't copy the message",
+      "copyFailed": "Couldn’t copy the message",
       "regenerate": "Regenerate response",
       "edit": "Edit message",
       "editLabel": "Edit your message",
@@ -323,8 +323,8 @@
     "threadCount_other": "{{count}} questions",
     "deleteThread_one": "Delete question",
     "deleteThread_other": "Delete {{count}} questions",
-    "deleteThreadFailed": "Couldn't delete these questions",
-    "openThreadFailed": "Couldn't open these questions"
+    "deleteThreadFailed": "Couldn’t delete these questions",
+    "openThreadFailed": "Couldn’t open these questions"
   },
   "annotation": {
     "delete": "Delete"
@@ -402,11 +402,11 @@
   "consent": {
     "title": "Send text to {{service}}?",
     "what": "AI features send your questions to {{service}}, a third-party AI service, together with what they need for an answer: passages from your books, your highlights and notes, reading progress, and what ReadAware remembers about your reading.",
-    "viaReadAware": "The text goes through ReadAware's server, which passes it on and doesn't keep it.",
-    "direct": "The text goes straight from this device to the service you chose, under that service's own terms.",
+    "viaReadAware": "The text goes through ReadAware’s server, which passes it on and doesn’t keep it.",
+    "direct": "The text goes straight from this device to the service you chose, under that service’s own terms.",
     "background": "This also covers the AI work ReadAware does by itself, such as updating its memory and naming conversations. Without permission, reading works as usual and AI stays off.",
     "privacy": "Privacy Policy",
-    "decline": "Don't allow",
+    "decline": "Don’t allow",
     "allow": "Allow"
   }
 }

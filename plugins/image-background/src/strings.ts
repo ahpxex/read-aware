@@ -206,7 +206,7 @@ export const STRINGS = {
   },
   savedSelectAbove: {
     default: "Saved. Select this theme under Page color above.",
-    "zh-Hans": "已保存，可在上方“页面颜色”中选择此主题",
+    "zh-Hans": "已保存，可在上方「页面颜色」中选择此主题",
     "zh-Hant": "已儲存，可在上方「頁面顏色」中選擇此主題",
     ja: "保存しました。上の「ページの色」でこのテーマを選べます。",
     ru: "Сохранено. Выберите эту тему выше в поле «Цвет страницы».",
@@ -349,7 +349,7 @@ export const STRINGS = {
   },
   pageColorHelp: {
     default: "Same as Page Color in Reading settings. Auto follows the app theme.",
-    "zh-Hans": "与“阅读”设置中的页面颜色是同一项；“自动”跟随应用主题。",
+    "zh-Hans": "与「阅读」设置中的页面颜色是同一项；「自动」跟随应用主题。",
     "zh-Hant": "與「閱讀」設定中的頁面顏色是同一項；「自動」會跟隨應用程式主題。",
     ja: "「読書」設定の「ページの色」と同じ項目です。「自動」はアプリのテーマに従います。",
     ru: "То же, что «Цвет страницы» в настройках «Чтение». «Авто» следует за темой приложения.",
@@ -427,7 +427,7 @@ export const STRINGS = {
   },
   empty: {
     default: "No image themes yet. Create one, then select it under Page color above.",
-    "zh-Hans": "还没有图片主题。新建后，可在上方“页面颜色”中选择。",
+    "zh-Hans": "还没有图片主题。新建后，可在上方「页面颜色」中选择。",
     "zh-Hant": "還沒有圖片主題。新增後，可在上方「頁面顏色」中選擇。",
     ja: "画像テーマはまだありません。作成したら、上の「ページの色」で選べます。",
     ru: "Тем с изображением пока нет. Создайте тему и выберите её выше в поле «Цвет страницы».",

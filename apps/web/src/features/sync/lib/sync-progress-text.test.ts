@@ -55,9 +55,9 @@ test("Russian picks one, few or many by the number's ending", () => {
 });
 
 test("French and Spanish read a million in their many form, not a missing key", () => {
-  expect(pendingText(settings("fr"), { events: 1, blobs: 2 })).toBe("En attente d'envoi : 1 modification, 2 fichiers");
+  expect(pendingText(settings("fr"), { events: 1, blobs: 2 })).toBe("En attente d’envoi : 1 modification, 2 fichiers");
   expect(pendingText(settings("fr"), { events: 1_000_000, blobs: 0 })).toBe(
-    "En attente d'envoi : 1000000 de modifications, 0 fichier",
+    "En attente d’envoi : 1000000 de modifications, 0 fichier",
   );
   expect(pendingText(settings("es"), { events: 1, blobs: 2 })).toBe("Pendiente de envío: 1 cambio, 2 archivos");
   expect(pendingText(settings("es"), { events: 1_000_000, blobs: 1 })).toBe(

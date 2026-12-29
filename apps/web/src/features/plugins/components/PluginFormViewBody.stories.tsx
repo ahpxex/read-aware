@@ -333,7 +333,7 @@ export const SecretStoreUnavailable: Story = {
     },
   },
   play: async ({ canvasElement }) => {
-    await waitFor(() => expect(within(canvasElement).getByText("Couldn't check the saved key.")).toBeVisible());
+    await waitFor(() => expect(within(canvasElement).getByText("Couldn’t check the saved key.")).toBeVisible());
   },
 };
 
@@ -356,7 +356,7 @@ export const SecretSaveFailed: Story = {
     const canvas = within(canvasElement);
     const field = canvas.getByLabelText("API key");
     await userEvent.type(field, "sk-new{Enter}");
-    await waitFor(() => expect(canvas.getByText("Couldn't save the key.")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Couldn’t save the key.")).toBeVisible());
     await expect(field).toHaveValue("sk-new");
   },
 };

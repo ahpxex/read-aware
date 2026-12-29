@@ -16,7 +16,7 @@
     "emptyTitle": "Import your first book",
     "emptyCollection": "No books in this collection.",
     "nothingToShow": "Nothing to show.",
-    "loadFailed": "Couldn't read your library"
+    "loadFailed": "Couldn’t read your library"
   },
   "importNotice": {
     "duplicate_one": "Skipped {{count}} book already in your library.",
@@ -24,10 +24,10 @@
     "duplicateSingle": "“{{title}}” is already in your library.",
     "combined_one": "{{skipped}} Imported {{count}} new book.",
     "combined_other": "{{skipped}} Imported {{count}} new books.",
-    "failedTitle": "Some books weren't imported",
-    "failed_one": "{{count}} book couldn't be imported: “{{title}}”.",
-    "failed_other": "{{count}} books couldn't be imported, including “{{title}}”.",
-    "failedSingle": "“{{title}}” couldn't be imported."
+    "failedTitle": "Some books weren’t imported",
+    "failed_one": "{{count}} book couldn’t be imported: “{{title}}”.",
+    "failed_other": "{{count}} books couldn’t be imported, including “{{title}}”.",
+    "failedSingle": "“{{title}}” couldn’t be imported."
   },
   "importDialog": {
     "title": "Import books",
@@ -35,7 +35,7 @@
   },
   "dropImport": {
     "hint": "Drop books here to import",
-    "libraryUnread": "The dropped books weren't imported because your library couldn't be read."
+    "libraryUnread": "The dropped books weren’t imported because your library couldn’t be read."
   },
   "book": {
     "cover": "{{title}} cover",
@@ -73,7 +73,7 @@
     "notes": "Notes",
     "annotations": "Notes & highlights",
     "back": "Back to book details",
-    "openPassageFailed": "Couldn't open this passage"
+    "openPassageFailed": "Couldn’t open this passage"
   },
   "removeBook": {
     "title": "Remove book?",
@@ -192,14 +192,14 @@
     "keep": "Unchanged",
     "willClear": "Emptied on all",
     "willReset": "Automatic on all",
-    "undo": "Keep each book's own value",
+    "undo": "Keep each book’s own value",
     "fieldActions": "More for {{field}}",
     "clear": "Empty on every book",
     "reset": "Use the automatic value on every book",
     "clearRatings": "Clear ratings",
     "keepRatings": "Keep ratings",
     "ratingCleared": "Every rating will be cleared.",
-    "failed": "Couldn't edit the books"
+    "failed": "Couldn’t edit the books"
   },
   "tagManager": {
     "title": "Tags",
@@ -212,16 +212,16 @@
     "rename": "Rename",
     "removeConfirm": "Take “{{name}}” off every book that has it?",
     "remove": "Remove",
-    "renameFailed": "Couldn't rename the tag",
-    "removeFailed": "Couldn't remove the tag",
-    "loadFailed": "Couldn't read your tags"
+    "renameFailed": "Couldn’t rename the tag",
+    "removeFailed": "Couldn’t remove the tag",
+    "loadFailed": "Couldn’t read your tags"
   },
   "cover": {
     "change": "Change cover",
     "choose": "Choose an image…",
     "reset": "Use the automatic cover",
-    "chooseFailed": "Couldn't change the cover",
-    "resetFailed": "Couldn't go back to the automatic cover"
+    "chooseFailed": "Couldn’t change the cover",
+    "resetFailed": "Couldn’t go back to the automatic cover"
   },
   "metadata": {
     "information": "Information",
@@ -249,12 +249,12 @@
     "sourceUser": "Edited",
     "sourceProvider": "From {{name}}",
     "resetField": "Use the automatic value",
-    "saveFailed": "Couldn't save the book information",
-    "ratingFailed": "Couldn't save the rating",
-    "tagsFailed": "Couldn't save the tags",
-    "loadFailed": "Couldn't read the book information",
+    "saveFailed": "Couldn’t save the book information",
+    "ratingFailed": "Couldn’t save the rating",
+    "tagsFailed": "Couldn’t save the tags",
+    "loadFailed": "Couldn’t read the book information",
     "lookUp": "Look up with {{name}}",
-    "lookUpFailed": "Couldn't look this book up with {{name}}",
+    "lookUpFailed": "Couldn’t look this book up with {{name}}",
     "lookUpEmpty": "{{name}} found nothing for this book",
     "role": {
       "trl": "Translator",

@@ -58,7 +58,7 @@ test("a status that cannot be read for a reason asking again cannot fix says so,
   await app.render(<LocalApiPanel />);
 
   await app.screen.findByText(
-    "ReadAware can't reach this device's password storage, so your keys can't be saved or read.",
+    "ReadAware can’t reach this device’s password storage, so your keys can’t be saved or read.",
   );
   expect(app.screen.queryByRole("button", { name: "Reload status" })).toBeNull();
 });

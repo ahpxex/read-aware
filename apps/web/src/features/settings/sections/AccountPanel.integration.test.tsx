@@ -135,7 +135,7 @@ test("a second device joins with the passphrase, receives the library and hears 
 
   // A typo first: refused on the field, nothing kept.
   await typeSecretAndConnect("Encryption passphrase", "correct horse battary");
-  expect(await app.screen.findByText("That passphrase doesn't match this account.")).toBeDefined();
+  expect(await app.screen.findByText("That passphrase doesn’t match this account.")).toBeDefined();
   expect(device.profile.syncEnabled).toBe(false);
   expect(device.secrets.has("sync.master-key")).toBe(false);
 
@@ -177,7 +177,7 @@ test("an account with no passphrase yet asks this device to choose one, with no 
   await app.user.click(app.screen.getByRole("button", { name: "Continue" }));
 
   await app.screen.findByLabelText("Encryption passphrase");
-  expect(app.screen.getByText(/Choose one you'll remember/)).toBeDefined();
+  expect(app.screen.getByText(/Choose one you’ll remember/)).toBeDefined();
   // No device has set a passphrase, so no recovery key exists to type.
   expect(app.screen.queryByRole("button", { name: "Use recovery key instead" })).toBeNull();
   // Too short to protect a library: said on the field, nothing sent.
@@ -260,7 +260,7 @@ test("an account the relay fails to read says why instead of waiting to be back 
   expect(
     await app.screen.findByText("The sync server is temporarily unavailable. It will retry automatically."),
   ).toBeDefined();
-  expect(app.screen.queryByText("Your plan and usage will show when you're back online.")).toBeNull();
+  expect(app.screen.queryByText("Your plan and usage will show when you’re back online.")).toBeNull();
   expect(app.screen.queryByText("Free plan")).toBeNull();
 
   // Retrying is offered (a server outage passes), and reads the plan once it is back.
@@ -275,7 +275,7 @@ test("a device offline says its plan shows once it is back, and shows it when th
   const restore = relay.network.inject({ path: "/v1/" }, { kind: "drop" });
   await renderAccount();
 
-  expect(await app.screen.findByText("Your plan and usage will show when you're back online.")).toBeDefined();
+  expect(await app.screen.findByText("Your plan and usage will show when you’re back online.")).toBeDefined();
   restore();
   await act(async () => void app.window.dispatchEvent(new app.window.Event("online")));
   expect(await app.screen.findByText("Free plan")).toBeDefined();
@@ -330,7 +330,7 @@ test("a connect that cannot reach the sync server says to check the connection",
 
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
-  expect(await connectRefusedToast()).toContain("Couldn't connect. Check your internet connection and try again.");
+  expect(await connectRefusedToast()).toContain("Couldn’t connect. Check your internet connection and try again.");
 });
 
 test("a sign-in token the sync server is down for is kept, and the server is named as the cause", async () => {
@@ -393,7 +393,7 @@ test("a device sign-out the sync server is down for says so and keeps the device
   await app.user.click(app.within(confirm).getByRole("button", { name: "Sign out" }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't sign that device out.");
+  expect(toast.textContent).toContain("Couldn’t sign that device out.");
   expect(toast.textContent).toContain("The sync server is temporarily unavailable.");
   expect(app.within(devices).getByRole("listitem", { name: "Reader's iPhone" })).toBeDefined();
   expect((await peer.devices()).length).toBe(2);

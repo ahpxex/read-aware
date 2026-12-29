@@ -219,8 +219,8 @@ test("a group that could not be read lists what is known without counting it, an
   });
   expect(said("Bookmarks")).toBe(true);
   const [bookmarks, highlights] = app.screen.getAllByRole("alert");
-  expect(bookmarks!.textContent).toContain("Your bookmarks couldn't be searched.");
-  expect(highlights!.textContent).toContain("Your highlights and notes couldn't be searched.");
+  expect(bookmarks!.textContent).toContain("Your bookmarks couldn’t be searched.");
+  expect(highlights!.textContent).toContain("Your highlights and notes couldn’t be searched.");
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   expect(asked).toEqual(["bookmarks"]);
 });

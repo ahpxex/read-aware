@@ -212,7 +212,7 @@ test("a registry that cannot be reached is an error with a retry, never the empt
   await openMarketplace();
 
   expect(
-    await app.screen.findByText("Couldn't reach the plugin marketplace. Check your connection and try again."),
+    await app.screen.findByText("Couldn’t reach the plugin marketplace. Check your connection and try again."),
   ).toBeDefined();
   expect(app.screen.queryByText("No plugins published yet.")).toBeNull();
 
@@ -424,7 +424,7 @@ test("a withdrawn plugin is not listed, and a link to it says it may have been w
   await openMarketplace();
 
   expect(
-    await app.screen.findByText("This plugin isn't in the marketplace. It may have been withdrawn."),
+    await app.screen.findByText("This plugin isn’t in the marketplace. It may have been withdrawn."),
   ).toBeDefined();
   // Searching leaves the link behind.
   await app.user.clear(app.screen.getByRole("searchbox"));
@@ -451,7 +451,7 @@ test("a report goes to the relay with the plugin's version; one that fails keeps
 
   network.fail();
   await app.user.click(app.screen.getByRole("button", { name: "Send report" }));
-  expect(await app.screen.findByText(/The report couldn't be sent/)).toBeDefined();
+  expect(await app.screen.findByText(/The report couldn’t be sent/)).toBeDefined();
 
   const reports: Array<{ path: string; body: unknown }> = [];
   globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {

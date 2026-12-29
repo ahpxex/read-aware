@@ -86,7 +86,7 @@ test("bookmarks the store cannot read are a failure in the search, in the app's 
   await app.user.type(app.screen.getByRole("searchbox", { name: "Search this book" }), "Sietch");
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("Your bookmarks couldn't be searched.");
+  expect(alert.textContent).toContain("Your bookmarks couldn’t be searched.");
   expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
 
@@ -104,7 +104,7 @@ test("a bookmark read that trying again cannot fix offers no retry in the search
   await app.user.type(app.screen.getByRole("searchbox", { name: "Search this book" }), "Sietch");
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("Your bookmarks couldn't be searched.");
+  expect(alert.textContent).toContain("Your bookmarks couldn’t be searched.");
   expect(alert.textContent).not.toContain("malformed");
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });
@@ -116,7 +116,7 @@ test("highlights and notes the store cannot read are a failure in the search, ne
   await app.user.type(app.screen.getByRole("searchbox", { name: "Search this book" }), "Sietch");
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("Your highlights and notes couldn't be searched.");
+  expect(alert.textContent).toContain("Your highlights and notes couldn’t be searched.");
   expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
 
@@ -134,7 +134,7 @@ test("a highlights and notes read that trying again cannot fix offers no retry i
   await app.user.type(app.screen.getByRole("searchbox", { name: "Search this book" }), "Sietch");
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("Your highlights and notes couldn't be searched.");
+  expect(alert.textContent).toContain("Your highlights and notes couldn’t be searched.");
   expect(alert.textContent).not.toContain("malformed");
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });

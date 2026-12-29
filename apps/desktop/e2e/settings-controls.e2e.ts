@@ -489,7 +489,7 @@ describe("what Settings sends away or hands to a plugin", () => {
 
     await open.click();
     await dialog.getByRole("button", { name: "Send", exact: true }).click();
-    await expect(app.getByText(/^The report couldn't be sent\./)).toBeVisible();
+    await expect(app.getByText(/^The report couldn’t be sent\./)).toBeVisible();
     up = true;
     await expect(async () => {
       if (!(await dialog.isVisible())) await open.click();
@@ -530,7 +530,7 @@ describe("what Settings sends away or hands to a plugin", () => {
     await expect(own()).toHaveValue("word-expert");
     await separate().click();
     await expect(own()).toHaveCount(0);
-    await expect(page().getByText(`Uses the app's Fast model: ${FAKE_MODEL_ID}`)).toBeVisible();
+    await expect(page().getByText(`Uses the app’s Fast model: ${FAKE_MODEL_ID}`)).toBeVisible();
     await closeSettings(app);
   });
 });

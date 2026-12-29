@@ -44,7 +44,7 @@ export const WithButtonControl: Story = {
   args: {
     borderless: true,
     title: "Check for updates",
-    description: "You're on version 0.2.6.",
+    description: "You’re on version 0.2.6.",
     control: (
       <Button variant="outline" size="sm" onClick={() => {}}>
         Check now

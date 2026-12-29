@@ -22,7 +22,7 @@
       "views": "^1.12.0"
     }
   },
-  "description": "Bring your Calibre library over: pick its folder and every book comes in with the title, authors, series, tags, rating, publisher, identifiers, description and cover you curated in Calibre. Calibre's folder is only read, never changed.",
+  "description": "Bring your Calibre library over: pick its folder and every book comes in with the title, authors, series, tags, rating, publisher, identifiers, description and cover you curated in Calibre. Calibre’s folder is only read, never changed.",
   "author": "ReadAware",
   "permissions": [
     "library:write"

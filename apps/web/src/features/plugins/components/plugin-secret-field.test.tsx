@@ -78,7 +78,7 @@ test("a secret store that cannot be read says so instead of showing the key as u
   );
   try {
     await view.settle();
-    expect(view.text()).toContain("Couldn't check the saved key.");
+    expect(view.text()).toContain("Couldn’t check the saved key.");
   } finally {
     await view.unmount();
   }
@@ -99,7 +99,7 @@ test("a failed save reports the failure and keeps the draft for a retry", async 
   );
   try {
     await type(view, "sk-123");
-    expect(view.text()).toContain("Couldn't save the key.");
+    expect(view.text()).toContain("Couldn’t save the key.");
     expect(view.input().value).toBe("sk-123");
 
     // The retry succeeds: the failure clears and the field shows the saved state.
@@ -107,7 +107,7 @@ test("a failed save reports the failure and keeps the draft for a retry", async 
       view.input().dispatchEvent(new view.dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     await view.settle();
-    expect(view.text()).not.toContain("Couldn't save the key.");
+    expect(view.text()).not.toContain("Couldn’t save the key.");
     expect(view.input().value).toBe("");
     expect(view.input().placeholder).toBe("Saved — enter a new value to replace");
   } finally {
@@ -134,7 +134,7 @@ test("a failed clear reports the failure and keeps the key shown as saved", asyn
       clear!.dispatchEvent(new view.dom.window.MouseEvent("click", { bubbles: true }));
     });
     await view.settle();
-    expect(view.text()).toContain("Couldn't clear the key.");
+    expect(view.text()).toContain("Couldn’t clear the key.");
     expect(view.input().placeholder).toBe("Saved — enter a new value to replace");
   } finally {
     await view.unmount();

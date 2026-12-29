@@ -78,6 +78,6 @@ test("a mark that can't be deleted says why, in the app's words", async () => {
   await app.render(<Details annotations={refused} />);
   await act(async () => details.remove("h1"));
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't delete the annotation");
+  expect(toast.textContent).toContain("Couldn’t delete the annotation");
   expect(toast.textContent).not.toContain("SQLITE_BUSY");
 });

@@ -66,7 +66,7 @@ export const Failed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Searching the text · deliberate practice · Failed/ }));
-    await waitFor(() => expect(canvas.getByText("This book's content isn't available on this device.")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("This book’s content isn’t available on this device.")).toBeVisible());
     await expect(canvas.queryByText(/chapter cache missing/)).not.toBeInTheDocument();
   },
 };

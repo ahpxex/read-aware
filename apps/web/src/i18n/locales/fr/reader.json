@@ -95,7 +95,7 @@
   "textAlign": "Alignement",
   "readingMode": "Mode de lecture",
   "scrollHeaderFooter": "En-tête et pied de page en défilement",
-  "scrollHeaderFooterHint": "Visibles seulement à l'arrêt.",
+  "scrollHeaderFooterHint": "Visibles seulement à l’arrêt.",
   "scopeBookOnly": "Uniquement ce livre",
   "fontSizeSmaller": "Texte plus petit",
   "fontSizeLarger": "Texte plus grand",
@@ -149,12 +149,12 @@
     "note": "Note"
   },
   "imageViewer": {
-    "label": "Visionneuse d'image",
-    "close": "Fermer la visionneuse d'image",
+    "label": "Visionneuse d’image",
+    "close": "Fermer la visionneuse d’image",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
     "rotate": "Pivoter",
-    "copy": "Copier l'image",
+    "copy": "Copier l’image",
     "copied": "Copié"
   },
   "dismissNote": "Ignorer la note",
@@ -169,7 +169,7 @@
     "glossesLabel": "Mots et expressions",
     "noteLabel": "Remarque",
     "explainInLabel": "Expliquer en",
-    "languageAuto": "Suivre la langue de l'app",
+    "languageAuto": "Suivre la langue de l’app",
     "footer": "Généré par IA — les définitions peuvent être imparfaites.",
     "regenerate": "Régénérer",
     "copy": "Copier",
@@ -257,8 +257,8 @@
     "summaryDetail_other": "{{perDay}} par jour en moyenne · plus longue série {{count}} jours",
     "backToBook": "Retour au livre",
     "lookBack": "Revenir sur ce livre",
-    "lookBackPrompt": "Je viens de terminer {{title}}. Revenons dessus ensemble : parcours ce que j'ai marqué et dis-moi ce qui a retenu mon attention et quels fils traversent ces passages. Tiens-t'en à mes marques ; pas de résumé de l'intrigue.",
-    "finishedSaveFailed": "Impossible d'enregistrer l'état terminé"
+    "lookBackPrompt": "Je viens de terminer {{title}}. Revenons dessus ensemble : parcours ce que j’ai marqué et dis-moi ce qui a retenu mon attention et quels fils traversent ces passages. Tiens-t’en à mes marques ; pas de résumé de l’intrigue.",
+    "finishedSaveFailed": "Impossible d’enregistrer l’état terminé"
   },
   "readAloud": {
     "start": "Lire à voix haute",
@@ -272,7 +272,7 @@
     "showSessionTime": "Afficher le temps de lecture"
   },
   "fileMissing": {
-    "no-sync": "Le fichier de ce livre n'est pas sur cet appareil et la synchronisation est désactivée. Importez le fichier d'origine pour le lire ici.",
+    "no-sync": "Le fichier de ce livre n’est pas sur cet appareil et la synchronisation est désactivée. Importez le fichier d’origine pour le lire ici.",
     "not-on-relay": "Le fichier de ce livre est absent de cet appareil et introuvable sur le service de synchronisation. Importez le fichier original ou synchronisez-le depuis un appareil qui le possède encore.",
     "unauthenticated": "Reconnectez-vous à votre compte de synchronisation pour télécharger le fichier de ce livre.",
     "unreachable": "Le fichier de ce livre est absent de cet appareil et le service de synchronisation est inaccessible. Vérifiez la connexion et réessayez, ou importez le fichier original depuis la bibliothèque.",
@@ -282,10 +282,10 @@
     "reimport": "Importer le fichier"
   },
   "annotations": {
-    "saveFailed": "Impossible d'enregistrer le surlignage",
-    "noteSaveFailed": "Impossible d'enregistrer la note",
+    "saveFailed": "Impossible d’enregistrer le surlignage",
+    "noteSaveFailed": "Impossible d’enregistrer la note",
     "updateFailed": "Impossible de mettre à jour le surlignage",
-    "deleteFailed": "Impossible de supprimer l'annotation"
+    "deleteFailed": "Impossible de supprimer l’annotation"
   },
   "openErrorTitle": "Impossible d’ouvrir ce livre",
   "navigationErrorTitle": "Impossible d’accéder à cet emplacement",
@@ -302,7 +302,7 @@
     "books": "Livres",
     "removedBook": "Livre supprimé",
     "empty": "Aucun surlignage ni aucune note pour l’instant. Sélectionnez du texte pendant la lecture pour le marquer.",
-    "openFailed": "Impossible d'ouvrir ce passage",
+    "openFailed": "Impossible d’ouvrir ce passage",
     "filter": "Afficher",
     "all": "Tout",
     "highlights": "Surlignages",
@@ -340,15 +340,15 @@
       "count_one": "{{count}} surlignement ou note",
       "count_many": "{{count}} de surlignements et notes",
       "count_other": "{{count}} surlignements et notes",
-      "skippedBookmarks_one": "{{count}} signet sans passage n'est pas importé.",
+      "skippedBookmarks_one": "{{count}} signet sans passage n’est pas importé.",
       "skippedBookmarks_many": "{{count}} de signets sans passage ne sont pas importés.",
       "skippedBookmarks_other": "{{count}} signets sans passage ne sont pas importés.",
-      "skippedPlaceholders_one": "{{count}} extrait coupé par la limite de l'éditeur n'est pas importé.",
-      "skippedPlaceholders_many": "{{count}} d'extraits coupés par la limite de l'éditeur ne sont pas importés.",
-      "skippedPlaceholders_other": "{{count}} extraits coupés par la limite de l'éditeur ne sont pas importés.",
-      "skippedUnrecognized_one": "{{count}} entrée n'a pas pu être lue.",
-      "skippedUnrecognized_many": "{{count}} d'entrées n'ont pas pu être lues.",
-      "skippedUnrecognized_other": "{{count}} entrées n'ont pas pu être lues.",
+      "skippedPlaceholders_one": "{{count}} extrait coupé par la limite de l’éditeur n’est pas importé.",
+      "skippedPlaceholders_many": "{{count}} d’extraits coupés par la limite de l’éditeur ne sont pas importés.",
+      "skippedPlaceholders_other": "{{count}} extraits coupés par la limite de l’éditeur ne sont pas importés.",
+      "skippedUnrecognized_one": "{{count}} entrée n’a pas pu être lue.",
+      "skippedUnrecognized_many": "{{count}} d’entrées n’ont pas pu être lues.",
+      "skippedUnrecognized_other": "{{count}} entrées n’ont pas pu être lues.",
       "start": "Importer",
       "cancel": "Annuler",
       "importing": "Importation…",
@@ -362,9 +362,9 @@
       "duplicates_one": "{{count}} déjà dans votre bibliothèque",
       "duplicates_many": "{{count}} déjà dans votre bibliothèque",
       "duplicates_other": "{{count}} déjà dans votre bibliothèque",
-      "textUnavailable": "« {{title}} » : le texte du livre n'a pas pu être lu, ses surlignements et notes n'ont donc pas de place dans le texte. {{reason}}",
-      "bookFailed": "« {{title}} » : l'importation s'est arrêtée. {{reason}} Ce qui a déjà été importé est conservé.",
-      "stopped": "L'importation a été interrompue. Ce qui a déjà été importé est conservé.",
+      "textUnavailable": "« {{title}} » : le texte du livre n’a pas pu être lu, ses surlignements et notes n’ont donc pas de place dans le texte. {{reason}}",
+      "bookFailed": "« {{title}} » : l’importation s’est arrêtée. {{reason}} Ce qui a déjà été importé est conservé.",
+      "stopped": "L’importation a été interrompue. Ce qui a déjà été importé est conservé.",
       "close": "Fermer"
     }
   },

@@ -498,7 +498,7 @@ export const STRINGS = {
     it: "Riepilogo settimanale",
   },
   readingWeeklyDescription: {
-    default: "On Sunday, a look back at the week, in place of that day's summary.",
+    default: "On Sunday, a look back at the week, in place of that day’s summary.",
     "zh-Hans": "周日回顾这一周，当天不再另发小结。",
     "zh-Hant": "週日回顧這一週，當天不再另發小結。",
     ja: "日曜日に一週間をふり返ります。その日のまとめは送りません。",
@@ -550,7 +550,7 @@ export const STRINGS = {
     it: "Ora",
   },
   readingTimeDescription: {
-    default: "In this device's time zone.",
+    default: "In this device’s time zone.",
     "zh-Hans": "按本设备的时区。",
     "zh-Hant": "依本裝置的時區。",
     ja: "このデバイスのタイムゾーンで。",

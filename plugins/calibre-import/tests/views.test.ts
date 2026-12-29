@@ -78,7 +78,7 @@ test("the page explains the import, then follows a run it did not start to its e
   // The run ends on its own; the page shows the localized reason, never the raw code.
   await new Promise((resolve) => setTimeout(resolve, 10));
   const last = published[published.length - 1]!;
-  expect(texts(last)).toContain("isn't a Calibre library");
+  expect(texts(last)).toContain("isn’t a Calibre library");
   expect(texts(last)).not.toContain("calibre/not-a-library");
   expect(released).toEqual(["dir-1"]);
   expect(controller.running()).toBe(false);

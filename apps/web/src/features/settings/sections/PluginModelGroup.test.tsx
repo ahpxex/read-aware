@@ -39,7 +39,7 @@ const model = () => app.screen.getByRole<HTMLInputElement>("textbox", { name: "M
 test("a choice follows the app's model, and a separate one starts from it", async () => {
   await connected({ model: "big", fastModel: "small" });
   await app.render(<PluginModelGroup plugin={plugin} />);
-  expect(app.screen.getByText("Uses the app's Fast model: small")).toBeDefined();
+  expect(app.screen.getByText("Uses the app’s Fast model: small")).toBeDefined();
   await app.user.click(separate());
   expect(model().value).toBe("small");
 
@@ -50,7 +50,7 @@ test("a choice follows the app's model, and a separate one starts from it", asyn
   // An emptied id is no model: back to following the app's.
   await app.user.clear(model());
   await app.user.tab();
-  expect(await app.screen.findByText("Uses the app's Fast model: small")).toBeDefined();
+  expect(await app.screen.findByText("Uses the app’s Fast model: small")).toBeDefined();
 });
 
 test("without an app model there is nothing to follow or to start from", async () => {

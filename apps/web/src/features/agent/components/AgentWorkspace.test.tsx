@@ -135,7 +135,7 @@ test("a conversation whose read cannot succeed by retrying offers no retry", asy
   app.native.fail("ai_chat_load", "db/error", "database disk image is malformed");
   await openThread("thread-shelf");
 
-  await app.screen.findByText("Couldn't open this conversation");
+  await app.screen.findByText("Couldn’t open this conversation");
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(app.document.body.textContent).not.toContain("malformed");
 });
@@ -427,7 +427,7 @@ test("copying a reply puts its text on the clipboard, and a copy the clipboard r
   await app.user.click(copyReply!);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't copy the message");
+  expect(toast.textContent).toContain("Couldn’t copy the message");
   expect(toast.textContent).not.toContain("not focused");
 });
 
@@ -703,7 +703,7 @@ test("a saved key the store could not read at launch is a passing failure with a
 
     const notice = await app.screen.findByRole("alert");
     expect(notice.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
-    expect(notice.textContent).not.toContain("isn't set up");
+    expect(notice.textContent).not.toContain("isn’t set up");
     expect(notice.textContent).not.toContain("database is locked");
     // The turn asked the store again before it gave up on the key.
     expect(app.native.callsTo("secret_get")).toHaveLength(2);

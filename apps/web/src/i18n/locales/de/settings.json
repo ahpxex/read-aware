@@ -295,7 +295,7 @@
       "generic": "Hol deinen {{provider}}-API-Schlüssel aus <keyLink>der Anbieter-Konsole</keyLink>."
     },
     "test": "Verbindung testen",
-    "testing": "Wird getestet...",
+    "testing": "Wird getestet…",
     "clear": "Löschen",
     "testSuccessMessage": "Test erfolgreich! Antwort: „{{response}}“",
     "testEmptyMessage": "Test fehlgeschlagen: Leere Antwort vom KI-Anbieter.",
@@ -897,16 +897,16 @@
       "beta": "Beta"
     },
     "checkUpdates": "Nach Updates suchen",
-    "checkingUpdates": "Wird geprüft...",
+    "checkingUpdates": "Wird geprüft…",
     "installUpdate": "Update installieren",
     "restartNow": "Jetzt neu starten",
     "versionUnknown": "Unbekannt",
     "updateStatus": {
       "upToDate": "Aktuell",
       "available": "Version {{version}} verfügbar",
-      "downloading": "Wird heruntergeladen...",
+      "downloading": "Wird heruntergeladen…",
       "downloadingProgress": "Download {{progress}}%",
-      "installing": "Wird installiert...",
+      "installing": "Wird installiert…",
       "permissionRequired": "Installation in den Android-Einstellungen erlauben",
       "installerOpen": "Systeminstallationsprogramm geöffnet",
       "restartRequired": "Version {{version}} installiert. Zum Abschließen neu starten.",

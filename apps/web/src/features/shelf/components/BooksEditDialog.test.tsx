@@ -96,7 +96,7 @@ test("an edit the store refuses stays in the dialog and says why; Cancel lets it
   await app.user.type(app.screen.getByRole("textbox", { name: "Publisher" }), "John Murray");
   await app.user.click(button("Save"));
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't edit the books");
+  expect(toast.textContent).toContain("Couldn’t edit the books");
   expect(toast.textContent).not.toContain("database is locked");
   expect(did).toEqual([]);
   expect(app.screen.getByRole<HTMLInputElement>("textbox", { name: "Publisher" }).value).toBe("John Murray");

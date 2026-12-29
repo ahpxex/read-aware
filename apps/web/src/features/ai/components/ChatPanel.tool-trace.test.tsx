@@ -90,7 +90,7 @@ test("a failed call says Failed and why in the app's words, beside a call that f
   // The finished call says nothing more than its name.
   expect(await app.screen.findByRole("button", { name: "Reading your highlights" })).toBeDefined();
   await app.user.click(app.screen.getByRole("button", { name: "Searching the text · deliberate practice · Failed" }));
-  expect(await app.screen.findByText("This book's content isn't available on this device.")).toBeDefined();
+  expect(await app.screen.findByText("This book’s content isn’t available on this device.")).toBeDefined();
   expect(app.screen.queryByText(/chapter cache missing/)).toBeNull();
 
   await eventually(() =>

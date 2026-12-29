@@ -88,7 +88,7 @@ export const VerificationRetry: Story = {
     await userEvent.type(token, "still-valid-token");
     await userEvent.click(body.getByRole("button", { name: /^Continue$/ }));
     await expect(body.getByRole("textbox")).toHaveValue("still-valid-token");
-    await expect(body.getByText(/couldn't verify this token right now/i)).toBeVisible();
+    await expect(body.getByText(/couldn’t verify this token right now/i)).toBeVisible();
   },
 };
 

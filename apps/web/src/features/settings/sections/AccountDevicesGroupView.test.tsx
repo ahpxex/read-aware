@@ -115,7 +115,7 @@ test("a failed read offers a retry only when retrying can help", async () => {
   await act(async () => retry!.click());
   expect(retries).toEqual([1]);
 
-  await render({ status: "failed", message: "Couldn't load your devices.", retryable: false });
+  await render({ status: "failed", message: "Couldn’t load your devices.", retryable: false });
   expect(
     [...dom.window.document.querySelectorAll("button")].some((button) => button.textContent?.includes("Try again")),
   ).toBe(false);

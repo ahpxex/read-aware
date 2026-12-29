@@ -159,7 +159,7 @@ if (process.env.SEARCH_SETTINGS_TEST === "1") {
         });
         expect(calls).toEqual([]); // No TinyFish or Brave fetch fallback.
         expect(state.result?.success).toBe(true);
-        expect(state.result?.message).toContain("can't open web pages");
+        expect(state.result?.message).toContain("can’t open web pages");
         await act(async () => {
           state.changeProvider("brave");
         });

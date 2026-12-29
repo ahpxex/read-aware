@@ -55,7 +55,7 @@ test("installed plugins the shell could not list are an error, never the empty l
   // Opening the page asks again: the boot's failure is not the session's answer.
   const alert = await app.screen.findByRole("alert");
   expect(app.native.callsTo("plugins_list")).toHaveLength(2);
-  expect(alert.textContent).toContain("Couldn't list your installed plugins");
+  expect(alert.textContent).toContain("Couldn’t list your installed plugins");
   expect(alert.textContent).toContain("The disk is full. Free up space and try again.");
   expect(alert.textContent).not.toContain("os error");
   expect(app.screen.queryByText(/No plugins installed/)).toBeNull();
@@ -75,7 +75,7 @@ test("a listing that may pass on its own offers a retry, which lists again", asy
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
 
   expect((await app.screen.findByRole("alert")).textContent).toContain(
-    "ReadAware doesn't have permission to access a needed file.",
+    "ReadAware doesn’t have permission to access a needed file.",
   );
   expect(app.native.callsTo("plugins_list")).toHaveLength(asked + 1);
   expect(app.screen.queryByRole("button", { name: "Try again" })).toBeNull();
@@ -182,7 +182,7 @@ test("a plugin the host cannot turn off right now stays on and says why", async 
   await app.user.click(toggle);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't turn off Word Count");
+  expect(toast.textContent).toContain("Couldn’t turn off Word Count");
   // Its book access is being changed, not the plugin updated, and the toggle saves nothing.
   expect(toast.textContent).toContain(
     "Another change to this plugin is still in progress. Try again when it finishes.",

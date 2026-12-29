@@ -227,7 +227,7 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
       const settings = await openWebdavSettings(app);
       await settings.getByRole("button", { name: "Sync now" }).click();
       await expect(syncStatus(app, settings)).toHaveText(
-        "The sync server didn't accept the username or password. Check them in the plugin's settings.",
+        "The sync server didn’t accept the username or password. Check them in the plugin’s settings.",
         { timeout: 30_000 },
       );
       // The field stores the password when it loses focus.

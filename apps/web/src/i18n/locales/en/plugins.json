@@ -48,9 +48,9 @@
     "enterManually": "Enter manually…",
     "secretConfigured": "Saved — enter a new value to replace",
     "secretClear": "Clear",
-    "secretReadFailed": "Couldn't check the saved key.",
-    "secretSaveFailed": "Couldn't save the key.",
-    "secretClearFailed": "Couldn't clear the key.",
+    "secretReadFailed": "Couldn’t check the saved key.",
+    "secretSaveFailed": "Couldn’t save the key.",
+    "secretClearFailed": "Couldn’t clear the key.",
     "hours": "Hours",
     "minutes": "Minutes",
     "loading": "Loading…",
@@ -77,15 +77,15 @@
   "settings": {
     "models": {
       "title": "AI models",
-      "description": "{{name}} uses the app's model unless you choose another. A choice here applies to {{provider}} only.",
+      "description": "{{name}} uses the app’s model unless you choose another. A choice here applies to {{provider}} only.",
       "separate": "Use a separate model",
       "model": "Model",
-      "followsFast": "Uses the app's Fast model: {{model}}",
-      "followsSmart": "Uses the app's primary model: {{model}}",
+      "followsFast": "Uses the app’s Fast model: {{model}}",
+      "followsSmart": "Uses the app’s primary model: {{model}}",
       "noAppModel": "Choose a model in Settings → AI first.",
       "notConfigured": "Set up AI to choose the model this plugin uses.",
       "openAI": "Open AI settings",
-      "saveFailed": "Couldn't save the model choice"
+      "saveFailed": "Couldn’t save the model choice"
     },
     "title": "Plugins",
     "trustWarning": "Plugins run inside the app with the same access as the app itself. Install only plugins you trust.",
@@ -100,7 +100,7 @@
     "updateNeedsConsentToast": "{{name}} v{{version}} asks for new permissions — review it in Settings → Plugins → Marketplace",
     "installFailed": "Install failed. Details are in the app log.",
     "empty": "No plugins installed yet. Find one in the Marketplace, or install one from a file.",
-    "listFailed": "Couldn't list your installed plugins",
+    "listFailed": "Couldn’t list your installed plugins",
     "uninstall": "Uninstall",
     "uninstallGroup": {
       "title": "Uninstall",
@@ -112,12 +112,12 @@
       "cancel": "Cancel"
     },
     "enabledLabel": "Enable {{name}}",
-    "enableFailed": "Couldn't turn on {{name}}",
-    "disableFailed": "Couldn't turn off {{name}}",
+    "enableFailed": "Couldn’t turn on {{name}}",
+    "disableFailed": "Couldn’t turn off {{name}}",
     "notRunning": "Not running — open for details",
     "pinToRail": "Pin to the Settings menu",
     "unpinFromRail": "Unpin from the Settings menu",
-    "pinFailed": "Couldn't change the pin",
+    "pinFailed": "Couldn’t change the pin",
     "permissions": "Permissions",
     "noPermissions": "No extra permissions",
     "settingsAccess": {
@@ -129,7 +129,7 @@
       "title": "Websites it can reach",
       "all": "Any website, and services on your own computer or home network",
       "subdomains": "{{origin}} (every site ending in .{{domain}}, but not {{domain}} itself)",
-      "none": "It can't open websites on its own"
+      "none": "It can’t open websites on its own"
     },
     "scheduleLine": "{{label}}: runs about every {{minutes}} min while ReadAware is open",
     "deferredScheduleLine": "{{label}}: runs when needed, while ReadAware is open",
@@ -163,7 +163,7 @@
       "library_metadata": "Book information"
     },
     "permission": {
-      "service_diagnostics": "See whether your data passed its health check, and offer to save or send a problem report. You see the report first; the plugin itself can't read it or repair anything.",
+      "service_diagnostics": "See whether your data passed its health check, and offer to save or send a problem report. You see the report first; the plugin itself can’t read it or repair anything.",
       "service_sync": "See how sync is doing and how much space your account uses, start a sync, and open plan pages. Connecting or deleting an account always asks you first.",
       "reader_modes": "Add a reading mode that guides you through the page",
       "ui_themes": "Offer themes for the app and the page. They apply only when you pick one.",
@@ -175,9 +175,9 @@
       "annotations_write": "Create, edit, and delete highlights and notes",
       "conversations_read": "Read your AI conversations",
       "conversations_write": "Read your AI conversations, write drafts, stop replies and clear conversations. Sending a message for you always asks first.",
-      "memory_read": "Read what ReadAware remembers about you and your books, and its chapter notes up to where you've read",
+      "memory_read": "Read what ReadAware remembers about you and your books, and its chapter notes up to where you’ve read",
       "memory_write": "Correct, pin or forget things ReadAware remembers",
-      "reminders_read": "See your reminders and when they ring; a reminder's book only within this plugin's book access",
+      "reminders_read": "See your reminders and when they ring; a reminder’s book only within this plugin’s book access",
       "reminders_write": "Create reminders and change or delete only the ones this plugin set",
       "reminders_manage": "Change any of your reminders, as you or the Agent, and run their delivery on this device: notification permissions and missed reminders",
       "agent_tools": "Give the Agent new things it can do",
@@ -195,7 +195,7 @@
     "numberRange": "Enter a number from {{min}} to {{max}}.",
     "numberMin": "Enter a number of at least {{min}}.",
     "numberMax": "Enter a number of at most {{max}}.",
-    "activationError": "This plugin isn't running because it hit an error. Turning it off and on again, or updating it, may help.",
+    "activationError": "This plugin isn’t running because it hit an error. Turning it off and on again, or updating it, may help.",
     "updateTo": "Update to v{{version}}",
     "checkAppUpdate": "Check for updates",
     "placement": "Pinned buttons",
@@ -241,11 +241,11 @@
       "bookPlaceholder": "Choose a book…",
       "noBooks": "No books are available to choose.",
       "invalidBook": "Choose an available book before continuing.",
-      "restrictedNotice": "This only limits which books the plugin can use; it doesn't give it new permissions. Some features that need your memories or conversations may stop working.",
+      "restrictedNotice": "This only limits which books the plugin can use; it doesn’t give it new permissions. Some features that need your memories or conversations may stop working.",
       "legacy": "This plugin was installed before you could choose its books, so it can use all of them.",
       "save": "Save access",
       "saving": "Saving…",
-      "updateFailed": "Couldn't change which books this plugin can use. Try again."
+      "updateFailed": "Couldn’t change which books this plugin can use. Try again."
     },
     "info": {
       "version": "Version",
@@ -254,11 +254,11 @@
     "ownSettings": "Settings",
     "ownSettingsOff": "Turn {{name}} on to change its settings.",
     "builtin": "Built-in",
-    "installFailedManifest": "This file isn't a valid plugin package.",
+    "installFailedManifest": "This file isn’t a valid plugin package.",
     "uninstallFailed": "Uninstall failed. Details are in the app log.",
-    "uninstallFailedTitle": "Couldn't uninstall {{name}}",
+    "uninstallFailedTitle": "Couldn’t uninstall {{name}}",
     "withdrawnToast": "{{name}} was withdrawn from the marketplace and no longer runs",
-    "linkedMissing": "This plugin isn't in the marketplace. It may have been withdrawn."
+    "linkedMissing": "This plugin isn’t in the marketplace. It may have been withdrawn."
   },
   "runtime": {
     "actionFailed": "This plugin ran into a problem. Details are in the app log."
@@ -266,25 +266,25 @@
   "report": {
     "action": "Report…",
     "actionFor": "Report {{name}}",
-    "lead": "Tell us what's wrong with this plugin. We read every report and withdraw plugins that break the rules.",
+    "lead": "Tell us what’s wrong with this plugin. We read every report and withdraw plugins that break the rules.",
     "reasonLabel": "Reason",
     "reason": {
       "harmful": "Harms my device or data",
       "offensive": "Offensive or illegal content",
       "privacy": "Misuses my information",
-      "misleading": "Doesn't do what it says",
-      "broken": "Doesn't work",
+      "misleading": "Doesn’t do what it says",
+      "broken": "Doesn’t work",
       "other": "Something else"
     },
     "details": "What happened",
     "contact": "Email for a reply (optional)",
-    "privacy": "The report includes the plugin's version, the app version and your system. Nothing from your library is sent.",
+    "privacy": "The report includes the plugin’s version, the app version and your system. Nothing from your library is sent.",
     "cancel": "Cancel",
     "send": "Send report",
     "sending": "Sending…",
     "sent": "Thanks. Your report was sent.",
-    "failed": "The report couldn't be sent. Check your connection and try again.",
+    "failed": "The report couldn’t be sent. Check your connection and try again.",
     "row": "Report this plugin",
-    "rowDescription": "Tell the marketplace's keepers what's wrong with it."
+    "rowDescription": "Tell the marketplace’s keepers what’s wrong with it."
   }
 }

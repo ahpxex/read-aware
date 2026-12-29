@@ -57,7 +57,7 @@ async function updateFound() {
 }
 
 const RESTART_FAILED =
-  "The update is installed, but ReadAware couldn't restart. Restart again, or quit and reopen ReadAware to finish.";
+  "The update is installed, but ReadAware couldn’t restart. Restart again, or quit and reopen ReadAware to finish.";
 
 /** What Tauri answers a command its capabilities refuse: a bare string, no code. */
 const refusedRestart = () => {
@@ -69,12 +69,12 @@ test("an install shows the native updater's download, then installs and restarts
   app.native.answer("desktop_update_install", () => install.promise);
   app.native.answer("plugin:process|restart", null);
   await app.user.click(await updateFound());
-  await app.screen.findByRole("button", { name: "Downloading update..." });
+  await app.screen.findByRole("button", { name: "Downloading update…" });
 
   await app.emit("ra-desktop-update-progress", { downloaded: 40, total: 100, finished: false });
   await app.screen.findByRole("button", { name: "Downloading 40%" });
   await app.emit("ra-desktop-update-progress", { downloaded: 0, total: null, finished: true });
-  await app.screen.findByRole("button", { name: "Installing update..." });
+  await app.screen.findByRole("button", { name: "Installing update…" });
   install.resolve(null);
 
   await eventually(() => expect(app.native.callsTo("plugin:process|restart")).toHaveLength(1));
@@ -136,7 +136,7 @@ test("an install the connection broke says why and retries by checking again", a
 
   const failed = await app.screen.findByRole("button", {
     name: "Update failed. Retry",
-    description: "Couldn't reach the update server. Check your connection and try again.",
+    description: "Couldn’t reach the update server. Check your connection and try again.",
   });
   expect(app.document.body.textContent).not.toContain("error sending request");
   await app.user.click(failed);
@@ -151,7 +151,7 @@ test("an install the release itself fails offers no retry and points to where th
 
   const failed = await app.screen.findByRole("button", {
     name: "Update failed",
-    description: "The update may have been damaged or altered, so it wasn't installed.",
+    description: "The update may have been damaged or altered, so it wasn’t installed.",
   });
   expect(app.document.body.textContent).not.toContain("minisign");
   await app.user.click(failed);

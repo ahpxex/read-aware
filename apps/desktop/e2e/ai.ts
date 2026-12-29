@@ -59,7 +59,7 @@ export async function connectModel(app: App, model: FakeModel): Promise<void> {
   await settings.getByRole("textbox", { name: "API Key", exact: true }).fill(FAKE_API_KEY);
   await settings.getByRole("textbox", { name: "Primary model" }).fill(FAKE_MODEL_ID);
   await settings.getByRole("button", { name: "Test Connection", exact: true }).click();
-  await expect(settings.getByRole("status")).toHaveText('Test successful! Response: "ok"');
+  await expect(settings.getByRole("status")).toHaveText("Test successful! Response: “ok”");
   await settings.getByRole("button", { name: "Close settings" }).click();
   await expect(settings).toHaveCount(0);
 }

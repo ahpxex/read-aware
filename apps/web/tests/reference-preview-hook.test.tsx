@@ -57,11 +57,11 @@ test("native/API preview hook acknowledges actual commits, native replacement an
       const owner = {},
         opened = await begin(owner);
       expect(opened.status).toBe("opened");
-      expect(document.querySelector("[data-preview]")?.textContent).toBe("Visible note...");
+      expect(document.querySelector("[data-preview]")?.textContent).toBe("Visible note…");
       await act(async () => {
         state.setFootnote({ anchorRect: null, label: "Old native", text: "Late result" }, nativeRequest);
       });
-      expect(document.querySelector("[data-preview]")?.textContent).toBe("Visible note...");
+      expect(document.querySelector("[data-preview]")?.textContent).toBe("Visible note…");
       await act(async () => {
         state.setFootnote({ anchorRect: null, label: "Native", text: "Native note" });
       });

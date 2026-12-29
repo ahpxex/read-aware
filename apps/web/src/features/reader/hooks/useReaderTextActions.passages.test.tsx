@@ -258,7 +258,7 @@ test("a mark the store refuses keeps the selection, and says why", async () => {
   const { told, run } = await reader({ selection });
   await run((actions) => actions.handleHighlight());
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't save the highlight");
+  expect(toast.textContent).toContain("Couldn’t save the highlight");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(told).toEqual([]);
 });
@@ -405,10 +405,10 @@ test("a change to a mark another device changed first is refused, closes its men
     [{ ...stored("h1"), revision: `ann1:${"f".repeat(64)}` }],
   );
   await run((actions) => actions.handleRecolorAnnotation("pink"));
-  expect((await app.screen.findByRole("status")).textContent).toContain("Couldn't update the highlight");
+  expect((await app.screen.findByRole("status")).textContent).toContain("Couldn’t update the highlight");
   await run((actions) => actions.handleRemoveAnnotation());
   await eventually(() =>
-    expect(app.screen.getAllByRole("status").some(({ textContent }) => textContent!.includes("Couldn't delete"))).toBe(
+    expect(app.screen.getAllByRole("status").some(({ textContent }) => textContent!.includes("Couldn’t delete"))).toBe(
       true,
     ),
   );

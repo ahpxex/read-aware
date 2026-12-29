@@ -59,8 +59,8 @@
     "languagePrivacy": "Langue et confidentialité",
     "language": "Langue",
     "crashPrompt": {
-      "title": "Proposer d'envoyer un rapport après un plantage",
-      "description": "Si ReadAware plante, l'envoi d'un rapport de diagnostic sera proposé au prochain démarrage. Rien n'est envoyé sans votre confirmation."
+      "title": "Proposer d’envoyer un rapport après un plantage",
+      "description": "Si ReadAware plante, l’envoi d’un rapport de diagnostic sera proposé au prochain démarrage. Rien n’est envoyé sans votre confirmation."
     }
   },
   "appearance": {
@@ -136,7 +136,7 @@
     "selection": {
       "snapToText": {
         "title": "Sélection intelligente",
-        "description": "Ajuste une sélection à la phrase ou au mot qu'elle couvre presque : un premier caractère ou une ponctuation finale oubliés sont ajoutés, un caractère de trop de la phrase suivante est retiré, et une sélection qui atteint le bord de la page se prolonge jusqu'à la fin de la phrase. Si vous déplacez à nouveau les poignées, votre ajustement est conservé."
+        "description": "Ajuste une sélection à la phrase ou au mot qu’elle couvre presque : un premier caractère ou une ponctuation finale oubliés sont ajoutés, un caractère de trop de la phrase suivante est retiré, et une sélection qui atteint le bord de la page se prolonge jusqu’à la fin de la phrase. Si vous déplacez à nouveau les poignées, votre ajustement est conservé."
       }
     },
     "controls": "Commandes"
@@ -313,11 +313,11 @@
     "modelPlaceholder": "p. ex. gpt-5.5",
     "fastModelCustomPlaceholder": "Laisser vide pour utiliser le modèle intelligent",
     "thinking": "Effort de réflexion",
-    "thinkingHelper": "Utilisé pour les tâches intelligentes et rapides. Les niveaux élevés réfléchissent plus longtemps ; les modèles sans réflexion l'ignorent.",
+    "thinkingHelper": "Utilisé pour les tâches intelligentes et rapides. Les niveaux élevés réfléchissent plus longtemps ; les modèles sans réflexion l’ignorent.",
     "smartThinking": "Réflexion du modèle intelligent",
     "fastThinking": "Réflexion du modèle rapide",
-    "smartThinkingHelper": "Effort de réflexion pour le chat — les niveaux élevés réfléchissent plus longtemps avant de répondre. Les modèles sans réflexion l'ignorent.",
-    "fastThinkingHelper": "Effort de réflexion pour les tâches d'arrière-plan — les niveaux inférieurs sont plus rapides et moins coûteux.",
+    "smartThinkingHelper": "Effort de réflexion pour le chat — les niveaux élevés réfléchissent plus longtemps avant de répondre. Les modèles sans réflexion l’ignorent.",
+    "fastThinkingHelper": "Effort de réflexion pour les tâches d’arrière-plan — les niveaux inférieurs sont plus rapides et moins coûteux.",
     "thinkingLevels": {
       "off": "Désactivé",
       "minimal": "Minimal",
@@ -342,16 +342,16 @@
       "sort": {
         "label": "Tri des fournisseurs",
         "default": "Défaut OpenRouter (équilibrage)",
-        "price": "Prix le plus bas d'abord",
-        "throughput": "Débit le plus élevé d'abord",
-        "latency": "Latence la plus faible d'abord",
+        "price": "Prix le plus bas d’abord",
+        "throughput": "Débit le plus élevé d’abord",
+        "latency": "Latence la plus faible d’abord",
         "helper": "Comment OpenRouter choisit parmi les fournisseurs qui servent votre modèle."
       },
       "order": {
         "label": "Fournisseurs préférés",
-        "helper": "Slugs séparés par des virgules, essayés dans l'ordre (ex. coreweave, deepinfra). Vide = aucune préférence."
+        "helper": "Slugs séparés par des virgules, essayés dans l’ordre (ex. coreweave, deepinfra). Vide = aucune préférence."
       },
-      "allowFallbacks": "Basculer vers d'autres fournisseurs si les préférés sont indisponibles"
+      "allowFallbacks": "Basculer vers d’autres fournisseurs si les préférés sont indisponibles"
     }
   },
   "font": {
@@ -369,8 +369,8 @@
     "installed": "Installées sur cet appareil",
     "remove": "Supprimer la police",
     "removeTitle": "Supprimer cette police ?",
-    "removeBody": "<strong>{{name}}</strong> sera supprimée de tous vos appareils. Les livres qui l'utilisent reviendront à la police par défaut.",
-    "importFailed": "Impossible d'importer ce fichier de police.",
+    "removeBody": "<strong>{{name}}</strong> sera supprimée de tous vos appareils. Les livres qui l’utilisent reviendront à la police par défaut.",
+    "importFailed": "Impossible d’importer ce fichier de police.",
     "removeFailed": "Impossible de supprimer cette police.",
     "importedReadFailed": "Impossible de lire vos polices importées.",
     "syncing": "Synchronisation…",
@@ -396,7 +396,7 @@
     "failedOther": "Connexion impossible. Réessayez dans un instant ; les détails figurent dans le journal de l’app.",
     "intro": {
       "heading": "Votre bibliothèque, sur tous vos appareils",
-      "everywhere": "Vos livres, surlignages, notes et l'endroit où vous en êtes vous suivent sur chaque appareil où vous lisez.",
+      "everywhere": "Vos livres, surlignages, notes et l’endroit où vous en êtes vous suivent sur chaque appareil où vous lisez.",
       "resume": "Posez un livre sur un appareil et reprenez-le sur un autre, là où vous vous étiez arrêté.",
       "private": "Chiffré de bout en bout : vous seul pouvez le lire, pas même ReadAware."
     },
@@ -409,7 +409,7 @@
       "emailPlaceholder": "vous@exemple.com",
       "send": "Envoyer le lien de connexion",
       "sending": "Envoi…",
-      "sendFailed": "Impossible d'envoyer le lien de connexion. Vérifiez l'adresse et réessayez.",
+      "sendFailed": "Impossible d’envoyer le lien de connexion. Vérifiez l’adresse et réessayez.",
       "sendOffline": "Impossible de joindre le serveur de synchronisation. Vérifiez votre connexion et réessayez.",
       "sendServer": "Le serveur de synchronisation est temporairement indisponible. Réessayez dans un instant.",
       "sendRateLimited": "Trop de liens de connexion ont été demandés. Patientez quelques minutes, puis réessayez.",
@@ -417,7 +417,7 @@
       "oauthStarted": "Terminez la connexion dans le navigateur, puis collez le jeton affiché ci-dessous.",
       "tokenLabel": "Lien ou jeton de connexion",
       "verifying": "Vérification…",
-      "tokenInvalid": "Ce lien ou jeton de connexion n'a pas fonctionné — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
+      "tokenInvalid": "Ce lien ou jeton de connexion n’a pas fonctionné — il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
       "tokenRetry": "Impossible de vérifier ce jeton pour le moment. Vérifiez votre connexion et réessayez — le jeton est conservé ci-dessous.",
       "tokenRetryServer": "Le serveur de synchronisation est temporairement indisponible. Réessayez dans un instant — le jeton est conservé ci-dessous.",
       "tokenRetryRateLimited": "Trop de tentatives de connexion depuis ce réseau. Patientez quelques minutes, puis réessayez — le jeton est conservé ci-dessous.",
@@ -425,35 +425,35 @@
     },
     "confirm": {
       "signedInAs": "Connexion en tant que",
-      "freshAccount": "Ce compte n'a pas encore de phrase secrète de chiffrement — vous la choisirez à l'étape suivante, sur cet appareil. Assurez-vous que c'est votre compte : une fois connecté, la bibliothèque de cet appareil y sera synchronisée."
+      "freshAccount": "Ce compte n’a pas encore de phrase secrète de chiffrement — vous la choisirez à l’étape suivante, sur cet appareil. Assurez-vous que c’est votre compte : une fois connecté, la bibliothèque de cet appareil y sera synchronisée."
     },
     "secret": {
       "passphraseLabel": "Phrase secrète de chiffrement",
-      "createHint": "Choisissez-en une dont vous vous souviendrez. Votre bibliothèque est chiffrée avec elle avant de quitter cet appareil, et vos autres appareils vous la demanderont. Personne ne peut la réinitialiser pour vous : vous enregistrerez ensuite un kit de récupération, au cas où vous l'oublieriez.",
+      "createHint": "Choisissez-en une dont vous vous souviendrez. Votre bibliothèque est chiffrée avec elle avant de quitter cet appareil, et vos autres appareils vous la demanderont. Personne ne peut la réinitialiser pour vous : vous enregistrerez ensuite un kit de récupération, au cas où vous l’oublieriez.",
       "enterHint": "La phrase secrète choisie la première fois que vous avez activé la synchronisation.",
       "tooShort": "Au moins 8 caractères.",
       "wrongPassphrase": "Cette phrase secrète ne correspond pas à ce compte.",
       "useRecoveryKey": "Utiliser plutôt la clé de récupération",
       "usePassphrase": "Utiliser plutôt la phrase secrète",
       "recoveryKeyLabel": "Clé de récupération",
-      "recoveryKeyHint": "Celle de votre kit de récupération : 55 lettres et chiffres en groupes. Les espaces, tirets et majuscules n'ont pas d'importance.",
-      "recoveryKeyIncomplete": "Ce n'est pas une clé de récupération complète. Vérifiez qu'aucun groupe ne manque ni n'est en double.",
+      "recoveryKeyHint": "Celle de votre kit de récupération : 55 lettres et chiffres en groupes. Les espaces, tirets et majuscules n’ont pas d’importance.",
+      "recoveryKeyIncomplete": "Ce n’est pas une clé de récupération complète. Vérifiez qu’aucun groupe ne manque ni n’est en double.",
       "recoveryKeyTypo": "Il y a une faute de frappe dans cette clé de récupération. Comparez-la avec votre kit, groupe par groupe.",
-      "recoveryKeyNewer": "Cette clé de récupération a été créée par une version plus récente de ReadAware. Mettez l'app à jour, puis réessayez.",
+      "recoveryKeyNewer": "Cette clé de récupération a été créée par une version plus récente de ReadAware. Mettez l’app à jour, puis réessayez.",
       "wrongRecoveryKey": "Cette clé de récupération appartient à un autre compte.",
       "wrongRecoveryKeyTransport": "Cette clé de récupération ne correspond pas aux données synchronisées de ce serveur.",
-      "recoveryKeyNoKeysTransport": "Le dossier de ce serveur ne contient plus de données synchronisées : une clé de récupération n'a rien à ouvrir. Choisissez une phrase secrète pour commencer à le synchroniser depuis cet appareil."
+      "recoveryKeyNoKeysTransport": "Le dossier de ce serveur ne contient plus de données synchronisées : une clé de récupération n’a rien à ouvrir. Choisissez une phrase secrète pour commencer à le synchroniser depuis cet appareil."
     }
   },
   "recoveryKit": {
     "step": {
       "title": "Enregistrez votre kit de récupération",
-      "body": "Si vous oubliez un jour votre phrase secrète, le kit de récupération vous rend l'accès à votre bibliothèque synchronisée. Conservez-le en lieu sûr, par exemple dans un gestionnaire de mots de passe ou imprimé : quiconque le possède peut lire votre bibliothèque synchronisée.",
+      "body": "Si vous oubliez un jour votre phrase secrète, le kit de récupération vous rend l’accès à votre bibliothèque synchronisée. Conservez-le en lieu sûr, par exemple dans un gestionnaire de mots de passe ou imprimé : quiconque le possède peut lire votre bibliothèque synchronisée.",
       "save": "Enregistrer le kit de récupération…",
       "copy": "Copier la clé de récupération",
       "later": "Plus tard",
       "done": "Terminé",
-      "laterHint": "Vous pourrez aussi l'enregistrer plus tard depuis les réglages de votre compte."
+      "laterHint": "Vous pourrez aussi l’enregistrer plus tard depuis les réglages de votre compte."
     },
     "file": {
       "title": "Kit de récupération ReadAware",
@@ -465,19 +465,19 @@
     },
     "saved": "Kit de récupération enregistré.",
     "copied": "Clé de récupération copiée.",
-    "saveFailed": "Impossible d'enregistrer le kit de récupération.",
+    "saveFailed": "Impossible d’enregistrer le kit de récupération.",
     "copyFailed": "Impossible de copier la clé de récupération.",
-    "recordFailed": "Votre clé de récupération est conservée, mais cet appareil n'a pas pu le noter. Il vous le rappellera."
+    "recordFailed": "Votre clé de récupération est conservée, mais cet appareil n’a pas pu le noter. Il vous le rappellera."
   },
   "accountSecurity": {
     "title": "Chiffrement",
     "encryption": {
       "title": "Chiffrement de bout en bout",
-      "on": "Activé. Votre bibliothèque est chiffrée sur vos appareils avant d'être synchronisée ; eux seuls peuvent la lire."
+      "on": "Activé. Votre bibliothèque est chiffrée sur vos appareils avant d’être synchronisée ; eux seuls peuvent la lire."
     },
     "kit": {
       "title": "Kit de récupération",
-      "notKept": "Pas encore enregistré. Si vous oubliez votre phrase secrète, c'est lui qui vous rendra votre bibliothèque synchronisée.",
+      "notKept": "Pas encore enregistré. Si vous oubliez votre phrase secrète, c’est lui qui vous rendra votre bibliothèque synchronisée.",
       "keptFile": "Enregistré le {{date}}.",
       "keptCopy": "Clé de récupération copiée le {{date}}.",
       "save": "Enregistrer le kit de récupération…",
@@ -534,7 +534,7 @@
       "paused_other": "Déplacement en pause : {{count, number}} livres restants, {{size}}",
       "pause": "Pause",
       "resume": "Reprendre",
-      "moveFailed": "Certains livres n'ont pas pu être déplacés. Ils s'ouvrent toujours depuis leur emplacement actuel.",
+      "moveFailed": "Certains livres n’ont pas pu être déplacés. Ils s’ouvrent toujours depuis leur emplacement actuel.",
       "unreachable_one": "{{count, number}} livre se trouve dans {{folder}}, un dossier inaccessible. Connectez son disque ou utilisez « Modifier… » pour indiquer où il est maintenant.",
       "unreachable_many": "{{count, number}} de livres se trouvent dans {{folder}}, un dossier inaccessible. Connectez son disque ou utilisez « Modifier… » pour indiquer où il est maintenant.",
       "unreachable_other": "{{count, number}} livres se trouvent dans {{folder}}, un dossier inaccessible. Connectez son disque ou utilisez « Modifier… » pour indiquer où il est maintenant.",
@@ -543,8 +543,8 @@
       "giveUpBody_one": "{{count, number}} livre reste dans votre bibliothèque avec ses notes et sa progression, mais sans fichier sur cet appareil. La synchronisation peut le télécharger à nouveau, ou vous pouvez le réimporter. Les fichiers du disque manquant ne sont pas supprimés.",
       "giveUpBody_many": "{{count, number}} de livres restent dans votre bibliothèque avec leurs notes et leur progression, mais sans fichier sur cet appareil. La synchronisation peut les télécharger à nouveau, ou vous pouvez les réimporter. Les fichiers du disque manquant ne sont pas supprimés.",
       "giveUpBody_other": "{{count, number}} livres restent dans votre bibliothèque avec leurs notes et leur progression, mais sans fichier sur cet appareil. La synchronisation peut les télécharger à nouveau, ou vous pouvez les réimporter. Les fichiers du disque manquant ne sont pas supprimés.",
-      "loadFailed": "Impossible de lire l'emplacement des fichiers des livres.",
-      "changeFailed": "Impossible de modifier l'emplacement des fichiers des livres."
+      "loadFailed": "Impossible de lire l’emplacement des fichiers des livres.",
+      "changeFailed": "Impossible de modifier l’emplacement des fichiers des livres."
     },
     "desktopBadge": "Bureau",
     "reveal": "Afficher",
@@ -606,7 +606,7 @@
       "title": "Supprimer ce compte ?",
       "body": "Votre compte et tout ce qui y est synchronisé — surlignages, notes, historique de lecture et tous les fichiers de livres envoyés — seront définitivement effacés. Les autres appareils connectés à ce compte cesseront de se synchroniser.",
       "billingNote": "Votre abonnement est résilié avec le compte ; aucun prélèvement ultérieur.",
-      "localNote": "Les livres, notes et l'historique de lecture sur cet appareil ne sont pas affectés.",
+      "localNote": "Les livres, notes et l’historique de lecture sur cet appareil ne sont pas affectés.",
       "confirm": "Supprimer le compte",
       "done": "Votre compte et ses données synchronisées ont été supprimés.",
       "failed": "Impossible de supprimer le compte. Vérifiez votre connexion et réessayez.",
@@ -645,7 +645,7 @@
       "checkOffline": "Impossible de joindre le serveur de synchronisation. Vérifiez la connexion, puis réessayez.",
       "checkServer": "Le serveur de synchronisation est temporairement indisponible. Réessayez dans un instant.",
       "checkRateLimited": "Le serveur de synchronisation limite les requêtes. Patientez un instant, puis réessayez.",
-      "settingsHint": "L'adresse du serveur et les identifiants se configurent dans les paramètres du plugin.",
+      "settingsHint": "L’adresse du serveur et les identifiants se configurent dans les paramètres du plugin.",
       "retry": "Réessayer",
       "freshRemote": "Ce serveur ne contient encore aucune donnée synchronisée — cet appareil définira sa phrase secrète de chiffrement.",
       "existingRemote": "Ce serveur contient déjà des données chiffrées. Saisissez la phrase secrète qui les a créées.",
@@ -664,8 +664,8 @@
       "staff": "Interne"
     },
     "billing": {
-      "manage": "Gérer l'abonnement",
-      "failed": "Impossible d'ouvrir la page de paiement. Réessayez."
+      "manage": "Gérer l’abonnement",
+      "failed": "Impossible d’ouvrir la page de paiement. Réessayez."
     },
     "progress": {
       "pulling_one": "Réception des modifications… {{count}} fusionnée",
@@ -680,11 +680,11 @@
       "backfillRemaining_one": "Historique en cours de récupération : {{count}} modification restante",
       "backfillRemaining_many": "Historique en cours de récupération : {{count}} de modifications restantes",
       "backfillRemaining_other": "Historique en cours de récupération : {{count}} modifications restantes",
-      "pending": "En attente d'envoi : {{changes}}, {{files}}",
+      "pending": "En attente d’envoi : {{changes}}, {{files}}",
       "lastCycle": "Dernière synchronisation : {{received}} · {{sent}} · {{files}}",
       "blobs": "Transfert des fichiers… {{done}}/{{total}}",
       "pendingUnknown": "Impossible de compter ce qui attend la synchronisation",
-      "pendingNone": "Rien en attente d'envoi",
+      "pendingNone": "Rien en attente d’envoi",
       "bookUp": "Envoi de « {{title}} »",
       "bookDown": "Téléchargement de « {{title}} »",
       "bookUpParts": "Envoi de « {{title}} » ({{done}}/{{total}})",
@@ -726,18 +726,18 @@
     },
     "deleteAll": {
       "title": "Supprimer toutes les données",
-      "description": "Effacer tout ce qui se trouve sur cet appareil — livres, annotations, historique de lecture, réglages et identifiants de synchronisation. Les copies d'un compte synchronisé sur d'autres appareils ne sont pas touchées.",
+      "description": "Effacer tout ce qui se trouve sur cet appareil — livres, annotations, historique de lecture, réglages et identifiants de synchronisation. Les copies d’un compte synchronisé sur d’autres appareils ne sont pas touchées.",
       "button": "Supprimer toutes les données",
       "dialogTitle": "Supprimer toutes les données ?",
-      "dialogBody": "Tous les livres, annotations, souvenirs, conversations et réglages de cet appareil seront effacés, sans retour possible. Les données déjà synchronisées sur d'autres appareils y restent.",
+      "dialogBody": "Tous les livres, annotations, souvenirs, conversations et réglages de cet appareil seront effacés, sans retour possible. Les données déjà synchronisées sur d’autres appareils y restent.",
       "confirmLabel": "Saisissez {{phrase}} pour confirmer",
       "cancel": "Annuler",
       "deleting": "Suppression…",
-      "failed": "Impossible de supprimer les données. Rien n'a peut-être été supprimé — réessayez."
+      "failed": "Impossible de supprimer les données. Rien n’a peut-être été supprimé — réessayez."
     },
     "books": {
       "title": "Fichiers de livres",
-      "pending": "En attente d'envoi",
+      "pending": "En attente d’envoi",
       "unverified": "Vérification de ce qui est déjà synchronisé",
       "failed": "Envoi inachevé — nouvel essai à venir",
       "rejectedQuota": "Attend de la place dans l’espace de votre bibliothèque",
@@ -745,9 +745,9 @@
       "rejected": "Impossible à synchroniser — détails dans le journal de l’application",
       "awaitingOtherDevice": "En attente de l’appareil qui possède le fichier",
       "quotaFull": "L’espace de votre bibliothèque est plein. La lecture, les notes et les téléchargements continuent ; les nouveaux livres attendent sur cet appareil qu’il y ait de la place.",
-      "quotaFullTransport": "Le serveur de synchronisation n'a plus de place. La lecture, les notes et les téléchargements continuent de fonctionner ; les nouveaux livres attendent sur cet appareil que le serveur ait de la place.",
+      "quotaFullTransport": "Le serveur de synchronisation n’a plus de place. La lecture, les notes et les téléchargements continuent de fonctionner ; les nouveaux livres attendent sur cet appareil que le serveur ait de la place.",
       "rejectedTooLarge": "Trop volumineux pour votre offre — reste sur cet appareil",
-      "rejectedTooLargeTransport": "Plus volumineux que ce qu'accepte le serveur de synchronisation — reste sur cet appareil"
+      "rejectedTooLargeTransport": "Plus volumineux que ce qu’accepte le serveur de synchronisation — reste sur cet appareil"
     },
     "exportDialog": {
       "title": "Exporter une sauvegarde",
@@ -921,21 +921,21 @@
     },
     "channel": {
       "title": "Canal de mise à jour",
-      "description": "Stable ne reçoit que les versions finales. Bêta reçoit aussi les préversions — les nouveautés plus tôt, avec plus d'aspérités.",
+      "description": "Stable ne reçoit que les versions finales. Bêta reçoit aussi les préversions — les nouveautés plus tôt, avec plus d’aspérités.",
       "stable": "Stable",
       "beta": "Bêta"
     },
     "checkUpdates": "Rechercher des mises à jour",
-    "checkingUpdates": "Recherche...",
+    "checkingUpdates": "Recherche…",
     "installUpdate": "Installer la mise à jour",
     "restartNow": "Redémarrer maintenant",
     "versionUnknown": "Inconnue",
     "updateStatus": {
       "upToDate": "À jour",
       "available": "Version {{version}} disponible",
-      "downloading": "Téléchargement...",
+      "downloading": "Téléchargement…",
       "downloadingProgress": "Téléchargement {{progress}}%",
-      "installing": "Installation...",
+      "installing": "Installation…",
       "permissionRequired": "Autorisez l’installation dans les réglages Android",
       "installerOpen": "Programme d’installation système ouvert",
       "restartRequired": "Version {{version}} installée. Redémarrez pour terminer.",
@@ -994,8 +994,8 @@
   },
   "menus": {
     "title": "Personnaliser",
-    "description": "Personnalisez les barres, le menu de sélection et l'en-tête/pied de page : glissez les éléments en place, réordonnez-les ou masquez-les.",
-    "descriptionTouch": "Personnalisez les barres, le menu de sélection et l'en-tête/pied de page : touchez un élément pour le déplacer, le réordonner ou le masquer.",
+    "description": "Personnalisez les barres, le menu de sélection et l’en-tête/pied de page : glissez les éléments en place, réordonnez-les ou masquez-les.",
+    "descriptionTouch": "Personnalisez les barres, le menu de sélection et l’en-tête/pied de page : touchez un élément pour le déplacer, le réordonner ou le masquer.",
     "more": "Plus",
     "shown": "Affichés",
     "overflow": "Menu de dépassement",
@@ -1040,7 +1040,7 @@
     "headerFooter": {
       "title": "En-tête et pied de page",
       "enabled": {
-        "title": "Afficher l'en-tête et le pied de page"
+        "title": "Afficher l’en-tête et le pied de page"
       },
       "items": {
         "chapter": "Titre du chapitre",

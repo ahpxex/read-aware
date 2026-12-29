@@ -49,7 +49,7 @@ test("counts the store cannot read are said, not shown as nothing waiting", asyn
 
   await app.render(<BacklogRows active />);
 
-  await app.screen.findByText(/Couldn't count what's waiting to sync/);
+  await app.screen.findByText(/Couldn’t count what’s waiting to sync/);
   const alert = await app.screen.findByRole("alert");
   expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");
@@ -68,7 +68,7 @@ test("a read that fails after one that worked drops the old counts", async () =>
   await app.render(<BacklogRows active={false} />);
   await app.render(<BacklogRows active />);
 
-  await app.screen.findByText(/Couldn't count what's waiting to sync/);
+  await app.screen.findByText(/Couldn’t count what’s waiting to sync/);
   await app.screen.findByRole("alert");
   expect(app.screen.queryByText(/Waiting to send: 3 changes/)).toBeNull();
   expect(app.screen.queryByText("Dune")).toBeNull();

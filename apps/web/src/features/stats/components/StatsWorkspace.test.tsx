@@ -51,7 +51,7 @@ test("reading time the store could not read at launch is an error with a retry, 
   await app.render(<StatsWorkspace books={books} onOpenBook={() => {}} />);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("Couldn't read your reading time");
+  expect(alert.textContent).toContain("Couldn’t read your reading time");
   expect(alert.textContent).not.toContain("database is locked");
   expect(app.screen.queryByText("No reading yet")).toBeNull();
 

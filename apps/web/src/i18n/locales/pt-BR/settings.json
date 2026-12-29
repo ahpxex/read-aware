@@ -297,7 +297,7 @@
       "generic": "Obtenha sua chave de API ({{provider}}) no <keyLink>console do provedor</keyLink>."
     },
     "test": "Testar conexão",
-    "testing": "Testando...",
+    "testing": "Testando…",
     "clear": "Limpar",
     "testSuccessMessage": "O teste funcionou! Resposta: “{{response}}”",
     "testEmptyMessage": "O teste falhou: o provedor de IA enviou uma resposta vazia.",
@@ -328,7 +328,7 @@
       "max": "Máximo"
     },
     "modelPicker": {
-      "loading": "Atualizando modelos...",
+      "loading": "Atualizando modelos…",
       "refresh": "Atualizar modelos",
       "updated": "Atualizado em {{time}}",
       "notLoaded": "Catálogo de modelos não carregado",
@@ -926,16 +926,16 @@
       "beta": "Beta"
     },
     "checkUpdates": "Buscar atualizações",
-    "checkingUpdates": "Buscando...",
+    "checkingUpdates": "Buscando…",
     "installUpdate": "Instalar atualização",
     "restartNow": "Reiniciar agora",
     "versionUnknown": "Desconhecida",
     "updateStatus": {
       "upToDate": "Tudo atualizado",
       "available": "Versão {{version}} disponível",
-      "downloading": "Baixando...",
+      "downloading": "Baixando…",
       "downloadingProgress": "Baixando {{progress}}%",
-      "installing": "Instalando...",
+      "installing": "Instalando…",
       "permissionRequired": "Permita a instalação nas configurações do Android",
       "installerOpen": "Instalador do sistema aberto",
       "restartRequired": "Versão {{version}} instalada. Reinicie para concluir.",

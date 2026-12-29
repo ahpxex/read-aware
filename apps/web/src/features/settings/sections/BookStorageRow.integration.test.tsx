@@ -66,7 +66,7 @@ test("closing the folder dialog changes nothing; a folder that cannot be used sa
 
   app.native.fail("book_storage_choose", ERR_LIBRARY_BOOK_STORAGE_INVALID, "PRIVATE /Volumes/x");
   await app.user.click(await button("Change…"));
-  expect(await app.screen.findByText("Books can't be kept in this folder. Choose another one.")).toBeDefined();
+  expect(await app.screen.findByText("Books can’t be kept in this folder. Choose another one.")).toBeDefined();
   expect(app.screen.queryByText(/PRIVATE/)).toBeNull();
   expect(app.screen.getByText("Kept in the ReadAware data folder.")).toBeDefined();
 });
@@ -81,7 +81,7 @@ test("a move can be paused and resumed, and one that stopped says why and is tri
   await app.user.click(await button("Pause"));
   expect(app.screen.getByRole("progressbar", { name: "Move paused: 1,200 books left, 21 GB" })).toBeDefined();
   await app.user.click(await button("Resume"));
-  expect(await app.screen.findByText(/There isn't enough free space there/)).toBeDefined();
+  expect(await app.screen.findByText(/There isn’t enough free space there/)).toBeDefined();
   await app.user.click(await button("Try again"));
   expect(app.native.callsTo("book_storage_pause")).toEqual([{ paused: true }, { paused: false }, { paused: false }]);
 });
@@ -103,7 +103,7 @@ test("books on a drive that is away are given up only after the reader confirms"
   await app.user.click(app.within(dialog).getByRole("button", { name: "Stop looking for them" }));
   expect(app.native.callsTo("book_storage_give_up")).toHaveLength(1);
   // The folder is still away: no book can be added until it is back.
-  expect(await app.screen.findByText(/The folder your books are kept in can't be reached/)).toBeDefined();
+  expect(await app.screen.findByText(/The folder your books are kept in can’t be reached/)).toBeDefined();
 });
 
 test("a location that cannot be read is an error with a retry, not the data folder", async () => {

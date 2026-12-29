@@ -74,7 +74,7 @@ test("a removal the store refuses keeps the tag and the confirmation, and says w
 
   // Told in the app's words, not the store's.
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't remove the tag");
+  expect(toast.textContent).toContain("Couldn’t remove the tag");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   // Nothing was removed, so the choice is still there to make again.
@@ -86,7 +86,7 @@ test("tags the store cannot read are an error with a retry, never the empty shel
   app.native.fail("library_list_tags", "db/locked", "database is locked");
   await app.render(<TagManagerDialog open onClose={() => {}} />);
 
-  await app.screen.findByText("Couldn't read your tags");
+  await app.screen.findByText("Couldn’t read your tags");
   expect(app.screen.queryByText(/No tags yet/)).toBeNull();
 
   storeTags([{ name: "Sci-fi", bookCount: 2 }]);

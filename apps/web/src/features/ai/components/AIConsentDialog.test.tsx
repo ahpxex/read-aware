@@ -61,7 +61,7 @@ test("the first request names the service and waits for a yes, which holds for t
 
 test("a no refuses the request and is asked again next time", async () => {
   const refused = await ask(anthropic);
-  await app.user.click(await app.screen.findByRole("button", { name: "Don't allow" }));
+  await app.user.click(await app.screen.findByRole("button", { name: "Don’t allow" }));
   expect(await refused.ended).toBe(ERR_AI_CONSENT_REQUIRED);
   expect(aiConsentMissing(anthropic)).toBe(true);
 

@@ -65,8 +65,8 @@ export const Review: Story = {
   play: async () => {
     const page = within(document.body);
     // The unmatched book starts as not imported, and says so.
-    await expect(await page.findAllByText("Don't import")).toHaveLength(1);
-    await expect(page.getByText("3 bookmarks have no passage and aren't imported.")).toBeInTheDocument();
+    await expect(await page.findAllByText("Don’t import")).toHaveLength(1);
+    await expect(page.getByText("3 bookmarks have no passage and aren’t imported.")).toBeInTheDocument();
     // The books scroll to the dialog's edge.
     const dialog = page.getByRole("dialog");
     await expectScrollsToEdge(dialog, await findScroller(dialog));

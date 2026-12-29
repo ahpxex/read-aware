@@ -60,7 +60,7 @@ describe("Dictionary copy", () => {
     const ctx = context([]);
     (ctx as { locale: string }).locale = "zh-Hans";
     const zh = (await notebookView(ctx)) as PluginListView;
-    expect(zh.emptyText).toBe("还没有保存的词。阅读时选中一个词，选择“查词”即可。");
+    expect(zh.emptyText).toBe("还没有保存的词。阅读时选中一个词，选择「查词」即可。");
     expect(zh.actions?.[0]?.label).toBe("导出已保存的词");
 
     (ctx as { locale: string }).locale = "ja";

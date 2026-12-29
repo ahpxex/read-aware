@@ -23,7 +23,7 @@ export const STRINGS = {
     default:
       "Choose your Calibre library folder — the one with metadata.db in it, shown in Calibre under “Library location”. Each book comes in once, in the format ReadAware reads best, with the title, authors, series, tags, rating, publisher, identifiers, description and cover you set in Calibre.",
     "zh-Hans":
-      "选择你的 Calibre 书库文件夹，也就是里面有 metadata.db 的那个（Calibre 里“书库位置”显示的文件夹）。每本书导入一次，选 ReadAware 读得最好的格式，并带上你在 Calibre 里设置的书名、作者、丛书、标签、评分、出版社、标识符、简介和封面。",
+      "选择你的 Calibre 书库文件夹，也就是里面有 metadata.db 的那个（Calibre 里「书库位置」显示的文件夹）。每本书导入一次，选 ReadAware 读得最好的格式，并带上你在 Calibre 里设置的书名、作者、丛书、标签、评分、出版社、标识符、简介和封面。",
     "zh-Hant":
       "選擇你的 Calibre 書庫資料夾，也就是裡面有 metadata.db 的那個（Calibre 中「書庫位置」顯示的資料夾）。每本書匯入一次，選 ReadAware 讀得最好的格式，並帶上你在 Calibre 中設定的書名、作者、叢書、標籤、評分、出版社、識別碼、簡介和封面。",
     ja: "Calibre のライブラリフォルダ（metadata.db が入っているフォルダ。Calibre の「ライブラリの場所」に表示されます）を選んでください。各本は ReadAware が最もよく読める形式で一度だけ取り込まれ、Calibre で設定した書名、著者、シリーズ、タグ、評価、出版社、識別子、紹介文、表紙も一緒に移ります。",
@@ -38,7 +38,7 @@ export const STRINGS = {
   },
   promise: {
     default:
-      "The folder is only read, never changed, and Calibre doesn't need to be open. Run it again later to bring in books you've added since; ones already imported are skipped.",
+      "The folder is only read, never changed, and Calibre doesn’t need to be open. Run it again later to bring in books you’ve added since; ones already imported are skipped.",
     "zh-Hans":
       "这个文件夹只会被读取、不会被修改，也不需要打开 Calibre。以后再运行一次，就会导入新加的书，已导入的会跳过。",
     "zh-Hant":
@@ -242,8 +242,8 @@ export const STRINGS = {
   },
   notLibrary: {
     default:
-      "This folder isn't a Calibre library: there is no metadata.db in it. Choose the folder Calibre shows under “Library location”.",
-    "zh-Hans": "这个文件夹不是 Calibre 书库：里面没有 metadata.db。请选择 Calibre 里“书库位置”显示的文件夹。",
+      "This folder isn’t a Calibre library: there is no metadata.db in it. Choose the folder Calibre shows under “Library location”.",
+    "zh-Hans": "这个文件夹不是 Calibre 书库：里面没有 metadata.db。请选择 Calibre 里「书库位置」显示的文件夹。",
     "zh-Hant": "這個資料夾不是 Calibre 書庫：裡面沒有 metadata.db。請選擇 Calibre 中「書庫位置」顯示的資料夾。",
     ja: "このフォルダは Calibre ライブラリではありません（metadata.db がありません）。Calibre の「ライブラリの場所」に表示されるフォルダを選んでください。",
     ru: "Эта папка не библиотека Calibre: в ней нет metadata.db. Выберите папку, которую Calibre показывает как «Расположение библиотеки».",
@@ -271,7 +271,7 @@ export const STRINGS = {
   },
   unreadableDatabase: {
     default:
-      "The library's database (metadata.db) couldn't be read. Open the library in Calibre once, close Calibre, and try again.",
+      "The library’s database (metadata.db) couldn’t be read. Open the library in Calibre once, close Calibre, and try again.",
     "zh-Hans": "无法读取书库的数据库（metadata.db）。请在 Calibre 中打开一次这个书库，关闭 Calibre 后重试。",
     "zh-Hant": "無法讀取書庫的資料庫（metadata.db）。請在 Calibre 中開啟一次這個書庫，關閉 Calibre 後重試。",
     ja: "ライブラリのデータベース（metadata.db）を読み込めませんでした。Calibre でライブラリを一度開いて閉じてから、もう一度お試しください。",
@@ -350,7 +350,7 @@ export const STRINGS = {
     it: "ReadAware conserva un solo file per libro e ha importato il formato che legge meglio.",
   },
   customColumns: {
-    default: "Calibre's custom columns aren't imported: {names}.",
+    default: "Calibre’s custom columns aren’t imported: {names}.",
     "zh-Hans": "Calibre 的自定义列不会导入：{names}。",
     "zh-Hant": "Calibre 的自訂欄不會匯入：{names}。",
     ja: "Calibre のカスタム列は取り込まれません：{names}。",
@@ -376,7 +376,7 @@ export const STRINGS = {
     it: "…e altri {count}",
   },
   reasonCover: {
-    default: "the cover isn't a usable image",
+    default: "the cover isn’t a usable image",
     "zh-Hans": "封面不是可用的图片",
     "zh-Hant": "封面不是可用的圖片",
     ja: "表紙が使える画像ではありません",
@@ -441,7 +441,7 @@ export const STRINGS = {
     it: "il file è protetto da DRM",
   },
   reasonOther: {
-    default: "it couldn't be read",
+    default: "it couldn’t be read",
     "zh-Hans": "无法读取",
     "zh-Hant": "無法讀取",
     ja: "読み込めませんでした",

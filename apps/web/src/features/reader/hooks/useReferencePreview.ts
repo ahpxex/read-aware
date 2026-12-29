@@ -67,7 +67,7 @@ export function useReferencePreview(bookId: string | undefined, fallbackLabel: s
                 previewId: view.id,
                 anchorRect: null,
                 label: view.preview.label || label.current,
-                text: `${view.preview.offset > 0 ? "..." : ""}${view.preview.text}${view.preview.nextOffset !== null ? "..." : ""}`,
+                text: `${view.preview.offset > 0 ? "…" : ""}${view.preview.text}${view.preview.nextOffset !== null ? "…" : ""}`,
               },
               signal,
             ),

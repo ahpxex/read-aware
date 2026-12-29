@@ -4,7 +4,7 @@
     "placeholder": "搜索书籍、收藏集、命令…",
     "libraryPlaceholder": "搜索书籍和笔记…"
   },
-  "noMatches": "没有匹配“{{query}}”的结果",
+  "noMatches": "没有匹配「{{query}}」的结果",
   "results_other": "{{count}} 条结果",
   "footer": {
     "navigate": "↑↓ 导航",

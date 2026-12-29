@@ -45,7 +45,7 @@
         "description": "Show a quiet notice when a new version is available."
       },
       "whatsNewDialog": {
-        "title": "Show the \"what's new\" notice after updates",
+        "title": "Show the “what’s new” notice after updates",
         "description": "After an update, show a small dialog once summarizing where to find what changed."
       },
       "keepRunningInBackground": {
@@ -68,7 +68,7 @@
     "description": "How the app itself looks — independent of the book page color in Reading.",
     "theme": {
       "title": "Theme",
-      "description": "System follows your operating system's light or dark setting.",
+      "description": "System follows your operating system’s light or dark setting.",
       "einkDescription": "E-ink mode uses its own high-contrast light theme."
     },
     "themeOptions": {
@@ -108,7 +108,7 @@
     "description": "How books render on the page. Changes apply live to the reader.",
     "previewLabel": "Reading preview",
     "previewText": "History, Stephen said, is a nightmare from which I am trying to awake.",
-    "previewTextSecondary": "Think you're escaping and run into yourself. Longest way round is the shortest way home.",
+    "previewTextSecondary": "Think you’re escaping and run into yourself. Longest way round is the shortest way home.",
     "previewSource": "James Joyce · Ulysses",
     "controls": "Controls",
     "pageTurn": {
@@ -278,8 +278,8 @@
     "apiKey": {
       "label": "API Key",
       "placeholder": "Enter your {{provider}} API key",
-      "helper": "Your API key is encrypted and stored only on this device. It is never sent to ReadAware's servers.",
-      "readFailed": "Your saved key couldn't be read. {{reason}}"
+      "helper": "Your API key is encrypted and stored only on this device. It is never sent to ReadAware’s servers.",
+      "readFailed": "Your saved key couldn’t be read. {{reason}}"
     },
     "show": "Show",
     "hide": "Hide",
@@ -295,9 +295,9 @@
       "generic": "Get your {{provider}} API key from <keyLink>the provider console</keyLink>."
     },
     "test": "Test Connection",
-    "testing": "Testing...",
+    "testing": "Testing…",
     "clear": "Clear",
-    "testSuccessMessage": "Test successful! Response: \"{{response}}\"",
+    "testSuccessMessage": "Test successful! Response: “{{response}}”",
     "testEmptyMessage": "Test failed: Empty response from AI provider.",
     "testUnknownError": "Unknown error during test.",
     "byok": {
@@ -326,7 +326,7 @@
       "max": "Maximum"
     },
     "modelPicker": {
-      "loading": "Updating models...",
+      "loading": "Updating models…",
       "refresh": "Refresh models",
       "updated": "Updated {{time}}",
       "notLoaded": "Model catalog not loaded",
@@ -373,9 +373,9 @@
     "importedReadFailed": "Could not read your imported fonts.",
     "syncing": "Syncing…",
     "signInToDownload": "Sign in to download",
-    "locked": "Can't be decrypted",
-    "signInNote": "Imported fonts that aren't on this device download once it's signed in to sync again.",
-    "lockedNote": "A font's synced file is locked with a different key, from another account or another passphrase, so this device can't open it. Remove the font and import its file again.",
+    "locked": "Can’t be decrypted",
+    "signInNote": "Imported fonts that aren’t on this device download once it’s signed in to sync again.",
+    "lockedNote": "A font’s synced file is locked with a different key, from another account or another passphrase, so this device can’t open it. Remove the font and import its file again.",
     "cancel": "Cancel",
     "removeConfirm": "Remove"
   },
@@ -388,10 +388,10 @@
     "connect": "Connect",
     "connecting": "Connecting…",
     "connected": "Sync is on.",
-    "failed": "Couldn't connect. Check your internet connection and try again.",
-    "failedServer": "Couldn't connect: the sync server is temporarily unavailable. Try again in a moment.",
-    "failedRateLimited": "Couldn't connect: the sync server is limiting requests. Wait a few minutes, then try again.",
-    "failedOther": "Couldn't connect. Try again in a moment; the details are in the app log.",
+    "failed": "Couldn’t connect. Check your internet connection and try again.",
+    "failedServer": "Couldn’t connect: the sync server is temporarily unavailable. Try again in a moment.",
+    "failedRateLimited": "Couldn’t connect: the sync server is limiting requests. Wait a few minutes, then try again.",
+    "failedOther": "Couldn’t connect. Try again in a moment; the details are in the app log.",
     "intro": {
       "heading": "Your library, on every device",
       "everywhere": "Your books, highlights, notes and reading place come with you to every device you read on.",
@@ -407,40 +407,40 @@
       "emailPlaceholder": "you@example.com",
       "send": "Send sign-in link",
       "sending": "Sending…",
-      "sendFailed": "Couldn't send the sign-in link. Check the address and try again.",
-      "sendOffline": "Can't reach the sync server. Check your connection and try again.",
+      "sendFailed": "Couldn’t send the sign-in link. Check the address and try again.",
+      "sendOffline": "Can’t reach the sync server. Check your connection and try again.",
       "sendServer": "The sync server is temporarily unavailable. Try again in a moment.",
       "sendRateLimited": "Too many sign-in links were requested. Wait a few minutes, then try again.",
       "sent": "Check your inbox — then paste the sign-in link or token below.",
       "oauthStarted": "Finish signing in in the browser, then paste the token it shows below.",
       "tokenLabel": "Sign-in link or token",
       "verifying": "Verifying…",
-      "tokenInvalid": "That sign-in link or token didn't work — it may have expired or already have been used. Request a new one.",
-      "tokenRetry": "We couldn't verify this token right now. Check your connection and try again — the token has been kept below.",
+      "tokenInvalid": "That sign-in link or token didn’t work — it may have expired or already have been used. Request a new one.",
+      "tokenRetry": "We couldn’t verify this token right now. Check your connection and try again — the token has been kept below.",
       "tokenRetryServer": "The sync server is temporarily unavailable. Try again in a moment — the token has been kept below.",
       "tokenRetryRateLimited": "Too many sign-in attempts from this network. Wait a few minutes, then try again — the token has been kept below.",
       "apple": "Continue with Apple"
     },
     "confirm": {
       "signedInAs": "Signing in as",
-      "freshAccount": "This account has no encryption passphrase yet — you'll choose it next, on this device. Make sure this is your account: once you connect, this device's library syncs to it."
+      "freshAccount": "This account has no encryption passphrase yet — you’ll choose it next, on this device. Make sure this is your account: once you connect, this device’s library syncs to it."
     },
     "secret": {
       "passphraseLabel": "Encryption passphrase",
-      "createHint": "Choose one you'll remember. Your library is encrypted with it before it leaves this device, and your other devices will ask for it. No one can reset it for you — next, you'll save a recovery kit in case you forget it.",
+      "createHint": "Choose one you’ll remember. Your library is encrypted with it before it leaves this device, and your other devices will ask for it. No one can reset it for you — next, you’ll save a recovery kit in case you forget it.",
       "enterHint": "The passphrase you chose when you first turned on sync.",
       "tooShort": "Use at least 8 characters.",
-      "wrongPassphrase": "That passphrase doesn't match this account.",
+      "wrongPassphrase": "That passphrase doesn’t match this account.",
       "useRecoveryKey": "Use recovery key instead",
       "usePassphrase": "Use passphrase instead",
       "recoveryKeyLabel": "Recovery key",
-      "recoveryKeyHint": "From your recovery kit: 55 letters and digits in groups. Spaces, dashes and capitals don't matter.",
-      "recoveryKeyIncomplete": "That isn't a whole recovery key. Check that no group is missing or typed twice.",
-      "recoveryKeyTypo": "There's a typo in this recovery key. Compare it with your kit, group by group.",
+      "recoveryKeyHint": "From your recovery kit: 55 letters and digits in groups. Spaces, dashes and capitals don’t matter.",
+      "recoveryKeyIncomplete": "That isn’t a whole recovery key. Check that no group is missing or typed twice.",
+      "recoveryKeyTypo": "There’s a typo in this recovery key. Compare it with your kit, group by group.",
       "recoveryKeyNewer": "This recovery key was made by a newer version of ReadAware. Update the app, then try again.",
       "wrongRecoveryKey": "That recovery key belongs to a different account.",
-      "wrongRecoveryKeyTransport": "That recovery key doesn't belong to the synced data on this server.",
-      "recoveryKeyNoKeysTransport": "This server's folder no longer holds any synced data, so there's nothing for a recovery key to open. Choose a passphrase to start syncing it from this device."
+      "wrongRecoveryKeyTransport": "That recovery key doesn’t belong to the synced data on this server.",
+      "recoveryKeyNoKeysTransport": "This server’s folder no longer holds any synced data, so there’s nothing for a recovery key to open. Choose a passphrase to start syncing it from this device."
     }
   },
   "recoveryKit": {
@@ -459,13 +459,13 @@
       "key": "Recovery key: {{recoveryKey}}",
       "date": "Saved on: {{date}}",
       "use": "Use this if you forget your passphrase. When ReadAware asks for your passphrase on a device, choose “Use recovery key instead” and type the recovery key above.",
-      "keepSafe": "Keep it somewhere safe. Anyone with this key can read your synced library, and ReadAware can't recover your passphrase or this key for you."
+      "keepSafe": "Keep it somewhere safe. Anyone with this key can read your synced library, and ReadAware can’t recover your passphrase or this key for you."
     },
     "saved": "Recovery kit saved.",
     "copied": "Recovery key copied.",
-    "saveFailed": "Couldn't save the recovery kit.",
-    "copyFailed": "Couldn't copy the recovery key.",
-    "recordFailed": "Your recovery key is kept, but this device couldn't note that down. It will remind you again."
+    "saveFailed": "Couldn’t save the recovery kit.",
+    "copyFailed": "Couldn’t copy the recovery key.",
+    "recordFailed": "Your recovery key is kept, but this device couldn’t note that down. It will remind you again."
   },
   "accountSecurity": {
     "title": "Encryption",
@@ -475,7 +475,7 @@
     },
     "kit": {
       "title": "Recovery kit",
-      "notKept": "Not saved yet. If you forget your passphrase, it's how you get back into your synced library.",
+      "notKept": "Not saved yet. If you forget your passphrase, it’s how you get back into your synced library.",
       "keptFile": "Saved on {{date}}.",
       "keptCopy": "Recovery key copied on {{date}}.",
       "save": "Save recovery kit…",
@@ -530,8 +530,8 @@
       "pause": "Pause",
       "resume": "Resume",
       "moveFailed": "Some books could not be moved. They still open from where they are.",
-      "unreachable_one": "{{count, number}} book is in {{folder}}, which can't be reached. Connect its drive, or use Change… to show where the folder is now.",
-      "unreachable_other": "{{count, number}} books are in {{folder}}, which can't be reached. Connect its drive, or use Change… to show where the folder is now.",
+      "unreachable_one": "{{count, number}} book is in {{folder}}, which can’t be reached. Connect its drive, or use Change… to show where the folder is now.",
+      "unreachable_other": "{{count, number}} books are in {{folder}}, which can’t be reached. Connect its drive, or use Change… to show where the folder is now.",
       "giveUp": "Stop looking for them",
       "giveUpTitle": "Stop looking for these files?",
       "giveUpBody_one": "{{count, number}} book stays on your shelf with its notes and progress, but without a file on this device. Sync can download it again, or you can import it again. Files on the missing drive are not deleted.",
@@ -547,7 +547,7 @@
     },
     "contextBundles": {
       "title": "Files for other AI apps",
-      "description": "Save what ReadAware knows as a file another AI app can read: your reader profile, what you want from your reading, what it remembers of one book up to where you've read, or one conversation's summary. Each version is also kept in your library.",
+      "description": "Save what ReadAware knows as a file another AI app can read: your reader profile, what you want from your reading, what it remembers of one book up to where you’ve read, or one conversation’s summary. Each version is also kept in your library.",
       "descWeb": "This is available in the ReadAware app.",
       "recipe": "What to save",
       "recipes": {
@@ -573,7 +573,7 @@
       "omitted_one": "{{count}} omitted",
       "omitted_other": "{{count}} omitted",
       "unchanged": "Nothing has changed since version {{version}}.",
-      "captureFailed": "Couldn't create this version.",
+      "captureFailed": "Couldn’t create this version.",
       "history": "Versions",
       "historyDescription": "Newest first.",
       "noVersions": "No versions yet.",
@@ -585,7 +585,7 @@
       "save": "Save…",
       "saving": "Saving…",
       "saved": "Saved {{name}}.",
-      "saveFailed": "Couldn't save the file."
+      "saveFailed": "Couldn’t save the file."
     },
     "import": "Import",
     "export": "Export",
@@ -600,7 +600,7 @@
       "confirm": "Delete account",
       "done": "Your account and its synced data were deleted.",
       "failed": "Could not delete the account. Check your connection and try again.",
-      "appStoreNote": "Deleting the account doesn't cancel your App Store subscription. Cancel it there too, or it keeps renewing."
+      "appStoreNote": "Deleting the account doesn’t cancel your App Store subscription. Cancel it there too, or it keeps renewing."
     },
     "syncStatus": {
       "idle": "Synced",
@@ -631,15 +631,15 @@
       "connect": "Connect",
       "connectTitle": "Connect {{label}}",
       "checking": "Checking the server…",
-      "checkFailed": "Could not reach the server. Check the plugin's settings, then try again.",
-      "checkOffline": "Can't reach the sync server. Check the connection, then try again.",
+      "checkFailed": "Could not reach the server. Check the plugin’s settings, then try again.",
+      "checkOffline": "Can’t reach the sync server. Check the connection, then try again.",
       "checkServer": "The sync server is temporarily unavailable. Try again in a moment.",
       "checkRateLimited": "The sync server is limiting requests. Wait a moment, then try again.",
-      "settingsHint": "The server address and credentials are set in the plugin's settings.",
+      "settingsHint": "The server address and credentials are set in the plugin’s settings.",
       "retry": "Try again",
       "freshRemote": "This server holds no synced data yet — this device will set its encryption passphrase.",
       "existingRemote": "This server already holds encrypted data. Enter the same passphrase that created it.",
-      "wrongPassphrase": "That passphrase doesn't match this server's data.",
+      "wrongPassphrase": "That passphrase doesn’t match this server’s data.",
       "connectedVia": "{{label}} · via the {{plugin}} plugin",
       "manualHint": "Syncs only when you press Sync now",
       "openPluginSettings": "Open plugin settings",
@@ -655,7 +655,7 @@
     },
     "billing": {
       "manage": "Manage subscription",
-      "failed": "Couldn't open the billing page. Try again."
+      "failed": "Couldn’t open the billing page. Try again."
     },
     "progress": {
       "pulling_one": "Receiving changes… {{count}} merged",
@@ -669,7 +669,7 @@
       "pending": "Waiting to send: {{changes}}, {{files}}",
       "lastCycle": "Last sync: {{received}} · {{sent}} · {{files}}",
       "blobs": "Transferring files… {{done}}/{{total}}",
-      "pendingUnknown": "Couldn't count what's waiting to sync",
+      "pendingUnknown": "Couldn’t count what’s waiting to sync",
       "pendingNone": "Nothing waiting to send",
       "bookUp": "Uploading “{{title}}”",
       "bookDown": "Downloading “{{title}}”",
@@ -704,25 +704,25 @@
     },
     "deleteAll": {
       "title": "Delete all data",
-      "description": "Erase everything on this device — books, annotations, reading history, settings, and sync credentials. A synced account's copy on other devices is not touched.",
+      "description": "Erase everything on this device — books, annotations, reading history, settings, and sync credentials. A synced account’s copy on other devices is not touched.",
       "button": "Delete all data",
       "dialogTitle": "Delete all data?",
       "dialogBody": "This erases every book, annotation, memory, conversation, and setting on this device, and cannot be undone. Data already synced to other devices stays on those devices.",
       "confirmLabel": "Type {{phrase}} to confirm",
       "cancel": "Cancel",
       "deleting": "Deleting…",
-      "failed": "Couldn't delete all data. Nothing may have been removed — try again."
+      "failed": "Couldn’t delete all data. Nothing may have been removed — try again."
     },
     "books": {
       "title": "Book files",
       "pending": "Waiting to upload",
-      "unverified": "Checking what's already synced",
-      "failed": "Didn't finish uploading — will try again",
+      "unverified": "Checking what’s already synced",
+      "failed": "Didn’t finish uploading — will try again",
       "rejectedQuota": "Waits for room in your library space",
       "rejectedQuotaTransport": "Waits for room on the sync server",
-      "rejected": "Couldn't be synced — details are in the app log",
+      "rejected": "Couldn’t be synced — details are in the app log",
       "awaitingOtherDevice": "Waiting for the device that has the file",
-      "quotaFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
+      "quotaFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there’s room.",
       "quotaFullTransport": "The sync server is out of space. Reading, notes and downloads keep working; new books wait on this device until the server has room.",
       "rejectedTooLarge": "Too large for your plan — stays on this device",
       "rejectedTooLargeTransport": "Larger than the sync server accepts — stays on this device"
@@ -733,7 +733,7 @@
       "fullDescription": "Books, annotations, conversations, memory, settings, plugins and saved keys, in one file protected by a password.",
       "password": "Backup password",
       "passwordHint": "Keep this password: you will need it to restore the backup.",
-      "passwordError": "Use at least 12 characters. Very long passwords don't work either.",
+      "passwordError": "Use at least 12 characters. Very long passwords don’t work either.",
       "confirmation": "Confirm password",
       "confirmationError": "The passwords do not match.",
       "save": "Choose where to save…",
@@ -755,12 +755,12 @@
       "close": "Close",
       "summary": "The backup adds {{entries}}, {{files}}, {{plugins}} and {{credentials}}.",
       "success": "Merged {{entries}}, {{files}}, {{namespaces}} and {{credentials}}.",
-      "eventConflict_one": "This backup can't be restored here: {{count}} change in it contradicts this library.",
-      "eventConflict_other": "This backup can't be restored here: {{count}} changes in it contradict this library.",
-      "mergeNotice": "Restoring adds the backup to this library. You keep everything you have, and anything only the backup has is added. If the backup brings plugins you don't have, ReadAware asks before running them; say no and only their data comes back.",
+      "eventConflict_one": "This backup can’t be restored here: {{count}} change in it contradicts this library.",
+      "eventConflict_other": "This backup can’t be restored here: {{count}} changes in it contradict this library.",
+      "mergeNotice": "Restoring adds the backup to this library. You keep everything you have, and anything only the backup has is added. If the backup brings plugins you don’t have, ReadAware asks before running them; say no and only their data comes back.",
       "restore": "Merge into this library",
       "cleanupPending": "Your backup is restored. A few leftover files will be cleared the next time ReadAware starts.",
-      "reloadNotice": "Reload to see the restored library. Until then, new changes aren't saved.",
+      "reloadNotice": "Reload to see the restored library. Until then, new changes aren’t saved.",
       "reload": "Reload restored library",
       "phases": {
         "choosing": "Choosing backup…",
@@ -790,7 +790,7 @@
       },
       "identity": {
         "signedIn": "Signed in on this device",
-        "offline": "Your plan and usage will show when you're back online.",
+        "offline": "Your plan and usage will show when you’re back online.",
         "sessionEnded": "This device was signed out, so syncing is paused. Sign in again to pick up where it stopped — everything here is safe.",
         "signOut": "Sign out"
       },
@@ -812,7 +812,7 @@
     },
     "plan": {
       "title": "Plan & usage",
-      "loadFailed": "Couldn't load your plan and usage.",
+      "loadFailed": "Couldn’t load your plan and usage.",
       "name": "{{plan}} plan",
       "free": "Reading place, highlights and notes sync without limit",
       "subscribed": "Monthly subscription",
@@ -848,8 +848,8 @@
       "planWithPrice": "{{plan}} plan · {{price}} a month",
       "upgradeTo": "Upgrade to {{plan}}",
       "changePlan": "Change plan",
-      "storageFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
-      "recordsFull": "Your synced reading data has reached this plan's fair-use limit. Reading keeps working; new notes and reading progress wait on this device until there's room.",
+      "storageFull": "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there’s room.",
+      "recordsFull": "Your synced reading data has reached this plan’s fair-use limit. Reading keeps working; new notes and reading progress wait on this device until there’s room.",
       "bookTooLarge": "Some books are larger than your plan carries. They stay on this device and open here as usual.",
       "builtInAi": "{{plan}} includes built-in AI — no key needed.",
       "gain": {
@@ -869,9 +869,9 @@
     },
     "limitNotice": {
       "quotaTitle": "Your library space is full",
-      "quotaBody": "Reading and downloads keep working. New books wait on this device until there's room.",
+      "quotaBody": "Reading and downloads keep working. New books wait on this device until there’s room.",
       "recordsTitle": "Your reading data has reached its limit",
-      "recordsBody": "Reading keeps working. New notes and progress wait on this device until there's room.",
+      "recordsBody": "Reading keeps working. New notes and progress wait on this device until there’s room.",
       "tooLargeTitle": "A book is too large to sync",
       "tooLargeBody": "It stays on this device and opens here as usual.",
       "seePlan": "See plan",
@@ -897,16 +897,16 @@
       "beta": "Beta"
     },
     "checkUpdates": "Check for updates",
-    "checkingUpdates": "Checking...",
+    "checkingUpdates": "Checking…",
     "installUpdate": "Install update",
     "restartNow": "Restart now",
     "versionUnknown": "Unknown",
     "updateStatus": {
       "upToDate": "Up to date",
       "available": "Version {{version}} available",
-      "downloading": "Downloading...",
+      "downloading": "Downloading…",
       "downloadingProgress": "Downloading {{progress}}%",
-      "installing": "Installing...",
+      "installing": "Installing…",
       "permissionRequired": "Allow installation in Android settings",
       "installerOpen": "System installer opened",
       "restartRequired": "Version {{version}} installed. Restart to finish.",
@@ -946,8 +946,8 @@
       "noticeDone": "Done",
       "noticeError": "Something went wrong",
       "exportSuccess": "Report saved.",
-      "exportError": "The report couldn't be saved.",
-      "reportError": "The report couldn't be sent. You can save it and email it to us instead.",
+      "exportError": "The report couldn’t be saved.",
+      "reportError": "The report couldn’t be sent. You can save it and email it to us instead.",
       "repair": {
         "title": "Check and repair your library",
         "description": "If something looks missing or wrong, compare it with the history of your changes.",
@@ -955,9 +955,9 @@
         "checking": "Checking your library…",
         "working": "Repairing your library…",
         "consistent": "Your library is fine. Nothing needs repairing.",
-        "preview": "Some of your library doesn't match the history of your changes.",
-        "warning": "Repairing rebuilds your library from that history. Anything the history doesn't mention is lost. Your book files, backups and other devices aren't touched. New changes aren't saved until you reload.",
-        "done": "Your library is repaired. Reload to continue; new changes aren't saved until you do.",
+        "preview": "Some of your library doesn’t match the history of your changes.",
+        "warning": "Repairing rebuilds your library from that history. Anything the history doesn’t mention is lost. Your book files, backups and other devices aren’t touched. New changes aren’t saved until you reload.",
+        "done": "Your library is repaired. Reload to continue; new changes aren’t saved until you do.",
         "reload": "Reload app",
         "confirm": "Repair"
       }
@@ -1055,8 +1055,8 @@
   },
   "search": {
     "braveFetchHint": "Brave gives the Agent excerpts of a web page, not always the whole page or its latest version.",
-    "noFetchHint": "With this provider the Agent can search, but can't open web pages.",
-    "testSearchSuccess": "Search works. This provider can't open web pages.",
+    "noFetchHint": "With this provider the Agent can search, but can’t open web pages.",
+    "testSearchSuccess": "Search works. This provider can’t open web pages.",
     "title": "Web search",
     "enabled": "Allow web search",
     "description": "Let the Agent search the web and read pages when a question needs it. What it searches for goes to the provider you choose, with your own key.",
@@ -1095,8 +1095,8 @@
         "sentenceSeparator": " ",
         "dailyTitle": "You read for {{duration}} today",
         "progressFinished": "You finished {{book}}.",
-        "progressStarted": "You've just started {{book}}.",
-        "progressAt": "You're {{percent}} into {{book}}.",
+        "progressStarted": "You’ve just started {{book}}.",
+        "progressAt": "You’re {{percent}} into {{book}}.",
         "dailyAlso": "You also read {{book}}.",
         "dailyAlsoMore": "You also read {{book}} and more.",
         "weeklyTitle": "This week: {{duration}} of reading",
@@ -1106,11 +1106,11 @@
         "weeklyTop": "Most of it went to {{book}}.",
         "idleTitle": "Back to {{book}}?",
         "idleInvite": "A few pages today?",
-        "idleNextTitle": "What's next?",
+        "idleNextTitle": "What’s next?",
         "idlePickNew": "Pick something new from your shelf.",
         "idleLaterTitle": "When you have a moment",
-        "idleLaterInvite": "It's there whenever you're ready.",
-        "idleShelf": "Your shelf is there whenever you're ready."
+        "idleLaterInvite": "It’s there whenever you’re ready.",
+        "idleShelf": "Your shelf is there whenever you’re ready."
       }
     },
     "alarm": {
@@ -1131,12 +1131,12 @@
     "thisDevice": "This device",
     "lastActive": "Active {{time}}",
     "loading": "Loading devices…",
-    "loadFailed": "Couldn't load your devices.",
+    "loadFailed": "Couldn’t load your devices.",
     "signOut": "Sign out",
     "signOutNamed": "Sign out {{name}}",
     "signOutTitle": "Sign out {{name}}?",
     "signOutBody": "{{name}} stops syncing right away. Its library stays on it, and it can sign in again at any time.",
-    "signOutFailed": "Couldn't sign that device out.",
+    "signOutFailed": "Couldn’t sign that device out.",
     "signingOut": "Signing out…",
     "cancel": "Cancel",
     "platform": {
@@ -1161,7 +1161,7 @@
     "title": "ReadAware plans",
     "lead": "A plan belongs to your ReadAware account and works on every device you sign in on.",
     "loading": "Loading plans",
-    "none": "Plans aren't sold in your App Store region yet.",
+    "none": "Plans aren’t sold in your App Store region yet.",
     "perMonth": "{{price}} a month",
     "storage": "{{size}} for book files",
     "bookSize": "Books up to {{size}} each",
@@ -1176,9 +1176,9 @@
     "privacyLink": "Privacy Policy",
     "restore": "Restore purchases",
     "purchased": "Your plan is active.",
-    "purchasedLater": "You're subscribed. The plan shows here once ReadAware can reach the sync server.",
+    "purchasedLater": "You’re subscribed. The plan shows here once ReadAware can reach the sync server.",
     "pendingTitle": "Waiting for approval",
-    "pending": "The purchase needs someone's approval. The plan starts once it's approved.",
+    "pending": "The purchase needs someone’s approval. The plan starts once it’s approved.",
     "restored": "Your subscription is on this account.",
     "nothingToRestore": "No ReadAware subscription was found for your Apple Account."
   }

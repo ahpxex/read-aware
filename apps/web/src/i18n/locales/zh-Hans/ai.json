@@ -173,7 +173,7 @@
           "approve": "清空对话"
         },
         "deleteCollection": {
-          "question": "要删除分类“{{subject}}”吗？",
+          "question": "要删除分类「{{subject}}」吗？",
           "description": "分类会被删除，其中的书仍会保留在书架上，但不再属于任何分类。",
           "approve": "删除分类"
         },
@@ -194,12 +194,12 @@
         },
         "deleteAnnotation": {
           "question": "要删除这条标注吗？",
-          "description": "“{{subject}}”会被永久删除。",
+          "description": "「{{subject}}」会被永久删除。",
           "approve": "删除标注"
         },
         "deleteBookmark": {
           "question": "删除这个书签？",
-          "description": "“{{subject}}”将从这本书的书签中移除。",
+          "description": "「{{subject}}」将从这本书的书签中移除。",
           "approve": "删除书签"
         },
         "completeOnboarding": {
@@ -278,7 +278,7 @@
     },
     "empty": {
       "title": "询问关于本书的问题",
-      "description": "选中一段文字并选择“聊聊这段”，或直接开始输入。此对话会与本书一同保存。"
+      "description": "选中一段文字并选择「聊聊这段」，或直接开始输入。此对话会与本书一同保存。"
     },
     "error": {
       "generic": "获取回复时出错。"
@@ -331,7 +331,7 @@
       "untitled": "新对话",
       "delete": "删除线程",
       "search": "搜索对话",
-      "noMatches": "没有与“{{query}}”匹配的对话。",
+      "noMatches": "没有与「{{query}}」匹配的对话。",
       "empty": "还没有对话。",
       "groups": {
         "today": "今天",

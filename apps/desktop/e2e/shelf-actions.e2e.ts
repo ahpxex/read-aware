@@ -161,7 +161,7 @@ describe("editing books and their tags", () => {
     await expect(edit.getByRole("textbox", { name: "Publisher" })).toHaveAttribute("placeholder", "Automatic on all");
     // A change of mind before saving: this field and the ratings stay as they are.
     await more(edit, "Language", "Empty on every book");
-    await edit.getByRole("button", { name: "Keep each book's own value" }).last().click();
+    await edit.getByRole("button", { name: "Keep each book’s own value" }).last().click();
     await edit.getByRole("button", { name: "Clear ratings" }).click();
     await expect(edit.getByText("Every rating will be cleared.")).toBeVisible();
     await edit.getByRole("button", { name: "Keep ratings" }).click();

@@ -166,7 +166,7 @@ test("a book dropped on a library the store cannot read is not imported, and say
   await drop(walden);
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("The dropped books weren't imported because your library couldn't be read.");
+  expect(toast.textContent).toContain("The dropped books weren’t imported because your library couldn’t be read.");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.native.callsTo("library_begin_import")).toEqual([]);
@@ -346,7 +346,7 @@ test("one file that can't be imported says why; several say which, and the rest 
   await drop(file("emma.epub"));
   const alone = (await app.screen.findByRole("status")).textContent!;
   expect(alone).not.toContain("ENOSPC");
-  expect(alone).not.toContain("Some books weren't imported");
+  expect(alone).not.toContain("Some books weren’t imported");
   // Nothing landed and nothing is on its way: the shelf is empty again.
   expect(await app.screen.findByText("Import your first book")).toBeDefined();
 
@@ -355,7 +355,7 @@ test("one file that can't be imported says why; several say which, and the rest 
   await app.screen.findByRole("button", { name: "Info about Walden" });
   await eventually(() =>
     expect(app.screen.getAllByRole("status").at(-1)!.textContent).toContain(
-      "2 books couldn't be imported, including “emma.epub”.",
+      "2 books couldn’t be imported, including “emma.epub”.",
     ),
   );
 });

@@ -219,7 +219,7 @@ export const ModelChoice: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: "Dictionary model" })).toBeVisible();
-    await expect(canvas.getByText("Uses the app's Fast model: story-main")).toBeVisible();
+    await expect(canvas.getByText("Uses the app’s Fast model: story-main")).toBeVisible();
     await userEvent.click(canvas.getByRole("switch", { name: "Use a separate model" }));
     const field = await canvas.findByLabelText("Model");
     await expect(field).toHaveValue("story-main");
@@ -229,7 +229,7 @@ export const ModelChoice: Story = {
     await waitFor(() => expect(storedPick()).toBe("story-quick"));
     await userEvent.click(canvas.getByRole("switch", { name: "Use a separate model" }));
     await waitFor(() => expect(storedPick()).toBeUndefined());
-    await expect(canvas.getByText("Uses the app's Fast model: story-main")).toBeVisible();
+    await expect(canvas.getByText("Uses the app’s Fast model: story-main")).toBeVisible();
   },
 };
 

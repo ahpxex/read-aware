@@ -299,7 +299,7 @@
       "generic": "Получите API-ключ {{provider}} в <keyLink>консоли провайдера</keyLink>."
     },
     "test": "Проверить подключение",
-    "testing": "Проверка...",
+    "testing": "Проверка…",
     "clear": "Очистить",
     "testSuccessMessage": "Проверка успешна! Ответ: «{{response}}»",
     "testEmptyMessage": "Проверка не удалась: пустой ответ от провайдера ИИ.",
@@ -351,7 +351,7 @@
       },
       "order": {
         "label": "Предпочтительные провайдеры",
-        "helper": "Slug'и через запятую, пробуются по порядку (например coreweave, deepinfra). Пусто — без предпочтений."
+        "helper": "Slug’и через запятую, пробуются по порядку (например coreweave, deepinfra). Пусто — без предпочтений."
       },
       "allowFallbacks": "Переключаться на другие провайдеры, если предпочтительные недоступны"
     }
@@ -955,16 +955,16 @@
       "beta": "Бета"
     },
     "checkUpdates": "Проверить обновления",
-    "checkingUpdates": "Проверка...",
+    "checkingUpdates": "Проверка…",
     "installUpdate": "Установить обновление",
     "restartNow": "Перезапустить",
     "versionUnknown": "Неизвестно",
     "updateStatus": {
       "upToDate": "Установлена последняя версия",
       "available": "Доступна версия {{version}}",
-      "downloading": "Загрузка...",
+      "downloading": "Загрузка…",
       "downloadingProgress": "Загрузка {{progress}}%",
-      "installing": "Установка...",
+      "installing": "Установка…",
       "permissionRequired": "Разрешите установку в настройках Android",
       "installerOpen": "Системный установщик открыт",
       "restartRequired": "Версия {{version}} установлена. Перезапустите, чтобы завершить.",

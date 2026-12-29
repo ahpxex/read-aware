@@ -179,7 +179,7 @@ test("joining a folder another device set up: a wrong passphrase is refused on t
   // A device joining never offers the kit, which the first device keeps.
 
   await connectWith("Encryption passphrase", "wrong horse battery");
-  expect(await app.within(dialog).findByText("That passphrase doesn't match this server's data.")).toBeDefined();
+  expect(await app.within(dialog).findByText("That passphrase doesn’t match this server’s data.")).toBeDefined();
   expect(device.profile.syncEnabled).toBe(false);
 
   const field = app.within(dialog).getByLabelText("Encryption passphrase");
@@ -201,7 +201,7 @@ test("the recovery key opens a folder in place of the passphrase; another folder
   const otherKey = new Uint8Array(32).fill(7);
   await connectWith("Recovery key", encodeRecoveryKey(otherKey));
   expect(
-    await app.within(dialog).findByText("That recovery key doesn't belong to the synced data on this server."),
+    await app.within(dialog).findByText("That recovery key doesn’t belong to the synced data on this server."),
   ).toBeDefined();
 
   await app.user.clear(app.within(dialog).getByLabelText("Recovery key"));
@@ -224,7 +224,7 @@ test("the folder emptied after it was checked: the recovery key has nothing to o
     await app
       .within(dialog)
       .findByText(
-        "This server's folder no longer holds any synced data, so there's nothing for a recovery key to open. Choose a passphrase to start syncing it from this device.",
+        "This server’s folder no longer holds any synced data, so there’s nothing for a recovery key to open. Choose a passphrase to start syncing it from this device.",
       ),
   ).toBeDefined();
   expect(app.within(dialog).queryByLabelText("Recovery key")).toBeNull();
@@ -302,9 +302,9 @@ function statusRowSays(copy: string) {
   return app.screen.getAllByText(copy).some((element) => !element.closest('[role="status"]'));
 }
 
-const UNAUTHORIZED = "The sync server didn't accept the username or password. Check them in the plugin's settings.";
+const UNAUTHORIZED = "The sync server didn’t accept the username or password. Check them in the plugin’s settings.";
 const SERVER_DOWN = "The sync server is temporarily unavailable. Press Sync now to try again.";
-const MISMATCH = "The sync plugin's server settings changed after connecting. Reconnect to adopt the new server.";
+const MISMATCH = "The sync plugin’s server settings changed after connecting. Reconnect to adopt the new server.";
 
 /** Edits one of the plugin's settings fields, which saves as the field is left. */
 async function editSetting(field: HTMLElement, value: string) {
@@ -332,7 +332,7 @@ test("a password the server refuses when connecting: the dialog names it and lea
 test("a server out of reach when connecting: the dialog says to try again, and Try again goes on once it answers", async () => {
   server.outage("unreachable");
   const dialog = await openConnect();
-  await app.within(dialog).findByText("Can't reach the sync server. Check the connection, then try again.");
+  await app.within(dialog).findByText("Can’t reach the sync server. Check the connection, then try again.");
   expect(app.within(dialog).queryByText(/Sync now/)).toBeNull();
 
   server.outage(null);
@@ -355,7 +355,7 @@ test("the server lost between the check and Connect: the toast says to try again
   server.outage("unreachable");
 
   await connectWith("Encryption passphrase", "correct horse battery");
-  await toastSaying("Can't reach the sync server. Check the connection, then try again.");
+  await toastSaying("Can’t reach the sync server. Check the connection, then try again.");
   expect(device.profile.syncEnabled).toBe(false);
 
   // The dialog keeps what was typed: Connect again once the server answers.
@@ -518,7 +518,7 @@ test("the server limiting requests from the start: the status says to wait, not 
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await eventually(() => expect(statusRowSays(RATE_LIMITED)).toBe(true));
-  expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
+  expect(app.screen.queryByText(/Can’t reach the sync server/)).toBeNull();
   // Refused before anything moved: the next window would not lift it by
   // itself, so the sync stops here and the reader decides when to ask again.
   expect(limitWaits.pending).toBe(0);

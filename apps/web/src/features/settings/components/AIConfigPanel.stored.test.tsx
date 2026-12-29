@@ -130,7 +130,7 @@ test("a saved key the store could not read at launch says so, not an empty key f
     await renderPanel();
 
     const alert = await app.screen.findByRole("alert");
-    expect(alert.textContent).toContain("Your saved key couldn't be read.");
+    expect(alert.textContent).toContain("Your saved key couldn’t be read.");
     expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
     expect(alert.textContent).not.toContain("database is locked");
 

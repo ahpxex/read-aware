@@ -58,7 +58,7 @@ afterEach(async () => {
   await app.cleanup();
 });
 
-const OFFLINE = "Can't reach the sync server. It will retry automatically.";
+const OFFLINE = "Can’t reach the sync server. It will retry automatically.";
 
 test("a device list the relay could not give is read again when the network comes back", async () => {
   reachable = false;
@@ -107,7 +107,7 @@ test("a sign-out the relay refuses says why and keeps the device listed", async 
   await app.user.click(app.screen.getByRole("button", { name: "Sign out" }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't sign that device out.");
+  expect(toast.textContent).toContain("Couldn’t sign that device out.");
   expect(toast.textContent).toContain("The sync server is temporarily unavailable.");
   expect(toast.textContent).not.toContain("upstream");
   expect(app.screen.getByRole("listitem", { name: "iPhone" })).toBeDefined();

@@ -310,7 +310,7 @@ test("keeping fails while this device is still catching up: it says so, and Keep
 
   await app.user.click(app.screen.getByRole("button", { name: "Keep on this device" }));
 
-  const toast = (await app.screen.findByText("Couldn't keep the book")).closest("[role=status]")!;
+  const toast = (await app.screen.findByText("Couldn’t keep the book")).closest("[role=status]")!;
   expect(toast.textContent).toContain("still catching up with your other devices");
   expect(app.screen.queryByText(/projections are stale/)).toBeNull();
   expect(app.screen.getByRole("button", { name: "Keep on this device" })).toBeDefined();

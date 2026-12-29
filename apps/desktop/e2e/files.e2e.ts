@@ -313,7 +313,7 @@ describe("data saved and loaded through the system's panels", () => {
       await app.getByRole("menuitem", { name: "From zip…" }).click();
     };
     await choose(empty);
-    const refused = app.getByRole("status").filter({ hasText: "This file isn't a valid plugin package." });
+    const refused = app.getByRole("status").filter({ hasText: "This file isn’t a valid plugin package." });
     await expect(refused).toBeVisible();
     await refused.getByRole("button", { name: "Dismiss" }).click();
     await expect(refused).toHaveCount(0);

@@ -136,14 +136,14 @@ export async function connectRelayAccount(
     // One symbol off is caught before anything is sent.
     await field.fill(withTypo(options.recoveryKey));
     await submit.click();
-    await expect(connect.getByText(/^There's a typo in this recovery key/)).toBeVisible();
+    await expect(connect.getByText(/^There’s a typo in this recovery key/)).toBeVisible();
     // Case, spaces and dashes do not matter.
     await field.fill(options.recoveryKey.toLowerCase().replaceAll("-", " "));
   } else {
     const passphrase = connect.getByLabel("Encryption passphrase");
     await passphrase.fill("not the passphrase");
     await submit.click();
-    await expect(connect.getByText("That passphrase doesn't match this account.")).toBeVisible();
+    await expect(connect.getByText("That passphrase doesn’t match this account.")).toBeVisible();
     await passphrase.fill(PASSPHRASE);
   }
   await submit.click();

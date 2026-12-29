@@ -97,7 +97,7 @@ test("two quick toggles the store both refuses leave the book as the store has i
   // Neither change was kept: the book is not finished, and the toggle says so.
   expect(app.screen.getByRole("button", { name: "Mark as finished" })).toBeDefined();
   for (const toast of app.screen.getAllByRole("status")) {
-    expect(toast.textContent).toContain("Couldn't save the finished state");
+    expect(toast.textContent).toContain("Couldn’t save the finished state");
     expect(toast.textContent).not.toContain("database is locked");
   }
 });
@@ -144,7 +144,7 @@ test("marking a book finished that is no longer in the library commits nothing, 
   await app.user.click(await app.screen.findByRole("button", { name: "Mark as finished" }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't save the finished state");
+  expect(toast.textContent).toContain("Couldn’t save the finished state");
   expect(toast.textContent).toContain("This book is no longer in the library.");
   expect(app.native.callsTo("commit_events")).toEqual([]);
   expect(app.screen.getByRole("button", { name: "Mark as finished" })).toBeDefined();

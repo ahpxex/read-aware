@@ -311,11 +311,11 @@ describe("the marketplace", () => {
     await refuseReports(app, true);
     await market.getByRole("button", { name: "Report View Specimens" }).click();
     await report.getByRole("combobox", { name: "Reason" }).click();
-    await app.getByRole("option", { name: "Doesn't work" }).click();
+    await app.getByRole("option", { name: "Doesn’t work" }).click();
     await report.getByRole("textbox", { name: "What happened" }).fill("It shows too much.");
     await report.getByRole("textbox", { name: "Email for a reply (optional)" }).fill("reader@example.com");
     await report.getByRole("button", { name: "Send report" }).click();
-    await expect(report.getByText(/The report couldn't be sent/)).toBeVisible();
+    await expect(report.getByText(/The report couldn’t be sent/)).toBeVisible();
     assert(await sentReports(app)).toEqual([]);
     await refuseReports(app, false);
     await report.getByRole("button", { name: "Send report" }).click();

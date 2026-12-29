@@ -124,7 +124,7 @@ describe("two devices syncing through a WebDAV server on a faulty network", () =
     dav.changePassword(NEW_PASSWORD);
     held.release();
     await expect(syncStatus(first.app, settings)).toHaveText(
-      "The sync server didn't accept the username or password. Check them in the plugin's settings.",
+      "The sync server didn’t accept the username or password. Check them in the plugin’s settings.",
       { timeout: 30_000 },
     );
     for (const device of devices) {

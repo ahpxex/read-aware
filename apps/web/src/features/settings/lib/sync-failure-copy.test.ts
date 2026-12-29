@@ -9,7 +9,7 @@ test("a failed manual sync names the classified cause and falls back only for un
   const fallback = "FALLBACK";
   // Offline / DNS / TLS: fetch() rejects with TypeError.
   expect(describeSyncNowFailure(new TypeError("Load failed"), "relay", fallback)).toBe(
-    "Can't reach the sync server. It will retry automatically.",
+    "Can’t reach the sync server. It will retry automatically.",
   );
   expect(describeSyncNowFailure(new RelayError(503, "down"), "relay", fallback)).toContain("temporarily unavailable");
   expect(describeSyncNowFailure(new RelayError(401, "expired"), "relay", fallback)).toContain("Sign in again");
@@ -23,13 +23,13 @@ test("a failed manual sync through a plugin transport asks for the next Sync now
   await initI18n("en");
   const fallback = "FALLBACK";
   expect(describeSyncNowFailure(new TypeError("Load failed"), "transport", fallback)).toBe(
-    "Can't reach the sync server. Check the connection, then press Sync now.",
+    "Can’t reach the sync server. Check the connection, then press Sync now.",
   );
   expect(describeSyncNowFailure(new RelayError(503, "down"), "transport", fallback)).toBe(
     "The sync server is temporarily unavailable. Press Sync now to try again.",
   );
   expect(describeSyncNowFailure(new RelayError(401, "rejected"), "transport", fallback)).toBe(
-    "The sync server didn't accept the username or password. Check them in the plugin's settings.",
+    "The sync server didn’t accept the username or password. Check them in the plugin’s settings.",
   );
   expect(describeSyncNowFailure(new Error("PRIVATE"), "transport", fallback)).toBe(fallback);
 });
@@ -38,7 +38,7 @@ test("a plugin transport's failed check or connect says to try again, not to pre
   await initI18n("en");
   const fallback = "FALLBACK";
   expect(describeTransportCheckFailure(new TypeError("Load failed"), fallback)).toEqual({
-    body: "Can't reach the sync server. Check the connection, then try again.",
+    body: "Can’t reach the sync server. Check the connection, then try again.",
     retryable: true,
   });
   expect(describeTransportCheckFailure(new AppError(ERR_SYNC_SERVER, "503"), fallback)).toEqual({
@@ -51,7 +51,7 @@ test("a plugin transport's failed check or connect says to try again, not to pre
   });
   // Refused credentials keep the copy that names their fix; trying again does not help.
   expect(describeTransportCheckFailure(new AppError(ERR_SYNC_UNAUTHORIZED, "401"), fallback)).toEqual({
-    body: "The sync server didn't accept the username or password. Check them in the plugin's settings.",
+    body: "The sync server didn’t accept the username or password. Check them in the plugin’s settings.",
     retryable: false,
     action: "open-transport-settings",
   });

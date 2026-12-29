@@ -20,7 +20,7 @@
     "open": "Ouvrir"
   },
   "viewer": {
-    "imageFailed": "Impossible d'afficher cette image.",
+    "imageFailed": "Impossible d’afficher cette image.",
     "tree": {
       "expand": "Développer {{label}}",
       "collapse": "Réduire {{label}}"
@@ -50,12 +50,12 @@
     "secretConfigured": "Enregistré — saisissez une nouvelle valeur pour remplacer",
     "secretClear": "Effacer",
     "secretReadFailed": "Impossible de vérifier la clé enregistrée.",
-    "secretSaveFailed": "Impossible d'enregistrer la clé.",
-    "secretClearFailed": "Impossible d'effacer la clé.",
+    "secretSaveFailed": "Impossible d’enregistrer la clé.",
+    "secretClearFailed": "Impossible d’effacer la clé.",
     "hours": "Heures",
     "minutes": "Minutes",
     "loading": "Chargement…",
-    "empty": "Rien ici pour l'instant",
+    "empty": "Rien ici pour l’instant",
     "search": "Rechercher",
     "noMatches": "Aucun élément correspondant",
     "invalidView": "Cette extension ne peut rien afficher ici pour le moment",
@@ -63,7 +63,7 @@
     "detail": "Détails",
     "timeline": {
       "filter": "Période",
-      "today": "Aujourd'hui",
+      "today": "Aujourd’hui",
       "week": "Cette semaine",
       "month": "Ce mois-ci",
       "all": "Tout",
@@ -100,7 +100,7 @@
       "none": "Elle ne peut pas accéder à des sites web d’elle-même"
     },
     "title": "Extensions",
-    "trustWarning": "Les extensions s'exécutent dans l'application avec le même accès qu'elle. N'installez que des extensions de confiance.",
+    "trustWarning": "Les extensions s’exécutent dans l’application avec le même accès qu’elle. N’installez que des extensions de confiance.",
     "install": "Installer une extension…",
     "installMenu": "Installer une extension",
     "installFromZip": "Depuis un zip…",
@@ -110,7 +110,7 @@
     "updateAvailableToast": "Mise à jour disponible : {{name}} v{{version}} — Réglages → Plugins → Marché",
     "autoUpdatedToast": "{{name}} mis à jour vers v{{version}}",
     "updateNeedsConsentToast": "{{name}} v{{version}} demande de nouvelles autorisations — vérifiez dans Réglages → Plugins → Marché",
-    "installFailed": "L'installation a échoué. Les détails sont dans le journal de l'application.",
+    "installFailed": "L’installation a échoué. Les détails sont dans le journal de l’application.",
     "empty": "Aucune extension installée. Trouvez-en une sur le marché ou installez-en une depuis un fichier.",
     "listFailed": "Impossible de lister les extensions installées",
     "uninstall": "Désinstaller",
@@ -120,7 +120,7 @@
     },
     "uninstallDialog": {
       "title": "Désinstaller {{name}} ?",
-      "body": "Ses fichiers et les documents qu'il a enregistrés seront supprimés. Ses réglages sont conservés au cas où vous le réinstalleriez.",
+      "body": "Ses fichiers et les documents qu’il a enregistrés seront supprimés. Ses réglages sont conservés au cas où vous le réinstalleriez.",
       "cancel": "Annuler"
     },
     "enabledLabel": "Activer {{name}}",
@@ -129,7 +129,7 @@
     "notRunning": "Ne fonctionne pas — ouvrez pour les détails",
     "pinToRail": "Épingler au menu Réglages",
     "unpinFromRail": "Retirer du menu Réglages",
-    "pinFailed": "Impossible de modifier l'épinglage",
+    "pinFailed": "Impossible de modifier l’épinglage",
     "permissions": "Autorisations",
     "noPermissions": "Aucune autorisation supplémentaire",
     "scheduleLine": "{{label}} : s’exécute environ toutes les {{minutes}} min tant que ReadAware est ouvert",
@@ -152,7 +152,7 @@
       "reminders_read": "Lire les rappels",
       "reminders_write": "Créer des rappels",
       "reminders_manage": "Gérer les rappels",
-      "agent_tools": "Outils de l'agent",
+      "agent_tools": "Outils de l’agent",
       "agent_context": "Contexte pour l’agent",
       "agent_retrieval": "Sources pour l’agent",
       "agent_memory": "Souvenirs suggérés",
@@ -231,7 +231,7 @@
     },
     "bookAccess": {
       "label": "Accès aux livres",
-      "description": "Choisissez les livres avec lesquels ce plugin peut travailler. L'enregistrement arrête le plugin puis le redémarre avec le nouvel accès.",
+      "description": "Choisissez les livres avec lesquels ce plugin peut travailler. L’enregistrement arrête le plugin puis le redémarre avec le nouvel accès.",
       "all": "Tous les livres",
       "allDescription": "L’extension peut utiliser tous les livres de votre bibliothèque, dans la limite des autorisations ci-dessus.",
       "current": "Livre actuel",
@@ -240,11 +240,11 @@
       "bookDescription": "L’extension ne peut utiliser que le livre que vous choisissez.",
       "bookLabel": "Livre",
       "bookPlaceholder": "Choisir un livre…",
-      "noBooks": "Aucun livre n'est disponible.",
+      "noBooks": "Aucun livre n’est disponible.",
       "invalidBook": "Choisissez un livre disponible avant de continuer.",
       "restrictedNotice": "Cela limite seulement les livres que l’extension peut utiliser, sans lui donner de nouvelles autorisations. Certaines fonctions qui ont besoin de vos souvenirs ou conversations peuvent ne plus marcher.",
       "legacy": "Cette extension a été installée avant que l’on puisse choisir ses livres : elle peut donc tous les utiliser.",
-      "save": "Enregistrer l'accès",
+      "save": "Enregistrer l’accès",
       "saving": "Enregistrement…",
       "updateFailed": "Impossible de modifier les livres accessibles à cette extension. Réessayez."
     },
@@ -255,14 +255,14 @@
     "ownSettings": "Réglages",
     "ownSettingsOff": "Activez {{name}} pour modifier ses réglages.",
     "builtin": "Intégré",
-    "installFailedManifest": "Ce fichier n'est pas un paquet de plugin valide.",
-    "uninstallFailed": "La désinstallation a échoué. Les détails sont dans le journal de l'application.",
+    "installFailedManifest": "Ce fichier n’est pas un paquet de plugin valide.",
+    "uninstallFailed": "La désinstallation a échoué. Les détails sont dans le journal de l’application.",
     "uninstallFailedTitle": "Impossible de désinstaller {{name}}",
     "withdrawnToast": "{{name}} a été retirée du marché et ne s’exécute plus",
     "linkedMissing": "Cette extension n’est pas sur le marché. Elle a peut-être été retirée."
   },
   "runtime": {
-    "actionFailed": "Ce plugin a rencontré un problème. Les détails sont dans le journal de l'application."
+    "actionFailed": "Ce plugin a rencontré un problème. Les détails sont dans le journal de l’application."
   },
   "report": {
     "action": "Signaler…",

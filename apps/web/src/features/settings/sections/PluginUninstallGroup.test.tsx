@@ -99,8 +99,8 @@ test("an uninstall the disk refuses keeps the plugin installed and running, and 
   await confirmUninstall();
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't uninstall Word Count");
-  expect(toast.textContent).toContain("ReadAware doesn't have permission to access a needed file.");
+  expect(toast.textContent).toContain("Couldn’t uninstall Word Count");
+  expect(toast.textContent).toContain("ReadAware doesn’t have permission to access a needed file.");
   expect(toast.textContent).not.toContain("os error");
   // Nothing was removed, so nothing changed: still listed, still on, still running.
   expect(app.screen.getAllByRole("button", { name: "Uninstall" })).not.toEqual([]);
@@ -119,7 +119,7 @@ test("an uninstall whose data the store will not clear leaves the plugin stopped
   await confirmUninstall();
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't uninstall Word Count");
+  expect(toast.textContent).toContain("Couldn’t uninstall Word Count");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   // Its files are gone: it is stopped for good and shown as such, never as on and running.
   expect(sandboxes.running("word-count")).toBe(false);
@@ -128,7 +128,7 @@ test("an uninstall whose data the store will not clear leaves the plugin stopped
   expect(plugin!.error).toMatchObject({ code: "plugin/uninstall-incomplete" });
   // Its page and the Plugins list say why it is not running, and what finishes it.
   expect(describeError(plugin!.error).body).toBe(
-    "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",
+    "This plugin’s files were removed, but its data couldn’t be cleared, so it can’t run. Uninstall it again to finish.",
   );
   // Turning it back on cannot run it; it says what finishes the job instead.
   await expect(setPluginEnabled("word-count", true)).rejects.toMatchObject({ code: "plugin/uninstall-incomplete" });
@@ -156,7 +156,7 @@ test("a plugin whose files an earlier uninstall removed but whose data it kept i
     { manifest: { id: "word-count", name: "word-count" }, enabled: false, builtin: false },
   ]);
   expect(describeError(listed[0]!.error).body).toBe(
-    "This plugin's files were removed, but its data couldn't be cleared, so it can't run. Uninstall it again to finish.",
+    "This plugin’s files were removed, but its data couldn’t be cleared, so it can’t run. Uninstall it again to finish.",
   );
   getDefaultStore().set(installedPluginsAtom, listed);
   // Nothing is left to run.

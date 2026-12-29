@@ -220,7 +220,7 @@ const failures: Array<{
     name: "the network is gone",
     route: { path: "/v1/" },
     fault: { kind: "drop" },
-    says: "Can't reach the sync server. It will retry automatically.",
+    says: "Can’t reach the sync server. It will retry automatically.",
     offers: "Sync now",
   },
   {
@@ -248,7 +248,7 @@ const failures: Array<{
     name: "the network sends the request to its sign-in page",
     route: PULL,
     fault: { kind: "sign-in-page" },
-    says: "Can't reach the sync server. It will retry automatically.",
+    says: "Can’t reach the sync server. It will retry automatically.",
     offers: "Sync now",
   },
   {
@@ -260,7 +260,7 @@ const failures: Array<{
       code: "relay/record-quota-exceeded",
       error: "account blob quota for reading data exceeded",
     },
-    says: "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there's room.",
+    says: "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there’s room.",
     offers: "See plan",
   },
   {
@@ -310,7 +310,7 @@ test("an offline device syncs again as soon as the network is back", async () =>
   const undo = relay.network.inject({ path: "/v1/" }, { kind: "drop" });
   await launchSignedIn();
   await openDataSync();
-  await app.screen.findByText("Can't reach the sync server. It will retry automatically.");
+  await app.screen.findByText("Can’t reach the sync server. It will retry automatically.");
 
   undo();
   await act(async () => {
@@ -318,7 +318,7 @@ test("an offline device syncs again as soon as the network is back", async () =>
   });
 
   expect(await lastSynced()).toBeDefined();
-  expect(app.screen.queryByText(/Can't reach the sync server/)).toBeNull();
+  expect(app.screen.queryByText(/Can’t reach the sync server/)).toBeNull();
 });
 
 test("a window brought back to the front catches up on what it missed", async () => {
@@ -404,7 +404,7 @@ test("synced reading data at its limit raises the reading-data notice and says s
   await openDataSync();
   expect(
     await app.screen.findByText(
-      "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there's room.",
+      "Your synced reading data has reached its fair-use limit. Reading keeps working; new notes and progress wait on this device until there’s room.",
     ),
   ).toBeDefined();
 });

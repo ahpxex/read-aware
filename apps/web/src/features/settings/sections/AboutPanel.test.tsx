@@ -61,7 +61,7 @@ test("a failed update check says why, and checking again can succeed", async () 
 
   await app.user.click(app.screen.getByRole("button", { name: "Check for updates" }));
   expect(
-    await app.screen.findByText("Couldn't reach the update server. Check your connection and try again."),
+    await app.screen.findByText("Couldn’t reach the update server. Check your connection and try again."),
   ).toBeDefined();
   expect(app.document.body.textContent).not.toContain("dns error");
 
@@ -77,7 +77,7 @@ test("switching channels during a check is not reported as a failed update", asy
   app.native.answer("set_kv", null);
 
   await app.user.click(app.screen.getByRole("button", { name: "Check for updates" }));
-  await app.screen.findByText("Checking...");
+  await app.screen.findByText("Checking…");
   await app.user.click(app.screen.getByRole("button", { name: "Beta" }));
   check.resolve(null);
 
@@ -103,7 +103,7 @@ test("an installed update whose restart failed offers Restart now, which restart
   // The install did not fail; the restart did, and the panel says so.
   expect(
     await app.screen.findByText(
-      "The update is installed, but ReadAware couldn't restart. Restart again, or quit and reopen ReadAware to finish.",
+      "The update is installed, but ReadAware couldn’t restart. Restart again, or quit and reopen ReadAware to finish.",
     ),
   ).toBeDefined();
   expect(app.screen.queryByText("Update failed")).toBeNull();

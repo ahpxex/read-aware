@@ -77,7 +77,7 @@
     "notes": "Notes",
     "annotations": "Notes et surlignages",
     "back": "Retour aux détails du livre",
-    "openPassageFailed": "Impossible d'ouvrir ce passage"
+    "openPassageFailed": "Impossible d’ouvrir ce passage"
   },
   "removeBook": {
     "title": "Retirer le livre ?",
@@ -266,13 +266,13 @@
     "sourceUser": "Modifié",
     "sourceProvider": "Depuis {{name}}",
     "resetField": "Utiliser la valeur automatique",
-    "saveFailed": "Impossible d'enregistrer les informations du livre",
-    "ratingFailed": "Impossible d'enregistrer la note",
-    "tagsFailed": "Impossible d'enregistrer les étiquettes",
+    "saveFailed": "Impossible d’enregistrer les informations du livre",
+    "ratingFailed": "Impossible d’enregistrer la note",
+    "tagsFailed": "Impossible d’enregistrer les étiquettes",
     "loadFailed": "Impossible de lire les informations du livre",
     "lookUp": "Rechercher avec {{name}}",
     "lookUpFailed": "Impossible de rechercher ce livre avec {{name}}",
-    "lookUpEmpty": "{{name}} n'a rien trouvé pour ce livre",
+    "lookUpEmpty": "{{name}} n’a rien trouvé pour ce livre",
     "role": {
       "trl": "Traduction",
       "edt": "Édition",

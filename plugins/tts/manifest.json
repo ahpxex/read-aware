@@ -186,7 +186,7 @@
           "zh-Hant": "來自你 ElevenLabs 帳號的聲音——先儲存 API 金鑰，或直接輸入 voice id。",
           "ja": "ElevenLabsアカウントのボイス一覧。先にAPIキーを保存するか、voice idを直接入力してください。",
           "ru": "Голоса вашего аккаунта ElevenLabs — сначала сохраните ключ API или введите id голоса.",
-          "fr": "Les voix de votre compte ElevenLabs — enregistrez d'abord la clé API, ou saisissez un id de voix.",
+          "fr": "Les voix de votre compte ElevenLabs — enregistrez d’abord la clé API, ou saisissez un id de voix.",
           "de": "Stimmen Ihres ElevenLabs-Kontos — erst den API-Schlüssel speichern oder eine Voice-ID eintippen.",
           "es": "Voces de tu cuenta de ElevenLabs: guarda primero la clave de API o escribe un id de voz.",
           "ko": "ElevenLabs 계정의 음성이에요. 먼저 API 키를 저장하거나 음성 ID를 직접 입력해 주세요.",
@@ -301,7 +301,7 @@
           "zh-Hant": "你的 Fish Audio 聲音模型——先儲存 API 金鑰，或直接輸入 reference id。",
           "ja": "Fish Audioのボイスモデル一覧。先にAPIキーを保存するか、reference idを直接入力してください。",
           "ru": "Ваши голосовые модели Fish Audio — сначала сохраните ключ API или введите reference id.",
-          "fr": "Vos modèles de voix Fish Audio — enregistrez d'abord la clé API, ou saisissez un reference id.",
+          "fr": "Vos modèles de voix Fish Audio — enregistrez d’abord la clé API, ou saisissez un reference id.",
           "de": "Ihre Fish-Audio-Stimmmodelle — erst den API-Schlüssel speichern oder eine Reference-ID eintippen.",
           "es": "Tus modelos de voz de Fish Audio: guarda primero la clave de API o escribe un reference id.",
           "ko": "Fish Audio 계정의 음성 모델이에요. 먼저 API 키를 저장하거나 참조 ID를 직접 입력해 주세요.",
@@ -720,7 +720,7 @@
         }
       ],
       "helperText": {
-        "default": "MiMo preset voices; mimo_default follows the server cluster's own default.",
+        "default": "MiMo preset voices; mimo_default follows the server cluster’s own default.",
         "translations": {
           "zh-Hans": "MiMo 预置音色；mimo_default 跟随服务端集群的默认音色。",
           "zh-Hant": "MiMo 預設音色；mimo_default 跟隨伺服器叢集的預設音色。",
@@ -875,7 +875,7 @@
       },
       "dynamicOptions": true,
       "helperText": {
-        "default": "Voices the endpoint lists at …/audio/voices or …/voices; type the name yourself if the server doesn't list any.",
+        "default": "Voices the endpoint lists at …/audio/voices or …/voices; type the name yourself if the server doesn’t list any.",
         "translations": {
           "zh-Hans": "端点在 …/audio/voices 或 …/voices 列出的声音；服务器不提供列表时可手动输入名称。",
           "zh-Hant": "端點在 …/audio/voices 或 …/voices 列出的聲音；伺服器不提供清單時可手動輸入名稱。",

@@ -135,15 +135,15 @@ describe("the Notes page", () => {
     await start();
     // The book on the shelf is recognized; the other goes where the reader says, or nowhere.
     await expect(dialog.getByRole("button", { name: `Import into ${REFACTORING}` })).toBeVisible();
-    const other = dialog.getByRole("button", { name: "Import into Don't import" });
+    const other = dialog.getByRole("button", { name: "Import into Don’t import" });
     await other.click();
     const picker = app.getByRole("dialog", { name: "Import into" });
     await picker.getByRole("combobox", { name: "Search your library" }).fill("提问");
     await picker.getByRole("option", { name: BOOKS.berger.title }).click();
     await expect(dialog.getByRole("button", { name: /^Import into 如何用提问/ })).toBeVisible();
     await dialog.getByRole("button", { name: /^Import into 如何用提问/ }).click();
-    await picker.getByRole("option", { name: "Don't import" }).click();
-    await expect(dialog.getByText("1 bookmark has no passage and isn't imported.")).toBeVisible();
+    await picker.getByRole("option", { name: "Don’t import" }).click();
+    await expect(dialog.getByText("1 bookmark has no passage and isn’t imported.")).toBeVisible();
     await dialog.getByRole("button", { name: "Import", exact: true }).click();
     await expect(dialog.getByText("1 placed in its book")).toBeVisible({ timeout: 30_000 });
     await expect(dialog.getByText(/^1 kept without a place in the text/)).toBeVisible();

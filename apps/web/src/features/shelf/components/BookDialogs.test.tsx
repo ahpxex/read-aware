@@ -74,7 +74,7 @@ test("an edit the store refuses keeps the form open with what was typed, and say
   expect(committed()).toEqual([
     ["book.metadataEdited", { bookId: "walden", fields: { publisher: "Princeton University Press" } }],
   ]);
-  expect(toast.textContent).toContain("Couldn't save the book information");
+  expect(toast.textContent).toContain("Couldn’t save the book information");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   // Nothing was saved, so the edit is still there to save again.
@@ -133,7 +133,7 @@ test("a rating the store refuses goes back to the store's, and says why", async 
 
   const toast = await app.screen.findByRole("status");
   expect(committed()).toEqual([["book.rated", { bookId: "walden", rating: 5 }]]);
-  expect(toast.textContent).toContain("Couldn't save the rating");
+  expect(toast.textContent).toContain("Couldn’t save the rating");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   // Read again, the stars are the store's: nothing was rated.
   await wait(0);
@@ -203,7 +203,7 @@ test("book information the store cannot read is an error with a retry, and the r
   await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("Couldn't read the book information");
+  expect(alert.textContent).toContain("Couldn’t read the book information");
   expect(alert.textContent).not.toContain("database is locked");
 
   storeBook(metadata("Ticknor and Fields"));

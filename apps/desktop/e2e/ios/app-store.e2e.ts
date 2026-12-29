@@ -72,14 +72,14 @@ describe("the App Store build", () => {
     await tryIt.click();
     await expect(question.getByText(/passages from your books/)).toBeVisible();
     await expect(question.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
-    await question.getByRole("button", { name: "Don't allow" }).click();
+    await question.getByRole("button", { name: "Don’t allow" }).click();
     await expect(question).toHaveCount(0);
     await expect(settings.getByText(/needs your permission/)).toBeVisible();
     assert(model.requests).toHaveLength(0);
 
     await tryIt.click();
     await question.getByRole("button", { name: "Allow", exact: true }).click();
-    await expect(settings.getByRole("status")).toHaveText('Test successful! Response: "ok"');
+    await expect(settings.getByRole("status")).toHaveText("Test successful! Response: “ok”");
 
     // Once is enough for one service.
     await tryIt.click();
@@ -123,7 +123,7 @@ describe("the App Store build", () => {
 
     // The simulator's purchase goes through, but Apple did not sign it.
     await plans.getByRole("button", { name: "Subscribe to Sync" }).click();
-    await expect(app.getByText(/couldn't confirm it/)).toBeVisible({ timeout: 30_000 });
+    await expect(app.getByText(/couldn’t confirm it/)).toBeVisible({ timeout: 30_000 });
     await expect(app.getByText("Your plan is active.")).toHaveCount(0);
     await app.keyboard.press("Escape");
     await expect(plans).toHaveCount(0);

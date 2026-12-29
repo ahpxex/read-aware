@@ -86,7 +86,7 @@ test("a delete the store refuses keeps the mark and says why", async () => {
   await app.user.click(app.screen.getByRole("button", { name: "Delete" }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't delete the annotation");
+  expect(toast.textContent).toContain("Couldn’t delete the annotation");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
   expect(app.screen.getByRole("button", { name: /Simplify, simplify/ })).toBeDefined();
@@ -362,7 +362,7 @@ test("an export whose save panel is cancelled says nothing, and one the disk ref
   app.native.fail("resource_save", "fs/permission", "EACCES: permission denied");
   await app.user.click(exportButton());
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Couldn't export the notes");
+  expect(toast.textContent).toContain("Couldn’t export the notes");
   expect(toast.textContent).not.toContain("EACCES");
 });
 
@@ -376,7 +376,7 @@ test("without the questions, which could not be read, no file is written as if i
 
   await app.user.click(exportButton());
 
-  expect((await app.screen.findByRole("status")).textContent).toContain("Couldn't export the notes");
+  expect((await app.screen.findByRole("status")).textContent).toContain("Couldn’t export the notes");
   expect(app.native.callsTo("export_choose_target")).toEqual([]);
 });
 
@@ -403,7 +403,7 @@ test("an export asked for while the notes are being read waits for them, and fai
 
   reading.resolve();
 
-  const toast = await app.screen.findByText(/Couldn't export the notes/);
+  const toast = await app.screen.findByText(/Couldn’t export the notes/);
   expect(toast).toBeDefined();
   expect(app.screen.queryByText("There are no notes to export.")).toBeNull();
 });

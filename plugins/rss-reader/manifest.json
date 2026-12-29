@@ -73,7 +73,7 @@
           "zh-Hant": "每個訂閱來源保留多少篇最新文章作為章節。",
           "ja": "各フィードが章として保持する最新記事の数。",
           "ru": "Сколько свежих статей каждая лента хранит как главы.",
-          "fr": "Nombre d'articles récents conservés comme chapitres.",
+          "fr": "Nombre d’articles récents conservés comme chapitres.",
           "de": "Wie viele der neuesten Artikel jeder Feed als Kapitel behält.",
           "es": "Cuántos artículos recientes conserva cada fuente como capítulos.",
           "ko": "피드마다 최신 글을 몇 개까지 장으로 둘지 정해요.",

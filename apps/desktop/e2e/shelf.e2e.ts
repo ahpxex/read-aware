@@ -52,7 +52,7 @@ describe("a fresh install", () => {
     await expect(send).toBeEnabled();
     await send.click();
     const failure = app.getByRole("alert").filter({ hasText: "Generation failed" });
-    await expect(failure).toContainText("AI isn't set up yet — add an API key to start chatting.");
+    await expect(failure).toContainText("AI isn’t set up yet — add an API key to start chatting.");
     await failure.getByRole("button", { name: "Open settings" }).click();
     const settings = app.getByRole("dialog", { name: "Settings" });
     await expect(settings.getByRole("heading", { name: "AI", level: 1 })).toBeVisible();

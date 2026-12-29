@@ -164,7 +164,7 @@ test("a font whose synced file is sealed under another key is said to be undecry
   await renderFontList();
   await phoneImportArrives();
 
-  await app.screen.findByText("TTF · 40 KB · Can't be decrypted");
+  await app.screen.findByText("TTF · 40 KB · Can’t be decrypted");
   expect(app.screen.queryByText(/Syncing…/)).toBeNull();
   expect(app.screen.getByText(/locked with a different key/)).toBeDefined();
   expect(landed).toBe(false);

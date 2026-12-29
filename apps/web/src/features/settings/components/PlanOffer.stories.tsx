@@ -46,7 +46,7 @@ export const NextPlan: Story = {};
 export const StorageFull: Story = {
   args: {
     offer: offer(planOffer({ kind: "storage-full" }, accountInfo("free", { blobBytesUsed: 50 * MB }), "web")),
-    lead: "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there's room.",
+    lead: "Your library space is full. Reading, notes and downloads keep working; new books wait on this device until there’s room.",
   },
 };
 

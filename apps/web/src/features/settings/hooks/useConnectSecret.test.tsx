@@ -51,11 +51,11 @@ test("a recovery key is read however it is grouped, and a wrong one says what is
   expect(await read()).toEqual({ kind: "recoveryKey", masterKey: new Uint8Array(32).fill(7) });
   await type(key.slice(0, -4));
   expect(await read()).toBeNull();
-  expect(secret.error).toContain("That isn't a whole recovery key.");
+  expect(secret.error).toContain("That isn’t a whole recovery key.");
   const last = key.at(-1)!;
   await type(key.slice(0, -1) + (last === "2" ? "3" : "2"));
   expect(await read()).toBeNull();
-  expect(secret.error).toContain("There's a typo in this recovery key.");
+  expect(secret.error).toContain("There’s a typo in this recovery key.");
 });
 
 test("a refused secret shows the connection's own words, and an emptied account asks for a passphrase to set", async () => {

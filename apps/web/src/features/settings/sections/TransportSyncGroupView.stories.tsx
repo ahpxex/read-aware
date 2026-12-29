@@ -232,7 +232,7 @@ export const ConnectExistingData: Story = {
 export const ConnectServerUnreachable: Story = {
   args: connecting(() => Promise.reject(new AppError(ERR_SYNC_NETWORK, "connection refused"))),
   play: async (context) => {
-    const dialog = await dialogSays(context, "Can't reach the sync server. Check the connection, then try again.");
+    const dialog = await dialogSays(context, "Can’t reach the sync server. Check the connection, then try again.");
     await expect(dialog.getByRole("button", { name: "Try again" })).toBeVisible();
   },
 };
@@ -243,7 +243,7 @@ export const ConnectCredentialsRefused: Story = {
   play: async (context) => {
     const dialog = await dialogSays(
       context,
-      "The sync server didn't accept the username or password. Check them in the plugin's settings.",
+      "The sync server didn’t accept the username or password. Check them in the plugin’s settings.",
     );
     await expect(dialog.getByRole("button", { name: "Back" })).toBeVisible();
     await expect(dialog.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
@@ -274,7 +274,7 @@ export const ConnectFolderEmptiedSinceCheck: Story = {
     await waitFor(() =>
       expect(
         dialog.getByText(
-          "This server's folder no longer holds any synced data, so there's nothing for a recovery key to open. Choose a passphrase to start syncing it from this device.",
+          "This server’s folder no longer holds any synced data, so there’s nothing for a recovery key to open. Choose a passphrase to start syncing it from this device.",
         ),
       ).toBeVisible(),
     );

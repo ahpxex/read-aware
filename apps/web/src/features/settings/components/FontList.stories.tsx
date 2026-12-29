@@ -109,7 +109,7 @@ export const ImportedFontLocked: Story = {
   beforeEach: () => installStoryFontDownloads({ undecodable: ["b".repeat(64)] }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("OTF · 23.1 MB · Can't be decrypted")).toBeVisible();
+    await expect(await canvas.findByText("OTF · 23.1 MB · Can’t be decrypted")).toBeVisible();
     await expect(canvas.getByText(/locked with a different key/)).toBeVisible();
   },
 };

@@ -117,7 +117,7 @@ const STRINGS = {
   },
   savedToast: {
     default: "Saved “{term}”",
-    "zh-Hans": "已保存“{term}”",
+    "zh-Hans": "已保存「{term}」",
     "zh-Hant": "已儲存「{term}」",
     ja: "「{term}」を保存しました",
     ru: "Сохранено: «{term}»",
@@ -156,7 +156,7 @@ const STRINGS = {
   },
   deletedToast: {
     default: "Deleted “{term}”",
-    "zh-Hans": "已删除“{term}”",
+    "zh-Hans": "已删除「{term}」",
     "zh-Hant": "已刪除「{term}」",
     ja: "「{term}」を削除しました",
     ru: "Удалено: «{term}»",
@@ -196,7 +196,7 @@ const STRINGS = {
   },
   emptyNotebook: {
     default: "No saved words yet. Select a word while reading and choose “{action}”.",
-    "zh-Hans": "还没有保存的词。阅读时选中一个词，选择“{action}”即可。",
+    "zh-Hans": "还没有保存的词。阅读时选中一个词，选择「{action}」即可。",
     "zh-Hant": "還沒有儲存的詞。閱讀時選取一個詞，選擇「{action}」即可。",
     ja: "まだ保存された単語はありません。読書中に単語を選択して「{action}」を選んでください。",
     ru: "Пока нет сохранённых слов. Выделите слово во время чтения и выберите «{action}».",

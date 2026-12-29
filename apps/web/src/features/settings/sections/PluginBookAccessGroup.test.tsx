@@ -122,7 +122,7 @@ test("keeps the draft and reports a failed save", async () => {
   await act(async () => button("One specific book").click());
   await act(async () => saveButton().click());
 
-  expect(dom.window.document.body.textContent).toContain("Couldn't change which books this plugin can use");
+  expect(dom.window.document.body.textContent).toContain("Couldn’t change which books this plugin can use");
   expect(pressed()).toEqual(["One specific book"]);
   expect(saveButton().disabled).toBe(false);
 });

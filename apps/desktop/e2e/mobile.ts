@@ -54,6 +54,10 @@ export interface MobileLaunchOptions {
    * there before the app starts.
    */
   relay?: string;
+  /** Device-local settings (`app_kv`) the app starts with, by key: its language, the reader's typography. */
+  settings?: Record<string, unknown>;
+  /** The system's language and region on the iOS simulator, as `ja-JP`; English when left out. */
+  locale?: string;
   /** Whether the test turns the phone, with `turnIos` or `turnAndroid`. */
   turns?: boolean;
   /**
@@ -94,28 +98,29 @@ async function buildRa(log: (line: string) => void): Promise<void> {
 
 /** Whether a launch needs a library made before the app starts. */
 function seedsLibrary(options: MobileLaunchOptions): boolean {
-  return Boolean(options.library?.length || options.conversations?.length || options.relay);
+  return Boolean(options.library?.length || options.conversations?.length || options.relay || options.settings);
 }
 
 /**
  * Makes the library a launch starts with in `dataDir`: `ra` creates it and
  * imports the books as the app would, the conversations go into the tables the
- * chat keeps them in, and the relay override into the device-local settings
- * table (`app_kv`) the app reads it from.
+ * chat keeps them in, and the settings and the relay override into the
+ * device-local settings table (`app_kv`) the app reads them from.
  */
 async function makeLibrary(dataDir: string, options: MobileLaunchOptions): Promise<void> {
   await run([RA_BINARY, "--data-dir", dataDir, "init"], REPO_ROOT);
   if (options.library?.length) {
     await run([RA_BINARY, "--data-dir", dataDir, "import", ...options.library.map((file) => resolve(file))], REPO_ROOT);
   }
-  if (options.conversations?.length || options.relay) {
+  const settings = { ...options.settings, ...(options.relay && { [RELAY_URL_KEY]: options.relay }) };
+  if (options.conversations?.length || Object.keys(settings).length > 0) {
     const db = new Database(join(dataDir, "read-aware.db"));
     try {
       addConversations(db, options.conversations ?? []);
-      if (options.relay)
+      for (const [key, value] of Object.entries(settings))
         db.run(
           "INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
-          [RELAY_URL_KEY, JSON.stringify(options.relay), new Date().toISOString()],
+          [key, JSON.stringify(value), new Date().toISOString()],
         );
     } finally {
       db.close();
@@ -219,8 +224,9 @@ function startedByAnotherApp(simulator: IosSimulator, start: () => Promise<void>
   }) as IosSimulator;
 }
 
-/** Installs ReadAware afresh on the test simulator, with `library` on its shelf, and starts it in English. */
+/** Installs ReadAware afresh on the test simulator, with `library` on its shelf, and starts it in English or the `locale` asked for. */
 export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): Promise<DeviceApp> {
+  const locale = options.locale ?? "en-US";
   await prepareIosOnce();
   const simulator = await IosSimulator.ensure(IOS_DEVICE);
   await simulator.boot();
@@ -245,7 +251,7 @@ export async function launchReadAwareOnIos(options: MobileLaunchOptions = {}): P
       ...(libraries.length > 0 && { DYLD_INSERT_LIBRARIES: libraries.join(":") }),
       ...(options.sellsPlans && { READAWARE_E2E_STOREKIT: join(DESKTOP, "e2e/ios/plans.storekit") }),
     },
-    args: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"],
+    args: ["-AppleLanguages", `(${locale})`, "-AppleLocale", locale.replace("-", "_")],
     ready: frontendMounted,
   });
 }

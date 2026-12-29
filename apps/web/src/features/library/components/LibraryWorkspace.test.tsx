@@ -88,7 +88,7 @@ test("a library the store cannot read is an error with a retry, never the empty 
   await app.render(<Shelf />);
 
   const alert = await app.screen.findByRole("alert");
-  expect(alert.textContent).toContain("Couldn't read your library");
+  expect(alert.textContent).toContain("Couldn’t read your library");
   // In the app's words, not the store's.
   expect(alert.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(alert.textContent).not.toContain("database is locked");

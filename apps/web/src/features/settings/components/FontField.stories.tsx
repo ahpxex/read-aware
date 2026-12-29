@@ -180,7 +180,7 @@ export const ImportedFontsAwaitSignIn: Story = {
   beforeEach: () => installStoryFontDownloads({ status: snapshot({ state: "unauthenticated" }) }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText(/download once it's signed in to sync again/)).toBeVisible();
+    await expect(await canvas.findByText(/download once it’s signed in to sync again/)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Open Account" })).toBeVisible();
   },
 };

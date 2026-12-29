@@ -107,7 +107,7 @@ export const LoadFailed: Story = {
   args: {
     devices: {
       status: "failed",
-      message: "Can't reach the sync server. Check your connection; sync will retry automatically.",
+      message: "Can’t reach the sync server. Check your connection; sync will retry automatically.",
       retryable: true,
     },
   },
@@ -115,7 +115,7 @@ export const LoadFailed: Story = {
 
 /** The read failed for a reason retrying cannot fix: no retry offered. */
 export const LoadFailedFinal: Story = {
-  args: { devices: { status: "failed", message: "Couldn't load your devices.", retryable: false } },
+  args: { devices: { status: "failed", message: "Couldn’t load your devices.", retryable: false } },
 };
 
 /** Signing out another device asks first, naming it. */

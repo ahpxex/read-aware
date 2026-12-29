@@ -54,7 +54,7 @@ const completeCycle = () => sync.completeCycle();
 
 function AccountLine() {
   const info = useSyncAccountInfo(true);
-  return <p>{info ? `Plan for ${info.email}` : "Your plan and usage will show when you're back online."}</p>;
+  return <p>{info ? `Plan for ${info.email}` : "Your plan and usage will show when you’re back online."}</p>;
 }
 
 test("an account the relay could not give is read again when the network comes back", async () => {

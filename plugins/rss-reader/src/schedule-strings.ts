@@ -151,7 +151,7 @@ const copies: Record<string, Copy> = {
     pause: "Suspendre",
     resume: "Reprendre",
     run: "Exécuter maintenant",
-    refresh: "Actualiser l'état",
+    refresh: "Actualiser l’état",
     pausedReceipt: "Actualisation automatique suspendue",
     resumedReceipt: "Actualisation automatique reprise",
     completed: "Actualisation planifiée terminée",

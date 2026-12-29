@@ -48,7 +48,7 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
       button("Check").click();
       await Bun.sleep(0);
     });
-    expect(document.body.textContent).toContain("doesn't match the history of your changes");
+    expect(document.body.textContent).toContain("doesn’t match the history of your changes");
     await act(async () => {
       button("Done").click();
       await Bun.sleep(0);
@@ -63,7 +63,7 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
       await Bun.sleep(0);
     });
     expect(writes).toBe(0);
-    expect(document.body.textContent).toContain("doesn't match the history of your changes");
+    expect(document.body.textContent).toContain("doesn’t match the history of your changes");
     const confirm = button("Repair");
     expect(confirm).toBeDefined();
     await act(async () => {
@@ -78,7 +78,7 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
       await request;
       await Bun.sleep(0);
     });
-    expect(document.body.textContent).toContain("new changes aren't saved until you do");
+    expect(document.body.textContent).toContain("new changes aren’t saved until you do");
     expect(document.body.textContent).toContain("Reload app");
     await act(async () => {
       root.unmount();

@@ -25,6 +25,7 @@ const base: SyncStatusSnapshot = {
   lastErrorCode: null,
   progress: null,
   waiting: null,
+  retryAt: null,
   cycleTotals: null,
   lastCycle: { pulled: 12, pushed: 4, blobs: 1 },
   backfillRemaining: 0,

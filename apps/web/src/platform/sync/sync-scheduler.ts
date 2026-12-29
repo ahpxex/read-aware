@@ -65,6 +65,7 @@ import { classifySyncError } from "./classify-sync-error";
 import { createRelayClient, RelayError, RelayMisdirectedError, type RelayClient } from "./relay-client";
 import { ConnectionLease, SyncConnectionEndedError } from "./connection-lease";
 import { createDevicePresence, forgetDevicesMoment, oweDevicesMoment } from "./device-presence";
+import { forgetKnownDevices } from "./known-devices";
 import {
   createSyncEngine,
   freshProgress,
@@ -137,6 +138,11 @@ export type SyncStatusSnapshot = {
    */
   waiting: { until: number; code: string | null } | null;
   /**
+   * When a relay sync that failed is tried again by itself. Null while nothing
+   * has failed, and after a failure on a transport, which waits for Sync now.
+   */
+  retryAt: number | null;
+  /**
    * Outbox size measured at cycle start — the denominators that turn the live
    * counters into a fraction. Pull has no denominator (the relay never says
    * how much is left), so pull renders indeterminate.
@@ -160,6 +166,7 @@ let status: SyncStatusSnapshot = stampEventCause({
   lastErrorCode: null,
   progress: null,
   waiting: null,
+  retryAt: null,
   cycleTotals: null,
   lastCycle: null,
   backfillRemaining: 0,
@@ -202,7 +209,7 @@ function settleStatus(
   origin?: DomainActor,
 ): void {
   settledState = next.state;
-  setStatus({ waiting: null, ...next }, origin);
+  setStatus({ waiting: null, retryAt: null, ...next }, origin);
 }
 
 // ── The singleton engine ─────────────────────────────────────────────────────
@@ -505,6 +512,7 @@ async function runAcceptedCycle(origin: DomainActor): Promise<{ outcome: SyncCyc
         state: "syncing",
         progress: run.show({ ...freshProgress(), phase: "pull" }, cycleTotals?.blobs ?? null),
         waiting: null,
+        retryAt: null,
         cycleTotals,
       },
       origin,
@@ -764,6 +772,8 @@ let disposeScheduler: (() => void) | null = null;
 /** Stop the cadence alone: a change of connection has ended the rest. */
 let stopCadence: (() => void) | null = null;
 let connectionGeneration = 0;
+/** When the relay cadence syncs next; null while it has nothing planned. */
+let nextCycleAt: number | null = null;
 
 /** A transport's run waiting for its server, to carry on when the wait is over. */
 let transportWait: number | null = null;
@@ -851,6 +861,8 @@ export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOu
         lastErrorCode: code,
         progress: null,
         cycleTotals: null,
+        // The cadence's own next cycle stands, whatever this one met.
+        retryAt: nextCycleAt,
       },
       origin,
     );
@@ -919,7 +931,11 @@ function beginScheduler(origin: DomainActor): () => void {
   const schedule = (ms: number, origin?: DomainActor) => {
     if (disposed) return;
     if (timer !== null) window.clearTimeout(timer);
-    timer = window.setTimeout(() => tick(origin), ms);
+    nextCycleAt = Date.now() + ms;
+    timer = window.setTimeout(() => {
+      nextCycleAt = null;
+      tick(origin);
+    }, ms);
   };
 
   const dropWatchSocket = () => {
@@ -941,7 +957,7 @@ function beginScheduler(origin: DomainActor): () => void {
     if (pushDebounce !== null) window.clearTimeout(pushDebounce);
     if (watchReconnect !== null) window.clearTimeout(watchReconnect);
     if (doorbellDebounce !== null) window.clearTimeout(doorbellDebounce);
-    pushDebounce = watchReconnect = doorbellDebounce = null;
+    pushDebounce = watchReconnect = doorbellDebounce = nextCycleAt = null;
     dropWatchSocket();
     settleStatus(
       {
@@ -1006,20 +1022,21 @@ function beginScheduler(origin: DomainActor): () => void {
           void hydrateMissingCovers(fetchRemoteBlob, { origin });
           void hydrateMissingFonts(fetchRemoteBlob, { origin });
         }
+        // A relay that said when to come back (its per-account request budget)
+        // knows better than our backoff curve: resume right as the window
+        // reopens, not ten minutes later.
+        const retryAfter = error instanceof RelayError ? error.retryAfterMs : null;
+        schedule(retryAfter ?? nextSyncDelayMs(failures, { baseMs: PULL_INTERVAL_MS }), origin);
         settleStatus(
           {
             state: "error",
             lastErrorCode: classifySyncError(error),
             progress: null,
             cycleTotals: null,
+            retryAt: nextCycleAt,
           },
           origin,
         );
-        // A relay that said when to come back (its per-account request budget)
-        // knows better than our backoff curve: resume right as the window
-        // reopens, not ten minutes later.
-        const retryAfter = error instanceof RelayError ? error.retryAfterMs : null;
-        schedule(retryAfter ?? nextSyncDelayMs(failures, { baseMs: PULL_INTERVAL_MS }), origin);
       });
   };
 
@@ -1266,6 +1283,7 @@ function beginScheduler(origin: DomainActor): () => void {
   const stop = () => {
     if (disposed) return;
     disposed = true;
+    nextCycleAt = null;
     if (relayConnected) rejectSession = null;
     if (timer !== null) window.clearTimeout(timer);
     if (pushDebounce !== null) window.clearTimeout(pushDebounce);
@@ -1383,6 +1401,7 @@ export async function disconnectSync(origin: DomainActor = "user"): Promise<void
     await deleteSecretAsync("sync.session", "local", origin);
     await deleteSecretAsync("sync.master-key", "local", origin);
     await forgetDevicesMoment();
+    await forgetKnownDevices();
     await setSyncProfile({
       ...profile,
       syncEnabled: false,
@@ -1416,6 +1435,7 @@ export async function persistTransportConnection(
     // phantom credential — nor a devices moment owed to it.
     await deleteSecretAsync("sync.session", "local", origin);
     await forgetDevicesMoment();
+    await forgetKnownDevices();
     // Different mailbox ⇒ wholesale outbox/cursor reset, same as switching
     // relay accounts — "already pushed" was only ever true of the old remote.
     await adoptSyncAccount(transportAccountId(options.ref, options.endpointId));

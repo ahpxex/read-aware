@@ -517,6 +517,26 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     }
   });
 
+  test("a failed sync says when the relay is asked again, also after a Sync now that failed too", async () => {
+    reset();
+    cycleFailure = new relayModule.RelayError(429, "slow down", "relay/rate-limited", 60_000);
+    const before = Date.now();
+    const stop = await startRelay();
+    try {
+      const { retryAt } = scheduler.getSyncStatusSnapshot();
+      expect(retryAt).toBeGreaterThanOrEqual(before + 60_000);
+      expect(retryAt).toBeLessThanOrEqual(Date.now() + 60_000);
+      // The reader's own attempt does not move the one that is planned.
+      await expect(scheduler.syncNow()).rejects.toBe(cycleFailure);
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "error", retryAt });
+      cycleFailure = null;
+      await scheduler.syncNow();
+      expect(scheduler.getSyncStatusSnapshot()).toMatchObject({ state: "idle", retryAt: null });
+    } finally {
+      await stop();
+    }
+  });
+
   test("a doorbell that cannot get its ticket keeps retrying with a bounded backoff until it connects", async () => {
     reset();
     // Woken without Wi-Fi: the ticket and the cycles both fail.
@@ -1066,6 +1086,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("30 pass");
+    expect(output).toContain("31 pass");
   });
 }

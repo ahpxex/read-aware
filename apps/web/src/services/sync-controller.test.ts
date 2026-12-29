@@ -17,6 +17,7 @@ function fixture() {
     lastSyncAt: 10,
     lastErrorCode: null,
     waiting: null,
+    retryAt: null,
     cycleTotals: { events: 2, blobs: 3 },
     lastCycle: null,
     backfillRemaining: 4,

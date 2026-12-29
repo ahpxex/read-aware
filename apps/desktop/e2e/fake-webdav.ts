@@ -19,6 +19,12 @@ export class FakeWebdav {
   readonly moved: string[] = [];
   /** While set, every request is answered 503, as by a server that is down. */
   unavailable = false;
+  /**
+   * How many more requests the server takes before it answers 503 to every
+   * one, as a provider does whose requests per half hour are used up. Null
+   * takes any number.
+   */
+  allowance: number | null = null;
   /** Requests wait on this while the server is held (see `hold`). */
   private held: Promise<void> | null = null;
 
@@ -89,6 +95,7 @@ export class FakeWebdav {
     this.methods.push(request.method);
     if (this.held) await this.held;
     if (this.unavailable) return status(503);
+    if (this.allowance !== null && this.allowance-- <= 0) return status(503);
     if (request.headers.get("authorization") !== this.authorization) {
       return new Response("Unauthorized", { status: 401, headers: { "www-authenticate": 'Basic realm="dav"' } });
     }

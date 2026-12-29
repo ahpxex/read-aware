@@ -31,6 +31,23 @@ export async function installWebdav(app: LaunchedApp): Promise<void> {
   await closeSettings(app);
 }
 
+/**
+ * Imports `files` from the shelf and returns the plugin's page once it says
+ * that each of them waits to be sent, with its cover. The page counts what
+ * waits when it opens, so it is opened again until the import is over.
+ */
+export async function importUnsent(app: LaunchedApp, files: string[]): Promise<Locator> {
+  await app.standIns.queue("dialog.open", files);
+  await app.getByRole("button", { name: "Import", exact: true }).click();
+  let page: Locator | undefined;
+  await expect(async () => {
+    if (page) await closeSettings(app);
+    page = await openWebdavSettings(app);
+    await expect(syncStatus(app, page)).toContainText(`, ${2 * files.length} files`, { timeout: 2_000 });
+  }).toPass({ timeout: 90_000 });
+  return page!;
+}
+
 /** Syncs through WebDAV until nothing waits to send; it syncs only when asked to. */
 export const syncWebdav = (app: App) => syncThrough(app, openWebdavSettings);
 

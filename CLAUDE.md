@@ -92,7 +92,10 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   borders or focus states. Keep reusable styling and interaction changes in the
   shared component so callers do not maintain competing versions.
 - Follow tokens in `apps/web/src/index.css`: paper backgrounds, stone colors,
-  `text-eyebrow`, `text-caption`, and `leading-display`. Keep the interface quiet:
+  and one type scale: `text-eyebrow` 11, `text-caption` 12, `text-label` 13, `text-sm`,
+  `text-base`, then `text-lg` and `text-2xl` for titles
+  ([Typography](packages/ui/src/docs/Typography.mdx)). Rows are separated by space, not
+  by lines ([Spacing](packages/ui/src/docs/Spacing.mdx)). Keep the interface quiet:
   no gradients, decorative badges or ornamental highlights. Color is for errors and
   destructive actions (`danger`) and for the reader's own marks; what went well is not
   green ([Colors](packages/ui/src/docs/Colors.mdx)). Use serif for display
@@ -224,7 +227,8 @@ scripts provide focused checks, such as `test:runtime` in `apps/web` for the rea
 suites in headless Chrome. `bun run lint` is type-aware oxlint (`.oxlintrc.json`)
 plus checks that no promise rejection is discarded without a log or a comment, that
 no caught failure's own text reaches a user-facing surface, that corners use the
-design system's named radii, that colors come from its tokens and not Tailwind's stock hues, that a `transition-[…]` list
+design system's named radii, that colors come from its tokens and not Tailwind's stock hues, that font sizes
+come from its scale (`scripts/check-type-scale.ts`), that a `transition-[…]` list
 names the properties Tailwind v4's `translate`/`scale`/`rotate` utilities write
 (not `transform`), that imports use the apps' path aliases, that web tests stand in
 for the native side only through the native shell (no hand-installed

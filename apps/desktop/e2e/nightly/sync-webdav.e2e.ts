@@ -32,6 +32,11 @@ import {
   USERNAME,
 } from "../webdav";
 
+/** The writes that fail on purpose here: an answer that never arrives, and the old password. */
+const REFUSED_WRITES = [
+  /^\[sync\] manual sync failed · AppError: webdav: PUT \S+ (?:failed: Plugin network request failed|answered 401)$/,
+];
+
 /** Batches of events a device writes, `events/<device>/<n>.json`. */
 const BATCH_PUT = { method: "PUT", path: /\/ReadAware\/events\/[^/]+\/\d+\.json$/ };
 
@@ -50,7 +55,7 @@ describe("two devices syncing through a WebDAV server on a faulty network", () =
 
   beforeAll(async () => {
     const [one, two]: LaunchedApp[] = await Promise.all([
-      launchReadAware({ library: [BOOKS.refactoring.file] }),
+      launchReadAware({ library: [BOOKS.refactoring.file], errors: REFUSED_WRITES }),
       launchReadAware(),
     ]);
     first = new Device("first", one!, lane);

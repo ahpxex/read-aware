@@ -97,16 +97,17 @@ const action = (view: PluginView, id: string) => detail(view).actions!.find((act
 test("schedule controls address only the own schedule and preserve the displayed pause intent", async () => {
   const f = fixture(),
     view = await refreshScheduleView(f.ctx);
+  expect(JSON.stringify(view)).toContain("your subscriptions refresh about every");
   expect(f.controls).toHaveLength(0);
   f.state.schedule.paused = true;
-  expect(await action(view, "pause").run!()).toEqual({ toast: "Automatic refresh paused" });
+  expect(await action(view, "pause").run!()).toEqual({ toast: "Automatic refresh is off" });
   expect(f.controls).toEqual([{ id: "refresh-feeds", action: "pause" }]);
   const paused = await refreshScheduleView(f.ctx);
-  expect(await action(paused, "resume").run!()).toEqual({ toast: "Automatic refresh resumed" });
+  expect(await action(paused, "resume").run!()).toEqual({ toast: "Automatic refresh is on" });
   f.state.alreadyRunning = true;
-  expect(await action(paused, "run").run!()).toEqual({ toast: "Refresh is already running" });
+  expect(await action(paused, "run").run!()).toEqual({ toast: "Already refreshing" });
   f.state.alreadyRunning = false;
-  expect(await action(paused, "run").run!()).toEqual({ toast: "Scheduled refresh completed" });
+  expect(await action(paused, "run").run!()).toEqual({ toast: "Subscriptions refreshed" });
   f.state.blocked = true;
   const before = f.controls.length;
   expect(JSON.stringify(await action(paused, "run").run!())).toContain("backup/busy");
@@ -122,7 +123,7 @@ test("live state exposes failure codes and persisted timestamps, then releases a
   const subscription = await view.live!.subscribe({ id: "schedule", generation: 1 } as never);
   f.state.schedule = { ...f.state.schedule, paused: true, running: true, lastStartedAt: 1_000_000 };
   await f.emit();
-  expect(JSON.stringify(f.published[f.published.length - 1])).toContain("Running");
+  expect(JSON.stringify(f.published[f.published.length - 1])).toContain("Refreshing now…");
   f.state.schedule = {
     ...f.state.schedule,
     running: false,
@@ -132,7 +133,7 @@ test("live state exposes failure codes and persisted timestamps, then releases a
   };
   await f.emit();
   expect(JSON.stringify(f.published[f.published.length - 1])).toContain('"code":"plugin/network-timeout"');
-  expect(JSON.stringify(f.published[f.published.length - 1])).toContain("Last successful refresh");
+  expect(JSON.stringify(f.published[f.published.length - 1])).toContain("Last refreshed");
   f.state.missing = true;
   await f.emit();
   expect(detail(f.published[f.published.length - 1]!).actions!.map((action) => action.id)).toEqual(["refresh"]);

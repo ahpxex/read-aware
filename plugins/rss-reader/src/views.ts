@@ -1,12 +1,17 @@
-import { storageCopy, storageView } from "./storage-view";
 /**
  * Host-rendered surfaces. The root is the subscriptions themselves — a
  * searchable list with its management commands at the list edge; adding and
- * importing are pushed forms, not permanent page furniture. Each feed opens
+ * importing are pushed views, not permanent page furniture. Each feed opens
  * as a detail view: provenance in metadata, commands as detail actions, and
  * the articles as the content. All copy resolves against the live app locale.
  */
-import type { PluginDetailView, PluginFormView, PluginListItem, PluginListView } from "@read-aware/plugin-types";
+import type {
+  PluginBlocksView,
+  PluginDetailView,
+  PluginFormView,
+  PluginListItem,
+  PluginListView,
+} from "@read-aware/plugin-types";
 import { isHttpFeedUrl } from "./feed";
 import { openFeed, refreshFeed, subscribe, unsubscribeFeed } from "./feed-library";
 import { feedUrlsFromOpml } from "./opml";
@@ -67,19 +72,43 @@ export function addFeedView(ctx: RssPluginContext, initialUrl = ""): PluginFormV
   };
 }
 
-export function importOpmlView(ctx: RssPluginContext, initialText = ""): PluginFormView {
+/** One way in for both forms of an export: a file fills the text in, and nothing is subscribed before Import. */
+export function importOpmlView(ctx: RssPluginContext, initialText = ""): PluginBlocksView {
+  return {
+    kind: "blocks",
+    title: tr(ctx.locale, "importOpml"),
+    blocks: [
+      { kind: "text", text: tr(ctx.locale, "opmlHelper"), tone: "muted" },
+      {
+        kind: "actions",
+        actions: [
+          {
+            id: "import-file",
+            label: tr(ctx.locale, "chooseOpmlFile"),
+            icon: "file",
+            run: async () => {
+              const text = await pickOpmlText(ctx);
+              return text === null ? undefined : { view: importOpmlView(ctx, text), navigation: "replace" };
+            },
+          },
+        ],
+      },
+      importOpmlForm(ctx, initialText),
+    ],
+  };
+}
+
+function importOpmlForm(ctx: RssPluginContext, initialText: string): PluginFormView {
   return {
     kind: "form",
-    title: tr(ctx.locale, "importOpml"),
     fields: [
       {
         kind: "textarea",
         id: "opml",
-        label: "OPML",
+        label: tr(ctx.locale, "opmlText"),
         value: initialText,
         rows: 8,
         placeholder: '<opml version="2.0">…',
-        helperText: tr(ctx.locale, "opmlHelper"),
       },
     ],
     submitLabel: tr(ctx.locale, "importAction"),
@@ -108,11 +137,22 @@ function opmlResultView(ctx: RssPluginContext, text: string, result: OpmlImportR
           added: result.added,
           existing: result.existing,
           failed: result.failed,
-          from: result.offset + 1,
-          to: result.offset + result.items.length,
-          total: result.total,
         }),
       },
+      ...(result.items.length < result.total
+        ? [
+            {
+              kind: "text" as const,
+              variant: "caption" as const,
+              tone: "muted" as const,
+              text: tr(ctx.locale, "importRange", {
+                from: result.offset + 1,
+                to: result.offset + result.items.length,
+                total: result.total,
+              }),
+            },
+          ]
+        : []),
       {
         kind: "list",
         items: result.items.map((item) => ({
@@ -209,17 +249,14 @@ export function feedDetailView(ctx: RssPluginContext, feed: FeedSubscription): P
         value: formatWhen(ctx, feed.lastFetched, "dateTime") ?? "—",
         icon: "calendar",
       },
-      {
-        kind: "label",
-        label: tr(ctx.locale, "metaArticles"),
-        value: String(feed.articles.length),
-      },
     ],
     actions: [
       {
         id: "open",
         label: tr(ctx.locale, "openAsBook"),
         icon: "book-open",
+        variant: "solid",
+        priority: "primary",
         run: async () => {
           await openFeed(ctx, feed);
           return { close: true };
@@ -229,6 +266,7 @@ export function feedDetailView(ctx: RssPluginContext, feed: FeedSubscription): P
         id: "refresh",
         label: tr(ctx.locale, "refresh"),
         icon: "arrows-clockwise",
+        priority: "secondary",
         run: async () => {
           const fresh = await refreshFeed(ctx, feed.url);
           if (!fresh) return { view: await rssPageView(ctx), navigation: "reset" };
@@ -244,6 +282,7 @@ export function feedDetailView(ctx: RssPluginContext, feed: FeedSubscription): P
         label: tr(ctx.locale, "unsubscribe"),
         icon: "trash",
         variant: "danger",
+        priority: "secondary",
         run: async () => {
           await unsubscribeFeed(ctx, feed.url, feed.bookId);
           return {
@@ -266,24 +305,21 @@ export function feedDetailView(ctx: RssPluginContext, feed: FeedSubscription): P
   };
 }
 
+/** The site a feed comes from, which tells two feeds apart better than the rest of its address. */
+function siteOf(url: string): string {
+  return URL.canParse(url) ? new URL(url).host.replace(/^www\./, "") : url;
+}
+
 export async function rssPageView(ctx: RssPluginContext): Promise<PluginListView> {
   const feeds = await loadFeeds(ctx);
   const items: PluginListItem[] = feeds.map((feed) => ({
     id: feed.url,
     title: feed.title,
-    subtitle: feed.url,
+    subtitle: `${siteOf(feed.url)} · ${articlesTag(ctx.locale, feed.articles.length)}`,
     icon: "globe",
     // Find a feed by what it published; the host caps keywords at 40.
     keywords: feed.articles.slice(0, 40).map((article) => article.title),
-    accessories: [
-      {
-        kind: "tag",
-        text: feed.removalId ? tr(ctx.locale, "finishRemoval") : articlesTag(ctx.locale, feed.articles.length),
-      },
-      ...(formatWhen(ctx, feed.lastFetched, "date")
-        ? [{ kind: "text" as const, text: formatWhen(ctx, feed.lastFetched, "date")! }]
-        : []),
-    ],
+    accessories: feed.removalId ? [{ kind: "tag", text: tr(ctx.locale, "finishRemoval") }] : undefined,
     onSelect: () => ({ view: feedDetailView(ctx, feed) }),
   }));
 
@@ -298,34 +334,8 @@ export async function rssPageView(ctx: RssPluginContext): Promise<PluginListView
         id: "add",
         label: tr(ctx.locale, "addFeed"),
         icon: "plus",
+        priority: "primary",
         run: () => ({ view: addFeedView(ctx) }),
-      },
-      {
-        id: "storage",
-        label: storageCopy(ctx.locale)[0]!,
-        icon: "database",
-        run: async () => ({ view: await storageView(ctx) }),
-      },
-      {
-        id: "schedule",
-        label: scheduleCopy(ctx.locale).title,
-        icon: "clock",
-        run: async () => ({ view: await refreshScheduleView(ctx) }),
-      },
-      {
-        id: "import",
-        label: tr(ctx.locale, "importOpml"),
-        icon: "download-simple",
-        run: () => ({ view: importOpmlView(ctx) }),
-      },
-      {
-        id: "import-file",
-        label: tr(ctx.locale, "chooseOpmlFile"),
-        icon: "file",
-        run: async () => {
-          const text = await pickOpmlText(ctx);
-          return text === null ? undefined : { view: importOpmlView(ctx, text) };
-        },
       },
       ...(feeds.length > 0
         ? [
@@ -341,6 +351,18 @@ export async function rssPageView(ctx: RssPluginContext): Promise<PluginListView
             },
           ]
         : []),
+      {
+        id: "schedule",
+        label: scheduleCopy(ctx.locale).title,
+        icon: "clock",
+        run: async () => ({ view: await refreshScheduleView(ctx) }),
+      },
+      {
+        id: "import",
+        label: tr(ctx.locale, "importOpml"),
+        icon: "download-simple",
+        run: () => ({ view: importOpmlView(ctx) }),
+      },
     ],
   };
 }

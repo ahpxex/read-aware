@@ -7,7 +7,7 @@ function when(time: number | null, locale: string, none: string): string {
   if (time === null) return none;
   const date = new Date(time);
   try {
-    return date.toLocaleString(locale);
+    return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
   } catch {
     return date.toISOString();
   } // Unknown locale: retain the actual timestamp.
@@ -32,32 +32,17 @@ export async function refreshScheduleView(ctx: RssPluginContext): Promise<Plugin
       kind: "detail",
       title: t.title,
       content: [
+        { kind: "text", text: current.paused ? t.off : t.every.replace("{minutes}", String(current.everyMinutes)) },
         {
           kind: "keyValue",
+          layout: "inline",
           rows: [
-            { label: t.state, value: current.paused ? t.paused : t.enabled },
-            { label: t.interval, value: String(current.everyMinutes) },
-            {
-              label: t.attempt,
-              value: current.running ? t.running : current.lastOutcome ? t[current.lastOutcome] : t.none,
-            },
-            { label: t.started, value: when(current.lastStartedAt, ctx.locale, t.none) },
-            { label: t.finished, value: when(current.lastFinishedAt, ctx.locale, t.none) },
-            { label: t.succeededAt, value: when(current.lastSuccessAt, ctx.locale, t.none) },
+            { label: t.last, value: current.running ? t.running : when(current.lastSuccessAt, ctx.locale, t.never) },
           ],
         },
         ...(current.lastErrorCode ? [{ kind: "error" as const, code: current.lastErrorCode }] : []),
       ],
       actions: [
-        {
-          id: action,
-          label: t[action],
-          icon: action === "pause" ? "pause" : "play",
-          run: async () => {
-            await ctx.services.schedules.control(REFRESH_SCHEDULE, action);
-            return { toast: action === "pause" ? t.pausedReceipt : t.resumedReceipt };
-          },
-        },
         {
           id: "run",
           label: t.run,
@@ -83,7 +68,15 @@ export async function refreshScheduleView(ctx: RssPluginContext): Promise<Plugin
             return { toast: result.status === "already-running" ? t.alreadyRunning : t.completed };
           },
         },
-        refresh,
+        {
+          id: action,
+          label: t[action],
+          icon: action === "pause" ? "pause" : "play",
+          run: async () => {
+            await ctx.services.schedules.control(REFRESH_SCHEDULE, action);
+            return { toast: action === "pause" ? t.pausedReceipt : t.resumedReceipt };
+          },
+        },
       ],
     };
   };

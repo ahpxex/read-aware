@@ -332,11 +332,12 @@ test("concurrent OPML imports create each subscription once and UI returns a pag
   const results = await Promise.all([importOpml(f.ctx, input), importOpml(f.ctx, input)]);
   expect(results.map((result) => result.added).sort((a, b) => a - b)).toEqual([0, 1]);
   expect(f.state.fetches).toBe(1);
-  const form = importOpmlView(f.ctx, input);
+  const view = importOpmlView(f.ctx, input);
+  const form = view.blocks.find((block) => block.kind === "form")!;
   expect(form.fields[0]).toMatchObject({ value: input });
   expect(await form.onSubmit({ opml: "" })).toHaveProperty("fieldErrors.opml");
   const result = await form.onSubmit({ opml: input });
-  expect(result).toMatchObject({ navigation: "replace", view: { kind: "detail", title: "Import OPML" } });
+  expect(result).toMatchObject({ navigation: "replace", view: { kind: "detail", title: "Import subscriptions" } });
   expect(JSON.stringify(result)).toContain("already subscribed");
 });
 
@@ -694,9 +695,8 @@ test("pending removal recovery scans every page before mutation and retains ordi
   expect(f.table("feeds").has(malformed)).toBe(true);
 });
 
-test("RSS storage view and Agent query await durable writes and propagate failures", async () => {
+test("the storage query of the Agent awaits durable writes and propagate failures", async () => {
   const { ctx, tools } = fixture();
-  const { storageView } = await import("../src/storage-view");
   const calls: string[] = [];
   const policy = {
     usage: {
@@ -714,17 +714,15 @@ test("RSS storage view and Agent query await durable writes and propagate failur
     calls.push("policy");
     return policy as Awaited<ReturnType<typeof ctx.services.storage.policy>>;
   };
-  const view = await storageView(ctx);
-  expect(calls).toEqual(["flush", "policy"]);
-  expect(view.title).toBe("Stored data");
-  expect(JSON.stringify(view.content)).toContain("not cached articles");
   registerAgentTools(ctx);
-  expect(await tools.find((tool) => tool.name === "storage_policy")!.execute({})).toEqual(policy);
+  const query = tools.find((tool) => tool.name === "storage_policy")!;
+  expect(await query.execute({})).toEqual(policy);
+  expect(calls).toEqual(["flush", "policy"]);
   ctx.services.storage.flush = async () => {
     throw Object.assign(Error("Write failed"), { code: "db/locked" });
   };
   calls.length = 0;
-  await expect(storageView(ctx)).rejects.toMatchObject({ code: "db/locked" });
+  await expect(query.execute({})).rejects.toMatchObject({ code: "db/locked" });
   expect(calls).toEqual([]);
 });
 

@@ -30,7 +30,7 @@
       "settings": "^1.0.0"
     }
   },
-  "description": "Subscribe to RSS/Atom feeds and read each one as a book on your shelf — articles become chapters.",
+  "description": "Subscribe to RSS and Atom feeds and read each one as a book on your shelf, with its articles as chapters.",
   "author": "ReadAware",
   "permissions": [
     "service:network",
@@ -39,11 +39,15 @@
     "agent:tools"
   ],
   "main": "main.js",
-  "networkAccess": { "origins": ["*"] },
+  "networkAccess": {
+    "origins": [
+      "*"
+    ]
+  },
   "schedules": [
     {
       "id": "refresh-feeds",
-      "label": "Refresh subscribed feeds",
+      "label": "Refresh subscriptions",
       "everyMinutes": 60
     }
   ],
@@ -67,18 +71,18 @@
         }
       },
       "helperText": {
-        "default": "How many of the newest articles each feed keeps as chapters.",
+        "default": "The newest are kept, each as a chapter of the book.",
         "translations": {
-          "zh-Hans": "每个订阅源保留多少篇最新文章作为章节。",
-          "zh-Hant": "每個訂閱來源保留多少篇最新文章作為章節。",
-          "ja": "各フィードが章として保持する最新記事の数。",
-          "ru": "Сколько свежих статей каждая лента хранит как главы.",
-          "fr": "Nombre d’articles récents conservés comme chapitres.",
-          "de": "Wie viele der neuesten Artikel jeder Feed als Kapitel behält.",
-          "es": "Cuántos artículos recientes conserva cada fuente como capítulos.",
-          "ko": "피드마다 최신 글을 몇 개까지 장으로 둘지 정해요.",
-          "pt-BR": "Quantos dos artigos mais recentes cada feed mantém como capítulos.",
-          "it": "Quanti degli articoli più recenti ogni feed conserva come capitoli."
+          "zh-Hans": "只留最新的，每篇是书里的一章。",
+          "zh-Hant": "只留最新的，每篇是書裡的一章。",
+          "ja": "新しいものから残し、それぞれが本の 1 章になります。",
+          "ru": "Остаются самые новые, каждая — глава книги.",
+          "fr": "Les plus récents sont conservés, chacun comme chapitre du livre.",
+          "de": "Die neuesten bleiben, jeder als Kapitel des Buchs.",
+          "es": "Se conservan los más recientes, cada uno como capítulo del libro.",
+          "ko": "최신 글만 남기고, 글마다 책의 한 장이 돼요.",
+          "pt-BR": "Os mais recentes ficam, cada um como um capítulo do livro.",
+          "it": "Restano i più recenti, ciascuno come capitolo del libro."
         }
       },
       "value": 30,
@@ -90,72 +94,72 @@
   "translations": {
     "zh-Hans": {
       "name": "RSS 阅读器",
-      "description": "订阅 RSS/Atom 源，每个订阅都会作为一本书出现在书架上，文章就是章节。",
+      "description": "订阅 RSS 和 Atom 源。每个订阅是书架上的一本书，每篇文章是一章。",
       "schedules": {
-        "refresh-feeds": "刷新已订阅的订阅源"
+        "refresh-feeds": "刷新订阅"
       }
     },
     "zh-Hant": {
       "name": "RSS 閱讀器",
-      "description": "訂閱 RSS/Atom 來源，每個訂閱都會作為一本書出現在書架上，文章就是章節。",
+      "description": "訂閱 RSS 和 Atom 來源。每個訂閱是書架上的一本書，每篇文章是一章。",
       "schedules": {
-        "refresh-feeds": "重新整理已訂閱的來源"
+        "refresh-feeds": "重新整理訂閱"
       }
     },
     "ja": {
       "name": "RSSリーダー",
-      "description": "RSS/Atomフィードを購読し、それぞれを本棚の本として読めます。記事が章になります。",
+      "description": "RSS と Atom のフィードを購読し、それぞれを本棚の本として、記事を章として読めます。",
       "schedules": {
         "refresh-feeds": "購読中のフィードを更新"
       }
     },
     "ru": {
       "name": "RSS-ридер",
-      "description": "Подписывайтесь на ленты RSS/Atom и читайте каждую как книгу на полке — статьи становятся главами.",
+      "description": "Подписывайтесь на ленты RSS и Atom и читайте каждую как книгу на полке, где статьи — это главы.",
       "schedules": {
-        "refresh-feeds": "Обновление лент из подписок"
+        "refresh-feeds": "Обновление подписок"
       }
     },
     "fr": {
       "name": "Lecteur RSS",
-      "description": "Abonnez-vous à des flux RSS/Atom et lisez chacun comme un livre de votre étagère — les articles deviennent des chapitres.",
+      "description": "Abonnez-vous à des flux RSS et Atom et lisez chacun comme un livre de votre étagère, avec ses articles pour chapitres.",
       "schedules": {
-        "refresh-feeds": "Actualiser les flux abonnés"
+        "refresh-feeds": "Actualiser les abonnements"
       }
     },
     "de": {
       "name": "RSS-Reader",
-      "description": "RSS-/Atom-Feeds abonnieren und jeden wie ein Buch im Regal lesen — Artikel werden zu Kapiteln.",
+      "description": "Abonniere RSS- und Atom-Feeds und lies jeden wie ein Buch in deinem Regal, mit den Artikeln als Kapiteln.",
       "schedules": {
-        "refresh-feeds": "Abonnierte Feeds aktualisieren"
+        "refresh-feeds": "Abonnements aktualisieren"
       }
     },
     "es": {
       "name": "Lector RSS",
-      "description": "Suscríbete a fuentes RSS/Atom y lee cada una como un libro de tu estantería: los artículos se convierten en capítulos.",
+      "description": "Suscríbete a fuentes RSS y Atom y lee cada una como un libro de tu estantería, con los artículos como capítulos.",
       "schedules": {
-        "refresh-feeds": "Actualizar las fuentes suscritas"
+        "refresh-feeds": "Actualizar las suscripciones"
       }
     },
     "ko": {
       "name": "RSS 리더",
-      "description": "RSS/Atom 피드를 구독해 책장의 책처럼 읽어요. 글 하나가 장 하나가 돼요.",
+      "description": "RSS와 Atom 피드를 구독해 책장의 책처럼 읽어요. 글 하나가 장 하나가 돼요.",
       "schedules": {
-        "refresh-feeds": "구독 중인 피드 새로 고침"
+        "refresh-feeds": "구독 새로 고침"
       }
     },
     "pt-BR": {
       "name": "Leitor de RSS",
-      "description": "Assine feeds RSS/Atom e leia cada um como um livro na sua estante: os artigos viram capítulos.",
+      "description": "Assine feeds RSS e Atom e leia cada um como um livro na sua estante, com os artigos como capítulos.",
       "schedules": {
-        "refresh-feeds": "Atualizar os feeds assinados"
+        "refresh-feeds": "Atualizar as assinaturas"
       }
     },
     "it": {
       "name": "Lettore RSS",
-      "description": "Iscriviti a feed RSS/Atom e leggi ciascuno come un libro del tuo scaffale: gli articoli diventano capitoli.",
+      "description": "Iscriviti a feed RSS e Atom e leggi ciascuno come un libro del tuo scaffale, con gli articoli come capitoli.",
       "schedules": {
-        "refresh-feeds": "Aggiorna i feed a cui sei iscritto"
+        "refresh-feeds": "Aggiorna le iscrizioni"
       }
     }
   }

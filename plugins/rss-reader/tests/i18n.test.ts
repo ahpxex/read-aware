@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import manifest from "../manifest.json";
 import { parseFeed } from "../src/feed";
 import { scheduleCopy } from "../src/schedule-strings";
-import { storageCopy } from "../src/storage-view";
 import { articlesTag, COUNTS, localized, STRINGS, tr, trCount } from "../src/strings";
 
 const TRANSLATED = ["de", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "zh-Hans", "zh-Hant"];
@@ -35,17 +34,13 @@ describe("RSS Reader localization", () => {
     }
   });
 
-  test("schedule and storage copy cover every locale", () => {
+  test("schedule copy covers every locale", () => {
     const en = scheduleCopy("en");
     for (const locale of TRANSLATED) {
       const copy = scheduleCopy(locale);
       expect(copy).not.toBe(en);
       expect(Object.keys(copy).sort()).toEqual(Object.keys(en).sort());
       expect(Object.values(copy).every(nonEmpty)).toBe(true);
-      const storage = storageCopy(locale);
-      expect(storage).not.toBe(storageCopy("en"));
-      expect(storage).toHaveLength(storageCopy("en").length);
-      expect(storage.every(nonEmpty)).toBe(true);
     }
   });
 

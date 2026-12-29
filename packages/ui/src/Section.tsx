@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { cn } from "./lib/cn";
 import { Stack } from "./Stack";
 
 type SectionProps = {
@@ -19,21 +20,22 @@ export function Section({ title, description, actions, children, className }: Se
   return (
     <section className={className}>
       {hasHeader && (
-        // A lone title sits level with the actions' center; a description
-        // makes the header two lines, and the actions then top-align with it.
-        <Stack
-          direction="horizontal"
-          gap="md"
-          align={description ? "start" : "center"}
-          justify="between"
-          className="mb-3"
+        // Where title and actions do not fit one line, the actions drop to their
+        // own rather than squeeze the title. A lone title sits level with their
+        // center; over a description, which needs a line's width before it is
+        // worth sharing one, they lead from the top.
+        <div
+          className={cn(
+            "mb-3 flex flex-wrap justify-between gap-x-4 gap-y-2",
+            description ? "items-start" : "items-center",
+          )}
         >
-          <Stack gap="xs" className="min-w-0">
+          <Stack gap="xs" className={cn("min-w-0", description ? "flex-1 basis-52" : "flex-auto")}>
             {title && <h3 className="text-balance font-sans text-base font-semibold text-fg">{title}</h3>}
             {description && <p className="font-sans text-label text-fg-muted">{description}</p>}
           </Stack>
-          {actions && <div className="shrink-0">{actions}</div>}
-        </Stack>
+          {actions && <div className="ml-auto max-w-full">{actions}</div>}
+        </div>
       )}
       {children}
     </section>

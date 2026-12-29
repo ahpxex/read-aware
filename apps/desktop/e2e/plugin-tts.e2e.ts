@@ -27,7 +27,7 @@ async function silenceSystemVoice(app: App): Promise<() => Promise<string[]>> {
   return () => app.evaluate(() => (window as unknown as { __understudySpoken: string[] }).__understudySpoken);
 }
 
-describe("the TTS Voices plugin", () => {
+describe("the Read-aloud Voices plugin", () => {
   let app: LaunchedApp;
   const web = FakeWeb.start();
   web.route("POST /v1/audio/speech", () => silentWav());
@@ -44,9 +44,9 @@ describe("the TTS Voices plugin", () => {
     await goToChapter3(app);
     const spokenBySystem = await silenceSystemVoice(app);
     const settings = await openSettings(app, "Plugins");
-    await settings.getByRole("button", { name: /^TTS Voices/ }).click();
+    await settings.getByRole("button", { name: /^Read-aloud Voices/ }).click();
     await expect(settings.getByRole("combobox", { name: "Provider" })).toHaveText("Custom / local (OpenAI-compatible)");
-    const endpoint = settings.getByRole("textbox", { name: "Custom endpoint" });
+    const endpoint = settings.getByRole("textbox", { name: "Server address" });
     await endpoint.fill(web.url("/v1/audio/speech"));
     await settings.getByRole("textbox", { name: "Voice" }).fill("understudy-voice");
     await endpoint.press("Tab");

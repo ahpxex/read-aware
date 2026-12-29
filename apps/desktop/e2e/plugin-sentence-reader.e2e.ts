@@ -1,7 +1,7 @@
 /**
  * Sentence Reader lets the reader walk a chapter one sentence or one
  * paragraph at a time; the selection shortcuts and the menu a click on it
- * opens then act on the sentence or paragraph in focus. Reading aloud by sentence is the TTS Voices plugin's
+ * opens then act on the sentence or paragraph in focus. Reading aloud by sentence is the Read-aloud Voices plugin's
  * test.
  */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";

@@ -1,6 +1,6 @@
 {
   "id": "tts",
-  "name": "TTS Voices",
+  "name": "Read-aloud Voices",
   "version": "0.7.0",
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
@@ -14,55 +14,61 @@
       "secrets": "^1.0.0",
       "network": "^2.0.0"
     },
-    "schemas": { "settings": "^1.0.0" }
+    "schemas": {
+      "settings": "^1.0.0"
+    }
   },
-  "description": "Read-aloud voices from cloud and local TTS engines: ElevenLabs, Fish Audio, OpenAI, MiMo, or any OpenAI-compatible endpoint (Kokoro, Piper, LocalAI…).",
+  "description": "More voices for reading aloud, from ElevenLabs, Fish Audio, OpenAI or MiMo, or from a speech server of your own such as Kokoro, Piper or LocalAI.",
   "author": "ReadAware",
   "permissions": [
     "service:network"
   ],
-  "networkAccess": { "origins": ["*"] },
+  "networkAccess": {
+    "origins": [
+      "*"
+    ]
+  },
   "main": "main.js",
   "translations": {
     "zh-Hans": {
-      "name": "TTS 声音",
-      "description": "来自云端和本地 TTS 引擎的朗读声音：ElevenLabs、Fish Audio、OpenAI、MiMo，或任何 OpenAI 兼容的端点（Kokoro、Piper、LocalAI…）。"
+      "name": "朗读声音",
+      "description": "给朗读添加更多声音：可以用 ElevenLabs、Fish Audio、OpenAI、MiMo，也可以用你自己运行的语音服务，如 Kokoro、Piper、LocalAI。"
     },
     "zh-Hant": {
-      "name": "TTS 聲音",
-      "description": "來自雲端與本地 TTS 引擎的朗讀聲音：ElevenLabs、Fish Audio、OpenAI、MiMo，或任何 OpenAI 相容的端點（Kokoro、Piper、LocalAI…）。"
+      "name": "朗讀聲音",
+      "description": "給朗讀增加更多聲音：可以用 ElevenLabs、Fish Audio、OpenAI、MiMo，也可以用你自己執行的語音服務，如 Kokoro、Piper、LocalAI。"
     },
     "ja": {
-      "name": "TTS 音声",
-      "description": "クラウドやローカルの TTS エンジンによる読み上げ音声：ElevenLabs、Fish Audio、OpenAI、MiMo、または OpenAI 互換のエンドポイント（Kokoro、Piper、LocalAI…）。"
+      "name": "読み上げ音声",
+      "description": "読み上げに使える音声を増やします。ElevenLabs、Fish Audio、OpenAI、MiMo のほか、Kokoro、Piper、LocalAI など自分で動かしている音声サーバーも使えます。"
     },
     "ru": {
-      "name": "Голоса TTS",
-      "description": "Голоса для чтения вслух из облачных и локальных TTS-движков: ElevenLabs, Fish Audio, OpenAI, MiMo или любой OpenAI-совместимый сервер (Kokoro, Piper, LocalAI…)."
+      "name": "Голоса для чтения вслух",
+      "description": "Больше голосов для чтения вслух: из ElevenLabs, Fish Audio, OpenAI и MiMo или с вашего собственного сервера речи, например Kokoro, Piper или LocalAI."
     },
     "fr": {
-      "name": "Voix TTS",
-      "description": "Des voix pour la lecture à voix haute, issues de moteurs TTS en ligne ou locaux : ElevenLabs, Fish Audio, OpenAI, MiMo, ou tout point de terminaison compatible OpenAI (Kokoro, Piper, LocalAI…)."
+      "name": "Voix de lecture",
+      "description": "Plus de voix pour la lecture à voix haute : celles d’ElevenLabs, Fish Audio, OpenAI ou MiMo, ou celles de votre propre serveur vocal, comme Kokoro, Piper ou LocalAI."
     },
     "de": {
-      "name": "TTS-Stimmen",
-      "description": "Vorlesestimmen aus Cloud- und lokalen TTS-Engines: ElevenLabs, Fish Audio, OpenAI, MiMo oder jeder OpenAI-kompatible Endpunkt (Kokoro, Piper, LocalAI …)."
+      "name": "Vorlesestimmen",
+      "description": "Mehr Stimmen zum Vorlesen: von ElevenLabs, Fish Audio, OpenAI oder MiMo oder von deinem eigenen Sprachserver wie Kokoro, Piper oder LocalAI."
     },
     "es": {
-      "name": "Voces TTS",
-      "description": "Voces para leer en voz alta desde motores TTS en la nube y locales: ElevenLabs, Fish Audio, OpenAI, MiMo o cualquier endpoint compatible con OpenAI (Kokoro, Piper, LocalAI…)."
+      "name": "Voces de lectura",
+      "description": "Más voces para leer en voz alta: de ElevenLabs, Fish Audio, OpenAI o MiMo, o de tu propio servidor de voz, como Kokoro, Piper o LocalAI."
     },
     "ko": {
-      "name": "TTS 음성",
-      "description": "클라우드와 로컬 TTS 엔진의 음성으로 책을 소리 내어 읽어요. ElevenLabs, Fish Audio, OpenAI, MiMo, 그리고 모든 OpenAI 호환 엔드포인트(Kokoro, Piper, LocalAI…)를 쓸 수 있어요."
+      "name": "읽어 주기 음성",
+      "description": "소리 내어 읽을 때 쓸 음성을 더해요. ElevenLabs, Fish Audio, OpenAI, MiMo는 물론 Kokoro, Piper, LocalAI처럼 직접 운영하는 음성 서버도 쓸 수 있어요."
     },
     "pt-BR": {
-      "name": "Vozes TTS",
-      "description": "Vozes para leitura em voz alta de motores TTS na nuvem e locais: ElevenLabs, Fish Audio, OpenAI, MiMo ou qualquer endpoint compatível com a OpenAI (Kokoro, Piper, LocalAI…)."
+      "name": "Vozes de leitura",
+      "description": "Mais vozes para a leitura em voz alta: do ElevenLabs, Fish Audio, OpenAI ou MiMo, ou do seu próprio servidor de voz, como Kokoro, Piper ou LocalAI."
     },
     "it": {
-      "name": "Voci TTS",
-      "description": "Voci per la lettura ad alta voce da motori TTS in cloud e locali: ElevenLabs, Fish Audio, OpenAI, MiMo o qualsiasi endpoint compatibile con OpenAI (Kokoro, Piper, LocalAI…)."
+      "name": "Voci di lettura",
+      "description": "Più voci per la lettura ad alta voce: da ElevenLabs, Fish Audio, OpenAI o MiMo, oppure da un tuo server vocale come Kokoro, Piper o LocalAI."
     }
   },
   "settings": [
@@ -72,8 +78,8 @@
       "label": {
         "default": "Provider",
         "translations": {
-          "zh-Hans": "提供方",
-          "zh-Hant": "提供方",
+          "zh-Hans": "服务商",
+          "zh-Hant": "服務商",
           "ja": "プロバイダー",
           "ru": "Провайдер",
           "fr": "Fournisseur",
@@ -141,18 +147,18 @@
         }
       },
       "helperText": {
-        "default": "Stored in the encrypted secret store, never in plain settings.",
+        "default": "Kept encrypted, and sent only to ElevenLabs.",
         "translations": {
-          "zh-Hans": "保存在加密的密钥存储中，绝不落入明文设置。",
-          "zh-Hant": "保存在加密的金鑰儲存中，絕不落入明文設定。",
-          "ja": "暗号化されたシークレットストアに保存され、平文設定には入りません。",
-          "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
-          "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
-          "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
-          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
-          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
-          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
+          "zh-Hans": "加密保存，只会发给 ElevenLabs。",
+          "zh-Hant": "加密儲存，只會傳給 ElevenLabs。",
+          "ja": "暗号化して保存し、ElevenLabs 以外には送信しません。",
+          "ru": "Хранится в зашифрованном виде и отправляется только в ElevenLabs.",
+          "fr": "Conservée chiffrée et envoyée uniquement à ElevenLabs.",
+          "de": "Wird verschlüsselt gespeichert und nur an ElevenLabs gesendet.",
+          "es": "Se guarda cifrada y solo se envía a ElevenLabs.",
+          "ko": "암호화해서 저장하고 ElevenLabs에만 보내요.",
+          "pt-BR": "Guardada com criptografia e enviada apenas para ElevenLabs.",
+          "it": "Conservata in forma crittografata e inviata solo a ElevenLabs."
         }
       },
       "visibleWhen": {
@@ -180,18 +186,18 @@
       },
       "dynamicOptions": true,
       "helperText": {
-        "default": "Voices from your ElevenLabs account — save the API key first, or type a voice id.",
+        "default": "Lists the voices in your ElevenLabs account once the API key is saved. You can also enter a voice ID.",
         "translations": {
-          "zh-Hans": "来自你 ElevenLabs 账号的声音——先保存 API 密钥，或直接输入 voice id。",
-          "zh-Hant": "來自你 ElevenLabs 帳號的聲音——先儲存 API 金鑰，或直接輸入 voice id。",
-          "ja": "ElevenLabsアカウントのボイス一覧。先にAPIキーを保存するか、voice idを直接入力してください。",
-          "ru": "Голоса вашего аккаунта ElevenLabs — сначала сохраните ключ API или введите id голоса.",
-          "fr": "Les voix de votre compte ElevenLabs — enregistrez d’abord la clé API, ou saisissez un id de voix.",
-          "de": "Stimmen Ihres ElevenLabs-Kontos — erst den API-Schlüssel speichern oder eine Voice-ID eintippen.",
-          "es": "Voces de tu cuenta de ElevenLabs: guarda primero la clave de API o escribe un id de voz.",
-          "ko": "ElevenLabs 계정의 음성이에요. 먼저 API 키를 저장하거나 음성 ID를 직접 입력해 주세요.",
-          "pt-BR": "Vozes da sua conta do ElevenLabs. Salve primeiro a chave de API ou digite o ID de uma voz.",
-          "it": "Le voci del tuo account ElevenLabs: prima salva la chiave API, oppure scrivi l’id di una voce."
+          "zh-Hans": "保存 API 密钥后，这里会列出你 ElevenLabs 账号里的声音，也可以直接填声音 ID。",
+          "zh-Hant": "儲存 API 金鑰後，這裡會列出你 ElevenLabs 帳號裡的聲音，也可以直接填聲音 ID。",
+          "ja": "APIキーを保存すると、ElevenLabs アカウントのボイスが並びます。ボイス ID を直接入力することもできます。",
+          "ru": "После сохранения ключа API здесь появятся голоса вашего аккаунта ElevenLabs. Можно также ввести ID голоса.",
+          "fr": "Affiche les voix de votre compte ElevenLabs une fois la clé API enregistrée. Vous pouvez aussi saisir l’ID d’une voix.",
+          "de": "Zeigt die Stimmen deines ElevenLabs-Kontos, sobald der API-Schlüssel gespeichert ist. Du kannst auch eine Stimmen-ID eingeben.",
+          "es": "Muestra las voces de tu cuenta de ElevenLabs cuando guardas la clave de API. También puedes escribir el ID de una voz.",
+          "ko": "API 키를 저장하면 ElevenLabs 계정의 음성이 여기에 나와요. 음성 ID를 직접 입력해도 돼요.",
+          "pt-BR": "Mostra as vozes da sua conta do ElevenLabs depois que a chave de API é salva. Você também pode digitar o ID de uma voz.",
+          "it": "Mostra le voci del tuo account ElevenLabs dopo aver salvato la chiave API. Puoi anche scrivere l’ID di una voce."
         }
       },
       "visibleWhen": {
@@ -218,24 +224,25 @@
         }
       },
       "helperText": {
-        "default": "Optional. E.g. eleven_multilingual_v2 (default), eleven_turbo_v2_5.",
+        "default": "Leave empty to use eleven_multilingual_v2. eleven_turbo_v2_5 also works.",
         "translations": {
-          "zh-Hans": "可选。如 eleven_multilingual_v2（默认）、eleven_turbo_v2_5。",
-          "zh-Hant": "可選。如 eleven_multilingual_v2（預設）、eleven_turbo_v2_5。",
-          "ja": "任意。例：eleven_multilingual_v2（既定）、eleven_turbo_v2_5。",
-          "ru": "Необязательно. Например eleven_multilingual_v2 (по умолчанию), eleven_turbo_v2_5.",
-          "fr": "Facultatif. Ex. eleven_multilingual_v2 (défaut), eleven_turbo_v2_5.",
-          "de": "Optional. Z. B. eleven_multilingual_v2 (Standard), eleven_turbo_v2_5.",
-          "es": "Opcional. P. ej. eleven_multilingual_v2 (predeterminado), eleven_turbo_v2_5.",
-          "ko": "선택 사항이에요. 예: eleven_multilingual_v2(기본값), eleven_turbo_v2_5.",
-          "pt-BR": "Opcional. Ex.: eleven_multilingual_v2 (padrão), eleven_turbo_v2_5.",
-          "it": "Facoltativo. Ad es. eleven_multilingual_v2 (predefinito), eleven_turbo_v2_5."
+          "zh-Hans": "留空则使用 eleven_multilingual_v2，也可以填 eleven_turbo_v2_5。",
+          "zh-Hant": "留空則使用 eleven_multilingual_v2，也可以填 eleven_turbo_v2_5。",
+          "ja": "空欄なら eleven_multilingual_v2 を使います。eleven_turbo_v2_5 も指定できます。",
+          "ru": "Если пусто, используется eleven_multilingual_v2. Можно указать и eleven_turbo_v2_5.",
+          "fr": "Laissez vide pour utiliser eleven_multilingual_v2. Autre choix possible : eleven_turbo_v2_5.",
+          "de": "Leer lassen für eleven_multilingual_v2. Möglich ist auch eleven_turbo_v2_5.",
+          "es": "Déjalo vacío para usar eleven_multilingual_v2. También puedes escribir eleven_turbo_v2_5.",
+          "ko": "비워 두면 eleven_multilingual_v2를 써요. eleven_turbo_v2_5도 쓸 수 있어요.",
+          "pt-BR": "Deixe vazio para usar eleven_multilingual_v2. Também é possível usar eleven_turbo_v2_5.",
+          "it": "Lascia vuoto per usare eleven_multilingual_v2. Puoi anche scrivere eleven_turbo_v2_5."
         }
       },
       "visibleWhen": {
         "field": "vendor",
         "equals": "elevenlabs"
-      }
+      },
+      "placeholder": "eleven_multilingual_v2"
     },
     {
       "kind": "secret",
@@ -256,18 +263,18 @@
         }
       },
       "helperText": {
-        "default": "Stored in the encrypted secret store, never in plain settings.",
+        "default": "Kept encrypted, and sent only to Fish Audio.",
         "translations": {
-          "zh-Hans": "保存在加密的密钥存储中，绝不落入明文设置。",
-          "zh-Hant": "保存在加密的金鑰儲存中，絕不落入明文設定。",
-          "ja": "暗号化されたシークレットストアに保存され、平文設定には入りません。",
-          "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
-          "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
-          "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
-          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
-          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
-          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
+          "zh-Hans": "加密保存，只会发给 Fish Audio。",
+          "zh-Hant": "加密儲存，只會傳給 Fish Audio。",
+          "ja": "暗号化して保存し、Fish Audio 以外には送信しません。",
+          "ru": "Хранится в зашифрованном виде и отправляется только в Fish Audio.",
+          "fr": "Conservée chiffrée et envoyée uniquement à Fish Audio.",
+          "de": "Wird verschlüsselt gespeichert und nur an Fish Audio gesendet.",
+          "es": "Se guarda cifrada y solo se envía a Fish Audio.",
+          "ko": "암호화해서 저장하고 Fish Audio에만 보내요.",
+          "pt-BR": "Guardada com criptografia e enviada apenas para Fish Audio.",
+          "it": "Conservata in forma crittografata e inviata solo a Fish Audio."
         }
       },
       "visibleWhen": {
@@ -295,18 +302,18 @@
       },
       "dynamicOptions": true,
       "helperText": {
-        "default": "Your Fish Audio voice models — save the API key first, or type a reference id.",
+        "default": "Lists the voices in your Fish Audio account once the API key is saved. You can also enter a voice ID.",
         "translations": {
-          "zh-Hans": "你的 Fish Audio 声音模型——先保存 API 密钥，或直接输入 reference id。",
-          "zh-Hant": "你的 Fish Audio 聲音模型——先儲存 API 金鑰，或直接輸入 reference id。",
-          "ja": "Fish Audioのボイスモデル一覧。先にAPIキーを保存するか、reference idを直接入力してください。",
-          "ru": "Ваши голосовые модели Fish Audio — сначала сохраните ключ API или введите reference id.",
-          "fr": "Vos modèles de voix Fish Audio — enregistrez d’abord la clé API, ou saisissez un reference id.",
-          "de": "Ihre Fish-Audio-Stimmmodelle — erst den API-Schlüssel speichern oder eine Reference-ID eintippen.",
-          "es": "Tus modelos de voz de Fish Audio: guarda primero la clave de API o escribe un reference id.",
-          "ko": "Fish Audio 계정의 음성 모델이에요. 먼저 API 키를 저장하거나 참조 ID를 직접 입력해 주세요.",
-          "pt-BR": "Seus modelos de voz do Fish Audio. Salve primeiro a chave de API ou digite um ID de referência.",
-          "it": "I tuoi modelli vocali di Fish Audio: prima salva la chiave API, oppure scrivi un reference id."
+          "zh-Hans": "保存 API 密钥后，这里会列出你 Fish Audio 账号里的声音，也可以直接填声音 ID。",
+          "zh-Hant": "儲存 API 金鑰後，這裡會列出你 Fish Audio 帳號裡的聲音，也可以直接填聲音 ID。",
+          "ja": "APIキーを保存すると、Fish Audio アカウントのボイスが並びます。ボイス ID を直接入力することもできます。",
+          "ru": "После сохранения ключа API здесь появятся голоса вашего аккаунта Fish Audio. Можно также ввести ID голоса.",
+          "fr": "Affiche les voix de votre compte Fish Audio une fois la clé API enregistrée. Vous pouvez aussi saisir l’ID d’une voix.",
+          "de": "Zeigt die Stimmen deines Fish Audio-Kontos, sobald der API-Schlüssel gespeichert ist. Du kannst auch eine Stimmen-ID eingeben.",
+          "es": "Muestra las voces de tu cuenta de Fish Audio cuando guardas la clave de API. También puedes escribir el ID de una voz.",
+          "ko": "API 키를 저장하면 Fish Audio 계정의 음성이 여기에 나와요. 음성 ID를 직접 입력해도 돼요.",
+          "pt-BR": "Mostra as vozes da sua conta do Fish Audio depois que a chave de API é salva. Você também pode digitar o ID de uma voz.",
+          "it": "Mostra le voci del tuo account Fish Audio dopo aver salvato la chiave API. Puoi anche scrivere l’ID di una voce."
         }
       },
       "visibleWhen": {
@@ -333,18 +340,18 @@
         }
       },
       "helperText": {
-        "default": "Optional. E.g. speech-02.",
+        "default": "Leave empty to use Fish Audio’s own default, or enter one such as speech-02.",
         "translations": {
-          "zh-Hans": "可选。如 speech-02。",
-          "zh-Hant": "可選。如 speech-02。",
-          "ja": "任意。例：speech-02。",
-          "ru": "Необязательно. Например speech-02.",
-          "fr": "Facultatif. Ex. speech-02.",
-          "de": "Optional. Z. B. speech-02.",
-          "es": "Opcional. P. ej. speech-02.",
-          "ko": "선택 사항이에요. 예: speech-02.",
-          "pt-BR": "Opcional. Ex.: speech-02.",
-          "it": "Facoltativo. Ad es. speech-02."
+          "zh-Hans": "留空则使用 Fish Audio 的默认模型，也可以填其他的，如 speech-02。",
+          "zh-Hant": "留空則使用 Fish Audio 的預設模型，也可以填其他的，如 speech-02。",
+          "ja": "空欄なら Fish Audio の既定のモデルを使います。speech-02 なども指定できます。",
+          "ru": "Если пусто, используется модель Fish Audio по умолчанию. Можно указать другую, например speech-02.",
+          "fr": "Laissez vide pour le modèle par défaut de Fish Audio, ou saisissez-en un autre, par exemple speech-02.",
+          "de": "Leer lassen für das Standardmodell von Fish Audio oder ein anderes eingeben, z. B. speech-02.",
+          "es": "Déjalo vacío para usar el modelo predeterminado de Fish Audio, o escribe otro, como speech-02.",
+          "ko": "비워 두면 Fish Audio의 기본 모델을 써요. speech-02 같은 다른 모델을 입력해도 돼요.",
+          "pt-BR": "Deixe vazio para usar o modelo padrão do Fish Audio ou digite outro, como speech-02.",
+          "it": "Lascia vuoto per usare il modello predefinito di Fish Audio, o scrivine un altro, come speech-02."
         }
       },
       "visibleWhen": {
@@ -371,18 +378,18 @@
         }
       },
       "helperText": {
-        "default": "Stored in the encrypted secret store, never in plain settings.",
+        "default": "Kept encrypted, and sent only to OpenAI.",
         "translations": {
-          "zh-Hans": "保存在加密的密钥存储中，绝不落入明文设置。",
-          "zh-Hant": "保存在加密的金鑰儲存中，絕不落入明文設定。",
-          "ja": "暗号化されたシークレットストアに保存され、平文設定には入りません。",
-          "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
-          "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
-          "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
-          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
-          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
-          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
+          "zh-Hans": "加密保存，只会发给 OpenAI。",
+          "zh-Hant": "加密儲存，只會傳給 OpenAI。",
+          "ja": "暗号化して保存し、OpenAI 以外には送信しません。",
+          "ru": "Хранится в зашифрованном виде и отправляется только в OpenAI.",
+          "fr": "Conservée chiffrée et envoyée uniquement à OpenAI.",
+          "de": "Wird verschlüsselt gespeichert und nur an OpenAI gesendet.",
+          "es": "Se guarda cifrada y solo se envía a OpenAI.",
+          "ko": "암호화해서 저장하고 OpenAI에만 보내요.",
+          "pt-BR": "Guardada com criptografia e enviada apenas para OpenAI.",
+          "it": "Conservata in forma crittografata e inviata solo a OpenAI."
         }
       },
       "visibleWhen": {
@@ -479,24 +486,25 @@
         }
       },
       "helperText": {
-        "default": "Optional. E.g. tts-1 (default), tts-1-hd, gpt-4o-mini-tts.",
+        "default": "Leave empty to use tts-1. tts-1-hd and gpt-4o-mini-tts also work.",
         "translations": {
-          "zh-Hans": "可选。如 tts-1（默认）、tts-1-hd、gpt-4o-mini-tts。",
-          "zh-Hant": "可選。如 tts-1（預設）、tts-1-hd、gpt-4o-mini-tts。",
-          "ja": "任意。例：tts-1（既定）、tts-1-hd、gpt-4o-mini-tts。",
-          "ru": "Необязательно. Например tts-1 (по умолчанию), tts-1-hd, gpt-4o-mini-tts.",
-          "fr": "Facultatif. Ex. tts-1 (défaut), tts-1-hd, gpt-4o-mini-tts.",
-          "de": "Optional. Z. B. tts-1 (Standard), tts-1-hd, gpt-4o-mini-tts.",
-          "es": "Opcional. P. ej. tts-1 (predeterminado), tts-1-hd, gpt-4o-mini-tts.",
-          "ko": "선택 사항이에요. 예: tts-1(기본값), tts-1-hd, gpt-4o-mini-tts.",
-          "pt-BR": "Opcional. Ex.: tts-1 (padrão), tts-1-hd, gpt-4o-mini-tts.",
-          "it": "Facoltativo. Ad es. tts-1 (predefinito), tts-1-hd, gpt-4o-mini-tts."
+          "zh-Hans": "留空则使用 tts-1，也可以填 tts-1-hd 或 gpt-4o-mini-tts。",
+          "zh-Hant": "留空則使用 tts-1，也可以填 tts-1-hd 或 gpt-4o-mini-tts。",
+          "ja": "空欄なら tts-1 を使います。tts-1-hd と gpt-4o-mini-tts も指定できます。",
+          "ru": "Если пусто, используется tts-1. Подойдут и tts-1-hd, и gpt-4o-mini-tts.",
+          "fr": "Laissez vide pour utiliser tts-1. Autre choix possible : tts-1-hd ou gpt-4o-mini-tts.",
+          "de": "Leer lassen für tts-1. Möglich ist auch tts-1-hd oder gpt-4o-mini-tts.",
+          "es": "Déjalo vacío para usar tts-1. También puedes escribir tts-1-hd o gpt-4o-mini-tts.",
+          "ko": "비워 두면 tts-1을 써요. tts-1-hd, gpt-4o-mini-tts도 쓸 수 있어요.",
+          "pt-BR": "Deixe vazio para usar tts-1. Também é possível usar tts-1-hd ou gpt-4o-mini-tts.",
+          "it": "Lascia vuoto per usare tts-1. Puoi anche scrivere tts-1-hd o gpt-4o-mini-tts."
         }
       },
       "visibleWhen": {
         "field": "vendor",
         "equals": "openai"
-      }
+      },
+      "placeholder": "tts-1"
     },
     {
       "kind": "secret",
@@ -517,18 +525,18 @@
         }
       },
       "helperText": {
-        "default": "Stored in the encrypted secret store, never in plain settings.",
+        "default": "Kept encrypted, and sent only to MiMo.",
         "translations": {
-          "zh-Hans": "保存在加密的密钥存储中，绝不落入明文设置。",
-          "zh-Hant": "保存在加密的金鑰儲存中，絕不落入明文設定。",
-          "ja": "暗号化されたシークレットストアに保存され、平文設定には入りません。",
-          "ru": "Хранится в зашифрованном хранилище секретов, никогда — в открытых настройках.",
-          "fr": "Stockée dans le coffre chiffré, jamais dans les réglages en clair.",
-          "de": "Im verschlüsselten Geheimnisspeicher abgelegt, nie in Klartext-Einstellungen.",
-          "es": "Se guarda en el almacén cifrado de secretos, nunca en ajustes en claro.",
-          "ko": "암호화된 보안 저장소에만 저장하고, 일반 설정에는 남기지 않아요.",
-          "pt-BR": "Guardada no cofre criptografado de chaves, nunca nas configurações comuns.",
-          "it": "Salvata nell’archivio crittografato delle credenziali, mai tra le impostazioni in chiaro."
+          "zh-Hans": "加密保存，只会发给 MiMo。",
+          "zh-Hant": "加密儲存，只會傳給 MiMo。",
+          "ja": "暗号化して保存し、MiMo 以外には送信しません。",
+          "ru": "Хранится в зашифрованном виде и отправляется только в MiMo.",
+          "fr": "Conservée chiffrée et envoyée uniquement à MiMo.",
+          "de": "Wird verschlüsselt gespeichert und nur an MiMo gesendet.",
+          "es": "Se guarda cifrada y solo se envía a MiMo.",
+          "ko": "암호화해서 저장하고 MiMo에만 보내요.",
+          "pt-BR": "Guardada com criptografia e enviada apenas para MiMo.",
+          "it": "Conservata in forma crittografata e inviata solo a MiMo."
         }
       },
       "visibleWhen": {
@@ -559,18 +567,18 @@
         {
           "value": "mimo_default",
           "label": {
-            "default": "Default (follows the server cluster)",
+            "default": "Default",
             "translations": {
-              "zh-Hans": "默认（跟随服务端集群）",
-              "zh-Hant": "預設（跟隨伺服器叢集）",
-              "ja": "既定（サーバークラスターに従う）",
-              "ru": "По умолчанию (как на кластере сервера)",
-              "fr": "Par défaut (selon le cluster serveur)",
-              "de": "Standard (folgt dem Servercluster)",
-              "es": "Predeterminada (según el clúster del servidor)",
-              "ko": "기본값(서버 클러스터를 따름)",
-              "pt-BR": "Padrão (segue o cluster do servidor)",
-              "it": "Predefinita (segue il cluster del server)"
+              "zh-Hans": "默认",
+              "zh-Hant": "預設",
+              "ja": "既定",
+              "ru": "По умолчанию",
+              "fr": "Par défaut",
+              "de": "Standard",
+              "es": "Predeterminada",
+              "ko": "기본값",
+              "pt-BR": "Padrão",
+              "it": "Predefinita"
             }
           }
         },
@@ -719,21 +727,6 @@
           }
         }
       ],
-      "helperText": {
-        "default": "MiMo preset voices; mimo_default follows the server cluster’s own default.",
-        "translations": {
-          "zh-Hans": "MiMo 预置音色；mimo_default 跟随服务端集群的默认音色。",
-          "zh-Hant": "MiMo 預設音色；mimo_default 跟隨伺服器叢集的預設音色。",
-          "ja": "MiMoのプリセットボイス。mimo_default はサーバークラスターの既定に従います。",
-          "ru": "Предустановленные голоса MiMo; mimo_default следует умолчанию серверного кластера.",
-          "fr": "Voix prédéfinies de MiMo ; mimo_default suit la valeur par défaut du cluster serveur.",
-          "de": "MiMo-Voreinstellungsstimmen; mimo_default folgt dem Standard des Serverclusters.",
-          "es": "Voces predefinidas de MiMo; mimo_default sigue el valor predeterminado del clúster del servidor.",
-          "ko": "MiMo의 기본 제공 음성이에요. mimo_default는 서버 클러스터의 기본값을 따라요.",
-          "pt-BR": "Vozes predefinidas do MiMo; mimo_default segue o padrão do próprio cluster do servidor.",
-          "it": "Voci predefinite di MiMo; mimo_default segue l’impostazione predefinita del cluster del server."
-        }
-      },
       "visibleWhen": {
         "field": "vendor",
         "equals": "mimo"
@@ -758,24 +751,25 @@
         }
       },
       "helperText": {
-        "default": "Optional. Defaults to mimo-v2.5-tts; voice design and clone variants are not supported.",
+        "default": "Leave empty to use mimo-v2.5-tts. Models that design or clone a voice don’t work here.",
         "translations": {
-          "zh-Hans": "可选。默认 mimo-v2.5-tts；不支持音色设计与音色克隆变体。",
-          "zh-Hant": "可選。預設 mimo-v2.5-tts；不支援音色設計與音色複製變體。",
-          "ja": "任意。既定は mimo-v2.5-tts。音声デザイン・クローン系の派生モデルには対応していません。",
-          "ru": "Необязательно. По умолчанию mimo-v2.5-tts; варианты дизайна и клонирования голоса не поддерживаются.",
-          "fr": "Facultatif. Par défaut mimo-v2.5-tts ; les variantes de conception et de clonage de voix ne sont pas prises en charge.",
-          "de": "Optional. Standardmäßig mimo-v2.5-tts; Varianten für Stimmdesign und Klonen werden nicht unterstützt.",
-          "es": "Opcional. Por defecto mimo-v2.5-tts; las variantes de diseño y clonación de voz no son compatibles.",
-          "ko": "선택 사항이에요. 기본값은 mimo-v2.5-tts예요. 음성 디자인 및 복제 모델은 지원하지 않아요.",
-          "pt-BR": "Opcional. O padrão é mimo-v2.5-tts; as variantes de criação e clonagem de voz não são compatíveis.",
-          "it": "Facoltativo. Predefinito: mimo-v2.5-tts; le varianti per creare e clonare voci non sono supportate."
+          "zh-Hans": "留空则使用 mimo-v2.5-tts。设计音色和克隆音色的模型在这里用不了。",
+          "zh-Hant": "留空則使用 mimo-v2.5-tts。設計音色和複製音色的模型在這裡無法使用。",
+          "ja": "空欄なら mimo-v2.5-tts を使います。声を設計・複製するモデルは使えません。",
+          "ru": "Если пусто, используется mimo-v2.5-tts. Модели для создания и клонирования голоса здесь не работают.",
+          "fr": "Laissez vide pour utiliser mimo-v2.5-tts. Les modèles qui créent ou clonent une voix ne fonctionnent pas ici.",
+          "de": "Leer lassen für mimo-v2.5-tts. Modelle, die Stimmen entwerfen oder klonen, funktionieren hier nicht.",
+          "es": "Déjalo vacío para usar mimo-v2.5-tts. Los modelos que diseñan o clonan voces no funcionan aquí.",
+          "ko": "비워 두면 mimo-v2.5-tts를 써요. 음성을 디자인하거나 복제하는 모델은 쓸 수 없어요.",
+          "pt-BR": "Deixe vazio para usar mimo-v2.5-tts. Modelos que criam ou clonam vozes não funcionam aqui.",
+          "it": "Lascia vuoto per usare mimo-v2.5-tts. I modelli che creano o clonano voci qui non funzionano."
         }
       },
       "visibleWhen": {
         "field": "vendor",
         "equals": "mimo"
-      }
+      },
+      "placeholder": "mimo-v2.5-tts"
     },
     {
       "kind": "secret",
@@ -796,18 +790,18 @@
         }
       },
       "helperText": {
-        "default": "Optional for local endpoints; sent as a Bearer token when set.",
+        "default": "Only if your server asks for one.",
         "translations": {
-          "zh-Hans": "本地端点可留空；填写后作为 Bearer token 发送。",
-          "zh-Hant": "本地端點可留空；填寫後作為 Bearer token 傳送。",
-          "ja": "ローカルエンドポイントでは省略可。設定するとBearerトークンとして送信されます。",
-          "ru": "Для локальных серверов необязателен; при заполнении отправляется как Bearer-токен.",
-          "fr": "Facultative pour les serveurs locaux ; envoyée comme jeton Bearer si définie.",
-          "de": "Für lokale Endpunkte optional; wenn gesetzt, als Bearer-Token gesendet.",
-          "es": "Opcional para endpoints locales; si se define, se envía como token Bearer.",
-          "ko": "로컬 엔드포인트에는 없어도 돼요. 입력하면 Bearer 토큰으로 전송돼요.",
-          "pt-BR": "Opcional para endpoints locais; quando definida, é enviada como token Bearer.",
-          "it": "Facoltativa per gli endpoint locali; se impostata, viene inviata come token Bearer."
+          "zh-Hans": "服务器要求时才需要填。",
+          "zh-Hant": "伺服器要求時才需要填。",
+          "ja": "サーバーが必要とする場合のみ入力します。",
+          "ru": "Только если сервер его требует.",
+          "fr": "Seulement si votre serveur en demande une.",
+          "de": "Nur nötig, wenn dein Server einen verlangt.",
+          "es": "Solo si tu servidor la pide.",
+          "ko": "서버에서 요구할 때만 입력해 주세요.",
+          "pt-BR": "Só se o seu servidor pedir uma.",
+          "it": "Solo se il tuo server la richiede."
         }
       },
       "visibleWhen": {
@@ -819,33 +813,33 @@
       "kind": "text",
       "id": "customEndpoint",
       "label": {
-        "default": "Custom endpoint",
+        "default": "Server address",
         "translations": {
-          "zh-Hans": "自定义端点",
-          "zh-Hant": "自訂端點",
-          "ja": "カスタムエンドポイント",
-          "ru": "Свой сервер",
-          "fr": "Point de terminaison",
-          "de": "Eigener Endpunkt",
-          "es": "Endpoint personalizado",
-          "ko": "사용자 지정 엔드포인트",
-          "pt-BR": "Endpoint personalizado",
-          "it": "Endpoint personalizzato"
+          "zh-Hans": "服务器地址",
+          "zh-Hant": "伺服器位址",
+          "ja": "サーバーのアドレス",
+          "ru": "Адрес сервера",
+          "fr": "Adresse du serveur",
+          "de": "Serveradresse",
+          "es": "Dirección del servidor",
+          "ko": "서버 주소",
+          "pt-BR": "Endereço do servidor",
+          "it": "Indirizzo del server"
         }
       },
       "helperText": {
-        "default": "An OpenAI-compatible speech URL, e.g. http://127.0.0.1:8880/v1/audio/speech.",
+        "default": "The full address of a speech service that works like OpenAI’s. It usually ends in /v1/audio/speech.",
         "translations": {
-          "zh-Hans": "OpenAI 兼容的语音接口地址，如 http://127.0.0.1:8880/v1/audio/speech。",
-          "zh-Hant": "OpenAI 相容的語音介面位址，如 http://127.0.0.1:8880/v1/audio/speech。",
-          "ja": "OpenAI互換の音声URL。例：http://127.0.0.1:8880/v1/audio/speech。",
-          "ru": "OpenAI-совместимый URL синтеза, напр. http://127.0.0.1:8880/v1/audio/speech.",
-          "fr": "URL de synthèse compatible OpenAI, ex. http://127.0.0.1:8880/v1/audio/speech.",
-          "de": "OpenAI-kompatible Sprach-URL, z. B. http://127.0.0.1:8880/v1/audio/speech.",
-          "es": "URL de voz compatible con OpenAI, p. ej. http://127.0.0.1:8880/v1/audio/speech.",
-          "ko": "OpenAI 호환 음성 URL이에요. 예: http://127.0.0.1:8880/v1/audio/speech.",
-          "pt-BR": "Uma URL de fala compatível com a OpenAI, ex.: http://127.0.0.1:8880/v1/audio/speech.",
-          "it": "Un URL di sintesi vocale compatibile con OpenAI, ad es. http://127.0.0.1:8880/v1/audio/speech."
+          "zh-Hans": "与 OpenAI 语音接口兼容的服务的完整地址，一般以 /v1/audio/speech 结尾。",
+          "zh-Hant": "與 OpenAI 語音介面相容的服務的完整位址，一般以 /v1/audio/speech 結尾。",
+          "ja": "OpenAI の音声 API と互換性のあるサービスの完全なアドレスです。通常は /v1/audio/speech で終わります。",
+          "ru": "Полный адрес сервиса речи, совместимого с OpenAI. Обычно он заканчивается на /v1/audio/speech.",
+          "fr": "L’adresse complète d’un service vocal compatible avec celui d’OpenAI. Elle se termine en général par /v1/audio/speech.",
+          "de": "Die vollständige Adresse eines Sprachdienstes, der mit dem von OpenAI kompatibel ist. Sie endet meist auf /v1/audio/speech.",
+          "es": "La dirección completa de un servicio de voz compatible con el de OpenAI. Suele terminar en /v1/audio/speech.",
+          "ko": "OpenAI 음성 API와 호환되는 서비스의 전체 주소예요. 보통 /v1/audio/speech로 끝나요.",
+          "pt-BR": "O endereço completo de um serviço de voz compatível com o da OpenAI. Costuma terminar em /v1/audio/speech.",
+          "it": "L’indirizzo completo di un servizio vocale compatibile con quello di OpenAI. Di solito termina con /v1/audio/speech."
         }
       },
       "inputMode": "url",
@@ -853,7 +847,8 @@
       "visibleWhen": {
         "field": "vendor",
         "equals": "custom"
-      }
+      },
+      "placeholder": "http://127.0.0.1:8880/v1/audio/speech"
     },
     {
       "kind": "select",
@@ -875,18 +870,18 @@
       },
       "dynamicOptions": true,
       "helperText": {
-        "default": "Voices the endpoint lists at …/audio/voices or …/voices; type the name yourself if the server doesn’t list any.",
+        "default": "Lists the voices your server reports. If it reports none, enter a voice name.",
         "translations": {
-          "zh-Hans": "端点在 …/audio/voices 或 …/voices 列出的声音；服务器不提供列表时可手动输入名称。",
-          "zh-Hant": "端點在 …/audio/voices 或 …/voices 列出的聲音；伺服器不提供清單時可手動輸入名稱。",
-          "ja": "…/audio/voices または …/voices で列挙されるボイス。サーバーが列挙しない場合は名前を直接入力できます。",
-          "ru": "Голоса, которые сервер публикует на …/audio/voices или …/voices; если списка нет, введите имя вручную.",
-          "fr": "Les voix listées par le serveur sur …/audio/voices ou …/voices ; sinon saisissez le nom vous-même.",
-          "de": "Vom Server unter …/audio/voices oder …/voices gelistete Stimmen; sonst den Namen selbst eintippen.",
-          "es": "Voces que el servidor lista en …/audio/voices o …/voices; si no lista ninguna, escribe el nombre.",
-          "ko": "엔드포인트가 …/audio/voices나 …/voices에서 알려 주는 음성이에요. 서버가 목록을 제공하지 않으면 이름을 직접 입력해 주세요.",
-          "pt-BR": "Vozes que o endpoint lista em …/audio/voices ou …/voices; se o servidor não listar nenhuma, digite o nome.",
-          "it": "Le voci che l’endpoint elenca in …/audio/voices o …/voices; se il server non ne elenca, scrivi tu il nome."
+          "zh-Hans": "这里会列出服务器提供的声音；没有列出时，可以直接填声音名称。",
+          "zh-Hant": "這裡會列出伺服器提供的聲音；沒有列出時，可以直接填聲音名稱。",
+          "ja": "サーバーが提供するボイスが並びます。表示されない場合は、ボイス名を直接入力してください。",
+          "ru": "Здесь появятся голоса, о которых сообщает сервер. Если список пуст, введите название голоса.",
+          "fr": "Affiche les voix proposées par votre serveur. S’il n’en indique aucune, saisissez le nom d’une voix.",
+          "de": "Zeigt die Stimmen, die dein Server meldet. Meldet er keine, gib den Namen einer Stimme ein.",
+          "es": "Muestra las voces que ofrece tu servidor. Si no indica ninguna, escribe el nombre de una voz.",
+          "ko": "서버가 제공하는 음성이 여기에 나와요. 목록이 없으면 음성 이름을 직접 입력해 주세요.",
+          "pt-BR": "Mostra as vozes que o seu servidor oferece. Se não aparecer nenhuma, digite o nome de uma voz.",
+          "it": "Mostra le voci offerte dal tuo server. Se non ne indica nessuna, scrivi il nome di una voce."
         }
       },
       "visibleWhen": {
@@ -913,24 +908,25 @@
         }
       },
       "helperText": {
-        "default": "Optional. E.g. kokoro.",
+        "default": "Leave empty if your server has only one.",
         "translations": {
-          "zh-Hans": "可选。如 kokoro。",
-          "zh-Hant": "可選。如 kokoro。",
-          "ja": "任意。例：kokoro。",
-          "ru": "Необязательно. Например kokoro.",
-          "fr": "Facultatif. Ex. kokoro.",
-          "de": "Optional. Z. B. kokoro.",
-          "es": "Opcional. P. ej. kokoro.",
-          "ko": "선택 사항이에요. 예: kokoro.",
-          "pt-BR": "Opcional. Ex.: kokoro.",
-          "it": "Facoltativo. Ad es. kokoro."
+          "zh-Hans": "服务器只有一个模型时可以留空。",
+          "zh-Hant": "伺服器只有一個模型時可以留空。",
+          "ja": "サーバーのモデルが一つだけなら空欄でかまいません。",
+          "ru": "Оставьте пустым, если на сервере только одна модель.",
+          "fr": "Laissez vide si votre serveur n’en a qu’un.",
+          "de": "Leer lassen, wenn dein Server nur eines hat.",
+          "es": "Déjalo vacío si tu servidor solo tiene uno.",
+          "ko": "서버에 모델이 하나뿐이면 비워 두세요.",
+          "pt-BR": "Deixe vazio se o seu servidor tiver só um.",
+          "it": "Lascia vuoto se il tuo server ne ha uno solo."
         }
       },
       "visibleWhen": {
         "field": "vendor",
         "equals": "custom"
-      }
+      },
+      "placeholder": "kokoro"
     }
   ]
 }

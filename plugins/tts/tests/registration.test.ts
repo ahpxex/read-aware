@@ -57,8 +57,8 @@ describe("tts registration copy", () => {
     const [voice] = await provider.listVoices();
     if (!voice) throw new Error("no voice listed");
     const label = voice.label as PluginLocalizedText;
-    expect(label.default).toBe("Custom endpoint · local");
-    expect(label.translations?.ja).toBe("カスタムエンドポイント · ローカル");
+    expect(label.default).toBe("Your server · local");
+    expect(label.translations?.ja).toBe("自分のサーバー · ローカル");
   });
 
   test("a picked voice keeps the vendor's own name in every language", async () => {

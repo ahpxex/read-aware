@@ -25,6 +25,12 @@ const PLAIN_ALLOWED = new Set([
   "Sage",
   "Shimmer",
   "Verse",
+  // The names of the models a field falls back to, and an address to imitate.
+  "eleven_multilingual_v2",
+  "tts-1",
+  "mimo-v2.5-tts",
+  "kokoro",
+  "http://127.0.0.1:8880/v1/audio/speech",
 ]);
 
 type Copy = { path: string; value: unknown };

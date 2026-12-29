@@ -21,17 +21,17 @@ type Localized = { default: string } & Record<TranslationLocale, string>;
 export const STRINGS = {
   /** The plugin's display name; must equal manifest `name` / `translations.*.name`. */
   pluginName: {
-    default: "TTS Voices",
-    "zh-Hans": "TTS 声音",
-    "zh-Hant": "TTS 聲音",
-    ja: "TTS 音声",
-    ru: "Голоса TTS",
-    fr: "Voix TTS",
-    de: "TTS-Stimmen",
-    es: "Voces TTS",
-    ko: "TTS 음성",
-    "pt-BR": "Vozes TTS",
-    it: "Voci TTS",
+    default: "Read-aloud Voices",
+    "zh-Hans": "朗读声音",
+    "zh-Hant": "朗讀聲音",
+    ja: "読み上げ音声",
+    ru: "Голоса для чтения вслух",
+    fr: "Voix de lecture",
+    de: "Vorlesestimmen",
+    es: "Voces de lectura",
+    ko: "읽어 주기 음성",
+    "pt-BR": "Vozes de leitura",
+    it: "Voci di lettura",
   },
   /** The voice provider's name, shown alongside its voices. */
   providerLabel: {
@@ -49,17 +49,17 @@ export const STRINGS = {
   },
   /** The custom provider's name (the brands keep their own names). */
   vendorCustom: {
-    default: "Custom endpoint",
-    "zh-Hans": "自定义端点",
-    "zh-Hant": "自訂端點",
-    ja: "カスタムエンドポイント",
-    ru: "Свой сервер",
-    fr: "Point de terminaison",
-    de: "Eigener Endpunkt",
-    es: "Endpoint personalizado",
-    ko: "사용자 지정 엔드포인트",
-    "pt-BR": "Endpoint personalizado",
-    it: "Endpoint personalizzato",
+    default: "Your server",
+    "zh-Hans": "你的服务器",
+    "zh-Hant": "你的伺服器",
+    ja: "自分のサーバー",
+    ru: "Ваш сервер",
+    fr: "Votre serveur",
+    de: "Dein Server",
+    es: "Tu servidor",
+    ko: "내 서버",
+    "pt-BR": "Seu servidor",
+    it: "Il tuo server",
   },
   /** The empty-value entry offered at the top of a listed voice catalog. */
   defaultVoice: {

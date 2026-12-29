@@ -35,9 +35,9 @@ describe("tts strings", () => {
 
   test("localized builds a bundle covering every app language", () => {
     const bundle = localized((locale) => `${vendorLabel(locale, "custom")} · ${tr(locale, "descriptorLocal")}`);
-    expect(bundle.default).toBe("Custom endpoint · local");
+    expect(bundle.default).toBe("Your server · local");
     expect(Object.keys(bundle.translations ?? {}).sort()).toEqual([...TRANSLATION_LOCALES].sort());
-    expect(bundle.translations?.["zh-Hans"]).toBe("自定义端点 · 本地");
+    expect(bundle.translations?.["zh-Hans"]).toBe("你的服务器 · 本地");
     expect(localized((locale) => vendorLabel(locale, "elevenlabs")).translations?.ja).toBe("ElevenLabs");
   });
 });

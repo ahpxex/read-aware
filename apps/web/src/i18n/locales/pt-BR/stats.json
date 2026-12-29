@@ -1,44 +1,65 @@
 {
   "title": "Estatísticas",
-  "views": "Período",
-  "view": {
-    "month": "Mês",
-    "year": "Ano"
-  },
+  "periods": "Ano e meses",
+  "wholeYear": "Ano inteiro",
   "readingTimeFailed": "Não foi possível ler seu tempo de leitura",
   "empty": {
     "title": "Nenhuma leitura ainda",
-    "description": "Abra um livro. Cada dia de leitura ganha aqui a sua capa, e os meses vão se empilhando em um ano."
+    "description": "Abra um livro. O que você lê a cada dia fica anotado aqui, com a capa."
   },
-  "goneBook": "Um livro que não está mais na sua biblioteca",
   "bookTitle": "“{{title}}”",
   "days_one": "{{count}} dia",
   "days_many": "{{count}} de dias",
   "days_other": "{{count}} dias",
   "daysAndTime": "{{days}} · {{duration}}",
+  "underMinute": "menos de um minuto",
   "state": {
     "finishedOn": "Terminado em {{date}}",
     "finished": "Terminado",
     "at": "{{percent}} lido"
   },
-  "month": {
-    "previous": "Mês anterior",
-    "next": "Próximo mês",
-    "books": "Lidos neste mês",
-    "none": "Nada foi lido neste mês.",
+  "moreBooks_one": "Mais {{count}} livro",
+  "moreBooks_many": "Mais {{count}} de livros",
+  "moreBooks_other": "Mais {{count}} livros",
+  "removed": "Outras {{duration}} foram para livros que não estão mais na sua biblioteca.",
+  "chart": {
+    "show": "Gráfico",
+    "hide": "Ocultar gráfico"
+  },
+  "told": {
     "read_one": "{{count}} dia de leitura, {{duration}} no total.",
     "read_many": "{{count}} de dias de leitura, {{duration}} no total.",
     "read_other": "{{count}} dias de leitura, {{duration}} no total.",
-    "finished": "Você terminou {{titles}}.",
-    "finishedBooks_one": "Você terminou {{count}} livro.",
-    "finishedBooks_many": "Você terminou {{count}} de livros.",
-    "finishedBooks_other": "Você terminou {{count}} livros.",
-    "both": "{{read}} {{finished}}"
+    "longestDay": "O dia mais longo foi {{date}}, {{duration}}.",
+    "fullestMonth": "O mês em que você mais leu foi {{month}}, {{duration}}.",
+    "day": "{{date}}: {{duration}}, {{books}}.",
+    "dayNone": "{{date}}: nada foi lido.",
+    "dayRemoved": "{{date}}: um livro que não está mais na sua biblioteca.",
+    "moreBooks_one": "mais {{count}}",
+    "moreBooks_many": "mais {{count}}",
+    "moreBooks_other": "mais {{count}}"
   },
-  "day": {
-    "finished": "Terminado neste dia",
-    "marks": "Destacado neste dia",
-    "marksFailed": "Não foi possível ler o que você destacou neste dia",
+  "month": {
+    "previous": "Mês anterior",
+    "next": "Próximo mês",
+    "none": "Nada foi lido neste mês."
+  },
+  "diary": {
+    "days_one": "{{count}} dia seguido com {{book}}, {{duration}} no total.",
+    "days_many": "{{count}} de dias seguidos com {{book}}, {{duration}} no total.",
+    "days_other": "{{count}} dias seguidos com {{book}}, {{duration}} no total.",
+    "read": "Você leu {{book}}, {{duration}}.",
+    "began": "Você começou {{book}}, {{duration}}.",
+    "finished": "Você terminou {{book}}, {{duration}} no último dia.",
+    "finishedOnly": "Você terminou {{book}}.",
+    "beganAndFinished": "Você começou e terminou {{book}} no mesmo dia, {{duration}}.",
+    "leafed": "Você folheou {{books}}.",
+    "alsoLeafed": "Também folheou {{books}}.",
+    "since": "desde {{day}}",
+    "idle_one": "{{count}} dia sem ler.",
+    "idle_many": "{{count}} de dias sem ler.",
+    "idle_other": "{{count}} dias sem ler.",
+    "marksFailed": "Não foi possível ler o que você destacou neste mês",
     "more_one": "Mais {{count}}",
     "more_many": "Mais {{count}}",
     "more_other": "Mais {{count}}"
@@ -48,18 +69,9 @@
     "next": "Próximo ano",
     "none": "Nada foi lido neste ano.",
     "nothing": "Nada",
-    "opened_one": "{{count}} livro aberto",
-    "opened_many": "{{count}} de livros abertos",
-    "opened_other": "{{count}} livros abertos",
-    "finished_one": "{{count}} terminado",
-    "finished_many": "{{count}} terminados",
-    "finished_other": "{{count}} terminados",
-    "summary": "{{opened}}, {{finished}}, {{duration}} no total. Quanto mais alta a pilha, mais você leu naquele mês.",
-    "summaryUnfinished": "{{opened}}, {{duration}} no total. Quanto mais alta a pilha, mais você leu naquele mês.",
-    "chosen": "{{range}} · {{days}} · {{duration}}",
-    "open": "Abrir",
-    "done": "Terminados",
-    "reading": "Ainda lendo",
-    "unfinished": "Não terminados naquele ano"
+    "books": "Lidos neste ano",
+    "leafed_one": "Mais {{count}}, só folheado.",
+    "leafed_many": "Mais {{count}}, só folheados.",
+    "leafed_other": "Mais {{count}}, só folheados."
   }
 }

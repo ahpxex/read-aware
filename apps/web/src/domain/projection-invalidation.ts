@@ -105,3 +105,13 @@ export const observeReminderInvalidation = createProjectionInvalidationObserver(
     type.startsWith("reminder.") || type === "book.merged" || type === "book.removed" || type === "book.restored",
   [],
 );
+/** The reader's highlights and notes, whichever book they are in. */
+export const observeMarksInvalidation = createProjectionInvalidationObserver(
+  (type) =>
+    type.startsWith("highlight.") ||
+    type.startsWith("note.") ||
+    type === "book.merged" ||
+    type === "book.removed" ||
+    type === "book.restored",
+  [],
+);

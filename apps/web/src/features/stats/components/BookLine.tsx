@@ -1,44 +1,45 @@
 import { Fragment } from "react";
+import { cn } from "@read-aware/ui/cn";
 import type { LibraryBook } from "@/features/library";
 import { BookFace } from "./BookFace";
+import { FOCUS } from "./focus";
 
 type Props = {
-  book: LibraryBook | undefined;
+  book: LibraryBook;
   name: string;
   /** What was read of it, and where the reader is with it. */
   lines: readonly (string | null)[];
+  small?: boolean;
   onOpen: (book: LibraryBook) => void;
 };
 
 /** A book with its cover, which opens it. */
-export function BookLine({ book, name, lines, onOpen }: Props) {
-  const content = (
-    <>
-      <BookFace book={book} compact className="w-11 shrink-0 rounded-mark" />
-      <span className="min-w-0 pt-0.5">
-        <span className="line-clamp-2 font-serif text-base leading-6 text-fg">{name}</span>
-        {lines.map(
-          (line) =>
-            line && (
-              <Fragment key={line}>
-                {" "}
-                <span className="block text-label text-fg-muted tabular-nums">{line}</span>
-              </Fragment>
-            ),
-        )}
-      </span>
-    </>
-  );
-  const row = "flex w-full items-start gap-3.5 text-left";
-  if (!book) return <div className={row}>{content}</div>;
+export function BookLine({ book, name, lines, small = false, onOpen }: Props) {
   return (
     // oxlint-disable-next-line react/forbid-elements -- a cover with its book's lines, opened as one
     <button
       type="button"
       onClick={() => onOpen(book)}
-      className={`${row} rounded-mark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-paper`}
+      className={cn("flex w-full min-w-0 items-center rounded-mark text-left", small ? "gap-3" : "gap-3.5", FOCUS)}
     >
-      {content}
+      <BookFace
+        book={book}
+        className={cn("shrink-0 rounded-fine font-serif text-2xl", small ? "h-12 w-8" : "h-[3.75rem] w-10")}
+      />
+      <span className="min-w-0">
+        <span className={cn("block truncate font-serif text-fg", small ? "text-sm leading-5" : "text-base leading-6")}>
+          {name}
+        </span>
+        {lines.map(
+          (line) =>
+            line && (
+              <Fragment key={line}>
+                {" "}
+                <span className="block text-caption leading-[1.125rem] text-fg-muted tabular-nums">{line}</span>
+              </Fragment>
+            ),
+        )}
+      </span>
     </button>
   );
 }

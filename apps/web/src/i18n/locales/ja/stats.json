@@ -1,38 +1,53 @@
 {
   "title": "統計",
-  "views": "期間",
-  "view": {
-    "month": "月",
-    "year": "年"
-  },
+  "periods": "年と月",
+  "wholeYear": "一年",
   "readingTimeFailed": "読書時間を読み込めませんでした",
   "empty": {
     "title": "まだ読書記録がありません",
-    "description": "本を開いてみましょう。読んだ日にはその表紙が並び、月ごとに積み重なって一年になります。"
+    "description": "本を開いてみましょう。その日に読んだ本が、表紙と一緒にここに記されます。"
   },
-  "goneBook": "ライブラリにない本",
   "bookTitle": "『{{title}}』",
   "days_other": "{{count}}日",
   "daysAndTime": "{{days}} · {{duration}}",
+  "underMinute": "1分未満",
   "state": {
     "finishedOn": "{{date}}に読了",
     "finished": "読了",
     "at": "{{percent}}まで"
   },
+  "moreBooks_other": "ほか{{count}}冊",
+  "removed": "ほかに{{duration}}、今はライブラリにない本を読みました。",
+  "chart": {
+    "show": "グラフ",
+    "hide": "グラフを閉じる"
+  },
+  "told": {
+    "read_other": "{{count}}日読んで、合わせて{{duration}}。",
+    "longestDay": "いちばん長く読んだのは{{date}}、{{duration}}。",
+    "fullestMonth": "いちばん読んだのは{{month}}、{{duration}}。",
+    "day": "{{date}}、{{duration}}、{{books}}。",
+    "dayNone": "{{date}}、読書の記録はありません。",
+    "dayRemoved": "{{date}}、読んだ本はもうライブラリにありません。",
+    "moreBooks_other": "ほか{{count}}冊"
+  },
   "month": {
     "previous": "前の月",
     "next": "次の月",
-    "books": "この月に読んだ本",
-    "none": "この月は読書の記録がありません。",
-    "read_other": "{{count}}日読んで、合わせて{{duration}}。",
-    "finished": "{{titles}}を読み終えました。",
-    "finishedBooks_other": "{{count}}冊を読み終えました。",
-    "both": "{{read}}{{finished}}"
+    "none": "この月は読書の記録がありません。"
   },
-  "day": {
-    "finished": "この日に読了",
-    "marks": "この日のハイライトとメモ",
-    "marksFailed": "この日のハイライトとメモを読み込めませんでした",
+  "diary": {
+    "days_other": "{{count}}日続けて{{book}}を読み、合わせて{{duration}}。",
+    "read": "{{book}}を{{duration}}読みました。",
+    "began": "{{book}}を開き、{{duration}}読みました。",
+    "finished": "{{book}}を読み終えました。最後の日は{{duration}}。",
+    "finishedOnly": "{{book}}を読み終えました。",
+    "beganAndFinished": "{{book}}を開き、その日のうちに読み終えました。{{duration}}。",
+    "leafed": "{{books}}をぱらぱらとめくりました。",
+    "alsoLeafed": "{{books}}もぱらぱらとめくりました。",
+    "since": "{{day}}から",
+    "idle_other": "{{count}}日間、読書の記録はありません。",
+    "marksFailed": "この月のハイライトとメモを読み込めませんでした",
     "more_other": "ほか{{count}}件"
   },
   "year": {
@@ -40,14 +55,7 @@
     "next": "次の年",
     "none": "この年は読書の記録がありません。",
     "nothing": "なし",
-    "opened_other": "開いた本は{{count}}冊",
-    "finished_other": "読み終えたのは{{count}}冊",
-    "summary": "{{opened}}、{{finished}}、合わせて{{duration}}。高く積まれた月ほど、長く読んでいます。",
-    "summaryUnfinished": "{{opened}}、合わせて{{duration}}。高く積まれた月ほど、長く読んでいます。",
-    "chosen": "{{range}} · {{days}} · {{duration}}",
-    "open": "開く",
-    "done": "読み終えた本",
-    "reading": "読んでいる本",
-    "unfinished": "その年に読み終えなかった本"
+    "books": "この年に読んだ本",
+    "leafed_other": "ほかに{{count}}冊をめくっただけ。"
   }
 }

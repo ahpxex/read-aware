@@ -1,38 +1,53 @@
 {
   "title": "統計",
-  "views": "時段",
-  "view": {
-    "month": "月",
-    "year": "年"
-  },
+  "periods": "年和月",
+  "wholeYear": "全年",
   "readingTimeFailed": "無法讀取閱讀時間",
   "empty": {
     "title": "尚無閱讀紀錄",
-    "description": "翻開一本書吧。讀過的日子會擺上它的封面，一個月一個月疊成一年。"
+    "description": "翻開一本書吧。每天讀了什麼都會記在這裡，擺上它的封面。"
   },
-  "goneBook": "已移出書庫的書",
   "bookTitle": "《{{title}}》",
   "days_other": "{{count}} 天",
   "daysAndTime": "{{days}} · {{duration}}",
+  "underMinute": "不到 1 分鐘",
   "state": {
     "finishedOn": "{{date}}讀完",
     "finished": "讀完",
     "at": "讀到 {{percent}}"
   },
+  "moreBooks_other": "還有 {{count}} 本",
+  "removed": "另外讀了{{duration}}，那些書已經移出書庫。",
+  "chart": {
+    "show": "圖表",
+    "hide": "收起圖表"
+  },
+  "told": {
+    "read_other": "讀了 {{count}} 天，一共{{duration}}。",
+    "longestDay": "讀得最久的是{{date}}，{{duration}}。",
+    "fullestMonth": "讀得最多的是{{month}}，{{duration}}。",
+    "day": "{{date}}，{{duration}}，{{books}}。",
+    "dayNone": "{{date}}，沒有讀。",
+    "dayRemoved": "{{date}}，讀的書已經移出書庫。",
+    "moreBooks_other": "另外 {{count}} 本"
+  },
   "month": {
     "previous": "上個月",
     "next": "下個月",
-    "books": "這個月讀的書",
-    "none": "這個月沒有讀書。",
-    "read_other": "讀了 {{count}} 天，一共{{duration}}。",
-    "finished": "讀完{{titles}}。",
-    "finishedBooks_other": "讀完 {{count}} 本。",
-    "both": "{{read}}{{finished}}"
+    "none": "這個月沒有讀書。"
   },
-  "day": {
-    "finished": "這天讀完",
-    "marks": "這天劃下的",
-    "marksFailed": "無法讀取這天劃下的內容",
+  "diary": {
+    "days_other": "連著 {{count}} 天都在讀{{book}}，一共{{duration}}。",
+    "read": "讀{{book}}，{{duration}}。",
+    "began": "翻開{{book}}，讀了{{duration}}。",
+    "finished": "讀完了{{book}}，最後讀了{{duration}}。",
+    "finishedOnly": "讀完了{{book}}。",
+    "beganAndFinished": "翻開{{book}}，當天就讀完了，{{duration}}。",
+    "leafed": "翻了翻{{books}}。",
+    "alsoLeafed": "也翻了翻{{books}}。",
+    "since": "{{day}}起",
+    "idle_other": "中間 {{count}} 天沒有讀。",
+    "marksFailed": "無法讀取這個月劃下的內容",
     "more_other": "還有 {{count}} 條"
   },
   "year": {
@@ -40,14 +55,7 @@
     "next": "下一年",
     "none": "這一年沒有讀書。",
     "nothing": "沒讀",
-    "opened_other": "翻開了 {{count}} 本書",
-    "finished_other": "讀完 {{count}} 本",
-    "summary": "{{opened}}，{{finished}}，一共{{duration}}。疊得越高，那個月讀得越久。",
-    "summaryUnfinished": "{{opened}}，一共{{duration}}。疊得越高，那個月讀得越久。",
-    "chosen": "{{range}} · {{days}} · {{duration}}",
-    "open": "打開",
-    "done": "讀完的",
-    "reading": "還在讀",
-    "unfinished": "那年沒讀完的"
+    "books": "這一年讀的書",
+    "leafed_other": "還有 {{count}} 本只翻了翻。"
   }
 }

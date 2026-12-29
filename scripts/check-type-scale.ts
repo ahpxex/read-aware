@@ -26,6 +26,8 @@ const OFF_SCALE = /^text-(?:xs|xl|[4-9]xl|\[\d*\.?\d+(?:px|rem|em|pt)\])(?:\/.+)
 /** Sizes that are drawings rather than text, by file. Say why beside each. */
 const EXCEPTIONS: Record<string, string[]> = {
   "apps/web/src/features/settings/components/AppearanceControls.tsx": ["text-[52px]"],
+  // The first letter standing in for a cover too small for words; it takes its size from the cover.
+  "apps/web/src/features/stats/components/BookFace.tsx": ["text-[0.55em]"],
 };
 
 /** The classes in `text` that name a size outside the scale, without their variant prefixes (`sm:`). */

@@ -1,19 +1,14 @@
 import { atom } from "jotai";
 
 export type StatsPlace = {
-  view: "month" | "year";
-  /** `YYYY-MM`; null for the latest with reading, whichever that is by then. */
-  month: string | null;
-  /** The day opened in that month. */
-  day: string | null;
-  /** `YYYY`, or null as for `month`. */
-  year: string | null;
-  /** The book followed through that year. */
-  book: string | null;
+  /** `YYYY` or `YYYY-MM`; null for the latest year with something in it, whichever that is by then. */
+  period: string | null;
+  /** How far down the page was scrolled when it was left. */
+  scroll: number;
 };
 
 /**
  * What the stats page shows. Held above the page, for the session only: a book
  * opened from a day is closed onto that day again.
  */
-export const statsPlaceAtom = atom<StatsPlace>({ view: "month", month: null, day: null, year: null, book: null });
+export const statsPlaceAtom = atom<StatsPlace>({ period: null, scroll: 0 });

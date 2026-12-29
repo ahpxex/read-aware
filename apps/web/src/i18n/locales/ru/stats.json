@@ -1,47 +1,71 @@
 {
   "title": "Статистика",
-  "views": "Период",
-  "view": {
-    "month": "Месяц",
-    "year": "Год"
-  },
+  "periods": "Год и месяцы",
+  "wholeYear": "Весь год",
   "readingTimeFailed": "Не удалось прочитать время чтения",
   "empty": {
     "title": "Пока нет данных о чтении",
-    "description": "Откройте книгу. Каждый день чтения получит здесь её обложку, а месяцы сложатся стопками в год."
+    "description": "Откройте книгу. Всё, что вы читаете за день, будет записано здесь, рядом с обложкой."
   },
-  "goneBook": "Книга, которой больше нет в библиотеке",
   "bookTitle": "«{{title}}»",
   "days_one": "{{count}} день",
   "days_few": "{{count}} дня",
   "days_many": "{{count}} дней",
   "days_other": "{{count}} дня",
   "daysAndTime": "{{days}} · {{duration}}",
+  "underMinute": "меньше минуты",
   "state": {
     "finishedOn": "Дочитано {{date}}",
     "finished": "Дочитано",
     "at": "Прочитано {{percent}}"
   },
-  "month": {
-    "previous": "Предыдущий месяц",
-    "next": "Следующий месяц",
-    "books": "Книги этого месяца",
-    "none": "В этом месяце ничего не прочитано.",
+  "moreBooks_one": "Ещё {{count}} книга",
+  "moreBooks_few": "Ещё {{count}} книги",
+  "moreBooks_many": "Ещё {{count}} книг",
+  "moreBooks_other": "Ещё {{count}} книги",
+  "removed": "Ещё {{duration}} ушло на книги, которых больше нет в библиотеке.",
+  "chart": {
+    "show": "График",
+    "hide": "Скрыть график"
+  },
+  "told": {
     "read_one": "{{count}} день чтения, всего {{duration}}.",
     "read_few": "{{count}} дня чтения, всего {{duration}}.",
     "read_many": "{{count}} дней чтения, всего {{duration}}.",
     "read_other": "{{count}} дня чтения, всего {{duration}}.",
-    "finished": "Дочитано: {{titles}}.",
-    "finishedBooks_one": "Дочитана {{count}} книга.",
-    "finishedBooks_few": "Дочитаны {{count}} книги.",
-    "finishedBooks_many": "Дочитано {{count}} книг.",
-    "finishedBooks_other": "Дочитано {{count}} книги.",
-    "both": "{{read}} {{finished}}"
+    "longestDay": "Дольше всего — {{date}}: {{duration}}.",
+    "fullestMonth": "Больше всего за месяц — {{month}}: {{duration}}.",
+    "day": "{{date}}: {{duration}}, {{books}}.",
+    "dayNone": "{{date}}: ничего не прочитано.",
+    "dayRemoved": "{{date}}: книга, которой больше нет в библиотеке.",
+    "moreBooks_one": "ещё {{count}}",
+    "moreBooks_few": "ещё {{count}}",
+    "moreBooks_many": "ещё {{count}}",
+    "moreBooks_other": "ещё {{count}}"
   },
-  "day": {
-    "finished": "Дочитано в этот день",
-    "marks": "Отмечено в этот день",
-    "marksFailed": "Не удалось прочитать отмеченное в этот день",
+  "month": {
+    "previous": "Предыдущий месяц",
+    "next": "Следующий месяц",
+    "none": "В этом месяце ничего не прочитано."
+  },
+  "diary": {
+    "days_one": "{{count}} день подряд: {{book}}, всего {{duration}}.",
+    "days_few": "{{count}} дня подряд: {{book}}, всего {{duration}}.",
+    "days_many": "{{count}} дней подряд: {{book}}, всего {{duration}}.",
+    "days_other": "{{count}} дня подряд: {{book}}, всего {{duration}}.",
+    "read": "Чтение: {{book}}, {{duration}}.",
+    "began": "Начато: {{book}}, {{duration}}.",
+    "finished": "Дочитано: {{book}}, в последний день {{duration}}.",
+    "finishedOnly": "Дочитано: {{book}}.",
+    "beganAndFinished": "Начато и дочитано за день: {{book}}, {{duration}}.",
+    "leafed": "Пролистано: {{books}}.",
+    "alsoLeafed": "Ещё пролистано: {{books}}.",
+    "since": "с {{day}}",
+    "idle_one": "{{count}} день без чтения.",
+    "idle_few": "{{count}} дня без чтения.",
+    "idle_many": "{{count}} дней без чтения.",
+    "idle_other": "{{count}} дня без чтения.",
+    "marksFailed": "Не удалось прочитать отмеченное в этом месяце",
     "more_one": "Ещё {{count}}",
     "more_few": "Ещё {{count}}",
     "more_many": "Ещё {{count}}",
@@ -52,20 +76,10 @@
     "next": "Следующий год",
     "none": "В этом году ничего не прочитано.",
     "nothing": "Ничего",
-    "opened_one": "Открыта {{count}} книга",
-    "opened_few": "Открыты {{count}} книги",
-    "opened_many": "Открыто {{count}} книг",
-    "opened_other": "Открыто {{count}} книги",
-    "finished_one": "дочитана {{count}}",
-    "finished_few": "дочитаны {{count}}",
-    "finished_many": "дочитано {{count}}",
-    "finished_other": "дочитано {{count}}",
-    "summary": "{{opened}}, {{finished}}, всего {{duration}}. Чем выше стопка, тем дольше вы читали в этом месяце.",
-    "summaryUnfinished": "{{opened}}, всего {{duration}}. Чем выше стопка, тем дольше вы читали в этом месяце.",
-    "chosen": "{{range}} · {{days}} · {{duration}}",
-    "open": "Открыть",
-    "done": "Дочитанные",
-    "reading": "Ещё читаете",
-    "unfinished": "Не дочитано в том году"
+    "books": "Книги этого года",
+    "leafed_one": "Ещё {{count}} только пролистана.",
+    "leafed_few": "Ещё {{count}} только пролистаны.",
+    "leafed_many": "Ещё {{count}} только пролистано.",
+    "leafed_other": "Ещё {{count}} только пролистано."
   }
 }

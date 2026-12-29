@@ -14,7 +14,7 @@ import {
   type BookReadingStats,
   type ReadingStatsStore,
 } from "@/features/reader/lib/reading-stats";
-import type { DayMarks } from "../hooks/useDayMarks";
+import type { StatsMarks } from "../hooks/useStatsMarks";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -180,36 +180,40 @@ export const freshStore: ReadingStatsStore = {
   },
 };
 
-const mark = (id: string, bookId: string, text: string, content?: string): Annotation => ({
-  id,
+/** The month the stories show: this one, or the last where this one has only just begun. */
+export const sampleMonth = localDayKey(daysAgo(11).getTime()).slice(0, 7);
+
+const mark = (ago: number, bookId: string, text: string, content?: string): Annotation => ({
+  id: `${bookId}-${ago}-${text.length}`,
   bookId,
   cfiRange: null,
   chapterHref: null,
   text,
-  createdAt: today.toISOString(),
-  updatedAt: today.toISOString(),
+  createdAt: daysAgo(ago).toISOString(),
+  updatedAt: daysAgo(ago).toISOString(),
   ...(content === undefined ? { type: "highlight", color: "yellow", style: "highlight" } : { type: "note", content }),
 });
 
-export const sampleMarks: DayMarks = {
+export const sampleMarks: StatsMarks = {
+  span: { first: localDayKey(daysAgo(500).getTime()), last: localDayKey(daysAgo(11).getTime()) },
   marks: [
-    mark("1", "karamazov", "Above all, don’t lie to yourself."),
+    mark(18, "walden", "Simplify, simplify."),
     mark(
-      "2",
+      12,
+      "karamazov",
+      "And what’s strange, what would be marvelous, is not that God should really exist; the marvel is that such an idea could enter the head of such a savage, vicious beast as man.",
+    ),
+    mark(12, "sushi", "回首向来萧瑟处，归去，也无风雨也无晴。"),
+    mark(11, "karamazov", "Above all, don’t lie to yourself."),
+    mark(
+      11,
       "karamazov",
       "The awful thing is that beauty is mysterious as well as terrible.",
       "Read this one again when it is quiet.",
-    ),
-    mark(
-      "3",
-      "karamazov",
-      "And what’s strange, what would be marvelous, is not that God should really exist; the marvel is that such an idea could enter the head of such a savage, vicious beast as man.",
     ),
   ],
   failure: null,
   retry: () => {},
 };
 
-export const noMarks: DayMarks = { marks: [], failure: null, retry: () => {} };
-/** The day the reading ends on. */
-export const lastDay = localDayKey(today.getTime());
+export const noMarks: StatsMarks = { span: null, marks: [], failure: null, retry: () => {} };

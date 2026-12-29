@@ -1,41 +1,59 @@
 {
   "title": "Stats",
-  "views": "Period",
-  "view": {
-    "month": "Month",
-    "year": "Year"
-  },
+  "periods": "Year and months",
+  "wholeYear": "Whole year",
   "readingTimeFailed": "Couldn’t read your reading time",
   "empty": {
     "title": "No reading yet",
-    "description": "Open a book. Each day you read fills with its cover here, and the months pile up into a year."
+    "description": "Open a book. What you read each day is written down here, under its cover."
   },
-  "goneBook": "A book no longer in your library",
   "bookTitle": "“{{title}}”",
   "days_one": "{{count}} day",
   "days_other": "{{count}} days",
   "daysAndTime": "{{days}} · {{duration}}",
+  "underMinute": "less than a minute",
   "state": {
     "finishedOn": "Finished {{date}}",
     "finished": "Finished",
     "at": "{{percent}} read"
   },
+  "moreBooks_one": "{{count}} more book",
+  "moreBooks_other": "{{count}} more books",
+  "removed": "Another {{duration}} went to books no longer in your library.",
+  "chart": {
+    "show": "Chart",
+    "hide": "Hide chart"
+  },
+  "told": {
+    "read_one": "Read on {{count}} day, {{duration}} in all.",
+    "read_other": "Read on {{count}} days, {{duration}} in all.",
+    "longestDay": "The longest was {{date}}, {{duration}}.",
+    "fullestMonth": "The most was in {{month}}, {{duration}}.",
+    "day": "{{date}}: {{duration}}, {{books}}.",
+    "dayNone": "{{date}}: nothing read.",
+    "dayRemoved": "{{date}}: a book no longer in your library.",
+    "moreBooks_one": "{{count}} more",
+    "moreBooks_other": "{{count}} more"
+  },
   "month": {
     "previous": "Previous month",
     "next": "Next month",
-    "books": "Read this month",
-    "none": "Nothing was read this month.",
-    "read_one": "Read on {{count}} day, {{duration}} in all.",
-    "read_other": "Read on {{count}} days, {{duration}} in all.",
-    "finished": "Finished {{titles}}.",
-    "finishedBooks_one": "Finished {{count}} book.",
-    "finishedBooks_other": "Finished {{count}} books.",
-    "both": "{{read}} {{finished}}"
+    "none": "Nothing was read this month."
   },
-  "day": {
-    "finished": "Finished this day",
-    "marks": "Marked this day",
-    "marksFailed": "Couldn’t read what you marked this day",
+  "diary": {
+    "days_one": "{{count}} day in a row with {{book}}, {{duration}} in all.",
+    "days_other": "{{count}} days in a row with {{book}}, {{duration}} in all.",
+    "read": "Read {{book}}, {{duration}}.",
+    "began": "Began {{book}}, {{duration}}.",
+    "finished": "Finished {{book}}, {{duration}} on the last day.",
+    "finishedOnly": "Finished {{book}}.",
+    "beganAndFinished": "Began {{book}} and finished it the same day, {{duration}}.",
+    "leafed": "Leafed through {{books}}.",
+    "alsoLeafed": "Also leafed through {{books}}.",
+    "since": "from {{day}}",
+    "idle_one": "{{count}} day without reading.",
+    "idle_other": "{{count}} days without reading.",
+    "marksFailed": "Couldn’t read what you marked this month",
     "more_one": "{{count}} more",
     "more_other": "{{count}} more"
   },
@@ -44,16 +62,8 @@
     "next": "Next year",
     "none": "Nothing was read this year.",
     "nothing": "None",
-    "opened_one": "{{count}} book opened",
-    "opened_other": "{{count}} books opened",
-    "finished_one": "{{count}} finished",
-    "finished_other": "{{count}} finished",
-    "summary": "{{opened}}, {{finished}}, {{duration}} in all. The higher the pile, the longer you read that month.",
-    "summaryUnfinished": "{{opened}}, {{duration}} in all. The higher the pile, the longer you read that month.",
-    "chosen": "{{range}} · {{days}} · {{duration}}",
-    "open": "Open",
-    "done": "Finished",
-    "reading": "Still reading",
-    "unfinished": "Not finished that year"
+    "books": "Read this year",
+    "leafed_one": "{{count}} more only leafed through.",
+    "leafed_other": "{{count}} more only leafed through."
   }
 }

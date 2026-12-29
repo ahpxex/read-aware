@@ -23,6 +23,8 @@ import type {
   NoteItem,
 } from "@read-aware/core";
 import {
+  annotationsMadeSpan,
+  type AnnotationsMadeSpan,
   annotationsMade,
   createHighlight,
   createNote,
@@ -34,6 +36,7 @@ import { inspectAnnotation, commitAnnotationMutations } from "../features/annota
 import { ANNOTATION_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
 import { AnnotationObserver, type AnnotationQueryObservation } from "./annotation-observer";
 import { annotationObservationSources } from "./annotation-observation-sources";
+import { observeMarksInvalidation } from "./projection-invalidation";
 import { createLogger } from "../platform/logger";
 import { prepareAnnotationSource } from "./annotation-source";
 
@@ -64,10 +67,21 @@ export function observeAllAnnotations(
 
 /**
  * Host-only: the reader's marks made in a span of time across the library, for
- * a day on the stats page. Not part of the public Worker query.
+ * a month of the stats page. Not part of the public Worker query.
  */
 export function listMarksMade(from: Date, to: Date): Promise<Annotation[]> {
   return annotationsMade(from, to);
+}
+
+export { observeMarksInvalidation };
+
+/**
+ * Host-only: when the reader's earliest and latest marks were made. One brought
+ * in from another app may be years old, and one from a device whose clock is
+ * ahead may lie after today.
+ */
+export function marksMadeSpan(): Promise<AnnotationsMadeSpan | null> {
+  return annotationsMadeSpan();
 }
 
 /** Native surfaces already need the whole book; do not enlarge the public Worker payload contract. */

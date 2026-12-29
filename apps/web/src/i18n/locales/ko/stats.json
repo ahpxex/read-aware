@@ -1,38 +1,53 @@
 {
   "title": "통계",
-  "views": "기간",
-  "view": {
-    "month": "월",
-    "year": "년"
-  },
+  "periods": "연도와 달",
+  "wholeYear": "한 해",
   "readingTimeFailed": "독서 시간을 불러오지 못했어요",
   "empty": {
     "title": "아직 독서 기록이 없어요",
-    "description": "책을 펼쳐 보세요. 읽은 날마다 그 책의 표지가 놓이고, 달마다 쌓여 한 해가 돼요."
+    "description": "책을 펼쳐 보세요. 날마다 읽은 책이 표지와 함께 여기에 적혀요."
   },
-  "goneBook": "라이브러리에 없는 책",
   "bookTitle": "『{{title}}』",
   "days_other": "{{count}}일",
   "daysAndTime": "{{days}} · {{duration}}",
+  "underMinute": "1분 미만",
   "state": {
     "finishedOn": "{{date}}에 완독",
     "finished": "완독",
     "at": "{{percent}} 읽음"
   },
+  "moreBooks_other": "{{count}}권 더",
+  "removed": "그 밖에 {{duration}}, 이제 라이브러리에 없는 책을 읽었어요.",
+  "chart": {
+    "show": "차트",
+    "hide": "차트 숨기기"
+  },
+  "told": {
+    "read_other": "{{count}}일 동안 모두 {{duration}} 읽었어요.",
+    "longestDay": "가장 오래 읽은 날은 {{date}}, {{duration}}이에요.",
+    "fullestMonth": "가장 많이 읽은 달은 {{month}}, {{duration}}이에요.",
+    "day": "{{date}}, {{duration}}, {{books}}.",
+    "dayNone": "{{date}}, 읽은 기록이 없어요.",
+    "dayRemoved": "{{date}}, 읽은 책이 이제 라이브러리에 없어요.",
+    "moreBooks_other": "외 {{count}}권"
+  },
   "month": {
     "previous": "이전 달",
     "next": "다음 달",
-    "books": "이달에 읽은 책",
-    "none": "이달에는 읽은 기록이 없어요.",
-    "read_other": "{{count}}일 동안 모두 {{duration}} 읽었어요.",
-    "finished": "다 읽은 책: {{titles}}.",
-    "finishedBooks_other": "{{count}}권을 다 읽었어요.",
-    "both": "{{read}} {{finished}}"
+    "none": "이달에는 읽은 기록이 없어요."
   },
-  "day": {
-    "finished": "이날 완독",
-    "marks": "이날 남긴 하이라이트와 메모",
-    "marksFailed": "이날 남긴 하이라이트와 메모를 불러오지 못했어요",
+  "diary": {
+    "days_other": "{{count}}일 내리 {{book}}, 모두 {{duration}} 읽었어요.",
+    "read": "{{book}}, {{duration}} 읽었어요.",
+    "began": "{{book}} 첫 장을 펼쳐 {{duration}} 읽었어요.",
+    "finished": "{{book}}, 다 읽었어요. 마지막 날은 {{duration}} 읽었어요.",
+    "finishedOnly": "{{book}}, 다 읽었어요.",
+    "beganAndFinished": "{{book}}, 펼친 날 다 읽었어요. {{duration}} 걸렸어요.",
+    "leafed": "{{books}}, 잠깐 넘겨 봤어요.",
+    "alsoLeafed": "{{books}}, 이 책도 잠깐 넘겨 봤어요.",
+    "since": "{{day}}부터",
+    "idle_other": "{{count}}일 동안 읽지 않았어요.",
+    "marksFailed": "이달에 남긴 하이라이트와 메모를 불러오지 못했어요",
     "more_other": "{{count}}개 더 보기"
   },
   "year": {
@@ -40,14 +55,7 @@
     "next": "다음 해",
     "none": "이해에는 읽은 기록이 없어요.",
     "nothing": "없음",
-    "opened_other": "펼친 책 {{count}}권",
-    "finished_other": "다 읽은 책 {{count}}권",
-    "summary": "{{opened}}, {{finished}}, 모두 {{duration}}. 높이 쌓인 달일수록 오래 읽었어요.",
-    "summaryUnfinished": "{{opened}}, 모두 {{duration}}. 높이 쌓인 달일수록 오래 읽었어요.",
-    "chosen": "{{range}} · {{days}} · {{duration}}",
-    "open": "열기",
-    "done": "다 읽은 책",
-    "reading": "읽고 있는 책",
-    "unfinished": "그해에 다 읽지 못한 책"
+    "books": "이해에 읽은 책",
+    "leafed_other": "{{count}}권은 잠깐 넘겨만 봤어요."
   }
 }

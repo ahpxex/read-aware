@@ -52,6 +52,15 @@ export async function annotationsMade(from: Date, to: Date): Promise<Annotation[
   return invoke<Annotation[]>("annotations_made", { from: from.toISOString(), to: to.toISOString() });
 }
 
+/** When the earliest and the latest highlight or note were made. */
+export type AnnotationsMadeSpan = { first: string; last: string };
+
+/** The span the highlights and notes of all books were made in; null before there is one. */
+export async function annotationsMadeSpan(): Promise<AnnotationsMadeSpan | null> {
+  if (!isTauri()) return null;
+  return invoke<AnnotationsMadeSpan | null>("annotations_made_span");
+}
+
 /** Read back a row the store just derived from an event. */
 async function requireStored(id: string): Promise<Observed> {
   const stored = await getAnnotation(id);

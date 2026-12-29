@@ -34,8 +34,8 @@ export function ReadingPanel() {
           scroll underneath, and a pixel of it runs over the top edge: where
           that edge falls between two pixels of the screen, a sliver of the
           controls would show above the card. It ends short of the tabs, whose
-          focus ring it would cover. */}
-        <div className="sticky -top-px z-10 -mx-6 mb-1 bg-[var(--ra-main-surface-color)] px-6 pt-px pb-5 sm:-mx-10 sm:px-10">
+          focus ring, and the room a finger has above them, it would cover. */}
+        <div className="sticky -top-px z-10 -mx-6 mb-1.5 bg-[var(--ra-main-surface-color)] px-6 pt-px pb-4.5 sm:-mx-10 sm:px-10">
           <ReadingPreview
             palette={previewPalette}
             style={getReaderPreviewStyle(effective, {

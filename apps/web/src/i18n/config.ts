@@ -28,6 +28,8 @@ export const NAMESPACES = [
   "command",
   "nav",
   "plugins",
+  // In the book's language, not only the app's (see `loadWords`).
+  "colophon",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

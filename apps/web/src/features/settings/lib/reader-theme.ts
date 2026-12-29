@@ -6,7 +6,7 @@
  * resolves through the plugin theme registry, falling back to `light` while
  * its plugin is missing (disabled, still starting, or uninstalled). Every
  * consumer of a palette — the injected book CSS, the workspace background,
- * the completion screen, the settings preview — goes through
+ * the page after a book's last one, the settings preview — goes through
  * `resolveReaderPalette`, so plugin themes reach all of them at once.
  */
 import { findRegisteredByRef, isPluginRef } from "@/features/plugins/lib/plugin-theme";
@@ -32,7 +32,7 @@ export type ReaderPalette = {
 
 /**
  * `muted` is the faintest text on a page (running header and footer, the
- * completion screen's secondary lines): each is the least opacity that still
+ * end page's secondary lines): each is the least opacity that still
  * reads at 4.5:1 against its own `bg`, also with `faint` over it (WCAG AA),
  * which the story tests' axe checks hold it to.
  *
@@ -97,7 +97,7 @@ export const EINK_READER_PALETTE: ReaderPalette = {
 /**
  * The app's semantic color tokens, restated in a palette's colors: set on a
  * surface painted with the reader's palette instead of the app canvas (the
- * completion screen), so shared components inside it (an `InlineError`, a
+ * end page), so shared components inside it (an `InlineError`, a
  * `Caption`) read against the page they sit on, not the app's theme.
  */
 export function readerPaletteTokens(palette: ReaderPalette): Record<`--${string}`, string> {

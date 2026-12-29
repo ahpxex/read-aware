@@ -8,6 +8,7 @@ import { readingPagination } from "./reading-pagination";
 import { readingVisibleText } from "./reading-visible-text";
 import { readingRenderActor, readingRenderContext } from "./reading-render-context";
 import { causalActor, type DomainActor } from "@/platform/domain-actor";
+import type { BookEnd } from "./book-end";
 
 const EMPTY_TOC: readonly TocNavItem[] = [];
 
@@ -73,12 +74,17 @@ function currentLocation(view: FoliateView, bookId: string, contentVersion: stri
   };
 }
 
-/** The only renderer-specific part of the public reading-session controller. */
+/**
+ * The only renderer-specific part of the public reading-session controller.
+ * `end` is the page after the book's last one, which the engine knows nothing
+ * of: a jump into the book leaves it, and a page back from it is the last page.
+ */
 export function createReadingEngineAdapter(
   view: FoliateView,
   bookId: string,
   contentVersion: string,
   sourceRevision = contentVersion,
+  end?: BookEnd,
 ): ReadingEngineAdapter {
   const location = () => currentLocation(view, bookId, contentVersion);
   return {
@@ -100,6 +106,7 @@ export function createReadingEngineAdapter(
           throw error;
         });
       if (!resolved) throw new AppError("reader/target-not-found", "Renderer could not resolve this target");
+      end?.leave();
       await waitForReadingPaint(view);
       if (target.textQuote) {
         const content = view.renderer?.getContents().find((content) => content.index === resolved.index);
@@ -117,6 +124,11 @@ export function createReadingEngineAdapter(
       return location();
     },
     step: async (direction, origin = "system") => {
+      if (end?.isOpen()) {
+        if (direction === "next") return location();
+        end.leave();
+        if (direction === "previous") return location();
+      }
       const context = readingRenderContext(origin);
       if (direction === "next") await view.next(undefined, context);
       else if (direction === "previous") await view.prev(undefined, context);
@@ -158,11 +170,12 @@ export function attachReadingEngine(
   contentVersion: string,
   sourceRevision = contentVersion,
   source?: DomainActor,
+  end?: BookEnd,
 ): (origin?: DomainActor) => void {
   if (readingRuntime.snapshot().sessionId !== sessionId) return () => {};
   const openingActor = causalActor(source ?? readingRuntime.openingActor(sessionId));
   const location = () => currentLocation(view, bookId, contentVersion);
-  const engine = createReadingEngineAdapter(view, bookId, contentVersion, sourceRevision);
+  const engine = createReadingEngineAdapter(view, bookId, contentVersion, sourceRevision, end);
   const publish = (event?: Event) => {
     const visible = readingVisibleText(view);
     const origin = event ? readingRenderActor((event as CustomEvent<object>).detail) : openingActor;

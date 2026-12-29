@@ -7,6 +7,12 @@
  * decide whether it means "scroll", "turn", "cross a section", or "put the
  * chrome away". Every piece of state they need is private to them.
  *
+ * Every way of turning — keys, buttons, taps, swipes, the wheel, the volume
+ * buttons — is one call, `turn`, and what it does is decided when its turn
+ * comes, not when it was asked for: a page still sliding in has no settled
+ * position to decide by. Whether anything is left to turn to is the engine's
+ * answer (its `edge` event opens the end of the book, see `lib/book-end`).
+ *
  * The callbacks are also mirrored into refs, because the per-section document
  * listeners are attached once per `load` and must reach the latest closure
  * without being re-attached.
@@ -15,6 +21,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { getScrollEdges, isAtEndOfBook, isAtStartOfBook, type FoliateView } from "../lib/foliate-engine";
 import type { ReadingMode } from "@/features/settings/lib/reader-settings";
 import { prefersReducedMotion } from "@/features/settings";
+import type { BookEnd } from "../lib/book-end";
 
 /** Cross-fade timings for a lazy section swap. */
 const SECTION_CROSS_FADE_MS = 140;
@@ -32,12 +39,10 @@ type Options = {
   shellVisibleRef: RefObject<boolean>;
   onContentScrollRef: RefObject<(() => void) | undefined>;
   clearSelection: () => void;
-  /**
-   * The reader tried to advance past the last page. This is the moment the book
-   * is finished — a deliberate forward gesture with nothing left — as opposed to
-   * merely scrolling the last page into view.
-   */
-  onAdvancePastEnd: () => void;
+  /** The page after the last one. */
+  bookEnd: BookEnd;
+  /** A turn failed: the page turned to could not be shown. */
+  onTurnFailed: (error: unknown) => void;
 };
 
 type CrossingNavigation = () => Promise<unknown> | void;
@@ -48,6 +53,9 @@ type Crossing = {
   settled: Promise<void>;
 };
 
+/** The turn being made, and the newest one asked for meanwhile. */
+type TurnQueue = { running: boolean; next: -1 | 1 | null };
+
 export type ReaderPagination = {
   /** True while a section cross-fade is in flight; the view renders hidden. */
   isCrossing: boolean;
@@ -56,21 +64,15 @@ export type ReaderPagination = {
    *  requested mid-crossing lands after it; the promise settles once the view
    *  is at rest. */
   crossTo: (navigate: () => Promise<unknown> | void) => Promise<void>;
-  crossSection: (direction: -1 | 1, targetSection?: number) => Promise<void>;
-  crossSectionRef: RefObject<(direction: -1 | 1, targetSection?: number) => Promise<void>>;
+  /** A drag or a wheel's travel, for the push past a section's edge. */
   handleWheelCrossing: (deltaY: number, threshold?: number) => void;
   handleWheelCrossingRef: RefObject<(deltaY: number, threshold?: number) => void>;
   dismissShellOnScrollDistance: (deltaY: number) => void;
   dismissShellOnScrollDistanceRef: RefObject<(deltaY: number) => void>;
-  enqueuePageTurn: (turn: () => Promise<unknown> | void) => void;
-  /**
-   * Queue a FORWARD turn, or open the completion screen when there is nothing
-   * left. Every "next page" entry point goes through here — the keyboard and the
-   * wheel page-turn gesture drive `goRight`/`goLeft` directly (RTL-correct)
-   * rather than `turnPage`, and each of them has to reach the end the same way.
-   */
-  advancePage: (turn: () => Promise<unknown> | void) => void;
-  turnPage: (direction: -1 | 1) => Promise<void>;
+  /** Turn on (1) or back (-1), in reading order. */
+  turn: (direction: -1 | 1) => void;
+  /** Turn towards a side of the screen (1 = right), whichever way the book reads. */
+  turnToward: (side: -1 | 1) => void;
   /** Zero the shell-dismissal travel (the shell opened, or the book changed). */
   resetShellScrollTravel: () => void;
   /** Abandon the previous engine's turn queue when a new book is opened. */
@@ -86,11 +88,14 @@ export function useReaderPagination({
   shellVisibleRef,
   onContentScrollRef,
   clearSelection,
-  onAdvancePastEnd,
+  bookEnd,
+  onTurnFailed,
 }: Options): ReaderPagination {
   const [isCrossing, setIsCrossing] = useState(false);
   const overscrollRef = useRef(0);
   const overscrollResetTimerRef = useRef<number | null>(null);
+  /** Which way this stream of travel brought the reader to where they are, 0 when it did not. */
+  const arrivingRef = useRef<-1 | 0 | 1>(0);
   /** Signed wheel travel accumulated while the shell is open. */
   const shellScrollAccumRef = useRef(0);
 
@@ -180,41 +185,44 @@ export function useReaderPagination({
   );
 
   /**
-   * Cross into the adjacent section. Used in scroll mode for the lazy section
-   * load (the engine keeps the current TOC chapter's source documents live), and
-   * it smooths the otherwise abrupt chapter swap. An explicit `targetSection`
-   * jumps straight to that spine index instead of relying on next/prev — which
-   * only cross once the viewport is pinned at a section edge.
+   * Cross into the section before or after, in scroll mode, where the swap
+   * would otherwise be abrupt. At the book's own edge there is nothing to fade
+   * to, and the engine reports the edge.
    *
-   * Unlike `crossTo`, a relative step requested during a crossing is dropped:
-   * it is the same push's leftover momentum, and replaying it would skip a
-   * whole section the reader never saw.
+   * Unlike `crossTo`, a step requested during a crossing is dropped: it is the
+   * same push's leftover momentum, and replaying it would skip a whole section
+   * the reader never saw.
    */
   const crossSection = useCallback(
-    async (direction: -1 | 1, targetSection?: number): Promise<void> => {
+    async (direction: -1 | 1): Promise<void> => {
       if (crossingRef.current) return;
-      // Before the book's start there is nothing to cross into: fading the
-      // page out and back in would only flash it.
-      if (direction === -1 && targetSection == null && isAtStartOfBook(viewRef.current)) return;
-      await runCrossing(() => {
-        const view = viewRef.current;
-        if (!view) return;
-        if (targetSection != null) return view.goTo(targetSection);
-        return direction === 1 ? view.next() : view.prev();
-      });
+      const step = () => (direction === 1 ? viewRef.current?.next() : viewRef.current?.prev());
+      const atBookEdge = direction === 1 ? isAtEndOfBook(viewRef.current) : isAtStartOfBook(viewRef.current);
+      if (atBookEdge) await step();
+      else await runCrossing(step);
     },
     [runCrossing, viewRef],
   );
-  const crossSectionRef = useRef(crossSection);
-  useEffect(() => {
-    crossSectionRef.current = crossSection;
-  }, [crossSection]);
+
+  /** Travel went by: the stream it is of ends once none has for a while. */
+  const keepStream = useCallback(() => {
+    if (overscrollResetTimerRef.current != null) window.clearTimeout(overscrollResetTimerRef.current);
+    overscrollResetTimerRef.current = window.setTimeout(() => {
+      overscrollRef.current = 0;
+      arrivingRef.current = 0;
+    }, OVERSCROLL_RESET_MS);
+  }, []);
 
   /**
    * Shared wheel-crossing logic: checks scroll edges, accumulates overscroll,
    * and triggers a section cross once past the threshold. Used both by the
    * per-section iframe document listener and the viewport-level fallback for
    * events on the empty area outside the iframe.
+   *
+   * The book's last lines ask for a push of their own. The scroll that brings
+   * them into view, crosses into a last chapter of a few lines, or comes back
+   * to it from the page after, has often travel left when it gets there, and
+   * must not take them away before they are read.
    */
   const handleWheelCrossing = useCallback(
     (deltaY: number, threshold: number = SECTION_CROSS_OVERSCROLL_PX) => {
@@ -222,33 +230,23 @@ export function useReaderPagination({
       const edges = getScrollEdges(viewRef.current);
       if (!edges) return;
 
-      const pushingPastEnd = deltaY > 0 && edges.atBottom;
-      const pushingPastStart = deltaY < 0 && edges.atTop;
-      if (!pushingPastEnd && !pushingPastStart) {
+      keepStream();
+      const direction = deltaY > 0 ? 1 : -1;
+      const pushing = direction === 1 ? edges.atBottom : edges.atTop;
+      if (!pushing) {
         overscrollRef.current = 0;
+        arrivingRef.current = direction;
         return;
       }
+      if (arrivingRef.current === direction && isAtEndOfBook(viewRef.current)) return;
 
       overscrollRef.current += deltaY;
-      if (overscrollResetTimerRef.current != null) {
-        window.clearTimeout(overscrollResetTimerRef.current);
-      }
-      overscrollResetTimerRef.current = window.setTimeout(() => {
-        overscrollRef.current = 0;
-      }, OVERSCROLL_RESET_MS);
-
-      if (overscrollRef.current >= threshold) {
-        overscrollRef.current = 0;
-        // Past the end of the LAST section there is nothing to cross into, so
-        // the same push means "done" rather than "next chapter".
-        if (isAtEndOfBook(viewRef.current)) onAdvancePastEnd();
-        else void crossSectionRef.current(1);
-      } else if (overscrollRef.current <= -threshold) {
-        overscrollRef.current = 0;
-        void crossSectionRef.current(-1);
-      }
+      if (Math.abs(overscrollRef.current) < threshold) return;
+      overscrollRef.current = 0;
+      arrivingRef.current = direction;
+      crossSection(direction).catch(onTurnFailed);
     },
-    [onAdvancePastEnd, readingModeRef, viewRef],
+    [crossSection, keepStream, onTurnFailed, readingModeRef, viewRef],
   );
   const handleWheelCrossingRef = useRef(handleWheelCrossing);
   useEffect(() => {
@@ -286,90 +284,63 @@ export function useReaderPagination({
    * a reversal replaces a stale queued turn rather than playing after it (no
    * bounce), and a held key's auto-repeat can't build a runaway backlog.
    */
-  const pageTurnQueueRef = useRef<{
-    running: boolean;
-    next: (() => Promise<unknown> | void) | null;
-  }>({ running: false, next: null });
+  const turnQueueRef = useRef<TurnQueue>({ running: false, next: null });
 
-  const enqueuePageTurn = useCallback((turn: () => Promise<unknown> | void) => {
-    const queue = pageTurnQueueRef.current;
-    if (queue.running) {
-      queue.next = turn;
-      return;
-    }
-    queue.running = true;
-    const run = async (current: () => Promise<unknown> | void): Promise<void> => {
-      try {
-        await current();
-      } catch {
-        // At the first/last page, or a teardown race during navigation — no-op.
-      }
-      // Drain whatever is waiting now — unless this queue was abandoned by a
-      // book switch, in which case the new book starts from a clean slot.
-      if (pageTurnQueueRef.current !== queue) return;
-      const next = queue.next;
-      queue.next = null;
-      if (next) return run(next);
-      queue.running = false;
-    };
-    void run(turn);
-  }, []);
-
-  /**
-   * Advance, or finish.
-   *
-   * `isAtEndOfBook` asks the renderer, which already tracks both halves of the
-   * question — no following linear section, and the position on the last page —
-   * and answers the same way in paginated and scrolled flow.
-   */
-  const advancePage = useCallback(
-    (turn: () => Promise<unknown> | void) => {
-      if (isAtEndOfBook(viewRef.current)) {
-        onAdvancePastEnd();
-        return;
-      }
-      enqueuePageTurn(turn);
-    },
-    [enqueuePageTurn, onAdvancePastEnd, viewRef],
-  );
-
-  const turnPage = useCallback(
-    async (direction: -1 | 1) => {
+  /** One turn, from the page the reader is on now. */
+  const turnNow = useCallback(
+    async (direction: -1 | 1): Promise<void> => {
       const view = viewRef.current;
       if (!view) return;
-      if (direction === 1 && isAtEndOfBook(view)) {
-        onAdvancePastEnd();
+      if (bookEnd.isOpen()) {
+        if (direction === 1) return;
+        bookEnd.leave();
+        // A wheel that turned back has arrived at the last lines, too.
+        arrivingRef.current = -1;
+        keepStream();
         return;
       }
-      // A keyboard/space-driven move in scroll mode scrolls a whole viewport (or
-      // crosses a section) — clearly past any distance threshold, so dismiss the
-      // shell at once. Paginated turns are handled by the relocate position check.
-      if (shellVisibleRef.current && readingModeRef.current === "scroll") {
-        onContentScrollRef.current?.();
-      }
-      // In scroll mode, advancing at a section boundary should cross-fade into the
-      // next chapter; mid-section it just scrolls a viewport. Paginated modes flip
-      // pages directly.
-      if (readingModeRef.current === "scroll") {
-        const edges = getScrollEdges(view);
-        if ((direction === 1 && edges?.atBottom) || (direction === -1 && edges?.atTop)) {
-          void crossSection(direction);
-          return;
-        }
-      }
-      clearSelection();
-      enqueuePageTurn(() => (direction === 1 ? viewRef.current?.next() : viewRef.current?.prev()));
+      // At a section's edge in scroll mode the next chapter fades in; inside
+      // one, a turn scrolls a viewport. Paginated modes flip the page.
+      const edges = readingModeRef.current === "scroll" ? getScrollEdges(view) : null;
+      if (direction === 1 ? edges?.atBottom : edges?.atTop) await crossSection(direction);
+      else await (direction === 1 ? view.next() : view.prev());
     },
-    [
-      clearSelection,
-      crossSection,
-      enqueuePageTurn,
-      onAdvancePastEnd,
-      onContentScrollRef,
-      readingModeRef,
-      shellVisibleRef,
-      viewRef,
-    ],
+    [bookEnd, crossSection, keepStream, readingModeRef, viewRef],
+  );
+
+  const turn = useCallback(
+    (direction: -1 | 1) => {
+      if (!viewRef.current) return;
+      clearSelection();
+      // A turn scrolls a whole viewport in scroll mode, or crosses a section —
+      // clearly past any distance threshold, so the shell goes at once.
+      // Paginated turns are handled by the relocate position check.
+      if (shellVisibleRef.current && readingModeRef.current === "scroll") onContentScrollRef.current?.();
+
+      const queue = turnQueueRef.current;
+      queue.next = direction;
+      if (queue.running) return;
+      queue.running = true;
+      void (async () => {
+        // A book switch abandons the queue; the new book starts a clean one.
+        while (queue.next !== null && turnQueueRef.current === queue) {
+          const next = queue.next;
+          queue.next = null;
+          try {
+            await turnNow(next);
+          } catch (error) {
+            if (turnQueueRef.current === queue) onTurnFailed(error);
+          }
+        }
+        queue.running = false;
+      })();
+    },
+    [clearSelection, onContentScrollRef, onTurnFailed, readingModeRef, shellVisibleRef, turnNow, viewRef],
+  );
+
+  const turnToward = useCallback(
+    (side: -1 | 1) => turn(viewRef.current?.book?.dir === "rtl" ? (side === 1 ? -1 : 1) : side),
+    [turn, viewRef],
   );
 
   const resetShellScrollTravel = useCallback(() => {
@@ -385,7 +356,7 @@ export function useReaderPagination({
   const resetPageTurnQueue = useCallback(() => {
     // Abandon the previous engine's queue — a turn that never settled (teardown
     // race) must not wedge the running flag against the new book.
-    pageTurnQueueRef.current = { running: false, next: null };
+    turnQueueRef.current = { running: false, next: null };
   }, []);
 
   // The decay timer is the only thing here that outlives a render.
@@ -401,15 +372,12 @@ export function useReaderPagination({
   return {
     isCrossing,
     crossTo,
-    crossSection,
-    crossSectionRef,
     handleWheelCrossing,
     handleWheelCrossingRef,
     dismissShellOnScrollDistance,
     dismissShellOnScrollDistanceRef,
-    enqueuePageTurn,
-    advancePage,
-    turnPage,
+    turn,
+    turnToward,
     resetShellScrollTravel,
     resetPageTurnQueue,
     resetCrossing,

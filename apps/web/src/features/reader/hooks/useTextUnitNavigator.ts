@@ -122,6 +122,8 @@ type UseTextUnitNavigatorOptions = {
    *  last observed should be recorded again with the new `resume()`, so a
    *  step that stays on the page still reaches the synced position. */
   onResumeChange?: (resume: ReadingModeResume | null) => void;
+  /** A step on, by hand or by read-aloud, found no unit left in the book. */
+  onEndOfBook?: () => void;
 };
 
 const normalizeText = (value: string) => value.replace(/\s+/g, " ").trim();
@@ -175,11 +177,14 @@ export function useTextUnitNavigator({
   readerRootRef,
   veilColor,
   onResumeChange,
+  onEndOfBook,
 }: UseTextUnitNavigatorOptions): TextUnitNavigator {
   const onPersistenceRef = useRef(onPersistence);
   onPersistenceRef.current = onPersistence;
   const onResumeChangeRef = useRef(onResumeChange);
   onResumeChangeRef.current = onResumeChange;
+  const onEndOfBookRef = useRef(onEndOfBook);
+  onEndOfBookRef.current = onEndOfBook;
   const { toast } = useToast();
   const toastRef = useRef(toast);
   toastRef.current = toast;
@@ -784,6 +789,7 @@ export function useTextUnitNavigator({
       );
       const settled = await index(signal);
       check();
+      if (outcome === "end-of-book") onEndOfBookRef.current?.();
       return {
         outcome,
         feedback: {

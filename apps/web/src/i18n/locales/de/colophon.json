@@ -1,0 +1,17 @@
+{
+  "opening": "Hier endet",
+  "by": "von {{author}}",
+  "begun": "begonnen am {{date}}",
+  "finished": "beendet am {{date}}",
+  "oneDay": "begonnen und beendet am {{date}}",
+  "hoursMinutes": "{{hours}} und {{minutes}}",
+  "read": "in {{time}} gelesen",
+  "readOver_one": "in {{time}} an {{count}} Tag gelesen",
+  "readOver_other": "in {{time}} an {{count}} Tagen gelesen",
+  "marks_one": "mit {{count}} markierten Stelle",
+  "marks_other": "mit {{count}} markierten Stellen",
+  "notes_one": "mit {{count}} Notiz",
+  "notes_other": "mit {{count}} Notizen",
+  "andNotes_one": "und {{count}} Notiz",
+  "andNotes_other": "und {{count}} Notizen"
+}

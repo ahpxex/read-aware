@@ -8,13 +8,20 @@ import {
   type BookContentLease,
 } from "@/features/library";
 import { onAppEvent } from "@/platform/app-events";
+import { onDomainEventBroadcast } from "@/platform/domain-events";
 import { markLibraryBookOpened, type BookFileMissingReason } from "@/features/library/lib/library-db";
 import { readingTraces } from "../lib/reading-trace-runtime";
 import type { ReadingTrace } from "../lib/reading-trace";
 import { createLogger } from "@/platform/logger";
 import type { DomainActor } from "@/platform/domain-actor";
-import { createProgressPatch, getReadingStatus } from "@/features/library/lib/library-progress";
-import type { BookFormat, BookProgress, LibraryBook, ReaderProgress } from "@/features/library/lib/library-types";
+import { createFinishedPatch, createProgressPatch } from "@/features/library/lib/library-progress";
+import type {
+  BookFormat,
+  BookProgress,
+  LibraryBook,
+  ReaderProgress,
+  ReadingStatus,
+} from "@/features/library/lib/library-types";
 import type { LoadedBook, TocEntry } from "../lib/reader-types";
 import { getVirtualBookBinding } from "@/features/plugins/lib/virtual-books";
 import { AppError } from "@read-aware/core";
@@ -155,7 +162,7 @@ export function useReaderSession({
   // — see useReadingTimeTracker / reading-session-policy.ts. The optimistic
   // patch keeps the shelf and header current meanwhile.
   const noteProgress = useCallback(
-    (bookId: string, progress: BookProgress) => {
+    (bookId: string, progress: BookProgress, status: ReadingStatus) => {
       if (!progress || !trace?.accepting || trace.bookId !== bookId) return;
       const progressPercent = Math.max(0, Math.min(100, Math.round(progress.progressPercent)));
       trace.position(
@@ -165,7 +172,7 @@ export function useReaderSession({
           currentLocation: progress.currentLocation,
           totalLocations: progress.totalLocations,
           progressPercent,
-          status: getReadingStatus(progressPercent),
+          status,
           ...(progress.readingMode !== undefined ? { readingMode: progress.readingMode } : {}),
         },
         Date.now(),
@@ -178,12 +185,29 @@ export function useReaderSession({
     (bookId: string, progress: BookProgress) => {
       if (!trace?.accepting || trace.bookId !== bookId) return;
       applyOptimisticProgress(bookId, progress);
-      setSelectedBook((currentBook) =>
-        currentBook?.id === bookId ? createProgressPatch(currentBook, progress) : currentBook,
-      );
-      noteProgress(bookId, progress);
+      const book = selectedBookRef.current;
+      if (book?.id !== bookId) return;
+      const moved = createProgressPatch(book, progress);
+      selectedBookRef.current = moved;
+      setSelectedBook(moved);
+      noteProgress(bookId, progress, moved.readingStatus);
     },
     [applyOptimisticProgress, noteProgress, trace],
+  );
+
+  // Whoever declares the open book finished, or not (its last page, the
+  // agent, a plugin), the reader holds the book as the store now does.
+  useEffect(
+    () =>
+      onDomainEventBroadcast((event) => {
+        const book = selectedBookRef.current;
+        if (event.type !== "book.finished" || event.payload.bookId !== book?.id) return;
+        const declared = createFinishedPatch(book, event.payload.finished, event.createdAt);
+        selectedBookRef.current = declared;
+        setSelectedBook(declared);
+        if (trace?.bookId === book.id) trace.declare(declared.readingStatus, Date.now());
+      }),
+    [trace],
   );
 
   /** Let go of the book the surface holds: nothing is mounted for it and its content is given back. */

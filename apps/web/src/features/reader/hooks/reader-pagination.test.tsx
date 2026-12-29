@@ -3,15 +3,26 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { FoliateView } from "../lib/foliate-engine";
+import { createBookEnd, type BookEnd } from "../lib/book-end";
 import { createTouchNav } from "../lib/touch-nav";
+import type { ReadingMode } from "@/features/settings/lib/reader-settings";
 import { useReaderPagination } from "./useReaderPagination";
 
 type Pagination = ReturnType<typeof useReaderPagination>;
 
+type Harness = {
+  state: () => Pagination;
+  viewRef: { current: FoliateView | null };
+  bookEnd: BookEnd;
+  /** What a turn that failed said. */
+  failures: unknown[];
+};
+
 /** Mount the hook against `view` in a JSDOM window and run `body`. */
 async function withPagination(
   view: FoliateView,
-  body: (harness: { state: () => Pagination; viewRef: { current: FoliateView | null } }) => Promise<void>,
+  body: (harness: Harness) => Promise<void>,
+  readingMode: ReadingMode = "scroll",
 ) {
   const dom = new JSDOM("<div id='root'></div>", { pretendToBeVisual: true });
   const values = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
@@ -21,13 +32,16 @@ async function withPagination(
   const root = createRoot(dom.window.document.getElementById("root")!);
   const viewRef: { current: FoliateView | null } = { current: view };
   let state!: Pagination;
+  const bookEnd = createBookEnd();
+  const failures: unknown[] = [];
   const options = {
     viewRef,
-    readingModeRef: { current: "scroll" as const },
+    readingModeRef: { current: readingMode },
     shellVisibleRef: { current: false },
     onContentScrollRef: { current: undefined },
     clearSelection: () => {},
-    onAdvancePastEnd: () => {},
+    bookEnd,
+    onTurnFailed: (error: unknown) => failures.push(error),
   };
   function Harness() {
     state = useReaderPagination(options);
@@ -37,7 +51,7 @@ async function withPagination(
     await act(async () => {
       root.render(<Harness />);
     });
-    await body({ state: () => state, viewRef });
+    await body({ state: () => state, viewRef, bookEnd, failures });
   } finally {
     await act(async () => {
       root.unmount();
@@ -66,6 +80,11 @@ test("chapter crossing suspends native scrolling before fading and resumes after
     stepped = 0;
   const view = {
     renderer: {
+      // Scrolled to the end of its section.
+      scrolled: true,
+      start: 1_200,
+      end: 2_000,
+      viewSize: 2_000,
       suspendScroll: () => {
         suspended = true;
         pauses++;
@@ -90,8 +109,8 @@ test("chapter crossing suspends native scrolling before fading and resumes after
           if (fail) throw Error("Navigation failed");
         });
         expect(suspended).toBe(true); // Already locked during the outgoing fade.
-        // A relative section step mid-crossing is the same push's momentum.
-        await state().crossSection(1);
+        // A wheel still running mid-crossing is the same push's momentum.
+        state().handleWheelCrossing(4_000);
         await navigation;
       });
       expect(suspended).toBe(false);
@@ -250,110 +269,253 @@ test("a jump queued for a replaced engine is discarded; the new engine's jumps s
   });
 });
 
-test("going back from the book's start does not cross: no fade, no navigation", async () => {
-  let crossings = 0,
-    stepped = 0;
-  // Every crossing first holds native scrolling still, then fades.
+/** A paginated engine holding `pages`, each turn an animation the test ends. Like the real one it drops what comes mid-turn, and says when there is nothing left. */
+function pagedEngine(pages: number, bookEnd: () => BookEnd, dir?: "rtl") {
+  let page = 0;
+  let animation: ReturnType<typeof deferred> | null = null;
+  const asked: string[] = [];
+  const step = (by: 1 | -1) => async () => {
+    asked.push(by === 1 ? "next" : "prev");
+    if (animation) throw Error("a turn was asked of an engine in the middle of one");
+    if (page + by < 0) return;
+    if (page + by >= pages) return bookEnd().open();
+    animation = deferred();
+    await animation.promise;
+    page += by;
+  };
+  return {
+    view: { book: { dir }, renderer: {}, next: step(1), prev: step(-1) } as unknown as FoliateView,
+    asked,
+    page: () => page + 1,
+    /** Let the turn on screen come to rest. */
+    settle: () =>
+      act(async () => {
+        const running = animation;
+        animation = null;
+        running?.resolve();
+      }),
+  };
+}
+
+test("turns requested during a turn keep only the newest, which runs once the turn settles", async () => {
+  let end!: BookEnd;
+  const engine = pagedEngine(9, () => end);
+  await withPagination(
+    engine.view,
+    async ({ state, bookEnd }) => {
+      end = bookEnd;
+      await act(async () => {
+        state().turn(1);
+        // A rapid swipe and two key repeats land mid-animation.
+        state().turn(1);
+        state().turn(1);
+        // A reversal replaces the stale queued turn: no bounce after it.
+        state().turn(-1);
+      });
+      expect(engine.asked).toEqual(["next"]);
+      await engine.settle();
+      expect(engine.asked).toEqual(["next", "prev"]);
+      await engine.settle();
+      expect(engine.page()).toBe(1);
+      // Nothing else was waiting; the next request runs at once.
+      await act(async () => state().turn(1));
+      expect(engine.asked).toEqual(["next", "prev", "next"]);
+    },
+    "paginated-single",
+  );
+});
+
+test("a turn that fails says so, and still lets the queued one run", async () => {
+  const turns: string[] = [];
+  const first = deferred();
+  const view = {
+    next: async () => {
+      turns.push("next");
+      await first.promise;
+      throw Error("No page");
+    },
+    prev: async () => {
+      turns.push("prev");
+    },
+  } as unknown as FoliateView;
+  await withPagination(
+    view,
+    async ({ state, failures }) => {
+      await act(async () => {
+        state().turn(1);
+        state().turn(-1);
+      });
+      await act(async () => first.resolve());
+      expect(turns).toEqual(["next", "prev"]);
+      expect(failures).toEqual([Error("No page")]);
+    },
+    "paginated-single",
+  );
+});
+
+test("turning on without waiting goes through the last page to the end of the book, and stops there", async () => {
+  let end!: BookEnd;
+  const engine = pagedEngine(2, () => end);
+  await withPagination(
+    engine.view,
+    async ({ state, bookEnd }) => {
+      end = bookEnd;
+      // The second press comes while the last page is still on its way in.
+      await act(async () => {
+        state().turn(1);
+        state().turn(1);
+      });
+      expect(bookEnd.state()).toBe("away");
+      await engine.settle();
+      expect(engine.page()).toBe(2);
+      expect(bookEnd.state()).toBe("open");
+      // A held key: there is nowhere further to go, and the book behind does not move.
+      await act(async () => {
+        for (let press = 0; press < 5; press++) state().turn(1);
+      });
+      expect(bookEnd.state()).toBe("open");
+      expect(engine.asked).toEqual(["next", "next"]);
+      // Back is the last page, which the engine never left; back again is the one before.
+      await act(async () => state().turn(-1));
+      expect(bookEnd.state()).toBe("leaving");
+      expect(engine.asked).toEqual(["next", "next"]);
+      await act(async () => state().turn(-1));
+      await engine.settle();
+      expect(engine.page()).toBe(1);
+    },
+    "paginated-single",
+  );
+});
+
+test("the end opens again while it is still fading out, and a fade that ends later does not close it", async () => {
+  let end!: BookEnd;
+  const engine = pagedEngine(1, () => end);
+  await withPagination(
+    engine.view,
+    async ({ state, bookEnd }) => {
+      end = bookEnd;
+      for (let round = 0; round < 3; round++) {
+        await act(async () => state().turn(1));
+        expect(bookEnd.state()).toBe("open");
+        await act(async () => state().turn(-1));
+        expect(bookEnd.state()).toBe("leaving");
+      }
+      await act(async () => state().turn(1));
+      bookEnd.settled();
+      expect(bookEnd.state()).toBe("open");
+    },
+    "paginated-single",
+  );
+});
+
+test("a side of the screen turns the way the book reads", async () => {
+  for (const dir of ["rtl", undefined] as const) {
+    let end!: BookEnd;
+    const engine = pagedEngine(1, () => end, dir);
+    await withPagination(
+      engine.view,
+      async ({ state, bookEnd }) => {
+        end = bookEnd;
+        const [on, back] = dir === "rtl" ? ([-1, 1] as const) : ([1, -1] as const);
+        await act(async () => state().turnToward(back));
+        expect(bookEnd.state()).toBe("away");
+        await act(async () => state().turnToward(on));
+        expect(bookEnd.state()).toBe("open");
+        await act(async () => state().turnToward(back));
+        expect(bookEnd.state()).toBe("leaving");
+        expect(engine.asked).toEqual(["prev", "next"]);
+      },
+      "paginated-single",
+    );
+  }
+});
+
+test("turns queued for a book that was replaced are not made in the next one", async () => {
+  let end!: BookEnd;
+  const old = pagedEngine(9, () => end);
+  const next = pagedEngine(1, () => end);
+  await withPagination(
+    old.view,
+    async ({ state, viewRef, bookEnd }) => {
+      end = bookEnd;
+      await act(async () => {
+        state().turn(1);
+        state().turn(1);
+      });
+      viewRef.current = next.view;
+      state().resetPageTurnQueue();
+      await old.settle();
+      expect(next.asked).toEqual([]);
+      expect(bookEnd.state()).toBe("away");
+      await act(async () => state().turn(1));
+      expect(bookEnd.state()).toBe("open");
+    },
+    "paginated-single",
+  );
+});
+
+/** A scrolled engine at `edge` of its only section. */
+function scrolledEngine(at: { atStart?: boolean; atEnd?: boolean }) {
+  const asked: string[] = [];
+  let fades = 0;
   const renderer = {
-    atStart: true,
+    scrolled: true,
+    start: at.atStart ? 0 : 1_200,
+    end: at.atStart ? 800 : 2_000,
+    viewSize: 2_000,
+    ...at,
     suspendScroll: () => {
-      crossings++;
+      fades++;
       return () => {};
     },
   };
-  const view = {
-    renderer,
-    prev: async () => {
-      stepped++;
-    },
-  } as unknown as FoliateView;
-  await withPagination(view, async ({ state }) => {
-    await act(async () => {
-      await state().crossSection(-1);
-    });
-    expect(crossings).toBe(0);
-    expect(stepped).toBe(0);
-    expect(state().isCrossing).toBe(false);
-
-    // One step in from the start, going back still crosses.
-    renderer.atStart = false;
-    await act(async () => {
-      await state().crossSection(-1);
-    });
-    expect(crossings).toBe(1);
-    expect(stepped).toBe(1);
-  });
-});
-
-test("an explicit jump back to a section still runs from the book's start", async () => {
-  const jumps: unknown[] = [];
-  const view = {
-    renderer: { atStart: true, suspendScroll: () => () => {} },
-    goTo: async (target: unknown) => {
-      jumps.push(target);
-    },
-  } as unknown as FoliateView;
-  await withPagination(view, async ({ state }) => {
-    await act(async () => {
-      await state().crossSection(-1, 0);
-    });
-    expect(jumps).toEqual([0]);
-  });
-});
-
-test("turns requested during a turn keep only the newest, which runs once the turn settles", async () => {
-  const turns: string[] = [];
-  const inFlight: ReturnType<typeof deferred>[] = [];
-  // The paginator animates each turn; a turn settles when the test says so.
-  const turn = (name: string) => () => {
-    turns.push(name);
-    const animation = deferred();
-    inFlight.push(animation);
-    return animation.promise;
+  const step = (name: string) => async () => {
+    asked.push(name);
   };
-  await withPagination({} as FoliateView, async ({ state }) => {
-    await act(async () => {
-      state().enqueuePageTurn(turn("forward 1"));
-      // A rapid swipe and two key repeats land mid-animation.
-      state().enqueuePageTurn(turn("forward 2"));
-      state().enqueuePageTurn(turn("forward 3"));
-      // A reversal replaces the stale queued turn: no bounce after it.
-      state().enqueuePageTurn(turn("back"));
+  return {
+    view: { renderer, next: step("next"), prev: step("prev") } as unknown as FoliateView,
+    renderer,
+    asked,
+    fades: () => fades,
+  };
+}
+const rest = (ms: number) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+
+test("at the book's own edges there is nothing to fade to: the engine is asked, and says so", async () => {
+  for (const [edge, direction] of [
+    [{ atStart: true }, -1],
+    [{ atEnd: true }, 1],
+  ] as const) {
+    const engine = scrolledEngine(edge);
+    await withPagination(engine.view, async ({ state }) => {
+      await act(async () => state().turn(direction));
+      expect(engine.fades()).toBe(0);
+      expect(engine.asked).toEqual([direction === 1 ? "next" : "prev"]);
+      // One section in from there, the same turn crosses.
+      engine.renderer.atStart = engine.renderer.atEnd = false;
+      await act(async () => state().turn(direction));
+      await rest(300);
+      expect(engine.fades()).toBe(1);
+      expect(engine.asked).toHaveLength(2);
     });
-    expect(turns).toEqual(["forward 1"]);
-    await act(async () => {
-      inFlight[0].resolve();
-    });
-    expect(turns).toEqual(["forward 1", "back"]);
-    await act(async () => {
-      inFlight[1].resolve();
-    });
-    // Nothing else was waiting; the next request runs at once.
-    await act(async () => {
-      state().enqueuePageTurn(turn("forward 4"));
-    });
-    expect(turns).toEqual(["forward 1", "back", "forward 4"]);
-  });
+  }
 });
 
-test("a turn that fails still lets the queued one run", async () => {
-  const turns: string[] = [];
-  const first = deferred();
-  await withPagination({} as FoliateView, async ({ state }) => {
-    await act(async () => {
-      state().enqueuePageTurn(async () => {
-        turns.push("past the last page");
-        await first.promise;
-        throw Error("No page");
-      });
-      state().enqueuePageTurn(() => {
-        turns.push("back");
-      });
-    });
-    await act(async () => {
-      first.resolve();
-    });
-    expect(turns).toEqual(["past the last page", "back"]);
+test("the scroll that brings the last lines into view does not take them away; the next push does", async () => {
+  const engine = scrolledEngine({ atEnd: true });
+  engine.renderer.start = 600;
+  engine.renderer.end = 1_400;
+  await withPagination(engine.view, async ({ state }) => {
+    state().handleWheelCrossing(300);
+    engine.renderer.start = 1_200;
+    engine.renderer.end = 2_000;
+    // The same fling runs on well past the threshold.
+    for (let event = 0; event < 20; event++) state().handleWheelCrossing(300);
+    expect(engine.asked).toEqual([]);
+    await rest(400);
+    for (let event = 0; event < 3; event++) state().handleWheelCrossing(300);
+    await rest(0);
+    expect(engine.asked).toEqual(["next"]);
   });
 });
 

@@ -1238,7 +1238,7 @@ function ChatPageBar({ ref, bookTitle, onBack }: { ref: Ref<HTMLDivElement>; boo
     >
       <div className="flex w-9 shrink-0 items-center">
         <IconButton
-          label={t("completion.backToBook")}
+          label={t("backToBook")}
           onClick={onBack}
           icon={<CaretDown size={20} weight="regular" aria-hidden="true" />}
         />

@@ -400,3 +400,19 @@ test("a page turn the store failed to note is not remembered as observed", async
   await expect(trace.retire()).rejects.toThrow("disk full");
   expect(f.coordinator.lastObservation("book")).toBeNull();
 });
+
+test("the reader's own word about the page they are on outlasts the close of the session", async () => {
+  const f = fixture();
+  const trace = f.coordinator.begin("s1", "book");
+  // Nothing was turned yet: there is no turn to say it of, and nothing is observed.
+  trace.declare("finished", at);
+  trace.position({ locator: "last", progressPercent: 100, status: "finished" } as SessionPosition, at);
+  trace.declare("reading", at + 1);
+  trace.declare("reading", at + 2);
+  await trace.retire();
+  expect(f.events.map((bucket) => bucket.progress)).toEqual([
+    { locator: "last", progressPercent: 100, status: "reading" } as SessionPosition,
+  ]);
+  expect(f.events[0]!.positionCounter).toBe(1);
+  expect(f.errors).toEqual([]);
+});

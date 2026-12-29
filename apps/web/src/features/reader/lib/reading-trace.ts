@@ -26,6 +26,7 @@ export class ReadingTrace {
    */
   private lostTime: { error: unknown } | undefined;
   private lostPosition: { error: unknown } | undefined;
+  private last: SessionPosition | undefined;
 
   constructor(
     readonly id: string,
@@ -72,6 +73,7 @@ export class ReadingTrace {
   position(progress: SessionPosition, at: number): void {
     if (!this.live) return;
     const snapshot = structuredClone(progress);
+    this.last = snapshot;
     this.background(async () => {
       await this.rollover(at);
       let bucket: ReadingSessionBucket | null;
@@ -85,6 +87,16 @@ export class ReadingTrace {
       this.lostPosition = undefined;
       if (bucket?.positionAt != null) this.observed({ at: bucket.positionAt, counter: bucket.positionCounter ?? null });
     });
+  }
+
+  /**
+   * The reader declared the book finished, or not, at the page they are on.
+   * The turn that brought them there still waits for the session to close, and
+   * would then say what its percentage said: at the end of the book, that it
+   * is finished.
+   */
+  declare(status: SessionPosition["status"], at: number): void {
+    if (this.last && this.last.status !== status) this.position({ ...this.last, status }, at);
   }
 
   pause(): void {

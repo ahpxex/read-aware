@@ -6,7 +6,8 @@ type ReaderPageTurnControlsProps = {
   /** Shown only in single-page mode; spreads keep the page edges clear. */
   visible: boolean;
   onPrev: () => void;
-  onNext: () => void;
+  /** Absent after the book's last page, where there is only the way back. */
+  onNext?: () => void;
 };
 
 /**
@@ -39,15 +40,17 @@ export function ReaderPageTurnControls({ visible, onPrev, onNext }: ReaderPageTu
           icon={<CaretLeft size={24} weight="regular" aria-hidden="true" />}
         />
       </div>
-      <div className="pointer-events-none absolute inset-y-0 right-[var(--ra-safe-right)] z-30 flex items-center pr-1 sm:pr-3 pointer-coarse:hidden">
-        <IconButton
-          size="md"
-          label={t("nextPage")}
-          onClick={onNext}
-          className={buttonClassName}
-          icon={<CaretRight size={24} weight="regular" aria-hidden="true" />}
-        />
-      </div>
+      {onNext && (
+        <div className="pointer-events-none absolute inset-y-0 right-[var(--ra-safe-right)] z-30 flex items-center pr-1 sm:pr-3 pointer-coarse:hidden">
+          <IconButton
+            size="md"
+            label={t("nextPage")}
+            onClick={onNext}
+            className={buttonClassName}
+            icon={<CaretRight size={24} weight="regular" aria-hidden="true" />}
+          />
+        </div>
+      )}
     </>
   );
 }

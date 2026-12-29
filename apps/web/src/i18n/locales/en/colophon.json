@@ -1,0 +1,17 @@
+{
+  "opening": "Here ends",
+  "by": "by {{author}}",
+  "begun": "begun on {{date}}",
+  "finished": "finished on {{date}}",
+  "oneDay": "begun and finished on {{date}}",
+  "hoursMinutes": "{{hours}} and {{minutes}}",
+  "read": "in {{time}} of reading",
+  "readOver_one": "in {{time}} of reading over {{count}} day",
+  "readOver_other": "in {{time}} of reading over {{count}} days",
+  "marks_one": "with {{count}} passage marked",
+  "marks_other": "with {{count}} passages marked",
+  "notes_one": "with {{count}} note",
+  "notes_other": "with {{count}} notes",
+  "andNotes_one": "and {{count}} note",
+  "andNotes_other": "and {{count}} notes"
+}

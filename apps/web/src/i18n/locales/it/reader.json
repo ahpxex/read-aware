@@ -242,25 +242,19 @@
     "sepia": "Seppia",
     "dark": "Scuro"
   },
-  "completion": {
-    "markFinished": "Segna come finito",
-    "markedFinished": "Finito",
-    "minutes": "{{minutes}} min",
-    "hours": "{{hours}} h",
-    "hoursMinutes": "{{hours}} h {{minutes}} min",
-    "marksTitle": "I passaggi che hai segnato ({{total}})",
+  "bookEnd": {
+    "label": "Fine di {{title}}",
+    "shelf": "Rimetti sullo scaffale",
+    "marks_one": "Vedi il passo segnato ({{count}})",
+    "marks_many": "Vedi i {{count}} passi segnati",
+    "marks_other": "Vedi i {{count}} passi segnati",
+    "talk": "Parla di questo libro",
+    "notFinished": "Non l’ho ancora finito",
+    "finished": "L’ho finito",
     "marksLoadFailed": "Impossibile caricare le tue evidenziazioni e note di questo libro.",
-    "summary_one": "{{time}} di lettura, in {{count}} giorno.",
-    "summary_many": "{{time}} di lettura, in {{count}} di giorni.",
-    "summary_other": "{{time}} di lettura, in {{count}} giorni.",
-    "summaryDetail_one": "{{perDay}} al giorno in media · serie più lunga: {{count}} giorno",
-    "summaryDetail_many": "{{perDay}} al giorno in media · serie più lunga: {{count}} di giorni",
-    "summaryDetail_other": "{{perDay}} al giorno in media · serie più lunga: {{count}} giorni",
-    "backToBook": "Torna al libro",
-    "lookBack": "Ripensa a questo libro",
-    "lookBackPrompt": "Ho appena finito {{title}}. Ripensiamoci insieme: ripercorri i passaggi che ho segnato e dimmi che cosa ha attirato la mia attenzione e quali fili li legano. Attieniti a ciò che ho segnato davvero; niente riassunto della trama.",
     "finishedSaveFailed": "Impossibile salvare lo stato “Finito”"
   },
+  "backToBook": "Torna al libro",
   "readAloud": {
     "start": "Leggi ad alta voce",
     "stop": "Interrompi la lettura ad alta voce"

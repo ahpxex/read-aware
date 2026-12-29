@@ -241,23 +241,18 @@
     "sepia": "Sepia",
     "dark": "Dunkel"
   },
-  "completion": {
-    "markFinished": "Als gelesen markieren",
-    "markedFinished": "Gelesen",
-    "minutes": "{{minutes}} Min.",
-    "hours": "{{hours}} Std.",
-    "hoursMinutes": "{{hours}} Std. {{minutes}} Min.",
-    "marksTitle": "Deine Markierungen ({{total}})",
+  "bookEnd": {
+    "label": "Ende von {{title}}",
+    "shelf": "Zurück ins Regal",
+    "marks_one": "{{count}} markierte Stelle ansehen",
+    "marks_other": "{{count}} markierte Stellen ansehen",
+    "talk": "Über dieses Buch sprechen",
+    "notFinished": "Noch nicht fertig",
+    "finished": "Ich bin fertig",
     "marksLoadFailed": "Deine Markierungen und Notizen zu diesem Buch konnten nicht geladen werden.",
-    "summary_one": "{{time}} gelesen, an {{count}} Tag.",
-    "summary_other": "{{time}} gelesen, über {{count}} Tage verteilt.",
-    "summaryDetail_one": "durchschnittlich {{perDay}} pro Tag · längste Serie {{count}} Tag",
-    "summaryDetail_other": "durchschnittlich {{perDay}} pro Tag · längste Serie {{count}} Tage",
-    "backToBook": "Zurück zum Buch",
-    "lookBack": "Auf dieses Buch zurückblicken",
-    "lookBackPrompt": "Ich habe {{title}} gerade beendet. Blicke mit mir zurück — geh durch, was ich markiert habe, und sag mir, was meine Aufmerksamkeit gefesselt hat und welche Fäden sich durch diese Stellen ziehen. Bleib bei dem, was tatsächlich in meinen Markierungen steht; keine Inhaltsangabe.",
     "finishedSaveFailed": "Der Gelesen-Status konnte nicht gespeichert werden"
   },
+  "backToBook": "Zurück zum Buch",
   "readAloud": {
     "start": "Vorlesen",
     "stop": "Vorlesen stoppen"

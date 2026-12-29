@@ -1,5 +1,5 @@
 import type { NativeShell } from "@tests/helpers/native-shell";
-import { completionTests } from "./completion";
+import { bookEndTests, bookEndTouchTests } from "./book-end";
 import { insetTests } from "./insets";
 import { openingTests } from "./opening";
 import { pageTests } from "./pages";
@@ -18,11 +18,11 @@ export const CASES: Record<string, TestCase[]> = {
     ...clickTests,
     ...selectionTests,
     ...markTests,
-    ...completionTests,
+    ...bookEndTests,
     ...unitTests,
     ...pageTests,
     ...insetTests,
   ],
-  touch: touchTests,
+  touch: [...touchTests, ...bookEndTouchTests],
   ios: iosTests,
 };

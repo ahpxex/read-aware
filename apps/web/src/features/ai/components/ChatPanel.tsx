@@ -72,25 +72,20 @@ function BookChatPanel({
   }, [focusRequestId, focusOrigin]);
 
   // Adopt a dispatch from the reader. A passage goes into the composer for the
-  // reader to write around; a prompt is sent as its own turn. The store records
+  // reader to write around. The store records
   // the last id taken up (rather than clearing the request) so the shell, which
   // opens this tab off the same dispatch, can't race us, and so a panel that
   // mounts later — the book reopened — does not take it up a second time.
   useEffect(() => {
     if (!askAiRequest || askAiRequest.bookId !== bookId) return;
     if (store.get(askAiAdoptedIdAtom) !== askAiRequest.id) {
-      if (askAiRequest.prompt) {
-        if (conversation.send(askAiRequest.prompt)) store.set(askAiAdoptedIdAtom, askAiRequest.id);
-        return;
-      }
       store.set(askAiAdoptedIdAtom, askAiRequest.id);
       const passage = askAiRequest.attachment ?? null;
       updateDraft({ kind: "book", id: bookId }, (draft) => withComposerPassage(draft, passage));
-      // The panel that takes the passage up asks for the caret, once: this
-      // effect also reruns as the conversation changes.
+      // The panel that takes the passage up asks for the caret, once.
       pendingFocus.current = actorFromEvent(askAiRequest);
     }
-  }, [askAiRequest, bookId, conversation, store, updateDraft]);
+  }, [askAiRequest, bookId, store, updateDraft]);
 
   // Hand the caret over once the panel shows, a frame after the slide-in has
   // started so focus lands cleanly (and after the shell has switched to this

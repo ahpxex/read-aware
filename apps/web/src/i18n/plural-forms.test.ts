@@ -23,8 +23,10 @@ afterAll(async () => {
   await i18n.changeLanguage("en");
 });
 
-const fixed = <N extends "shelf" | "settings" | "reader" | "ai" | "plugins" | "ui">(locale: string, ns: N) =>
-  i18n.getFixedT(locale, ns);
+const fixed = <N extends "shelf" | "settings" | "reader" | "ai" | "plugins" | "ui" | "colophon">(
+  locale: string,
+  ns: N,
+) => i18n.getFixedT(locale, ns);
 /** Digits grouped the way the language writes them (Russian and French use a narrow or plain no-break space). */
 const grouped = (locale: string, value: number) => new Intl.NumberFormat(locale).format(value);
 
@@ -124,17 +126,16 @@ test("a saved file's counts each take their own form", () => {
   expect(captured("fr", 1_000_000, 2)).toBe("Version v1 créée : 1000000 d’éléments, 2 omis.");
 });
 
-test("the reader's finishing summary and search cap agree with their numbers", () => {
+test("a colophon and the reader's search cap agree with their numbers", () => {
   const reader = (locale: string) => fixed(locale, "reader");
-  expect(reader("en")("completion.summary", { time: "40m", count: 1 })).toBe("40m of reading, on 1 day.");
-  expect(reader("en")("completion.summary", { time: "4h", count: 12 })).toBe("4h of reading, across 12 days.");
-  expect(reader("ru")("completion.summary", { time: "4 ч", count: 21 })).toBe("4 ч чтения за 21 день.");
-  expect(reader("ru")("completion.summary", { time: "4 ч", count: 3 })).toBe("4 ч чтения за 3 дня.");
-  expect(reader("ru")("completion.summaryDetail", { perDay: "20 мин", count: 7 })).toBe(
-    "в среднем 20 мин в день · самая длинная серия 7 дней",
-  );
-  expect(reader("fr")("completion.summary", { time: "4 h", count: 1 })).toBe("4 h de lecture, sur 1 jour.");
-  expect(reader("fr")("completion.summary", { time: "4 h", count: 12 })).toBe("4 h de lecture, sur 12 jours.");
+  const colophon = (locale: string) => fixed(locale, "colophon");
+  expect(colophon("en")("readOver", { time: "4 hours", count: 12 })).toBe("in 4 hours of reading over 12 days");
+  expect(colophon("en")("marks", { count: 1 })).toBe("with 1 passage marked");
+  expect(colophon("ru")("readOver", { time: "4 часа", count: 21 })).toBe("время чтения — 4 часа за 21 день");
+  expect(colophon("ru")("readOver", { time: "4 часа", count: 3 })).toBe("время чтения — 4 часа за 3 дня");
+  expect(colophon("ru")("marks", { count: 37 })).toBe("отмечено 37 отрывков");
+  expect(colophon("fr")("marks", { count: 1 })).toBe("avec 1 passage souligné");
+  expect(reader("ru")("bookEnd.marks", { count: 3 })).toBe("Посмотреть 3 отмеченных места");
   expect(reader("en")("searchTextTruncated", { count: 200 })).toBe("Showing the first 200 matches.");
   expect(reader("ru")("searchTextTruncated", { count: 200 })).toBe("Показаны первые 200 совпадений.");
 });
@@ -152,7 +153,7 @@ test("the remaining counted labels read every count in every language", () => {
     for (const count of [0, 1, 2, 5, 21, 1_000_000]) {
       for (const text of [
         fixed(locale, "shelf")("importNotice.combined", { skipped: "", count }),
-        fixed(locale, "reader")("completion.summary", { time: "1h", count }),
+        fixed(locale, "colophon")("readOver", { count, time: "4h" }),
         fixed(locale, "settings")("dataSync.plan.ai.unlimited", { count }),
         fixed(locale, "settings")("dataSync.offer.gain.aiMore", { count, from: "100" }),
         fixed(locale, "plugins")("viewer.editorTooLong", { count }),

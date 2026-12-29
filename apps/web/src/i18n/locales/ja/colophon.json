@@ -1,0 +1,13 @@
+{
+  "opening": "完",
+  "by": "{{author}}　著",
+  "begun": "{{date}}　読み始め",
+  "finished": "{{date}}　読了",
+  "oneDay": "{{date}}　一日で読了",
+  "hoursMinutes": "{{hours}}{{minutes}}",
+  "read": "読書時間　{{time}}",
+  "readOver_other": "{{count}}日間　{{time}}",
+  "marks_other": "傍線{{count}}箇所",
+  "notes_other": "書き込み{{count}}件",
+  "andNotes_other": "書き込み{{count}}件"
+}

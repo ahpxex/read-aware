@@ -1,0 +1,13 @@
+{
+  "opening": "여기까지",
+  "by": "{{author}} 지음",
+  "begun": "{{date}}에 펼쳐",
+  "finished": "{{date}}에 다 읽음",
+  "oneDay": "{{date}} 하루에 다 읽음",
+  "hoursMinutes": "{{hours}} {{minutes}}",
+  "read": "{{time}} 동안 읽음",
+  "readOver_other": "{{count}}일에 걸쳐 {{time}} 읽음",
+  "marks_other": "밑줄 {{count}}곳",
+  "notes_other": "메모 {{count}}개",
+  "andNotes_other": "메모 {{count}}개"
+}

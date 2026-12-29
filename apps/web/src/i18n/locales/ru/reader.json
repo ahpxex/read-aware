@@ -243,27 +243,20 @@
     "sepia": "Сепия",
     "dark": "Тёмный"
   },
-  "completion": {
-    "markFinished": "Отметить как прочитанное",
-    "markedFinished": "Прочитано",
-    "minutes": "{{minutes}} мин",
-    "hours": "{{hours}} ч",
-    "hoursMinutes": "{{hours}} ч {{minutes}} мин",
-    "marksTitle": "Ваши пометки ({{total}})",
+  "bookEnd": {
+    "label": "Конец книги «{{title}}»",
+    "shelf": "Вернуть на полку",
+    "marks_one": "Посмотреть {{count}} отмеченное место",
+    "marks_few": "Посмотреть {{count}} отмеченных места",
+    "marks_many": "Посмотреть {{count}} отмеченных мест",
+    "marks_other": "Посмотреть {{count}} отмеченного места",
+    "talk": "Поговорить об этой книге",
+    "notFinished": "Ещё не дочитано",
+    "finished": "Дочитано",
     "marksLoadFailed": "Не удалось загрузить выделения и заметки для этой книги.",
-    "summary_one": "{{time}} чтения за {{count}} день.",
-    "summary_few": "{{time}} чтения за {{count}} дня.",
-    "summary_many": "{{time}} чтения за {{count}} дней.",
-    "summary_other": "{{time}} чтения за {{count}} дня.",
-    "summaryDetail_one": "в среднем {{perDay}} в день · самая длинная серия {{count}} день",
-    "summaryDetail_few": "в среднем {{perDay}} в день · самая длинная серия {{count}} дня",
-    "summaryDetail_many": "в среднем {{perDay}} в день · самая длинная серия {{count}} дней",
-    "summaryDetail_other": "в среднем {{perDay}} в день · самая длинная серия {{count}} дня",
-    "backToBook": "Вернуться к книге",
-    "lookBack": "Оглянуться на эту книгу",
-    "lookBackPrompt": "Я только что закончил {{title}}. Давай оглянемся вместе — пройдись по моим пометкам и скажи, что привлекло моё внимание и какие линии проходят через эти отрывки. Опирайся только на пометки; без пересказа сюжета.",
     "finishedSaveFailed": "Не удалось сохранить статус прочитанного"
   },
+  "backToBook": "Вернуться к книге",
   "readAloud": {
     "start": "Читать вслух",
     "stop": "Остановить чтение"

@@ -176,8 +176,7 @@
 
   /* Height of the reader's top bar: a 3rem content band that grows downward
      past a mobile status bar. Anything that has to sit CLEAR of that bar reads
-     it from here rather than restating the sum — the end-of-book screen's close
-     button does, since the bar is `fixed` and would otherwise cover it. */
+     it from here rather than restating the sum. */
   --ra-reader-bar-height: calc(3rem + var(--ra-safe-top));
   /* The bar as it stands while on screen, when the status bar is too: what a
      page has to keep clear so that the bar never covers a line of it. */

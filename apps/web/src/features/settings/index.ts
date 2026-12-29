@@ -23,6 +23,9 @@ export { readerFontSizeAdjust } from "./lib/reader-x-height";
 
 export { BUILTIN_READER_PALETTES, readerPaletteTokens } from "./lib/reader-theme";
 export type { ReaderPalette } from "./lib/reader-theme";
+// The page after a book's last one is on the book's own paper.
+export { useReaderPalette } from "./hooks/useReaderPalette";
+export type { ReaderTheme } from "./lib/reader-settings";
 export { ReaderBackgroundLayer } from "./components/ReaderBackgroundLayer";
 // The reader's appearance panel is made of the Reading settings page's controls.
 export { AppearanceTabs } from "./components/AppearanceTabs";

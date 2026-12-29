@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createReadingEngineAdapter, waitForReadingPaint } from "./reading-engine-adapter";
 import type { FoliateView } from "./foliate-engine";
+import { createBookEnd } from "./book-end";
 import { adjacentTocEntry, flattenToc } from "./epub-utils";
 
 test("fixed-layout completion waits for its actual render promise", async () => {
@@ -203,4 +204,27 @@ test("a page's first shown character skips the whitespace before a heading and s
   blank.setStart(document.body.firstChild!, 0);
   blank.setEnd(document.body.firstChild!, 1);
   expect(firstShownCharacter(blank)).toBeNull();
+});
+
+test("the page after the last one: a step back is the last page, one on is nothing, a jump leaves it", async () => {
+  const { value, calls } = fixture();
+  const end = createBookEnd();
+  const adapter = createReadingEngineAdapter(value as unknown as FoliateView, "book", "v1", "v1", end);
+  end.open();
+  await adapter.step("next");
+  expect(end.isOpen()).toBe(true);
+  await adapter.step("previous");
+  expect(end.isOpen()).toBe(false);
+  // Neither moved the book behind it.
+  expect(calls).toEqual([]);
+  await adapter.step("previous");
+  expect(calls).toEqual(["previous"]);
+
+  end.open();
+  await expect(adapter.navigate({ bookId: "book", sectionIndex: 9 })).rejects.toMatchObject({
+    code: "reader/target-not-found",
+  });
+  expect(end.isOpen()).toBe(true);
+  await adapter.navigate({ bookId: "book", sectionIndex: 2 });
+  expect(end.isOpen()).toBe(false);
 });

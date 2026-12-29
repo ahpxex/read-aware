@@ -240,21 +240,17 @@
     "sepia": "米黃",
     "dark": "深色"
   },
-  "completion": {
-    "markFinished": "標記為已讀完",
-    "markedFinished": "已讀完",
-    "minutes": "{{minutes}} 分",
-    "hours": "{{hours}} 小時",
-    "hoursMinutes": "{{hours}} 小時 {{minutes}} 分",
-    "marksTitle": "你的標註（{{total}}）",
+  "bookEnd": {
+    "label": "《{{title}}》讀到最後了",
+    "shelf": "放回書架",
+    "marks_other": "看看劃過的 {{count}} 處",
+    "talk": "聊聊這本書",
+    "notFinished": "還沒讀完",
+    "finished": "讀完了",
     "marksLoadFailed": "無法載入你在這本書裡的螢光標示和筆記。",
-    "summary_other": "讀了 {{time}}，跨越 {{count}} 天。",
-    "summaryDetail_other": "平均每天 {{perDay}} · 最長連續 {{count}} 天",
-    "backToBook": "回到正文",
-    "lookBack": "回顧這本書",
-    "lookBackPrompt": "我剛讀完《{{title}}》。陪我回顧一下——過一遍我標註的內容，說說是什麼吸引了我的注意，這些段落之間貫穿著什麼線索。只依據我實際標註的內容，不要複述情節。",
     "finishedSaveFailed": "無法儲存讀畢狀態"
   },
+  "backToBook": "回到正文",
   "readAloud": {
     "start": "朗讀",
     "stop": "停止朗讀"

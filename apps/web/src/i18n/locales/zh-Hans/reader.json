@@ -240,21 +240,17 @@
     "sepia": "米黄",
     "dark": "深色"
   },
-  "completion": {
-    "markFinished": "标记为已读完",
-    "markedFinished": "已读完",
-    "minutes": "{{minutes}} 分",
-    "hours": "{{hours}} 小时",
-    "hoursMinutes": "{{hours}} 小时 {{minutes}} 分",
-    "marksTitle": "你的标注（{{total}}）",
+  "bookEnd": {
+    "label": "《{{title}}》读到最后了",
+    "shelf": "放回书架",
+    "marks_other": "看看划过的 {{count}} 处",
+    "talk": "聊聊这本书",
+    "notFinished": "还没读完",
+    "finished": "读完了",
     "marksLoadFailed": "无法载入你在这本书里的高亮和笔记。",
-    "summary_other": "读了 {{time}}，跨越 {{count}} 天。",
-    "summaryDetail_other": "平均每天 {{perDay}} · 最长连续 {{count}} 天",
-    "backToBook": "回到正文",
-    "lookBack": "回顾这本书",
-    "lookBackPrompt": "我刚读完《{{title}}》。陪我回顾一下——过一遍我标注的内容，说说是什么吸引了我的注意，这些段落之间贯穿着什么线索。只依据我实际标注的内容，不要复述情节。",
     "finishedSaveFailed": "无法保存完读状态"
   },
+  "backToBook": "回到正文",
   "readAloud": {
     "start": "朗读",
     "stop": "停止朗读"

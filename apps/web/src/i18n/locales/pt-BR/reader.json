@@ -242,25 +242,19 @@
     "sepia": "Sépia",
     "dark": "Escura"
   },
-  "completion": {
-    "markFinished": "Marcar como lido",
-    "markedFinished": "Lido",
-    "minutes": "{{minutes}} min",
-    "hours": "{{hours}} h",
-    "hoursMinutes": "{{hours}} h {{minutes}} min",
-    "marksTitle": "Suas marcações ({{total}})",
+  "bookEnd": {
+    "label": "Fim de {{title}}",
+    "shelf": "Devolver à estante",
+    "marks_one": "Ver o trecho marcado ({{count}})",
+    "marks_many": "Ver os {{count}} trechos marcados",
+    "marks_other": "Ver os {{count}} trechos marcados",
+    "talk": "Conversar sobre este livro",
+    "notFinished": "Ainda não terminei",
+    "finished": "Já terminei",
     "marksLoadFailed": "Não foi possível carregar seus destaques e notas deste livro.",
-    "summary_one": "{{time}} de leitura, em {{count}} dia.",
-    "summary_many": "{{time}} de leitura, em {{count}} de dias.",
-    "summary_other": "{{time}} de leitura, em {{count}} dias.",
-    "summaryDetail_one": "Média de {{perDay}} por dia · maior sequência: {{count}} dia",
-    "summaryDetail_many": "Média de {{perDay}} por dia · maior sequência: {{count}} de dias",
-    "summaryDetail_other": "Média de {{perDay}} por dia · maior sequência: {{count}} dias",
-    "backToBook": "Voltar ao livro",
-    "lookBack": "Relembrar este livro",
-    "lookBackPrompt": "Acabei de terminar {{title}}. Vamos relembrar o livro: percorra o que marquei e me diga o que chamou minha atenção e que fios ligam esses trechos. Fique só no que está nas minhas marcações; sem resumo do enredo.",
     "finishedSaveFailed": "Não foi possível marcar o livro como lido"
   },
+  "backToBook": "Voltar ao livro",
   "readAloud": {
     "start": "Ler em voz alta",
     "stop": "Parar a leitura em voz alta"

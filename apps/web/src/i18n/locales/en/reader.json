@@ -241,23 +241,18 @@
     "sepia": "Sepia",
     "dark": "Dark"
   },
-  "completion": {
-    "markFinished": "Mark as finished",
-    "markedFinished": "Finished",
-    "minutes": "{{minutes}}m",
-    "hours": "{{hours}}h",
-    "hoursMinutes": "{{hours}}h {{minutes}}m",
-    "marksTitle": "Your marks ({{total}})",
+  "bookEnd": {
+    "label": "The end of {{title}}",
+    "shelf": "Back to the shelf",
+    "marks_one": "See your {{count}} mark",
+    "marks_other": "See your {{count}} marks",
+    "talk": "Talk about this book",
+    "notFinished": "Not finished yet",
+    "finished": "I’ve finished it",
     "marksLoadFailed": "Couldn’t load your highlights and notes for this book.",
-    "summary_one": "{{time}} of reading, on {{count}} day.",
-    "summary_other": "{{time}} of reading, across {{count}} days.",
-    "summaryDetail_one": "{{perDay}} a day on average · longest streak {{count}} day",
-    "summaryDetail_other": "{{perDay}} a day on average · longest streak {{count}} days",
-    "backToBook": "Back to the book",
-    "lookBack": "Look back on this book",
-    "lookBackPrompt": "I’ve just finished {{title}}. Look back on it with me — go through what I marked and tell me what drew my attention and what threads run between those passages. Stay with what’s actually in my marks; no plot summary.",
     "finishedSaveFailed": "Couldn’t save the finished state"
   },
+  "backToBook": "Back to the book",
   "readAloud": {
     "start": "Read aloud",
     "stop": "Stop reading aloud"

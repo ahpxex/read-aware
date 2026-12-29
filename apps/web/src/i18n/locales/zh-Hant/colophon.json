@@ -1,0 +1,13 @@
+{
+  "opening": "全書終",
+  "by": "{{author}}　著",
+  "begun": "{{date}}始讀",
+  "finished": "{{date}}讀畢",
+  "oneDay": "{{date}}一日讀畢",
+  "hoursMinutes": "{{hours}}{{minutes}}",
+  "read": "凡{{time}}",
+  "readOver_other": "凡{{count}}日　{{time}}",
+  "marks_other": "劃線{{count}}處",
+  "notes_other": "筆記{{count}}則",
+  "andNotes_other": "筆記{{count}}則"
+}

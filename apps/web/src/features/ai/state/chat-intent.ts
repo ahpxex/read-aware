@@ -4,9 +4,8 @@ import { causalActor, eventCause, stampEventCause } from "@/platform/domain-acto
 
 /**
  * A pending dispatch into the book's conversation. The reader's selection and
- * annotation menus write a passage here; the end-of-book screen writes a
- * question. Either way the note panel reveals its Chat tab, then adopts the
- * passage as an attachment or sends the question outright.
+ * annotation menus write a passage here; the note panel reveals its Chat tab,
+ * then adopts the passage as an attachment.
  */
 export interface AskAiRequest {
   /** Unique per dispatch, so asking about the same passage twice re-fires. */
@@ -17,12 +16,6 @@ export interface AskAiRequest {
    * the selection-menu path.
    */
   attachment?: ChatSelectionAttachment;
-  /**
-   * A question to send straight away, with no passage — the end-of-book "look
-   * back" acts as a shortcut into the conversation, so the agent answers with
-   * its own tools and the reader can follow up in the same thread.
-   */
-  prompt?: string;
 }
 
 /**
@@ -49,8 +42,7 @@ export const askAiRequestAtom = atom(
  * The id of the last dispatch the book's chat took up. It outlives the chat
  * panel: a panel tracking this itself took the last dispatch up again each
  * time it mounted, so after the book was reopened a passage already asked
- * about came back as the next message's attachment (and a look-back question
- * would have been sent again).
+ * about came back as the next message's attachment.
  */
 export const askAiAdoptedIdAtom = atom<string | null>(null);
 

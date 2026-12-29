@@ -242,25 +242,19 @@
     "sepia": "Sepia",
     "dark": "Oscuro"
   },
-  "completion": {
-    "markFinished": "Marcar como terminado",
-    "markedFinished": "Terminado",
-    "minutes": "{{minutes}} min",
-    "hours": "{{hours}} h",
-    "hoursMinutes": "{{hours}} h {{minutes}} min",
-    "marksTitle": "Tus marcas ({{total}})",
+  "bookEnd": {
+    "label": "Fin de {{title}}",
+    "shelf": "Devolver a la estantería",
+    "marks_one": "Ver el pasaje marcado ({{count}})",
+    "marks_many": "Ver los {{count}} pasajes marcados",
+    "marks_other": "Ver los {{count}} pasajes marcados",
+    "talk": "Hablar de este libro",
+    "notFinished": "Aún no lo he terminado",
+    "finished": "Ya lo he terminado",
     "marksLoadFailed": "No se pudieron cargar tus resaltados y notas de este libro.",
-    "summary_one": "{{time}} de lectura, en {{count}} día.",
-    "summary_many": "{{time}} de lectura, a lo largo de {{count}} de días.",
-    "summary_other": "{{time}} de lectura, a lo largo de {{count}} días.",
-    "summaryDetail_one": "{{perDay}} al día de media · racha más larga {{count}} día",
-    "summaryDetail_many": "{{perDay}} al día de media · racha más larga {{count}} de días",
-    "summaryDetail_other": "{{perDay}} al día de media · racha más larga {{count}} días",
-    "backToBook": "Volver al libro",
-    "lookBack": "Mirar atrás sobre este libro",
-    "lookBackPrompt": "Acabo de terminar {{title}}. Mira atrás conmigo: repasa lo que marqué y dime qué llamó mi atención y qué hilos recorren esos pasajes. Cíñete a lo que hay en mis marcas; sin resumen del argumento.",
     "finishedSaveFailed": "No se pudo guardar el estado de terminado"
   },
+  "backToBook": "Volver al libro",
   "readAloud": {
     "start": "Leer en voz alta",
     "stop": "Detener lectura"

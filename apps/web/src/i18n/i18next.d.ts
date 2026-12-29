@@ -16,6 +16,7 @@ import type ai from "./locales/en/ai.json";
 import type command from "./locales/en/command.json";
 import type nav from "./locales/en/nav.json";
 import type plugins from "./locales/en/plugins.json";
+import type colophon from "./locales/en/colophon.json";
 
 declare module "i18next" {
   interface CustomTypeOptions {
@@ -31,6 +32,7 @@ declare module "i18next" {
       command: typeof command;
       nav: typeof nav;
       plugins: typeof plugins;
+      colophon: typeof colophon;
     };
   }
 }

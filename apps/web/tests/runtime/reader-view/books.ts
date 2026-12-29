@@ -6,8 +6,8 @@
  */
 import { zipSync, strToU8, type Zippable } from "fflate";
 
-const xhtml = (title: string, body: string) => `<?xml version="1.0" encoding="utf-8"?>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en">
+const xhtml = (title: string, body: string, direction: "ltr" | "rtl" = "ltr") => `<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" dir="${direction}">
 <head><title>${title}</title></head><body>${body}</body></html>`;
 
 /** Paragraphs to fill several pages, each naming itself so a test can tell where it is. */
@@ -27,7 +27,8 @@ export const NOVEL_CHAPTERS = {
   three: { href: "OPS/three.xhtml", title: "Epilogue" },
 } as const;
 
-function novelFiles(): Zippable {
+/** `direction` is the way its text runs and its pages turn. */
+function novelFiles(direction: "ltr" | "rtl"): Zippable {
   const chapters = {
     "OPS/one.xhtml": xhtml(
       "Loomings",
@@ -38,9 +39,14 @@ or the aside<img id="inline-note" class="epub-footnote" zy-footnote="An aside ke
 <p><img id="plate" src="plate.svg" alt="A whaling ship"/></p>
 <p id="button-line"><button id="book-button" type="button">A button of the book</button></p>
 ${paragraphs("one", 60)}`,
+      direction,
     ),
-    "OPS/two.xhtml": xhtml("The Carpet-Bag", `<h1>The Carpet-Bag</h1>${paragraphs("two", 40)}`),
-    "OPS/three.xhtml": xhtml("Epilogue", `<h1>Epilogue</h1><p id="last">And I only am escaped alone to tell thee.</p>`),
+    "OPS/two.xhtml": xhtml("The Carpet-Bag", `<h1>The Carpet-Bag</h1>${paragraphs("two", 40)}`, direction),
+    "OPS/three.xhtml": xhtml(
+      "Epilogue",
+      `<h1>Epilogue</h1><p id="last">And I only am escaped alone to tell thee.</p>`,
+      direction,
+    ),
     "OPS/notes.xhtml": xhtml(
       "Notes",
       `<aside id="n1" epub:type="footnote"><p>1. A note on the name, held at the back.</p></aside>`,
@@ -60,7 +66,7 @@ ${paragraphs("one", 60)}`,
 <item id="plate" href="plate.svg" media-type="image/svg+xml"/>
 <item id="mark" href="mark.svg" media-type="image/svg+xml"/>
 </manifest>
-<spine><itemref idref="one"/><itemref idref="two"/><itemref idref="three"/><itemref idref="notes" linear="no"/></spine></package>`,
+<spine page-progression-direction="${direction}"><itemref idref="one"/><itemref idref="two"/><itemref idref="three"/><itemref idref="notes" linear="no"/></spine></package>`,
     "OPS/nav.xhtml": xhtml(
       "Contents",
       `<nav epub:type="toc"><ol><li><a href="one.xhtml">Loomings</a></li><li><a href="two.xhtml">The Carpet-Bag</a></li><li><a href="three.xhtml">Epilogue</a></li></ol></nav>`,
@@ -72,8 +78,8 @@ ${paragraphs("one", 60)}`,
   return Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)]));
 }
 
-export function novelFile(): File {
-  return new File([zipSync(novelFiles())], "moby-dick.epub", { type: "application/epub+zip" });
+export function novelFile(direction: "ltr" | "rtl" = "ltr"): File {
+  return new File([zipSync(novelFiles(direction))], "moby-dick.epub", { type: "application/epub+zip" });
 }
 
 /** A comic of `count` pages, each a flat color with its number, 600 by 900. */

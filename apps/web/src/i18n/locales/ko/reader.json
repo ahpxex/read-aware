@@ -240,21 +240,17 @@
     "sepia": "세피아",
     "dark": "어둡게"
   },
-  "completion": {
-    "markFinished": "완독으로 표시",
-    "markedFinished": "완독",
-    "minutes": "{{minutes}}분",
-    "hours": "{{hours}}시간",
-    "hoursMinutes": "{{hours}}시간 {{minutes}}분",
-    "marksTitle": "내가 표시한 곳 ({{total}})",
+  "bookEnd": {
+    "label": "《{{title}}》의 끝",
+    "shelf": "책장에 꽂기",
+    "marks_other": "밑줄 친 {{count}}곳 보기",
+    "talk": "이 책 이야기하기",
+    "notFinished": "아직 다 안 읽음",
+    "finished": "다 읽음",
     "marksLoadFailed": "이 책의 하이라이트와 메모를 불러오지 못했어요.",
-    "summary_other": "{{count}}일 동안 모두 {{time}} 읽었어요.",
-    "summaryDetail_other": "하루 평균 {{perDay}} · 최장 {{count}}일 연속",
-    "backToBook": "책으로 돌아가기",
-    "lookBack": "이 책 돌아보기",
-    "lookBackPrompt": "방금 ‘{{title}}’ 책을 다 읽었어. 나와 함께 이 책을 돌아봐 줘. 내가 표시한 곳들을 살펴보고, 내가 무엇에 관심을 두었는지, 그 구절들을 잇는 흐름은 무엇인지 말해 줘. 실제로 내가 표시한 내용에만 근거하고, 줄거리 요약은 하지 마.",
     "finishedSaveFailed": "완독 상태를 저장하지 못했어요"
   },
+  "backToBook": "책으로 돌아가기",
   "readAloud": {
     "start": "소리 내어 읽기",
     "stop": "소리 내어 읽기 중지"

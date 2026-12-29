@@ -54,24 +54,6 @@ export const touchTests: TestCase[] = [
     },
   },
   {
-    name: "a swipe past the last page opens the end of the book",
-    async run() {
-      const reader = await openNovel();
-      await reader.set({ chapterNavigationRequest: { href: NOVEL_CHAPTERS.three.href, requestId: 1 } });
-      await until(() => equal(reader.told.chapters.at(-1), NOVEL_CHAPTERS.three.href, "chapter"));
-      await quiet();
-      await swipe(200);
-      await until(() => equal(reader.told.chapters.at(-1), NOVEL_CHAPTERS.two.href, "chapter"));
-      assert(!reader.screen.queryByRole("button", { name: "Back to the book" }), "A swipe back ended the book");
-      await quiet();
-      await swipe(-200);
-      await until(() => equal(reader.told.chapters.at(-1), NOVEL_CHAPTERS.three.href, "chapter"));
-      await quiet();
-      await swipe(-200);
-      await reader.screen.findByRole("button", { name: "Back to the book" });
-    },
-  },
-  {
     name: "in a scrolled book a pull past the end of a chapter opens the next one",
     async run() {
       const reader = await openReader({ file: novelFile(), settings: { readingMode: "scroll" } });

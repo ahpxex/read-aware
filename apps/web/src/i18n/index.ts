@@ -8,11 +8,12 @@
  * Locale catalogs are lazy per-locale-per-namespace chunks (Vite splits the
  * templated dynamic import below), so only the active locale ever ships.
  */
+import type { TFunction } from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 import resourcesToBackend from "i18next-resources-to-backend";
 import { i18n } from "./instance";
 import { actorFromEvent, causalActor, stampEventCause, type DomainActor } from "../platform/domain-actor";
-import { DEFAULT_LOCALE, LOCALES, NAMESPACES, type AppLocale } from "./config";
+import { DEFAULT_LOCALE, LOCALES, NAMESPACES, type AppLocale, type Namespace } from "./config";
 import { settled } from "../platform/write-settlement";
 
 function syncDocumentLocale(locale: AppLocale): void {
@@ -20,6 +21,8 @@ function syncDocumentLocale(locale: AppLocale): void {
     document.documentElement.lang = locale;
   }
 }
+
+const catalog = (language: string, namespace: string) => import(`./locales/${language}/${namespace}.json`);
 
 let initPromise: Promise<typeof i18n> | null = null;
 
@@ -31,7 +34,7 @@ let initPromise: Promise<typeof i18n> | null = null;
 export function initI18n(locale: AppLocale): Promise<typeof i18n> {
   if (initPromise) return initPromise;
   initPromise = i18n
-    .use(resourcesToBackend((language: string, namespace: string) => import(`./locales/${language}/${namespace}.json`)))
+    .use(resourcesToBackend(catalog))
     .use(initReactI18next)
     .init({
       lng: locale,
@@ -47,6 +50,15 @@ export function initI18n(locale: AppLocale): Promise<typeof i18n> {
       return i18n;
     });
   return initPromise;
+}
+
+/** One namespace in a language that need not be the app's: what a book says in its own. */
+export async function loadWords<N extends Namespace>(locale: AppLocale, namespace: N): Promise<TFunction<N>> {
+  if (!i18n.hasResourceBundle(locale, namespace)) {
+    const words = (await catalog(locale, namespace)) as { default: object };
+    i18n.addResourceBundle(locale, namespace, words.default);
+  }
+  return i18n.getFixedT(locale, namespace) as TFunction<N>;
 }
 
 let localeSource = stampEventCause({ locale: i18n.language });

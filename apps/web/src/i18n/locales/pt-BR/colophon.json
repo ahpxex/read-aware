@@ -1,0 +1,21 @@
+{
+  "opening": "Aqui termina",
+  "by": "de {{author}}",
+  "begun": "iniciado em {{date}}",
+  "finished": "terminado em {{date}}",
+  "oneDay": "iniciado e terminado em {{date}}",
+  "hoursMinutes": "{{hours}} e {{minutes}}",
+  "read": "após {{time}} de leitura",
+  "readOver_one": "após {{time}} de leitura em {{count}} dia",
+  "readOver_many": "após {{time}} de leitura em {{count}} dias",
+  "readOver_other": "após {{time}} de leitura em {{count}} dias",
+  "marks_one": "com {{count}} trecho marcado",
+  "marks_many": "com {{count}} trechos marcados",
+  "marks_other": "com {{count}} trechos marcados",
+  "notes_one": "com {{count}} nota",
+  "notes_many": "com {{count}} notas",
+  "notes_other": "com {{count}} notas",
+  "andNotes_one": "e {{count}} nota",
+  "andNotes_many": "e {{count}} notas",
+  "andNotes_other": "e {{count}} notas"
+}

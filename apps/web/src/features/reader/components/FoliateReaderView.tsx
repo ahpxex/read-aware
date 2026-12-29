@@ -50,7 +50,6 @@ import {
   createFootnoteHandler,
   isFixedLayout as isFixedLayoutBook,
   isFixedLayoutFormat,
-  isAtEndOfBook,
   type FoliateEdgeDetail,
   type FoliateFootnoteBeforeRenderDetail,
   type FoliateFootnoteHandler,
@@ -67,7 +66,7 @@ import {
 } from "../lib/foliate-engine";
 import { applyAnnotationMarks, registerHighlightDrawing, type AskedPassage } from "../lib/highlight-renderer";
 import { useReadAloud } from "../hooks/useReadAloud";
-import { useFinishedToggle } from "../hooks/useFinishedToggle";
+import { useBookEnd } from "../hooks/useBookEnd";
 import { createReaderPanelIntent, readerPanelIntentAtom, type ReaderPanelKind } from "../state/panel-intent";
 import { useTextUnitNavigator } from "../hooks/useTextUnitNavigator";
 import { readTextUnitModeState } from "../lib/text-unit-mode-state";
@@ -89,7 +88,7 @@ import { ReaderPageTurnControls } from "./ReaderPageTurnControls";
 import { ReaderZoomIndicator } from "./ReaderZoomIndicator";
 import { ReaderSelectionHighlight } from "./ReaderSelectionHighlight";
 import { ReaderSelectionMenu } from "./ReaderSelectionMenu";
-import { ReaderCompletionScreen } from "./ReaderCompletionScreen";
+import { BookEndPage } from "./BookEndPage";
 import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
 import type { Highlight, Note, Observed } from "@/features/annotations/lib/annotation-types";
 import { markOn, observeReaderAnnotations, type ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
@@ -124,6 +123,7 @@ import type { PageTurns } from "../lib/turning-pages";
 import type { ScrollMotion } from "../lib/scroll-motion";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { useReferencePreview } from "../hooks/useReferencePreview";
+import { bookEndWheel, createBookEndSwipe } from "../lib/book-end-input";
 import { attachReadingEngine, waitForReadingPaint } from "../lib/reading-engine-adapter";
 import { readingRenderActor, readingRenderContext } from "../lib/reading-render-context";
 import { acknowledgeReadingSelection, readingInputContext, readingNativeInput } from "../lib/reading-document-input";
@@ -293,8 +293,6 @@ type OpenedEngine = {
 
 const SELECTION_CLICK_SUPPRESSION_MS = 180;
 const EMPTY_READER_SEGMENTER: RegisteredReaderMode["segmentText"] = () => [];
-/** Matches `.ra-motion-surface-exit`, which plays while the screen unmounts. */
-const COMPLETION_FADE_MS = 240;
 // Discrete wheel gestures (see wheel-gesture.ts): travel that fires a navigator
 // step while its scroll-to-step option claims the wheel, and travel that turns
 // a page in paginated layouts (a horizontal trackpad swipe, or — since a
@@ -570,46 +568,17 @@ export function FoliateReaderView({
   const emitCurrentChapterChange = useEffectEvent((href: string | null) => onCurrentChapterChange?.(href));
   const emitBookReady = useEffectEvent((book: FoliateBook) => onBookReady?.(book));
 
-  /**
-   * The completion screen crosses in and out rather than snapping. `mounted`
-   * keeps it in the tree long enough for the exit animation to play; `visible`
-   * picks which animation runs. Both can be set in the same frame — the screen
-   * animates with keyframes, so nothing has to observe an initial paint.
-   */
-  const [completionMounted, setCompletionMounted] = useState(false);
-  const [completionVisible, setCompletionVisible] = useState(false);
-  const completionExitTimerRef = useRef<number | null>(null);
-  const completionRevisitTimerRef = useRef<number | null>(null);
-
-  // Stable: these are dependencies of the pagination callbacks, and inline
-  // arrows here rebuilt them on every render — enough to loop the reader's
-  // listener effects until React bailed out with "maximum update depth".
-  const openCompletion = useCallback(() => {
-    if (completionExitTimerRef.current != null) {
-      window.clearTimeout(completionExitTimerRef.current);
-      completionExitTimerRef.current = null;
-    }
-    setCompletionMounted(true);
-    setCompletionVisible(true);
-  }, []);
-  const dismissCompletion = useCallback(() => {
-    setCompletionVisible(false);
-    completionExitTimerRef.current = window.setTimeout(() => {
-      setCompletionMounted(false);
-      completionExitTimerRef.current = null;
-    }, COMPLETION_FADE_MS);
-  }, []);
-  // Each reading starts from the book's record; the completion screen, which
-  // unmounts when dismissed, toggles it.
-  const finishedToggle = useFinishedToggle(selectedBook, readingSessionId);
-  /**
-   * Whether this reading session already asked the agent to look back. Kept
-   * here rather than on the completion screen because that screen unmounts when
-   * dismissed — the reader who reopens it should not be made to re-ask. It is
-   * cleared when the reading session ends (see `endReadingSession`): the
-   * component outlives a session while its book stands by.
-   */
-  const [lookBackAsked, setLookBackAsked] = useState(false);
+  /** The page after the book's last one (see lib/book-end). Coming to it puts the shell away, as turning a page does. */
+  const {
+    bookEnd,
+    shown: bookEndShown,
+    atEnd: atBookEnd,
+    finished,
+    declareFinished,
+  } = useBookEnd(selectedBook, () => {
+    if (shellVisible) onContentScroll?.();
+  });
+  const bookEndRef = useRef<HTMLDivElement>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<{ message: string; kind: "load" | "navigation"; retryable: boolean } | null>(null);
@@ -812,14 +781,18 @@ export function FoliateReaderView({
     [cancelPendingShellOpen, clearNativeSelection],
   );
 
+  const onTurnFailed = useCallback(
+    (failure: unknown) => setError(describeReaderFailure(failure)),
+    [describeReaderFailure],
+  );
+
   const {
     isCrossing,
     crossTo,
     handleWheelCrossingRef,
     dismissShellOnScrollDistanceRef,
-    enqueuePageTurn,
-    advancePage,
-    turnPage,
+    turn: turnPage,
+    turnToward,
     resetShellScrollTravel,
     resetPageTurnQueue,
     resetCrossing,
@@ -829,7 +802,8 @@ export function FoliateReaderView({
     shellVisibleRef,
     onContentScrollRef,
     clearSelection,
-    onAdvancePastEnd: openCompletion,
+    bookEnd,
+    onTurnFailed,
   });
 
   const armContentClickSuppression = useCallback(() => {
@@ -975,26 +949,6 @@ export function FoliateReaderView({
       }
     },
     [clearSelection, describeReaderFailure, selectedBookId],
-  );
-
-  const revisitFromCompletion = useCallback(
-    (cfiRange: string) => {
-      const view = viewRef.current;
-      const sessionId = readingRuntime.snapshot().sessionId;
-      dismissCompletion();
-      if (completionRevisitTimerRef.current != null) window.clearTimeout(completionRevisitTimerRef.current);
-      // Keep the fade, but never apply an old completion card to a replacement book.
-      // Without the fade (reduced motion) the card is already gone: jump at
-      // once rather than show the old page for the length of a fade.
-      completionRevisitTimerRef.current = window.setTimeout(
-        () => {
-          completionRevisitTimerRef.current = null;
-          if (viewRef.current === view && readingRuntime.snapshot().sessionId === sessionId) void goToChapter(cfiRange);
-        },
-        prefersReducedMotion() ? 0 : COMPLETION_FADE_MS,
-      );
-    },
-    [dismissCompletion, goToChapter],
   );
 
   /** Jump to a position in the book by fraction — the header progress bar's
@@ -1172,6 +1126,7 @@ export function FoliateReaderView({
     readerRootRef,
     veilColor: readerPalette.bg,
     onResumeChange: reportReadingModeResume,
+    onEndOfBook: bookEnd.open,
   });
   useEffect(
     () => modeController?.bindPositionWaiter(textUnitNavigator.waitForPosition),
@@ -1433,7 +1388,8 @@ export function FoliateReaderView({
   /** Step the text-unit mode's wash — the wheel, touch, tap and key gestures'
    *  shared action, always against the current navigator. */
   const stepTextUnit = useEffectEvent((direction: -1 | 1) => {
-    if (direction > 0) textUnitNavigator.next();
+    if (bookEnd.isOpen()) turnPage(direction);
+    else if (direction > 0) textUnitNavigator.next();
     else textUnitNavigator.prev();
   });
 
@@ -1463,13 +1419,17 @@ export function FoliateReaderView({
     return pageTurnTapAcross(point.x, mapping.rootRect.width);
   });
 
-  /** Turn as the arrow keys do: a zoomed fixed-layout page pans a screenful
-   *  toward the turn first, and reading on from the last page opens the
-   *  completion screen (turnPage asks isAtEndOfBook). */
-  const turnPageByTap = useEffectEvent((tap: PageTurnTap) => {
-    if (fixedLayoutZoom.panByKey("x", tap.side)) return;
-    void turnPage(tap.step);
-  });
+  /** What a key, a tap zone or a volume button does: pan a zoomed fixed-layout
+   *  page a screenful toward the turn while it has more that way, and turn it
+   *  where it has not. Along x it goes toward a side of the screen, along y in
+   *  reading order. The end of the book has nothing to pan, whatever the zoom
+   *  of the page it covers. */
+  const turnOrPan = (axis: "x" | "y", toward: -1 | 1) => {
+    if (!bookEnd.isOpen() && fixedLayoutZoom.panByKey(axis, toward)) return;
+    if (axis === "x") turnToward(toward);
+    else turnPage(toward);
+  };
+  const turnByTap = useEffectEvent((tap: PageTurnTap) => turnOrPan("x", tap.side));
 
   // Android volume keys turn pages while the preference is on, exactly like
   // ArrowDown/ArrowUp. An active text-unit mode claims the keys for stepping
@@ -1478,7 +1438,7 @@ export function FoliateReaderView({
     pageTurnSettings.volumeKeys && !textUnitModeEngineActive && !isLoading && !error && !standby,
     (step) => {
       if (!loadedBookRef.current) return;
-      if (!fixedLayoutZoom.panByKey("y", step)) void turnPage(step);
+      turnOrPan("y", step);
     },
   );
 
@@ -1518,16 +1478,14 @@ export function FoliateReaderView({
 
   // Route a wheel event by axis and mode:
   // - Paginated layouts: a mostly-horizontal delta is a trackpad two-finger
-  //   swipe — turn one page per gesture, in the swipe's physical direction
-  //   (goLeft/goRight keep it correct in RTL books).
+  //   swipe — turn one page per gesture, toward the side it is pushed.
   // - Navigator with scroll-to-step on: the wheel is claimed for stepping —
   //   one step per gesture (scroll down / swipe up = forward), never a scroll.
   // - Paginated layouts, mostly-vertical delta: nothing scrolls vertically in
   //   a paginated layout, so the wheel turns the page — a mouse's scroll
   //   wheel's only axis (issue #20), and a vertical trackpad swipe. Scroll
-  //   down reads forward; turnPage's logical next/prev stays correct in RTL
-  //   books and ends at the completion screen. ctrl+wheel is a trackpad
-  //   pinch, never a page turn.
+  //   down reads forward, in RTL books too. ctrl+wheel is a trackpad pinch,
+  //   never a page turn.
   // - Otherwise: scroll mode's shell-dismissal and section-crossing
   //   accumulators, as before.
   // Fixed-layout books come first: ctrl+wheel zooms their pages, and a page
@@ -1560,13 +1518,7 @@ export function FoliateReaderView({
       // or a history-navigation gesture.
       if (event.cancelable) event.preventDefault();
       const turned = gestures.pageTurn.feed(event.deltaX, wheelEventTime(event));
-      if (turned !== 0) {
-        clearSelection();
-        // Forward goes through advancePage so the last page opens the
-        // completion screen; backward can always just queue.
-        if (turned > 0) advancePage(() => viewRef.current?.goRight?.());
-        else enqueuePageTurn(() => viewRef.current?.goLeft?.());
-      }
+      if (turned !== 0) turnToward(turned);
       return;
     }
     if (textUnitModeEngineActive && textUnitModeSettings.scrollToStep) {
@@ -1581,11 +1533,30 @@ export function FoliateReaderView({
       // event routed by its dominant axis) accumulates as one gesture instead
       // of firing once per axis.
       const turned = gestures.pageTurn.feed(event.deltaY, wheelEventTime(event));
-      if (turned !== 0) void turnPage(turned);
+      if (turned !== 0) turnPage(turned);
       return;
     }
     dismissShellOnScrollDistanceRef.current(event.deltaY);
     handleWheelCrossingRef.current(event.deltaY);
+  });
+
+  /** The wheel over the end of the book, in whatever mode the book is read:
+   *  the same machine as over its pages, so the swipe that came here is spent. */
+  const handleBookEndWheel = useEffectEvent((event: WheelEvent, page: HTMLElement) => {
+    const gesture = wheelGesturesRef.current?.pageTurn;
+    const turned = gesture && bookEndWheel(event, page, gesture, wheelEventTime(event));
+    if (turned) turnOrPan(turned.axis, turned.toward);
+  });
+
+  /** A tap on it is a tap on a page: it turns back where the zones do, and
+   *  shows or hides the shell. There is nothing further on to turn to. */
+  const handleBookEndClick = useEffectEvent((event: MouseEvent, page: HTMLElement) => {
+    if ((event.target as Element).closest("button, a")) return;
+    // Selecting a word of the colophon, not tapping its page.
+    if (event.detail > 1 || window.getSelection()?.toString().trim()) return;
+    const { left, width } = page.getBoundingClientRect();
+    if (!shellVisible && pageTurnTapAcross(event.clientX - left, width)?.step === -1) turnPage(-1);
+    else onContentClick?.();
   });
 
   // Touch counterpart, one tracker per surface (see touch-nav.ts): touch
@@ -1637,18 +1608,14 @@ export function FoliateReaderView({
       fixedLayoutZoom.toggleLock();
       return;
     }
-    // A zoomed fixed-layout page pans a screenful toward the turn before it
-    // turns (see handleWheelEvent).
     if (shortcut === "next-page") {
       event.preventDefault();
-      if (fixedLayoutZoom.panByKey("x", 1)) return;
-      advancePage(() => viewRef.current?.goRight?.());
+      turnOrPan("x", 1);
       return;
     }
     if (shortcut === "prev-page") {
       event.preventDefault();
-      if (fixedLayoutZoom.panByKey("x", -1)) return;
-      enqueuePageTurn(() => viewRef.current?.goLeft?.());
+      turnOrPan("x", -1);
       return;
     }
     if (shortcut === "next-chapter") {
@@ -1686,12 +1653,12 @@ export function FoliateReaderView({
     if (textUnitModeEngineActive) {
       if (shortcut === "reader-mode-next-unit") {
         event.preventDefault();
-        textUnitNavigator.next();
+        stepTextUnit(1);
         return;
       }
       if (shortcut === "reader-mode-prev-unit") {
         event.preventDefault();
-        textUnitNavigator.prev();
+        stepTextUnit(-1);
         return;
       }
       if (!selectionRef.current && textUnitNavigator.current) {
@@ -1784,11 +1751,11 @@ export function FoliateReaderView({
     // panning through first.
     if (event.key === "ArrowDown" || event.key === "PageDown") {
       event.preventDefault();
-      if (!fixedLayoutZoom.panByKey("y", 1)) void turnPage(1);
+      turnOrPan("y", 1);
     }
     if (event.key === "ArrowUp" || event.key === "PageUp") {
       event.preventDefault();
-      if (!fixedLayoutZoom.panByKey("y", -1)) void turnPage(-1);
+      turnOrPan("y", -1);
     }
   });
 
@@ -1889,7 +1856,7 @@ export function FoliateReaderView({
         // by the mousedown listener, as for tap-to-advance.
         const pageTurnTap = pageTurnTapAt(doc, event);
         if (!pageTurnTap) return false;
-        turnPageByTap(pageTurnTap);
+        turnByTap(pageTurnTap);
         return true;
       },
       selectionLive: () => {
@@ -1936,12 +1903,7 @@ export function FoliateReaderView({
       const swipe = createFixedLayoutSwipe({
         enabled: () => isFixedLayoutRef.current && readingModeRef.current !== "scroll",
         panEdges: () => fixedLayoutZoom.panEdges(),
-        turn: (side) => {
-          const view = viewRef.current;
-          void (side === "right" ? view?.goRight() : view?.goLeft())?.catch((error) =>
-            setError(describeReaderFailure(error)),
-          );
-        },
+        turn: (side) => turnToward(side === "right" ? 1 : -1),
       });
       doc.addEventListener("touchstart", (event) => swipe.onTouchStart(event), { passive: true });
       doc.addEventListener("touchend", (event) => swipe.onTouchEnd(event), { passive: true });
@@ -2151,19 +2113,36 @@ export function FoliateReaderView({
     };
 
     const onWheel = (event: WheelEvent) => {
-      if (!insideViewport(event)) return;
-      handleWheelEvent(event);
+      if (insideViewport(event)) handleWheelEvent(event);
+      else if (bookEndRef.current && onBookEnd(event)) handleBookEndWheel(event, bookEndRef.current);
     };
 
     // Touch parallel for the same dead zone, with its own per-surface tracker
     // behind the same guard (see `createTouchNav` for why lifting the finger
     // is never filtered).
     const touchNav = createTouchNavHandlers(insideViewport);
-    const onTouchStart = (event: TouchEvent) => touchNav.onTouchStart(event);
+    const bookEndSwipe = createBookEndSwipe({
+      page: () => bookEndRef.current,
+      scrolls: () => readingModeRef.current === "scroll",
+      turnToward,
+      back: () => turnPage(-1),
+    });
+    const onBookEnd = (event: Event) => !!bookEndRef.current?.contains(event.target as Node | null);
+    const onTouchStart = (event: TouchEvent) => {
+      if (onBookEnd(event)) bookEndSwipe.onTouchStart(event);
+      else touchNav.onTouchStart(event);
+    };
     const onTouchMove = (event: TouchEvent) => touchNav.onTouchMove(event);
-    const onTouchEnd = () => touchNav.onTouchEnd();
+    const onTouchEnd = (event: TouchEvent) => {
+      if (onBookEnd(event)) bookEndSwipe.onTouchEnd(event);
+      touchNav.onTouchEnd();
+    };
 
     const onClick = (event: MouseEvent) => {
+      if (bookEndRef.current && onBookEnd(event)) {
+        handleBookEndClick(event, bookEndRef.current);
+        return;
+      }
       if (!insideViewport(event)) return;
       if (selectionRef.current) {
         clearSelection();
@@ -2186,7 +2165,7 @@ export function FoliateReaderView({
         const { left, width } = root.getBoundingClientRect();
         const pageTurnTap = pageTurnTapAcross(event.clientX - left, width);
         if (pageTurnTap) {
-          turnPageByTap(pageTurnTap);
+          turnByTap(pageTurnTap);
           return;
         }
       }
@@ -2205,18 +2184,12 @@ export function FoliateReaderView({
       root.removeEventListener("touchend", onTouchEnd);
       root.removeEventListener("click", onClick);
     };
-  }, [clearSelection]);
+  }, [clearSelection, turnPage, turnToward]);
 
   useEffect(() => {
     return () => {
       cancelPendingShellOpen();
       cancelPendingShellToggle();
-      if (completionExitTimerRef.current != null) {
-        window.clearTimeout(completionExitTimerRef.current);
-      }
-      if (completionRevisitTimerRef.current != null) {
-        window.clearTimeout(completionRevisitTimerRef.current);
-      }
       if (suppressContentClickTimeoutRef.current != null) {
         window.clearTimeout(suppressContentClickTimeoutRef.current);
       }
@@ -2661,13 +2634,9 @@ export function FoliateReaderView({
           void nativeLinksRef.current?.handle(event as CustomEvent<FoliateLinkDetail>);
         };
 
-        // Pushing past the last page — a touch swipe's snap turns pages inside
-        // the engine, so this is the only place that gesture can finish the
-        // book; keyboard, wheel and tap turns already ask isAtEndOfBook first.
+        // A turn on from the last page, however it was asked for.
         const onEdge = (event: Event) => {
-          if (session.closed) return;
-          const detail = (event as CustomEvent<FoliateEdgeDetail>).detail;
-          if (detail?.dir === 1 && isAtEndOfBook(view)) openCompletion();
+          if (!session.closed && (event as CustomEvent<FoliateEdgeDetail>).detail.dir === 1) bookEnd.open();
         };
         const renderer = view.renderer;
         renderer?.addEventListener("edge", onEdge);
@@ -2843,7 +2812,7 @@ export function FoliateReaderView({
           .catch((error: unknown) => log.warn("Could not move the standing reader to the book's progress", error));
         if (undone || session.closed) return;
       }
-      teardowns.push(attachReadingEngine(view, sessionId, bookId, contentVersion, sourceRevision, actor));
+      teardowns.push(attachReadingEngine(view, sessionId, bookId, contentVersion, sourceRevision, actor, bookEnd));
       const identity = { view, sessionId, bookId, contentVersion };
       selectionContentRef.current = identity;
       teardowns.push(
@@ -2895,8 +2864,8 @@ export function FoliateReaderView({
   }, [openedEngine, readingSessionId]);
 
   // What one reading left open does not greet the next: the engine stays for
-  // the book, but a selection, an open mark, a note preview or the completion
-  // screen belonged to the session that ended.
+  // the book, but a selection, an open mark, a note preview or the page
+  // after the last one belonged to the session that ended.
   const endReadingSession = useEffectEvent(() => {
     finishNoteCard();
     clearSelection();
@@ -2904,13 +2873,7 @@ export function FoliateReaderView({
     textUnitMenu.close();
     holdMenu.close();
     setFootnote(null);
-    if (completionExitTimerRef.current != null) {
-      window.clearTimeout(completionExitTimerRef.current);
-      completionExitTimerRef.current = null;
-    }
-    setCompletionVisible(false);
-    setCompletionMounted(false);
-    setLookBackAsked(false);
+    bookEnd.reset();
   });
   useEffect(() => {
     if (!readingSessionId) return;
@@ -3003,9 +2966,9 @@ export function FoliateReaderView({
         }
       />
       <ReaderPageTurnControls
-        visible={showPageTurnControls}
-        onPrev={() => void turnPage(-1)}
-        onNext={() => void turnPage(1)}
+        visible={showPageTurnControls || atBookEnd}
+        onPrev={() => turnPage(-1)}
+        onNext={atBookEnd ? undefined : () => turnPage(1)}
       />
       {isFixedLayout && (
         <ReaderZoomIndicator
@@ -3098,7 +3061,7 @@ export function FoliateReaderView({
       )}
       {textUnitMode && !coarsePointer && (
         <TextUnitNavigatorBar
-          visible={textUnitModeEngineActive && !isLoading && !error}
+          visible={textUnitModeEngineActive && !isLoading && !error && !atBookEnd}
           mode={textUnitMode}
           containerRef={readerRootRef}
           canReturn={textUnitNavigator.canReturn}
@@ -3138,7 +3101,7 @@ export function FoliateReaderView({
       {textUnitMode && (
         <TextUnitReadoutChip
           key={selectedBook?.id}
-          visible={textUnitModeEngineActive && !isLoading && !error}
+          visible={textUnitModeEngineActive && !isLoading && !error && !atBookEnd}
           containerRef={readerRootRef}
           progress={textUnitNavigator.progress}
           showProgress={textUnitModeSettings.showProgress}
@@ -3253,20 +3216,20 @@ export function FoliateReaderView({
         />
       </div>
 
-      {completionMounted && selectedBook ? (
-        <ReaderCompletionScreen
+      {bookEndShown && selectedBook ? (
+        <BookEndPage
+          ref={bookEndRef}
           book={selectedBook}
+          languageTag={[openedEngine?.book?.metadata?.language].flat()[0] ?? null}
           theme={readerSettings.theme}
-          visible={completionVisible}
-          shellVisible={shellVisible}
-          finished={finishedToggle.finished}
-          onToggleFinished={finishedToggle.toggle}
-          onRevisit={revisitFromCompletion}
+          leaving={!atBookEnd}
+          onLeft={bookEnd.settled}
+          finished={finished}
+          onDeclareFinished={declareFinished}
+          onBack={() => turnPage(-1)}
           onCloseReader={onCloseReader}
-          onTapPage={() => onContentClick?.()}
-          lookBackAsked={lookBackAsked}
-          onLookBackAsked={() => setLookBackAsked(true)}
-          onDismiss={dismissCompletion}
+          onOpenMarks={() => openReaderPanel("annotations")}
+          onTalk={() => openReaderPanel("chat")}
         />
       ) : null}
     </section>

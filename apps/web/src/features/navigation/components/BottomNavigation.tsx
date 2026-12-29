@@ -14,9 +14,15 @@ type BottomNavigationProps = {
   shown: boolean;
   /** A screen keyboard is up: the bar is gone at once, and back at once, as the page is resized with it. */
   keyboardOpen: boolean;
-  /** The page area right above. The bar's line shows only while something in it continues under the bar. */
+  /** The page area right above. It fades into the bar only while something in it continues under the bar. */
   contentRef: RefObject<HTMLElement | null>;
 };
+
+/**
+ * How the page fades into the bar, from the bar up. It stays close to solid for
+ * most of the way: a thin veil would leave covers and lines showing through.
+ */
+const FADE = "linear-gradient(to top, black 15%, rgb(0 0 0 / 0.9) 40%, rgb(0 0 0 / 0.55) 68%, transparent)";
 
 /**
  * A phone's primary navigation at the bottom of the screen, within a thumb's
@@ -36,13 +42,24 @@ export function BottomNavigation({
   if (destinations.length === 0) return null;
 
   return (
-    <div hidden={keyboardOpen} className="shrink-0">
+    <div hidden={keyboardOpen} className="relative shrink-0">
+      {/* The page dissolves into the bar instead of ending at a line. An
+          e-paper panel cannot draw a fade, and keeps the line. */}
+      <div
+        aria-hidden="true"
+        data-ra-nav-fade=""
+        className={cn(
+          "pointer-events-none absolute inset-x-0 bottom-full h-14 bg-[var(--ra-main-surface-color)] transition-[opacity,background-color] duration-200 eink:hidden",
+          continuesBelow && shown ? "opacity-100" : "opacity-0",
+        )}
+        style={{ WebkitMaskImage: FADE, maskImage: FADE }}
+      />
       <Collapse open={shown}>
         <nav
           aria-label={t("header.primaryNavigation")}
           className={cn(
-            "border-t bg-[var(--ra-main-surface-color)] transition-colors duration-150",
             // One surface with the page, as the header is.
+            "bg-[var(--ra-main-surface-color)] transition-colors duration-150 eink:border-t",
             continuesBelow ? "border-border" : "border-transparent",
           )}
           style={{

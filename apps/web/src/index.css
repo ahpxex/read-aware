@@ -34,6 +34,10 @@
 @custom-variant motion-reduce (&:where([data-motion="reduced"], [data-motion="reduced"] *));
 @custom-variant motion-safe (&:where(:root:not([data-motion="reduced"]), :root:not([data-motion="reduced"]) *));
 
+/* `eink:` drops what an e-paper panel cannot draw, such as a fade, and brings
+   what stands in for it (see the data-eink rule below). */
+@custom-variant eink (&:where([data-eink], [data-eink] *));
+
 @theme {
   /* The app canvas. It is deliberately NOT the reading page's colour: those
      live in BUILTIN_READER_PALETTES (reader-theme.ts) and belong to the

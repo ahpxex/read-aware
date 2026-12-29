@@ -159,21 +159,17 @@ function BarUnderPage(props: ComponentProps<typeof BottomNavigation>) {
 }
 
 /**
- * The page and the bar are one surface, as with the header: the line over the
- * bar shows only while something continues under it, whichever element of the
+ * The page and the bar are one surface, as with the header: the page fades
+ * into the bar only while something continues under it, whichever element of the
  * page scrolls. Three destinations stand centered below a shelf's three covers.
  */
-export const LineOverMore: Story = {
+export const FadeOverMore: Story = {
   render: (args) => <BarUnderPage {...args} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const nav = canvas.getByRole("navigation");
-    const line = (shown: boolean) =>
-      waitFor(() =>
-        expect(getComputedStyle(nav).borderTopColor === "rgba(0, 0, 0, 0)" ? "hidden" : "shown").toBe(
-          shown ? "shown" : "hidden",
-        ),
-      );
+    const veil = canvasElement.querySelector("[data-ra-nav-fade]")!;
+    const fade = (shown: boolean) => waitFor(() => expect(getComputedStyle(veil).opacity).toBe(shown ? "1" : "0"));
     const scrollToEnd = (name: string) => {
       const scroller = canvas.getByRole("region", { name });
       scroller.scrollTo({ top: scroller.scrollHeight });
@@ -189,19 +185,19 @@ export const LineOverMore: Story = {
       await expect(Math.abs(center(cover) - center(destinations[index]!))).toBeLessThan(1);
     }
 
-    await line(false);
+    await fade(false);
     await userEvent.click(canvas.getByRole("button", { name: "Add books" }));
-    await line(true);
+    await fade(true);
     scrollToEnd("Page");
-    await line(false);
+    await fade(false);
 
     await userEvent.click(canvas.getByRole("button", { name: "Notes" }));
-    await line(true);
+    await fade(true);
     scrollToEnd("List");
-    await line(false);
+    await fade(false);
 
     await userEvent.click(canvas.getByRole("button", { name: "Agent" }));
     await expect(canvas.getByRole("region", { name: "Conversation" })).toBeVisible();
-    await line(false);
+    await fade(false);
   },
 };

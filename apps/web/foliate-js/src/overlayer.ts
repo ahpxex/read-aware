@@ -6,6 +6,8 @@ export type DrawOptions = {
   writingMode?: string;
   radius?: number;
   src?: string;
+  /** READAWARE: how far the drawing extends past the text toward the next line, as a rule under it does. */
+  reach?: number;
 };
 
 export type DrawFunction = (rects: Iterable<DOMRect, void, unknown>, options: DrawOptions) => SVGElement;
@@ -68,15 +70,26 @@ export class Overlayer {
     }
   }
   hitTest({ x, y }: { x: number; y: number }): [string, Range] | [] {
-    const arr = Array.from(this.#map.entries());
     // loop in reverse to hit more recently added items first
-    for (let i = arr.length - 1; i >= 0; i--) {
-      const [, obj] = arr[i];
-      if (obj.hitValue === null) continue;
-      for (const { left, top, right, bottom } of obj.rects)
-        if (top <= y && left <= x && bottom > y && right > x) return [obj.hitValue, obj.range];
-    }
-    return [];
+    const overlays = Array.from(this.#map.values()).reverse();
+    const hit = (reaches: (options: DrawOptions) => { right: number; bottom: number }): [string, Range] | null => {
+      for (const { range, options, rects, hitValue } of overlays) {
+        if (hitValue === null) continue;
+        const reach = reaches(options);
+        for (const { left, top, right, bottom } of rects)
+          if (top <= y && left <= x && bottom + reach.bottom > y && right + reach.right > x) return [hitValue, range];
+      }
+      return null;
+    };
+    // READAWARE: marked words come first, then the lines drawn past them, which
+    // may touch the words of the next line where the leading is tight.
+    return (
+      hit(() => ({ right: 0, bottom: 0 })) ??
+      hit(({ reach = 0, writingMode = "" }) =>
+        /^(vertical|sideways)-/.test(writingMode) ? { right: reach, bottom: 0 } : { right: 0, bottom: reach },
+      ) ??
+      []
+    );
   }
   static underline(rects: Iterable<DOMRect, void, unknown>, options: DrawOptions = {}) {
     const { color = "red", width: strokeWidth = 2, writingMode } = options;

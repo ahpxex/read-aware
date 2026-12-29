@@ -20,7 +20,13 @@ export type {
 // An open reader reads its book's stored position again to tell a newer place
 // synced from another device from its own, ordering places as the shelf does.
 export { getBookRecord } from "./lib/library-db";
-export { compareCfiStarts, readingProgressFraction } from "./lib/library-progress";
+export {
+  type CfiSpan,
+  cfiSpan,
+  cfiSpansOverlap,
+  compareCfiStarts,
+  readingProgressFraction,
+} from "./lib/library-progress";
 // The library's books, for pickers outside the library (a plugin's book access).
 export { libraryBooksAtom } from "./state/library-store";
 // A reader standing by with a book lets go of it when its content is invalidated.

@@ -3,6 +3,7 @@ import type { FoliateAnnotation, FoliateView } from "./foliate-engine";
 import type { Highlight, Note } from "@/features/annotations/lib/annotation-types";
 import {
   applyNavigatorHighlight,
+  markLines,
   navigatorLineBox,
   noteOverlayKey,
   reconcileAnnotationMarks,
@@ -76,6 +77,33 @@ describe("navigator indicator geometry", () => {
   });
 });
 
+describe("lines under marked words", () => {
+  const box = { left: 100, top: 200, right: 300, bottom: 221, width: 200, height: 21 };
+
+  test("run past the text's box, never through its letters", () => {
+    expect(markLines([box], 1.25)).toEqual([{ x1: 100.75, y1: 222.25, x2: 299.25, y2: 222.25 }]);
+  });
+
+  test("run beside a vertical column, along its whole length", () => {
+    const column = { left: 100, top: 200, right: 121, bottom: 400, width: 21, height: 200 };
+    for (const writingMode of ["vertical-rl", "vertical-lr"]) {
+      expect(markLines([column], 1.25, writingMode)).toEqual([{ x1: 122.25, y1: 200.75, x2: 122.25, y2: 399.25 }]);
+    }
+  });
+
+  test("leave out boxes with nothing in them", () => {
+    expect(
+      markLines(
+        [
+          { ...box, width: 0 },
+          { ...box, height: 0 },
+        ],
+        1.25,
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe("note marks beside highlights", () => {
   const at = "2026-11-16T12:00:00.000Z";
   const note = (id: string, cfiRange: string): Note => ({
@@ -124,6 +152,30 @@ describe("note marks beside highlights", () => {
   test("a highlight's fill keeps its notes' own dashed line", async () => {
     const { added } = await reconcile([], [{ ...highlight("h", "A"), style: "highlight" }, note("n", "A")]);
     expect(added).toEqual(["highlight:A", `note:${noteOverlayKey("A")}`]);
+  });
+
+  test("a note over part of an underlined passage runs below its line, and beside the text once that is gone", async () => {
+    const underlined = highlight("h", "epubcfi(/6/4!/4/2,/1:0,/1:20)");
+    const overlapping = note("n", "epubcfi(/6/4!/4/2,/1:12,/3:5)");
+    const key = noteOverlayKey(overlapping.cfiRange!);
+    expect((await reconcile([overlapping], [underlined, overlapping])).added).toEqual([
+      `underline:${underlined.cfiRange}`,
+      `note-below-underline:${key}`,
+    ]);
+    expect(await reconcile([underlined, overlapping], [overlapping])).toEqual({
+      added: [`note:${key}`],
+      removed: [underlined.cfiRange!],
+    });
+  });
+
+  test("a note that only meets an underline, or overlaps a highlight, keeps its line by the text", async () => {
+    const before = "epubcfi(/6/4!/4/2,/1:0,/1:12)";
+    const after = note("n", "epubcfi(/6/4!/4/2,/1:12,/1:20)");
+    const inAnotherSection = note("m", "epubcfi(/6/6!/4/2,/1:0,/1:12)");
+    const { added } = await reconcile([], [highlight("h", before), after, inAnotherSection]);
+    expect(added.slice(1).map((mark) => mark.split(":")[0])).toEqual(["note", "note"]);
+    const covered = await reconcile([], [{ ...highlight("h", before), style: "highlight" }, note("k", before)]);
+    expect(covered.added[1]).toStartWith("note:");
   });
 
   test("removing the last note turns the underline solid again; removing the underline brings back the note's line", async () => {

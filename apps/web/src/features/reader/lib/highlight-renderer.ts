@@ -1,4 +1,5 @@
 import { UNDERLINE_STROKE, type Highlight, type Note } from "@/features/annotations";
+import { type CfiSpan, cfiSpan, cfiSpansOverlap } from "@/features/library";
 import type { FoliateAnnotation, FoliateDrawAnnotationDetail, FoliateView } from "./foliate-engine";
 import { loadDrawFns } from "./foliate-engine";
 import { type Box, disjointUnion } from "./box-union";
@@ -42,73 +43,100 @@ const HIGHLIGHT_FILL: Record<Highlight["color"], string> = {
 };
 
 /**
- * Custom underline for the `draw-annotation` event, in place of foliate's blunt
- * filled rule. A thin, round-capped, slightly translucent stroke sitting just
- * under the text reads as a quiet hand-drawn underline rather than a solid bar.
- * Runs in the app's document context (where the overlay SVG lives).
+ * Where the lines under marked words run, as the distance of their middle from
+ * the text's own box, in the direction the next line of text lies. That box
+ * reaches down to the font's descent, so a line whose edge starts at it clears
+ * the tails of g, p and y and the foot of a Chinese character in any font and
+ * size, and stays within the leading above the next line.
  */
-function drawUnderline(rects: Iterable<DOMRect>, options: { color?: string; dashed?: boolean } = {}): SVGGElement {
-  const { color = UNDERLINE_STROKE.yellow, dashed = false } = options;
-  const group = document.createElementNS(SVG_NS, "g");
-  group.setAttribute("fill", "none");
-  group.setAttribute("stroke", color);
-  group.setAttribute("stroke-width", "2.5");
-  group.setAttribute("stroke-linecap", "round");
-  // An underline with notes on its words is the same rule, dashed: one line
-  // that says both "marked" and "noted".
-  if (dashed) group.setAttribute("stroke-dasharray", "4 4.5");
-  group.style.opacity = "0.9";
+const UNDERLINE_WIDTH = 2.5;
+const UNDERLINE_OFFSET = UNDERLINE_WIDTH / 2;
+const NOTE_WIDTH = 1.75;
+const NOTE_OFFSET = NOTE_WIDTH / 2;
+/** Where a noted passage shares words with an underlined one, its line runs a step past the underline. */
+const NOTE_BELOW_UNDERLINE_OFFSET = 4;
+
+/** How far the line of each style reaches past the text: a press there is a press on the mark. */
+const LINE_REACH: Record<string, number> = {
+  underline: UNDERLINE_OFFSET + UNDERLINE_WIDTH / 2,
+  "noted-underline": UNDERLINE_OFFSET + UNDERLINE_WIDTH / 2,
+  note: NOTE_OFFSET + NOTE_WIDTH / 2,
+  "note-below-underline": NOTE_BELOW_UNDERLINE_OFFSET + NOTE_WIDTH / 2,
+};
+
+const isVertical = (writingMode: string) => /^(vertical|sideways)-/.test(writingMode);
+
+/** One line `offset` past each box: under horizontal text, to the right of a vertical column. */
+export function markLines(
+  rects: Iterable<Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">>,
+  offset: number,
+  writingMode = "horizontal-tb",
+): { x1: number; y1: number; x2: number; y2: number }[] {
+  const vertical = isVertical(writingMode);
+  const lines = [];
   for (const rect of rects) {
-    if (rect.width < 1) continue;
-    // Sit a little below the text (not hugging the descenders) so the slightly
-    // heavier rule reads as a clear underline rather than a strikethrough.
-    const y = rect.bottom - Math.min(5, rect.height * 0.16);
+    if (rect.width < 1 || rect.height < 1) continue;
+    // The round caps make up what is left off at either end.
+    if (vertical) {
+      const x = rect.right + offset;
+      lines.push({ x1: x, y1: rect.top + 0.75, x2: x, y2: rect.bottom - 0.75 });
+    } else {
+      const y = rect.bottom + offset;
+      lines.push({ x1: rect.left + 0.75, y1: y, x2: rect.right - 0.75, y2: y });
+    }
+  }
+  return lines;
+}
+
+function appendLines(group: SVGGElement, lines: ReturnType<typeof markLines>): SVGGElement {
+  for (const ends of lines) {
     const line = document.createElementNS(SVG_NS, "line");
-    line.setAttribute("x1", String(rect.left + 0.75));
-    line.setAttribute("y1", String(y));
-    line.setAttribute("x2", String(rect.right - 0.75));
-    line.setAttribute("y2", String(y));
+    for (const [name, value] of Object.entries(ends)) line.setAttribute(name, String(value));
     group.append(line);
   }
   return group;
 }
 
 /**
- * A noted passage: a dashed line under its whole extent, on its own layer so
- * a highlight or underline on the same words never hides it. It sits a step
- * lower than an underline's rule (see `drawUnderline`), so an underlined and
- * noted passage shows both lines stacked, never one over the other.
+ * Custom underline for the `draw-annotation` event, in place of foliate's blunt
+ * filled rule. A thin, round-capped, slightly translucent stroke sitting just
+ * under the text reads as a quiet hand-drawn underline rather than a solid bar.
+ * Runs in the app's document context (where the overlay SVG lives).
  */
-function drawNote(rects: Iterable<DOMRect>, options: { color?: string; writingMode?: string } = {}): SVGGElement {
-  const { color = NOTE_STROKE, writingMode = "horizontal-tb" } = options;
-  const vertical = writingMode.startsWith("vertical");
+function drawUnderline(
+  rects: Iterable<DOMRect>,
+  options: { color?: string; writingMode?: string; dashed?: boolean } = {},
+): SVGGElement {
+  const { color = UNDERLINE_STROKE.yellow, writingMode, dashed = false } = options;
   const group = document.createElementNS(SVG_NS, "g");
   group.setAttribute("fill", "none");
   group.setAttribute("stroke", color);
-  group.setAttribute("stroke-width", "1.75");
+  group.setAttribute("stroke-width", String(UNDERLINE_WIDTH));
+  group.setAttribute("stroke-linecap", "round");
+  // An underline with notes on its words is the same rule, dashed: one line
+  // that says both "marked" and "noted".
+  if (dashed) group.setAttribute("stroke-dasharray", "4 4.5");
+  group.style.opacity = "0.9";
+  return appendLines(group, markLines(rects, UNDERLINE_OFFSET, writingMode));
+}
+
+/**
+ * A noted passage: a dashed line under its whole extent, on its own layer so
+ * a highlight or underline on the same words never hides it. Over an underline
+ * that covers only some of its words it runs below that line, so both show.
+ */
+function drawNote(
+  rects: Iterable<DOMRect>,
+  options: { color?: string; writingMode?: string; belowUnderline?: boolean } = {},
+): SVGGElement {
+  const { color = NOTE_STROKE, writingMode, belowUnderline = false } = options;
+  const group = document.createElementNS(SVG_NS, "g");
+  group.setAttribute("fill", "none");
+  group.setAttribute("stroke", color);
+  group.setAttribute("stroke-width", String(NOTE_WIDTH));
   group.setAttribute("stroke-linecap", "round");
   group.setAttribute("stroke-dasharray", "3 3.5");
-  for (const rect of rects) {
-    if (rect.width < 1 || rect.height < 1) continue;
-    const line = document.createElementNS(SVG_NS, "line");
-    if (vertical) {
-      // Vertical text: the line runs beside the column, on the side an underline takes.
-      const x = rect.right - 0.5;
-      line.setAttribute("x1", String(x));
-      line.setAttribute("y1", String(rect.top + 0.75));
-      line.setAttribute("x2", String(x));
-      line.setAttribute("y2", String(rect.bottom - 0.75));
-    } else {
-      // An underline's rule sits about four pixels up from the box's bottom; this sits at the bottom.
-      const y = rect.bottom - 0.5;
-      line.setAttribute("x1", String(rect.left + 0.75));
-      line.setAttribute("y1", String(y));
-      line.setAttribute("x2", String(rect.right - 0.75));
-      line.setAttribute("y2", String(y));
-    }
-    group.append(line);
-  }
-  return group;
+  return appendLines(group, markLines(rects, belowUnderline ? NOTE_BELOW_UNDERLINE_OFFSET : NOTE_OFFSET, writingMode));
 }
 
 /** How strongly the focus veil washes the surrounding text toward the page
@@ -126,7 +154,7 @@ export function navigatorLineBox(
   blockPadding: number,
   writingMode = "horizontal-tb",
 ): { x: number; y: number; width: number; height: number } {
-  if (/^(vertical|sideways)-/.test(writingMode)) {
+  if (isVertical(writingMode)) {
     return {
       x: rect.left - blockPadding,
       y: rect.top,
@@ -277,13 +305,33 @@ function noteMark(note: Note | AskedPassage): FoliateAnnotation | null {
   };
 }
 
+/** Whether a range shares words with any of the underlined ones. Each CFI is
+ *  read once, and only ranges of one section are compared. */
+function underlineFinder(underlined: Iterable<string>): (cfiRange: string) => boolean {
+  const sectionOf = (cfi: string) => cfi.slice(0, cfi.indexOf("!"));
+  const sections = new Map<string, CfiSpan[]>();
+  for (const cfi of underlined) {
+    const span = cfiSpan(cfi);
+    if (!span) continue;
+    const spans = sections.get(sectionOf(cfi));
+    if (spans) spans.push(span);
+    else sections.set(sectionOf(cfi), [span]);
+  }
+  return (cfiRange) => {
+    const spans = sections.get(sectionOf(cfiRange));
+    const own = spans && cfiSpan(cfiRange);
+    return !!own && spans.some((span) => cfiSpansOverlap(span, own));
+  };
+}
+
 const isNoted = (item: ReaderMarkItem): item is Note | AskedPassage => item.type === "note" || item.type === "asked";
 
 /** The marks each anchored range shows for a set of stored annotations, keyed
  *  by overlay: a highlight or underline owns its range's mark. A noted range —
  *  a note on it, or a question asked about it — shows that in the mark when it
  *  is an underline — the underline turns dashed — and otherwise with a dashed
- *  line of its own, on its own layer (a highlight's fill has no line to dash).
+ *  line of its own, on its own layer (a highlight's fill has no line to dash),
+ *  below any underline that covers some of the same words.
  *  Notes and questions on the same words share the one line. */
 function marksFor(items: ReadonlyArray<ReaderMarkItem>): Map<string, FoliateAnnotation> {
   const noted = new Set(items.filter((item) => isNoted(item) && item.cfiRange).map((item) => item.cfiRange as string));
@@ -297,11 +345,15 @@ function marksFor(items: ReadonlyArray<ReaderMarkItem>): Map<string, FoliateAnno
       mark.style === "underline" && noted.has(mark.value) ? { ...mark, style: "noted-underline" } : mark,
     );
   }
+  const overlapsUnderline = underlineFinder(
+    [...marks.values()].filter((mark) => mark.style !== "highlight").map((mark) => mark.value),
+  );
   for (const item of items) {
     if (!isNoted(item) || !item.cfiRange) continue;
     if (marks.get(item.cfiRange)?.style === "noted-underline") continue;
     const mark = noteMark(item);
-    if (mark && !marks.has(mark.overlayKey!)) marks.set(mark.overlayKey!, mark);
+    if (!mark || marks.has(mark.overlayKey!)) continue;
+    marks.set(mark.overlayKey!, overlapsUnderline(mark.value) ? { ...mark, style: "note-below-underline" } : mark);
   }
   return marks;
 }
@@ -391,16 +443,19 @@ export async function registerHighlightDrawing(view: FoliateView): Promise<void>
       style === "underline"
         ? drawUnderline
         : style === "noted-underline"
-          ? (rects: Iterable<DOMRect>, options: { color?: string }) =>
+          ? (rects: Iterable<DOMRect>, options: { color?: string; writingMode?: string }) =>
               drawUnderline(rects, { ...options, dashed: true })
           : style === "note"
             ? drawNote
-            : style === "navigator"
-              ? drawNavigatorTarget
-              : highlight;
+            : style === "note-below-underline"
+              ? (rects: Iterable<DOMRect>, options: { color?: string; writingMode?: string }) =>
+                  drawNote(rects, { ...options, belowUnderline: true })
+              : style === "navigator"
+                ? drawNavigatorTarget
+                : highlight;
     const container = detail.range.commonAncestorContainer;
     const element = container.nodeType === Node.ELEMENT_NODE ? (container as Element) : container.parentElement;
     const writingMode = element ? detail.doc.defaultView?.getComputedStyle(element).writingMode : undefined;
-    detail.draw(drawFn, { color: detail.annotation.color, writingMode });
+    detail.draw(drawFn, { color: detail.annotation.color, writingMode, reach: LINE_REACH[style ?? ""] });
   });
 }

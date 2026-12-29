@@ -10,7 +10,10 @@ export function readingProgressFraction(progress: NonNullable<BookProgress>): nu
 
 /** Same text-CFI start key as storage/reading_progress.rs. Endpoints describe
  * visible ranges and must not turn a viewport resize into forward reading. */
-function cfiStart(value: string): number[][][] | null {
+const cfiStart = (value: string) => cfiPoint(value, 1);
+
+/** Where a CFI starts (`end` 1) or ends (`end` 2); a point is both. */
+function cfiPoint(value: string, end: 1 | 2): number[][][] | null {
   if (!value.startsWith("epubcfi(") || !value.endsWith(")")) return null;
   let stripped = "",
     assertion = false,
@@ -36,10 +39,10 @@ function cfiStart(value: string): number[][][] | null {
   }
   if (assertion || escaped) return null;
   const parts = stripped.split(",");
-  const start = parts.length === 1 ? parts[0]! : parts.length === 3 ? parts[0]! + parts[1]! : null;
-  if (start === null) return null;
+  const point = parts.length === 1 ? parts[0]! : parts.length === 3 ? parts[0]! + parts[end]! : null;
+  if (point === null) return null;
   const paths: number[][][] = [];
-  for (const path of start.split("!")) {
+  for (const path of point.split("!")) {
     if (!path.startsWith("/")) return null;
     const steps: number[][] = [];
     for (const step of path.slice(1).split("/")) {
@@ -71,6 +74,21 @@ export function compareCfiStarts(left: string, right: string): number | null {
   const a = cfiStart(left),
     b = cfiStart(right);
   return a && b ? comparePath(a, b) : null;
+}
+
+/** A range CFI read once, for comparing it with many others. */
+export type CfiSpan = { start: number[][][]; end: number[][][] };
+
+/** Where a range CFI starts and ends, or null when it is not a CFI. */
+export function cfiSpan(value: string): CfiSpan | null {
+  const start = cfiPoint(value, 1),
+    end = cfiPoint(value, 2);
+  return start && end ? { start, end } : null;
+}
+
+/** Whether two ranges share any text; ranges that only meet do not. */
+export function cfiSpansOverlap(a: CfiSpan, b: CfiSpan): boolean {
+  return comparePath(a.start, b.end) < 0 && comparePath(b.start, a.end) < 0;
 }
 
 /** The position order native storage uses to break ties between observations

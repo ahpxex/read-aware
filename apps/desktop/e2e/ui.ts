@@ -57,9 +57,12 @@ export function bookPage(app: App): Locator {
   return app.locator("iframe").frame();
 }
 
-/** Clicks the middle of some words of a paragraph, as a reader presses a passage they marked to open what it holds. */
-export async function clickWords(paragraph: Locator, words: string): Promise<void> {
-  const position = await paragraph.evaluate((element, wanted) => {
+/**
+ * Clicks the middle of some words of a paragraph, as a reader presses a passage
+ * they marked to open what it holds, or the line drawn just under them.
+ */
+export async function clickWords(paragraph: Locator, words: string, on: "words" | "line" = "words"): Promise<void> {
+  const middle = await paragraph.evaluate((element, wanted) => {
     const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const nodes: Array<{ node: Node; start: number }> = [];
     let text = "";
@@ -77,10 +80,14 @@ export async function clickWords(paragraph: Locator, words: string): Promise<voi
     range.setEnd(holder.node, middle - holder.start + 1);
     const letter = range.getBoundingClientRect();
     const box = element.getBoundingClientRect();
-    return { x: letter.left + letter.width / 2 - box.left, y: letter.top + letter.height / 2 - box.top };
+    return {
+      x: letter.left + letter.width / 2 - box.left,
+      words: letter.top + letter.height / 2 - box.top,
+      line: letter.bottom + 1 - box.top,
+    };
   }, words);
-  if (!position) throw new Error(`The paragraph has no “${words}”.`);
-  await paragraph.click({ position });
+  if (!middle) throw new Error(`The paragraph has no “${words}”.`);
+  await paragraph.click({ position: { x: middle.x, y: middle[on] } });
 }
 
 /**

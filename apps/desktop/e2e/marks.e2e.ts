@@ -130,7 +130,8 @@ describe("marking a passage", () => {
       await expect(markBar(app)).toHaveCount(0);
       await expectMarks(app, [`${BYLINE} underline ${color}`]);
     }
-    await clickWords(byline(app), BYLINE);
+    // The line lies past the letters, and a press on it is a press on the mark.
+    await clickWords(bookPage(app).locator("p").filter({ hasText: BYLINE }), BYLINE, "line");
     await press(markBar(app), "Remove");
     await expect(markBar(app)).toHaveCount(0);
     await expectMarks(app, []);

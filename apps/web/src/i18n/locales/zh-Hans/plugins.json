@@ -81,9 +81,9 @@
       "model": "模型",
       "followsFast": "使用应用的 Fast 模型：{{model}}",
       "followsSmart": "使用应用的主模型：{{model}}",
-      "noAppModel": "请先在「设置 → AI」中选择模型。",
+      "noAppModel": "请先在「设置 → 伴读」中选择模型。",
       "notConfigured": "设置好 AI 后，才能选择这个插件使用的模型。",
-      "openAI": "打开 AI 设置",
+      "openAI": "打开伴读设置",
       "saveFailed": "无法保存模型选择"
     },
     "settingsAccess": {

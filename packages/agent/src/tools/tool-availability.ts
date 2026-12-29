@@ -1,3 +1,4 @@
+import { AI_SETTINGS_PLACE } from "../context/settings-place";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { validateToolArguments, type JsonObject } from "@earendil-works/pi-ai";
 import { AppError } from "@read-aware/core";
@@ -61,7 +62,9 @@ function check(
   if (need.kind === "web")
     return deps.web?.configured(need.operation)
       ? available
-      : unavailable("search-not-configured-or-provider-unsupported; check the selected provider in Settings → AI");
+      : unavailable(
+          `search-not-configured-or-provider-unsupported; check the selected provider in ${AI_SETTINGS_PLACE}`,
+        );
   if (need.kind === "image-input")
     return !deps.bookText.readImageInput
       ? unavailable("image-input-unavailable")

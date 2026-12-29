@@ -10,7 +10,7 @@
     "appearance": "外观",
     "reading": "阅读",
     "reminders": "提醒",
-    "ai": "AI",
+    "ai": "伴读",
     "shortcuts": "快捷键",
     "dataSync": "数据与同步",
     "about": "关于",
@@ -181,7 +181,7 @@
     "unavailable": "不可用的命令"
   },
   "ai": {
-    "title": "AI",
+    "title": "伴读",
     "description": "自带模型密钥，然后选择伴读可以做什么、能看到什么。",
     "connection": "连接",
     "features": {
@@ -1026,7 +1026,7 @@
     "copyInstallPrompt": "复制安装提示词",
     "viewSkill": "在 GitHub 查看 Skill",
     "installPromptCopied": "安装提示词已复制。",
-    "installPrompt": "请从以下官方地址安装 ReadAware skill：\n{{url}}\n\n获取 SKILL.md，将其安装到当前 AI 应用支持的技能目录，路径为 readaware/SKILL.md。优先使用当前应用已有的技能安装方式；仅在无法确定目标目录时向我询问。保留已有技能中的本地自定义修改。\n\n这个 Skill 通过本地只读 HTTP API 访问 ReadAware，无需配置 MCP。此提示词不包含连接凭据；如果尚未配置 READAWARE_API_URL 和 READAWARE_API_TOKEN，请让我从 ReadAware → 设置 → AI → 本地 API 复制连接配置并提供。不要把令牌写入 Skill 文件或回复中。配置完成后，在这台电脑上请求 /v1/health，确认并报告连接是否成功。如果无法获取 GitHub 文件，请报告失败，不要编造 Skill 内容。"
+    "installPrompt": "请从以下官方地址安装 ReadAware skill：\n{{url}}\n\n获取 SKILL.md，将其安装到当前 AI 应用支持的技能目录，路径为 readaware/SKILL.md。优先使用当前应用已有的技能安装方式；仅在无法确定目标目录时向我询问。保留已有技能中的本地自定义修改。\n\n这个 Skill 通过本地只读 HTTP API 访问 ReadAware，无需配置 MCP。此提示词不包含连接凭据；如果尚未配置 READAWARE_API_URL 和 READAWARE_API_TOKEN，请让我从 ReadAware → 设置 → 伴读 → 本地 API 复制连接配置并提供。不要把令牌写入 Skill 文件或回复中。配置完成后，在这台电脑上请求 /v1/health，确认并报告连接是否成功。如果无法获取 GitHub 文件，请报告失败，不要编造 Skill 内容。"
   },
   "reminders": {
     "reading": {

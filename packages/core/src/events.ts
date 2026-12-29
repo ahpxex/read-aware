@@ -252,8 +252,8 @@ export type DomainEvent =
   /**
    * The reader DECLARED the book finished, which is not the same fact as the
    * position reaching the end: a book can be finished with pages skipped, and
-   * reaching 100% is not a commitment. `book.progressed` carries a derived
-   * status; this carries the user's own.
+   * arriving at 100% finishes it only until the reader says otherwise.
+   * `book.progressed` carries a derived status; this carries the user's own.
    */
   | DomainEventEnvelope<"book.finished", { bookId: Id; finished: boolean }>
   | DomainEventEnvelope<"book.removed", { bookId: Id }>

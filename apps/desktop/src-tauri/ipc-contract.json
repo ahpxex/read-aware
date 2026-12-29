@@ -853,6 +853,12 @@
             "format": "int64",
             "type": "integer"
           },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "format": {
             "type": "string"
           },
@@ -5327,6 +5333,12 @@
             "format": "int64",
             "type": "integer"
           },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "format": {
             "type": "string"
           },
@@ -5457,6 +5469,7 @@
           "lastOpenedAt",
           "progressPercent",
           "readingStatus",
+          "finishedAt",
           "progress",
           "progressObservedAt",
           "progressObservedCounter",

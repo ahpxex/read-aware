@@ -103,6 +103,11 @@ export interface LibraryBookRow {
   lastOpenedAt: string | null;
   progressPercent: number;
   readingStatus: ReadingStatus;
+  /**
+   * When the book was finished; null while it is not, and for a book finished
+   * before the log on this device begins. Absent on fixtures.
+   */
+  finishedAt?: string | null;
   progress: BookProgress;
   /**
    * The clock `progress` was observed at (`progress.observedAt` of

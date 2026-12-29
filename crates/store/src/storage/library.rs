@@ -58,6 +58,10 @@ pub struct LibraryBook {
     pub last_opened_at: Option<String>,
     pub progress_percent: f64,
     pub reading_status: String,
+    /// When the book was finished; None while it is not, and for one whose
+    /// log no longer holds the day. Read-only.
+    #[serde(default)]
+    pub finished_at: Option<String>,
     #[serde(default)]
     pub progress: Value,
     /// The clock `progress` was observed at (`progress.observedAt` of
@@ -168,6 +172,7 @@ pub fn row_to_library_book(row: &rusqlite::Row) -> rusqlite::Result<LibraryBook>
         last_opened_at: row.get("last_opened_at")?,
         progress_percent: row.get("progress_percent")?,
         reading_status: row.get("reading_status")?,
+        finished_at: row.get("finished_at")?,
         progress,
         progress_observed_at: row.get("progress_observed_at")?,
         progress_observed_counter: row.get("progress_observed_counter")?,
@@ -222,7 +227,7 @@ pub static BOOK_SELECT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|
         (bf.storage_uri IS NOT NULL) AS file_local,
         (SELECT COUNT(*) FROM annotations a WHERE a.book_id = b.id) AS annotation_count,
         b.created_at, b.updated_at, b.last_opened_at, b.progress_percent,
-        b.reading_status, b.progress_json, b.progress_observed_at, b.progress_observed_counter, b.starred, b.collection_id, b.narrativity, b.spoiler_sensitive,
+        b.reading_status, b.finished_at, b.progress_json, b.progress_observed_at, b.progress_observed_counter, b.starred, b.collection_id, b.narrativity, b.spoiler_sensitive,
         b.source_path, b.metadata_status, b.rating,
         {tags} AS tags_json, {series} AS series_json, {series_index} AS series_index_json,
         {author_sort} AS author_sort_json, {authors} AS authors_json,

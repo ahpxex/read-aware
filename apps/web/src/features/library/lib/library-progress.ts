@@ -125,23 +125,46 @@ export function getReadingStatus(progressPercent: number): ReadingStatus {
  * device has, so the shelf follows it — forward or back — exactly as the
  * projection will once the session flushes. A guard that kept the farther
  * position here (0.6.0–0.6.2) left the shelf and the reopened book on a page
- * the reader had deliberately left. The status follows the percentage, except
- * that a book the reader declared finished stays finished, as in the
- * projection (`apply_position` in storage/apply.rs): turning one more page is
- * not un-finishing it. */
+ * the reader had deliberately left. The status follows the percentage, as in
+ * the projection (`apply_position` in storage/apply.rs), except where the
+ * reader's own word stands: a finished book stays finished as they turn on, and
+ * one they said they are not done with stays unfinished while they are still at
+ * its end. Arriving at the end is what finishes a book. */
 export function createProgressPatch(
   book: LibraryBook,
   progress: BookProgress,
   timestamp = new Date().toISOString(),
 ): LibraryBook {
   const progressPercent = progress ? Math.max(0, Math.min(100, Math.round(progress.progressPercent))) : 0;
+  const wasFinished = book.readingStatus === "finished";
+  const reached = getReadingStatus(progressPercent);
+  const arrived = reached === "finished" && book.progressPercent < 100;
+  const readingStatus = wasFinished || (reached === "finished" && !arrived) ? book.readingStatus : reached;
 
   return {
     ...book,
     progress,
     progressPercent,
-    readingStatus: book.readingStatus === "finished" ? "finished" : getReadingStatus(progressPercent),
+    readingStatus,
+    finishedAt: wasFinished ? (book.finishedAt ?? null) : arrived ? timestamp : null,
     updatedAt: timestamp,
     lastOpenedAt: timestamp,
+  };
+}
+
+/** The reader said the book is finished, or is not, wherever they are in it (`book.finished` in storage/apply.rs). */
+export function createFinishedPatch(book: LibraryBook, finished: boolean, timestamp: string): LibraryBook {
+  if (finished)
+    return {
+      ...book,
+      readingStatus: "finished",
+      finishedAt: (book.readingStatus === "finished" && book.finishedAt) || timestamp,
+      updatedAt: timestamp,
+    };
+  return {
+    ...book,
+    readingStatus: book.progressPercent > 0 ? "reading" : "unread",
+    finishedAt: null,
+    updatedAt: timestamp,
   };
 }

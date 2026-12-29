@@ -30,6 +30,7 @@ export function libraryBookRow(id: string, patch: Partial<LibraryBookRow> = {}):
     lastOpenedAt: null,
     progressPercent: 0,
     readingStatus: "unread",
+    finishedAt: null,
     progress: null,
     progressObservedAt: null,
     progressObservedCounter: null,

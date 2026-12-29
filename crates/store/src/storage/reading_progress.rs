@@ -1,8 +1,24 @@
 //! Ordering for the shared resume position. Reuse this at both the pending
 //! session and event projection boundaries: an offline session must not lose
 //! its high-water mark before it even becomes a sync event.
+use crate::error::CommandError;
+use rusqlite::Transaction;
 use serde_json::Value;
 use std::cmp::Ordering;
+
+/// `books.finished_at` (v86), which the rules in `apply.rs` write. Returns
+/// whether it was missing.
+pub fn add_finished_at(tx: &Transaction<'_>) -> Result<bool, CommandError> {
+    let present: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('books') WHERE name = 'finished_at')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !present {
+        tx.execute_batch("ALTER TABLE books ADD COLUMN finished_at TEXT;")?;
+    }
+    Ok(!present)
+}
 
 /// Where a position stands in its book, 0..=1.
 pub fn fraction(p: &Value) -> f64 {

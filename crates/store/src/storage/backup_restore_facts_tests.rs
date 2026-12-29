@@ -1191,6 +1191,7 @@ fn an_upgrade_replays_a_log_that_restored_a_backup() {
     let staged = |events: &[EventRow]| {
         let mut conn = test_conn();
         run_migrations_up_to(&mut conn, 81).unwrap();
+        super::lend_later_columns(&mut conn);
         commit_events_inner(&mut conn, events).unwrap();
         run_migrations(&mut conn).unwrap();
         super::super::events::projections_stale_conn(&conn).unwrap()

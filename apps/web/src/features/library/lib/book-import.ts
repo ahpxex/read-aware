@@ -65,6 +65,7 @@ export function pendingImportPlaceholder(bookId: string, source: BookImportSourc
     lastOpenedAt: null,
     progressPercent: 0,
     readingStatus: "unread",
+    finishedAt: null,
     progress: null,
     starred: false,
     collectionId: null,

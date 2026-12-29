@@ -1362,6 +1362,14 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // added by `chat::add_answered_questions` (the hook below).
         "SELECT 1;",
     ),
+    (
+        86,
+        "books_finished_at",
+        // The day a book was finished, which its colophon and the year's piles
+        // of books tell. The hook below adds it and finds it for every book
+        // already finished (`apply::recover_finished_days`).
+        "SELECT 1;",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1380,7 +1388,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 85;
+pub const SCHEMA_VERSION: i64 = 86;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1445,7 +1453,14 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             // database already past v54 it re-applies the logged
             // observations to positions that already reflect them: no change.
             if *version == 72 {
+                // The rule keeps a day in a column v86 adds. It is lent here and
+                // taken back, so that v86 adds it last in every library: a
+                // backup is only accepted in this build's exact shape.
+                let lent = super::reading_progress::add_finished_at(&tx)?;
                 super::apply::recover_logged_progress(&tx)?;
+                if lent {
+                    tx.execute_batch("ALTER TABLE books DROP COLUMN finished_at;")?;
+                }
             }
             if *version == 74 {
                 super::apply::recover_logged_chat_rows(&tx)?;
@@ -1455,6 +1470,10 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             }
             if *version == 85 {
                 super::chat::add_answered_questions(&tx)?;
+            }
+            if *version == 86 {
+                super::reading_progress::add_finished_at(&tx)?;
+                super::apply::recover_finished_days(&tx)?;
             }
             if *version == 81 {
                 super::chat::add_answer_mark_style(&tx)?;

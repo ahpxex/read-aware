@@ -500,8 +500,14 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
             // so the shelf doesn't strand the book in a state it can't leave.
             let finished = bool_of(p, "finished").unwrap_or(true);
             if finished {
+                // The day it was finished, not the day it was said again.
                 tx.execute(
-                    "UPDATE books SET reading_status = 'finished', updated_at = ?2 WHERE id = ?1",
+                    "UPDATE books
+                        SET reading_status = 'finished',
+                            finished_at = CASE WHEN reading_status = 'finished'
+                                               THEN COALESCE(finished_at, ?2) ELSE ?2 END,
+                            updated_at = ?2
+                      WHERE id = ?1",
                     params![id, at],
                 )
             } else {
@@ -509,6 +515,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                     "UPDATE books
                         SET reading_status = CASE WHEN progress_percent > 0 THEN 'reading'
                                                  ELSE 'unread' END,
+                            finished_at = NULL,
                             updated_at = ?2
                       WHERE id = ?1",
                     params![id, at],
@@ -688,6 +695,8 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                             THEN (SELECT progress_observed_counter FROM books WHERE id = ?1) ELSE progress_observed_counter END,
                         reading_status = CASE WHEN {MERGED_POSITION_WINS}
                             THEN (SELECT reading_status FROM books WHERE id = ?1) ELSE reading_status END,
+                        finished_at = CASE WHEN {MERGED_POSITION_WINS}
+                            THEN (SELECT finished_at FROM books WHERE id = ?1) ELSE finished_at END,
                         progress_percent = CASE WHEN {MERGED_POSITION_WINS}
                             THEN (SELECT progress_percent FROM books WHERE id = ?1) ELSE progress_percent END
                      WHERE id = ?2"
@@ -1519,13 +1528,19 @@ fn apply_position(
     // where a book is opened without any progress landing. `reading_status`
     // here is DERIVED from the percentage, so it must not overwrite a reader
     // who declared the book finished — turning one more page is not
-    // un-finishing it. Only `book.finished(false)` clears that verdict.
+    // un-finishing it. Only `book.finished(false)` clears that verdict, and it
+    // holds: arriving at the end finishes a book, still being there after the
+    // reader said they are not done does not finish it again.
     tx.execute(
         "UPDATE books
             SET progress_json = ?2,
                 progress_percent = COALESCE(?3, progress_percent),
                 reading_status = CASE WHEN reading_status = 'finished' THEN 'finished'
+                                      WHEN ?4 = 'finished' AND progress_percent >= 100 THEN reading_status
                                       ELSE COALESCE(?4, reading_status) END,
+                finished_at = CASE WHEN reading_status = 'finished' THEN finished_at
+                                   WHEN ?4 = 'finished' AND progress_percent < 100 THEN ?5
+                                   ELSE NULL END,
                 last_opened_at = MAX(COALESCE(last_opened_at, ?5), ?5),
                 updated_at = MAX(updated_at, ?5),
                 progress_observed_at = ?6,
@@ -1555,33 +1570,69 @@ fn apply_position(
 /// page v53 had kept). An incomplete bootstrap remains stale until its normal
 /// backfill/full replay.
 pub fn recover_logged_progress(tx: &Transaction<'_>) -> Result<(), CommandError> {
+    super::events::for_each_event_after(tx, None, |ev| apply_logged_position(tx, ev))?;
+    Ok(())
+}
+
+/// The position part of one logged event, and nothing else of it.
+fn apply_logged_position(tx: &Transaction<'_>, ev: &EventRow) -> Result<(), CommandError> {
+    let (position, observed, at) = match ev.event_type.as_str() {
+        "book.progressed" => (
+            &ev.payload,
+            observation(ev.hlc.wall_ms, None),
+            event_time(ev),
+        ),
+        "book.sessionRecorded" => {
+            let Some(progress) = ev.payload.get("progress").filter(|p| p.is_object()) else {
+                return Ok(());
+            };
+            let ended = i64_of(&ev.payload, "endedAt").unwrap_or(ev.hlc.wall_ms);
+            (
+                progress,
+                observation(
+                    i64_of(progress, "observedAt").unwrap_or(ended),
+                    i64_of(progress, "observedCounter"),
+                ),
+                iso_from_millis(ended),
+            )
+        }
+        _ => return Ok(()),
+    };
+    let id = require(&ev.payload, "bookId", &ev.event_type)?;
+    let id = resolve_book_alias(tx, &id)?.unwrap_or(id);
+    apply_position(tx, &id, position, observed, &at)
+}
+
+/// Find the day each finished book was finished (v86) by the rules that keep
+/// it from now on: the logged positions and verdicts are applied to books that
+/// start unread, the days they leave are read, and the replay is undone. Only
+/// the days are taken from it, so a row the log cannot fully account for keeps
+/// everything else; one whose log no longer goes back that far has no day. Two
+/// records later merged replay as the one book they became.
+pub fn recover_finished_days(tx: &Transaction<'_>) -> Result<(), CommandError> {
+    tx.execute_batch(
+        "SAVEPOINT finished_days;
+         UPDATE books SET progress_json = NULL, progress_percent = 0, reading_status = 'unread',
+                          progress_observed_at = NULL, progress_observed_counter = NULL;",
+    )?;
     super::events::for_each_event_after(tx, None, |ev| {
-        let (position, observed, at) = match ev.event_type.as_str() {
-            "book.progressed" => (
-                &ev.payload,
-                observation(ev.hlc.wall_ms, None),
-                event_time(ev),
-            ),
-            "book.sessionRecorded" => {
-                let Some(progress) = ev.payload.get("progress").filter(|p| p.is_object()) else {
-                    return Ok(());
-                };
-                let ended = i64_of(&ev.payload, "endedAt").unwrap_or(ev.hlc.wall_ms);
-                (
-                    progress,
-                    observation(
-                        i64_of(progress, "observedAt").unwrap_or(ended),
-                        i64_of(progress, "observedCounter"),
-                    ),
-                    iso_from_millis(ended),
-                )
-            }
-            _ => return Ok(()),
-        };
-        let id = require(&ev.payload, "bookId", &ev.event_type)?;
-        let id = resolve_book_alias(tx, &id)?.unwrap_or(id);
-        apply_position(tx, &id, position, observed, &at)
+        if ev.event_type == "book.finished" {
+            apply_event(tx, ev).map(|_| ())
+        } else {
+            apply_logged_position(tx, ev)
+        }
     })?;
+    let days = tx
+        .prepare("SELECT id, finished_at FROM books WHERE finished_at IS NOT NULL")?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<Vec<(String, String)>>>()?;
+    tx.execute_batch("ROLLBACK TO finished_days; RELEASE finished_days;")?;
+    let mut keep = tx.prepare(
+        "UPDATE books SET finished_at = ?2 WHERE id = ?1 AND reading_status = 'finished'",
+    )?;
+    for (book, day) in days {
+        keep.execute([book, day])?;
+    }
     Ok(())
 }
 

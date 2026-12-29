@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import cases from "../../../../../../crates/store/src/storage/reading_progress_cases.json";
-import { compareReadingProgress, createProgressPatch } from "./library-progress";
+import { compareReadingProgress, createFinishedPatch, createProgressPatch } from "./library-progress";
 import type { LibraryBook, ReaderProgress } from "./library-types";
 
 const progress = (value: object): ReaderProgress => ({
@@ -48,4 +48,38 @@ test("a book the reader declared finished stays finished as the reader moves on"
   // Without the verdict the status follows the percentage.
   const reading = { ...book, readingStatus: "reading" } as LibraryBook;
   expect(createProgressPatch(reading, progress({ progressPercent: 99 })).readingStatus).toBe("reading");
+});
+
+test("arriving at the end finishes a book, on that day; still being there after the reader said otherwise does not", () => {
+  const book = { id: "book", progress: null, progressPercent: 98, readingStatus: "reading" } as LibraryBook;
+  const end = progress({ currentLocation: 1000, totalLocations: 1000, progressPercent: 100 });
+  const arrived = createProgressPatch(book, end, "2026-12-29T10:00:00.000Z");
+  expect(arrived).toMatchObject({ readingStatus: "finished", finishedAt: "2026-12-29T10:00:00.000Z" });
+  // Reading it again later keeps the day it was finished.
+  const again = createProgressPatch(arrived, progress({ progressPercent: 40 }), "2026-12-30T10:00:00.000Z");
+  expect(again).toMatchObject({ readingStatus: "finished", finishedAt: "2026-12-29T10:00:00.000Z" });
+  // "Not finished yet", said on the last page, holds while the reader is there.
+  const notYet = { ...arrived, readingStatus: "reading", finishedAt: null } as LibraryBook;
+  const still = createProgressPatch(notYet, end, "2026-12-29T10:05:00.000Z");
+  expect(still).toMatchObject({ readingStatus: "reading", finishedAt: null });
+  const back = createProgressPatch(still, progress({ progressPercent: 97 }), "2026-12-29T10:06:00.000Z");
+  expect(createProgressPatch(back, end, "2026-12-29T10:07:00.000Z")).toMatchObject({
+    readingStatus: "finished",
+    finishedAt: "2026-12-29T10:07:00.000Z",
+  });
+});
+
+test("a reader's word on a book sets and clears its day, and saying it twice keeps the first", () => {
+  const book = { progressPercent: 40, readingStatus: "reading", finishedAt: null } as LibraryBook;
+  const finished = createFinishedPatch(book, true, "2026-12-29T10:00:00.000Z");
+  expect(finished).toMatchObject({ readingStatus: "finished", finishedAt: "2026-12-29T10:00:00.000Z" });
+  expect(createFinishedPatch(finished, true, "2026-12-30T10:00:00.000Z").finishedAt).toBe("2026-12-29T10:00:00.000Z");
+  expect(createFinishedPatch(finished, false, "2026-12-30T10:00:00.000Z")).toMatchObject({
+    readingStatus: "reading",
+    finishedAt: null,
+  });
+  expect(createFinishedPatch({ ...finished, progressPercent: 0 }, false, "2026-12-30T10:00:00.000Z")).toMatchObject({
+    readingStatus: "unread",
+    finishedAt: null,
+  });
 });

@@ -3251,6 +3251,112 @@ fn a_declared_finish_survives_further_reading() {
     );
 }
 
+/// This build's rules write a log into a library staged at an earlier version,
+/// and their rows have a column v86 adds.
+fn lend_later_columns(conn: &mut Connection) {
+    let tx = conn.transaction().unwrap();
+    reading_progress::add_finished_at(&tx).unwrap();
+    tx.commit().unwrap();
+}
+
+#[test]
+fn a_book_keeps_the_day_it_was_finished() {
+    let finished_at = |conn: &Connection| {
+        scalar::<Option<String>>(conn, "SELECT finished_at FROM books WHERE id='b1'")
+    };
+    let status = |conn: &Connection| {
+        scalar::<String>(conn, "SELECT reading_status FROM books WHERE id='b1'")
+    };
+    let mut n = 0;
+    let mut event = |wall: i64, kind: &str, mut payload: Value| {
+        n += 1;
+        payload["bookId"] = "b1".into();
+        ev(&format!("f{n}"), wall, kind, payload)
+    };
+    let day = 86_400_000;
+    let at = |wall: i64| Some(apply::iso_from_millis(wall));
+    let progressed = |percent: i64| {
+        serde_json::json!({ "locator": format!("epubcfi(/6/{})", percent * 2 + 2),
+            "progressPercent": percent, "status": if percent >= 100 { "finished" } else { "reading" } })
+    };
+
+    // The log a library before v86 has, and the same log on this build.
+    let log = vec![
+        imported("f0", 1_000, "b1", "沙丘"),
+        event(2_000, "book.progressed", progressed(60)),
+        // Arriving at the end finishes a book, and turning on past it says so again.
+        event(day, "book.progressed", progressed(100)),
+        event(
+            2 * day,
+            "book.finished",
+            serde_json::json!({ "finished": true }),
+        ),
+    ];
+    let mut conn = migrated_conn();
+    commit_events_inner(&mut conn, &log).unwrap();
+    assert_eq!(
+        (status(&conn).as_str(), finished_at(&conn)),
+        ("finished", at(day))
+    );
+
+    // Reading it again some other year does not move the day.
+    commit_events_inner(
+        &mut conn,
+        &[event(400 * day, "book.progressed", progressed(30))],
+    )
+    .unwrap();
+    assert_eq!(
+        (status(&conn).as_str(), finished_at(&conn)),
+        ("finished", at(day))
+    );
+
+    // "Not finished yet", said on the last page, holds while the reader is still there.
+    let undone = [
+        event(401 * day, "book.progressed", progressed(100)),
+        event(
+            402 * day,
+            "book.finished",
+            serde_json::json!({ "finished": false }),
+        ),
+        event(403 * day, "book.progressed", progressed(100)),
+    ];
+    commit_events_inner(&mut conn, &undone).unwrap();
+    assert_eq!(
+        (status(&conn).as_str(), finished_at(&conn)),
+        ("reading", None)
+    );
+
+    // Gone back into and read to the end once more, it is finished that day.
+    let again = [
+        event(404 * day, "book.progressed", progressed(80)),
+        event(405 * day, "book.progressed", progressed(100)),
+    ];
+    commit_events_inner(&mut conn, &again).unwrap();
+    assert_eq!(
+        (status(&conn).as_str(), finished_at(&conn)),
+        ("finished", at(405 * day))
+    );
+
+    // An upgrade finds the days in the log.
+    let stages: [(&[&[EventRow]], Option<String>); 3] = [
+        (&[&log], at(day)),
+        (&[&log, &undone], None),
+        (&[&log, &undone, &again], at(405 * day)),
+    ];
+    for (events, expected) in stages {
+        let mut conn = migrated_conn();
+        for part in events {
+            commit_events_inner(&mut conn, part).unwrap();
+        }
+        conn.execute_batch(
+            "ALTER TABLE books DROP COLUMN finished_at; DELETE FROM schema_migrations WHERE version = 86;",
+        )
+        .unwrap();
+        run_migrations(&mut conn).unwrap();
+        assert_eq!(finished_at(&conn), expected);
+    }
+}
+
 #[test]
 fn plugin_document_snapshot_restores_the_pre_update_state_atomically() {
     let mut conn = migrated_conn();
@@ -5700,6 +5806,7 @@ fn v77_rebuilds_projections_that_show_the_outcomes_of_the_earlier_rules() {
     let staged = || {
         let mut conn = test_conn();
         run_migrations_up_to(&mut conn, 76).expect("stage v76");
+        lend_later_columns(&mut conn);
         commit_events_inner(
             &mut conn,
             &[

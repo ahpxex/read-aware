@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
-import { dateFormatter, formatBytes, formatDate, formatDuration, formatRelativeTime, numberFormatter } from "./format";
+import {
+  dateFormatter,
+  formatBytes,
+  formatDate,
+  formatDateRange,
+  formatDuration,
+  formatRelativeTime,
+  numberFormatter,
+} from "./format";
 import { initI18n } from ".";
 import { i18n } from "./instance";
 
@@ -54,4 +62,18 @@ test("sizes read with one decimal at most, in the language's own units", async (
   await i18n.changeLanguage("fr");
   expect(formatBytes(10 * 1024 * MB)).toMatch(/^10\sGo$/u); // a narrow no-break space
   await i18n.changeLanguage("en");
+});
+
+test("a range of days is written in dates, not in bare numbers", async () => {
+  await initI18n("en");
+  const days = { month: "short", day: "numeric" } as const;
+  const range = (to: Date) => formatDateRange(new Date(2026, 2, 4), to, days);
+  const said = async (language: string) => {
+    await i18n.changeLanguage(language);
+    return range(new Date(2026, 11, 29));
+  };
+  expect(await said("zh-Hans")).toBe("3月4日 – 12月29日");
+  expect(range(new Date(2026, 2, 4))).toBe("3月4日");
+  expect(await said("ja")).toBe("3月4日～12月29日");
+  expect((await said("en")).replace(/\s/gu, " ")).toBe("Mar 4 – Dec 29");
 });

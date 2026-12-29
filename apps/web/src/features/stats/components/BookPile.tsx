@@ -5,7 +5,7 @@ import type { BookWords } from "../hooks/useBookWords";
 import type { SpineColor } from "../lib/cover-color";
 import type { Volume } from "../lib/piles";
 import type { ReadingRecord } from "../lib/reading-record";
-import { spineTitle, spineTitleSize } from "../lib/spine-title";
+import { spineTitle, spineTitleSize, wrapsOnSpine } from "../lib/spine-title";
 
 /** From these heights a spine has room for one line of its title, and for two. */
 const ONE_LINE = 14;
@@ -66,7 +66,9 @@ export function BookPile({ volumes, height, record, words, colors, picked, onPic
                 <span
                   className={cn(
                     "font-serif leading-[1.1] break-words",
-                    volume.height >= TWO_LINES ? "line-clamp-2 text-balance" : "line-clamp-1 break-all",
+                    volume.height >= TWO_LINES && wrapsOnSpine(title)
+                      ? "line-clamp-2 text-balance"
+                      : "line-clamp-1 break-all",
                   )}
                   style={{ fontSize: spineTitleSize(title) }}
                 >

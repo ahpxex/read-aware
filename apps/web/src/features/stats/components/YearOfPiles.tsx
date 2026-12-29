@@ -152,18 +152,20 @@ export function YearOfPiles({ record, year, book, onYearChange, onBookChange, on
                       <Button
                         variant="link"
                         size="sm"
-                        className="h-auto text-caption font-normal"
+                        className="flex h-5 w-full text-caption font-normal"
                         onClick={() => onOpenMonth(month)}
                       >
                         {name}
                       </Button>
                     ) : (
-                      <span className="block text-caption text-fg-muted">{name}</span>
+                      <span className="block text-caption leading-5 text-fg-muted">{name}</span>
                     )}
                     <span className="block text-eyebrow text-fg-subtle tabular-nums">
                       {ofMonth.length > 0
                         ? formatRoughDuration(totalMs(ofMonth))
-                        : month <= record.today.slice(0, 7) && t("year.nothing")}
+                        : month <= record.today.slice(0, 7)
+                          ? t("year.nothing")
+                          : "\u00a0"}
                     </span>
                   </div>
                 </li>

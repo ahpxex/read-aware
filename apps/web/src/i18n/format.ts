@@ -166,7 +166,14 @@ export function formatList(items: readonly string[]): string {
 
 /** From one day to another, what they share said once: `Mar 5 – 9`; one day is itself. */
 export function formatDateRange(from: Date, to: Date, options: Intl.DateTimeFormatOptions): string {
-  return dateFormatter(currentLocale(), options).formatRange(from, to);
+  const locale = currentLocale();
+  const format = dateFormatter(locale, options);
+  // Chinese and Japanese ranges turn into bare numbers, 3/4 – 12/29, whatever is asked for.
+  if (/^(?:zh|ja)/.test(locale)) {
+    const [first, last] = [format.format(from), format.format(to)];
+    return first === last ? first : `${first}${locale === "ja" ? "～" : " – "}${last}`;
+  }
+  return format.formatRange(from, to);
 }
 
 /**

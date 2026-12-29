@@ -15,8 +15,8 @@ const sizeClasses = {
 const toneClasses = {
   default: "text-fg-muted hover:text-fg",
   danger: "text-danger hover:bg-danger/10 active:bg-danger/15",
-  // The caption close button fills red on hover, the platform convention.
-  close: "text-fg-muted hover:bg-red-600 hover:text-white",
+  // The caption close button fills with Windows' own red on hover, the platform convention.
+  close: "text-fg-muted hover:bg-[#c42b1c] hover:text-white",
 } as const;
 
 /**

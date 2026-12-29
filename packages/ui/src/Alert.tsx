@@ -16,19 +16,17 @@ type AlertProps = {
   className?: string;
 };
 
-// Errors stay in the editorial stone palette — a firmer border and full-value
-// title carry the weight; no tinted fills (the house style bans loud panels).
+// The same looks as Toast's, for the same reasons.
 const variantClasses = {
   default: "border-border text-fg-muted",
   destructive: "border-border-strong bg-fill/60 text-fg-muted",
-  success:
-    "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200",
+  success: "border-border text-fg-muted",
 };
 
 const titleClasses = {
   default: "text-fg",
-  destructive: "text-fg",
-  success: "text-emerald-950 dark:text-emerald-100",
+  destructive: "text-danger",
+  success: "text-fg",
 };
 
 export function Alert({ variant = "default", title, children, action, role = "alert", className }: AlertProps) {

@@ -33,19 +33,19 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const DEFAULT_DURATION_MS = 6000;
 
-// Errors stay in the editorial stone palette — a firmer border and full-value
-// title carry the weight; no tinted fills (the house style bans loud panels).
+// No tinted fills (the house style bans loud panels): a failure has a firmer
+// border and its title in the danger color; what went well says so in its words
+// and looks like any notice, so that it never outshines a failure.
 const variantClasses = {
   default: "border-border bg-[var(--ra-main-surface-color)] text-fg-muted",
   destructive: "border-border-strong bg-[var(--ra-main-surface-color)] text-fg-muted",
-  success:
-    "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950 dark:text-emerald-100",
+  success: "border-border bg-[var(--ra-main-surface-color)] text-fg-muted",
 } as const;
 
 const titleClasses = {
   default: "text-fg",
-  destructive: "text-fg",
-  success: "text-emerald-950 dark:text-emerald-100",
+  destructive: "text-danger",
+  success: "text-fg",
 } as const;
 
 /**

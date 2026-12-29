@@ -50,7 +50,7 @@ export function NotesListRow({
           aria-hidden="true"
           onClick={onDelete}
           style={{ width: -reveal.offset }}
-          className="absolute inset-y-0 right-0 flex items-center justify-center overflow-hidden bg-red-700 font-sans text-[13px] font-medium text-white"
+          className="absolute inset-y-0 right-0 flex items-center justify-center overflow-hidden bg-danger-fill font-sans text-[13px] font-medium text-white"
         >
           <span className="px-2">{t("annotation.delete")}</span>
         </button>

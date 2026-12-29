@@ -42,7 +42,7 @@ export function PluginPermissionPreview({
         <h3 className="!mt-0">{copy.previewLabel}</h3>
         <p className="!mt-2 text-xs text-fg-muted">{copy.catalogNotice}</p>
         {"error" in parsed ? (
-          <p className="mt-3 flex gap-2 border-l-2 border-red-700 pl-3 text-sm text-red-800 dark:text-red-300">
+          <p className="mt-3 flex gap-2 border-l-2 border-danger pl-3 text-sm text-danger">
             <WarningCircle aria-hidden="true" className="mt-1 shrink-0" size={18} />
             {parsed.error}
           </p>

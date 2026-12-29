@@ -197,7 +197,7 @@ export const BookCover = memo(function BookCover({
                 onClick={() => (pluginCount ? setMenuOpen(true) : setRemoveOpen(true))}
                 className={cn(
                   "text-white/70 focus-visible:ring-white",
-                  pluginCount ? "hover:text-white" : "hover:text-red-400",
+                  pluginCount ? "hover:text-white" : "hover:text-danger-on-dark",
                 )}
                 icon={
                   pluginCount ? (

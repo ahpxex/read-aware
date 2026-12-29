@@ -254,7 +254,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
   };
 
   const identity = (
-    <div className="rounded-control border border-border bg-paper-warm px-3 py-2.5">
+    <div className="rounded-control border border-border bg-fill px-3 py-2.5">
       <Caption className="text-fg-muted">{t("syncConnect.confirm.signedInAs")}</Caption>
       <p className="mt-0.5 font-medium break-all">{verification?.email}</p>
     </div>

@@ -79,8 +79,8 @@ describe("5,000 books and two years of reading", () => {
   });
 
   test("the stats page opens", async () => {
-    const opened = await app.measure(() => app.getByRole("button", { name: "Reading stats" }).click(), {
-      until: app.getByRole("heading", { name: "Reading stats", level: 2 }),
+    const opened = await app.measure(() => app.getByRole("button", { name: "Stats" }).click(), {
+      until: app.getByRole("tab", { name: "Month" }),
       settle: 800,
     });
     within("open the stats", opened, { time: 300, pause: 200 });

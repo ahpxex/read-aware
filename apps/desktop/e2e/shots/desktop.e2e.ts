@@ -11,9 +11,11 @@ import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { addConversations } from "../conversations";
 import { LANGUAGES, type Say, speaking } from "../languages";
+import { sessions } from "../perf/history";
 import { type Look, lookName, looksOr, picture } from "../pictures";
 import { launchReadAware, raBinary, REPO_ROOT, run } from "../readaware";
 import { rest, scrollTo } from "../screens";
+import { commitHistory } from "../seams";
 import { bookPage, BOOKS, BUILT_IN_PLUGINS, DILEMMA, selectPassage } from "../ui";
 
 const SECTIONS = [
@@ -22,6 +24,9 @@ const SECTIONS = [
 ];
 const NOTE = "The smells are the reason, not the rule.";
 const CONVERSATIONS = ["What Ivan believes", "Books by Martin Fowler"];
+
+/** Days with reading in the library, most of a year. */
+const DAYS = 300;
 
 /** A library with conversations, for the app to start from. */
 async function library(): Promise<string> {
@@ -112,6 +117,9 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
   beforeAll(async () => {
     data = await library();
     app = await launchReadAware({ data, errors: "any" });
+    const listed = await run([raBinary(), "--data-dir", data, "books", "list", "--json"], REPO_ROOT);
+    const ids = (JSON.parse(listed) as { books: { id: string }[] }).books.map(({ id }) => id);
+    await commitHistory(app, sessions(ids, DAYS, 1));
     const general = await settings("General");
     await general.getByRole("combobox", { name: say("Language") }).click();
     await app.getByRole("option", { name: LANGUAGES[worn.language], exact: true }).click();
@@ -209,7 +217,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
     await look("the reader's appearance, exact values");
   });
 
-  test("the Agent, the notes and the statistics", async () => {
+  test("the Agent, the notes and the stats", async () => {
     await page("Agent");
     await look("the Agent page");
     await button("Threads").click();
@@ -222,8 +230,18 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
     await look("the import of notes");
     await closeAll();
     await page("Library");
-    await button("Reading stats").click();
-    await lookThrough("the statistics");
+    await button("Stats").click();
+    await lookThrough("the stats of a month");
+    // The month before is whole: any of its days has a book.
+    await button("Previous month").click();
+    const day = app.getByRole("tabpanel").getByRole("list").first().getByRole("button").first();
+    await day.click();
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+    await lookThrough("the stats of a day");
+    await app.getByRole("tab", { name: say("Year") }).click();
+    await lookThrough("the stats of a year");
+    await app.getByRole("tabpanel").getByRole("button", { name: BOOKS.berger.title }).first().click();
+    await look("the stats of a year, one book");
   });
 
   for (const section of SECTIONS)

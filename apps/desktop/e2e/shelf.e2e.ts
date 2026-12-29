@@ -25,8 +25,8 @@ describe("a fresh install", () => {
     await expect(app.getByText("Import your first book")).toBeVisible();
   });
 
-  test("has no reading stats yet", async () => {
-    await app.getByRole("button", { name: "Reading stats" }).click();
+  test("has no stats yet", async () => {
+    await app.getByRole("button", { name: "Stats" }).click();
     await expect(app.getByRole("heading", { name: "No reading yet" })).toBeVisible();
     await app.keyboard.press("Escape");
     await expect(app.getByRole("heading", { name: "No reading yet" })).toHaveCount(0);

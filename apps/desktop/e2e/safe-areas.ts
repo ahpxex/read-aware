@@ -451,8 +451,8 @@ export function safeAreaSuite(phone: TurnablePhone): void {
           await expectClear("Agent");
           await goTo(app, "Notes");
           await expectClear("Notes");
-          await openFromMore("Reading stats");
-          await expectClear("Reading stats");
+          await openFromMore("Stats");
+          await expectClear("Stats");
           await goTo(app, "Library");
         });
 

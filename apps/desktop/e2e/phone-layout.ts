@@ -14,7 +14,7 @@ import type { MobileLaunchOptions } from "./mobile";
 import { type Look, lookName, looksOr, picture } from "./pictures";
 import { rest, scrollTo } from "./screens";
 import { expectFingerSizedControls } from "./touch-targets";
-import { bookPage, BOOKS, DILEMMA, PHONE_PLUGINS, selectPassage } from "./ui";
+import { bookPage, BOOKS, DILEMMA, escapeRegExp, PHONE_PLUGINS, selectPassage } from "./ui";
 
 /** What the books and the reader bring: their words may be cut short, the app's may not. */
 const CONTENT = [
@@ -301,8 +301,8 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await look("the import of notes");
         await closeAll();
         await page("Library");
-        await fromMore("Reading stats");
-        await lookThrough("the statistics");
+        await fromMore("Stats");
+        await lookThrough("the stats");
         await page("Library");
         report();
       });
@@ -404,7 +404,7 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
       test("the end of a book, and what reading leaves behind", async () => {
         await cover(BOOKS.refactoring.title).click();
         await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
-        // The statistics count reading from a few seconds on.
+        // The stats count reading from a few seconds on.
         await Bun.sleep(READING_MS);
         await readerControls();
         await app.getByRole("slider", { name: say("Reading position") }).press("End");
@@ -423,13 +423,19 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await page("Notes");
         await lookThrough("the notes of a book");
         await page("Library");
-        await fromMore("Reading stats");
-        const periods = app.getByRole("tab");
-        await expect(periods.first()).toBeVisible();
-        for (let period = 0; period < (await periods.count()); period++) {
-          await periods.nth(period).click();
-          await lookThrough(`the statistics, period ${period + 1}`);
-        }
+        await fromMore("Stats");
+        const stats = app.getByRole("tabpanel");
+        await lookThrough("the stats of a month");
+        // The one day with a book opens what was read on it; the year's pile, the book.
+        const read = stats.getByRole("button", { name: new RegExp(escapeRegExp(BOOKS.refactoring.title)) }).first();
+        await read.click();
+        await expect(read).toHaveAttribute("aria-pressed", "true");
+        await lookThrough("the stats of a day");
+        await app.getByRole("tab", { name: say("Year") }).click();
+        await lookThrough("the stats of a year");
+        await read.click();
+        await expect(read).toHaveAttribute("aria-pressed", "true");
+        await lookThrough("the stats of a year, one book");
         await page("Library");
         report();
       });

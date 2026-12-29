@@ -528,9 +528,9 @@ export function phoneSuite(
       const settings = await openPhoneSettings(app, "Customize");
       const arranged = settings.getByRole("list", { name: "Primary navigation", exact: true });
       await expect(arranged).not.toContainText("/");
-      await settings.getByRole("button", { name: "Add Reading stats to the navigation" }).click();
-      await expect(arranged.getByRole("button", { name: "Reading stats", exact: true })).toBeVisible();
-      const shown = ["Library", "Agent", "Notes", "Reading stats"];
+      await settings.getByRole("button", { name: "Add Stats to the navigation" }).click();
+      await expect(arranged.getByRole("button", { name: "Stats", exact: true })).toBeVisible();
+      const shown = ["Library", "Agent", "Notes", "Stats"];
       assert(await preview()).toEqual(shown);
       // Full: the plugins' pages wait.
       await expect(settings.getByRole("button", { name: /^Add .* to the navigation$/ }).first()).toBeDisabled();

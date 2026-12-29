@@ -1,6 +1,6 @@
 /** The app's pages over years of use: 5,000 books, 5,000 marks and two years of reading. */
-import { afterAll, beforeAll, describe, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware } from "../readaware";
 import { goTo } from "../ui";
 import { measureScrolling, settled, shelfNavigation, typeSlowly } from "./actions";

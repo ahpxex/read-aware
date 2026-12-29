@@ -4,11 +4,11 @@
  * library is built here, in Calibre's own schema, and the folder picker is
  * answered through Understudy's stand-in.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { CALIBRE, calibreLibrary } from "./calibre-library";
 import { launchReadAware } from "./readaware";
 import { BOOKS, closeDetails, closeSettings, coverOf, openDetails, openPluginPage, STORED_COVER } from "./ui";

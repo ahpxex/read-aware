@@ -23,5 +23,5 @@ export default defineConfig({
     return prepared ?? {};
   },
   // One file at a time: two apps at work would measure each other.
-  test: { dir: "e2e/perf", parallel: 1, timeout: 180_000 * SLACK },
+  test: { dir: "e2e/perf", scenes: "../../target/e2e-scenes/perf", parallel: 1, timeout: 180_000 * SLACK },
 });

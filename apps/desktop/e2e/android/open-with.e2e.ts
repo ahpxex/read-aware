@@ -1,5 +1,5 @@
-import { afterAll, describe, test } from "bun:test";
-import { type DeviceApp, expect } from "@ahpx/understudy";
+import { afterAll, describe } from "bun:test";
+import { type DeviceApp, expect, test } from "@ahpx/understudy";
 import { clearAndroidDownloads, openInAndroidApp, shareFromAndroidFiles } from "../hand-over";
 import { launchReadAwareOnAndroid } from "../mobile";
 import { openWithSuite } from "../open-with";

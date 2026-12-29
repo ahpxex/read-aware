@@ -5,8 +5,8 @@
  * that every device ends with the same library, by the rules the sync engine
  * documents (docs/architecture/sync-engine.md), and shows it to the reader.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type App, expect } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type App, expect, test } from "@ahpx/understudy";
 import {
   bookIds,
   commit,

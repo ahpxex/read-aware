@@ -1,6 +1,6 @@
 /** Long answers as they are written, and hundreds of books coming in at once. */
-import { afterAll, beforeAll, describe, test } from "bun:test";
-import { expect, type LaunchedApp, metric } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe } from "bun:test";
+import { expect, type LaunchedApp, metric, test } from "@ahpx/understudy";
 import { writeLibrary } from "../../sandbox/books";
 import { answerBackgroundWork, connectModel, isLibrarian } from "../ai";
 import { FakeModel, lastUserText } from "../fake-model";

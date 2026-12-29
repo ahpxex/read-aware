@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { copiedTexts } from "./clipboard";
 import { FaultProxy, type ProxyLane } from "./fault-proxy";
 import { LocalRelay } from "./local-relay";

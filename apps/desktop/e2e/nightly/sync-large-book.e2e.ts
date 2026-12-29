@@ -6,11 +6,11 @@
  * on the way up and on the way down; and a book is opened while its file is
  * still arriving.
  */
-import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type App, expect } from "@ahpx/understudy";
+import { type App, expect, test } from "@ahpx/understudy";
 import type { RequestMatch } from "../fault-proxy";
 import { type Device, dataAndSync, expectConverged, FaultyRelay } from "../faulty-sync";
 import { LARGE_BOOKS, writeLargeBook } from "../large-book";

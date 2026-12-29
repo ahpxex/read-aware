@@ -3,11 +3,11 @@
  * dialogs they open and what they add to a book. shots/desktop.e2e.ts has
  * their pages in the settings as a new installation shows them.
  */
-import { afterAll, beforeAll, beforeEach, describe, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, systemStarts } from "../ai";
 import { calibreLibrary } from "../calibre-library";
 import { FakeModel } from "../fake-model";

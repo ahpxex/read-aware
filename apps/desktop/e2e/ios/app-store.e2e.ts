@@ -4,8 +4,8 @@
  * first, sells plans only through the App Store, and lets a reader report a
  * marketplace plugin and open its link.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type DeviceApp, expect } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type DeviceApp, expect, test } from "@ahpx/understudy";
 import { CONNECTION_TEST_PROMPT } from "../ai";
 import { FAKE_API_KEY, FAKE_MODEL_ID, FakeModel, lastUserText } from "../fake-model";
 import { LocalRelay } from "../local-relay";

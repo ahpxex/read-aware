@@ -4,11 +4,11 @@
  * test answers through Understudy's stand-ins (`app.standIns`), and the app
  * then reads or writes the files it was given, as it does for a user.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { strToU8, zipSync } from "fflate";
 import { launchReadAware, REPO_ROOT } from "./readaware";
 import { writeSettingInBackground } from "./seams";

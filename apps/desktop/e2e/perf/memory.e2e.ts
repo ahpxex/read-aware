@@ -2,8 +2,8 @@
  * What the app keeps of the books it has shown. Opening and leaving a book
  * must give back everything the book took, in each of the reader's layouts.
  */
-import { describe, test } from "bun:test";
-import { expect, metric } from "@ahpx/understudy";
+import { describe } from "bun:test";
+import { expect, metric, test } from "@ahpx/understudy";
 import { openAppearance } from "../appearance";
 import { launchReadAware } from "../readaware";
 import { BOOKS, leaveReader, openBook, showReaderControls } from "../ui";

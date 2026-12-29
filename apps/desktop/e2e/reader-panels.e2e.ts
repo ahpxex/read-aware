@@ -1,6 +1,6 @@
 /** The panels beside the open book and what they list: kept open beside the page, resized, searched, renamed; and the image viewer. */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { copiedTexts } from "./clipboard";
 import { launchReadAware } from "./readaware";
 import {

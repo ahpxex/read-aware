@@ -5,5 +5,5 @@ import { prepareAndroid } from "./e2e/mobile";
 export default defineConfig({
   prepare: prepareAndroid,
   // One emulator: one test file at a time.
-  test: { dir: "e2e/android", parallel: 1 },
+  test: { dir: "e2e/android", scenes: "../../target/e2e-scenes/android", parallel: 1 },
 });

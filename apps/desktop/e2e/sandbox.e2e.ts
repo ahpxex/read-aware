@@ -3,7 +3,8 @@
  * the relay of their own sandbox, and that find their data again after a crash
  * and after the whole sandbox went down.
  */
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect } from "bun:test";
+import { test } from "@ahpx/understudy";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -48,11 +48,13 @@ jobs:
         run: |
           mkdir -p "$TMPDIR"
           bun run --cwd apps/desktop test:e2e:nightly --parallel=1
-      - name: Keep the instances' app logs of a failed run
+      - name: Keep what the app looked like at each failure, and the instances' app logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-nightly-app-logs
-          path: ${{ runner.temp }}/e2e/understudy-*/app.log
+          name: e2e-nightly-failures
+          path: |
+            target/e2e-scenes
+            ${{ runner.temp }}/e2e/understudy-*/app.log
           retention-days: 7
           if-no-files-found: ignore

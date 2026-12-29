@@ -12,5 +12,5 @@ export default defineConfig({
   ...base,
   // Each file starts its own relay and three apps: two files at a time on a
   // laptop, one on CI (--parallel=1) like the per-PR suites.
-  test: { dir: "e2e/nightly", parallel: 2, timeout: 300_000 },
+  test: { dir: "e2e/nightly", scenes: "../../target/e2e-scenes/nightly", parallel: 2, timeout: 300_000 },
 });

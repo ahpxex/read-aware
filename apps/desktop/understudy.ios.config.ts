@@ -5,5 +5,5 @@ import { prepareIos } from "./e2e/mobile";
 export default defineConfig({
   prepare: prepareIos,
   // One simulator: one test file at a time.
-  test: { dir: "e2e/ios", parallel: 1 },
+  test: { dir: "e2e/ios", scenes: "../../target/e2e-scenes/ios", parallel: 1 },
 });

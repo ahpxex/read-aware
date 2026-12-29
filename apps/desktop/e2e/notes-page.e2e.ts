@@ -1,9 +1,9 @@
 /** The Notes page: finding a mark among the books', going to its passage, deleting it, and bringing marks in from other readers. */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,

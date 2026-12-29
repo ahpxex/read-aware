@@ -3,8 +3,8 @@
  * Open Library's own origins, so the test sends them to a local catalogue
  * (`FakeWeb.routeOrigins`); nothing leaves the machine.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { FakeWeb } from "./fake-web";
 import { png } from "./images";
 import { launchReadAware } from "./readaware";

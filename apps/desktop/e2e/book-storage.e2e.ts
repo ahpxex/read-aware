@@ -3,11 +3,11 @@
  * there: the files move while the app is used, open from their new place,
  * wait for the drive when it is away, and come back to the data folder.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware, raBinary, REPO_ROOT, run } from "./readaware";
 import { type OtherVolume, otherVolume } from "./volume";
 import { BOOKS, closeSettings, coverOf, leaveReader, openBook, openSettings } from "./ui";

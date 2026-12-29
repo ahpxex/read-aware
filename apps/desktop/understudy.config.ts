@@ -11,5 +11,5 @@ export default defineConfig({
     const { values } = parseArgs({ args, options: { library: { type: "string", multiple: true } } });
     return launchReadAware({ viewport, library: values.library, errors: "any" });
   },
-  test: { dir: "e2e" },
+  test: { dir: "e2e", scenes: "../../target/e2e-scenes/desktop" },
 });

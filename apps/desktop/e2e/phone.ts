@@ -8,11 +8,11 @@
  * footer gone or out of the way. The desktop suites cover the features
  * themselves.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
+import { type DeviceApp, expect, type Locator, test } from "@ahpx/understudy";
 import { DEFAULT_LIBRARY, makeBook } from "../sandbox/books";
 import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
 import { chooseAppearance, openAppearance } from "./appearance";

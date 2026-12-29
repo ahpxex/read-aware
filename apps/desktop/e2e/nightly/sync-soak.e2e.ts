@@ -13,8 +13,8 @@
  * seed is the day's number, so each nightly run walks a different sequence.
  * `READAWARE_SOAK_SECONDS` sets how long the changes go on (180 by default).
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, test } from "@ahpx/understudy";
 import { type Fault, seededRandom } from "../fault-proxy";
 import { bookIds, commit, type Device, expectConverged, FaultyRelay, libraryState } from "../faulty-sync";
 import type { DomainDraft } from "../seams";

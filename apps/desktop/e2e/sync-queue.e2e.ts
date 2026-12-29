@@ -6,9 +6,9 @@
  * them, are in the integration suite (TransportSyncGroup.integration.test.tsx)
  * and in specs/sync/transport-run.qnt.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { writeLibrary } from "../sandbox/books";
 import { FakeWebdav } from "./fake-webdav";
 import { launchReadAware, REPO_ROOT } from "./readaware";

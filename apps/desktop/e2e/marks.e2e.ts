@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
 import { BOOKS, backToShelf, bookPage, clickWords, goToChapter3, openBook } from "./ui";
 import { VERTICAL_BOOK, writeVerticalBook } from "./vertical-book";

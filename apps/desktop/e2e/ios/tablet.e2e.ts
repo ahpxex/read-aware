@@ -5,8 +5,8 @@
  *
  *   READAWARE_E2E_IOS_DEVICE="iPad Pro 13-inch (M4)" bun run test:e2e:ios tablet
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type DeviceApp, expect } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type DeviceApp, expect, test } from "@ahpx/understudy";
 import { launchReadAwareOnIos, tapIosScreen } from "../mobile";
 import { BOOKS, goTo, goToChapter3, highlightListed, leaveReader, openBook, selectPassage } from "../ui";
 

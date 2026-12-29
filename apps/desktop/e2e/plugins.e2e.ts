@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
 import { BOOKS, BUILT_IN_PLUGINS, closeSettings, openBook, openSettings, showReaderControls } from "./ui";
 

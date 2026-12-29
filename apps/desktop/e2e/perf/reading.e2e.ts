@@ -3,8 +3,8 @@
  * leaving; then the tools of the reader over a long novel, a chapter of a
  * million characters and a long PDF.
  */
-import { afterAll, afterEach, beforeAll, describe, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, afterEach, beforeAll, describe } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { openAppearance } from "../appearance";
 import { launchReadAware } from "../readaware";
 import { BOOKS, closeReaderPanel, openBook, leaveReader, showReaderControls } from "../ui";

@@ -1,6 +1,6 @@
 /** How long the app takes from its start until the shelf shows, and what it uses while nobody does anything. */
-import { describe, test } from "bun:test";
-import { expect, type LaunchedApp, metric, repeat } from "@ahpx/understudy";
+import { describe } from "bun:test";
+import { expect, type LaunchedApp, metric, repeat, test } from "@ahpx/understudy";
 import { launchReadAware, type ReadAwareLaunchOptions } from "../readaware";
 import { BOOKS } from "../ui";
 import { settled } from "./actions";

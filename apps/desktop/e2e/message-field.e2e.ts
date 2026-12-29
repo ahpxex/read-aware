@@ -4,8 +4,8 @@
  * same plate is on the Agent page, in a book's chat and in a thread opened from
  * the notes. What it is measured by is the app's own layout, in its own webview.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, isCompanion, isLibrarian } from "./ai";
 import { FakeModel, lastUserText } from "./fake-model";
 import { launchReadAware } from "./readaware";

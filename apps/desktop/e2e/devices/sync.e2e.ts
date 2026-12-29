@@ -5,8 +5,8 @@
  * the middle of it. Nothing here presses Sync now: every change has to arrive
  * by itself, as it does for a reader.
  */
-import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type App, type DeviceApp, expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, afterEach, beforeAll, describe, expect as assert } from "bun:test";
+import { type App, type DeviceApp, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { LocalRelay } from "../local-relay";
 import {
   ANDROID_RELAY_ORIGIN,

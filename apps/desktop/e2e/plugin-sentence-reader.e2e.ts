@@ -4,8 +4,8 @@
  * opens then act on the sentence or paragraph in focus. Reading aloud by sentence is the Read-aloud Voices plugin's
  * test.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { copiedTexts } from "./clipboard";
 import { launchReadAware } from "./readaware";
 import { BOOKS, bookPage, clickWords, closeReaderPanel, goToChapter3, openBook, showReaderControls } from "./ui";

@@ -1,7 +1,7 @@
 /** Every kind of view a plugin can show, through a plugin that shows them all; and a plugin's way from the marketplace and back off the device. */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { refuseListing, refuseReports, release, sentReports, standInForMarketplace } from "./marketplace";
 import { launchReadAware } from "./readaware";
 import {

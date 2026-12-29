@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { appearanceChoice, chooseAppearance, closeAppearance, openAppearance, setBookOnly } from "./appearance";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
 import { launchReadAware } from "./readaware";

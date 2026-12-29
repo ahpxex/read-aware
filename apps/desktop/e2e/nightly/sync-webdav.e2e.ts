@@ -14,8 +14,8 @@
  * reconnect. WebDAV syncs only when asked, so a fault injected while one
  * device syncs meets that device's requests alone.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { FakeWebdav } from "../fake-webdav";
 import { FaultProxy } from "../fault-proxy";
 import { bookIds, commit, Device, expectConverged } from "../faulty-sync";

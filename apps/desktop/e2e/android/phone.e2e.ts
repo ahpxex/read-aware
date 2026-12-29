@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type DeviceApp, expect } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type DeviceApp, expect, test } from "@ahpx/understudy";
 import {
   ANDROID_HOST,
   launchReadAwareOnAndroid,

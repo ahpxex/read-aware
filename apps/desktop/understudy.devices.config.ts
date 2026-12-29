@@ -27,5 +27,5 @@ export default defineConfig({
     };
   },
   // One simulator, one emulator and one relay port: one test file at a time.
-  test: { dir: "e2e/devices", parallel: 1 },
+  test: { dir: "e2e/devices", scenes: "../../target/e2e-scenes/devices", parallel: 1 },
 });

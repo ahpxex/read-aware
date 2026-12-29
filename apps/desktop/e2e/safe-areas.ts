@@ -9,11 +9,11 @@
  * `coveredBySystem` lists the controls and the words that reach into a safe
  * area, and there may be none.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
+import { type DeviceApp, expect, type Locator, test } from "@ahpx/understudy";
 import { type Pixels, readPng } from "./images";
 import type { MobileLaunchOptions, Orientation } from "./mobile";
 import {

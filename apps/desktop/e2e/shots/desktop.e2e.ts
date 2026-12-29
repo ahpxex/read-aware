@@ -4,11 +4,11 @@
  * screens are there; the phones' walk (phone-layout.ts) also measures them.
  */
 import { Database } from "bun:sqlite";
-import { afterAll, beforeAll, beforeEach, describe, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { addConversations } from "../conversations";
 import { LANGUAGES, type Say, speaking } from "../languages";
 import { sessions } from "../perf/history";

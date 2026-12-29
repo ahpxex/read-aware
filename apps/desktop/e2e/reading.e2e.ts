@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { appearanceChoice, chooseAppearance, closeAppearance, openAppearance } from "./appearance";
 import { launchReadAware } from "./readaware";
 import {

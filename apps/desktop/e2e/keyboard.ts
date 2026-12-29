@@ -9,8 +9,8 @@
  * itself or a bar on top of it: `expectUncovered` paints an element and looks for
  * it in a picture of the screen.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type DeviceApp, expect, type Locator, test } from "@ahpx/understudy";
 import { readPng } from "./images";
 import type { MobileLaunchOptions } from "./mobile";
 import {

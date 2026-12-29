@@ -7,11 +7,11 @@
  * that upload is lost; and the device's own older backup brings back nothing
  * removed since.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { bookIds, commit, type Device, expectConverged, FaultyRelay, libraryState } from "../faulty-sync";
 import { launchReadAware } from "../readaware";
 import { BOOKS, closeSettings, coverOf, leaveReader, openBook, openSettings } from "../ui";

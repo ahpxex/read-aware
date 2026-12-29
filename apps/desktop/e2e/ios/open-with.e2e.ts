@@ -1,7 +1,7 @@
-import { afterAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, describe, expect as assert } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { type DeviceApp, expect } from "@ahpx/understudy";
+import { type DeviceApp, expect, test } from "@ahpx/understudy";
 import { shareFromIosFiles } from "../hand-over";
 import { launchReadAwareOnIos, MOBILE_IDENTIFIER, testSimulator } from "../mobile";
 import { openWithSuite } from "../open-with";

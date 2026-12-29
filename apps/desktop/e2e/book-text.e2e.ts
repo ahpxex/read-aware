@@ -2,8 +2,8 @@
  * The text of a book, outside the app: the app prepares it once the book is
  * open, and `ra` reads and searches what it prepared, while the app runs.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware, raBinary, REPO_ROOT } from "./readaware";
 import { BOOKS, CHAPTER_3_HEADING, openBook } from "./ui";
 

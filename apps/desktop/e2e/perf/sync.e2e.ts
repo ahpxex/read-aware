@@ -1,6 +1,6 @@
 /** A queue of large books sent through the reader's own WebDAV server, one part after another. */
-import { afterAll, beforeAll, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { writeLibrary } from "../../sandbox/books";
 import { FakeWebdav } from "../fake-webdav";
 import { launchReadAware } from "../readaware";

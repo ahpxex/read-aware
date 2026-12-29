@@ -4,11 +4,11 @@
  * theme becomes the page color, and the reader paints that picture
  * behind the page.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp } from "@ahpx/understudy";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { writePng } from "./images";
 import { launchReadAware } from "./readaware";
 import { BOOKS, backToShelf, closeSettings, openBook, openPluginPage } from "./ui";

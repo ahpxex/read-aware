@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { FakeWeb, silentWav } from "./fake-web";
 import { launchReadAware } from "./readaware";
 import { BOOKS, closeSettings, goToChapter3, openBook, openSettings, showReaderControls } from "./ui";

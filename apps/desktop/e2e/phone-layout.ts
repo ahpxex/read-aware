@@ -6,8 +6,8 @@
  * ones the page was drawn with. Runs as the iOS and the Android build
  * (ios/layout.e2e.ts, android/layout.e2e.ts).
  */
-import { afterAll, beforeAll, beforeEach, describe, expect as assert, test } from "bun:test";
-import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
+import { afterAll, beforeAll, beforeEach, describe, expect as assert } from "bun:test";
+import { type DeviceApp, expect, type Locator, test } from "@ahpx/understudy";
 import { LANGUAGES, type Language, type Say, speaking } from "./languages";
 import { type LayoutFault, layoutFaults } from "./layout";
 import type { MobileLaunchOptions } from "./mobile";

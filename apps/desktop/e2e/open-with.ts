@@ -4,11 +4,11 @@
  * `openWithSuite`. Whoever opens a book in ReadAware wants to read it, so it
  * goes on the shelf and opens, whether ReadAware was running or not.
  */
-import { afterAll, beforeAll, describe, test } from "bun:test";
+import { afterAll, beforeAll, describe } from "bun:test";
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type DeviceApp, expect } from "@ahpx/understudy";
+import { type DeviceApp, expect, test } from "@ahpx/understudy";
 import { FORMAT_BOOKS, writeFormatBooks } from "./format-fixtures";
 import type { MobileLaunchOptions } from "./mobile";
 import { backToShelf, BOOKS, bookPage, coverOf } from "./ui";

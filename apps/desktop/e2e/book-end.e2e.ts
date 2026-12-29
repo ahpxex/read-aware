@@ -3,11 +3,11 @@
  * back in each kind of book, what it says, what it leads to, and what the
  * library then knows of the book.
  */
-import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { appearanceChoice, chooseAppearance, closeAppearance, openAppearance } from "./appearance";
 import { FORMAT_BOOKS, writeFormatBooks } from "./format-fixtures";
 import { launchReadAware } from "./readaware";

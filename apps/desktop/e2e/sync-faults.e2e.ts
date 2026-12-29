@@ -6,8 +6,8 @@
  * (crashes in every phase, concurrent edits, backlogs, large books, a soak)
  * run nightly from `e2e/nightly`.
  */
-import { afterAll, afterEach, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect } from "@ahpx/understudy";
+import { afterAll, afterEach, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, test } from "@ahpx/understudy";
 import { type Device, dataAndSync, expectConverged, FaultyRelay, outbox } from "./faulty-sync";
 import { RESUMES_BY_ITSELF, syncButton, syncStatus } from "./sync";
 import {

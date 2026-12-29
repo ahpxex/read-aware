@@ -1,6 +1,6 @@
 /** The reader's saved questions: kept from a chat, asked again from a message field and from the words selected in a book, and written in the settings. */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, isCompanion, isLibrarian } from "./ai";
 import { dropOn, pickUp } from "./drag";
 import { type ChatRequest, FakeModel, lastUserText, systemText } from "./fake-model";

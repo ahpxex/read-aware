@@ -12,6 +12,7 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 | 要做什么 | 命令（仓库根目录） |
 | --- | --- |
 | 跑全部桌面端到端测试 | `bun run test:e2e`（可加文件名过滤或 `bun test` 参数，如 `bun run test:e2e reader`） |
+| 停在失败的那一步，接着试 | `bun run test:e2e reader --hold`，见[用例失败时](#用例失败时) |
 | 量桌面用例走到了应用的哪些部分 | `bun run test:e2e:coverage`（可加文件名过滤） |
 | 给每个页面拍一张，和之前的版本对比 | `bun run shots`，见[界面拍照对比](#界面拍照对比) |
 | 在 iOS 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:ios` |
@@ -32,8 +33,26 @@ CI（`.github/workflows/ci.yml` 的 `e2e` job）在 macOS、Linux 和 Windows ru
 （`dbus-run-session -- bun run test:e2e`），每个测试进程自己启动一块虚拟屏幕（`e2e/virtual-display.ts`，需要 Xvfb），
 随进程结束。并行的进程不能共用屏幕：同一个 X 显示上的程序共享 PRIMARY 选区，一个实例选中文字，其他实例的选区就会被取消。
 在没有桌面的 Linux 机器上也这样跑；有桌面时实例直接开在桌面上，跑测试时不要在别处选文字。CI 设置 `READAWARE_E2E_KEEP_PROFILES=1`，让每个实例的 profile 在关闭后留下；运行失败时，
-各实例的 `app.log` 作为 artifact `e2e-app-logs-<runner>` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
+失败现场（`target/e2e-scenes`）和各实例的 `app.log` 作为 artifact `e2e-failures-<runner>` 上传。本机排查时也可以设这个变量，profile 留在系统临时目录的
 `understudy-*` 下。
+
+## 用例失败时
+
+失败的那一刻，Understudy 把每个开着的应用拍下来，连同页面结构和最近的日志存到 `target/e2e-scenes/<套件>/`。
+运行结束时打印 `index.html` 的路径，所有失败都在里面；全部通过就什么都不留。报错里有测试文件的行号。
+用例的 `test` 从 `@ahpx/understudy` 导入（和 `bun:test` 的用法一样），现场才有用例的名字，数值断言失败时也才会拍。
+
+`--hold` 让失败的用例停在那一步，应用、假模型和 relay 都还开着，最多等 30 分钟（`--hold=5` 是 5 分钟）：
+
+```sh
+bun run test:e2e reader --hold               # 停下时会打印是哪一步、为什么
+bun run understudy --held snapshot           # 看现在的页面；screenshot、click 等命令都可以用
+bun run understudy --held run /tmp/step.ts   # 用代码试：export default async (app, { expect }) => { … }
+bun run understudy release --retry           # 重跑失败的那一步，过了就接着跑
+bun run understudy release                   # 不试了，让用例失败
+```
+
+手机用例同样可以，`understudy` 后面加 `--config understudy.ios.config.ts` 或 `--config understudy.android.config.ts`。
 
 ## ReadAware 的接入
 
@@ -289,7 +308,7 @@ stand-in，由用例代答：选了哪些文件、哪个文件夹、存到哪里
 （同时跑 2 个文件，单个用例时限 5 分钟），命令是 `bun run --cwd apps/desktop test:e2e:nightly`，也可加文件名
 过滤。`.github/workflows/e2e-nightly.yml` 每天 02:41（UTC）在 macOS runner 上跑一遍，也能手动触发；准备步骤
 与 `ci.yml` 的 `e2e` job 相同，同样一次一个文件，失败时上传各实例的 `app.log`（artifact
-`e2e-nightly-app-logs`）。每个 PR 只跑 `sync-faults.e2e.ts`，每种故障各一个代表场景。
+`e2e-nightly-failures`）。每个 PR 只跑 `sync-faults.e2e.ts`，每种故障各一个代表场景。
 
 划分的依据是耗时和它保护什么：一个 PR 改坏的多半是常见路径（丢失的回答、429、断网、上传中崩溃），这些在 PR
 里就能发现；夜间层查的是这些路径组合起来、量大、时间长时才出现的问题，晚一天发现可以接受，不值得让每个 PR

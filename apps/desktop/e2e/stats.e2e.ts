@@ -5,9 +5,9 @@
  * The rules are checked for every order in specs/stats; here they hold of the
  * app itself, the store, the sync and the page together.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { writeLibrary } from "../sandbox/books";
 import { seededRandom } from "./fault-proxy";
 import { type Device, FaultyRelay } from "./faulty-sync";

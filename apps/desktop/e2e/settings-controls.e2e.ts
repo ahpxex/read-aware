@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { connectModel } from "./ai";
 import { FAKE_MODEL_ID, FakeModel } from "./fake-model";
 import { FakeWeb } from "./fake-web";

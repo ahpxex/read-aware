@@ -6,8 +6,8 @@
  * checkpoint is killed in the middle of it; a device that joins afterwards
  * starts from the checkpoint rather than the whole log.
  */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
-import { expect } from "@ahpx/understudy";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, test } from "@ahpx/understudy";
 import type { Injection, RequestMatch } from "../fault-proxy";
 import {
   accountPage,

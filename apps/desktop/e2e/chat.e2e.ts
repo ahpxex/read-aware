@@ -1,9 +1,9 @@
 /** What a conversation offers besides question and answer: the agent's own questions, pictures, links, thoughts, and the list of conversations. */
-import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
+import { expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import {
   answerBackgroundWork,
   connectModel,

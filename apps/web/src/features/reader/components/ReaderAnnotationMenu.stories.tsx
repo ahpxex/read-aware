@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import { HIGHLIGHT_COLORS } from "@/features/annotations";
 import type { RegisteredSelectionAction } from "@/features/plugins/lib/plugin-types";
 import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import type { SelectionOverlayRect } from "@/features/selection";
@@ -60,8 +61,10 @@ const meta = {
         {/* Faux tapped highlight at the anchor, so the menu's placement reads. */}
         <div
           aria-hidden="true"
-          className="absolute bg-yellow-400/35"
+          className="absolute"
           style={{
+            backgroundColor: HIGHLIGHT_COLORS.yellow,
+            opacity: "var(--overlayer-highlight-opacity)",
             left: anchorRect.left,
             top: anchorRect.top,
             width: anchorRect.width,

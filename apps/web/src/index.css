@@ -110,6 +110,18 @@
   --ra-reader-selection-highlight-color: rgb(168 162 158 / 0.44);
   --ra-reader-selection-accent-color: rgb(120 113 108 / 0.82);
 
+  /* The reader's marks in a reply: mark-colors.ts, restated. A wash is that
+     color at the opacity the book's own overlay paints it with. */
+  --overlayer-highlight-opacity: 0.35;
+  --ra-mark-yellow: rgb(229 182 74 / 0.35);
+  --ra-mark-green: rgb(121 181 141 / 0.35);
+  --ra-mark-blue: rgb(112 164 208 / 0.35);
+  --ra-mark-pink: rgb(215 130 141 / 0.35);
+  --ra-mark-line-yellow: #a37d1e;
+  --ra-mark-line-green: #45805b;
+  --ra-mark-line-blue: #4077a3;
+  --ra-mark-line-pink: #af5362;
+
   /* Content typography — chat, notes, plugin markdown, composer. Written by
      `useContentTypography` from the stored preference (which by default
      follows the reading settings); these are the values that hold when the
@@ -697,36 +709,36 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
    card's): muted text over a mark's tint falls short of legible contrast. */
 .ra-answer-mark {
   color: var(--color-fg);
-  background-color: rgb(250 204 21 / 0.35);
+  background-color: var(--ra-mark-yellow);
   border-radius: 2px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   cursor: pointer;
 }
 .ra-answer-mark[data-color="green"] {
-  background-color: rgb(74 222 128 / 0.3);
+  background-color: var(--ra-mark-green);
 }
 .ra-answer-mark[data-color="blue"] {
-  background-color: rgb(96 165 250 / 0.3);
+  background-color: var(--ra-mark-blue);
 }
 .ra-answer-mark[data-color="pink"] {
-  background-color: rgb(251 113 133 / 0.3);
+  background-color: var(--ra-mark-pink);
 }
 /* An underline is the same thin rule the book's underlines are (UNDERLINE_STROKE). */
 .ra-answer-mark[data-style="underline"] {
   background-color: transparent;
-  text-decoration: underline 2px #eab308;
+  text-decoration: underline 2px var(--ra-mark-line-yellow);
   text-underline-offset: 4px;
   text-decoration-skip-ink: none;
 }
 .ra-answer-mark[data-style="underline"][data-color="green"] {
-  text-decoration-color: #22c55e;
+  text-decoration-color: var(--ra-mark-line-green);
 }
 .ra-answer-mark[data-style="underline"][data-color="blue"] {
-  text-decoration-color: #3b82f6;
+  text-decoration-color: var(--ra-mark-line-blue);
 }
 .ra-answer-mark[data-style="underline"][data-color="pink"] {
-  text-decoration-color: #ec4899;
+  text-decoration-color: var(--ra-mark-line-pink);
 }
 
 /* Re-enable text selection in the chat transcript — the app chrome is globally

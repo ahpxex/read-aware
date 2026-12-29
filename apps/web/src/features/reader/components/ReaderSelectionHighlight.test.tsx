@@ -30,6 +30,7 @@ const boxes = () =>
 test("every line of the selection is painted where it lies on the page", async () => {
   await dom.render(
     <ReaderSelectionHighlight
+      color="red"
       selection={selection([
         { left: 40, top: 100, width: 300, height: 20 },
         { left: 20, top: 120, width: 80, height: 20 },
@@ -43,8 +44,8 @@ test("every line of the selection is painted where it lies on the page", async (
 });
 
 test("nothing is painted without a selection, or for one with nothing on the page", async () => {
-  await dom.render(<ReaderSelectionHighlight selection={null} />);
+  await dom.render(<ReaderSelectionHighlight color="red" selection={null} />);
   expect(dom.document.getElementById("root")!.childElementCount).toBe(0);
-  await dom.render(<ReaderSelectionHighlight selection={selection([])} />);
+  await dom.render(<ReaderSelectionHighlight color="red" selection={selection([])} />);
   expect(dom.document.getElementById("root")!.childElementCount).toBe(0);
 });

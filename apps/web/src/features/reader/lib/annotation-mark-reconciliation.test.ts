@@ -45,7 +45,7 @@ test("reconciliation removes obsolete anchors, updates style and keeps a note's 
   );
   // The note's line was already drawn on its own layer beside the highlight, so it stays put.
   expect(f.deleted).toEqual(["old", "shared"]);
-  expect(f.added).toEqual([{ value: "new", id: "new", color: "#3b82f6", style: "underline" }]);
+  expect(f.added).toEqual([{ value: "new", id: "new", color: "#4077a3", style: "underline" }]);
   expect(f.errors).toEqual([]);
 });
 test("marks that did not change are not repainted; a recolor and a new mark are", async () => {
@@ -62,7 +62,7 @@ test("marks that did not change are not repainted; a recolor and a new mark are"
   );
   expect(f.deleted).toEqual([]);
   expect(f.added.map((item) => item.value)).toEqual(["re", "added"]);
-  expect(f.added[0]!.color).toBe("#4ade80");
+  expect(f.added[0]!.color).toBe("#79b58d");
   expect(f.errors).toEqual([]);
 });
 test("a shared anchor's mark is the first highlight the menu resolves; its note adds its own line", async () => {

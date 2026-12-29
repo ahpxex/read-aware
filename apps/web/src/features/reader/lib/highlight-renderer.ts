@@ -1,4 +1,4 @@
-import { UNDERLINE_STROKE, type Highlight, type Note } from "@/features/annotations";
+import { HIGHLIGHT_COLORS, NEUTRAL_STROKE, UNDERLINE_STROKE, type Highlight, type Note } from "@/features/annotations";
 import { type CfiSpan, cfiSpan, cfiSpansOverlap } from "@/features/library";
 import type { FoliateAnnotation, FoliateDrawAnnotationDetail, FoliateView } from "./foliate-engine";
 import { loadDrawFns } from "./foliate-engine";
@@ -23,24 +23,9 @@ export type AskedPassage = { type: "asked"; id: string; cfiRange: string; text: 
 /** Everything the reader draws for a book's stored input: marks, notes, asked passages. */
 export type ReaderMarkItem = Highlight | Note | AskedPassage;
 
-/** A note's marks are neutral stone — quietly distinct from the mark colors. */
-const NOTE_STROKE = "#78716c";
-
 /** The text-unit mode's resting wash — monochrome stone, not a mark color,
  *  so it can't be mistaken for a saved highlight. */
 const NAVIGATOR_FILL = "#a8a29e";
-
-/**
- * Solid fills handed to foliate's overlayer for highlights. The overlayer applies
- * its own ~0.3 opacity, so a solid color reads as a soft highlight (passing the
- * translucent swatch rgba would double up and look washed out).
- */
-const HIGHLIGHT_FILL: Record<Highlight["color"], string> = {
-  yellow: "#facc15",
-  green: "#4ade80",
-  blue: "#60a5fa",
-  pink: "#fb7185",
-};
 
 /**
  * Where the lines under marked words run, as the distance of their middle from
@@ -99,7 +84,7 @@ function appendLines(group: SVGGElement, lines: ReturnType<typeof markLines>): S
 
 /**
  * Custom underline for the `draw-annotation` event, in place of foliate's blunt
- * filled rule. A thin, round-capped, slightly translucent stroke sitting just
+ * filled rule. A thin, round-capped stroke sitting just
  * under the text reads as a quiet hand-drawn underline rather than a solid bar.
  * Runs in the app's document context (where the overlay SVG lives).
  */
@@ -116,7 +101,6 @@ function drawUnderline(
   // An underline with notes on its words is the same rule, dashed: one line
   // that says both "marked" and "noted".
   if (dashed) group.setAttribute("stroke-dasharray", "4 4.5");
-  group.style.opacity = "0.9";
   return appendLines(group, markLines(rects, UNDERLINE_OFFSET, writingMode));
 }
 
@@ -129,7 +113,7 @@ function drawNote(
   rects: Iterable<DOMRect>,
   options: { color?: string; writingMode?: string; belowUnderline?: boolean } = {},
 ): SVGGElement {
-  const { color = NOTE_STROKE, writingMode, belowUnderline = false } = options;
+  const { color = NEUTRAL_STROKE, writingMode, belowUnderline = false } = options;
   const group = document.createElementNS(SVG_NS, "g");
   group.setAttribute("fill", "none");
   group.setAttribute("stroke", color);
@@ -236,7 +220,7 @@ function toFoliateAnnotation(highlight: Highlight): FoliateAnnotation | null {
   const isUnderline = highlight.style === "underline";
   const color = isUnderline
     ? (UNDERLINE_STROKE[highlight.color] ?? UNDERLINE_STROKE.yellow)
-    : (HIGHLIGHT_FILL[highlight.color] ?? HIGHLIGHT_FILL.yellow);
+    : (HIGHLIGHT_COLORS[highlight.color] ?? HIGHLIGHT_COLORS.yellow);
   return {
     value: highlight.cfiRange,
     color,
@@ -300,7 +284,7 @@ function noteMark(note: Note | AskedPassage): FoliateAnnotation | null {
     value: note.cfiRange,
     overlayKey: noteOverlayKey(note.cfiRange),
     id: note.id,
-    color: NOTE_STROKE,
+    color: NEUTRAL_STROKE,
     style: "note",
   };
 }

@@ -3016,7 +3016,7 @@ export function FoliateReaderView({
           onReset={() => fixedLayoutZoom.resetZoom()}
         />
       )}
-      {isIOS() && <ReaderSelectionHighlight selection={selection} />}
+      {isIOS() && <ReaderSelectionHighlight selection={selection} color={readerPalette.selection} />}
       {coversEdges && (
         <ReaderPageEdges
           ref={pageEdgesRef}

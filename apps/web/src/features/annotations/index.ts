@@ -26,4 +26,4 @@ export { ExchangeEntry, type ThreadExchange } from "./components/ExchangeEntry";
 // A new mark, in a book or on a reply, starts in the reader's remembered color, and recoloring one moves it.
 export { getDefaultMarkColor, MARK_COLORS, setDefaultMarkColor } from "./lib/annotation-prefs";
 // What the mark colors look like, as a swatch or a wash and as a thin rule.
-export { HIGHLIGHT_COLORS, UNDERLINE_STROKE } from "./lib/mark-colors";
+export { HIGHLIGHT_COLORS, NEUTRAL_STROKE, UNDERLINE_STROKE } from "./lib/mark-colors";

@@ -33,7 +33,7 @@ function selection(rects: ReaderSelectionState["rects"]): ReaderSelectionState {
  *
  * iOS stacks its native selection menu on top of the app's own, so the reader
  * clears the native selection the moment it captures one — which also takes the
- * native blue tint with it. This layer paints it back from the rects captured at
+ * native tint with it. This layer paints it back from the rects captured at
  * that moment. It is deliberately a static snapshot: any scroll or page turn
  * clears the selection anyway.
  */
@@ -62,25 +62,25 @@ type Story = StoryObj<typeof meta>;
 
 /** A selection spanning three lines, the shape a sentence usually takes. */
 export const MultiLine: Story = {
-  args: { selection: selection(lines(3)) },
+  args: { color: page.selection, selection: selection(lines(3)) },
 };
 
 /** A few words on one line. */
 export const SingleLine: Story = {
-  args: { selection: selection([{ left: 60, top: 40, width: 180, height: 20 }]) },
+  args: { color: page.selection, selection: selection([{ left: 60, top: 40, width: 180, height: 20 }]) },
 };
 
 /** A long passage: many line rects, all painted from the one snapshot. */
 export const LongPassage: Story = {
-  args: { selection: selection(lines(6)) },
+  args: { color: page.selection, selection: selection(lines(6)) },
 };
 
 /** No selection: the layer renders nothing and never blocks pointer events. */
 export const NoSelection: Story = {
-  args: { selection: null },
+  args: { color: page.selection, selection: null },
 };
 
 /** A selection captured with no rects — nothing to paint, and no empty box. */
 export const NoRects: Story = {
-  args: { selection: selection([]) },
+  args: { color: page.selection, selection: selection([]) },
 };

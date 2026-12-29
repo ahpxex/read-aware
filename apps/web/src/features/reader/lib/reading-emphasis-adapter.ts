@@ -1,5 +1,6 @@
 import { AppError, errorCode, type BookTextRange, type ReadingEmphasisStyle } from "@read-aware/core";
 import type { EmphasisPresentation, ReadingEmphasisAdapter } from "@/domain/reading-emphasis-controller";
+import { NEUTRAL_STROKE } from "@/features/annotations";
 import { readBookRange } from "@/features/library/lib/book-range";
 import { loadContentNavigation, loadDrawFns, type FoliateOverlayer, type FoliateView } from "./foliate-engine";
 import { renderedBookRange } from "./rendered-book-range";
@@ -43,7 +44,11 @@ export async function createReadingEmphasisAdapter(view: FoliateView): Promise<R
             element.setAttribute("data-reading-emphasis", id);
             return element;
           },
-          { color: "#0f766e", width: 2, writingMode: getComputedStyle(target.content.doc.documentElement).writingMode },
+          {
+            color: NEUTRAL_STROKE,
+            width: 2,
+            writingMode: getComputedStyle(target.content.doc.documentElement).writingMode,
+          },
           null,
         );
         attached.push({ overlayer, key });

@@ -48,30 +48,17 @@ function failureMessage(locale: string, code: string): PluginBlock {
 function summary(locale: string, state: Finished): PluginBlock[] {
   const blocks: PluginBlock[] = [
     {
-      kind: "columns",
-      cells: [
-        { blocks: [{ kind: "metric", label: tr(locale, "imported"), value: String(state.imported) }] },
-        {
-          blocks: [
-            {
-              kind: "metric",
-              label: tr(locale, "existing"),
-              value: String(state.existing),
-              ...(state.existing ? { description: tr(locale, "existingHint") } : {}),
-            },
-          ],
-        },
-        ...(state.previously
-          ? [
-              {
-                blocks: [
-                  { kind: "metric", label: tr(locale, "previously"), value: String(state.previously) } as PluginBlock,
-                ],
-              },
-            ]
-          : []),
+      kind: "keyValue",
+      layout: "inline",
+      rows: [
+        { label: tr(locale, "imported"), value: String(state.imported) },
+        ...(state.existing ? [{ label: tr(locale, "existing"), value: String(state.existing) }] : []),
+        ...(state.previously ? [{ label: tr(locale, "previously"), value: String(state.previously) }] : []),
       ],
     },
+    ...(state.existing
+      ? [{ kind: "text", variant: "caption", tone: "muted", text: tr(locale, "existingHint") } as PluginBlock]
+      : []),
   ];
   const sections: Array<[string, PluginBlock | null, string?]> = [
     [tr(locale, "failedHeading"), problems(locale, state.failed)],
@@ -132,7 +119,7 @@ export async function importView(ctx: PluginContext, controller: ImportControlle
     if (!state || state.phase === "failed") {
       blocks.push(
         { kind: "text", text: tr(locale, "intro") },
-        { kind: "text", variant: "caption", tone: "muted", text: tr(locale, "promise") },
+        { kind: "text", tone: "muted", text: tr(locale, "promise") },
       );
       if (unavailable) blocks.push({ kind: "alert", message: tr(locale, "desktopOnly") });
       else if (state?.phase === "failed") blocks.push(failureMessage(locale, state.code));
@@ -151,7 +138,7 @@ export async function importView(ctx: PluginContext, controller: ImportControlle
       });
       blocks.push(...summary(locale, state));
     } else {
-      if (state.phase === "done") blocks.push({ kind: "alert", variant: "success", message: tr(locale, "done") });
+      if (state.phase === "done") blocks.push({ kind: "heading", text: tr(locale, "done") });
       else
         blocks.push({
           kind: "alert",

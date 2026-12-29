@@ -21,37 +21,35 @@ export const STRINGS = {
   },
   intro: {
     default:
-      "Choose your Calibre library folder — the one with metadata.db in it, shown in Calibre under “Library location”. Each book comes in once, in the format ReadAware reads best, with the title, authors, series, tags, rating, publisher, identifiers, description and cover you set in Calibre.",
-    "zh-Hans":
-      "选择你的 Calibre 书库文件夹，也就是里面有 metadata.db 的那个（Calibre 里「书库位置」显示的文件夹）。每本书导入一次，选 ReadAware 读得最好的格式，并带上你在 Calibre 里设置的书名、作者、丛书、标签、评分、出版社、标识符、简介和封面。",
-    "zh-Hant":
-      "選擇你的 Calibre 書庫資料夾，也就是裡面有 metadata.db 的那個（Calibre 中「書庫位置」顯示的資料夾）。每本書匯入一次，選 ReadAware 讀得最好的格式，並帶上你在 Calibre 中設定的書名、作者、叢書、標籤、評分、出版社、識別碼、簡介和封面。",
-    ja: "Calibre のライブラリフォルダ（metadata.db が入っているフォルダ。Calibre の「ライブラリの場所」に表示されます）を選んでください。各本は ReadAware が最もよく読める形式で一度だけ取り込まれ、Calibre で設定した書名、著者、シリーズ、タグ、評価、出版社、識別子、紹介文、表紙も一緒に移ります。",
-    ru: "Выберите папку библиотеки Calibre — ту, где лежит metadata.db (Calibre показывает её как «Расположение библиотеки»). Каждая книга импортируется один раз, в формате, который ReadAware читает лучше всего, вместе с названием, авторами, серией, метками, оценкой, издателем, идентификаторами, описанием и обложкой из Calibre.",
-    fr: "Choisissez le dossier de votre bibliothèque Calibre — celui qui contient metadata.db, indiqué dans Calibre comme « Emplacement de la bibliothèque ». Chaque livre est importé une fois, dans le format que ReadAware lit le mieux, avec le titre, les auteurs, la série, les étiquettes, la note, l’éditeur, les identifiants, la description et la couverture définis dans Calibre.",
-    de: "Wähle den Ordner deiner Calibre-Bibliothek – den mit metadata.db darin, den Calibre unter „Speicherort der Bibliothek“ anzeigt. Jedes Buch kommt einmal herein, im Format, das ReadAware am besten liest, mit Titel, Autoren, Reihe, Schlagwörtern, Bewertung, Verlag, Kennungen, Beschreibung und Umschlag aus Calibre.",
-    es: "Elige la carpeta de tu biblioteca de Calibre: la que contiene metadata.db, que Calibre muestra como «Ubicación de la biblioteca». Cada libro se importa una vez, en el formato que ReadAware lee mejor, con el título, autores, serie, etiquetas, valoración, editorial, identificadores, descripción y portada que pusiste en Calibre.",
-    ko: "Calibre 라이브러리 폴더를 선택해 주세요. metadata.db가 들어 있는 폴더로, Calibre의 “라이브러리 위치”에 표시돼요. 책마다 ReadAware가 가장 잘 읽는 형식으로 한 번씩 가져오고, Calibre에서 정한 제목, 저자, 시리즈, 태그, 평점, 출판사, 식별자, 책 소개, 표지도 함께 옮겨요.",
+      "Choose your Calibre library folder: the one with metadata.db in it, shown in Calibre under “Library location”.",
+    "zh-Hans": "选择你的 Calibre 书库文件夹，也就是里面有 metadata.db 的那个，Calibre 的「书库位置」里能看到。",
+    "zh-Hant": "選擇你的 Calibre 書庫資料夾，也就是裡面有 metadata.db 的那個，Calibre 的「書庫位置」中可以看到。",
+    ja: "Calibre のライブラリフォルダを選んでください。metadata.db が入っているフォルダで、Calibre の「ライブラリの場所」に表示されます。",
+    ru: "Выберите папку библиотеки Calibre: ту, где лежит metadata.db. Calibre показывает её как «Расположение библиотеки».",
+    fr: "Choisissez le dossier de votre bibliothèque Calibre : celui qui contient metadata.db, indiqué dans Calibre comme « Emplacement de la bibliothèque ».",
+    de: "Wähle den Ordner deiner Calibre-Bibliothek: den mit metadata.db darin, den Calibre unter „Speicherort der Bibliothek“ anzeigt.",
+    es: "Elige la carpeta de tu biblioteca de Calibre: la que contiene metadata.db, que Calibre muestra como «Ubicación de la biblioteca».",
+    ko: "Calibre 라이브러리 폴더를 선택해 주세요. metadata.db가 들어 있는 폴더로, Calibre의 “라이브러리 위치”에 표시돼요.",
     "pt-BR":
-      "Escolha a pasta da sua biblioteca do Calibre: é a que contém o arquivo metadata.db e aparece no Calibre em “Localização da biblioteca”. Cada livro é importado uma vez, no formato que o ReadAware lê melhor, com o título, os autores, a série, as etiquetas, a avaliação, a editora, os identificadores, a descrição e a capa que você definiu no Calibre.",
-    it: "Scegli la cartella della tua biblioteca di Calibre: è quella che contiene metadata.db, indicata in Calibre come “Posizione della biblioteca”. Ogni libro viene importato una sola volta, nel formato che ReadAware legge meglio, con il titolo, gli autori, la serie, i tag, la valutazione, l’editore, gli identificatori, la descrizione e la copertina impostati in Calibre.",
+      "Escolha a pasta da sua biblioteca do Calibre: a que contém o arquivo metadata.db, mostrada no Calibre em “Localização da biblioteca”.",
+    it: "Scegli la cartella della tua biblioteca di Calibre: quella che contiene metadata.db, indicata in Calibre come “Posizione della biblioteca”.",
   },
   promise: {
     default:
-      "The folder is only read, never changed, and Calibre doesn’t need to be open. Run it again later to bring in books you’ve added since; ones already imported are skipped.",
+      "Each book comes in once, in the format ReadAware reads best, with its title, authors, series, tags, rating, description and cover. The folder is only read, never changed. Import again later to bring in only the books you’ve added since.",
     "zh-Hans":
-      "这个文件夹只会被读取、不会被修改，也不需要打开 Calibre。以后再运行一次，就会导入新加的书，已导入的会跳过。",
+      "每本书导入一次，选 ReadAware 读得最好的格式，书名、作者、丛书、标签、评分、简介和封面都会带上。这个文件夹只会被读取，不会被修改。以后再导入一次，只会加入新添的书。",
     "zh-Hant":
-      "這個資料夾只會被讀取、不會被修改，也不需要開啟 Calibre。之後再執行一次，就會匯入新加的書，已匯入的會略過。",
-    ja: "フォルダは読み取るだけで変更せず、Calibre を開いておく必要もありません。あとで再実行すると、その後に追加した本だけを取り込み、取り込み済みの本は飛ばします。",
-    ru: "Папка только читается и не изменяется, Calibre не нужно открывать. Запустите импорт позже, чтобы добавить новые книги; уже импортированные пропускаются.",
-    fr: "Le dossier est seulement lu, jamais modifié, et Calibre n’a pas besoin d’être ouvert. Relancez plus tard pour ajouter les livres arrivés depuis ; ceux déjà importés sont ignorés.",
-    de: "Der Ordner wird nur gelesen, nie verändert, und Calibre muss nicht geöffnet sein. Später erneut ausführen holt neu hinzugekommene Bücher; bereits importierte werden übersprungen.",
-    es: "La carpeta solo se lee, nunca se modifica, y Calibre no necesita estar abierto. Vuelve a ejecutarlo más tarde para traer los libros añadidos desde entonces; los ya importados se omiten.",
-    ko: "폴더는 읽기만 하고 바꾸지 않으며, Calibre를 열어 둘 필요도 없어요. 나중에 다시 실행하면 그 뒤에 추가한 책을 가져오고, 이미 가져온 책은 건너뛰어요.",
+      "每本書匯入一次，選 ReadAware 讀得最好的格式，書名、作者、叢書、標籤、評分、簡介和封面都會帶上。這個資料夾只會被讀取，不會被修改。之後再匯入一次，只會加入新添的書。",
+    ja: "各本は ReadAware が最もよく読める形式で一度だけ取り込まれ、書名、著者、シリーズ、タグ、評価、紹介文、表紙も一緒に移ります。フォルダは読み取るだけで変更しません。あとでもう一度取り込むと、その後に追加した本だけが加わります。",
+    ru: "Каждая книга импортируется один раз, в формате, который ReadAware читает лучше всего, вместе с названием, авторами, серией, метками, оценкой, описанием и обложкой. Папка только читается и не изменяется. Повторный импорт позже добавит только новые книги.",
+    fr: "Chaque livre est importé une fois, dans le format que ReadAware lit le mieux, avec son titre, ses auteurs, sa série, ses étiquettes, sa note, sa description et sa couverture. Le dossier est seulement lu, jamais modifié. Un nouvel import plus tard n’ajoutera que les livres arrivés depuis.",
+    de: "Jedes Buch kommt einmal herein, im Format, das ReadAware am besten liest, mit Titel, Autoren, Reihe, Schlagwörtern, Bewertung, Beschreibung und Umschlag. Der Ordner wird nur gelesen, nie verändert. Ein späterer Import holt nur die Bücher, die seitdem dazugekommen sind.",
+    es: "Cada libro se importa una vez, en el formato que ReadAware lee mejor, con su título, autores, serie, etiquetas, valoración, descripción y portada. La carpeta solo se lee, nunca se modifica. Si importas de nuevo más adelante, solo llegan los libros añadidos desde entonces.",
+    ko: "책마다 ReadAware가 가장 잘 읽는 형식으로 한 번씩 가져오고, 제목, 저자, 시리즈, 태그, 평점, 책 소개, 표지도 함께 옮겨요. 폴더는 읽기만 하고 바꾸지 않아요. 나중에 다시 가져오면 그 뒤에 추가한 책만 들어와요.",
     "pt-BR":
-      "A pasta só é lida, nunca alterada, e o Calibre não precisa estar aberto. Importe de novo mais tarde para trazer os livros adicionados desde então; os que já foram importados são ignorados.",
-    it: "La cartella viene solo letta, mai modificata, e non serve che Calibre sia aperto. Ripeti l’importazione più avanti per aggiungere i libri nuovi; quelli già importati vengono saltati.",
+      "Cada livro é importado uma vez, no formato que o ReadAware lê melhor, com o título, os autores, a série, as etiquetas, a avaliação, a descrição e a capa. A pasta só é lida, nunca alterada. Se você importar de novo mais tarde, só chegam os livros adicionados desde então.",
+    it: "Ogni libro viene importato una sola volta, nel formato che ReadAware legge meglio, con titolo, autori, serie, tag, valutazione, descrizione e copertina. La cartella viene solo letta, mai modificata. Una nuova importazione più avanti aggiungerà solo i libri arrivati nel frattempo.",
   },
   desktopOnly: {
     default: "Calibre libraries live on a computer, so the import runs in the ReadAware desktop app.",

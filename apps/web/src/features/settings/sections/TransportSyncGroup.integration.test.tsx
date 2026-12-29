@@ -103,7 +103,7 @@ beforeEach(async () => {
   // settings roam, and were seeded with no event: the first refresh after a
   // pull publishes them (`commit_events`).
   app.native
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("preferences_load_all", [])
     .answer("commit_events", ({ events }: { events: unknown[] }) => ({
       appended: events.length,

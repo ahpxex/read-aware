@@ -43,7 +43,7 @@ import {
 } from "../features/settings/lib/content-typography";
 import {
   getReadingStatsStore,
-  loadReadingStatsStore,
+  loadShownReadingStats,
   type ReadingStatsStore,
 } from "../features/reader/lib/reading-stats";
 import { getReadingTimeHydrateFailure } from "../platform/interim-projections";
@@ -55,6 +55,7 @@ import {
 import { textUnitReaderModeAtom } from "../features/plugins/state/plugin-store";
 import { FIXED_LAYOUT_ZOOM_KEY, getFixedLayoutViews } from "../domain/reading-zoom";
 import { onAppEvent } from "../platform/app-events";
+import { onDomainEventBroadcast } from "../platform/domain-events";
 import { createLogger } from "../platform/logger";
 import { SHELF_VIEW_KEY, getShelfView, saveShelfView, type ShelfView } from "../features/shelf/lib/shelf-view";
 import {
@@ -335,14 +336,35 @@ export const readingStatsLoadFailureAtom = atom<{ error: unknown } | null>(getRe
 
 const log = createLogger("reading-stats");
 
+let rereading: Promise<void> | null = null;
+let rereadAgain = false;
+
 /**
  * Read the reading time from the store again. A failure keeps the last good
  * snapshot when there is one, and otherwise is the reading time's state.
+ *
+ * One read runs at a time, and what is asked for during it is read by another
+ * one after it: the last read to arrive is the last one begun, never an older
+ * one that took longer (specs/stats/reading-time.qnt).
  */
-export async function reloadReadingStats(): Promise<void> {
+export function reloadReadingStats(): Promise<void> {
+  rereadAgain = true;
+  return (rereading ??= rereadUntilCurrent());
+}
+
+async function rereadUntilCurrent(): Promise<void> {
+  while (rereadAgain) {
+    rereadAgain = false;
+    await readReadingStats();
+  }
+  // In the same step as the last look at `rereadAgain`: nothing asked for falls between them.
+  rereading = null;
+}
+
+async function readReadingStats(): Promise<void> {
   const store = getDefaultStore();
   try {
-    store.set(readingStatsBaseAtom, await loadReadingStatsStore());
+    store.set(readingStatsBaseAtom, await loadShownReadingStats());
     store.set(readingStatsLoadFailureAtom, null);
   } catch (error) {
     if (store.get(readingStatsLoadFailureAtom)) {
@@ -356,10 +378,14 @@ export async function reloadReadingStats(): Promise<void> {
 // projections straight through Rust, and the boot-time snapshot above knows
 // nothing about it — without this, a fresh device shows empty stats until
 // its next restart. Reload whenever merged events repaint the library.
-// (Momentarily un-flushed tracker minutes re-appear on the next tick.)
 onAppEvent("library-changed", () => void reloadReadingStats());
-// A removed book takes its reading time with it.
+// A removed book's reading time is no longer a book's.
 onAppEvent("book-removed", () => void reloadReadingStats());
+// A read may have come between a tick on the page and the same tick in the
+// store. Once the session is closed, the store has all of it.
+onDomainEventBroadcast((event) => {
+  if (event.type === "book.sessionRecorded") void reloadReadingStats();
+});
 
 /**
  * Per-book reading-time stats, seeded from the SQLite projection at boot.

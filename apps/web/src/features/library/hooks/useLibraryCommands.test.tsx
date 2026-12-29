@@ -33,7 +33,7 @@ beforeEach(async () => {
   store.set(libraryReadyAtom, false);
   store.set(libraryLoadFailureAtom, null);
   // Every library change also reloads the app's reading time (state/ui.ts).
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
 });
 afterEach(() => app.cleanup());
 

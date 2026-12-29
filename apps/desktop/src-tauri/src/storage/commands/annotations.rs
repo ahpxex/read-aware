@@ -32,6 +32,20 @@ pub async fn annotations_made<R: tauri::Runtime>(
     .await
 }
 
+/// When the earliest and the latest highlight or note were made: how far the stats page leads (host-only).
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn annotations_made_span<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+) -> Result<Option<AnnotationsMadeSpan>, CommandError> {
+    crate::storage::blocking("annotations_made_span", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        annotations_made_span_inner(&conn)
+    })
+    .await
+}
+
 /// One row as `annotations_list` gives it, its revision included: the reader
 /// draws a mark it just made from this read, and changes it from there.
 #[crate::ipc::contract]

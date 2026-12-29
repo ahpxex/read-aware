@@ -44,6 +44,20 @@ pub struct ReadingTimeWire {
     pub totals: Vec<ReadingTimeTotalRow>,
     pub daily: Vec<ReadingTimeDailyRow>,
     pub hourly: Vec<ReadingTimeHourlyRow>,
+    /// This device's sessions still open: in none of the sums above until they close.
+    #[serde(default)]
+    pub open: Vec<ReadingTimeOpenRow>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadingTimeOpenRow {
+    pub book_id: String,
+    pub local_day: String,
+    pub local_hour: i64,
+    pub ms: i64,
+    pub started_at: i64,
+    pub last_at: i64,
 }
 
 /// Read the three reading-time tables into (daily, hourly, bounds) maps,
@@ -478,7 +492,35 @@ pub fn reading_time_load_conn(
         totals,
         daily,
         hourly,
+        open: Vec::new(),
     })
+}
+
+/// What `reading_time_load_conn` sums up, and beside it the sessions this
+/// device has open, for a surface that shows reading time while a book is
+/// being read. A caller passes one read transaction, so that a session
+/// closing meanwhile is in one of the two and not in both. A session of a
+/// copy merged away meanwhile is the kept book's, as its event will be.
+pub fn reading_time_with_open_conn(conn: &Connection) -> Result<ReadingTimeWire, CommandError> {
+    let mut wire = reading_time_load_conn(conn, None)?;
+    let mut stmt = conn.prepare(
+        "SELECT COALESCE(a.keep_id, p.book_id), p.local_day, p.local_hour, p.ms, p.started_at, p.last_at
+           FROM reading_sessions_pending p LEFT JOIN book_aliases a ON a.merged_id = p.book_id
+          WHERE p.ms > 0
+          ORDER BY 1, 2, 3",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(ReadingTimeOpenRow {
+            book_id: row.get(0)?,
+            local_day: row.get(1)?,
+            local_hour: row.get(2)?,
+            ms: row.get(3)?,
+            started_at: row.get(4)?,
+            last_at: row.get(5)?,
+        })
+    })?;
+    wire.open = rows.collect::<rusqlite::Result<_>>()?;
+    Ok(wire)
 }
 
 // ── Reading sessions: the tracker's crash-safe scratch pad ───────────────────

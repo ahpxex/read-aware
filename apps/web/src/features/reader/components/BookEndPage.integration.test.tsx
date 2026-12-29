@@ -84,7 +84,7 @@ beforeEach(async () => {
     .answer("annotations_list", [])
     .answer("commit_events", { appended: 1, applied: 1 })
     // A library change reloads the app's reading time (state/ui.ts).
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     // The book's file is not here, and nobody is signed in to fetch it.
     .answer("sync_profile_get", {
       syncEnabled: false,

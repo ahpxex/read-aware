@@ -191,3 +191,43 @@ fn scoped_history_validates_book_and_projection_and_never_flushes() {
     set_projections_stale_conn(&conn, true).unwrap();
     assert!(reading_time_scope_inner(&mut conn, None).is_err());
 }
+
+#[test]
+fn what_a_page_shows_counts_an_open_session_once_before_and_after_it_closes() {
+    let mut conn = migrated_conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            imported("e1", 1_000, "keep", "Time"),
+            imported("e2", 1_001, "copy", "Time"),
+            ev(
+                "e3",
+                1_002,
+                "book.merged",
+                serde_json::json!({ "keepId": "keep", "mergedId": "copy" }),
+            ),
+        ],
+    )
+    .unwrap();
+    let shown = |conn: &mut Connection| -> Vec<(String, i64)> {
+        let tx = conn.transaction().unwrap();
+        let wire = reading_time_with_open_conn(&tx).unwrap();
+        let settled = wire.daily.into_iter().map(|row| (row.book_id, row.ms));
+        let open = wire.open.into_iter().map(|row| (row.book_id, row.ms));
+        settled.chain(open).collect()
+    };
+    // The reader still has the copy open: its time is the kept book's.
+    reading_session_accrue_inner(&conn, "copy", "2026-09-07", 15, 20_000, 1_020_000).unwrap();
+    assert_eq!(shown(&mut conn), [("keep".to_string(), 20_000)]);
+    let closed = session_event(
+        "s1",
+        2_000,
+        "copy",
+        20_000,
+        (1_000_000, 1_020_000),
+        15,
+        None,
+    );
+    reading_session_flush_inner(&mut conn, &[closed]).unwrap();
+    assert_eq!(shown(&mut conn), [("keep".to_string(), 20_000)]);
+}

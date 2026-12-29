@@ -12,7 +12,7 @@ beforeEach(() => {
   native = installNativeShell()
     .answer("library_choose_cover_resource", { events: [] })
     // A changed library has the app read the reading time again (state/ui), once that module is loaded.
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
 });
 
 afterEach(async () => {

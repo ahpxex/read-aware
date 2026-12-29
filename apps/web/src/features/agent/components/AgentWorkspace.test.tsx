@@ -643,7 +643,7 @@ test("a key the provider echoes in its refusal reaches neither the log nor the s
     .answer("profile_initialize", { migrated: false, snapshot: { summary: null, revision: "profile" } })
     .answer("profile_context", { profile: { summary: null, revision: "profile" }, derived: null, sourceConditions: [] })
     .answer("library_counts", { books: 0, collections: {} })
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("memories_page", { items: [], offset: 0, nextOffset: null, total: 0, revision: "memories" });
   // OpenAI refuses the key and quotes it back, with the header it was sent.
   providerAnswers(401, {
@@ -718,7 +718,7 @@ test("a saved key the store could not read at launch is a passing failure with a
         sourceConditions: [],
       })
       .answer("library_counts", { books: 0, collections: {} })
-      .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+      .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
       .answer("memories_page", { items: [], offset: 0, nextOffset: null, total: 0, revision: "memories" });
     providerAnswers(401, { error: { message: "Incorrect API key provided.", code: "invalid_api_key" } });
     await app.user.click(app.screen.getByRole("button", { name: "Retry" }));

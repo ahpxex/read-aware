@@ -35,9 +35,11 @@ export type ReadingTimeWire = {
   totals: { bookId: string; totalMs: number; firstStartedAt?: number | null; lastReadAt?: number | null }[];
   daily: { bookId: string; localDay: string; ms: number }[];
   hourly: { bookId: string; localHour: number; ms: number }[];
+  /** This device's sessions still open: in none of the sums above until they close. */
+  open: { bookId: string; localDay: string; localHour: number; ms: number; startedAt: number; lastAt: number }[];
 };
 
-let readingTime: ReadingTimeWire = { totals: [], daily: [], hourly: [] };
+let readingTime: ReadingTimeWire = { totals: [], daily: [], hourly: [], open: [] };
 /** Why the boot snapshot holds no reading time: its read failed. */
 let readingTimeFailure: { error: unknown } | null = null;
 
@@ -122,6 +124,7 @@ async function migrateReadingStatsKv(kv: LegacyKvAccess): Promise<void> {
         hourly: books.flatMap((book) =>
           (book.byHour ?? []).flatMap((ms, localHour) => (ms > 0 ? [{ bookId: book.bookId, localHour, ms }] : [])),
         ),
+        open: [],
       };
       await invoke("reading_time_import", { wire });
     }

@@ -81,7 +81,7 @@ beforeEach(async () => {
     // The installed families the list offers after the imported ones: none here.
     .answer("list_system_fonts", [])
     // What a pull re-reads besides the fonts: reading time, roamed preferences.
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("preferences_load_all", []);
 });
 // Whatever a failed test left behind, the page, the relay and the globals go back.

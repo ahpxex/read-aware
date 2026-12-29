@@ -53,7 +53,7 @@ test("renaming a tag onto another merges the two through the event log, and the 
     return { appended: 1, applied: 1 };
   });
   // Every library change also reloads the app's reading time (state/ui.ts).
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.user.click(app.screen.getByRole("button", { name: "Merge" }));
 
   expect(committed()).toEqual([["tag.renamed", { from: "Sci-fi", to: "fantasy" }]]);

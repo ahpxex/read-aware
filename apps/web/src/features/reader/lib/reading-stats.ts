@@ -75,15 +75,34 @@ export function storeFromWire(wire: ReadingTimeWire): ReadingStatsStore {
   return result;
 }
 
-/** Boot snapshot of the SQLite projection (empty in the browser shell). */
-export function getReadingStatsStore(): ReadingStatsStore {
-  if (!isTauri()) return {};
-  return storeFromWire(getReadingTimeSnapshot());
+/** The projection and this device's open sessions on top: all that was read, the book under way included. */
+export function shownFromWire(wire: ReadingTimeWire): ReadingStatsStore {
+  const result = storeFromWire(wire);
+  for (const { bookId, localDay, localHour: hour, ms, startedAt, lastAt } of wire.open) {
+    const stats = (result[bookId] ??= emptyBookStats(bookId));
+    stats.totalMs += ms;
+    stats.daily[localDay] = (stats.daily[localDay] ?? 0) + ms;
+    if (hour >= 0 && hour < 24) stats.byHour[hour] += ms;
+    stats.firstStartedAt = Math.min(stats.firstStartedAt ?? startedAt, startedAt);
+    stats.lastReadAt = Math.max(stats.lastReadAt ?? lastAt, lastAt);
+  }
+  return result;
 }
 
-/** Fresh async read of the SQLite projection (the reading domain's `getTime`). */
+/** What was read as of boot (empty in the browser shell). */
+export function getReadingStatsStore(): ReadingStatsStore {
+  if (!isTauri()) return {};
+  return shownFromWire(getReadingTimeSnapshot());
+}
+
+/** Fresh async read of the SQLite projection, of closed sessions only (the reading domain's `getTime`). */
 export async function loadReadingStatsStore(): Promise<ReadingStatsStore> {
   return storeFromWire(await loadReadingTime());
+}
+
+/** Fresh async read of what was read, this device's open sessions included. */
+export async function loadShownReadingStats(): Promise<ReadingStatsStore> {
+  return shownFromWire(await loadReadingTime());
 }
 
 export function getBookReadingStats(store: ReadingStatsStore, bookId: string): BookReadingStats {

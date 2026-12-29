@@ -16,6 +16,7 @@ const READ: ReadingTimeWire = {
   totals: [{ bookId: "walden", totalMs: 60_000, firstStartedAt: 1, lastReadAt: 2 }],
   daily: [],
   hourly: [],
+  open: [],
 };
 
 let native: NativeShell;
@@ -27,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   // The snapshot is module state every later suite boots from: leave it read, and empty.
-  native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await hydrateInterimProjections(NO_LEGACY_KV);
   native.restore();
 });

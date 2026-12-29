@@ -197,7 +197,7 @@ export async function installSyncDevice(
     // What a pull that changed something reloads: the roamed preferences and
     // the reading statistics. The library and the books are the test's.
     .answer("preferences_load_all", [])
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     // A new connection seals the credentials this device already holds into the log.
     .answer("restored_credentials_enqueue_current", null)
     // A file fetched from the relay is stored by the test (the download

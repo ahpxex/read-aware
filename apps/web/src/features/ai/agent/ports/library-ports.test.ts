@@ -29,7 +29,7 @@ test("books are read by name and counted without reading the library", async () 
   const rows = [libraryBookRow("emma"), libraryBookRow("walden", { readingStatus: "finished" })];
   app.native
     .answer("library_get_books", rows)
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("library_counts", { books: 10_000, collections: { classics: 40 } });
   const port = createLibraryPort();
   const books = await port.getBooks(["walden", "ghost", "emma"]);

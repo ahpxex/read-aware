@@ -1963,6 +1963,41 @@
         ],
         "type": "object"
       },
+      "ReadingTimeOpenRow": {
+        "properties": {
+          "bookId": {
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "localDay": {
+            "type": "string"
+          },
+          "localHour": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bookId",
+          "localDay",
+          "localHour",
+          "ms",
+          "startedAt",
+          "lastAt"
+        ],
+        "type": "object"
+      },
       "ReadingTimeQuery": {
         "additionalProperties": false,
         "properties": {
@@ -2041,6 +2076,13 @@
           "hourly": {
             "items": {
               "$ref": "#/$defs/arguments/ReadingTimeHourlyRow",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "open": {
+            "items": {
+              "$ref": "#/$defs/arguments/ReadingTimeOpenRow",
               "unevaluatedProperties": false
             },
             "type": "array"
@@ -2732,6 +2774,21 @@
         "required": [
           "annotation",
           "revision"
+        ],
+        "type": "object"
+      },
+      "AnnotationsMadeSpan": {
+        "properties": {
+          "first": {
+            "type": "string"
+          },
+          "last": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "last"
         ],
         "type": "object"
       },
@@ -7076,6 +7133,41 @@
         ],
         "type": "object"
       },
+      "ReadingTimeOpenRow": {
+        "properties": {
+          "bookId": {
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "localDay": {
+            "type": "string"
+          },
+          "localHour": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bookId",
+          "localDay",
+          "localHour",
+          "ms",
+          "startedAt",
+          "lastAt"
+        ],
+        "type": "object"
+      },
       "ReadingTimeSnapshot": {
         "properties": {
           "bookId": {
@@ -7190,6 +7282,13 @@
             },
             "type": "array"
           },
+          "open": {
+            "items": {
+              "$ref": "#/$defs/results/ReadingTimeOpenRow",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
           "totals": {
             "items": {
               "$ref": "#/$defs/results/ReadingTimeTotalRow",
@@ -7201,7 +7300,8 @@
         "required": [
           "totals",
           "daily",
-          "hourly"
+          "hourly",
+          "open"
         ],
         "type": "object"
       },
@@ -8377,6 +8477,26 @@
           "unevaluatedProperties": false
         },
         "type": "array"
+      }
+    },
+    "annotations_made_span": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/AnnotationsMadeSpan"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
       }
     },
     "annotations_page": {

@@ -364,7 +364,9 @@ test("a newer place read on another device arrives with a sync and is offered, n
     };
   });
   // What a pull re-reads besides the book: reading time, roamed preferences.
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] }).answer("preferences_load_all", []);
+  app.native
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
+    .answer("preferences_load_all", []);
   await peer.putBlob(FILE, new TextEncoder().encode("the book"));
   await device.boot();
   // A large book still on its way: the reading has begun, the page has not.

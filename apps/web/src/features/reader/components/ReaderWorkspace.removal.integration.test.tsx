@@ -110,7 +110,7 @@ beforeEach(async () => {
     .answer("ai_chat_marks", [])
     .answer("ai_chat_book_threads", { messages: [], marks: [] })
     // What a pull that changed something re-reads besides the library.
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("preferences_load_all", [])
     // The reading's time, accrued as it goes.
     .answer("reading_session_accrue", ({ bookId, localDay, localHour, deltaMs, atEpochMs }: Record<string, never>) => ({

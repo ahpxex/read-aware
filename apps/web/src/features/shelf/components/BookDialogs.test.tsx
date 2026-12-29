@@ -99,7 +99,7 @@ test("a saved edit commits only what changed, closes the form and shows the stor
     return { appended: 1, applied: 1 };
   });
   // Every library change also reloads the app's reading time (state/ui.ts).
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
 
   await app.user.click(app.screen.getByRole("button", { name: "Save" }));
 
@@ -171,7 +171,7 @@ test("a tag change commits what was added and what was taken away; the same tags
     store.record = metadata("Ticknor and Fields", { tags: ["Nature"] });
     return { appended: 1, applied: 1 };
   });
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.render(<BookDetailsDialog book={walden} open onClose={() => {}} onUpdateMetadata={() => {}} />);
   const tags = await app.screen.findByRole("combobox", { name: "Tags" });
   await app.user.type(tags, "nature{Enter}");

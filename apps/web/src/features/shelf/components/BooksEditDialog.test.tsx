@@ -25,7 +25,7 @@ beforeEach(async () => {
     .answer("library_list_tags", [])
     .answer("library_get_books", ({ ids }: { ids: string[] }) => rows.filter((row) => ids.includes(row.id)))
     // Every library change also reloads the app's reading time (state/ui.ts).
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("commit_events", (args: { events: unknown[] }) => ({
       appended: args.events.length,
       applied: args.events.length,

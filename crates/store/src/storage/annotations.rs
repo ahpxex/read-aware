@@ -176,6 +176,30 @@ pub fn annotations_made_inner(
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+/// When the earliest and the latest highlight or note were made.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct AnnotationsMadeSpan {
+    pub first: String,
+    pub last: String,
+}
+
+/// The span the reader's highlights and notes were made in; none before there
+/// is one. It may reach beyond what was read here at both ends: marks brought
+/// in from another app keep their own dates, and a device's clock may be ahead.
+pub fn annotations_made_span_inner(
+    conn: &Connection,
+) -> Result<Option<AnnotationsMadeSpan>, CommandError> {
+    let (first, last): (Option<String>, Option<String>) = conn.query_row(
+        "SELECT MIN(created_at), MAX(created_at) FROM annotations WHERE type IN ('note', 'highlight')",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    Ok(first
+        .zip(last)
+        .map(|(first, last)| AnnotationsMadeSpan { first, last }))
+}
+
 #[cfg(test)]
 mod made_tests {
     use super::*;
@@ -210,6 +234,20 @@ mod made_tests {
             made.iter().map(|mark| mark.id.as_str()).collect::<Vec<_>>(),
             ["early", "late"],
         );
+        assert_eq!(
+            annotations_made_span_inner(&conn).unwrap(),
+            Some(AnnotationsMadeSpan {
+                first: "2026-12-04T15:59:59.999Z".into(),
+                last: "2026-12-05T16:00:00.000Z".into(),
+            }),
+        );
+        // What was asked of a book is no mark.
+        conn.execute(
+            "DELETE FROM annotations WHERE type IN ('note', 'highlight')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(annotations_made_span_inner(&conn).unwrap(), None);
     }
 }
 

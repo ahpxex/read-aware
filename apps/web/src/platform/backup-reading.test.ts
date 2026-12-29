@@ -125,6 +125,8 @@ if (process.env.BACKUP_READING_PROOF === "1") {
     "backup_import_cancel",
   ])
     native.answer(command, (args: any) => host(command, args));
+  // A closed session has the pages read the reading time again.
+  native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   const { closeReadingSessionsForBackup: close } = await import("./reading-session");
   const { onDomainEventBroadcast } = await import("./domain-events");
   onDomainEventBroadcast((event) => published.push(event));

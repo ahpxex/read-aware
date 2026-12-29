@@ -36,7 +36,7 @@ beforeEach(async () => {
   native = installNativeShell()
     .answer("local_device_get", { deviceId: "device-test", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("durable_job_list", [])
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("library_load", () => [...store.books.values()])
     .answer("set_kv", null)
     .answer("delete_kv", null)

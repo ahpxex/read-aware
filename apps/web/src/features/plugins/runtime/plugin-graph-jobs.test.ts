@@ -176,7 +176,7 @@ beforeEach(async () => {
     .answer("secret_set", null)
     .answer("secret_delete", null)
     .answer("library_load", () => [...store.books.values()])
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   store = answerAtomicStore(native);
   saved = answerDurableJobs(native);
   digests = answerDigests(native);

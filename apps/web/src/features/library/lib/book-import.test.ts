@@ -68,7 +68,7 @@ function setup() {
     .answer("library_finish_import", null)
     .answer("library_import", imported)
     // A changed library has the app read the reading time again (state/ui), once that module is loaded.
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   restore.push(() => native.restore());
   const put = spyOn(blobs, "putDesktopBlob").mockResolvedValue({ sha256: "content-hash", byteSize: 7 });
   const broadcast = spyOn(events, "broadcastDomainEventDrafts").mockImplementation(() => {});

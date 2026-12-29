@@ -79,7 +79,7 @@ if (process.env.BACKUP_MIGRATIONS_PROOF === "1") {
     "wipe_all_data",
   ])
     serve(command);
-  serve("reading_time_load", { totals: [], daily: [], hourly: [] });
+  serve("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   serve("reading_sessions_pending", []);
   serve("vocabulary_migrate_to_plugin_documents", 0);
   const migration = await import("./desktop-import");

@@ -70,7 +70,7 @@ function fixture() {
   // A mounted library observer also refreshes reading statistics after import.
   // Keep its projection response distinct from the native import receipt.
   const native = installNativeShell()
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     // A file's bytes are staged under an import intent the import then clears.
     .answer("library_begin_import", null)
     .answer("library_finish_import", null)

@@ -1701,6 +1701,7 @@ fn read_before_the_log(
                 ms: *ms,
             })
             .collect(),
+        open: vec![],
     };
     reading_time_import_inner(&mut conn, &wire).unwrap();
     conn
@@ -4555,6 +4556,7 @@ fn reading_time_genesis_runs_once_per_device_until_an_import_reopens_it() {
                 ms: 180_000,
             }],
             hourly: vec![],
+            open: vec![],
         },
     )
     .unwrap();

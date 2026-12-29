@@ -29,7 +29,7 @@ beforeEach(async () => {
     .answer("profile_context", { profile: { summary: null, revision: "profile" }, derived: null, sourceConditions: [] })
     .answer("library_load", [])
     .answer("library_counts", { books: 0, collections: {} })
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("memories_page", { items: [], offset: 0, nextOffset: null, total: 0, revision: "memories" })
     // The provider refuses every request: only what it was asked matters here.
     .answer("plugin:http|fetch", () => ++rid)

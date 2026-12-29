@@ -121,7 +121,7 @@ test("a removed book whose file stays behind leaves the shelf and says the clean
   app.native.fail("library_release_book_files", "fs/permission", "Operation not permitted (os error 1)");
   app.native.answer("book_text_remove", null);
   // Every library change also reloads the app's reading time (state/ui.ts).
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
 
   // The book is gone: what failed is the cleanup after it, and the toast says that.
@@ -150,7 +150,7 @@ test("removed books whose files stay behind are counted in the notice", async ()
   });
   app.native.fail("library_release_book_files", "fs/permission", "Operation not permitted (os error 1)");
   app.native.answer("book_text_remove", null);
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
 
   const toast = await app.screen.findByRole("status");
@@ -159,7 +159,7 @@ test("removed books whose files stay behind are counted in the notice", async ()
 
 test("a selected book removed elsewhere leaves the selection, so the toolbar counts and removes only what is still there", async () => {
   const store = storeLibrary([row("walden", "Walden"), row("emma", "Emma"), row("persuasion", "Persuasion")]);
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.render(<Shelf />);
   await app.screen.findByRole("button", { name: "Info about Emma" });
   await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden", "emma"] }));
@@ -186,7 +186,7 @@ test("a selected book removed elsewhere leaves the selection, so the toolbar cou
 
 test("after a selected book is removed elsewhere, the toolbar still offers to select the books left unselected", async () => {
   const store = storeLibrary([row("walden", "Walden"), row("emma", "Emma"), row("persuasion", "Persuasion")]);
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.render(<Shelf />);
   await app.screen.findByRole("button", { name: "Info about Emma" });
   await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden", "emma"] }));
@@ -214,7 +214,7 @@ test("a collection delete the store refuses brings the collection back with its 
   // Opening the collection is recorded, as opening a book is.
   app.native.answer("commit_events", { appended: 1, applied: 1 });
   // Every library change also reloads the app's reading time (state/ui.ts).
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.user.click(await app.screen.findByRole("button", { name: /Philosophy/ }));
   await app.screen.findByRole("heading", { name: "Philosophy" });
   expect(committed()).toEqual([["collection.opened", { collectionId: "philosophy" }]]);
@@ -238,7 +238,7 @@ test("a collection delete the store refuses brings the collection back with its 
 async function openPhilosophy() {
   app.native.answer("commit_events", { appended: 1, applied: 1 });
   // Every library change also reloads the app's reading time (state/ui.ts).
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.user.click(await app.screen.findByRole("button", { name: /Philosophy/ }));
   await app.screen.findByRole("heading", { name: "Philosophy" });
 }
@@ -288,7 +288,7 @@ test("a rename the store refuses goes back to the old name even when the library
 
 test("books moved into a collection the store refuses stay where they were even when the library can't be read again", async () => {
   storeLibrary([row("walden", "Walden"), row("emma", "Emma")], [philosophy]);
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.render(<Shelf />);
   await app.screen.findByRole("button", { name: "Info about Walden" });
   await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: ["walden"] }));
@@ -346,7 +346,7 @@ test("a library change during a read is read again, so the shelf never settles o
   app.native.answer("library_list_collections", []);
   app.native.answer("library_books_needing_extraction", []);
   // A change elsewhere also reloads the app's reading time (state/ui.ts).
-  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [] });
+  app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   await app.render(<Shelf />);
   await wait(0);
 

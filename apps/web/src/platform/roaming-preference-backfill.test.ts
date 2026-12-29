@@ -35,7 +35,7 @@ if (process.env.ROAMING_PREFERENCE_BACKFILL_PROOF === "1") {
     // crash left open, the reading time, credentials and genesis reconciliation.
     .answer("vocabulary_migrate_to_plugin_documents", 0)
     .answer("reading_sessions_pending", [])
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("secret_keys", [])
     .answer("list_event_aggregate_ids", [])
     .answer("library_load", [])

@@ -89,7 +89,7 @@ beforeEach(async () => {
       return { appended: args.events.length, applied: args.events.length };
     })
     // What a pull re-reads besides the conversation: reading time, roamed preferences.
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("preferences_load_all", []);
   await device.boot();
 });

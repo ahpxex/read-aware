@@ -75,7 +75,7 @@ if (process.env.SYNC_BACKUP_PROOF === "1") {
     .answer("restored_credentials_pending", [])
     .answer("reading_sessions_pending", [])
     // What a finished cycle reloads: the reading time and the fonts removed elsewhere.
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("user_fonts_removal_backlog", [])
     .answer("user_font_blob_backlog", [])
     .answer("sync_outbox_counts", { events: 0, blobs: 0, unverifiedEvents: 0, unverifiedBlobs: 0 })

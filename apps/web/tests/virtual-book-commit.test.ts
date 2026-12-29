@@ -30,7 +30,7 @@ test("public virtual creation waits for its atomic receipt, coalesces duplicate 
     })
     .answer("library_get_book", (args: { id: string }) => books.get(args.id) ?? null)
     .answer("library_load", () => [...books.values()])
-    .answer("reading_time_load", { totals: [], daily: [], hourly: [] })
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
     .answer("virtual_book_create", async (args: Record<string, unknown>) => {
       creates++;
       await gate;

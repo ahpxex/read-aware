@@ -36,7 +36,7 @@ pub async fn reading_time_load(app: tauri::AppHandle) -> Result<ReadingTimeWire,
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
         let tx = conn.transaction()?;
-        let wire = reading_time_load_conn(&tx, None)?;
+        let wire = reading_time_with_open_conn(&tx)?;
         tx.commit()?;
         Ok(wire)
     })

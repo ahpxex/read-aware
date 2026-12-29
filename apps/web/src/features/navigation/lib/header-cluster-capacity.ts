@@ -15,20 +15,31 @@ export type HeaderRowWidths = {
   fixedLeft: number;
   /** The spacer that clears caption controls or a display cutout on the right. */
   rightSpacer: number;
+  /**
+   * What stays empty between the row's parts. A desktop header has no gaps of
+   * its own there and takes the margin; a phone's row has gaps, which the
+   * navigation can no more fill than the icons can.
+   */
+  clearance?: number;
 };
 
 /**
  * Room for the primary navigation and the cluster's icons together, once the
- * fixed parts of the row and the dots menu (with the safety margin) are set
- * aside. On phones the navigation's own fold is measured against this too.
+ * fixed parts of the row, the dots menu and the clearance are set aside. On phones the navigation's own fold is measured against this too.
  */
-export function headerClusterRoom({ content, fixedLeft, rightSpacer }: HeaderRowWidths): number {
-  return content - fixedLeft - rightSpacer - HEADER_DOTS_WIDTH - HEADER_SAFETY_MARGIN;
+export function headerClusterRoom({
+  content,
+  fixedLeft,
+  rightSpacer,
+  clearance = HEADER_SAFETY_MARGIN,
+}: HeaderRowWidths): number {
+  return content - fixedLeft - rightSpacer - HEADER_DOTS_WIDTH - clearance;
 }
 
 /**
  * How many of `itemCount` cluster icons fit in `room` beside the navigation
- * at its NATURAL width `navWidth`. The navigation never yields: the icons
+ * at its NATURAL width `navWidth`, each with the gap to its neighbour (the
+ * last one's is the dots menu). The navigation never yields: the icons
  * collapse into the dots menu from the tail until what is left fits, down to
  * none at all.
  */
@@ -38,6 +49,6 @@ export function headerClusterCapacity(
   itemCount: number,
   gap: number = HEADER_ITEM_GAP,
 ): number {
-  const fits = Math.floor((room - navWidth + gap) / (HEADER_ITEM_WIDTH + gap));
+  const fits = Math.floor((room - navWidth) / (HEADER_ITEM_WIDTH + gap));
   return Math.max(0, Math.min(itemCount, fits));
 }

@@ -68,8 +68,10 @@ export function useHeaderClusterCapacity(itemCount: number, navFolding?: NavFold
       // The status chips beside a page's title; with the navigation in the header they are in the fixed part.
       const status = statusRef.current?.getBoundingClientRect().width ?? 0;
       const rightSpacer = rightSpacerRef.current?.getBoundingClientRect().width ?? 0;
+      // A phone's row: a gap on either side of the navigation, and the one between the dots menu and the spacer.
+      const clearance = folding ? 2 * parseFloat(styles.columnGap) + gap : undefined;
       // Room for the navigation and the icons together, the dots menu aside.
-      const room = headerClusterRoom({ content, fixedLeft: fixedLeft + status, rightSpacer });
+      const room = headerClusterRoom({ content, fixedLeft: fixedLeft + status, rightSpacer, clearance });
 
       const measured = folding ? navMeasureRef.current : null;
       const items = measured ? [...measured.querySelectorAll<HTMLElement>("button")] : [];

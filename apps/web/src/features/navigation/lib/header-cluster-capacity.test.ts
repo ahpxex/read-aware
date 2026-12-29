@@ -28,6 +28,12 @@ describe("headerClusterRoom", () => {
       1000 - 80 - 132 - HEADER_DOTS_WIDTH - HEADER_SAFETY_MARGIN,
     );
   });
+
+  test("a phone's row sets aside its own gaps instead of the margin", () => {
+    expect(headerClusterRoom({ content: 482, fixedLeft: 0, rightSpacer: 138, clearance: 18 })).toBe(
+      482 - 138 - HEADER_DOTS_WIDTH - 18,
+    );
+  });
 });
 
 describe("headerClusterCapacity", () => {
@@ -41,19 +47,19 @@ describe("headerClusterCapacity", () => {
   });
 
   test("icons collapse one at a time, one icon's width per step", () => {
-    // n icons need n * 32 + (n - 1) * 6 beside the navigation.
+    // n icons need n * (32 + 6) beside the navigation: the last one's gap is before the dots menu.
     for (let kept = 1; kept <= 5; kept++) {
-      const exact = NAV + kept * HEADER_ITEM_WIDTH + (kept - 1) * HEADER_ITEM_GAP;
+      const exact = NAV + kept * STEP;
       expect(headerClusterCapacity(exact, NAV, 5)).toBe(kept);
       expect(headerClusterCapacity(exact - 1, NAV, 5)).toBe(kept - 1);
     }
   });
 
   test("a touch screen's wider gaps leave room for fewer icons", () => {
-    const three = NAV + 3 * HEADER_ITEM_WIDTH + 2 * HEADER_ITEM_GAP;
+    const three = NAV + 3 * STEP;
     expect(headerClusterCapacity(three, NAV, 5)).toBe(3);
     expect(headerClusterCapacity(three, NAV, 5, HEADER_TOUCH_GAP)).toBe(2);
-    expect(headerClusterCapacity(three + 2 * (HEADER_TOUCH_GAP - HEADER_ITEM_GAP), NAV, 5, HEADER_TOUCH_GAP)).toBe(3);
+    expect(headerClusterCapacity(three + 3 * (HEADER_TOUCH_GAP - HEADER_ITEM_GAP), NAV, 5, HEADER_TOUCH_GAP)).toBe(3);
   });
 
   test("collapses every icon, never below none, once the navigation fills the room", () => {

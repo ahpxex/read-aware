@@ -27,23 +27,29 @@ export function useGeneralSettings() {
   const active = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
 
+  // The panel's own lifetime, apart from the reading below: that one starts over
+  // after every save, and a switch pressed at that moment must still be saved.
   useEffect(() => {
     const owner = new AbortController();
     lifetime.current = owner;
+    return () => owner.abort();
+  }, []);
+
+  useEffect(() => {
+    let stopped = false;
     let request = 0;
     const refresh = async () => {
       const current = ++request;
       setStartup({ status: "loading" });
       try {
         if (!desktopStartup.supported()) {
-          if (!owner.signal.aborted && current === request) setStartup({ status: "unsupported" });
+          if (!stopped && current === request) setStartup({ status: "unsupported" });
           return;
         }
         const result = await domain.queries.read("general.launchAtStartup");
-        if (!owner.signal.aborted && current === request)
-          setStartup({ status: "ready", enabled: result.value === true });
+        if (!stopped && current === request) setStartup({ status: "ready", enabled: result.value === true });
       } catch (error) {
-        if (owner.signal.aborted || current !== request) return;
+        if (stopped || current !== request) return;
         log.error("Reading startup registration failed", error);
         setStartup({ status: "failed", error });
       }
@@ -57,7 +63,7 @@ export function useGeneralSettings() {
     window.addEventListener("focus", onFocus);
     void refresh();
     return () => {
-      owner.abort();
+      stopped = true;
       unsubscribe();
       window.removeEventListener("focus", onFocus);
     };

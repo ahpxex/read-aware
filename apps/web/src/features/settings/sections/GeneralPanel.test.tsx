@@ -64,6 +64,29 @@ test("a general setting changed on another device shows in the open panel", asyn
   await app.screen.findByRole("switch", { name: WHATS_NEW, checked: false });
 });
 
+test("a switch pressed the moment the one before it is saved is saved as well", async () => {
+  app.native.answer("desktop_startup_enabled", false);
+  await app.render(<GeneralPanel />);
+  const crash = await app.screen.findByRole("switch", { name: "Ask to send a report after a crash", checked: true });
+  // Every switch is off while one is being saved; this one is pressed as soon as the page shows it can be,
+  // which is before React has run the effects of that render.
+  const pressed = new Promise<void>((resolve) => {
+    const observer = new app.window.MutationObserver(() => {
+      if ((crash as HTMLButtonElement).disabled) return;
+      observer.disconnect();
+      crash.click();
+      resolve();
+    });
+    observer.observe(crash, { attributes: true, attributeFilter: ["disabled"] });
+  });
+
+  await app.user.click(app.screen.getByRole("switch", { name: WHATS_NEW }));
+  await pressed;
+
+  await app.screen.findByRole("switch", { name: "Ask to send a report after a crash", checked: false });
+  await app.screen.findByRole("switch", { name: WHATS_NEW, checked: false });
+});
+
 test("a general setting saves while the startup registration cannot be read, and the switch keeps saying so", async () => {
   app.native.fail("desktop_startup_enabled", "settings/unavailable", "Reading startup registration: denied");
   await app.render(<GeneralPanel />);

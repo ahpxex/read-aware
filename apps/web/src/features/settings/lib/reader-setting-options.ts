@@ -94,7 +94,7 @@ export function fixedLayoutColorOptions(t: TFunction<"reader">): { value: FixedL
 }
 
 export function pageColorOptions(t: TFunction<"reader">): { value: ReaderThemePreference; label: string }[] {
-  return (["auto", "light", "warm", "dark"] as const).map((value) => ({
+  return (["auto", "light", "warm", "sepia", "dark"] as const).map((value) => ({
     value,
     label: t(`pageColorOption.${value}`),
   }));

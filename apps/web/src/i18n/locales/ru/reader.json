@@ -239,7 +239,8 @@
   "pageColorOption": {
     "auto": "Авто",
     "light": "Светлый",
-    "warm": "Тёплый",
+    "warm": "Кремовый",
+    "sepia": "Сепия",
     "dark": "Тёмный"
   },
   "completion": {

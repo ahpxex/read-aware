@@ -237,7 +237,8 @@
   "pageColorOption": {
     "auto": "Auto",
     "light": "Hell",
-    "warm": "Warm",
+    "warm": "Creme",
+    "sepia": "Sepia",
     "dark": "Dunkel"
   },
   "completion": {

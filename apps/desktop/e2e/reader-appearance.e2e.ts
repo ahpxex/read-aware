@@ -72,10 +72,10 @@ describe("reading appearance", () => {
   });
   afterAll(() => app?.close());
 
-  test("a page nobody chose a color for is white in the light app", async () => {
+  test("a page nobody chose a color for is a soft white in the light app", async () => {
     await expect(choice(app, "Page Color", "Auto")).toHaveAttribute("aria-pressed", "true");
     await expect(async () => {
-      assert((await pageColors(app)).background).toEqual([255, 255, 255]);
+      assert((await pageColors(app)).background).toEqual([250, 250, 249]);
     }).toPass();
   });
 
@@ -143,13 +143,21 @@ describe("reading appearance", () => {
       assert(brightness(background)).toBeLessThan(70);
       assert(brightness(text)).toBeGreaterThan(160);
     }).toPass();
-    await choose(app, "Page Color", "Warm");
+    await choose(app, "Page Color", "Cream");
     await expect(async () => {
       const { background, text } = await pageColors(app);
       assert(brightness(background)).toBeGreaterThan(200);
       assert(brightness(text)).toBeLessThan(100);
-      // Warm is paper: more red than blue.
+      // Cream is a tint of the white: more red than blue.
       assert(background[0]).toBeGreaterThan((background[2] ?? 255) + 5);
+    }).toPass();
+    const cream = (await pageColors(app)).background;
+    await choose(app, "Page Color", "Sepia");
+    await expect(async () => {
+      const { background, text } = await pageColors(app);
+      assert(brightness(background)).toBeLessThan(brightness(cream) - 5);
+      assert(brightness(background)).toBeGreaterThan(200);
+      assert(brightness(text)).toBeLessThan(100);
     }).toPass();
   });
 
@@ -210,7 +218,7 @@ describe("reading appearance", () => {
     await openAppearance(app, "Advanced typography");
     await expect(app.getByRole("slider", { name: "Font Size" })).toHaveAttribute("aria-valuetext", "23 px");
     await openAppearance(app, "Page");
-    await expect(choice(app, "Page Color", "Warm")).toHaveAttribute("aria-pressed", "true");
+    await expect(choice(app, "Page Color", "Sepia")).toHaveAttribute("aria-pressed", "true");
     await expect(choice(app, "Reading Mode", "Single Page")).toHaveAttribute("aria-pressed", "true");
   });
 

@@ -19,12 +19,13 @@ function ControlledSwatchGroup(args: ComponentProps<typeof SwatchGroup>) {
   );
 }
 
-const LIGHT = { background: "#ffffff", foreground: "#1c1917" };
+const LIGHT = { background: "#fafaf9", foreground: "#1c1917" };
 const DARK = { background: "#1c1917", foreground: "#e7e5e4" };
 const OPTIONS = [
   { value: "auto", label: "Auto", colors: LIGHT, alternate: DARK },
   { value: "light", label: "Light", colors: LIGHT },
-  { value: "warm", label: "Warm", colors: { background: "#f3efde", foreground: "#292524" } },
+  { value: "warm", label: "Cream", colors: { background: "#f7f1e4", foreground: "#292524" } },
+  { value: "sepia", label: "Sepia", colors: { background: "#f1e2c9", foreground: "#2e251d" } },
   { value: "dark", label: "Dark", colors: DARK },
   { value: "gutenberg", label: "Gutenberg", colors: { background: "#f6f1e3", foreground: "#3b2f22" } },
   { value: "nocturne", label: "Nocturne", colors: { background: "#0f1720", foreground: "#c9d4df" } },

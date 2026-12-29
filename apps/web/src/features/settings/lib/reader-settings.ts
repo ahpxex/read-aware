@@ -9,7 +9,7 @@ export const READER_PREFERENCES_KEY = "read-aware-reader-settings";
 const STORAGE_KEY = READER_PREFERENCES_KEY;
 
 /** The app's own page colors, always available. */
-export type BuiltinReaderTheme = "light" | "warm" | "dark";
+export type BuiltinReaderTheme = "light" | "warm" | "sepia" | "dark";
 /**
  * Concrete, render-ready page color: a built-in, or a plugin theme ref
  * (`plugin:<pluginId>:<themeId>`). A ref's palette resolves through the
@@ -539,7 +539,7 @@ export function normalizeFontFamily(value: unknown): ReaderFontFamily {
 
 /** Coerce a persisted page-color preference to a valid value. */
 export function normalizeReaderTheme(value: unknown): ReaderThemePreference {
-  if (value === "auto" || value === "light" || value === "warm" || value === "dark") {
+  if (value === "auto" || value === "light" || value === "warm" || value === "sepia" || value === "dark") {
     return value;
   }
   if (isPluginRef(value)) return value;

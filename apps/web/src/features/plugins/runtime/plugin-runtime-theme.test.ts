@@ -159,7 +159,7 @@ test("reader bases copy palettes and qualified font references without disclosin
   runtime.lifecycle.promote();
   await runtime.context.contributions.themes!.register(input);
   const bases = await runtime.context.contributions.themes!.readerBases();
-  expect(bases.slice(0, 3).map((base) => base.ref)).toEqual(["light", "warm", "dark"]);
+  expect(bases.slice(0, 4).map((base) => base.ref)).toEqual(["light", "warm", "sepia", "dark"]);
   expect(bases.some((base) => base.ref === "plugin:background-test:picture")).toBe(false);
   const base = bases.find((entry) => entry.ref === "plugin:base-plugin:base")!;
   expect(JSON.stringify(base)).not.toContain("assetKey");
@@ -209,14 +209,14 @@ test("built-in reader bases are named with the app's page-color copy in the curr
       const reader = await Bun.file(new URL(`../../../i18n/locales/${locale}/reader.json`, import.meta.url)).json();
       await i18n.changeLanguage(locale);
       const bases = readerThemeBases().filter((base) => !isPluginRef(base.ref));
-      expect(bases.map((base) => base.ref)).toEqual(["light", "warm", "dark"]);
+      expect(bases.map((base) => base.ref)).toEqual(["light", "warm", "sepia", "dark"]);
       for (const base of bases) {
         const name = base.name as { default: string; translations?: Record<string, string> };
         expect(name.translations?.[locale]).toBe(reader.pageColorOption[base.ref]);
       }
     }
     await i18n.changeLanguage("en");
-    expect(readerThemeBases()[1]?.name).toMatchObject({ default: "Warm" });
+    expect(readerThemeBases()[1]?.name).toMatchObject({ default: "Cream" });
   } finally {
     await i18n.changeLanguage(original);
   }

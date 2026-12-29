@@ -21,7 +21,7 @@ export const HIGHLIGHT_COLORS: Record<Highlight["color"], string> = {
  * more on every built-in page color.
  */
 export const UNDERLINE_STROKE: Record<Highlight["color"], string> = {
-  yellow: "#a37d1e",
+  yellow: "#a17b1d",
   green: "#45805b",
   blue: "#4077a3",
   pink: "#af5362",

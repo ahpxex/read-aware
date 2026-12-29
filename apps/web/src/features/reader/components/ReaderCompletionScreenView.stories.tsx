@@ -122,6 +122,11 @@ export const Light: Story = {
   args: { theme: "light" },
 };
 
+/** The deeper tan, with its brown ink. */
+export const Sepia: Story = {
+  args: { theme: "sepia" },
+};
+
 /** The dark palette — the whole screen inverts, including the buttons. */
 export const Dark: Story = {
   args: { theme: "dark" },

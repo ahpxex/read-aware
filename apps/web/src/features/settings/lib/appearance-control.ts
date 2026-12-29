@@ -11,6 +11,7 @@ export const BUILTIN_APPEARANCE_THEMES: readonly {
   { value: "auto", surfaces: ["reader"], polarity: null },
   { value: "light", surfaces: ["app", "reader"], polarity: "light" },
   { value: "warm", surfaces: ["reader"], polarity: "light" },
+  { value: "sepia", surfaces: ["reader"], polarity: "light" },
   { value: "dark", surfaces: ["app", "reader"], polarity: "dark" },
 ];
 

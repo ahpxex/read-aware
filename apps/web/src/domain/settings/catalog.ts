@@ -154,7 +154,8 @@ const BUILTIN_THEME_LABELS: Record<string, string> = {
   system: "System",
   auto: "Automatic",
   light: "Light",
-  warm: "Warm",
+  warm: "Cream",
+  sepia: "Sepia",
   dark: "Dark",
 };
 

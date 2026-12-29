@@ -236,7 +236,8 @@
   "pageColorOption": {
     "auto": "자동",
     "light": "밝게",
-    "warm": "따뜻하게",
+    "warm": "크림",
+    "sepia": "세피아",
     "dark": "어둡게"
   },
   "completion": {

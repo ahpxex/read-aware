@@ -504,7 +504,7 @@ export type PluginAppThemeTokens = {
 
 /**
  * The six-color palette a reader theme paints book pages with — the same
- * vocabulary the built-in light/warm/dark page colors use. All six are
+ * vocabulary the built-in light/warm/sepia/dark page colors use. All six are
  * required: book pages have no polarity fallback to inherit from.
  */
 export type PluginReaderPalette = {

@@ -56,8 +56,36 @@ describe("resolveReaderPalette", () => {
   });
 });
 
+describe("built-in palettes", () => {
+  type Color = [number, number, number];
+  const hex = (color: string) => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as Color;
+  /** An `rgba()` color of the table as it looks on `ground`. */
+  const over = (color: string, ground: Color) => {
+    const [r, g, b, alpha] = color.match(/[\d.]+/g)!.map(Number) as [number, number, number, number];
+    return [r, g, b].map((channel, i) => channel * alpha + ground[i]! * (1 - alpha)) as Color;
+  };
+  const luminance = (color: Color) => {
+    const [r, g, b] = color
+      .map((channel) => channel / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as Color;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: Color, b: Color) => {
+    const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y) as [number, number];
+    return (light + 0.05) / (dark + 0.05);
+  };
+
+  test.each(Object.entries(BUILTIN_READER_PALETTES))("%s keeps its faintest text legible", (_name, palette) => {
+    const page = hex(palette.bg);
+    const filled = over(palette.faint, page);
+    expect(contrast(hex(palette.text), page)).toBeGreaterThan(7);
+    expect(contrast(over(palette.muted, page), page)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(over(palette.muted, filled), filled)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("resolveReaderTheme", () => {
-  test("a page nobody chose a color for is white in a light app and dark in a dark one", () => {
+  test("a page nobody chose a color for is light in a light app and dark in a dark one", () => {
     expect(DEFAULT_READER_PREFERENCES.theme).toBe("auto");
     expect(resolveReaderTheme("auto", "light")).toBe("light");
     expect(resolveReaderTheme("auto", "dark")).toBe("dark");
@@ -110,12 +138,13 @@ describe("applyReaderThemeSelection", () => {
 describe("normalizeReaderTheme", () => {
   test("keeps built-ins, auto, and well-formed plugin refs", () => {
     expect(normalizeReaderTheme("auto")).toBe("auto");
+    expect(normalizeReaderTheme("sepia")).toBe("sepia");
     expect(normalizeReaderTheme("dark")).toBe("dark");
     expect(normalizeReaderTheme("plugin:editorial-themes:nocturne")).toBe("plugin:editorial-themes:nocturne");
   });
 
   test("coerces junk to the default", () => {
-    expect(normalizeReaderTheme("sepia")).toBe(DEFAULT_READER_PREFERENCES.theme);
+    expect(normalizeReaderTheme("beige")).toBe(DEFAULT_READER_PREFERENCES.theme);
     expect(normalizeReaderTheme("plugin:broken")).toBe(DEFAULT_READER_PREFERENCES.theme);
     expect(normalizeReaderTheme(42)).toBe(DEFAULT_READER_PREFERENCES.theme);
   });

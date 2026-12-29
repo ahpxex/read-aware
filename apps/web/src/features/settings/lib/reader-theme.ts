@@ -36,27 +36,37 @@ export type ReaderPalette = {
  * reads at 4.5:1 against its own `bg`, also with `faint` over it (WCAG AA),
  * which the story tests' axe checks hold it to.
  *
- * `warm` is the color of uncoated book paper: a yellow that leans a little to
- * green (CIELAB a* below zero), as the measured white of such paper does
- * (FOGRA30: 95.9, -0.8, 3.9), with the fuller yellow of the stock novels are
- * printed on. A paler or pinker beige reads as a web page's background.
+ * The light pages step from white to tan, each far enough from the next to be
+ * told apart as a swatch (CIEDE2000 above 4). `light` stops just short of pure
+ * white, which glares behind a page of text; it is a neutral, so a picture on a
+ * white ground does not stand out from it. `warm`, named Cream, keeps the id it
+ * has in readers' settings and plugins. `sepia` is the deeper tan, with a brown
+ * ink of its own.
  */
 export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> = {
   light: {
-    bg: "#ffffff",
+    bg: "#fafaf9",
     text: "#1c1917",
     selection: "rgba(168, 162, 158, 0.34)",
     rule: "rgba(28, 25, 23, 0.14)",
     faint: "rgba(28, 25, 23, 0.05)",
-    muted: "rgba(28, 25, 23, 0.6)",
+    muted: "rgba(28, 25, 23, 0.62)",
   },
   warm: {
-    bg: "#f3efde",
+    bg: "#f7f1e4",
     text: "#292524",
     selection: "rgba(168, 162, 158, 0.34)",
     rule: "rgba(41, 37, 36, 0.16)",
     faint: "rgba(41, 37, 36, 0.05)",
     muted: "rgba(41, 37, 36, 0.66)",
+  },
+  sepia: {
+    bg: "#f1e2c9",
+    text: "#2e251d",
+    selection: "rgba(168, 162, 158, 0.34)",
+    rule: "rgba(46, 37, 29, 0.18)",
+    faint: "rgba(46, 37, 29, 0.05)",
+    muted: "rgba(46, 37, 29, 0.7)",
   },
   dark: {
     bg: "#1c1917",
@@ -64,7 +74,7 @@ export const BUILTIN_READER_PALETTES: Record<BuiltinReaderTheme, ReaderPalette> 
     selection: "rgba(168, 162, 158, 0.28)",
     rule: "rgba(214, 211, 209, 0.2)",
     faint: "rgba(214, 211, 209, 0.07)",
-    muted: "rgba(214, 211, 209, 0.56)",
+    muted: "rgba(214, 211, 209, 0.6)",
   },
 };
 

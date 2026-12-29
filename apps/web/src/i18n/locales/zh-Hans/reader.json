@@ -236,7 +236,8 @@
   "pageColorOption": {
     "auto": "自动",
     "light": "浅色",
-    "warm": "暖色",
+    "warm": "米白",
+    "sepia": "米黄",
     "dark": "深色"
   },
   "completion": {

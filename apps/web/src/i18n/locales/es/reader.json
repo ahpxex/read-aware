@@ -238,7 +238,8 @@
   "pageColorOption": {
     "auto": "Automático",
     "light": "Claro",
-    "warm": "Cálido",
+    "warm": "Crema",
+    "sepia": "Sepia",
     "dark": "Oscuro"
   },
   "completion": {

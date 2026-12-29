@@ -236,7 +236,8 @@
   "pageColorOption": {
     "auto": "自動",
     "light": "ライト",
-    "warm": "ウォーム",
+    "warm": "クリーム",
+    "sepia": "セピア",
     "dark": "ダーク"
   },
   "completion": {

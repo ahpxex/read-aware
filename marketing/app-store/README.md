@@ -36,7 +36,7 @@ them look right:
 - Launch with `-AppleLanguages (<lang>) -AppleLocale <locale>`. The date in the
   iPad's status bar is in the simulator's own language: set that too and restart it.
 - `simctl status_bar override --time 9:41` and a full battery and signal.
-- Page color Light, never the default Warm, which looks yellow on the white page.
+- Page color Light, never Cream or Sepia, which look yellow on the white page.
 - Books in the public domain, most of them in the picture's language: Project
   Gutenberg, and Wikisource for Russian, Japanese and Chinese.
 - One marked line in each of five books, three of them with a note. The dates of the

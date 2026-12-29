@@ -9,7 +9,7 @@ import type { NativeResource, ResourceOwner } from "@/services/resource-owner";
 import { validateThemeContributions, toPluginRef, isPluginRef } from "../lib/plugin-theme";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 
-const BUILTIN_BASE_NAMES = { light: "Light", warm: "Warm", dark: "Dark" } as const;
+const BUILTIN_BASE_NAMES = { light: "Light", warm: "Cream", sepia: "Sepia", dark: "Dark" } as const;
 
 /** Copy public style values only: image assets/URLs and callbacks never leave
  * their owner. Auto/system are preferences, not concrete bases. Built-in base
@@ -19,7 +19,7 @@ const BUILTIN_BASE_NAMES = { light: "Light", warm: "Warm", dark: "Dark" } as con
 export function readerThemeBases(): PluginReaderThemeBase[] {
   const locale = i18n.language;
   return structuredClone([
-    ...(["light", "warm", "dark"] as const).map((ref) => ({
+    ...(["light", "warm", "sepia", "dark"] as const).map((ref) => ({
       ref,
       name: {
         default: BUILTIN_BASE_NAMES[ref],

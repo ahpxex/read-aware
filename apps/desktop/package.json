@@ -18,8 +18,9 @@
     "test:e2e:nightly": "understudy test --config understudy.nightly.config.ts",
     "test:e2e:coverage": "bun scripts/e2e-coverage.ts",
     "test:e2e:perf": "understudy test --config understudy.perf.config.ts",
+    "shots": "bun scripts/shots.ts",
     "sandbox": "bun sandbox/cli.ts",
-    "test": "bun test ./sandbox",
+    "test": "bun test ./sandbox ./scripts",
     "typecheck": "tsc --noEmit -p e2e"
   },
   "dependencies": {

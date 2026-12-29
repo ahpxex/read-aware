@@ -29,6 +29,7 @@
     "test:e2e:coverage": "bun run --cwd apps/desktop test:e2e:coverage",
     "test:e2e:perf": "bun run --cwd apps/desktop test:e2e:perf",
     "understudy": "bun run --cwd apps/desktop understudy",
+    "shots": "bun run --cwd apps/desktop shots",
     "sandbox": "bun apps/desktop/sandbox/cli.ts",
     "typecheck": "turbo run typecheck && bun run typecheck:repo",
     "typecheck:repo": "tsc --noEmit -p scripts",

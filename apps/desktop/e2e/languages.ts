@@ -19,6 +19,7 @@ export const LANGUAGES = {
   fr: "Français",
   ru: "Русский",
   ja: "日本語",
+  "zh-Hans": "简体中文",
 } as const;
 export type Language = keyof typeof LANGUAGES;
 

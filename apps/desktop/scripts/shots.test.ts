@@ -1,0 +1,98 @@
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { type Pixels, png } from "../e2e/images";
+import { parseLooks, type Picture, PICTURES_FILE } from "../e2e/pictures";
+import { difference, pairs } from "./shots-report";
+
+const dir = mkdtempSync(join(tmpdir(), "readaware-shots-test-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+/** A white picture with black rectangles: [left, top, width, height]. */
+function drawn(width: number, height: number, ...marks: [number, number, number, number][]): Pixels {
+  return {
+    width,
+    height,
+    at: (x, y) =>
+      marks.some(([left, top, w, h]) => x >= left && x < left + w && y >= top && y < top + h)
+        ? [0, 0, 0]
+        : [255, 255, 255],
+  };
+}
+
+test("two pictures that look alike do not differ, down to how text is smoothed", () => {
+  const nearly: Pixels = { ...drawn(100, 100), at: () => [235, 235, 235] };
+  expect(difference(drawn(100, 100), nearly)).toEqual({ share: 0, boxes: [] });
+});
+
+test("the faintest line of the app is a change, an edge smoothed otherwise is not", () => {
+  const paper: Pixels = { ...drawn(200, 200), at: () => [245, 245, 243] };
+  const line: Pixels = { ...paper, at: (_, y) => (y === 100 || y === 101 ? [220, 216, 210] : [245, 245, 243]) };
+  expect(difference(paper, line).boxes).toHaveLength(1);
+  const edge = (smoothed: number): Pixels => ({
+    ...paper,
+    at: (x) => (x < 100 ? [0, 0, 0] : x === 100 ? [smoothed, smoothed, smoothed] : [255, 255, 255]),
+  });
+  expect(difference(edge(100), edge(140)).share).toBe(0);
+});
+
+test("changes near each other are one box, others have their own", () => {
+  const marks: [number, number, number, number][] = [
+    [0, 0, 10, 10],
+    [30, 0, 10, 10],
+    [400, 200, 10, 10],
+  ];
+  const { share, boxes } = difference(drawn(480, 240), drawn(480, 240, ...marks));
+  expect(share).toBeCloseTo(300 / (480 * 240));
+  expect(boxes).toHaveLength(2);
+  expect(boxes[0]).toMatchObject({ left: 0, top: 0, width: 48 / 480, height: 24 / 240 });
+});
+
+test("a picture of another size is all changed", () => {
+  expect(difference(drawn(100, 100), drawn(100, 120)).share).toBe(1);
+});
+
+/** A set with a white screen, or a black one, per picture. */
+function set(name: string, pictures: Record<string, "white" | "black">): string {
+  const root = join(dir, name);
+  const lines = Object.entries(pictures).map(([path, colour]) => {
+    const [device, look, screen] = path.split("/") as [string, string, string];
+    const picture: Picture = { device, look, screen, file: `${path}.png` };
+    mkdirSync(dirname(join(root, picture.file)), { recursive: true });
+    writeFileSync(join(root, picture.file), png(40, 40, colour === "white" ? [255, 255, 255] : [0, 0, 0]));
+    return JSON.stringify(picture);
+  });
+  writeFileSync(join(root, PICTURES_FILE), `${lines.join("\n")}\n`);
+  return root;
+}
+
+test("screens are paired across sets, and a device only one set has is not missing from the other", () => {
+  const before = set("before", {
+    "desktop/en-light/shelf": "white",
+    "desktop/en-light/notes": "white",
+    "desktop/en-light/old": "white",
+    "ios/en-light/shelf": "white",
+  });
+  const after = set("after", {
+    "desktop/en-light/shelf": "white",
+    "desktop/en-light/notes": "black",
+    "desktop/en-light/new": "white",
+    "android/en-light/shelf": "white",
+  });
+  expect(pairs(before, after).map(({ device, screen, change }) => [device, screen, change])).toEqual([
+    ["desktop", "shelf", "same"],
+    ["desktop", "notes", "changed"],
+    ["desktop", "new", "new"],
+    ["android", "shelf", "same"],
+    ["desktop", "old", "gone"],
+  ]);
+});
+
+test("looks are languages the tests speak, light unless said", () => {
+  expect(parseLooks("en,zh-Hans-dark")).toEqual([
+    { language: "en", theme: "light" },
+    { language: "zh-Hans", theme: "dark" },
+  ]);
+  expect(() => parseLooks("xx-dark")).toThrow('No look "xx-dark"');
+});

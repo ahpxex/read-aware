@@ -13,6 +13,7 @@ Understudy 替代了此前 vendored 的 Tauri MCP bridge。
 | --- | --- |
 | 跑全部桌面端到端测试 | `bun run test:e2e`（可加文件名过滤或 `bun test` 参数，如 `bun run test:e2e reader`） |
 | 量桌面用例走到了应用的哪些部分 | `bun run test:e2e:coverage`（可加文件名过滤） |
+| 给每个页面拍一张，和之前的版本对比 | `bun run shots`，见[界面拍照对比](#界面拍照对比) |
 | 在 iOS 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:ios` |
 | 在 Android 模拟器上跑手机用例 | `bun run --filter @read-aware/desktop test:e2e:android` |
 | 桌面、iPhone、Android 三端同一账号同步 | `bun run --filter @read-aware/desktop test:e2e:devices` |
@@ -429,6 +430,28 @@ stand-in，由用例代答：选了哪些文件、哪个文件夹、存到哪里
 - 安装插件的询问刚出现就选定一本书，选择会被重置回所有书。
 - 逐句阅读时，当前这一句已有标注的话，点它会叠出两个菜单；句子菜单开着时按 Escape 直接退出了模式。
 - 在字体列表里移除导入的字体，确认框被列表盖住，点不到确认。
+- 插件加进菜单、"自定义"、快捷键和搜索的条目按启动完成的先后排，每次打开应用顺序都可能不同（由 `bun run shots` 发现）。
+
+## 界面拍照对比
+
+`bun run shots`（`apps/desktop/scripts/shots.ts`）走遍应用的页面，每个画面拍一张，写成 `target/shots/index.html`：
+变了的排在前面，前后两张并排，变化处有框。它给人看，不判定对错，也不进 CI；手机用例自己的排版检查照旧会报错。
+
+| 要做什么 | 命令 |
+| --- | --- |
+| 桌面、iOS、Android 都拍，和上一次拍的对比 | `bun run shots` |
+| 只拍其中几个 | `bun run shots desktop ios` |
+| 和某个提交对比 | `bun run shots --against HEAD~3` |
+| 换语言和主题 | `bun run shots --looks en,ja-dark` |
+| 用已有的图重写网页 | `bun run shots --report` |
+
+- 默认拍三种样子：英文、中文深色、德文。德文的词最长，中文断行不同，两种主题都能看到。手机上最多三种。
+- 图按提交存在 `target/shots/sets`，有未提交的改动时另存一组，同一版本重拍会覆盖。`--against` 的那个提交没拍过时，
+  在 `target/shots/source` 建一个工作副本，放上现在的用例，构建并拍完再删掉，所以两边走的是同样的页面。
+- 桌面走的页面在 `e2e/shots/desktop.e2e.ts`，手机的在 `e2e/phone-layout.ts`。加了新页面就在那里加一步 `look("名字")`，
+  名字是前后两张配对的依据，不要随意改。
+- 同一版本拍两次应该没有变化。输入光标不拍，手机状态栏的时间和电量固定，对话的日期固定；仍会变的只有数据大小这类数字。
+  别的地方变了，多半是应用自己不稳定：插件条目每次启动顺序不同，就是第一次跑时这样发现的。
 
 ## 量覆盖率
 

@@ -29,6 +29,7 @@ import {
   PREPARED_ENV,
   type Prepared,
 } from "@ahpx/understudy";
+import { addConversations } from "./conversations";
 import { E2E_RELAY_ORIGIN, frontendMounted, REPO_ROOT, run } from "./readaware";
 
 const DESKTOP = join(REPO_ROOT, "apps/desktop");
@@ -110,22 +111,7 @@ async function makeLibrary(dataDir: string, options: MobileLaunchOptions): Promi
   if (options.conversations?.length || options.relay) {
     const db = new Database(join(dataDir, "read-aware.db"));
     try {
-      options.conversations?.forEach((title, days) => {
-        const id = `thread-${crypto.randomUUID()}`;
-        const at = new Date(Date.now() - days * 86_400_000).toISOString();
-        db.run("INSERT INTO ai_conversations (id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)", [
-          id,
-          title,
-          at,
-        ]);
-        const messages = [`Tell me: ${title}`, "Gladly."];
-        messages.forEach((content, seq) =>
-          db.run(
-            "INSERT INTO ai_messages (id, conversation_id, role, seq, content, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            [crypto.randomUUID(), id, seq === 0 ? "user" : "assistant", seq, content, at],
-          ),
-        );
-      });
+      addConversations(db, options.conversations ?? []);
       if (options.relay)
         db.run(
           "INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
@@ -372,6 +358,39 @@ export async function launchReadAwareOnAndroid(options: MobileLaunchOptions = {}
     activity: ".MainActivity",
     ready: frontendMounted,
   });
+}
+
+/**
+ * Holds the clock, the battery and the signal of a test device's status bar
+ * still, so that two pictures of a screen differ by the screen alone. Answers
+ * what puts them back.
+ */
+export async function steadyStatusBar(device: "ios" | "android"): Promise<() => Promise<void>> {
+  if (device === "ios") {
+    const { udid } = await IosSimulator.ensure(IOS_DEVICE);
+    const bar = (...args: string[]) => run(["xcrun", "simctl", "status_bar", udid, ...args], REPO_ROOT);
+    await bar("override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100", "--wifiBars", "3");
+    return async () => {
+      await bar("clear");
+    };
+  }
+  const emulator = await testEmulator();
+  const demo = (...extras: string[]) =>
+    emulator.shell(
+      "am",
+      "broadcast",
+      "-a",
+      "com.android.systemui.demo",
+      ...extras.flatMap((extra) => ["-e", ...extra.split("=")]),
+    );
+  await emulator.shell("settings", "put", "global", "sysui_demo_allowed", "1");
+  await demo("command=enter");
+  await demo("command=clock", "hhmm=0941");
+  await demo("command=battery", "level=100", "plugged=false");
+  await demo("command=notifications", "visible=false");
+  return async () => {
+    await demo("command=exit");
+  };
 }
 
 /** The test emulator, already started by `launchReadAwareOnAndroid`. */

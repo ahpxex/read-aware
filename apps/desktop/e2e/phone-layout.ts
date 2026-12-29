@@ -8,9 +8,11 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect as assert, test } from "bun:test";
 import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
-import { type Language, LANGUAGES, type Say, speaking } from "./languages";
+import { LANGUAGES, type Language, type Say, speaking } from "./languages";
 import { type LayoutFault, layoutFaults } from "./layout";
 import type { MobileLaunchOptions } from "./mobile";
+import { type Look, lookName, looksOr, picture } from "./pictures";
+import { rest, scrollTo } from "./screens";
 import { expectFingerSizedControls } from "./touch-targets";
 import { bookPage, BOOKS, DILEMMA, PHONE_PLUGINS, selectPassage } from "./ui";
 
@@ -28,55 +30,12 @@ const CONTENT = [
   "instance",
 ];
 const SECTIONS = ["General", "Reading", "AI", "Plugins", "Appearance", "Customize", "Account", "Data & Sync", "About"];
-/** The word each language marks, one of its own: a second mark on a word is an edit of the first. */
+/** The word each look marks, one of its own: a second mark on a word is an edit of the first. */
 const MARKED = ["dilemma", "explain", "instance"];
 /** How long a book is read before it is left, so that the statistics have something to say. */
 const READING_MS = 7_000;
 const NOTE = "A note long enough to run over to a second line on a phone.";
 const CONVERSATIONS = ["What Ivan believes", "Books by Martin Fowler"];
-
-/** Waits until nothing on the screen moves any more. */
-const rest = (app: DeviceApp) =>
-  app.evaluate(async () => {
-    const until = Date.now() + 3_000;
-    const moving = () =>
-      document
-        .getAnimations()
-        .some(
-          (animation) =>
-            animation.playState === "running" && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
-        );
-    do await new Promise((resolve) => setTimeout(resolve, 100));
-    while (moving() && Date.now() < until);
-  });
-
-/** Scrolls the page or the dialog on top to its `step`th screenful; false past its end. */
-const scrollTo = (app: DeviceApp, step: number) =>
-  app.evaluate((step: number) => {
-    const top = [...document.querySelectorAll("[role=dialog]")].filter((dialog) => dialog.checkVisibility()).at(-1);
-    const surface = top ?? document.body;
-    const scroller = [surface, ...surface.querySelectorAll("*")]
-      .filter((element) => {
-        const { overflowY } = getComputedStyle(element);
-        const box = element.getBoundingClientRect();
-        return (
-          (overflowY === "auto" || overflowY === "scroll") &&
-          element.clientHeight > 200 &&
-          element.scrollHeight > element.clientHeight + 4 &&
-          element.checkVisibility() &&
-          !element.closest("[inert]") &&
-          box.left >= -1 &&
-          box.left < innerWidth - 1
-        );
-      })
-      .sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
-    if (!scroller) return step === 0;
-    const screenful = scroller.clientHeight - 80;
-    const last = scroller.scrollHeight - scroller.clientHeight;
-    const past = step > 0 && (step - 1) * screenful >= last;
-    scroller.scrollTop = past ? 0 : step * screenful;
-    return !past;
-  }, step);
 
 export interface LayoutPhone {
   name: string;
@@ -94,6 +53,9 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
   describe(`the pages on ${platform}`, () => {
     let app: DeviceApp;
     let say: Say = speaking("en");
+    /** Light in every language, unless a run that takes pictures asks for others. */
+    const looks = looksOr(languages.map((language) => ({ language, theme: "light" })));
+    let wearing: Look = { language: "en", theme: "light" };
     /** What the screens of one test showed. */
     let faults: string[] = [];
 
@@ -126,6 +88,7 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
     /** Looks over the screen as it stands. A fault counts if it is still there once the screen has settled. */
     const look = async (screen: string) => {
       await rest(app);
+      await picture(app, platform.replace(/^the /, ""), wearing, screen);
       let seen: LayoutFault[] = [];
       for (let look = 0; look < 3; look++) {
         seen = await layoutFaults(app, CONTENT);
@@ -253,7 +216,8 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
       }
     });
 
-    describe.each([...languages])("in %s", (language) => {
+    describe.each(looks.map((worn) => [lookName(worn), worn] as const))("in %s", (_, worn) => {
+      const { language, theme } = worn;
       beforeAll(async () => {
         await home();
         const general = await settings("General");
@@ -262,6 +226,13 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         say = speaking(language);
         await expect(button("Close settings")).toBeVisible();
         await closeAll();
+        if (theme !== wearing.theme) {
+          const choice = button(theme === "dark" ? "Dark" : "Light", undefined, await settings("Appearance"));
+          await choice.click();
+          await expect(choice).toHaveAttribute("aria-pressed", "true");
+          await closeAll();
+        }
+        wearing = worn;
       });
 
       beforeEach(home);
@@ -409,7 +380,7 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         }
         await app.keyboard.press("Escape");
         await expect(tab("Text")).toHaveCount(0);
-        await selectPassage(app, DILEMMA, MARKED[languages.indexOf(language)]!);
+        await selectPassage(app, DILEMMA, MARKED[looks.indexOf(worn)]!);
         await look("the menu of a selection");
         await button("Add a note").click();
         const note = app.getByRole("textbox", { name: say("Your note") });

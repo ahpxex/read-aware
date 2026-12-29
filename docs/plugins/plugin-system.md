@@ -6693,9 +6693,9 @@ acceptance remains pending.
 
 [代码] RSS 0.12 now composes Schedules ^1.1 and UI ^1.2 in an Automatic refresh
 detail reachable from the subscriptions list, even with no feeds. It reads and
-observes the plugin's bound `refresh-feeds` declaration, displays pause/running
-state, cadence and the host's latest attempt/finish/success/error, and offers
-explicit pause/resume/run. Controls use the displayed pause intent, not a later
+observes the plugin's bound `refresh-feeds` declaration, says how often it runs
+or that it is off, when the subscriptions last refreshed and the last error, and
+offers explicit pause/resume/run. Controls use the displayed pause intent, not a later
 inverted value; `already-running` does not claim a second completed refresh.
 Missing bindings remove controls, failed initial reads reject, and leaving the
 live view disposes observation and ignores late frames. Closing this view or
@@ -7699,13 +7699,14 @@ live `queries.observe` subscription republishes the root on outside changes.
 Image themes sit in their own section; the current selection carries an "In
 use" marker. New theme opens the local PNG/JPEG/WebP picker first, then shows
 the picked image preview above name, base, opacity and dimming fields. Theme
-details show a preview of the stored image together with the saved base,
-opacity, dimming and file values; edit and replace image sit in the toolbar
-while delete is a destructive action at the bottom of the page. The `image` and
+details show a preview of the stored image beside the saved base, opacity,
+dimming and file values; using the theme (when it is not in use) and editing it
+sit in the title's line, replacing the image and deleting the theme in its
+menu. The `image` and
 `sliders-horizontal` names were added to the host icon catalog for these
 surfaces, following the earlier `push-pin`/`pencil-simple` precedent. Saving a
-theme never changes the selection: only the explicit Page color control writes
-`reading.theme`. Each theme stores a snapshot of the base palette/typography,
+new theme makes it the page color, since it was made to be read with; saving
+changes to one leaves the selection alone. Each theme stores a snapshot of the base palette/typography,
 not a live dependency on the source theme. Images and configuration are private
 local assets/documents, survive restart and full backup, and do not roam. Legacy
 single-picture data retains its `picture` theme id and
@@ -7719,8 +7720,9 @@ and its page can be pinned to the Settings menu like any plugin's. The page
 lists what this device missed, the reader's reminders (each opens a detail with
 an on/off switch, Edit and Delete; New reminder and Edit share one Views 1.15
 form with a capped title, a date, weekdays and a time), the reading
-notification switches and time, and "This device": whether it rings, and the
-notification and alarm permission rows when they matter. Saving a reminder or
+notification switches and time, and, under the reminders, whether they ring on
+this device. What the system does not allow yet is said where it matters:
+notifications at the top of the page, alarms beside the ringing switch. Saving a reminder or
 turning a notification on asks for the permission to notify while the system
 still can. Its page writes record the reader's act (`as: "reader"`); its Agent
 tools `list`, `set`, `set_enabled` and `delete` record the Agent's

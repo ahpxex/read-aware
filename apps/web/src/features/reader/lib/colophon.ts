@@ -169,7 +169,12 @@ export function writeColophon(
       day: "numeric",
       month: "long",
       ...(year ? { year: "numeric" } : {}),
-    }).format(at);
+    })
+      .format(at)
+      // Held together: 29 December 2026, 29 de diciembre | de 2026, 29 декабря | 2026 г., 2026년 | 12월 29일.
+      .replace(/ (?=\d{4}$)/u, "\u00a0")
+      .replace(/ de (?=\p{L})/u, "\u00a0de\u00a0")
+      .replace("월 ", "월\u00a0");
   const time = duration(facts.ms, locale, t);
 
   const clauses: string[] = [];
@@ -222,8 +227,10 @@ export function taperLines(text: string, { widest = 36, narrowest = 9 } = {}): s
     // The slope this many lines have to follow for the text to fill them.
     const top = Math.min(widest, (2 * total) / count - narrowest);
     if (top < narrowest) break;
-    if (((top + narrowest) / 2) * count < total * 0.92) continue;
-    const ideal = (line: number) => (count === 1 ? total : top - (line * (top - narrowest)) / (count - 1));
+    // More than such a slope holds is still set in fewer lines, with a blunter foot.
+    const foot = Math.max(narrowest, (2 * total) / count - top);
+    if (foot > top) continue;
+    const ideal = (line: number) => (count === 1 ? total : top - (line * (top - foot)) / (count - 1));
     // cost[i]: the best setting of the first `i` words in `line` lines.
     let cost = new Array<number>(words.length + 1).fill(Infinity);
     cost[0] = 0;
@@ -250,7 +257,8 @@ export function taperLines(text: string, { widest = 36, narrowest = 9 } = {}): s
     if (cost[words.length] === Infinity) continue;
     // A line that runs past the one above it breaks the shape; one line is no shape at all.
     // Short lines stacked high make a column, not a point: a wide first line is worth a little.
-    let value = cost[words.length]! / count + (count === 1 ? 40 : 0) + 0.12 * (widest - top) ** 2;
+    let value =
+      cost[words.length]! / count + (count === 1 ? 40 : 0) + 0.12 * ((widest - top) ** 2 + (foot - narrowest) ** 2);
     for (let line = 1; line < count; line++) {
       const over = span(breaks[line]!, breaks[line + 1]!) - span(breaks[line - 1]!, breaks[line]!);
       if (over > 0) value += 30 + over ** 2;

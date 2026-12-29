@@ -152,8 +152,15 @@ test("the lines of a sentence run shorter to a point, and lose none of it", asyn
         const lines = taperLines(text);
         expect(lines.join(" ")).toBe(text);
         expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(38);
+        // A year never starts a line without its month.
+        expect(lines.filter((line) => /^\d{4}(?!년)\b/u.test(line) && locale !== "ru")).toEqual([]);
         if (lines.length > 2) expect(lines.at(-1)!.length).toBeLessThan(lines[0]!.length * 0.7);
       }
+  // A long name and little to say: two lines, not a date wider than what stands above it.
+  expect(taperLines("by Fyodor Mikhailovich Dostoevsky, finished on 29\u00a0December\u00a02026")).toEqual([
+    "by Fyodor Mikhailovich Dostoevsky,",
+    "finished on 29\u00a0December\u00a02026",
+  ]);
   expect(taperLines("")).toEqual([]);
   expect(taperLines("alone")).toEqual(["alone"]);
 });

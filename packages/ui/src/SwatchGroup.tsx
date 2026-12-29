@@ -26,15 +26,19 @@ type SwatchGroupProps<T extends string> = {
    *  on hover), for a row whose colors speak for themselves. */
   showLabels?: boolean;
   /** Spread the swatches across the row's width instead of packing them at
-   *  its start (a row that overflows scrolls either way). Names that have no
+   *  its start, a little smaller where that lets all of them in (a row that
+   *  still overflows scrolls either way). Names that have no
    *  room between the circles give way to the chosen one's, beside the label. */
   spread?: boolean;
   onChange: (value: T) => void;
   className?: string;
 };
 
-/** A swatch's circle, and what a spread row reaches over its panel's margin on each side (px). */
+/** A swatch's circle, the least a crowded spread row makes of it and leaves between two, and what
+ *  such a row reaches over its panel's margin on each side (px). */
 const CIRCLE = 44;
+const LEAST_CIRCLE = 36;
+const LEAST_GAP = 8;
 const MARGIN = 16;
 
 /**
@@ -61,7 +65,7 @@ export function SwatchGroup<T extends string>({
     row,
     options.map((option) => option.label).join("\n"),
     // From the middle of one circle to the next, less some air; never less than the least gap leaves.
-    (width) => Math.max(CIRCLE + 12, (width - 2 * MARGIN - CIRCLE) / Math.max(1, options.length - 1)) - 4,
+    (width) => Math.max(LEAST_CIRCLE + LEAST_GAP, (width - 2 * MARGIN - CIRCLE) / Math.max(1, options.length - 1)) - 4,
     spread && showLabels && label !== undefined,
   );
   const chosen = options.find((option) => option.value === value);
@@ -92,9 +96,9 @@ export function SwatchGroup<T extends string>({
       <div
         ref={row}
         className={cn(
-          "clear-both flex gap-3 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "clear-both flex overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           // Spread, a name at either end may reach past its circle, over the panel's own margin.
-          spread ? "-mx-4 justify-between px-4" : "-mx-1 px-1",
+          spread ? "-mx-4 justify-between gap-2 px-4" : "-mx-1 gap-3 px-1",
         )}
       >
         {options.map((option) => {
@@ -108,15 +112,15 @@ export function SwatchGroup<T extends string>({
               title={showLabels ? undefined : option.label}
               onClick={() => onChange(option.value)}
               className={cn(
-                "group/swatch flex shrink-0 flex-col items-center gap-1.5 focus-visible:outline-none",
+                "group/swatch flex flex-col items-center gap-1.5 focus-visible:outline-none",
                 // Spread, the circles themselves stand at the row's ends; a name may be wider than its circle.
-                showLabels && (spread ? "w-11" : "w-16"),
+                spread ? "w-11 min-w-9" : cn("shrink-0", showLabels ? "w-16" : "w-11"),
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  "relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-border-strong",
+                  "relative flex aspect-square w-full max-w-11 items-center justify-center overflow-hidden rounded-full border border-border-strong",
                   // An outline, not a ring: its offset gap stays see-through,
                   // so it reads on whatever surface hosts the group.
                   "outline-offset-2 group-focus-visible/swatch:outline-1 group-focus-visible/swatch:outline-fg",

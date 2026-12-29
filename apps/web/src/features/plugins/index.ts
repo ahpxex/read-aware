@@ -47,6 +47,7 @@ export { PluginHeaderItem } from "./components/PluginHeaderItem";
 export { openHeaderActionDialog } from "./lib/open-header-action";
 export { renderPluginIcon } from "./lib/plugin-icons";
 export {
+  contributionOrigin,
   contributionText,
   pluginDisplayDescription,
   pluginDisplayName,

@@ -17,6 +17,16 @@ export function contributionText(value: PluginText): string {
   return pluginTextIn(value, i18n.language);
 }
 
+/**
+ * The plugin a contribution comes from, to stand beside its title; nothing
+ * where the title already opens with it ("Dictionary: saved words" from Dictionary).
+ */
+export function contributionOrigin(entry: { title: PluginText; pluginName: PluginText }): string | undefined {
+  const origin = contributionText(entry.pluginName);
+  const title = contributionText(entry.title).toLocaleLowerCase();
+  return title.startsWith(origin.toLocaleLowerCase()) ? undefined : origin;
+}
+
 /** Plugin copy in an explicit locale (a surface that already tracks one). */
 export function pluginTextIn(value: PluginText, locale: string | null | undefined): string {
   return typeof value === "string" ? value : resolvePluginText(value, locale);

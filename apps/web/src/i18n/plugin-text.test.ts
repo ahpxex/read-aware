@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  contributionOrigin,
   defaultPluginText,
   pluginDescriptionText,
   pluginNameText,
@@ -28,6 +29,13 @@ describe("plugin localized text", () => {
     expect(resolvePluginText(copy, "de")).toBe("Default");
     expect(resolvePluginText(copy)).toBe("Default");
   });
+});
+
+test("a contribution names its plugin only where its own title does not", () => {
+  const pluginName = "Dictionary";
+  expect(contributionOrigin({ title: "Dictionary", pluginName })).toBeUndefined();
+  expect(contributionOrigin({ title: "dictionary: saved words", pluginName })).toBeUndefined();
+  expect(contributionOrigin({ title: "Saved words", pluginName })).toBe("Dictionary");
 });
 
 describe("manifest display strings", () => {

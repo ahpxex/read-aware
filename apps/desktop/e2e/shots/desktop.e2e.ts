@@ -120,6 +120,8 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
     const listed = await run([raBinary(), "--data-dir", data, "books", "list", "--json"], REPO_ROOT);
     const ids = (JSON.parse(listed) as { books: { id: string }[] }).books.map(({ id }) => id);
     await commitHistory(app, sessions(ids, DAYS, 1));
+    // Reading time is read when the app starts, and then kept as it is read.
+    await app.reload();
     const general = await settings("General");
     await general.getByRole("combobox", { name: say("Language") }).click();
     await app.getByRole("option", { name: LANGUAGES[worn.language], exact: true }).click();

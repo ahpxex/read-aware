@@ -76,6 +76,7 @@ export function usePluginBookAccessEditor(
     valid,
     busy,
     failed,
-    legacy: (plugin.bookAccessSource ?? "legacy-domain") === "legacy-domain",
+    /** Whether the grant comes from an install that never asked. A built-in one has nobody to ask. */
+    legacy: !plugin.builtin && (plugin.bookAccessSource ?? "legacy-domain") === "legacy-domain",
   };
 }

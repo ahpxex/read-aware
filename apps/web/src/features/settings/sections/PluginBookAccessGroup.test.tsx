@@ -149,4 +149,15 @@ test("discloses a legacy grant", async () => {
     root.render(<PluginBookAccessGroup plugin={installed({ mode: "all" }, "legacy-domain")} books={books} />),
   );
   expect(dom.window.document.body.textContent).toContain("installed before you could choose its books");
+
+  // A built-in plugin came with the app: there was no install that could have asked.
+  await act(async () =>
+    root.render(
+      <PluginBookAccessGroup
+        plugin={{ ...installed({ mode: "all" }, "legacy-domain"), builtin: true }}
+        books={books}
+      />,
+    ),
+  );
+  expect(dom.window.document.body.textContent).not.toContain("installed before you could choose its books");
 });

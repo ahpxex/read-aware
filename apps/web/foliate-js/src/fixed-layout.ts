@@ -10,7 +10,7 @@ import type {
 } from "./book.js";
 import { anchorElement, anchorRange, anchorValue, isRange } from "./navigation.js";
 import type { Overlayer } from "./overlayer.js";
-import type { Content, RelocateReason, NativeInputBridge } from "./renderer.js";
+import type { Content, EdgeDetail, RelocateReason, NativeInputBridge } from "./renderer.js";
 import { RendererResizeObserver } from "./resize-observer.js";
 import { getViewport, parseViewport, type Dimensions } from "./viewport.js";
 import {
@@ -2128,15 +2128,29 @@ export class FixedLayout extends HTMLElement {
     }
     return true;
   }
+  /** READAWARE: a turn that found nothing beyond the book's first or last page, as the paginator reports it. */
+  #reportEdge(dir: -1 | 1, context: object) {
+    this.dispatchEvent(new CustomEvent<EdgeDetail>("edge", { detail: { dir, context } }));
+  }
+  /** On to the next page of the stack, and down the last one: it has no page after it to go to while its foot is still below. */
+  async #scrollOn(context: object) {
+    if (!this.#stack?.length) return;
+    if (this.#stackCurrent < this.#stack.length - 1) return this.#goToStack(this.#stackCurrent + 1, "page", context);
+    this.#setStackScroll(this.scrollTop + this.#readingHeight, context);
+    this.#updateStackWindow("page", context);
+    this.#reportLocation("page", null, context);
+  }
   async next(_distance?: number, context: object = {}) {
     this.#commitPreview(context);
+    if (this.atEnd) return this.#reportEdge(1, context);
     const navigation = ++this.#navigation;
-    if (this.scrolled) return this.#goToStack(this.#stackCurrent + 1, "page", context);
+    if (this.scrolled) return this.#scrollOn(context);
     const s = this.rtl ? this.#goLeft(context, "start") : this.#goRight(context, "start");
     if (!s) await this.#goToSpread(this.#index + 1, this.rtl ? "right" : "left", "page", context, navigation, "start");
   }
   async prev(_distance?: number, context: object = {}) {
     this.#commitPreview(context);
+    if (this.atStart) return this.#reportEdge(-1, context);
     const navigation = ++this.#navigation;
     if (this.scrolled) return this.#goToStack(this.#stackCurrent - 1, "page", context);
     const s = this.rtl ? this.#goRight(context, "end") : this.#goLeft(context, "end");

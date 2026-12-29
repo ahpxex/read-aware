@@ -212,8 +212,8 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
 
   // At the book's last page the drag bound is closed, so a swipe can never
   // snap onto another page; only the engine's `edge` event tells the host the
-  // reader pushed past the end, which is how a touch reaches the completion
-  // screen. A swipe that merely arrives at the last page is not such a push.
+  // reader pushed past the end, which is how it opens the page after
+  // the last one. A swipe that merely arrives at the last page is not such a push.
   await check(
     "a swipe or a turn from the resting last page reports the book's edge; arriving there does not",
     async () => {
@@ -270,15 +270,21 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
         await swipeForward();
         equal(renderer.page, last);
         equal(edges.join(), "1");
-        // And so is a turn with nowhere to go: at the end of the last section
-        // a scrolled flow's next() has no page left to scroll to. (A paged
-        // flow's next() stays put at atEnd; the host finishes the book there
-        // through isAtEndOfBook before it turns.)
-        renderer.setAttribute("flow", "scrolled");
-        await renderer.goTo({ index: 0, anchor: 1, context: {} });
-        equal(renderer.atEnd, true);
-        await renderer.next();
-        equal(edges.join(), "1,1");
+        // And so is a turn with nowhere to go, in either flow and either way.
+        for (const flow of ["paginated", "scrolled"]) {
+          edges.length = 0;
+          renderer.setAttribute("flow", flow);
+          await renderer.goTo({ index: 0, anchor: 1, context: {} });
+          equal(renderer.atEnd, true);
+          await renderer.next();
+          equal(edges.join(), "1");
+          equal(renderer.atEnd, true);
+          await renderer.goTo({ index: 0, context: {} });
+          equal(renderer.atStart, true);
+          await renderer.prev();
+          equal(edges.join(), "1,-1");
+          equal(renderer.atStart, true);
+        }
       } finally {
         dispose(renderer, urls);
       }
@@ -442,6 +448,46 @@ export async function runPaginatorRegressions(PaginatorClass: typeof Paginator):
       dispose(renderer, urls);
     }
   });
+
+  await check(
+    "a jump made while a page turns is made once it has, the newest of several, and none after closing",
+    async () => {
+      const urls = [page("First ".repeat(3000)), page("Second ".repeat(3000)), page("Third ".repeat(300))],
+        renderer = mount();
+      const shown = () => renderer.getContents()[0]?.index;
+      let open = true;
+      try {
+        renderer.setAttribute("flow", "paginated");
+        renderer.setAttribute("animated", "");
+        renderer.open({ sections: urls.map((url, id) => ({ id, size: 1000, load: () => url })) });
+        await renderer.goTo({ index: 0, context: {} });
+        const turn = renderer.next();
+        await Promise.all([renderer.goTo({ index: 1, context: {} }), renderer.goTo({ index: 2, context: {} })]);
+        equal(shown(), 2);
+        equal(renderer.atEnd, true);
+        await turn;
+        equal(shown(), 2);
+        // The rest after a turn that found nothing holds up no jump either.
+        const pushed = renderer.next();
+        await renderer.goTo({ index: 1, context: {} });
+        equal(shown(), 1);
+        await pushed;
+
+        const last = renderer.next();
+        const late = renderer.goTo({ index: 0, context: {} });
+        renderer.destroy();
+        open = false;
+        await Promise.all([last, late]);
+        equal(renderer.getContents().length, 0);
+      } finally {
+        if (open) dispose(renderer, urls);
+        else {
+          renderer.remove();
+          urls.forEach((url) => URL.revokeObjectURL(url));
+        }
+      }
+    },
+  );
 
   await check("closing a paginator cancels late work and is safe before first navigation", async () => {
     const empty = mount();

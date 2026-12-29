@@ -172,7 +172,10 @@ export class Paginator extends HTMLElement {
   #anchorContext: object | undefined;
   #scrollFeedback: { position: number; context: object } | undefined;
   #justAnchored = false;
-  #locked = false; // while true, prevent any further navigation
+  #locked = false; // while true, prevent any further turn
+  /** READAWARE: the turn moving now. A jump asked for meanwhile waits for it, and the newest one is made (see `goTo`). */
+  #turning: Promise<unknown> | undefined;
+  #jump = 0;
   /** READAWARE: the navigation a page turn started by leaving its section (see `RelocateDetail.turn`). */
   #turnNavigation: number | undefined;
   #styles: Styles;
@@ -1954,7 +1957,11 @@ export class Paginator extends HTMLElement {
     }
   }
   async goTo(target: MaybePromise<ResolvedNavigation | null | undefined>) {
-    if (this.#locked) return;
+    const jump = ++this.#jump;
+    if (this.#turning) {
+      await this.#turning;
+      if (jump !== this.#jump) return;
+    }
     this.#pendingRender = Promise.resolve();
     const navigation = ++this.#navigation;
     const resolved = await target;
@@ -1977,7 +1984,8 @@ export class Paginator extends HTMLElement {
       }
       return true;
     }
-    if (this.atStart) return;
+    // Nothing before the first page: `#goToAdjacent` finds that out and says so.
+    if (this.atStart) return true;
     const page = this.page - 1;
     return this.#scrollToPage(page, "page", true, context).then(() => page <= 0);
   }
@@ -1998,7 +2006,7 @@ export class Paginator extends HTMLElement {
       }
       return true;
     }
-    if (this.atEnd) return;
+    if (this.atEnd) return true;
     // The pages after this one, when the section is still being laid out.
     this.#coverViewport();
     const page = this.page + 1;
@@ -2045,13 +2053,21 @@ export class Paginator extends HTMLElement {
     this.#locked = true;
     this.#movedAt = performance.now();
     try {
-      const prev = dir === -1;
-      const shouldGo = await (prev ? this.#scrollPrev(distance, context) : this.#scrollNext(distance, context));
-      if (shouldGo) await this.#goToAdjacent(dir, context);
-      if (shouldGo || !this.hasAttribute("animated")) await wait(100);
+      const move = this.#movePage(dir, distance, context);
+      this.#turning = move.catch(() => undefined);
+      const left = await move.finally(() => {
+        this.#turning = undefined;
+      });
+      if (left || !this.hasAttribute("animated")) await wait(100);
     } finally {
       this.#locked = false;
     }
+  }
+  /** Whether the turn left the section it was asked in. */
+  async #movePage(dir: -1 | 1, distance: number | undefined, context: object): Promise<boolean> {
+    const shouldGo = await (dir === -1 ? this.#scrollPrev(distance, context) : this.#scrollNext(distance, context));
+    if (shouldGo) await this.#goToAdjacent(dir, context);
+    return !!shouldGo;
   }
   async #goToAdjacent(dir: -1 | 1, context: object = {}) {
     const edge = this.scrolled
@@ -2105,9 +2121,9 @@ export class Paginator extends HTMLElement {
       return;
     }
     // READAWARE: a turn with nowhere to go — past the last page or before
-    // the first — is the reader pushing against the book's edge. Touch
-    // swipes reach here through snap() without passing the host's own turn
-    // routing, so the host learns of it from the engine.
+    // the first. Every way of turning, in either flow, ends here (or, for a
+    // drag, in `#settleSwipe`), so the host asks for a turn and is told when
+    // there was none, instead of working out beforehand where the book ends.
     this.dispatchEvent(new CustomEvent<EdgeDetail>("edge", { detail: { dir, context } }));
   }
   prev(distance?: number, context?: object) {
@@ -2180,6 +2196,7 @@ export class Paginator extends HTMLElement {
     this.inputBridge = undefined;
     this.#styleRevision++;
     this.#navigation++;
+    this.#jump++;
     this.#transformController?.abort();
     this.#observer.disconnect();
     this.#keepEntry();

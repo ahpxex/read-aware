@@ -208,6 +208,49 @@ export async function runPDFRegressions(modules: Modules): Promise<Result[]> {
     }
   });
 
+  await check("PDF: a turn past either end reports the book's edge, and none before it does", async () => {
+    for (const [flow, columns, width] of [
+      ["scrolled", 1, 900],
+      ["paginated", 1, 900],
+      ["paginated", 2, 900],
+      // One page of a spread at a time.
+      ["paginated", 2, 400],
+    ] as const) {
+      const what = `${flow}, ${columns} across, ${width}px`;
+      const book = await modules.pdf.makePDF(new File([await makePDFFixture([600, 800], 2)], "edges.pdf"));
+      const view = new modules.view.View();
+      view.style.cssText = `display:block;position:fixed;left:0;top:0;width:${width}px;height:600px;opacity:0;pointer-events:none;z-index:-1`;
+      document.body.append(view);
+      try {
+        await view.open(book);
+        const renderer = view.renderer;
+        if (!(renderer instanceof modules.fixed.FixedLayout)) throw new Error("Wrong renderer");
+        renderer.setLayout(flow, columns);
+        await view.goTo(0);
+        const edges: number[] = [];
+        renderer.addEventListener("edge", (event) => edges.push((event as CustomEvent<{ dir: number }>).detail.dir));
+        let turns = 0;
+        for (; turns < 30 && !renderer.atEnd; turns++) await view.next();
+        equal(renderer.atEnd, true, `${what}: turning on reached the end`);
+        equal(edges.join(), "", `${what}: edges reported on the way`);
+        const index = renderer.index;
+        await view.next();
+        equal(edges.join(), "1", `${what}: a turn past the end`);
+        equal(renderer.index, index, `${what}: page after a turn past the end`);
+        equal(renderer.atEnd, true, `${what}: still at the end`);
+        for (; turns < 60 && !renderer.atStart; turns++) await view.prev();
+        equal(renderer.atStart, true, `${what}: turning back reached the start`);
+        equal(edges.join(), "1", `${what}: edges reported on the way back`);
+        await view.prev();
+        equal(edges.join(), "1,-1", `${what}: a turn before the start`);
+      } finally {
+        await view.close();
+        view.remove();
+        await book.destroy();
+      }
+    }
+  });
+
   await check("PDF: a wheel the reader claimed over a page does not also scroll the stack", async () => {
     const book = await modules.pdf.makePDF(file);
     const view = new modules.view.View();

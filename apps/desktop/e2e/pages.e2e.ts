@@ -28,7 +28,7 @@ describe("the app's other pages", () => {
   });
   afterAll(() => app?.close());
 
-  test("the stats have the time spent in a book, on its day and in its month's pile", async () => {
+  test("the stats have the time spent in a book, in its year and on its day", async () => {
     await openBook(app, BOOKS.refactoring.title);
     await app.keyboard.press("ArrowRight");
     await Bun.sleep(READING_TIME_MS);
@@ -37,31 +37,21 @@ describe("the app's other pages", () => {
 
     await app.getByRole("button", { name: "Stats" }).click();
     await expect(app.getByRole("heading", { name: "Stats", level: 1 })).toBeAttached();
-    const month = app.getByRole("tabpanel", { name: "Month" });
-    await expect(app.getByRole("tab", { name: "Month" })).toHaveAttribute("aria-selected", "true");
-    await expect(month.getByText("Read on 1 day, <1m in all.")).toBeVisible();
+    await expect(app.getByText("Read on 1 day, less than a minute in all.")).toBeVisible();
+    const title = escapeRegExp(BOOKS.refactoring.title.split(":")[0]!);
+    await expect(app.getByRole("button", { name: new RegExp(`^${title} 1 day · <1m`) })).toBeVisible();
 
-    // The day has the book's cover, and opened it has the book.
-    const title = escapeRegExp(BOOKS.refactoring.title);
-    const today = month.getByRole("button", { name: new RegExp(`, <1m, ${title}$`) });
-    await today.click();
-    await expect(today).toHaveAttribute("aria-pressed", "true");
-    const ofToday = month.getByRole("button", { name: new RegExp(`^${title} <1m$`) });
-    await expect(ofToday).toBeVisible();
-
-    // In the year it lies in the pile of this month, which leads to the month.
-    await app.getByRole("tab", { name: "Year" }).click();
-    const year = app.getByRole("tabpanel", { name: "Year" });
-    await expect(year.getByText(/^1 book opened, <1m in all\./)).toBeVisible();
-    const spine = year.getByRole("button", { name: new RegExp(`^${title}, <1m$`) });
-    await spine.click();
-    await expect(spine).toHaveAttribute("aria-pressed", "true");
-    await year.getByRole("button", { name: "Open", exact: true }).click();
+    // This month tells of today, and the book named there opens.
+    const month = new Date().toLocaleDateString("en-US", { month: "long" });
+    await app.getByRole("button", { name: new RegExp(`^${month} <1m$`) }).click();
+    const named = app.getByRole("link", { name: new RegExp(`^“${title}”$`) });
+    await expect(named).toBeVisible();
+    await named.click();
     await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
     // Leaving the book leads back to the stats as they were.
     await backToShelf(app);
-    await expect(app.getByRole("tab", { name: "Year" })).toHaveAttribute("aria-selected", "true");
-    await expect(spine).toHaveAttribute("aria-pressed", "true");
+    await expect(app.getByRole("heading", { name: new RegExp(`^${month} `), level: 2 })).toBeVisible();
+    await expect(named).toBeVisible();
     // The reader's own button of this name leaves with it.
     await expect(app.getByRole("button", { name: "Back to shelf" })).toHaveCount(1);
     await app.getByRole("button", { name: "Back to shelf" }).click();

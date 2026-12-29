@@ -80,10 +80,16 @@ describe("5,000 books and two years of reading", () => {
 
   test("the stats page opens", async () => {
     const opened = await app.measure(() => app.getByRole("button", { name: "Stats" }).click(), {
-      until: app.getByRole("tab", { name: "Month" }),
+      until: app.getByRole("heading", { name: "Read this year" }),
       settle: 800,
     });
     within("open the stats", opened, { time: 300, pause: 200 });
+    const periods = app.getByRole("navigation", { name: "Year and months" });
+    const month = await app.measure(() => periods.getByRole("button").nth(1).click(), {
+      until: app.getByRole("main").getByRole("link").first(),
+      settle: 800,
+    });
+    within("open a month of the stats", month, { time: 300, pause: 200 });
     await app.getByRole("button", { name: "Back to shelf" }).click();
   });
 

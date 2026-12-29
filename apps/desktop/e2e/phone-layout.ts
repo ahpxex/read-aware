@@ -14,7 +14,7 @@ import type { MobileLaunchOptions } from "./mobile";
 import { type Look, lookName, looksOr, picture } from "./pictures";
 import { rest, scrollTo } from "./screens";
 import { expectFingerSizedControls } from "./touch-targets";
-import { bookPage, BOOKS, DILEMMA, escapeRegExp, PHONE_PLUGINS, selectPassage } from "./ui";
+import { bookPage, BOOKS, DILEMMA, PHONE_PLUGINS, selectPassage } from "./ui";
 
 /** What the books and the reader bring: their words may be cut short, the app's may not. */
 const CONTENT = [
@@ -183,6 +183,8 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
           <button aria-label="Copy" style="display:block;border:0;background:none;margin-left:6px;padding:0;width:16px;height:16px"><svg width="16" height="16"><rect width="16" height="16"/></svg></button>
           <svg width="80" height="16" style="overflow:hidden"><text x="0" y="12" text-anchor="middle">12 AM</text></svg>
           <div style="position:relative;height:24px"><span style="position:absolute">January</span><span style="position:absolute;left:30px">March</span></div>
+          <div style="position:relative;height:24px"><span style="position:absolute">《二月》</span><span style="position:absolute;left:50px">。</span></div>
+          <div style="position:relative;height:24px"><span style="position:absolute">《三月》</span><span style="position:absolute;left:42px">。</span></div>
           <p style="width:52px;overflow-wrap:anywhere">Inhaltsverzeichnis</p>
           <button style="width:90px;height:28px;border:1px solid">Choose where to save it</button>
           <p style="width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A label cut short by its row</p>
@@ -207,6 +209,10 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
           "touches-border",
         ];
         assert(expected.filter((rule) => !seen.has(rule))).toEqual([]);
+        // The empty halves of two Chinese marks may share room, the marks themselves may not.
+        assert(
+          faults.filter(({ rule, text }) => rule === "overlap" && text.includes("月")).map(({ text }) => text),
+        ).toEqual(["《三月》 | 。"]);
         assert(faults.filter(({ rule }) => rule === "near-edge").map(({ text }) => text)).toEqual([
           "Nearly on the edge",
           "Copy",
@@ -424,24 +430,17 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await lookThrough("the notes of a book");
         await page("Library");
         await fromMore("Stats");
-        const stats = app.getByRole("tabpanel");
-        await lookThrough("the stats of a month");
-        // The one day with a book opens what was read on it; the year's pile, the book.
-        const read = stats.getByRole("button", { name: new RegExp(escapeRegExp(BOOKS.refactoring.title)) }).first();
-        await read.click();
-        await expect(read).toHaveAttribute("aria-pressed", "true");
-        await lookThrough("the stats of a day");
-        // The page stands as it was left, in the next language too.
-        await read.click();
-        await expect(read).toHaveAttribute("aria-pressed", "false");
-        await app.getByRole("tab", { name: say("Year") }).click();
         await lookThrough("the stats of a year");
-        await read.click();
-        await expect(read).toHaveAttribute("aria-pressed", "true");
-        await lookThrough("the stats of a year, one book");
-        await read.click();
-        await expect(read).toHaveAttribute("aria-pressed", "false");
-        await app.getByRole("tab", { name: say("Month") }).click();
+        // Its one book is named on the one day of this month.
+        const periods = app.getByRole("navigation", { name: say("Year and months") });
+        await periods.getByRole("button").nth(1).click();
+        await expect(app.getByRole("link", { name: /Refactoring/ })).toBeVisible();
+        await lookThrough("the stats of a month");
+        await button("Chart").click();
+        await lookThrough("the stats of a month, with its chart");
+        // The page stands as it was left, in the next language too.
+        await button("Hide chart").click();
+        await periods.getByRole("button", { name: say("Whole year") }).click();
         await page("Library");
         report();
       });

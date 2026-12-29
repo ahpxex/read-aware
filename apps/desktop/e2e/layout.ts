@@ -129,6 +129,17 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
       words.push({ node, element, text: node.data, size, lines, letters });
     }
 
+    /**
+     * How far two texts side by side in a line may share room: Chinese and
+     * Japanese marks are as wide as a letter and half empty, and of two next to
+     * each other, as in `》。`, one gives its empty half away.
+     */
+    const givenAway = (a: Words, b: Words) =>
+      (/[，。、；：！？）》』」]\s*$/u.test(a.text) && /^\s*[，。、；：！？）》』」（《『「]/u.test(b.text)) ||
+      (/[（《『「]\s*$/u.test(a.text) && /^\s*[（《『「]/u.test(b.text))
+        ? Math.min(a.size, b.size) / 2
+        : 0;
+
     // Two words in one place.
     for (let i = 0; i < words.length; i++) {
       for (let j = i + 1; j < words.length; j++) {
@@ -138,7 +149,12 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
             const x = Math.min(p.right, q.right) - Math.max(p.left, q.left);
             const y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
             const clip = clipOf(a.element);
-            if (x > 1 && y > 2 && inside(p, clip, 4) && inside(q, clipOf(b.element), 4))
+            if (
+              x > 1 + (p.left < q.left ? givenAway(a, b) : givenAway(b, a)) &&
+              y > 2 &&
+              inside(p, clip, 4) &&
+              inside(q, clipOf(b.element), 4)
+            )
               add("overlap", `${say(a.text)} | ${say(b.text)}`, `${round(x)}×${round(y)}px`, p);
             else if (
               y > 4 &&

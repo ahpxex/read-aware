@@ -233,17 +233,17 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
     await closeAll();
     await page("Library");
     await button("Stats").click();
-    await lookThrough("the stats of a month");
-    // The month before is whole: any of its days has a book.
-    await button("Previous month").click();
-    const day = app.getByRole("tabpanel").getByRole("list").first().getByRole("button").first();
-    await day.click();
-    await expect(day).toHaveAttribute("aria-pressed", "true");
-    await lookThrough("the stats of a day");
-    await app.getByRole("tab", { name: say("Year") }).click();
     await lookThrough("the stats of a year");
-    await app.getByRole("tabpanel").getByRole("button", { name: BOOKS.berger.title }).first().click();
-    await look("the stats of a year, one book");
+    // The month before is whole.
+    await app
+      .getByRole("navigation", { name: say("Year and months") })
+      .getByRole("button")
+      .nth(2)
+      .click();
+    await expect(app.getByRole("main").getByRole("link").first()).toBeVisible();
+    await lookThrough("the stats of a month");
+    await button("Chart").click();
+    await look("the stats of a month, with its chart");
   });
 
   for (const section of SECTIONS)

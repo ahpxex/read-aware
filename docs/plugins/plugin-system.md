@@ -737,10 +737,9 @@ The view owns pending link requests; disposal cancels them, stale clicks cannot
 reopen an older book, and superseded requests do not surface obsolete failures.
 Cancellation does not undo renderer work already dispatched.
 
-The completion screen's delayed passage revisit now uses the shared goTo path
-as well. It keeps its fade but captures view/session identity, cancels an older
-revisit timer, and clears the pending timer on unmount. A replaced book is never
-the target of that delayed callback. Ordinary page turns, internal text-unit
+The page after a book's last one is no place in the book: a jump leaves it once
+the place jumped to is on the page, and stepping back from it moves nothing.
+Ordinary page turns, internal text-unit
 positioning and startup restoration remain engine-local movements, not new
 explicit-jump history entries. Shared history still caps at 100 locations,
 updates only after success, and truncates forward entries on a new jump; none of

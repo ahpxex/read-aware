@@ -409,12 +409,14 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await readerControls();
         await app.getByRole("slider", { name: say("Reading position") }).press("End");
         await button("Stay here").click();
+        const end = app.getByRole("region", { name: say("The end of {{title}}") });
         await expect(async () => {
           await app.keyboard.press("ArrowRight");
-          await expect(button("Back to the book")).toBeVisible({ timeout: 1_500 });
+          await expect(end).toBeVisible({ timeout: 1_500 });
         }).toPass({ timeout: 30_000 });
         await look("the end of the book");
-        await button("Back to the book").click();
+        await app.keyboard.press("ArrowLeft");
+        await expect(end).toHaveCount(0);
         await readerControls();
         await button("Back to shelf").click();
         await expect(app.getByRole("navigation", { name: say("Primary navigation") })).toBeVisible();

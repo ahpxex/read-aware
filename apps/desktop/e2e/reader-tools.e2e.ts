@@ -5,7 +5,6 @@ import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
-  backToShelf,
   bookPage,
   closeReaderPanel,
   goToChapter3,
@@ -128,70 +127,6 @@ describe("the reader's tools", () => {
     await expect(slider).toHaveAttribute("aria-valuetext", /^1 \/ \d+ · 0%$/);
     await Bun.sleep(500);
     await expect(slider).toBeVisible();
-  });
-
-  test("turning past the last page shows the completion screen, with the book finished and the choice to say otherwise", async () => {
-    await showReaderControls(app);
-    await positionSlider(app).press("End");
-    await expect(positionSlider(app)).toHaveAttribute("aria-valuetext", /· 100%$/);
-    // The jump offers the way back; staying takes the keyboard back to the page.
-    await app
-      .getByRole("group", { name: "Return to where you were" })
-      .getByRole("button", { name: "Stay here" })
-      .click();
-    const completion = app.getByRole("heading", { name: BOOKS.refactoring.title, level: 1 });
-    await expect(async () => {
-      await app.keyboard.press("ArrowRight");
-      await expect(completion).toBeVisible({ timeout: 1_500 });
-    }).toPass();
-    // Read to its end, the book is finished, as the store and the shelf have
-    // it: the screen says so and offers to take it back.
-    const finishedToggle = app.getByRole("button", { name: "Finished", exact: true });
-    await expect(finishedToggle).toBeVisible();
-
-    // Asking for a look back opens the chat over the completion screen, which
-    // stays. Wait out the screen's exit fade, which would otherwise still show
-    // it for a moment after a dismissal.
-    await app.getByRole("button", { name: "Look back on this book" }).click();
-    const chat = app.getByRole("region", { name: "Chat" });
-    await expect(chat).toBeVisible();
-    await Bun.sleep(1000);
-    await expect(completion).toBeVisible();
-    await chat.getByRole("button", { name: "Close chat" }).click();
-    await expect(completion).toBeVisible();
-
-    // Taking it back, then saying it again, each lands.
-    await finishedToggle.click();
-    const finish = app.getByRole("button", { name: "Mark as finished" });
-    await expect(finish).toBeVisible();
-    await finish.click();
-    await expect(finishedToggle).toBeVisible();
-    await app.getByRole("button", { name: "Back to the book" }).click();
-    await expect(completion).toHaveCount(0);
-
-    // What the reader marked is quoted there, and leads back to its page.
-    await expect(async () => {
-      await app.keyboard.press("ArrowRight");
-      await expect(completion).toBeVisible({ timeout: 1_500 });
-    }).toPass();
-    await app.getByRole("button", { name: "industry-standard A standard, unevenly supported." }).click();
-    await expect(completion).toHaveCount(0);
-    await expect(bookPage(app).getByRole("heading", { name: "About This E-Book" })).toBeInViewport();
-    await backToShelf(app);
-
-    // Grouped by reading status, the shelf files the book under Finished. (A
-    // list row names the status only for a book without progress.)
-    const groupBy = async (option: "Reading status" | "None") => {
-      await app.getByRole("button", { name: "Shelf view" }).click();
-      const button = app.getByRole("group", { name: "Group by" }).getByRole("button", { name: option, exact: true });
-      await button.click();
-      await expect(button).toHaveAttribute("aria-pressed", "true");
-      await app.keyboard.press("Escape");
-    };
-    await groupBy("Reading status");
-    const finished = app.locator("section").filter({ has: app.getByText("Finished", { exact: true }) });
-    await expect(finished.getByRole("button", { name: `${BOOKS.refactoring.title} cover` })).toBeVisible();
-    await groupBy("None");
   });
 
   test("the controls cover no line of a two-page spread", async () => {

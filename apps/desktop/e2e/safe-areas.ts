@@ -30,6 +30,7 @@ import {
   openBook,
   openPhoneSettings,
   phoneSettings,
+  readToTheEnd,
   selectPassage,
   showReaderControls,
 } from "./ui";
@@ -585,20 +586,10 @@ export function safeAreaSuite(phone: TurnablePhone): void {
 
         test("the end of a book", async () => {
           await openBook(app, BOOKS.refactoring.title);
-          await showReaderControls(app);
-          const position = app.getByRole("slider", { name: "Reading position" });
-          await position.press("End");
-          await expect(position).toHaveAttribute("aria-valuetext", /· 100%$/);
-          // The jump offers the way back; staying takes the keyboard back to the page.
-          await button("Stay here").click();
-          await expect(async () => {
-            await app.keyboard.press("ArrowRight");
-            await expect(button("Back to the book")).toBeVisible({ timeout: 1_500 });
-          }).toPass();
+          const end = await readToTheEnd(app, BOOKS.refactoring.title);
           await expectClear("the end of the book");
-          await button("Back to the book").click();
-          // It fades out with a way to the shelf of its own.
-          await expect(button("Back to the book")).toHaveCount(0);
+          await app.keyboard.press("ArrowLeft");
+          await expect(end).toHaveCount(0);
           await backToShelf(app);
         });
       });

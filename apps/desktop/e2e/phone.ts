@@ -32,6 +32,7 @@ import {
   openBook,
   openPhoneSettings,
   PHONE_PLUGINS,
+  readToTheEnd,
   selectPassage,
   showReaderControls,
 } from "./ui";
@@ -984,6 +985,49 @@ export function phoneSuite(
 
     test("a scrolled book fades out at its header and footer, and no line stays faded", async () => {
       await expectSoftPageEdges(app);
+    });
+
+    test("a finger turns to the end of the book and back, over pages and over scrolled text", async () => {
+      const screen = await app.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        scale: window.devicePixelRatio,
+      }));
+      const across = (from: number, to: number) => {
+        const y = screen.height * 0.4;
+        return swipe({ x: screen.width * from, y }, { x: screen.width * to, y }, { scale: screen.scale });
+      };
+      const along = (from: number, to: number) => {
+        const x = screen.width / 2;
+        return swipe({ x, y: screen.height * from }, { x, y: screen.height * to }, { scale: screen.scale });
+      };
+      const end = await readToTheEnd(app, BOOKS.karamazov.title);
+      await expectFingerSizedControls(app, "the end of the book");
+      for (let round = 0; round < 2; round++) {
+        // Scrolled text: pulled down, back up to its last lines; pushed past them, on again.
+        await along(0.3, 0.7);
+        await expect(end).toHaveCount(0);
+        await expect(async () => {
+          await along(0.7, 0.3);
+          await expect(end).toBeVisible({ timeout: 1_500 });
+        }).toPass();
+      }
+
+      await along(0.3, 0.7);
+      await expect(end).toHaveCount(0);
+      await openAppearance(app, "Page");
+      await chooseAppearance(app, "Reading Mode", "Single Page");
+      await app.keyboard.press("Escape");
+      await expect(app.locator("foliate-paginator")).not.toHaveAttribute("flow", "scrolled");
+      await readToTheEnd(app, BOOKS.karamazov.title);
+      for (let round = 0; round < 3; round++) {
+        await across(0.2, 0.8);
+        await expect(end).toHaveCount(0);
+        await across(0.8, 0.2);
+        await expect(end).toBeVisible();
+      }
+      await end.getByRole("button", { name: "Back to the shelf" }).click();
+      await expect(coverOf(app, BOOKS.karamazov.title)).toBeVisible();
     });
   });
 }

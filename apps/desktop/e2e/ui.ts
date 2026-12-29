@@ -183,6 +183,36 @@ export async function readerPosition(app: App): Promise<{ page: number; pages: n
   return position;
 }
 
+/** The page after a book's last one. */
+export function bookEnd(app: App, title: string | RegExp): Locator {
+  const book = title instanceof RegExp ? title.source.replace(/^\^/, "") : `${escapeRegExp(title)}$`;
+  return app.getByRole("region", { name: new RegExp(`^The end of ${book}`) });
+}
+
+/** From anywhere in the open book to its last page, by the position slider, and on past it. */
+export async function readToTheEnd(app: App, title: string | RegExp): Promise<Locator> {
+  await showReaderControls(app);
+  const position = app.getByRole("slider", { name: "Reading position" });
+  await position.press("End");
+  await expect(position).toHaveAttribute("aria-valuetext", /· 100%$/);
+  // The jump offers the way back; staying takes the keyboard back to the page.
+  // A book opened where it was last read, on its last page, has no jump to make.
+  const stay = jumpReturn(app).getByRole("button", { name: "Stay here" });
+  await expect(stay)
+    .toBeVisible({ timeout: 1_500 })
+    .then(
+      () => stay.click(),
+      () => position.evaluate((slider) => (slider as HTMLElement).blur()),
+    );
+  const end = bookEnd(app, title);
+  // The last tenth of a percent can be a page or two.
+  await expect(async () => {
+    await app.keyboard.press("ArrowDown");
+    await expect(end).toBeVisible({ timeout: 1_500 });
+  }).toPass();
+  return end;
+}
+
 /** Leaves the reader for the shelf. */
 export async function backToShelf(app: App): Promise<void> {
   // Turning a page hides the controls: seen on their way out, they are gone before the click.

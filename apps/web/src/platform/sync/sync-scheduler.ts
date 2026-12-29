@@ -768,6 +768,21 @@ function carryOnAfterRateLimit(error: unknown, origin: DomainActor): boolean {
 }
 export const getSyncConnectionGeneration = () => connectionGeneration;
 
+/** Ends the running cadence's session; null while no relay connection runs. */
+let rejectSession: ((origin: DomainActor) => void) | null = null;
+
+/**
+ * A relay request outside the cycles failed (the account read, the device
+ * list). When the relay refused the session, the whole connection is signed
+ * out, not just the page that asked: say so now rather than at the next cycle,
+ * which can be minutes away. `generation` is the connection the request was
+ * made on; what a former one hears says nothing about this one.
+ */
+export function noteRelayFailure(error: unknown, generation: number, origin: DomainActor = "system"): void {
+  if (generation !== connectionGeneration || !isAuthRejection(error)) return;
+  rejectSession?.(origin);
+}
+
 /** Manual "sync now" (settings panel). Throws so the panel can toast failure. */
 export async function syncNow(origin: DomainActor = "user"): Promise<SyncCycleOutcome | null> {
   origin = causalActor(origin);
@@ -1188,6 +1203,7 @@ function beginScheduler(origin: DomainActor): () => void {
       return;
     }
     relayConnected = true;
+    rejectSession = onAuthRejected;
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -1206,6 +1222,7 @@ function beginScheduler(origin: DomainActor): () => void {
   const stop = () => {
     if (disposed) return;
     disposed = true;
+    if (relayConnected) rejectSession = null;
     if (timer !== null) window.clearTimeout(timer);
     if (pushDebounce !== null) window.clearTimeout(pushDebounce);
     if (watchReconnect !== null) window.clearTimeout(watchReconnect);

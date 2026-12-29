@@ -341,9 +341,9 @@ describe("a recovery kit stands in for a forgotten passphrase", () => {
     await expect(coverOf(first, BOOKS.refactoring.title)).toBeVisible();
     assert(await relay.account(EMAIL)).toBeUndefined();
 
-    // The other device is told that its account is no more.
+    // The other device is told that its account is no more, without waiting for its next poll.
     const signedOut = await accountPage(second);
-    await expect(signedOut.getByRole("button", { name: "Sign in again" })).toBeVisible({ timeout: 60_000 });
+    await expect(signedOut.getByRole("button", { name: "Sign in again" })).toBeVisible({ timeout: 30_000 });
     await closeSettings(second);
     await openBook(second, BOOKS.refactoring.title);
     await backToShelf(second);

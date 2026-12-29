@@ -13,7 +13,12 @@
  */
 import type { SyncPlanSource, SyncTier, SyncTierLimits } from "@read-aware/core";
 import { createLogger } from "../logger";
-import { getSyncConnectionGeneration, getSyncStatusSnapshot, syncRelayClient } from "./sync-scheduler";
+import {
+  getSyncConnectionGeneration,
+  getSyncStatusSnapshot,
+  noteRelayFailure,
+  syncRelayClient,
+} from "./sync-scheduler";
 
 export type SyncAccountInfo = {
   email: string;
@@ -106,6 +111,7 @@ export function refreshSyncAccountInfo(): Promise<void> {
     .catch((error: unknown) => {
       log.warn("sync account info fetch failed", error);
       if (generation === getSyncConnectionGeneration()) publishFailure({ generation, error });
+      noteRelayFailure(error, generation);
     })
     .finally(() => {
       if (inFlight?.request === request) inFlight = null;

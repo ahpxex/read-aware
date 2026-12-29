@@ -6,12 +6,14 @@
  * connected. An account the relay could not give (offline) is asked for
  * again once the connection is back, as the page promises.
  */
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { driveSyncStatus, type SyncStatusDriver } from "@tests/helpers/sync-status";
-import { useSyncAccountInfo } from "./useSyncAccountInfo";
+import { RelayError } from "@/platform/sync/relay-client";
+import * as scheduler from "@/platform/sync/sync-scheduler";
+import { retrySyncAccountInfo, useSyncAccountInfo } from "./useSyncAccountInfo";
 
 const ACCOUNT = {
   email: "reader@example.com",
@@ -27,17 +29,20 @@ const ACCOUNT = {
 let app: AppDom;
 let sync: SyncStatusDriver;
 let relayReachable: boolean;
+let sessionRefused: boolean;
 let accountReads: number;
 
 beforeEach(async () => {
   app = await installAppDom();
   relayReachable = false;
+  sessionRefused = false;
   accountReads = 0;
   sync = driveSyncStatus(
     { accountConnected: true, backend: "relay", lastSyncAt: 1_000 },
     {
       account: async () => {
         accountReads++;
+        if (sessionRefused) throw new RelayError(401, "authentication required");
         if (!relayReachable) throw new TypeError("Failed to fetch");
         return ACCOUNT as never;
       },
@@ -90,4 +95,22 @@ test("an account already read is not asked for again on every cycle", async () =
   await new Promise((resolve) => setTimeout(resolve, 20));
 
   expect(accountReads).toBe(1);
+});
+
+test("a session the relay refuses is the connection's to hear of, though the page has the account it read before", async () => {
+  const noted = spyOn(scheduler, "noteRelayFailure").mockImplementation(() => {});
+  try {
+    relayReachable = true;
+    await app.render(<AccountLine />);
+    await app.screen.findByText("Plan for reader@example.com");
+    expect(noted).not.toHaveBeenCalled();
+
+    sessionRefused = true;
+    await act(() => retrySyncAccountInfo());
+
+    expect(noted).toHaveBeenCalledTimes(1);
+    expect(noted.mock.calls[0]).toEqual([expect.any(RelayError), scheduler.getSyncConnectionGeneration()]);
+  } finally {
+    noted.mockRestore();
+  }
 });

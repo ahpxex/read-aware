@@ -454,6 +454,33 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     }
   });
 
+  test("a session refused outside the cycles signs the whole connection out at once", async () => {
+    reset();
+    ticket = async () => "ticket-1";
+    const stop = await startRelay();
+    try {
+      const refused = new relayModule.RelayError(401, "authentication required");
+      const generation = scheduler.getSyncConnectionGeneration();
+      expect(liveSockets()).toHaveLength(1);
+      // Another cause, or a former connection's refusal, says nothing about this session.
+      scheduler.noteRelayFailure(new TypeError("Load failed"), generation);
+      scheduler.noteRelayFailure(new relayModule.RelayError(500, "down"), generation);
+      scheduler.noteRelayFailure(refused, generation - 1);
+      expect(scheduler.getSyncStatusSnapshot().state).toBe("idle");
+
+      scheduler.noteRelayFailure(refused, generation);
+      expect(scheduler.getSyncStatusSnapshot().state).toBe("unauthenticated");
+      // Dormant: the doorbell is closed, and nothing is left to ask the relay again.
+      expect(liveSockets()).toHaveLength(0);
+      const before = cycles;
+      fire(() => true);
+      await settle();
+      expect([cycles, ticketCalls]).toEqual([before, 1]);
+    } finally {
+      await stop();
+    }
+  });
+
   test("regained connectivity syncs and reconnects at once instead of waiting out a backoff", async () => {
     reset();
     ticket = offline;
@@ -905,6 +932,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("24 pass");
+    expect(output).toContain("25 pass");
   });
 }

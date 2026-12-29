@@ -13,7 +13,13 @@ import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore 
 import type { AccountDevice } from "@read-aware/core";
 import { createLogger } from "@/platform/logger";
 import { RelayError } from "@/platform/sync/relay-client";
-import { getSyncStatusSnapshot, subscribeSyncStatus, syncRelayClient } from "@/platform/sync/sync-scheduler";
+import {
+  getSyncConnectionGeneration,
+  getSyncStatusSnapshot,
+  noteRelayFailure,
+  subscribeSyncStatus,
+  syncRelayClient,
+} from "@/platform/sync/sync-scheduler";
 import { orderAccountDevices } from "../lib/account-devices";
 
 const log = createLogger("sync");
@@ -37,6 +43,7 @@ export function useAccountDevices(active: boolean) {
       return;
     }
     let cancelled = false;
+    const generation = getSyncConnectionGeneration();
     // A reload keeps the rows it has; only the first read shows loading.
     setState((current) => (current.status === "ready" ? current : { status: "loading" }));
     syncRelayClient()
@@ -48,6 +55,7 @@ export function useAccountDevices(active: boolean) {
         (error: unknown) => {
           log.warn("device list fetch failed", error);
           if (!cancelled) setState({ status: "failed", error });
+          noteRelayFailure(error, generation);
         },
       );
     return () => {
@@ -77,12 +85,14 @@ export function useAccountDevices(active: boolean) {
   const signOut = useCallback(
     async (device: AccountDevice): Promise<void> => {
       setSigningOut(device.id);
+      const generation = getSyncConnectionGeneration();
       try {
         await syncRelayClient().signOutDevice(device.id);
       } catch (error) {
         // Already gone (signed out from elsewhere): the list catches up.
         if (!(error instanceof RelayError && error.status === 404)) {
           log.error("signing a device out failed", error);
+          noteRelayFailure(error, generation);
           throw error;
         }
       } finally {

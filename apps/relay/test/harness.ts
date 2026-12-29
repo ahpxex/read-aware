@@ -114,7 +114,7 @@ function objectMailbox(
   db: Database,
   gate: StorageGate,
   onWatch: (sessionId: string | null) => void,
-  onDrop: (sessionId: string) => void,
+  onDrop: (sessionId: string | null) => void,
 ): Mailbox {
   const object = new AccountMailbox({
     storage: { sql: sqlOver(db), transactionSync: transactOver(db) },
@@ -231,8 +231,8 @@ export function makeRelay(
   const watchOpens: string[] = [];
   /** The session each of those sockets belongs to, in the same order. */
   const watchSessions: (string | null)[] = [];
-  /** Sessions whose sockets the router closed (their device was signed out). */
-  const watchDrops: string[] = [];
+  /** Sessions whose sockets the router closed (their device was signed out); null for everyone's. */
+  const watchDrops: (string | null)[] = [];
   const reportPayloads = new Map<string, Uint8Array>();
   const background: Promise<unknown>[] = [];
   const blobFaults: BlobFaults = { failPut: null };

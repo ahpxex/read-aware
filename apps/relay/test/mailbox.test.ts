@@ -123,7 +123,7 @@ function mailboxWithSockets(sockets: FakeSocket[]) {
         headers: { "content-type": "application/json" },
       }),
     );
-  const drop = (sessionId: string) =>
+  const drop = (sessionId: string | null) =>
     mailbox.fetch(
       new Request("https://mailbox/watch/drop", {
         method: "POST",
@@ -176,6 +176,13 @@ describe("the doorbell", () => {
     expect(phone.sent).toEqual([]);
     expect(mac.sent).toEqual([JSON.stringify({ type: "changed", seq: 1 })]);
     expect(legacy.sent).toHaveLength(1);
+  });
+
+  test("a deleted account's sockets all close, whichever session opened them", async () => {
+    const sockets = [sessionSocket("phone"), sessionSocket("mac"), sessionSocket(null)];
+    const { drop } = mailboxWithSockets(sockets);
+    expect((await drop(null)).status).toBe(204);
+    expect(sockets.map((ws) => ws.closed)).toEqual([DOORBELL_SIGNED_OUT, DOORBELL_SIGNED_OUT, DOORBELL_SIGNED_OUT]);
   });
 });
 

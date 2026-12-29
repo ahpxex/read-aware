@@ -738,15 +738,20 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
 
   async function revokeSession(accountId: string, sessionId: string): Promise<boolean> {
     if (!(await accounts.deleteSessionById(accountId, sessionId))) return false;
+    await closeDoorbells(accountId, sessionId);
+    return true;
+  }
+
+  /** Close the sockets of a session that is gone, or of all of them (null). */
+  async function closeDoorbells(accountId: string, sessionId: string | null): Promise<void> {
     try {
       await ports.mailboxFor(accountId).dropWatchers?.(sessionId);
     } catch (error) {
       // The session is already gone, which is the sign-out. A socket left
-      // open only rings its device into a pull that answers 401, which
-      // signs it out all the same.
+      // open only leaves its device to find out from its next request, whose
+      // 401 signs it out all the same.
       console.error("[relay] closing a signed-out session's doorbell failed", error);
     }
-    return true;
   }
 
   async function handleListDevices(account: Account, session: Session): Promise<Response> {
@@ -1848,6 +1853,9 @@ export function createRelayHandler(ports: RelayPorts): (req: Request) => Promise
       await blobs.wipe(account.id);
       await accounts.deleteAccount(account.id);
       await blobs.wipe(account.id);
+      // The other devices hear of it now, not at their next poll. Last, since
+      // a socket closed while the account stood would only be opened again.
+      await closeDoorbells(account.id, null);
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     if (req.method === "POST" && path === "/v1/events/watch-ticket") {

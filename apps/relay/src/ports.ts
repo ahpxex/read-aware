@@ -367,8 +367,9 @@ export interface Mailbox {
    */
   watch?(req: Request, sessionId: string | null): Promise<Response>;
   /** Close the doorbell sockets session `sessionId` holds — its device was
-   *  signed out. Absent wherever `watch` is. */
-  dropWatchers?(sessionId: string): Promise<void>;
+   *  signed out — or, with null, everyone's: the account is gone. Absent
+   *  wherever `watch` is. */
+  dropWatchers?(sessionId: string | null): Promise<void>;
 }
 
 export interface BlobStore {

@@ -115,10 +115,12 @@ export class AccountMailbox {
     ws.serializeAttachment({ openedAt: Date.now(), sessionId });
   }
 
-  /** Close every socket of a signed-out session. Its device reconnects,
-   *  is refused a ticket (401), and shows itself signed out. */
-  private dropSession(sessionId: string): void {
-    for (const ws of sessionSockets(this.state.getWebSockets(), sessionId)) {
+  /** Close every socket of a signed-out session, or with null every socket
+   *  there is (the account is gone). Their devices reconnect, are refused a
+   *  ticket (401), and show themselves signed out. */
+  private drop(sessionId: string | null): void {
+    const held = this.state.getWebSockets();
+    for (const ws of sessionId === null ? held : sessionSockets(held, sessionId)) {
       try {
         ws.close(DOORBELL_SIGNED_OUT, "signed out");
       } catch {
@@ -192,8 +194,8 @@ export class AccountMailbox {
       return Response.json(this.core.blobDeletionsAfter(after, limit, Date.now()));
     }
     if (req.method === "POST" && url.pathname === "/watch/drop") {
-      const { sessionId } = (await req.json()) as { sessionId: string };
-      this.dropSession(sessionId);
+      const { sessionId } = (await req.json()) as { sessionId: string | null };
+      this.drop(sessionId);
       return new Response(null, { status: 204 });
     }
     if (req.method === "POST" && url.pathname === "/wipe") {

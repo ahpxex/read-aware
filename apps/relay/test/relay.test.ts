@@ -770,7 +770,7 @@ describe("error bodies", () => {
 
 describe("account deletion", () => {
   test("wipes mailbox, blobs, and sessions; a fresh login starts clean", async () => {
-    const { handle, blobKeys, mailboxEventRows } = makeRelay();
+    const { handle, blobKeys, mailboxEventRows, watchDrops } = makeRelay();
     const first = await login(handle, "reader@example.com");
     await handle(post("/v1/account/keys", KEYS, first.session));
     await handle(post("/v1/events", { events: [sealed("e1")] }, first.session));
@@ -781,6 +781,8 @@ describe("account deletion", () => {
     expect((await handle(get("/v1/account", first.session))).status).toBe(401);
     // Nothing of the account outlives it in storage no request can reach anymore.
     expect([mailboxEventRows(first.accountId), await blobKeys(first.accountId)]).toEqual([0, []]);
+    // Every device's doorbell closes, so each asks again and hears that it is signed out.
+    expect(watchDrops).toEqual([null]);
 
     const rejoined = await login(handle, "reader@example.com");
     expect(rejoined.accountId).not.toBe(first.accountId);

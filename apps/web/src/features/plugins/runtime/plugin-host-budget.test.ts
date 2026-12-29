@@ -70,6 +70,25 @@ test("traffic is metered per plugin, survives a restart, and one plugin cannot s
   expect(() => budget.open("busy").message()).toThrow();
 });
 
+test("the host's calls wait until half the budget is back, so they alone never use it up", () => {
+  let now = 0;
+  const plugin = new PluginTrafficBudget(rates(1000, 100, 1000), () => now).open("transport");
+  plugin.graph({ bytes: 50, entries: 0 });
+  expect(plugin.untilNextCall()).toBe(0);
+  plugin.graph({ bytes: 20, entries: 0 });
+  // 10 bytes come back each second.
+  expect(plugin.untilNextCall()).toBe(2000);
+  now = 1500;
+  expect(plugin.untilNextCall()).toBe(500);
+  now = 2000;
+  expect(plugin.untilNextCall()).toBe(0);
+  // Calls of 40 bytes each, a hundred of them, each made as soon as it may be.
+  for (let call = 0; call < 100; call++) {
+    now += plugin.untilNextCall();
+    plugin.graph({ bytes: 40, entries: 0 });
+  }
+});
+
 test("bytes and traversal entries are independently metered across both directions and refill is burst bounded", () => {
   let now = 0;
   const budget = new PluginTrafficBudget(rates(100, 150, 15), () => now);

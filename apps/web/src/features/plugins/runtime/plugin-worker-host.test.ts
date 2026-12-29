@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { PluginContext, PluginDisposable, PluginManifest } from "../lib/plugin-types";
 import { getDefaultStore } from "jotai";
 import { contextActionsAtom, pluginCommandsAtom, voiceProvidersAtom } from "../state/plugin-store";
@@ -83,6 +83,16 @@ test.each(["read", "before-write", "committed", "conflict"])(
     }
   },
 );
+
+// Every test runs the same plugin, and some use up much of its traffic budget:
+// each starts from a full one. A test that needs its own meter sets it.
+let meter = new PluginTrafficBudget();
+let openMeter: { mockRestore: () => void };
+beforeEach(() => {
+  meter = new PluginTrafficBudget();
+  openMeter = spyOn(pluginTrafficBudget, "open").mockImplementation((pluginId) => meter.open(pluginId));
+});
+afterEach(() => openMeter.mockRestore());
 
 type WireMessage = {
   t: string;
@@ -201,8 +211,7 @@ test("global outgoing invoke quota does not dispatch a callback and releases aft
 test("flood admission retires the offender before parsing another graph and drains existing cleanup", async () => {
   let now = 0;
   const rates = { burst: { messages: 8, bytes: 1e8, entries: 1e6 }, perSecond: { messages: 1, bytes: 1, entries: 1 } };
-  const meter = new PluginTrafficBudget(rates, () => now);
-  const open = spyOn(pluginTrafficBudget, "open").mockImplementation((pluginId) => meter.open(pluginId));
+  meter = new PluginTrafficBudget(rates, () => now);
   const gate = deferred();
   const drain = spyOn(PluginLifecycleController.prototype, "drainStorageWrites").mockImplementation(() => gate.promise);
   const { worker, runtime, close } = await hostFixture();
@@ -233,9 +242,61 @@ test("flood admission retires the offender before parsing another graph and drai
   } finally {
     gate.resolve();
     await close();
-    open.mockRestore();
     drain.mockRestore();
   }
+});
+
+/** Bytes a second come back at such a rate that a call finding none waits a moment, not at once. */
+const SLOW_REFILL = {
+  burst: { messages: 1e4, bytes: 1e6, entries: 1e6 },
+  perSecond: { messages: 1e4, bytes: 5e6, entries: 1e6 },
+};
+const commandOf = async (worker: Awaited<ReturnType<typeof hostFixture>>["worker"], id: string) => {
+  await worker.deliver({
+    t: "call",
+    id: 984,
+    method: "contributions.commands.register",
+    args: worker.callbacks.encode([{ id, title: "Paced", run: () => null }]),
+  });
+  return getDefaultStore()
+    .get(pluginCommandsAtom)
+    .find((command) => command.id === id)!;
+};
+const invocations = (worker: { sent: WireMessage[] }) => worker.sent.filter((message) => message.t === "invoke");
+
+test("a host call waits for the plugin's traffic budget and then goes, retiring nobody", async () => {
+  meter = new PluginTrafficBudget(SLOW_REFILL);
+  const { worker, close } = await hostFixture();
+  try {
+    const command = await commandOf(worker, "paced");
+    meter.open("callback-host-test").graph({ bytes: 9e5, entries: 0 });
+    const running = Promise.resolve(command.run());
+    expect(invocations(worker)).toHaveLength(0);
+    for (let tries = 0; tries < 200 && !invocations(worker).length; tries++) await Bun.sleep(5);
+    const [invocation] = invocations(worker);
+    await worker.deliver({ t: "result", id: invocation!.id, ok: true, value: worker.callbacks.encode(null) });
+    await running;
+    expect(worker.terminated).toBe(false);
+  } finally {
+    await close();
+  }
+});
+
+test("a host call still waiting when the plugin stops fails and is never sent", async () => {
+  meter = new PluginTrafficBudget(SLOW_REFILL);
+  const baseline = pluginHostBudget.snapshot();
+  const { worker, runtime, close } = await hostFixture();
+  try {
+    const command = await commandOf(worker, "paced-stop");
+    meter.open("callback-host-test").graph({ bytes: 9e5, entries: 0 });
+    const outcome = Promise.resolve(command.run()).catch((error: unknown) => error);
+    await runtime.terminate();
+    expect(await outcome).toMatchObject({ code: "plugin/unavailable" });
+    expect(invocations(worker)).toHaveLength(0);
+  } finally {
+    await close();
+  }
+  expect(pluginHostBudget.snapshot()).toEqual(baseline);
 });
 
 test.each(["read", "cancel", "denied"])(

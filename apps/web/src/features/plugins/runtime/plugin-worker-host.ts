@@ -338,12 +338,30 @@ export function startPluginWorker(
     }
     pendingMigrations.clear();
   };
+  /**
+   * Sends a call once the plugin's traffic budget has room for it. The call is
+   * pending all the while, so its timeout and the limit on pending calls hold
+   * for one that a busy plugin keeps waiting, and one that is over is not sent.
+   */
+  const postWithinBudget = async (message: Extract<HostMessage, { t: "invoke" }>, wait: number) => {
+    for (let left = wait; left > 0; left = traffic.untilNextCall()) {
+      await new Promise((resume) => setTimeout(resume, left));
+      if (!pendingInvokes.has(message.id)) return;
+    }
+    try {
+      post(message);
+    } catch (error) {
+      pendingInvokes.settle(message.id, false, error);
+    }
+  };
   /** Call a function the plugin kept inside the Worker. */
   const invokeHandle = async (handle: string, args: unknown[]): Promise<unknown> => {
     const lease = pluginHostBudget.reserve("invokes");
     try {
       return await pendingInvokes.call((id) => {
-        post({ t: "invoke", id, handle, args });
+        const wait = traffic.untilNextCall();
+        if (wait > 0) void postWithinBudget({ t: "invoke", id, handle, args }, wait);
+        else post({ t: "invoke", id, handle, args });
       });
     } finally {
       lease.release();

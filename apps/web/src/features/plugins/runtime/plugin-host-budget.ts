@@ -54,7 +54,7 @@ class TrafficBucket {
     this.tokens = { ...rates.burst };
     this.at = now();
   }
-  admit(usage: Usage) {
+  private refill() {
     const current = this.now(),
       elapsed = Math.max(0, current - this.at) / 1000;
     this.at = Math.max(current, this.at);
@@ -63,6 +63,17 @@ class TrafficBucket {
         this.rates.burst[field],
         this.tokens[field] + elapsed * this.rates.perSecond[field],
       );
+  }
+  /** Milliseconds until half of every burst is there again; 0 when it is. */
+  untilHalfFull(): number {
+    this.refill();
+    const seconds = fields.map(
+      (field) => (this.rates.burst[field] / 2 - this.tokens[field]) / this.rates.perSecond[field],
+    );
+    return Math.max(0, Math.ceil(Math.max(...seconds) * 1000));
+  }
+  admit(usage: Usage) {
+    this.refill();
     if (
       fields.some((field) => !Number.isFinite(usage[field]) || usage[field] < 0 || usage[field] > this.tokens[field])
     ) {
@@ -91,6 +102,13 @@ export class PluginTrafficBudget {
       // Count before graph traversal, including malformed and oversized envelopes.
       message: () => charge({ messages: 1, bytes: 0, entries: 0 }),
       graph: (usage: { bytes: number; entries: number }) => charge({ messages: 0, ...usage }),
+      /**
+       * How long the host's next call waits, in milliseconds. What a call moves
+       * counts as the plugin's traffic, so the host's own work (a library sent
+       * through a sync transport, part after part) must leave it enough to
+       * answer with, or it would retire the plugin for what the host asked.
+       */
+      untilNextCall: () => bucket.untilHalfFull(),
     };
   }
 }

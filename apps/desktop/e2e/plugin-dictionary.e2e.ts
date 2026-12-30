@@ -103,7 +103,13 @@ describe("the Dictionary plugin", () => {
     // Another word takes the card over; Escape puts away the card and not the translation.
     await dialog.getByRole("button", { name: "comes", exact: true }).click();
     await expect(card).toHaveCount(0);
-    await expect(app.getByRole("dialog", { name: "comes" })).toBeVisible();
+    // A card opens on its word at once, and says that it is being written until the word is saved.
+    const expectSaved = async (name: string) => {
+      const opened = app.getByRole("dialog", { name });
+      await expect(opened.getByText("A choice between two bad ends.")).toBeVisible();
+      await expect(opened.getByText("Writing the full entry…")).toHaveCount(0);
+    };
+    await expectSaved("comes");
     await app.keyboard.press("Escape");
     await expect(app.getByRole("dialog", { name: "comes" })).toHaveCount(0);
     await expect(dialog).toBeVisible();
@@ -111,7 +117,7 @@ describe("the Dictionary plugin", () => {
     // Several words are selected and then looked up together.
     await dialog.getByText(SENTENCES[1]!).selectText({ text: "instance variable" });
     await dialog.getByRole("button", { name: "Look up", exact: true }).click();
-    await expect(app.getByRole("dialog", { name: "instance variable" })).toBeVisible();
+    await expectSaved("instance variable");
     await app.keyboard.press("Escape");
     await app.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);

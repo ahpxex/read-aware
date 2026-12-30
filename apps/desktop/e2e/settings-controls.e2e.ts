@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { connectModel } from "./ai";
 import { copiedTexts } from "./clipboard";
 import { FAKE_MODEL_ID, FakeModel } from "./fake-model";
 import { FakeWeb } from "./fake-web";
-import { launchReadAware } from "./readaware";
+import { launchReadAware, raBinary, REPO_ROOT, run } from "./readaware";
 import {
   BOOKS,
   closeSettings,
@@ -104,6 +105,24 @@ describe("what is chosen in Settings is kept", () => {
     // Back to what they were, from the state a restart read.
     for (const name of AI_SWITCHES) await flip(settings, name);
     assert(await states(settings, AI_SWITCHES)).toEqual(ai);
+    await closeSettings(app);
+  });
+
+  test("the command-line tool is installed from General, reads this library, and is removed", async () => {
+    const settings = await openSettings(app, "General");
+    // An isolated instance installs into its own home (its own registry key on Windows).
+    await settings.getByRole("button", { name: "Install", exact: true }).click();
+    await expect(settings.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
+    const { home, dataDir } = app.profile;
+    const link = { darwin: "usr/local/bin/ra", linux: ".local/bin/ra" }[process.platform as string];
+    const ra = link ? join(home, link) : raBinary();
+    assert(JSON.parse(await run([ra, "--data-dir", dataDir, "--json", "books", "list"], REPO_ROOT))).toEqual({
+      books: [],
+    });
+
+    await settings.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(settings.getByRole("button", { name: "Install", exact: true })).toBeVisible();
+    if (link) assert(existsSync(ra)).toBe(false);
     await closeSettings(app);
   });
 

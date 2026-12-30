@@ -24,8 +24,13 @@ const selectionMenu = (reader: Reader) => reader.screen.queryByRole("toolbar", {
 const markMenu = (reader: Reader) => reader.screen.queryByRole("toolbar", { name: "Actions for the mark" });
 const selectedInPage = (reader: Reader) => reader.page().getSelection()?.toString() ?? "";
 
-/** Back on the first page, at rest there: the engine says where it is once a turn has landed. */
+/**
+ * Back on the first page, at rest there: the engine says where it is once a
+ * turn has landed. The turn away has to land first, or the page not yet left
+ * passes for the one come back to.
+ */
 async function backTo(reader: Reader, place: number, key: string) {
+  await until(() => assert(reader.place() !== place, "The first page is not left"));
   await keys.press(key);
   await until(() => equal(reader.place(), place, "place"));
   await until(() => assert(onScreen(reader.inPage("opening")), "The first page is not back"));

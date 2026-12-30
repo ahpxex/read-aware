@@ -37,7 +37,7 @@
       },
       "commandLineTool": {
         "title": "Strumento da riga di comando",
-        "description": "Con il comando ra leggi scaffale, note, ricordi e conversazioni dal terminale o da altre app di IA su questo computer. Importa anche libri.",
+        "description": "Con il comando ra leggi scaffale, testo dei libri già aperti, note, ricordi e conversazioni dal terminale o da altre app di IA su questo computer. Importa anche libri.",
         "installed": "Installato. Apri un nuovo terminale e scrivi ra --help per vedere cosa può fare.",
         "notOnPath": "Installato in {{directory}}, dove il terminale non cerca ancora. Esci e accedi di nuovo; se ra non si trova ancora, aggiungi questa cartella al PATH.",
         "install": "Installa",

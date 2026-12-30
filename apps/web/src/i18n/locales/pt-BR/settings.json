@@ -37,7 +37,7 @@
       },
       "commandLineTool": {
         "title": "Ferramenta de linha de comando",
-        "description": "Com o comando ra, você lê sua estante, notas, memórias e conversas pelo terminal ou por outros apps de IA neste computador. Ele também importa livros.",
+        "description": "Com o comando ra, você lê sua estante, o texto dos livros que já abriu, notas, memórias e conversas pelo terminal ou por outros apps de IA neste computador. Ele também importa livros.",
         "installed": "Instalada. Abra um novo terminal e digite ra --help para ver o que ela faz.",
         "notOnPath": "Instalada em {{directory}}, onde o seu terminal ainda não procura. Saia da sua conta do sistema e entre de novo; se o ra ainda não for encontrado, adicione esta pasta ao seu PATH.",
         "install": "Instalar",

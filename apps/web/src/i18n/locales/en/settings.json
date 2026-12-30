@@ -37,7 +37,7 @@
       },
       "commandLineTool": {
         "title": "Command-line tool",
-        "description": "Read your shelf, notes, memories and conversations with the ra command, from a terminal or from other AI apps on this computer. It imports books too.",
+        "description": "Read your shelf, the text of books you have opened, notes, memories and conversations with the ra command, from a terminal or from other AI apps on this computer. It imports books too.",
         "installed": "Installed. Open a new terminal and enter ra --help to see what it can do.",
         "notOnPath": "Installed in {{directory}}, where your terminal does not look yet. Sign out and back in; if ra is still not found, add this folder to your PATH.",
         "install": "Install",

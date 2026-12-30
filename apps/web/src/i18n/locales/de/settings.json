@@ -37,7 +37,7 @@
       },
       "commandLineTool": {
         "title": "Befehlszeilenwerkzeug",
-        "description": "Mit dem Befehl ra liest du Regal, Notizen, Erinnerungen und Gespräche im Terminal oder aus anderen KI-Apps auf diesem Computer. Auch Bücher lassen sich damit importieren.",
+        "description": "Mit dem Befehl ra liest du Regal, den Text geöffneter Bücher, Notizen, Erinnerungen und Gespräche im Terminal oder aus anderen KI-Apps auf diesem Computer. Auch Bücher lassen sich damit importieren.",
         "installed": "Installiert. Öffne ein neues Terminal und gib ra --help ein, um zu sehen, was es kann.",
         "notOnPath": "Installiert in {{directory}}, wo dein Terminal noch nicht sucht. Melde dich ab und wieder an; wird ra dann immer noch nicht gefunden, nimm diesen Ordner in deinen PATH auf.",
         "install": "Installieren",

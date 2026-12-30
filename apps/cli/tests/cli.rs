@@ -1,4 +1,6 @@
 //! End-to-end runs of the `ra` binary against a temporary library.
+use read_aware_store::book_text;
+use serde_json::json;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -772,26 +774,101 @@ fn marked_library(dir: &Path) -> (std::path::PathBuf, String, String) {
     (library, tale, emma)
 }
 
-/// The book's text as the app publishes it, down to what a chapter's name needs.
-fn publish_chapters(library: &Path, book: &str) -> String {
+/// A chapter of a prepared text: its title, its address, and its paragraphs.
+type Chapter<'a> = (&'a str, &'a str, &'a [&'a str]);
+
+fn raw(value: serde_json::Value) -> Box<serde_json::value::RawValue> {
+    serde_json::value::to_raw_value(&value).unwrap()
+}
+
+fn units(text: &str) -> u64 {
+    text.encode_utf16().count() as u64
+}
+
+/// Begin preparing `book`'s text of the file it has now, one section to a
+/// chapter, as the app does: the connection, the generation and the file's
+/// version.
+fn begin_text(library: &Path, book: &str, sections: u32) -> (rusqlite::Connection, String, String) {
     let shelf = rusqlite::Connection::open(library.join("read-aware.db")).unwrap();
     let version = read_aware_store::storage::file_content_version(&shelf, book)
         .unwrap()
         .expect("the book has a file");
-    let text = read_aware_store::book_text::open(library, book).unwrap();
-    text.execute(
-        "INSERT INTO run(id,book_id,content_version,generation,section_count,required,required_count,extracted_at,finalized,has_text,chapter_count)
-         VALUES(1,?1,?2,'g1',2,'[]',0,'now',1,1,2)",
-        [book, &version],
-    )
-    .unwrap();
-    text.execute_batch(
-        r#"INSERT INTO chapters(chapter_index,title,chars,parts,hrefs,sources,blocks,unit,layout) VALUES
-            (0,'The Period',1,1,'["one.xhtml"]','[]',1,'utf16','{}'),
-            (1,'The Mail',1,1,'["two.xhtml"]','[]',1,'utf16','{}');"#,
-    )
-    .unwrap();
+    let mut text = book_text::open(library, book).unwrap();
+    let required: Vec<u32> = (0..sections).collect();
+    let run = book_text::begin(&mut text, book, &version, sections, &required, true).unwrap();
+    (text, run.run.generation, version)
+}
+
+fn put_section(text: &mut rusqlite::Connection, generation: &str, index: u32, content: &str) {
+    let section = book_text::PieceItem {
+        section_index: index,
+        part: 0,
+        text: content.to_owned(),
+        done: Some(book_text::PieceDone {
+            parts: 1,
+            chars: units(content),
+            href: None,
+            has_text: !content.is_empty(),
+            cuts: raw(json!({ "starts": [], "anchors": [] })),
+            layout: raw(json!({ "blocks": [0] })),
+            outline: None,
+        }),
+    };
+    book_text::put_pieces(text, generation, vec![section], Vec::new()).unwrap();
+}
+
+/// Prepare `book`'s text through the store's own writers; its file's version.
+fn prepare(library: &Path, book: &str, chapters: &[Chapter]) -> String {
+    let (mut text, generation, version) = begin_text(library, book, chapters.len() as u32);
+    for (index, (title, href, paragraphs)) in (0..).zip(chapters) {
+        let content = paragraphs.join(" ");
+        put_section(&mut text, &generation, index, &content);
+        let mut starts = Vec::new();
+        let mut at = 0;
+        for paragraph in *paragraphs {
+            starts.push(at);
+            at += units(paragraph) + 1;
+        }
+        let chapter = book_text::ChapterItem {
+            chapter_index: index,
+            part: 0,
+            done: Some(book_text::ChapterDone {
+                parts: 1,
+                chars: units(&content),
+                title: (!title.is_empty()).then(|| (*title).to_owned()),
+                hrefs: vec![(*href).to_owned()],
+                sources: Vec::new(),
+                blocks: starts.len() as u32,
+                unit: "paragraph".to_owned(),
+                layout: raw(json!({
+                    "unit": "paragraph", "paragraphs": starts, "sentences": starts,
+                })),
+            }),
+            text: content,
+        };
+        book_text::put_chapters(&mut text, &generation, vec![chapter]).unwrap();
+    }
+    book_text::finalize(&mut text, &generation, chapters.len() as u32, None).unwrap();
     version
+}
+
+const TALE: &[Chapter] = &[
+    (
+        "The Period",
+        "one.xhtml",
+        &["It was the best of times,", "it was the worst of times."],
+    ),
+    (
+        "The Mail",
+        "two.xhtml",
+        &["The Dover mail lay beyond.", "Recalled to life 😀 he said."],
+    ),
+    ("", "three.xhtml", &["The Night Shadows lay on Dover."]),
+];
+
+/// The book's text, for the names of its chapters.
+fn publish_chapters(library: &Path, book: &str) -> String {
+    prepare(library, book, TALE)
 }
 
 fn ids(list: &serde_json::Value) -> Vec<&str> {
@@ -861,6 +938,8 @@ fn chapter_summaries_are_those_of_the_file_the_book_has_now() {
     let summaries = output["summaries"].as_array().unwrap();
     assert_eq!(summaries.len(), 1, "{output}");
     assert_eq!(summaries[0]["chapterTitle"], "The Period");
+    // The number `books read` takes.
+    assert_eq!(summaries[0]["chapter"], 1);
     assert_eq!(summaries[0]["summary"], "An age of opposites.");
     assert_eq!(summaries[0]["characters"][0]["name"], "Jarvis");
     let text = stdout(&ra(&library, &["books", "summaries", &tale]));
@@ -981,4 +1060,486 @@ fn a_conversation_is_shown_as_it_was_said() {
     let missing = ra(&library, &["--json", "chats", "show", "zzzz"]);
     assert_eq!(missing.status.code(), Some(1));
     assert_eq!(json(&missing)["error"]["code"], "ui/invalid-target");
+}
+
+/// The library's files that hold text, with what is in them. SQLite's own
+/// `-shm` changes with every reader.
+fn text_files(library: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
+    let Ok(entries) = std::fs::read_dir(book_text::directory(library)) else {
+        return Vec::new();
+    };
+    let mut files: Vec<_> = entries
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| !path.to_str().unwrap().ends_with("-shm"))
+        .map(|path| (path.clone(), std::fs::read(path).unwrap()))
+        .filter(|(_, content)| !content.is_empty())
+        .collect();
+    files.sort();
+    files
+}
+
+/// The reader is in the chapter at `href`.
+fn reading(library: &Path, book: &str, status: &str, href: Option<&str>) {
+    let progress = json!({ "href": href });
+    edit(
+        library,
+        &format!(
+            "UPDATE books SET reading_status = '{status}', progress_json = '{progress}'
+              WHERE id = '{book}'"
+        ),
+    );
+}
+
+#[test]
+fn a_book_is_read_by_its_chapters() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, _) = marked_library(dir.path());
+    prepare(&library, &tale, TALE);
+    reading(&library, &tale, "reading", Some("two.xhtml#p3"));
+
+    let toc = json(&ra(&library, &["--json", "books", "toc", &tale[..8]]));
+    assert_eq!(toc["bookId"], tale.as_str());
+    assert_eq!(
+        (&toc["readerChapter"], &toc["finished"]),
+        (&json!(2), &json!(false))
+    );
+    assert_eq!(
+        toc["chapters"],
+        json!([
+            { "chapter": 1, "title": "The Period", "chars": 52 },
+            { "chapter": 2, "title": "The Mail", "chars": 55 },
+            { "chapter": 3, "title": null, "chars": 31 },
+        ])
+    );
+    let text = stdout(&ra(&library, &["books", "toc", &tale]));
+    assert!(
+        text.ends_with(
+            "\n  1. The Period  [52]\n  2. The Mail  [55]  ← the reader is here\n  3. (untitled)  [31]\n3 chapters\n"
+        ),
+        "{text}"
+    );
+
+    let text = stdout(&ra(&library, &["books", "read", &tale, "1"]));
+    assert_eq!(
+        text,
+        "A Tale Of Two Cities — Dickens\n  1. The Period  [0–52 of 52]\n\nIt was the best of times,\nit was the worst of times.\n"
+    );
+    // A stretch ends with a sentence and says where the next begins, so a
+    // chapter of any length is read whole in pieces.
+    let text = stdout(&ra(
+        &library,
+        &["books", "read", &tale, "2", "--limit", "40"],
+    ));
+    assert!(
+        text.ends_with(&format!(
+            "\nThe Dover mail lay beyond.\n\nMore: ra books read {} 2 --offset 27\n",
+            &tale[..8]
+        )),
+        "{text}"
+    );
+    let (mut whole, mut offset) = (String::new(), json!(0));
+    while !offset.is_null() {
+        let at = offset.to_string();
+        let part = json(&ra(
+            &library,
+            &[
+                "--json", "books", "read", &tale, "2", "--limit", "9", "--offset", &at,
+            ],
+        ));
+        assert_eq!((&part["offset"], &part["chars"]), (&offset, &json!(55)));
+        whole += part["text"].as_str().unwrap();
+        offset = part["nextOffset"].clone();
+    }
+    assert_eq!(
+        whole,
+        "The Dover mail lay beyond.\nRecalled to life 😀 he said."
+    );
+
+    // What is not there is an error, not an empty text.
+    for (args, message) in [
+        (&["4"][..], "has 3 chapters; there is no chapter 4"),
+        (&["1", "--offset", "52"], "is 52 units long"),
+    ] {
+        let output = ra(
+            &library,
+            &[&["--json", "books", "read", &tale][..], args].concat(),
+        );
+        assert_eq!(output.status.code(), Some(1));
+        let error = &json(&output)["error"];
+        assert_eq!(error["code"], "library/invalid-query");
+        assert!(
+            error["message"].as_str().unwrap().contains(message),
+            "{error}"
+        );
+    }
+    for args in [&["0"][..], &["1", "--limit", "0"], &["one"]] {
+        let output = ra(&library, &[&["books", "read", &tale][..], args].concat());
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+    }
+}
+
+#[test]
+fn a_search_finds_passages_in_one_book_or_in_all_that_have_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, emma) = marked_library(dir.path());
+    prepare(&library, &tale, TALE);
+    let search = |args: &[&str]| {
+        let output = ra(
+            &library,
+            &[&["--json", "books", "search"][..], args].concat(),
+        );
+        assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+        json(&output)
+    };
+    let places = |found: &serde_json::Value| -> Vec<(u64, u64)> {
+        let hits = found["hits"].as_array().unwrap().iter();
+        hits.map(|hit| {
+            (
+                hit["chapter"].as_u64().unwrap(),
+                hit["offset"].as_u64().unwrap(),
+            )
+        })
+        .collect()
+    };
+
+    let found = search(&["Dover", "--book", &tale[..8]]);
+    assert_eq!(places(&found), [(2, 4), (3, 25)]);
+    assert_eq!(found["hits"][0]["bookTitle"], "A Tale Of Two Cities");
+    assert_eq!(found["hits"][0]["chapterTitle"], "The Mail");
+    assert_eq!(found["hits"][0]["match"], "exact");
+    // An offset found is an offset to read from.
+    let at = found["hits"][1]["offset"].to_string();
+    let read = json(&ra(
+        &library,
+        &["--json", "books", "read", &tale, "3", "--offset", &at],
+    ));
+    assert_eq!(read["text"], "Dover.");
+    let found = search(&["Dover", "--book", &tale, "--limit", "1"]);
+    assert_eq!(
+        (places(&found), &found["truncated"]),
+        (vec![(2, 4)], &json!(true))
+    );
+    assert_eq!(search(&["dover", "--book", &tale])["hits"], json!([]));
+
+    // The other book has no text yet: the answer covers one book of two.
+    let found = search(&["Dover"]);
+    assert_eq!(places(&found), [(2, 4), (3, 25)]);
+    assert_eq!(
+        (&found["searched"], &found["books"]),
+        (&json!(1), &json!(2))
+    );
+    assert_eq!(found["notSearched"][0]["status"], "missing");
+    assert_eq!(found["notSearched"][0]["count"], 1);
+    assert_eq!(found["notSearched"][0]["books"][0]["bookId"], emma.as_str());
+    let text = stdout(&ra(&library, &["books", "search", "nowhere"]));
+    assert_eq!(
+        text,
+        "0 passages; 1 of 2 books searched\nNot searched:\n  1 not prepared yet; opening a book in the app prepares it: “Emma”\n"
+    );
+    let text = stdout(&ra(&library, &["books", "search", "Dover"]));
+    assert!(
+        text.starts_with(&format!(
+            "{}  A Tale Of Two Cities — Dickens\n\n  2. The Mail  [4]\n    The Dover mail",
+            &tale[..8]
+        )),
+        "{text}"
+    );
+
+    prepare(
+        &library,
+        &emma,
+        &[("I", "i.xhtml", &["Emma never saw Dover."])],
+    );
+    let found = search(&["Dover"]);
+    assert_eq!(
+        (
+            found["hits"].as_array().unwrap().len(),
+            &found["notSearched"]
+        ),
+        (3, &json!([]))
+    );
+
+    let blank = ra(&library, &["--json", "books", "search", " "]);
+    assert_eq!(json(&blank)["error"]["code"], "library/invalid-query");
+    for args in [
+        &["Dover", "--through", "1"][..],
+        &["Dover", "--book", &tale, "--through", "1", "--so-far"],
+        &["Dover", "--limit", "101"],
+    ] {
+        let output = ra(&library, &[&["books", "search"][..], args].concat());
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+    }
+}
+
+#[test]
+fn reading_and_search_can_stop_short_of_what_the_reader_has_not_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, emma) = marked_library(dir.path());
+    prepare(&library, &tale, TALE);
+    prepare(
+        &library,
+        &emma,
+        &[("I", "i.xhtml", &["Emma never lay on Dover."])],
+    );
+    let chapters = |args: &[&str]| -> Vec<u64> {
+        let output = ra(
+            &library,
+            &[&["--json", "books", "search", "lay"][..], args].concat(),
+        );
+        assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+        let found = json(&output);
+        let hits = found["hits"].as_array().unwrap().iter();
+        hits.map(|hit| hit["chapter"].as_u64().unwrap()).collect()
+    };
+    let so_far = |args: &[&str]| {
+        let output = ra(
+            &library,
+            &[&["--json", "books"][..], args, &["--so-far"]].concat(),
+        );
+        (output.status.code().unwrap(), json(&output))
+    };
+    assert_eq!(chapters(&["--book", &tale]), [2, 3]);
+    assert_eq!(chapters(&["--book", &tale, "--through", "2"]), [2]);
+
+    reading(&library, &tale, "reading", Some("three.xhtml"));
+    assert_eq!(chapters(&["--book", &tale, "--so-far"]), [2]);
+    assert_eq!(so_far(&["read", &tale, "2"]).0, 0);
+    let (code, refused) = so_far(&["read", &tale, "3"]);
+    assert_eq!(
+        (code, &refused["error"]["code"]),
+        (1, &json!("library/invalid-query"))
+    );
+
+    // Each book of the shelf goes as far as its own reader; one nobody began
+    // is not searched, and that is said.
+    let (code, found) = so_far(&["search", "lay"]);
+    assert_eq!((code, found["hits"].as_array().unwrap().len()), (0, 1));
+    assert_eq!(found["notSearched"][0]["status"], "nothingFinished");
+    assert_eq!(found["notSearched"][0]["books"][0]["bookId"], emma.as_str());
+
+    for (status, href, why) in [
+        ("reading", Some("one.xhtml"), "nothingFinished"),
+        ("reading", Some("elsewhere.xhtml"), "placeUnknown"),
+        ("unread", None, "nothingFinished"),
+    ] {
+        reading(&library, &tale, status, href);
+        for command in [
+            &["search", "lay", "--book", &tale][..],
+            &["read", &tale, "1"],
+        ] {
+            let (code, refused) = so_far(command);
+            assert_eq!(
+                (code, &refused["error"]["text"]["status"]),
+                (1, &json!(why))
+            );
+        }
+    }
+    reading(&library, &tale, "finished", Some("one.xhtml"));
+    assert_eq!(chapters(&["--book", &tale, "--so-far"]), [2, 3]);
+}
+
+#[test]
+fn a_book_whose_text_is_not_prepared_says_so_and_why() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let import = |name: &str| import_text(&library, dir.path(), &format!("{name}.txt"), name);
+    let missing = import("missing");
+    let elsewhere = import("elsewhere");
+    edit(
+        &library,
+        &format!("UPDATE blob_objects SET storage_uri = NULL WHERE key = 'bookfile:{elsewhere}'"),
+    );
+    let preparing = import("preparing");
+    let (mut text, generation, _) = begin_text(&library, &preparing, 3);
+    put_section(&mut text, &generation, 0, "Read.");
+    let failed = import("failed");
+    let (mut text, generation, _) = begin_text(&library, &failed, 2);
+    let failure = book_text::Failure {
+        section_index: 1,
+        code: "library/text-extraction-failed".to_owned(),
+    };
+    book_text::put_outcomes(&mut text, &generation, &[failure], &[]).unwrap();
+    let scan = import("scan");
+    let (mut text, generation, _) = begin_text(&library, &scan, 1);
+    put_section(&mut text, &generation, 0, "");
+    book_text::finalize(&mut text, &generation, 0, None).unwrap();
+    let replaced = import("replaced");
+    prepare(&library, &replaced, TALE);
+    edit(
+        &library,
+        &format!("UPDATE blob_objects SET sha256 = 'other' WHERE key = 'bookfile:{replaced}'"),
+    );
+    let format = |name: &str, format: i64| {
+        let book = import(name);
+        prepare(&library, &book, TALE);
+        let text = book_text::open(&library, &book).unwrap();
+        text.execute_batch(&format!("PRAGMA user_version = {format}"))
+            .unwrap();
+        book
+    };
+    let older = format("older", book_text::FORMAT - 1);
+    let newer = format("newer", book_text::FORMAT + 1);
+    let damaged = import("damaged");
+    std::fs::write(
+        book_text::file_path(&library, &damaged),
+        "no database at all",
+    )
+    .unwrap();
+    drop(text);
+
+    let before = text_files(&library);
+    let unavailable = "library/content-unavailable";
+    let failed_code = "library/text-extraction-failed";
+    let none = "library/text-unsupported";
+    let cases = [
+        (
+            &missing,
+            "missing",
+            unavailable,
+            "Open the book in the ReadAware app",
+        ),
+        (
+            &elsewhere,
+            "fileElsewhere",
+            unavailable,
+            "not on this device",
+        ),
+        (&preparing, "preparing", unavailable, "only 1 of 3 sections"),
+        (
+            &failed,
+            "failed",
+            failed_code,
+            "could not read 1 of 2 sections",
+        ),
+        (&scan, "noText", none, "has no text"),
+        (&replaced, "replaced", unavailable, "earlier file"),
+        (&older, "olderFormat", unavailable, "older ReadAware"),
+        (
+            &newer,
+            "newerFormat",
+            "store/schema-newer",
+            "Update ReadAware",
+        ),
+        (&damaged, "damaged", unavailable, "damaged"),
+    ];
+    for (book, status, code, says) in &cases {
+        for command in [
+            &["toc", book][..],
+            &["read", book, "1"],
+            &["search", "Dover", "--book", book],
+        ] {
+            let output = ra(&library, &[&["--json", "books"][..], command].concat());
+            assert_eq!(output.status.code(), Some(1), "{command:?}");
+            let error = &json(&output)["error"];
+            assert_eq!(error["text"]["status"], *status, "{command:?}");
+            assert_eq!(error["code"], *code, "{command:?}");
+            assert_eq!(error["bookId"], book.as_str());
+            let output = ra(&library, &[&["books"][..], command].concat());
+            assert_eq!(
+                (output.status.code(), stdout(&output).as_str()),
+                (Some(1), "")
+            );
+            assert!(stderr(&output).contains(says), "{}", stderr(&output));
+        }
+    }
+
+    // A search of a shelf with no text at all has not found nothing: it
+    // could not look.
+    let output = ra(&library, &["--json", "books", "search", "Dover"]);
+    assert_eq!(output.status.code(), Some(1));
+    let error = &json(&output)["error"];
+    assert_eq!(error["code"], unavailable);
+    let mut reasons: Vec<&str> = error["notSearched"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|reason| reason["status"].as_str().unwrap())
+        .collect();
+    reasons.sort_unstable();
+    let mut expected: Vec<&str> = cases.iter().map(|case| case.1).collect();
+    expected.sort_unstable();
+    assert_eq!(reasons, expected);
+    let output = ra(&library, &["books", "search", "Dover"]);
+    assert_eq!(
+        (output.status.code(), stdout(&output).as_str()),
+        (Some(1), "")
+    );
+    assert_eq!(
+        stderr(&output).lines().count(),
+        1 + cases.len(),
+        "{}",
+        stderr(&output)
+    );
+
+    // Nothing was made, changed or thrown away for the asking.
+    assert_eq!(text_files(&library), before);
+}
+
+#[test]
+fn text_is_read_beside_the_app_that_has_it_open() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, emma) = marked_library(dir.path());
+    prepare(&library, &tale, TALE);
+    // The app keeps its connection to a book open, and is in the middle of
+    // preparing another.
+    let app = book_text::connection(&library, &tale).unwrap();
+    let (mut text, generation, _) = begin_text(&library, &emma, 2);
+    text.execute_batch("BEGIN IMMEDIATE; UPDATE run SET has_text = 1;")
+        .unwrap();
+    let before = text_files(&library);
+    let read = ra(&library, &["--json", "books", "read", &tale, "3"]);
+    assert_eq!(json(&read)["text"], "The Night Shadows lay on Dover.");
+    let found = json(&ra(&library, &["--json", "books", "search", "Dover"]));
+    assert_eq!(found["searched"], 1);
+    assert_eq!(found["notSearched"][0]["status"], "preparing");
+    assert_eq!(text_files(&library), before);
+
+    // The app goes on as if nobody had been there.
+    text.execute_batch("COMMIT").unwrap();
+    put_section(&mut text, &generation, 0, "Emma.");
+    let mut app = app.lock().unwrap();
+    let run = book_text::state(&app).unwrap().unwrap();
+    book_text::begin(&mut app, &tale, &run.content_version, 1, &[0], true).unwrap();
+    let rebuilding = ra(&library, &["--json", "books", "toc", &tale]);
+    assert_eq!(json(&rebuilding)["error"]["text"]["status"], "preparing");
+}
+
+#[test]
+fn a_plugins_book_is_read_as_the_app_last_had_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, _) = marked_library(dir.path());
+    prepare(&library, &tale, TALE);
+    // A book a plugin provides has no file.
+    edit(
+        &library,
+        &format!(
+            "UPDATE books SET format = 'virtual' WHERE id = '{tale}';
+             DELETE FROM blob_objects WHERE key = 'bookfile:{tale}';"
+        ),
+    );
+    let toc = json(&ra(&library, &["--json", "books", "toc", &tale]));
+    assert_eq!(toc["chapters"].as_array().unwrap().len(), 3);
+    let found = json(&ra(&library, &["--json", "books", "search", "Dover"]));
+    assert_eq!(found["searched"], 1);
+}
+
+#[test]
+fn the_text_of_a_book_cannot_drive_the_terminal() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, _) = marked_library(dir.path());
+    prepare(
+        &library,
+        &tale,
+        &[("Evil\u{9b}2J", "one.xhtml", &["words\u{1b}[2J here"])],
+    );
+    for args in [
+        &["books", "toc", &tale][..],
+        &["books", "read", &tale, "1"],
+        &["books", "search", "words"],
+    ] {
+        let output = ra(&library, args);
+        assert!(output.status.success(), "{}", stderr(&output));
+        assert!(terminal_safe(&stdout(&output)), "{:?}", stdout(&output));
+    }
 }

@@ -1,57 +1,76 @@
-//! The names of a book's chapters, for what is kept by a chapter's address.
-use read_aware_store::book_text;
+//! The chapters of a book's text, and which of them an address is in.
+use read_aware_store::book_text::prepared::{open_prepared, Prepared};
+use read_aware_store::book_text::{self, ChapterMeta};
 use read_aware_store::error::CommandError;
 use read_aware_store::storage::file_content_version;
 use rusqlite::Connection;
 use std::path::Path;
 
-/// More chapters than any book has.
-const EVERY_CHAPTER: u32 = 10_000;
+/// The most chapters the store lists at once.
+const PAGE: u32 = 10_000;
 
-/// A book's chapter titles by their addresses, from the text the app has
-/// extracted. Empty when it has not read the book's text yet.
-pub struct Chapters(Vec<(Vec<String>, String)>);
+/// A book's chapters, in order, from the text the app has prepared.
+pub struct Chapters(Vec<ChapterMeta>);
 
 impl Chapters {
-    /// A name is an addition to what is listed, never a reason for it to fail.
+    /// The chapters behind the names of what is kept by a chapter's address;
+    /// none when the app has not prepared the book's text. A name is an
+    /// addition to what is listed, never a reason for it to fail.
     pub fn of(dir: &Path, conn: &Connection, book_id: &str) -> Self {
-        Self::read(dir, conn, book_id).unwrap_or_else(|error| {
+        let read = || -> Result<Self, CommandError> {
+            let Some(version) = file_content_version(conn, book_id)? else {
+                return Ok(Self(Vec::new()));
+            };
+            match open_prepared(dir, book_id, Some(&version))? {
+                Ok(text) => Self::read(&text),
+                Err(_) => Ok(Self(Vec::new())),
+            }
+        };
+        read().unwrap_or_else(|error| {
             log::warn!("Cannot read the chapter titles of {book_id}: {error}");
             Self(Vec::new())
         })
     }
 
-    fn read(dir: &Path, conn: &Connection, book_id: &str) -> Result<Self, CommandError> {
-        let Some(version) = file_content_version(conn, book_id)? else {
-            return Ok(Self(Vec::new()));
-        };
-        let Some(generation) = book_text::published_generation(dir, book_id, &version)? else {
-            return Ok(Self(Vec::new()));
-        };
-        let Some(text) = book_text::open_reader(dir, book_id)? else {
-            return Ok(Self(Vec::new()));
-        };
-        let chapters = book_text::chapters(&text, &generation, 0, EVERY_CHAPTER)?;
-        Ok(Self(
-            chapters
-                .into_iter()
-                .filter_map(|chapter| Some((chapter.hrefs, chapter.title?)))
-                .collect(),
-        ))
+    /// Every chapter of a book's text.
+    pub fn read(text: &Prepared) -> Result<Self, CommandError> {
+        let mut all = Vec::new();
+        loop {
+            let from = all.len() as u32;
+            let page = book_text::chapters(&text.conn, &text.generation, from, PAGE)?;
+            let last = page.len() < PAGE as usize;
+            all.extend(page);
+            if last {
+                return Ok(Self(all));
+            }
+        }
     }
 
-    /// The title of the chapter at `href`: the one that has that very address,
-    /// else the only one in the same document.
+    pub fn iter(&self) -> impl Iterator<Item = &ChapterMeta> {
+        self.0.iter()
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// The title of the chapter at `href`.
     pub fn title(&self, href: Option<&str>) -> Option<&str> {
+        self.at(href)?.title.as_deref()
+    }
+
+    /// The chapter at `href`: the one that has that very address, else the
+    /// only one in the same document.
+    pub fn at(&self, href: Option<&str>) -> Option<&ChapterMeta> {
         let href = href?;
         let document = |href: &str| href.split('#').next().unwrap_or_default().to_owned();
         let has = |same: &dyn Fn(&str) -> bool| {
             let mut found = self
                 .0
                 .iter()
-                .filter(|(hrefs, _)| hrefs.iter().any(|candidate| same(candidate)));
+                .filter(|chapter| chapter.hrefs.iter().any(|candidate| same(candidate)));
             match (found.next(), found.next()) {
-                (Some((_, title)), None) => Some(title.as_str()),
+                (Some(chapter), None) => Some(chapter),
                 _ => None,
             }
         };
@@ -62,15 +81,18 @@ impl Chapters {
 
 #[cfg(test)]
 mod tests {
-    use super::Chapters;
+    use super::{ChapterMeta, Chapters};
 
     #[test]
     fn a_chapter_is_named_by_its_address_or_by_the_only_one_in_its_document() {
-        let chapter = |hrefs: &[&str], title: &str| {
-            (
-                hrefs.iter().map(|href| (*href).to_owned()).collect(),
-                title.to_owned(),
-            )
+        let chapter = |hrefs: &[&str], title: &str| ChapterMeta {
+            index: 0,
+            title: Some(title.to_owned()),
+            chars: 1,
+            hrefs: hrefs.iter().map(|href| (*href).to_owned()).collect(),
+            sources: Vec::new(),
+            blocks: 1,
+            unit: "paragraph".to_owned(),
         };
         let chapters = Chapters(vec![
             chapter(&["one.xhtml"], "One"),

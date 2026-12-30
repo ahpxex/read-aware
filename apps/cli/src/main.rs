@@ -10,6 +10,7 @@ mod companion;
 mod library;
 mod notes;
 mod output;
+mod text;
 
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -19,7 +20,7 @@ use std::process::ExitCode;
 #[command(
     name = "ra",
     version = env!("READAWARE_VERSION"),
-    about = "Headless ReadAware: read the library, the notes made in it and what ReadAware knows of the reader; import books and export their files"
+    about = "Headless ReadAware: read the library, the text of its books, the notes made in them and what ReadAware knows of the reader; import books and export their files"
 )]
 struct Cli {
     /// Library directory (default: the desktop app's, or $READAWARE_DATA_DIR)
@@ -72,6 +73,55 @@ enum BooksCommand {
     Show { id: String },
     /// The chapter summaries ReadAware wrote while the book was read
     Summaries { id: String },
+    /// List a book's chapters, with their numbers and lengths
+    ///
+    /// ra reads the text ReadAware prepared when the book was opened in the
+    /// app. A book without it is reported as an error, never as empty.
+    Toc {
+        /// Book id (or unique id prefix)
+        id: String,
+    },
+    /// Read the text of one chapter, a stretch at a time
+    Read {
+        /// Book id (or unique id prefix)
+        id: String,
+        /// The chapter's number in `books toc`
+        #[arg(value_parser = clap::value_parser!(u32).range(1..))]
+        chapter: u32,
+        /// Where to start, in UTF-16 units from the chapter's beginning
+        #[arg(long, value_name = "N", default_value_t = 0)]
+        offset: u64,
+        /// The most to print, in UTF-16 units; it ends with a sentence where it can
+        #[arg(long, value_name = "N", default_value_t = 8_000,
+              value_parser = clap::value_parser!(u64).range(1..=1_000_000))]
+        limit: u64,
+        /// Refuse a chapter the reader has not finished
+        #[arg(long)]
+        so_far: bool,
+    },
+    /// Search the text of one book, or of every book whose text is prepared
+    ///
+    /// Finds TEXT as written, upper and lower case included. When the whole
+    /// of it is nowhere, chapters with at least half its words are listed instead.
+    /// The report says which books could not be searched.
+    Search {
+        /// Words to find; quote several
+        text: String,
+        /// Only this book (id or unique id prefix)
+        #[arg(long, value_name = "ID")]
+        book: Option<String>,
+        /// Only up to this chapter of the book, itself included
+        #[arg(long, value_name = "CHAPTER", requires = "book", conflicts_with = "so_far",
+              value_parser = clap::value_parser!(u32).range(1..))]
+        through: Option<u32>,
+        /// Only the chapters the reader has finished, in each book
+        #[arg(long)]
+        so_far: bool,
+        /// The most passages to list
+        #[arg(long, value_name = "N", default_value_t = 16,
+              value_parser = clap::value_parser!(u16).range(1..=100))]
+        limit: u16,
+    },
     /// Copy books' original files out of the library, named "Title - Author.ext"
     ///
     /// Files already in the folder are never replaced: a name that is taken
@@ -148,6 +198,35 @@ fn main() -> ExitCode {
             commands::books_export(&dir, &ids, all, &to, &out)
         }
         Command::Books(BooksCommand::Summaries { id }) => companion::summaries(&dir, &id, &out),
+        Command::Books(BooksCommand::Toc { id }) => text::toc(&dir, &id, &out),
+        Command::Books(BooksCommand::Read {
+            id,
+            chapter,
+            offset,
+            limit,
+            so_far,
+        }) => text::read(
+            &dir,
+            &id,
+            chapter,
+            offset..offset.saturating_add(limit),
+            so_far,
+            &out,
+        ),
+        Command::Books(BooksCommand::Search {
+            text,
+            book,
+            through,
+            so_far,
+            limit,
+        }) => {
+            let reach = match (through, so_far) {
+                (Some(chapter), _) => text::Reach::Through(chapter),
+                (None, true) => text::Reach::SoFar,
+                (None, false) => text::Reach::Whole,
+            };
+            text::search(&dir, &text, book.as_deref(), reach, limit.into(), &out)
+        }
         Command::Notes(NotesCommand::List { book, kind, search }) => {
             notes::list(&dir, book.as_deref(), &kind, search.as_deref(), &out)
         }

@@ -104,10 +104,22 @@ impl Output {
 
     /// Report a failure (its stable code and message) and exit with 1.
     pub fn fail(&self, error: &CommandError) -> ExitCode {
+        self.fail_with(error, serde_json::Map::new())
+    }
+
+    /// `fail` with more fields in the JSON error, for what its code alone does
+    /// not tell a program.
+    pub fn fail_with(
+        &self,
+        error: &CommandError,
+        details: serde_json::Map<String, serde_json::Value>,
+    ) -> ExitCode {
         if self.json {
-            self.line(
-                serde_json::json!({ "error": { "code": error.code, "message": error.message } }),
-            );
+            let mut report = serde_json::json!({ "code": error.code, "message": error.message });
+            for (field, value) in details {
+                report[field] = value;
+            }
+            self.line(serde_json::json!({ "error": report }));
         } else {
             self.problem(format_args!("ra: {}", plain(&error.message)));
         }

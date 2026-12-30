@@ -177,6 +177,7 @@ pub fn summaries(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, Command
             )?)
         };
         summaries.push(json!({
+            "chapter": digest["index"].as_i64().map(|index| index + 1),
             "chapterIndex": digest["index"],
             "chapterHref": digest["href"],
             "chapterTitle": chapters.title(digest["href"].as_str()),
@@ -189,7 +190,7 @@ pub fn summaries(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, Command
     out.emit(&value, || {
         out.line(heading(&book));
         for summary in &summaries {
-            let number = summary["chapterIndex"].as_i64().unwrap_or_default() + 1;
+            let number = &summary["chapter"];
             let title = summary["chapterTitle"].as_str().map(plain);
             out.line(format_args!(
                 "\n  {number}. {}",

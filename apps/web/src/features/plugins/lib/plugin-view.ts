@@ -41,6 +41,8 @@ const MAX_ACTIONS = 20;
 const MAX_DETAIL_CONTROLS = 8;
 const MAX_CONTROL_OPTIONS = 30;
 const MAX_EDITOR_LENGTH = 100_000;
+/** A chapter is a few hundred sentences. */
+const MAX_PARALLEL_PARTS = 1000;
 
 export class PluginViewError extends Error {}
 
@@ -783,6 +785,36 @@ function normalizeDictionaryEntry(input: unknown, context: string): PluginDictio
   };
 }
 
+function normalizeParallelText(
+  value: Record<string, unknown>,
+  context: string,
+): Extract<PluginBlock, { kind: "parallelText" }> {
+  let pick: Extract<PluginBlock, { kind: "parallelText" }>["pick"];
+  if (value.pick != null) {
+    const input = record(value.pick, `${context}.pick`);
+    if (typeof input.onPick !== "function") throw new PluginViewError(`${context}.pick.onPick must be a function`);
+    pick = {
+      label: string(input.label, `${context}.pick.label`)!,
+      onPick: input.onPick as NonNullable<typeof pick>["onPick"],
+    };
+  }
+  const targetLanguage = string(value.targetLanguage, `${context}.targetLanguage`, true);
+  return {
+    kind: "parallelText",
+    parts: array(value.parts, `${context}.parts`, MAX_PARALLEL_PARTS).map((input, index) => {
+      const part = record(input, `${context}.parts[${index}]`);
+      const target = string(part.target, `${context}.parts[${index}].target`, true);
+      return {
+        source: string(part.source, `${context}.parts[${index}].source`)!,
+        ...(target === undefined ? {} : { target }),
+      };
+    }),
+    pending: value.pending === true,
+    ...(targetLanguage === undefined ? {} : { targetLanguage }),
+    ...(pick ? { pick } : {}),
+  };
+}
+
 function normalizeBlocks(value: unknown, context: string, depth: number): PluginBlock[] {
   if (depth > MAX_DEPTH) throw new PluginViewError(`${context} exceeds the ${MAX_DEPTH}-level limit`);
   return array(value, context, MAX_BLOCKS).map((block, index) => normalizeBlock(block, `${context}[${index}]`, depth));
@@ -833,6 +865,7 @@ function normalizeBlock(input: unknown, context: string, depth: number): PluginB
       caption: string(value.caption, `${context}.caption`, true),
     };
   }
+  if (kind === "parallelText") return normalizeParallelText(value, context);
   if (kind === "actions") {
     return {
       kind,

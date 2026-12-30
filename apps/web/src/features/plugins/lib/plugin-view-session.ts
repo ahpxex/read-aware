@@ -5,7 +5,7 @@ import type {
   PluginViewContent,
   PluginViewResult,
 } from "./plugin-types";
-import type { PluginResultOptions } from "../components/plugin-view-types";
+import type { PluginResultAnchor, PluginResultOptions } from "../components/plugin-view-types";
 import { navigatePluginViewStack, normalizePluginView, PluginViewError } from "./plugin-view";
 import { pluginViewSize, type PluginViewSize } from "./plugin-view-layout";
 import {
@@ -61,6 +61,8 @@ export type PluginViewSnapshot = {
     session: PluginViewSession;
     /** Set once from the view the dialog opens with; standard while it loads. */
     size?: PluginViewSize;
+    /** Opened from words of the view under it, and shown beside them. */
+    beside?: PluginResultAnchor;
   } | null;
 };
 
@@ -384,7 +386,12 @@ export class PluginViewSession {
     if (dialog) {
       this.closeDialog(false, "replaced");
       this.publish({
-        dialog: { requestId: request, title: options?.dialogTitle ?? "", session: new PluginViewSession({}, this) },
+        dialog: {
+          requestId: request,
+          title: options?.dialogTitle ?? "",
+          session: new PluginViewSession({}, this),
+          beside: options?.beside,
+        },
       });
     } else {
       this.inlineRequest = request;

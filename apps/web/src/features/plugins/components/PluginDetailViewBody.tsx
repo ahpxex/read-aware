@@ -65,7 +65,10 @@ export function PluginDetailViewBody({
             {metadataPresentation === "header" && hasMetadata && <PluginMetadataLine items={view.metadata!} />}
           </Stack>
         ) : metadataPresentation === "header" && hasMetadata ? (
-          <PluginMetadataLine items={view.metadata!} />
+          // Level with the controls across from it.
+          <div className="flex min-h-7 items-center">
+            <PluginMetadataLine items={view.metadata!} />
+          </div>
         ) : undefined
       }
       metadata={

@@ -61,6 +61,40 @@ export const sampleControls: PluginDetailControl[] = [
   },
 ];
 
+type ParallelText = Extract<PluginBlock, { kind: "parallelText" }>;
+
+/** A passage with its translation; a pressed word opens an entry in a card beside it. */
+export const parallelText: ParallelText = {
+  kind: "parallelText",
+  targetLanguage: "zh-Hans",
+  parts: [
+    { source: "Now comes the dilemma.", target: "现在难题来了。" },
+    {
+      source: "It is easy to explain how to delete an instance variable or create a hierarchy.",
+      target: "解释如何删除一个实例变量或创建一个继承层次，这很容易。",
+    },
+    { source: "Trying to explain when is not so cut-and-dried.", target: "但要解释什么时候该做，就不那么干脆明确了。" },
+  ],
+  pick: {
+    label: "Look up",
+    onPick: ({ text, context }) => ({
+      view: {
+        kind: "detail",
+        content: [
+          {
+            kind: "dictionary",
+            entry: {
+              headword: text,
+              gist: `What “${text}” means in “${context}”`,
+              senses: [{ partOfSpeech: "noun", definition: "A definition of the word.", examples: [] }],
+            },
+          },
+        ],
+      },
+    }),
+  },
+};
+
 /** One block of each simple kind — the renderer's whole vocabulary, flat. */
 export const everyBlockKind: PluginBlock[] = [
   { kind: "text", text: "Vocabulary review", variant: "heading" },
@@ -81,4 +115,5 @@ export const everyBlockKind: PluginBlock[] = [
   { kind: "alert", title: "Sync pending", message: "Three entries are waiting to upload.", variant: "default" },
   { kind: "divider" },
   { kind: "markdown", markdown: "A **markdown** block, with a [link](https://example.com) and `code`." },
+  parallelText,
 ];

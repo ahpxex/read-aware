@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ScrollArea } from "@read-aware/ui";
 import type { PluginBlock } from "../lib/plugin-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
-import { everyBlockKind, noopRunner, sampleActions } from "./plugin.fixtures";
+import { everyBlockKind, noopRunner, parallelText, sampleActions } from "./plugin.fixtures";
 
 /**
  * The host's block renderer — the whole of what a plugin can put on screen.
@@ -260,6 +260,32 @@ export const DictionaryEntry: Story = {
       },
     ],
   },
+};
+
+/** A text level with its counterpart; words picked out of it open beside them only in a view (PluginViewRenderer). */
+export const ParallelText: Story = {
+  args: { blocks: [parallelText] },
+};
+
+/** The counterpart is still being written: the next part has its place kept. */
+export const ParallelTextPending: Story = {
+  args: {
+    blocks: [
+      { ...parallelText, pending: true, parts: parallelText.parts.map((p, i) => (i ? { source: p.source } : p)) },
+    ],
+  },
+};
+
+/** On a phone each part has its counterpart under it. */
+export const ParallelTextNarrow: Story = {
+  args: { blocks: [parallelText] },
+  decorators: [
+    (Story) => (
+      <div className="w-80">
+        <Story />
+      </div>
+    ),
+  ],
 };
 
 /** The three gap presets, so their difference is visible side by side. */

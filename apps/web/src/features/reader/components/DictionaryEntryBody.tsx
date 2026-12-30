@@ -37,7 +37,7 @@ export function DictionaryEntryHeading({ headword, pronunciation }: { headword: 
 export function DictionaryEntryBody({ entry }: { entry: DictionaryEntrySnapshot }) {
   const { t } = useTranslation("reader");
   return (
-    <div className="flex flex-col gap-4">
+    <div className="ra-dictionary-entry flex flex-col gap-4">
       {entry.gist && <Body className="font-serif text-base leading-relaxed text-fg">{inlineEmphasis(entry.gist)}</Body>}
       {entry.senses.map((sense, index) => (
         <div key={index} className="flex gap-3">

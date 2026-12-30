@@ -24,7 +24,7 @@ export async function runPluginContribution(
   pluginId: string,
   pluginName: PluginText,
   run: () => PluginViewResult | Promise<PluginViewResult>,
-  options?: { presentation?: "dialog"; owner?: unknown },
+  options?: { presentation?: "dialog"; owner?: unknown; title?: PluginText },
 ): Promise<void> {
   try {
     observePluginCallbackOwners(options?.owner ?? run, () => {})();
@@ -34,7 +34,7 @@ export async function runPluginContribution(
   }
   const pendingDialogId =
     options?.presentation === "dialog"
-      ? openPluginDialog({ pluginId, pluginName, view: null, owner: options?.owner ?? run })
+      ? openPluginDialog({ pluginId, pluginName, title: options?.title, view: null, owner: options?.owner ?? run })
       : null;
   let result: PluginViewResult;
   try {
@@ -89,7 +89,13 @@ export async function runPluginContribution(
   if (result.view) {
     const accepted = pendingDialogId
       ? resolvePluginDialog(pendingDialogId, result.view)
-      : openPluginDialog({ pluginId, pluginName, view: result.view, owner: options?.owner ?? run });
+      : openPluginDialog({
+          pluginId,
+          pluginName,
+          title: options?.title,
+          view: result.view,
+          owner: options?.owner ?? run,
+        });
     releasePluginCallbacks(result, accepted ? result.view : undefined);
   } else if (pendingDialogId) {
     closePluginDialog(pendingDialogId);

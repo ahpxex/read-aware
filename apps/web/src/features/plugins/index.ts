@@ -62,7 +62,7 @@ export type { RegisteredHeaderAction } from "./lib/plugin-types";
 // The reader's system text actions take the same selection sources as plugin ones.
 export type { SelectionActionInput, SelectionActionSource } from "./lib/plugin-types";
 // The menus over selected words and marks run the plugins' selection actions.
-export { runPluginContribution } from "./lib/run-result";
+export { selectionActionOver } from "./lib/selection-action";
 
 // Book details show provider fields and look books up with active providers.
 export { useMetadataProviders, type MetadataProviders } from "./hooks/useMetadataProviders";

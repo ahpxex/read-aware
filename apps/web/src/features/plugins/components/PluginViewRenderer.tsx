@@ -24,9 +24,11 @@ import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
 import type { PluginViewSession } from "../lib/plugin-view-session";
 import { usePluginViewSession } from "../hooks/usePluginViewSession";
 import { PluginFormDraftContext, PluginFormLockContext } from "../hooks/usePluginFormDraft";
+import { PluginBesideContext } from "../hooks/usePluginBeside";
 import { PluginPlateTitleContext, PluginSurfaceContext } from "../hooks/usePluginSurface";
 import type { PluginQueryRunner, PluginResultRunner } from "./plugin-view-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
+import { PluginBesideCard } from "./PluginBesideCard";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginControlGroup } from "./PluginControlGroup";
 import { PluginDetailViewBody } from "./PluginDetailViewBody";
@@ -131,7 +133,9 @@ export function PluginViewRenderer({
   }, [session, current]);
   const liveFailure = liveError ? describeError(liveError, { fallback: t("viewer.liveFailed") }) : null;
 
-  const closeDetailDialog = () => session.closeDialog(true);
+  // A card beside a word is a glance: the view under it stays as it is.
+  const beside = detailDialog?.beside;
+  const closeDetailDialog = () => session.closeDialog(!beside);
   const handleResult = useCallback<PluginResultRunner>(
     (run, options) => session.runFrom(renderKey, run, options),
     [session, renderKey],
@@ -201,46 +205,53 @@ export function PluginViewRenderer({
   const whole = surface === "plates" && !COMPOSED_VIEWS.has(current.kind);
   const content = (
     <PluginFormDraftContext.Provider key={renderKey} value={forms}>
-      <PluginFormLockContext.Provider value={locked}>
-        {current.kind === "markdown" && <Markdown>{current.markdown}</Markdown>}
-        {current.kind === "list" && (
-          <PluginListViewBody
-            view={current}
-            actionsInHeader={toolbar !== null}
-            busy={busy}
-            onResult={handleResult}
-            searchQuery={searchQuery}
-            onQuery={handleQuery}
-            // Only the root list owns the view's identity; pushed sub-lists get
-            // no key and fall back to the default range.
-            viewStateKey={stack.length === 1 ? viewStateKey : undefined}
-          />
-        )}
-        {current.kind === "form" && <PluginFormViewBody view={current} busy={busy} onResult={handleResult} />}
-        {current.kind === "table" && (
-          <PluginTableViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
-        )}
-        {current.kind === "tree" && (
-          <PluginTreeViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
-        )}
-        {current.kind === "image" && <PluginImageViewBody view={current} />}
-        {current.kind === "editor" && <PluginEditorViewBody view={current} busy={busy} onResult={handleResult} />}
-        {current.kind === "blocks" && (
-          <PluginBlocks blocks={current.blocks} stackDepth={stack.length} busy={busy} onResult={handleResult} />
-        )}
-        {current.kind === "detail" && (
-          <PluginDetailViewBody
-            view={current}
-            stackDepth={stack.length}
-            busy={busy}
-            onResult={handleResult}
-            showControls={!detail}
-            showActions={!dialogFooter && !detail}
-            metadataPresentation={dialogFooter ? "header" : "footer"}
-            scrollBody={dialogFooter}
-          />
-        )}
-      </PluginFormLockContext.Provider>
+      <PluginBesideContext.Provider value={beside?.key ?? null}>
+        <PluginFormLockContext.Provider value={locked}>
+          {current.kind === "markdown" && <Markdown>{current.markdown}</Markdown>}
+          {current.kind === "list" && (
+            <PluginListViewBody
+              view={current}
+              actionsInHeader={toolbar !== null}
+              busy={busy}
+              onResult={handleResult}
+              searchQuery={searchQuery}
+              onQuery={handleQuery}
+              // Only the root list owns the view's identity; pushed sub-lists get
+              // no key and fall back to the default range.
+              viewStateKey={stack.length === 1 ? viewStateKey : undefined}
+            />
+          )}
+          {current.kind === "form" && <PluginFormViewBody view={current} busy={busy} onResult={handleResult} />}
+          {current.kind === "table" && (
+            <PluginTableViewBody
+              view={current}
+              busy={busy}
+              onResult={handleResult}
+              actionsInHeader={toolbar !== null}
+            />
+          )}
+          {current.kind === "tree" && (
+            <PluginTreeViewBody view={current} busy={busy} onResult={handleResult} actionsInHeader={toolbar !== null} />
+          )}
+          {current.kind === "image" && <PluginImageViewBody view={current} />}
+          {current.kind === "editor" && <PluginEditorViewBody view={current} busy={busy} onResult={handleResult} />}
+          {current.kind === "blocks" && (
+            <PluginBlocks blocks={current.blocks} stackDepth={stack.length} busy={busy} onResult={handleResult} />
+          )}
+          {current.kind === "detail" && (
+            <PluginDetailViewBody
+              view={current}
+              stackDepth={stack.length}
+              busy={busy}
+              onResult={handleResult}
+              showControls={!detail}
+              showActions={!dialogFooter && !detail}
+              metadataPresentation={dialogFooter ? "header" : "footer"}
+              scrollBody={dialogFooter}
+            />
+          )}
+        </PluginFormLockContext.Provider>
+      </PluginBesideContext.Provider>
     </PluginFormDraftContext.Provider>
   );
   const currentView = (
@@ -349,14 +360,24 @@ export function PluginViewRenderer({
         </Stack>
       </PluginSurfaceContext.Provider>
 
+      {detailDialog && beside && (
+        <PluginBesideCard
+          key={detailDialog.requestId}
+          anchor={beside}
+          label={detailDialog.title}
+          onClose={closeDetailDialog}
+        >
+          <PluginViewRenderer session={detailDialog.session} onClose={closeDetailDialog} scroll="flow" />
+        </PluginBesideCard>
+      )}
       <Dialog
-        open={detailDialog !== null}
+        open={detailDialog !== null && !beside}
         onClose={closeDetailDialog}
         aria-label={detailDialog?.title || t("viewer.detail")}
         bounded
         className={cn("w-full max-h-[min(100%,48rem)]", PLUGIN_DIALOG_WIDTH[detailDialog?.size ?? "standard"])}
       >
-        {detailDialog && (
+        {detailDialog && !beside && (
           <PluginViewRenderer
             key={detailDialog.requestId}
             session={detailDialog.session}

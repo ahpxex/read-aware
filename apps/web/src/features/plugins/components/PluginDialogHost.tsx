@@ -1,7 +1,7 @@
 /**
  * The one modal container for plugin views opened by selection actions and
  * palette commands. The dialog title names the owning plugin (provenance stays
- * visible) and carries a list's, table's or tree's toolbar on its line; the
+ * visible), or the action where it goes by another name over a passage, and carries a list's, table's or tree's toolbar on its line; the
  * view's own title renders inside unless it only repeats it. Its
  * width follows the root view's kind (pluginViewSize), and its height hugs the
  * content up to the window, with longer views scrolling inside.
@@ -29,13 +29,13 @@ export function PluginDialogHost() {
   const close = () => setRequest((current) => (current?.requestId === request?.requestId ? null : current));
   const described = request?.failure ? describeErrorCode(request.failure.code) : null;
   // The title is rendered with the body so the view's toolbar can share its line.
-  const pluginName = request ? contributionText(request.pluginName) : undefined;
-  const heading = <DialogTitle>{pluginName}</DialogTitle>;
+  const title = request ? contributionText(request.title ?? request.pluginName) : undefined;
+  const heading = <DialogTitle>{title}</DialogTitle>;
   return (
     <Dialog
       open={request !== null}
       onClose={close}
-      aria-label={pluginName}
+      aria-label={title}
       bounded
       className={cn(
         "w-full max-h-[min(100%,48rem)]",
@@ -74,7 +74,7 @@ export function PluginDialogHost() {
             view={request.view}
             onClose={close}
             dialogFooter
-            containerTitle={pluginName}
+            containerTitle={title}
             heading={heading}
             viewStateKey={request.pluginId}
             className="min-h-0 flex-1"

@@ -588,3 +588,34 @@ describe("date, multiChoice and maxLength form fields (views 1.15)", () => {
     }
   });
 });
+
+describe("parallel text (views 1.16)", () => {
+  const view = (block: Record<string, unknown>) =>
+    normalizePluginView({ kind: "blocks", blocks: [{ kind: "parallelText", ...block }] } as never);
+  test("keeps pairs, a missing counterpart and the way to pick words", () => {
+    const onPick = () => null;
+    expect(
+      view({
+        parts: [{ source: "a", target: "b" }, { source: "c" }],
+        pending: true,
+        pick: { label: "Look up", onPick },
+      }),
+    ).toEqual({
+      kind: "blocks",
+      title: undefined,
+      blocks: [
+        {
+          kind: "parallelText",
+          parts: [{ source: "a", target: "b" }, { source: "c" }],
+          pending: true,
+          pick: { label: "Look up", onPick },
+        },
+      ],
+    });
+  });
+  test("rejects parts that are not text, too many of them, and a pick without a handler", () => {
+    expect(() => view({ parts: [{ target: "b" }] })).toThrow("source must be a string");
+    expect(() => view({ parts: Array.from({ length: 1001 }, () => ({ source: "a" })) })).toThrow("1000-item limit");
+    expect(() => view({ parts: [], pick: { label: "Look up" } })).toThrow("onPick must be a function");
+  });
+});

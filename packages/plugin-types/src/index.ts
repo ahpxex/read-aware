@@ -1151,6 +1151,29 @@ export type PluginBlock =
     }
   /** A quoted passage with an optional attribution line. */
   | { kind: "quote"; text: string; caption?: string }
+  /**
+   * Views 1.16: a text and its counterpart part by part, such as a passage and
+   * its translation sentence by sentence. The host sets each pair side by side
+   * where there is room and one under the other where there is not. A part
+   * without `target` has none yet; `pending` shows that the next one is on its way.
+   */
+  | {
+      kind: "parallelText";
+      /** At most 1000 parts. */
+      parts: { source: string; target?: string }[];
+      /** BCP-47 tag of the counterparts, for their fonts and line breaking. */
+      targetLanguage?: string;
+      pending?: boolean;
+      /**
+       * Lets the reader take words out of the source: one by pressing it, several
+       * by selecting them and pressing `label`. The view this returns opens in a
+       * small card beside the words, with the text still in sight.
+       */
+      pick?: {
+        label: string;
+        onPick: (words: PluginPickedWords) => PluginViewResult | Promise<PluginViewResult>;
+      };
+    }
   /** A row of host buttons; each runs like any other contribution outcome. */
   | { kind: "actions"; actions: PluginAction[]; align?: "start" | "end" }
   | { kind: "metric"; label: string; value: string; description?: string }
@@ -1208,6 +1231,15 @@ export type PluginBlock =
   | PluginImageView
   | PluginEditorView
   | PluginFormView;
+
+/** Words taken out of a `parallelText` block's source. */
+export type PluginPickedWords = {
+  /** Whole words, as the source writes them. */
+  text: string;
+  /** The part or parts of the source they stand in. */
+  context: string;
+  extent: import("@read-aware/core").TextExtent;
+};
 
 export type PluginColumnCell = {
   weight?: number;
@@ -1318,6 +1350,9 @@ export type SelectionActionInput = {
   chapterHref: string | null;
   book: { id: string; title: string; author?: string };
   source: SelectionActionSource;
+  /** Since selectionActions 1.4: whether `text` is a word or an expression (`phrase`), or a
+   * sentence or more (`passage`), by the rule the host names a `passage` action by. */
+  extent?: import("@read-aware/core").TextExtent;
 };
 
 /** Full presentation snapshot. Hidden or disabled actions reject new execution.
@@ -1341,6 +1376,9 @@ export type PluginSelectionAction = {
   id: string;
   title: PluginText;
   icon?: string;
+  /** Since selectionActions 1.4: what the action is called where it acts on a sentence or
+   * more (`input.extent` is "passage"), when that is another thing than for a word. */
+  passage?: { title: PluginText; icon?: string };
   /** Optional host semantic used by the matching keyboard command. */
   role?: "lookup";
   /** Opens the host Dialog immediately in a loading state before `run` resolves. */

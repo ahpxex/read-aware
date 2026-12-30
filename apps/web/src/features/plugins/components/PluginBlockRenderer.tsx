@@ -32,6 +32,7 @@ import { PluginTableViewBody } from "./PluginTableViewBody";
 import { PluginTreeViewBody } from "./PluginTreeViewBody";
 import { PluginImageViewBody } from "./PluginImageViewBody";
 import { PluginEditorViewBody } from "./PluginEditorViewBody";
+import { PluginParallelTextBlock } from "./PluginParallelTextBlock";
 import { PluginProgressBlock } from "./PluginProgressBlock";
 import type { PluginResultRunner } from "./plugin-view-types";
 
@@ -180,6 +181,9 @@ function PluginBlockRenderer({
   }
   if (block.kind === "quote") {
     return <Quote attribution={block.caption}>{block.text}</Quote>;
+  }
+  if (block.kind === "parallelText") {
+    return <PluginParallelTextBlock block={block} onResult={onResult} />;
   }
   if (block.kind === "actions") {
     return <PluginActionGroup actions={block.actions} busy={busy} align={block.align} onResult={onResult} />;

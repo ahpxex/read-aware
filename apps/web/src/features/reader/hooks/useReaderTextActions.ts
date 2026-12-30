@@ -16,7 +16,7 @@ import type { ReadingModePosition, ReadingSelectionSnapshot } from "@read-aware/
 import { useAtomValue, useSetAtom } from "jotai";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
-import { runPluginContribution } from "@/features/plugins/lib/run-result";
+import { selectionActionOver } from "@/features/plugins";
 import type { SelectionActionInput, SelectionActionSource } from "@/features/plugins/lib/plugin-types";
 import { createHighlight } from "@/features/annotations/lib/annotation-db";
 import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
@@ -181,11 +181,7 @@ export function useReaderTextActions({
 
   const runLookupAction = useCallback(
     (input: SelectionActionInput | null) => {
-      if (!lookupAction || !input) return;
-      void runPluginContribution(lookupAction.pluginId, lookupAction.pluginName, () => lookupAction.run(input), {
-        presentation: lookupAction.presentation,
-        owner: lookupAction.run,
-      });
+      if (lookupAction && input) selectionActionOver(lookupAction, input).run();
     },
     [lookupAction],
   );

@@ -92,3 +92,4 @@ export * from "./jobs";
 export * from "./changes";
 export * from "./time-of-day";
 export * from "./search-fold";
+export * from "./text-extent";

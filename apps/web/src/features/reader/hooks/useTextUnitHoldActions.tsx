@@ -21,7 +21,7 @@ import { resolvePluginText, contributionText } from "@/i18n/plugin-text";
 import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
 import { resolveReaderModeUnit } from "@/features/plugins/lib/reader-mode";
 import type { RegisteredReaderMode, SelectionActionInput } from "@/features/plugins/lib/plugin-types";
-import { runPluginContribution } from "@/features/plugins/lib/run-result";
+import { selectionActionOver } from "@/features/plugins";
 import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import type { HoldMenuAction, HoldMenuMoreItem } from "../components/ReaderHoldMenu";
 import type { ReaderPanelKind } from "../state/panel-intent";
@@ -162,17 +162,16 @@ export function useTextUnitHoldActions({
       icon: renderPluginIcon(unit.icon, 14),
     })),
     ...(pluginInput
-      ? pluginActions.map((action) => ({
-          label: contributionText(action.title),
-          disabled: action.state?.enabled === false,
-          checked: action.state?.checked,
-          icon: renderPluginIcon(action.icon, 14),
-          onClick: () =>
-            void runPluginContribution(action.pluginId, action.pluginName, () => action.run(pluginInput), {
-              presentation: action.presentation,
-              owner: action.run,
-            }),
-        }))
+      ? pluginActions.map((action) => {
+          const { title, icon, run } = selectionActionOver(action, pluginInput);
+          return {
+            label: contributionText(title),
+            disabled: action.state?.enabled === false,
+            checked: action.state?.checked,
+            icon: renderPluginIcon(icon, 14),
+            onClick: run,
+          };
+        })
       : []),
     ...systemItems.map((item) => ({ label: item.label, icon: item.renderIcon(14), onClick: item.run })),
     { label: t("tableOfContents"), onClick: () => on.openPanel("toc"), icon: <ListBullets size={14} /> },

@@ -555,6 +555,8 @@ export type PluginDialogRequest = {
   requestId: string;
   pluginId: string;
   pluginName: PluginText;
+  /** What the dialog is headed with instead of the plugin's name: the action the reader chose, where it has a name of its own. */
+  title?: PluginText;
   /** Null while the contribution is still resolving its host-rendered view. */
   view: PluginView | null;
   /** Original registered callback, not the host closure wrapping its inputs. */

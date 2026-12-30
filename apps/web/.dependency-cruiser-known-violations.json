@@ -2368,23 +2368,6 @@
   {
     "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTextActions.ts",
-    "to": "src/features/plugins/lib/run-result.ts",
-    "unresolvedTo": "@/features/plugins/lib/run-result",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/hooks/useReaderTextActions.ts",
     "to": "src/features/plugins/state/plugin-store.ts",
     "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
@@ -2678,23 +2661,6 @@
     "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
     "unresolvedTo": "@/features/plugins/lib/reader-mode",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
-    "to": "src/features/plugins/lib/run-result.ts",
-    "unresolvedTo": "@/features/plugins/lib/run-result",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

@@ -429,12 +429,12 @@ html[data-tauri="true"][data-os="ios"] #root {
   /* No paragraph ends on a line of one word, or of one character: the app's
      own are two or three lines, where a leftover 「藏。」 is what one sees
      first. Not a reply being written, which would keep moving the words it
-     already has, and not a book's pages (reader-css.ts), where Chinese is set
-     flush and shorter lines would show. */
+     already has, and not a book's pages (reader-css.ts) or a dictionary
+     entry, where Chinese is set flush and shorter lines would show. */
   p:not(.ra-chat-markdown *) {
     text-wrap: pretty;
   }
-  :root:is(:lang(zh), :lang(ja), :lang(ko)) .ra-page-specimen p {
+  :root:is(:lang(zh), :lang(ja), :lang(ko)) :is(.ra-page-specimen, .ra-dictionary-entry) p {
     text-wrap: wrap;
   }
 

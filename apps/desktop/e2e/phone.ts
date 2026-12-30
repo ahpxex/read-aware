@@ -770,7 +770,8 @@ export function phoneSuite(
     test("the navigation is out of the way while the shelf is scrolled, and back once it rests", async () => {
       const navigation = app.getByRole("navigation", { name: "Primary navigation" });
       await expect(navigation).toBeInViewport();
-      assert(await navigationLine(app)).toBe(true);
+      // The line comes once the shelf is drawn and has something under the bar.
+      await expect(async () => assert(await navigationLine(app)).toBe(true)).toPass();
       const screen = await app.evaluate(() => ({
         width: window.innerWidth,
         height: window.innerHeight,

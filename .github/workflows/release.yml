@@ -522,7 +522,7 @@ jobs:
               cp "$BUNDLE"/macos/*.app.tar.gz.sig "release-assets/$BASE.app.tar.gz.sig"
               ;;
             linux-*)
-              dpkg-deb --contents "$BUNDLE"/deb/*.deb | grep '^-rwxr-xr-x.*/usr/bin/readaware-cli$'
+              dpkg-deb --contents "$BUNDLE"/deb/*.deb | grep -E '^-rwxr-xr-x.* (\./)?usr/bin/readaware-cli$'
               rpm -qpl "$BUNDLE"/rpm/*.rpm | grep -x /usr/bin/readaware-cli
               cp "$BUNDLE"/appimage/*.AppImage "release-assets/$BASE.AppImage"
               cp "$BUNDLE"/appimage/*.AppImage.sig "release-assets/$BASE.AppImage.sig"

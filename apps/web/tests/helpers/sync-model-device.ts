@@ -625,8 +625,10 @@ export class ModelDevice {
         const bytes = this.liveBytes(key);
         return bytes ? { byteSize: bytes.length, sha256: blobContentDigest(bytes) } : null;
       },
-      readBlobRange: async (key, offset, length) => {
-        return (this.liveBytes(key) ?? new Uint8Array(0)).slice(offset, offset + length);
+      readBlobRange: async (key, offset, length, sha256) => {
+        const bytes = this.liveBytes(key);
+        if (!bytes || (sha256 !== null && sha256 !== blobContentDigest(bytes))) return new Uint8Array(0);
+        return bytes.slice(offset, offset + length);
       },
       blobDownloadBasis: async () => {
         return this.downloadBasis();

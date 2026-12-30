@@ -119,7 +119,7 @@ export function createIpcSyncStore(): SyncLocalStore {
       const info = await getDesktopBlobInfo(key);
       return info ? { byteSize: info.byteSize, sha256: info.sha256 } : null;
     },
-    readBlobRange: (key, offset, length) => readDesktopBlobRange(key, offset, length),
+    readBlobRange: (key, offset, length, sha256) => readDesktopBlobRange(key, offset, length, sha256),
     releasedBlobs: (limit) => invoke<string[]>("sync_released_blobs", { limit }),
     markBlobsReleased: (keys) => invoke("sync_mark_blobs_released", { keys }),
     applyBlobDeletions: (keys, missed, cursor) => invoke<number>("sync_apply_blob_deletions", { keys, missed, cursor }),

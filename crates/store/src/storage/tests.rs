@@ -451,18 +451,41 @@ fn blob_range_reads_only_the_requested_bytes() {
         Some("9f9f5111f7b27a781f1f1ddde5ebc2dd2b796bfc7365c9c28b548e564176929f")
     );
     assert_eq!(
-        get_blob_range_inner(&conn, dir.path(), "bookfile:range", 4, 6).unwrap(),
+        get_blob_range_inner(&conn, dir.path(), "bookfile:range", 4, 6, None).unwrap(),
         b"456789"
     );
     assert_eq!(
-        get_blob_range_inner(&conn, dir.path(), "bookfile:range", 14, 20).unwrap(),
+        get_blob_range_inner(&conn, dir.path(), "bookfile:range", 14, 20, None).unwrap(),
         b"ef"
     );
     assert!(
-        get_blob_range_inner(&conn, dir.path(), "bookfile:range", 99, 4)
+        get_blob_range_inner(&conn, dir.path(), "bookfile:range", 99, 4, None)
             .unwrap()
             .is_empty()
     );
+}
+
+#[test]
+fn a_blob_range_of_a_named_content_is_never_of_another() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let conn = migrated_conn();
+    let put = |bytes: &[u8]| {
+        put_blob_inner(&conn, dir.path(), "cover:b1", Some("image/png"), bytes)
+            .expect("put")
+            .sha256
+    };
+    let read =
+        |sha: &str| get_blob_range_inner(&conn, dir.path(), "cover:b1", 2, 3, Some(sha)).unwrap();
+    let first = put(b"0123456789");
+    assert_eq!(read(&first), b"234");
+    // Another cover of the same size.
+    let second = put(b"abcdefghij");
+    assert_eq!(read(&first), b"");
+    assert_eq!(read(&second), b"cde");
+    // The first one chosen again.
+    put(b"0123456789");
+    assert_eq!(read(&first), b"234");
+    assert_eq!(read(&second), b"");
 }
 
 #[test]

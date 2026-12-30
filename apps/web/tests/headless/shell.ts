@@ -122,7 +122,8 @@ export async function installHeadlessShell(): Promise<HeadlessShell> {
       case "get_blob":
         return (stored(String(args.key))?.bytes ?? new Uint8Array()).slice().buffer;
       case "get_blob_range": {
-        const bytes = stored(String(args.key))?.bytes ?? new Uint8Array();
+        const held = stored(String(args.key))?.bytes ?? new Uint8Array();
+        const bytes = typeof args.sha256 === "string" && args.sha256 !== sha256(held) ? new Uint8Array() : held;
         const offset = Number(args.offset);
         return bytes.slice(offset, offset + Number(args.length)).buffer;
       }

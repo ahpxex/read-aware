@@ -305,16 +305,25 @@ pub fn get_blob_inner(
     Ok(std::fs::read(path)?)
 }
 
+/// `length` bytes from `offset`; empty past the end or without the blob. With
+/// `sha256`, bytes of that content only: a blob that holds another by now gives
+/// none. The caller's lock on `conn` covers the check and the read, which two
+/// calls around the read could not: the blob may be replaced and put back in
+/// between.
 pub fn get_blob_range_inner(
     conn: &Connection,
     data_dir: &Path,
     key: &str,
     offset: u64,
     length: u64,
+    sha256: Option<&str>,
 ) -> Result<Vec<u8>, CommandError> {
     let Some((path, info)) = get_blob_record_inner(conn, data_dir, key)? else {
         return Ok(Vec::new());
     };
+    if sha256.is_some() && sha256 != info.sha256.as_deref() {
+        return Ok(Vec::new());
+    }
     if offset >= info.byte_size || length == 0 {
         return Ok(Vec::new());
     }

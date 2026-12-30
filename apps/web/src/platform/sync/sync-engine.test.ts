@@ -11,7 +11,13 @@ import {
 } from "./connect";
 import { encodeRecoveryKey, parseRecoveryKey } from "./recovery-key";
 import { RelayError } from "./relay-client";
-import { createSyncEngine, nextSyncDelayMs, type SyncCycleProgress, type SyncRelayApi } from "./sync-engine";
+import {
+  createSyncEngine,
+  nextSyncDelayMs,
+  type SyncCycleProgress,
+  type SyncLocalStore,
+  type SyncRelayApi,
+} from "./sync-engine";
 
 import { anotherDevice, type RealRelay, realRelay } from "@tests/helpers/sync-relay";
 import { engineFor, fakeDevice, plain, TEST_KDF, testMasterKey as key } from "./sync-test-kit";
@@ -570,6 +576,33 @@ describe("two devices through one relay", () => {
     const b = fakeDevice();
     expect(await engineFor(b, relay).fetchBlob("bookfile:big")).toBe("fetched");
     expect(b.blobs.get("bookfile:big")).toEqual(new Uint8Array(40).fill(2));
+  });
+
+  test("a file replaced and put back while a part is read sends nothing of what stood in between", async () => {
+    const relay = await realRelay();
+    const a = fakeDevice();
+    const chosen = new Uint8Array(40).fill(1);
+    a.putLocalBlob("cover:b1", chosen);
+    let swapped = false;
+    const swapping: SyncLocalStore = {
+      ...a.store,
+      async readBlobRange(...asked) {
+        if (swapped) return a.store.readBlobRange(...asked);
+        swapped = true;
+        a.putLocalBlob("cover:b1", new Uint8Array(40).fill(2));
+        const bytes = await a.store.readBlobRange(...asked);
+        a.putLocalBlob("cover:b1", chosen);
+        return bytes;
+      },
+    };
+    const engine = engineFor({ ...a, store: swapping }, relay, key, { blobChunkBytes: 16 });
+    // The digest is the same before and after the read; only the read can tell.
+    expect(await engine.syncBlobsOnce()).toBe(0);
+    expect(await engine.syncBlobsOnce()).toBe(1);
+
+    const b = fakeDevice();
+    expect(await engineFor(b, relay).fetchBlob("cover:b1")).toBe("fetched");
+    expect(b.blobs.get("cover:b1")).toEqual(chosen);
   });
 
   test("a quota refusal is retried once the account has room, covers first", async () => {

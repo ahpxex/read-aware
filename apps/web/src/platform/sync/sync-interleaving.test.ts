@@ -111,9 +111,25 @@ const action = fc.oneof(
   { weight: 1, arbitrary: fc.constant({ do: "remove" } as const) },
   { weight: 2, arbitrary: fc.constant({ do: "relay deletes" } as const) },
 );
+type Action = typeof action extends fc.Arbitrary<infer A> ? A : never;
 const order = fc.array(fc.record({ actor: fc.nat({ max: 3 }), steps: fc.integer({ min: 1, max: 30 }) }), {
   maxLength: 8,
 });
+
+/** Orders that once went wrong (docs/development/testing.md, 「形式化模型」). */
+const broke: ["not sent yet", number, Action[], { actor: number; steps: number }[]][] = [
+  // Another file chosen while the first part is being read, and the first one again.
+  [
+    "not sent yet",
+    1,
+    [{ do: "sync" }, { do: "choose", content: 2 }, { do: "choose", content: 1 }, { do: "sync" }],
+    [
+      { actor: 0, steps: 11 },
+      { actor: 1, steps: 1 },
+      { actor: 0, steps: 2 },
+    ],
+  ],
+];
 
 test("whatever overlaps, the device keeps the last choice and the relay ends with it", async () => {
   await fc.assert(
@@ -191,6 +207,6 @@ test("whatever overlaps, the device keeps the last choice and the relay ends wit
         expect(other.bytesOf(KEY)).toEqual(held);
       },
     ),
-    orders,
+    { ...orders, examples: broke },
   );
 });

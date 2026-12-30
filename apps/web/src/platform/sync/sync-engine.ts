@@ -316,8 +316,9 @@ export type SyncLocalStore = BlobReclaimLedger & {
    *  digest lets an upload notice the file changing under it. */
   blobInfo(key: string): Promise<{ byteSize: number; sha256: string | null } | null>;
   /** `length` bytes of a local blob from `offset` — uploads read one part at
-   *  a time, so a large book never has to fit in memory. */
-  readBlobRange(key: string, offset: number, length: number): Promise<Uint8Array>;
+   *  a time, so a large book never has to fit in memory. With `sha256`, bytes
+   *  of that content only: none once the blob holds another. */
+  readBlobRange(key: string, offset: number, length: number, sha256: string | null): Promise<Uint8Array>;
   /** Read before the relay is asked for a blob, and handed to the download. */
   blobDownloadBasis(): Promise<BlobDownloadBasis>;
   /** Resumable landing for a download. Opened parts go to disk as
@@ -351,9 +352,11 @@ type UploadSource = {
   /** The plaintext's content digest. It names a chunked upload
    *  (`blobUploadId`), so an interrupted one can resume; null: it cannot. */
   digest: string | null;
+  /** Bytes of the content `digest` names; throws once another took its place. */
   read(offset: number, length: number): Promise<Uint8Array>;
   /** Throws when the content no longer has `size` and `digest`. Checked
-   *  before each part is staged and before the commit. */
+   *  before each part is staged and before the commit, so that an outdated
+   *  file is not sent to its end. */
   unchanged?(): Promise<void>;
 };
 
@@ -1119,8 +1122,7 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       const offset = index * blobChunkBytes;
       const chunk = await source.read(offset, Math.min(blobChunkBytes, source.size - offset));
       // A part staged under this upload's id must hold this content: a later
-      // attempt trusts it without reading it back. A file replaced since the
-      // upload began stops here, before the new bytes are tagged as the old.
+      // attempt trusts it without reading it back. `read` answers for that.
       await source.unchanged?.();
       await relay.putBlobPart(blobKey, index, parts, sealBlobPart(key, blobKey, index, parts, chunk), upload);
       report({ blobPartsDone: index + 1 });
@@ -1131,11 +1133,13 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
 
   /**
    * A local blob to upload, read part by part. Its digest is read before the
-   * first part, names the upload, and is checked again before every part and
-   * the commit: a file replaced while its parts were moving (a cover re-extracted,
-   * a book file swapped) must not be published as a mix of both — the new
-   * content is queued again anyway, as a new upload that resumes nothing of
-   * the old one. Null when there are no local bytes to send.
+   * first part and names the upload, and every read asks for bytes of that
+   * content: a file replaced while its parts were moving (a cover re-extracted,
+   * a book file swapped) must not be published as a mix of both. Asking for
+   * the digest before and after a read would not do: a cover changed and
+   * changed back in between answers the same both times. The new content is
+   * queued again anyway, as a new upload that resumes nothing of the old one.
+   * Null when there are no local bytes to send.
    */
   async function localSource(blobKey: string): Promise<UploadSource | null> {
     const info = await store.blobInfo(blobKey);
@@ -1144,8 +1148,10 @@ export function createSyncEngine(options: SyncEngineOptions): SyncEngine {
       size: info.byteSize,
       digest: info.sha256,
       read: async (offset, length) => {
-        const bytes = await store.readBlobRange(blobKey, offset, length);
-        if (bytes.length !== length) throw new Error(`sync: ${blobKey} changed size while it was uploading`);
+        const bytes = await store.readBlobRange(blobKey, offset, length, info.sha256);
+        if (bytes.length !== length) {
+          throw new Error(`sync: ${blobKey} changed while it was uploading; it will upload again`);
+        }
         return bytes;
       },
       unchanged: async () => {

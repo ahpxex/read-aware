@@ -298,10 +298,18 @@ export async function openDesktopBlobDownload(
  * response; mobile assembles it from small slices, since a multi-megabyte
  * response chokes `evaluateJavascript` there. The sync engine uploads one
  * part at a time through this, so a book never has to sit whole in memory.
+ * With `sha256`, bytes of that content only: the native side checks it in the
+ * same step as the read, and a blob that holds another content by then gives
+ * none (or, in slices, fewer than asked for).
  */
-export async function readDesktopBlobRange(key: string, offset: number, length: number): Promise<Uint8Array> {
+export async function readDesktopBlobRange(
+  key: string,
+  offset: number,
+  length: number,
+  sha256: string | null,
+): Promise<Uint8Array> {
   if (!isMobileOS()) {
-    return new Uint8Array(await invoke<ArrayBuffer>("get_blob_range", { key, offset, length }));
+    return new Uint8Array(await invoke<ArrayBuffer>("get_blob_range", { key, offset, length, sha256 }));
   }
   const bytes = new Uint8Array(length);
   let filled = 0;
@@ -311,6 +319,7 @@ export async function readDesktopBlobRange(key: string, offset: number, length: 
         key,
         offset: offset + filled,
         length: Math.min(BLOB_CHUNK_BYTES, length - filled),
+        sha256,
       }),
     );
     // A short slice means the file ended (or went away) under us.

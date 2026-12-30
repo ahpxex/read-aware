@@ -360,9 +360,11 @@ export function fakeDevice() {
       const bytes = blobs.get(k);
       return bytes ? { byteSize: bytes.length, sha256: digest(bytes) } : null;
     },
-    async readBlobRange(k, offset, length) {
+    async readBlobRange(k, offset, length, sha256) {
       controls.rangeReads.push({ key: k, offset, length });
-      return (blobs.get(k) ?? new Uint8Array(0)).slice(offset, offset + length);
+      const bytes = blobs.get(k);
+      if (!bytes || (sha256 !== null && sha256 !== digest(bytes))) return new Uint8Array(0);
+      return bytes.slice(offset, offset + length);
     },
     async blobDownloadBasis() {
       return downloadBasis();

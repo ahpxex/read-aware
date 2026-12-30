@@ -32,6 +32,13 @@ fn a_blob_is_stored_whole_and_read_whole_or_in_part() {
         assert_eq!(range(250, 100), [250, 251, 252, 253, 254, 255]);
         assert_eq!(range(256, 1), b"");
         assert_eq!(range(0, 0), b"");
+        // Of a content the caller names, and of no other.
+        let range_of = |sha256: &Value| {
+            let args = json!({ "key": "misc:one", "offset": 250, "length": 4, "sha256": sha256 });
+            shell.bytes("get_blob_range", args).unwrap()
+        };
+        assert_eq!(range_of(&stored["sha256"]), [250, 251, 252, 253]);
+        assert_eq!(range_of(&json!("0".repeat(64))), b"");
         // Absent is an empty body, which no stored blob is.
         assert_eq!(blob(&shell, "misc:none"), b"");
         assert_eq!(info("misc:none"), Value::Null);

@@ -68,7 +68,8 @@ pub async fn get_blob_info<R: tauri::Runtime>(
 
 /// Read only one byte range from a managed blob. PDF.js drives this through
 /// its range transport, so opening a large PDF no longer copies the entire
-/// source file into WKWebView before the first page can render.
+/// source file into WKWebView before the first page can render. A sync upload
+/// names the content it is sending (`sha256`) and gets no bytes of another.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn get_blob_range<R: tauri::Runtime>(
@@ -76,12 +77,13 @@ pub async fn get_blob_range<R: tauri::Runtime>(
     key: String,
     offset: u64,
     length: u64,
+    sha256: Option<String>,
 ) -> Result<tauri::ipc::Response, CommandError> {
     let bytes = tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Db>();
         let data_dir = app.state::<DataDir>();
         let conn = db.0.lock()?;
-        get_blob_range_inner(&conn, &data_dir.0, &key, offset, length)
+        get_blob_range_inner(&conn, &data_dir.0, &key, offset, length, sha256.as_deref())
     })
     .await
     .map_err(|e| format!("get_blob_range task failed: {e}"))??;

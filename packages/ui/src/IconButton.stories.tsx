@@ -7,7 +7,7 @@ const meta = {
   component: IconButton,
   argTypes: {
     size: { control: "select", options: ["sm", "md", "toolbar", "caption"] },
-    tone: { control: "select", options: ["default", "danger", "close"] },
+    tone: { control: "select", options: ["default", "danger", "solid", "close"] },
   },
 } satisfies Meta<typeof IconButton>;
 
@@ -20,6 +20,11 @@ export const Default: Story = {
 
 export const Small: Story = {
   args: { icon: <X size={16} weight="regular" />, label: "Close", size: "sm" },
+};
+
+/** The one press a surface is for. */
+export const Solid: Story = {
+  args: { icon: <X size={15} weight="bold" />, label: "Close", size: "sm", tone: "solid" },
 };
 
 /** Window caption controls: full-height slots flush with the header's corner. */

@@ -14,6 +14,9 @@ const sizeClasses = {
 
 const toneClasses = {
   default: "text-fg-muted hover:text-fg",
+  // The one press a surface is for, such as sending a message; off, it is a quiet square of the same size.
+  solid:
+    "bg-fg text-inverse-fg hover:bg-fg/90 active:bg-fg/80 disabled:bg-fill-strong disabled:text-fg-subtle disabled:opacity-100",
   danger: "text-danger hover:bg-danger/10 active:bg-danger/15",
   // The caption close button fills with Windows' own red on hover, the platform convention.
   close: "text-fg-muted hover:bg-[#c42b1c] hover:text-white",

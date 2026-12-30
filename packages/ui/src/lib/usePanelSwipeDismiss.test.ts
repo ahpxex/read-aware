@@ -15,8 +15,6 @@ test("edge back unwinds one page at a time and leaves scrolling, controls and ca
   const saved = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-  let reducedMotion = false;
-  Object.defineProperty(dom.window, "matchMedia", { value: () => ({ matches: reducedMotion }) });
   let backs = 0;
   let enabled = true;
   let edgeOnly = true;
@@ -120,11 +118,11 @@ test("edge back unwinds one page at a time and leaves scrolling, controls and ca
     expect(backs).toBe(2); // Closed surfaces cannot consume gestures.
 
     await act(async () => reset(1));
-    reducedMotion = true;
+    dom.window.document.documentElement.dataset.motion = "reduced";
     await swipe(10, 200);
     expect(backs).toBe(3);
     expect(panel.dataset.page).toBe("list");
-    reducedMotion = false;
+    delete dom.window.document.documentElement.dataset.motion;
     await act(async () => {
       touch("touchstart", 10, 100);
       touch("touchmove", 200, 100);

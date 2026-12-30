@@ -13,8 +13,8 @@ import {
   type SwipeAxis,
   type SwipeExit,
   type SwipeLock,
-} from "@read-aware/ui/swipe";
-import { prefersReducedMotion } from "@/features/settings";
+} from "./swipe";
+import { motionReduced } from "./reduced-motion";
 
 /** How long the sheet takes to leave, or to settle back, after release. */
 const SETTLE_MS = 200;
@@ -111,7 +111,7 @@ export function usePanelSwipeDismiss<T extends HTMLElement>(
       const stop = slideTo(
         el,
         to,
-        prefersReducedMotion() ? 0 : SETTLE_MS,
+        motionReduced() ? 0 : SETTLE_MS,
         () => {
           settling = false;
           done();

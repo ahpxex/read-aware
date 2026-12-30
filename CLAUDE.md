@@ -86,7 +86,7 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   `@phosphor-icons/react` icons for UI. Shared components and their co-located
   Storybook stories live in `packages/ui/src`. Check `TextField`, `SearchField`,
   `TextArea`, `Select`, `Button`, `IconButton`, `ChoiceGroup`, `Tabs`, `Dialog`,
-  `Popover` and `DropdownMenu` before hand-writing equivalent controls.
+  `Sheet`, `Popover` and `DropdownMenu` before hand-writing equivalent controls.
 - Configure shared controls through their supported props and theme tokens.
   Avoid broad page-level CSS that overrides their internal input/button padding,
   borders or focus states. Keep reusable styling and interaction changes in the

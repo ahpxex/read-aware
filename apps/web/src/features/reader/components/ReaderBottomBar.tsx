@@ -1,8 +1,6 @@
 import { useRef, type CSSProperties, type ReactNode, type Ref, type TransitionEvent } from "react";
-import { useEscapeLayer } from "@read-aware/ui";
+import { useDrawerDragDismiss, useEscapeLayer, useRetainedWhileClosing } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { useDrawerDragDismiss } from "../hooks/useDrawerDragDismiss";
-import { useRetainedWhileClosing } from "../hooks/useRetainedWhileClosing";
 
 export type ReaderBottomBarDrawer = {
   /** Names the drawer for assistive tech. Not shown: the icon that opened it

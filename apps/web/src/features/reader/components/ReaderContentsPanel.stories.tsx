@@ -22,7 +22,7 @@ const notes = {
  * The reader's one left panel, docked beside the page: the table of contents
  * or the book's notes (bookmarks, highlights and notes in one list), each
  * chosen by its own header button. On a phone the same content fills a tall
- * sheet (see ReaderSheet). Rendered at the docked panel's width and height.
+ * sheet (see Sheet). Rendered at the docked panel's width and height.
  */
 const meta = {
   title: "Interface/Reader/ReaderContentsPanel",

@@ -16,7 +16,18 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
-import { Body, Dialog, IconButton, Popover, Tooltip, iconButtonClassName, useToast } from "@read-aware/ui";
+import {
+  Body,
+  Dialog,
+  IconButton,
+  Popover,
+  Sheet,
+  type SheetContent,
+  Tooltip,
+  iconButtonClassName,
+  usePanelSwipeDismiss,
+  useToast,
+} from "@read-aware/ui";
 import { describeError, formatPercent, useLocale, useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { ChatPanel } from "@/features/ai/components/ChatPanel";
@@ -58,7 +69,6 @@ import { ReaderJumpReturn } from "./ReaderJumpReturn";
 import { ReaderSyncedPosition } from "./ReaderSyncedPosition";
 import { ReaderBookRemoved } from "./ReaderBookRemoved";
 import { useJumpReturn } from "../hooks/useJumpReturn";
-import { ReaderSheet, type ReaderSheetContent } from "./ReaderSheet";
 import { readerToolbarPlacementAtom } from "@/features/menus";
 import { type ReaderBookmarks } from "./ReaderBookmarkList";
 import { useReaderBookmarks } from "../hooks/useReaderBookmarks";
@@ -70,7 +80,6 @@ import { ReaderAppearancePanel } from "./ReaderAppearancePanel";
 import { ReaderModePicker } from "./ReaderModePicker";
 import { ReaderBottomBar, type ReaderBottomBarDrawer } from "./ReaderBottomBar";
 import { useToolbarSlotCapacity } from "../hooks/useToolbarSlotCapacity";
-import { usePanelSwipeDismiss } from "../hooks/usePanelSwipeDismiss";
 import { contributionText } from "@/i18n/plugin-text";
 import { readerChrome } from "../lib/reader-chrome-visibility";
 
@@ -764,9 +773,13 @@ export function ReaderShellOverlay({
     else if (sideOpen) closeSide();
     else setAppearanceOpen(false);
   };
-  const renderPhoneSheet = (key: NonNullable<typeof phoneSheet>): ReaderSheetContent =>
+  const renderPhoneSheet = (key: NonNullable<typeof phoneSheet>): SheetContent =>
     key === "search"
-      ? { title: t("contentsSearchLabel"), tall: true, body: searchPanel({ showCancel: true, focusRestored: false }) }
+      ? {
+          title: t("contentsSearchLabel"),
+          height: "full",
+          body: searchPanel({ showCancel: true, focusRestored: false }),
+        }
       : key === "appearance"
         ? {
             title: t("readingAppearance"),
@@ -776,7 +789,7 @@ export function ReaderShellOverlay({
               </div>
             ),
           }
-        : { title: key === "notes" ? t("notes") : t("tableOfContents"), tall: true, body: sidePanel(key) };
+        : { title: key === "notes" ? t("notes") : t("tableOfContents"), height: "full", body: sidePanel(key) };
   const drawer: ReaderDrawer | null = isPhone && !toolbarOnTop && appearanceOpen ? "appearance" : null;
   const closeDrawer = () => setAppearanceOpen(false);
   const renderDrawer = (): ReaderBottomBarDrawer => ({
@@ -1115,7 +1128,7 @@ export function ReaderShellOverlay({
           )}
         </div>
         {/* Side panel (left): the contents or the notes. A phone shows them in
-            a tall sheet instead (ReaderSheet below). */}
+            a tall sheet instead (Sheet below). */}
         {!isPhone && (
           <section
             ref={tocSheetRef}
@@ -1220,7 +1233,7 @@ export function ReaderShellOverlay({
           slots={toolbarSlots}
         />
       )}
-      {isPhone && <ReaderSheet active={phoneSheet} render={renderPhoneSheet} onClose={closePhoneSheet} />}
+      {isPhone && <Sheet active={phoneSheet} render={renderPhoneSheet} onClose={closePhoneSheet} />}
     </div>
   );
 }

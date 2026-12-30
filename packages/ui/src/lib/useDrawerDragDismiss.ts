@@ -1,14 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import {
-  isTextEntry,
-  lockSwipe,
-  releaseVelocity,
-  shouldDismiss,
-  swipeOffset,
-  touchOf,
-  type SwipeLock,
-} from "@read-aware/ui/swipe";
-import { prefersReducedMotion } from "@/features/settings";
+import { isTextEntry, lockSwipe, releaseVelocity, shouldDismiss, swipeOffset, touchOf, type SwipeLock } from "./swipe";
+import { motionReduced } from "./reduced-motion";
 
 /** How long the drawer takes to close, or to settle back open, after release. */
 const SETTLE_MS = 200;
@@ -103,7 +95,7 @@ export function useDrawerDragDismiss<T extends HTMLElement>(
       }
       // Reduced motion: the drawer lands at once, and no transition will run
       // to report a transitionend.
-      if (prefersReducedMotion()) {
+      if (motionReduced()) {
         el.style.height = `${to}px`;
         done();
         return;

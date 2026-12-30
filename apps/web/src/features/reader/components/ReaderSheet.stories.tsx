@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Sheet, type SheetContent } from "@read-aware/ui";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { readerOverridesAtom, readerPreferencesAtom } from "@/state/ui";
 import { seed, withAtoms } from "@/story-support/atoms";
@@ -10,7 +11,6 @@ import { ReaderAppearancePanel } from "./ReaderAppearancePanel";
 import { ReaderContentsPanel, type ReaderSideView } from "./ReaderContentsPanel";
 import SearchPanelStories, { rememberBookSearch } from "./ReaderSearchPanel.stories";
 import { ReaderSearchPanel } from "./ReaderSearchPanel";
-import { ReaderSheet, type ReaderSheetContent } from "./ReaderSheet";
 
 type PhoneSheet = ReaderSideView | "search" | "appearance";
 
@@ -21,12 +21,12 @@ const search = SearchPanelStories.args;
 const remembered = { query: ResultsStories.args.query, search: ResultsStories.args.search };
 
 /** What each sheet holds, as the reader shell fills them on a phone. */
-function sheet(key: PhoneSheet): ReaderSheetContent {
+function sheet(key: PhoneSheet): SheetContent {
   switch (key) {
     case "search":
       return {
         title: "Search this book",
-        tall: true,
+        height: "full",
         body: <ReaderSearchPanel {...search} className="min-h-0 flex-1" showCancel focusRestored={false} />,
       };
     case "appearance":
@@ -41,7 +41,7 @@ function sheet(key: PhoneSheet): ReaderSheetContent {
     default:
       return {
         title: key === "notes" ? "Notes" : "Table of contents",
-        tall: true,
+        height: "full",
         body: <ReaderContentsPanel {...panel} view={key} />,
       };
   }
@@ -58,7 +58,7 @@ const page = BUILTIN_READER_PALETTES.warm;
  */
 const meta = {
   title: "Interface/Reader/ReaderSheet",
-  component: ReaderSheet<PhoneSheet>,
+  component: Sheet<PhoneSheet>,
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story) => (
@@ -75,7 +75,7 @@ const meta = {
     ),
   ],
   args: { active: "contents", render: sheet, onClose: fn() },
-} satisfies Meta<typeof ReaderSheet<PhoneSheet>>;
+} satisfies Meta<typeof Sheet<PhoneSheet>>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

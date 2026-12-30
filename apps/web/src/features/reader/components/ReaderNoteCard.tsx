@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Sheet } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { NoteCard, type Highlight, type NoteCardProps } from "@/features/annotations";
@@ -8,7 +9,6 @@ import { useAnchoredMenuPosition } from "@/features/selection";
 import type { SelectionOverlayRect } from "@/features/selection";
 import type { ActionTarget, MarkChange } from "../lib/reader-types";
 import { ReaderPassageMarks } from "./ReaderPassageMarks";
-import { ReaderSheet } from "./ReaderSheet";
 
 type PassageNotesProps = Pick<
   NoteCardProps,
@@ -113,7 +113,7 @@ export function ReaderNoteCard({ open, anchorRect, phone, ...notes }: ReaderNote
       // the page too: the way back after a jump lay across the note's field once
       // the keyboard had taken the bottom of the page.
       <div className="pointer-events-none fixed inset-0 z-[60]">
-        <ReaderSheet
+        <Sheet
           active={open ? "note" : null}
           onClose={onDone}
           render={() => ({

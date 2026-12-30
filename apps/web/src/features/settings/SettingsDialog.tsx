@@ -23,12 +23,12 @@ import {
   SettingsRow,
   useBodyScrollLock,
   useEscapeLayer,
+  usePanelSwipeDismiss,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { usePhoneViewport } from "@read-aware/ui/media";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
 import { isIOS, isMobileOS } from "@/platform/environment";
-import { usePanelSwipeDismiss } from "../reader";
 import { useTranslation } from "@/i18n";
 import {
   activeSettingsSectionAtom,

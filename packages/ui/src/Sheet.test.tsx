@@ -2,10 +2,11 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ReaderSheet } from "./ReaderSheet";
+import { installDom, wait } from "../tests/helpers/dom";
+import { Sheet } from "./Sheet";
 
 test("a sheet closed by a gesture stays out of view; a tap close still collapses", async () => {
-  const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost" });
+  const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost", pretendToBeVisual: true });
   const globals = {
     window: dom.window,
     document: dom.window.document,
@@ -23,9 +24,13 @@ test("a sheet closed by a gesture stays out of view; a tap close still collapses
   function Harness() {
     const [active, setActive] = useState<"contents" | null>("contents");
     open = () => setActive("contents");
-    return createElement(ReaderSheet<"contents">, {
+    return createElement(Sheet<"contents">, {
       active,
-      render: () => ({ title: "Contents", tall: true, body: createElement("p", { id: "body" }, "Chapter one") }),
+      render: () => ({
+        title: "Contents",
+        height: "full" as const,
+        body: createElement("p", { id: "body" }, "Chapter one"),
+      }),
       onClose: () => {
         closes++;
         setActive(null);
@@ -119,5 +124,56 @@ test("a sheet closed by a gesture stays out of view; a tap close still collapses
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else Reflect.deleteProperty(globalThis, key);
     }
+  }
+});
+
+test("a sheet reports once that it is out of view, though no collapse was seen to end", async () => {
+  const dom = installDom({ width: 390, height: 844 });
+  let closed = 0;
+  const sheet = (active: "note" | null) => (
+    <Sheet
+      active={active}
+      render={() => ({ title: "Note", body: <p>A note</p> })}
+      onClose={() => {}}
+      onClosed={() => closed++}
+    />
+  );
+  try {
+    await dom.render(sheet("note"));
+    await dom.render(sheet(null));
+    expect(dom.screen.getByText("A note")).toBeDefined();
+    expect(closed).toBe(0);
+    await wait(600);
+    expect(dom.screen.queryByText("A note")).toBeNull();
+    expect(closed).toBe(1);
+
+    // With reduced motion there is nothing to wait for.
+    dom.document.documentElement.dataset.motion = "reduced";
+    await dom.render(sheet("note"));
+    await dom.render(sheet(null));
+    expect(dom.screen.queryByText("A note")).toBeNull();
+    expect(closed).toBe(2);
+  } finally {
+    await dom.cleanup();
+  }
+});
+
+test("a sheet without a scrim leaves the page in reach", async () => {
+  const dom = installDom({ width: 390, height: 844 });
+  let presses = 0;
+  try {
+    await dom.render(
+      <>
+        <button type="button" onClick={() => presses++}>
+          The page
+        </button>
+        <Sheet active="note" scrim={false} render={() => ({ title: "Note", body: "A note" })} onClose={() => {}} />
+      </>,
+    );
+    await dom.user.click(dom.screen.getByRole("button", { name: "The page" }));
+    expect(presses).toBe(1);
+    expect(dom.document.querySelector(".ra-scrim")).toBeNull();
+  } finally {
+    await dom.cleanup();
   }
 });

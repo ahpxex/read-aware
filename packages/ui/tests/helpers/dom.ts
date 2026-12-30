@@ -53,7 +53,7 @@ class InertObserver {
  * feature (a coarse pointer, reduced motion, dark mode) as not matching.
  * The viewport never changes in a test, so no change is ever reported.
  */
-function viewportMedia(width: number): (query: string) => MediaQueryList {
+export function viewportMedia(width: number): (query: string) => MediaQueryList {
   const px = (value: string, unit: string) => Number(value) * (unit === "rem" ? 16 : 1);
   const holds = (condition: string) => {
     const range = /^\(\s*(min|max)-width\s*:\s*([\d.]+)(px|rem)\s*\)$/.exec(condition.trim());

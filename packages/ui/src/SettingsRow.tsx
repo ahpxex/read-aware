@@ -1,10 +1,16 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { InfoTip } from "./InfoTip";
 import { cn } from "./lib/cn";
 
 type SettingsRowProps = {
   title: ReactNode;
-  /** What the title cannot say: a consequence, where data goes, why it is off. Never the title in other words. */
+  /**
+   * What the reader must know before touching the control: a consequence, where data goes, the state it is in, why it
+   * is off. Never the title in other words.
+   */
   description?: ReactNode;
+  /** What the thing is or how it goes about it, for a reader who asks: it stands behind a mark after the title. */
+  hint?: string;
   /** The control rendered on the trailing edge (toggle, select, button). */
   control?: ReactNode;
   /** Where the control stands once a narrow row has dropped it to its own line:
@@ -28,11 +34,13 @@ type SettingsRowProps = {
 export function SettingsRow({
   title,
   description,
+  hint,
   control,
   droppedControl = "end",
   detail,
   className,
 }: SettingsRowProps) {
+  const titleId = useId();
   return (
     <div
       className={cn(
@@ -55,7 +63,18 @@ export function SettingsRow({
           description ? "min-w-0 basis-52" : cn("min-w-min", droppedControl === "start" ? "basis-auto" : "basis-24"),
         )}
       >
-        <p className="font-sans text-sm font-medium text-fg">{title}</p>
+        <p className="font-sans text-sm font-medium text-fg">
+          {hint ? (
+            <>
+              <span id={titleId}>{title}</span>
+              <InfoTip labelledBy={titleId} className="ml-1">
+                {hint}
+              </InfoTip>
+            </>
+          ) : (
+            title
+          )}
+        </p>
         {description && <p className="mt-0.5 font-sans text-label text-fg-muted">{description}</p>}
       </div>
       {control && (

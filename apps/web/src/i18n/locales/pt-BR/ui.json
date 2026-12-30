@@ -4,6 +4,7 @@
   "tabs": "Abas",
   "breadcrumb": "Trilha de navegação",
   "avatar": "Avatar",
+  "info": "Sobre",
   "remove": "Remover {{name}}",
   "ratingNone": "Sem avaliação",
   "ratingValue_one": "{{count}} estrela",

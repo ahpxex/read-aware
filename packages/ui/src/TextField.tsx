@@ -10,7 +10,8 @@ type TextFieldProps = {
   trailingIcon?: ReactNode;
   /** Interactive control rendered at the trailing edge of the field. */
   trailingAction?: ReactNode;
-  variant?: "underline" | "outlined";
+  /** "row" is the control of a `SettingsRow`: a short value in the row's own type size, at the trailing edge. */
+  variant?: "underline" | "outlined" | "row";
   /** Keep the label for assistive technology only, e.g. when a heading is edited in place. */
   hideLabel?: boolean;
   /**
@@ -73,7 +74,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
               ? "font-serif text-2xl"
               : textSize === "code"
                 ? "font-mono text-base"
-                : "font-sans text-base",
+                : variant === "row"
+                  ? "font-sans text-sm"
+                  : "font-sans text-base",
             variant === "underline" &&
               cn(
                 "border-b pt-2 pb-2",
@@ -82,6 +85,12 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             variant === "outlined" &&
               cn(
                 "rounded-control border px-3 py-2",
+                hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
+              ),
+            // The room around the words is not the row's (see Select's row).
+            variant === "row" &&
+              cn(
+                "-my-1 border-b py-1 text-right tabular-nums",
                 hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
               ),
             leadingIcon && (variant === "underline" ? "pl-6" : "pl-9"),

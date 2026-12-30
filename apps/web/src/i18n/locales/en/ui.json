@@ -4,6 +4,7 @@
   "tabs": "Tabs",
   "breadcrumb": "Breadcrumb",
   "avatar": "Avatar",
+  "info": "About",
   "remove": "Remove {{name}}",
   "ratingNone": "Not rated",
   "ratingValue_one": "{{count}} star",

@@ -28,6 +28,8 @@ type TimeFieldProps = {
   hoursLabel?: string;
   minutesLabel?: string;
   disabled?: boolean;
+  /** "row" is the control of a `SettingsRow`: its two parts are set like the row's own select. */
+  variant?: "outlined" | "row";
   className?: string;
 };
 
@@ -57,6 +59,7 @@ export function TimeField({
   hoursLabel = "Hours",
   minutesLabel = "Minutes",
   disabled,
+  variant = "outlined",
   className,
 }: TimeFieldProps) {
   const { hours, minutes } = splitTimeValue(value);
@@ -93,28 +96,28 @@ export function TimeField({
       >
         {label}
       </span>
-      <div className="flex items-center gap-2">
+      <div className={cn("flex items-center", variant === "row" ? "gap-1.5" : "gap-2")}>
         <Select
           ariaLabel={`${label} — ${hoursLabel}`}
-          variant="outlined"
+          variant={variant}
           options={hourOptions}
           value={hours}
           placeholder="--"
           disabled={disabled}
-          className="w-24"
+          className={variant === "row" ? "tabular-nums" : "w-24"}
           onChange={(next) => emit(next, minutes)}
         />
-        <span aria-hidden className="font-sans text-base text-fg-subtle">
+        <span aria-hidden className={cn("font-sans text-fg-subtle", variant === "row" ? "text-sm" : "text-base")}>
           :
         </span>
         <Select
           ariaLabel={`${label} — ${minutesLabel}`}
-          variant="outlined"
+          variant={variant}
           options={minuteOptions}
           value={minutes}
           placeholder="--"
           disabled={disabled}
-          className="w-24"
+          className={variant === "row" ? "tabular-nums" : "w-24"}
           onChange={(next) => emit(hours, next)}
         />
       </div>

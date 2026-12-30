@@ -15,6 +15,7 @@ await i18next.use(initReactI18next).init({
         tabs: "Tabs",
         progress: "Progress",
         remove: "Remove {{name}}",
+        info: "About",
         date: { year: "Year", month: "Month", day: "Day" },
       },
     },

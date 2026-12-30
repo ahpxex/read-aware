@@ -4,6 +4,7 @@
   "tabs": "タブ",
   "breadcrumb": "パンくずリスト",
   "avatar": "アバター",
+  "info": "説明",
   "remove": "{{name}}を削除",
   "ratingNone": "未評価",
   "ratingValue_other": "星 {{count}}",

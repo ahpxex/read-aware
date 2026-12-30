@@ -48,6 +48,12 @@ export const HiddenLabel: Story = {
   render: (args) => <ControlledTimeField {...args} />,
 };
 
+/** The control of a settings row: no frame, and the size of the row's other values. */
+export const Row: Story = {
+  args: { label: "Time", value: "21:00", hideLabel: true, variant: "row" },
+  render: (args) => <ControlledTimeField {...args} />,
+};
+
 export const WithError: Story = {
   args: { label: "Starts at", value: "07:00", error: "Pick a different time." },
 };

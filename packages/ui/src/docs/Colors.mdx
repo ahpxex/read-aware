@@ -23,6 +23,7 @@ tokens (`text-fg`, `bg-surface`, `border-border-strong`, …) instead of raw
 | `--color-fill-strong` | `bg-fill-strong` | `#e7e5e4` | `#3d3935` | Firmer fills (kbd, inline code) |
 | `--color-border` | `border-border` | `rgb(28 25 23 / 0.1)` | `rgb(231 229 228 / 0.12)` | Hairline dividers |
 | `--color-border-strong` | `border-border-strong` | `#d6d3d1` | `rgb(231 229 228 / 0.18)` | Firmer borders (inputs, emphasis) |
+| `--color-control` | `border-control` | `#86817c` | `#8a847f` | A control that is off or empty: the outline of a switch, a checkbox |
 | `--color-paper` | `bg-paper` | `#f5f5f4` | `#161311` | App canvas |
 | `--color-danger` | `text-danger` | `#912e27` | `#e88e89` | Errors and destructive actions, as text and icons |
 | `--color-danger-fill` | `bg-danger-fill` | `#912e27` | `#912e27` | A danger button's fill, under white text |
@@ -31,7 +32,7 @@ tokens (`text-fg`, `bg-surface`, `border-border-strong`, …) instead of raw
 | `--color-scrim-soft` | `bg-scrim-soft` | `rgb(28 25 23 / 0.12)` | same | Behind a panel beside a page still in view |
 
 <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem", flexWrap: "wrap" }}>
-  {["fg", "fg-muted", "fg-subtle", "inverse-fg", "surface", "fill", "fill-strong", "border-strong", "paper", "danger"].map((t) => (
+  {["fg", "fg-muted", "fg-subtle", "inverse-fg", "surface", "fill", "fill-strong", "border-strong", "control", "paper", "danger"].map((t) => (
     <div key={t} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem" }}>
       <div style={{ width: 56, height: 56, backgroundColor: `var(--color-${t})`, border: "1px solid var(--color-border)" }} />
       <code style={{ fontSize: 10, color: "var(--color-fg-muted)" }}>{t}</code>
@@ -46,6 +47,9 @@ Every text token (`fg-muted`, `fg-subtle`, `danger`) reads at 4.5:1 (WCAG AA)
 or more on `paper`, `surface` and `fill-strong` in both themes: `fg-subtle` is
 the faintest gray that does. The story tests' axe checks run every story in
 both themes and fail on any text below it.
+
+`control` is held to 3:1 on the same grounds, what WCAG asks of a control's own
+outline: a switch that is off has to be seen, not only one that is on.
 
 ## Dark theme
 

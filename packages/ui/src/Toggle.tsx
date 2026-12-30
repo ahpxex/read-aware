@@ -48,14 +48,15 @@ export function Toggle({
           "contain-layout",
           // The track's color and the knob's slide share one duration and the
           // design system's ease-out, so the switch settles rather than snaps.
-          "relative inline-flex h-5 w-9 touch-target shrink-0 items-center rounded-full transition-colors duration-200 ease-[var(--ra-ease-out-quart)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg disabled:cursor-not-allowed disabled:opacity-50",
-          checked ? "bg-fg" : "bg-fill-strong",
+          "relative inline-flex h-5 w-9 touch-target shrink-0 items-center rounded-full border transition-colors duration-200 ease-[var(--ra-ease-out-quart)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg disabled:cursor-not-allowed disabled:opacity-50",
+          // Off is an empty track, on a filled one: the two are told apart by more than a shade of gray.
+          checked ? "border-fg bg-fg" : "border-control bg-transparent",
         )}
       >
         <span
           className={cn(
             "inline-block h-3.5 w-3.5 rounded-full transition-[translate,background-color] duration-200 ease-[var(--ra-ease-out-quart)] motion-reduce:transition-none",
-            checked ? "translate-x-[18px] bg-inverse-fg" : "translate-x-[3px] bg-white",
+            checked ? "translate-x-[17px] bg-inverse-fg" : "translate-x-[3px] bg-control",
           )}
         />
       </button>

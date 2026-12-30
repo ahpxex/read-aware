@@ -37,6 +37,15 @@ export const WithoutDescription: Story = {
   },
 };
 
+/** What a setting is, behind a mark after its title, for a reader who asks. */
+export const WithHint: Story = {
+  args: {
+    title: "Send highlighted text",
+    hint: "The passage you selected goes to your AI provider with your question. Without it, the answer rests on your question alone.",
+    control: <Toggle aria-label="Send highlighted text" checked onChange={() => {}} />,
+  },
+};
+
 /** A button control instead of a toggle, for one-shot actions. */
 export const WithButtonControl: Story = {
   args: {
@@ -70,9 +79,9 @@ export const RowList: Story = {
         control={<Toggle aria-label="Launch at startup" checked onChange={() => {}} />}
       />
       <SettingsRow
-        title="File associations"
-        description="Open EPUB, MOBI, and PDF files with ReadAware by default."
-        control={<Toggle aria-label="File associations" checked={false} onChange={() => {}} />}
+        title="Open book files with ReadAware"
+        hint="EPUB, MOBI, AZW3, PDF, FB2, CBZ and TXT files open in ReadAware from a double-click."
+        control={<Toggle aria-label="Open book files with ReadAware" checked={false} onChange={() => {}} />}
       />
       <SettingsRow
         title="Stored memory"

@@ -130,7 +130,13 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
     >
       {row}
       {actions && (
-        <Stack direction="horizontal" gap="sm" align="center" className="shrink-0">
+        <Stack
+          direction="horizontal"
+          gap="sm"
+          align="center"
+          // Beside a description of several lines a control belongs to the title, as in a `SettingsRow`.
+          className={cn("shrink-0", wrapSubtitle && "mt-2.5 h-5 self-start")}
+        >
           {actions}
         </Stack>
       )}

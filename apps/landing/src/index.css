@@ -20,6 +20,8 @@
 
   --color-border: #e5e5e5;
   --color-border-strong: #d6d6d6;
+  /* A control that is off or empty, as in the app. */
+  --color-control: #86817c;
 
   --color-fg: #242220;
   --color-fg-muted: #56534d;
@@ -84,6 +86,7 @@
     --color-paper: #201d1a;
     --color-border: rgb(236 233 228 / 0.14);
     --color-border-strong: #3d3934;
+    --color-control: #8a847f;
     --color-fg: #ece9e4;
     --color-fg-muted: #aaa49c;
     --color-fg-subtle: #948e84;

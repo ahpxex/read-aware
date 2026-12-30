@@ -4,6 +4,7 @@
   "tabs": "탭",
   "breadcrumb": "현재 위치 경로",
   "avatar": "프로필 이미지",
+  "info": "설명",
   "remove": "{{name}} 제거",
   "ratingNone": "평가 없음",
   "ratingValue_other": "별 {{count}}개",

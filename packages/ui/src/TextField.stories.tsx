@@ -6,7 +6,7 @@ const meta = {
   title: "Design System/Components/TextField",
   component: TextField,
   argTypes: {
-    variant: { control: "select", options: ["underline", "outlined"] },
+    variant: { control: "select", options: ["underline", "outlined", "row"] },
   },
 } satisfies Meta<typeof TextField>;
 
@@ -89,4 +89,9 @@ export const Disabled: Story = {
     defaultValue: "Cannot edit",
     disabled: true,
   },
+};
+
+/** The control of a settings row: a short value at the row's end. */
+export const Row: Story = {
+  args: { label: "Lines", hideLabel: true, variant: "row", type: "number", defaultValue: 3, className: "w-20" },
 };

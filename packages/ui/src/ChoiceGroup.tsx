@@ -28,6 +28,8 @@ type ChoiceGroupProps<T extends string> = {
    * `track` fills the row, each choice a share of one line under the label, for
    * a panel of settings: the bar over the chosen one can be dragged. */
   layout?: "inline" | "row" | "list" | "track";
+  /** `row` only: what the choice is about, behind a mark after the label (`SettingsRow`'s `hint`). */
+  hint?: string;
   /** `track` only: what stands at the label's trailing edge while no option is the value. */
   valueText?: string;
 };
@@ -47,6 +49,7 @@ export function ChoiceGroup<T extends string>({
   className,
   error,
   layout = "inline",
+  hint,
   valueText,
 }: ChoiceGroupProps<T>) {
   const id = useId();
@@ -149,7 +152,11 @@ export function ChoiceGroup<T extends string>({
       {label && !row && !track && (
         <legend className="float-left mb-2 w-full font-sans text-label font-medium text-fg-muted">{label}</legend>
       )}
-      {row ? <SettingsRow className="gap-x-4 py-0" title={label} control={choices} droppedControl="start" /> : choices}
+      {row ? (
+        <SettingsRow className="gap-x-4 py-0" title={label} hint={hint} control={choices} droppedControl="start" />
+      ) : (
+        choices
+      )}
       {error && (
         <p id={`${id}-error`} className="mt-1 text-label text-danger">
           {error}

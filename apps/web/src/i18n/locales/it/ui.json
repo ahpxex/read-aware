@@ -4,6 +4,7 @@
   "tabs": "Schede",
   "breadcrumb": "Percorso di navigazione",
   "avatar": "Avatar",
+  "info": "Informazioni",
   "remove": "Rimuovi {{name}}",
   "ratingNone": "Senza valutazione",
   "ratingValue_one": "{{count}} stella",

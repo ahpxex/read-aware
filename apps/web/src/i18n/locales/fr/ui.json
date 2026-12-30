@@ -4,6 +4,7 @@
   "tabs": "Onglets",
   "breadcrumb": "Fil d’Ariane",
   "avatar": "Avatar",
+  "info": "À propos",
   "remove": "Supprimer {{name}}",
   "ratingNone": "Non noté",
   "ratingValue_one": "{{count}} étoile",

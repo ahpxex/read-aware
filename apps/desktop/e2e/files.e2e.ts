@@ -20,6 +20,7 @@ import {
   installPluginFolder,
   openDetails,
   openSettings,
+  openSettingsPage,
   STORED_COVER,
 } from "./ui";
 
@@ -154,7 +155,7 @@ describe("data saved and loaded through the system's panels", () => {
   test("the diagnostics bundle is saved after its preview", async () => {
     const target = join(files, "diagnostics.json");
     await app.standIns.queue("dialog.save", target);
-    const settings = await openSettings(app, "About");
+    const settings = await openSettingsPage(app, "About", "More diagnostics");
     await settings.getByRole("button", { name: "Save…", exact: true }).click();
     const preview = app.getByRole("dialog", { name: "Save a report" });
     await preview.getByRole("button", { name: "Save…", exact: true }).click();

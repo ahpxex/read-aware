@@ -161,6 +161,8 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
               x > -3 &&
               x <= 1 &&
               a.element !== b.element &&
+              // A list open over the page covers the words under it wherever they end.
+              a.element.closest("[role=listbox], [role=menu]") === b.element.closest("[role=listbox], [role=menu]") &&
               !a.element.closest("p, li, h1, h2, h3, label, button, a")?.contains(b.element) &&
               !/^[\s·,.:;–—、。，）」-]|^$/.test(b.text) &&
               !/[\s·(]$/.test(a.text)

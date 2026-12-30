@@ -48,7 +48,10 @@ describe("settings take effect", () => {
     const left = await page();
     await leaveReader(app);
     const settings = await openSettings(app, "General");
-    await settings.getByRole("group", { name: "Start view" }).getByRole("button", { name: "Resume last book" }).click();
+    await settings
+      .getByRole("group", { name: "When ReadAware opens, show" })
+      .getByRole("button", { name: "Resume last book" })
+      .click();
     await closeSettings(app);
 
     app = await app.restart();

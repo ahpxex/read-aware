@@ -30,7 +30,7 @@ import {
   openBook,
   openReaderPanel,
   closeSettings,
-  openSettings,
+  openSettingsPage,
   showReaderControls,
   clickWords,
 } from "./ui";
@@ -654,7 +654,7 @@ describe("the agent, with a model connected", () => {
     await app.keyboard.press("Escape");
     await expect(bar).toHaveCount(0);
 
-    const settings = await openSettings(app, "Customize");
+    const settings = await openSettingsPage(app, "Customize", "Selection menu");
     const list = (name: string) => settings.getByRole("list", { name, exact: true });
     const translate = (name: string) => list(name).getByRole("button", { name: "Translate", exact: true });
     await translate("Selection menu: More menu").focus();

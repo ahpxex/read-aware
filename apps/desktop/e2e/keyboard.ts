@@ -19,7 +19,7 @@ import {
   goTo,
   goToChapter3,
   openBook,
-  openPhoneSettings,
+  openPhoneSettingsPage,
   selectPassage,
   showReaderControls,
 } from "./ui";
@@ -123,14 +123,17 @@ export function keyboardSuite(phone: KeyboardPhone): void {
     }
 
     test("a field at the foot of a settings page comes up above the keyboard", async () => {
-      const settings = await openPhoneSettings(app, "AI");
-      const field = settings.locator('input[type="password"]').last();
+      const settings = await openPhoneSettingsPage(app, "AI", "Connect a model", "Model");
+      await settings.getByRole("combobox", { name: "AI Provider" }).click();
+      await app.getByRole("option", { name: "Custom (OpenAI-compatible)" }).click();
+      await settings.getByRole("switch", { name: "Use a separate Fast model" }).click();
+      const field = settings.getByRole("textbox", { name: "Fast model" });
       await field.evaluate((node) => node.scrollIntoView({ block: "end" }));
       const box = await field.boundingBox();
       // Where the keyboard is about to be.
       assert((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(full - 150);
       await typeInto(field);
-      await expectUncovered(app, field, "the key's field");
+      await expectUncovered(app, field, "the last field");
       await closeSettings(app);
       await expect(async () => assert(await height()).toBe(full)).toPass();
     });

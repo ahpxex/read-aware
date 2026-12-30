@@ -31,7 +31,11 @@ const syncSection = (settings: Locator) => settings.getByRole("region", { name: 
 
 /** Where sync stands, in one sentence. */
 export function syncHeading(settings: Locator): Locator {
-  return syncSection(settings).getByRole("heading").first();
+  // On a plugin's page the section has its name over the plate as well.
+  return syncSection(settings)
+    .getByRole("heading")
+    .filter({ hasNotText: /^Sync$/ })
+    .first();
 }
 
 /** The line under the heading: progress, the last sync, or what is wrong and what still works. */

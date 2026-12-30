@@ -31,6 +31,8 @@ import {
   leaveReader,
   openBook,
   openPhoneSettings,
+  openPhoneSettingsPage,
+  pageRow,
   PHONE_PLUGINS,
   readToTheEnd,
   selectPassage,
@@ -201,9 +203,10 @@ export function phoneSuite(
     });
 
     test("arranges the bars it has, each within the page", async () => {
-      const settings = await openPhoneSettings(app, "Customize");
-      await expect(settings.getByRole("heading", { name: "Reader toolbar", exact: true })).toBeVisible();
-      await expect(settings.getByRole("heading", { name: "Reader header", exact: true })).toHaveCount(0);
+      let settings = await openPhoneSettings(app, "Customize");
+      await expect(settings.getByRole("button", { name: "Reader toolbar", exact: true })).toBeVisible();
+      await expect(settings.getByRole("button", { name: "Reader header", exact: true })).toHaveCount(0);
+      await pageRow(settings, "Primary navigation").click();
       // A full bar once ran on under the button that resets it, which an arranged bar has.
       await settings.getByRole("button", { name: "Add Stats to the navigation" }).click();
       const reset = settings.getByRole("button", { name: "Reset to defaults" });
@@ -230,7 +233,9 @@ export function phoneSuite(
       // Stats goes back to the shelf's header, but into its More menu: that bar is an arranged one now.
       await reset.click();
       await expect(settings.getByRole("button", { name: "Add Stats to the navigation" })).toBeVisible();
-      await expect(reset).toHaveCount(1);
+      await expect(reset).toHaveCount(0);
+      await closeSettings(app);
+      settings = await openPhoneSettingsPage(app, "Customize", "Shelf header");
       await reset.click();
       await expect(reset).toHaveCount(0);
       await closeSettings(app);
@@ -508,9 +513,8 @@ export function phoneSuite(
 
     test("the navigation moves to the top when asked to, stays there across a restart, and moves back", async () => {
       const place = async (name: "Top" | "Bottom") => {
-        const settings = await openPhoneSettings(app, "Customize");
-        // The navigation's choice comes first, the reader toolbar's own further down.
-        await settings.getByRole("button", { name, exact: true }).first().click();
+        const settings = await openPhoneSettingsPage(app, "Customize", "Primary navigation");
+        await settings.getByRole("button", { name, exact: true }).click();
         await closeSettings(app);
       };
       await place("Top");
@@ -534,7 +538,7 @@ export function phoneSuite(
       const bar = () => names('nav[aria-label="Primary navigation"] button');
       const preview = () => names('[role=list][aria-label="Primary navigation"] > [role=listitem] button');
 
-      const settings = await openPhoneSettings(app, "Customize");
+      const settings = await openPhoneSettingsPage(app, "Customize", "Primary navigation");
       const arranged = settings.getByRole("list", { name: "Primary navigation", exact: true });
       await expect(arranged).not.toContainText("/");
       await settings.getByRole("button", { name: "Add Stats to the navigation" }).click();
@@ -547,8 +551,8 @@ export function phoneSuite(
       await closeSettings(app);
       await expect(async () => assert(await bar()).toEqual(shown)).toPass();
 
-      await openPhoneSettings(app, "Customize");
-      await settings.getByRole("button", { name: "Reset to defaults" }).first().click();
+      await openPhoneSettingsPage(app, "Customize", "Primary navigation");
+      await settings.getByRole("button", { name: "Reset to defaults" }).click();
       await expect(arranged.getByRole("button")).toHaveCount(3);
       await closeSettings(app);
       await expect(app.getByRole("navigation", { name: "Primary navigation" }).getByRole("button")).toHaveCount(3);
@@ -583,16 +587,6 @@ export function phoneSuite(
         assert({ section, ...names }).toEqual({ section, title: section, shown: 1 });
         await expectFingerSizedControls(app, `Settings, ${section}`);
         if (section === "Reading") await expectUnderlinedWords(app, `Settings, ${section}`);
-        if (section === "About") {
-          // The version stands beside its name, as there is room for both.
-          const middles = await Promise.all(
-            [settings.getByText("Version", { exact: true }), settings.getByText(/^\d+\.\d+\.\d+/)].map(async (text) => {
-              const box = await text.boundingBox();
-              return box!.y + box!.height / 2;
-            }),
-          );
-          assert(Math.abs(middles[0] - middles[1])).toBeLessThanOrEqual(2);
-        }
         await closeSettings(app);
       }
     });

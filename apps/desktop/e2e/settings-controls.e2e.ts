@@ -15,7 +15,10 @@ import {
   leaveReader,
   openBook,
   openPluginPage,
+  openModelSettings,
   openSettings,
+  openSettingsPage,
+  pageRow,
   readerPosition,
 } from "./ui";
 
@@ -69,13 +72,7 @@ describe("what is chosen in Settings is kept", () => {
   const flipped = (before: Record<string, string>) =>
     Object.fromEntries(Object.entries(before).map(([name, state]) => [name, state === "true" ? "false" : "true"]));
 
-  const openAdvanced = async () => {
-    const settings = await openSettings(app, "AI");
-    const advanced = settings.getByRole("button", { name: "Advanced settings", exact: true });
-    if ((await advanced.getAttribute("aria-expanded")) !== "true") await advanced.click();
-    await expect(settings.getByRole("textbox", { name: "Search API key" })).toBeVisible();
-    return settings;
-  };
+  const openWebSearch = () => openSettingsPage(app, "AI", "Web search");
 
   test("every switch of General, AI and About turns, and stays turned after a restart", async () => {
     let settings = await openSettings(app, "General");
@@ -158,9 +155,9 @@ describe("what is chosen in Settings is kept", () => {
       });
     await flip(settings, "Follow the reading settings");
     const before = { size: await size(), leading: await leading() };
-    await settings.getByRole("button", { name: "Larger text" }).click();
+    await settings.getByRole("button", { name: "XL", exact: true }).click();
     await expect(async () => assert(await size()).toBeGreaterThan(before.size)).toPass();
-    await settings.getByRole("button", { name: "Smaller text" }).click();
+    await settings.getByRole("button", { name: "Medium", exact: true }).click();
     await expect(async () => assert(await size()).toBe(before.size)).toPass();
     await press(settings, "Line spacing", "Relaxed");
     await expect(async () => assert(await leading()).toBeGreaterThan(before.leading)).toPass();
@@ -175,19 +172,18 @@ describe("what is chosen in Settings is kept", () => {
   });
 
   test("a custom model's limits, its separate fast model and the thinking of both are kept", async () => {
-    let settings = await openSettings(app, "AI");
+    let settings = await openModelSettings(app);
     await choose(app, settings, "AI Provider", "Custom (OpenAI-compatible)");
     await settings.getByRole("textbox", { name: "Custom Base URL" }).fill("http://127.0.0.1:9/v1");
     await choose(app, settings, "API format", "Responses (/responses)");
     const key = settings.getByRole("textbox", { name: "API Key", exact: true });
     await key.fill("sk-kept");
     await expect(key).toHaveAttribute("type", "password");
-    await settings.getByRole("button", { name: "Show", exact: true }).first().click();
+    await settings.getByRole("button", { name: "Show", exact: true }).click();
     await expect(key).toHaveAttribute("type", "text");
     await settings.getByRole("textbox", { name: "Primary model" }).fill("slow-one");
-    settings = await openAdvanced();
     await flip(settings, "Model supports thinking");
-    const limit = settings.getByLabel("Maximum output tokens").first();
+    const limit = settings.getByRole("spinbutton", { name: "Maximum output tokens" });
     await limit.fill("4096");
     await limit.blur();
     await flip(settings, "Use a separate Fast model");
@@ -198,12 +194,12 @@ describe("what is chosen in Settings is kept", () => {
     await closeSettings(app);
 
     app = await app.restart();
-    settings = await openAdvanced();
+    settings = await openModelSettings(app);
     await expect(settings.getByRole("combobox", { name: "API format" })).toContainText("Responses");
     await expect(settings.getByRole("textbox", { name: "API Key", exact: true })).toHaveValue("sk-kept");
     await expect(settings.getByRole("textbox", { name: "Primary model" })).toHaveValue("slow-one");
     await expect(settings.getByRole("switch", { name: "Model supports thinking" })).toBeChecked();
-    await expect(settings.getByLabel("Maximum output tokens").first()).toHaveValue("4096");
+    await expect(settings.getByRole("spinbutton", { name: "Maximum output tokens" })).toHaveValue("4096");
     await expect(settings.getByRole("textbox", { name: "Fast model" })).toHaveValue("quick-one");
     await expect(settings.getByRole("combobox", { name: "Smart model thinking" })).toContainText("High");
     await expect(settings.getByRole("combobox", { name: "Fast model thinking" })).toContainText("Low");
@@ -211,14 +207,14 @@ describe("what is chosen in Settings is kept", () => {
   });
 
   test("OpenRouter's routing and the search provider's key are kept", async () => {
-    let settings = await openSettings(app, "AI");
+    let settings = await openModelSettings(app);
     await choose(app, settings, "AI Provider", "OpenRouter");
-    settings = await openAdvanced();
     await choose(app, settings, "Upstream sorting", "Lowest price first");
     const order = settings.getByRole("textbox", { name: "Preferred upstreams" });
     await order.fill("coreweave, deepinfra");
     await order.blur();
     await flip(settings, "Fall back to other upstreams when preferred ones are unavailable");
+    settings = await openWebSearch();
     await choose(app, settings, "Search provider", "Brave");
     const key = settings.getByRole("textbox", { name: "Search API key" });
     await key.fill("brave-key");
@@ -228,12 +224,13 @@ describe("what is chosen in Settings is kept", () => {
     await closeSettings(app);
 
     app = await app.restart();
-    settings = await openAdvanced();
+    settings = await openModelSettings(app);
     await expect(settings.getByRole("combobox", { name: "Upstream sorting" })).toContainText("Lowest price first");
     await expect(settings.getByRole("textbox", { name: "Preferred upstreams" })).toHaveValue("coreweave, deepinfra");
     await expect(
       settings.getByRole("switch", { name: "Fall back to other upstreams when preferred ones are unavailable" }),
     ).not.toBeChecked();
+    settings = await openWebSearch();
     await expect(settings.getByRole("combobox", { name: "Search provider" })).toContainText("Brave");
     await expect(settings.getByRole("textbox", { name: "Search API key" })).toHaveValue("brave-key");
     await expect(settings.getByRole("switch", { name: "Allow web search" })).not.toBeChecked();
@@ -299,7 +296,7 @@ describe("what is chosen in Settings is kept", () => {
   });
 
   test("the bars and the page's header and footer go back to their own layout", async () => {
-    const settings = await openSettings(app, "Customize");
+    let settings = await openSettingsPage(app, "Customize", "Shelf header");
     const more = settings.getByRole("list", { name: "Shelf header: More menu", exact: true });
     const search = settings
       .getByRole("list", { name: "Shelf header", exact: true })
@@ -308,35 +305,35 @@ describe("what is chosen in Settings is kept", () => {
     await app.keyboard.press("Enter");
     await app.getByRole("menuitem", { name: "Move to the More menu" }).click();
     await expect(more.getByRole("button", { name: "Search", exact: true })).toBeVisible();
-    // The groups of a settings page have no role of their own.
-    const group = (title: string) =>
-      settings.locator("section").filter({ has: app.getByRole("heading", { name: title, exact: true }) });
-    const reset = (title: string) => group(title).getByRole("button", { name: "Reset to defaults" });
+    const reset = settings.getByRole("button", { name: "Reset to defaults" });
     // Nothing else is arranged, so nothing else offers a way back.
-    await expect(settings.getByRole("button", { name: "Reset to defaults" })).toHaveCount(1);
-    await reset("Shelf header").click();
-    await expect(reset("Shelf header")).toHaveCount(0);
+    settings = await openSettingsPage(app, "Customize", "Selection menu");
+    await expect(reset).toHaveCount(0);
+    settings = await openSettingsPage(app, "Customize", "Shelf header");
+    await reset.click();
+    await expect(reset).toHaveCount(0);
     await expect(search).toBeVisible();
     await expect(more.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
 
+    settings = await openSettingsPage(app, "Customize", "Reader header & footer");
     await flip(settings, "Show header and footer");
+    await expect(reset).toHaveCount(0);
     const hide = settings.getByRole("button", { name: "Hide Chapter title" });
     const show = settings.getByRole("button", { name: "Show Chapter title" });
     await hide.click();
     await expect(show).toBeVisible();
     await expect(hide).toHaveCount(0);
-    await reset("Reader header & footer").click();
+    await reset.click();
     await expect(hide).toBeVisible();
     await closeSettings(app);
   });
 
   test("a search key is shown only when asked", async () => {
-    const settings = await openAdvanced();
+    const settings = await openWebSearch();
     const key = settings.getByRole("textbox", { name: "Search API key" });
     await key.fill("a-secret");
     await expect(key).toHaveAttribute("type", "password");
-    const shows = settings.getByRole("button", { name: "Show", exact: true });
-    await shows.last().click();
+    await settings.getByRole("button", { name: "Show", exact: true }).click();
     await expect(key).toHaveAttribute("type", "text");
     await settings.getByRole("button", { name: "Hide", exact: true }).click();
     await expect(key).toHaveAttribute("type", "password");
@@ -354,7 +351,7 @@ describe("Settings that reach outside the window", () => {
   test("taps at the sides of the page turn it, as far in as the chosen width", async () => {
     let settings = await openSettings(app, "Reading");
     await settings.getByRole("tab", { name: "Controls" }).click();
-    await press(settings, "Tap to Turn", "Left back, right forward");
+    await choose(app, settings, "Tap to Turn", "Left back, right forward");
     await press(settings, "Tap Zone Width", "Wide");
     await flip(settings, "Smart selection");
     await closeSettings(app);
@@ -387,7 +384,7 @@ describe("Settings that reach outside the window", () => {
     await leaveReader(app);
     settings = await openSettings(app, "Reading");
     await settings.getByRole("tab", { name: "Controls" }).click();
-    await press(settings, "Tap to Turn", "Off");
+    await choose(app, settings, "Tap to Turn", "Off");
     await expect(pressed(settings, "Tap Zone Width", "Wide")).toBeDisabled();
     await closeSettings(app);
   });
@@ -395,6 +392,7 @@ describe("Settings that reach outside the window", () => {
   test("the local API answers with the copied connection only, until its token is reset or it is turned off", async () => {
     const settings = await openSettings(app, "AI");
     await flip(settings, "Allow other AI apps to read ReadAware");
+    await pageRow(settings, "Local API").click();
     await expect(settings.getByText("Running · Keep ReadAware open while connected.")).toBeVisible();
     const connection = async () => {
       await copiedTexts(app);
@@ -439,7 +437,7 @@ describe("Settings that reach outside the window", () => {
     await settings.getByRole("button", { name: "Reveal", exact: true }).first().click();
     const data = await app.standIns.waitForRequest("opener.reveal");
     assert((data.request as { path: string }).path).toBe(app.profile.dataDir);
-    settings = await openSettings(app, "About");
+    settings = await openSettingsPage(app, "About", "More diagnostics");
     await app.standIns.queue("opener.reveal", true);
     await settings.getByRole("button", { name: "Reveal", exact: true }).click();
     const logs = await app.standIns.waitForRequest("opener.reveal");
@@ -448,7 +446,7 @@ describe("Settings that reach outside the window", () => {
   });
 
   test("checking the library finds nothing to repair", async () => {
-    const settings = await openSettings(app, "About");
+    const settings = await openSettingsPage(app, "About", "More diagnostics");
     await settings.getByRole("button", { name: "Check", exact: true }).click();
     const report = app.getByRole("dialog", { name: "Check and repair your library" });
     await expect(report).toContainText("Your library is fine. Nothing needs repairing.");

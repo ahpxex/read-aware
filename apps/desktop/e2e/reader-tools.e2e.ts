@@ -11,7 +11,7 @@ import {
   leaveReader,
   openBook,
   openReaderPanel,
-  openSettings,
+  openSettingsPage,
   readerPosition,
   showReaderControls,
 } from "./ui";
@@ -218,7 +218,7 @@ describe("the reader's tools", () => {
   });
 
   test("a scrolled book has no header and footer until asked for, then fades out at them, and no line stays faded", async () => {
-    const settings = await openSettings(app, "Customize");
+    const settings = await openSettingsPage(app, "Customize", "Reader header & footer");
     await settings.getByRole("switch", { name: "Show header and footer" }).click();
     await app.keyboard.press("Escape");
     await expect(settings).toHaveCount(0);

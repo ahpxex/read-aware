@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
+import { closeSettings, openModelSettings, openSettings, openSettingsPage, pageRow } from "./ui";
 
 describe("settings", () => {
   let app: LaunchedApp;
@@ -81,9 +82,7 @@ describe("AI settings", () => {
   const model = () => settings().getByRole("textbox", { name: "Primary model" });
 
   async function openAiSettings() {
-    await app.keyboard.press("ControlOrMeta+,");
-    await settings().getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI" }).click();
-    await expect(settings().getByRole("heading", { name: "AI", level: 1 })).toBeVisible();
+    await openModelSettings(app);
   }
 
   async function chooseProvider(name: string) {
@@ -130,17 +129,33 @@ describe("Customize", () => {
   const bar = () => settings().getByRole("list", { name: "Shelf header", exact: true });
   const more = () => settings().getByRole("list", { name: "Shelf header: More menu", exact: true });
 
-  async function openCustomize() {
-    await app.keyboard.press("ControlOrMeta+,");
-    await settings()
-      .getByRole("navigation", { name: "Settings sections" })
-      .getByRole("button", { name: "Customize", exact: true })
-      .click();
-    await expect(settings().getByRole("heading", { name: "Customize", level: 1 })).toBeVisible();
-  }
+  const openShelfHeader = () => openSettingsPage(app, "Customize", "Shelf header");
+
+  const rail = (name: string) =>
+    settings().getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name, exact: true });
+
+  test("a page under a section is entered by its row and left for that row, by the mouse and by the keyboard", async () => {
+    await openSettingsPage(app, "Customize", "Shelf header");
+    // The rail goes on naming the section the page belongs to, which is not the page itself.
+    await expect(rail("Customize")).toHaveAttribute("aria-current", "true");
+    // The way back above the title, after the rail's entry of the same name.
+    await settings().getByRole("button", { name: "Customize", exact: true }).last().click();
+    await expect(settings().getByRole("heading", { name: "Customize", level: 1 })).toBeAttached();
+    await expect(pageRow(settings(), "Shelf header")).toBeFocused();
+
+    await app.keyboard.press("Enter");
+    await expect(settings().getByRole("heading", { name: "Shelf header", level: 1 })).toBeVisible();
+    // Closed on a page below, Settings opens on a section again where it is asked for one.
+    await closeSettings(app);
+    await openSettings(app, "About");
+    await openSettingsPage(app, "About", "More diagnostics");
+    await rail("About").click();
+    await expect(settings().getByRole("button", { name: "More diagnostics", exact: true })).toBeVisible();
+    await closeSettings(app);
+  });
 
   test("the keyboard alone moves a shelf header item into its More menu, and the move survives a restart", async () => {
-    await openCustomize();
+    await openShelfHeader();
     const search = bar().getByRole("button", { name: "Search", exact: true });
     await search.focus();
     await app.keyboard.press("Enter");
@@ -157,7 +172,7 @@ describe("Customize", () => {
     await expect(app.getByText(/^Search moved to Shelf header: More menu, position \d+ of \d+\.$/)).toBeAttached();
 
     app = await app.restart();
-    await openCustomize();
+    await openShelfHeader();
     await expect(more().getByRole("button", { name: "Search", exact: true })).toBeVisible();
     await expect(bar().getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
   });

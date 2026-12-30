@@ -5,6 +5,7 @@
  */
 import { type App, expect } from "@ahpx/understudy";
 import { type ChatRequest, FAKE_API_KEY, FAKE_MODEL_ID, type FakeModel, lastUserText, systemText } from "./fake-model";
+import { openModelSettings } from "./ui";
 
 /** The prompt the settings' connection test sends. */
 export const CONNECTION_TEST_PROMPT = 'Reply with the single word "ok".';
@@ -45,13 +46,11 @@ export function answerBackgroundWork(model: FakeModel): void {
 
 /**
  * Connects the app to the fake model as a custom OpenAI-compatible provider,
- * the way a reader does: Settings → AI, then Test Connection.
+ * the way a reader does: Settings → AI, its model page, then Test Connection.
  */
 export async function connectModel(app: App, model: FakeModel): Promise<void> {
   model.respond((request) => lastUserText(request) === CONNECTION_TEST_PROMPT, { text: "ok" });
-  await app.keyboard.press("ControlOrMeta+,");
-  const settings = app.getByRole("dialog", { name: "Settings" });
-  await settings.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "AI" }).click();
+  const settings = await openModelSettings(app);
   await settings.getByRole("combobox", { name: "AI Provider" }).click();
   await app.getByRole("option", { name: "Custom (OpenAI-compatible)" }).click();
   await settings.getByRole("textbox", { name: "Custom Base URL" }).fill(model.baseUrl);

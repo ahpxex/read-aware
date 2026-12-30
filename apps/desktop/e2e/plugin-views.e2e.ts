@@ -12,6 +12,7 @@ import {
   leaveReader,
   openBook,
   openSettings,
+  openSettingsPage,
   showReaderControls,
 } from "./ui";
 
@@ -230,9 +231,9 @@ describe("what a plugin shows", () => {
 
   test("a plugin's actions are put in the bars themselves, where one opens its page and one a popup", async () => {
     await leaveReader(app);
-    const settings = await openSettings(app, "Customize");
     /** Moves an action from a bar's More menu into the bar, by its keyboard menu. */
     const pin = async (bar: string, action: string) => {
+      const settings = await openSettingsPage(app, "Customize", bar);
       const item = settings
         .getByRole("list", { name: `${bar}: More menu`, exact: true })
         .getByRole("button", { name: action, exact: true });
@@ -284,7 +285,7 @@ describe("the marketplace", () => {
     const market = settings.getByRole("tabpanel", { name: "Marketplace" });
     await settings.getByRole("button", { name: "Refresh" }).click();
     await expect(market.getByText("View Specimens")).toBeVisible();
-    const search = market.getByRole("searchbox", { name: "Search plugins…" });
+    const search = settings.getByRole("searchbox", { name: "Search plugins…" });
     await search.fill("nothing like it");
     await expect(market.getByText("No plugins match your search.")).toBeVisible();
     await search.fill("specimens");
@@ -354,7 +355,6 @@ describe("the marketplace", () => {
     const settings = await openSettings(app, "Plugins");
     await settings.getByRole("tab", { name: "Marketplace" }).click();
     const market = settings.getByRole("tabpanel", { name: "Marketplace" });
-    await settings.getByRole("button", { name: "Refresh" }).click();
     await expect(market.getByRole("button", { name: "Retry" })).toBeVisible();
     await standInForMarketplace(app, [release(SPECIMENS, "1.0.0")]);
     await refuseListing(app, false);

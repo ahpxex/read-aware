@@ -22,6 +22,12 @@ const SECTIONS = [
   ...["General", "Reading", "AI", "Plugins", "Appearance", "Customize"],
   ...["Shortcuts", "Account", "Data & Sync", "About"],
 ];
+/** What leads to the pages one level down, by the section it is in. */
+const SUBPAGES = {
+  AI: ["Connect a model", "Web search"],
+  Customize: [...["Primary navigation", "Shelf header", "Reader header", "Selection menu"], "Reader header & footer"],
+  About: ["More diagnostics"],
+};
 const NOTE = "The smells are the reason, not the rule.";
 const CONVERSATIONS = ["What Ivan believes", "Books by Martin Fowler"];
 
@@ -252,16 +258,21 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
       await lookThrough(`Settings, ${section}`);
     });
 
+  for (const [section, ways] of Object.entries(SUBPAGES))
+    test(`the pages under ${section}`, async () => {
+      for (const way of ways) {
+        await button(way, undefined, await settings(section)).click();
+        await lookThrough(`Settings, ${section}, ${way}`);
+        await closeAll();
+      }
+    });
+
   test("the pages of the settings' tabs and dialogs", async () => {
     const reading = await settings("Reading");
     for (const name of ["Layout", "Page", "Controls"]) {
       await reading.getByRole("tab", { name: say(name) }).click();
       await lookThrough(`Settings, Reading, ${name}`);
     }
-    await closeAll();
-    const ai = await settings("AI");
-    await button("Advanced settings", "starts", ai).click();
-    await lookThrough("Settings, AI, advanced");
     await closeAll();
     await button("Connect account", undefined, await settings("Account")).click();
     await look("the connection of an account");

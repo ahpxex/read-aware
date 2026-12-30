@@ -30,6 +30,12 @@ const CONTENT = [
   "instance",
 ];
 const SECTIONS = ["General", "Reading", "AI", "Plugins", "Appearance", "Customize", "Account", "Data & Sync", "About"];
+/** What leads to the pages one level down, by the section it is in. */
+const SUBPAGES = {
+  AI: ["Connect a model", "Web search"],
+  Customize: ["Primary navigation", "Shelf header", "Reader toolbar", "Selection menu", "Reader header & footer"],
+  About: ["More diagnostics"],
+};
 /** The word each look marks, one of its own: a second mark on a word is an edit of the first. */
 const MARKED = ["dilemma", "explain", "instance"];
 /** How long a book is read before it is left, so that the statistics have something to say. */
@@ -332,9 +338,14 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
           await lookThrough(`the page of ${plugin}`);
           await closeAll();
         }
+        for (const [section, ways] of Object.entries(SUBPAGES))
+          for (const way of ways) {
+            await button(way, undefined, await settings(section)).click();
+            await lookThrough(`${section}, ${way}`);
+            await closeAll();
+          }
         const ai = await settings("AI");
-        await button("Advanced settings", "starts", ai).click();
-        await lookThrough("AI, advanced");
+        await button("Connect a model", undefined, ai).click();
         await ai.getByRole("combobox", { name: say("AI Provider") }).click();
         await look("the AI providers");
         await app.keyboard.press("Escape");

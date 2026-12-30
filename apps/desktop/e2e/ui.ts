@@ -291,6 +291,35 @@ export async function openSettings(app: App, section: string): Promise<Locator> 
 }
 
 /**
+ * What leads to a page under a section of Settings. The info mark after a
+ * row's title is named "About: " and the title, which Understudy 0.4 reads as
+ * the title alone, so the row's own button is the first of that name.
+ */
+export function pageRow(settings: Locator, name: string): Locator {
+  return settings.locator("[data-settings-page]").filter({ hasText: name }).first();
+}
+
+/**
+ * Opens one of the pages under a section of Settings by the row or button that
+ * leads to it, and waits for that page: `heading` names it where the way in
+ * says something else.
+ */
+export async function openSettingsPage(app: App, section: string, way: string, heading = way): Promise<Locator> {
+  const settings = await openSettings(app, section);
+  await pageRow(settings, way).click();
+  await expect(settings.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+  return settings;
+}
+
+/** The connection form of Settings → AI, whether a model is connected already or not. */
+export async function openModelSettings(app: App): Promise<Locator> {
+  const settings = await openSettings(app, "AI");
+  await settings.getByRole("button", { name: /^(Connect a model|Change model or key)$/ }).click();
+  await expect(settings.getByRole("heading", { name: "Model", level: 1 })).toBeVisible();
+  return settings;
+}
+
+/**
  * A dialog that closes stays in the page through its exit animation (240 ms),
  * so a check right after the key press would pass either way: look once the
  * animation would be over.
@@ -352,6 +381,14 @@ export async function openPhoneSettings(app: App, section: string): Promise<Loca
   const sections = settings.getByRole("navigation", { name: "Settings sections" });
   await sections.getByRole("button", { name: new RegExp(`^${escapeRegExp(section)}`) }).click();
   await expect(sections).toHaveCount(0);
+  return settings;
+}
+
+/** Opens one of the pages under a section of Settings on a phone, by the row that leads to it. */
+export async function openPhoneSettingsPage(app: App, section: string, way: string, heading = way): Promise<Locator> {
+  const settings = await openPhoneSettings(app, section);
+  await pageRow(settings, way).click();
+  await expect(settings.getByRole("heading", { name: heading, level: 1 })).toBeAttached();
   return settings;
 }
 

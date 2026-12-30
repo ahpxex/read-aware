@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tauri dev --config src-tauri/tauri.dev.conf.json --features understudy",
-    "build": "tauri build",
+    "build": "bun scripts/build-desktop.ts",
     "prepare:plugins": "bun run --filter '../../plugins/*' --if-present build",
     "dev:frontend": "bun run prepare:plugins && bun run --filter @read-aware/web dev",
     "build:frontend": "bun run prepare:plugins && bun run --filter @read-aware/web build",

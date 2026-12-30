@@ -473,7 +473,8 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-        run: bun run tauri build --target ${{ matrix.target }}
+        # `tauri build` with the `ra` CLI inside (scripts/build-desktop.ts).
+        run: bun run build --target ${{ matrix.target }}
 
       # tauri signed the .app with the hardened runtime, notarized it and
       # stapled the ticket before assembling the DMG. Trust but verify: assert
@@ -487,6 +488,8 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           xcrun stapler validate "$APP"
           spctl --assess --type execute --verbose=2 "$APP"
+          # `ra` ships inside; it must carry our signature to run once linked.
+          codesign --verify --strict --verbose=2 "$APP/Contents/MacOS/readaware-cli"
           codesign --verify --verbose=2 "${DMG[0]}"
 
       # One naming scheme for everything on the release page:
@@ -496,7 +499,7 @@ jobs:
       # `releases/latest/download/<alias>` URLs, which GitHub resolves to the
       # newest non-prerelease release — pre-release tags therefore skip them.
       # macOS additionally ships the .app as a plain .zip alongside the .dmg;
-      # Windows ships a portable .zip of the bare exe (Tauri embeds the
+      # Windows ships a portable .zip of the bare exe and its `cli/ra.exe` (Tauri embeds the
       # frontend, so it is self-contained; WebView2 comes with Windows 10/11 —
       # only the installers carry its bootstrapper).
       # The .app.tar.gz (+ .sig) files are the signed updater payloads that
@@ -505,6 +508,10 @@ jobs:
         shell: bash
         run: |
           BUNDLE="target/${{ matrix.target }}/release/bundle"
+          # The CLI inside each bundle is this very build (Rosetta runs the Intel one).
+          STAGED="target/bundled-cli/readaware-cli-${{ matrix.target }}"
+          if [[ "${{ matrix.platform }}" == windows-* ]]; then STAGED="target/bundled-cli/ra.exe"; fi
+          test "$("$STAGED" --version | tr -d '\r')" = "ra ${RELEASE_TAG#v}"
           BASE="ReadAware-${{ env.RELEASE_TAG }}-${{ matrix.platform }}"
           mkdir -p release-assets
           case "${{ matrix.platform }}" in
@@ -515,6 +522,8 @@ jobs:
               cp "$BUNDLE"/macos/*.app.tar.gz.sig "release-assets/$BASE.app.tar.gz.sig"
               ;;
             linux-*)
+              dpkg-deb --contents "$BUNDLE"/deb/*.deb | grep '^-rwxr-xr-x.*/usr/bin/readaware-cli$'
+              rpm -qpl "$BUNDLE"/rpm/*.rpm | grep -x /usr/bin/readaware-cli
               cp "$BUNDLE"/appimage/*.AppImage "release-assets/$BASE.AppImage"
               cp "$BUNDLE"/appimage/*.AppImage.sig "release-assets/$BASE.AppImage.sig"
               cp "$BUNDLE"/deb/*.deb "release-assets/$BASE.deb"
@@ -535,7 +544,9 @@ jobs:
               fi
               mkdir -p "$RUNNER_TEMP/portable"
               cp "$EXE_DIR/read-aware-desktop.exe" "$RUNNER_TEMP/portable/ReadAware.exe"
-              (cd "$RUNNER_TEMP/portable" && 7z a "$OLDPWD/release-assets/$BASE-portable.zip" ReadAware.exe)
+              mkdir -p "$RUNNER_TEMP/portable/cli"
+              cp target/bundled-cli/ra.exe "$RUNNER_TEMP/portable/cli/ra.exe"
+              (cd "$RUNNER_TEMP/portable" && 7z a "$OLDPWD/release-assets/$BASE-portable.zip" ReadAware.exe cli)
               ;;
           esac
           if [[ "$RELEASE_TAG" != *-* ]]; then

@@ -9,7 +9,8 @@ type PictureOption<T extends string> = {
 };
 
 type PictureChoiceProps<T extends string> = {
-  label: string;
+  /** What is chosen, which names the group; it may have a link in it. */
+  label: ReactNode;
   value: T;
   options: PictureOption<T>[];
   disabled?: boolean;

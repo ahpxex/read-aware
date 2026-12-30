@@ -69,7 +69,7 @@
   "appearance": {
     "title": "Aparência",
     "display": "Exibição",
-    "description": "O visual do app. A cor das páginas dos livros fica em Leitura.",
+    "description": "O visual do app. A cor das páginas dos livros fica em <reading>Leitura</reading>.",
     "themeOptions": {
       "system": "Sistema",
       "light": "Claro",

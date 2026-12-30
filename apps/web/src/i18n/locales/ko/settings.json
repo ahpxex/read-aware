@@ -69,7 +69,7 @@
   "appearance": {
     "title": "화면",
     "display": "화면",
-    "description": "앱의 모습이에요. 책의 페이지 색은 ‘읽기’에서 골라요.",
+    "description": "앱의 모습이에요. 책의 페이지 색은 ‘<reading>읽기</reading>’에서 골라요.",
     "themeOptions": {
       "system": "시스템",
       "light": "라이트",

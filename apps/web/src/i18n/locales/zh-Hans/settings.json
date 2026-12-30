@@ -69,7 +69,7 @@
   "appearance": {
     "title": "外观",
     "display": "显示",
-    "description": "应用的样子。书页的颜色在「阅读」里选。",
+    "description": "应用的样子。书页的颜色在「<reading>阅读</reading>」里选。",
     "themeOptions": {
       "system": "跟随系统",
       "light": "浅色",

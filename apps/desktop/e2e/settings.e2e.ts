@@ -42,6 +42,28 @@ describe("settings", () => {
     await expect(root).toHaveAttribute("data-theme", "dark");
   });
 
+  test("lead from the app's look to the color of a book's page, by the mouse and by the keyboard", async () => {
+    const link = settings().getByRole("button", { name: "Reading", exact: true }).last();
+    const tab = (name: string) => settings().getByRole("tab", { name, exact: true });
+    const title = settings().getByRole("heading", { name: "Reading", level: 1 });
+    // The sentence names the choice under it, link and all.
+    await expect(
+      settings().getByRole("group", { name: "How the app looks. Page colors in books are set under Reading." }),
+    ).toBeVisible();
+    await link.click();
+    await expect(title).toBeFocused();
+    await expect(tab("Page")).toHaveAttribute("aria-selected", "true");
+    // The rail opens the page where it starts.
+    await section("Appearance").click();
+    await section("Reading").click();
+    await expect(tab("Text")).toHaveAttribute("aria-selected", "true");
+    await section("Appearance").click();
+    await link.focus();
+    await app.keyboard.press("Enter");
+    await expect(title).toBeFocused();
+    await expect(tab("Page")).toHaveAttribute("aria-selected", "true");
+  });
+
   test("switch the interface language", async () => {
     await section("General").click();
     await settings().getByRole("combobox", { name: "Language" }).click();

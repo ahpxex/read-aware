@@ -17,9 +17,11 @@ import { type ReaderPalette } from "../lib/reader-theme";
 import type { PageTurnTapZoneWidth, PageTurnTapZones, VolumeKeyDirection } from "@/domain/settings/page-turn-settings";
 import { useReaderPalette } from "../hooks/useReaderPalette";
 import { useRegisteredPluginFont } from "../hooks/usePluginFonts";
+import { useSettingsNavigation } from "../state/settings-navigation-context";
 
 export function ReadingPanel() {
   const { t } = useTranslation("settings");
+  const { tab } = useSettingsNavigation();
   const [prefs, setPrefs] = useAtom(readerPreferencesAtom);
   const effective = useAtomValue(effectiveReaderSettingsAtom);
   const previewPalette = useReaderPalette(effective.theme);
@@ -43,6 +45,7 @@ export function ReadingPanel() {
     >
       <AppearanceTabs
         surface="page"
+        initialTab={tab}
         prefs={prefs}
         onChange={setPrefs}
         more={[

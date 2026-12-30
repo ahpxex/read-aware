@@ -69,7 +69,7 @@
   "appearance": {
     "title": "Appearance",
     "display": "Display",
-    "description": "How the app looks. Page colors in books are set under Reading.",
+    "description": "How the app looks. Page colors in books are set under <reading>Reading</reading>.",
     "themeOptions": {
       "system": "System",
       "light": "Light",

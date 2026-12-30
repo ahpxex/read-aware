@@ -58,6 +58,7 @@ import {
   resolveSettingsSection,
   settingsLocationSection,
   settingsPageTarget,
+  type AppearanceTab,
   type SettingsLocation,
   type SettingsPages,
   type SettingsSubpageId,
@@ -80,6 +81,9 @@ import { ShortcutsPanel } from "./sections/ShortcutsPanel";
 // lives with the atom so requesters don't import the dialog. Panels exist for
 // the CORE ids; `plugin:<id>` requests resolve to a plugin page under Plugins.
 type SectionId = CoreSettingsSectionId;
+
+/** Where the dialog stands, and the tab a link asked for there. */
+type SettingsNavigationState<Location> = { section: Location; tab?: AppearanceTab };
 
 type SettingsSection = {
   id: SectionId;
@@ -209,34 +213,36 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   // Desktop: the page shown beside the rail. Settings opens on General, as the
   // open-settings command and the Agent's navigation do.
   const [activeNavigation, setActiveNavigation] = useState(() =>
-    stampEventCause({ section: "general" as SettingsLocation }, "system"),
+    stampEventCause<SettingsNavigationState<SettingsLocation>>({ section: "general" }, "system"),
   );
   const activePage = pageFor(activeNavigation.section);
   const activeKey = activePage.location;
-  function setActiveSection(section: SettingsLocation, source: DomainActor = "user") {
+  function setActiveSection(section: SettingsLocation, source: DomainActor = "user", tab?: AppearanceTab) {
     setDirection(isForwardSettingsMove(pages, activeKey, section) ? "forward" : "backward");
-    setActiveNavigation(stampEventCause({ section }, causalActor(source)));
+    setActiveNavigation(stampEventCause({ section, tab }, causalActor(source)));
   }
 
   // Phone: drill-in navigation — `null` shows the section list, a section
   // shows its page, and a sub-page (a plugin under Plugins) sits one level deeper.
   // Reset to the list on every open.
   const [phoneNavigation, setPhoneNavigation] = useState(() =>
-    stampEventCause({ section: null as SettingsLocation | null }, "system"),
+    stampEventCause<SettingsNavigationState<SettingsLocation | null>>({ section: null }, "system"),
   );
   const phonePage = phoneNavigation.section === null ? null : pageFor(phoneNavigation.section);
   const phoneKey = phonePage?.location ?? null;
   const phoneParent = phoneKey ? parentSettingsSection(pages, phoneKey) : null;
-  function setPhoneSection(section: SettingsLocation | null, source: DomainActor = "user") {
+  function setPhoneSection(section: SettingsLocation | null, source: DomainActor = "user", tab?: AppearanceTab) {
     // Only climbing back to the parent reads as backward; the section list
     // has its own return motion (`returnedFromPanelRef`).
     setDirection(section !== null && section === phoneParent ? "backward" : "forward");
-    setPhoneNavigation(stampEventCause({ section }, causalActor(source)));
+    setPhoneNavigation(stampEventCause({ section, tab }, causalActor(source)));
   }
   // The list page only animates when returning from a panel, not on open.
   const returnedFromPanelRef = useRef(false);
   /** The sub-page just left for the page above it, whose row takes the focus back. */
   const returnedFromRef = useRef<SettingsLocation | null>(null);
+  /** The page was opened by something on the page before it, which has gone, and the focus with it. */
+  const openedFromPageRef = useRef(false);
   const [sectionRequest, setSectionRequest] = useAtom(settingsSectionRequestAtom);
 
   /** One level up on the phone: a sub-page returns to its section, a section to the list. */
@@ -392,8 +398,8 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const railSection = railSettingsSection(pages, activeKey);
   const railIndex = railEntries.findIndex((entry) => entry.key === railSection);
 
-  // Every page opens at its top, a sub-page with its title focused; the page
-  // above comes back to the row it was left by. The viewport outlives page
+  // Every page opens at its top, with its title focused where it is a sub-page
+  // or another page led to it; the page above comes back to the row it was left by. The viewport outlives page
   // switches, so it would otherwise carry the previous page's offset.
   const shownIsNested = shownKey !== null && parentSettingsSection(pages, shownKey) !== null;
   useLayoutEffect(() => {
@@ -401,12 +407,14 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     viewport?.scrollTo({ top: 0 });
     const left = returnedFromRef.current;
     returnedFromRef.current = null;
+    const openedFromPage = openedFromPageRef.current;
+    openedFromPageRef.current = false;
     if (left !== null) {
       const row = [...(viewport?.querySelectorAll<HTMLElement>("[data-settings-page]") ?? [])].find(
         (element) => element.dataset.settingsPage === left,
       );
       (row ?? itemRefs.current[railIndex])?.focus();
-    } else if (shownIsNested) viewport?.querySelector("h1")?.focus({ preventScroll: true });
+    } else if (shownIsNested || openedFromPage) viewport?.querySelector("h1")?.focus({ preventScroll: true });
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once per page shown; the rail is read as of then
   }, [shownKey]);
 
@@ -429,7 +437,13 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const activeParent = parentSettingsSection(pages, activeKey);
   const navigationContext = {
     location: shownKey,
-    open: (page: SettingsSubpageId | CoreSettingsSectionId) => (isPhone ? setPhoneSection(page) : selectSection(page)),
+    tab: navigation.tab,
+    open: (page: SettingsSubpageId | CoreSettingsSectionId, tab?: AppearanceTab) => {
+      if (page === shownKey) return;
+      openedFromPageRef.current = true;
+      if (isPhone) setPhoneSection(page, "user", tab);
+      else setActiveSection(page, "user", tab);
+    },
     // A phone's top bar carries the way back instead.
     parent:
       !isPhone && activeParent

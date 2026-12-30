@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { Button, IconButton, Tabs } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
+import { APPEARANCE_TABS, type AppearanceTab } from "../lib/settings-navigation";
 import {
   AdvancedControls,
   LayoutControls,
@@ -21,6 +22,8 @@ type AppearanceTabsProps = Omit<AppearanceControlsProps, "className" | "layout">
    * with a search.
    */
   surface: "panel" | "page";
+  /** The tab to start on. */
+  initialTab?: AppearanceTab;
   /** What stands under the exact values. */
   advancedFooter?: ReactNode;
   /** Tabs after the shared three. */
@@ -32,12 +35,18 @@ type AppearanceTabsProps = Omit<AppearanceControlsProps, "className" | "layout">
  * page, on a tab each. The exact values open in place of the tabs, with a way
  * back. The reader's panel and Settings → Reading are this one component.
  */
-export function AppearanceTabs({ surface, advancedFooter, more = [], ...shared }: AppearanceTabsProps) {
+export function AppearanceTabs({
+  surface,
+  initialTab = "text",
+  advancedFooter,
+  more = [],
+  ...shared
+}: AppearanceTabsProps) {
   const { t } = useTranslation(["reader", "settings"]);
   const onPage = surface === "page";
   const controls: AppearanceControlsProps = { ...shared, layout: onPage ? "row" : "track" };
   const { prefs, onChange } = controls;
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(() => APPEARANCE_TABS.indexOf(initialTab));
   const [subpage, setSubpage] = useState<"font" | "advanced" | null>(null);
   const back = () => setSubpage(null);
   const font = { value: prefs.fontFamily, fontWeight: prefs.fontWeight };

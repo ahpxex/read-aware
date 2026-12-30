@@ -69,7 +69,7 @@
   "appearance": {
     "title": "Aspetto",
     "display": "Schermo",
-    "description": "L’aspetto dell’app. Il colore delle pagine dei libri si sceglie in Lettura.",
+    "description": "L’aspetto dell’app. Il colore delle pagine dei libri si sceglie in <reading>Lettura</reading>.",
     "themeOptions": {
       "system": "Sistema",
       "light": "Chiaro",

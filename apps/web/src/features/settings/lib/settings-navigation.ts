@@ -37,6 +37,10 @@ export type SettingsSubpageId = {
 /** A page the dialog can stand on. */
 export type SettingsLocation = SettingsSectionId | SettingsSubpageId;
 
+/** The tabs Reading has in common with the reader's own panel, in their order; a link may open the page on one. */
+export const APPEARANCE_TABS = ["text", "layout", "page"] as const;
+export type AppearanceTab = (typeof APPEARANCE_TABS)[number];
+
 const SUBPAGE_IDS: ReadonlySet<string> = new Set(
   Object.entries(SETTINGS_SUBPAGES).flatMap(([section, subpages]) => subpages.map((page) => `${section}/${page}`)),
 );

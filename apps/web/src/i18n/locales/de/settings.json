@@ -69,7 +69,7 @@
   "appearance": {
     "title": "Darstellung",
     "display": "Anzeige",
-    "description": "So sieht die App aus. Die Seitenfarbe der Bücher wählst du unter „Lesen“.",
+    "description": "So sieht die App aus. Die Seitenfarbe der Bücher wählst du unter „<reading>Lesen</reading>“.",
     "themeOptions": {
       "system": "System",
       "light": "Hell",

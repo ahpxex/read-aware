@@ -1,12 +1,13 @@
 import { useAtom, useAtomValue } from "jotai";
 import { ChoiceGroup, PictureChoice, Plate, SettingsGroup, SettingsRow, SpecimenGroup, Toggle } from "@read-aware/ui";
 import { appSettingsAtom, contentTypographyAtom } from "@/state/ui";
-import { useTranslation } from "@/i18n";
+import { Trans, useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
 import { toPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
 import { AppThemePicture } from "../components/AppThemePicture";
 import { FontField } from "../components/FontField";
+import { SettingsLink } from "../components/SettingsLink";
 import { SettingsPage } from "../components/SettingsPage";
 import { isEinkActive, type AppThemePreference } from "../lib/app-settings";
 import { einkPanelDetected } from "@/platform/display-profile";
@@ -60,7 +61,13 @@ export function AppearancePanel() {
       opening={
         <PictureChoice
           size="small"
-          label={t("appearance.description")}
+          label={
+            <Trans
+              ns="settings"
+              i18nKey="appearance.description"
+              components={{ reading: <SettingsLink page="reading" tab="page" /> }}
+            />
+          }
           value={settings.theme}
           options={themeOptions}
           disabled={eink}

@@ -256,3 +256,33 @@ test("a request for the reminders section lands on the page of the plugin that p
   await act(async () => root.unmount());
   container.remove();
 });
+
+test("the link in the app's look leads to the book page's color on a phone, with the page's title focused", async () => {
+  const { SettingsDialog } = await import("./SettingsDialog");
+  const { initI18n } = await import("@/i18n");
+  await initI18n("en");
+  const container = dom.window.document.createElement("div");
+  dom.window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      createElement(
+        Provider,
+        { store: createStore() },
+        createElement(ToastProvider, null, createElement(SettingsDialog, { open: true, onClose() {} })),
+      ),
+    ),
+  );
+  const doc = container.ownerDocument;
+  const named = (name: string) =>
+    [...doc.querySelectorAll<HTMLButtonElement>("button")].find(
+      (button) => (button.getAttribute("aria-label") ?? button.textContent) === name,
+    )!;
+  await act(async () => named("Appearance").click());
+  await act(async () => named("Reading").click());
+  expect(doc.querySelector("h1")?.textContent).toBe("Reading");
+  expect(doc.activeElement).toBe(doc.querySelector("h1"));
+  expect(doc.querySelector("[role=tab][aria-selected=true]")?.textContent).toBe("Page");
+  await act(async () => root.unmount());
+  container.remove();
+});

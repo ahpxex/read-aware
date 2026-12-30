@@ -69,7 +69,7 @@
   "appearance": {
     "title": "外觀",
     "display": "顯示",
-    "description": "應用程式的樣子。書頁的顏色在「閱讀」裡選。",
+    "description": "應用程式的樣子。書頁的顏色在「<reading>閱讀</reading>」裡選。",
     "themeOptions": {
       "system": "系統",
       "light": "淺色",

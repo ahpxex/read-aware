@@ -69,7 +69,7 @@
   "appearance": {
     "title": "外観",
     "display": "表示",
-    "description": "アプリの見た目です。本のページの色は「読書」で選べます。",
+    "description": "アプリの見た目です。本のページの色は「<reading>読書</reading>」で選べます。",
     "themeOptions": {
       "system": "システム",
       "light": "ライト",

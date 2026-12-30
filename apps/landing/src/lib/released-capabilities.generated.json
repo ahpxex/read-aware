@@ -1,7 +1,7 @@
 {
-  "appVersion": "0.7.2",
-  "ref": "v0.7.2",
-  "commit": "b016a20c1247a082b413873d70d1fb47ec1ca9de",
+  "appVersion": "0.8.0",
+  "ref": "v0.8.0",
+  "commit": "474c41c63cc812690ff312fd9ac476f0cbb8806c",
   "permissions": [
     "library:read",
     "library:write",
@@ -53,7 +53,7 @@
         ]
       },
       "conversations": {
-        "version": "1.8.0",
+        "version": "1.9.0",
         "permissions": [
           "conversations:read",
           "conversations:write"
@@ -84,7 +84,7 @@
         "permissions": []
       },
       "selectionActions": {
-        "version": "1.3.0",
+        "version": "1.4.0",
         "permissions": []
       },
       "headerActions": {
@@ -252,7 +252,7 @@
     },
     "schemas": {
       "views": {
-        "version": "1.15.0",
+        "version": "1.16.0",
         "permissions": []
       },
       "settings": {

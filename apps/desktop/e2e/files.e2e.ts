@@ -167,35 +167,6 @@ describe("data saved and loaded through the system's panels", () => {
     await closeSettings(app);
   });
 
-  test("a captured context bundle is saved as its published version", async () => {
-    const target = join(files, "profile.json");
-    const settings = await openSettings(app, "Data & Sync");
-    await settings.getByRole("button", { name: "Create", exact: true }).click();
-    const save = settings.getByRole("list", { name: "Versions" }).getByRole("button", { name: "Save…" });
-    await expect(save).toHaveCount(1);
-    await app.standIns.queue("dialog.save", target);
-    await save.click();
-
-    // The notice names the artifact, as the save panel suggested it.
-    await expect(
-      app.getByRole("status").filter({ hasText: /Saved user_profile_context-[0-9a-f]{64}\.json\./ }),
-    ).toBeVisible();
-    const bundle = JSON.parse(readFileSync(target, "utf8")) as { version: string; content: unknown };
-    assert(bundle.version).toMatch(/^cb1:[0-9a-f]{64}$/);
-    const { request } = await app.standIns.waitForRequest("dialog.save");
-    assert(request.defaultPath).toBe(`user_profile_context-${bundle.version.slice(4)}.json`);
-
-    // What one book holds is saved the same way, for the only book here.
-    await settings.getByRole("combobox", { name: "What to save" }).click();
-    await app.getByRole("option", { name: "Book memory" }).click();
-    await expect(settings.getByRole("combobox", { name: "About" })).toContainText(`Book: ${BOOKS.refactoring.title}`);
-    await settings.getByRole("button", { name: "Create", exact: true }).click();
-    await expect(app.getByRole("status").filter({ hasText: /Version \S+ created: / })).toBeVisible();
-    await settings.getByRole("button", { name: "Create", exact: true }).click();
-    await expect(app.getByRole("status").filter({ hasText: /Nothing has changed since version \S+\./ })).toBeVisible();
-    await closeSettings(app);
-  });
-
   test("a complete backup is encrypted with the password and saved where the save panel says", async () => {
     const target = join(files, "library.age");
     await app.standIns.queue("dialog.save", target);

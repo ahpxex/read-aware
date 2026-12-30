@@ -2,7 +2,6 @@ import { useState, useSyncExternalStore } from "react";
 import { Button, Dialog, InlineError, SettingsRow, TextField, useToast } from "@read-aware/ui";
 import { ERR_DATA_WIPE_INCOMPLETE, errorCode } from "@read-aware/core";
 import { createLogger } from "@/platform/logger";
-import { isMobileOS } from "@/platform/environment";
 import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
 import { useTranslation } from "@/i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
@@ -13,7 +12,6 @@ import { useBackupActions } from "../hooks/useBackupActions";
 import { SyncGroup } from "./SyncGroup";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import { DataLocationGroup } from "./DataLocationGroup";
-import { ContextBundlesGroup } from "./ContextBundlesGroup";
 import { BackupImportDialog } from "../components/BackupImportDialog";
 import { BackupExportDialog } from "../components/BackupExportDialog";
 
@@ -67,8 +65,7 @@ export function DataSyncPanel() {
     <SettingsPage title={t("dataSync.title")} description={t("dataSync.description")}>
       <SyncGroup />
 
-      {/* The data directory and context bundles are desktop-only; on a phone
-          they would be a disabled button and a block of disabled controls. */}
+      {/* The data directory is desktop-only; on a phone it would be a disabled button. */}
       {unavailableMaintenanceSurface("data-location") === null && <DataLocationGroup />}
 
       <SettingsGroup title={t("dataSync.backup.title")}>
@@ -105,8 +102,6 @@ export function DataSyncPanel() {
 
       <BackupExportDialog flow={exportDialog} />
       <BackupImportDialog flow={importDialog} />
-
-      {!isMobileOS() && <ContextBundlesGroup />}
 
       <SettingsGroup>
         <SettingsRow

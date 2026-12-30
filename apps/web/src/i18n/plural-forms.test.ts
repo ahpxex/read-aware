@@ -108,24 +108,6 @@ test("AI credits agree with the number they count", () => {
   );
 });
 
-test("a saved file's counts each take their own form", () => {
-  const captured = (locale: string, items: number, omitted: number) => {
-    const t = fixed(locale, "settings");
-    return t("dataSync.contextBundles.captured", {
-      version: "v1",
-      items: t("dataSync.contextBundles.items", { count: items }),
-      omitted: t("dataSync.contextBundles.omitted", { count: omitted }),
-    });
-  };
-  expect(captured("en", 1, 0)).toBe("Version v1 created: 1 item, 0 omitted.");
-  expect(captured("en", 12, 2)).toBe("Version v1 created: 12 items, 2 omitted.");
-  expect(captured("ru", 1, 5)).toBe("Версия v1 создана: 1 элемент, пропущено: 5.");
-  expect(captured("ru", 4, 0)).toBe("Версия v1 создана: 4 элемента, пропущено: 0.");
-  expect(captured("ru", 11, 0)).toBe("Версия v1 создана: 11 элементов, пропущено: 0.");
-  expect(captured("fr", 0, 1)).toBe("Version v1 créée : 0 élément, 1 omis.");
-  expect(captured("fr", 1_000_000, 2)).toBe("Version v1 créée : 1000000 d’éléments, 2 omis.");
-});
-
 test("a colophon and the reader's search cap agree with their numbers", () => {
   const reader = (locale: string) => fixed(locale, "reader");
   const colophon = (locale: string) => fixed(locale, "colophon");

@@ -72,7 +72,7 @@ identity. This does not export raw profile traits, all memories, or entity table
 The stored-conversation recipe is also wired internally as described below.
 The reading-intention producer is wired through opted-in active providers below;
 the book-memory producer below is also wired, as are the public actor operations
-in "Actor Operations" below and the native settings entry described there.
+in "Actor Operations" below.
 
 ## Actor And Export Boundary
 
@@ -101,7 +101,7 @@ Already delivered bytes or completed external files cannot be recalled.
 
 This transport does not provide a permissive default lease, public actor grant,
 or retrospective spoiler proof. The actor gate below supplies recipe grants, the
-current reading authority and the lease; the native user flow is still pending.
+current reading authority and the lease.
 
 ### Actor Operations
 
@@ -146,15 +146,10 @@ Other recipes have no chapter provenance and are gated by grants alone; none of
 the four recipes exports live selection or viewport text, so the reading-context
 privacy toggles do not apply to their items.
 
-The product UI reaches the same gate as the user: Settings → Data gains a
-"Context bundles" group whose recipe/scope pickers (books from the library,
-conversations from the global threads), "Capture now" action, twenty-version
-history and per-version "Save…" all go through the memory domain with the
-host's full grants. Saving exports into a settings-owned ResourceOwner, opens
-the native save dialog and releases the handle whatever the outcome. On a
-phone or tablet the group is not shown; the web preview only explains that it
-needs the desktop app. There is no second
-authorization or disclosure path for the UI.
+There is no settings page for bundles. A reader asks ReadAware for one in
+conversation, and the Agent captures it, exports it and saves the file through
+the native save dialog; the `ra` CLI reads notes, the profile, memories and
+conversations directly, without bundles ([cli.md](cli.md)).
 
 `export` captures the durable source clock before the archive read, performs
 the same fence check, then hands the sealed transport a lease whose revocation
@@ -318,7 +313,7 @@ The immutable-artifact contract, native event-sourced version history, condition
 publication, all four internal recipe producers, scoped history pagination,
 integrity-checked pinned reads, the sealed export transport with durable source
 admission, and the public actor gate for plugins (Memory 2.4) and the Agent (four
-tools) and the native settings entry are implemented with focused tests, so
+tools) are implemented with focused tests, so
 MEM13 is wired pending stage-three acceptance. Reading Goals
 provider intent uses its own durable documents and private legacy promotion;
 book spoiler boundaries use their real owner both at capture and at disclosure.

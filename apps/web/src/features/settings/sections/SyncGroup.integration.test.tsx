@@ -40,15 +40,7 @@ beforeEach(async () => {
     .answer("library_load", [])
     .answer("plugin:path|resolve_directory", "/Users/reader/Library/Application Support/ReadAware")
     .answer("book_storage_read", bookStorage())
-    .answer("ai_chat_list", [])
-    .answer("context_bundle_history", ({ query }: { query: { kind: string; scope: unknown } }) => ({
-      selector: { kind: query.kind, scope: query.scope },
-      items: [],
-      offset: 0,
-      nextOffset: null,
-      total: 0,
-      revision: `cbhist1:${"0".repeat(64)}`,
-    }));
+    .answer("ai_chat_list", []);
 });
 afterEach(async () => {
   relay.network.releaseHolds();

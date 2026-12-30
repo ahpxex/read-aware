@@ -43,12 +43,12 @@ async function press(settings: Locator, group: string, name: string): Promise<vo
 
 /** Leaves the "Launch at startup" switch alone: it changes the machine the tests run on. */
 const GENERAL_SWITCHES = [
-  "Keep running in the background",
-  "File associations",
   "Automatically check for updates",
   "Show the “what’s new” notice after updates",
-  "Ask to send a report after a crash",
+  "Keep running in the background",
+  "Open book files with ReadAware",
 ];
+const ABOUT_SWITCHES = ["Ask to send a report after a crash"];
 const AI_SWITCHES = [
   "Explain selection",
   "Define term",
@@ -84,23 +84,28 @@ describe("what is chosen in Settings is kept", () => {
     const settings = await openSettings(app, "AI");
     const advanced = settings.getByRole("button", { name: "Advanced settings", exact: true });
     if ((await advanced.getAttribute("aria-expanded")) !== "true") await advanced.click();
-    await expect(settings.getByRole("switch", { name: "Send surrounding context" })).toBeVisible();
+    await expect(settings.getByRole("textbox", { name: "Search API key" })).toBeVisible();
     return settings;
   };
 
-  test("every switch of General and AI turns, and stays turned after a restart", async () => {
+  test("every switch of General, AI and About turns, and stays turned after a restart", async () => {
     let settings = await openSettings(app, "General");
     const general = await states(settings, GENERAL_SWITCHES);
     for (const name of GENERAL_SWITCHES) await flip(settings, name);
-    settings = await openAdvanced();
+    settings = await openSettings(app, "AI");
     const ai = await states(settings, AI_SWITCHES);
     for (const name of AI_SWITCHES) await flip(settings, name);
+    settings = await openSettings(app, "About");
+    const about = await states(settings, ABOUT_SWITCHES);
+    for (const name of ABOUT_SWITCHES) await flip(settings, name);
     await closeSettings(app);
 
     app = await app.restart();
     settings = await openSettings(app, "General");
     assert(await states(settings, GENERAL_SWITCHES)).toEqual(flipped(general));
-    settings = await openAdvanced();
+    settings = await openSettings(app, "About");
+    assert(await states(settings, ABOUT_SWITCHES)).toEqual(flipped(about));
+    settings = await openSettings(app, "AI");
     assert(await states(settings, AI_SWITCHES)).toEqual(flipped(ai));
     // Back to what they were, from the state a restart read.
     for (const name of AI_SWITCHES) await flip(settings, name);
@@ -315,7 +320,10 @@ describe("what is chosen in Settings is kept", () => {
     const group = (title: string) =>
       settings.locator("section").filter({ has: app.getByRole("heading", { name: title, exact: true }) });
     const reset = (title: string) => group(title).getByRole("button", { name: "Reset to defaults" });
+    // Nothing else is arranged, so nothing else offers a way back.
+    await expect(settings.getByRole("button", { name: "Reset to defaults" })).toHaveCount(1);
     await reset("Shelf header").click();
+    await expect(reset("Shelf header")).toHaveCount(0);
     await expect(search).toBeVisible();
     await expect(more.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
 

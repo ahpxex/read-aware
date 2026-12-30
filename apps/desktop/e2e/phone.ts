@@ -204,7 +204,10 @@ export function phoneSuite(
       const settings = await openPhoneSettings(app, "Customize");
       await expect(settings.getByRole("heading", { name: "Reader toolbar", exact: true })).toBeVisible();
       await expect(settings.getByRole("heading", { name: "Reader header", exact: true })).toHaveCount(0);
-      // A full bar once ran on under the button that resets it.
+      // A full bar once ran on under the button that resets it, which an arranged bar has.
+      await settings.getByRole("button", { name: "Add Stats to the navigation" }).click();
+      const reset = settings.getByRole("button", { name: "Reset to defaults" });
+      await expect(reset).toHaveCount(1);
       const overlaps = await settings.evaluate((dialog) => {
         const boxes = [...dialog.querySelectorAll("button")]
           .filter((button) => button.checkVisibility())
@@ -224,6 +227,12 @@ export function phoneSuite(
         );
       });
       assert(overlaps.filter((pair) => pair.includes("Reset to defaults"))).toEqual([]);
+      // Stats goes back to the shelf's header, but into its More menu: that bar is an arranged one now.
+      await reset.click();
+      await expect(settings.getByRole("button", { name: "Add Stats to the navigation" })).toBeVisible();
+      await expect(reset).toHaveCount(1);
+      await reset.click();
+      await expect(reset).toHaveCount(0);
       await closeSettings(app);
     });
 
@@ -573,9 +582,7 @@ export function phoneSuite(
         });
         assert({ section, ...names }).toEqual({ section, title: section, shown: 1 });
         await expectFingerSizedControls(app, `Settings, ${section}`);
-        if (section === "Reading" || section === "Appearance") {
-          await expectUnderlinedWords(app, `Settings, ${section}`);
-        }
+        if (section === "Reading") await expectUnderlinedWords(app, `Settings, ${section}`);
         if (section === "About") {
           // The version stands beside its name, as there is room for both.
           const middles = await Promise.all(

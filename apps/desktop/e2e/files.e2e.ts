@@ -325,7 +325,7 @@ describe("a backup restored into another library", () => {
     target = await launchReadAware({ library: [BOOKS.karamazov.file] });
     await target.standIns.queue("dialog.open", [backup]);
     const restoring = await openSettings(target, "Data & Sync");
-    await restoring.getByRole("button", { name: "Import", exact: true }).click();
+    await restoring.getByRole("button", { name: "Restore", exact: true }).click();
     const dialog = target.getByRole("dialog", { name: "Restore a backup" });
     await dialog.getByRole("textbox", { name: "Backup password" }).fill(password);
     await dialog.getByRole("button", { name: "Choose backup file" }).click();

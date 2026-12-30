@@ -38,7 +38,7 @@ async function backUp(app: LaunchedApp, path: string): Promise<void> {
 async function restore(app: LaunchedApp, path: string): Promise<number> {
   await app.standIns.queue("dialog.open", [path]);
   const settings = await openSettings(app, "Data & Sync");
-  await settings.getByRole("button", { name: "Import", exact: true }).click();
+  await settings.getByRole("button", { name: "Restore", exact: true }).click();
   const dialog = app.getByRole("dialog", { name: "Restore a backup" });
   await dialog.getByRole("textbox", { name: "Backup password" }).fill(PASSWORD);
   await dialog.getByRole("button", { name: "Choose backup file" }).click();

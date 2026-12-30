@@ -152,16 +152,29 @@ describe("books in other formats", () => {
     await expect(bookPage(app).getByText("Hello PDF world")).toBeInViewport();
   };
 
+  /** The canvas of the page being shown: the pages before and after it are kept ready, hidden, in frames of their own. */
+  const shownCanvas = async (): Promise<Locator> => {
+    const canvases = bookPage(app).locator("canvas");
+    for (let index = 0; index < (await canvases.count()); index++) {
+      const canvas = canvases.nth(index);
+      const shown = await canvas.evaluate(
+        (element) => getComputedStyle(element.ownerDocument.defaultView!.frameElement!).visibility !== "hidden",
+      );
+      if (shown) return canvas;
+    }
+    throw new Error("No page of the PDF is shown");
+  };
+
   test("a PDF page is zoomed, holds its zoom while locked, and is fitted to the width or whole", async () => {
     await openBook(app, FORMAT_BOOKS.pdf.title);
+    // Come to from the page before, which stays ready beside it.
+    await showReaderControls(app);
+    await app.keyboard.press("ArrowLeft");
+    await expect(position()).toHaveText(/^1 \/ 6 /);
     await openHelloPage();
     const zoom = app.getByRole("status").filter({ hasText: /^Zoom/ });
     /** How wide the page is drawn, in pixels of the window. */
-    const width = () =>
-      bookPage(app)
-        .locator("canvas")
-        .first()
-        .evaluate((canvas) => canvas.getBoundingClientRect().width);
+    const width = async () => (await shownCanvas()).evaluate((canvas) => canvas.getBoundingClientRect().width);
     const fitted = await width();
 
     await showReaderControls(app);
@@ -197,18 +210,15 @@ describe("books in other formats", () => {
     await openBook(app, FORMAT_BOOKS.pdf.title);
     await openHelloPage();
     /** The brightness of the drawn page's corner: its paper. */
-    const paper = () =>
-      bookPage(app)
-        .locator("canvas")
-        .first()
-        .evaluate((element) => {
-          const source = element as HTMLCanvasElement;
-          const copy = document.createElement("canvas");
-          copy.width = copy.height = 8;
-          const context = copy.getContext("2d")!;
-          context.drawImage(source, 0, 0, 8, 8, 0, 0, 8, 8);
-          return context.getImageData(4, 4, 1, 1).data[0]!;
-        });
+    const paper = async () =>
+      (await shownCanvas()).evaluate((element) => {
+        const source = element as HTMLCanvasElement;
+        const copy = document.createElement("canvas");
+        copy.width = copy.height = 8;
+        const context = copy.getContext("2d")!;
+        context.drawImage(source, 0, 0, 8, 8, 0, 0, 8, 8);
+        return context.getImageData(4, 4, 1, 1).data[0]!;
+      });
     await showReaderControls(app);
     await app.getByRole("button", { name: "Reading appearance" }).click();
     await chooseAppearance(app, "Page Color", "Dark");

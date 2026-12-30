@@ -2,7 +2,7 @@
  * Filter, order and page the shelf for list_books. Pure: the port returns the
  * whole shelf, and what the model sees of it is decided here.
  */
-import { authorOrderKey, tagKey, type BookFormat, type ReadingStatus } from "@read-aware/core";
+import { authorOrderKey, foldForSearch, tagKey, type BookFormat, type ReadingStatus } from "@read-aware/core";
 import type { BookOverview } from "../ports";
 import { pageOf } from "./paging";
 
@@ -58,13 +58,13 @@ const ORDER: Record<BookListSort, (a: BookOverview, b: BookOverview) => number> 
 };
 
 export function queryBookList(books: readonly BookOverview[], query: BookListQuery = {}): BookListPage {
-  const needle = query.search?.trim().toLowerCase();
+  const needle = query.search === undefined ? undefined : foldForSearch(query.search.trim());
   const tag = query.tag === undefined ? undefined : tagKey(query.tag);
   const matching = books.filter(
     (book) =>
       (!needle ||
         [book.title, book.author, book.fileName, book.series, ...(book.tags ?? [])].some((field) =>
-          field?.toLowerCase().includes(needle),
+          field ? foldForSearch(field).includes(needle) : false,
         )) &&
       (tag === undefined || (book.tags ?? []).some((name) => tagKey(name) === tag)) &&
       (query.minRating === undefined || (book.rating ?? 0) >= query.minRating) &&

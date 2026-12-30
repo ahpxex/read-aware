@@ -1,3 +1,5 @@
+import { foldCase } from "@read-aware/core";
+
 /** How much of a mark's text is kept ahead of the words that matched. */
 const LEAD = 16;
 
@@ -9,7 +11,7 @@ const LEAD = 16;
  */
 export function noteSnippet(text: string, query: string): string {
   const line = text.replace(/\s+/g, " ").trim();
-  const at = line.toLowerCase().indexOf(query.trim().toLowerCase());
+  const at = foldCase(line).indexOf(foldCase(query.trim()));
   if (at <= LEAD * 1.5) return line;
   const from = at - LEAD;
   // From a word's start where the script has spaces to say so.

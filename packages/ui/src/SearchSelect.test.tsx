@@ -104,3 +104,23 @@ test("an action inside a row can put the picker away for the question it asks", 
   expect(asked).toBe(true);
   expect(dom.screen.queryByRole("dialog", { name: "Font" })).toBeNull();
 });
+
+test("typing finds a Turkish label whichever i it is written with", async () => {
+  await dom.render(
+    <SearchSelect
+      label="City"
+      value="ankara"
+      options={[
+        { value: "ankara", label: "Ankara" },
+        { value: "istanbul", label: "İstanbul" },
+        { value: "isparta", label: "Isparta" },
+      ]}
+      onChange={() => {}}
+      searchLabel="Search cities"
+      emptyText="No cities"
+    />,
+  );
+  await dom.user.click(dom.screen.getByRole("button", { name: "City Ankara" }));
+  await dom.user.type(await dom.screen.findByRole("combobox", { name: "Search cities" }), "is");
+  expect(dom.screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["İstanbul", "Isparta"]);
+});

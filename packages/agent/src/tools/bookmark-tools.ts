@@ -4,7 +4,14 @@
  * annotations: a bookmark holds a reading target and a name, never book text.
  */
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, bookmarkLocation, bookmarkTargetFrom, type Bookmark, type BookmarkKind } from "@read-aware/core";
+import {
+  AppError,
+  bookmarkLocation,
+  bookmarkTargetFrom,
+  foldForSearch,
+  type Bookmark,
+  type BookmarkKind,
+} from "@read-aware/core";
 import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
@@ -53,9 +60,9 @@ export function buildBookmarkTools(scope: ThreadScope, deps: RuntimeDeps): Agent
       };
       const explicit = normalizeBookIdParam(bookId);
       const target = explicit ?? (allBooks === true || scope.kind === "global" ? undefined : scope.bookId);
-      const needle = query?.trim().toLocaleLowerCase();
+      const needle = query === undefined ? undefined : foldForSearch(query.trim());
       const matches = (await deps.bookmarks.list(target ? { bookId: target } : undefined)).filter(
-        (bookmark) => !needle || bookmark.name.toLocaleLowerCase().includes(needle),
+        (bookmark) => !needle || foldForSearch(bookmark.name).includes(needle),
       );
       const max = limit ?? 20;
       return textResult({

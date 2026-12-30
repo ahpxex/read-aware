@@ -11,6 +11,7 @@ import {
   useFloating,
   useInteractions,
 } from "@floating-ui/react";
+import { foldCase } from "./fold-case";
 import { safeAreaInsets } from "./safe-viewport";
 
 export type SearchSelectOption = {
@@ -45,10 +46,10 @@ export function useSearchSelect(
   const listRef = useRef<HTMLUListElement>(null);
   const selected = options.find((option) => option.value === value);
   const all = value && !selected ? [{ value, label: value }, ...options] : options;
-  const needle = query.trim().toLowerCase();
+  const needle = foldCase(query.trim());
   const filtered = all.filter((option) => {
     const haystack = matchValue ? `${option.value} ${option.label}` : `${option.label} ${option.description ?? ""}`;
-    return haystack.toLowerCase().includes(needle);
+    return foldCase(haystack).includes(needle);
   });
   const customValue =
     allowCustom && query.trim() && !all.some((option) => option.value === query.trim()) ? query.trim() : null;

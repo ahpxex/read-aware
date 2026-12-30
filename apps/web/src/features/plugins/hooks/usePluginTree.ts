@@ -1,3 +1,4 @@
+import { foldCase } from "@read-aware/core";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { PluginTreeView } from "../lib/plugin-types";
 import { pluginTreeBranches, visiblePluginTreeRows, type PluginTreeRow } from "../lib/plugin-tree";
@@ -86,12 +87,12 @@ export function usePluginTree(view: PluginTreeView, busy: boolean, onResult: Plu
     } else if (key.length === 1 && !busy) {
       event.stopPropagation();
       const now = Date.now(),
-        character = key.toLocaleLowerCase();
+        character = foldCase(key);
       const text = now - search.current.time > 700 ? character : search.current.text + character;
       search.current = { text, time: now };
       const prefix = text.split("").every((letter) => letter === character) ? character : text;
       const order = [...rows.slice(index + 1), ...rows.slice(0, index + 1)];
-      focus(order.find((candidate) => candidate.node.title.toLocaleLowerCase().startsWith(prefix))?.node.id);
+      focus(order.find((candidate) => foldCase(candidate.node.title).startsWith(prefix))?.node.id);
     }
   };
   return { rows, expanded, focusedId, elements, ownsFocus, focus, toggle, activate, keyDown };

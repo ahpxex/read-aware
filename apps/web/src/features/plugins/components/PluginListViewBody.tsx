@@ -1,3 +1,4 @@
+import { foldForSearch } from "@read-aware/core";
 import { Fragment, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   Caption,
@@ -119,12 +120,12 @@ export function PluginListViewBody({
   };
 
   const items = useMemo(() => {
-    const needle = debouncedQuery.trim().toLocaleLowerCase();
+    const needle = foldForSearch(debouncedQuery.trim());
     if (!needle || !view.searchable) return view.items;
     return view.items.filter((item) =>
       [item.title, item.subtitle, ...(item.keywords ?? [])]
         .filter((part): part is string => Boolean(part))
-        .some((part) => part.toLocaleLowerCase().includes(needle)),
+        .some((part) => foldForSearch(part).includes(needle)),
     );
   }, [debouncedQuery, view.items, view.searchable]);
 

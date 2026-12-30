@@ -18,3 +18,9 @@ test("a match further in starts the line a few words before it", () => {
     ),
   ).toBe("…入于秦。及秦灭之后，楚、汉分争，又并入于汉。");
 });
+
+test("Turkish is found whichever i was typed, and the line still starts where it matched", () => {
+  const text = "İİİ İstanbul’un ışıkları uzaktan görünüyordu, IŞIKLAR birer birer söndü ve şehir karanlıkta kaldı";
+  expect(noteSnippet(text, "karanlıkta")).toBe("…söndü ve şehir karanlıkta kaldı");
+  expect(noteSnippet(text, "KARANLIKTA")).toBe("…söndü ve şehir karanlıkta kaldı");
+});

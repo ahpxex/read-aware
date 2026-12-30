@@ -1,3 +1,5 @@
+import { useLocale } from "@/i18n";
+
 /**
  * What stands for a saved question where the others have an icon: the first
  * letter of the name the reader gave it, so that two of them side by side in
@@ -5,11 +7,12 @@
  * of what it stands on.
  */
 export function QuestionGlyph({ name, size }: { name: string; size: number }) {
-  const [first] = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name.trim());
+  const locale = useLocale();
+  const [first] = new Intl.Segmenter(locale, { granularity: "grapheme" }).segment(name.trim());
   return (
     <span
       aria-hidden="true"
-      data-letter={first?.segment.toLocaleUpperCase()}
+      data-letter={first?.segment.toLocaleUpperCase(locale)}
       className="flex shrink-0 items-center justify-center font-sans font-medium leading-none before:content-[attr(data-letter)]"
       style={{ width: size, height: size, fontSize: size - 1 }}
     />

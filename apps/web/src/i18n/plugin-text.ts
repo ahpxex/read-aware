@@ -1,3 +1,4 @@
+import { foldCase } from "@read-aware/core";
 import { i18n } from "./instance";
 import type {
   PluginLocalizedText,
@@ -23,8 +24,8 @@ export function contributionText(value: PluginText): string {
  */
 export function contributionOrigin(entry: { title: PluginText; pluginName: PluginText }): string | undefined {
   const origin = contributionText(entry.pluginName);
-  const title = contributionText(entry.title).toLocaleLowerCase();
-  return title.startsWith(origin.toLocaleLowerCase()) ? undefined : origin;
+  const title = foldCase(contributionText(entry.title));
+  return title.startsWith(foldCase(origin)) ? undefined : origin;
 }
 
 /** Plugin copy in an explicit locale (a surface that already tracks one). */

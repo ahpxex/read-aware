@@ -1,5 +1,5 @@
 import type { PluginToolWordCards } from "@read-aware/plugin-types";
-import { definitionOf } from "./format";
+import { definitionOf, foldCase } from "./format";
 import { lookUpTerm } from "./lookup";
 import type { DictionaryPluginContext, SavedWord } from "./types";
 import { saveWord, wordCollection } from "./words";
@@ -48,7 +48,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
     description: "Search words the reader saved in Dictionary, including their definitions and source passages.",
     contexts: ["book", "global"],
     retrieve: async ({ query, limit }) => {
-      const needle = query.trim().toLowerCase();
+      const needle = foldCase(query.trim());
       const saved = await wordCollection(ctx).list<SavedWord>();
       return saved
         .map(({ data: word }) => ({
@@ -56,7 +56,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
           content: [definitionOf(word.entry), word.context].filter(Boolean).join(" — "),
           location: word.bookTitle,
         }))
-        .filter((item) => `${item.title} ${item.content}`.toLowerCase().includes(needle))
+        .filter((item) => foldCase(`${item.title} ${item.content}`).includes(needle))
         .slice(0, limit);
     },
   });
@@ -121,7 +121,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
       additionalProperties: false,
     },
     execute: async (params) => {
-      const needle = typeof params.query === "string" ? params.query.trim().toLowerCase() : "";
+      const needle = typeof params.query === "string" ? foldCase(params.query.trim()) : "";
       const limit = typeof params.limit === "number" && params.limit > 0 ? Math.min(200, Math.floor(params.limit)) : 50;
       const saved = await wordCollection(ctx).list<SavedWord>();
       return saved
@@ -134,10 +134,7 @@ export function registerAgentTools(ctx: DictionaryPluginContext): void {
           context: word.context,
           addedAt: word.addedAt,
         }))
-        .filter(
-          (word) =>
-            !needle || word.term.toLowerCase().includes(needle) || word.definition.toLowerCase().includes(needle),
-        )
+        .filter((word) => !needle || foldCase(word.term).includes(needle) || foldCase(word.definition).includes(needle))
         .slice(0, limit);
     },
   });

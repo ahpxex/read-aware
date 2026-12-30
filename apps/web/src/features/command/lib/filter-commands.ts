@@ -1,3 +1,4 @@
+import { foldForSearch } from "@read-aware/core";
 import { GROUP_ORDER, type CommandGroupKey, type CommandItem } from "./build-commands";
 
 /** Books shown under an empty query (most-recent first); the rest on demand. */
@@ -26,11 +27,11 @@ function isSubsequence(needle: string, hay: string): boolean {
 function score(item: CommandItem, q: string): number | null {
   // The store's own search found it, in words the title may cut off.
   if (item.kind === "note") return WORD_MATCH;
-  const title = item.title.toLowerCase();
+  const title = foldForSearch(item.title);
   const idx = title.indexOf(q);
   if (idx === 0) return 100 - title.length * 0.01;
   if (idx > 0) return 60 - idx * 0.1;
-  const hay = `${title} ${item.subtitle ?? ""} ${item.keywords ?? ""} ${item.group}`.toLowerCase();
+  const hay = foldForSearch(`${title} ${item.subtitle ?? ""} ${item.keywords ?? ""} ${item.group}`);
   if (hay.includes(q)) return WORD_MATCH;
   if (isSubsequence(q, hay)) return 10;
   return null;
@@ -88,7 +89,7 @@ export function filterCommands(
   rawQuery: string,
   { contentFirst = false }: { contentFirst?: boolean } = {},
 ): CommandGroup[] {
-  const q = rawQuery.trim().toLowerCase();
+  const q = foldForSearch(rawQuery.trim());
 
   if (!q) {
     const content = contentFirst ? items.filter((item) => item.kind !== "action") : [];

@@ -14,9 +14,12 @@ export function definitionOf(entry: PluginDictionaryEntry): string {
   return first.partOfSpeech ? `(${first.partOfSpeech}) ${first.definition}` : first.definition;
 }
 
+/** Text to compare or search: the İ, I, ı and i of Turkish are one letter, so "istanbul" finds "İstanbul". */
+export const foldCase = (text: string) => text.replace(/[Iİı]/g, "i").toLowerCase();
+
 /** The passage a word was saved from, unless it is only the word itself. */
 export function passageOf(term: string, context: string | undefined): string | undefined {
-  return context && context.trim().toLowerCase() !== term.trim().toLowerCase() ? context.trim() : undefined;
+  return context && foldCase(context.trim()) !== foldCase(term.trim()) ? context.trim() : undefined;
 }
 
 export function formatDate(iso: string, locale: string): string {

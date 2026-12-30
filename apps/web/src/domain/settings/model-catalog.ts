@@ -1,6 +1,7 @@
 import {
   AppError,
   errorCode,
+  foldForSearch,
   assertOperationConditions,
   type OperationCondition,
   validateSettingsOptionsQuery,
@@ -40,9 +41,9 @@ export function queryModelCatalog(input: ModelCatalogQuery): ModelCatalogPage {
   }
   if (query.revision !== undefined && query.revision !== current)
     throw new AppError("settings/options-stale", "Model catalog changed; restart paging");
-  const search = query.search.toLocaleLowerCase();
+  const search = foldForSearch(query.search);
   const filtered = state.models.filter(
-    (model) => !search || `${model.id} ${model.name}`.toLocaleLowerCase().includes(search),
+    (model) => !search || foldForSearch(`${model.id} ${model.name}`).includes(search),
   );
   const end = Math.min(filtered.length, query.offset + query.limit);
   return {

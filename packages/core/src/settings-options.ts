@@ -1,4 +1,5 @@
 import { AppError } from "./errors";
+import { foldForSearch } from "./search-fold";
 import type { SettingOption, SettingsOptionsPage, SettingsOptionsQuery } from "./settings";
 
 export function validateSettingsOptionsQuery(
@@ -46,9 +47,9 @@ export function pageSettingOptions(
   if (accepted.revision !== undefined && accepted.revision !== revision) {
     throw new AppError("settings/options-stale", "Settings catalog changed; restart option discovery");
   }
-  const search = accepted.search.toLocaleLowerCase();
+  const search = foldForSearch(accepted.search);
   const filtered = options.filter(
-    (option) => !search || `${option.label} ${String(option.value)}`.toLocaleLowerCase().includes(search),
+    (option) => !search || foldForSearch(`${option.label} ${String(option.value)}`).includes(search),
   );
   const end = Math.min(filtered.length, accepted.offset + accepted.limit);
   return {

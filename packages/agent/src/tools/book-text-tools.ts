@@ -13,6 +13,7 @@ import {
   blocksIn,
   offsetOf,
   readWindow,
+  foldForSearch,
   spanAt,
   type BookTocEntry,
   type ChapterLayout,
@@ -48,7 +49,7 @@ const TOC_WHOLE_CHARS = 40000;
 const TOC_PAGE_CHARS = 24000;
 
 /** Titles compared as a reader types them: width, case and runs of spaces do not matter. */
-const foldTitle = (value: string) => value.normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
+const foldTitle = (value: string) => foldForSearch(value).replace(/\s+/g, " ").trim();
 
 /** A run a query's space cannot split: digits, or letters of a cased script. */
 const RUN = [/\p{N}/u, /\p{Ll}/u];

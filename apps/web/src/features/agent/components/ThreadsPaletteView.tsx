@@ -12,6 +12,7 @@
  * container (`ThreadsPalette` with `useAgentThreads`), so empty, loading,
  * failed and long-title states render on their own.
  */
+import { foldForSearch } from "@read-aware/core";
 import { useMemo, useState, type RefObject } from "react";
 import { Check, Trash } from "@phosphor-icons/react";
 import { InlineError, Palette, PaletteGroup, PaletteOption, Spinner } from "@read-aware/ui";
@@ -54,7 +55,7 @@ export function ThreadsPaletteView({
 }: ThreadsPaletteViewProps) {
   const { t } = useTranslation(["ai", "command", "common"]);
   const [query, setQuery] = useState("");
-  const trimmed = query.trim().toLocaleLowerCase();
+  const trimmed = foldForSearch(query.trim());
   const clock = now ?? Date.now();
 
   const groups = useMemo(() => {
@@ -68,9 +69,7 @@ export function ThreadsPaletteView({
     // A generated title stands for the thread, but the reader may search by
     // their own first words: match either.
     const matching = trimmed
-      ? rows.filter(
-          (row) => row.title.toLocaleLowerCase().includes(trimmed) || row.preview.toLocaleLowerCase().includes(trimmed),
-        )
+      ? rows.filter((row) => foldForSearch(row.title).includes(trimmed) || foldForSearch(row.preview).includes(trimmed))
       : rows;
     return groupThreadsByDate(matching, clock);
   }, [threads, trimmed, clock, t]);

@@ -5,14 +5,9 @@
  * (see useContentsSearch). Ported from the retired Jumper plugin's go-to box,
  * so a query that found a chapter there finds the same one here.
  */
-import type { Bookmark, BookLocationHit, BookTocEntry } from "@read-aware/core";
+import { foldForSearch, type Bookmark, type BookLocationHit, type BookTocEntry } from "@read-aware/core";
 import { isReaderMark, type Annotation, type NotesListMark } from "@/features/annotations";
 import type { TocEntry } from "./reader-types";
-
-/** Unicode-normalized, case-folded text for substring matching. */
-export function foldForSearch(text: string): string {
-  return text.normalize("NFKC").toLocaleLowerCase();
-}
 
 export function matchesQuery(text: string | null | undefined, query: string): boolean {
   const needle = foldForSearch(query.trim());

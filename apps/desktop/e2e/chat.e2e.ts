@@ -1,5 +1,7 @@
 /** What a conversation offers besides question and answer: the agent's own questions, pictures, links, thoughts, and the list of conversations. */
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import {
@@ -126,6 +128,49 @@ describe("a conversation on the Agent page", () => {
     model.respond(asks("Good morning."), { text: "Good morning to you." });
     await field.press("Enter");
     await expect(says(main, "Good morning to you.")).toBeVisible();
+  });
+
+  test("asked for it, saves what it knows about the reader as a file for another AI", async () => {
+    const question = "Save my reader profile as a file I can give to another AI.";
+    const files = mkdtempSync(join(tmpdir(), "readaware-e2e-context-"));
+    const target = join(files, "profile.json");
+    const kind = "user_profile_context";
+    const use = (name: string, request: Record<string, unknown>): Reply => ({
+      toolCalls: [{ name, arguments: { request } }],
+    });
+    const result = (request: ChatRequest, name: string) =>
+      JSON.parse(toolResult(request, name) ?? "null") as { bundle: { version: string }; resource?: { id: string } };
+    // Assembled, then sealed, then saved where the reader says.
+    model.respond(asks(question), (request) => {
+      if (!request.tools.includes("manage_context_bundle"))
+        return {
+          toolCalls: [
+            { name: "get_host_capabilities", arguments: { catalog: "tools", query: "manage_context_bundle" } },
+          ],
+        };
+      if (!hasToolResult(request, "manage_context_bundle"))
+        return use("manage_context_bundle", { operation: "capture", kind });
+      const { bundle, resource } = result(request, "manage_context_bundle");
+      if (!resource) return use("manage_context_bundle", { operation: "export", kind, version: bundle.version });
+      if (!request.tools.includes("manage_resource"))
+        return {
+          toolCalls: [{ name: "get_host_capabilities", arguments: { catalog: "tools", query: "manage_resource" } }],
+        };
+      if (!hasToolResult(request, "manage_resource"))
+        return use("manage_resource", { operation: "save", id: resource.id });
+      return { text: "Your profile is saved." };
+    });
+    try {
+      await app.standIns.queue("dialog.save", target);
+      await ask(question);
+      await expect(says(main, "Your profile is saved.")).toBeVisible({ timeout: 30_000 });
+      const bundle = JSON.parse(readFileSync(target, "utf8")) as { version: string };
+      assert(bundle.version).toMatch(/^cb1:[0-9a-f]{64}$/);
+      const { request } = await app.standIns.waitForRequest("dialog.save");
+      assert(request.defaultPath).toBe(`${kind}-${bundle.version.slice(4)}.json`);
+    } finally {
+      rmSync(files, { recursive: true, force: true });
+    }
   });
 
   test("the agent's question is answered with a choice, with other words, or not at all", async () => {

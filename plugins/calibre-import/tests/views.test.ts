@@ -85,6 +85,15 @@ test("the page explains the import, then follows a run it did not start to its e
   subscription.dispose();
 });
 
+test("on the settings page the import is a named group, in a dialog it is not", async () => {
+  const { ctx } = context("zh-Hans");
+  const controller = createController(ctx, () => notALibrary);
+  const page = (await importView(ctx, controller, "page")) as { blocks: PluginBlock[] };
+  expect(page.blocks).toMatchObject([{ kind: "section", title: "导入" }]);
+  const dialog = (await importView(ctx, controller)) as { blocks: PluginBlock[] };
+  expect(dialog.blocks.map(({ kind }) => kind)).not.toContain("section");
+});
+
 test("cancelling the folder picker starts nothing", async () => {
   const { ctx, released } = context("en", false);
   const controller = createController(ctx, () => notALibrary);

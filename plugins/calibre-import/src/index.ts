@@ -22,7 +22,7 @@ const plugin: PluginModule = {
       keywords: "calibre import library migrate metadata.db 导入 书库",
       run: async () => ({ view: await importView(ctx, current) }),
     });
-    ctx.contributions.settingsPage?.register({ view: () => importView(ctx, current) });
+    ctx.contributions.settingsPage?.register({ view: () => importView(ctx, current, "page") });
   },
   deactivate() {
     controller?.dispose();

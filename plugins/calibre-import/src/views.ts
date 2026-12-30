@@ -97,7 +97,26 @@ async function desktopOnly(ctx: PluginContext): Promise<boolean> {
   }
 }
 
-export async function importView(ctx: PluginContext, controller: ImportController): Promise<PluginView> {
+/**
+ * On the settings page the import is one named group among the others, and the
+ * lists of a finished import are groups after it. A dialog has its own title.
+ */
+function onPage(locale: string, blocks: PluginBlock[]): PluginBlock[] {
+  return [
+    {
+      kind: "section",
+      title: tr(locale, "importHeading"),
+      blocks: blocks.filter((block) => block.kind !== "section"),
+    },
+    ...blocks.filter((block) => block.kind === "section"),
+  ];
+}
+
+export async function importView(
+  ctx: PluginContext,
+  controller: ImportController,
+  place: "dialog" | "page" = "dialog",
+): Promise<PluginView> {
   const unavailable = await desktopOnly(ctx);
   const choose = (locale: string, label: "choose" | "importAgain") => ({
     id: "choose",
@@ -149,7 +168,7 @@ export async function importView(ctx: PluginContext, controller: ImportControlle
     }
     // No title of its own: the dialog and the settings page already name the
     // plugin, and a second heading above the intro only repeated it.
-    return { kind: "blocks", blocks };
+    return { kind: "blocks", blocks: place === "page" ? onPage(locale, blocks) : blocks };
   };
 
   return {

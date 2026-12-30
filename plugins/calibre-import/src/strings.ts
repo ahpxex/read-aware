@@ -19,6 +19,19 @@ export const STRINGS = {
     "pt-BR": "Importar uma biblioteca do Calibre",
     it: "Importa una biblioteca di Calibre",
   },
+  importHeading: {
+    default: "Import",
+    "zh-Hans": "导入",
+    "zh-Hant": "匯入",
+    ja: "取り込み",
+    ru: "Импорт",
+    fr: "Import",
+    de: "Import",
+    es: "Importación",
+    ko: "가져오기",
+    "pt-BR": "Importação",
+    it: "Importazione",
+  },
   intro: {
     default:
       "Choose your Calibre library folder: the one with metadata.db in it, shown in Calibre under “Library location”.",

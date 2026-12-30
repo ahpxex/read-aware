@@ -886,12 +886,10 @@
       "bookUploaded": "Uploaded",
       "uploads": "Books being uploaded",
       "coversHint": "The faded ones are still to upload. Pick one to see its title.",
-      "waitingBooks": "Books still to upload",
       "stuckBooks": "Books not synced",
-      "booksInAll_one": "{{count, number}} book, {{size}} in all",
-      "booksInAll_other": "{{count, number}} books, {{size}} in all",
       "more_one": "{{count, number}} more",
       "more_other": "{{count, number}} more",
+      "fewer": "Show fewer",
       "devices": {
         "label": "Your other devices",
         "alone": "This is your only device so far. Sign in to the same account on your phone or another computer, and read on from where you stopped.",

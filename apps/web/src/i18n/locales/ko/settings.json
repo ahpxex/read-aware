@@ -850,10 +850,9 @@
       "bookUploaded": "올림",
       "uploads": "올리는 중인 책",
       "coversHint": "흐린 표지는 아직 올리지 않은 책이에요. 고르면 제목이 보여요.",
-      "waitingBooks": "아직 올리지 않은 책",
       "stuckBooks": "동기화하지 않은 책",
-      "booksInAll_other": "{{count, number}}권, 모두 {{size}}",
       "more_other": "{{count, number}}권 더",
+      "fewer": "간단히 보기",
       "devices": {
         "label": "다른 기기",
         "alone": "지금은 이 기기뿐이에요. 휴대폰이나 다른 컴퓨터에서 같은 계정으로 로그인하면 멈춘 곳부터 이어서 읽을 수 있어요.",

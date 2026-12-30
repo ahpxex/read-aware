@@ -886,12 +886,10 @@
       "bookUploaded": "Hochgeladen",
       "uploads": "Bücher beim Hochladen",
       "coversHint": "Die blassen fehlen noch. Wähle eins, um den Titel zu sehen.",
-      "waitingBooks": "Noch nicht hochgeladene Bücher",
       "stuckBooks": "Nicht synchronisierte Bücher",
-      "booksInAll_one": "{{count, number}} Buch, insgesamt {{size}}",
-      "booksInAll_other": "{{count, number}} Bücher, insgesamt {{size}}",
       "more_one": "{{count, number}} weiteres",
       "more_other": "{{count, number}} weitere",
+      "fewer": "Weniger anzeigen",
       "devices": {
         "label": "Deine anderen Geräte",
         "alone": "Bisher ist das dein einziges Gerät. Melde dich auf dem Handy oder einem anderen Computer mit demselben Konto an und lies dort weiter, wo du aufgehört hast.",

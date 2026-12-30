@@ -201,14 +201,28 @@ export type CoversInSight = {
   more: number;
 };
 
+/** Those waiting, the one on its way before the others. */
+function movingFirst(queue: SyncBookBacklogRow[], movingId: string | null): SyncBookBacklogRow[] {
+  const moving = queue.filter((row) => row.bookId === movingId);
+  return moving.length > 0 ? [...moving, ...queue.filter((row) => row.bookId !== movingId)] : queue;
+}
+
 /** Which covers fit `room` places: the latest sent, the one on its way, then those waiting. */
 export function coversInSight(shelf: UploadShelf, movingId: string | null, room: number): CoversInSight {
-  const moving = shelf.queue.filter((row) => row.bookId === movingId);
-  const queue = [...moving, ...shelf.queue.filter((row) => row.bookId !== movingId)];
+  const queue = movingFirst(shelf.queue, movingId);
   const kept = Math.min(shelf.sent.length, Math.max(SENT_IN_SIGHT, room - queue.length));
   const sent = kept > 0 ? shelf.sent.slice(-Math.min(kept, room)) : [];
   const places = room - sent.length;
   if (queue.length <= places) return { sent, waiting: queue, more: 0 };
   const waiting = queue.slice(0, places - 1);
   return { sent, waiting, more: queue.length - waiting.length };
+}
+
+/**
+ * Every cover, for a grid unfolded when the first `passed` of the sent ones
+ * were out of sight already: the covers in sight stay where they were, the
+ * rest follow them, and a book sent from then on keeps its place.
+ */
+export function coversUnfolded(shelf: UploadShelf, movingId: string | null, passed: number): CoversInSight {
+  return { sent: shelf.sent.slice(passed), waiting: movingFirst(shelf.queue, movingId), more: 0 };
 }

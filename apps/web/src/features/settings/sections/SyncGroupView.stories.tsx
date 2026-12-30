@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { AccountDevice } from "@read-aware/core";
 import {
   AppError,
@@ -24,6 +24,7 @@ import {
   viaWebdav,
   webdavTransport,
 } from "@/features/sync/components/sync.fixtures";
+import { ScrollArea } from "@read-aware/ui";
 import { libraryBooksAtom, type LibraryBook } from "@/features/library";
 import { seed, withAtoms } from "@/story-support/atoms";
 import { inertSync } from "@/story-support/sync-connection";
@@ -167,20 +168,39 @@ export const Uploading: Story = {
   args: { status: uploadingFirst, bookBacklog: queue(9), backlog: { events: 0, blobs: 9 } },
 };
 
-/** A first sync of a large library: two rows of covers, the rest in a dialog. */
+/** A first sync of a large library: two rows of covers, the rest when asked for. */
 export const UploadingMany: Story = {
   args: { status: uploadingFirst, bookBacklog: queue(1240), backlog: { events: 0, blobs: 1240 } },
 };
 
-/** The whole queue, from the last place of the grid. */
-export const UploadingManyListed: Story = {
+/** The settings page a long list unfolds in: it scrolls, and only the books in view are mounted. */
+const inPage: Decorator = (Story) => (
+  <ScrollArea className="-mx-1 h-[32rem] px-1">
+    <Story />
+  </ScrollArea>
+);
+
+/** The whole queue, unfolded in the same grid from its last place, and folded again. */
+export const UploadingManyUnfolded: Story = {
   ...UploadingMany,
+  decorators: [inPage],
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole("button", { name: /^1,\d+ more$/ }));
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-      name: "Books still to upload",
-    });
-    await expect(await within(dialog).findByText(/^1,240 books, /)).toBeVisible();
+    const canvas = within(canvasElement);
+    const covers = canvas.getByRole("list", { name: "Books being uploaded" });
+    const first = within(covers).getAllByRole("button")[0];
+    canvas.getByRole("button", { name: /^1,\d+ more$/ }).focus();
+    await userEvent.keyboard("{Enter}");
+    const fold = await canvas.findByRole("button", { name: "Show fewer" });
+    await expect(fold).toHaveFocus();
+    await expect(fold).toBeVisible();
+    // The covers in sight are the ones that were there, with more after them.
+    await expect(within(covers).getAllByRole("button")[0]).toBe(first);
+    await waitFor(() => expect(within(covers).getAllByRole("listitem").length).toBeGreaterThan(30));
+    await expect(within(covers).getAllByRole("listitem").length).toBeLessThan(400);
+
+    await userEvent.keyboard("{Enter}");
+    await expect(await canvas.findByRole("button", { name: /^1,\d+ more$/ })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: /^1,\d+ more$/ }));
   },
 };
 
@@ -342,6 +362,19 @@ export const StorageFullManyBooks: Story = {
   args: {
     ...StorageFull.args,
     bookBacklog: queue(40).map((row) => ({ ...row, pushState: "rejected", lastError: ERR_SYNC_QUOTA })),
+  },
+};
+
+/** All of them, each with its reason, under the first few. */
+export const StorageFullManyBooksUnfolded: Story = {
+  ...StorageFullManyBooks,
+  decorators: [inPage],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "35 more" }));
+    await expect(await canvas.findByRole("button", { name: "Show fewer" })).toBeVisible();
+    const books = canvas.getByRole("list", { name: "Books not synced" });
+    await waitFor(() => expect(within(books).getAllByRole("listitem").length).toBeGreaterThan(8));
   },
 };
 

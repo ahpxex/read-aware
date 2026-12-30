@@ -14,6 +14,7 @@ import {
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import {
   coversInSight,
+  coversUnfolded,
   EMPTY_SHELF,
   nextShelf,
   sortBacklog,
@@ -199,5 +200,21 @@ describe("the covers", () => {
       expect(places).toBe(Math.min(16, sent.length + queued));
       expect(seen.waiting.length + seen.more).toBe(queued);
     }
+  });
+
+  test("unfolding the grid adds covers after those in sight, and a book sent then keeps its place", () => {
+    const sent = rows("a", "b", "c", "d", "e", "f", "g");
+    const queue = rows("h", "i", "j", "k", "l", "m", "n", "o", "p");
+    const seen = coversInSight({ sent, queue }, "h", 8);
+    const passed = sent.length - seen.sent.length;
+    const order = ({ sent: there, waiting: here }: ReturnType<typeof coversUnfolded>) => ids([...there, ...here]);
+
+    const all = coversUnfolded({ sent, queue }, "h", passed);
+    expect(order(all)).toBe("cdefghijklmnop");
+    expect(order(all)).toStartWith(ids([...seen.sent, ...seen.waiting]));
+    expect(all.more).toBe(0);
+
+    const later = nextShelf({ sent, queue }, queue.slice(1));
+    expect(order(coversUnfolded(later, "i", passed))).toBe(order(all));
   });
 });

@@ -10,16 +10,16 @@ const COVER_PX = 52;
 const GAP_PX = 10;
 /** Before the first measurement: a settings page on a desktop. */
 const USUAL_COLUMNS = 8;
+const USUAL_WIDTH = USUAL_COLUMNS * (COVER_PX + GAP_PX) - GAP_PX;
 
 export function useCoverPlaces() {
   const [grid, gridRef] = useState<HTMLElement | null>(null);
-  const [columns, setColumns] = useState(USUAL_COLUMNS);
+  const [width, setWidth] = useState(USUAL_WIDTH);
 
   useLayoutEffect(() => {
     if (!grid) return;
     const measure = () => {
-      const width = grid.clientWidth;
-      if (width > 0) setColumns(Math.max(1, Math.floor((width + GAP_PX) / (COVER_PX + GAP_PX))));
+      if (grid.clientWidth > 0) setWidth(grid.clientWidth);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -27,5 +27,13 @@ export function useCoverPlaces() {
     return () => observer.disconnect();
   }, [grid]);
 
-  return { gridRef, places: columns * (columns >= USUAL_COLUMNS ? 2 : 3) };
+  const columns = Math.max(1, Math.floor((width + GAP_PX) / (COVER_PX + GAP_PX)));
+  const coverWidth = (width - (columns - 1) * GAP_PX) / columns;
+  return {
+    gridRef,
+    columns,
+    places: columns * (columns >= USUAL_COLUMNS ? 2 : 3),
+    /** The height of a row of covers with the space above it. */
+    rowHeight: coverWidth * 1.5 + GAP_PX,
+  };
 }

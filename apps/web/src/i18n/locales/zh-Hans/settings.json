@@ -850,10 +850,9 @@
       "bookUploaded": "已上传",
       "uploads": "正在上传的书",
       "coversHint": "颜色淡的还没上传，点一本看书名。",
-      "waitingBooks": "还没上传的书",
       "stuckBooks": "没有同步的书",
-      "booksInAll_other": "{{count, number}} 本，一共 {{size}}",
       "more_other": "还有 {{count, number}} 本",
+      "fewer": "收起",
       "devices": {
         "label": "你的其他设备",
         "alone": "目前只有这一台设备。在手机或另一台电脑上登录同一个账号，就能从停下的地方接着读。",

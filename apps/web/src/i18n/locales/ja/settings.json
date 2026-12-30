@@ -850,10 +850,9 @@
       "bookUploaded": "アップロード済み",
       "uploads": "アップロード中の本",
       "coversHint": "色の薄い本はこれからアップロードします。選ぶと書名が出ます。",
-      "waitingBooks": "これからアップロードする本",
       "stuckBooks": "同期していない本",
-      "booksInAll_other": "{{count, number}} 冊、合計 {{size}}",
       "more_other": "ほか {{count, number}} 冊",
+      "fewer": "折りたたむ",
       "devices": {
         "label": "ほかの端末",
         "alone": "今はこの端末だけです。スマートフォンや別のパソコンで同じアカウントにサインインすると、続きから読めます。",

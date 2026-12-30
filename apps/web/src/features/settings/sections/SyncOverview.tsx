@@ -24,8 +24,8 @@ import { useUploadShelf } from "../hooks/useUploadShelf";
 import { sortBacklog, syncControl, syncMoment } from "../lib/sync-overview";
 import { syncControlText, syncSentence } from "../lib/sync-overview-text";
 import { deviceStanding } from "../lib/sync-devices";
-import { SyncBookCovers } from "./SyncBookCovers";
-import { SyncBookList, type MovingBook } from "./SyncBookList";
+import { SyncBookCovers, type MovingBook } from "./SyncBookCovers";
+import { SyncBookList } from "./SyncBookList";
 import { SyncDevices } from "./SyncDevices";
 import { SyncSentence } from "./SyncSentence";
 

@@ -137,13 +137,15 @@ export function writeLibrary(root: string, options: LibraryOptions, log: (line: 
   const { count, chapters, kilobytes, megabytes, seed } = options;
   const dir = join(root, `books-${count}-${chapters}x${kilobytes}k-${megabytes}m-${seed}`);
   const names = Array.from({ length: count }, (_, index) => `book-${String(index).padStart(5, "0")}.epub`);
-  if (!existsSync(dir)) {
+  // Every book is looked for: the build cache of a CI run brings `target` back with some of its files left out.
+  if (!names.every((name) => existsSync(join(dir, name)))) {
     log(`Writing ${count} books…`);
     // Under another name until complete, so a cut run is not taken for a library.
     const partial = `${dir}.partial`;
     rmSync(partial, { recursive: true, force: true });
     mkdirSync(partial, { recursive: true });
     for (const [index, name] of names.entries()) writeFileSync(join(partial, name), makeBook(index, options));
+    rmSync(dir, { recursive: true, force: true });
     renameSync(partial, dir);
   }
   return names.map((name) => join(dir, name));

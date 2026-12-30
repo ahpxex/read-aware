@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { strFromU8, unzipSync } from "fflate";
@@ -42,6 +42,11 @@ describe("made-up libraries", () => {
     expect(writeLibrary(root, { ...DEFAULT_LIBRARY, count: 3 }, (line) => written.push(line))).toEqual(files);
     expect(written).toHaveLength(1);
     expect(readdirSync(root)).toHaveLength(1);
+    // One with a book missing is not one: it is written again.
+    rmSync(files[1]!);
+    expect(writeLibrary(root, { ...DEFAULT_LIBRARY, count: 3 }, (line) => written.push(line))).toEqual(files);
+    expect(files.every((file) => existsSync(file))).toBe(true);
+    expect(written).toHaveLength(2);
   });
 });
 

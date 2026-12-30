@@ -17,7 +17,7 @@ export function useMenuSurfaces(): { surfaces: MenuSurface[]; surfaceName: (surf
     ? [phoneLayout ? "readerToolbar" : "readerHeader"]
     : ["readerHeader", "readerToolbar"];
   return {
-    surfaces: ["primaryNav", "shelfHeader", ...readerBars, "selection"],
+    surfaces: ["primaryNav", "shelfHeader", "agentComposer", ...readerBars, "selection", "readerComposer"],
     surfaceName: (surface) =>
       mobile && surface === "readerToolbar" ? t("menus.readerToolbar") : t(`menus.surface.${surface}`),
   };

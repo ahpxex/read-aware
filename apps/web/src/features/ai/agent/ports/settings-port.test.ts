@@ -19,7 +19,7 @@ import {
 } from "@/features/plugins/state/plugin-store";
 import type { InstalledPlugin } from "@/features/plugins/lib/plugin-types";
 import { readPluginSettingsValues } from "@/features/plugins/lib/plugin-settings";
-import { CORE_MENU_DEFAULTS, menuConfigAtom } from "@/features/menus/state/menu-config";
+import { CORE_MENU_DEFAULTS, defaultMenuConfig, menuConfigAtom } from "@/features/menus/state/menu-config";
 import { DEFAULT_AI_PREFERENCES } from "@/features/settings/lib/ai-preferences";
 import { DEFAULT_APP_SETTINGS } from "@/features/settings/lib/app-settings";
 import { DEFAULT_GENERAL_SETTINGS } from "@/features/settings/lib/general-settings";
@@ -88,6 +88,7 @@ beforeEach(() => {
   store.set(selectionActionsAtom, []);
   store.set(installedPluginsAtom, []);
   store.set(menuConfigAtom, {
+    ...defaultMenuConfig(),
     primaryNav: {
       visible: ["core:library", "core:agent", "core:annotations"],
       overflow: ["core:stats"],

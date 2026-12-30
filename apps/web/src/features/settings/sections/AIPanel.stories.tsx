@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { STORY_QUESTIONS, withSavedQuestions } from "@/story-support/saved-questions";
 import { onSettingsPage } from "@/story-support/settings-page";
 import { AIPanel } from "./AIPanel";
 
@@ -47,5 +48,19 @@ export const CustomProvider: Story = {
         name: "Custom (OpenAI-compatible)",
       }),
     );
+  },
+};
+
+/** Saved questions before there is one: a few to start from. */
+export const QuestionStarters: Story = {
+  decorators: [onSettingsPage("ai/questions")],
+};
+
+/** Saved questions, one of them open where it stands in the list. */
+export const SavedQuestionOpen: Story = {
+  beforeEach: withSavedQuestions(STORY_QUESTIONS),
+  decorators: [onSettingsPage("ai/questions")],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /Quiz me/ }));
   },
 };

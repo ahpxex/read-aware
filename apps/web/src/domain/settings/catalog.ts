@@ -508,7 +508,7 @@ function headerFooterDefinitions(): SettingDefinition[] {
   ];
 }
 
-const MENU_SURFACES: Array<{
+const MENU_SURFACE_SETTINGS: Array<{
   surface: MenuSurface;
   label: string;
   description?: string;
@@ -535,6 +535,18 @@ const MENU_SURFACES: Array<{
       "The reader's bottom toolbar at phone widths; items that do not fit the width join the top bar's overflow menu",
   },
   { surface: "selection", label: "Selection menu" },
+  {
+    surface: "agentComposer",
+    label: "Agent page message field",
+    description: "Beside the message field on the Agent page: adding images, and the reader's saved questions",
+    overflowDescription: "Behind the message field's + menu",
+  },
+  {
+    surface: "readerComposer",
+    label: "Book chat message field",
+    description: "Beside the message field of a book's chat: adding images, and the reader's saved questions",
+    overflowDescription: "Behind the message field's + menu",
+  },
 ];
 
 function menuListValue(path: string, value: SettingValue): string[] {
@@ -1048,7 +1060,7 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
     }),
   ];
 
-  for (const { surface, label, description, overflowDescription } of MENU_SURFACES) {
+  for (const { surface, label, description, overflowDescription } of MENU_SURFACE_SETTINGS) {
     definitions.push(
       menuListDefinition(surface, "visible", label, description),
       menuListDefinition(surface, "overflow", label, overflowDescription),

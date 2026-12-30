@@ -1,9 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
+import { STORY_QUESTIONS, withSavedQuestions } from "@/story-support/saved-questions";
 import type { RegisteredHeaderAction, RegisteredSelectionAction } from "@/features/plugins/lib/plugin-types";
 import { headerActionsAtom, selectionActionsAtom } from "@/features/plugins/state/plugin-store";
-import { CORE_MENU_DEFAULTS, CORE_OVERFLOW_DEFAULTS, menuConfigAtom, pluginMenuId } from "../state/menu-config";
+import {
+  CORE_MENU_DEFAULTS,
+  CORE_OVERFLOW_DEFAULTS,
+  defaultMenuConfig,
+  menuConfigAtom,
+  pluginMenuId,
+} from "../state/menu-config";
 import type { MenuConfig, MenuSurface, SurfaceLayout } from "../state/menu-config";
 import { MenuSurfaceEditor } from "./MenuSurfaceEditor";
 
@@ -67,16 +74,7 @@ const selectionActions: RegisteredSelectionAction[] = [
 
 /** A config built from the app's own defaults, patched per story. */
 function config(patch: Partial<Record<MenuSurface, SurfaceLayout>> = {}): MenuConfig {
-  const surfaces: MenuSurface[] = ["primaryNav", "shelfHeader", "readerHeader", "readerToolbar", "selection"];
-  return Object.fromEntries(
-    surfaces.map((surface) => [
-      surface,
-      patch[surface] ?? {
-        visible: [...CORE_MENU_DEFAULTS[surface]],
-        overflow: [...CORE_OVERFLOW_DEFAULTS[surface]],
-      },
-    ]),
-  ) as MenuConfig;
+  return { ...defaultMenuConfig(), ...patch };
 }
 
 /** Seeds the layout plus the plugin contributions that appear as draggables. */
@@ -137,6 +135,12 @@ export const ReaderToolbar: Story = {
 /** The selection menu, the densest surface. */
 export const Selection: Story = {
   args: { surface: "selection" },
+};
+
+/** A chat's message field: the image and the saved questions, beside the field or behind its "+". */
+export const Composer: Story = {
+  args: { surface: "agentComposer" },
+  beforeEach: withSavedQuestions(STORY_QUESTIONS),
 };
 
 /** Everything demoted: the bar is bare and the overflow carries the surface. */

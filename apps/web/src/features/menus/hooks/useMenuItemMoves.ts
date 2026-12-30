@@ -3,6 +3,7 @@ import { useAtom } from "jotai";
 import { useTranslation } from "@/i18n";
 import { menuItemMoves, menuItemPlacement, type MenuItemMove } from "../lib/menu-item-moves";
 import {
+  isComposerSurface,
   menuConfigAtom,
   moveMenuItem,
   resolveMenuLayouts,
@@ -36,7 +37,11 @@ export function useMenuItemMoves(surface: MenuSurface) {
   const { surfaceName } = useMenuSurfaces();
   /** A zone's name, as its list is labelled. */
   const zoneName = (target: MenuSurface, zone: keyof SurfaceLayout) =>
-    zone === "overflow" ? t("menus.zones.overflow", { surface: surfaceName(target) }) : surfaceName(target);
+    zone === "overflow"
+      ? t(isComposerSurface(target) ? "menus.zones.overflowPlus" : "menus.zones.overflow", {
+          surface: surfaceName(target),
+        })
+      : surfaceName(target);
 
   const moveLabel = (move: MenuItemMove) => {
     switch (move.kind) {
@@ -45,7 +50,7 @@ export function useMenuItemMoves(surface: MenuSurface) {
       case "later":
         return t("menus.move.right");
       case "toOverflow":
-        return t("menus.move.toOverflow");
+        return t(isComposerSurface(surface) ? "menus.move.toPlus" : "menus.move.toOverflow");
       case "toBar":
         return t("menus.move.toBar", { surface: surfaceName(move.target.surface) });
     }

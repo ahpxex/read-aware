@@ -4,7 +4,7 @@ import { createStore, Provider } from "jotai";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { initI18n } from "@/i18n";
-import { CORE_MENU_DEFAULTS, menuConfigAtom, type MenuSurface } from "@/features/menus/state/menu-config";
+import { CORE_MENU_DEFAULTS, defaultMenuConfig, menuConfigAtom } from "@/features/menus/state/menu-config";
 import { shelfViewControl } from "../components/header.fixtures";
 import { useShelfHeaderEntries, type ShelfHeaderEntries } from "./useShelfHeaderEntries";
 
@@ -30,20 +30,15 @@ afterAll(() => {
   dom.window.close();
 });
 
-const layout = (surface: MenuSurface) => ({ visible: [...CORE_MENU_DEFAULTS[surface]], overflow: [] });
-
 /** The shelf header's entries with the shelf view placed in the "More" menu. */
 async function entriesWithViewControlInMore(): Promise<ShelfHeaderEntries> {
   const store = createStore();
   store.set(menuConfigAtom, {
-    primaryNav: layout("primaryNav"),
+    ...defaultMenuConfig(),
     shelfHeader: {
       visible: CORE_MENU_DEFAULTS.shelfHeader.filter((id) => id !== "core:viewControl"),
       overflow: ["core:importFolder", "core:viewControl"],
     },
-    readerHeader: layout("readerHeader"),
-    readerToolbar: layout("readerToolbar"),
-    selection: layout("selection"),
   });
   let result: ShelfHeaderEntries | undefined;
   function Probe() {

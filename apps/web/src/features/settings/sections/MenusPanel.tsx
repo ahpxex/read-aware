@@ -1,9 +1,11 @@
 /**
  * Settings → Customize: which bar is where, each opening a page of its own that
  * arranges it (primary navigation, shelf header, reader header, the phone
- * reader toolbar, selection menu, and the reader's header and footer strips).
+ * reader toolbar, selection menu, the message fields of the Agent page and a
+ * book's chat, and the reader's header and footer strips).
  * (docs/plugins/plugin-system.md §7).
  */
+import { Trans } from "react-i18next";
 import { SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
@@ -15,10 +17,12 @@ import {
   MenuSurfaceReset,
   MenuSurfaceSummary,
   ShelfBarsPicture,
+  holdsQuestions,
   useMenuSurfaces,
   usePrimaryNavPlacementOffered,
 } from "@/features/menus";
 import { hasCoarsePointer } from "@/platform/environment";
+import { SettingsLink } from "../components/SettingsLink";
 import { SettingsPage } from "../components/SettingsPage";
 import { useSettingsPageLabel } from "../hooks/useSettingsPageLabel";
 import type { SettingsSubpageId } from "../lib/settings-navigation";
@@ -26,6 +30,9 @@ import { useSettingsNavigation } from "../state/settings-navigation-context";
 
 type BarPage = Extract<SettingsSubpageId, `menus/${string}`>;
 type BarSurface = Parameters<typeof MenuSurfaceEditor>[0]["surface"];
+
+/** The surfaces outside a book, the Agent page's message field among them. */
+const ON_SHELF: ReadonlySet<BarSurface> = new Set(["primaryNav", "shelfHeader", "agentComposer"]);
 
 export function MenusPanel() {
   const { location } = useSettingsNavigation();
@@ -52,7 +59,7 @@ function BarsOverview() {
   );
   const surfaceRows = (group: readonly BarSurface[]) =>
     group.map((surface) => row(`menus/${surface}`, <MenuSurfaceSummary surface={surface} />));
-  const onShelf: BarSurface[] = surfaces.filter((surface) => surface === "primaryNav" || surface === "shelfHeader");
+  const onShelf: BarSurface[] = surfaces.filter((surface) => ON_SHELF.has(surface));
   return (
     <SettingsPage
       title={t("menus.title")}
@@ -83,6 +90,15 @@ function BarPageView({ surface }: { surface: BarSurface }) {
         <>
           {t(hasCoarsePointer() ? "menus.arrangeTouch" : "menus.arrange")}
           {surface === "primaryNav" && <span className="block">{t("menus.primaryNavHint")}</span>}
+          {holdsQuestions(surface) && (
+            <span className="block">
+              <Trans
+                ns="settings"
+                i18nKey="menus.questionsHint"
+                components={{ questions: <SettingsLink page="ai/questions" /> }}
+              />
+            </span>
+          )}
         </>
       }
       actions={<MenuSurfaceReset surface={surface} />}

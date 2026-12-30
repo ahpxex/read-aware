@@ -294,7 +294,16 @@
     "quoteReply": "引用並回覆",
     "removeQuote": "移除引用",
     "showQuote": "在對話中查看",
-    "copyWordsFailed": "無法複製文字"
+    "copyWordsFailed": "無法複製文字",
+    "add": "加入",
+    "keep": {
+      "offer": "留作常用",
+      "name": "名字",
+      "done": "完成",
+      "kept": "已留作常用",
+      "rename": "改名字",
+      "undo": "復原"
+    }
   },
   "note": {
     "bodyLabel": "你的筆記",

@@ -200,6 +200,39 @@
     },
     "chat": "聊天"
   },
+  "questions": {
+    "title": "常用提問",
+    "description": "經常問的話，按一下就問：選取文字時能用，聊天的「＋」裡也有。",
+    "place": "它們在選取選單的「更多」和聊天的「＋」裡，也可以在「<menus>自訂</menus>」裡移到外面。",
+    "none": "還沒有",
+    "mine": "我的提問",
+    "starters": "可以從這些開始",
+    "add": "新增提問",
+    "newTitle": "新的提問",
+    "editTitle": "修改提問",
+    "text": "提問",
+    "name": "名字",
+    "nameHint": "不填就用提問的開頭",
+    "manage": "常用提問…",
+    "delete": "刪除",
+    "deleteBody": "所有同步的裝置上都會刪除。用它問過的內容仍留在書的聊天裡。",
+    "cancel": "取消",
+    "save": "儲存",
+    "starter": {
+      "plain": {
+        "name": "說得簡單些",
+        "text": "用簡單的話解釋這段，舉一個生活裡的例子。"
+      },
+      "words": {
+        "name": "翻譯並列出生詞",
+        "text": "把這段翻譯成繁體中文，再列出值得記的生詞和它們在這裡的意思。"
+      },
+      "quiz": {
+        "name": "考考我",
+        "text": "就這段問我三個問題，一次問一個，再告訴我答得怎麼樣。"
+      }
+    }
+  },
   "aiConfig": {
     "provider": "AI 服務商",
     "readaware": {
@@ -892,7 +925,9 @@
       "shelfHeader": "書架頂欄",
       "readerHeader": "閱讀器頂欄",
       "readerToolbar": "閱讀器底欄（手機）",
-      "selection": "選取選單"
+      "selection": "選取選單",
+      "agentComposer": "伴讀輸入框",
+      "readerComposer": "聊天輸入框"
     },
     "readerToolbar": "閱讀器底欄",
     "items": {
@@ -918,7 +953,8 @@
       "explainSelection": "解釋選取內容",
       "defineTerm": "定義詞語",
       "translate": "翻譯",
-      "summarizeChapter": "摘要本章"
+      "summarizeChapter": "摘要本章",
+      "image": "加入圖片"
     },
     "headerFooter": {
       "title": "頁首頁尾",
@@ -956,7 +992,9 @@
     "zones": {
       "overflow": "{{surface}}：更多選單",
       "visible": "放在外面",
-      "tucked": "收起來"
+      "tucked": "收起來",
+      "overflowPlus": "{{surface}}：「＋」裡",
+      "tuckedPlus": "收進「＋」"
     },
     "move": {
       "left": "左移",
@@ -964,12 +1002,15 @@
       "toOverflow": "移到更多選單",
       "toBar": "移到{{surface}}",
       "toPosition": "移到{{position}}",
-      "moved": "{{item}}已移到{{zone}}，第 {{position}} 項，共 {{total}} 項。"
+      "moved": "{{item}}已移到{{zone}}，第 {{position}} 項，共 {{total}} 項。",
+      "toPlus": "收進「＋」"
     },
     "nothingHidden": "沒有收起的項目",
     "whileReading": "閱讀時",
     "arrange": "拖曳調整順序；點一下可以移動或收起來。",
-    "arrangeTouch": "按住拖曳調整順序；點一下可以移動或收起來。"
+    "arrangeTouch": "按住拖曳調整順序；點一下可以移動或收起來。",
+    "nothingShown": "外面還沒有項目",
+    "questionsHint": "在「<questions>常用提問</questions>」裡寫好的提問，也會出現在這裡。"
   },
   "search": {
     "braveFetchHint": "Brave 提供給伴讀的是網頁節選，不一定是全文，也不一定是最新內容。",

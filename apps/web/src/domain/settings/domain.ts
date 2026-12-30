@@ -63,6 +63,7 @@ import { shortcutEnvironmentAtom } from "@/features/settings/state/shortcut-stat
 import { applySettingChangesToDraft, settingsSnapshotFromDraft, type SettingsDraft } from "./catalog-runtime";
 import { settled } from "@/platform/write-settlement";
 import { getTextServices } from "@/platform/text-services";
+import { getSavedQuestions } from "../saved-questions";
 
 /** Settings with a desktop shell side effect: read-only elsewhere, and a write rejects there. */
 const DESKTOP_ONLY_PATHS: ReadonlySet<string> = new Set(["general.launchAtStartup", "general.keepRunningInBackground"]);
@@ -134,6 +135,7 @@ function readDraft(): SettingsDraft {
         selectionActions: store.get(selectionActionsAtom),
         textUnitReaderMode: store.get(textUnitReaderModeAtom),
         textServices: getTextServices(),
+        questions: getSavedQuestions(),
       },
     },
     pluginSettings: readPluginSettingsDraft(),

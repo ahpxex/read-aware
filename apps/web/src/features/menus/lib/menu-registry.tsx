@@ -20,6 +20,7 @@ import {
   FolderPlus,
   GearSix,
   Highlighter,
+  ImageSquare,
   Lightbulb,
   ListBullets,
   MagnifyingGlass,
@@ -36,7 +37,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ReadingAiAction } from "@read-aware/core";
 import type { TopNav } from "@/state/ui";
-import { CORE_DESTINATION_IDS, type MenuSurface } from "../state/menu-config";
+import { COMPOSER_IMAGE_ID, CORE_DESTINATION_IDS, type MenuSurface } from "../state/menu-config";
 
 export type CoreMenuItemMeta = {
   id: string;
@@ -74,6 +75,9 @@ export const READING_AI_MENU_ITEMS: ReadonlyArray<CoreMenuItemMeta & { action: R
   { id: "core:translate", action: "translate", labelKey: "translate", Icon: Translate },
   { id: "core:summarizeChapter", action: "summarizeChapter", labelKey: "summarizeChapter", Icon: Article },
 ];
+
+/** What goes with a message from its field, in either chat. */
+const ATTACH_IMAGE: CoreMenuItemMeta = { id: COMPOSER_IMAGE_ID, labelKey: "image", Icon: ImageSquare };
 
 /** The built-in ACTIONS per surface. Destinations are listed once, above;
  *  the catalog offers them to the primary navigation and the shelf header. */
@@ -118,6 +122,8 @@ export const CORE_MENU_ITEMS: Record<MenuSurface, CoreMenuItemMeta[]> = {
     { id: "core:lookUp", labelKey: "lookUp", Icon: BookOpenText },
     { id: "core:share", labelKey: "share", Icon: ShareNetwork },
   ],
+  agentComposer: [ATTACH_IMAGE],
+  readerComposer: [ATTACH_IMAGE],
 };
 
 export function coreMenuMeta(surface: MenuSurface, id: string): CoreMenuItemMeta | undefined {

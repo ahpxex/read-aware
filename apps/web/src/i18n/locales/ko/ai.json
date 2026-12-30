@@ -294,7 +294,16 @@
     "quoteReply": "이 말에 답하기",
     "removeQuote": "인용 제거",
     "showQuote": "대화에서 보기",
-    "copyWordsFailed": "텍스트를 복사하지 못했어요"
+    "copyWordsFailed": "텍스트를 복사하지 못했어요",
+    "add": "추가",
+    "keep": {
+      "offer": "자주 하는 질문으로 남기기",
+      "name": "이름",
+      "done": "완료",
+      "kept": "자주 하는 질문에 남겼어요",
+      "rename": "이름 바꾸기",
+      "undo": "되돌리기"
+    }
   },
   "note": {
     "bodyLabel": "내 메모",

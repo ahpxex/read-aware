@@ -14,6 +14,7 @@
  * reminders are a plugin's feature, so it names the page of the plugin that
  * provides them, and Plugins while none does.
  */
+import { SETTINGS_SUBPAGES, type SettingsLocation, type SettingsSubpageId } from "@/state/settings-location";
 import type { CoreSettingsSectionId, SettingsSectionId } from "@/state/ui";
 
 /** The core section every unpinned plugin settings page sits under. */
@@ -21,21 +22,7 @@ export const PLUGIN_PAGES_PARENT: CoreSettingsSectionId = "plugins";
 
 export type PluginSettingsSectionId = `plugin:${string}`;
 
-/** The pages one level below a core section. */
-export const SETTINGS_SUBPAGES = {
-  menus: ["primaryNav", "shelfHeader", "readerHeader", "readerToolbar", "selection", "headerFooter"],
-  ai: ["webSearch"],
-  about: ["diagnostics"],
-} as const satisfies Partial<Record<CoreSettingsSectionId, readonly string[]>>;
-
-type SubpageOf<Section extends keyof typeof SETTINGS_SUBPAGES> =
-  `${Section}/${(typeof SETTINGS_SUBPAGES)[Section][number]}`;
-export type SettingsSubpageId = {
-  [Section in keyof typeof SETTINGS_SUBPAGES]: SubpageOf<Section>;
-}[keyof typeof SETTINGS_SUBPAGES];
-
-/** A page the dialog can stand on. */
-export type SettingsLocation = SettingsSectionId | SettingsSubpageId;
+export { SETTINGS_SUBPAGES, type SettingsLocation, type SettingsSubpageId };
 
 /** The tabs Reading has in common with the reader's own panel, in their order; a link may open the page on one. */
 export const APPEARANCE_TABS = ["text", "layout", "page"] as const;

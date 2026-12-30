@@ -1,5 +1,6 @@
 import { getDefaultStore, type Atom } from "jotai";
 import { afterLocalKVWrites, hasPendingLocalKVWrites, onLocalKVCommit } from "@/platform/local-store";
+import { SAVED_QUESTION_PREFIX } from "@/platform/saved-question-key";
 import { afterSecretWrites, onSecretCommit } from "@/platform/secret-store";
 import { createLogger } from "@/platform/logger";
 import { AI_CONFIG_KEY } from "@/features/ai/lib/ai-config";
@@ -58,7 +59,11 @@ export function initializeSettingsObservation(): void {
   onLocalKVCommit((commit) => {
     if (
       !commit.entries.some(
-        ({ key }) => keys.has(key) || (key.startsWith("read-aware-plugin.") && key.endsWith(".settings")),
+        ({ key }) =>
+          keys.has(key) ||
+          // A saved question is something the selection menu can hold.
+          key.startsWith(SAVED_QUESTION_PREFIX) ||
+          (key.startsWith("read-aware-plugin.") && key.endsWith(".settings")),
       )
     )
       return;

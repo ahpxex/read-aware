@@ -8,6 +8,8 @@ export function useSettingsPageLabel(): (page: SettingsSubpageId) => string {
   const { surfaceName } = useMenuSurfaces();
   return (page) => {
     switch (page) {
+      case "ai/questions":
+        return t("questions.title");
       case "ai/webSearch":
         return t("search.title");
       case "about/diagnostics":
@@ -24,6 +26,10 @@ export function useSettingsPageLabel(): (page: SettingsSubpageId) => string {
         return surfaceName("readerToolbar");
       case "menus/selection":
         return surfaceName("selection");
+      case "menus/agentComposer":
+        return surfaceName("agentComposer");
+      case "menus/readerComposer":
+        return surfaceName("readerComposer");
     }
   };
 }

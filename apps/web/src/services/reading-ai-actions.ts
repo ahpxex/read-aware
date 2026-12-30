@@ -10,7 +10,10 @@ import {
 } from "@read-aware/core";
 import { causalActor, type DomainActor } from "../platform/domain-actor";
 
-type Surface = { send(context: ReadingAiContext): "loading" | "busy" | "started" };
+/** What a press sends: one of the host's actions, or a question the reader saved. */
+export type ReadingTurn = Omit<ReadingAiContext, "action"> & { action: ReadingAiAction | "savedQuestion" };
+
+type Surface = { send(context: ReadingTurn): "loading" | "busy" | "started" };
 type Host = {
   snapshot(): ReadingSessionSnapshot;
   readRange(query: BookRangeQuery, signal?: AbortSignal): Promise<BookRangePage>;
@@ -47,11 +50,30 @@ export class ReadingAiActions implements ReadingAiPort {
     callerSignal?: AbortSignal,
     origin: DomainActor = "user",
   ) {
+    if (!READING_AI_ACTIONS.includes(action)) throw new AppError("ui/unavailable", "Unknown reading AI action");
+    return this.start(
+      action,
+      (chapterIndex) => this.host.prompt(action, chapterIndex),
+      answeringBookId,
+      callerSignal,
+      origin,
+    );
+  }
+  /** Asks a question the reader saved, as they wrote it, of the passage selected now. */
+  async ask(question: string, callerSignal?: AbortSignal, origin: DomainActor = "user") {
+    return this.start("savedQuestion", () => question, undefined, callerSignal, origin);
+  }
+  private async start<Action extends ReadingTurn["action"]>(
+    action: Action,
+    prompt: (chapterIndex?: number) => string,
+    answeringBookId: string | undefined,
+    callerSignal: AbortSignal | undefined,
+    origin: DomainActor,
+  ) {
     origin = causalActor(origin);
     const invalidated = new AbortController();
     const signal = callerSignal ? AbortSignal.any([callerSignal, invalidated.signal]) : invalidated.signal;
     signal?.throwIfAborted();
-    if (!READING_AI_ACTIONS.includes(action)) throw new AppError("ui/unavailable", "Unknown reading AI action");
     const captured = structuredClone(this.host.snapshot());
     if (
       captured.status !== "ready" ||
@@ -86,13 +108,13 @@ export class ReadingAiActions implements ReadingAiPort {
       }
     });
     try {
-      let context: ReadingAiContext;
+      let context: ReadingTurn & { action: Action };
       if (action === "summarizeChapter") {
         if (!captured.location.href) throw new AppError("reader/invalid-target", "Current chapter is unavailable");
         const index = await this.host.chapter(captured.bookId, captured.location.href, signal, origin);
         current();
         if (index === undefined) throw new AppError("reader/invalid-target", "Current chapter could not be resolved");
-        context = { action, bookId: captured.bookId, prompt: this.host.prompt(action, index) };
+        context = { action, bookId: captured.bookId, prompt: prompt(index) };
       } else {
         const selection = captured.selection;
         if (!selection?.text.trim()) throw new AppError("reader/invalid-target", "Select a passage first");
@@ -133,7 +155,7 @@ export class ReadingAiActions implements ReadingAiPort {
         context = {
           action,
           bookId: captured.bookId,
-          prompt: this.host.prompt(action),
+          prompt: prompt(),
           selection: {
             text,
             cfiRange: selection.range?.cfi ?? null,
@@ -146,7 +168,7 @@ export class ReadingAiActions implements ReadingAiPort {
       current();
       if (answeringBookId !== undefined) return { status: "context" as const, context };
       if (this.pending) throw new AppError("ui/unavailable", "Another reading action is pending");
-      return await new Promise<{ status: "started"; action: ReadingAiAction; bookId: string }>((resolve, reject) => {
+      return await new Promise<{ status: "started"; action: Action; bookId: string }>((resolve, reject) => {
         let done = false,
           attempting = false,
           deferredError: unknown;

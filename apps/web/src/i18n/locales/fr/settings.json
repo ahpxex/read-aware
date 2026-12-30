@@ -200,6 +200,39 @@
     },
     "chat": "Chat"
   },
+  "questions": {
+    "title": "Questions enregistrées",
+    "description": "Ce que vous demandez souvent, d’un seul geste : sur les mots sélectionnés et derrière le « + » du chat.",
+    "place": "Elles se trouvent dans « Plus », au menu de sélection, et derrière le « + » du chat. Dans <menus>Personnaliser</menus>, vous pouvez les en sortir.",
+    "none": "Aucune pour l’instant",
+    "mine": "Vos questions",
+    "starters": "Pour commencer",
+    "add": "Ajouter une question",
+    "newTitle": "Nouvelle question",
+    "editTitle": "Modifier la question",
+    "text": "Question",
+    "name": "Nom",
+    "nameHint": "Vide : le début de la question",
+    "manage": "Questions enregistrées…",
+    "delete": "Supprimer",
+    "deleteBody": "Elle disparaît de tous les appareils synchronisés. Ce que vous avez demandé avec elle reste dans les discussions des livres.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "starter": {
+      "plain": {
+        "name": "En mots simples",
+        "text": "Explique ce passage avec des mots simples et un exemple de tous les jours."
+      },
+      "words": {
+        "name": "Traduire, avec vocabulaire",
+        "text": "Traduis ce passage en français, puis liste les mots qui méritent d’être retenus, avec leur sens ici."
+      },
+      "quiz": {
+        "name": "Interroge-moi",
+        "text": "Pose-moi trois questions sur ce passage, une à la fois, et dis-moi comment je m’en suis sorti."
+      }
+    }
+  },
   "aiConfig": {
     "provider": "Fournisseur d’IA",
     "readaware": {
@@ -964,7 +997,9 @@
       "shelfHeader": "Barre de la bibliothèque",
       "readerHeader": "Barre du lecteur",
       "readerToolbar": "Barre d’outils du lecteur (mobile)",
-      "selection": "Menu de sélection"
+      "selection": "Menu de sélection",
+      "agentComposer": "Champ de message de l’agent",
+      "readerComposer": "Champ de message du chat"
     },
     "readerToolbar": "Barre d’outils du lecteur",
     "items": {
@@ -990,7 +1025,8 @@
       "explainSelection": "Expliquer la sélection",
       "defineTerm": "Définir un terme",
       "translate": "Traduire",
-      "summarizeChapter": "Résumer le chapitre"
+      "summarizeChapter": "Résumer le chapitre",
+      "image": "Joindre une image"
     },
     "headerFooter": {
       "title": "En-tête et pied de page",
@@ -1028,7 +1064,9 @@
     "zones": {
       "overflow": "{{surface}} : menu Plus",
       "visible": "Visibles",
-      "tucked": "Rangés"
+      "tucked": "Rangés",
+      "overflowPlus": "{{surface}} : derrière le « + »",
+      "tuckedPlus": "Derrière le « + »"
     },
     "move": {
       "left": "Déplacer à gauche",
@@ -1036,12 +1074,15 @@
       "toOverflow": "Déplacer dans le menu Plus",
       "toBar": "Déplacer vers : {{surface}}",
       "toPosition": "Déplacer vers : {{position}}",
-      "moved": "{{item}} : déplacement vers {{zone}}, position {{position}} sur {{total}}."
+      "moved": "{{item}} : déplacement vers {{zone}}, position {{position}} sur {{total}}.",
+      "toPlus": "Ranger derrière le « + »"
     },
     "nothingHidden": "Rien n’est rangé ici",
     "whileReading": "Pendant la lecture",
     "arrange": "Faites glisser pour réordonner. Cliquez sur un élément pour le déplacer ou le ranger.",
-    "arrangeTouch": "Maintenez et faites glisser pour réordonner. Touchez un élément pour le déplacer ou le ranger."
+    "arrangeTouch": "Maintenez et faites glisser pour réordonner. Touchez un élément pour le déplacer ou le ranger.",
+    "nothingShown": "Encore rien ici",
+    "questionsHint": "Ce que vous écrivez dans <questions>Questions enregistrées</questions> apparaît aussi ici."
   },
   "search": {
     "braveFetchHint": "Brave fournit à l’agent des extraits de page, pas toujours la page entière ni sa dernière version.",

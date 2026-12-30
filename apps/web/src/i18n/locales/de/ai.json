@@ -297,7 +297,16 @@
     "quoteReply": "Darauf antworten",
     "removeQuote": "Zitat entfernen",
     "showQuote": "Im Gespräch anzeigen",
-    "copyWordsFailed": "Text konnte nicht kopiert werden"
+    "copyWordsFailed": "Text konnte nicht kopiert werden",
+    "add": "Hinzufügen",
+    "keep": {
+      "offer": "Frage behalten",
+      "name": "Name",
+      "done": "Fertig",
+      "kept": "In den eigenen Fragen",
+      "rename": "Umbenennen",
+      "undo": "Rückgängig"
+    }
   },
   "note": {
     "bodyLabel": "Deine Notiz",

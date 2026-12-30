@@ -61,6 +61,18 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
     expect(calls().at(-1)!.args.events[0].payload).toEqual({ key: "read-aware-app-settings", value: null });
   });
 
+  test("each saved question roams as an entry of its own, and so does its deletion", async () => {
+    const value = {
+      name: "Quiz me",
+      text: "Ask me three questions about this.",
+      createdAt: "2026-12-30T00:00:00.000Z",
+    };
+    await localKV.setItemAsync("read-aware-question.q1", JSON.stringify(value), "user");
+    expect(calls().at(-1)!.args.events[0].payload).toEqual({ key: "read-aware-question.q1", value });
+    await localKV.removeItemAsync("read-aware-question.q1", "user");
+    expect(calls().at(-1)!.args.events[0].payload).toEqual({ key: "read-aware-question.q1", value: null });
+  });
+
   test("the app settings roam without the device's e-ink mode", async () => {
     const start = calls().length;
     await localKV.setItemAsync("read-aware-app-settings", '{"theme":"dark","motion":"system","eink":"on"}', "user");
@@ -130,6 +142,6 @@ if (process.env.ROAMING_PREFERENCE_WRITE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("5 pass");
+    expect(output).toContain("6 pass");
   });
 }

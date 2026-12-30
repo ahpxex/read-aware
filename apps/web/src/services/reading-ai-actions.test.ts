@@ -1,13 +1,7 @@
 import { expect, test } from "bun:test";
-import {
-  AppError,
-  READING_AI_ACTIONS,
-  type ReadingAiContext,
-  type ReadingAiAction,
-  type BookRangePage,
-} from "@read-aware/core";
+import { AppError, READING_AI_ACTIONS, type ReadingAiAction, type BookRangePage } from "@read-aware/core";
 import { ReadingSessionController } from "../domain/reading-session-controller";
-import { ReadingAiActions } from "./reading-ai-actions";
+import { ReadingAiActions, type ReadingTurn } from "./reading-ai-actions";
 import { readingAiPrompt } from "../features/ai/lib/reading-ai-prompts";
 import { actorCause, causalActor, type DomainActor } from "../platform/domain-actor";
 import { LOCALES } from "@/i18n/config";
@@ -112,7 +106,7 @@ test("reading actions capture one cause before chapter preparation and retain it
 
 test("all four actions preserve intent and exact captured target", async () => {
   const f = fixture(),
-    received: ReadingAiContext[] = [];
+    received: ReadingTurn[] = [];
   const stop = f.service.bind("book", {
     send: (context) => {
       received.push(context);
@@ -198,7 +192,7 @@ test("source, selection and chapter changes during asynchronous preparation perm
 
 test("loading waits for the mounted chat; busy, retirement, timeout and cancellation never send later", async () => {
   const f = fixture(30),
-    received: ReadingAiContext[] = [];
+    received: ReadingTurn[] = [];
   let state: "loading" | "busy" | "started" = "loading";
   let stop = f.service.bind("book", {
     send: (context) => {
@@ -266,4 +260,31 @@ test("localized intents cover every supported locale and keep extracted chapter 
     expect(readingAiPrompt(locale, "summarizeChapter", 6)).toContain("7");
   }
   expect(readingAiPrompt("fr-FR", "translate")).toBe(readingAiPrompt("fr", "translate"));
+});
+
+test("a saved question is asked as it was written, with the passage, once", async () => {
+  const f = fixture(),
+    received: ReadingTurn[] = [];
+  f.service.bind("book", {
+    send: (turn) => {
+      received.push(turn);
+      return "started";
+    },
+  });
+  expect(await f.service.ask("Quiz me")).toEqual({ status: "started", action: "savedQuestion", bookId: "book" });
+  expect(received).toEqual([
+    {
+      action: "savedQuestion",
+      bookId: "book",
+      prompt: "Quiz me",
+      selection: {
+        text: "Complete selected passage",
+        cfiRange: f.session.selection!.range!.cfi,
+        chapterHref: "one.xhtml",
+      },
+    },
+  ]);
+  f.session.selection = null;
+  await expect(f.service.ask("Quiz me")).rejects.toMatchObject({ code: "reader/invalid-target" });
+  expect(received).toHaveLength(1);
 });

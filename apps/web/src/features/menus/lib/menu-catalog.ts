@@ -1,7 +1,7 @@
 /**
  * The menu catalog: every item each customizable surface can hold right now
- * (core registry + registered plugin contributions + the operating system's
- * text services), and the layouts as
+ * (core registry + the reader's saved questions + registered plugin
+ * contributions + the operating system's text services), and the layouts as
  * rendered. The Customize editor, the app header and the agent's settings
  * catalog all read through here, so they agree on what exists and where it
  * is — including the destination rule in `resolveMenuLayouts`.
@@ -9,6 +9,7 @@
 // Leaf modules, not the plugins index: the settings domain imports this
 // catalog, and the index would pull the plugin runtime into its graph.
 import { contributionText } from "@/i18n/plugin-text";
+import type { SavedQuestion } from "@/domain/saved-questions";
 import type { TextServices } from "@/platform/text-services";
 import type {
   RegisteredHeaderAction,
@@ -18,7 +19,9 @@ import type {
 import { CORE_DESTINATIONS, CORE_MENU_ITEMS } from "./menu-registry";
 import {
   CORE_DESTINATION_IDS,
+  isComposerSurface,
   pluginMenuId,
+  questionMenuId,
   textAppMenuId,
   resolveMenuLayouts,
   type MenuCatalog,
@@ -30,8 +33,8 @@ import {
 export type MenuSurfaceItem = {
   id: string;
   label: string;
-  /** `system`: an app the operating system offers for selected text. */
-  source: "builtin" | "plugin" | "system";
+  /** `system`: an app the operating system offers for selected text; `user`: a question the reader saved. */
+  source: "builtin" | "plugin" | "system" | "user";
   pluginName?: string;
 };
 
@@ -43,6 +46,8 @@ export type MenuSources = {
   /** What the host offers for selected text: gates Look Up and Share, and
    *  lists the apps (platform/text-services). */
   textServices: TextServices;
+  /** The reader's saved questions, asked of the selected words or in a chat. */
+  questions: readonly SavedQuestion[];
 };
 
 /** A shelf plugin action that opens a full page — a destination. */
@@ -66,6 +71,9 @@ function pluginActionsForSurface(
       return sources.headerActions.filter((action) => action.surface === "reader");
     case "selection":
       return sources.selectionActions;
+    case "agentComposer":
+    case "readerComposer":
+      return [];
   }
 }
 
@@ -93,12 +101,23 @@ function textAppIds(surface: MenuSurface, sources: MenuSources): string[] {
   return surface === "selection" ? sources.textServices.apps.map(textAppMenuId) : [];
 }
 
+/** Where a saved question can be asked: of selected words, and in a chat. */
+export function holdsQuestions(surface: MenuSurface): boolean {
+  return surface === "selection" || isComposerSurface(surface);
+}
+
+/** The saved questions a surface offers, the oldest first. */
+function questionIds(surface: MenuSurface, sources: MenuSources): string[] {
+  return holdsQuestions(surface) ? sources.questions.map(questionMenuId) : [];
+}
+
 export function menuCatalog(sources: MenuSources): MenuCatalog {
   const pluginIds = (surface: MenuSurface) =>
     pluginActionsForSurface(surface, sources).map((action) => pluginMenuId(action.key));
   const destinations = [...CORE_DESTINATION_IDS, ...pluginIds("primaryNav")];
   const known = (surface: MenuSurface) => [
     ...coreActionIds(surface, sources),
+    ...questionIds(surface, sources),
     ...pluginIds(surface),
     ...textAppIds(surface, sources),
   ];
@@ -110,6 +129,8 @@ export function menuCatalog(sources: MenuSources): MenuCatalog {
       readerHeader: known("readerHeader"),
       readerToolbar: known("readerToolbar"),
       selection: known("selection"),
+      agentComposer: known("agentComposer"),
+      readerComposer: known("readerComposer"),
     },
     destinations,
     defaultVisible: {
@@ -150,6 +171,7 @@ const CORE_ITEM_LABELS: Record<string, string> = {
   summarizeChapter: "Summarize chapter",
   lookUp: "System dictionary",
   share: "Share",
+  image: "Add image",
 };
 
 /** All arrangeable items for one surface, in catalog order, with English labels. */
@@ -162,6 +184,7 @@ export function knownSurfaceItems(surface: MenuSurface, sources: MenuSources): M
     pluginActionsForSurface(surface, sources).map((action) => [pluginMenuId(action.key), action] as const),
   );
   const textApps = new Map(sources.textServices.apps.map((app) => [textAppMenuId(app), app] as const));
+  const questions = new Map(sources.questions.map((question) => [questionMenuId(question), question] as const));
   return menuCatalog(sources).known[surface].map((id): MenuSurfaceItem => {
     const action = pluginActions.get(id);
     if (action) {
@@ -174,6 +197,8 @@ export function knownSurfaceItems(surface: MenuSurface, sources: MenuSources): M
     }
     const app = textApps.get(id);
     if (app) return { id, label: app.label, source: "system" };
+    const question = questions.get(id);
+    if (question) return { id, label: question.label, source: "user" };
     const labelKey = coreLabelKeys.get(id) ?? id;
     return { id, label: CORE_ITEM_LABELS[labelKey] ?? labelKey, source: "builtin" };
   });

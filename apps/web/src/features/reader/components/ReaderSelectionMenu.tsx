@@ -1,6 +1,9 @@
 import { useTranslation } from "@/i18n";
+import { PencilSimple } from "@phosphor-icons/react";
 import { useReadingAiControls } from "@/features/ai/hooks/useReadingAiControls";
-import { READING_AI_MENU_ITEMS } from "@/features/menus";
+import { READING_AI_MENU_ITEMS, questionMenuId } from "@/features/menus";
+import { QuestionGlyph } from "@/components/QuestionGlyph";
+import { useSavedQuestions } from "@/hooks/useSavedQuestions";
 import { SelectionMenu, type SelectionMenuProps, type SystemTextHandlers } from "@/features/selection";
 import type { ReaderSelectionState } from "../lib/selection-overlay";
 
@@ -35,8 +38,8 @@ type ReaderSelectionMenuProps = {
 /**
  * The shared selection bar over a book's passage. Fixed-layout books offer
  * copy (and the system text services, which only read the text) without
- * marks; Ask AI needs the conversation feature; the reading AI actions join
- * the overflow.
+ * marks; Ask AI needs the conversation feature; the reading AI actions and the
+ * reader's saved questions join the overflow.
  */
 export function ReaderSelectionMenu({
   selection,
@@ -51,7 +54,9 @@ export function ReaderSelectionMenu({
   systemText = null,
 }: ReaderSelectionMenuProps) {
   const { t } = useTranslation("reader");
+  const { t: tSettings } = useTranslation("settings");
   const readingAi = useReadingAiControls(!!selection, selection?.captured?.id ?? null);
+  const questions = useSavedQuestions();
 
   return (
     <SelectionMenu
@@ -72,6 +77,21 @@ export function ReaderSelectionMenu({
           void readingAi.run(action).catch(readingAi.report);
         },
       }))}
+      questions={questions.map((question) => ({
+        id: questionMenuId(question),
+        label: question.label,
+        renderIcon: (size) => <QuestionGlyph name={question.label} size={size} />,
+        disabled: readingAi.noPassage,
+        run: () => {
+          void readingAi.ask(question.text).catch(readingAi.report);
+        },
+      }))}
+      manageQuestions={{
+        id: "manage-questions",
+        label: tSettings("questions.manage"),
+        renderIcon: (size) => <PencilSimple size={size} aria-hidden="true" />,
+        run: readingAi.manageQuestions,
+      }}
     />
   );
 }

@@ -57,6 +57,7 @@ export function ActionBar({
   lead = [],
   actions,
   overflow,
+  overflowEnd,
   trail,
 }: {
   /** Where the words are, in the overlay's coordinates. */
@@ -67,6 +68,8 @@ export function ActionBar({
   actions: readonly BarAction[];
   /** The actions the user keeps behind "more". */
   overflow: readonly BarAction[];
+  /** What "more" ends with, set apart from the actions; it alone brings up no "more". */
+  overflowEnd?: BarAction;
   /** The last action, always in the bar. */
   trail?: BarAction;
 }) {
@@ -99,7 +102,11 @@ export function ActionBar({
             <BarButton action={action} />
           </span>
         ))}
-        <MenuOverflow entries={behindMore} size="sm" />
+        <MenuOverflow
+          entries={behindMore}
+          moreGroups={overflowEnd && behindMore.length > 0 ? [[overflowEntry(overflowEnd)]] : []}
+          size="sm"
+        />
         {trail && (
           <>
             <BarDivider />

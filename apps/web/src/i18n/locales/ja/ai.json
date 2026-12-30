@@ -294,7 +294,16 @@
     "quoteReply": "この部分に返信",
     "removeQuote": "引用を削除",
     "showQuote": "会話内で表示",
-    "copyWordsFailed": "テキストをコピーできませんでした"
+    "copyWordsFailed": "テキストをコピーできませんでした",
+    "add": "追加",
+    "keep": {
+      "offer": "よく使う質問に残す",
+      "name": "名前",
+      "done": "完了",
+      "kept": "よく使う質問に残しました",
+      "rename": "名前を変更",
+      "undo": "取り消す"
+    }
   },
   "note": {
     "bodyLabel": "あなたのメモ",

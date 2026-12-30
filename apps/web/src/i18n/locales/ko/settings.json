@@ -200,6 +200,39 @@
     },
     "chat": "채팅"
   },
+  "questions": {
+    "title": "자주 하는 질문",
+    "description": "자주 묻는 말을 한 번만 눌러 물어보세요. 선택한 글에도, 채팅의 ‘+’에서도 쓸 수 있어요.",
+    "place": "선택 메뉴의 ‘더 보기’와 채팅의 ‘+’에 들어 있어요. ‘<menus>맞춤 설정</menus>’에서 밖으로 꺼낼 수 있어요.",
+    "none": "아직 없어요",
+    "mine": "내 질문",
+    "starters": "이렇게 시작해 보세요",
+    "add": "질문 추가",
+    "newTitle": "새 질문",
+    "editTitle": "질문 수정",
+    "text": "질문",
+    "name": "이름",
+    "nameHint": "비워 두면 질문의 첫머리",
+    "manage": "자주 하는 질문…",
+    "delete": "삭제",
+    "deleteBody": "동기화하는 모든 기기에서 삭제돼요. 이 질문으로 나눈 대화는 책의 채팅에 남아요.",
+    "cancel": "취소",
+    "save": "저장",
+    "starter": {
+      "plain": {
+        "name": "쉬운 말로",
+        "text": "이 부분을 쉬운 말로, 일상적인 예를 하나 들어 설명해 줘."
+      },
+      "words": {
+        "name": "번역과 단어",
+        "text": "이 부분을 한국어로 번역하고, 외워 둘 만한 단어를 여기서의 뜻과 함께 정리해 줘."
+      },
+      "quiz": {
+        "name": "퀴즈 내기",
+        "text": "이 부분에 대해 질문 세 개를 하나씩 내고, 내 답이 어땠는지 알려 줘."
+      }
+    }
+  },
   "aiConfig": {
     "provider": "AI 제공업체",
     "readaware": {
@@ -892,7 +925,9 @@
       "shelfHeader": "책장 상단 바",
       "readerHeader": "읽기 화면 상단 바",
       "readerToolbar": "읽기 화면 도구 막대(휴대폰)",
-      "selection": "선택 메뉴"
+      "selection": "선택 메뉴",
+      "agentComposer": "에이전트 입력창",
+      "readerComposer": "채팅 입력창"
     },
     "readerToolbar": "읽기 화면 도구 막대",
     "items": {
@@ -918,7 +953,8 @@
       "explainSelection": "선택한 구절 설명",
       "defineTerm": "단어 뜻 풀이",
       "translate": "번역",
-      "summarizeChapter": "장 요약"
+      "summarizeChapter": "장 요약",
+      "image": "이미지 첨부"
     },
     "headerFooter": {
       "title": "읽기 화면 머리글과 바닥글",
@@ -956,7 +992,9 @@
     "zones": {
       "overflow": "{{surface}}: 더 보기 메뉴",
       "visible": "밖에 두는 항목",
-      "tucked": "넣어 둔 항목"
+      "tucked": "넣어 둔 항목",
+      "overflowPlus": "{{surface}}: ‘+’ 안",
+      "tuckedPlus": "‘+’에 넣어 둔 항목"
     },
     "move": {
       "left": "왼쪽으로 이동",
@@ -964,12 +1002,15 @@
       "toOverflow": "더 보기 메뉴로 이동",
       "toBar": "‘{{surface}}’ 영역으로 이동",
       "toPosition": "‘{{position}}’ 영역으로 이동",
-      "moved": "{{item}} 이동함: {{zone}}, {{total}}개 중 {{position}}번째."
+      "moved": "{{item}} 이동함: {{zone}}, {{total}}개 중 {{position}}번째.",
+      "toPlus": "‘+’에 넣기"
     },
     "nothingHidden": "숨긴 항목이 없어요",
     "whileReading": "읽는 동안",
     "arrange": "끌어서 순서를 바꾸세요. 클릭하면 옮기거나 넣어 둘 수 있어요.",
-    "arrangeTouch": "길게 누른 채 끌어서 순서를 바꾸세요. 탭하면 옮기거나 넣어 둘 수 있어요."
+    "arrangeTouch": "길게 누른 채 끌어서 순서를 바꾸세요. 탭하면 옮기거나 넣어 둘 수 있어요.",
+    "nothingShown": "아직 아무것도 없어요",
+    "questionsHint": "‘<questions>자주 하는 질문</questions>’에 적은 질문도 여기에 나타나요."
   },
   "search": {
     "braveFetchHint": "Brave는 에이전트에게 웹페이지의 발췌문을 제공해요. 페이지 전체나 최신 내용이 아닐 수도 있어요.",

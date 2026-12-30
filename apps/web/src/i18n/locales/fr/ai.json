@@ -300,7 +300,16 @@
     "quoteReply": "Répondre à ceci",
     "removeQuote": "Retirer la citation",
     "showQuote": "Afficher dans la conversation",
-    "copyWordsFailed": "Impossible de copier le texte"
+    "copyWordsFailed": "Impossible de copier le texte",
+    "add": "Ajouter",
+    "keep": {
+      "offer": "Garder la question",
+      "name": "Nom",
+      "done": "Terminé",
+      "kept": "Question gardée",
+      "rename": "Renommer",
+      "undo": "Annuler"
+    }
   },
   "note": {
     "bodyLabel": "Votre note",

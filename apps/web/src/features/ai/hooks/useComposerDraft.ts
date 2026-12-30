@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import {
+  askedComposerDraft,
   composerDraftKey,
   EMPTY_COMPOSER_DRAFT,
   sentComposerDraft,
@@ -19,6 +20,8 @@ export type ComposerDraftControls = {
   removeImage: (index: number) => void;
   /** The draft was sent: its words, images and quote go, its passage stays for follow-ups. */
   sent: () => void;
+  /** A saved question was asked with what the draft carries: the typed words stay. */
+  asked: () => void;
   /** Put `text` in an empty draft; false when the reader has typed something already. */
   adopt: (text: string) => boolean;
 };
@@ -58,7 +61,8 @@ export function useComposerDraft(target: ComposerTarget): ComposerDraftControls 
     [update, kind, id, place],
   );
   const sent = useCallback(() => update({ kind, id, place }, sentComposerDraft), [update, kind, id, place]);
+  const asked = useCallback(() => update({ kind, id, place }, askedComposerDraft), [update, kind, id, place]);
   const adopt = useCallback((text: string) => adoptInto({ kind, id, place }, text), [adoptInto, kind, id, place]);
 
-  return { draft, setText, removePassage, removeQuote, removeImage, sent, adopt };
+  return { draft, setText, removePassage, removeQuote, removeImage, sent, asked, adopt };
 }

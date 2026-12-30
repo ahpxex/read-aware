@@ -200,6 +200,39 @@
     },
     "chat": "チャット"
   },
+  "questions": {
+    "title": "よく使う質問",
+    "description": "よくする質問をひと押しで。選んだ言葉にも、チャットの「＋」からも使えます。",
+    "place": "選択メニューの「その他」とチャットの「＋」に入っています。「<menus>カスタマイズ</menus>」で外に出せます。",
+    "none": "まだありません",
+    "mine": "自分の質問",
+    "starters": "はじめの例",
+    "add": "質問を追加",
+    "newTitle": "新しい質問",
+    "editTitle": "質問を編集",
+    "text": "質問",
+    "name": "名前",
+    "nameHint": "空なら質問の書き出し",
+    "manage": "よく使う質問…",
+    "delete": "削除",
+    "deleteBody": "同期しているすべてのデバイスから削除されます。これまでに質問した内容は本のチャットに残ります。",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "starter": {
+      "plain": {
+        "name": "やさしい言葉で",
+        "text": "ここをやさしい言葉で、身近な例を挙げて説明してください。"
+      },
+      "words": {
+        "name": "翻訳と単語",
+        "text": "ここを日本語に翻訳し、覚えておきたい単語をここでの意味とともに挙げてください。"
+      },
+      "quiz": {
+        "name": "問題を出して",
+        "text": "ここについて質問を三つ、一つずつ出して、答えの出来を教えてください。"
+      }
+    }
+  },
   "aiConfig": {
     "provider": "AIプロバイダー",
     "readaware": {
@@ -892,7 +925,9 @@
       "shelfHeader": "本棚ヘッダー",
       "readerHeader": "リーダーヘッダー",
       "readerToolbar": "リーダーツールバー（スマートフォン）",
-      "selection": "選択メニュー"
+      "selection": "選択メニュー",
+      "agentComposer": "エージェントの入力欄",
+      "readerComposer": "チャットの入力欄"
     },
     "readerToolbar": "リーダーツールバー",
     "items": {
@@ -918,7 +953,8 @@
       "explainSelection": "選択範囲を説明",
       "defineTerm": "用語を定義",
       "translate": "翻訳",
-      "summarizeChapter": "章を要約"
+      "summarizeChapter": "章を要約",
+      "image": "画像を添付"
     },
     "headerFooter": {
       "title": "ヘッダーとフッター",
@@ -956,7 +992,9 @@
     "zones": {
       "overflow": "{{surface}}：その他メニュー",
       "visible": "表に出すもの",
-      "tucked": "しまっておくもの"
+      "tucked": "しまっておくもの",
+      "overflowPlus": "{{surface}}：「＋」の中",
+      "tuckedPlus": "「＋」にしまうもの"
     },
     "move": {
       "left": "左へ移動",
@@ -964,12 +1002,15 @@
       "toOverflow": "その他メニューへ移動",
       "toBar": "{{surface}}へ移動",
       "toPosition": "{{position}}へ移動",
-      "moved": "{{item}}を{{zone}}に移動しました（{{total}} 件中 {{position}} 番目）。"
+      "moved": "{{item}}を{{zone}}に移動しました（{{total}} 件中 {{position}} 番目）。",
+      "toPlus": "「＋」にしまう"
     },
     "nothingHidden": "しまった項目はありません",
     "whileReading": "読書中",
     "arrange": "ドラッグで並べ替え。クリックすると、移動したりしまったりできます。",
-    "arrangeTouch": "長押ししてドラッグで並べ替え。タップすると、移動したりしまったりできます。"
+    "arrangeTouch": "長押ししてドラッグで並べ替え。タップすると、移動したりしまったりできます。",
+    "nothingShown": "まだ何もありません",
+    "questionsHint": "「<questions>よく使う質問</questions>」に書いた質問もここに並びます。"
   },
   "search": {
     "braveFetchHint": "Brave がエージェントに渡すのはページの抜粋で、全文や最新の内容とは限りません。",

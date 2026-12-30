@@ -339,6 +339,8 @@ export const localKV = {
   entries(prefix: string): Record<string, string> {
     const out: Record<string, string> = {};
     if (!isTauri()) {
+      // Outside a page (the domain on its own, in a test) there is no storage, and nothing in it.
+      if (typeof localStorage === "undefined") return out;
       for (let i = 0; i < localStorage.length; i += 1) {
         const key = localStorage.key(i);
         if (key?.startsWith(prefix)) {

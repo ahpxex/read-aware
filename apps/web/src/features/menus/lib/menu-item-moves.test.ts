@@ -5,6 +5,7 @@ import {
   CORE_OVERFLOW_DEFAULTS,
   resolveMenuLayouts,
   type MenuCatalog,
+  defaultMenuConfig,
   type MenuConfig,
   type MenuItemRef,
 } from "../state/menu-config";
@@ -26,12 +27,15 @@ const catalog: MenuCatalog = {
     readerHeader: CORE_MENU_DEFAULTS.readerHeader,
     readerToolbar: [...CORE_MENU_DEFAULTS.readerToolbar, ...CORE_OVERFLOW_DEFAULTS.readerToolbar],
     selection: CORE_MENU_DEFAULTS.selection,
+    agentComposer: CORE_OVERFLOW_DEFAULTS.agentComposer,
+    readerComposer: CORE_OVERFLOW_DEFAULTS.readerComposer,
   },
   destinations: [...CORE_DESTINATION_IDS, PAGE],
   defaultVisible: {},
 };
 
 const defaults = (): MenuConfig => ({
+  ...defaultMenuConfig(),
   primaryNav: { visible: [...CORE_MENU_DEFAULTS.primaryNav], overflow: [] },
   shelfHeader: { visible: [...CORE_MENU_DEFAULTS.shelfHeader], overflow: [...CORE_OVERFLOW_DEFAULTS.shelfHeader] },
   readerHeader: { visible: [...CORE_MENU_DEFAULTS.readerHeader], overflow: [] },
@@ -89,6 +93,18 @@ describe("an item's moves", () => {
       { kind: "toBar", surface: "readerToolbar", zone: "visible", beforeId: null, ok: true },
     ]);
     expect(apply(defaults(), item, "toBar").readerToolbar.visible.at(-1)).toBe("core:bookmark");
+  });
+
+  test("what goes with a message moves from behind the + to beside the field, and back", () => {
+    const item = { surface: "agentComposer", id: "core:image" } as const;
+    expect(summary(menuItemMoves(defaults(), catalog, item))).toEqual([
+      { kind: "toBar", surface: "agentComposer", zone: "visible", beforeId: null, ok: true },
+    ]);
+    const beside = apply(defaults(), item, "toBar");
+    expect(beside.agentComposer).toEqual({ visible: ["core:image"], overflow: [] });
+    // The other chat keeps its own arrangement.
+    expect(beside.readerComposer).toEqual(defaults().readerComposer);
+    expect(apply(beside, item, "toOverflow").agentComposer).toEqual({ visible: [], overflow: ["core:image"] });
   });
 
   test("a page crosses between the navigation and the shelf header, as a drag can take it", () => {

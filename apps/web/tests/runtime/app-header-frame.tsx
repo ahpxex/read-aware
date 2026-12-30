@@ -21,9 +21,9 @@ import {
   CORE_DESTINATION_IDS,
   CORE_MENU_DEFAULTS,
   CORE_OVERFLOW_DEFAULTS,
+  defaultMenuConfig,
   menuConfigAtom,
   pluginMenuId,
-  type MenuSurface,
 } from "@/features/menus/state/menu-config";
 import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
 import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
@@ -83,11 +83,8 @@ document.documentElement.setAttribute("data-os", chrome === "custom" ? "windows"
 
 const store = createStore();
 store.set(headerActionsAtom, pluginActions);
-const layout = (surface: MenuSurface) => ({
-  visible: [...CORE_MENU_DEFAULTS[surface]],
-  overflow: [...CORE_OVERFLOW_DEFAULTS[surface]],
-});
 store.set(menuConfigAtom, {
+  ...defaultMenuConfig(),
   // All four destinations, the most the navigation takes.
   primaryNav: { visible: [...CORE_DESTINATION_IDS], overflow: [] },
   // Every shelf item and both plugin pages inline.
@@ -95,9 +92,6 @@ store.set(menuConfigAtom, {
     visible: [...CORE_MENU_DEFAULTS.shelfHeader, ...pluginActions.map((entry) => pluginMenuId(entry.key))],
     overflow: [...CORE_OVERFLOW_DEFAULTS.shelfHeader],
   },
-  readerHeader: layout("readerHeader"),
-  readerToolbar: layout("readerToolbar"),
-  selection: layout("selection"),
 });
 
 await initI18n("en");

@@ -9,6 +9,7 @@ import { ChatActivity } from "./ChatActivity";
 import { ChatMessageActions, ChatMessageError } from "./ChatMessageActions";
 import { ChatMessageEditor } from "./ChatMessageEditor";
 import { ChatInteractionPrompt } from "./ChatInteractionPrompt";
+import { KeepQuestion } from "./KeepQuestion";
 import { Markdown } from "./Markdown";
 import { ReferenceStack } from "./references/ReferenceStack";
 
@@ -38,6 +39,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   latest = false,
   onRetry,
   onEdit,
+  keepable = false,
   marks,
   continuesPassage = false,
   onShowQuote,
@@ -50,6 +52,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   onRetry?: () => void;
   /** Answer this question afresh with new text; returns false when refused. */
   onEdit?: (messageId: string, text: string) => boolean;
+  /** The question asked last: it can be kept among the saved questions. */
+  keepable?: boolean;
   /** The reader's marks on this reply. */
   marks?: readonly AnswerMark[];
   /** A question about the passage the question before it asked about: its quote is not repeated. */
@@ -64,6 +68,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         latest={latest}
         onRetry={onRetry}
         onEdit={onEdit}
+        keepable={keepable}
         continuesPassage={continuesPassage}
         onShowQuote={onShowQuote}
       />
@@ -140,6 +145,7 @@ function UserMessage({
   latest,
   onRetry,
   onEdit,
+  keepable,
   continuesPassage,
   onShowQuote,
 }: {
@@ -147,6 +153,7 @@ function UserMessage({
   latest: boolean;
   onRetry?: () => void;
   onEdit?: (messageId: string, text: string) => boolean;
+  keepable: boolean;
   continuesPassage: boolean;
   onShowQuote?: (quote: ChatQuoteAttachment) => void;
 }) {
@@ -194,13 +201,16 @@ function UserMessage({
               {message.content}
             </div>
           )}
-          <ChatMessageActions
-            text={hasText ? message.content : undefined}
-            onEdit={onEdit ? () => setEditing(true) : undefined}
-            onRetry={onRetry}
-            persistent={latest}
-            align="end"
-          />
+          <div className="flex max-w-full flex-wrap items-center justify-end gap-x-3 pointer-coarse:gap-x-4">
+            <ChatMessageActions
+              text={hasText ? message.content : undefined}
+              onEdit={onEdit ? () => setEditing(true) : undefined}
+              onRetry={onRetry}
+              persistent={latest}
+              align="end"
+            />
+            {keepable && hasText && <KeepQuestion text={message.content} />}
+          </div>
         </>
       )}
     </div>

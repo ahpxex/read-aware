@@ -297,7 +297,16 @@
     "quoteReply": "Reply to this",
     "removeQuote": "Remove quote",
     "showQuote": "Show in the conversation",
-    "copyWordsFailed": "Couldn’t copy the text"
+    "copyWordsFailed": "Couldn’t copy the text",
+    "add": "Add",
+    "keep": {
+      "offer": "Keep for later",
+      "name": "Name",
+      "done": "Done",
+      "kept": "Kept in saved questions",
+      "rename": "Rename",
+      "undo": "Undo"
+    }
   },
   "note": {
     "bodyLabel": "Your note",

@@ -1,5 +1,6 @@
 import { atom, getDefaultStore } from "jotai";
 import type { BillingPlanId } from "@read-aware/core";
+import type { SettingsLocation } from "./settings-location";
 import { READER_LANGUAGES_KEY, getReaderBookLanguages } from "../features/settings/lib/reader-languages";
 import { causalActor, stampEventCause, type DomainActor } from "../platform/domain-actor";
 import {
@@ -123,7 +124,7 @@ export const commandSearchOpenAtom = atom(
 );
 
 /** The settings dialog's built-in sections. */
-export type CoreSettingsSectionId = typeof import("@read-aware/core").WORKSPACE_SETTINGS_SECTIONS[number];
+export type { CoreSettingsSectionId } from "./settings-location";
 
 /**
  * A deep-linkable settings section: a core section, or `plugin:<id>` for an
@@ -134,11 +135,11 @@ export type CoreSettingsSectionId = typeof import("@read-aware/core").WORKSPACE_
 export type SettingsSectionId = import("@read-aware/core").WorkspaceSettingsSection;
 
 /**
- * One-shot deep-link request: the section the settings dialog should land on
+ * One-shot deep-link request: the page the settings dialog should land on
  * when it next opens (set alongside `settingsOpenAtom`, e.g. by an error's
  * "open settings" action). The dialog consumes and clears it.
  */
-const sectionRequestState = workspaceValue<SettingsSectionId | null>(null);
+const sectionRequestState = workspaceValue<SettingsLocation | null>(null);
 export const settingsSectionRequestAtom = sectionRequestState.value;
 
 /**

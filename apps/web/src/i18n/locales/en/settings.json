@@ -200,6 +200,39 @@
     },
     "chat": "Chat"
   },
+  "questions": {
+    "title": "Saved questions",
+    "description": "What you ask often, one press away: over selected words, and behind the “+” of a chat.",
+    "place": "They wait in the selection menu’s “More” and behind the “+” of a chat. In <menus>Customize</menus> you can move them out.",
+    "none": "None yet",
+    "mine": "Yours",
+    "starters": "To start from",
+    "add": "Add a question",
+    "newTitle": "New question",
+    "editTitle": "Edit question",
+    "text": "Question",
+    "name": "Name",
+    "nameHint": "Left empty, how the question begins",
+    "manage": "Saved questions…",
+    "delete": "Delete",
+    "deleteBody": "It goes from every device you sync. What you asked with it stays in the books’ chats.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "starter": {
+      "plain": {
+        "name": "In plain words",
+        "text": "Explain this in plain words, with an everyday example."
+      },
+      "words": {
+        "name": "Translate, with vocabulary",
+        "text": "Translate this into English, and list the words worth learning with what they mean here."
+      },
+      "quiz": {
+        "name": "Quiz me",
+        "text": "Ask me three questions about this, one at a time, and tell me how I did."
+      }
+    }
+  },
   "aiConfig": {
     "provider": "AI Provider",
     "readaware": {
@@ -928,7 +961,9 @@
       "shelfHeader": "Shelf header",
       "readerHeader": "Reader header",
       "readerToolbar": "Reader toolbar (phone)",
-      "selection": "Selection menu"
+      "selection": "Selection menu",
+      "agentComposer": "Agent message field",
+      "readerComposer": "Chat message field"
     },
     "readerToolbar": "Reader toolbar",
     "items": {
@@ -954,7 +989,8 @@
       "explainSelection": "Explain selection",
       "defineTerm": "Define term",
       "translate": "Translate",
-      "summarizeChapter": "Summarize chapter"
+      "summarizeChapter": "Summarize chapter",
+      "image": "Attach image"
     },
     "headerFooter": {
       "title": "Reader header & footer",
@@ -992,7 +1028,9 @@
     "zones": {
       "overflow": "{{surface}}: More menu",
       "visible": "In view",
-      "tucked": "Tucked away"
+      "tucked": "Tucked away",
+      "overflowPlus": "{{surface}}: behind the “+”",
+      "tuckedPlus": "Behind the “+”"
     },
     "move": {
       "left": "Move left",
@@ -1000,12 +1038,15 @@
       "toOverflow": "Move to the More menu",
       "toBar": "Move to {{surface}}",
       "toPosition": "Move to {{position}}",
-      "moved": "{{item}} moved to {{zone}}, position {{position}} of {{total}}."
+      "moved": "{{item}} moved to {{zone}}, position {{position}} of {{total}}.",
+      "toPlus": "Move behind the “+”"
     },
     "nothingHidden": "Nothing tucked away",
     "whileReading": "While reading",
     "arrange": "Drag to reorder. Click an item to move it or tuck it away.",
-    "arrangeTouch": "Hold and drag to reorder. Tap an item to move it or tuck it away."
+    "arrangeTouch": "Hold and drag to reorder. Tap an item to move it or tuck it away.",
+    "nothingShown": "Nothing here yet",
+    "questionsHint": "What you write in <questions>Saved questions</questions> appears here too."
   },
   "search": {
     "braveFetchHint": "Brave gives the Agent excerpts of a web page, not always the whole page or its latest version.",

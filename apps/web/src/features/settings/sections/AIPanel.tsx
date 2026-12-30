@@ -1,7 +1,7 @@
 /**
  * Settings → AI: the model that reads along, how it behaves in a chat, and what
- * else it may reach. Web search has a page of its own; what it and the model
- * hold lives here, so a form being edited or a test under way lasts while the
+ * else it may reach. Saved questions and web search have pages of their own;
+ * what web search and the model hold lives here, so a form being edited or a test under way lasts while the
  * reader goes between them.
  */
 import { useCallback, useEffect, useEffectEvent, useRef, type Ref } from "react";
@@ -10,11 +10,13 @@ import { useAtom } from "jotai";
 import { WEB_PROVIDERS } from "@read-aware/agent";
 import { ChoiceGroup, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
 import { aiPreferencesAtom } from "@/state/ui";
-import { useTranslation } from "@/i18n";
+import { formatNumber, useTranslation } from "@/i18n";
 import { hostMaintenance } from "@/services/maintenance";
 import { AIAdvancedGroup, AIConnectionGroup } from "../components/AIConfigPanel";
 import { SearchConfigPanel } from "../components/SearchConfigPanel";
 import { SettingsPage } from "../components/SettingsPage";
+import { useSavedQuestions } from "@/hooks/useSavedQuestions";
+import { SavedQuestionsPage } from "./SavedQuestionsPage";
 import { useAISetup } from "../hooks/useAISetup";
 import { useSearchConfig } from "../hooks/useSearchConfig";
 import { useSettingsNavigation } from "../state/settings-navigation-context";
@@ -38,6 +40,7 @@ export function AIPanel() {
   });
   useEffect(() => hostMaintenance.bindSurface("ai-connection", () => revealTest()), []);
 
+  if (location === "ai/questions") return <SavedQuestionsPage />;
   if (location === "ai/webSearch")
     return (
       <SettingsPage
@@ -69,6 +72,7 @@ function AIOverview({
   const { t } = useTranslation("settings");
   const { open } = useSettingsNavigation();
   const [prefs, setPrefs] = useAtom(aiPreferencesAtom);
+  const questions = useSavedQuestions();
   const searchProvider = WEB_PROVIDERS[search.config.provider].label;
 
   return (
@@ -84,6 +88,12 @@ function AIOverview({
             { value: "follow", label: t("ai.followStreaming.follow") },
           ]}
           onChange={(view) => setPrefs({ ...prefs, followStreaming: view === "follow" })}
+        />
+        <SettingsRow
+          title={t("questions.title")}
+          hint={t("questions.description")}
+          control={questions.length > 0 ? formatNumber(questions.length) : t("questions.none")}
+          opens={{ onClick: () => open("ai/questions"), "data-settings-page": "ai/questions" }}
         />
         <SettingsRow
           title={t("ai.buildMemory.title")}

@@ -318,7 +318,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   // The available pages and the layout are read as of the request; only a new
   // request (or opening with one pending) lands. A request for a page that
   // does not exist is dropped.
-  const landOnRequestedSection = useEffectEvent((request: SettingsSectionId) => {
+  const landOnRequestedSection = useEffectEvent((request: SettingsLocation) => {
     const source = actorFromEvent(workspaceSources.sectionRequest);
     const target = settingsPageTarget(pages, request);
     if (hasSettingsPage(pages, target)) {

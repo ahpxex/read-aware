@@ -142,9 +142,10 @@ test("the More menu lists what works on the library, then the other pages, then 
   await app.user.click(app.screen.getByRole("button", { name: "More" }));
 
   const menu = app.screen.getByRole("button", { name: "Import folder" }).closest("ul")!;
-  const rows = [...menu.querySelectorAll(":scope > li")].map((row) =>
-    row.querySelector("hr") ? "—" : row.textContent!.trim(),
-  );
+  const rows = [...menu.querySelectorAll(":scope > li")].flatMap((row) => [
+    ...(row.querySelector("hr") ? ["—"] : []),
+    row.textContent!.trim(),
+  ]);
   expect(rows).toEqual([
     // jsdom measures no room for an icon, so search is in the menu as well.
     "Search",

@@ -30,7 +30,7 @@ const headerActions: RegisteredHeaderAction[] = [
 ];
 
 /**
- * Settings → Customize: all four arrangeable surfaces, stacked. The panel is
+ * Settings → Customize: the arrangeable surfaces, stacked. The panel is
  * only a frame around `MenuSurfaceEditor`, so the interesting per-surface
  * states live in that component's stories; what this one shows is the whole
  * page's rhythm.

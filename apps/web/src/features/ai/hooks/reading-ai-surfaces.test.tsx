@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { ToastProvider } from "@read-aware/ui";
 import { initI18n } from "@/i18n";
 import { localKV } from "@/platform/local-store";
+import * as savedQuestions from "@/domain/saved-questions";
 import { ReadingSessionController } from "@/domain/reading-session-controller";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { readerPanels } from "@/services/reader-panels";
@@ -49,7 +50,11 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
       location: { bookId: "book", contentVersion: "v1", href: "chapter.xhtml" },
       selection: { id: "selection", text: "Selected text", textLength: 13, range: null },
     });
+    const questions = [
+      { id: "q1", name: "Quiz me", label: "Quiz me", text: "Ask me three questions about this.", createdAt: "" },
+    ];
     const spies = [
+      spyOn(savedQuestions, "getSavedQuestions").mockReturnValue(questions),
       spyOn(localKV, "setItem").mockImplementation(() => {}),
       spyOn(readingRuntime, "snapshot").mockReturnValue(session),
       spyOn(readingRuntime, "observe").mockImplementation((handler) => {
@@ -144,6 +149,22 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
         );
       });
       expect(calls).toHaveLength(1);
+      // The reader's own question is offered beside them.
+      // (The menu closed behind the action before it.)
+      await act(async () => {
+        more.click();
+      });
+      expect(offers("Quiz me")).toHaveLength(2);
+      await act(async () => {
+        (offers("Quiz me").find((offer) => offer.tagName === "BUTTON") as HTMLButtonElement).click();
+        await Bun.sleep(1);
+      });
+      expect(calls.splice(1)).toEqual([
+        [
+          "Ask me three questions about this.",
+          [{ kind: "selection", text: "Selected text", cfiRange: null, chapterHref: "chapter.xhtml" }],
+        ],
+      ]);
       for (const id of ["retired-selection", null]) {
         menuId = id;
         await act(async () => {

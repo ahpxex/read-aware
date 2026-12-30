@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ConversationTarget } from "@read-aware/core";
+import { expect, userEvent, within } from "storybook/test";
+import { questionMenuId } from "@/features/menus";
+import { defaultMenuConfig, menuConfigAtom } from "@/features/menus/state/menu-config";
 import { seed, withAtoms } from "@/story-support/atoms";
+import { STORY_QUESTIONS, withSavedQuestions } from "@/story-support/saved-questions";
 import type { ChatSelectionAttachment } from "../lib/chat-types";
 import { composerDraftKey, EMPTY_COMPOSER_DRAFT } from "../lib/composer-draft";
 import { composerDraftsAtom } from "../state/composer-drafts";
@@ -15,7 +19,7 @@ const PASSAGE: ChatSelectionAttachment = {
   chapterHref: "chapter-2.xhtml",
 };
 
-// Long enough to overflow the attachment chip's three-line clamp.
+// Far longer than the one line it is given.
 const LONG_PASSAGE: ChatSelectionAttachment = {
   kind: "selection",
   text: "It is a simple two-step process: decide the type of person you want to be, then prove it to yourself with small wins. Your habits are how you embody your identity — when you make your bed each day, you embody the identity of an organized person; when you write each day, you embody the identity of a creative person. The more you repeat a behavior, the more you reinforce the identity associated with that behavior.",
@@ -31,14 +35,13 @@ function withPassage(passage: ChatSelectionAttachment, passageAsked = false) {
 }
 
 /**
- * The composer, including the attachment chip.
+ * The composer: one plate with what the message is about, the field, and what
+ * can be added to it. The frame only supplies the panel width it normally sits
+ * at the bottom of.
  *
- * The chip has no stories of its own: it never appears alone — it is either
- * pending in this composer (removable) or read-only on a sent turn, which is
- * `ChatMessageItem`'s UserTurnWithAttachment.
- *
- * The composer draws its own top border and padding — the frame only supplies
- * the panel width it normally sits at the bottom of.
+ * The passage has no stories of its own: it never appears alone — it is either
+ * pending in this composer (removable, one line) or read-only on a sent turn,
+ * which is `ChatMessageItem`'s UserTurnWithAttachment.
  */
 const meta = {
   title: "Interface/AI/ChatComposer",
@@ -69,24 +72,71 @@ export const Streaming: Story = {
   args: { isStreaming: true },
 };
 
-/** A passage pulled in via "Talk this over": the chip above the input, removable before sending. */
+/** A passage pulled in via "Talk this over": one line above the field, removable before sending. */
 export const WithPendingAttachment: Story = {
   decorators: [withPassage(PASSAGE)],
 };
 
-/**
- * A long passage. The chip clamps to three lines and keeps its remove button
- * pinned top-right, so the composer cannot be pushed off screen by a greedy
- * selection.
- */
+/** A long passage keeps to its one line, so a greedy selection takes nothing from the page. */
 export const WithLongAttachment: Story = {
   decorators: [withPassage(LONG_PASSAGE)],
 };
 
 /**
- * After asking about a passage: the chip stays so the next question follows up
+ * After asking about a passage: the passage stays so the next question follows up
  * on the same passage, and sending waits for words of its own.
  */
 export const FollowingUpOnPassage: Story = {
   decorators: [withPassage(PASSAGE, true)],
+};
+
+/** Words that need a second line take the whole width, and the buttons go under them. */
+export const LongerWords: Story = {
+  decorators: [
+    withAtoms(
+      seed(
+        composerDraftsAtom,
+        new Map([
+          [
+            composerDraftKey(TARGET),
+            {
+              ...EMPTY_COMPOSER_DRAFT,
+              passage: PASSAGE,
+              text: "He says every action is a vote. What about the ones nobody chose, like the habits one grew up with?",
+            },
+          ],
+        ]),
+      ),
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("textbox", { name: "Message" }).getBoundingClientRect();
+    const send = canvas.getByRole("button", { name: "Send" }).getBoundingClientRect();
+    await expect(send.top).toBeGreaterThanOrEqual(field.bottom);
+  },
+};
+
+/** With questions saved, what can be added is behind the "+": the image, the questions, and the way to change them. */
+export const WithSavedQuestions: Story = {
+  beforeEach: withSavedQuestions(STORY_QUESTIONS),
+  decorators: [withAtoms(seed(menuConfigAtom, defaultMenuConfig()))],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+    await expect(canvas.getByRole("button", { name: "Saved questions…" })).toBeVisible();
+  },
+};
+
+/** The reader put the image and one question beside the field. */
+export const ArrangedBesideTheField: Story = {
+  beforeEach: withSavedQuestions(STORY_QUESTIONS),
+  decorators: [
+    withAtoms(
+      seed(menuConfigAtom, {
+        ...defaultMenuConfig(),
+        readerComposer: { visible: ["core:image", questionMenuId({ id: "quiz" })], overflow: [] },
+      }),
+    ),
+  ],
 };

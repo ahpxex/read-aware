@@ -14,15 +14,18 @@ import {
   selectionActionsAtom,
   textUnitReaderModeAtom,
 } from "@/features/plugins";
+import { QuestionGlyph } from "@/components/QuestionGlyph";
 import { TextAppIcon } from "@/components/TextAppIcon";
+import { useSavedQuestions } from "@/hooks/useSavedQuestions";
 import { useTextServices } from "@/hooks/useTextServices";
+import { holdsQuestions } from "../lib/menu-catalog";
 import { CORE_MENU_ITEMS, coreDestination } from "../lib/menu-registry";
-import { pluginMenuId, textAppMenuId, type MenuSurface } from "../state/menu-config";
+import { pluginMenuId, questionMenuId, textAppMenuId, type MenuSurface } from "../state/menu-config";
 
 export type ArrangedItem = {
   id: string;
   label: string;
-  /** The plugin or app it comes from. */
+  /** The plugin or app it comes from, or that it is a question of the reader's. */
   caption?: string;
   icon: ReactNode;
 };
@@ -38,6 +41,7 @@ export function useArrangedItems(surface: MenuSurface, ids: readonly string[]): 
   const textUnitReaderMode = useAtomValue(textUnitReaderModeAtom);
   const pluginActions = surface === "selection" ? selectionActions : headerActions;
   const textApps = useTextServices().apps;
+  const questions = useSavedQuestions();
 
   const describe = (id: string): ArrangedItem | null => {
     const destination = coreDestination(id);
@@ -60,6 +64,15 @@ export function useArrangedItems(surface: MenuSurface, ids: readonly string[]): 
     const app = surface === "selection" ? textApps.find((entry) => textAppMenuId(entry) === id) : undefined;
     if (app) {
       return { id, label: app.label, caption: t("menus.textAppCaption"), icon: <TextAppIcon app={app} size={15} /> };
+    }
+    const question = holdsQuestions(surface) ? questions.find((entry) => questionMenuId(entry) === id) : undefined;
+    if (question) {
+      return {
+        id,
+        label: question.label,
+        caption: t("questions.title"),
+        icon: <QuestionGlyph name={question.label} size={15} />,
+      };
     }
     const meta = CORE_MENU_ITEMS[surface].find((item) => item.id === id);
     if (!meta) return null;

@@ -1,4 +1,4 @@
-import type { ReadingAiAction } from "@read-aware/core";
+import { READING_AI_ACTIONS, type ReadingAiAction } from "@read-aware/core";
 
 const prompts: Record<string, Record<ReadingAiAction, string>> = {
   en: {
@@ -88,7 +88,7 @@ const prompts: Record<string, Record<ReadingAiAction, string>> = {
   },
 };
 
-export function readingAiPrompt(locale: string, action: ReadingAiAction, chapterIndex?: number) {
+function promptsIn(locale: string): Record<ReadingAiAction, string> {
   const language = prompts[locale]
     ? locale
     : locale.startsWith("zh")
@@ -96,5 +96,22 @@ export function readingAiPrompt(locale: string, action: ReadingAiAction, chapter
         ? "zh-Hant"
         : "zh-Hans"
       : locale.split("-")[0]!;
-  return (prompts[language] ?? prompts.en)![action].replace("{{chapter}}", String((chapterIndex ?? 0) + 1));
+  return (prompts[language] ?? prompts.en)!;
+}
+
+export function readingAiPrompt(locale: string, action: ReadingAiAction, chapterIndex?: number) {
+  return promptsIn(locale)[action].replace("{{chapter}}", String((chapterIndex ?? 0) + 1));
+}
+
+/** Whether `text` is what one of the app's own actions asked, of any chapter, and not the reader's words. */
+export function isReadingAiPrompt(locale: string, text: string): boolean {
+  const own = promptsIn(locale);
+  return READING_AI_ACTIONS.some((action) => {
+    const [before, after] = own[action].split("{{chapter}}");
+    return after === undefined
+      ? text === before
+      : text.startsWith(before!) &&
+          /^\d+$/.test(text.slice(before!.length, text.length - after.length)) &&
+          text.endsWith(after);
+  });
 }

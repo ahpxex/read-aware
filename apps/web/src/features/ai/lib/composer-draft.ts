@@ -80,6 +80,11 @@ export function sentComposerDraft(draft: ComposerDraft): ComposerDraft {
   return { ...EMPTY_COMPOSER_DRAFT, passage: draft.passage, passageAsked: true };
 }
 
+/** The draft once a saved question was asked with what it carries: words being typed are for the next message. */
+export function askedComposerDraft(draft: ComposerDraft): ComposerDraft {
+  return { ...sentComposerDraft(draft), text: draft.text };
+}
+
 /** The attachments a draft sends with its text: the passage, the quote, then the images in staged order. */
 export function composerDraftAttachments(draft: ComposerDraft): ChatAttachment[] {
   return [...(draft.passage ? [draft.passage] : []), ...(draft.quote ? [draft.quote] : []), ...draft.images];

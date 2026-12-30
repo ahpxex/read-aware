@@ -46,9 +46,10 @@ async function openMenu(entries: MenuOverflowEntry[], ...moreGroups: MenuOverflo
 
 /** The menu's rows in order, a divider shown as "—". */
 function rows(container: Element) {
-  return [...container.querySelectorAll("ul > li")].map((item) =>
-    item.querySelector("hr") ? "—" : (item.textContent?.trim() ?? ""),
-  );
+  return [...container.querySelectorAll("ul > li")].flatMap((item) => [
+    ...(item.querySelector("hr") ? ["—"] : []),
+    item.textContent?.trim() ?? "",
+  ]);
 }
 
 test("further groups follow the entries, each set apart by a divider", async () => {

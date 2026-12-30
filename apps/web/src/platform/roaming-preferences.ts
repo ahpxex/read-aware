@@ -27,6 +27,7 @@ import { causalActor, type DomainActor } from "./domain-actor";
 import { errorCode } from "@read-aware/core";
 import { waitForPluginDataUpdates, withPluginDataWrites } from "./plugin-data-access";
 import { invoke } from "./ipc";
+import { SAVED_QUESTION_PREFIX } from "./saved-question-key";
 import { emitAppEvent } from "./app-events";
 import { commitDomainEvents, type DomainEventDraft } from "./domain-events";
 import { runDomainWrite } from "./domain-write-gate";
@@ -105,6 +106,8 @@ const ROAMING_PREFIXES: ReadonlyArray<{ prefix: string; policy: (key: string) =>
       return { deviceLocalFields, stripOnPublish: deviceLocalFields };
     },
   },
+  // An entry each, so that each is its own last write.
+  { prefix: SAVED_QUESTION_PREFIX, policy: () => ({ deviceLocalFields: [] }) },
 ];
 
 function roamingPolicyFor(key: string): RoamingPolicy | null {

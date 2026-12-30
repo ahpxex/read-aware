@@ -200,6 +200,39 @@
     },
     "chat": "Chat"
   },
+  "questions": {
+    "title": "Eigene Fragen",
+    "description": "Was du oft fragst, mit einem Klick: zu markierten Wörtern und hinter dem „+“ im Chat.",
+    "place": "Sie liegen im Auswahlmenü unter „Mehr“ und hinter dem „+“ im Chat. Unter <menus>Anpassen</menus> kannst du sie nach vorn holen.",
+    "none": "Noch keine",
+    "mine": "Deine Fragen",
+    "starters": "Zum Anfangen",
+    "add": "Frage hinzufügen",
+    "newTitle": "Neue Frage",
+    "editTitle": "Frage bearbeiten",
+    "text": "Frage",
+    "name": "Name",
+    "nameHint": "Leer: der Anfang der Frage",
+    "manage": "Eigene Fragen…",
+    "delete": "Löschen",
+    "deleteBody": "Sie verschwindet von allen synchronisierten Geräten. Was du damit gefragt hast, bleibt in den Chats der Bücher.",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "starter": {
+      "plain": {
+        "name": "In einfachen Worten",
+        "text": "Erkläre das in einfachen Worten, mit einem Beispiel aus dem Alltag."
+      },
+      "words": {
+        "name": "Übersetzen mit Vokabeln",
+        "text": "Übersetze das ins Deutsche und nenne die Wörter, die sich zu lernen lohnen, mit ihrer Bedeutung hier."
+      },
+      "quiz": {
+        "name": "Frag mich ab",
+        "text": "Stelle mir dazu drei Fragen, eine nach der anderen, und sag mir, wie ich war."
+      }
+    }
+  },
   "aiConfig": {
     "provider": "KI-Anbieter",
     "readaware": {
@@ -928,7 +961,9 @@
       "shelfHeader": "Regal-Kopfleiste",
       "readerHeader": "Reader-Kopfleiste",
       "readerToolbar": "Reader-Werkzeugleiste (Smartphone)",
-      "selection": "Auswahlmenü"
+      "selection": "Auswahlmenü",
+      "agentComposer": "Eingabefeld des Agenten",
+      "readerComposer": "Eingabefeld im Chat"
     },
     "readerToolbar": "Reader-Werkzeugleiste",
     "items": {
@@ -954,7 +989,8 @@
       "explainSelection": "Auswahl erklären",
       "defineTerm": "Begriff definieren",
       "translate": "Übersetzen",
-      "summarizeChapter": "Kapitel zusammenfassen"
+      "summarizeChapter": "Kapitel zusammenfassen",
+      "image": "Bild anhängen"
     },
     "headerFooter": {
       "title": "Kopf- und Fußzeile",
@@ -992,7 +1028,9 @@
     "zones": {
       "overflow": "{{surface}}: Menü „Mehr“",
       "visible": "Sichtbar",
-      "tucked": "Weggeräumt"
+      "tucked": "Weggeräumt",
+      "overflowPlus": "{{surface}}: hinter dem „+“",
+      "tuckedPlus": "Hinter dem „+“"
     },
     "move": {
       "left": "Nach links verschieben",
@@ -1000,12 +1038,15 @@
       "toOverflow": "In das Menü „Mehr“ verschieben",
       "toBar": "Verschieben nach: {{surface}}",
       "toPosition": "Verschieben nach: {{position}}",
-      "moved": "{{item}} verschoben nach {{zone}}, Position {{position}} von {{total}}."
+      "moved": "{{item}} verschoben nach {{zone}}, Position {{position}} von {{total}}.",
+      "toPlus": "Hinter das „+“ legen"
     },
     "nothingHidden": "Nichts ausgeblendet",
     "whileReading": "Beim Lesen",
     "arrange": "Zum Umordnen ziehen. Klicke auf einen Eintrag, um ihn zu verschieben oder wegzuräumen.",
-    "arrangeTouch": "Zum Umordnen halten und ziehen. Tippe auf einen Eintrag, um ihn zu verschieben oder wegzuräumen."
+    "arrangeTouch": "Zum Umordnen halten und ziehen. Tippe auf einen Eintrag, um ihn zu verschieben oder wegzuräumen.",
+    "nothingShown": "Noch nichts hier",
+    "questionsHint": "Was du unter <questions>Eigene Fragen</questions> schreibst, erscheint auch hier."
   },
   "search": {
     "braveFetchHint": "Brave liefert dem Agent Auszüge einer Webseite, nicht immer die ganze Seite oder ihren neuesten Stand.",

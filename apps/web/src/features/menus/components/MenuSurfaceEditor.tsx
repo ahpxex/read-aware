@@ -27,6 +27,7 @@ import { useMenuCatalog } from "../hooks/useMenuLayouts";
 import { useMenuItemMoves } from "../hooks/useMenuItemMoves";
 import {
   canMoveMenuItem,
+  isComposerSurface,
   menuConfigAtom,
   moveMenuItem,
   resolveMenuLayouts,
@@ -134,7 +135,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
           ) : (
             // To a screen reader an empty list reads as such.
             <span aria-hidden="true" className="font-sans text-label text-fg-subtle">
-              {t("menus.nothingHidden")}
+              {t(target.zone === "visible" ? "menus.nothingShown" : "menus.nothingHidden")}
             </span>
           )}
         </div>
@@ -152,7 +153,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
       )}
       {!holdsPages &&
         zone(
-          t("menus.zones.tucked"),
+          t(isComposerSurface(surface) ? "menus.zones.tuckedPlus" : "menus.zones.tucked"),
           zoneName(surface, "overflow"),
           { surface, zone: "overflow", beforeId: null },
           itemsOf("overflow").map((item) => chip(item, "overflow")),

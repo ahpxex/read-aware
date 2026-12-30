@@ -10,6 +10,7 @@ import {
   resolveMenuLayouts,
   resolveSurfaceLayout,
   type MenuCatalog,
+  defaultMenuConfig,
   type MenuConfig,
 } from "./menu-config";
 
@@ -138,12 +139,15 @@ const catalog: MenuCatalog = {
     readerHeader: CORE_MENU_DEFAULTS.readerHeader,
     readerToolbar: [...CORE_MENU_DEFAULTS.readerToolbar, ...CORE_OVERFLOW_DEFAULTS.readerToolbar],
     selection: CORE_MENU_DEFAULTS.selection,
+    agentComposer: CORE_OVERFLOW_DEFAULTS.agentComposer,
+    readerComposer: CORE_OVERFLOW_DEFAULTS.readerComposer,
   },
   destinations: [...CORE_DESTINATION_IDS, ...PAGES],
   defaultVisible: {},
 };
 
 const defaults = (): MenuConfig => ({
+  ...defaultMenuConfig(),
   primaryNav: { visible: [...CORE_MENU_DEFAULTS.primaryNav], overflow: [] },
   shelfHeader: { visible: [...CORE_MENU_DEFAULTS.shelfHeader], overflow: [...CORE_OVERFLOW_DEFAULTS.shelfHeader] },
   readerHeader: { visible: [...CORE_MENU_DEFAULTS.readerHeader], overflow: [] },

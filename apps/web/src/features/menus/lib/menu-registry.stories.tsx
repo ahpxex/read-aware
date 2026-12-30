@@ -4,7 +4,7 @@ import type { MenuSurface } from "../state/menu-config";
 import { CORE_MENU_DEFAULTS, CORE_OVERFLOW_DEFAULTS } from "../state/menu-config";
 import { CORE_DESTINATIONS, CORE_MENU_ITEMS, coreMenuMeta } from "./menu-registry";
 
-const SURFACES: MenuSurface[] = ["shelfHeader", "readerHeader", "readerToolbar", "selection"];
+const SURFACES: MenuSurface[] = ["shelfHeader", "readerHeader", "readerToolbar", "selection", "readerComposer"];
 
 /**
  * The core menu registry — every built-in item a customizable surface can

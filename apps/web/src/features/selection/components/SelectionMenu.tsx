@@ -51,16 +51,21 @@ export type SelectionMenuProps = {
   systemText?: SystemTextHandlers | null;
   /** The built-in actions only this surface performs, by the id they are arranged under. */
   ownActions?: readonly SelectionMenuOwnAction[];
+  /** The reader's saved questions, on a surface that can ask them. */
+  questions?: readonly BarAction[];
+  /** Goes to where the questions are written; the last thing behind "more". */
+  manageQuestions?: BarAction;
 };
 
 export type SelectionMenuOwnAction = { id: string; run: () => void; disabled?: boolean };
 
 const NO_ACTIONS: readonly SelectionMenuOwnAction[] = [];
+const NO_QUESTIONS: readonly BarAction[] = [];
 
 /**
  * The action bar over selected words, in a book and in a chat — item set,
  * order, and overflow are user-arranged (settings → Menus), core and plugin
- * actions interleaved alike. A surface offers the actions it passes handlers
+ * actions and the reader's saved questions interleaved alike. A surface offers the actions it passes handlers
  * for.
  */
 export function SelectionMenu({
@@ -75,6 +80,8 @@ export function SelectionMenu({
   pluginInput = null,
   systemText = null,
   ownActions = NO_ACTIONS,
+  questions = NO_QUESTIONS,
+  manageQuestions,
 }: SelectionMenuProps) {
   const { t } = useTranslation("reader");
   const { t: tMenus } = useTranslation("settings");
@@ -134,15 +141,16 @@ export function SelectionMenu({
   ];
 
   const byId = new Map(
-    [...own, ...contributed.system, ...contributed.plugin].map((action) => [action.id, action] as const),
+    [...own, ...questions, ...contributed.system, ...contributed.plugin].map((action) => [action.id, action] as const),
   );
-  // Unarranged ids keep this order: the built-in ones in the registry's, then the plugins', then the text apps.
+  // Unarranged ids keep this order: the built-in ones in the registry's, then the questions, the plugins' and the text apps.
   const coreIds = CORE_MENU_ITEMS.selection.map((meta) => meta.id).filter((id) => byId.has(id));
   const layout = resolveSurfaceLayout(
     menuConfig.selection,
     [
       ...new Set([
         ...coreIds,
+        ...questions.map((action) => action.id),
         ...contributed.plugin.map((action) => action.id),
         ...contributed.system.map((action) => action.id),
       ]),
@@ -159,6 +167,7 @@ export function SelectionMenu({
       label={t("menu.selectionActions")}
       actions={layout.visible.map((id) => byId.get(id)!)}
       overflow={layout.overflow.map((id) => byId.get(id)!)}
+      overflowEnd={manageQuestions}
     />
   );
 }

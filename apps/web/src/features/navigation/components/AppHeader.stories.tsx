@@ -6,14 +6,7 @@ import { Button, IconButton, ScrollArea } from "@read-aware/ui";
 import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { buildStore, seed, withAtoms } from "@/story-support/atoms";
-import {
-  CORE_MENU_DEFAULTS,
-  CORE_OVERFLOW_DEFAULTS,
-  menuConfigAtom,
-  type MenuConfig,
-  type MenuSurface,
-  type SurfaceLayout,
-} from "@/features/menus/state/menu-config";
+import { defaultMenuConfig, menuConfigAtom, type MenuConfig } from "@/features/menus/state/menu-config";
 import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
 import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
 import { SyncIndicatorView } from "@/features/sync/components/SyncIndicatorView";
@@ -282,16 +275,9 @@ const allFourDestinations = ["core:library", "core:agent", "core:annotations", "
  * them; left unplaced, they would join the navigation again.
  */
 function primaryNavConfig(visible: string[]): MenuConfig {
-  const defaults = (surface: MenuSurface): SurfaceLayout => ({
-    visible: [...CORE_MENU_DEFAULTS[surface]],
-    overflow: [...CORE_OVERFLOW_DEFAULTS[surface]],
-  });
   return {
+    ...defaultMenuConfig(),
     primaryNav: { visible, overflow: allFourDestinations.filter((id) => !visible.includes(id)) },
-    shelfHeader: defaults("shelfHeader"),
-    readerHeader: defaults("readerHeader"),
-    readerToolbar: defaults("readerToolbar"),
-    selection: defaults("selection"),
   };
 }
 

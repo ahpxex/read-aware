@@ -19,6 +19,12 @@ if (process.env.READER_SHELL_INERT_CASE === "1") {
     Node: dom.window.Node,
     requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
     cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+    // jsdom lays nothing out, so no size ever changes.
+    ResizeObserver: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
     IS_REACT_ACT_ENVIRONMENT: true,
   }))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });

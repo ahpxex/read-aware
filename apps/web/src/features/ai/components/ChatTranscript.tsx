@@ -223,6 +223,7 @@ export function ChatTranscript({
       latest={!isStreaming && message.id === lastMessageId}
       onRetry={retryFor(message)}
       onEdit={editFor(message)}
+      keepable={message.id === lastQuestionId}
       marks={marks?.byMessage.get(message.id)}
       continuesPassage={continued.has(message.id)}
       // A quoted reply that was deleted has nothing to show.

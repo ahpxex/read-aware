@@ -1,17 +1,18 @@
 /**
  * User-arranged menu layout for the customizable surfaces: which items
  * (built-in AND plugin-contributed) are visible, in what order, and which sit
- * in the vertical-dots overflow menu. The Menus settings page edits this;
- * the surfaces render from it.
+ * in the vertical-dots overflow menu (behind the "+" of a chat's message
+ * field). The Menus settings page edits this; the surfaces render from it.
  *
  * Item ids: built-ins are `core:<name>`; plugin contributions are
  * `plugin:<contributionKey>`; the apps the operating system offers for
  * selected text (Android text processors, platform/text-services) are
- * `textapp:<package>/<activity>`. Resolution is tolerant by design — stored ids
+ * `textapp:<package>/<activity>`; the reader's saved questions are
+ * `question:<id>` (domain/saved-questions). Resolution is tolerant by design — stored ids
  * whose item no longer exists are skipped at render (but kept in config so a
  * temporarily disabled plugin or uninstalled app keeps its slot), and items
  * never seen before slot in at their default position (built-ins) or the
- * overflow (plugins, apps). Built-ins the platform cannot perform (Look Up off
+ * overflow (questions, plugins, apps). Built-ins the platform cannot perform (Look Up off
  * macOS/iOS, Share off Android) are simply not known there.
  *
  * Destinations — the pages the app can land on: Library, Agent, Notes,
@@ -31,7 +32,23 @@
 import { atom, getDefaultStore } from "jotai";
 import { localKV, onLocalKVChange } from "@/platform/local-store";
 
-export type MenuSurface = "primaryNav" | "shelfHeader" | "readerHeader" | "readerToolbar" | "selection";
+/** Every customizable surface: the shelf's, then the reader's. */
+export const MENU_SURFACES = [
+  "primaryNav",
+  "shelfHeader",
+  "agentComposer",
+  "readerHeader",
+  "readerToolbar",
+  "selection",
+  "readerComposer",
+] as const;
+export type MenuSurface = (typeof MENU_SURFACES)[number];
+
+/** The message fields of the Agent page and of a book's chat: what is beside the field, and what is behind its "+". */
+export type ComposerSurface = Extract<MenuSurface, "agentComposer" | "readerComposer">;
+export function isComposerSurface(surface: MenuSurface): surface is ComposerSurface {
+  return surface === "agentComposer" || surface === "readerComposer";
+}
 
 export type SurfaceLayout = {
   /** Ordered, rendered inline. */
@@ -44,6 +61,9 @@ export type MenuConfig = Record<MenuSurface, SurfaceLayout>;
 
 /** The built-in destinations, in their default order. */
 export const CORE_DESTINATION_IDS = ["core:library", "core:agent", "core:annotations", "core:stats"] as const;
+
+/** Adding an image to a message. */
+export const COMPOSER_IMAGE_ID = "core:image";
 
 /** Built-in item ids per surface, in their default order. */
 export const CORE_MENU_DEFAULTS: Record<MenuSurface, string[]> = {
@@ -58,6 +78,8 @@ export const CORE_MENU_DEFAULTS: Record<MenuSurface, string[]> = {
   // the user's to arrange; what doesn't fit the width joins the overflow.
   readerToolbar: ["core:toc", "core:notes", "core:find", "core:navigator", "core:appearance", "core:chat"],
   selection: ["core:copy", "core:highlight", "core:underline", "core:addNote", "core:askAI", "core:lookUp"],
+  agentComposer: [],
+  readerComposer: [],
 };
 
 /**
@@ -77,6 +99,9 @@ export const CORE_OVERFLOW_DEFAULTS: Record<MenuSurface, string[]> = {
   // What the companion does at one press waits behind talking the passage over, which can do it all.
   // Sharing a passage is occasional; Look Up is the everyday text service.
   selection: ["core:explainSelection", "core:defineTerm", "core:translate", "core:summarizeChapter", "core:share"],
+  // The field keeps the room: what goes with a message waits behind the "+".
+  agentComposer: [COMPOSER_IMAGE_ID],
+  readerComposer: [COMPOSER_IMAGE_ID],
 };
 
 /** Per-surface arrangement rules the Menus editor enforces. */
@@ -88,6 +113,9 @@ export const SURFACE_RULES: Record<MenuSurface, { minVisible: number; maxVisible
   readerHeader: { minVisible: 0, maxVisible: null },
   readerToolbar: { minVisible: 0, maxVisible: null },
   selection: { minVisible: 0, maxVisible: null },
+  // One row beside sending, in the reader's panel and on a phone.
+  agentComposer: { minVisible: 0, maxVisible: 6 },
+  readerComposer: { minVisible: 0, maxVisible: 6 },
 };
 
 export const MENU_CONFIG_KEY = "read-aware-menu-config";
@@ -97,6 +125,11 @@ const LEGACY_PLACEMENT_KEY = "read-aware-plugin-placement";
 
 export function pluginMenuId(contributionKey: string): string {
   return `plugin:${contributionKey}`;
+}
+
+/** The menu id of a question the reader saved. */
+export function questionMenuId(question: { id: string }): string {
+  return `question:${question.id}`;
 }
 
 /** The menu id of an app the operating system offers for selected text. */
@@ -111,14 +144,12 @@ function defaultLayout(surface: MenuSurface): SurfaceLayout {
   };
 }
 
-function defaultConfig(): MenuConfig {
-  return {
-    primaryNav: defaultLayout("primaryNav"),
-    shelfHeader: defaultLayout("shelfHeader"),
-    readerHeader: defaultLayout("readerHeader"),
-    readerToolbar: defaultLayout("readerToolbar"),
-    selection: defaultLayout("selection"),
-  };
+const forEverySurface = (layout: (surface: MenuSurface) => SurfaceLayout): MenuConfig =>
+  Object.fromEntries(MENU_SURFACES.map((surface) => [surface, layout(surface)])) as MenuConfig;
+
+/** The layouts before the reader arranges anything. */
+export function defaultMenuConfig(): MenuConfig {
+  return forEverySurface(defaultLayout);
 }
 
 function sanitizeLayout(raw: unknown, fallback: SurfaceLayout): SurfaceLayout {
@@ -133,18 +164,12 @@ function sanitizeLayout(raw: unknown, fallback: SurfaceLayout): SurfaceLayout {
 }
 
 function readStored(): MenuConfig {
-  const base = defaultConfig();
+  const base = defaultMenuConfig();
   try {
     const raw = localKV.getItem(STORAGE_KEY);
     if (!raw) return migrateLegacyPlacement(base);
     const parsed = JSON.parse(raw) as Partial<Record<MenuSurface, unknown>>;
-    return {
-      primaryNav: sanitizeLayout(parsed.primaryNav, base.primaryNav),
-      shelfHeader: sanitizeLayout(parsed.shelfHeader, base.shelfHeader),
-      readerHeader: sanitizeLayout(parsed.readerHeader, base.readerHeader),
-      readerToolbar: sanitizeLayout(parsed.readerToolbar, base.readerToolbar),
-      selection: sanitizeLayout(parsed.selection, base.selection),
-    };
+    return forEverySurface((surface) => sanitizeLayout(parsed[surface], base[surface]));
   } catch {
     return base;
   }
@@ -228,6 +253,16 @@ export function resolveSurfaceLayout(
 }
 
 /**
+ * How a message field shows its layout: what stands beside the field, and what
+ * its "+" opens. The "+" is for a choice: an image alone in it stands there itself.
+ */
+export function composerLayout({ visible, overflow }: SurfaceLayout): { beside: string[]; inMenu: string[] } {
+  return overflow.length === 1 && overflow[0] === COMPOSER_IMAGE_ID
+    ? { beside: [COMPOSER_IMAGE_ID, ...visible], inMenu: [] }
+    : { beside: visible, inMenu: overflow };
+}
+
+/**
  * The primaryNav invariants, applied after resolution: never render an empty
  * switcher (corrupt storage falls back to the defaults) and never exceed the
  * cap the editor enforces.
@@ -275,21 +310,19 @@ export function resolveMenuLayouts(config: MenuConfig, catalog: MenuCatalog): Me
   );
   const navVisible = clampPrimaryNavVisible([...storedNav, ...unplacedDefaults]);
   const inNav = new Set(navVisible);
-  const resolveRest = (surface: Exclude<MenuSurface, "primaryNav" | "shelfHeader">): SurfaceLayout =>
-    resolveSurfaceLayout(config[surface], [...catalog.known[surface]], {
-      defaultOverflowIds: CORE_OVERFLOW_DEFAULTS[surface],
-      defaultVisibleIds: catalog.defaultVisible[surface],
-    });
   return {
+    ...forEverySurface((surface) =>
+      resolveSurfaceLayout(config[surface], [...catalog.known[surface]], {
+        defaultOverflowIds: CORE_OVERFLOW_DEFAULTS[surface],
+        defaultVisibleIds: catalog.defaultVisible[surface],
+      }),
+    ),
     primaryNav: { visible: navVisible, overflow: catalog.destinations.filter((id) => !inNav.has(id)) },
     shelfHeader: resolveSurfaceLayout(
       config.shelfHeader,
       catalog.known.shelfHeader.filter((id) => !inNav.has(id)),
       { defaultOverflowIds: [...CORE_OVERFLOW_DEFAULTS.shelfHeader, ...catalog.destinations] },
     ),
-    readerHeader: resolveRest("readerHeader"),
-    readerToolbar: resolveRest("readerToolbar"),
-    selection: resolveRest("selection"),
   };
 }
 

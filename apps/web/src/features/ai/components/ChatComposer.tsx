@@ -1,17 +1,21 @@
 import { forwardRef, useImperativeHandle, useRef, type KeyboardEvent } from "react";
-import { ArrowUp, Stop, ImageSquare } from "@phosphor-icons/react";
-import { IconButton } from "@read-aware/ui";
+import { ArrowUp, Plus, Stop } from "@phosphor-icons/react";
+import { IconButton, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
+import type { SavedQuestion } from "@/domain/saved-questions";
+import { MenuOverflow } from "@/features/menus";
 import { useTranslation } from "@/i18n";
+import { isMobileOS } from "@/platform/environment";
 import { chatColumnClassName } from "../lib/chat-column";
 import type { ChatAttachment } from "../lib/chat-types";
 import { composerDraftAttachments, composerDraftSends, type ComposerTarget } from "../lib/composer-draft";
 import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
 import { useComposerDraft } from "../hooks/useComposerDraft";
-import { useTextareaAutoGrow } from "../hooks/useTextareaAutoGrow";
+import { useComposerField } from "../hooks/useComposerField";
+import { useComposerItems } from "../hooks/useComposerItems";
 import { ChatImageAttachment } from "./ChatImageAttachment";
-import { AttachmentChip } from "./AttachmentChip";
+import { ComposerAttachment } from "./ComposerAttachment";
 import { useReaderFocusTarget } from "@/features/reader/hooks/useReaderFocusTarget";
 import type { DomainActor } from "@/platform/domain-actor";
 import { focusWithReadingSource } from "@/features/reader/lib/reading-document-input";
@@ -37,11 +41,16 @@ type ChatComposerProps = {
 };
 
 const MAX_HEIGHT = 160;
+/** A finger needs more than the 28px a pointer does. */
+const BUTTON = "pointer-coarse:h-9 pointer-coarse:w-9";
 
 /**
- * The message input: an auto-growing textarea, the pending passage chip, and a
- * send/stop control. Enter sends; Shift+Enter inserts a newline. A turn can be
- * sent with just an attached passage and no typed text. The passage chip stays
+ * The message input: one plate that holds everything the next message is made
+ * of. What it is about comes first (a passage, words of a reply, images), then
+ * the field between what can be added to it and sending it. What can be added,
+ * the saved questions among it, stands where the reader put it
+ * (`useComposerItems`). Enter sends; Shift+Enter inserts a newline. A turn can
+ * be sent with just an attached passage and no typed text. The passage stays
  * after sending: what is asked next follows up on the same passage, until the
  * reader removes it or picks another. Words of a reply it answers to go with
  * the one message.
@@ -55,7 +64,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   ref,
 ) {
   const { t } = useTranslation("ai");
-  const { draft, setText, removePassage, removeQuote, removeImage, sent, adopt } = useComposerDraft(target);
+  const { draft, setText, removePassage, removeQuote, removeImage, sent, asked, adopt } = useComposerDraft(target);
   const imageInput = useChatImages(target);
   const fileRef = useRef<HTMLInputElement>(null);
   const value = draft.text;
@@ -84,15 +93,24 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     [adopt],
   );
 
-  useTextareaAutoGrow(textareaRef, value, MAX_HEIGHT);
-
-  const canSend = composerDraftSends(draft) && !isStreaming && !disabled && !imageInput.loading;
+  const busy = isStreaming || disabled || imageInput.loading;
+  const canSend = composerDraftSends(draft) && !busy;
 
   function submit() {
     if (!canSend) return;
     if (onSend(value, composerDraftAttachments(draft)) === false) return;
     sent();
   }
+
+  /** Asks a saved question at once, about what the draft carries; words being typed stay for the next message. */
+  function ask(question: SavedQuestion) {
+    if (busy || onSend(question.text, composerDraftAttachments(draft)) === false) return;
+    asked();
+    // The row pressed has gone; on a phone the caret would bring the keyboard up over the answer.
+    if (!isMobileOS()) textareaRef.current?.focus({ preventScroll: true });
+  }
+
+  const items = useComposerItems(target.kind, { disabled: busy, attachImage: () => fileRef.current?.click(), ask });
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends; Shift+Enter, and the Enter that confirms an IME candidate,
@@ -108,34 +126,32 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     submit();
   }
 
+  // Too many buttons beside the field leave it no room for words.
+  const crowded = items.beside.length + (items.inMenu.length > 0 ? 1 : 0) > 3;
+  const rowRef = useComposerField(textareaRef, { value, maxHeight: MAX_HEIGHT, stacked: crowded });
+
   return (
-    // The border-t spans the full surface width; the inner wrapper caps the
-    // content to the same measure as the transcript column (no-op in the
-    // reader panel, centers the composer on the wide Context page).
-    // The composer always sits at the very bottom of its surface (Context
-    // page and reader chat sheet alike), so it pads itself clear of the
-    // home indicator; --ra-safe-bottom is zero on desktop.
-    <div className="shrink-0 border-t border-border pt-3 pb-[calc(0.75rem+var(--ra-safe-bottom))]">
+    // The composer always sits at the very bottom of its surface (Agent page
+    // and reader chat sheet alike), so it pads itself clear of the home
+    // indicator; --ra-safe-bottom is zero on desktop. The inner wrapper caps it
+    // to the same measure as the transcript column.
+    <div className="shrink-0 pt-1 pb-[calc(0.75rem+var(--ra-safe-bottom))]">
       <div className={chatColumnClassName(target.kind)}>
-        {draft.images.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-2">
-            {draft.images.map((attachment, index) => (
-              <ChatImageAttachment
-                key={`${attachment.cacheKey}-${index}`}
-                attachment={attachment}
-                onRemove={() => removeImage(index)}
-              />
-            ))}
-          </div>
-        )}
-        {draft.passage && <AttachmentChip attachment={draft.passage} onRemove={removePassage} className="mb-2" />}
-        {draft.quote && <AttachmentChip attachment={draft.quote} onRemove={removeQuote} className="mb-2" />}
-        {/* Fully bare — no frame at rest or on focus. The textarea spans the full
-              width so its overflow scrollbar sits at the outer right edge instead
-              of wedged between the text and an inline button; the send button is
-              overlaid at the bottom-right, kept clear of the scrollbar. On touch
-              the scrollbar takes no room, and the icon ends where the page does. */}
-        <div className="relative">
+        <div className="flex flex-col gap-1.5 rounded-surface border border-border bg-plate p-1.75 transition-colors focus-within:border-border-strong">
+          {draft.passage && <ComposerAttachment attachment={draft.passage} onRemove={removePassage} />}
+          {draft.quote && <ComposerAttachment attachment={draft.quote} onRemove={removeQuote} />}
+          {draft.images.length > 0 && (
+            <div className="flex flex-wrap gap-2.5 p-1">
+              {draft.images.map((attachment, index) => (
+                <ChatImageAttachment
+                  key={`${attachment.cacheKey}-${index}`}
+                  attachment={attachment}
+                  onRemove={() => removeImage(index)}
+                  small
+                />
+              ))}
+            </div>
+          )}
           {/* oxlint-disable-next-line react/forbid-elements -- hidden native file picker for image attachments */}
           <input
             ref={fileRef}
@@ -149,70 +165,96 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
               if (files.length) void imageInput.add(files);
             }}
           />
-          {/* oxlint-disable-next-line react/forbid-elements -- auto-growing composer with image paste and an overlaid send button */}
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={value}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={handleKeyDown}
-            // Enter sends, and a phone's keyboard says so on the key.
-            enterKeyHint="send"
-            onPaste={(event) => {
-              if (isStreaming || disabled || imageInput.loading) return;
-              const files = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith("image/"));
-              if (files.length) {
-                event.preventDefault();
-                void imageInput.add(files);
+          {/* The field between the buttons, or over them (`data-stacked`). It comes first either way: it is where
+              one starts, and what goes with the words, then sending them, is the next Tab. */}
+          <div
+            ref={rowRef}
+            className="group/row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 pointer-coarse:gap-2"
+          >
+            {/* oxlint-disable-next-line react/forbid-elements -- auto-growing composer with image paste, on the plate it shares with its buttons */}
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={value}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={handleKeyDown}
+              // Enter sends, and a phone's keyboard says so on the key.
+              enterKeyHint="send"
+              onPaste={(event) => {
+                if (busy) return;
+                const files = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith("image/"));
+                if (files.length) {
+                  event.preventDefault();
+                  void imageInput.add(files);
+                }
+              }}
+              onCompositionStart={() => {
+                composingRef.current = true;
+              }}
+              onCompositionEnd={() => {
+                composingRef.current = false;
+              }}
+              aria-label={t("chat.messageLabel")}
+              placeholder={
+                draft.quote
+                  ? t("chat.placeholderWithQuote")
+                  : draft.passage
+                    ? t(draft.passageAsked ? "chat.placeholderFollowUp" : "chat.placeholderWithPassage")
+                    : (placeholder ?? t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder"))
               }
-            }}
-            onCompositionStart={() => {
-              composingRef.current = true;
-            }}
-            onCompositionEnd={() => {
-              composingRef.current = false;
-            }}
-            aria-label={t("chat.messageLabel")}
-            placeholder={
-              draft.quote
-                ? t("chat.placeholderWithQuote")
-                : draft.passage
-                  ? t(draft.passageAsked ? "chat.placeholderFollowUp" : "chat.placeholderWithPassage")
-                  : (placeholder ?? t(target.kind === "global" ? "chat.globalPlaceholder" : "chat.placeholder"))
-            }
-            // Sized with the transcript: what you type should read the same
-            // as what comes back.
-            className="ra-content-type block max-h-40 min-h-8 w-full resize-none bg-transparent py-1 pr-16 text-fg pointer-coarse:pr-22 outline-none placeholder:text-fg-subtle"
-          />
-          <IconButton
-            label={t("chat.attachImage")}
-            size="sm"
-            icon={<ImageSquare size={16} />}
-            disabled={disabled || isStreaming || imageInput.loading}
-            onClick={() => fileRef.current?.click()}
-            className="absolute right-9 bottom-1 text-fg-muted pointer-coarse:right-9.5"
-          />
-          {isStreaming ? (
-            <IconButton
-              label={t("chat.stopGenerating")}
-              size="sm"
-              onClick={onStop}
-              className="absolute bottom-1 right-1 pointer-coarse:-right-1.5 rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg"
-              icon={<Stop size={15} weight="fill" aria-hidden="true" />}
+              // Sized with the transcript: what you type should read the same
+              // as what comes back.
+              className="ra-content-type col-start-2 row-start-1 block max-h-40 min-h-7 w-full resize-none bg-transparent px-1 py-0.5 text-fg outline-none placeholder:truncate placeholder:text-fg-subtle group-data-stacked/row:col-span-full pointer-coarse:min-h-9 pointer-coarse:py-1.5"
             />
-          ) : (
-            <IconButton
-              label={t("chat.send")}
-              size="sm"
-              onClick={submit}
-              disabled={!canSend}
-              className={cn(
-                "absolute bottom-1 right-1 pointer-coarse:-right-1.5 rounded-control transition-colors disabled:pointer-events-none",
-                canSend ? "text-fg hover:bg-fg/5" : "text-fg-subtle",
+            <div className="col-start-1 row-start-1 flex flex-wrap items-center gap-0.5 group-data-stacked/row:col-end-3 group-data-stacked/row:row-start-2 empty:hidden pointer-coarse:gap-2">
+              {items.inMenu.length > 0 && (
+                <MenuOverflow
+                  entries={items.inMenu}
+                  moreGroups={[items.manage]}
+                  align="left"
+                  trigger={{
+                    label: t("chat.add"),
+                    icon: <Plus size={16} aria-hidden="true" />,
+                    className: "h-7 w-7 pointer-coarse:h-9 pointer-coarse:w-9",
+                  }}
+                />
               )}
-              icon={<ArrowUp size={15} weight="bold" aria-hidden="true" />}
-            />
-          )}
+              {items.beside.map((item) => (
+                <Tooltip key={item.id} content={item.label} side="top" align="start">
+                  <IconButton
+                    label={item.label}
+                    size="sm"
+                    icon={item.icon}
+                    disabled={item.disabled}
+                    onClick={item.run}
+                    className={cn(BUTTON, "hover:bg-fg/5")}
+                  />
+                </Tooltip>
+              ))}
+            </div>
+            <div className="col-start-3 row-start-1 flex items-center group-data-stacked/row:row-start-2">
+              {isStreaming ? (
+                <IconButton
+                  label={t("chat.stopGenerating")}
+                  size="sm"
+                  tone="solid"
+                  onClick={onStop}
+                  className={BUTTON}
+                  icon={<Stop size={12} weight="fill" aria-hidden="true" />}
+                />
+              ) : (
+                <IconButton
+                  label={t("chat.send")}
+                  size="sm"
+                  tone="solid"
+                  onClick={submit}
+                  disabled={!canSend}
+                  className={BUTTON}
+                  icon={<ArrowUp size={15} weight="bold" aria-hidden="true" />}
+                />
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

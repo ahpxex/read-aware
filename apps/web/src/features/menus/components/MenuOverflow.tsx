@@ -75,10 +75,20 @@ type MenuOverflowProps = {
   align?: "left" | "right";
   /** Compact trigger for dense bars (selection menu). */
   size?: "sm" | "md";
+  /** What opens it instead of the three dots, on a surface whose menu is not "more" of a bar: a message field's "+", at the foot of the window. */
+  trigger?: { label: string; icon: ReactNode; className?: string };
 };
 
-export function MenuOverflow({ entries, moreGroups = [], className, align = "right", size = "md" }: MenuOverflowProps) {
+export function MenuOverflow({
+  entries,
+  moreGroups = [],
+  className,
+  align = "right",
+  size = "md",
+  trigger,
+}: MenuOverflowProps) {
   const { t } = useTranslation("settings");
+  const label = trigger?.label ?? t("menus.more");
   const [open, setOpen] = useState(false);
   const groups = [entries, ...moreGroups].filter((group) => group.length > 0);
   if (groups.length === 0) return null;
@@ -123,17 +133,20 @@ export function MenuOverflow({ entries, moreGroups = [], className, align = "rig
       open={open}
       onOpenChange={setOpen}
       align={align}
-      triggerLabel={t("menus.more")}
-      triggerTooltip={t("menus.more")}
+      triggerLabel={label}
+      triggerTooltip={label}
+      triggerTooltipSide={trigger && "top"}
+      triggerTooltipAlign={trigger && "start"}
       className={className}
       trigger={
         <span
           className={cn(
             "flex items-center justify-center rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg",
             size === "md" ? "h-8 w-8" : cn("h-7 w-7", FINGER_SIZE),
+            trigger?.className,
           )}
         >
-          <DotsThreeVertical size={size === "md" ? 18 : 16} weight="bold" aria-hidden="true" />
+          {trigger?.icon ?? <DotsThreeVertical size={size === "md" ? 18 : 16} weight="bold" aria-hidden="true" />}
         </span>
       }
       // Widgets open their own popover FROM this panel — it must not clip, so
@@ -148,13 +161,11 @@ export function MenuOverflow({ entries, moreGroups = [], className, align = "rig
       <ul className="flex flex-col">
         {groups.map((group, index) => (
           <Fragment key={group[0]!.id}>
-            {index > 0 && (
-              <li role="none">
-                <Divider className="-mx-1 my-1" />
+            {group.map((entry, place) => (
+              <li key={entry.id}>
+                {index > 0 && place === 0 && <Divider className="-mx-1 my-1" />}
+                {entryRow(entry)}
               </li>
-            )}
-            {group.map((entry) => (
-              <li key={entry.id}>{entryRow(entry)}</li>
             ))}
           </Fragment>
         ))}

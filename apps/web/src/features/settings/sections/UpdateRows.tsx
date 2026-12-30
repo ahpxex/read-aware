@@ -1,33 +1,27 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Button, ChoiceGroup, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
 import { describeUpdateFailure, useSoftwareUpdate } from "@/features/update";
 import { useTranslation } from "@/i18n";
 import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
 import { getUpdateChannel, setUpdateChannel, subscribeUpdateChannel } from "@/platform/update-channel";
-import { SettingsGroup } from "../components/SettingsGroup";
 import type { useGeneralPreferences } from "../hooks/useGeneralSettings";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 
 /**
- * The app's updates: which version runs, whether there is a newer one, and
- * what the app does about it by itself. Where a store updates the app (iOS),
- * only what it says after an update is left to choose.
+ * The rows of Settings → About on the app's updates: whether there is a newer
+ * version, and what the app does about it by itself. Where a store updates the
+ * app (iOS), only what it says after an update is left to choose.
  */
-export function UpdatesGroup({
+export function UpdateRows({
   general,
 }: {
   general: Pick<ReturnType<typeof useGeneralPreferences>, "settings" | "busy" | "update">;
 }) {
   const { t } = useTranslation("settings");
   const update = useSoftwareUpdate();
-  const { loadCurrentVersion } = update;
   const updateControlRef = useMaintenanceSurface("updates");
   const channel = useSyncExternalStore(subscribeUpdateChannel, getUpdateChannel);
   const showUpdates = unavailableMaintenanceSurface("updates") === null;
-
-  useEffect(() => {
-    void loadCurrentVersion();
-  }, [loadCurrentVersion]);
 
   const busy =
     update.state.phase === "checking" || update.state.phase === "downloading" || update.state.phase === "installing";
@@ -65,11 +59,11 @@ export function UpdatesGroup({
                   : null;
 
   return (
-    <SettingsGroup title={showUpdates ? t("about.updates.title") : undefined}>
+    <>
       {showUpdates && (
         <>
           <SettingsRow
-            title={update.state.currentVersion ? `ReadAware ${update.state.currentVersion}` : t("about.version")}
+            title={t("about.updates.title")}
             control={
               <span className="flex items-center gap-2">
                 {status && (
@@ -133,6 +127,6 @@ export function UpdatesGroup({
           />
         }
       />
-    </SettingsGroup>
+    </>
   );
 }

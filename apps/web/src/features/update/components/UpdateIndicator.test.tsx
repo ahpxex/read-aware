@@ -156,9 +156,9 @@ test("an install the release itself fails offers no retry and points to where th
   expect(app.document.body.textContent).not.toContain("minisign");
   await app.user.click(failed);
 
-  // Settings → General, where the update and its failure live; nothing is tried again.
+  // Settings → About, where the update and its failure live; nothing is tried again.
   expect(getDefaultStore().get(settingsOpenAtom)).toBe(true);
-  expect(getDefaultStore().get(settingsSectionRequestAtom)).toBe("general");
+  expect(getDefaultStore().get(settingsSectionRequestAtom)).toBe("about");
   expect(app.native.callsTo("desktop_update_check")).toHaveLength(1);
   expect(app.native.callsTo("desktop_update_install")).toHaveLength(1);
 });

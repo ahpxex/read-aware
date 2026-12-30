@@ -17,6 +17,9 @@ test("the version that runs is named, and whether a crash asks for a report is c
   await app.render(<AboutPanel />);
   await app.screen.findByText(/^0\.7\.1/);
 
+  // Its updates are looked for right under it.
+  app.screen.getByRole("button", { name: "Check for updates" });
+
   app.native.answer("desktop_startup_enabled", false);
   const crash = { name: "Ask to send a report after a crash" };
   await app.user.click(app.screen.getByRole("switch", { ...crash, checked: true }));

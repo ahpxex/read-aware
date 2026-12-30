@@ -118,7 +118,7 @@ test("all management intents route to their real section and reveal only the reg
   f.adapter.navigate = async (section, received) => {
     calls.push([section, received]);
   };
-  const expected = ["general", "about", "plugins", "dataSync", "dataSync", "dataSync", "ai", "dataSync"];
+  const expected = ["about", "about", "plugins", "dataSync", "dataSync", "dataSync", "ai", "dataSync"];
   for (const [index, surface] of HOST_MAINTENANCE_SURFACES.entries()) {
     const off = f.service.bindSurface(surface, () => {
       calls.push(surface);

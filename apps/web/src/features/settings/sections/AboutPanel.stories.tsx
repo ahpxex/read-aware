@@ -17,8 +17,8 @@ const base: SoftwareUpdateState = {
 const updateState = (patch: Partial<SoftwareUpdateState>) => withAtoms(seed(softwareUpdateAtom, { ...base, ...patch }));
 
 /**
- * Settings → About: version and build, the diagnostics group and the
- * project's links.
+ * Settings → About: version and build, the update rows (whose states are in
+ * the UpdateRows stories), the diagnostics group and the project's links.
  *
  * The version line pairs the number with its minor series' codename when it
  * has one. Update state lives in an atom, so the stories seed it; the build

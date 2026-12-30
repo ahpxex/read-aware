@@ -1,9 +1,8 @@
 /**
- * Settings → General → Updates as the desktop app runs it: the group, the
+ * Settings → About → the update rows as the desktop app runs them: the rows, the
  * software update controller and its channel preference in device-local KV,
  * with the app shell's write-failure toasts mounted beside it, and only the
- * native side answered (`plugin:app|version`, `desktop_update_check`,
- * `set_kv`). The update server is the native updater's to reach; the check
+ * native side answered (`desktop_update_check`, `set_kv`). The update server is the native updater's to reach; the check
  * command stands in for it.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
@@ -15,7 +14,7 @@ import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import { DEFAULT_GENERAL_SETTINGS, GENERAL_SETTINGS_KEY } from "../lib/general-settings";
 import { useGeneralPreferences } from "../hooks/useGeneralSettings";
-import { UpdatesGroup } from "./UpdatesGroup";
+import { UpdateRows } from "./UpdateRows";
 
 const AUTO_UPDATE = "Automatically check for updates";
 const WHATS_NEW = "Show the “what’s new” notice after updates";
@@ -41,7 +40,7 @@ beforeEach(async () => {
 afterEach(() => app.cleanup());
 
 function Updates() {
-  return <UpdatesGroup general={useGeneralPreferences()} />;
+  return <UpdateRows general={useGeneralPreferences()} />;
 }
 
 async function renderUpdates() {

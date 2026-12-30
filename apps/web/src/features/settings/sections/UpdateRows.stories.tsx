@@ -3,10 +3,10 @@ import { seed, withAtoms } from "@/story-support/atoms";
 import type { SoftwareUpdateState } from "@/features/update/state/software-update";
 import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import { useGeneralPreferences } from "../hooks/useGeneralSettings";
-import { UpdatesGroup } from "./UpdatesGroup";
+import { UpdateRows } from "./UpdateRows";
 
 function Updates() {
-  return <UpdatesGroup general={useGeneralPreferences()} />;
+  return <UpdateRows general={useGeneralPreferences()} />;
 }
 
 const base: SoftwareUpdateState = {
@@ -22,12 +22,11 @@ const base: SoftwareUpdateState = {
 const updateState = (patch: Partial<SoftwareUpdateState>) => withAtoms(seed(softwareUpdateAtom, { ...base, ...patch }));
 
 /**
- * The Updates group of Settings → General: the version that runs with its
- * check/install control, what the app does about updates by itself, and the
- * channel. Update state lives in an atom, so the stories seed it.
+ * The update rows of Settings → About: the check/install control, what the
+ * app does about updates by itself, and the channel. Update state lives in an atom, so the stories seed it.
  */
 const meta = {
-  title: "Interface/Settings/UpdatesGroup",
+  title: "Interface/Settings/UpdateRows",
   component: Updates,
   parameters: { layout: "padded" },
   decorators: [

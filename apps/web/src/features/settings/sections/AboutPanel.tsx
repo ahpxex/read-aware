@@ -15,6 +15,7 @@ import { useSoftwareUpdate, versionCodename, versionOccasion } from "@/features/
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { DiagnosticsGroup } from "./DiagnosticsGroup";
+import { UpdateRows } from "./UpdateRows";
 import { useGeneralPreferences } from "../hooks/useGeneralSettings";
 
 function valueText(text: string) {
@@ -68,6 +69,7 @@ export function AboutPanel() {
             </span>
           }
         />
+        <UpdateRows general={general} />
       </SettingsGroup>
 
       <DiagnosticsGroup

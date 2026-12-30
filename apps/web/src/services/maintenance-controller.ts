@@ -14,7 +14,6 @@ export function maintenanceSection(surface: HostMaintenanceSurface): WorkspaceSe
     throw new AppError("ui/invalid-target", "Unknown maintenance surface");
   if (surface === "plugins") return "plugins";
   if (surface === "ai-connection") return "ai";
-  if (surface === "updates") return "general";
   if (
     surface === "backup-import" ||
     surface === "backup-export" ||

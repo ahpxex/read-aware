@@ -8,7 +8,6 @@ import { SettingsPage } from "../components/SettingsPage";
 import { StartViewPicture } from "../components/StartViewPicture";
 import type { StartView } from "../lib/general-settings";
 import { CommandLineToolRow } from "./CommandLineToolRow";
-import { UpdatesGroup } from "./UpdatesGroup";
 
 const START_VIEW_VALUES: StartView[] = ["shelf", "resume"];
 
@@ -55,8 +54,6 @@ export function GeneralPanel() {
           }
         />
       </SettingsGroup>
-
-      <UpdatesGroup general={{ settings, busy, update }} />
 
       {/* A phone has no desktop to integrate with. */}
       {!mobile && (

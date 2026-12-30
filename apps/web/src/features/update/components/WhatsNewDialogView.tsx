@@ -36,7 +36,7 @@ import { changelogUrlForLocale } from "../lib/whats-new";
  * dialog — Continue reading, Escape, or the backdrop — dismisses it for good.
  * Community links stay available while the notes load and leave the dialog
  * open, so opening GitHub does not consume the invitation to join Discord.
- * Users who dislike it can turn it off in Settings → General.
+ * Users who dislike it can turn it off in Settings → About.
  *
  * Presentation only. Which version to announce, and fetching its notes, is the
  * container's job (`WhatsNewDialog`) — which is what lets the loading, curated

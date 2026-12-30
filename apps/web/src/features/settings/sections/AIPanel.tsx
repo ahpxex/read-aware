@@ -8,12 +8,13 @@ import { useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useAtom } from "jotai";
 import { WEB_PROVIDERS } from "@read-aware/agent";
-import { ChoiceGroup, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, Plate, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
 import { aiPreferencesAtom } from "@/state/ui";
 import { useTranslation } from "@/i18n";
 import { hostMaintenance } from "@/services/maintenance";
 import { AIConfigPanel } from "../components/AIConfigPanel";
 import { AIOpening } from "../components/AIOpening";
+import { ReadingAlongPicture } from "../components/ReadingAlongPicture";
 import { SearchConfigPanel } from "../components/SearchConfigPanel";
 import { SettingsPage } from "../components/SettingsPage";
 import { useAISetup } from "../hooks/useAISetup";
@@ -83,6 +84,12 @@ function AIOverview({
 
   return (
     <SettingsPage title={t("ai.title")} opening={<AIOpening setup={setup} />}>
+      {/* What a model would bring, until there is one; an offer of a plan says it in words. */}
+      {setup.gap && !setup.isConfigured && !setup.keyReadFailure && !setup.offer && (
+        <Plate flush>
+          <ReadingAlongPicture />
+        </Plate>
+      )}
       <SettingsGroup title={t("ai.chat")}>
         <ChoiceGroup
           layout="row"

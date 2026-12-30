@@ -17,8 +17,14 @@ sb.mock(import("../src/platform/sync/sync-scheduler.ts"), { spy: true });
 sb.mock(import("../src/platform/sync/font-hydrator.ts"), { spy: true });
 
 const preview: Preview = {
-  beforeEach() {
+  async beforeEach({ id, viewMode }) {
     installStoryPluginSecrets();
+    // Notes on a story for an agent. Not on a docs page, which shows many at
+    // once, nor in the story tests (mode "test"), which would check the toolbar too.
+    if (import.meta.env.MODE === "development" && viewMode === "story") {
+      const { showAnnotationToolbar } = await import("../src/annotation-toolbar");
+      showAnnotationToolbar(id);
+    }
   },
   loaders: [
     async () => {

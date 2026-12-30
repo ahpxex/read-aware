@@ -1,7 +1,12 @@
 // First import, always: fills ES2023/ES2024 built-ins that older WebViews lack
 // before any module — ours or a dependency's — can evaluate against them.
 import { installedPolyfills } from "./platform/polyfills";
-import { applyPlatformAttributes, disableNativeContextMenu, isIsolatedInstance } from "./platform/environment";
+import {
+  applyPlatformAttributes,
+  disableNativeContextMenu,
+  isIsolatedInstance,
+  isMobileOS,
+} from "./platform/environment";
 import { keepFocusedFieldInView } from "./platform/keyboard-room";
 import { watchScreenKeyboard } from "./platform/screen-keyboard";
 import { syncAndroidSafeArea } from "./platform/safe-area";
@@ -101,6 +106,13 @@ void (async () => {
   const { mountApp } = await import("./app-mount");
   mountApp();
   log.info("mounted");
+
+  // Notes on the interface for an agent (annotation-toolbar.tsx); it needs a mouse.
+  if (import.meta.env.DEV && !isMobileOS() && !isIsolatedInstance()) {
+    void import("./annotation-toolbar")
+      .then(({ showAnnotationToolbar }) => showAnnotationToolbar())
+      .catch((error) => log.error("annotation toolbar failed to load", error));
+  }
 
   // Bookmarks the retired Jumper plugin kept on this device move into the
   // library once (idempotent; a failure retries next launch).

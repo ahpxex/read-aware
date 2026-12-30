@@ -9,6 +9,7 @@ const MINOR_CODENAMES: Record<string, string> = {
   "0.5": "Lake Baikal",
   "0.6": "Cambria",
   "0.7": "Recalire",
+  "0.8": "Saudade",
 };
 
 /**

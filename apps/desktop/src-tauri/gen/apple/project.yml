@@ -65,8 +65,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 0.7.3
-        CFBundleVersion: "0.7.3"
+        CFBundleShortVersionString: 0.8.0
+        CFBundleVersion: "0.8.0"
         # Sync encrypts with standard algorithms only (AES-GCM), and the app is not
         # sold in France: then App Store Connect wants no export document, and "no"
         # is the answer that skips its question at every upload. Selling in France

@@ -7,6 +7,29 @@ are ordinary items (`core:explainSelection`, `core:defineTerm`, `core:translate`
 Settings → Customize → Selection menu. The command palette offers them under the
 same names. All surfaces use the same execution path.
 
+## Saved questions
+
+The reader's own questions (`apps/web/src/domain/saved-questions.ts`) are one list, asked
+as they were written: there are no placeholders in them. Each is a KV entry under
+`read-aware-question.` and roams on its own, so questions written on two devices are both
+kept. The name is optional; without one a question is called by how it begins. They are
+written in Settings → AI → Saved questions, or kept under the question just asked in a
+chat ("Keep for later"), which does not offer the app's own prompts.
+
+Each is a menu item, `question:<id>`, on three surfaces of Settings → Customize:
+
+- the selection menu, about the words selected, by the path of the actions above; the
+  command palette offers them there too;
+- the message field of the Agent page and that of a book's chats (`agentComposer`,
+  `readerComposer`), beside the field or behind its "+", with the image button
+  (`core:image`). Pressed, a question is sent at once with the passage, quote and images
+  the draft carries, and words being typed stay for the next message. An image alone
+  behind the "+" stands beside the field itself.
+
+Where an item stands is this device's; the questions follow the reader.
+
+## How an action runs
+
 Selection actions capture the active reader session and exact selection. A bounded
 preview is not a complete selection: the host reads its versioned range, or rejects
 unsupported/oversized input instead of silently explaining a prefix. Chapter
@@ -32,4 +55,5 @@ iPad the app says what is sent and to whom, and asks, before the first request t
 service.
 
 Unit tests cover the actions and the surfaces that offer them; the desktop e2e suite
-`agent` arranges one into the bar and runs it against a fake model.
+`agent` arranges one into the bar and runs it against a fake model, and `saved-questions`
+keeps, writes, asks and arranges the reader's own.

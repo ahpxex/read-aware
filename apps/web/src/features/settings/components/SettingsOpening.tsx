@@ -36,7 +36,7 @@ export function SettingsOpening({
   return (
     <section aria-label={label} className="min-w-0">
       {/* Holds the sentence's place until the store has answered, so the page does not jump. */}
-      <div className={cn("flex flex-wrap items-end gap-x-6 gap-y-3", says === undefined && "min-h-14")}>
+      <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-3", says === undefined && "min-h-14")}>
         <div className="flex min-w-0 flex-1 basis-60 items-center gap-4">
           {leading}
           <div className="min-w-0">

@@ -635,7 +635,9 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
               icon={<X size={14} weight="regular" aria-hidden="true" />}
             />
           </div>
-          <ScrollArea ref={pageViewportRef} className="min-h-0 flex-1">
+          {/* The bar's room is kept on a page that needs none, so the plates end at one line on every page
+              (WebKit reserves nothing for `scrollbar-gutter` when the bar is styled). */}
+          <ScrollArea ref={pageViewportRef} className="min-h-0 flex-1 overflow-y-scroll">
             {renderPage(activePage)}
           </ScrollArea>
         </div>

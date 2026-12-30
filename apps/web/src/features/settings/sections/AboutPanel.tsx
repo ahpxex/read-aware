@@ -97,51 +97,53 @@ function AboutOverview({
         />
       </SettingsGroup>
 
-      <nav aria-label={t("about.links")} className="flex flex-wrap gap-x-6 gap-y-1 pointer-coarse:gap-y-3">
-        {[
-          { href: PROJECT_REPOSITORY_URL, icon: Star, label: t("common:community.star") },
-          { href: PROJECT_DISCORD_URL, icon: DiscordLogo, label: t("common:community.discord") },
-          { href: siteBaseUrl(), icon: Globe, label: t("about.website.title") },
-          { href: `mailto:${PROJECT_CONTACT_EMAIL}`, icon: EnvelopeSimple, label: t("about.contact.title") },
-        ].map(({ href, icon: Icon, label }) => (
-          <a
-            key={href}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={openLink}
-            className={buttonClassName({ variant: "link", size: "sm" })}
-          >
-            <Icon size={16} aria-hidden="true" />
-            {label}
-          </a>
-        ))}
-      </nav>
-      <footer className="pt-2 text-center font-sans text-caption text-fg-muted">
-        <Trans
-          ns="common"
-          i18nKey="community.madeBy"
-          components={{
-            heart: (
-              <Heart
-                size={12}
-                weight="fill"
-                role="img"
-                aria-label={t("common:community.love")}
-                className="mx-0.5 inline-block align-[-2px]"
-              />
-            ),
-            author: (
-              <a
-                href={PROJECT_AUTHOR_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={openLink}
-                className="underline-offset-4 hover:text-fg hover:underline"
-              />
-            ),
-          }}
-        />
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <nav aria-label={t("about.links")} className="flex flex-wrap gap-x-5 gap-y-1 pointer-coarse:gap-y-3">
+          {[
+            { href: PROJECT_REPOSITORY_URL, icon: Star, label: t("common:community.star") },
+            { href: PROJECT_DISCORD_URL, icon: DiscordLogo, label: t("common:community.discord") },
+            { href: siteBaseUrl(), icon: Globe, label: t("about.website.title") },
+            { href: `mailto:${PROJECT_CONTACT_EMAIL}`, icon: EnvelopeSimple, label: t("about.contact.title") },
+          ].map(({ href, icon: Icon, label }) => (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={openLink}
+              className={buttonClassName({ variant: "link", size: "sm" })}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </a>
+          ))}
+        </nav>
+        <p className="font-sans text-caption text-fg-muted">
+          <Trans
+            ns="common"
+            i18nKey="community.madeBy"
+            components={{
+              heart: (
+                <Heart
+                  size={12}
+                  weight="fill"
+                  role="img"
+                  aria-label={t("common:community.love")}
+                  className="mx-0.5 inline-block align-[-2px]"
+                />
+              ),
+              author: (
+                <a
+                  href={PROJECT_AUTHOR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={openLink}
+                  className="underline-offset-4 hover:text-fg hover:underline"
+                />
+              ),
+            }}
+          />
+        </p>
       </footer>
     </SettingsPage>
   );

@@ -8,6 +8,16 @@ export async function openStats(app: App): Promise<void> {
   await expect(app.getByRole("navigation", { name: "Year and months" })).toBeVisible({ timeout: 20_000 });
 }
 
+/**
+ * The words of the page `periods` stands on. Not those of its pictures: a book whose cover is still
+ * on its way from another device shows the first letter of its title in its place.
+ */
+function wordsBeside(periods: Element): string {
+  const page = periods.parentElement!.cloneNode(true) as Element;
+  for (const picture of page.querySelectorAll('[aria-hidden="true"]')) picture.remove();
+  return page.textContent ?? "";
+}
+
 /** What the page says of each period, from the latest back to the first, by what it is headed. */
 async function goBack(app: App, unit: "year" | "month", said: Map<string, string>): Promise<void> {
   const before = app.getByRole("button", { name: `Previous ${unit}` });
@@ -18,7 +28,7 @@ async function goBack(app: App, unit: "year" | "month", said: Map<string, string
     const title = await heading.innerText();
     // The marks of a month are read as it is shown, and its days told with them.
     if (unit === "month") await expect(app.getByRole("main").locator("ol, p").first()).toBeAttached();
-    said.set(title, await page.evaluate((periods) => periods.parentElement!.innerText));
+    said.set(title, await page.evaluate(wordsBeside));
     if (!(await before.isEnabled())) return;
     await before.click();
     await expect(heading).not.toHaveText(title);

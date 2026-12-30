@@ -27,7 +27,7 @@ export function Progress({
   showValue = false,
   className,
 }: ProgressProps) {
-  const { t } = useTranslation("ui");
+  const { t, i18n } = useTranslation("ui");
   const maximum = Number.isFinite(max) && max > 0 ? max : 100;
   const current = value === null ? undefined : Math.min(maximum, Math.max(0, Number.isFinite(value) ? value : 0));
   const percent = current === undefined ? undefined : (current / maximum) * 100;
@@ -39,7 +39,9 @@ export function Progress({
           {label && <span className="min-w-0 break-words font-sans text-label font-medium text-fg-muted">{label}</span>}
           {showValue && (
             <span className="min-w-10 shrink-0 text-end font-sans text-caption text-fg-muted">
-              {percent === undefined ? null : `${Math.round(percent)}%`}
+              {percent === undefined
+                ? null
+                : new Intl.NumberFormat(i18n.language, { style: "percent" }).format(percent / 100)}
             </span>
           )}
         </div>

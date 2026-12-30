@@ -88,4 +88,12 @@ globalThis.CAPTIONS = {
     shelf: ["Tutti i tuoi libri,", "sul tuo dispositivo"],
     night: ["Riposa gli occhi,", "a notte fonda"],
   },
+  tr: {
+    read: ["Kitap okumak için", "sakin bir yer"],
+    ask: ["Okuduğunuz sayfayı", "asistanla konuşun"],
+    thread: ["Altını çizdiklerinizi", "hatırlar"],
+    notes: ["Aklınızda kalan", "satırları saklayın"],
+    shelf: ["Bütün kitaplarınız", "kendi cihazınızda"],
+    night: ["Gece geç saatte bile", "gözü yormaz"],
+  },
 };

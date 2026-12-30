@@ -108,5 +108,15 @@
     "supportUrl": "https://readaware.app/docs",
     "marketingUrl": "https://readaware.app/it",
     "privacyPolicyUrl": "https://readaware.app/it/privacy"
+  },
+  "tr": {
+    "name": "ReadAware",
+    "subtitle": "Okuduklarınızı hatırlar",
+    "promotionalText": "Bir kitap açın ve okuyun. Önünüzdeki sayfa ya da bütün kitaplığınız hakkında soru sorun. Hesap gerekmez, kitaplarınız cihazınızda kalır.",
+    "keywords": "ekitap,kitap,okuyucu,okuma,roman,epub,pdf,mobi,azw3,fb2,çizgi roman,cbz,yapay zeka,not,sözlük,ebook",
+    "description": "Kendi kitaplarınızı açın ve okumaya başlayın; ne hesap gerekir ne de internet bağlantısı. Bir kitap üzerine konuşmak istediğinizde asistana sorun: okuduğunuz kitaplardan ve işaretlediğiniz satırlardan yola çıkarak yanıt verir. Yapay zekâ olmadan da eksiksiz bir okuyucudur.\n\nHer şeyi okumak için sakin bir yer\nBir EPUB, PDF, MOBI ya da çizgi roman ekleyin ve okumaya başlayın. Hiçbir şey dönüştürülmez, hiçbir yere yüklenmez. Daha dikkatli okumak istediğinizde cümle cümle ilerleyin: okuduğunuz cümle göz önünde kalır, sayfanın geri kalanı soluklaşır, sesli okuma da size eşlik edebilir.\n\nTek bir kitap ya da bütün kitaplık hakkında soru sorun\nÖnünüzdeki pasajı da elinizdeki bütün kitapları da asistana sorabilirsiniz. Üç kitap önce işaretlediğiniz bir satır ya da geçen hafta sorduğunuz bir soru yanıta ışık tutuyorsa asistan onu hatırlatır. Hatırladıkları kendi cihazınızda saklanır.\n\nEklentilerle yeni şeyler öğrenir\nUygulamadaki eklenti mağazasında sesli okuma için sesler, sözlükler, okuma temaları ve kitap gibi okuyabileceğiniz akışlar var. Bir eklenti asistana yeni bir araç da kazandırabilir; asistan bu aracı eklenti yüklenir yüklenmez kullanabilir.\n\nOkumanız sizinle gelir\nEşitlemeyi açın; kitaplarınız, vurgularınız, notlarınız, kaldığınız yer ve bellek bütün cihazlarınızda görünsün. Her şey cihazdan çıkmadan önce şifrelenir, sunucuda yalnızca şifreli veri durur. Ücretsiz hesapta kitap dosyaları için 50 MB sunan ReadAware eşitlemesini ya da hiç hesap açmadan kendi WebDAV sunucunuzu kullanın.\n\nÜcretsiz, isteğe bağlı planlarla\nOkumak, vurgulamak, not almak ve eklentiler ücretsizdir. Asistanı kullanmak için kendi yapay zekâ hizmetinizi anahtarıyla bağlayın ya da yapay zekâ içeren bir plan seçin.\n• Sync: kitap dosyaları için 10 GB\n• Pro: kitap dosyaları için 10 GB ve yerleşik yapay zekâ\n• Max: kitap dosyaları için 100 GB ve daha fazla yerleşik yapay zekâ\nPlanlar aylık aboneliktir. Ay bitmeden en az 24 saat önce App Store’un abonelik ayarlarından iptal etmediğiniz sürece yenilenir.\n\nBiçimler: EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML ve CBZ, CBR, CB7, CBT çizgi romanlar. DRM korumalı kitaplar açılamaz.\n\nKullanım Koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nGizlilik Politikası: https://readaware.app/tr/privacy",
+    "supportUrl": "https://readaware.app/docs",
+    "marketingUrl": "https://readaware.app/tr",
+    "privacyPolicyUrl": "https://readaware.app/tr/privacy"
   }
 }

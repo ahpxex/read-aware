@@ -19,6 +19,7 @@
   },
   "general": {
     "title": "Geral",
+    "interface": "Interface",
     "startView": "Ao abrir o ReadAware, mostrar primeiro",
     "startViewOptions": {
       "shelf": "Estante da biblioteca",
@@ -67,6 +68,7 @@
   },
   "appearance": {
     "title": "Aparência",
+    "display": "Exibição",
     "description": "O visual do app. A cor das páginas dos livros fica em Leitura.",
     "themeOptions": {
       "system": "Sistema",
@@ -182,6 +184,7 @@
   },
   "ai": {
     "title": "IA",
+    "connection": "Conexão",
     "followStreaming": {
       "title": "Enquanto a resposta é escrita",
       "start": "Ficar no início",
@@ -433,6 +436,7 @@
   },
   "dataSync": {
     "title": "Dados e sincronização",
+    "manage": "Gerenciar dados",
     "noticeDone": "Concluído",
     "noticeError": "Erro",
     "exportError": "Não foi possível exportar seus dados.",
@@ -692,6 +696,7 @@
     "openAccount": "Abrir Conta",
     "accountPage": {
       "title": "Conta",
+      "manage": "Gerenciar conta",
       "unsupported": "As contas e a sincronização vêm com o app ReadAware para computador e celular.",
       "pitch": {
         "title": "Continue de onde parou, em qualquer dispositivo",
@@ -942,6 +947,7 @@
   },
   "menus": {
     "title": "Personalizar",
+    "onShelf": "Na estante",
     "description": "Escolha uma barra para organizar o que há nela",
     "more": "Mais",
     "shown": "Visíveis",
@@ -1010,7 +1016,6 @@
       "notShown": "Não aparecem",
       "hideItem": "Ocultar {{item}}",
       "showItem": "Mostrar {{item}}",
-      "placement": "Posição",
       "off": "Não exibidos",
       "separator": ", "
     },

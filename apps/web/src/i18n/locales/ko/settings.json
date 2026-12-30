@@ -19,6 +19,7 @@
   },
   "general": {
     "title": "일반",
+    "interface": "인터페이스",
     "startView": "ReadAware를 열면 먼저 보이는 화면",
     "startViewOptions": {
       "shelf": "서재 책장",
@@ -67,6 +68,7 @@
   },
   "appearance": {
     "title": "화면",
+    "display": "화면",
     "description": "앱의 모습이에요. 책의 페이지 색은 ‘읽기’에서 골라요.",
     "themeOptions": {
       "system": "시스템",
@@ -182,6 +184,7 @@
   },
   "ai": {
     "title": "AI",
+    "connection": "연결",
     "followStreaming": {
       "title": "답변이 작성되는 동안",
       "start": "첫머리에 머물기",
@@ -429,6 +432,7 @@
   },
   "dataSync": {
     "title": "데이터 및 동기화",
+    "manage": "데이터 관리",
     "noticeDone": "완료",
     "noticeError": "오류",
     "exportError": "데이터를 내보내지 못했어요.",
@@ -652,6 +656,7 @@
     "openAccount": "계정 열기",
     "accountPage": {
       "title": "계정",
+      "manage": "계정 관리",
       "unsupported": "계정과 동기화는 데스크톱과 휴대폰용 ReadAware 앱에서 쓸 수 있어요.",
       "pitch": {
         "title": "어느 기기에서든 읽던 곳부터 이어 읽기",
@@ -870,6 +875,7 @@
   },
   "menus": {
     "title": "맞춤 설정",
+    "onShelf": "책장",
     "description": "바를 골라 그 안의 항목을 정리하세요",
     "more": "더 보기",
     "shown": "표시됨",
@@ -938,7 +944,6 @@
       "notShown": "표시 안 함",
       "hideItem": "{{item}} 숨기기",
       "showItem": "{{item}} 표시",
-      "placement": "위치",
       "off": "표시 안 함",
       "separator": ", "
     },

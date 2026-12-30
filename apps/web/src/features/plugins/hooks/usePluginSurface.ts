@@ -13,5 +13,8 @@ export const PluginSurfaceContext = createContext<PluginSurface>("column");
 
 export const usePluginSurface = () => useContext(PluginSurfaceContext);
 
+/** What the first plate of a plugin's settings page is called when the plugin has not named it. */
+export const PluginPlateTitleContext = createContext<string | undefined>(undefined);
+
 /** Whether a field is one row of a settings plate. */
 export const usePluginFieldRows = () => useContext(PluginSurfaceContext) !== "column";

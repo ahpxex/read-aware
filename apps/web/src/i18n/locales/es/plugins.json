@@ -102,6 +102,7 @@
       "none": "No puede abrir sitios web por su cuenta"
     },
     "title": "Plugins",
+    "options": "Opciones",
     "trustWarning": "Un plugin solo puede hacer lo que le permitas. Instala solo los que te inspiren confianza.",
     "install": "Instalar plugin…",
     "installMenu": "Instalar plugin",
@@ -117,7 +118,8 @@
     "listFailed": "No se pudieron listar los plugins instalados",
     "uninstall": "Desinstalar",
     "uninstallGroup": {
-      "row": "Desinstalar este plugin"
+      "row": "Desinstalar este plugin",
+      "title": "Gestionar plugin"
     },
     "uninstallDialog": {
       "title": "¿Desinstalar {{name}}?",

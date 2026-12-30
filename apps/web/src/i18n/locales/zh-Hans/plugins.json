@@ -100,6 +100,7 @@
       "none": "它不能自行访问网站"
     },
     "title": "插件",
+    "options": "选项",
     "trustWarning": "插件只能做你允许的事，来路不明的不要装。",
     "install": "安装插件…",
     "installMenu": "安装插件",
@@ -115,7 +116,8 @@
     "listFailed": "无法列出已安装的插件",
     "uninstall": "卸载",
     "uninstallGroup": {
-      "row": "卸载此插件"
+      "row": "卸载此插件",
+      "title": "管理插件"
     },
     "uninstallDialog": {
       "title": "卸载 {{name}}？",

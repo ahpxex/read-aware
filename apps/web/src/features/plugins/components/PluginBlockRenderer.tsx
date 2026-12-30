@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import {
   Alert,
   Body,
@@ -21,7 +22,7 @@ import { Markdown } from "@/features/ai/components/Markdown";
 import { AppError } from "@read-aware/core";
 import { describeError } from "@/i18n/describe-error";
 import { DictionaryEntryBody, DictionaryEntryHeading } from "@/features/reader/components/DictionaryEntryBody";
-import { PluginSurfaceContext, usePluginSurface } from "../hooks/usePluginSurface";
+import { PluginPlateTitleContext, PluginSurfaceContext, usePluginSurface } from "../hooks/usePluginSurface";
 import { platedBlockRuns } from "../lib/plugin-view-layout";
 import type { PluginBlock, PluginLayoutGap } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
@@ -85,9 +86,13 @@ export function PluginBlocks({ blocks, gap = "normal", stackDepth, busy, onResul
 
 /** A settings page's blocks: every section a group of its own, what stands between them on plates. */
 function PlatedBlocks({ blocks, ...rest }: Omit<PluginBlocksProps, "gap">) {
+  const title = useContext(PluginPlateTitleContext);
+  const runs = platedBlockRuns(blocks);
+  // Plates further down go on from what stands above them.
+  const first = runs.find((run) => run.kind !== "bare");
   return (
     <Stack className="gap-6.5">
-      {platedBlockRuns(blocks).map((run, index) =>
+      {runs.map((run, index) =>
         run.kind === "section" ? (
           <SettingsGroup
             key={index}
@@ -116,11 +121,11 @@ function PlatedBlocks({ blocks, ...rest }: Omit<PluginBlocksProps, "gap">) {
             <PluginBlockRenderer block={run.block} {...rest} />
           </PluginSurfaceContext.Provider>
         ) : (
-          <Plate key={index}>
+          <SettingsGroup key={index} title={run === first ? title : undefined}>
             <PluginSurfaceContext.Provider value="plate">
               <PluginBlocks blocks={run.blocks} {...rest} />
             </PluginSurfaceContext.Provider>
-          </Plate>
+          </SettingsGroup>
         ),
       )}
     </Stack>

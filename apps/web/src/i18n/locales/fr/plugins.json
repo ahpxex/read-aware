@@ -102,6 +102,7 @@
       "none": "Elle ne peut pas accéder à des sites web d’elle-même"
     },
     "title": "Extensions",
+    "options": "Options",
     "trustWarning": "Une extension ne fait que ce que vous autorisez. N’installez que celles en qui vous avez confiance.",
     "install": "Installer une extension…",
     "installMenu": "Installer une extension",
@@ -117,7 +118,8 @@
     "listFailed": "Impossible de lister les extensions installées",
     "uninstall": "Désinstaller",
     "uninstallGroup": {
-      "row": "Désinstaller ce plugin"
+      "row": "Désinstaller ce plugin",
+      "title": "Gérer l’extension"
     },
     "uninstallDialog": {
       "title": "Désinstaller {{name}} ?",

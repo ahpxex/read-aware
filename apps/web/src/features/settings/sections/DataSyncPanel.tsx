@@ -101,7 +101,7 @@ export function DataSyncPanel() {
       <BackupExportDialog flow={exportDialog} />
       <BackupImportDialog flow={importDialog} />
 
-      <SettingsGroup>
+      <SettingsGroup title={t("dataSync.manage")}>
         <SettingsRow
           title={t("dataSync.deleteAll.title")}
           description={t("dataSync.deleteAll.description")}

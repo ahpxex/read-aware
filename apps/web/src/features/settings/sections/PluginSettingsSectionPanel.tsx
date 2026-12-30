@@ -4,13 +4,13 @@
  * one), its own settings while it is enabled — its registered custom page or the
  * declarative form from its manifest — the AI models it lets the user choose, any
  * registered sync transport, then what it may do and with which books, and
- * uninstalling it. Its settings carry no heading:
- * the page is theirs. A view its own page pushed has the page to itself.
+ * uninstalling it. Its settings are one named group among these: by the name it
+ * gives them, or as its options. A view its own page pushed has the page to itself.
  */
 import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { PushPin } from "@phosphor-icons/react";
-import { Caption, IconButton, InlineError, Plate, Toggle, Tooltip } from "@read-aware/ui";
+import { Caption, IconButton, InlineError, Plate, SettingsGroup, Toggle, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { usePluginEnabledToggle } from "../hooks/usePluginEnabledToggle";
@@ -168,13 +168,13 @@ export function PluginSettingsSectionPanel({ plugin }: { plugin: InstalledPlugin
         // A turned-off plugin registers nothing; its declared form waits for it.
         !enabled &&
         Boolean(manifest.settings?.length) && (
-          <Plate>
+          <SettingsGroup title={t("settings.options")}>
             <Plate.Block>
               <Caption className="text-fg-muted">
                 {t("settings.ownSettingsOff", { name: pluginDisplayName(manifest) })}
               </Caption>
             </Plate.Block>
-          </Plate>
+          </SettingsGroup>
         )
       )}
       {!inPushedView && (

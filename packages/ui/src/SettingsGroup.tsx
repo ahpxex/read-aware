@@ -4,7 +4,7 @@ import { cn } from "./lib/cn";
 import { Plate } from "./Plate";
 
 type SettingsGroupProps = {
-  /** Left out where it would only repeat the page's title or the group's one row. */
+  /** Left out only where the group is all its page holds, so that the page's title names it. */
   title?: string;
   /** What the reader must know before going through the group. */
   description?: ReactNode;
@@ -20,8 +20,8 @@ type SettingsGroupProps = {
 };
 
 /**
- * One plate of related settings, with its name in small print above it where
- * the rows need one. A page's first plate usually needs none.
+ * One plate of related settings, with its name in small print above it. Where a
+ * page has several, every one has its name: a plate without reads as a mistake.
  */
 export function SettingsGroup({
   title,

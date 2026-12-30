@@ -63,7 +63,7 @@ function BarsOverview() {
         </>
       }
     >
-      <SettingsGroup>{surfaceRows(onShelf)}</SettingsGroup>
+      <SettingsGroup title={t("menus.onShelf")}>{surfaceRows(onShelf)}</SettingsGroup>
       <SettingsGroup title={t("menus.whileReading")}>
         {surfaceRows(surfaces.filter((surface) => !onShelf.includes(surface)))}
         {row("menus/headerFooter", <HeaderFooterSummary />)}
@@ -88,7 +88,7 @@ function BarPageView({ surface }: { surface: BarSurface }) {
       actions={<MenuSurfaceReset surface={surface} />}
     >
       {(surface === "readerToolbar" || (surface === "primaryNav" && navPlacementOffered)) && (
-        <SettingsGroup>
+        <SettingsGroup title={t("appearance.display")}>
           <BarPlacementChoice surface={surface} />
         </SettingsGroup>
       )}

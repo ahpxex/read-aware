@@ -17,7 +17,7 @@ export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
   const report = usePluginReport();
   const { manifest } = plugin;
   return (
-    <SettingsGroup>
+    <SettingsGroup title={t("settings.uninstallGroup.title")}>
       <SettingsRow
         title={t("settings.uninstallGroup.row")}
         description={t("settings.uninstallDialog.body")}

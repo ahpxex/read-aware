@@ -41,7 +41,7 @@ export function GeneralPanel() {
         />
       }
     >
-      <SettingsGroup>
+      <SettingsGroup title={t("general.interface")}>
         <SettingsRow
           title={t("general.language")}
           control={

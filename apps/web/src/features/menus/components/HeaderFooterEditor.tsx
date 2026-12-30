@@ -147,6 +147,7 @@ export function HeaderFooterEditor() {
 
   return (
     <>
+      {/* The page has the one plate, which its title names. */}
       <SettingsGroup>
         <SettingsRow
           title={t("menus.headerFooter.enabled.title")}
@@ -158,8 +159,6 @@ export function HeaderFooterEditor() {
             />
           }
         />
-      </SettingsGroup>
-      <SettingsGroup title={t("menus.headerFooter.placement")}>
         <Plate.Block>
           <div
             ref={rootRef}

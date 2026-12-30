@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, describe, test } from "bun:test";
 import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
-import { closeSettings, openModelSettings, openSettings, openSettingsPage, pageRow } from "./ui";
+import {
+  BUILT_IN_PLUGINS,
+  closeSettings,
+  openModelSettings,
+  openPluginPage,
+  openSettings,
+  openSettingsPage,
+  pageRow,
+} from "./ui";
 
 describe("settings", () => {
   let app: LaunchedApp;
@@ -115,6 +123,63 @@ describe("AI settings", () => {
     await expect(provider()).toContainText("Custom (OpenAI-compatible)");
     await expect(model()).toHaveValue("reader-chosen-model");
     await expect(settings().getByRole("textbox", { name: "Custom Base URL" })).toHaveValue("http://127.0.0.1:9/v1");
+  });
+});
+
+describe("the groups of a page", () => {
+  let app: LaunchedApp;
+  beforeAll(async () => {
+    app = await launchReadAware();
+  });
+  afterAll(() => app?.close());
+
+  /** How many groups the page on screen has, and what those without a name say instead. */
+  const groups = () =>
+    app.evaluate(() => {
+      const all = [...document.querySelectorAll<HTMLElement>("[role=dialog] section:has(> .bg-plate)")];
+      return {
+        count: all.length,
+        unnamed: all
+          .filter((group) => !group.hasAttribute("aria-labelledby"))
+          .map((group) => group.innerText.slice(0, 60)),
+      };
+    });
+  const expectNamed = async (page: string) => {
+    const { count, unnamed } = await groups();
+    // The title of a page with one group is that group's name.
+    if (count > 1 && unnamed.length > 0) throw new Error(`${page} has a group without a name: ${unnamed.join(" | ")}`);
+    return count;
+  };
+
+  test("each have a name where there are several", async () => {
+    let seen = 0;
+    for (const section of [
+      "General",
+      "Appearance",
+      "Customize",
+      "Shortcuts",
+      "AI",
+      "Account",
+      "Data & Sync",
+      "About",
+    ]) {
+      await openSettings(app, section);
+      seen += await expectNamed(section);
+      await closeSettings(app);
+    }
+    // Were the groups not found at all, none would lack a name.
+    if (seen < 15) throw new Error(`Only ${seen} groups were found`);
+  });
+
+  test("each have a name on the built-in plugins' pages", async () => {
+    for (const plugin of BUILT_IN_PLUGINS) {
+      const settings = await openPluginPage(app, plugin);
+      await expect(settings.getByRole("heading", { name: "Permissions", level: 2 })).toBeVisible();
+      await expect(async () => {
+        await expectNamed(plugin);
+      }).toPass({ timeout: 5_000 });
+      await closeSettings(app);
+    }
   });
 });
 

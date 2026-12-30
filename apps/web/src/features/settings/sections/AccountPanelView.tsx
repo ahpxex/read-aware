@@ -295,7 +295,7 @@ function AccountPanelBody({
       {devices}
       {security}
 
-      <SettingsGroup>
+      <SettingsGroup title={t("dataSync.accountPage.manage")}>
         <SettingsRow
           title={t("dataSync.accountPage.delete.title")}
           description={t("dataSync.accountPage.delete.description")}

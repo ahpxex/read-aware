@@ -9,6 +9,7 @@ import {
   IconButton,
   Plate,
   ScrollArea,
+  SettingsGroup,
   Spinner,
   Stack,
   surfaceBleedClassName,
@@ -23,7 +24,7 @@ import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
 import type { PluginViewSession } from "../lib/plugin-view-session";
 import { usePluginViewSession } from "../hooks/usePluginViewSession";
 import { PluginFormDraftContext, PluginFormLockContext } from "../hooks/usePluginFormDraft";
-import { PluginSurfaceContext } from "../hooks/usePluginSurface";
+import { PluginPlateTitleContext, PluginSurfaceContext } from "../hooks/usePluginSurface";
 import type { PluginQueryRunner, PluginResultRunner } from "./plugin-view-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
 import { PluginActionGroup } from "./PluginActionGroup";
@@ -195,6 +196,8 @@ export function PluginViewRenderer({
   }
 
   // Composed views part themselves into plates; any other view is one plate.
+  // Among the page's other groups a plate has a name; a view with a title has brought it.
+  const plateTitle = surface === "plates" && !viewRow ? t("settings.options") : undefined;
   const whole = surface === "plates" && !COMPOSED_VIEWS.has(current.kind);
   const content = (
     <PluginFormDraftContext.Provider key={renderKey} value={forms}>
@@ -243,13 +246,11 @@ export function PluginViewRenderer({
   const currentView = (
     <PluginSurfaceContext.Provider value={whole ? (PLATE_ROW_VIEWS.has(current.kind) ? "plate" : "inset") : surface}>
       {!whole ? (
-        content
-      ) : PLATE_ROW_VIEWS.has(current.kind) ? (
-        <Plate>{content}</Plate>
+        <PluginPlateTitleContext.Provider value={plateTitle}>{content}</PluginPlateTitleContext.Provider>
       ) : (
-        <Plate>
-          <Plate.Block>{content}</Plate.Block>
-        </Plate>
+        <SettingsGroup title={plateTitle}>
+          {PLATE_ROW_VIEWS.has(current.kind) ? content : <Plate.Block>{content}</Plate.Block>}
+        </SettingsGroup>
       )}
     </PluginSurfaceContext.Provider>
   );

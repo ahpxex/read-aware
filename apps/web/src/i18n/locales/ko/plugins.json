@@ -89,6 +89,7 @@
       "modelFor": "{{name}}: 모델"
     },
     "title": "플러그인",
+    "options": "옵션",
     "trustWarning": "플러그인은 허용한 일만 할 수 있어요. 믿을 수 있는 것만 설치해 주세요.",
     "install": "플러그인 설치…",
     "installMenu": "플러그인 설치",
@@ -104,7 +105,8 @@
     "listFailed": "설치한 플러그인 목록을 불러오지 못했어요",
     "uninstall": "제거",
     "uninstallGroup": {
-      "row": "이 플러그인 제거"
+      "row": "이 플러그인 제거",
+      "title": "플러그인 관리"
     },
     "uninstallDialog": {
       "title": "{{name}} 플러그인을 제거할까요?",

@@ -19,6 +19,7 @@
   },
   "general": {
     "title": "Général",
+    "interface": "Interface",
     "startView": "À l’ouverture de ReadAware, afficher",
     "startViewOptions": {
       "shelf": "Étagère de la bibliothèque",
@@ -67,6 +68,7 @@
   },
   "appearance": {
     "title": "Apparence",
+    "display": "Affichage",
     "description": "L’apparence de l’application. La couleur des pages des livres se choisit dans Lecture.",
     "themeOptions": {
       "system": "Système",
@@ -182,6 +184,7 @@
   },
   "ai": {
     "title": "IA",
+    "connection": "Connexion",
     "followStreaming": {
       "title": "Pendant la rédaction d’une réponse",
       "start": "Rester au début",
@@ -433,6 +436,7 @@
   },
   "dataSync": {
     "title": "Données et synchronisation",
+    "manage": "Gérer les données",
     "noticeDone": "Terminé",
     "noticeError": "Erreur",
     "exportError": "Impossible d’exporter vos données.",
@@ -692,6 +696,7 @@
     "openAccount": "Ouvrir Compte",
     "accountPage": {
       "title": "Compte",
+      "manage": "Gérer le compte",
       "unsupported": "Le compte et la synchronisation sont proposés dans l’application ReadAware pour ordinateur et téléphone.",
       "pitch": {
         "title": "Reprenez là où vous vous étiez arrêté, sur n’importe quel appareil",
@@ -942,6 +947,7 @@
   },
   "menus": {
     "title": "Personnaliser",
+    "onShelf": "Sur l’étagère",
     "description": "Choisissez une barre pour organiser son contenu",
     "more": "Plus",
     "shown": "Affichés",
@@ -1010,7 +1016,6 @@
       "notShown": "Non affichés",
       "hideItem": "Masquer {{item}}",
       "showItem": "Afficher {{item}}",
-      "placement": "Position",
       "off": "Masqués",
       "separator": ", "
     },

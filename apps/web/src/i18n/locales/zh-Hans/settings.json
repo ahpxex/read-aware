@@ -19,6 +19,7 @@
   },
   "general": {
     "title": "通用",
+    "interface": "界面",
     "startView": "打开 ReadAware 时，先看到",
     "startViewOptions": {
       "shelf": "书架",
@@ -67,6 +68,7 @@
   },
   "appearance": {
     "title": "外观",
+    "display": "显示",
     "description": "应用的样子。书页的颜色在「阅读」里选。",
     "themeOptions": {
       "system": "跟随系统",
@@ -182,6 +184,7 @@
   },
   "ai": {
     "title": "伴读",
+    "connection": "连接",
     "followStreaming": {
       "title": "回答生成时",
       "start": "停在开头",
@@ -429,6 +432,7 @@
   },
   "dataSync": {
     "title": "数据与同步",
+    "manage": "管理数据",
     "noticeDone": "完成",
     "noticeError": "错误",
     "exportError": "无法导出你的数据。",
@@ -652,6 +656,7 @@
     "openAccount": "打开「账号」",
     "accountPage": {
       "title": "账号",
+      "manage": "管理账号",
       "unsupported": "账号与同步需在 ReadAware 桌面版或手机版应用中使用。",
       "pitch": {
         "title": "换台设备，接着往下读",
@@ -870,6 +875,7 @@
   },
   "menus": {
     "title": "自定义",
+    "onShelf": "书架上",
     "description": "点哪一条，就排哪一条",
     "more": "更多",
     "shown": "显示",
@@ -938,7 +944,6 @@
       "notShown": "未显示",
       "hideItem": "隐藏{{item}}",
       "showItem": "显示{{item}}",
-      "placement": "位置",
       "off": "不显示",
       "separator": "、"
     },

@@ -100,6 +100,7 @@
       "none": "它不能自行存取網站"
     },
     "title": "外掛",
+    "options": "選項",
     "trustWarning": "外掛只能做你允許的事，來路不明的不要裝。",
     "install": "安裝外掛…",
     "installMenu": "安裝外掛",
@@ -115,7 +116,8 @@
     "listFailed": "無法列出已安裝的外掛",
     "uninstall": "解除安裝",
     "uninstallGroup": {
-      "row": "解除安裝此外掛"
+      "row": "解除安裝此外掛",
+      "title": "管理外掛"
     },
     "uninstallDialog": {
       "title": "解除安裝 {{name}}？",

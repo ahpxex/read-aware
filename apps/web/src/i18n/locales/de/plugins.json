@@ -101,6 +101,7 @@
       "none": "Es kann von sich aus keine Websites aufrufen"
     },
     "title": "Plugins",
+    "options": "Optionen",
     "trustWarning": "Ein Plugin kann nur, was du erlaubst. Installiere nur Plugins, denen du vertraust.",
     "install": "Plugin installieren…",
     "installMenu": "Plugin installieren",
@@ -116,7 +117,8 @@
     "listFailed": "Die installierten Plugins konnten nicht aufgelistet werden",
     "uninstall": "Deinstallieren",
     "uninstallGroup": {
-      "row": "Dieses Plugin deinstallieren"
+      "row": "Dieses Plugin deinstallieren",
+      "title": "Plugin verwalten"
     },
     "uninstallDialog": {
       "title": "{{name}} deinstallieren?",

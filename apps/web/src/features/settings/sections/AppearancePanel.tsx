@@ -68,7 +68,7 @@ export function AppearancePanel() {
         />
       }
     >
-      <SettingsGroup>
+      <SettingsGroup title={t("appearance.display")}>
         <SettingsRow
           title={t("appearance.eink.title")}
           hint={t("appearance.eink.description")}

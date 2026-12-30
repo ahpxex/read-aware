@@ -90,6 +90,7 @@
       "modelFor": "{{name}}: model"
     },
     "title": "Plugins",
+    "options": "Options",
     "trustWarning": "A plugin can do only what you allow. Install the ones you trust.",
     "install": "Install plugin…",
     "installMenu": "Install plugin",
@@ -105,7 +106,8 @@
     "listFailed": "Couldn’t list your installed plugins",
     "uninstall": "Uninstall",
     "uninstallGroup": {
-      "row": "Uninstall this plugin"
+      "row": "Uninstall this plugin",
+      "title": "Manage plugin"
     },
     "uninstallDialog": {
       "title": "Uninstall {{name}}?",

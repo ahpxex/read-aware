@@ -16,7 +16,6 @@ import {
   TextFieldRow,
   Toggle,
 } from "@read-aware/ui";
-import { cn } from "@read-aware/ui/cn";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { describeError, useTranslation } from "@/i18n";
 import {
@@ -31,6 +30,7 @@ import type { AISetup } from "../hooks/useAISetup";
 import { useBuiltInAIUsage } from "../hooks/useBuiltInAIUsage";
 import { useModelCatalog } from "../hooks/useModelCatalog";
 import { BuiltInAIOffer } from "./BuiltInAIOffer";
+import { ConnectionTest } from "./ConnectionTest";
 import { KeyLink } from "./KeyLink";
 import { ModelField } from "./ModelField";
 
@@ -210,31 +210,23 @@ export function AIConfigPanel({ setup, testRef }: AIConfigPanelProps) {
           onBlur={flush}
           placeholder={t("ai.model.choose")}
         />
-      </SettingsGroup>
-
-      {/* No key yet, or a plan without it: the plan that brings built-in AI. */}
-      <BuiltInAIOffer setup={setup} />
-
-      <div>
-        <div className="flex gap-2">
-          <Button ref={testRef} size="xs" onClick={() => void handleTest()} disabled={setup.gap !== null || isTesting}>
-            {isTesting ? t("aiConfig.testing") : t("aiConfig.test")}
-          </Button>
+        <ConnectionTest
+          label={isTesting ? t("aiConfig.testing") : t("aiConfig.test")}
+          disabled={setup.gap !== null || isTesting}
+          onTest={() => void handleTest()}
+          result={testResult}
+          buttonRef={testRef}
+        >
           {setup.isConfigured && (
             <Button size="xs" variant="ghost" onClick={setup.clear}>
               {t("aiConfig.clear")}
             </Button>
           )}
-        </div>
-        {testResult && (
-          <p
-            role="status"
-            className={cn("mt-2 text-caption leading-relaxed", testResult.success ? "text-fg-muted" : "text-danger")}
-          >
-            {testResult.message}
-          </p>
-        )}
-      </div>
+        </ConnectionTest>
+      </SettingsGroup>
+
+      {/* No key yet, or a plan without it: the plan that brings built-in AI. */}
+      <BuiltInAIOffer setup={setup} />
 
       <SettingsGroup title={t("aiConfig.advancedSettings")}>
         {provider === "custom" && (

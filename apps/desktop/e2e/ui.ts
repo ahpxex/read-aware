@@ -311,6 +311,16 @@ export async function openSettingsPage(app: App, section: string, way: string, h
   return settings;
 }
 
+/** Writes a saved question in Settings → AI → Saved questions, and leaves Settings. */
+export async function saveQuestion(app: App, text: string): Promise<void> {
+  const settings = await openSettingsPage(app, "AI", "Saved questions");
+  await settings.getByRole("button", { name: "Add a question" }).click();
+  await settings.getByRole("textbox", { name: "Question" }).fill(text);
+  await settings.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(settings.getByRole("button", { name: text })).toBeVisible();
+  await closeSettings(app);
+}
+
 /** Settings → AI, where the connection form stands. */
 export async function openModelSettings(app: App): Promise<Locator> {
   const settings = await openSettings(app, "AI");

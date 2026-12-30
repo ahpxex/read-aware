@@ -25,6 +25,8 @@ import {
   openBook,
   openDetails,
   openSettings,
+  openSettingsPage,
+  saveQuestion,
   clickWords,
 } from "./ui";
 
@@ -174,6 +176,36 @@ describe("two devices syncing through the reader's own WebDAV server", () => {
       await expect(allMarks(app).getByRole("button", { name: /^“Martin Fowler”/ })).toHaveCount(0);
       await goTo(app, "Library");
     }
+  });
+
+  test("saved questions written on both devices before they sync are kept on both, and one deleted goes from both", async () => {
+    const onFirst = "What would the author say today?";
+    const onSecond = "Say this again in plain words.";
+    await saveQuestion(first, onFirst);
+    await saveQuestion(second, onSecond);
+    await syncNow(first);
+    await syncNow(second);
+    await syncNow(first);
+    assert(storedInTheClear(stored(), [onFirst, onSecond])).toEqual([]);
+    for (const app of [first, second]) {
+      const settings = await openSettingsPage(app, "AI", "Saved questions");
+      for (const question of [onFirst, onSecond])
+        await expect(settings.getByRole("button", { name: question })).toBeVisible();
+      await closeSettings(app);
+    }
+
+    const settings = await openSettingsPage(second, "AI", "Saved questions");
+    await settings.getByRole("button", { name: onFirst }).click();
+    await settings.getByRole("button", { name: "Delete", exact: true }).click();
+    await settings.getByRole("group", { name: "Delete" }).getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(settings.getByRole("button", { name: onFirst })).toHaveCount(0);
+    await closeSettings(second);
+    await syncNow(second);
+    await syncNow(first);
+    const list = await openSettingsPage(first, "AI", "Saved questions");
+    await expect(list.getByRole("button", { name: onSecond })).toBeVisible();
+    await expect(list.getByRole("button", { name: onFirst })).toHaveCount(0);
+    await closeSettings(first);
   });
 
   test("a sync that runs for a while shows in the header until it is over, and leads to the plugin's page", async () => {

@@ -56,4 +56,6 @@ service.
 
 Unit tests cover the actions and the surfaces that offer them; the desktop e2e suite
 `agent` arranges one into the bar and runs it against a fake model, and `saved-questions`
-keeps, writes, asks and arranges the reader's own.
+keeps, writes, asks, arranges, changes and deletes the reader's own, across a restart too.
+`sync` takes them between two devices, `message-field` measures the plate a message is
+written on over a long conversation, and the phone suites open what is behind its "+".

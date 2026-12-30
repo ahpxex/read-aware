@@ -34,6 +34,7 @@ import {
   openPhoneSettingsPage,
   pageRow,
   PHONE_PLUGINS,
+  phoneSettings,
   readToTheEnd,
   selectPassage,
   showReaderControls,
@@ -905,6 +906,33 @@ export function phoneSuite(
       await expect(async () => assert(await place()).toEqual({ left: 0, below: true })).toPass();
       await expect(app.getByRole("button", { name: "Back to shelf" })).toBeInViewport();
       await expect(app.getByRole("button", { name: "Table of contents", exact: true })).toBeInViewport();
+    });
+
+    test("what goes with a message is behind the +, which leads to where questions are written, and holds them", async () => {
+      const question = "What did I miss here?";
+      await showReaderControls(app);
+      await app.getByRole("button", { name: "Chat", exact: true }).click();
+      const chat = app.getByRole("region", { name: "Chat" });
+      const add = chat.getByRole("button", { name: "Add", exact: true });
+      await add.click();
+      await expect(app.getByRole("button", { name: "Attach image" })).toBeInViewport();
+      await expectFingerSizedControls(app, "what goes with a message");
+      await app.getByRole("button", { name: "Saved questions…" }).click();
+      const settings = phoneSettings(app);
+      await expect(settings.getByRole("heading", { name: "Saved questions", level: 1 })).toBeAttached();
+      await settings.getByRole("button", { name: "Add a question" }).click();
+      await settings.getByRole("textbox", { name: "Question" }).fill(question);
+      await expectFingerSizedControls(app, "a question being written");
+      await settings.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(settings.getByRole("button", { name: question })).toBeVisible();
+      await closeSettings(app);
+      await add.click();
+      await expect(app.getByRole("button", { name: question })).toBeInViewport();
+      await expectFingerSizedControls(app, "what goes with a message, a question too");
+      await app.keyboard.press("Escape");
+      await expect(app.getByRole("button", { name: question })).toHaveCount(0);
+      await chat.getByRole("button", { name: "Back to the book" }).click();
+      await expect(chat).not.toBeInViewport();
     });
 
     test("keeps the reading position across a restart", async () => {

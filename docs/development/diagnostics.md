@@ -4,8 +4,8 @@ How a production failure leaves a trace, and how it reaches the developer.
 Three layers, strictly opt-in past the first:
 
 1. **Local file log** — always on, never leaves the device.
-2. **Diagnostics bundle** — assembled on demand in Settings → About →
-   Diagnostics; the user can export it to a file.
+2. **Diagnostics bundle** — assembled on demand in Settings → About → More
+   diagnostics; the user can export it to a file.
 3. **User-initiated report** — the same bundle POSTed to the relay, behind a
    preview-and-confirm dialog. The app never uploads anything on its own.
 

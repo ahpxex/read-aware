@@ -209,22 +209,18 @@ function playback() {
     actor = reaction();
   const id = runtime.begin("book");
   runtime.attach(id, engine(), at);
-  const controller = new ReadAloudController(
-    {
-      systemAvailable: () => true,
-      report: () => {},
-      speak: (_text, callbacks) => {
-        calls.push(callbacks);
-        return { cancel() {} };
-      },
-      play: (_bytes, callbacks) => {
-        calls.push(callbacks);
-        return { cancel() {} };
-      },
+  const controller = new ReadAloudController({
+    systemAvailable: () => true,
+    report: () => {},
+    speak: (_text, callbacks) => {
+      calls.push(callbacks);
+      return { cancel() {} };
     },
-    30,
-    30,
-  );
+    play: (_bytes, callbacks) => {
+      calls.push(callbacks);
+      return { cancel() {} };
+    },
+  });
   let input: PlaybackInput = {
     enabled: true,
     unit: { text: "First", cfiRange: "first" },

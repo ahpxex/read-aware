@@ -48,7 +48,7 @@ export function GeneralPanel() {
           control={
             <Select
               ariaLabel={t("general.language")}
-              variant="outlined"
+              variant="row"
               value={settings.language ?? activeLocale}
               disabled={busy}
               onChange={(language) => void update("language", language as (typeof LOCALES)[number])}

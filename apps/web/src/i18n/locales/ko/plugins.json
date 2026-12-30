@@ -247,11 +247,6 @@
       "saving": "저장 중…",
       "updateFailed": "이 플러그인이 쓸 수 있는 책을 바꾸지 못했어요. 다시 시도해 주세요."
     },
-    "info": {
-      "version": "버전",
-      "author": "만든 이",
-      "title": "이 플러그인 정보"
-    },
     "ownSettingsOff": "설정을 바꾸려면 {{name}} 플러그인을 켜 주세요.",
     "builtin": "기본 제공",
     "installFailedManifest": "이 파일은 올바른 플러그인 패키지가 아니에요.",

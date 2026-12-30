@@ -247,11 +247,6 @@
       "saving": "儲存中…",
       "updateFailed": "沒能更改這個外掛可以使用的書，請重試。"
     },
-    "info": {
-      "version": "版本",
-      "author": "作者",
-      "title": "關於這個外掛"
-    },
     "ownSettingsOff": "啟用 {{name}} 後才能修改它的設定。",
     "builtin": "內建",
     "installFailedManifest": "這個檔案不是有效的外掛套件。",

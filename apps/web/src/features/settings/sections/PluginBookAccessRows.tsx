@@ -1,25 +1,25 @@
 /**
- * A plugin's book access on its settings page (docs/plugins/plugin-system.md,
+ * A plugin's book access, on the plate of its permissions (docs/plugins/plugin-system.md,
  * "Book Object Access"): the grant the host enforces, edited as a draft and
  * applied with Save (there once something changed), which drains and restarts the plugin.
  */
-import { Button, Caption, InlineError, Plate, SettingsGroup } from "@read-aware/ui";
+import { Button, Caption, InlineError, Plate } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { type InstalledPlugin, PluginBookAccessSelector, type PluginBookOption } from "@/features/plugins";
 import { type PluginBookAccessUpdate, usePluginBookAccessEditor } from "../hooks/usePluginBookAccessEditor";
 
-type PluginBookAccessGroupProps = {
+type PluginBookAccessRowsProps = {
   plugin: InstalledPlugin;
   books: readonly PluginBookOption[];
   /** Injected by stories and tests; the host's update by default. */
   update?: PluginBookAccessUpdate;
 };
 
-export function PluginBookAccessGroup({ plugin, books, update }: PluginBookAccessGroupProps) {
+export function PluginBookAccessRows({ plugin, books, update }: PluginBookAccessRowsProps) {
   const { t } = useTranslation("plugins");
   const editor = usePluginBookAccessEditor(plugin, books, update);
   return (
-    <SettingsGroup>
+    <>
       <PluginBookAccessSelector
         layout="rows"
         hint={t("settings.bookAccess.description")}
@@ -48,6 +48,6 @@ export function PluginBookAccessGroup({ plugin, books, update }: PluginBookAcces
           </Button>
         </div>
       )}
-    </SettingsGroup>
+    </>
   );
 }

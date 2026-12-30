@@ -248,11 +248,6 @@
       "saving": "Saving…",
       "updateFailed": "Couldn’t change which books this plugin can use. Try again."
     },
-    "info": {
-      "version": "Version",
-      "author": "Author",
-      "title": "About this plugin"
-    },
     "ownSettingsOff": "Turn {{name}} on to change its settings.",
     "builtin": "Built-in",
     "installFailedManifest": "This file isn’t a valid plugin package.",

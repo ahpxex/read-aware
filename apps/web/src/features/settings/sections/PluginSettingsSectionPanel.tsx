@@ -3,8 +3,8 @@
  * there; its pin lists it in the Settings menu as well. Top to bottom: why it is not running (with the fix, when there is
  * one), its own settings while it is enabled — its registered custom page or the
  * declarative form from its manifest — the AI models it lets the user choose, any
- * registered sync transport, the host's book access for it when that applies,
- * then what it is and may do, and uninstalling it. Its settings carry no heading:
+ * registered sync transport, then what it may do and with which books, and
+ * uninstalling it. Its settings carry no heading:
  * the page is theirs. A view its own page pushed has the page to itself.
  */
 import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
@@ -23,7 +23,6 @@ import { settingsSectionRequestAtom } from "@/state/ui";
 import { listSyncTransports, onSyncTransportsChanged } from "@/platform/sync/transport-registry";
 import { PluginViewRenderer } from "@/features/plugins/components/PluginViewRenderer";
 import { buildPluginSettingsView } from "@/features/plugins/lib/plugin-settings";
-import { showsPluginBookAccess } from "@/domain/plugin-book-access-offer";
 import { libraryBooksAtom } from "@/features/library";
 import {
   type InstalledPlugin,
@@ -32,10 +31,10 @@ import {
   pluginDisplayName,
   useOutdatedPluginUpdates,
 } from "@/features/plugins";
+import { PluginFacts } from "../components/PluginFacts";
 import { SettingsPage } from "../components/SettingsPage";
-import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
-import { PluginInfoGroup } from "./PluginInfoGroup";
 import { PluginModelGroup } from "./PluginModelGroup";
+import { PluginPermissionsGroup } from "./PluginPermissionsGroup";
 import { PluginUninstallGroup } from "./PluginUninstallGroup";
 import { TransportSyncGroup } from "./TransportSyncGroup";
 
@@ -105,7 +104,12 @@ export function PluginSettingsSectionPanel({ plugin }: { plugin: InstalledPlugin
   return (
     <SettingsPage
       title={pluginDisplayName(manifest)}
-      description={pluginDisplayDescription(manifest)}
+      description={
+        <>
+          {pluginDisplayDescription(manifest)}
+          <PluginFacts plugin={plugin} />
+        </>
+      }
       actions={
         <>
           {/* Pinning lists this page in the Settings menu as well as under Plugins. */}
@@ -177,8 +181,7 @@ export function PluginSettingsSectionPanel({ plugin }: { plugin: InstalledPlugin
         <>
           {Boolean(manifest.modelChoices?.length) && <PluginModelGroup plugin={plugin} />}
           {providesTransport && <TransportSyncGroup pluginId={manifest.id} settingsUpdating={updating} />}
-          {showsPluginBookAccess(plugin) && <PluginBookAccessGroup key={manifest.id} plugin={plugin} books={books} />}
-          <PluginInfoGroup plugin={plugin} />
+          <PluginPermissionsGroup plugin={plugin} books={books} />
           {!plugin.builtin && <PluginUninstallGroup plugin={plugin} />}
         </>
       )}

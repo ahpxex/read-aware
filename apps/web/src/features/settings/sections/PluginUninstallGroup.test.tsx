@@ -16,7 +16,7 @@ import { localKV } from "@/platform/local-store";
 import { installedPluginsAtom, type InstalledPlugin } from "@/features/plugins";
 import { PLUGIN_SCHEMA_KEY_PREFIX } from "@/features/plugins/runtime/plugin-data-snapshot";
 import { readInstalledPlugins, setPluginEnabled, shutdownPlugins } from "@/features/plugins/runtime/plugin-host";
-import { PluginInfoGroup } from "./PluginInfoGroup";
+import { PluginFacts } from "../components/PluginFacts";
 import { PluginsPanel } from "./PluginsPanel";
 import { PluginUninstallGroup } from "./PluginUninstallGroup";
 
@@ -181,11 +181,11 @@ test("a plugin listed after a restart without its files shows no version it neve
   await app.render(
     <>
       <PluginsPanel />
-      <PluginInfoGroup plugin={listed[0]!} />
+      <PluginFacts plugin={listed[0]!} />
     </>,
   );
 
   expect(app.screen.getAllByText("word-count").length).toBeGreaterThan(0);
   expect(app.screen.queryByText(/0\.0\.0/)).toBeNull();
-  expect(app.screen.queryByText("Version")).toBeNull();
+  expect(app.screen.queryByText(/^v\d/)).toBeNull();
 });

@@ -249,11 +249,6 @@
       "saving": "Enregistrement…",
       "updateFailed": "Impossible de modifier les livres accessibles à cette extension. Réessayez."
     },
-    "info": {
-      "version": "Version",
-      "author": "Auteur",
-      "title": "À propos de ce plugin"
-    },
     "ownSettingsOff": "Activez {{name}} pour modifier ses réglages.",
     "builtin": "Intégré",
     "installFailedManifest": "Ce fichier n’est pas un paquet de plugin valide.",

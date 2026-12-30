@@ -247,11 +247,6 @@
       "saving": "保存中…",
       "updateFailed": "没能更改这个插件可以使用的书，请重试。"
     },
-    "info": {
-      "version": "版本",
-      "author": "作者",
-      "title": "关于这个插件"
-    },
     "ownSettingsOff": "启用 {{name}} 后才能修改它的设置。",
     "builtin": "内置",
     "installFailedManifest": "这个文件不是有效的插件包。",

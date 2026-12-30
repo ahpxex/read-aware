@@ -249,11 +249,6 @@
       "saving": "Guardando…",
       "updateFailed": "No se pudo cambiar qué libros puede usar este complemento. Inténtalo de nuevo."
     },
-    "info": {
-      "version": "Versión",
-      "author": "Autor",
-      "title": "Acerca de este plugin"
-    },
     "ownSettingsOff": "Activa {{name}} para cambiar sus ajustes.",
     "builtin": "Integrado",
     "installFailedManifest": "Este archivo no es un paquete de plugin válido.",

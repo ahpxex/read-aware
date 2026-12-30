@@ -248,11 +248,6 @@
       "saving": "Wird gespeichert…",
       "updateFailed": "Die Bücher für dieses Plugin konnten nicht geändert werden. Versuche es noch einmal."
     },
-    "info": {
-      "version": "Version",
-      "author": "Autor",
-      "title": "Über dieses Plugin"
-    },
     "ownSettingsOff": "Aktiviere {{name}}, um seine Einstellungen zu ändern.",
     "builtin": "Integriert",
     "installFailedManifest": "Diese Datei ist kein gültiges Plugin-Paket.",

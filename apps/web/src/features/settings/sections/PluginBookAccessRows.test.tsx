@@ -4,7 +4,7 @@ import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { initI18n } from "@/i18n";
 import type { InstalledPlugin, PluginBookAccess } from "@/features/plugins";
-import { PluginBookAccessGroup } from "./PluginBookAccessGroup";
+import { PluginBookAccessRows } from "./PluginBookAccessRows";
 
 const books = [
   { id: "first", title: "First" },
@@ -84,7 +84,7 @@ test("saves only a changed grant, and stays busy while the host restarts the plu
   const render = (plugin: InstalledPlugin) =>
     root.render(
       <StrictMode>
-        <PluginBookAccessGroup plugin={plugin} books={books} update={update} />
+        <PluginBookAccessRows plugin={plugin} books={books} update={update} />
       </StrictMode>,
     );
 
@@ -119,7 +119,7 @@ test("keeps the draft and reports a failed save", async () => {
     throw new Error("restart failed");
   };
   await act(async () =>
-    root.render(<PluginBookAccessGroup plugin={installed({ mode: "all" })} books={books} update={update} />),
+    root.render(<PluginBookAccessRows plugin={installed({ mode: "all" })} books={books} update={update} />),
   );
   await act(async () => button("One specific book").click());
   await act(async () => saveButton()!.click());
@@ -132,7 +132,7 @@ test("keeps the draft and reports a failed save", async () => {
 test("follows a grant changed elsewhere unless the user is editing", async () => {
   const update = async () => {};
   const render = (plugin: InstalledPlugin) =>
-    root.render(<PluginBookAccessGroup plugin={plugin} books={books} update={update} />);
+    root.render(<PluginBookAccessRows plugin={plugin} books={books} update={update} />);
 
   await act(async () => render(installed({ mode: "all" })));
   await act(async () => render(installed({ mode: "current" })));
@@ -148,17 +148,14 @@ test("follows a grant changed elsewhere unless the user is editing", async () =>
 
 test("discloses a legacy grant", async () => {
   await act(async () =>
-    root.render(<PluginBookAccessGroup plugin={installed({ mode: "all" }, "legacy-domain")} books={books} />),
+    root.render(<PluginBookAccessRows plugin={installed({ mode: "all" }, "legacy-domain")} books={books} />),
   );
   expect(dom.window.document.body.textContent).toContain("installed before you could choose its books");
 
   // A built-in plugin came with the app: there was no install that could have asked.
   await act(async () =>
     root.render(
-      <PluginBookAccessGroup
-        plugin={{ ...installed({ mode: "all" }, "legacy-domain"), builtin: true }}
-        books={books}
-      />,
+      <PluginBookAccessRows plugin={{ ...installed({ mode: "all" }, "legacy-domain"), builtin: true }} books={books} />,
     ),
   );
   expect(dom.window.document.body.textContent).not.toContain("installed before you could choose its books");

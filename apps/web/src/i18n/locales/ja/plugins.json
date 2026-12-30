@@ -247,11 +247,6 @@
       "saving": "保存中…",
       "updateFailed": "このプラグインが使える本を変更できませんでした。もう一度お試しください。"
     },
-    "info": {
-      "version": "バージョン",
-      "author": "作者",
-      "title": "このプラグインについて"
-    },
     "ownSettingsOff": "設定を変更するには {{name}} を有効にしてください。",
     "builtin": "内蔵",
     "installFailedManifest": "このファイルは有効なプラグインパッケージではありません。",

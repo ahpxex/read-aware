@@ -121,7 +121,8 @@ export function PluginBookAccessSelector({
             }
           />
         )}
-        <Plate.Block className="pt-0.5">{meaning}</Plate.Block>
+        {/* Every book is what the choice itself says. */}
+        {value.mode !== "all" && <Plate.Block className="pt-0.5">{meaning}</Plate.Block>}
       </>
     );
 

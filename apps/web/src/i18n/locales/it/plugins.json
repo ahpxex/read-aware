@@ -249,11 +249,6 @@
       "saving": "Salvataggio…",
       "updateFailed": "Impossibile cambiare i libri che questo plugin può usare. Riprova."
     },
-    "info": {
-      "version": "Versione",
-      "author": "Autore",
-      "title": "Informazioni sul plugin"
-    },
     "ownSettingsOff": "Attiva {{name}} per modificarne le impostazioni.",
     "builtin": "Integrato",
     "installFailedManifest": "Questo file non è un pacchetto plugin valido.",

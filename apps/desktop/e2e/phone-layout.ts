@@ -32,8 +32,11 @@ const CONTENT = [
 const SECTIONS = ["General", "Reading", "AI", "Plugins", "Appearance", "Customize", "Account", "Data & Sync", "About"];
 /** What leads to the pages one level down, by the section it is in. */
 const SUBPAGES = {
-  AI: ["Web search"],
-  Customize: ["Primary navigation", "Shelf header", "Reader toolbar", "Selection menu", "Reader header & footer"],
+  AI: ["Saved questions", "Web search"],
+  Customize: [
+    ...["Primary navigation", "Shelf header", "Agent message field"],
+    ...["Reader toolbar", "Selection menu", "Chat message field", "Reader header & footer"],
+  ],
   About: ["More diagnostics"],
 };
 /** The word each look marks, one of its own: a second mark on a word is an edit of the first. */

@@ -24,8 +24,11 @@ const SECTIONS = [
 ];
 /** What leads to the pages one level down, by the section it is in. */
 const SUBPAGES = {
-  AI: ["Web search"],
-  Customize: [...["Primary navigation", "Shelf header", "Reader header", "Selection menu"], "Reader header & footer"],
+  AI: ["Saved questions", "Web search"],
+  Customize: [
+    ...["Primary navigation", "Shelf header", "Agent message field"],
+    ...["Reader header", "Selection menu", "Chat message field", "Reader header & footer"],
+  ],
   About: ["More diagnostics"],
 };
 const NOTE = "The smells are the reason, not the rule.";

@@ -54,12 +54,15 @@ const COMPUTER_WORDS =
 /** Where the first letter in an element stands, whatever room its box has before it. */
 function textStart(locator: Locator): Promise<number> {
   return locator.evaluate((element) => {
-    if (element instanceof HTMLTextAreaElement)
-      return element.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(element).paddingLeft);
     const words = document.createRange();
     words.selectNodeContents(element);
     return words.getBoundingClientRect().left;
   });
+}
+
+/** Where the plate a message is written on starts. No role: it only holds the field and its buttons. */
+function plateStart(field: Locator): Promise<number> {
+  return field.evaluate((element) => element.closest(".bg-plate")!.getBoundingClientRect().left);
 }
 
 /** Over how many lines an element's words run. */
@@ -316,10 +319,11 @@ export function phoneSuite(
       await expect(list).toHaveCount(0);
       await expect(title).toHaveText("What Ivan believes");
       await expect(app.getByText("Tell me: What Ivan believes")).toBeVisible();
-      // What is said, the title over it and the field under it start at one edge.
-      const edges = await Promise.all(
-        [title, app.getByText("Gladly."), app.getByRole("textbox", { name: "Message" })].map(textStart),
-      );
+      // What is said, the title over it and the plate under it start at one edge.
+      const edges = await Promise.all([
+        ...[title, app.getByText("Gladly.")].map(textStart),
+        plateStart(app.getByRole("textbox", { name: "Message" })),
+      ]);
       assert(Math.max(...edges) - Math.min(...edges)).toBeLessThanOrEqual(1);
       // It was opened to be read; the caret, and the keyboard over half the page, wait for a new one.
       await expect(app.getByRole("textbox", { name: "Message" })).not.toBeFocused();

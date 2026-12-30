@@ -19,12 +19,11 @@
 - [同步引擎](./architecture/sync-engine.md)：加密传输、合并、文件、检查点和新设备引导。
 - [画像与实体身份](./architecture/identity-and-profile.md)：画像投影、人物别名与合并、自动整理。
 - [上下文包](./architecture/context-bundles.md)：有来源版本和授权边界的阅读上下文归档。
-- [命令行 ReadAware](./architecture/cli.md) / [网页版](./architecture/cli.html)：无 Agent 的 `ra`，独立直连同一书库，与 app 共用存储与导入实现。
+- [命令行 ReadAware](./architecture/cli.md) / [网页版](./architecture/cli.html)：无 Agent 的 `ra`，独立直连同一书库，与 app 共用存储与导入实现；其他 AI 应用通过它和 [ReadAware Skill](../skills/readaware/SKILL.md) 读取阅读数据。
 
 ## 功能契约
 
 - [阅读建档](./features/onboarding.md)：访谈、候选确认、画像与记忆共同保存。
-- [本地 API 与 Agent Skill](./features/local-api.md)：其他 AI 通过本机只读 HTTP 访问阅读数据。
 - [阅读 AI 动作](./features/reading-ai-actions.md)：解释、查词、翻译和章节总结。
 - [书籍元数据、标签与评分](./features/book-metadata.md)：按来源解析的描述字段、插件扩展字段、标签和评分。
 - [从其他阅读应用导入标注](./features/annotation-import.md)：Kindle、KOReader、Kobo 的划线与笔记如何读取、对应到书、定位到正文并去重。

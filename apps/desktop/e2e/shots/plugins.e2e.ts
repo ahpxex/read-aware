@@ -35,6 +35,16 @@ const ENTRY = {
   etymology: "Late Latin, from Greek dilēmma, di- “twice” and lēmma “premise”.",
 };
 
+const TRANSLATOR = "You are a literary translator embedded in a reading app.";
+/** By sentence of the passage: a translation in no language in particular would say nothing. */
+const TRANSLATION = [
+  "难题来了。",
+  "怎样删掉一个实例变量，怎样建立一个层次结构，这很容易讲清楚。",
+  "这些都是简单的事。",
+  "可要说清楚什么时候该这么做，就没有现成的答案了。",
+  "我不想诉诸某种含糊的编程美学（坦白说，我们顾问常常这么干），我想要更扎实一点的东西。",
+];
+
 const looks = looksOr([{ language: "en", theme: "light" }]);
 
 describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins in %s", (_, worn: Look) => {
@@ -129,6 +139,9 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
   beforeAll(async () => {
     answerBackgroundWork(model);
     model.respond(systemStarts(LEXICOGRAPHER), { text: JSON.stringify(ENTRY) });
+    model.respond(systemStarts(TRANSLATOR), {
+      text: TRANSLATION.map((sentence, index) => `[${index + 1}] ${sentence}`).join("\n"),
+    });
     const article = (title: string, day: number) => ({
       title,
       link: `https://example.org/${day}`,
@@ -215,6 +228,15 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
     await button("Look up").click();
     await expect(app.getByRole("dialog").getByText(ENTRY.senses[0]!.definition)).toBeVisible();
     await lookThrough("Dictionary, a word looked up");
+    await closeAll();
+    await selectPassage(app, DILEMMA, ((await bookPage(app).getByText(DILEMMA).textContent()) ?? "").trim());
+    await button("Translate").click();
+    const passage = app.getByRole("dialog", { name: say("Translate") });
+    await expect(passage.getByText(TRANSLATION[4]!)).toBeVisible();
+    await look("Dictionary, a passage translated");
+    await passage.getByRole("button", { name: "dilemma", exact: true }).click();
+    await expect(app.getByRole("dialog", { name: "dilemma" }).getByText(ENTRY.gist)).toBeVisible();
+    await look("Dictionary, a word of the passage");
     await closeAll();
     await home();
     await command("Dictionary: saved words");

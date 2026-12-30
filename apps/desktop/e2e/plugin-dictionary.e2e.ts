@@ -3,7 +3,16 @@ import { expect, type LaunchedApp } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
 import { FakeModel, lastUserText } from "./fake-model";
 import { launchReadAware } from "./readaware";
-import { BOOKS, bookPage, goToChapter3, openBook } from "./ui";
+import { BOOKS, bookPage, DILEMMA, goToChapter3, openBook, selectPassage } from "./ui";
+
+const SENTENCES = [
+  "Now comes the dilemma.",
+  "It is easy to explain how to delete an instance variable or create a hierarchy.",
+  "These are simple matters.",
+];
+const TRANSLATED = ["难题来了。", "怎样删掉一个实例变量、怎样建立一个层次结构，这很容易讲清楚。", "这些都是简单的事。"];
+const isTranslation = systemStarts("You are a literary translator embedded in a reading app.");
+const isEntry = systemStarts("You are a meticulous lexicographer embedded in a reading app.");
 
 describe("the Dictionary plugin", () => {
   let app: LaunchedApp;
@@ -49,5 +58,75 @@ describe("the Dictionary plugin", () => {
     assert(lookup && lastUserText(lookup)).toContain("Grandma Beck");
     await app.keyboard.press("Escape");
     await expect(dictionary).toHaveCount(0);
+  });
+
+  test("translates a passage beside its original, whose words can be looked up", async () => {
+    let finish!: () => void;
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    model.respond(
+      isTranslation,
+      { text: TRANSLATED.map((sentence, index) => `[${index + 1}] ${sentence}`).join("\n") },
+      { finishAfter: held },
+    );
+    model.respond(isEntry, {
+      text: "GIST: Here: a hard choice about when to refactor.\nHEADWORD: dilemma\nSENSE: noun | A choice between two bad ends.\n",
+    });
+    await selectPassage(app, DILEMMA, SENTENCES.join(" "));
+    // The same action, named for what it does with a passage.
+    await expect(app.getByRole("button", { name: "Look up", exact: true })).toHaveCount(0);
+    await app.getByRole("button", { name: "Translate", exact: true }).click();
+    const dialog = app.getByRole("dialog", { name: "Translate" });
+    // The first sentences can be read while the last is being written.
+    await expect(dialog.getByText(TRANSLATED[0]!)).toBeVisible();
+    await expect(dialog.getByText(TRANSLATED[2]!)).toHaveCount(0);
+    finish();
+    await expect(dialog.getByText(TRANSLATED[2]!)).toBeVisible();
+    const request = model.requests.filter(isTranslation).at(-1);
+    assert(request && lastUserText(request)).toContain(`[1] ${SENTENCES[0]}`);
+
+    // Each sentence stands level with its translation.
+    const top = (text: string) => dialog.getByText(text).evaluate((element) => element.getBoundingClientRect().top);
+    const word = dialog.getByRole("button", { name: "dilemma", exact: true });
+    assert(
+      Math.abs(
+        (await top(TRANSLATED[0]!)) -
+          (await word.evaluate((w) => w.closest("[data-source]")!.getBoundingClientRect().top)),
+      ),
+    ).toBeLessThan(2);
+
+    await word.click();
+    const card = app.getByRole("dialog", { name: "dilemma" });
+    await expect(card.getByText("A choice between two bad ends.")).toBeVisible();
+    await expect(dialog.getByText(TRANSLATED[0]!)).toBeVisible();
+    assert(lastUserText(model.requests.filter(isEntry).at(-1)!)).toContain(SENTENCES[0]!);
+
+    // Another word takes the card over; Escape puts away the card and not the translation.
+    await dialog.getByRole("button", { name: "comes", exact: true }).click();
+    await expect(card).toHaveCount(0);
+    await expect(app.getByRole("dialog", { name: "comes" })).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(app.getByRole("dialog", { name: "comes" })).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+
+    // Several words are selected and then looked up together.
+    await dialog.getByText(SENTENCES[1]!).selectText({ text: "instance variable" });
+    await dialog.getByRole("button", { name: "Look up", exact: true }).click();
+    await expect(app.getByRole("dialog", { name: "instance variable" })).toBeVisible();
+    await app.keyboard.press("Escape");
+    await app.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("keeps the words that were looked up, and not the passage", async () => {
+    await app.keyboard.press("ControlOrMeta+k");
+    await app
+      .getByRole("dialog")
+      .getByRole("option", { name: /^Dictionary: saved words/ })
+      .click();
+    const saved = app.getByRole("dialog", { name: "Dictionary" });
+    await expect(saved.getByText("comes", { exact: true })).toBeVisible();
+    await expect(saved.getByText("instance variable", { exact: true })).toBeVisible();
+    await expect(saved.getByText(/^Now comes/)).toHaveCount(0);
+    await app.keyboard.press("Escape");
   });
 });

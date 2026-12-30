@@ -123,8 +123,11 @@ describe("the Sentence Reader plugin", () => {
       await clickWords(line, "it stinks");
       await menu.getByRole("button", { name: style, exact: true }).click();
       await expect(menu).toHaveCount(0);
-      await clickWords(line, "it stinks");
-      await expect(mark).toBeVisible();
+      // The mark is drawn once it is kept; pressed before that, the words are only words.
+      await expect(async () => {
+        await clickWords(line, "it stinks");
+        await expect(mark).toBeVisible({ timeout: 1_500 });
+      }).toPass();
       await mark.getByRole("button", { name: "Remove", exact: true }).click();
       await expect(mark).toHaveCount(0);
     }

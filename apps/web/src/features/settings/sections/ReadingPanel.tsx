@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, Plate, ScrollArea, Select, SettingsRow, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, Plate, Select, SettingsRow, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
   effectiveReaderSettingsAtom,
@@ -148,15 +148,26 @@ function SelectionControls() {
   );
 }
 
+/**
+ * A page of a book as it is set now. It is a picture, not something to read
+ * through: it never scrolls, and it keeps to one height whatever the type size,
+ * for it is pinned and the controls under it need their room. Text that does
+ * not fit goes where a page's would, on to a next column out of sight, so the
+ * last line shown is always a whole one. (The column asks for more width than
+ * there is and takes what there is: WebKit makes no columns for a count of one.)
+ * Whose words they are stays below.
+ */
 function ReadingPreview({ style, palette }: { style: React.CSSProperties; palette: ReaderPalette }) {
   const { t } = useTranslation("settings");
   return (
-    <div className="relative overflow-hidden rounded-surface border border-border transition-colors" style={style}>
+    <section
+      aria-label={t("reading.previewLabel")}
+      className="relative overflow-hidden rounded-surface border border-border transition-colors"
+      style={style}
+    >
       <ReaderBackgroundLayer palette={palette} />
-      {/* Held to a height whatever the type size: the card is pinned, and large
-          text would leave the controls under it no room. The rest scrolls. */}
-      <ScrollArea aria-label={t("reading.previewLabel")} className="relative max-h-[min(16rem,36vh)] px-6 py-4">
-        <blockquote className="ra-page-specimen m-0">
+      <div className="relative px-6 py-4">
+        <blockquote className="ra-page-specimen m-0 max-h-[min(14rem,30vh)] columns-[100rem] gap-12 overflow-hidden [column-fill:auto] [orphans:1] [widows:1]">
           <p className="m-0" style={{ textIndent: "var(--ra-reader-preview-text-indent)" }}>
             {t("reading.previewText")}
           </p>
@@ -169,9 +180,9 @@ function ReadingPreview({ style, palette }: { style: React.CSSProperties; palett
           >
             {t("reading.previewTextSecondary")}
           </p>
-          <p className="mt-3 mb-0 font-sans text-caption leading-5 opacity-70">{t("reading.previewSource")}</p>
         </blockquote>
-      </ScrollArea>
-    </div>
+        <p className="mt-3 mb-0 font-sans text-caption leading-5 opacity-70">{t("reading.previewSource")}</p>
+      </div>
+    </section>
   );
 }

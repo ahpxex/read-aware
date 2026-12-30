@@ -19,7 +19,8 @@ type Story = StoryObj<typeof meta>;
     through `readerPreferencesAtom` to this Storybook origin's localStorage. */
 export const Default: Story = {};
 
-/** The largest type: the pinned preview keeps its height and scrolls, so the controls keep their room. */
+/** The largest type: the pinned preview keeps its height without scrolling and ends on a whole line, so the
+    controls keep their room. */
 export const LargestType: Story = {
   decorators: [
     withAtoms(
@@ -33,7 +34,8 @@ export const LargestType: Story = {
   ],
   play: async ({ canvasElement }) => {
     const preview = within(canvasElement).getByRole("region", { name: "Reading preview" });
-    await expect(preview.getBoundingClientRect().height).toBeLessThanOrEqual(256);
-    await expect(preview.scrollHeight).toBeGreaterThan(preview.clientHeight);
+    await expect(preview.getBoundingClientRect().height).toBeLessThanOrEqual(290);
+    const quote = within(preview).getByRole("blockquote");
+    await expect(quote.scrollHeight).toBe(quote.clientHeight);
   },
 };

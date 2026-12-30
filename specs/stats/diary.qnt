@@ -29,6 +29,8 @@ module diary {
   const REMOVED_TOLD: bool
   /** A day with more to say than one book's time stands alone. */
   const APART: bool
+  /** Every order of events is looked at, and not only one of those that come to the same. */
+  const EVERY_ORDER: bool
   /** Events in a log. */
   const LENGTH: int
 
@@ -45,12 +47,36 @@ module diary {
     tuples(Set("merged"), Set(2), Set(0)),
   ).flatten().map(((kind, book, day)) => { kind: kind, book: book, day: day })
 
+  /**
+   * Two events next to each other whose order changes nothing the page says.
+   * Time counts for a book in the library or not, so what else happens to the
+   * book does not matter to it; of two books it matters which was read last,
+   * as a merge keeps the state of that one. A mark needs its book there.
+   * A merge changes what an event before or after it counts for.
+   */
+  def eitherWay(a: Event, b: Event): bool = and {
+    a.kind != "merged", b.kind != "merged",
+    if (a.kind == "read" and b.kind == "read") a.book == b.book
+    else or {
+      a.kind == "read", b.kind == "read",
+      (a.kind == "marked" or b.kind == "marked") and a.kind != "removed" and b.kind != "removed",
+    },
+  }
+  def rank(event: Event): int =
+    (if (event.kind == "read") 0 else if (event.kind == "marked") 100 else 200) + 10 * event.book + event.day
+
   var log: List[Event]
   action init = log' = []
+  /** Any log becomes one of those left by exchanging such neighbours, so leaving the others out misses nothing. */
   action step = all {
     log.length() < LENGTH,
     nondet event = oneOf(EVENTS)
-    log' = log.append(event),
+    all {
+      if (EVERY_ORDER or log.length() == 0) true
+      else if (eitherWay(log[log.length() - 1], event)) rank(log[log.length() - 1]) <= rank(event)
+      else true,
+      log' = log.append(event),
+    },
   }
 
   // ── What the store makes of a log ─────────────────────────────────────────
@@ -200,17 +226,17 @@ module diary {
   }
 }
 
-module holds { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, LENGTH = 4).* }
-module holdsDeep { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, LENGTH = 5).* }
+module holds { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, EVERY_ORDER = true, LENGTH = 4).* }
+module holdsDeep { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, EVERY_ORDER = false, LENGTH = 5).* }
 /** Read on a device that had not seen the merge: its time is a removed book's. */
-module withoutAlias { import diary(ALIASED = false, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, LENGTH = 4).* }
+module withoutAlias { import diary(ALIASED = false, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, EVERY_ORDER = true, LENGTH = 4).* }
 /** Both copies read on one day: the time of one is lost. */
-module withoutSum { import diary(ALIASED = true, SUMMED = false, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, LENGTH = 4).* }
+module withoutSum { import diary(ALIASED = true, SUMMED = false, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, EVERY_ORDER = true, LENGTH = 4).* }
 /** Two books read as long: the cover of the day is a matter of chance. */
-module withoutTieBreak { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = false, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, LENGTH = 4).* }
+module withoutTieBreak { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = false, EVERY_DAY = true, REMOVED_TOLD = true, APART = true, EVERY_ORDER = true, LENGTH = 4).* }
 /** A mark brought in from another app, on a day nothing was read here. */
-module withoutEveryDay { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = false, REMOVED_TOLD = true, APART = true, LENGTH = 4).* }
+module withoutEveryDay { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = false, REMOVED_TOLD = true, APART = true, EVERY_ORDER = true, LENGTH = 4).* }
 /** A book removed: the hours that went to it are gone without a word. */
-module withoutRemovedTime { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = false, APART = true, LENGTH = 4).* }
+module withoutRemovedTime { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = false, APART = true, EVERY_ORDER = true, LENGTH = 4).* }
 /** Days in a row told as one, though something was marked on the second. */
-module withoutApart { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = false, LENGTH = 4).* }
+module withoutApart { import diary(ALIASED = true, SUMMED = true, TIE_BROKEN = true, EVERY_DAY = true, REMOVED_TOLD = true, APART = false, EVERY_ORDER = true, LENGTH = 4).* }

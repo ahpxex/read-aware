@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { Select } from "./Select";
+import { SettingsRow } from "./SettingsRow";
 
 const sampleOptions = [
   { label: "Date added", value: "date" },
@@ -88,6 +89,19 @@ export const Title: Story = {
     options: sampleOptions,
     defaultValue: "date",
     variant: "title",
+  },
+};
+
+/** The control of a settings row: the row's type size; the list, wider than a short value, ends where the row does. */
+export const Row: Story = {
+  args: { ariaLabel: "Sort by", options: sampleOptions, defaultValue: "title", variant: "row" },
+  render: (args) => <SettingsRow title="Sort by" control={<Select {...args} />} />,
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("combobox", { name: "Sort by" });
+    await userEvent.click(trigger);
+    const list = within(document.body).getByRole("listbox", { name: "Sort by" });
+    const surface = list.closest("[data-ui-portal]");
+    await expect(surface?.getBoundingClientRect().right).toBeCloseTo(trigger.getBoundingClientRect().right, 0);
   },
 };
 

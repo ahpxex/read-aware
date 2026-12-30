@@ -18,6 +18,8 @@ const TITLE_MENU_CAP = 400;
 const TITLE_MENU_MIN_WIDTH = 208;
 /** A title's listbox ends where its page's text does: the page margin the title itself starts at. */
 const TITLE_MENU_MARGIN = 24;
+/** A settings row's listbox is as wide as its options, from this up. */
+const ROW_MENU_MIN_WIDTH = 160;
 /** The listbox never shrinks below this, even with less room on both sides. */
 const MENU_MIN_HEIGHT = 96;
 
@@ -26,8 +28,10 @@ type MenuPosition = {
   /** Preserve scoped typography when rendering under document.body. */
   fontFamily: string;
   left: number;
+  /** Distance of the trigger's trailing edge from the window's, where a settings row's listbox ends. */
+  right: number;
   width: number;
-  /** The widest a title's listbox may get: from the title to the margin at the end of the window. */
+  /** The widest a listbox sized by its options may get, from the edge it is anchored at. */
   room: number;
   maxHeight: number;
   placeBelow: boolean;
@@ -77,8 +81,11 @@ type SelectProps = {
   helperText?: string;
   error?: string;
   placeholder?: string;
-  /** "title" is a page's title that says which of the options the page shows: display type, as wide as its text. */
-  variant?: "underline" | "outlined" | "title";
+  /**
+   * "title" is a page's title that says which of the options the page shows: display type, as wide as its text.
+   * "row" is the control of a `SettingsRow`: the row's own type size, as wide as its text, at the trailing edge.
+   */
+  variant?: "underline" | "outlined" | "title" | "row";
   disabled?: boolean;
   name?: string;
   className?: string;
@@ -175,8 +182,9 @@ export function Select({
     const offset = placeBelow ? rect.bottom + MENU_GAP : window.innerHeight - rect.top + MENU_GAP;
     setPosition({
       left: rect.left,
+      right: window.innerWidth - rect.right,
       width: rect.width,
-      room: viewport.right - TITLE_MENU_MARGIN - rect.left,
+      room: variant === "row" ? rect.right - viewport.left - MENU_GAP : viewport.right - TITLE_MENU_MARGIN - rect.left,
       maxHeight,
       placeBelow,
       offset,
@@ -293,11 +301,18 @@ export function Select({
           className={cn(
             variant === "title"
               ? titleTriggerClassName
-              : "flex w-full touch-target items-center justify-between bg-transparent text-left font-sans text-base outline-none",
+              : "flex w-full touch-target items-center justify-between bg-transparent text-left font-sans outline-none",
+            // The room around the words is not the row's: they keep level with its title, over a description too.
+            variant === "row" && "-my-1 py-1 text-sm",
+            (variant === "underline" || variant === "outlined") && "text-base",
             isPlaceholder ? "text-fg-subtle" : "text-fg",
             disabled && "cursor-not-allowed opacity-50",
-            variant === "underline" &&
-              cn("border-b pb-2", hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg"),
+            (variant === "underline" || variant === "row") &&
+              cn(
+                "border-b",
+                variant === "underline" && "pb-2",
+                hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
+              ),
             variant === "outlined" &&
               cn(
                 "rounded-control border px-3 py-2",
@@ -306,7 +321,7 @@ export function Select({
           )}
         >
           <span className="truncate">{displayText}</span>
-          <SelectCaret open={open} size={variant === "title" ? 14 : 16} />
+          <SelectCaret open={open} size={variant === "title" ? 14 : variant === "row" ? 12 : 16} />
         </button>
 
         {open &&
@@ -323,10 +338,18 @@ export function Select({
                 // A title's display type is the title's own.
                 fontFamily: variant === "title" ? undefined : position.fontFamily,
                 ...(position.placeBelow ? { top: position.offset } : { bottom: position.offset }),
-                left: position.left,
-                ...(variant === "title"
-                  ? { minWidth: Math.max(position.width, TITLE_MENU_MIN_WIDTH), maxWidth: position.room }
-                  : { width: position.width }),
+                ...(variant === "row"
+                  ? {
+                      right: position.right,
+                      minWidth: Math.max(position.width, ROW_MENU_MIN_WIDTH),
+                      maxWidth: position.room,
+                    }
+                  : { left: position.left }),
+                ...(variant === "title" && {
+                  minWidth: Math.max(position.width, TITLE_MENU_MIN_WIDTH),
+                  maxWidth: position.room,
+                }),
+                ...((variant === "underline" || variant === "outlined") && { width: position.width }),
                 // The whole surface, its frame and header included, has to fit the room.
                 maxHeight: position.maxHeight,
                 zIndex: 80,

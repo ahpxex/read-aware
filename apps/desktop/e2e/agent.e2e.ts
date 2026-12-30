@@ -558,10 +558,13 @@ describe("the agent, with a model connected", () => {
     await expect(field).toHaveValue("");
     assert(lastUserText(model.requests.filter(asks).at(-1) as ChatRequest)).toContain(passage);
 
-    // Its words are marked there once it is finished, from the menu over them (the card's own marks are the passage's).
+    // Its words are marked there once it is finished, from the menu over them (the card's own buttons mark the passage).
     await expect(card.getByRole("button", { name: "Stop generating" })).toHaveCount(0);
     await answer.selectText({ text: "named it together" });
-    await card.getByRole("button", { name: "Highlight" }).last().click();
+    await card
+      .getByRole("toolbar", { name: "Actions for the selection" })
+      .getByRole("button", { name: "Highlight" })
+      .click();
     const named = { hasText: "named it together" };
     await expect(card.locator("mark").filter(named)).toBeVisible();
 

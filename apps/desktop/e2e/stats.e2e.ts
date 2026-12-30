@@ -194,7 +194,8 @@ describe("two devices with a messy history each", () => {
 
   /** Syncs until both have what the other had: what one sends may make the other change something. */
   async function syncBoth(): Promise<void> {
-    for (const device of [first, second, first, second]) await device.syncNow();
+    // Two libraries with their files, over seven hundred requests in all: seconds here, more than a minute on a slow runner.
+    for (const device of [first, second, first, second]) await device.syncNow({ timeout: 180_000 });
   }
 
   /** What both devices say, which must be the same, and add up to all that was read on either. */
@@ -248,7 +249,7 @@ describe("two devices with a messy history each", () => {
     const said = await expectAllToldOnBoth();
     assert(said).toContain("Passage 1-");
     assert(said).toContain("Passage 2-");
-  }, 120_000);
+  }, 300_000);
 
   test("a book removed on one device while the other reads and marks it: a page left open tells of it once both are back", async () => {
     const [book, kept] = (await booksOf(first.app)).slice(8, 10) as [Listed, Listed];

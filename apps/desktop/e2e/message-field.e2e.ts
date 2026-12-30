@@ -117,7 +117,8 @@ describe("the message field", () => {
     await expect(async () => {
       const { below, fromTop } = await place();
       assert(below).toBeLessThanOrEqual(1);
-      assert(fromTop).toBeGreaterThanOrEqual(16);
+      // Sixteen, but for the part of a pixel that scrolling is rounded to.
+      assert(fromTop).toBeGreaterThan(15);
       assert(fromTop).toBeLessThan(48);
     }).toPass();
   });

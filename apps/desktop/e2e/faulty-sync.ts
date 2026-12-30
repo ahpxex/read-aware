@@ -46,9 +46,9 @@ export class Device {
     this.app = await this.app.restart();
   }
 
-  /** Presses Sync now until nothing waits to send. */
-  async syncNow(): Promise<void> {
-    await syncNow(this.app, dataAndSync);
+  /** Presses Sync now until nothing waits to send; `timeout` for more than a few books. */
+  async syncNow(options?: { timeout: number }): Promise<void> {
+    await syncNow(this.app, dataAndSync, options);
   }
 
   /** Waits until Data & Sync says the last sync finished with nothing left to send. */

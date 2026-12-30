@@ -63,7 +63,7 @@ export function syncIndicator(app: App): Locator {
  * reader does: a change committed while a sync runs (leaving a book records
  * the reading session a moment later) waits for the next sync.
  */
-export async function syncNow(app: App, open: OpenSyncSettings): Promise<void> {
+export async function syncNow(app: App, open: OpenSyncSettings, { timeout = 60_000 } = {}): Promise<void> {
   const settings = await open(app);
   const button = syncButton(settings);
   await expect(async () => {
@@ -71,7 +71,7 @@ export async function syncNow(app: App, open: OpenSyncSettings): Promise<void> {
     await button.click();
     await expect(button).toBeEnabled({ timeout: 30_000 });
     await expect(syncStatus(settings)).toHaveText(SYNCED, { timeout: 2_000 });
-  }).toPass({ timeout: 60_000 });
+  }).toPass({ timeout });
   await closeSettings(app);
 }
 

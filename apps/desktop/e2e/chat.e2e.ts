@@ -514,6 +514,8 @@ describe("a conversation on the Agent page", () => {
     assert(model.requests.filter(asks(question))).toEqual([]);
     await message.getByRole("button", { name: "Send proposed message" }).click();
     await expect(main.getByText("Something longer.")).toBeVisible();
+    // A plugin can propose nothing while an answer is still being written.
+    await expect(main.getByRole("button", { name: "Regenerate response" })).toBeVisible();
     await propose("Propose another answer");
     await main
       .getByRole("region", { name: "Retry last message" })

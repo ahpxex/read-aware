@@ -156,7 +156,9 @@ describe("a season of reading", () => {
   });
 
   test("nothing went wrong on the way", async () => {
-    await expect(app).toHaveLoggedNoErrors();
+    // WebKitGTK says this of a load still open when an app quits, as this one did to restart: its network process goes first.
+    const quitting = /^ERROR: WebKit encountered an internal error\. This is a WebKit bug\.$/;
+    await expect(app).toHaveLoggedNoErrors({ except: [quitting] });
   });
 });
 

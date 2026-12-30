@@ -12,11 +12,13 @@ export async function openStats(app: App): Promise<void> {
 async function goBack(app: App, unit: "year" | "month", said: Map<string, string>): Promise<void> {
   const before = app.getByRole("button", { name: `Previous ${unit}` });
   const heading = app.getByRole("heading", { level: 2 }).first();
+  // The page alone: the bar above it tells of a sync under way, on one device and not on the other.
+  const page = app.getByRole("navigation", { name: "Year and months" });
   for (;;) {
     const title = await heading.innerText();
     // The marks of a month are read as it is shown, and its days told with them.
     if (unit === "month") await expect(app.getByRole("main").locator("ol, p").first()).toBeAttached();
-    said.set(title, await app.getByRole("main").innerText());
+    said.set(title, await page.evaluate((periods) => periods.parentElement!.innerText));
     if (!(await before.isEnabled())) return;
     await before.click();
     await expect(heading).not.toHaveText(title);

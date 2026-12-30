@@ -642,11 +642,12 @@ describe("the agent, with a model connected", () => {
     await backToShelf(app);
   });
 
-  test("a passage is translated from the menu, where the reader put it", async () => {
+  test("a phrase is translated from the menu, where the reader put it", async () => {
     const bar = app.getByRole("toolbar", { name: "Actions for the selection" });
     const chat = app.getByRole("region", { name: "Chat" });
-    const byline = "Kent Beck and Martin Fowler";
-    const select = () => bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: byline });
+    // A phrase: over a whole passage the dictionary's own action is called "Translate" too.
+    const phrase = "Kent Beck";
+    const select = () => bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: phrase });
     await openBook(app, BOOKS.refactoring.title);
     await goToChapter3(app);
     // It waits behind "More" with the other things the companion does at one press.
@@ -667,12 +668,13 @@ describe("the agent, with a model connected", () => {
     await expect(translate("Selection menu")).toBeVisible();
     await closeSettings(app);
 
-    model.respond(turn(isCompanion, "Translate"), { text: "Kent Beck y Martin Fowler" });
+    const asks = turn(isCompanion, "Translate");
+    model.respond(asks, { text: "Kent Beck, en español" });
     await select();
     await bar.getByRole("button", { name: "Translate", exact: true }).click();
-    await expect(chat.getByText("Kent Beck y Martin Fowler")).toBeVisible();
-    // The passage went with the request.
-    assert(model.requests.some((request) => lastUserText(request).includes(byline))).toBe(true);
+    await expect(chat.getByText("Kent Beck, en español")).toBeVisible();
+    // The phrase went with the request.
+    assert(model.requests.some((request) => asks(request) && lastUserText(request).includes(phrase))).toBe(true);
     await chat.getByRole("button", { name: "Close chat" }).click();
     await backToShelf(app);
   });

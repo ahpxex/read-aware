@@ -369,6 +369,7 @@ bun run check:models --deep                           # 加上状态更多的 ho
 它们随 `bun run test` 以较小的次数运行；`RELAY_INTERLEAVINGS`（默认 300）、
 `SYNC_INTERLEAVINGS`（默认 3000）、`CONVERSATION_INTERLEAVINGS`（默认 200）、
 `STATS_INTERLEAVINGS`（默认 500）和 `STATS_HISTORIES`（默认 300）加大次数。
+次数大时给 `bun test` 加上够长的 `--timeout`，测试自己不设时限。
 `models` workflow 每晚用新的种子把这五组、
 下文的两个随机模型测试和 `--deep` 的模型跑得久得多。
 

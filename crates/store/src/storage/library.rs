@@ -328,6 +328,7 @@ pub fn list_text_sources_inner(
         Ok(crate::book_text::shelf::ShelfSource {
             book_id,
             content_version,
+            through: None,
         })
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)

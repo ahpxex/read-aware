@@ -22,7 +22,9 @@
 //! The JavaScript side owns what the text means. This side stores it: texts
 //! arrive in parts (bounded IPC messages), lengths and offsets are UTF-16 code
 //! units counted by the writer, and structured fields the reader alone
-//! interprets (block offsets, layouts, navigation) pass through as JSON.
+//! interprets (block offsets, layouts, navigation) pass through as JSON. Only
+//! `prepared`, which lets another process read what the app has prepared, takes
+//! the paragraphs and sentences of a chapter's layout into account.
 use crate::error::CommandError;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use schemars::JsonSchema;
@@ -36,6 +38,8 @@ use std::time::{Duration, Instant};
 
 #[path = "book_text_prefilter.rs"]
 pub mod prefilter;
+#[path = "book_text_prepared.rs"]
+pub mod prepared;
 #[path = "book_text_scan.rs"]
 mod scan;
 #[path = "book_text_search.rs"]

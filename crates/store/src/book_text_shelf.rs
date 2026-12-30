@@ -28,6 +28,8 @@ const BOOKS_PER_TURN: usize = 8;
 pub struct ShelfSource {
     pub book_id: String,
     pub content_version: Option<String>,
+    /// The last chapter to search (inclusive); none means the whole book.
+    pub through: Option<u32>,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq, JsonSchema)]
@@ -74,7 +76,7 @@ fn search_book(
         &generation,
         queries,
         limit,
-        None,
+        source.through,
         cancelled,
         workers,
         UNITS_PER_WORKER,

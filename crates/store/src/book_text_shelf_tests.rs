@@ -54,6 +54,7 @@ fn source(book_id: &str) -> ShelfSource {
     ShelfSource {
         book_id: book_id.into(),
         content_version: Some("v1".into()),
+        through: None,
     }
 }
 
@@ -118,6 +119,19 @@ fn an_exact_hit_in_a_later_book_precedes_partial_hits_in_earlier_ones() {
 }
 
 #[test]
+fn a_book_is_searched_no_further_than_its_own_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    for book in ["a", "b"] {
+        publish(dir.path(), book, "v1", &["no such animal", "a whale"]);
+    }
+    let mut sources = [source("a"), source("b")];
+    sources[0].through = Some(0);
+    let found = search_shelf(dir.path(), &sources, &["whale".into()], 5, &|| false).unwrap();
+    assert_eq!(books(&found), ["b"]);
+    assert_eq!(found.searched, 2);
+}
+
+#[test]
 fn books_without_current_text_are_counted_and_none_is_made_for_them() {
     let dir = tempfile::tempdir().unwrap();
     publish(dir.path(), "read", "v1", &["whale"]);
@@ -133,6 +147,7 @@ fn books_without_current_text_are_counted_and_none_is_made_for_them() {
     sources.push(ShelfSource {
         book_id: "elsewhere".into(),
         content_version: None,
+        through: None,
     });
     let found = search_shelf(dir.path(), &sources, &["whale".into()], 5, &|| false).unwrap();
     assert_eq!(books(&found), ["read"]);

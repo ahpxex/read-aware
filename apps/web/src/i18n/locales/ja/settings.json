@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "ショートカット",
-    "description": "Esc キーでキャンセルします。",
+    "description": "右側のキーをクリックすると変更できます。",
     "categories": {
       "Global": "全体",
       "Reading": "読書",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "この一節を話す",
       "close": "ダイアログまたはオーバーレイを閉じる"
     },
-    "recording": "ショートカットを押してください…",
+    "recording": "新しいキーを押す（Esc でキャンセル）",
     "conflict": "すでに「{{label}}」で使用されています",
     "conflictInactive": "ショートカットは無効です：{{label}} と競合しています。",
     "rebind": "{{label}}を再設定",
     "reset": "{{label}}をリセット",
     "resetAll": "すべて既定値にリセット",
     "notSet": "未設定",
-    "unavailable": "利用できないコマンド",
-    "opening": "クリックして、新しいキーを押すだけ"
+    "unavailable": "利用できないコマンド"
   },
   "ai": {
     "title": "AI",

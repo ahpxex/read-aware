@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Atajos",
-    "description": "Pulsa Esc para cancelar.",
+    "description": "Haz clic en un atajo para cambiarlo.",
     "categories": {
       "Global": "Globales",
       "Reading": "Lectura",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "Conversar sobre esto",
       "close": "Cerrar el diálogo o la superposición"
     },
-    "recording": "Pulsa un atajo…",
+    "recording": "Pulsa las teclas nuevas, o Esc para cancelar",
     "conflict": "Ya lo usa «{{label}}»",
     "conflictInactive": "Atajo inactivo: conflicto con {{label}}.",
     "rebind": "Reasignar {{label}}",
     "reset": "Restablecer {{label}}",
     "resetAll": "Restablecer todo a los valores predeterminados",
     "notSet": "Sin asignar",
-    "unavailable": "Comandos no disponibles",
-    "opening": "Haz clic y pulsa las teclas nuevas"
+    "unavailable": "Comandos no disponibles"
   },
   "ai": {
     "title": "IA",

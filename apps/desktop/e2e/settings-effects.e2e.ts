@@ -27,7 +27,7 @@ describe("settings take effect", () => {
   test("a rebound shortcut works at once and the old keys stop", async () => {
     await openSettings(app, "Shortcuts");
     await rebind("Next page").click();
-    await expect(rebind("Next page")).toContainText("Press a shortcut…");
+    await expect(rebind("Next page")).toContainText("Press the new keys");
     await app.keyboard.press("j");
     await expect(rebind("Next page")).toHaveText("J");
     await closeSettings(app);

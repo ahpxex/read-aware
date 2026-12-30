@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "단축키",
-    "description": "Esc를 누르면 취소돼요.",
+    "description": "오른쪽 키를 클릭하면 바꿀 수 있어요.",
     "categories": {
       "Global": "전체",
       "Reading": "읽기",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "이 구절 이야기하기",
       "close": "창 또는 대화 상자 닫기"
     },
-    "recording": "단축키를 누르세요…",
+    "recording": "새 키를 누르세요. Esc를 누르면 취소돼요",
     "conflict": "이미 ‘{{label}}’에서 쓰고 있어요",
     "conflictInactive": "단축키 작동 안 함: ‘{{label}}’ 단축키와 겹쳐요.",
     "rebind": "{{label}} 단축키 변경",
     "reset": "{{label}} 단축키 초기화",
     "resetAll": "모두 기본값으로 초기화",
     "notSet": "설정 안 함",
-    "unavailable": "사용할 수 없는 명령",
-    "opening": "클릭하고 새 키를 누르세요"
+    "unavailable": "사용할 수 없는 명령"
   },
   "ai": {
     "title": "AI",

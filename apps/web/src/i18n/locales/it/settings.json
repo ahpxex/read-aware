@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Scorciatoie",
-    "description": "Premi Esc per annullare.",
+    "description": "Fai clic su una scorciatoia per cambiarla.",
     "categories": {
       "Global": "Globali",
       "Reading": "Lettura",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "Parliamone",
       "close": "Chiudi la finestra in primo piano"
     },
-    "recording": "Premi una scorciatoia…",
+    "recording": "Premi i nuovi tasti, o Esc per annullare",
     "conflict": "Già usata da “{{label}}”",
     "conflictInactive": "Scorciatoia non attiva: è in conflitto con “{{label}}”.",
     "rebind": "Cambia la scorciatoia per “{{label}}”",
     "reset": "Ripristina la scorciatoia per “{{label}}”",
     "resetAll": "Ripristina tutte le scorciatoie predefinite",
     "notSet": "Non impostata",
-    "unavailable": "Comandi non disponibili",
-    "opening": "Fai clic, poi premi i nuovi tasti"
+    "unavailable": "Comandi non disponibili"
   },
   "ai": {
     "title": "IA",

@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "快捷鍵",
-    "description": "按 Esc 取消。",
+    "description": "點右邊的按鍵就能改。",
     "categories": {
       "Global": "全域",
       "Reading": "閱讀",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "聊聊這段",
       "close": "關閉對話框或覆蓋層"
     },
-    "recording": "請按下快捷鍵…",
+    "recording": "按下新的鍵，或按 Esc 取消",
     "conflict": "已被「{{label}}」使用",
     "conflictInactive": "快捷鍵暫不可用：與 {{label}} 衝突。",
     "rebind": "重新設定 {{label}}",
     "reset": "重設 {{label}}",
     "resetAll": "全部重設為預設值",
     "notSet": "未設定",
-    "unavailable": "無法使用的命令",
-    "opening": "點一下，再按新的鍵"
+    "unavailable": "無法使用的命令"
   },
   "ai": {
     "title": "伴讀",

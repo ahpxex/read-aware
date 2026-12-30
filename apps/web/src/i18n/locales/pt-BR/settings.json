@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Atalhos",
-    "description": "Pressione Esc para cancelar.",
+    "description": "Clique em um atalho para mudá-lo.",
     "categories": {
       "Global": "Gerais",
       "Reading": "Leitura",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "Conversar sobre isto",
       "close": "Fechar janela ou painel sobreposto"
     },
-    "recording": "Pressione um atalho…",
+    "recording": "Pressione as novas teclas, ou Esc para cancelar",
     "conflict": "Já usado por “{{label}}”",
     "conflictInactive": "Atalho inativo: entra em conflito com {{label}}.",
     "rebind": "Redefinir o atalho de {{label}}",
     "reset": "Restaurar o atalho de {{label}}",
     "resetAll": "Restaurar todos os padrões",
     "notSet": "Não definido",
-    "unavailable": "Comandos indisponíveis",
-    "opening": "Clique e pressione as novas teclas"
+    "unavailable": "Comandos indisponíveis"
   },
   "ai": {
     "title": "IA",

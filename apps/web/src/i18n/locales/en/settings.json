@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Shortcuts",
-    "description": "Press Esc to cancel.",
+    "description": "Click a shortcut to change it.",
     "categories": {
       "Global": "Global",
       "Reading": "Reading",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "Talk this over",
       "close": "Close dialog or overlay"
     },
-    "recording": "Press a shortcut…",
+    "recording": "Press the new keys, or Esc to cancel",
     "conflict": "Already used by “{{label}}”",
     "conflictInactive": "Shortcut inactive: conflicts with {{label}}.",
     "rebind": "Rebind {{label}}",
     "reset": "Reset {{label}}",
     "resetAll": "Reset all to defaults",
     "notSet": "Not set",
-    "unavailable": "Unavailable commands",
-    "opening": "Click a shortcut, then press the new keys"
+    "unavailable": "Unavailable commands"
   },
   "ai": {
     "title": "AI",

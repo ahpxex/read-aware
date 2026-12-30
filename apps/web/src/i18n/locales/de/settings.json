@@ -136,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Tastenkürzel",
-    "description": "Mit Esc brichst du ab.",
+    "description": "Klicke auf ein Kürzel, um es zu ändern.",
     "categories": {
       "Global": "Global",
       "Reading": "Lesen",
@@ -172,15 +172,14 @@
       "selection-ask-ai": "Passage besprechen",
       "close": "Dialog oder Overlay schließen"
     },
-    "recording": "Kürzel drücken…",
+    "recording": "Neue Tasten drücken, Esc bricht ab",
     "conflict": "Bereits verwendet von „{{label}}“",
     "conflictInactive": "Tastenkürzel inaktiv: Konflikt mit {{label}}.",
     "rebind": "{{label}} neu belegen",
     "reset": "{{label}} zurücksetzen",
     "resetAll": "Alle auf Standard zurücksetzen",
     "notSet": "Nicht belegt",
-    "unavailable": "Nicht verfügbare Befehle",
-    "opening": "Klicken, dann die neuen Tasten drücken"
+    "unavailable": "Nicht verfügbare Befehle"
   },
   "ai": {
     "title": "KI",

@@ -240,7 +240,7 @@ describe("what is chosen in Settings is kept", () => {
     const rebind = (label: string) => settings.getByRole("button", { name: new RegExp(`^Rebind ${label}: `) });
     const record = async (label: string, keys: string) => {
       await rebind(label).click();
-      await expect(rebind(label)).toContainText("Press a shortcut…");
+      await expect(rebind(label)).toContainText("Press the new keys");
       await app.keyboard.press(keys);
     };
     await record("Dictionary: saved words", "ControlOrMeta+Shift+Y");

@@ -13,7 +13,6 @@ import {
   selectionActionsAtom,
   textUnitReaderModeAtom,
 } from "@/features/plugins/state/plugin-store";
-import { SettingsOpening } from "../components/SettingsOpening";
 import { SettingsPage } from "../components/SettingsPage";
 import { useShortcutRecorder } from "../hooks/useShortcutRecorder";
 import { useShortcutPreferences } from "../hooks/useShortcutPreferences";
@@ -121,18 +120,13 @@ export function ShortcutsPanel() {
   return (
     <SettingsPage
       title={t("shortcuts.title")}
-      opening={
-        <SettingsOpening
-          says={t("shortcuts.opening")}
-          means={t("shortcuts.description")}
-          control={
-            hasOverrides && (
-              <Button variant="outline" size="xs" disabled={busy} onClick={() => void resetAll()}>
-                {t("shortcuts.resetAll")}
-              </Button>
-            )
-          }
-        />
+      description={t("shortcuts.description")}
+      actions={
+        hasOverrides && (
+          <Button variant="outline" size="xs" disabled={busy} onClick={() => void resetAll()}>
+            {t("shortcuts.resetAll")}
+          </Button>
+        )
       }
     >
       {CATEGORIES.map((category) => {

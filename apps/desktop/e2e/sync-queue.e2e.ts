@@ -19,7 +19,8 @@ import { connectWebdav, importUnsent, installWebdav, openWebdavSettings, PASSWOR
 /** Files a round uploads (`blobBatchSize`); a shelf of these many times over. */
 const ROUND = 8;
 const ON_THE_SHELF = 3 * ROUND + 1;
-const IMPORTED_LATER = 2 * ROUND + 1;
+/** More than the page has room for at first, after a round of them went up. */
+const IMPORTED_LATER = 4 * ROUND + 1;
 
 const BOOKS = writeLibrary(join(REPO_ROOT, "target/e2e-books"), {
   count: ON_THE_SHELF + IMPORTED_LATER,
@@ -54,14 +55,26 @@ describe("a shelf of books synced through a WebDAV server", () => {
     const settings = await importUnsent(app, BOOKS.slice(ON_THE_SHELF));
     const syncNow = syncButton(settings);
 
-    // Enough for the first round, whose files stay on the server.
-    dav.allowance = 60;
+    // Enough for the covers and the first files, which stay on the server.
+    dav.allowance = 110;
     await syncNow.click();
     await expect(syncStatus(settings)).toHaveText(RESUMES_BY_ITSELF, { timeout: 30_000 });
     await expect(syncHeading(settings)).toHaveText(/^\d+ books? not uploaded yet$/);
     const sent = bookFiles().length;
     assert(sent).toBeGreaterThan(ON_THE_SHELF);
     assert(sent).toBeLessThan(ON_THE_SHELF + IMPORTED_LATER);
+
+    // Those waiting are on the page by their covers: the first of them, and all of them in the same place when asked.
+    const waiting = settings
+      .getByRole("list", { name: "Books being uploaded" })
+      .getByRole("button", { name: /^(?!.* Uploaded$)/ });
+    const left = ON_THE_SHELF + IMPORTED_LATER - sent;
+    await settings.getByRole("button", { name: /^\d+ more$/ }).click();
+    await expect(waiting).toHaveCount(left);
+    await expect(app.getByRole("dialog")).toHaveCount(1);
+    await settings.getByRole("button", { name: "Show fewer" }).click();
+    await expect(settings.getByRole("button", { name: /^\d+ more$/ })).toBeVisible();
+
     // Nothing moves while it waits, so the header shows nothing.
     await closeSettings(app);
     await expect(syncIndicator(app)).toHaveCount(0);

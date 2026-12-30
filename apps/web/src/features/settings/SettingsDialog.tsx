@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   BookOpen,
   CaretLeft,
@@ -89,10 +89,10 @@ type SettingsSection = {
   available?: () => boolean;
 };
 
-// Four groups, told apart by the white between them: the app itself (how it
-// starts, looks and is laid out), what the reader does in it, the account with
-// the data it syncs, and what this copy is. Pinned plugin pages follow as
-// their own group.
+// Three groups, a hairline between them: the app itself (how it starts, looks
+// and is laid out), what the reader does in it, and the account with the data
+// it syncs, then this copy of the app. Pinned plugin pages follow as their own
+// group.
 const SECTION_GROUPS: SettingsSection[][] = [
   [
     { id: "general", icon: SlidersHorizontal, Panel: GeneralPanel },
@@ -109,8 +109,8 @@ const SECTION_GROUPS: SettingsSection[][] = [
   [
     { id: "account", icon: UserCircle, Panel: AccountPanel },
     { id: "dataSync", icon: Database, Panel: DataSyncPanel },
+    { id: "about", icon: Info, Panel: AboutPanel },
   ],
-  [{ id: "about", icon: Info, Panel: AboutPanel }],
 ];
 
 /**
@@ -577,7 +577,8 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
         <nav
           ref={navRef}
           aria-label={t("dialog.sectionsLabel")}
-          className="relative flex w-max min-w-44 max-w-60 shrink-0 flex-col gap-px overflow-y-auto border-r border-border/70 px-3 py-4"
+          // A sheet like the plates beside it, its title on the line of the page's.
+          className="relative flex w-max min-w-44 max-w-60 shrink-0 flex-col gap-px overflow-y-auto border-r border-border bg-plate px-3 pt-11.5 pb-4"
         >
           <h2 id={titleId} className="px-2 pb-3 font-serif text-base font-medium text-fg">
             {t("dialog.title")}
@@ -594,34 +595,36 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
           {railEntries.map((entry, index) => {
             const active = index === railIndex;
             const EntryIcon = entry.icon;
+            const startsGroup = index > 0 && entry.group !== railEntries[index - 1]!.group;
             return (
-              // oxlint-disable-next-line react/forbid-elements -- section nav rail item with roving focus refs and aria-current
-              <button
-                key={entry.key}
-                ref={(el) => {
-                  itemRefs.current[index] = el;
-                }}
-                type="button"
-                // On one of its sub-pages the section is the current location's
-                // ancestor rather than the page itself.
-                aria-current={active ? (entry.key === activeKey ? "page" : "true") : undefined}
-                onClick={() => selectSection(entry.key)}
-                className={cn(
-                  "flex h-7.5 shrink-0 items-center gap-2.25 rounded-control px-2 text-left font-sans text-label transition-colors",
-                  active ? "font-medium text-fg" : "text-fg-muted hover:text-fg",
-                  index > 0 && entry.group !== railEntries[index - 1]!.group && "mt-4",
-                )}
-              >
-                <EntryIcon size={15} weight={active ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
-                {/* The rail is as wide as its longest name. Every name holds the width of
-                    its selected weight, so choosing a section never moves the page. */}
-                <span
-                  data-label={entry.label}
-                  className="min-w-0 flex-1 truncate after:invisible after:block after:h-0 after:overflow-hidden after:font-medium after:content-[attr(data-label)]"
+              <Fragment key={entry.key}>
+                {startsGroup && <span aria-hidden="true" className="mx-2 my-2 h-px shrink-0 bg-border" />}
+                {/* oxlint-disable-next-line react/forbid-elements -- section nav rail item with roving focus refs and aria-current */}
+                <button
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
+                  type="button"
+                  // On one of its sub-pages the section is the current location's
+                  // ancestor rather than the page itself.
+                  aria-current={active ? (entry.key === activeKey ? "page" : "true") : undefined}
+                  onClick={() => selectSection(entry.key)}
+                  className={cn(
+                    "flex h-7.5 shrink-0 items-center gap-2.25 rounded-control px-2 text-left font-sans text-label transition-colors",
+                    active ? "font-medium text-fg" : "text-fg-muted hover:text-fg",
+                  )}
                 >
-                  {entry.label}
-                </span>
-              </button>
+                  <EntryIcon size={15} weight={active ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
+                  {/* The rail is as wide as its longest name. Every name holds the width of
+                    its selected weight, so choosing a section never moves the page. */}
+                  <span
+                    data-label={entry.label}
+                    className="min-w-0 flex-1 truncate after:invisible after:block after:h-0 after:overflow-hidden after:font-medium after:content-[attr(data-label)]"
+                  >
+                    {entry.label}
+                  </span>
+                </button>
+              </Fragment>
             );
           })}
         </nav>

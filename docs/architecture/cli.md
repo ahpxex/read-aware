@@ -12,7 +12,7 @@
 - **同一套写入契约**：写入走 domain events → `commit_events_in_transaction` → `apply.rs`，事件追加与投影同事务。
   CLI 不裸写投影表，不另起一份写入实现。
 - **不在范围内**：Agent、模型调用与密钥；同步推送（由 app 的同步调度负责，CLI 写入的事件会进入同一个 outbox）；
-  移动端；阅读引擎（foliate 需要 webview）；CLI 的安装与分发（单独一期）。
+  移动端；阅读引擎（foliate 需要 webview）。
 
 ## 2. 为什么是纯 Rust
 
@@ -185,6 +185,24 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
 - 导出与桌面端共用 `crates/store/src/book_export.rs`：同一套命名、同一份字节。
 - 用 `clap` 解析参数。日志走 `log` 门面输出到 stderr，`-v` 打开。不向用户打印 Rust 的 panic 或调试信息。
 
+### 8.1 随 app 分发（2026-12-30）
+
+`ra` 装在桌面 app 的安装包里，版本号就是 app 的版本号（`apps/cli/build.rs` 读 `tauri.conf.json`），随 app 一起更新。
+用户在「设置 → 通用 → 桌面集成 → 命令行工具」里安装或移除，应用只是让终端找得到它：
+
+| 平台 | 安装包里的位置 | 安装做的事 |
+| --- | --- | --- |
+| macOS | `ReadAware.app/Contents/MacOS/readaware-cli` | 建链接 `/usr/local/bin/ra`；没有写权限时由系统弹出管理员授权 |
+| Linux deb / rpm | `/usr/bin/readaware-cli` | 建链接 `~/.local/bin/ra` |
+| Linux AppImage | 镜像内，只在运行时挂载 | 复制到数据目录的 `command-line-tool/`，再建同样的链接；每次启动时对照更新 |
+| Windows（含便携版） | 安装目录的 `cli\ra.exe` | 把 `cli` 文件夹加进当前用户的 PATH；卸载 app 时移除 |
+
+- 包内叫 `readaware-cli`，因为发行版里 `/usr/bin/ra` 属于 argus-client。
+- 已有别的程序叫 `ra` 时不覆盖，报 `command-line-tool/name-taken`。app 从磁盘映像或 macOS 的临时只读位置运行时不安装，
+  报 `command-line-tool/app-not-in-place`。
+- 打包用 `bun run build:desktop`（`apps/desktop/scripts/build-desktop.ts`）：先编 `ra`，再用附加配置调用 `tauri build`。
+  直接跑 `tauri build`、`tauri dev` 和手机构建都不带 `ra`，设置里也就没有这一项。
+
 ## 9. 实施阶段与验收
 
 每个阶段单独提交，前一阶段验收通过后再开始下一阶段。
@@ -214,4 +232,4 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
 
 1. 第 6 节：持久化元数据"待补"状态。
 2. 二进制名为 `ra`，提供 `init`。
-3. 分发方式等功能完成后再定；在此之前只要求 `cargo run -p read-aware-cli` 可用。
+3. 随桌面 app 一起装、一起更新，在设置 → 通用里安装命令（2026-12-30 确定，见 8.1）。

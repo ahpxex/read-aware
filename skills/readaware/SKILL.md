@@ -1,11 +1,17 @@
 ---
 name: readaware
-description: Read books, search book text, and retrieve annotations, reading progress, and saved memories from the user's running ReadAware desktop app through its local read-only HTTP API. Use when the user asks about their ReadAware library or reading data. No MCP setup is needed.
+description: Read books, search book text, and retrieve annotations, reading progress, and saved memories from the user's running ReadAware desktop app through its local read-only HTTP API, or from its command-line tool `ra` when the app is not running. Use when the user asks about their ReadAware library or reading data. No MCP setup is needed.
 ---
 
 # ReadAware
 
 Use HTTP directly with the user's local ReadAware app. This Skill reads existing data; it does not write notes, change progress, run the built-in agent, or search the public web.
+
+## Without the app running: `ra`
+
+ReadAware ships a command-line tool. If `ra --version` prints `ra` and a version, you may use it instead of the HTTP API: it opens the same library directly, whether or not the app is running, and needs no token. If the command is missing, the user can install it in **Settings → General → Command-line tool** (recent desktop versions); do not install it yourself. A different program may also be called `ra`: check that `ra --help` mentions ReadAware.
+
+Add `--json` for structured output, and use only these reading commands: `ra books list`, `ra books show <id>`, `ra books summaries <id>`, `ra notes list [--book <id>] [--search <text>]`, `ra profile`, `ra memories list [--book <id>] [--search <text>]`, `ra chats list`, `ra chats show <id>`. `ra import` and `ra books export` change the library or write files; run them only when the user asks. Book text and full-text search are available only through the HTTP API below.
 
 ## Connect
 

@@ -182,7 +182,9 @@ TanStack Router, Jotai, Tailwind CSS v4, Vite, and Tauri 2.
   metadata extraction. It must never depend on Tauri.
 - `apps/desktop/src-tauri`: Tauri shell: IPC command wrappers over the store, OS
   and webview integration, and the full-backup pipeline.
-- `apps/cli`: the `ra` binary (Rust), a thin command layer over `crates/store`.
+- `apps/cli`: the `ra` binary (Rust), a thin command layer over `crates/store`. It ships
+  inside the desktop bundles (`apps/desktop/scripts/build-desktop.ts`, which wraps
+  `tauri build`), and Settings → General installs it (`src-tauri/src/command_line_tool`).
 - `packages/core`: contracts, entities, events and `StorageAdapter`.
 - `packages/agent`: agent runtime, tools, memory and context assembly.
 - `packages/plugin-types` and `plugins`: public plugin API and first-party consumers.

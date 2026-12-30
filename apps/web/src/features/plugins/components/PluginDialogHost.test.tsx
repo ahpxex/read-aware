@@ -10,6 +10,7 @@ import { act } from "react";
 import { getDefaultStore } from "jotai";
 import { AppError } from "@read-aware/core";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
+import { eventually } from "@tests/helpers/eventually";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import { contributionKey, type PluginView, type RegisteredHeaderAction } from "../lib/plugin-types";
 import { headerActionsAtom, pluginDialogAtom, registerHeaderActionContribution } from "../state/plugin-store";
@@ -75,4 +76,27 @@ test("a popup that failed for a passing reason offers a retry, which opens it", 
 
   expect(await app.screen.findByText("Three new highlights")).toBeDefined();
   expect(app.screen.queryByRole("alert")).toBeNull();
+});
+
+test("on a phone a popup is a sheet without a footer, gone once it is out of view", async () => {
+  await app.cleanup();
+  app = await installAppDom({ width: 390, height: 844 });
+  await open(
+    highlights(async () => ({
+      kind: "detail",
+      content: [{ kind: "text", text: "Three new highlights" }],
+      actions: [{ id: "copy", label: "Copy all", run: () => undefined }],
+    })),
+  );
+  const sheet = await app.screen.findByRole("dialog");
+  const text = await app.within(sheet).findByText("Three new highlights");
+  const action = app.within(sheet).getByRole("button", { name: "Copy all" });
+  expect(text.compareDocumentPosition(action) & 4).toBe(4); // After the text.
+  expect(app.within(sheet).queryByRole("button", { name: "Close" })).toBeNull();
+
+  await app.user.keyboard("{Escape}");
+  // Whole while it leaves, then let go.
+  expect(getDefaultStore().get(pluginDialogAtom)).not.toBeNull();
+  await eventually(() => expect(getDefaultStore().get(pluginDialogAtom)).toBeNull());
+  expect(app.screen.queryByText("Three new highlights")).toBeNull();
 });

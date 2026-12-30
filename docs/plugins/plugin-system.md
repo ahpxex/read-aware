@@ -2350,7 +2350,13 @@ counterpart, such as a passage beside its translation.
 A view returned by `onPick` opens in a card beside the words, over the text it
 is about. It is an ordinary view, live or not. Escape, a press elsewhere and
 scrolling the text put the card away, and the view under it is not refreshed.
-Pressing another word replaces the card.
+Pressing another word replaces the card. On a phone the card is a sheet over the
+lower half of the screen: the word scrolls clear of it, the text above stays in
+reach, and the next word pressed there takes the sheet over.
+
+On a phone every plugin view that a window shows in a dialog is a sheet from the
+bottom edge (`PluginSheet`). It has no Close button: it is pulled down, or the page
+beside it is tapped. A detail's metadata and actions follow its content there.
 
 [验证] Normalization, the placement of the card, picking by press, selection and
 keyboard have tests. The desktop e2e `plugin-dictionary.e2e.ts` covers a

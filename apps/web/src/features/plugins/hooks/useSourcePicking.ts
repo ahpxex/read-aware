@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+} from "react";
 import { textExtent } from "@read-aware/core";
+import { usePhoneViewport } from "@read-aware/ui/media";
+import { preferredScrollBehavior } from "@/features/settings";
 import type { PluginResultAnchor, PluginResultRunner } from "../components/plugin-view-types";
 import type { PluginBlock } from "../lib/plugin-types";
 import { spanKey, spanText, type SourceSpan } from "../lib/source-words";
@@ -12,6 +22,9 @@ type Offer = { left: number; top: number; flip: boolean };
 
 /** How long a selection rests before it is offered: a drag, or a finger on its handles, is still changing it. */
 const RESTING_MS = 200;
+
+/** The sheet (`half`, see Sheet) and a line of text above it. */
+const SHEET_ROOM = "calc(46dvh + 2.5rem)";
 
 const wordAt = (target: EventTarget | null) =>
   target instanceof Element ? target.closest<HTMLElement>("[data-pickable]") : null;
@@ -150,6 +163,23 @@ export function useSourcePicking(
     };
   }, [rootRef, pickable]);
 
+  // On a phone what is said of the words comes up as a sheet over the lower half
+  // of the screen; the words move clear of it.
+  const phone = usePhoneViewport();
+  const askedOpen = asked !== null && spanKey(asked) === openKey;
+  const covered = phone && askedOpen;
+  useLayoutEffect(() => {
+    if (!covered || !asked) return;
+    const word = [...(rootRef.current?.querySelectorAll<HTMLElement>("[data-pickable]") ?? [])].find((candidate) => {
+      const place = placeOf(candidate);
+      return place.part === asked.to.part && place.end === asked.to.end;
+    });
+    if (!word) return;
+    word.style.scrollMarginBottom = SHEET_ROOM;
+    word.style.scrollMarginTop = "0.5rem";
+    word.scrollIntoView({ block: "nearest", behavior: preferredScrollBehavior() });
+  }, [covered, asked, rootRef]);
+
   const onClick = (event: MouseEvent) => {
     const word = wordAt(event.target);
     // The end of a drag is a click too, on the words it selected.
@@ -178,7 +208,9 @@ export function useSourcePicking(
   return {
     current,
     // A selection shows the whole words its button would take.
-    picked: asked && spanKey(asked) === openKey ? asked : (offer?.span ?? null),
+    picked: askedOpen ? asked : (offer?.span ?? null),
+    /** Room to scroll the last words clear of the sheet over them; null in a window, which has no sheets. */
+    room: phone ? { height: covered ? SHEET_ROOM : 0 } : null,
     offer: offer && {
       at: offer.at,
       take: () => {

@@ -189,6 +189,37 @@ export const LongContentScrolls: Story = {
   },
 };
 
+/**
+ * On a phone the view is a sheet: headed by its word, without a Close button,
+ * its book and its actions after what is read.
+ */
+export const OnAPhone: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  decorators: [
+    pending({
+      kind: "detail",
+      content: [
+        {
+          kind: "dictionary",
+          entry: {
+            headword: "waxwing",
+            pronunciation: "/ˈwakswɪŋ/",
+            senses: [
+              {
+                partOfSpeech: "noun",
+                definition: "A crested passerine bird with waxy red tips on its wing feathers.",
+                examples: ["I was the shadow of the waxwing slain."],
+              },
+            ],
+          },
+        },
+      ],
+      metadata: sampleMetadata,
+      actions: sampleActions,
+    }),
+  ],
+};
+
 /** Nothing pending: the host renders a closed dialog. */
 export const Closed: Story = {
   decorators: [withAtoms(seed(pluginDialogAtom, null))],

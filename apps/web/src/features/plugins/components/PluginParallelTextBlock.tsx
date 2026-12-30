@@ -18,7 +18,7 @@ type PluginParallelTextBlockProps = {
  */
 export function PluginParallelTextBlock({ block, onResult }: PluginParallelTextBlockProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const { current, picked, offer, handlers } = useSourcePicking(block, rootRef, onResult);
+  const { current, picked, offer, room, handlers } = useSourcePicking(block, rootRef, onResult);
   const next = block.pending ? block.parts.findIndex((part) => part.target === undefined) : -1;
   return (
     <div className="@container">
@@ -70,6 +70,16 @@ export function PluginParallelTextBlock({ block, onResult }: PluginParallelTextB
           >
             {block.pick?.label}
           </Button>
+        )}
+        {/* All of it at once when it is needed; given back gradually, so the text glides down again. */}
+        {room && (
+          <div
+            aria-hidden="true"
+            style={room}
+            className={cn(
+              room.height === 0 && "transition-[height] duration-250 ease-out motion-reduce:transition-none",
+            )}
+          />
         )}
       </div>
     </div>

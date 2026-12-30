@@ -35,6 +35,14 @@ export function pluginViewSize(
   return COMPACT_KINDS.has(view.kind) ? "compact" : "standard";
 }
 
+/**
+ * How high a view stands on a phone, where it is a sheet: a form or a few lines
+ * as high as they are, anything read or browsed at one height from the start.
+ */
+export function pluginSheetHeight(view: Pick<PluginViewContent, "kind"> | null | undefined): "content" | "most" {
+  return view && COMPACT_KINDS.has(view.kind) ? "content" : "most";
+}
+
 /** Dialog panel widths, capped by the dialog's own viewport padding. */
 export const PLUGIN_DIALOG_WIDTH: Record<PluginViewSize, string> = {
   compact: "max-w-md",

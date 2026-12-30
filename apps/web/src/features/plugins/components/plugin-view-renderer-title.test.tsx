@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { viewportMedia } from "@read-aware/ui/testing";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { initI18n } from "@/i18n";
@@ -9,6 +10,7 @@ import { PluginViewRenderer } from "./PluginViewRenderer";
 /** Mounts into a fresh JSDOM with the globals React and the renderer need. */
 async function withDom(run: (dom: JSDOM, root: Root) => Promise<void>) {
   const dom = new JSDOM("<!doctype html><div id='root'></div>");
+  dom.window.matchMedia = viewportMedia(1024);
   /** No layout in jsdom: observers never fire. */
   class InertObserver {
     observe() {}

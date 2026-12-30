@@ -6,6 +6,7 @@ import {
   Button,
   Dialog,
   Divider,
+  Heading,
   IconButton,
   Plate,
   ScrollArea,
@@ -14,7 +15,9 @@ import {
   Stack,
   surfaceBleedClassName,
 } from "@read-aware/ui";
+import { textExtent } from "@read-aware/core";
 import { cn } from "@read-aware/ui/cn";
+import { usePhoneViewport } from "@read-aware/ui/media";
 import { useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { Markdown } from "@/features/ai/components/Markdown";
@@ -29,6 +32,7 @@ import { PluginPlateTitleContext, PluginSurfaceContext } from "../hooks/usePlugi
 import type { PluginQueryRunner, PluginResultRunner } from "./plugin-view-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
 import { PluginBesideCard } from "./PluginBesideCard";
+import { PluginSheet } from "./PluginSheet";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginControlGroup } from "./PluginControlGroup";
 import { PluginDetailViewBody } from "./PluginDetailViewBody";
@@ -53,6 +57,8 @@ type PluginViewRendererProps = {
   onRequestRefresh?: () => void;
   /** Adds host Close + detail actions in a fixed dialog footer. */
   dialogFooter?: boolean;
+  /** On a phone's sheet, which is pulled down to close: no footer, and a detail's own actions follow its text. */
+  sheet?: boolean;
   /**
    * Title the hosting container already shows (a dialog names its plugin).
    * A root view whose title merely repeats it renders no second heading;
@@ -100,6 +106,7 @@ export function PluginViewRenderer({
   onDepthChange,
   onRequestRefresh,
   dialogFooter = false,
+  sheet = false,
   containerTitle,
   heading,
   viewStateKey,
@@ -109,6 +116,8 @@ export function PluginViewRenderer({
   className,
 }: PluginViewRendererProps) {
   const { t } = useTranslation(["plugins", "common"]);
+  // What opens over a view is a sheet on a phone.
+  const sheeted = usePhoneViewport();
   const {
     session,
     stack,
@@ -135,6 +144,13 @@ export function PluginViewRenderer({
 
   // A card beside a word is a glance: the view under it stays as it is.
   const beside = detailDialog?.beside;
+  // The word is there at once, and stays where its entry comes to put it.
+  const besideHeading =
+    beside && detailDialog && textExtent(detailDialog.title) === "phrase" ? (
+      <Heading as="h2" size="2xl">
+        {detailDialog.title}
+      </Heading>
+    ) : undefined;
   const closeDetailDialog = () => session.closeDialog(!beside);
   const handleResult = useCallback<PluginResultRunner>(
     (run, options) => session.runFrom(renderKey, run, options),
@@ -150,11 +166,18 @@ export function PluginViewRenderer({
   // its own, and stays in place while a contained view scrolls.
   const pushed = stack.length > 1;
   const viewRow = pushed || Boolean(title);
-  const rootHeading = pushed ? undefined : heading;
-  // A detail's commands share the line too, except in a dialog, whose footer
-  // holds them, and where there is no line to share.
-  const detail = current?.kind === "detail" && !dialogFooter && (viewRow || rootHeading) ? current : null;
-  const toolbarActions = current ? (detail?.actions ?? headingToolbarActions(current)) : [];
+  // A dictionary entry is headed by its word; only a dialog also says whose it is.
+  const headword = current?.kind === "detail" && current.content[0]?.kind === "dictionary";
+  const rootHeading = pushed || (headword && !dialogFooter) ? undefined : heading;
+  // A detail's commands share the line too, where there is one and the detail
+  // has no line of its own for them. Its actions stay out of a dialog's and a
+  // sheet's, which have a place for them after the text.
+  const ownLine = headword || (dialogFooter && Boolean(current?.kind === "detail" && current.metadata?.length));
+  const detail = current?.kind === "detail" && !ownLine && (viewRow || rootHeading) ? current : null;
+  const actionsAfter = dialogFooter || sheet;
+  const toolbarActions = current
+    ? ((actionsAfter ? undefined : detail?.actions) ?? headingToolbarActions(current))
+    : [];
   const toolbarControls = detail?.controls ?? [];
   const toolbar =
     toolbarActions.length > 0 || toolbarControls.length > 0 ? (
@@ -245,8 +268,8 @@ export function PluginViewRenderer({
               busy={busy}
               onResult={handleResult}
               showControls={!detail}
-              showActions={!dialogFooter && !detail}
-              metadataPresentation={dialogFooter ? "header" : "footer"}
+              showActions={sheet || (!dialogFooter && !detail)}
+              metadataPresentation={dialogFooter ? "header" : sheet ? "end" : "footer"}
               scrollBody={dialogFooter}
             />
           )}
@@ -331,7 +354,13 @@ export function PluginViewRenderer({
               {busyOverlay}
             </div>
           ) : (
-            <ScrollArea className={cn("relative min-h-0 flex-1", surfaceBleedClassName)}>
+            <ScrollArea
+              className={cn(
+                "relative min-h-0 flex-1",
+                surfaceBleedClassName,
+                sheet && "pb-[calc(1.5rem+var(--ra-safe-bottom))]",
+              )}
+            >
               {currentView}
               {busyOverlay}
             </ScrollArea>
@@ -360,24 +389,49 @@ export function PluginViewRenderer({
         </Stack>
       </PluginSurfaceContext.Provider>
 
-      {detailDialog && beside && (
+      {sheeted && (
+        <PluginSheet
+          openId={detailDialog?.requestId ?? null}
+          label={detailDialog?.title || t("viewer.detail")}
+          height={beside ? "half" : "most"}
+          scrim={!beside}
+          onClose={closeDetailDialog}
+        >
+          {detailDialog && (
+            <PluginViewRenderer
+              key={detailDialog.requestId}
+              session={detailDialog.session}
+              onClose={closeDetailDialog}
+              heading={besideHeading}
+              sheet
+              className="min-h-0 flex-1"
+            />
+          )}
+        </PluginSheet>
+      )}
+      {detailDialog && beside && !sheeted && (
         <PluginBesideCard
           key={detailDialog.requestId}
           anchor={beside}
           label={detailDialog.title}
           onClose={closeDetailDialog}
         >
-          <PluginViewRenderer session={detailDialog.session} onClose={closeDetailDialog} scroll="flow" />
+          <PluginViewRenderer
+            session={detailDialog.session}
+            onClose={closeDetailDialog}
+            heading={besideHeading}
+            scroll="flow"
+          />
         </PluginBesideCard>
       )}
       <Dialog
-        open={detailDialog !== null && !beside}
+        open={detailDialog !== null && !beside && !sheeted}
         onClose={closeDetailDialog}
         aria-label={detailDialog?.title || t("viewer.detail")}
         bounded
         className={cn("w-full max-h-[min(100%,48rem)]", PLUGIN_DIALOG_WIDTH[detailDialog?.size ?? "standard"])}
       >
-        {detailDialog && !beside && (
+        {detailDialog && !beside && !sheeted && (
           <PluginViewRenderer
             key={detailDialog.requestId}
             session={detailDialog.session}

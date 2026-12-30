@@ -17,8 +17,11 @@ type PluginDetailViewBodyProps = {
   showActions?: boolean;
   /** False where the host shows the controls on the title's line. */
   showControls?: boolean;
-  /** Dialog hosts keep secondary metadata directly beneath the heading. */
-  metadataPresentation?: "footer" | "header";
+  /**
+   * Dialog hosts keep secondary metadata directly beneath the heading. On a
+   * phone's sheet it comes at the end, with the actions, after what is read.
+   */
+  metadataPresentation?: "footer" | "header" | "end";
   /** Keep the heading fixed and scroll only the detail body. */
   scrollBody?: boolean;
 };
@@ -41,7 +44,8 @@ export function PluginDetailViewBody({
   const controls = showControls ? (view.controls ?? []) : [];
   const actions = showActions ? (view.actions ?? []) : [];
   const hasMetadata = Boolean(view.metadata && view.metadata.length > 0);
-  const content = dictionary ? (
+  const atEnd = metadataPresentation === "end";
+  const body = dictionary ? (
     <Stack gap="lg">
       <DictionaryEntryBody entry={dictionary} />
       {remainingContent.length > 0 && (
@@ -51,6 +55,19 @@ export function PluginDetailViewBody({
   ) : (
     <PluginBlocks blocks={remainingContent} gap="relaxed" stackDepth={stackDepth} busy={busy} onResult={onResult} />
   );
+
+  const content =
+    atEnd && (hasMetadata || actions.length > 0) ? (
+      <Stack gap="lg">
+        {body}
+        {hasMetadata && <PluginMetadataLine items={view.metadata!} />}
+        {actions.length > 0 && (
+          <PluginActionGroup actions={actions} busy={busy} display="toolbar" menuSide="top" onResult={onResult} />
+        )}
+      </Stack>
+    ) : (
+      body
+    );
 
   return (
     <Detail
@@ -75,10 +92,10 @@ export function PluginDetailViewBody({
         metadataPresentation === "footer" && hasMetadata ? <PluginMetadata items={view.metadata!} /> : undefined
       }
       actions={
-        controls.length > 0 || actions.length > 0 ? (
+        controls.length > 0 || (actions.length > 0 && !atEnd) ? (
           <Stack direction="horizontal" gap="sm" align="center" justify="end" wrap>
             {controls.length > 0 && <PluginControlGroup controls={controls} busy={busy} onResult={onResult} />}
-            {actions.length > 0 && (
+            {actions.length > 0 && !atEnd && (
               <PluginActionGroup actions={actions} busy={busy} align="end" display="toolbar" onResult={onResult} />
             )}
           </Stack>

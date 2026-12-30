@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { viewportMedia } from "@read-aware/ui/testing";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { initI18n } from "@/i18n";
@@ -23,6 +24,7 @@ function settingsForm(saved: PluginFormValues[]): PluginFormView {
 async function mount(host: "body" | "renderer" = "body") {
   await initI18n("en");
   const dom = new JSDOM("<!doctype html><div id='root'></div>");
+  dom.window.matchMedia = viewportMedia(1024);
   const globals = {
     window: dom.window,
     document: dom.window.document,

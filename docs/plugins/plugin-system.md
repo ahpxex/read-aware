@@ -2328,6 +2328,34 @@ remain for concentrated E2E. Tree is added in views 1.6 and resource raster imag
 in views 1.7 below; the bounded editor is available in views 1.11. The stated
 real-runtime acceptance gaps remain open.
 
+### Parallel Text (Views 1.16)
+
+[代码] `schemas.views` 1.16 adds the block `parallelText`: a text beside its
+counterpart, such as a passage beside its translation.
+
+- `parts: { source, target? }[]` (1 to 1000) are pairs, normally one sentence
+  each. The host keeps the two sides of a pair level: next to each other where
+  the surface is wide enough, one under the other on a phone.
+- `pending: true` says that the missing targets are still being written. The
+  next one to come shows a placeholder, and a live view fills them in.
+- `targetLanguage` is the BCP 47 tag of the counterpart, for its fonts and for
+  screen readers.
+- `pick: { label, onPick(words) }` lets the reader take words out of the source.
+  A press takes one word (a hyphenated one whole). A selection of several offers a
+  button named `label`, so selecting to copy still works. The keyboard has one tab stop
+  in the text: the left and right arrows go from word to word and Enter takes one.
+  `words` is `{ text, context, extent }`: the words, the sentences they stand in,
+  and `"phrase"` or `"passage"` as for selection actions below.
+
+A view returned by `onPick` opens in a card beside the words, over the text it
+is about. It is an ordinary view, live or not. Escape, a press elsewhere and
+scrolling the text put the card away, and the view under it is not refreshed.
+Pressing another word replaces the card.
+
+[验证] Normalization, the placement of the card, picking by press, selection and
+keyboard have tests. The desktop e2e `plugin-dictionary.e2e.ts` covers a
+streamed translation, its words and the card in the running app.
+
 ### Form Dates, Multiple Choices and Length Limits (Views 1.15)
 
 [代码] `schemas.views` 1.15 adds two form field kinds and a length limit, so a
@@ -2794,7 +2822,7 @@ MORE05 remains partial, not closed by live views alone.
 ### <a id="interactive-contribution-state"></a>Interactive Contribution State
 
 [代码] `commands` is at contribution version 1.1 and `agentTools` at 1.3;
-`selectionActions` is at 1.3, `headerActions` at 1.2, and `contextActions` at 1.0.
+`selectionActions` is at 1.4, `headerActions` at 1.2, and `contextActions` at 1.0.
 All five support optional initial `state` and returned
 `PluginActionRegistration.updateState(state)` share a full snapshot:
 `{ revision, visible, enabled, checked? }`. Omission at registration means
@@ -3140,6 +3168,14 @@ to their old CFI would fabricate provenance. The existing `cfiRange` and
 book's AI conversation. `text` and `context` are the reply's (or the question's),
 not the book's, and `cfiRange`, `range` and `chapterHref` are null. Conversations
 that belong to no book offer no selection actions, since `input.book` is required.
+
+[代码] `selectionActions` 1.4 tells a word from a passage. `input.extent` is
+`"phrase"` for a word or an expression and `"passage"` for a sentence or more:
+over five words (or eight Chinese characters or kana), or fewer that end as a sentence
+does. The rule is `textExtent` in `packages/core`. An action that does something
+else with a passage declares `passage: { title, icon? }`, and is offered, and its
+dialog headed, by that name there. Dictionary's "Look up" is "Translate" over a
+sentence. Without `passage` an action keeps its one name everywhere.
 
 [代码] Agent `get_reading_session` returns this snapshot under the existing
 active-book and reading-context policies. Either selection/surrounding sharing

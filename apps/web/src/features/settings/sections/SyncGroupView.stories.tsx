@@ -233,10 +233,10 @@ export const NeverSynced: Story = {
 
 type PlayContext = { canvasElement: HTMLElement };
 
-/** The one control: Try now where trying again can pass, else the fix, or none. */
-async function statusOffers({ canvasElement }: PlayContext, offer: "Try now" | "See plan" | "Open Account" | null) {
+/** The one control: Sync now where trying again can pass, else the fix, or none. */
+async function statusOffers({ canvasElement }: PlayContext, offer: "Sync now" | "See plan" | "Open Account" | null) {
   const canvas = within(canvasElement);
-  for (const name of ["Sync now", "Try now", "See plan", "Open Account"] as const) {
+  for (const name of ["Sync now", "See plan", "Open Account"] as const) {
     const button = canvas.queryByRole("button", { name });
     await (name === offer ? expect(button).toBeVisible() : expect(button).not.toBeInTheDocument());
   }
@@ -252,7 +252,7 @@ export const ServerUnavailable: Story = {
     bookBacklog: queue(12),
     backlog: { events: 4, blobs: 12 },
   },
-  play: (context) => statusOffers(context, "Try now"),
+  play: (context) => statusOffers(context, "Sync now"),
 };
 
 /**

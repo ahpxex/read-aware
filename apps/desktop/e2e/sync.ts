@@ -40,9 +40,9 @@ export function syncStatus(settings: Locator): Locator {
   return syncSection(settings).locator("p").first();
 }
 
-/** Starts a sync: Sync now, or Try now after one that the server failed. */
+/** Starts a sync. */
 export function syncButton(settings: Locator): Locator {
-  return syncSection(settings).getByRole("button", { name: /^(?:Sync|Try) now$/ });
+  return syncSection(settings).getByRole("button", { name: "Sync now" });
 }
 
 /**

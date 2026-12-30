@@ -159,9 +159,8 @@ describe("what to press", () => {
 
   test("a relay that retries by itself can be asked at once", () => {
     const failing: SyncMoment = { kind: "failing", left: 0, reason: null, resumes: null };
-    expect(control(failing)).toBe("try-now");
+    expect(control(failing)).toBe("sync-now");
     expect(control(failing, { moving: true })).toBe("busy");
-    // A transport's own words name Sync now.
     expect(control(failing, { backend: "transport" })).toBe("sync-now");
   });
 });

@@ -206,7 +206,7 @@ test("another device's write rings the doorbell, and this device pulls it withou
 /**
  * Every failure a cycle can end in that the reader is told about, as the
  * relay (or the network) produces it, with the page's words and what it
- * offers: Try now where trying again can pass, the fix where it
+ * offers: Sync now where trying again can pass, the fix where it
  * can't, nothing where there is no fix to lead to.
  */
 const failures: Array<{
@@ -214,28 +214,28 @@ const failures: Array<{
   route: RelayRoute;
   fault: NetworkFault;
   says: string;
-  offers: "Try now" | "See plan" | "Open Account" | null;
+  offers: "Sync now" | "See plan" | "Open Account" | null;
 }> = [
   {
     name: "the network is gone",
     route: { path: "/v1/" },
     fault: { kind: "drop" },
     says: "Can’t reach the sync server. Sync resumes by itself at ",
-    offers: "Try now",
+    offers: "Sync now",
   },
   {
     name: "the server is down",
     route: PULL,
     fault: { kind: "status", status: 503 },
     says: "The server isn’t accepting more right now. Sync resumes by itself at ",
-    offers: "Try now",
+    offers: "Sync now",
   },
   {
     name: "the server limits requests",
     route: PULL,
     fault: { kind: "status", status: 429, code: "relay/rate-limited", retryAfterSeconds: 600 },
     says: "The server isn’t accepting more right now. Sync resumes by itself at ",
-    offers: "Try now",
+    offers: "Sync now",
   },
   {
     name: "another service answers on the relay's address",
@@ -249,7 +249,7 @@ const failures: Array<{
     route: PULL,
     fault: { kind: "sign-in-page" },
     says: "Can’t reach the sync server. Sync resumes by itself at ",
-    offers: "Try now",
+    offers: "Sync now",
   },
   {
     name: "the account's synced reading data is at its limit",
@@ -284,7 +284,7 @@ for (const failure of failures) {
 
     await eventually(() => expect(pageText()).toContain(failure.says));
     const status = app.within(app.screen.getByRole("dialog", { name: "Settings" }));
-    for (const offer of ["Sync now", "Try now", "See plan", "Open Account"])
+    for (const offer of ["Sync now", "See plan", "Open Account"])
       expect(status.queryByRole("button", { name: offer }) !== null).toBe(offer === failure.offers);
     if (failure.offers === "See plan" || failure.offers === "Open Account") {
       await app.user.click(status.getByRole("button", { name: failure.offers }));

@@ -128,7 +128,8 @@ export function SyncBookCovers({ shelf, moving, transport }: SyncBookCoversProps
   const named = covers[namedAt];
 
   return (
-    <div ref={listRef} className="mt-5 scroll-mt-24">
+    // The line under the covers is empty most of the time, so what follows stands a little closer.
+    <div ref={listRef} className={cn("mt-5 scroll-mt-24", below.length === 0 && "-mb-2")}>
       <div role="list" aria-label={t("dataSync.overview.uploads")} onPointerLeave={() => setPointedId(null)}>
         <div ref={gridRef} className={GRID}>
           {covers.slice(0, places).map((_, index) => cover(index))}
@@ -174,12 +175,10 @@ export function SyncBookCovers({ shelf, moving, transport }: SyncBookCoversProps
             named && (below.length > 0 ? "line-clamp-2 sm:line-clamp-1" : "truncate"),
           )}
         >
-          {named ? (
+          {named && (
             <>
               <span className="text-fg">{named.title}</span> · {lineOf(named, namedAt >= sent.length)}
             </>
-          ) : (
-            waiting.length > 0 && t("dataSync.overview.coversHint")
           )}
         </p>
         {below.length > 0 && (

@@ -93,8 +93,7 @@ export function SyncOverview({
 
   const control = syncControl(moment, { backend: status.backend, moving: syncMoving(status), offered: offer !== null });
   const label = control && syncControlText(t, control);
-  const press =
-    control === "sync-now" || control === "try-now" ? onSyncNow : control && control !== "busy" && actions[control];
+  const press = control === "sync-now" ? onSyncNow : control && control !== "busy" && actions[control];
   const unread = bookBacklogError ?? backlogError;
 
   return (

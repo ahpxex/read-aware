@@ -144,8 +144,6 @@ export function syncControlText(t: T, control: NonNullable<SyncControl>): string
   switch (control) {
     case "sync-now":
       return t("dataSync.connected.syncNow");
-    case "try-now":
-      return t("dataSync.overview.tryNow");
     case "busy":
       return t("dataSync.syncStatus.syncing");
     case "open-account":

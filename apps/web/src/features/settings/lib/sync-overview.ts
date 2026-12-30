@@ -132,7 +132,7 @@ export function syncMoment(facts: SyncOverviewFacts): SyncMoment | null {
 }
 
 /** What the reader can press beside the sentence. */
-export type SyncControl = "sync-now" | "try-now" | "busy" | ErrorAction | null;
+export type SyncControl = "sync-now" | "busy" | ErrorAction | null;
 
 /**
  * Sync now where a sync can do something; the fix where only a fix can; none
@@ -156,9 +156,6 @@ export function syncControl(
       break;
     case "full":
       if (backend === "relay") return offered ? null : "see-plan";
-      break;
-    case "failing":
-      if (!moving && backend === "relay") return "try-now";
       break;
     default:
   }

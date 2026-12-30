@@ -400,7 +400,8 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
         ({ line }) =>
           !words.some((other) =>
             other.letters.some(
-              (q) => q.right < line.left && Math.min(q.bottom, line.bottom) - Math.max(q.top, line.top) > 4,
+              // Touching too: the quotation mark before a link that begins a line.
+              (q) => q.right < line.left + 0.5 && Math.min(q.bottom, line.bottom) - Math.max(q.top, line.top) > 4,
             ),
           ),
       );

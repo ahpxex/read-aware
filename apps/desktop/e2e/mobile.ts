@@ -80,12 +80,15 @@ export type Orientation = "portrait" | "landscape";
 /** The host's `LocalRelay` from the iOS simulator, which shares the Mac's loopback. */
 export const IOS_RELAY_ORIGIN = E2E_RELAY_ORIGIN;
 
+/** The host's loopback on the Android emulator's virtual network. */
+export const ANDROID_HOST = "10.0.2.2";
+
 /**
  * The host's `LocalRelay` from the Android emulator: 10.0.2.2 is the host's
  * loopback on the emulator's virtual network, so airplane mode cuts the app
  * off from it (an `adb reverse` tunnel would not).
  */
-export const ANDROID_RELAY_ORIGIN = `http://10.0.2.2:${new URL(E2E_RELAY_ORIGIN).port}`;
+export const ANDROID_RELAY_ORIGIN = `http://${ANDROID_HOST}:${new URL(E2E_RELAY_ORIGIN).port}`;
 
 /** The app's settings key for the developer relay override (sync-scheduler.ts). */
 const RELAY_URL_KEY = "read-aware-sync-relay-url";

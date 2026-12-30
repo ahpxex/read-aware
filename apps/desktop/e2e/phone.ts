@@ -14,9 +14,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type DeviceApp, expect, type Locator } from "@ahpx/understudy";
 import { DEFAULT_LIBRARY, makeBook } from "../sandbox/books";
+import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
 import { chooseAppearance, openAppearance } from "./appearance";
+import { FakeModel } from "./fake-model";
+import { layoutFaults } from "./layout";
 import type { MobileLaunchOptions } from "./mobile";
 import { expectSoftPageEdges, expectTextToTheEdges } from "./page-edges";
+import { rest } from "./screens";
 import { expectFingerSizedControls, expectOneRow, expectUnderlinedWords } from "./touch-targets";
 import {
   BOOKS,
@@ -24,6 +28,7 @@ import {
   clickWords,
   closeSettings,
   coverOf,
+  DILEMMA,
   expectJumpReturnToLeave,
   goTo,
   goToChapter3,
@@ -124,6 +129,8 @@ export function phoneSuite(
   launch: (options?: MobileLaunchOptions) => Promise<DeviceApp>,
   swipe: Swipe,
   scrollOn: ScrollOn = (app) => app.keyboard.press("PageDown"),
+  /** The address this computer's loopback has on the phone. */
+  computer = "127.0.0.1",
 ): void {
   describe(`a fresh install on ${platform}`, () => {
     let app: DeviceApp;
@@ -806,6 +813,73 @@ export function phoneSuite(
         assert(await navigationPlace(app)).toMatchObject({ side: "bottom", toEdge: true }),
       ).toPass();
       await app.evaluate(() => Reflect.deleteProperty(window, "barSeen"));
+    });
+  });
+
+  describe(`a passage translated on ${platform}`, () => {
+    const SENTENCES = ["Now comes the dilemma.", "It is easy to explain how to delete an instance variable"];
+    const TRANSLATED = ["难题来了。", "怎样删掉一个实例变量，这很容易讲清楚"];
+    let app: DeviceApp;
+    const model = FakeModel.start();
+    answerBackgroundWork(model);
+    model.respond(systemStarts("You are a literary translator embedded in a reading app."), {
+      text: TRANSLATED.map((sentence, index) => `[${index + 1}] ${sentence}`).join("\n"),
+    });
+    model.respond(systemStarts("You are a meticulous lexicographer embedded in a reading app."), {
+      text: `GIST: Here: a hard choice.\nHEADWORD: dilemma\n${"SENSE: noun | A choice between two bad ends.\n".repeat(12)}`,
+    });
+    beforeAll(async () => {
+      app = await launch({ library: [BOOKS.refactoring.file] });
+      await connectModel(app, model, {
+        open: (phone) => openPhoneSettings(phone, "AI"),
+        baseUrl: model.baseUrl.replace("127.0.0.1", computer),
+        asks: platform.includes("iOS"),
+      });
+    });
+    afterAll(async () => {
+      await app?.close();
+      await model.stop();
+    });
+
+    test("in a sheet, whose words open in another over its lower half", async () => {
+      const looks = async (screen: string) => {
+        await rest(app);
+        assert({ screen, faults: await layoutFaults(app) }).toEqual({ screen, faults: [] });
+        await expectFingerSizedControls(app, screen);
+      };
+      await openBook(app, BOOKS.refactoring.title);
+      await goToChapter3(app);
+      await selectPassage(app, DILEMMA, SENTENCES.join(" "));
+      await app.getByRole("button", { name: "Translate", exact: true }).click();
+      const passage = app.getByRole("dialog", { name: "Translate" });
+      await expect(passage.getByText(TRANSLATED[1]!)).toBeVisible();
+      await expect(passage.getByRole("button", { name: "Close" })).toHaveCount(0);
+      await looks("the translation");
+
+      const height = await app.evaluate(() => window.innerHeight);
+      const bottomOf = async (at: Locator) => {
+        const box = (await at.boundingBox())!;
+        return box.y + box.height;
+      };
+      const word = (name: string) => passage.getByRole("button", { name, exact: true });
+      const sheet = (name: string) => app.getByRole("dialog", { name, exact: true });
+      await word("variable").click();
+      await expect(sheet("variable").getByText("A choice between two bad ends.").first()).toBeVisible();
+      await looks("a word of the translation");
+      const top = (await sheet("variable").boundingBox())!.y;
+      assert(top).toBeGreaterThan(height * 0.45);
+      assert(await bottomOf(word("variable"))).toBeLessThan(top);
+      assert(Math.round(await bottomOf(sheet("variable")))).toBe(height);
+
+      // The next word takes the sheet over; beside the words, a press puts it away and the translation stays.
+      await word("dilemma").click();
+      await expect(sheet("variable")).toHaveCount(0);
+      await expect(sheet("dilemma")).toBeVisible();
+      await passage.getByText(TRANSLATED[0]!).click();
+      await expect(sheet("dilemma")).toHaveCount(0);
+      await expect(passage).toBeVisible();
+      await app.keyboard.press("Escape");
+      await expect(passage).toHaveCount(0);
     });
   });
 

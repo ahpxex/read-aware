@@ -3,7 +3,7 @@
  * settings, telling the app's requests apart, and answering the work the app
  * hands the model besides the reader's questions.
  */
-import { type App, expect } from "@ahpx/understudy";
+import { type App, expect, type Locator } from "@ahpx/understudy";
 import { type ChatRequest, FAKE_API_KEY, FAKE_MODEL_ID, type FakeModel, lastUserText, systemText } from "./fake-model";
 import { openModelSettings } from "./ui";
 
@@ -48,16 +48,31 @@ export function answerBackgroundWork(model: FakeModel): void {
  * Connects the app to the fake model as a custom OpenAI-compatible provider,
  * the way a reader does: Settings → AI, then Test Connection.
  */
-export async function connectModel(app: App, model: FakeModel): Promise<void> {
+export async function connectModel(
+  app: App,
+  model: FakeModel,
+  /** How a phone gets to the settings, and to this computer. */
+  {
+    open = openModelSettings,
+    baseUrl = model.baseUrl,
+    asks = false,
+  }: {
+    open?: (app: App) => Promise<Locator>;
+    baseUrl?: string;
+    /** Whether this build asks before the first text goes to a provider, as the App Store wants it. */
+    asks?: boolean;
+  } = {},
+): Promise<void> {
   model.respond((request) => lastUserText(request) === CONNECTION_TEST_PROMPT, { text: "ok" });
-  const settings = await openModelSettings(app);
+  const settings = await open(app);
   await settings.getByRole("combobox", { name: "AI Provider" }).click();
   await app.getByRole("option", { name: "Custom (OpenAI-compatible)" }).click();
-  await settings.getByRole("textbox", { name: "Custom Base URL" }).fill(model.baseUrl);
+  await settings.getByRole("textbox", { name: "Custom Base URL" }).fill(baseUrl);
   await expect(settings.getByRole("combobox", { name: "API format" })).toContainText("Chat Completions");
   await settings.getByRole("textbox", { name: "API Key", exact: true }).fill(FAKE_API_KEY);
   await settings.getByRole("textbox", { name: "Primary model" }).fill(FAKE_MODEL_ID);
   await settings.getByRole("button", { name: "Test Connection", exact: true }).click();
+  if (asks) await app.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(settings.getByRole("status")).toHaveText("Test successful! Response: “ok”");
   await settings.getByRole("button", { name: "Close settings" }).click();
   await expect(settings).toHaveCount(0);

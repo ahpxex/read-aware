@@ -1,18 +1,30 @@
 import { afterAll, beforeAll, describe, expect as assert, test } from "bun:test";
 import { type DeviceApp, expect } from "@ahpx/understudy";
-import { launchReadAwareOnAndroid, pressAndroidBack, swipeAndroidScreen, tapAndroidScreen } from "../mobile";
+import {
+  ANDROID_HOST,
+  launchReadAwareOnAndroid,
+  pressAndroidBack,
+  swipeAndroidScreen,
+  tapAndroidScreen,
+} from "../mobile";
 import { phoneSuite } from "../phone";
 import { goTo, openPhoneSettings } from "../ui";
 
-phoneSuite("the Android emulator", launchReadAwareOnAndroid, swipeAndroidScreen, async (app) => {
-  const page = await app.evaluate(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight,
-    scale: window.devicePixelRatio,
-  }));
-  const x = page.width / 2;
-  await swipeAndroidScreen({ x, y: page.height * 0.7 }, { x, y: page.height * 0.4 }, page);
-});
+phoneSuite(
+  "the Android emulator",
+  launchReadAwareOnAndroid,
+  swipeAndroidScreen,
+  async (app) => {
+    const page = await app.evaluate(() => ({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      scale: window.devicePixelRatio,
+    }));
+    const x = page.width / 2;
+    await swipeAndroidScreen({ x, y: page.height * 0.7 }, { x, y: page.height * 0.4 }, page);
+  },
+  ANDROID_HOST,
+);
 
 describe("Android's own controls", () => {
   let app: DeviceApp;

@@ -2,7 +2,7 @@
  * Settings → General as the desktop app runs it: the panel,
  * `useGeneralSettings`, the settings domain's read and update commands and the
  * device-local KV queue they commit through, with only the native side
- * answered (`desktop_startup_enabled`, `set_kv_batch`).
+ * answered (`desktop_startup_enabled`, `command_line_tool_*`, `set_kv_batch`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
@@ -15,6 +15,7 @@ let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
   await seedLocalKV({ [GENERAL_SETTINGS_KEY]: JSON.stringify({ ...DEFAULT_GENERAL_SETTINGS, language: "en" }) });
+  app.native.answer("command_line_tool_status", { state: "unavailable", directory: null, onPath: false });
 });
 afterEach(() => app.cleanup());
 
@@ -103,6 +104,55 @@ test("a general setting saves while the startup registration cannot be read, and
   // No failure toast; the switch's own error still stands, in the app's words.
   expect(app.screen.queryByRole("status")).toBeNull();
   expect(app.screen.getByRole("alert").textContent).not.toContain("denied");
+});
+
+const tool = (state: "unavailable" | "absent" | "installed", onPath = true) => ({
+  state,
+  directory: state === "unavailable" ? null : "/home/ada/.local/bin",
+  onPath,
+});
+
+test("the command-line tool is installed and removed from the panel", async () => {
+  app.native.answer("desktop_startup_enabled", false);
+  app.native.answer("command_line_tool_status", tool("absent"));
+  await app.render(<GeneralPanel />);
+  app.native.answer("command_line_tool_install", tool("installed"));
+  await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
+  await app.screen.findByText(/Open a new terminal and enter ra --help/);
+  // What macOS says over its password field.
+  expect(app.native.callsTo("command_line_tool_install")).toEqual([
+    { prompt: "ReadAware needs permission to install its command-line tool, ra." },
+  ]);
+
+  app.native.answer("command_line_tool_remove", tool("absent"));
+  await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
+  await app.screen.findByRole("button", { name: "Install" });
+});
+
+test("a command-line tool the terminal does not find yet says where it is", async () => {
+  app.native.answer("desktop_startup_enabled", false);
+  app.native.answer("command_line_tool_status", tool("installed", false));
+  await app.render(<GeneralPanel />);
+  await app.screen.findByText(/^Installed in \/home\/ada\/\.local\/bin, .*PATH\.$/);
+});
+
+test("another program's `ra` is kept, and the panel says so", async () => {
+  app.native.answer("desktop_startup_enabled", false);
+  app.native.answer("command_line_tool_status", tool("absent"));
+  await app.render(<GeneralPanel />);
+  app.native.fail("command_line_tool_install", "command-line-tool/name-taken", "/usr/local/bin/ra belongs to another");
+  await app.user.click(await app.screen.findByRole("button", { name: "Install" }));
+  const toast = await app.screen.findByRole("status");
+  expect(toast.textContent).toContain("Another command on this computer is already called ra.");
+  await app.screen.findByRole("button", { name: "Install" });
+});
+
+test("a build without the command-line tool does not offer it", async () => {
+  app.native.answer("desktop_startup_enabled", false);
+  await app.render(<GeneralPanel />);
+  await app.screen.findByRole("switch", { name: "Launch at startup" });
+  expect(app.native.callsTo("command_line_tool_status")).toHaveLength(1);
+  expect(app.screen.queryByText("Command-line tool")).toBeNull();
 });
 
 const PHONES = {

@@ -37,6 +37,16 @@
         "descriptionMac": "Accepter les fichiers transmis par macOS. Désactiver cette option ne supprime pas les associations de fichiers de ReadAware dans macOS.",
         "descriptionRegistration": "Enregistrer ReadAware comme option pour ouvrir les fichiers de livres pris en charge. Vos applications par défaut restent inchangées."
       },
+      "commandLineTool": {
+        "title": "Outil en ligne de commande",
+        "description": "Avec la commande ra, lisez votre bibliothèque, vos notes, la mémoire et vos conversations depuis un terminal ou depuis d’autres applis d’IA sur cet ordinateur. Elle importe aussi des livres.",
+        "installed": "Installé. Ouvrez un nouveau terminal et saisissez ra --help pour voir ce qu’il sait faire.",
+        "notOnPath": "Installé dans {{directory}}, où votre terminal ne cherche pas encore. Fermez votre session et rouvrez-la ; si ra reste introuvable, ajoutez ce dossier à votre PATH.",
+        "install": "Installer",
+        "remove": "Supprimer",
+        "installPrompt": "ReadAware a besoin de votre autorisation pour installer son outil en ligne de commande, ra.",
+        "removePrompt": "ReadAware a besoin de votre autorisation pour supprimer son outil en ligne de commande, ra."
+      },
       "autoUpdate": {
         "title": "Rechercher automatiquement les mises à jour",
         "description": "Afficher un avis discret lorsqu’une nouvelle version est disponible."

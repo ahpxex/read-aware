@@ -53,6 +53,7 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
         reads++;
         return adapter.read();
       })
+      .answer("command_line_tool_status", { state: "unavailable", directory: null, onPath: false })
       .answer("local_device_get", { deviceId: "startup-test", lastHlcWallMs: null, lastHlcCounter: null })
       .answer("set_kv", (args: { key: string; value: string }) => write([[args.key, args.value]]))
       .answer("set_kv_batch", (args: { entries: [string, string | null][] }) => write(args.entries));

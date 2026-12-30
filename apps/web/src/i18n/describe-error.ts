@@ -182,6 +182,8 @@ const CODE_COPY: Record<string, CopyEntry> = {
   "ui/observer-limit": { key: "workspaceObserverLimit", retryable: false },
   "settings/observer-limit": { key: "settingsObserverLimit", retryable: false },
   "settings/unavailable": { key: "settingsUnavailable", retryable: true },
+  "command-line-tool/name-taken": { key: "commandLineToolNameTaken", retryable: false },
+  "command-line-tool/app-not-in-place": { key: "commandLineToolAppNotInPlace", retryable: false },
   "reading/invalid-time-query": { key: "readingTimeInvalid", retryable: false },
   "reading/stats-stale": { key: "readingTimeStale", retryable: true },
   "reading/stats-invalid": { key: "readingTimeUnavailable", retryable: false },

@@ -7,6 +7,7 @@ import { LOCALES, LOCALE_LABELS, useLocale, useTranslation } from "@/i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import type { StartView } from "../lib/general-settings";
+import { CommandLineToolRow } from "./CommandLineToolRow";
 
 const START_VIEW_VALUES: StartView[] = ["shelf", "resume"];
 
@@ -140,6 +141,7 @@ export function GeneralPanel() {
               />
             }
           />
+          <CommandLineToolRow />
         </SettingsGroup>
       )}
 

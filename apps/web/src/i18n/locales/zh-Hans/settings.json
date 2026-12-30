@@ -37,6 +37,16 @@
         "descriptionMac": "接受 macOS 转交的书籍文件。关闭此项不会移除 macOS 中 ReadAware 的文件关联。",
         "descriptionRegistration": "将 ReadAware 注册为支持的书籍文件的打开方式，不更改默认应用。"
       },
+      "commandLineTool": {
+        "title": "命令行工具",
+        "description": "在终端里，或者让这台电脑上的其他 AI 应用，用 ra 命令读取书架、笔记、记忆和对话，也可以导入书籍。",
+        "installed": "已安装。新开一个终端，输入 ra --help 看看能做什么。",
+        "notOnPath": "已安装在 {{directory}}，但终端还找不到它。请重新登录系统；如果仍然找不到，把这个文件夹加进 PATH。",
+        "install": "安装",
+        "remove": "移除",
+        "installPrompt": "ReadAware 需要你的许可，才能安装命令行工具 ra。",
+        "removePrompt": "ReadAware 需要你的许可，才能移除命令行工具 ra。"
+      },
       "autoUpdate": {
         "title": "自动检查更新",
         "description": "发现新版本时，安静地显示提示。"

@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "Este complemento no puede usar este libro. Puedes cambiarlo en los ajustes del complemento.",
     "pluginSettingsStale": "Este complemento ha cambiado. Cierra y vuelve a abrir sus ajustes antes de guardar.",
     "settingsUnavailable": "No se pudieron leer los ajustes. Inténtalo de nuevo.",
+    "commandLineToolNameTaken": "En este ordenador ya hay otro comando llamado ra. Se ha dejado como estaba.",
+    "commandLineToolAppNotInPlace": "Mueve ReadAware a la carpeta Aplicaciones, ábrelo desde ahí e instala después la herramienta de línea de comandos.",
     "workspaceInvalid": "ReadAware no ha entendido esa petición, así que no se ha cambiado nada.",
     "workspaceMissing": "Esa página o ese grupo ya no existe.",
     "workspaceChanged": "Algo ha cambiado entretanto. Inténtalo de nuevo.",

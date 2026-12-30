@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "這個外掛無權使用這本書，可以在它的設定裡變更。",
     "pluginSettingsStale": "外掛已發生變更，請關閉並重新開啟設定後再儲存。",
     "settingsUnavailable": "無法讀取設定，請重試。",
+    "commandLineToolNameTaken": "這台電腦上已經有另一個叫 ra 的命令，ReadAware 沒有動它。",
+    "commandLineToolAppNotInPlace": "請先把 ReadAware 移到「應用程式」檔案夾，從那裡打開後再安裝命令列工具。",
     "workspaceInvalid": "ReadAware 沒能理解這個請求，因此沒有做任何變更。",
     "workspaceMissing": "那個頁面或分組已經不在了。",
     "workspaceChanged": "期間有內容發生了變化，請重試。",

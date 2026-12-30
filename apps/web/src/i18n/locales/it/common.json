@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "Questo plugin non può usare questo libro. Puoi scegliere i suoi libri nelle impostazioni del plugin.",
     "pluginSettingsStale": "Questo plugin è cambiato. Chiudi e riapri le sue impostazioni prima di salvare.",
     "settingsUnavailable": "Impossibile leggere le impostazioni. Riprova.",
+    "commandLineToolNameTaken": "Su questo computer c’è già un altro comando chiamato ra. È rimasto com’era.",
+    "commandLineToolAppNotInPlace": "Sposta ReadAware nella cartella Applicazioni, aprilo da lì e poi installa lo strumento da riga di comando.",
     "workspaceInvalid": "ReadAware non ha capito la richiesta, quindi non ha modificato nulla.",
     "workspaceMissing": "Quella pagina o quel gruppo non c’è più.",
     "workspaceChanged": "Nel frattempo qualcosa è cambiato. Riprova.",

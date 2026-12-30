@@ -37,6 +37,16 @@
         "descriptionMac": "Von macOS übergebene Dateien annehmen. Das Ausschalten entfernt ReadAware nicht aus den macOS-Dateizuordnungen.",
         "descriptionRegistration": "ReadAware als Option zum Öffnen unterstützter Buchdateien registrieren. Ihre Standard-Apps bleiben unverändert."
       },
+      "commandLineTool": {
+        "title": "Befehlszeilenwerkzeug",
+        "description": "Mit dem Befehl ra liest du Regal, Notizen, Erinnerungen und Gespräche im Terminal oder aus anderen KI-Apps auf diesem Computer. Auch Bücher lassen sich damit importieren.",
+        "installed": "Installiert. Öffne ein neues Terminal und gib ra --help ein, um zu sehen, was es kann.",
+        "notOnPath": "Installiert in {{directory}}, wo dein Terminal noch nicht sucht. Melde dich ab und wieder an; wird ra dann immer noch nicht gefunden, nimm diesen Ordner in deinen PATH auf.",
+        "install": "Installieren",
+        "remove": "Entfernen",
+        "installPrompt": "ReadAware braucht deine Erlaubnis, um das Befehlszeilenwerkzeug ra zu installieren.",
+        "removePrompt": "ReadAware braucht deine Erlaubnis, um das Befehlszeilenwerkzeug ra zu entfernen."
+      },
       "autoUpdate": {
         "title": "Automatisch nach Updates suchen",
         "description": "Bei einer neuen Version einen dezenten Hinweis anzeigen."

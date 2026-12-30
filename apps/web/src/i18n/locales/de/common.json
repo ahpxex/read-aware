@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "Dieses Plugin darf dieses Buch nicht verwenden. In den Plugin-Einstellungen kannst du das ändern.",
     "pluginSettingsStale": "Dieses Plugin hat sich geändert. Schließen und öffnen Sie seine Einstellungen vor dem Speichern erneut.",
     "settingsUnavailable": "Die Einstellungen konnten nicht gelesen werden. Versuchen Sie es erneut.",
+    "commandLineToolNameTaken": "Auf diesem Computer gibt es schon einen anderen Befehl namens ra. Er wurde nicht verändert.",
+    "commandLineToolAppNotInPlace": "Bewege ReadAware in den Ordner „Programme“, öffne es dort und installiere dann das Befehlszeilenwerkzeug.",
     "workspaceInvalid": "ReadAware konnte mit dieser Anfrage nichts anfangen; es wurde nichts geändert.",
     "workspaceMissing": "Diese Seite oder Gruppe gibt es nicht mehr.",
     "workspaceChanged": "Inzwischen hat sich etwas geändert. Versuche es noch einmal.",

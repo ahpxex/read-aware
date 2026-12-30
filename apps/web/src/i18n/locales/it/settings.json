@@ -37,6 +37,16 @@
         "descriptionMac": "Accetta i file inviati da macOS. Se disattivi questa opzione, ReadAware resta comunque tra le app che macOS associa a questi file.",
         "descriptionRegistration": "Registra ReadAware tra le app che possono aprire i libri supportati. Le tue app predefinite non cambiano."
       },
+      "commandLineTool": {
+        "title": "Strumento da riga di comando",
+        "description": "Con il comando ra leggi scaffale, note, ricordi e conversazioni dal terminale o da altre app di IA su questo computer. Importa anche libri.",
+        "installed": "Installato. Apri un nuovo terminale e scrivi ra --help per vedere cosa può fare.",
+        "notOnPath": "Installato in {{directory}}, dove il terminale non cerca ancora. Esci e accedi di nuovo; se ra non si trova ancora, aggiungi questa cartella al PATH.",
+        "install": "Installa",
+        "remove": "Rimuovi",
+        "installPrompt": "ReadAware ha bisogno del tuo permesso per installare lo strumento da riga di comando ra.",
+        "removePrompt": "ReadAware ha bisogno del tuo permesso per rimuovere lo strumento da riga di comando ra."
+      },
       "autoUpdate": {
         "title": "Verifica automaticamente la disponibilità di aggiornamenti",
         "description": "Mostra un avviso discreto quando è disponibile una nuova versione."

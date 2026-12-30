@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "这个插件无权使用这本书，可以在它的设置里更改。",
     "pluginSettingsStale": "插件已发生变化，请关闭并重新打开设置后再保存。",
     "settingsUnavailable": "无法读取设置，请重试。",
+    "commandLineToolNameTaken": "这台电脑上已经有另一个叫 ra 的命令，ReadAware 没有动它。",
+    "commandLineToolAppNotInPlace": "请先把 ReadAware 移到「应用程序」文件夹，从那里打开后再安装命令行工具。",
     "workspaceInvalid": "ReadAware 没能理解这个请求，因此没有做任何更改。",
     "workspaceMissing": "那个页面或分组已经不在了。",
     "workspaceChanged": "期间有内容发生了变化，请重试。",

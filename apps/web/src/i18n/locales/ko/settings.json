@@ -37,6 +37,16 @@
         "descriptionMac": "macOS에서 보내는 파일을 받아요. 꺼도 macOS의 파일 연결 목록에서 ReadAware가 사라지지는 않아요.",
         "descriptionRegistration": "지원하는 책 파일을 여는 앱 목록에 ReadAware를 등록해요. 기본 앱은 바뀌지 않아요."
       },
+      "commandLineTool": {
+        "title": "명령줄 도구",
+        "description": "터미널이나 이 컴퓨터의 다른 AI 앱에서 ra 명령으로 책장, 노트, 기억, 대화를 읽을 수 있어요. 책도 가져올 수 있어요.",
+        "installed": "설치했어요. 새 터미널을 열고 ra --help를 입력하면 할 수 있는 일을 볼 수 있어요.",
+        "notOnPath": "{{directory}}에 설치했지만 터미널이 아직 찾지 못해요. 로그아웃했다가 다시 로그인해 보세요. 그래도 찾지 못하면 이 폴더를 PATH에 추가하세요.",
+        "install": "설치",
+        "remove": "제거",
+        "installPrompt": "명령줄 도구 ra를 설치하려면 허용이 필요해요.",
+        "removePrompt": "명령줄 도구 ra를 제거하려면 허용이 필요해요."
+      },
       "autoUpdate": {
         "title": "업데이트 자동 확인",
         "description": "새 버전이 나오면 조용히 알려 드려요."

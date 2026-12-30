@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "Cette extension n’est pas autorisée à utiliser ce livre. Vous pouvez le changer dans ses réglages.",
     "pluginSettingsStale": "Ce plugin a changé. Fermez puis rouvrez ses paramètres avant d’enregistrer.",
     "settingsUnavailable": "Impossible de lire les paramètres. Réessayez.",
+    "commandLineToolNameTaken": "Une autre commande s’appelle déjà ra sur cet ordinateur. Elle n’a pas été modifiée.",
+    "commandLineToolAppNotInPlace": "Déplacez ReadAware dans le dossier Applications et ouvrez-le depuis ce dossier, puis installez l’outil en ligne de commande.",
     "workspaceInvalid": "ReadAware n’a pas compris cette demande ; rien n’a été modifié.",
     "workspaceMissing": "Cette page ou ce groupe n’existe plus.",
     "workspaceChanged": "Quelque chose a changé entre-temps. Réessayez.",

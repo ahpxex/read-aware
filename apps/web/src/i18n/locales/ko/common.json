@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "이 플러그인은 이 책을 사용할 수 없어요. 접근할 책은 플러그인 설정에서 바꿀 수 있어요.",
     "pluginSettingsStale": "플러그인이 변경됐어요. 설정을 닫았다가 다시 연 뒤에 저장해 주세요.",
     "settingsUnavailable": "설정을 불러오지 못했어요. 다시 시도해 주세요.",
+    "commandLineToolNameTaken": "이 컴퓨터에 이미 ra라는 다른 명령이 있어서 그대로 두었어요.",
+    "commandLineToolAppNotInPlace": "ReadAware를 응용 프로그램 폴더로 옮기고 거기서 연 다음 명령줄 도구를 설치하세요.",
     "workspaceInvalid": "요청을 이해하지 못해서 아무것도 바꾸지 않았어요.",
     "workspaceMissing": "해당 페이지나 그룹이 더 이상 없어요.",
     "workspaceChanged": "그사이에 내용이 바뀌었어요. 다시 시도해 주세요.",

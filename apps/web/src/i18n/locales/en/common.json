@@ -102,6 +102,8 @@
     "pluginObjectAccessDenied": "This plugin isn’t allowed to use this book. You can change its books in the plugin’s settings.",
     "pluginSettingsStale": "This plugin has changed. Close and reopen its settings before saving.",
     "settingsUnavailable": "Settings could not be read. Try again.",
+    "commandLineToolNameTaken": "Another command on this computer is already called ra. It was left as it is.",
+    "commandLineToolAppNotInPlace": "Move ReadAware to the Applications folder and open it from there, then install the command-line tool.",
     "workspaceInvalid": "ReadAware couldn’t make sense of that request, so nothing was changed.",
     "workspaceMissing": "That page or group isn’t there any more.",
     "workspaceChanged": "Something changed in the meantime. Try again.",

@@ -52,7 +52,8 @@ export function SettingsPage({
   // edge: where that edge falls between two pixels of the screen, a sliver of
   // the controls would show above it. It ends short of what follows, whose focus
   // ring, and the room a finger has above it, it would cover.
-  const pinnedClassName = pinned && "sticky -top-px z-10 mb-1.5 bg-[var(--ra-main-surface-color)] pt-px pb-4.5";
+  const pinnedClassName =
+    pinned && "sticky -top-px z-10 mb-1.5 pointer-coarse:mb-2.5 bg-[var(--ra-main-surface-color)] pt-px pb-4.5";
   if (isPhone)
     return (
       <div className={cn("mx-auto max-w-2xl px-5 pt-5 pb-9", motionClassName)}>

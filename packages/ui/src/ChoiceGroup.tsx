@@ -70,9 +70,9 @@ export function ChoiceGroup<T extends string>({
         layout === "list"
           ? "-mx-1.5 flex flex-col"
           : // On a touch screen the rows stand a fingertip apart, so that no choice's reach lies over the row above.
-            "flex flex-wrap items-center gap-y-2 pointer-coarse:gap-y-4.5",
-        layout === "inline" && "gap-x-6",
-        row && "gap-x-4.5",
+            "flex flex-wrap items-center gap-y-2",
+        layout === "inline" && "gap-x-6 pointer-coarse:gap-y-4.5",
+        row && "gap-x-4.5 pointer-coarse:gap-y-5",
       )}
     >
       {row && valueText !== undefined && !options.some((option) => option.value === value) && (

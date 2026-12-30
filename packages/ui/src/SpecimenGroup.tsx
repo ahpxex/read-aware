@@ -49,7 +49,10 @@ export function SpecimenGroup<T extends string>({
     <div
       className={cn(
         "flex",
-        row ? "items-baseline gap-x-3.25 pointer-coarse:gap-x-6" : "items-end",
+        // A small sample is a few pixels wide: on a touch screen the room between two makes up a fingertip.
+        row
+          ? "flex-wrap items-baseline gap-x-3.25 gap-y-2 pointer-coarse:gap-x-7.5 pointer-coarse:gap-y-7"
+          : "items-end",
         !row && (spread ? "justify-between" : "gap-x-7"),
       )}
     >

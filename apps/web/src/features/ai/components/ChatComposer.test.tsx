@@ -6,7 +6,9 @@ import { seedLocalKV } from "@tests/helpers/local-kv";
 import { menuConfigAtom, questionMenuId } from "@/features/menus";
 import { defaultMenuConfig } from "@/features/menus/state/menu-config";
 import { SAVED_QUESTION_PREFIX } from "@/platform/saved-question-key";
-import type { ChatAttachment } from "../lib/chat-types";
+import type { ChatAttachment, ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-types";
+import { composerDraftKey, EMPTY_COMPOSER_DRAFT } from "../lib/composer-draft";
+import { composerDraftsAtom } from "../state/composer-drafts";
 import { ChatComposer } from "./ChatComposer";
 
 const TARGET = { kind: "global", id: "thread" } as const;
@@ -27,12 +29,12 @@ afterEach(async () => {
   await app.cleanup();
 });
 
-const renderComposer = (accept = true) =>
+const renderComposer = ({ accept = true, isStreaming = false } = {}) =>
   app.render(
     <Provider store={store}>
       <ChatComposer
         target={TARGET}
-        isStreaming={false}
+        isStreaming={isStreaming}
         onSend={(text, attachments) => {
           if (accept) sent.push([text, attachments]);
           return accept;
@@ -124,4 +126,62 @@ test("what the reader put beside the field is a button there, and the rest is be
   expect(app.screen.queryByRole("button", { name: "Why does this matter?" })).toBeNull();
   await app.user.click(button("Quiz me"));
   expect(sent).toEqual([["Ask me three questions.", []]]);
+});
+
+test("a question goes with the passage and the quote on the plate; the quote is of that message, the passage stays", async () => {
+  await twoQuestions();
+  const passage: ChatSelectionAttachment = {
+    kind: "selection",
+    text: "the dilemma",
+    cfiRange: "epubcfi(/6/8!/4/2)",
+    chapterHref: "c.xhtml",
+  };
+  const quote: ChatQuoteAttachment = { kind: "quote", text: "small steps", messageId: "a1" };
+  store.set(composerDraftsAtom, new Map([[composerDraftKey(TARGET), { ...EMPTY_COMPOSER_DRAFT, passage, quote }]]));
+  await renderComposer();
+  await app.user.click(button("Add"));
+  await app.user.click(button("Quiz me"));
+  expect(sent).toEqual([["Ask me three questions.", expect.arrayContaining([passage, quote])]]);
+  expect(button("Remove passage")).toBeDefined();
+  expect(app.screen.queryByRole("button", { name: "Remove quote" })).toBeNull();
+});
+
+test("a question the conversation does not take leaves the plate as it was", async () => {
+  await twoQuestions();
+  const quote: ChatQuoteAttachment = { kind: "quote", text: "small steps", messageId: "a1" };
+  store.set(composerDraftsAtom, new Map([[composerDraftKey(TARGET), { ...EMPTY_COMPOSER_DRAFT, quote }]]));
+  await renderComposer({ accept: false });
+  await app.user.click(button("Add"));
+  await app.user.click(button("Quiz me"));
+  expect(button("Remove quote")).toBeDefined();
+});
+
+test("while an answer is written nothing can be added or asked, beside the field or behind the +", async () => {
+  await twoQuestions();
+  store.set(menuConfigAtom, {
+    ...defaultMenuConfig(),
+    agentComposer: {
+      visible: [questionMenuId({ id: "quiz" })],
+      overflow: ["core:image", questionMenuId({ id: "why" })],
+    },
+  });
+  await renderComposer({ isStreaming: true });
+  await app.user.click(button("Quiz me"));
+  await app.user.click(button("Add"));
+  await app.user.click(button("Why does this matter?"));
+  expect(sent).toEqual([]);
+  for (const name of ["Quiz me", "Attach image", "Why does this matter?"])
+    expect(button(name).matches(":disabled")).toBe(true);
+  // Where questions are written has nothing to do with the answer.
+  expect(button("Saved questions…").matches(":disabled")).toBe(false);
+});
+
+test("on a phone a question asked leaves the keyboard down, over the answer", async () => {
+  Object.defineProperty(app.window.navigator, "userAgent", { configurable: true, value: "Android 16; Mobile" });
+  await twoQuestions();
+  await renderComposer();
+  await app.user.click(button("Add"));
+  await app.user.click(button("Quiz me"));
+  expect(sent).toEqual([["Ask me three questions.", []]]);
+  expect(app.document.activeElement).not.toBe(field());
 });

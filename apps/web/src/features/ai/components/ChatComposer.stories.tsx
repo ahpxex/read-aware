@@ -34,6 +34,23 @@ function withPassage(passage: ChatSelectionAttachment, passageAsked = false) {
   );
 }
 
+/** The reader's arrangement of a book chat's composer, with `visible` beside the field. */
+function arranged(visible: string[]) {
+  return withAtoms(seed(menuConfigAtom, { ...defaultMenuConfig(), readerComposer: { visible, overflow: [] } }));
+}
+
+/** Where the field, its send button and the plate they are on stand. */
+function placesOf(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const field = canvas.getByRole("textbox", { name: "Message" });
+  return {
+    field: field.getBoundingClientRect(),
+    send: canvas.getByRole("button", { name: "Send" }).getBoundingClientRect(),
+    // The plate is a surface without a role of its own.
+    plate: field.closest(".bg-plate")!.getBoundingClientRect(),
+  };
+}
+
 /**
  * The composer: one plate with what the message is about, the field, and what
  * can be added to it. The frame only supplies the panel width it normally sits
@@ -110,9 +127,7 @@ export const LongerWords: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const field = canvas.getByRole("textbox", { name: "Message" }).getBoundingClientRect();
-    const send = canvas.getByRole("button", { name: "Send" }).getBoundingClientRect();
+    const { field, send } = placesOf(canvasElement);
     await expect(send.top).toBeGreaterThanOrEqual(field.bottom);
   },
 };
@@ -128,15 +143,24 @@ export const WithSavedQuestions: Story = {
   },
 };
 
-/** The reader put the image and one question beside the field. */
+/** The reader put the image and one question beside the field: one row still. */
 export const ArrangedBesideTheField: Story = {
   beforeEach: withSavedQuestions(STORY_QUESTIONS),
-  decorators: [
-    withAtoms(
-      seed(menuConfigAtom, {
-        ...defaultMenuConfig(),
-        readerComposer: { visible: ["core:image", questionMenuId({ id: "quiz" })], overflow: [] },
-      }),
-    ),
-  ],
+  decorators: [arranged(["core:image", questionMenuId({ id: "quiz" })])],
+  play: async ({ canvasElement }) => {
+    const { field, send } = placesOf(canvasElement);
+    await expect(send.top).toBeLessThan(field.bottom);
+    await expect(send.left).toBeGreaterThanOrEqual(field.right);
+  },
+};
+
+/** With more beside it than leaves room for words, the field has its own row whatever is written. */
+export const TooManyBesideTheField: Story = {
+  beforeEach: withSavedQuestions(STORY_QUESTIONS),
+  decorators: [arranged(["core:image", ...STORY_QUESTIONS.map(questionMenuId)])],
+  play: async ({ canvasElement }) => {
+    const { field, send, plate } = placesOf(canvasElement);
+    await expect(send.top).toBeGreaterThanOrEqual(field.bottom);
+    await expect(field.width).toBeGreaterThan(plate.width * 0.9);
+  },
 };

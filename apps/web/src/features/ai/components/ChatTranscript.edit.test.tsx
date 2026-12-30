@@ -42,6 +42,7 @@ test("the last question opens for editing in place and sends its new text", asyn
             isLoading={false}
             isStreaming={isStreaming}
             streamingParts={[]}
+            streamingId={null}
             status={null}
             onRetry={() => {}}
             onEdit={(id, text) => {

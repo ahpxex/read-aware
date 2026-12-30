@@ -90,6 +90,7 @@ const show = (marks = marksOf(), messages = transcript) =>
           isLoading={false}
           isStreaming={false}
           streamingParts={[]}
+          streamingId={null}
           status={null}
           marks={marks}
           onQuote={(quote) => quoted.push(quote)}

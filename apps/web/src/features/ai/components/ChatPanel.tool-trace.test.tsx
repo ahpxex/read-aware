@@ -136,6 +136,35 @@ test("a call running when the reader stops the reply says Interrupted, and is sa
   );
 });
 
+test("what the reader opens in a reply being written is still open once it is finished", async () => {
+  let finish = () => {};
+  const written = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  setChatTransport({
+    async *sendTurn() {
+      const call = { type: "tool", id: "notes", tool: "get_annotations" } as const;
+      yield { ...call, phase: "start", input: "{}" } satisfies ChatStreamChunk;
+      yield { ...call, phase: "end", outcome: "done", output: '{ "annotations": [] }' };
+      yield { type: "text", text: "A long one it is." };
+      await written;
+    },
+  });
+  app.native.answer("ai_chat_load", []).answer("ai_chat_commit", accept);
+  await app.render(<BookChatPanel bookId="walden-open" bookTitle="Walden" />);
+  await ask("Pick my next book.");
+  const steps = await app.screen.findByRole("button", { name: "1 tool call" });
+  await app.user.click(steps);
+  expect(steps.getAttribute("aria-expanded")).toBe("true");
+  expect(app.screen.queryByRole("button", { name: "Regenerate response" })).toBeNull();
+
+  finish();
+  await app.screen.findByRole("button", { name: "Regenerate response" });
+  // The same button, not one like it: the reply was not drawn anew.
+  expect(app.screen.getByRole("button", { name: "1 tool call" }) === steps).toBe(true);
+  expect(steps.getAttribute("aria-expanded")).toBe("true");
+});
+
 test("a saved reply with a call that never got its result reads as Interrupted, not done", async () => {
   const parts: ChatAssistantPart[] = [
     { type: "text", text: "Checking your highlights." },

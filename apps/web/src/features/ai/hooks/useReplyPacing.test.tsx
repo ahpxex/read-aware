@@ -45,7 +45,7 @@ async function harness() {
   restore.push(() => act(() => root.unmount()));
   let latest: PacedReply | undefined;
   function Probe(props: { messages: ChatMessage[]; isStreaming: boolean; streamingParts: ChatAssistantPart[] }) {
-    latest = useReplyPacing({ ...props, isLoading: false });
+    latest = useReplyPacing({ ...props, isLoading: false, streamingId: props.isStreaming ? "a1" : null });
     return null;
   }
   const render = (props: { messages: ChatMessage[]; isStreaming: boolean; streamingParts: ChatAssistantPart[] }) =>

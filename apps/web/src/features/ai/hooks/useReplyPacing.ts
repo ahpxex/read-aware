@@ -8,6 +8,7 @@ interface ReplyPacingOptions {
   isLoading: boolean;
   isStreaming: boolean;
   streamingParts: ChatAssistantPart[];
+  streamingId: string | null;
 }
 
 export interface PacedReply {
@@ -17,6 +18,8 @@ export interface PacedReply {
   isStreaming: boolean;
   /** The live reply as far as its prose has been revealed. */
   streamingParts: ChatAssistantPart[];
+  /** The live reply's id, the same before and after it is finished: what the reader opened in it stays open. */
+  streamingId: string | null;
 }
 
 interface PacingState {
@@ -47,7 +50,13 @@ const replyParts = (message: ChatMessage): ChatAssistantPart[] =>
  * turned motion off (or read on e-ink, where every repaint costs), see the
  * stream exactly as it arrives.
  */
-export function useReplyPacing({ messages, isLoading, isStreaming, streamingParts }: ReplyPacingOptions): PacedReply {
+export function useReplyPacing({
+  messages,
+  isLoading,
+  isStreaming,
+  streamingParts,
+  streamingId,
+}: ReplyPacingOptions): PacedReply {
   const { reducedMotion } = useDisplayMode();
   // Mounted onto a turn already under way (a panel opened mid-reply): what
   // has arrived shows at once, and only what follows is paced.
@@ -139,9 +148,14 @@ export function useReplyPacing({ messages, isLoading, isStreaming, streamingPart
     setState((pacing) => ({ ...pacing, active: false }));
   }, [finished]);
 
-  if (!paced || !target) return { messages, isStreaming, streamingParts };
+  if (!paced || !target) return { messages, isStreaming, streamingParts, streamingId };
   const shown = revealProse(target, current.revealed);
-  if (isStreaming) return { messages, isStreaming, streamingParts: shown };
-  if (!behind) return { messages, isStreaming, streamingParts };
-  return { messages: messages.slice(0, -1), isStreaming: true, streamingParts: shown };
+  if (isStreaming) return { messages, isStreaming, streamingParts: shown, streamingId };
+  if (!behind) return { messages, isStreaming, streamingParts, streamingId };
+  return {
+    messages: messages.slice(0, -1),
+    isStreaming: true,
+    streamingParts: shown,
+    streamingId: last?.id ?? null,
+  };
 }

@@ -17,6 +17,8 @@ export type LiveTurn = Readonly<{
   stop: (source: DomainActor) => void;
   /** The id of the question it answers. */
   question: string;
+  /** The id the reply is saved under, and is known by on screen from its first word. */
+  reply: string;
 }>;
 
 /**

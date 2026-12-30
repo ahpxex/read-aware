@@ -58,6 +58,8 @@ export interface BookConversation {
   isStreaming: boolean;
   /** The assistant turn assembled so far — prose, thinking and tool steps in order. */
   streamingParts: ChatAssistantPart[];
+  /** The id the reply being written will be saved under. */
+  streamingId: string | null;
   /** Human-readable progress from the transport (e.g. "Thinking…"). */
   status: string | null;
   /**
@@ -136,6 +138,7 @@ export function useBookConversation(
   const streamingSource = turnState?.streaming ?? idleStreamingFor(idleStreaming, bookId);
   const isStreaming = streamingSource.value;
   const streamingParts = (turnState?.turn?.parts ?? NO_PARTS) as ChatAssistantPart[];
+  const streamingId = turnState?.turn?.reply ?? null;
   const status = turnState?.turn?.status ?? null;
   // What a turn said is what the conversation shows until the store has it: in
   // every view, also one that did not send it, and the next turn builds on it
@@ -337,7 +340,13 @@ export function useBookConversation(
         );
         controller.abort();
       };
-      let live = liveTurns.start(bookId, { parts: [], status: null, stop, question: userMessage.id }, source, withUser);
+      const reply = crypto.randomUUID();
+      let live = liveTurns.start(
+        bookId,
+        { parts: [], status: null, stop, question: userMessage.id, reply },
+        source,
+        withUser,
+      );
 
       const work = (async () => {
         let assembled: ChatAssistantPart[] = [];
@@ -395,7 +404,7 @@ export function useBookConversation(
             asked.includes(userMessage) && (content || hasStructuredOutput || failure)
               ? [
                   {
-                    id: crypto.randomUUID(),
+                    id: reply,
                     role: "assistant",
                     content,
                     createdAt: new Date().toISOString(),
@@ -560,6 +569,7 @@ export function useBookConversation(
     retrySave,
     isStreaming,
     streamingParts,
+    streamingId,
     status,
     send,
     retry,

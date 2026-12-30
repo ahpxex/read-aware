@@ -3,7 +3,13 @@ import { actorCause, causalActor, eventCause } from "@/platform/domain-actor";
 import type { ChatMessage } from "./chat-types";
 import { LiveTurns } from "./live-turns";
 
-const turn = (question = "q1") => ({ parts: [], status: null, stop: () => {}, question });
+const turn = (question = "q1") => ({
+  parts: [],
+  status: null,
+  stop: () => {},
+  question,
+  reply: `reply-to-${question}`,
+});
 const message = (id: string): ChatMessage => ({
   id,
   role: id.startsWith("q") ? "user" : "assistant",

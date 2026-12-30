@@ -70,6 +70,7 @@ export function AgentWorkspace() {
         onRetrySave={conversation.retrySave}
         isStreaming={conversation.isStreaming}
         streamingParts={conversation.streamingParts}
+        streamingId={conversation.streamingId}
         status={conversation.status}
         onRetry={conversation.retry}
         onEdit={conversation.edit}

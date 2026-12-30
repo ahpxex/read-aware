@@ -14,8 +14,8 @@ const STEP_LABEL_HOLD_MS = 600;
 /**
  * The activity group stays open while the model is working in it (a tool is
  * running, reasoning streams, or the next round is pending) and folds once that
- * work hands over to the answer. A reader's own toggle wins for the rest of the
- * message; the settled message mounts fresh, so finished turns start folded.
+ * work hands over to the answer. A reader's own toggle wins from then on, the
+ * finished message included.
  */
 export function useChatActivity(part: ChatActivityPart, streaming: boolean, thinking: boolean, pendingStatus?: string) {
   const { t } = useTranslation("ai");

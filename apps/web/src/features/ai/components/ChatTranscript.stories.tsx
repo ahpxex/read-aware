@@ -104,6 +104,7 @@ const meta = {
     isLoading: false,
     isStreaming: false,
     streamingParts: [],
+    streamingId: null,
     status: null,
   },
   decorators: [
@@ -144,6 +145,7 @@ export const StreamingThinking: Story = {
   args: {
     messages: [userTurn],
     isStreaming: true,
+    streamingId: "reply",
     streamingParts: [
       {
         type: "thinking",
@@ -162,6 +164,7 @@ export const StreamingToolStep: Story = {
   args: {
     messages: [userTurn],
     isStreaming: true,
+    streamingId: "reply",
     streamingParts: [
       { type: "text", text: "Let me check your highlights before answering." },
       { type: "tool", id: "t1", tool: "search_memory", detail: "reading goals", state: "done" },
@@ -176,6 +179,7 @@ export const AwaitingNextRound: Story = {
   args: {
     messages: [userTurn],
     isStreaming: true,
+    streamingId: "reply",
     streamingParts: [
       { type: "tool", id: "t1", tool: "search_memory", detail: "reading goals", state: "done" },
       { type: "tool", id: "t2", tool: "get_annotations", state: "done" },
@@ -458,6 +462,7 @@ function LiveReplayDemo() {
         isLoading={false}
         isStreaming={streaming}
         streamingParts={streaming ? parts : []}
+        streamingId={streaming ? "reply" : null}
         status={null}
       />
     </div>

@@ -48,18 +48,13 @@ function AnswerParts({
   });
 }
 
-/** The answer as it is written, and what the model is doing while no words come. */
-function LiveAnswerParts({ live }: { live: LiveAnswer }) {
+/** What the model is doing while no words of the answer come. */
+function LiveAnswerStatus({ live }: { live: LiveAnswer }) {
   const { t } = useTranslation("ai");
   const last = live.parts.at(-1);
   const waitsForReader = last?.type === "interaction" && last.state === "pending";
   const speaking = last?.type === "text" && last.text.trim().length > 0;
-  return (
-    <>
-      <AnswerParts parts={live.parts} live />
-      {!speaking && !waitsForReader && <ChatActivityStatus label={live.status ?? t("chat.thinking")} />}
-    </>
-  );
+  return speaking || waitsForReader ? null : <ChatActivityStatus label={live.status ?? t("chat.thinking")} />;
 }
 
 /**
@@ -89,6 +84,28 @@ export const NoteExchange = memo(function NoteExchange({
   const question = exchange.question.content.trim();
   const quote = quoteOf(exchange.question);
   const images = exchange.question.attachments?.filter((item) => item.kind === "image") ?? [];
+  const settledAnswer = (answer: ChatMessage) => {
+    const parts = partsOf(answer);
+    const failed = answer.error && retry;
+    if (!failed && !parts.some(shown)) return null;
+    return (
+      <div
+        key={answer.id}
+        className="flex flex-col gap-1.5"
+        {...(answer.error ? {} : { [ANSWER_MESSAGE_ATTR]: answer.id })}
+      >
+        <AnswerParts parts={parts} marks={marks?.get(answer.id)} />
+        {failed && <ChatMessageError code={answer.errorCode} onRetry={retry} />}
+      </div>
+    );
+  };
+  // Under the id it is saved with: the finished answer is the same item, and what the reader opened in it stays open.
+  const liveAnswer = live && (
+    <div key={live.id} className="flex flex-col gap-1.5">
+      <AnswerParts parts={live.parts} live />
+      <LiveAnswerStatus live={live} />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-1.5">
       {quote && (
@@ -110,22 +127,7 @@ export const NoteExchange = memo(function NoteExchange({
           {question}
         </p>
       )}
-      {exchange.answers.map((answer) => {
-        const parts = partsOf(answer);
-        const failed = answer.error && retry;
-        if (!failed && !parts.some(shown)) return null;
-        return (
-          <div
-            key={answer.id}
-            className="flex flex-col gap-1.5"
-            {...(answer.error ? {} : { [ANSWER_MESSAGE_ATTR]: answer.id })}
-          >
-            <AnswerParts parts={parts} marks={marks?.get(answer.id)} />
-            {failed && <ChatMessageError code={answer.errorCode} onRetry={retry} />}
-          </div>
-        );
-      })}
-      {live && <LiveAnswerParts live={live} />}
+      {[...exchange.answers.map(settledAnswer), liveAnswer]}
       {/* Stopped before a word came, or the app was closed meanwhile. */}
       {retry && !live && exchange.answers.length === 0 && (
         <Button variant="ghost" size="sm" onClick={retry} className="-ml-2 gap-1 self-start px-2 text-fg-muted">

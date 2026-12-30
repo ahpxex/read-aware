@@ -31,6 +31,8 @@ type ChatTranscriptProps = {
   onRetrySave?: () => void;
   isStreaming: boolean;
   streamingParts: ChatAssistantPart[];
+  /** The id the reply being written will be saved under. */
+  streamingId: string | null;
   status: string | null;
   /** Re-run the last turn; offered only on the transcript's last message. */
   onRetry?: () => void;
@@ -94,6 +96,7 @@ export function ChatTranscript({
   onRetrySave,
   isStreaming: turnStreaming,
   streamingParts: turnParts,
+  streamingId: turnReplyId,
   status,
   onRetry,
   onEdit,
@@ -105,11 +108,12 @@ export function ChatTranscript({
   const { t } = useTranslation(["ai", "common"]);
   // Everything below renders the paced reply: prose revealed evenly rather
   // than in the bursts it arrives in, the turn kept live until it has landed.
-  const { messages, isStreaming, streamingParts } = useReplyPacing({
+  const { messages, isStreaming, streamingParts, streamingId } = useReplyPacing({
     messages: conversation,
     isLoading,
     isStreaming: turnStreaming,
     streamingParts: turnParts,
+    streamingId: turnReplyId,
   });
   const { containerRef, contentRef, liveTurnRef, liveTurnId, liveTurnMinHeight } = useTranscriptAutoScroll({
     messages,
@@ -231,25 +235,24 @@ export function ChatTranscript({
     />
   );
 
-  const streamingBlock = isStreaming && (
-    <>
-      {streamingParts.length > 0 ? (
-        <ChatMessageItem
-          message={{
-            id: "__streaming__",
-            role: "assistant",
-            content: "",
-            parts: streamingParts,
-            createdAt: "",
-          }}
-          streaming
-          pendingStatus={awaitingNextRound ? (status ?? t("chat.thinking")) : undefined}
-        />
-      ) : null}
-      {!waitingForUser && !hasActivity && (!hasVisibleOutput || awaitingNextRound) && (
-        <ThinkingRow label={status ?? t("chat.thinking")} />
-      )}
-    </>
+  // Among the messages, under the id it is saved with: the finished reply is
+  // the same item, and what the reader opened in it stays open.
+  const streamingItem = isStreaming && streamingParts.length > 0 && (
+    <ChatMessageItem
+      key={streamingId}
+      message={{
+        id: streamingId ?? "",
+        role: "assistant",
+        content: "",
+        parts: streamingParts,
+        createdAt: "",
+      }}
+      streaming
+      pendingStatus={awaitingNextRound ? (status ?? t("chat.thinking")) : undefined}
+    />
+  );
+  const thinkingRow = isStreaming && !waitingForUser && !hasActivity && (!hasVisibleOutput || awaitingNextRound) && (
+    <ThinkingRow label={status ?? t("chat.thinking")} />
   );
 
   const notSaved = saveFailure && !isStreaming && (
@@ -296,7 +299,7 @@ export function ChatTranscript({
               {t("ai:chat.marksLoadFailed")}
             </InlineError>
           )}
-          {settledMessages.map(itemFor)}
+          {[...settledMessages.map(itemFor), liveTurnIndex < 0 && streamingItem]}
 
           {liveTurnIndex >= 0 ? (
             /* The live turn: the pinned question plus the reply streaming under
@@ -307,14 +310,14 @@ export function ChatTranscript({
               className="flex flex-col gap-4"
               style={liveTurnMinHeight ? { minHeight: liveTurnMinHeight } : undefined}
             >
-              {liveMessages.map(itemFor)}
-              {streamingBlock}
+              {[...liveMessages.map(itemFor), streamingItem]}
+              {thinkingRow}
               {/* Under the reply, not under the room reserved for it, which may end out of sight. */}
               {notSaved}
             </div>
           ) : (
             <>
-              {streamingBlock}
+              {thinkingRow}
               {notSaved}
             </>
           )}

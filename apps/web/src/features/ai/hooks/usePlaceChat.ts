@@ -13,10 +13,10 @@ import { useReplyPacing } from "./useReplyPacing";
 
 const log = createLogger("place-chat");
 const NO_EXCHANGES: readonly PlaceExchange[] = [];
-const NOTHING = { messages: [], isLoading: true, isStreaming: false, streamingParts: [] };
+const NOTHING = { messages: [], isLoading: true, isStreaming: false, streamingParts: [], streamingId: null };
 
 /** The reply being written to a question: what there is of it, and what the model is doing. */
-export type LiveAnswer = { parts: readonly ChatAssistantPart[]; status: string | null };
+export type LiveAnswer = { id: string; parts: readonly ChatAssistantPart[]; status: string | null };
 
 export type PlaceExchange = ConversationExchange & {
   /** Its reply, while it is being written. */
@@ -60,7 +60,7 @@ export function usePlaceChat(key: string | null): PlaceChat | null {
   const { toast } = useToast();
   const chat = useBookChat();
   const conversation = chat?.conversation;
-  const { messages, isStreaming, streamingParts } = useReplyPacing(conversation ?? NOTHING);
+  const { messages, isStreaming, streamingParts, streamingId } = useReplyPacing(conversation ?? NOTHING);
   const bookId = chat?.book.id ?? "";
   const note = useMemo(
     () => (key ? conversationNotes(bookId, messages).find((item) => item.key === key) : undefined),
@@ -96,10 +96,12 @@ export function usePlaceChat(key: string | null): PlaceChat | null {
       ...note.exchanges.slice(0, -1),
       {
         ...note.exchanges.at(-1)!,
-        ...(isStreaming ? { live: { parts: streamingParts, status } } : { retry: () => void retry?.() }),
+        ...(isStreaming
+          ? { live: { id: streamingId ?? "", parts: streamingParts, status } }
+          : { retry: () => void retry?.() }),
       },
     ];
-  }, [note, isLast, isStreaming, streamingParts, status, retry]);
+  }, [note, isLast, isStreaming, streamingParts, streamingId, status, retry]);
 
   if (!chat || !conversation) return null;
   const place = note?.place;

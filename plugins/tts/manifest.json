@@ -146,6 +146,21 @@
           "it": "Chiave API"
         }
       },
+      "placeholder": {
+        "default": "Paste the key",
+        "translations": {
+          "zh-Hans": "粘贴密钥",
+          "zh-Hant": "貼上金鑰",
+          "ja": "キーを貼り付け",
+          "ru": "Вставьте ключ",
+          "fr": "Collez la clé",
+          "de": "Schlüssel einfügen",
+          "es": "Pega la clave",
+          "ko": "키 붙여넣기",
+          "pt-BR": "Cole a chave",
+          "it": "Incolla la chiave"
+        }
+      },
       "helperText": {
         "default": "Kept encrypted, and sent only to ElevenLabs.",
         "translations": {
@@ -262,6 +277,21 @@
           "it": "Chiave API"
         }
       },
+      "placeholder": {
+        "default": "Paste the key",
+        "translations": {
+          "zh-Hans": "粘贴密钥",
+          "zh-Hant": "貼上金鑰",
+          "ja": "キーを貼り付け",
+          "ru": "Вставьте ключ",
+          "fr": "Collez la clé",
+          "de": "Schlüssel einfügen",
+          "es": "Pega la clave",
+          "ko": "키 붙여넣기",
+          "pt-BR": "Cole a chave",
+          "it": "Incolla la chiave"
+        }
+      },
       "helperText": {
         "default": "Kept encrypted, and sent only to Fish Audio.",
         "translations": {
@@ -339,6 +369,21 @@
           "it": "Modello"
         }
       },
+      "placeholder": {
+        "default": "Default",
+        "translations": {
+          "zh-Hans": "默认",
+          "zh-Hant": "預設",
+          "ja": "既定",
+          "ru": "По умолчанию",
+          "fr": "Par défaut",
+          "de": "Standard",
+          "es": "Predeterminado",
+          "ko": "기본값",
+          "pt-BR": "Padrão",
+          "it": "Predefinito"
+        }
+      },
       "helperText": {
         "default": "Leave empty to use Fish Audio’s own default, or enter one such as speech-02.",
         "translations": {
@@ -375,6 +420,21 @@
           "ko": "API 키",
           "pt-BR": "Chave de API",
           "it": "Chiave API"
+        }
+      },
+      "placeholder": {
+        "default": "Paste the key",
+        "translations": {
+          "zh-Hans": "粘贴密钥",
+          "zh-Hant": "貼上金鑰",
+          "ja": "キーを貼り付け",
+          "ru": "Вставьте ключ",
+          "fr": "Collez la clé",
+          "de": "Schlüssel einfügen",
+          "es": "Pega la clave",
+          "ko": "키 붙여넣기",
+          "pt-BR": "Cole a chave",
+          "it": "Incolla la chiave"
         }
       },
       "helperText": {
@@ -522,6 +582,21 @@
           "ko": "API 키",
           "pt-BR": "Chave de API",
           "it": "Chiave API"
+        }
+      },
+      "placeholder": {
+        "default": "Paste the key",
+        "translations": {
+          "zh-Hans": "粘贴密钥",
+          "zh-Hant": "貼上金鑰",
+          "ja": "キーを貼り付け",
+          "ru": "Вставьте ключ",
+          "fr": "Collez la clé",
+          "de": "Schlüssel einfügen",
+          "es": "Pega la clave",
+          "ko": "키 붙여넣기",
+          "pt-BR": "Cole a chave",
+          "it": "Incolla la chiave"
         }
       },
       "helperText": {
@@ -787,6 +862,21 @@
           "ko": "API 키",
           "pt-BR": "Chave de API",
           "it": "Chiave API"
+        }
+      },
+      "placeholder": {
+        "default": "Optional",
+        "translations": {
+          "zh-Hans": "选填",
+          "zh-Hant": "選填",
+          "ja": "任意",
+          "ru": "Необязательно",
+          "fr": "Facultatif",
+          "de": "Optional",
+          "es": "Opcional",
+          "ko": "선택 사항",
+          "pt-BR": "Opcional",
+          "it": "Facoltativo"
         }
       },
       "helperText": {

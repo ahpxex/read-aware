@@ -262,6 +262,7 @@ function PluginDynamicSelectField({
         label={contributionText(field.label)}
         helper={field.helperText && contributionText(field.helperText)}
         error={error}
+        placeholder={t("viewer.enterManually")}
         value={value}
         autoFocus={manualEntry}
         onChange={(event) => onChange(event.target.value)}

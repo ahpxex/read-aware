@@ -202,7 +202,7 @@ test("compiled subscriptions command exposes schedule controls even with no feed
 });
 
 test("schedule labels cover all eight app locales without raw error messages", async () => {
-  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru", "ko", "pt-BR", "it"]) {
+  for (const locale of ["en", "zh-Hans", "zh-Hant", "ja", "de", "fr", "es", "ru", "ko", "pt-BR", "it", "tr"]) {
     const t = scheduleCopy(locale);
     expect(Object.values(t).every((value) => typeof value === "string" && value.length > 0)).toBe(true);
     const f = fixture(),

@@ -23,6 +23,7 @@ export const STRINGS = {
     "pt-BR":
       "A imagem fica atrás do texto de todas as páginas. Uma imagem calma, com poucos detalhes, facilita a leitura.",
     it: "L’immagine sta dietro il testo di ogni pagina. Su una tranquilla, con pochi dettagli, si legge meglio.",
+    tr: "Görsel, her sayfada metnin arkasında durur. Sakin, ayrıntısı az bir görselin üzerinde okumak daha rahattır.",
   },
   nowInUse: {
     default: "Your pages now use “{name}”",
@@ -36,6 +37,7 @@ export const STRINGS = {
     ko: "이제 페이지에 ‘{name}’ 테마를 써요",
     "pt-BR": "Suas páginas agora usam “{name}”",
     it: "Le tue pagine ora usano “{name}”",
+    tr: "Sayfalarınızda artık “{name}” teması kullanılıyor",
   },
   use: {
     default: "Use this theme",
@@ -49,6 +51,7 @@ export const STRINGS = {
     ko: "이 테마 사용",
     "pt-BR": "Usar este tema",
     it: "Usa questo tema",
+    tr: "Bu temayı kullan",
   },
   saveAndUse: {
     default: "Save and use",
@@ -62,6 +65,7 @@ export const STRINGS = {
     ko: "저장하고 사용",
     "pt-BR": "Salvar e usar",
     it: "Salva e usa",
+    tr: "Kaydet ve kullan",
   },
   title: {
     default: "Image Background",
@@ -75,6 +79,7 @@ export const STRINGS = {
     ko: "이미지 배경",
     "pt-BR": "Imagem de fundo",
     it: "Immagine di sfondo",
+    tr: "Arka plan görseli",
   },
   themeName: {
     default: "Theme name",
@@ -88,6 +93,7 @@ export const STRINGS = {
     ko: "테마 이름",
     "pt-BR": "Nome do tema",
     it: "Nome del tema",
+    tr: "Tema adı",
   },
   baseTheme: {
     default: "Colors from",
@@ -101,6 +107,7 @@ export const STRINGS = {
     ko: "색을 가져올 테마",
     "pt-BR": "Cores de",
     it: "Colori da",
+    tr: "Renklerin alınacağı tema",
   },
   baseThemeHelp: {
     default: "The text and page colors are copied from this theme. If it changes later, yours stays as it is.",
@@ -114,6 +121,7 @@ export const STRINGS = {
     ko: "글자와 페이지 색을 이 테마에서 복사해요. 나중에 그 테마가 바뀌어도 여기는 그대로예요.",
     "pt-BR": "As cores do texto e da página são copiadas deste tema. Se ele mudar depois, o seu continua igual.",
     it: "I colori del testo e della pagina sono copiati da questo tema. Se poi cambia, il tuo resta com’è.",
+    tr: "Metin ve sayfa renkleri bu temadan kopyalanır. O tema sonradan değişse de sizinki olduğu gibi kalır.",
   },
   opacityField: {
     default: "Image opacity (%)",
@@ -127,6 +135,7 @@ export const STRINGS = {
     ko: "이미지 불투명도(%)",
     "pt-BR": "Opacidade da imagem (%)",
     it: "Opacità dell’immagine (%)",
+    tr: "Görselin opaklığı (%)",
   },
   opacityHelp: {
     default: "The lower, the fainter the image and the easier the text is to read.",
@@ -140,6 +149,7 @@ export const STRINGS = {
     ko: "낮을수록 이미지가 옅어져 글자가 잘 보여요.",
     "pt-BR": "Quanto menor, mais suave a imagem e mais fácil de ler o texto.",
     it: "Più è bassa, più l’immagine è tenue e il testo leggibile.",
+    tr: "Değer düştükçe görsel solar, metin daha rahat okunur.",
   },
   dimField: {
     default: "Darken the image (%)",
@@ -153,6 +163,7 @@ export const STRINGS = {
     ko: "이미지 어둡게(%)",
     "pt-BR": "Escurecer a imagem (%)",
     it: "Scurisci l’immagine (%)",
+    tr: "Görseli karart (%)",
   },
   dimHelp: {
     default: "0 leaves the image as it is.",
@@ -166,6 +177,7 @@ export const STRINGS = {
     ko: "0이면 이미지 그대로예요.",
     "pt-BR": "0 deixa a imagem como está.",
     it: "0 lascia l’immagine com’è.",
+    tr: "0 görseli olduğu gibi bırakır.",
   },
   nameInvalid: {
     default: "Enter a name of 1–80 characters",
@@ -179,6 +191,7 @@ export const STRINGS = {
     ko: "이름을 1~80자로 입력해 주세요",
     "pt-BR": "Digite um nome de 1 a 80 caracteres",
     it: "Inserisci un nome da 1 a 80 caratteri",
+    tr: "1–80 karakterlik bir ad girin",
   },
   nameTaken: {
     default: "A theme with this name already exists",
@@ -192,6 +205,7 @@ export const STRINGS = {
     ko: "이미 있는 테마 이름이에요",
     "pt-BR": "Já existe um tema com este nome",
     it: "Esiste già un tema con questo nome",
+    tr: "Bu adda bir tema zaten var",
   },
   baseMissing: {
     default: "Choose a theme to take the colors from",
@@ -205,6 +219,7 @@ export const STRINGS = {
     ko: "색을 가져올 테마를 선택해 주세요",
     "pt-BR": "Escolha o tema de onde vêm as cores",
     it: "Scegli il tema da cui prendere i colori",
+    tr: "Renklerin alınacağı temayı seçin",
   },
   valueRange: {
     default: "Enter a value from 0 to 100",
@@ -218,6 +233,7 @@ export const STRINGS = {
     ko: "0부터 100까지의 값을 입력해 주세요",
     "pt-BR": "Digite um valor de 0 a 100",
     it: "Inserisci un valore da 0 a 100",
+    tr: "0 ile 100 arasında bir değer girin",
   },
   editTheme: {
     default: "Edit theme",
@@ -231,6 +247,7 @@ export const STRINGS = {
     ko: "테마 편집",
     "pt-BR": "Editar tema",
     it: "Modifica tema",
+    tr: "Temayı düzenle",
   },
   save: {
     default: "Save",
@@ -244,6 +261,7 @@ export const STRINGS = {
     ko: "저장",
     "pt-BR": "Salvar",
     it: "Salva",
+    tr: "Kaydet",
   },
   themeSaved: {
     default: "Theme saved",
@@ -257,6 +275,7 @@ export const STRINGS = {
     ko: "테마를 저장했어요",
     "pt-BR": "Tema salvo",
     it: "Tema salvato",
+    tr: "Tema kaydedildi",
   },
   newImageTheme: {
     default: "New image theme",
@@ -270,6 +289,7 @@ export const STRINGS = {
     ko: "새 이미지 테마",
     "pt-BR": "Novo tema com imagem",
     it: "Nuovo tema con immagine",
+    tr: "Yeni görselli tema",
   },
   imageOpacity: {
     default: "Image opacity",
@@ -283,6 +303,7 @@ export const STRINGS = {
     ko: "이미지 불투명도",
     "pt-BR": "Opacidade da imagem",
     it: "Opacità dell’immagine",
+    tr: "Görselin opaklığı",
   },
   dimming: {
     default: "Darkened",
@@ -296,6 +317,7 @@ export const STRINGS = {
     ko: "어둡기",
     "pt-BR": "Escurecimento",
     it: "Oscuramento",
+    tr: "Karartma",
   },
   imageFile: {
     default: "Image file",
@@ -309,6 +331,7 @@ export const STRINGS = {
     ko: "이미지 파일",
     "pt-BR": "Arquivo de imagem",
     it: "File immagine",
+    tr: "Görsel dosyası",
   },
   deleteTheme: {
     default: "Delete theme",
@@ -322,6 +345,7 @@ export const STRINGS = {
     ko: "테마 삭제",
     "pt-BR": "Excluir tema",
     it: "Elimina tema",
+    tr: "Temayı sil",
   },
   themeDeleted: {
     default: "Theme deleted",
@@ -335,6 +359,7 @@ export const STRINGS = {
     ko: "테마를 삭제했어요",
     "pt-BR": "Tema excluído",
     it: "Tema eliminato",
+    tr: "Tema silindi",
   },
   replaceImage: {
     default: "Replace image",
@@ -348,6 +373,7 @@ export const STRINGS = {
     ko: "이미지 바꾸기",
     "pt-BR": "Trocar imagem",
     it: "Sostituisci immagine",
+    tr: "Görseli değiştir",
   },
   auto: {
     default: "Auto",
@@ -361,6 +387,7 @@ export const STRINGS = {
     ko: "자동",
     "pt-BR": "Automática",
     it: "Automatico",
+    tr: "Otomatik",
   },
   currentUnavailable: {
     default: "Current theme (unavailable)",
@@ -374,6 +401,7 @@ export const STRINGS = {
     ko: "현재 테마(사용할 수 없음)",
     "pt-BR": "Tema atual (indisponível)",
     it: "Tema attuale (non disponibile)",
+    tr: "Geçerli tema (kullanılamıyor)",
   },
   pageColor: {
     default: "Page color",
@@ -387,6 +415,7 @@ export const STRINGS = {
     ko: "페이지 색",
     "pt-BR": "Cor da página",
     it: "Colore della pagina",
+    tr: "Sayfa rengi",
   },
   pageColorHelp: {
     default: "Same as Page Color in Reading settings. Auto follows the app theme.",
@@ -400,6 +429,7 @@ export const STRINGS = {
     ko: "‘읽기’ 설정의 ‘페이지 색’과 같아요. ‘자동’은 앱 테마를 따라요.",
     "pt-BR": "É a mesma opção “Cor da página” das configurações de Leitura. “Automática” segue o tema do app.",
     it: "È lo stesso “Colore della pagina” delle impostazioni di Lettura. Automatico segue il tema dell’app.",
+    tr: "Okuma ayarlarındaki “Sayfa rengi” ile aynıdır. Otomatik, uygulamanın temasına uyar.",
   },
   imageThemes: {
     default: "Image themes",
@@ -413,6 +443,7 @@ export const STRINGS = {
     ko: "이미지 테마",
     "pt-BR": "Temas com imagem",
     it: "Temi con immagine",
+    tr: "Görselli temalar",
   },
   newTheme: {
     default: "New theme",
@@ -426,6 +457,7 @@ export const STRINGS = {
     ko: "새 테마",
     "pt-BR": "Novo tema",
     it: "Nuovo tema",
+    tr: "Yeni tema",
   },
   inUse: {
     default: "In use",
@@ -439,6 +471,7 @@ export const STRINGS = {
     ko: "사용 중",
     "pt-BR": "Em uso",
     it: "In uso",
+    tr: "Kullanımda",
   },
   empty: {
     default: "No image themes yet. Choose a picture, and it lies behind the text of your books.",
@@ -452,6 +485,7 @@ export const STRINGS = {
     ko: "아직 이미지 테마가 없어요. 이미지를 고르면 책의 글자 뒤에 깔려요.",
     "pt-BR": "Nenhum tema com imagem ainda. Escolha uma imagem e ela fica atrás do texto dos seus livros.",
     it: "Ancora nessun tema con immagine. Scegli un’immagine e starà dietro il testo dei tuoi libri.",
+    tr: "Henüz görselli tema yok. Bir görsel seçin, kitaplarınızda metnin arkasında dursun.",
   },
 } satisfies Record<string, Localized>;
 

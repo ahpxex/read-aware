@@ -55,6 +55,10 @@
     "it": {
       "name": "Temi editoriali",
       "description": "Due temi editoriali per tutta l’app e per la pagina del libro: Gutenberg, un tema chiaro color carta invecchiata, e Notturno, un tema scuro e quieto blu inchiostro, composti in EB Garamond, un carattere da libro."
+    },
+    "tr": {
+      "name": "Editoryal temalar",
+      "description": "Uygulamanın tamamı ve kitap sayfası için iki tema: eskimiş kâğıt renginde açık tema Gutenberg ve mürekkep mavisi, sakin koyu tema Noktürn. İkisi de kitap yazı tipi EB Garamond ile dizilir."
     }
   },
   "fonts": [
@@ -107,7 +111,8 @@
           "es": "Gutenberg",
           "ko": "구텐베르크",
           "pt-BR": "Gutenberg",
-          "it": "Gutenberg"
+          "it": "Gutenberg",
+          "tr": "Gutenberg"
         }
       },
       "polarity": "light",
@@ -155,7 +160,8 @@
           "es": "Nocturno",
           "ko": "녹턴",
           "pt-BR": "Noturno",
-          "it": "Notturno"
+          "it": "Notturno",
+          "tr": "Noktürn"
         }
       },
       "polarity": "dark",

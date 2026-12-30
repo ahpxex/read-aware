@@ -64,6 +64,10 @@
     "it": {
       "name": "Sincronizzazione WebDAV",
       "description": "Sincronizza la tua libreria, con crittografia end-to-end, tramite il tuo server WebDAV (Nextcloud, 坚果云, …) invece del server di ReadAware."
+    },
+    "tr": {
+      "name": "WebDAV ile eşitleme",
+      "description": "Uçtan uca şifreli kitaplığınızı ReadAware’in sunucusu yerine kendi WebDAV sunucunuzla (Nextcloud, 坚果云, …) eşitleyin."
     }
   },
   "networkAccess": {
@@ -89,7 +93,8 @@
           "es": "URL del servidor",
           "ko": "서버 URL",
           "pt-BR": "URL do servidor",
-          "it": "URL del server"
+          "it": "URL del server",
+          "tr": "Sunucu URL’si"
         }
       },
       "placeholder": "https://dav.example.com/dav",
@@ -105,7 +110,8 @@
           "es": "La dirección WebDAV que te da tu proveedor, con la ruta completa. En Nextcloud termina en remote.php/dav/files/USUARIO.",
           "ko": "제공업체가 알려 준 WebDAV 주소를 경로까지 모두 입력해 주세요. Nextcloud는 remote.php/dav/files/사용자이름으로 끝나요.",
           "pt-BR": "O endereço WebDAV informado pelo seu provedor, com o caminho completo. No Nextcloud, termina em remote.php/dav/files/USUARIO.",
-          "it": "L’indirizzo WebDAV fornito dal tuo provider, con il percorso completo. Per Nextcloud termina con remote.php/dav/files/NOMEUTENTE."
+          "it": "L’indirizzo WebDAV fornito dal tuo provider, con il percorso completo. Per Nextcloud termina con remote.php/dav/files/NOMEUTENTE.",
+          "tr": "Sağlayıcınızın verdiği WebDAV adresi, yolun tamamıyla birlikte. Nextcloud’da remote.php/dav/files/KULLANICIADI ile biter."
         }
       }
     },
@@ -125,7 +131,8 @@
           "es": "Nombre de usuario",
           "ko": "사용자 이름",
           "pt-BR": "Nome de usuário",
-          "it": "Nome utente"
+          "it": "Nome utente",
+          "tr": "Kullanıcı adı"
         }
       }
     },
@@ -144,7 +151,8 @@
           "es": "Contraseña",
           "ko": "비밀번호",
           "pt-BR": "Senha",
-          "it": "Password"
+          "it": "Password",
+          "tr": "Parola"
         }
       },
       "helperText": {
@@ -159,7 +167,8 @@
           "es": "Muchos proveedores piden aquí una contraseña de aplicación, no la de inicio de sesión. Nextcloud la crea en los ajustes de seguridad.",
           "ko": "로그인 비밀번호가 아니라 앱 비밀번호를 요구하는 제공업체가 많아요. Nextcloud는 보안 설정에서 만들 수 있어요.",
           "pt-BR": "Muitos provedores pedem aqui uma senha de app, e não a senha de login. No Nextcloud, ela é criada nas configurações de segurança.",
-          "it": "Molti provider richiedono qui una password per app, non quella di accesso. In Nextcloud si crea nelle impostazioni di sicurezza."
+          "it": "Molti provider richiedono qui una password per app, non quella di accesso. In Nextcloud si crea nelle impostazioni di sicurezza.",
+          "tr": "Birçok sağlayıcı burada giriş parolanızı değil, bir uygulama parolası ister. Nextcloud’da güvenlik ayarlarından oluşturabilirsiniz."
         }
       }
     },
@@ -179,7 +188,8 @@
           "es": "Carpeta",
           "ko": "폴더",
           "pt-BR": "Pasta",
-          "it": "Cartella"
+          "it": "Cartella",
+          "tr": "Klasör"
         }
       },
       "placeholder": "ReadAware",
@@ -195,7 +205,8 @@
           "es": "Se crea en el servidor si no existe. Todo lo que ReadAware almacena vive dentro.",
           "ko": "서버에 없으면 새로 만들어요. ReadAware가 저장하는 모든 내용이 이 폴더 안에 들어가요.",
           "pt-BR": "Criada no servidor se ainda não existir. Tudo o que o ReadAware guarda fica dentro dela.",
-          "it": "Se non esiste, viene creata sul server. Contiene tutto ciò che ReadAware salva."
+          "it": "Se non esiste, viene creata sul server. Contiene tutto ciò che ReadAware salva.",
+          "tr": "Sunucuda yoksa oluşturulur. ReadAware’in sakladığı her şey bu klasörde durur."
         }
       }
     }

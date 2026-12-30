@@ -13,7 +13,19 @@ import type { PluginLocalizedText } from "@read-aware/plugin-types";
 import type { Vendor } from "./vendors";
 
 /** The app's translation tags; English is each entry's `default`. */
-export const TRANSLATION_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"] as const;
+export const TRANSLATION_LOCALES = [
+  "zh-Hans",
+  "zh-Hant",
+  "ja",
+  "ru",
+  "fr",
+  "de",
+  "es",
+  "ko",
+  "pt-BR",
+  "it",
+  "tr",
+] as const;
 type TranslationLocale = (typeof TRANSLATION_LOCALES)[number];
 
 type Localized = { default: string } & Record<TranslationLocale, string>;
@@ -32,6 +44,7 @@ export const STRINGS = {
     ko: "읽어 주기 음성",
     "pt-BR": "Vozes de leitura",
     it: "Voci di lettura",
+    tr: "Okuma sesleri",
   },
   /** The voice provider's name, shown alongside its voices. */
   providerLabel: {
@@ -46,6 +59,7 @@ export const STRINGS = {
     ko: "TTS",
     "pt-BR": "TTS",
     it: "Sintesi vocale",
+    tr: "Konuşma sentezi",
   },
   /** The custom provider's name (the brands keep their own names). */
   vendorCustom: {
@@ -60,6 +74,7 @@ export const STRINGS = {
     ko: "내 서버",
     "pt-BR": "Seu servidor",
     it: "Il tuo server",
+    tr: "Sunucunuz",
   },
   /** The empty-value entry offered at the top of a listed voice catalog. */
   defaultVoice: {
@@ -74,6 +89,7 @@ export const STRINGS = {
     ko: "기본 음성",
     "pt-BR": "Voz padrão",
     it: "Voce predefinita",
+    tr: "Varsayılan ses",
   },
   /** Read-aloud label descriptor when no voice/model is picked. */
   descriptorDefault: {
@@ -88,6 +104,7 @@ export const STRINGS = {
     ko: "기본값",
     "pt-BR": "padrão",
     it: "predefinita",
+    tr: "varsayılan",
   },
   /** Read-aloud label descriptor for an unconfigured local endpoint. */
   descriptorLocal: {
@@ -102,6 +119,7 @@ export const STRINGS = {
     ko: "로컬",
     "pt-BR": "local",
     it: "locale",
+    tr: "yerel",
   },
   /** `{vendor}` — the provider's display name; `{plugin}` — pluginName. */
   keyMissing: {
@@ -116,6 +134,7 @@ export const STRINGS = {
     ko: "{vendor} API 키가 없어요. 설정 → {plugin}에서 추가해 주세요",
     "pt-BR": "Falta a chave de API ({vendor}). Adicione-a em Configurações → {plugin}",
     it: "Chiave API di {vendor} non impostata: aggiungila in Impostazioni → {plugin}",
+    tr: "{vendor} API anahtarı girilmemiş. Ayarlar → {plugin} bölümünden ekleyin",
   },
   /** `{vendor}` and `{status}` — a failed synthesis HTTP status. */
   vendorStatus: {
@@ -130,6 +149,7 @@ export const STRINGS = {
     ko: "{vendor} 응답 오류: {status}",
     "pt-BR": "{vendor} retornou {status}",
     it: "{vendor} ha risposto con {status}",
+    tr: "{vendor} şu yanıtı verdi: {status}",
   },
   /** `{vendor}` — a 200 response that carries no decodable audio. */
   audioMalformed: {
@@ -144,6 +164,7 @@ export const STRINGS = {
     ko: "{vendor}에서 재생할 수 있는 오디오를 받지 못했어요",
     "pt-BR": "{vendor} não retornou áudio que possa ser reproduzido",
     it: "{vendor} non ha restituito audio riproducibile",
+    tr: "{vendor} çalınabilir bir ses döndürmedi",
   },
   /** The custom provider needs its endpoint before it can speak; `{plugin}` — pluginName. */
   endpointMissing: {
@@ -158,6 +179,7 @@ export const STRINGS = {
     ko: "설정 → {plugin}에서 사용자 지정 엔드포인트 URL을 입력해 주세요",
     "pt-BR": "Defina a URL do endpoint personalizado em Configurações → {plugin}",
     it: "Imposta l’URL dell’endpoint personalizzato in Impostazioni → {plugin}",
+    tr: "Sunucunuzun adresini Ayarlar → {plugin} bölümünde girin",
   },
 } satisfies Record<string, Localized>;
 

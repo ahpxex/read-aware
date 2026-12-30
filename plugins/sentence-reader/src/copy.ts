@@ -234,6 +234,26 @@ const COPY = {
       toggle: "Modalità paragrafo",
     },
   },
+  tr: {
+    title: "Cümle cümle veya paragraf paragraf okuma",
+    enable: "Cümle cümle veya paragraf paragraf okumaya başla",
+    exit: "Cümle cümle veya paragraf paragraf okumadan çık",
+    returnToCurrent: "Geçerli cümleye dön",
+    showToolbars: "Araç çubuklarını göster",
+    moreActions: "Diğer işlemler",
+    collapseActions: "İşlemleri daralt",
+    menuLabel: "Cümle cümle okuma",
+    shortcutDescription:
+      "Cümle cümle veya paragraf paragraf okurken çalışır. Seçim kısayolları da geçerli cümleye ya da paragrafa uygulanır.",
+    volumeKeys: "Ses tuşlarıyla cümleler arasında geç",
+    sentence: { label: "Cümle cümle", previous: "Önceki cümle", next: "Sonraki cümle" },
+    paragraph: {
+      label: "Paragraf paragraf",
+      previous: "Önceki paragraf",
+      next: "Sonraki paragraf",
+      toggle: "Paragraf modu",
+    },
+  },
 } satisfies Record<string, LocaleCopy>;
 
 function localized(select: (copy: LocaleCopy) => string): PluginLocalizedText {

@@ -67,7 +67,8 @@
           "es": "Artículos por fuente",
           "ko": "피드당 글 수",
           "pt-BR": "Artigos por feed",
-          "it": "Articoli per feed"
+          "it": "Articoli per feed",
+          "tr": "Akış başına yazı sayısı"
         }
       },
       "helperText": {
@@ -82,7 +83,8 @@
           "es": "Se conservan los más recientes, cada uno como capítulo del libro.",
           "ko": "최신 글만 남기고, 글마다 책의 한 장이 돼요.",
           "pt-BR": "Os mais recentes ficam, cada um como um capítulo do livro.",
-          "it": "Restano i più recenti, ciascuno come capitolo del libro."
+          "it": "Restano i più recenti, ciascuno come capitolo del libro.",
+          "tr": "Yalnızca en yeniler kalır; her biri kitabın bir bölümü olur."
         }
       },
       "value": 30,
@@ -160,6 +162,13 @@
       "description": "Iscriviti a feed RSS e Atom e leggi ciascuno come un libro del tuo scaffale, con gli articoli come capitoli.",
       "schedules": {
         "refresh-feeds": "Aggiorna le iscrizioni"
+      }
+    },
+    "tr": {
+      "name": "RSS okuyucu",
+      "description": "RSS ve Atom akışlarına abone olun, her birini kitaplığınızda bir kitap gibi okuyun; yazılar da bölümleri olsun.",
+      "schedules": {
+        "refresh-feeds": "Akışları yenile"
       }
     }
   }

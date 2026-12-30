@@ -91,6 +91,10 @@
     "it": {
       "name": "Promemoria",
       "description": "Ti ricorda di leggere all’ora che hai scelto e riassume la giornata e la settimana. Anche l’Agente può impostare promemoria. Suonano su tutti i tuoi dispositivi; se lo disattivi, tace solo questo e i promemoria restano."
+    },
+    "tr": {
+      "name": "Hatırlatıcılar",
+      "description": "Okumak için seçtiğiniz saatte size haber verir, gününüzü ve haftanızı özetler. Asistan da hatırlatıcı kurabilir. Hatırlatıcılar bütün cihazlarınızda çalar; burada kapatırsanız yalnızca bu cihaz susar, hatırlatıcılarınız kalır."
     }
   }
 }

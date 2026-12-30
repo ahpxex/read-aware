@@ -190,5 +190,22 @@ const copies: Record<string, Copy> = {
     completed: "Iscrizioni aggiornate",
     alreadyRunning: "Aggiornamento già in corso",
   },
+  tr: {
+    title: "Otomatik yenileme",
+    every: "ReadAware açıkken akışlarınız yaklaşık {minutes} dakikada bir yenilenir.",
+    off: "Otomatik yenileme kapalı. Akışlar yalnızca siz yenilediğinizde güncellenir.",
+    last: "Son yenileme",
+    never: "Henüz yok",
+    running: "Şu anda yenileniyor…",
+    unavailable: "Otomatik yenileme şu anda kullanılamıyor.",
+    pause: "Kapat",
+    resume: "Aç",
+    run: "Şimdi yenile",
+    refresh: "Yeniden denetle",
+    pausedReceipt: "Otomatik yenileme kapatıldı",
+    resumedReceipt: "Otomatik yenileme açıldı",
+    completed: "Akışlar yenilendi",
+    alreadyRunning: "Zaten yenileniyor",
+  },
 };
 export const scheduleCopy = (locale: string): Copy => copies[locale] ?? copies[locale.split("-")[0]!] ?? en;

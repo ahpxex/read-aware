@@ -4,7 +4,7 @@ import { parseFeed } from "../src/feed";
 import { scheduleCopy } from "../src/schedule-strings";
 import { articlesTag, COUNTS, localized, STRINGS, tr, trCount } from "../src/strings";
 
-const TRANSLATED = ["de", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "zh-Hans", "zh-Hant"];
+const TRANSLATED = ["de", "es", "fr", "it", "ja", "ko", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant"];
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 const nonEmpty = (value: unknown) => typeof value === "string" && value.trim().length > 0;
 
@@ -68,6 +68,8 @@ describe("RSS Reader localization", () => {
     expect(articlesTag("ru", 5)).toBe("5 статей");
     expect(articlesTag("ru", 21)).toBe("21 статья");
     expect(articlesTag("fr", 0)).toBe("0 article");
+    expect(articlesTag("tr", 1)).toBe("1 yazı");
+    expect(articlesTag("tr", 1200)).toBe("1.200 yazı");
     expect(trCount("en", "refreshedAll", 1, { n: 1 })).toBe("Refreshed 1 feed");
     expect(trCount("de", "refreshedAll", 2, { n: 2 })).toBe("2 Feeds aktualisiert");
     expect(trCount("en", "refreshedSome", 1200, { ok: 1000, total: 1200 })).toBe("Refreshed 1,000 of 1,200 feeds");

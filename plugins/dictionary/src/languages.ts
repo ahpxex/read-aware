@@ -6,7 +6,7 @@ import { tr } from "./strings";
  * "auto" to follow `ctx.locale`.
  */
 export type TargetLanguage =
-  "auto" | "en" | "zh-Hans" | "zh-Hant" | "ja" | "fr" | "de" | "ru" | "es" | "ko" | "pt-BR" | "it";
+  "auto" | "en" | "zh-Hans" | "zh-Hant" | "ja" | "fr" | "de" | "ru" | "es" | "ko" | "pt-BR" | "it" | "tr";
 
 export const LANGUAGE_OPTIONS = [
   { value: "auto", label: "Match app language" },
@@ -21,6 +21,7 @@ export const LANGUAGE_OPTIONS = [
   { value: "ko", label: "한국어" },
   { value: "pt-BR", label: "Português (Brasil)" },
   { value: "it", label: "Italiano" },
+  { value: "tr", label: "Türkçe" },
 ] satisfies { value: TargetLanguage; label: string }[];
 
 /**
@@ -49,6 +50,7 @@ export const LANGUAGE_NAME_BY_VALUE: Readonly<Record<Exclude<TargetLanguage, "au
   ko: "Korean",
   "pt-BR": "Brazilian Portuguese",
   it: "Italian",
+  tr: "Turkish",
 };
 
 export const LANGUAGE_VALUE_BY_NAME: Readonly<Record<string, TargetLanguage>> = {
@@ -63,6 +65,7 @@ export const LANGUAGE_VALUE_BY_NAME: Readonly<Record<string, TargetLanguage>> = 
   Korean: "ko",
   "Brazilian Portuguese": "pt-BR",
   Italian: "it",
+  Turkish: "tr",
 };
 
 export function isTargetLanguage(value: unknown): value is TargetLanguage {

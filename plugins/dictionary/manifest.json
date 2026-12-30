@@ -112,6 +112,13 @@
       "modelChoices": {
         "lookup": "Modello del dizionario"
       }
+    },
+    "tr": {
+      "name": "Sözlük",
+      "description": "Okurken kelimelere bakın. Her kelime, geçtiği cümleyle birlikte saklanır.",
+      "modelChoices": {
+        "lookup": "Sözlük modeli"
+      }
     }
   }
 }

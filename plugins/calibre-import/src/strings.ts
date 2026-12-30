@@ -18,6 +18,7 @@ export const STRINGS = {
     ko: "Calibre 라이브러리 가져오기",
     "pt-BR": "Importar uma biblioteca do Calibre",
     it: "Importa una biblioteca di Calibre",
+    tr: "Calibre kitaplığını içe aktar",
   },
   importHeading: {
     default: "Import",
@@ -31,6 +32,7 @@ export const STRINGS = {
     ko: "가져오기",
     "pt-BR": "Importação",
     it: "Importazione",
+    tr: "İçe aktarma",
   },
   intro: {
     default:
@@ -46,6 +48,7 @@ export const STRINGS = {
     "pt-BR":
       "Escolha a pasta da sua biblioteca do Calibre: a que contém o arquivo metadata.db, mostrada no Calibre em “Localização da biblioteca”.",
     it: "Scegli la cartella della tua biblioteca di Calibre: quella che contiene metadata.db, indicata in Calibre come “Posizione della biblioteca”.",
+    tr: "Calibre kitaplığınızın klasörünü seçin: içinde metadata.db bulunan ve Calibre’de “Kitaplık konumu” olarak gösterilen klasör.",
   },
   promise: {
     default:
@@ -63,6 +66,7 @@ export const STRINGS = {
     "pt-BR":
       "Cada livro é importado uma vez, no formato que o ReadAware lê melhor, com o título, os autores, a série, as etiquetas, a avaliação, a descrição e a capa. A pasta só é lida, nunca alterada. Se você importar de novo mais tarde, só chegam os livros adicionados desde então.",
     it: "Ogni libro viene importato una sola volta, nel formato che ReadAware legge meglio, con titolo, autori, serie, tag, valutazione, descrizione e copertina. La cartella viene solo letta, mai modificata. Una nuova importazione più avanti aggiungerà solo i libri arrivati nel frattempo.",
+    tr: "Her kitap bir kez, ReadAware’in en iyi okuduğu biçimde gelir; adı, yazarları, serisi, etiketleri, puanı, açıklaması ve kapağıyla birlikte. Klasör yalnızca okunur, hiç değiştirilmez. Daha sonra yeniden içe aktardığınızda yalnızca o zamandan beri eklediğiniz kitaplar gelir.",
   },
   desktopOnly: {
     default: "Calibre libraries live on a computer, so the import runs in the ReadAware desktop app.",
@@ -77,6 +81,7 @@ export const STRINGS = {
     "pt-BR":
       "As bibliotecas do Calibre ficam em um computador, então a importação é feita no app ReadAware para computador.",
     it: "Le biblioteche di Calibre stanno su un computer, quindi l’importazione si fa nell’app desktop di ReadAware.",
+    tr: "Calibre kitaplıkları bilgisayarda durur, bu yüzden içe aktarma ReadAware’in masaüstü uygulamasında yapılır.",
   },
   choose: {
     default: "Choose Calibre library…",
@@ -90,6 +95,7 @@ export const STRINGS = {
     ko: "Calibre 라이브러리 선택…",
     "pt-BR": "Escolher biblioteca do Calibre…",
     it: "Scegli la biblioteca di Calibre…",
+    tr: "Calibre kitaplığını seç…",
   },
   reading: {
     default: "Reading the Calibre library…",
@@ -103,6 +109,7 @@ export const STRINGS = {
     ko: "Calibre 라이브러리 읽는 중…",
     "pt-BR": "Lendo a biblioteca do Calibre…",
     it: "Lettura della biblioteca di Calibre…",
+    tr: "Calibre kitaplığı okunuyor…",
   },
   progress: {
     default: "{handled} of {total} books",
@@ -117,6 +124,7 @@ export const STRINGS = {
     ko: "{total}권 중 {handled}권",
     "pt-BR": "{handled} de {total} livros",
     it: "{handled} di {total} libri",
+    tr: "{handled} / {total} kitap",
   },
   current: {
     default: "Importing “{title}”",
@@ -130,6 +138,7 @@ export const STRINGS = {
     ko: "“{title}” 가져오는 중",
     "pt-BR": "Importando “{title}”",
     it: "Importazione di “{title}”",
+    tr: "“{title}” içe aktarılıyor",
   },
   stop: {
     default: "Stop",
@@ -143,6 +152,7 @@ export const STRINGS = {
     ko: "중지",
     "pt-BR": "Parar",
     it: "Interrompi",
+    tr: "Durdur",
   },
   imported: {
     default: "Imported",
@@ -156,6 +166,7 @@ export const STRINGS = {
     ko: "가져온 책",
     "pt-BR": "Importados",
     it: "Importati",
+    tr: "İçe aktarıldı",
   },
   existing: {
     default: "Already on your shelf",
@@ -169,6 +180,7 @@ export const STRINGS = {
     ko: "이미 책장에 있던 책",
     "pt-BR": "Já na sua estante",
     it: "Già sul tuo scaffale",
+    tr: "Zaten kitaplığınızda",
   },
   existingHint: {
     default: "Missing details were filled in from Calibre; what you set in ReadAware was kept.",
@@ -183,6 +195,7 @@ export const STRINGS = {
     "pt-BR":
       "Os detalhes que faltavam foram preenchidos com os do Calibre; o que você definiu no ReadAware foi mantido.",
     it: "I dettagli mancanti sono stati completati da Calibre; ciò che avevi impostato in ReadAware è rimasto.",
+    tr: "Eksik bilgiler Calibre’den tamamlandı; ReadAware’de ayarladıklarınıza dokunulmadı.",
   },
   previously: {
     default: "Imported earlier",
@@ -196,6 +209,7 @@ export const STRINGS = {
     ko: "전에 가져온 책",
     "pt-BR": "Importados antes",
     it: "Importati in precedenza",
+    tr: "Daha önce içe aktarıldı",
   },
   done: {
     default: "Import finished",
@@ -209,6 +223,7 @@ export const STRINGS = {
     ko: "가져오기 완료",
     "pt-BR": "Importação concluída",
     it: "Importazione completata",
+    tr: "İçe aktarma tamamlandı",
   },
   cancelled: {
     default: "Import stopped. Run it again to continue; books already imported are skipped.",
@@ -222,6 +237,7 @@ export const STRINGS = {
     ko: "가져오기를 멈췄어요. 다시 실행하면 이어서 가져오고, 이미 가져온 책은 건너뛰어요.",
     "pt-BR": "Importação interrompida. Importe de novo para continuar; os livros já importados são ignorados.",
     it: "Importazione interrotta. Avviala di nuovo per continuare; i libri già importati vengono saltati.",
+    tr: "İçe aktarma durduruldu. Kaldığı yerden sürdürmek için yeniden başlatın; içe aktarılmış kitaplar atlanır.",
   },
   expired: {
     default:
@@ -237,6 +253,7 @@ export const STRINGS = {
     "pt-BR":
       "O acesso à pasta dura uma hora e expirou. Escolha a pasta de novo para continuar; os livros já importados são ignorados.",
     it: "L’accesso alla cartella dura un’ora ed è scaduto. Scegli di nuovo la cartella per continuare; i libri già importati vengono saltati.",
+    tr: "Klasöre erişim bir saat sürer ve bu süre doldu. Sürdürmek için klasörü yeniden seçin; içe aktarılmış kitaplar atlanır.",
   },
   importAgain: {
     default: "Import again…",
@@ -250,6 +267,7 @@ export const STRINGS = {
     ko: "다시 가져오기…",
     "pt-BR": "Importar de novo…",
     it: "Importa di nuovo…",
+    tr: "Yeniden içe aktar…",
   },
   notLibrary: {
     default:
@@ -265,6 +283,7 @@ export const STRINGS = {
     "pt-BR":
       "Esta pasta não é uma biblioteca do Calibre: não há um metadata.db nela. Escolha a pasta que o Calibre mostra em “Localização da biblioteca”.",
     it: "Questa cartella non è una biblioteca di Calibre: non contiene metadata.db. Scegli la cartella che Calibre indica come “Posizione della biblioteca”.",
+    tr: "Bu klasör bir Calibre kitaplığı değil: içinde metadata.db yok. Calibre’nin “Kitaplık konumu” olarak gösterdiği klasörü seçin.",
   },
   busy: {
     default: "Calibre is saving changes to this library right now. Wait a moment or close Calibre, then try again.",
@@ -279,6 +298,7 @@ export const STRINGS = {
     "pt-BR":
       "O Calibre está salvando alterações nesta biblioteca agora. Espere um pouco ou feche o Calibre e tente de novo.",
     it: "Calibre sta salvando delle modifiche a questa biblioteca. Attendi un momento o chiudi Calibre, poi riprova.",
+    tr: "Calibre şu anda bu kitaplıktaki değişiklikleri kaydediyor. Biraz bekleyin ya da Calibre’yi kapatıp yeniden deneyin.",
   },
   unreadableDatabase: {
     default:
@@ -294,6 +314,7 @@ export const STRINGS = {
     "pt-BR":
       "Não foi possível ler o banco de dados da biblioteca (metadata.db). Abra a biblioteca uma vez no Calibre, feche o Calibre e tente de novo.",
     it: "Impossibile leggere il database della biblioteca (metadata.db). Apri una volta la biblioteca in Calibre, chiudi Calibre e riprova.",
+    tr: "Kitaplığın veritabanı (metadata.db) okunamadı. Kitaplığı Calibre’de bir kez açın, Calibre’yi kapatın ve yeniden deneyin.",
   },
   failedHeading: {
     default: "Not imported",
@@ -307,6 +328,7 @@ export const STRINGS = {
     ko: "가져오지 못한 책",
     "pt-BR": "Não importados",
     it: "Non importati",
+    tr: "İçe aktarılamadı",
   },
   incompleteHeading: {
     default: "Imported, but not everything came over",
@@ -320,6 +342,7 @@ export const STRINGS = {
     ko: "가져왔지만 일부 정보가 빠진 책",
     "pt-BR": "Importados, mas nem tudo veio junto",
     it: "Importati, ma non per intero",
+    tr: "İçe aktarıldı, ama bazı bilgiler eksik kaldı",
   },
   unreadableHeading: {
     default: "No format ReadAware reads",
@@ -333,6 +356,7 @@ export const STRINGS = {
     ko: "ReadAware가 읽을 수 있는 형식이 없는 책",
     "pt-BR": "Sem formato que o ReadAware leia",
     it: "Nessun formato leggibile da ReadAware",
+    tr: "ReadAware’in okuyabildiği bir biçim yok",
   },
   otherFormatsHeading: {
     default: "Other formats left in Calibre",
@@ -346,6 +370,7 @@ export const STRINGS = {
     ko: "Calibre에 남겨 둔 다른 형식",
     "pt-BR": "Outros formatos que ficaram no Calibre",
     it: "Altri formati rimasti in Calibre",
+    tr: "Calibre’de kalan diğer biçimler",
   },
   otherFormatsHint: {
     default: "ReadAware keeps one file per book and imported the format it reads best.",
@@ -359,6 +384,7 @@ export const STRINGS = {
     ko: "ReadAware는 책 한 권에 파일 하나만 보관해서, 가장 잘 읽는 형식으로 가져왔어요.",
     "pt-BR": "O ReadAware guarda um arquivo por livro e importou o formato que lê melhor.",
     it: "ReadAware conserva un solo file per libro e ha importato il formato che legge meglio.",
+    tr: "ReadAware her kitap için tek dosya tutar ve en iyi okuduğu biçimi içe aktardı.",
   },
   customColumns: {
     default: "Calibre’s custom columns aren’t imported: {names}.",
@@ -372,6 +398,7 @@ export const STRINGS = {
     ko: "Calibre의 사용자 지정 열은 가져오지 않아요: {names}.",
     "pt-BR": "As colunas personalizadas do Calibre não são importadas: {names}.",
     it: "Le colonne personalizzate di Calibre non vengono importate: {names}.",
+    tr: "Calibre’nin özel sütunları içe aktarılmaz: {names}.",
   },
   more: {
     default: "…and {count} more",
@@ -385,6 +412,7 @@ export const STRINGS = {
     ko: "…외 {count}권",
     "pt-BR": "…e mais {count}",
     it: "…e altri {count}",
+    tr: "…ve {count} tane daha",
   },
   reasonCover: {
     default: "the cover isn’t a usable image",
@@ -398,6 +426,7 @@ export const STRINGS = {
     ko: "표지가 쓸 수 있는 이미지가 아니에요",
     "pt-BR": "a capa não é uma imagem que possa ser usada",
     it: "la copertina non è un’immagine utilizzabile",
+    tr: "kapak kullanılabilir bir görsel değil",
   },
   reasonTags: {
     default: "tags over 64 characters, or past 64 per book, were left out",
@@ -411,6 +440,7 @@ export const STRINGS = {
     ko: "64자가 넘는 태그나 한 권당 64개를 넘는 태그는 뺐어요",
     "pt-BR": "etiquetas com mais de 64 caracteres, ou além de 64 por livro, ficaram de fora",
     it: "i tag oltre i 64 caratteri, o oltre i 64 per libro, sono stati esclusi",
+    tr: "64 karakterden uzun etiketler ya da kitap başına 64 etiketi aşanlar alınmadı",
   },
   reasonMetadata: {
     default: "some details were refused",
@@ -424,6 +454,7 @@ export const STRINGS = {
     ko: "일부 정보는 저장할 수 없었어요",
     "pt-BR": "alguns detalhes foram recusados",
     it: "alcuni dettagli sono stati rifiutati",
+    tr: "bazı bilgiler kabul edilmedi",
   },
   reasonMissing: {
     default: "the file is missing from the library folder",
@@ -437,6 +468,7 @@ export const STRINGS = {
     ko: "라이브러리 폴더에 파일이 없어요",
     "pt-BR": "o arquivo não está na pasta da biblioteca",
     it: "il file non è nella cartella della biblioteca",
+    tr: "dosya, kitaplık klasöründe yok",
   },
   reasonDrm: {
     default: "the file is DRM-protected",
@@ -450,6 +482,7 @@ export const STRINGS = {
     ko: "DRM으로 보호된 파일이에요",
     "pt-BR": "o arquivo é protegido por DRM",
     it: "il file è protetto da DRM",
+    tr: "dosya DRM korumalı",
   },
   reasonOther: {
     default: "it couldn’t be read",
@@ -463,6 +496,7 @@ export const STRINGS = {
     ko: "읽지 못했어요",
     "pt-BR": "não foi possível ler",
     it: "non è stato possibile leggerlo",
+    tr: "okunamadı",
   },
 } satisfies Record<string, Localized>;
 

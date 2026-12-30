@@ -3,7 +3,7 @@ import manifest from "../manifest.json";
 import { localized, STRINGS, tr } from "../src/strings";
 
 /** The app's translation tags; `en` is each bundle's `default`. */
-const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"];
+const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it", "tr"];
 
 test("every string has a non-empty translation for each app language", () => {
   for (const [key, bundle] of Object.entries(STRINGS)) {

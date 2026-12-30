@@ -76,6 +76,10 @@
     "it": {
       "name": "Immagine di sfondo",
       "description": "Mette una tua immagine dietro le pagine che leggi."
+    },
+    "tr": {
+      "name": "Arka plan görseli",
+      "description": "Okuduğunuz sayfaların arkasına kendi görselinizi koyar."
     }
   }
 }

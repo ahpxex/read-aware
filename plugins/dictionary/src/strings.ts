@@ -23,6 +23,7 @@ const STRINGS = {
     ko: "내보내기…",
     "pt-BR": "Exportar…",
     it: "Esporta…",
+    tr: "Dışa aktar…",
   },
   lookUp: {
     default: "Look up",
@@ -36,6 +37,7 @@ const STRINGS = {
     ko: "사전에서 찾기",
     "pt-BR": "Consultar",
     it: "Cerca parola",
+    tr: "Sözlükte ara",
   },
   dictionary: {
     default: "Dictionary",
@@ -49,6 +51,7 @@ const STRINGS = {
     ko: "사전",
     "pt-BR": "Dicionário",
     it: "Dizionario",
+    tr: "Sözlük",
   },
   openSavedWords: {
     default: "Dictionary: saved words",
@@ -62,6 +65,7 @@ const STRINGS = {
     ko: "사전: 저장한 단어",
     "pt-BR": "Dicionário: palavras salvas",
     it: "Dizionario: parole salvate",
+    tr: "Sözlük: kayıtlı kelimeler",
   },
   toolDeleteSavedWord: {
     default: "Delete saved word",
@@ -75,6 +79,7 @@ const STRINGS = {
     ko: "저장한 단어 삭제",
     "pt-BR": "Excluir palavra salva",
     it: "Elimina una parola salvata",
+    tr: "Kayıtlı kelimeyi sil",
   },
   exportSavedWords: {
     default: "Export saved words",
@@ -88,6 +93,7 @@ const STRINGS = {
     ko: "저장한 단어 내보내기",
     "pt-BR": "Exportar palavras salvas",
     it: "Esporta le parole salvate",
+    tr: "Kayıtlı kelimeleri dışa aktar",
   },
   toolLookUpWord: {
     default: "Look up word",
@@ -101,6 +107,7 @@ const STRINGS = {
     ko: "단어 찾기",
     "pt-BR": "Consultar palavra",
     it: "Cerca una parola",
+    tr: "Kelimeyi sözlükte ara",
   },
   savedWords: {
     default: "Saved words",
@@ -114,6 +121,7 @@ const STRINGS = {
     ko: "저장한 단어",
     "pt-BR": "Palavras salvas",
     it: "Parole salvate",
+    tr: "Kayıtlı kelimeler",
   },
   toolSaveWord: {
     default: "Save word",
@@ -127,6 +135,7 @@ const STRINGS = {
     ko: "단어 저장",
     "pt-BR": "Salvar palavra",
     it: "Salva una parola",
+    tr: "Kelimeyi kaydet",
   },
   savedToast: {
     default: "Saved “{term}”",
@@ -140,6 +149,7 @@ const STRINGS = {
     ko: "“{term}” 저장함",
     "pt-BR": "“{term}” foi salvo",
     it: "“{term}” salvata",
+    tr: "“{term}” kaydedildi",
   },
   writingEntry: {
     default: "Writing the full entry…",
@@ -153,6 +163,7 @@ const STRINGS = {
     ko: "자세한 풀이를 쓰는 중…",
     "pt-BR": "Escrevendo o verbete completo…",
     it: "Scrittura della voce completa…",
+    tr: "Maddenin tamamı yazılıyor…",
   },
   tryAgain: {
     default: "Try again",
@@ -166,6 +177,7 @@ const STRINGS = {
     ko: "다시 시도",
     "pt-BR": "Tentar de novo",
     it: "Riprova",
+    tr: "Yeniden dene",
   },
   deletedToast: {
     default: "Deleted “{term}”",
@@ -179,6 +191,7 @@ const STRINGS = {
     ko: "“{term}” 삭제함",
     "pt-BR": "“{term}” foi excluído",
     it: "“{term}” eliminata",
+    tr: "“{term}” silindi",
   },
   // One/other by Intl.PluralRules; the translations put the count where no word agrees with it.
   exportedOne: {
@@ -193,6 +206,7 @@ const STRINGS = {
     ko: "저장한 단어 {n}개를 내보냈어요",
     "pt-BR": "{n} palavra salva exportada",
     it: "{n} parola salvata esportata",
+    tr: "{n} kayıtlı kelime dışa aktarıldı",
   },
   exportedOther: {
     default: "Exported {n} saved words",
@@ -206,6 +220,7 @@ const STRINGS = {
     ko: "저장한 단어 {n}개를 내보냈어요",
     "pt-BR": "{n} palavras salvas exportadas",
     it: "{n} parole salvate esportate",
+    tr: "{n} kayıtlı kelime dışa aktarıldı",
   },
   emptyNotebook: {
     default: "No saved words yet. Select a word while reading and choose “{action}”.",
@@ -219,6 +234,7 @@ const STRINGS = {
     ko: "아직 저장한 단어가 없어요. 읽다가 단어를 선택하고 ‘{action}’ 항목을 눌러 보세요.",
     "pt-BR": "Nenhuma palavra salva ainda. Selecione uma palavra durante a leitura e escolha “{action}”.",
     it: "Ancora nessuna parola salvata. Seleziona una parola mentre leggi e scegli “{action}”.",
+    tr: "Henüz kayıtlı kelime yok. Okurken bir kelime seçin, sonra “{action}” düğmesine basın.",
   },
   searchSavedWords: {
     default: "Search saved words",
@@ -232,6 +248,7 @@ const STRINGS = {
     ko: "저장한 단어 검색",
     "pt-BR": "Buscar palavras salvas",
     it: "Cerca tra le parole salvate",
+    tr: "Kayıtlı kelimelerde ara",
   },
   book: {
     default: "Book",
@@ -245,6 +262,7 @@ const STRINGS = {
     ko: "책",
     "pt-BR": "Livro",
     it: "Libro",
+    tr: "Kitap",
   },
   added: {
     default: "Added",
@@ -258,6 +276,7 @@ const STRINGS = {
     ko: "추가한 날짜",
     "pt-BR": "Adicionada em",
     it: "Aggiunta",
+    tr: "Eklendi",
   },
   targetLanguage: {
     default: "Target language",
@@ -271,6 +290,7 @@ const STRINGS = {
     ko: "풀이 언어",
     "pt-BR": "Idioma das definições",
     it: "Lingua delle definizioni",
+    tr: "Açıklama dili",
   },
   matchAppLanguage: {
     default: "Match app language",
@@ -284,6 +304,7 @@ const STRINGS = {
     ko: "앱 언어와 같게",
     "pt-BR": "Igual ao idioma do app",
     it: "Come la lingua dell’app",
+    tr: "Uygulama diliyle aynı",
   },
   deleteWord: {
     default: "Delete word",
@@ -297,6 +318,7 @@ const STRINGS = {
     ko: "단어 삭제",
     "pt-BR": "Excluir palavra",
     it: "Elimina parola",
+    tr: "Kelimeyi sil",
   },
   csvWord: {
     default: "Word",
@@ -310,6 +332,7 @@ const STRINGS = {
     ko: "단어",
     "pt-BR": "Palavra",
     it: "Parola",
+    tr: "Kelime",
   },
   csvPronunciation: {
     default: "Pronunciation",
@@ -323,6 +346,7 @@ const STRINGS = {
     ko: "발음",
     "pt-BR": "Pronúncia",
     it: "Pronuncia",
+    tr: "Okunuş",
   },
   csvDefinition: {
     default: "Definition",
@@ -336,6 +360,7 @@ const STRINGS = {
     ko: "뜻",
     "pt-BR": "Definição",
     it: "Definizione",
+    tr: "Anlam",
   },
   csvEtymology: {
     default: "Etymology",
@@ -349,6 +374,7 @@ const STRINGS = {
     ko: "어원",
     "pt-BR": "Etimologia",
     it: "Etimologia",
+    tr: "Köken",
   },
   csvContextualMeaning: {
     default: "Contextual meaning",
@@ -362,6 +388,7 @@ const STRINGS = {
     ko: "문맥 속 뜻",
     "pt-BR": "Significado no contexto",
     it: "Significato nel contesto",
+    tr: "Bağlamdaki anlam",
   },
   csvLanguage: {
     default: "Language",
@@ -375,6 +402,7 @@ const STRINGS = {
     ko: "언어",
     "pt-BR": "Idioma",
     it: "Lingua",
+    tr: "Dil",
   },
   csvSourceContext: {
     default: "Source context",
@@ -388,6 +416,7 @@ const STRINGS = {
     ko: "원문 문맥",
     "pt-BR": "Trecho de origem",
     it: "Passaggio di origine",
+    tr: "Geçtiği yer",
   },
   csvAddedAt: {
     default: "Added at",
@@ -401,6 +430,7 @@ const STRINGS = {
     ko: "추가한 시각",
     "pt-BR": "Adicionada em",
     it: "Data di aggiunta",
+    tr: "Eklenme tarihi",
   },
   example: {
     default: "Example: {text}",
@@ -414,13 +444,26 @@ const STRINGS = {
     ko: "예문: {text}",
     "pt-BR": "Exemplo: {text}",
     it: "Esempio: {text}",
+    tr: "Örnek: {text}",
   },
 } satisfies Record<string, Localized>;
 
 export type StringKey = keyof typeof STRINGS;
 
 /** The app's translation tags; every key carries all of them. */
-export const TRANSLATED_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"] as const;
+export const TRANSLATED_LOCALES = [
+  "zh-Hans",
+  "zh-Hant",
+  "ja",
+  "ru",
+  "fr",
+  "de",
+  "es",
+  "ko",
+  "pt-BR",
+  "it",
+  "tr",
+] as const;
 
 /** Exposed for the completeness test. */
 export const STRING_TABLE: Readonly<Record<StringKey, Localized>> = STRINGS;
@@ -471,4 +514,5 @@ export const COMMAND_KEYWORDS = [
   "사전 단어장 저장한 단어",
   "dicionário vocabulário palavras salvas",
   "dizionario vocabolario parole salvate",
+  "sözlük kelimelerim kayıtlı kelimeler",
 ].join(" ");

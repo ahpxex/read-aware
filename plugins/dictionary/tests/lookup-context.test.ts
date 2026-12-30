@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+import { LANGUAGE_NAME_BY_VALUE, LANGUAGE_OPTIONS, LANGUAGE_VALUE_BY_NAME } from "../src/languages";
 import { lookUpTerm, lookupCacheId } from "../src/lookup";
+import { TRANSLATED_LOCALES } from "../src/strings";
 import type { PluginInferenceInput } from "@read-aware/plugin-types";
 import type { DictionaryContext } from "../src/types";
 
@@ -80,6 +82,22 @@ test("an entry that is kept is read again without inference", async () => {
   f.fail(Error("Inference must not run"));
   expect(await lookUpTerm(f.ctx, input)).toEqual(first);
   expect(f.requests).toHaveLength(1);
+});
+
+test("every language of the picker names itself to the model, and the app's own is the default", async () => {
+  for (const { value } of LANGUAGE_OPTIONS) {
+    if (value === "auto") continue;
+    const name = LANGUAGE_NAME_BY_VALUE[value];
+    expect(LANGUAGE_VALUE_BY_NAME[name]).toBe(value);
+    const f = fixture();
+    (f.ctx as { locale: string }).locale = value;
+    expect((await lookUpTerm(f.ctx, input)).language).toBe(name);
+    expect(f.requests[0]!.prompt).toContain(`in ${name}.`);
+    expect(f.requests[0]!.system).toContain(name);
+  }
+  // Each app language can be explained in, so none falls back to English on "auto".
+  const offered: string[] = LANGUAGE_OPTIONS.map((option) => option.value);
+  expect(offered.sort()).toEqual(["auto", "en", ...TRANSLATED_LOCALES].sort());
 });
 
 test("a refused request does not write a misleading cache entry", async () => {

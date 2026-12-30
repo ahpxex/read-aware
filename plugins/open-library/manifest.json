@@ -67,6 +67,10 @@
     "it": {
       "name": "Open Library",
       "description": "Cerca i libri in Open Library, il catalogo aperto di Internet Archive: editore, data di pubblicazione, argomenti, descrizione, numero di pagine, valutazioni dei lettori e copertina dei libri che richiedi."
+    },
+    "tr": {
+      "name": "Open Library",
+      "description": "Kitapları, Internet Archive’ın açık kataloğu Open Library’de arayın: sorduğunuz kitaplar için yayınevi, yayın tarihi, konular, açıklama, sayfa sayısı, okur puanları ve kapak."
     }
   }
 }

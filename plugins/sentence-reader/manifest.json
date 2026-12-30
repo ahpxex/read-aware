@@ -37,7 +37,8 @@
           "es": "Avanzar por",
           "ko": "한 번에 넘어가는 단위",
           "pt-BR": "Avançar por",
-          "it": "Avanza di"
+          "it": "Avanza di",
+          "tr": "İlerleme adımı"
         }
       },
       "value": "sentence",
@@ -56,7 +57,8 @@
               "es": "Frase",
               "ko": "문장",
               "pt-BR": "Frase",
-              "it": "Frase"
+              "it": "Frase",
+              "tr": "Cümle"
             }
           }
         },
@@ -74,7 +76,8 @@
               "es": "Párrafo",
               "ko": "문단",
               "pt-BR": "Parágrafo",
-              "it": "Paragrafo"
+              "it": "Paragrafo",
+              "tr": "Paragraf"
             }
           }
         }
@@ -95,7 +98,8 @@
           "es": "Tocar para avanzar",
           "ko": "탭해서 앞으로",
           "pt-BR": "Tocar para avançar",
-          "it": "Tocca per avanzare"
+          "it": "Tocca per avanzare",
+          "tr": "Dokunarak ilerle"
         }
       },
       "description": {
@@ -110,7 +114,8 @@
           "es": "En este modo, tocar la página avanza un paso. Las barras de herramientas se muestran con el botón de la barra flotante.",
           "ko": "이 모드에서는 페이지를 탭하면 한 단계 앞으로 가요. 도구 모음은 떠 있는 막대의 버튼으로 열어요.",
           "pt-BR": "Neste modo, tocar na página avança um passo. As barras de ferramentas são abertas pelo botão da barra flutuante.",
-          "it": "In questa modalità, toccando la pagina si avanza di un passo. Le barre degli strumenti si aprono dal pulsante sulla barra mobile."
+          "it": "In questa modalità, toccando la pagina si avanza di un passo. Le barre degli strumenti si aprono dal pulsante sulla barra mobile.",
+          "tr": "Bu modda sayfaya dokunduğunuzda bir adım ilerlersiniz. Araç çubuklarını açmak için kayan çubuktaki düğmeyi kullanın."
         }
       },
       "value": true
@@ -130,7 +135,8 @@
           "es": "Deslizar para avanzar",
           "ko": "쓸어 넘기기",
           "pt-BR": "Deslizar para avançar",
-          "it": "Scorri per avanzare"
+          "it": "Scorri per avanzare",
+          "tr": "Kaydırarak ilerle"
         }
       },
       "description": {
@@ -145,7 +151,8 @@
           "es": "Cada deslizamiento o desplazamiento avanza un paso en lugar de mover la página: hacia arriba, el siguiente; hacia abajo, el anterior.",
           "ko": "쓸거나 스크롤할 때마다 페이지가 움직이는 대신 한 단계씩 옮겨 가요. 위로 쓸면 다음, 아래로 쓸면 이전이에요.",
           "pt-BR": "Cada deslize ou rolagem anda um passo em vez de rolar a página: para cima, o próximo; para baixo, o anterior.",
-          "it": "Ogni scorrimento fa un passo invece di far scorrere la pagina: verso l’alto il successivo, verso il basso il precedente."
+          "it": "Ogni scorrimento fa un passo invece di far scorrere la pagina: verso l’alto il successivo, verso il basso il precedente.",
+          "tr": "Sayfa akmaz, her kaydırma bir adım sayılır: yukarı kaydırınca sonrakine, aşağı kaydırınca öncekine geçilir."
         }
       },
       "value": false
@@ -165,7 +172,8 @@
           "es": "Mostrar el progreso de lectura",
           "ko": "읽기 진행률 표시",
           "pt-BR": "Mostrar o progresso de leitura",
-          "it": "Mostra l’avanzamento della lettura"
+          "it": "Mostra l’avanzamento della lettura",
+          "tr": "Okuma ilerlemesini göster"
         }
       },
       "description": {
@@ -180,7 +188,8 @@
           "es": "Tu posición en el capítulo, por ejemplo 12 / 87, en la barra flotante.",
           "ko": "떠 있는 막대에 장 안에서의 위치를 12 / 87처럼 보여 줘요.",
           "pt-BR": "Sua posição no capítulo, como 12 / 87, na barra flutuante.",
-          "it": "La tua posizione nel capitolo, ad esempio 12 / 87, sulla barra mobile."
+          "it": "La tua posizione nel capitolo, ad esempio 12 / 87, sulla barra mobile.",
+          "tr": "Kayan çubukta, bölümde kaldığınız yeri gösterir; örneğin 12 / 87."
         }
       },
       "value": true
@@ -200,7 +209,8 @@
           "es": "Temporizador de lectura",
           "ko": "읽기 시간",
           "pt-BR": "Cronômetro de leitura",
-          "it": "Timer di lettura"
+          "it": "Timer di lettura",
+          "tr": "Okuma süresi"
         }
       },
       "description": {
@@ -215,7 +225,8 @@
           "es": "Cuánto llevas leyendo esta vez, en la barra flotante; se detiene tras un minuto sin actividad. Tócalo para ver la hora. El tiempo no se guarda.",
           "ko": "이번에 읽은 시간을 떠 있는 막대에 보여 주고, 1분 동안 움직임이 없으면 멈춰요. 탭하면 현재 시각으로 바뀌어요. 시간은 저장하지 않아요.",
           "pt-BR": "Há quanto tempo você está lendo desta vez, na barra flutuante; ele para após um minuto sem atividade. Toque nele para ver a hora. O tempo não é salvo.",
-          "it": "Da quanto stai leggendo questa volta, sulla barra mobile; si ferma dopo un minuto senza attività. Toccalo per vedere l’ora. Il tempo non viene salvato."
+          "it": "Da quanto stai leggendo questa volta, sulla barra mobile; si ferma dopo un minuto senza attività. Toccalo per vedere l’ora. Il tempo non viene salvato.",
+          "tr": "Kayan çubukta, bu kez ne kadar süredir okuduğunuzu gösterir; bir dakika işlem yapmazsanız duraklar. Saati görmek için üzerine dokunun. Süre kaydedilmez."
         }
       },
       "value": true
@@ -261,6 +272,10 @@
     "it": {
       "name": "Lettura per frase",
       "description": "Leggi una frase o un paragrafo alla volta, con quello corrente sempre in evidenza. Per i libri con testo adattabile, non per PDF o fumetti."
+    },
+    "tr": {
+      "name": "Cümle cümle okuma",
+      "description": "Her seferinde bir cümle ya da paragraf okuyun; okuduğunuz yer hep öne çıksın. Metni ekrana göre akan kitaplar içindir, PDF ve çizgi romanlarda çalışmaz."
     }
   }
 }

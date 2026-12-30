@@ -68,6 +68,10 @@
     "it": {
       "name": "Importazione da Calibre",
       "description": "Porta qui la tua biblioteca di Calibre, con i dettagli e le copertine impostati in Calibre."
+    },
+    "tr": {
+      "name": "Calibre’den içe aktarma",
+      "description": "Calibre kitaplığınızı, Calibre’de düzenlediğiniz bilgiler ve kapaklarla birlikte buraya taşıyın."
     }
   }
 }

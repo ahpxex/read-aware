@@ -69,6 +69,10 @@
     "it": {
       "name": "Voci di lettura",
       "description": "Più voci per la lettura ad alta voce: da ElevenLabs, Fish Audio, OpenAI o MiMo, oppure da un tuo server vocale come Kokoro, Piper o LocalAI."
+    },
+    "tr": {
+      "name": "Okuma sesleri",
+      "description": "Sesli okuma için daha fazla ses: ElevenLabs, Fish Audio, OpenAI veya MiMo’dan ya da Kokoro, Piper, LocalAI gibi kendi konuşma sunucunuzdan."
     }
   },
   "settings": [
@@ -87,7 +91,8 @@
           "es": "Proveedor",
           "ko": "제공업체",
           "pt-BR": "Provedor",
-          "it": "Fornitore"
+          "it": "Fornitore",
+          "tr": "Sağlayıcı"
         }
       },
       "value": "custom",
@@ -122,7 +127,8 @@
               "es": "Personalizado / local (compatible con OpenAI)",
               "ko": "사용자 지정/로컬(OpenAI 호환)",
               "pt-BR": "Personalizado / local (compatível com a OpenAI)",
-              "it": "Personalizzato / locale (compatibile con OpenAI)"
+              "it": "Personalizzato / locale (compatibile con OpenAI)",
+              "tr": "Özel / yerel (OpenAI uyumlu)"
             }
           }
         }
@@ -143,7 +149,8 @@
           "es": "Clave de API",
           "ko": "API 키",
           "pt-BR": "Chave de API",
-          "it": "Chiave API"
+          "it": "Chiave API",
+          "tr": "API anahtarı"
         }
       },
       "placeholder": {
@@ -158,7 +165,8 @@
           "es": "Pega la clave",
           "ko": "키 붙여넣기",
           "pt-BR": "Cole a chave",
-          "it": "Incolla la chiave"
+          "it": "Incolla la chiave",
+          "tr": "Anahtarı yapıştırın"
         }
       },
       "helperText": {
@@ -173,7 +181,8 @@
           "es": "Se guarda cifrada y solo se envía a ElevenLabs.",
           "ko": "암호화해서 저장하고 ElevenLabs에만 보내요.",
           "pt-BR": "Guardada com criptografia e enviada apenas para ElevenLabs.",
-          "it": "Conservata in forma crittografata e inviata solo a ElevenLabs."
+          "it": "Conservata in forma crittografata e inviata solo a ElevenLabs.",
+          "tr": "Şifrelenmiş olarak saklanır ve yalnızca ElevenLabs hizmetine gönderilir."
         }
       },
       "visibleWhen": {
@@ -196,7 +205,8 @@
           "es": "Voz",
           "ko": "음성",
           "pt-BR": "Voz",
-          "it": "Voce"
+          "it": "Voce",
+          "tr": "Ses"
         }
       },
       "dynamicOptions": true,
@@ -212,7 +222,8 @@
           "es": "Muestra las voces de tu cuenta de ElevenLabs cuando guardas la clave de API. También puedes escribir el ID de una voz.",
           "ko": "API 키를 저장하면 ElevenLabs 계정의 음성이 여기에 나와요. 음성 ID를 직접 입력해도 돼요.",
           "pt-BR": "Mostra as vozes da sua conta do ElevenLabs depois que a chave de API é salva. Você também pode digitar o ID de uma voz.",
-          "it": "Mostra le voci del tuo account ElevenLabs dopo aver salvato la chiave API. Puoi anche scrivere l’ID di una voce."
+          "it": "Mostra le voci del tuo account ElevenLabs dopo aver salvato la chiave API. Puoi anche scrivere l’ID di una voce.",
+          "tr": "API anahtarı kaydedildiğinde ElevenLabs hesabınızdaki sesleri listeler. İsterseniz bir ses kimliği de girebilirsiniz."
         }
       },
       "visibleWhen": {
@@ -235,7 +246,8 @@
           "es": "Modelo",
           "ko": "모델",
           "pt-BR": "Modelo",
-          "it": "Modello"
+          "it": "Modello",
+          "tr": "Model"
         }
       },
       "helperText": {
@@ -250,7 +262,8 @@
           "es": "Déjalo vacío para usar eleven_multilingual_v2. También puedes escribir eleven_turbo_v2_5.",
           "ko": "비워 두면 eleven_multilingual_v2를 써요. eleven_turbo_v2_5도 쓸 수 있어요.",
           "pt-BR": "Deixe vazio para usar eleven_multilingual_v2. Também é possível usar eleven_turbo_v2_5.",
-          "it": "Lascia vuoto per usare eleven_multilingual_v2. Puoi anche scrivere eleven_turbo_v2_5."
+          "it": "Lascia vuoto per usare eleven_multilingual_v2. Puoi anche scrivere eleven_turbo_v2_5.",
+          "tr": "Boş bırakırsanız eleven_multilingual_v2 kullanılır. eleven_turbo_v2_5 de yazabilirsiniz."
         }
       },
       "visibleWhen": {
@@ -274,7 +287,8 @@
           "es": "Clave de API",
           "ko": "API 키",
           "pt-BR": "Chave de API",
-          "it": "Chiave API"
+          "it": "Chiave API",
+          "tr": "API anahtarı"
         }
       },
       "placeholder": {
@@ -289,7 +303,8 @@
           "es": "Pega la clave",
           "ko": "키 붙여넣기",
           "pt-BR": "Cole a chave",
-          "it": "Incolla la chiave"
+          "it": "Incolla la chiave",
+          "tr": "Anahtarı yapıştırın"
         }
       },
       "helperText": {
@@ -304,7 +319,8 @@
           "es": "Se guarda cifrada y solo se envía a Fish Audio.",
           "ko": "암호화해서 저장하고 Fish Audio에만 보내요.",
           "pt-BR": "Guardada com criptografia e enviada apenas para Fish Audio.",
-          "it": "Conservata in forma crittografata e inviata solo a Fish Audio."
+          "it": "Conservata in forma crittografata e inviata solo a Fish Audio.",
+          "tr": "Şifrelenmiş olarak saklanır ve yalnızca Fish Audio hizmetine gönderilir."
         }
       },
       "visibleWhen": {
@@ -327,7 +343,8 @@
           "es": "Voz",
           "ko": "음성",
           "pt-BR": "Voz",
-          "it": "Voce"
+          "it": "Voce",
+          "tr": "Ses"
         }
       },
       "dynamicOptions": true,
@@ -343,7 +360,8 @@
           "es": "Muestra las voces de tu cuenta de Fish Audio cuando guardas la clave de API. También puedes escribir el ID de una voz.",
           "ko": "API 키를 저장하면 Fish Audio 계정의 음성이 여기에 나와요. 음성 ID를 직접 입력해도 돼요.",
           "pt-BR": "Mostra as vozes da sua conta do Fish Audio depois que a chave de API é salva. Você também pode digitar o ID de uma voz.",
-          "it": "Mostra le voci del tuo account Fish Audio dopo aver salvato la chiave API. Puoi anche scrivere l’ID di una voce."
+          "it": "Mostra le voci del tuo account Fish Audio dopo aver salvato la chiave API. Puoi anche scrivere l’ID di una voce.",
+          "tr": "API anahtarı kaydedildiğinde Fish Audio hesabınızdaki sesleri listeler. İsterseniz bir ses kimliği de girebilirsiniz."
         }
       },
       "visibleWhen": {
@@ -366,7 +384,8 @@
           "es": "Modelo",
           "ko": "모델",
           "pt-BR": "Modelo",
-          "it": "Modello"
+          "it": "Modello",
+          "tr": "Model"
         }
       },
       "placeholder": {
@@ -381,7 +400,8 @@
           "es": "Predeterminado",
           "ko": "기본값",
           "pt-BR": "Padrão",
-          "it": "Predefinito"
+          "it": "Predefinito",
+          "tr": "Varsayılan"
         }
       },
       "helperText": {
@@ -396,7 +416,8 @@
           "es": "Déjalo vacío para usar el modelo predeterminado de Fish Audio, o escribe otro, como speech-02.",
           "ko": "비워 두면 Fish Audio의 기본 모델을 써요. speech-02 같은 다른 모델을 입력해도 돼요.",
           "pt-BR": "Deixe vazio para usar o modelo padrão do Fish Audio ou digite outro, como speech-02.",
-          "it": "Lascia vuoto per usare il modello predefinito di Fish Audio, o scrivine un altro, come speech-02."
+          "it": "Lascia vuoto per usare il modello predefinito di Fish Audio, o scrivine un altro, come speech-02.",
+          "tr": "Boş bırakırsanız Fish Audio’nun varsayılan modeli kullanılır. İsterseniz speech-02 gibi bir model yazın."
         }
       },
       "visibleWhen": {
@@ -419,7 +440,8 @@
           "es": "Clave de API",
           "ko": "API 키",
           "pt-BR": "Chave de API",
-          "it": "Chiave API"
+          "it": "Chiave API",
+          "tr": "API anahtarı"
         }
       },
       "placeholder": {
@@ -434,7 +456,8 @@
           "es": "Pega la clave",
           "ko": "키 붙여넣기",
           "pt-BR": "Cole a chave",
-          "it": "Incolla la chiave"
+          "it": "Incolla la chiave",
+          "tr": "Anahtarı yapıştırın"
         }
       },
       "helperText": {
@@ -449,7 +472,8 @@
           "es": "Se guarda cifrada y solo se envía a OpenAI.",
           "ko": "암호화해서 저장하고 OpenAI에만 보내요.",
           "pt-BR": "Guardada com criptografia e enviada apenas para OpenAI.",
-          "it": "Conservata in forma crittografata e inviata solo a OpenAI."
+          "it": "Conservata in forma crittografata e inviata solo a OpenAI.",
+          "tr": "Şifrelenmiş olarak saklanır ve yalnızca OpenAI hizmetine gönderilir."
         }
       },
       "visibleWhen": {
@@ -472,7 +496,8 @@
           "es": "Voz",
           "ko": "음성",
           "pt-BR": "Voz",
-          "it": "Voce"
+          "it": "Voce",
+          "tr": "Ses"
         }
       },
       "value": "alloy",
@@ -542,7 +567,8 @@
           "es": "Modelo",
           "ko": "모델",
           "pt-BR": "Modelo",
-          "it": "Modello"
+          "it": "Modello",
+          "tr": "Model"
         }
       },
       "helperText": {
@@ -557,7 +583,8 @@
           "es": "Déjalo vacío para usar tts-1. También puedes escribir tts-1-hd o gpt-4o-mini-tts.",
           "ko": "비워 두면 tts-1을 써요. tts-1-hd, gpt-4o-mini-tts도 쓸 수 있어요.",
           "pt-BR": "Deixe vazio para usar tts-1. Também é possível usar tts-1-hd ou gpt-4o-mini-tts.",
-          "it": "Lascia vuoto per usare tts-1. Puoi anche scrivere tts-1-hd o gpt-4o-mini-tts."
+          "it": "Lascia vuoto per usare tts-1. Puoi anche scrivere tts-1-hd o gpt-4o-mini-tts.",
+          "tr": "Boş bırakırsanız tts-1 kullanılır. tts-1-hd veya gpt-4o-mini-tts de yazabilirsiniz."
         }
       },
       "visibleWhen": {
@@ -581,7 +608,8 @@
           "es": "Clave de API",
           "ko": "API 키",
           "pt-BR": "Chave de API",
-          "it": "Chiave API"
+          "it": "Chiave API",
+          "tr": "API anahtarı"
         }
       },
       "placeholder": {
@@ -596,7 +624,8 @@
           "es": "Pega la clave",
           "ko": "키 붙여넣기",
           "pt-BR": "Cole a chave",
-          "it": "Incolla la chiave"
+          "it": "Incolla la chiave",
+          "tr": "Anahtarı yapıştırın"
         }
       },
       "helperText": {
@@ -611,7 +640,8 @@
           "es": "Se guarda cifrada y solo se envía a MiMo.",
           "ko": "암호화해서 저장하고 MiMo에만 보내요.",
           "pt-BR": "Guardada com criptografia e enviada apenas para MiMo.",
-          "it": "Conservata in forma crittografata e inviata solo a MiMo."
+          "it": "Conservata in forma crittografata e inviata solo a MiMo.",
+          "tr": "Şifrelenmiş olarak saklanır ve yalnızca MiMo hizmetine gönderilir."
         }
       },
       "visibleWhen": {
@@ -634,7 +664,8 @@
           "es": "Voz",
           "ko": "음성",
           "pt-BR": "Voz",
-          "it": "Voce"
+          "it": "Voce",
+          "tr": "Ses"
         }
       },
       "value": "mimo_default",
@@ -653,7 +684,8 @@
               "es": "Predeterminada",
               "ko": "기본값",
               "pt-BR": "Padrão",
-              "it": "Predefinita"
+              "it": "Predefinita",
+              "tr": "Varsayılan"
             }
           }
         },
@@ -671,7 +703,8 @@
               "es": "Bingtang · chino, voz femenina",
               "ko": "Bingtang · 중국어, 여성",
               "pt-BR": "Bingtang · chinês, voz feminina",
-              "it": "Bingtang · cinese, voce femminile"
+              "it": "Bingtang · cinese, voce femminile",
+              "tr": "Bingtang · Çince, kadın"
             }
           }
         },
@@ -689,7 +722,8 @@
               "es": "Moli · chino, voz femenina",
               "ko": "Moli · 중국어, 여성",
               "pt-BR": "Moli · chinês, voz feminina",
-              "it": "Moli · cinese, voce femminile"
+              "it": "Moli · cinese, voce femminile",
+              "tr": "Moli · Çince, kadın"
             }
           }
         },
@@ -707,7 +741,8 @@
               "es": "Suda · chino, voz masculina",
               "ko": "Suda · 중국어, 남성",
               "pt-BR": "Suda · chinês, voz masculina",
-              "it": "Suda · cinese, voce maschile"
+              "it": "Suda · cinese, voce maschile",
+              "tr": "Suda · Çince, erkek"
             }
           }
         },
@@ -725,7 +760,8 @@
               "es": "Baihua · chino, voz masculina",
               "ko": "Baihua · 중국어, 남성",
               "pt-BR": "Baihua · chinês, voz masculina",
-              "it": "Baihua · cinese, voce maschile"
+              "it": "Baihua · cinese, voce maschile",
+              "tr": "Baihua · Çince, erkek"
             }
           }
         },
@@ -743,7 +779,8 @@
               "es": "Mia · inglés, voz femenina",
               "ko": "Mia · 영어, 여성",
               "pt-BR": "Mia · inglês, voz feminina",
-              "it": "Mia · inglese, voce femminile"
+              "it": "Mia · inglese, voce femminile",
+              "tr": "Mia · İngilizce, kadın"
             }
           }
         },
@@ -761,7 +798,8 @@
               "es": "Chloe · inglés, voz femenina",
               "ko": "Chloe · 영어, 여성",
               "pt-BR": "Chloe · inglês, voz feminina",
-              "it": "Chloe · inglese, voce femminile"
+              "it": "Chloe · inglese, voce femminile",
+              "tr": "Chloe · İngilizce, kadın"
             }
           }
         },
@@ -779,7 +817,8 @@
               "es": "Milo · inglés, voz masculina",
               "ko": "Milo · 영어, 남성",
               "pt-BR": "Milo · inglês, voz masculina",
-              "it": "Milo · inglese, voce maschile"
+              "it": "Milo · inglese, voce maschile",
+              "tr": "Milo · İngilizce, erkek"
             }
           }
         },
@@ -797,7 +836,8 @@
               "es": "Dean · inglés, voz masculina",
               "ko": "Dean · 영어, 남성",
               "pt-BR": "Dean · inglês, voz masculina",
-              "it": "Dean · inglese, voce maschile"
+              "it": "Dean · inglese, voce maschile",
+              "tr": "Dean · İngilizce, erkek"
             }
           }
         }
@@ -822,7 +862,8 @@
           "es": "Modelo",
           "ko": "모델",
           "pt-BR": "Modelo",
-          "it": "Modello"
+          "it": "Modello",
+          "tr": "Model"
         }
       },
       "helperText": {
@@ -837,7 +878,8 @@
           "es": "Déjalo vacío para usar mimo-v2.5-tts. Los modelos que diseñan o clonan voces no funcionan aquí.",
           "ko": "비워 두면 mimo-v2.5-tts를 써요. 음성을 디자인하거나 복제하는 모델은 쓸 수 없어요.",
           "pt-BR": "Deixe vazio para usar mimo-v2.5-tts. Modelos que criam ou clonam vozes não funcionam aqui.",
-          "it": "Lascia vuoto per usare mimo-v2.5-tts. I modelli che creano o clonano voci qui non funzionano."
+          "it": "Lascia vuoto per usare mimo-v2.5-tts. I modelli che creano o clonano voci qui non funzionano.",
+          "tr": "Boş bırakırsanız mimo-v2.5-tts kullanılır. Ses tasarlayan veya klonlayan modeller burada çalışmaz."
         }
       },
       "visibleWhen": {
@@ -861,7 +903,8 @@
           "es": "Clave de API",
           "ko": "API 키",
           "pt-BR": "Chave de API",
-          "it": "Chiave API"
+          "it": "Chiave API",
+          "tr": "API anahtarı"
         }
       },
       "placeholder": {
@@ -876,7 +919,8 @@
           "es": "Opcional",
           "ko": "선택 사항",
           "pt-BR": "Opcional",
-          "it": "Facoltativo"
+          "it": "Facoltativo",
+          "tr": "İsteğe bağlı"
         }
       },
       "helperText": {
@@ -891,7 +935,8 @@
           "es": "Solo si tu servidor la pide.",
           "ko": "서버에서 요구할 때만 입력해 주세요.",
           "pt-BR": "Só se o seu servidor pedir uma.",
-          "it": "Solo se il tuo server la richiede."
+          "it": "Solo se il tuo server la richiede.",
+          "tr": "Yalnızca sunucunuz istiyorsa gerekir."
         }
       },
       "visibleWhen": {
@@ -914,7 +959,8 @@
           "es": "Dirección del servidor",
           "ko": "서버 주소",
           "pt-BR": "Endereço do servidor",
-          "it": "Indirizzo del server"
+          "it": "Indirizzo del server",
+          "tr": "Sunucu adresi"
         }
       },
       "helperText": {
@@ -929,7 +975,8 @@
           "es": "La dirección completa de un servicio de voz compatible con el de OpenAI. Suele terminar en /v1/audio/speech.",
           "ko": "OpenAI 음성 API와 호환되는 서비스의 전체 주소예요. 보통 /v1/audio/speech로 끝나요.",
           "pt-BR": "O endereço completo de um serviço de voz compatível com o da OpenAI. Costuma terminar em /v1/audio/speech.",
-          "it": "L’indirizzo completo di un servizio vocale compatibile con quello di OpenAI. Di solito termina con /v1/audio/speech."
+          "it": "L’indirizzo completo di un servizio vocale compatibile con quello di OpenAI. Di solito termina con /v1/audio/speech.",
+          "tr": "OpenAI’ninki gibi çalışan bir konuşma hizmetinin tam adresi. Genellikle /v1/audio/speech ile biter."
         }
       },
       "inputMode": "url",
@@ -955,7 +1002,8 @@
           "es": "Voz",
           "ko": "음성",
           "pt-BR": "Voz",
-          "it": "Voce"
+          "it": "Voce",
+          "tr": "Ses"
         }
       },
       "dynamicOptions": true,
@@ -971,7 +1019,8 @@
           "es": "Muestra las voces que ofrece tu servidor. Si no indica ninguna, escribe el nombre de una voz.",
           "ko": "서버가 제공하는 음성이 여기에 나와요. 목록이 없으면 음성 이름을 직접 입력해 주세요.",
           "pt-BR": "Mostra as vozes que o seu servidor oferece. Se não aparecer nenhuma, digite o nome de uma voz.",
-          "it": "Mostra le voci offerte dal tuo server. Se non ne indica nessuna, scrivi il nome di una voce."
+          "it": "Mostra le voci offerte dal tuo server. Se non ne indica nessuna, scrivi il nome di una voce.",
+          "tr": "Sunucunuzun bildirdiği sesleri listeler. Hiç ses bildirmiyorsa bir ses adı girin."
         }
       },
       "visibleWhen": {
@@ -994,7 +1043,8 @@
           "es": "Modelo",
           "ko": "모델",
           "pt-BR": "Modelo",
-          "it": "Modello"
+          "it": "Modello",
+          "tr": "Model"
         }
       },
       "helperText": {
@@ -1009,7 +1059,8 @@
           "es": "Déjalo vacío si tu servidor solo tiene uno.",
           "ko": "서버에 모델이 하나뿐이면 비워 두세요.",
           "pt-BR": "Deixe vazio se o seu servidor tiver só um.",
-          "it": "Lascia vuoto se il tuo server ne ha uno solo."
+          "it": "Lascia vuoto se il tuo server ne ha uno solo.",
+          "tr": "Sunucunuzda tek model varsa boş bırakın."
         }
       },
       "visibleWhen": {

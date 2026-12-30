@@ -19,6 +19,7 @@ const STRINGS = {
     ko: "평점",
     "pt-BR": "Avaliação",
     it: "Valutazione",
+    tr: "Puan",
   },
   ratingCount: {
     default: "Number of ratings",
@@ -32,6 +33,7 @@ const STRINGS = {
     ko: "평가 수",
     "pt-BR": "Número de avaliações",
     it: "Numero di valutazioni",
+    tr: "Puan sayısı",
   },
   pages: {
     default: "Pages",
@@ -45,6 +47,7 @@ const STRINGS = {
     ko: "쪽수",
     "pt-BR": "Páginas",
     it: "Pagine",
+    tr: "Sayfa sayısı",
   },
   firstPublished: {
     default: "First published",
@@ -58,6 +61,7 @@ const STRINGS = {
     ko: "초판 출간",
     "pt-BR": "Primeira publicação",
     it: "Prima pubblicazione",
+    tr: "İlk yayın",
   },
   url: {
     default: "Web page",
@@ -71,13 +75,26 @@ const STRINGS = {
     ko: "웹페이지",
     "pt-BR": "Página na web",
     it: "Pagina web",
+    tr: "Web sayfası",
   },
 } satisfies Record<string, Localized>;
 
 export type StringKey = keyof typeof STRINGS;
 
 /** The app's translation tags; every key carries all of them. */
-export const TRANSLATED_LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it"] as const;
+export const TRANSLATED_LOCALES = [
+  "zh-Hans",
+  "zh-Hant",
+  "ja",
+  "ru",
+  "fr",
+  "de",
+  "es",
+  "ko",
+  "pt-BR",
+  "it",
+  "tr",
+] as const;
 
 /** Exposed for the completeness test. */
 export const STRING_TABLE: Readonly<Record<StringKey, Localized>> = STRINGS;

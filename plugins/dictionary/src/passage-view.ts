@@ -11,7 +11,7 @@ import type {
   PluginViewResult,
 } from "@read-aware/plugin-types";
 import { LANGUAGE_VALUE_BY_NAME, isTargetLanguage, languageOptions } from "./languages";
-import { failureBlocks, liveEntryView } from "./live-entry";
+import { EARLY_MS, failureBlocks, liveEntryView } from "./live-entry";
 import { liveView } from "./live-view";
 import { getTargetLanguage, resolveLanguageName, saveTargetLanguage } from "./lookup";
 import { sentencesOf } from "./sentences";
@@ -22,8 +22,6 @@ import { savedTermOf, saveWord } from "./words";
 
 /** Set once the reader has taken a word out of an original: they know how. */
 const PICKED_KEY = "pickedWord";
-/** A failure this soon (AI is not set up) is the pending dialog's to show, with its way to the settings. */
-const EARLY_MS = 250;
 
 export type Passage = {
   text: string;
@@ -52,9 +50,12 @@ export async function pickedWordsView(
     term,
     savedView: (doc): PluginDetailView => ({
       kind: "detail",
-      content: [{ kind: "dictionary", entry: doc.data.entry }],
+      content: [
+        { kind: "dictionary", entry: doc.data.entry },
+        // Said here and not in a toast: several words of a passage are looked up in a row.
+        { kind: "text", text: tr(ctx.locale, "savedToast", { term }), variant: "caption", tone: "subtle" },
+      ],
     }),
-    savedToast: tr(ctx.locale, "savedToast", { term }),
   });
 }
 
@@ -104,7 +105,6 @@ export async function passageView(
     return {
       kind: "detail",
       content,
-      metadata: [{ kind: "label", label: tr(ctx.locale, "book"), value: passage.book.title, icon: "book-open" }],
       controls: [
         {
           kind: "select",

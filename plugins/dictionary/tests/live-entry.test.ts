@@ -120,6 +120,21 @@ test("the dialog opens on the gist, follows the entry live, and ends on the save
   subscription.dispose();
 });
 
+test("a slow lookup opens on its word, and shows there what went wrong", async () => {
+  const f = fixture();
+  const { view } = await liveEntryView(f.ctx, options(f));
+  const word = { kind: "dictionary", entry: { headword: "ineffable", senses: [] } };
+  expect((view as PluginDetailView).content[0]).toEqual(word as never);
+  const subscription = await view.live!.subscribe({ id: "frame" });
+  f.fail(Object.assign(new Error("offline"), { code: "ai/network" }));
+  await tick();
+  await tick();
+  const failed = last(f.published) as PluginDetailView;
+  expect(failed.content[0]).toEqual(word as never);
+  expect(failed.content).toContainEqual({ kind: "error", code: "ai/network" });
+  subscription.dispose();
+});
+
 test("updates are coalesced while one is in flight and stop once the frame is gone", async () => {
   const f = fixture();
   const opening = liveEntryView(f.ctx, options(f));

@@ -1,12 +1,12 @@
 /**
  * A dictionary dialog that shows its entry while the model writes it.
  *
- * The view opens as soon as the entry has a meaning to read (the gist comes
- * first) and follows the rest through a live view. Once the word is saved, the
+ * The view opens on the word itself, or already on its meaning (the gist comes
+ * first) where that is quick, and follows the rest through a live view. Once the word is saved, the
  * view becomes the saved word's own detail, with its language switch and
- * delete action. A lookup that fails before anything was written rejects, so
- * the host's pending dialog shows the failure with its own retry; one that fails
- * midway keeps what was written and adds the failure and a retry. Closing the
+ * delete action. A lookup that fails before the view opened rejects, so the
+ * host's pending dialog shows the failure with its own retry; one that fails
+ * later keeps what was written and adds the failure and a retry. Closing the
  * dialog stops the updates, not the lookup: the word is still saved, as it was
  * when closing a dialog that was waiting for a whole entry.
  */
@@ -23,6 +23,9 @@ import { liveView } from "./live-view";
 import type { EntryProgress } from "./lookup";
 import { tr } from "./strings";
 import type { DictionaryContext, SavedWord } from "./types";
+
+/** A failure this soon (AI is not set up) is the pending dialog's to show, with its way to the settings. */
+export const EARLY_MS = 250;
 
 type State =
   | { phase: "writing"; entry?: PluginDictionaryEntry }
@@ -60,8 +63,8 @@ export function failureBlocks(ctx: DictionaryContext, error: unknown, retry: Plu
 }
 
 /**
- * Starts the lookup and resolves with the view once it has something to show:
- * the streaming entry (live), or the saved word when it was already cached.
+ * Starts the lookup and resolves with the view: the word whose entry is being
+ * written (live), or the saved word when it was already cached.
  */
 export async function liveEntryView(
   ctx: DictionaryContext,
@@ -72,8 +75,10 @@ export async function liveEntryView(
   const render = (): PluginViewContent => {
     if (state.phase === "saved") return options.savedView(state.doc);
     const blocks: PluginBlock[] = [];
-    if (state.entry) blocks.push({ kind: "dictionary", entry: state.entry });
-    if (options.passage) blocks.push({ kind: "quote", text: options.passage, caption: options.bookTitle });
+    blocks.push({ kind: "dictionary", entry: state.entry ?? { headword: options.term, senses: [] } });
+    // Not before the meaning, which would push it down.
+    if (options.passage && (state.entry || state.phase === "failed"))
+      blocks.push({ kind: "quote", text: options.passage, caption: options.bookTitle });
     if (state.phase === "writing") {
       blocks.push({ kind: "text", text: tr(ctx.locale, "writingEntry"), variant: "caption", tone: "subtle" });
     } else {
@@ -88,7 +93,9 @@ export async function liveEntryView(
   };
   const { live, changed, watched } = liveView(ctx, render);
 
+  let early: ReturnType<typeof setTimeout> | undefined;
   await new Promise<void>((readable) => {
+    early = setTimeout(readable, EARLY_MS);
     const set = (next: State) => {
       state = next;
       changed();
@@ -109,6 +116,7 @@ export async function liveEntryView(
         },
       );
   });
+  clearTimeout(early);
   const first = state as State;
   if (first.phase === "failed" && !first.entry) throw first.error;
   if (first.phase === "saved") return { view: options.savedView(first.doc), toast: options.savedToast };

@@ -6,6 +6,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { AccountResponse } from "@read-aware/core";
+import { RELAY_LANGS } from "../src/i18n";
 import type { RelayPorts } from "../src/ports";
 import { del, get, login, makeRelay, post } from "./harness";
 
@@ -200,6 +201,19 @@ describe("checkout", () => {
     expect(created.form?.get("client_reference_id")).toBeNull();
     // The locale rides into the return URLs.
     expect(created.form?.get("success_url")).toBe("https://readaware.app/zh/pricing?purchase=success");
+  });
+
+  test("web checkout: every language of the site returns to its own pages", async () => {
+    // The site's paths are the app's tags in lower case, Simplified Chinese aside.
+    for (const lang of RELAY_LANGS) {
+      const locale = lang === "zh-Hans" ? "zh" : lang.toLowerCase();
+      const { handle, stripe } = relayWithStripe();
+      expect((await handle(post("/v1/billing/checkout", { plan: "pro", locale }))).status).toBe(200);
+      const created = stripe.calls.find((c) => c.url.includes("/v1/checkout/sessions"))!;
+      expect(created.form?.get("success_url")).toBe(
+        `https://readaware.app${locale === "en" ? "" : `/${locale}`}/pricing?purchase=success`,
+      );
+    }
   });
 
   test("fails closed when the lookup key points at another product's price", async () => {

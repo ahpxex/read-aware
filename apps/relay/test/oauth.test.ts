@@ -107,6 +107,17 @@ describe("oauth sign-in", () => {
     expect(html).toContain("ReadAware を開く");
   });
 
+  test("a system tag with a region finds its language", async () => {
+    const { handle } = makeRelay({}, { google: fakeProvider() });
+    const state = await startOauth(handle, "google", undefined, "tr-TR");
+    const callback = await handle(
+      get(`/v1/auth/oauth/google/callback?code=good-code&state=${encodeURIComponent(state)}`),
+    );
+    const html = await callback.text();
+    expect(html).toContain('<html lang="tr">');
+    expect(html).toContain("ReadAware’i aç");
+  });
+
   test("an unknown lang falls back to English", async () => {
     const { handle } = makeRelay({}, { google: fakeProvider() });
     const state = await startOauth(handle, "google", undefined, "xx-YY");

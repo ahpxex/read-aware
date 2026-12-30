@@ -9,7 +9,20 @@
  * (zh-Hant says 權杖 for token, zh-Hans says 令牌, ja says トークン).
  */
 
-export const RELAY_LANGS = ["en", "zh-Hans", "zh-Hant", "ja", "de", "es", "fr", "ru", "ko", "pt-BR", "it"] as const;
+export const RELAY_LANGS = [
+  "en",
+  "zh-Hans",
+  "zh-Hant",
+  "ja",
+  "de",
+  "es",
+  "fr",
+  "ru",
+  "ko",
+  "pt-BR",
+  "it",
+  "tr",
+] as const;
 
 export type RelayLang = (typeof RELAY_LANGS)[number];
 
@@ -116,6 +129,12 @@ export const EMAIL: Record<RelayLang, EmailStrings> = {
     fallback: "Se l’app non si apre, incolla il link nelle impostazioni “Dati e sincronizzazione” di ReadAware.",
     expires: "Il link scade tra 15 minuti. Se non l’hai richiesto tu, ignora questa email.",
   },
+  tr: {
+    subject: "ReadAware Sync’e giriş yapın",
+    click: "ReadAware’e girişinizi tamamlamak için bu bağlantıya tıklayın:",
+    fallback: "Uygulama açılmazsa bağlantıyı ReadAware’in “Veri ve eşitleme” ayarlarına yapıştırın.",
+    expires: "Bağlantı 15 dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın.",
+  },
 };
 
 export const PAGE: Record<RelayLang, PageStrings> = {
@@ -196,6 +215,13 @@ export const PAGE: Record<RelayLang, PageStrings> = {
     fallbackSummary: "L’app non si è aperta? Incolla invece questo token.",
     expires: "Il token scade tra 15 minuti. Puoi chiudere questa scheda.",
   },
+  tr: {
+    signedIn: "Giriş yapıldı",
+    opening: "Bağlantıyı tamamlamak için ReadAware açılıyor…",
+    open: "ReadAware’i aç",
+    fallbackSummary: "Uygulama açılmadı mı? Bunun yerine bu kodu yapıştırın.",
+    expires: "Kod 15 dakika geçerlidir. Bu sekmeyi kapatabilirsiniz.",
+  },
 };
 
 export const BILLING_PAGE: Record<RelayLang, BillingPageStrings> = {
@@ -264,5 +290,11 @@ export const BILLING_PAGE: Record<RelayLang, BillingPageStrings> = {
     returning: "Il tuo piano è attivo: ritorno a ReadAware…",
     open: "Apri ReadAware",
     close: "Puoi chiudere questa scheda.",
+  },
+  tr: {
+    title: "Ödeme alındı",
+    returning: "Planınız etkin. ReadAware’e dönülüyor…",
+    open: "ReadAware’i aç",
+    close: "Bu sekmeyi kapatabilirsiniz.",
   },
 };

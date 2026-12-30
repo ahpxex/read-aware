@@ -1,7 +1,7 @@
 {
   "id": "dictionary",
   "name": "Dictionary",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
@@ -10,7 +10,7 @@
       "library": "^1.0.0"
     },
     "contributions": {
-      "selectionActions": "^1.0.0",
+      "selectionActions": "^1.4.0",
       "headerActions": "^1.0.0",
       "commands": "^1.0.0",
       "agentTools": "^1.2.0",
@@ -22,10 +22,10 @@
       "llm": "^1.8.0"
     },
     "schemas": {
-      "views": "^1.14.0"
+      "views": "^1.16.0"
     }
   },
-  "description": "Look words up while you read. Every word is kept with the sentence it came from.",
+  "description": "Look words up and translate passages while you read. Every word is kept with the sentence it came from.",
   "author": "ReadAware",
   "permissions": [
     "reading:read",
@@ -45,77 +45,77 @@
   "translations": {
     "zh-Hans": {
       "name": "词典",
-      "description": "阅读时查词。查过的词会和它所在的句子一起留下来。",
+      "description": "阅读时查词，也能翻译整句整段。查过的词会和它所在的句子一起留下来。",
       "modelChoices": {
         "lookup": "词典模型"
       }
     },
     "zh-Hant": {
       "name": "字典",
-      "description": "閱讀時查詞。查過的詞會和它所在的句子一起留下來。",
+      "description": "閱讀時查詞，也能翻譯整句整段。查過的詞會和它所在的句子一起留下來。",
       "modelChoices": {
         "lookup": "字典模型"
       }
     },
     "ja": {
       "name": "辞書",
-      "description": "読みながら単語を調べます。調べた単語は、出てきた文と一緒に残ります。",
+      "description": "読みながら単語を調べ、文や段落を翻訳します。調べた単語は、出てきた文と一緒に残ります。",
       "modelChoices": {
         "lookup": "辞書モデル"
       }
     },
     "ru": {
       "name": "Словарь",
-      "description": "Ищите слова во время чтения. Каждое остаётся вместе с предложением, в котором встретилось.",
+      "description": "Ищите слова и переводите отрывки во время чтения. Каждое слово остаётся вместе с предложением, в котором встретилось.",
       "modelChoices": {
         "lookup": "Модель словаря"
       }
     },
     "fr": {
       "name": "Dictionnaire",
-      "description": "Cherchez des mots pendant la lecture. Chacun est conservé avec la phrase où vous l’avez trouvé.",
+      "description": "Cherchez des mots et traduisez des passages pendant la lecture. Chaque mot est conservé avec la phrase où vous l’avez trouvé.",
       "modelChoices": {
         "lookup": "Modèle du dictionnaire"
       }
     },
     "de": {
       "name": "Wörterbuch",
-      "description": "Schlage beim Lesen Wörter nach. Jedes wird mit dem Satz aufbewahrt, in dem es stand.",
+      "description": "Schlage beim Lesen Wörter nach und übersetze ganze Stellen. Jedes Wort wird mit dem Satz aufbewahrt, in dem es stand.",
       "modelChoices": {
         "lookup": "Wörterbuchmodell"
       }
     },
     "es": {
       "name": "Diccionario",
-      "description": "Consulta palabras mientras lees. Cada una se guarda con la frase en la que apareció.",
+      "description": "Consulta palabras y traduce pasajes mientras lees. Cada palabra se guarda con la frase en la que apareció.",
       "modelChoices": {
         "lookup": "Modelo del diccionario"
       }
     },
     "ko": {
       "name": "사전",
-      "description": "읽으면서 단어를 찾아보세요. 찾아본 단어는 나온 문장과 함께 남아요.",
+      "description": "읽으면서 단어를 찾아보고 문장이나 단락을 번역하세요. 찾아본 단어는 나온 문장과 함께 남아요.",
       "modelChoices": {
         "lookup": "사전 모델"
       }
     },
     "pt-BR": {
       "name": "Dicionário",
-      "description": "Consulte palavras enquanto lê. Cada uma fica guardada com a frase em que apareceu.",
+      "description": "Consulte palavras e traduza trechos enquanto lê. Cada palavra fica guardada com a frase em que apareceu.",
       "modelChoices": {
         "lookup": "Modelo do dicionário"
       }
     },
     "it": {
       "name": "Dizionario",
-      "description": "Cerca le parole mentre leggi. Ognuna resta insieme alla frase in cui l’hai trovata.",
+      "description": "Cerca le parole e traduci i brani mentre leggi. Ogni parola resta insieme alla frase in cui l’hai trovata.",
       "modelChoices": {
         "lookup": "Modello del dizionario"
       }
     },
     "tr": {
       "name": "Sözlük",
-      "description": "Okurken kelimelere bakın. Her kelime, geçtiği cümleyle birlikte saklanır.",
+      "description": "Okurken kelimelere bakın, cümleleri ve paragrafları çevirin. Her kelime, geçtiği cümleyle birlikte saklanır.",
       "modelChoices": {
         "lookup": "Sözlük modeli"
       }

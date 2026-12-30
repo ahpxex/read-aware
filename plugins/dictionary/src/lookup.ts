@@ -58,7 +58,7 @@ const ENTRY_SCHEMA: Record<string, unknown> = {
 };
 
 /** The manifest's model choice: the user's dictionary model, or the app's Fast model. */
-const LOOKUP_MODEL = { choice: "lookup" } as const;
+export const LOOKUP_MODEL = { choice: "lookup" } as const;
 
 const SYSTEM_PROMPT = [
   "You are a meticulous lexicographer embedded in a reading app.",

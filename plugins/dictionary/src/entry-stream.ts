@@ -24,7 +24,7 @@ export function entryFormatInstruction(languageName: string): string {
     `GIST: one or two plain sentences in ${languageName} telling the reader what the term means. When a passage is given, say what it means there: its basic meaning joined with how this passage uses it, enough to keep reading without the rest of the entry`,
     "HEADWORD: the term in its dictionary form, in its original language",
     "PRONUNCIATION: IPA; leave this line out when unsure",
-    `SENSE: part of speech | a detailed, precise definition in ${languageName}`,
+    `SENSE: part of speech, its full name in ${languageName} | a detailed, precise definition in ${languageName}`,
     `EXAMPLE: a natural example sentence for the sense above, in ${languageName}`,
     "Repeat SENSE with one or two EXAMPLE lines for each common sense.",
     `ETYMOLOGY: the origin and roots of the word itself, in ${languageName}; leave this line out when genuinely unknown`,

@@ -11,6 +11,7 @@
  * when closing a dialog that was waiting for a whole entry.
  */
 import type {
+  PluginAction,
   PluginBlock,
   PluginDetailView,
   PluginDictionaryEntry,
@@ -18,6 +19,7 @@ import type {
   PluginView,
   PluginViewContent,
 } from "@read-aware/plugin-types";
+import { liveView } from "./live-view";
 import type { EntryProgress } from "./lookup";
 import { tr } from "./strings";
 import type { DictionaryContext, SavedWord } from "./types";
@@ -41,9 +43,20 @@ export type LiveEntryOptions = {
   savedToast?: string;
 };
 
-export function errorCodeOf(error: unknown): string {
+function errorCodeOf(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === "string" && code ? code : "ai/unknown";
+}
+
+/** What went wrong under what was written so far, with a way to go on. */
+export function failureBlocks(ctx: DictionaryContext, error: unknown, retry: PluginAction["run"]): PluginBlock[] {
+  return [
+    { kind: "error", code: errorCodeOf(error) },
+    {
+      kind: "actions",
+      actions: [{ id: "retry", label: tr(ctx.locale, "tryAgain"), icon: "arrow-clockwise", run: retry }],
+    },
+  ];
 }
 
 /**
@@ -55,42 +68,6 @@ export async function liveEntryView(
   options: LiveEntryOptions,
 ): Promise<{ view: PluginView; toast?: string }> {
   let state: State = { phase: "writing" };
-  const listeners = new Set<() => void>();
-  const set = (next: State) => {
-    state = next;
-    for (const listener of [...listeners]) listener();
-  };
-  let returned = false;
-  let visible = 0;
-
-  void options
-    .job((entry) => {
-      if (state.phase === "writing") set({ phase: "writing", entry });
-    })
-    .then(
-      (doc) => {
-        set({ phase: "saved", doc });
-        if (returned && visible > 0 && options.savedToast) ctx.services.ui.showToast(options.savedToast);
-      },
-      (error: unknown) => {
-        console.warn("Dictionary: the lookup failed", error);
-        set({ phase: "failed", entry: state.phase === "writing" ? state.entry : undefined, error });
-      },
-    );
-
-  await new Promise<void>((resolve) => {
-    const settle = () => {
-      if (state.phase === "writing" && !state.entry) return;
-      listeners.delete(settle);
-      resolve();
-    };
-    listeners.add(settle);
-    settle();
-  });
-  const first = state as State;
-  if (first.phase === "failed" && !first.entry) throw first.error;
-  returned = true;
-  if (first.phase === "saved") return { view: options.savedView(first.doc), toast: options.savedToast };
 
   const render = (): PluginViewContent => {
     if (state.phase === "saved") return options.savedView(state.doc);
@@ -100,68 +77,40 @@ export async function liveEntryView(
     if (state.phase === "writing") {
       blocks.push({ kind: "text", text: tr(ctx.locale, "writingEntry"), variant: "caption", tone: "subtle" });
     } else {
-      blocks.push({ kind: "error", code: errorCodeOf(state.error) });
-      blocks.push({
-        kind: "actions",
-        actions: [
-          {
-            id: "retry",
-            label: tr(ctx.locale, "tryAgain"),
-            icon: "arrow-clockwise",
-            run: async () => ({ ...(await liveEntryView(ctx, options)), navigation: "replace" as const }),
-          },
-        ],
-      });
+      blocks.push(
+        ...failureBlocks(ctx, state.error, async () => ({
+          ...(await liveEntryView(ctx, options)),
+          navigation: "replace" as const,
+        })),
+      );
     }
     return { kind: "detail", content: blocks };
   };
+  const { live, changed, watched } = liveView(ctx, render);
 
-  return {
-    view: {
-      ...render(),
-      live: {
-        subscribe(channel) {
-          let revision = 0;
-          let active = true;
-          let sending = false;
-          let changed = false;
-          // Coalesced: at most one update in flight, then the latest state.
-          const publish = async () => {
-            if (sending) {
-              changed = true;
-              return;
-            }
-            sending = true;
-            try {
-              do {
-                changed = false;
-                const receipt = await ctx.services.ui.publishView(channel, { revision: ++revision, view: render() });
-                if (receipt.status !== "applied") active = false;
-              } while (changed && active);
-            } catch (error) {
-              active = false;
-              console.warn("Dictionary: updating the entry failed", error);
-            } finally {
-              sending = false;
-            }
-          };
-          const listener = () => {
-            // publish() catches and logs its own failures.
-            if (active) void publish();
-          };
-          listeners.add(listener);
-          visible++;
-          // Each subscription starts with the current snapshot.
-          void publish();
-          return {
-            dispose() {
-              active = false;
-              listeners.delete(listener);
-              visible--;
-            },
-          };
+  await new Promise<void>((readable) => {
+    const set = (next: State) => {
+      state = next;
+      changed();
+      if (next.phase !== "writing" || next.entry) readable();
+    };
+    void options
+      .job((entry) => {
+        if (state.phase === "writing") set({ phase: "writing", entry });
+      })
+      .then(
+        (doc) => {
+          set({ phase: "saved", doc });
+          if (watched() && options.savedToast) ctx.services.ui.showToast(options.savedToast);
         },
-      },
-    },
-  };
+        (error: unknown) => {
+          console.warn("Dictionary: the lookup failed", error);
+          set({ phase: "failed", entry: state.phase === "writing" ? state.entry : undefined, error });
+        },
+      );
+  });
+  const first = state as State;
+  if (first.phase === "failed" && !first.entry) throw first.error;
+  if (first.phase === "saved") return { view: options.savedView(first.doc), toast: options.savedToast };
+  return { view: { ...render(), live } };
 }

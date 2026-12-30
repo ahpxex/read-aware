@@ -53,7 +53,7 @@ export const LANGUAGE_NAME_BY_VALUE: Readonly<Record<Exclude<TargetLanguage, "au
   tr: "Turkish",
 };
 
-export const LANGUAGE_VALUE_BY_NAME: Readonly<Record<string, TargetLanguage>> = {
+export const LANGUAGE_VALUE_BY_NAME: Readonly<Record<string, Exclude<TargetLanguage, "auto">>> = {
   English: "en",
   "Simplified Chinese": "zh-Hans",
   "Traditional Chinese": "zh-Hant",

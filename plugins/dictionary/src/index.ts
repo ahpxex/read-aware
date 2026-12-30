@@ -9,6 +9,7 @@ import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
 import { passageOf } from "./format";
 import { liveEntryView } from "./live-entry";
+import { passageView } from "./passage-view";
 import { COMMAND_KEYWORDS, localized, tr } from "./strings";
 import { assertPluginCapabilities } from "./types";
 import { notebookView, wordDetailView } from "./views";
@@ -22,10 +23,12 @@ const plugin: PluginModule = {
       id: "lookup-save",
       title: localized("lookUp"),
       icon: "book-bookmark",
+      passage: { title: localized("translate"), icon: "translate" },
       role: "lookup",
       presentation: "dialog",
       // Opens once the entry has its gist and fills in the rest as it is written.
       run: (input) => {
+        if (input.extent === "passage") return passageView(ctx, input);
         const term = savedTermOf(input.text);
         const context = input.context ?? input.text.trim().slice(0, 300);
         return liveEntryView(ctx, {

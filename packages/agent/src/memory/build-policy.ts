@@ -21,7 +21,7 @@ export async function runMemoryBuild<T>(
   const commits = new Set<Promise<void>>();
   let closed = false;
   const assertAllowed = () => {
-    call.assertAllowed();
+    call.assertActive();
     if (closed) throw new AppError("memory/cancelled", "Memory operation has finished");
   };
   const guard =
@@ -54,7 +54,7 @@ export async function runMemoryBuild<T>(
       return result;
     };
   try {
-    call.assertAllowed();
+    call.assertActive();
     return await call.wait(
       work({
         signal: call.signal,

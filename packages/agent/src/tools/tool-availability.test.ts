@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createInMemoryDeps } from "../testing/fixtures";
 import type { ReaderToolContext } from "../ports";
-import { buildAgentTools, createAgentTurnState } from "./registry";
+import { buildAgentTools } from "./registry";
 
 const ready = (): ReaderToolContext => ({
   bookId: "book",
@@ -83,20 +83,6 @@ test("selection, mode, image and controls gate independently; failed metadata do
   const failed = buildAgentTools({ kind: "global", threadId: "global" }, deps);
   expect(failed.some((tool) => tool.name === "focus_reader")).toBe(false);
   expect(failed.some((tool) => tool.name === "list_books")).toBe(true);
-});
-
-test("turn-captured selection privacy is not widened by later preferences", () => {
-  const { deps } = createInMemoryDeps();
-  deps.reader.toolContext = ready;
-  const state = createAgentTurnState();
-  state.readingContextPermissions = { selection: false, surrounding: true };
-  const tools = buildAgentTools({ kind: "global", threadId: "private" }, deps, state);
-  const names = tools.map((tool) => tool.name);
-  expect(JSON.stringify(tools.find((tool) => tool.name === "reading_action")!.parameters)).not.toContain(
-    '"const":"explain"',
-  );
-  expect(names).not.toContain("explain_selection");
-  expect(names).toContain("get_reading_session");
 });
 
 test("the host path holds every tool to its schema, unknown keys included", async () => {

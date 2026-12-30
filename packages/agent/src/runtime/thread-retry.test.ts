@@ -7,7 +7,6 @@ import type { ThreadChunk } from "../chunks";
 import { createInMemoryDeps } from "../testing/fixtures";
 import { hostTurn } from "../testing/transcript-host";
 import { AgentThread } from "./thread";
-import { contextPolicyState } from "../testing/reading-context-policy";
 
 const collect = async (stream: AsyncIterable<ThreadChunk>) => {
   const chunks: ThreadChunk[] = [];
@@ -105,41 +104,6 @@ for (const kind of ["book", "global"] as const)
       faux.unregister();
     }
   });
-
-test("tightening reading permissions discards the failed request context before retry", async () => {
-  const faux = registerFauxProvider({ tokensPerSecond: 100_000 });
-  const { deps } = createInMemoryDeps();
-  const policy = contextPolicyState({ selection: true, surrounding: true });
-  deps.readingContextPolicy = policy;
-  let captured = "";
-  faux.setResponses([
-    failure(),
-    (context) => {
-      captured = JSON.stringify(context);
-      return fauxAssistantMessage("Safe answer.");
-    },
-  ]);
-  const thread = new AgentThread({
-    scope: { kind: "global", threadId: "privacy" },
-    deps,
-    resolveModel: () => faux.getModel() as Model<Api>,
-    getApiKey: () => "fixture",
-    streamFn: streamSimple,
-    completeFn: async () => fauxAssistantMessage('{"new":[],"reinforced":[]}'),
-  });
-  try {
-    const input = { text: "Explain", turnId: "private-question", attachments: [{ text: "PRIVATE_SELECTION" }] };
-    await expect(collect(thread.sendTurn(input))).rejects.toThrow();
-    policy.set({ selection: false, surrounding: false });
-    await collect(thread.sendTurn({ ...input, retry: true }));
-    expect(captured).not.toContain("PRIVATE_SELECTION");
-    expect(captured).not.toContain("INCOMPLETE DRAFT");
-  } finally {
-    thread.dispose();
-    await thread.flushBackgroundWork();
-    faux.unregister();
-  }
-});
 
 for (const action of ["new-message", "regenerate", "invalidate", "context-change"] as const)
   test(`retry checkpoint is not reused after ${action}`, async () => {

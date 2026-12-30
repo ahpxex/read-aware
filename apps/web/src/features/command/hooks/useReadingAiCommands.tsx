@@ -1,7 +1,7 @@
 import { useTranslation } from "@/i18n";
 import { useMemo } from "react";
 import { useReadingAiControls } from "@/features/ai/hooks/useReadingAiControls";
-import { READING_AI_ICONS } from "@/features/ai/lib/reading-ai-icons";
+import { READING_AI_MENU_ITEMS } from "@/features/menus";
 import type { CommandItem } from "../lib/build-commands";
 
 export function useReadingAiCommands(active: boolean): CommandItem[] {
@@ -10,13 +10,12 @@ export function useReadingAiCommands(active: boolean): CommandItem[] {
   return useMemo(
     () =>
       // Like the reading history's, these act on the open book: without one they are not offered.
-      (controls.ready ? controls.actions : []).map((action) => {
-        const Icon = READING_AI_ICONS[action];
+      (controls.ready ? READING_AI_MENU_ITEMS : []).map(({ action, labelKey, Icon }) => {
         return {
           id: `reading-ai:${action}`,
           kind: "action",
           group: "goto",
-          title: t(`ai.featureList.${action}.label`),
+          title: t(`menus.items.${labelKey}` as never),
           icon: <Icon size={16} weight="regular" aria-hidden="true" />,
           disabled: controls.disabled(action),
           perform: (signal?: AbortSignal) => controls.run(action, signal),

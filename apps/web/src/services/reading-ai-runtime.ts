@@ -1,5 +1,3 @@
-import { getDefaultStore } from "jotai";
-import { aiPreferencesAtom } from "../state/ui";
 import { readingRuntime } from "../domain/reading-runtime";
 import { getTextChapters } from "../domain/library";
 import { readBookRange } from "../features/library/lib/book-range";
@@ -9,9 +7,7 @@ import { readingAiPrompt } from "../features/ai/lib/reading-ai-prompts";
 import { readerPanels } from "./reader-panels";
 import { ReadingAiActions } from "./reading-ai-actions";
 
-const store = getDefaultStore();
 export const readingAiActions = new ReadingAiActions({
-  preferences: () => store.get(aiPreferencesAtom),
   snapshot: () => readingRuntime.snapshot(),
   readRange: readBookRange,
   chapter: async (bookId, href, signal, origin) => {
@@ -23,12 +19,5 @@ export const readingAiActions = new ReadingAiActions({
   prompt: (action, index) => readingAiPrompt(i18n.language, action, index),
   openChat: (bookId, sessionId, signal, origin) =>
     readerPanels.setPanel("chat", true, signal, { bookId, sessionId }, origin),
-  observe: (handler) => {
-    const stopSettings = store.sub(aiPreferencesAtom, handler),
-      stopReader = readingRuntime.observe(handler);
-    return () => {
-      stopSettings();
-      stopReader();
-    };
-  },
+  observe: (handler) => readingRuntime.observe(handler),
 });

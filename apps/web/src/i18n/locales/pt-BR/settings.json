@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "IA",
-    "description": "Use a chave do seu modelo e escolha o que o assistente pode fazer e o que pode ver.",
+    "description": "Conecte um modelo, e o assistente poderá conversar com você sobre o que você lê.",
     "connection": "Conexão",
-    "features": {
-      "title": "Recursos"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "Explicar seleção"
-      },
-      "defineTerm": {
-        "label": "Definir termo",
-        "description": "Define uma palavra ou expressão selecionada no chat do livro."
-      },
-      "translate": {
-        "label": "Traduzir",
-        "description": "Traduz uma seleção para o idioma da interface."
-      },
-      "summarizeChapter": {
-        "label": "Resumir capítulo"
-      },
-      "askConversation": {
-        "label": "Perguntas e respostas em conversa",
-        "description": "Faça uma pergunta após a outra, com respostas baseadas no livro e nas suas notas."
-      }
-    },
     "followStreaming": {
-      "title": "Acompanhar as respostas em tempo real",
-      "description": "Rola a tela conforme a resposta chega. Desativado, a tela fica parada onde a resposta começa."
+      "title": "Enquanto a resposta é escrita",
+      "start": "Ficar no início",
+      "follow": "Acompanhar o texto"
     },
     "buildMemory": {
       "title": "Criar memória de longo prazo",
       "description": "Permite que o ReadAware forme, com o tempo, um perfil duradouro a partir das suas leituras e notas."
-    },
-    "privacy": {
-      "title": "Privacidade",
-      "description": "Controle o que sai do seu dispositivo quando um recurso de IA é usado."
-    },
-    "sendHighlightedText": {
-      "title": "Enviar o texto selecionado",
-      "description": "Inclui na solicitação o trecho que você selecionou."
-    },
-    "sendSurroundingContext": {
-      "title": "Enviar o contexto ao redor",
-      "description": "Inclui os parágrafos próximos, para que as respostas se apoiem no texto."
     },
     "chatAndMemory": "Conversa e memória"
   },
@@ -1020,7 +986,11 @@
       "askAI": "Conversar sobre isto",
       "importFolder": "Importar pasta",
       "lookUp": "Dicionário do sistema",
-      "share": "Compartilhar"
+      "share": "Compartilhar",
+      "explainSelection": "Explicar seleção",
+      "defineTerm": "Definir termo",
+      "translate": "Traduzir",
+      "summarizeChapter": "Resumir capítulo"
     },
     "headerFooter": {
       "title": "Cabeçalho e rodapé do leitor",

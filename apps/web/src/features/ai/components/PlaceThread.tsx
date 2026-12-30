@@ -5,7 +5,6 @@ import { Button, ScrollArea, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { ExchangeEntry, quotePassage, type QuestionThread } from "@/features/annotations";
 import { useTranslation } from "@/i18n";
-import { useAskAiEnabled } from "../hooks/useAskAiEnabled";
 import { usePlaceChat } from "../hooks/usePlaceChat";
 import { usePlaceThread } from "../hooks/usePlaceThread";
 import { EXCHANGE_ATTR } from "../hooks/useRevealAnswer";
@@ -49,7 +48,6 @@ function BookPlaceThread({
   const { t } = useTranslation(["ai", "reader"]);
   const place = thread.placeKey;
   const chat = usePlaceChat(place);
-  const enabled = useAskAiEnabled();
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const updateDraft = useSetAtom(updateComposerDraftAtom);
   const replyTo = useCallback(
@@ -60,7 +58,7 @@ function BookPlaceThread({
     },
     [bookId, place, updateDraft],
   );
-  const { exchanges, listRef, list, notice, menus } = usePlaceThread(chat, enabled ? replyTo : undefined);
+  const { exchanges, listRef, list, notice, menus } = usePlaceThread(chat, replyTo);
 
   // Opened where it was left: at the mark asked for, or at the latest question.
   const opened = useRef(false);
@@ -123,25 +121,21 @@ function BookPlaceThread({
         )}
         {notice && <div className="mt-2">{notice}</div>}
       </ScrollArea>
-      {enabled && (
-        <>
-          <p
-            className={cn("px-4 pb-2 text-eyebrow text-fg-subtle", !chat.answeringElsewhere && "sr-only")}
-            aria-live="polite"
-          >
-            {chat.answeringElsewhere && t("note.talkBusy")}
-          </p>
-          <ChatComposer
-            ref={composerRef}
-            target={{ kind: "book", id: bookId, place }}
-            placeholder={t("note.talkMore")}
-            isStreaming={chat.answering}
-            disabled={chat.isLoading || chat.answeringElsewhere}
-            onSend={chat.send}
-            onStop={chat.stop}
-          />
-        </>
-      )}
+      <p
+        className={cn("px-4 pb-2 text-eyebrow text-fg-subtle", !chat.answeringElsewhere && "sr-only")}
+        aria-live="polite"
+      >
+        {chat.answeringElsewhere && t("note.talkBusy")}
+      </p>
+      <ChatComposer
+        ref={composerRef}
+        target={{ kind: "book", id: bookId, place }}
+        placeholder={t("note.talkMore")}
+        isStreaming={chat.answering}
+        disabled={chat.isLoading || chat.answeringElsewhere}
+        onSend={chat.send}
+        onStop={chat.stop}
+      />
       {menus}
     </div>
   );

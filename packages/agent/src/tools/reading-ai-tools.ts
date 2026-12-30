@@ -1,5 +1,5 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, type ReadingAiAction } from "@read-aware/core";
+import { AppError, READING_AI_ACTIONS, type ReadingAiAction } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
 import { textResult } from "./tool-result";
@@ -34,20 +34,18 @@ const TOOLS: Record<ReadingAiAction, { name: string; label: string; intent: stri
 };
 
 export function buildReadingAiTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
-  return deps.readingAiActions.enabled().map((action) =>
+  return READING_AI_ACTIONS.map((action) =>
     requires<AgentTool>(
       {
         name: TOOLS[action].name,
         label: TOOLS[action].label,
-        description: `${TOOLS[action].intent}. Use only on the user's request. Targets the live reader, never invented text or a different book. In a book thread, context is returned: answer here using the supplied task and passage; for a chapter, read that chapter with the existing tools, respecting spoiler boundaries. Never call this tool recursively to carry out the returned task. In a global thread, starts the action in the active book chat; started is not a completed model answer. Feature and privacy gates are rechecked, stale selections reject.`,
+        description: `${TOOLS[action].intent}. Use only on the user's request. Targets the live reader, never invented text or a different book. In a book thread, context is returned: answer here using the supplied task and passage; for a chapter, read that chapter with the existing tools, respecting spoiler boundaries. Never call this tool recursively to carry out the returned task. In a global thread, starts the action in the active book chat; started is not a completed model answer. Stale selections reject.`,
         parameters: obj({}),
         executionMode: "sequential",
         execute: async (_id, input, signal) => {
           if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).length)
             throw new AppError("reader/invalid-target", "Reading actions accept no caller text or target override");
           signal?.throwIfAborted();
-          if (!deps.readingAiActions.enabled().includes(action))
-            throw new AppError("ui/unavailable", "Reading AI action is disabled");
           return textResult(
             await deps.readingAiActions.run(action, scope.kind === "book" ? scope.bookId : undefined, signal),
           );

@@ -17,7 +17,6 @@ import {
 } from "./plugin-setting-range";
 import type { AppSettings, AppThemePreference } from "@/features/settings/lib/app-settings";
 import type { AIPreferences } from "@/features/settings/lib/ai-preferences";
-import { AI_FEATURE_KEYS } from "@/features/settings/lib/ai-preferences";
 import type { GeneralSettings } from "@/features/settings/lib/general-settings";
 import type { ReaderOverrides } from "@/features/settings/lib/reader-overrides";
 import type { ReaderBookLanguages } from "@/features/settings/lib/reader-languages";
@@ -1016,23 +1015,9 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
     ...pageTurnDefinitions(),
     ...selectionDefinitions(),
     ...headerFooterDefinitions(),
-    ...AI_FEATURE_KEYS.map((key) =>
-      globalDefinition({
-        path: `ai.preferences.features.${key}`,
-        section: "ai",
-        label: key,
-        kind: "boolean",
-        read: (state) => state.aiPreferences.features[key],
-        write: (state, value) => {
-          state.aiPreferences.features[key] = value as boolean;
-        },
-      }),
-    ),
     ...(
       [
         ["ai.preferences.buildMemory", "Build memory", "buildMemory"],
-        ["ai.preferences.sendHighlightedText", "Send highlighted text", "sendHighlightedText"],
-        ["ai.preferences.sendSurroundingContext", "Send surrounding context", "sendSurroundingContext"],
         ["ai.preferences.followStreaming", "Follow streaming", "followStreaming"],
       ] as const
     ).map(([path, label, key]) =>

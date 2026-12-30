@@ -317,8 +317,8 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
         if (!focus)
           throw new Error(
             raw.around === "selection"
-              ? "No selected passage was located for this message (nothing selected, the book's text is not prepared, or the selection is withheld by the reader's privacy settings). Read by chapterIndex and paragraph instead."
-              : "No reading position was located for this message (the reader is not in this book, its text is not prepared, or the position is withheld by the reader's privacy settings). Read by chapterIndex and paragraph instead.",
+              ? "No selected passage was located for this message (nothing selected, or the book's text is not prepared). Read by chapterIndex and paragraph instead."
+              : "No reading position was located for this message (the reader is not in this book, or its text is not prepared). Read by chapterIndex and paragraph instead.",
           );
         if (chapterIndex !== undefined && chapterIndex !== focus.chapterIndex)
           throw new Error(

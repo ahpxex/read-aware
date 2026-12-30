@@ -186,7 +186,6 @@ export class AgentRuntime {
       completeFns: this.completeFns,
       streamFns: this.streamFns,
       unthinking: this.unthinking,
-      readingContextPolicy: this.deps.readingContextPolicy,
     });
   }
 
@@ -203,7 +202,6 @@ export class AgentRuntime {
       completeFns: this.completeFns,
       streamFns: this.streamFns,
       unthinking: this.unthinking,
-      readingContextPolicy: this.deps.readingContextPolicy,
     });
   }
 

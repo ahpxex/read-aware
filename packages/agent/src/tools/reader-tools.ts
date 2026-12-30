@@ -6,7 +6,6 @@ import { resolveBookId } from "./current-book";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
 import { AppError, type ReadingLocation, type ReadingSessionSnapshot, type ReadingStep } from "@read-aware/core";
-import { readingContextCall } from "../runtime/reading-context-policy";
 import { buildSelectionTools } from "./selection-tools";
 import { buildEmphasisTools } from "./emphasis-tools";
 import { buildReaderFocusTool } from "./reader-focus-tool";
@@ -173,34 +172,28 @@ export function buildReaderTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
       "Read the actual active reader status, versioned location, visible text, selection, history availability and current pagination. change reports the origin and reason of the last host publication; command acknowledgements are stamped by the host, while unattributed renderer or lifecycle feedback uses system. It describes a coalescible snapshot update, not human presence, a complete causal audit or replayable events; sessionId is the generation identity. readerDemand reports recent render/relocation activity and its 1.5-second idleAt deadline; it is the same signal used to yield background text extraction, not proof of human presence or a durable event log. visibleTextState distinguishes available, rendered empty, and unavailable text; PDF text includes intersecting text runs, not OCR or exact glyph/overlay visibility. truncated means the preview is incomplete. pagination.section is zero-based source order including non-linear sections. pagination.screen counts viewport/spread steps only within the current reflowable section, not columns, printed page labels or whole-book pages; null for fixed layout, continuous scroll or transient geometry. It changes with window/font/layout and is not a persistent navigation target. selection.range can be passed unchanged to read_book_range. A book-scoped turn does not expose another book's viewport or selection.",
     parameters: obj({}),
     execute: async (_id, _params, signal) => {
-      const call = readingContextCall(deps.readingContextPolicy, signal, state?.readingContextPermissions);
-      try {
-        call.assertAllowed();
-        const snapshot = await call.wait(deps.reader.getSession());
-        if (scope.kind === "book" && snapshot.bookId !== scope.bookId)
-          return textResult({ status: "not-active", bookId: scope.bookId });
-        const privateText = !call.permissions.selection || !call.permissions.surrounding;
-        if (privateText || readingFence(scope, state, snapshot.bookId ?? undefined)) {
-          const safe = structuredClone(snapshot);
-          safe.visibleText = "";
-          // An explicit, version-matched reader selection is the user's
-          // current source context. Preserve its complete range for an
-          // annotation request while retaining the fence for arbitrary text.
-          safe.selection = privateText ? null : currentSourceSelection(snapshot);
-          safe.visibleTextState = { status: "unavailable", source: null, truncated: false, reason: "withheld" };
-          if (safe.location) delete safe.location.textQuote;
-          if (safe.mode.position) delete safe.mode.position.location.textQuote;
-          return textResult({
-            ...safe,
-            textAccess: privateText
-              ? "Viewport text is withheld by the reader's privacy settings."
-              : "Read the reader's page with read_chapter(around=\"position\"), which stops at this turn's reading boundary; navigation does not grant spoiler access.",
-          });
-        }
-        return textResult(snapshot);
-      } finally {
-        call.dispose();
+      signal?.throwIfAborted();
+      const snapshot = await deps.reader.getSession();
+      signal?.throwIfAborted();
+      if (scope.kind === "book" && snapshot.bookId !== scope.bookId)
+        return textResult({ status: "not-active", bookId: scope.bookId });
+      if (readingFence(scope, state, snapshot.bookId ?? undefined)) {
+        const safe = structuredClone(snapshot);
+        safe.visibleText = "";
+        // An explicit, version-matched reader selection is the user's
+        // current source context. Preserve its complete range for an
+        // annotation request while retaining the fence for arbitrary text.
+        safe.selection = currentSourceSelection(snapshot);
+        safe.visibleTextState = { status: "unavailable", source: null, truncated: false, reason: "withheld" };
+        if (safe.location) delete safe.location.textQuote;
+        if (safe.mode.position) delete safe.mode.position.location.textQuote;
+        return textResult({
+          ...safe,
+          textAccess:
+            "Read the reader's page with read_chapter(around=\"position\"), which stops at this turn's reading boundary; navigation does not grant spoiler access.",
+        });
       }
+      return textResult(snapshot);
     },
   };
   const control: AgentTool = requires(

@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
 import { LOCALES } from "@/i18n/config";
-import { AI_PREFERENCES_KEY, DEFAULT_AI_PREFERENCES, getAIPreferences, saveAIPreferences } from "./ai-preferences";
+import { AI_PREFERENCES_KEY, getAIPreferences, saveAIPreferences } from "./ai-preferences";
 import { APP_SETTINGS_KEY, getAppSettings, saveAppSettings } from "./app-settings";
 import {
   CONTENT_TYPOGRAPHY_KEY,
@@ -105,8 +105,6 @@ const CONTENT: Record<string, Field> = {
 
 const AI: Record<string, Field> = {
   buildMemory: toggle(true),
-  sendHighlightedText: toggle(true),
-  sendSurroundingContext: toggle(true),
   followStreaming: toggle(false),
 };
 
@@ -204,25 +202,6 @@ test("with nothing stored, or a record that is not one, every surface reads its 
         );
     }
   }
-});
-
-describe("AI features", () => {
-  const keys = ["explainSelection", "defineTerm", "translate", "summarizeChapter", "askConversation"] as const;
-
-  test("each is on until the reader turns it off, and stays off by itself", () => {
-    expect(getAIPreferences().features).toEqual(Object.fromEntries(keys.map((key) => [key, true])) as never);
-    for (const key of keys) {
-      saveAIPreferences({ ...DEFAULT_AI_PREFERENCES, features: { ...DEFAULT_AI_PREFERENCES.features, [key]: false } });
-      expect(getAIPreferences().features).toEqual({ ...DEFAULT_AI_PREFERENCES.features, [key]: false });
-    }
-  });
-
-  test("a feature stored as anything but a switch, or unknown here, is left at its default", () => {
-    storage.set(AI_PREFERENCES_KEY, JSON.stringify({ features: { translate: "false", defineTerm: 0, dream: true } }));
-    expect(getAIPreferences().features).toEqual(DEFAULT_AI_PREFERENCES.features);
-    storage.set(AI_PREFERENCES_KEY, JSON.stringify({ features: "all" }));
-    expect(getAIPreferences().features).toEqual(DEFAULT_AI_PREFERENCES.features);
-  });
 });
 
 describe("reading settings from earlier versions", () => {

@@ -5,7 +5,6 @@ import { AttachmentChip } from "../components/AttachmentChip";
 import type { ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-types";
 import { passageNoteKey } from "../lib/conversation-notes";
 import { isAIConfigured } from "./useAIConfigured";
-import { useAskAiEnabled } from "./useAskAiEnabled";
 import { usePlaceChat } from "./usePlaceChat";
 import { usePlaceThread } from "./usePlaceThread";
 
@@ -43,7 +42,6 @@ export function usePassageTalk({
   onUnconfigured: () => void;
 }): PassageTalk {
   const { t } = useTranslation("ai");
-  const enabled = useAskAiEnabled() && !held;
   const chat = usePlaceChat(passage?.cfiRange ? passageNoteKey(passage.cfiRange) : null);
   const [quote, setQuote] = useState<ChatQuoteAttachment | null>(null);
   const [focusRequests, setFocusRequests] = useState(0);
@@ -52,7 +50,7 @@ export function usePassageTalk({
     setFocusRequests((count) => count + 1);
   }, []);
 
-  const { exchanges, listRef, notice, menus } = usePlaceThread(chat, enabled ? replyTo : undefined);
+  const { exchanges, listRef, notice, menus } = usePlaceThread(chat, held ? undefined : replyTo);
 
   if (!chat || !passage) return { focusRequests };
   const words = text.trim();
@@ -65,8 +63,9 @@ export function usePassageTalk({
     quote: quote && (
       <AttachmentChip attachment={quote} onRemove={() => setQuote(null)} className="bg-transparent p-0" />
     ),
-    talk: enabled
-      ? {
+    talk: held
+      ? undefined
+      : {
           disabled: chat.isLoading || chat.answeringElsewhere || !says,
           onTalk: () => {
             if (!isAIConfigured()) return onUnconfigured();
@@ -76,8 +75,7 @@ export function usePassageTalk({
           },
           onStop: chat.answering ? chat.stop : undefined,
           hint: chat.answeringElsewhere && words ? t("note.talkBusy") : undefined,
-        }
-      : undefined,
+        },
     threadNotice: notice && <div className="mb-2">{notice}</div>,
     overlay: menus,
   };

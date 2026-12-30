@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "IA",
-    "description": "Usa la chiave del tuo modello, poi scegli cosa può fare l’assistente e cosa può vedere.",
+    "description": "Collega un modello e l’assistente potrà parlare con te di quello che leggi.",
     "connection": "Connessione",
-    "features": {
-      "title": "Funzioni"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "Spiega la selezione"
-      },
-      "defineTerm": {
-        "label": "Definisci un termine",
-        "description": "Definisce una parola o una locuzione selezionata nella chat del libro."
-      },
-      "translate": {
-        "label": "Traduci",
-        "description": "Traduce una selezione nella lingua dell’interfaccia."
-      },
-      "summarizeChapter": {
-        "label": "Riassumi il capitolo"
-      },
-      "askConversation": {
-        "label": "Domande e risposte",
-        "description": "Fai domande una dopo l’altra, con risposte basate sul libro e sulle tue note."
-      }
-    },
     "followStreaming": {
-      "title": "Segui le risposte mentre arrivano",
-      "description": "La vista scorre man mano che la risposta viene scritta. Se disattivato, resta ferma all’inizio della risposta."
+      "title": "Mentre la risposta viene scritta",
+      "start": "Resta all’inizio",
+      "follow": "Segui il testo"
     },
     "buildMemory": {
       "title": "Crea una memoria a lungo termine",
       "description": "Lascia che ReadAware impari a conoscerti nel tempo, dalle tue letture e dalle tue note."
-    },
-    "privacy": {
-      "title": "Privacy",
-      "description": "Decidi quali dati escono dal tuo dispositivo quando usi una funzione di IA."
-    },
-    "sendHighlightedText": {
-      "title": "Invia il testo selezionato",
-      "description": "Include nella richiesta il passaggio che hai selezionato."
-    },
-    "sendSurroundingContext": {
-      "title": "Invia il contesto circostante",
-      "description": "Include i paragrafi vicini, così le risposte restano fedeli al testo."
     },
     "chatAndMemory": "Chat e memoria"
   },
@@ -1020,7 +986,11 @@
       "askAI": "Parliamone",
       "importFolder": "Importa cartella",
       "lookUp": "Dizionario di sistema",
-      "share": "Condividi"
+      "share": "Condividi",
+      "explainSelection": "Spiega la selezione",
+      "defineTerm": "Definisci un termine",
+      "translate": "Traduci",
+      "summarizeChapter": "Riassumi il capitolo"
     },
     "headerFooter": {
       "title": "Intestazione e piè di pagina del lettore",

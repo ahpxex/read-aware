@@ -1,26 +1,11 @@
 import { expect, test } from "bun:test";
 import { modelReadingPrompt, validateModelReadingContext } from "./model-reading-context";
 
-test("host assembles only permitted fragments across all four privacy combinations", () => {
-  for (const selection of [false, true])
-    for (const surrounding of [false, true]) {
-      const prompt = modelReadingPrompt(
-        "Typed question",
-        { selection: "SELECTION_947", surrounding: "PASSAGE_628" },
-        { selection, surrounding },
-      );
-      expect(prompt).toContain("Typed question");
-      expect(prompt.includes("SELECTION_947")).toBe(selection);
-      expect(prompt.includes("PASSAGE_628")).toBe(selection && surrounding);
-    }
-});
-
-test("required fragments reject instead of silently changing the request", () => {
-  for (const key of ["selection", "surrounding"] as const) {
-    expect(() =>
-      modelReadingPrompt("Question", { [key]: "text", required: [key] }, { selection: false, surrounding: true }),
-    ).toThrow(expect.objectContaining({ code: "ai/context-withheld" }));
-  }
+test("the fragments travel as data beside the prompt, never inside it", () => {
+  const prompt = modelReadingPrompt("Typed question", { selection: "SELECTION_947", surrounding: "PASSAGE_628" });
+  expect(prompt.startsWith("Typed question\n\n")).toBe(true);
+  expect(prompt).toEndWith(JSON.stringify({ selection: "SELECTION_947", surrounding: "PASSAGE_628" }));
+  expect(modelReadingPrompt("Typed question", { selection: "SELECTION_947" })).not.toContain("surrounding");
 });
 
 test("Worker input is validated and copied, including required fragment declarations", () => {

@@ -9,12 +9,10 @@ import {
 import type { RuntimeDeps } from "../ports";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { requestUserInteraction } from "./user-interaction";
-import { readingContextCall } from "../runtime/reading-context-policy";
-import type { AgentTurnState } from "./turn-state";
 import { textResult } from "./tool-result";
 import { int, obj, opt, str, unknown } from "@earendil-works/pi-schema";
 
-export function buildPluginServiceTools(scope: ThreadScope, deps: RuntimeDeps, state?: AgentTurnState): AgentTool[] {
+export function buildPluginServiceTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
   const port = deps.pluginServices;
   if (!port) return [];
   return [
@@ -52,58 +50,33 @@ export function buildPluginServiceTools(scope: ThreadScope, deps: RuntimeDeps, s
         const request = normalizePluginServiceCall(input);
         if (scope.kind === "book" && request.bookId !== scope.bookId)
           throw new AppError("plugin/object-access-denied", "Service target is outside the conversation book");
-        const policy = readingContextCall(deps.readingContextPolicy, signal, state?.readingContextPermissions);
-        try {
-          // A generic service can combine reader snapshots and conversation data.
-          // Never implicitly enlarge the turn's captured automatic-context grant.
-          const page = await port.list(
+        const page = await port.list(scope, { pluginId: request.service.pluginId, id: request.service.id }, signal);
+        const service = page.services.find(
+          (item) => item.ref.generation === request.service.generation && item.version === request.service.version,
+        );
+        if (!service) throw new AppError("plugin/service-unavailable", "Service reference changed");
+        if (deps.operationAvailability)
+          assertOperationAvailable(
+            await deps.operationAvailability.check({ operation: "plugins.callService", serviceCall: request }, signal),
+          );
+        return textResult(
+          await port.call(
             scope,
-            { pluginId: request.service.pluginId, id: request.service.id },
-            policy.signal,
-          );
-          const service = page.services.find(
-            (item) => item.ref.generation === request.service.generation && item.version === request.service.version,
-          );
-          if (!service) throw new AppError("plugin/service-unavailable", "Service reference changed");
-          if (
-            (!policy.permissions.selection || !policy.permissions.surrounding) &&
-            service.permissions.some(
-              (permission) => permission.startsWith("reading:") || permission.startsWith("conversations:"),
-            )
-          ) {
-            throw new AppError(
-              "ai/invalid-reading-context",
-              "This service requires reading context disabled for this turn",
-            );
-          }
-          if (deps.operationAvailability)
-            assertOperationAvailable(
-              await deps.operationAvailability.check(
-                { operation: "plugins.callService", serviceCall: request },
-                policy.signal,
-              ),
-            );
-          return textResult(
-            await port.call(
-              scope,
-              request,
-              async (subject, approvalSignal) => {
-                const result = await requestUserInteraction({
-                  deps,
-                  toolCallId,
-                  threadKey: threadScopeKey(scope),
-                  signal: approvalSignal,
-                  onUpdate,
-                  request: { kind: "permission", action: "plugin-tool", subject },
-                });
-                return !result.answer.cancelled && result.answer.optionId === "approve";
-              },
-              policy.signal,
-            ),
-          );
-        } finally {
-          policy.dispose();
-        }
+            request,
+            async (subject, approvalSignal) => {
+              const result = await requestUserInteraction({
+                deps,
+                toolCallId,
+                threadKey: threadScopeKey(scope),
+                signal: approvalSignal,
+                onUpdate,
+                request: { kind: "permission", action: "plugin-tool", subject },
+              });
+              return !result.answer.cancelled && result.answer.optionId === "approve";
+            },
+            signal,
+          ),
+        );
       },
     },
   ];

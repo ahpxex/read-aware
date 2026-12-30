@@ -1,7 +1,6 @@
 import { useTranslation } from "@/i18n";
-import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
 import { useReadingAiControls } from "@/features/ai/hooks/useReadingAiControls";
-import { READING_AI_ICONS } from "@/features/ai/lib/reading-ai-icons";
+import { READING_AI_MENU_ITEMS } from "@/features/menus";
 import { SelectionMenu, type SelectionMenuProps, type SystemTextHandlers } from "@/features/selection";
 import type { ReaderSelectionState } from "../lib/selection-overlay";
 
@@ -52,8 +51,6 @@ export function ReaderSelectionMenu({
   systemText = null,
 }: ReaderSelectionMenuProps) {
   const { t } = useTranslation("reader");
-  const { t: tMenus } = useTranslation("settings");
-  const askEnabled = useAskAiEnabled();
   const readingAi = useReadingAiControls(!!selection, selection?.captured?.id ?? null);
 
   return (
@@ -64,22 +61,17 @@ export function ReaderSelectionMenu({
       onHighlight={allowAnnotations ? () => onHighlight?.() : undefined}
       onUnderline={allowAnnotations ? () => onUnderline?.() : undefined}
       onAddNote={allowAnnotations ? () => onAddNote?.() : undefined}
-      ask={allowAnnotations && askEnabled ? { run: () => onAskAI?.() } : undefined}
+      ask={allowAnnotations ? { run: () => onAskAI?.() } : undefined}
       marksPausedReason={marksPaused ? t("bookRemoved.marksPaused") : undefined}
       pluginInput={pluginInput}
       systemText={systemText}
-      extraEntries={readingAi.actions.map((action) => {
-        const Icon = READING_AI_ICONS[action];
-        return {
-          id: `reading-ai:${action}`,
-          label: tMenus(`ai.featureList.${action}.label`),
-          icon: <Icon size={15} weight="regular" aria-hidden="true" />,
-          disabled: readingAi.disabled(action),
-          run: () => {
-            void readingAi.run(action).catch(readingAi.report);
-          },
-        };
-      })}
+      ownActions={READING_AI_MENU_ITEMS.map(({ id, action }) => ({
+        id,
+        disabled: readingAi.disabled(action),
+        run: () => {
+          void readingAi.run(action).catch(readingAi.report);
+        },
+      }))}
     />
   );
 }

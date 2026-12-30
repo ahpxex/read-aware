@@ -10,14 +10,8 @@ import {
 } from "@read-aware/core";
 import { causalActor, type DomainActor } from "../platform/domain-actor";
 
-type Preferences = {
-  features: Record<ReadingAiAction, boolean>;
-  sendHighlightedText: boolean;
-  sendSurroundingContext: boolean;
-};
 type Surface = { send(context: ReadingAiContext): "loading" | "busy" | "started" };
 type Host = {
-  preferences(): Preferences;
   snapshot(): ReadingSessionSnapshot;
   readRange(query: BookRangeQuery, signal?: AbortSignal): Promise<BookRangePage>;
   chapter(bookId: string, href: string, signal: AbortSignal, origin: DomainActor): Promise<number | undefined>;
@@ -35,15 +29,6 @@ export class ReadingAiActions implements ReadingAiPort {
     private host: Host,
     private timeoutMs = 30_000,
   ) {}
-  enabled = () => READING_AI_ACTIONS.filter((action) => this.host.preferences().features[action] === true);
-  private gate(action: ReadingAiAction) {
-    const prefs = this.host.preferences();
-    if (!READING_AI_ACTIONS.includes(action) || prefs.features[action] !== true)
-      throw new AppError("ui/unavailable", "Reading AI action is disabled");
-    if (!(action === "summarizeChapter" ? prefs.sendSurroundingContext : prefs.sendHighlightedText)) {
-      throw new AppError("ai/context-withheld", "Reading action input is withheld by privacy settings");
-    }
-  }
   bind(bookId: string, surface: Surface) {
     this.surfaces.set(bookId, surface);
     this.flush(bookId);
@@ -66,7 +51,7 @@ export class ReadingAiActions implements ReadingAiPort {
     const invalidated = new AbortController();
     const signal = callerSignal ? AbortSignal.any([callerSignal, invalidated.signal]) : invalidated.signal;
     signal?.throwIfAborted();
-    this.gate(action);
+    if (!READING_AI_ACTIONS.includes(action)) throw new AppError("ui/unavailable", "Unknown reading AI action");
     const captured = structuredClone(this.host.snapshot());
     if (
       captured.status !== "ready" ||
@@ -78,7 +63,6 @@ export class ReadingAiActions implements ReadingAiPort {
       throw new AppError("reader/superseded", "Open the target book before using a reading action");
     const current = () => {
       signal?.throwIfAborted();
-      this.gate(action);
       const now = this.host.snapshot();
       if (
         now.status !== "ready" ||
@@ -93,7 +77,7 @@ export class ReadingAiActions implements ReadingAiPort {
         throw new AppError("reader/superseded", "Reading action target changed");
       }
     };
-    // Revocation is permanent for this invocation, including an off/on while a read is pending.
+    // A target that changed stays changed for this invocation, even if it comes back while a read is pending.
     const stop = this.host.observe(() => {
       try {
         current();

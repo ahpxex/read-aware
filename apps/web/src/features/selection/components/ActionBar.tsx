@@ -57,7 +57,6 @@ export function ActionBar({
   lead = [],
   actions,
   overflow,
-  extraEntries = [],
   trail,
 }: {
   /** Where the words are, in the overlay's coordinates. */
@@ -68,8 +67,6 @@ export function ActionBar({
   actions: readonly BarAction[];
   /** The actions the user keeps behind "more". */
   overflow: readonly BarAction[];
-  /** The surface's own entries, last behind "more". */
-  extraEntries?: readonly MenuOverflowEntry[];
   /** The last action, always in the bar. */
   trail?: BarAction;
 }) {
@@ -77,7 +74,7 @@ export function ActionBar({
   const capacity = useActionBarCapacity(containerRef, {
     lead: lead.length,
     actions: actions.map((action) => ({ plugin: isPluginAction(action) })),
-    hasMore: overflow.length + extraEntries.length > 0,
+    hasMore: overflow.length > 0,
     hasTrail: trail !== undefined,
   });
   const shown = actions.slice(0, capacity);
@@ -102,7 +99,7 @@ export function ActionBar({
             <BarButton action={action} />
           </span>
         ))}
-        <MenuOverflow entries={[...behindMore, ...extraEntries]} size="sm" />
+        <MenuOverflow entries={behindMore} size="sm" />
         {trail && (
           <>
             <BarDivider />

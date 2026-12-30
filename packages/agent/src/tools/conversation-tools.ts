@@ -12,11 +12,9 @@ import { turnsForModel } from "../runtime/history";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { normalizeBookIdParam } from "./current-book";
 import { textResult } from "./tool-result";
-import { readingContextCall, permittedTurnRecords } from "../runtime/reading-context-policy";
-import type { AgentTurnState } from "./turn-state";
 import { arr, bool, num, obj, opt, str } from "@earendil-works/pi-schema";
 
-export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps, state?: AgentTurnState): AgentTool[] {
+export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
   const searchConversation: AgentTool = {
     name: "search_conversation",
     label: "Search past turns",
@@ -36,22 +34,14 @@ export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps, st
     }),
     execute: async (_id, params, signal) => {
       const { queries, allThreads } = params as { queries: string[]; allThreads?: boolean };
-      const call = readingContextCall(deps.readingContextPolicy, signal, state?.readingContextPermissions);
-      try {
-        call.assertAllowed();
-        const results = await call.wait(
-          deps.conversations.searchTurns({
-            queries: queries.slice(0, 8),
-            threadKey: allThreads || scope.kind === "global" ? undefined : threadScopeKey(scope),
-            limit: 10,
-            includeAttachments: call.permissions.selection,
-          }),
-        );
-        call.assertAllowed();
-        return textResult(turnsForModel(permittedTurnRecords(results, call.permissions)));
-      } finally {
-        call.dispose();
-      }
+      signal?.throwIfAborted();
+      const results = await deps.conversations.searchTurns({
+        queries: queries.slice(0, 8),
+        threadKey: allThreads || scope.kind === "global" ? undefined : threadScopeKey(scope),
+        limit: 10,
+      });
+      signal?.throwIfAborted();
+      return textResult(turnsForModel(results));
     },
   };
 
@@ -68,16 +58,11 @@ export function buildConversationTools(scope: ThreadScope, deps: RuntimeDeps, st
       const { n = 6, bookId } = params as { n?: number; bookId?: string };
       const normalized = normalizeBookIdParam(bookId);
       const key = normalized ? `book:${normalized}` : threadScopeKey(scope);
-      const call = readingContextCall(deps.readingContextPolicy, signal, state?.readingContextPermissions);
-      try {
-        call.assertAllowed();
-        const records = await call.wait(deps.conversations.load(key));
-        const clamped = Math.min(Math.max(1, Math.floor(n)), 20);
-        call.assertAllowed();
-        return textResult(turnsForModel(permittedTurnRecords(records.slice(-clamped), call.permissions)));
-      } finally {
-        call.dispose();
-      }
+      signal?.throwIfAborted();
+      const records = await deps.conversations.load(key);
+      signal?.throwIfAborted();
+      const clamped = Math.min(Math.max(1, Math.floor(n)), 20);
+      return textResult(turnsForModel(records.slice(-clamped)));
     },
   };
 

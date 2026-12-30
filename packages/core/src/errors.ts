@@ -169,7 +169,6 @@ export const ERR_SEARCH_FETCH_FAILED = "search/fetch-failed";
 export const ERR_SEARCH_TOO_LARGE = "search/too-large";
 export const ERR_AI_MEMORY_DISABLED = "ai/memory-disabled";
 export const ERR_AI_CONTEXT_CHANGED = "ai/context-changed";
-export const ERR_AI_CONTEXT_WITHHELD = "ai/context-withheld";
 export const ERR_AI_INVALID_READING_CONTEXT = "ai/invalid-reading-context";
 export const ERR_AI_AUTH = "ai/auth";
 /** The provider accepted the credential but this account may not use the

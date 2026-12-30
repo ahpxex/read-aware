@@ -3,7 +3,6 @@ import { AppError, type Id, type ReadingNavigationReceipt } from "@read-aware/co
 import { createInMemoryDeps } from "../testing/fixtures";
 import { buildReaderTools } from "./reader-tools";
 import { createAgentTurnState } from "./turn-state";
-import { contextPolicyState } from "../testing/reading-context-policy";
 
 const bookId = "book" as Id;
 const receipt: ReadingNavigationReceipt = {
@@ -50,7 +49,7 @@ test("reload is available in both scopes and forwards cancellation, guards and t
   expect(calls).toBe(2);
 });
 
-test("session selection is versioned and withheld with privacy restrictions, spoilers and another book", async () => {
+test("session selection is versioned and withheld with spoilers and another book", async () => {
   const { deps } = fixture();
   await deps.reader.openBook(bookId);
   const original = await deps.reader.getSession();
@@ -73,9 +72,7 @@ test("session selection is versioned and withheld with privacy restrictions, spo
   };
   const change = { origin: "plugin:reader", reason: "navigate" } as const;
   deps.reader.getSession = async () => ({ ...original, selection, pagination, change });
-  const state = createAgentTurnState(),
-    policy = contextPolicyState({ selection: true, surrounding: true });
-  deps.readingContextPolicy = policy;
+  const state = createAgentTurnState();
   const read = async () => {
     const result = await buildReaderTools({ kind: "book", bookId }, deps, state)
       .find((t) => t.name === "get_reading_session")!
@@ -86,16 +83,6 @@ test("session selection is versioned and withheld with privacy restrictions, spo
   expect((await read()).selection).toEqual(selection);
   expect((await read()).pagination).toEqual(pagination);
   expect((await read()).change).toEqual(change);
-  for (const permissions of [
-    { selection: false, surrounding: true },
-    { selection: true, surrounding: false },
-  ]) {
-    policy.set(permissions);
-    expect((await read()).selection).toBeNull();
-    expect((await read()).pagination).toEqual(pagination);
-    expect((await read()).change).toEqual(change);
-  }
-  policy.set({ selection: true, surrounding: true });
   state.spoilerFence = { throughChapterIndex: 0 };
   expect((await read()).selection).toBeNull();
   state.spoilersAllowed = true;
@@ -107,7 +94,6 @@ test("session selection is versioned and withheld with privacy restrictions, spo
   expect(JSON.parse(globalResult.content[0].text).pagination).toEqual(pagination);
   deps.reader.getSession = async () => ({ ...original, bookId: "other", selection, pagination });
   expect(await read()).toEqual({ status: "not-active", bookId });
-  expect(policy.listeners()).toBe(0);
 });
 
 test("a version-matched active selection remains available through the narrative fence", async () => {
@@ -133,8 +119,6 @@ test("a version-matched active selection remains available through the narrative
   });
   const state = createAgentTurnState();
   state.spoilerFence = { throughChapterIndex: 0, readerChapterIndex: 1 };
-  const policy = contextPolicyState({ selection: true, surrounding: true });
-  deps.readingContextPolicy = policy;
   const sessionTool = buildReaderTools({ kind: "book", bookId }, deps, state).find(
     (tool) => tool.name === "get_reading_session",
   )!;
@@ -144,10 +128,6 @@ test("a version-matched active selection remains available through the narrative
   expect(output.visibleText).toBe("");
   expect(output.selection).toEqual(selection);
   expect(output.location.textQuote).toBeUndefined();
-  policy.set({ selection: false, surrounding: true });
-  const privateResult = await sessionTool.execute("selection-private", {});
-  if (privateResult.content[0]?.type !== "text") throw new Error("Expected text result");
-  expect(JSON.parse(privateResult.content[0].text).selection).toBeNull();
 });
 
 test("open_book only reports opened after the renderer completes, preserving its actual location", async () => {

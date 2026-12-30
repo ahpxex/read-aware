@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { AppError, type Id } from "@read-aware/core";
 import { createInMemoryDeps } from "../testing/fixtures";
-import { contextPolicyState } from "../testing/reading-context-policy";
 import { buildReaderTools } from "./reader-tools";
 import { createAgentTurnState } from "./turn-state";
 
@@ -53,10 +52,9 @@ test("selection tool forwards the copied range, cancellation and observed sessio
   });
 });
 
-test("selection receipts never disclose text or quote context under privacy or a spoiler fence", async () => {
+test("selection receipts never disclose text or quote context under a spoiler fence", async () => {
   const { deps } = fixture();
   await deps.reader.openBook("book");
-  deps.readingContextPolicy = contextPolicyState({ selection: false, surrounding: false });
   const state = createAgentTurnState();
   state.spoilerFence = { throughChapterIndex: 0 };
   const tools = buildReaderTools({ kind: "book", bookId: "book" as Id }, deps, state);
@@ -65,8 +63,6 @@ test("selection receipts never disclose text or quote context under privacy or a
     .execute("select", { action: "select", range });
   expect(JSON.stringify(result)).not.toContain("needle");
   expect(JSON.stringify(result)).not.toContain("private");
-  const session = await tools.find((t) => t.name === "get_reading_session")!.execute("read", {});
-  expect(JSON.stringify(session)).not.toContain("needle");
   const id = (await deps.reader.getSession()).selection!.id;
   await tools.find((t) => t.name === "set_reading_selection")!.execute("clear", { action: "clear", selectionId: id });
   expect((await deps.reader.getSession()).selection).toBeNull();
@@ -113,23 +109,20 @@ test("host failure and pre-abort remain failures, never successful selection rec
   await expect(tool().execute("select", { action: "select", range }, abort.signal)).rejects.toThrow("stopped");
 });
 
-test("both privacy and spoiler withholding remove nested position quotes without mutating host state", async () => {
-  for (const restriction of ["privacy", "spoiler"] as const) {
-    const { deps } = fixture();
-    await deps.reader.openBook("book");
-    const original = await deps.reader.getSession();
-    original.location = range;
-    original.mode.position = { location: range, modeKey: "fixture", unitId: "sentence" };
-    deps.reader.getSession = async () => original;
-    deps.readingContextPolicy = contextPolicyState({ selection: restriction !== "privacy", surrounding: true });
-    const state = createAgentTurnState();
-    if (restriction === "spoiler") state.spoilerFence = { throughChapterIndex: 0 };
-    const result = await buildReaderTools({ kind: "book", bookId: "book" as Id }, deps, state)
-      .find((t) => t.name === "get_reading_session")!
-      .execute("session", {});
-    expect(JSON.stringify(result)).not.toContain("needle");
-    expect(JSON.stringify(result)).not.toContain("private");
-    expect(original.location.textQuote).toEqual(range.textQuote);
-    expect(original.mode.position.location.textQuote).toEqual(range.textQuote);
-  }
+test("spoiler withholding removes nested position quotes without mutating host state", async () => {
+  const { deps } = fixture();
+  await deps.reader.openBook("book");
+  const original = await deps.reader.getSession();
+  original.location = range;
+  original.mode.position = { location: range, modeKey: "fixture", unitId: "sentence" };
+  deps.reader.getSession = async () => original;
+  const state = createAgentTurnState();
+  state.spoilerFence = { throughChapterIndex: 0 };
+  const result = await buildReaderTools({ kind: "book", bookId: "book" as Id }, deps, state)
+    .find((t) => t.name === "get_reading_session")!
+    .execute("session", {});
+  expect(JSON.stringify(result)).not.toContain("needle");
+  expect(JSON.stringify(result)).not.toContain("private");
+  expect(original.location.textQuote).toEqual(range.textQuote);
+  expect(original.mode.position.location.textQuote).toEqual(range.textQuote);
 });

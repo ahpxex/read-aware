@@ -3,6 +3,6 @@
 export type ModelReadingContext = {
   selection?: string;
   surrounding?: string;
-  /** Reject before inference if any named fragment is withheld; never guess it. */
+  /** Reject before inference if any named fragment is missing or empty; never guess it. */
   required?: Array<"selection" | "surrounding">;
 };

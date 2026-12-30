@@ -106,10 +106,7 @@ beforeEach(() => {
     },
     selection: { visible: [...CORE_MENU_DEFAULTS.selection], overflow: [] },
   });
-  store.set(aiPreferencesAtom, {
-    ...DEFAULT_AI_PREFERENCES,
-    features: { ...DEFAULT_AI_PREFERENCES.features },
-  });
+  store.set(aiPreferencesAtom, { ...DEFAULT_AI_PREFERENCES });
 });
 
 describe("agent settings port", () => {

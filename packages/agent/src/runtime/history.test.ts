@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { formatUserTurn, turnRecordsToMessages } from "./history";
-import { permittedTurnRecords } from "./reading-context-policy";
 
 test("words of an earlier reply are quoted as the assistant's own, after the book's and before the question", () => {
   expect(
@@ -21,7 +20,7 @@ test("words of an earlier reply are quoted as the assistant's own, after the boo
   expect(formatUserTurn("Plain")).toBe("Plain");
 });
 
-test("a conversation read back keeps what each question quoted, also where selections are withheld", () => {
+test("a conversation read back keeps the passages and the replies each question quoted", () => {
   const records = [
     {
       role: "user" as const,
@@ -31,16 +30,7 @@ test("a conversation read back keeps what each question quoted, also where selec
       quotes: [{ text: "own words" }],
     },
   ];
-  const read = (selection: boolean) =>
-    JSON.stringify(
-      turnRecordsToMessages(permittedTurnRecords(records, { selection } as never), {
-        api: "x",
-        provider: "x",
-        id: "x",
-      } as never),
-    );
-  expect(read(true)).toContain("BOOK WORDS");
-  expect(read(false)).not.toContain("BOOK WORDS");
-  // A reply was the model's already: quoting it back tells it nothing it was not allowed to read.
-  expect(read(false)).toContain("own words");
+  const read = JSON.stringify(turnRecordsToMessages(records, { api: "x", provider: "x", id: "x" } as never));
+  expect(read).toContain("BOOK WORDS");
+  expect(read).toContain("own words");
 });

@@ -876,7 +876,7 @@ both Agent scopes' `get_reading_session` expose `visibleTextState` alongside
 `visibleText`. No new query, content grant or model tool is introduced. State is
 `{status:available|empty|unavailable, source:range|pdf-text-layer|null, truncated,
 reason?}`. Reasons are `not-ready`, `not-visible`, `unsupported`, `scan-limit`,
-`read-failed`, or Agent-filtered `withheld`. The type is optional for older
+`read-failed`, or `withheld` by the Agent's spoiler rules. The type is optional for older
 snapshot producers; the live host supplies it. An empty string alone is not
 evidence that a page/book has no extractable text.
 
@@ -899,7 +899,7 @@ Native reading cursors consume the same helper, then retain their existing
 1800-character whitespace-normalized summary. Session attachment/replacement,
 detachment, failure, close and new-book loading clear old text and metadata;
 relocations retain the current adapter/session guard. Query and observation
-snapshots remain copied. Agent privacy and original-turn spoiler rules clear
+snapshots remain copied. The Agent's original-turn spoiler rules clear
 both text and metadata (`withheld`); navigation cannot grant additional access.
 
 [环境] PDF extraction is at intersecting text-run granularity, not precise
@@ -5532,114 +5532,35 @@ Import task results, cross-plugin command invocation, remaining native entrypoin
 complete target-level availability and focus, packaged and Windows/Linux remain
 open. **UI03 remains partial on both ends.**
 
-### Host inference privacy policy
+<a id="host-inference-privacy-policy"></a><a id="host-reading-context-policy"></a>
 
-[代码] `ai.preferences.localOnly` is enforced at the shared model-call boundary,
-not only in settings UI. The cached product Agent runtime checks live preferences
-for every smart/fast completion and stream, including background model calls.
-Worker `services.llm.ask` (plain, structured, streaming) and native connection
-tests use the same policy. Enabling it rejects new calls with non-retryable
-`ai/local-only`, aborts in-flight transport signals, and suppresses late answers
-and delayed retries belonging to cancelled calls. Re-enabling permits only new
-calls. There is no product-local inference backend; a Custom loopback endpoint
-does not bypass the policy. This does not add a model-call tool to the Agent.
+### Host Reading Context
 
-[代码] Preference changes are observed optimistically. If persisting the change
-fails, settings roll back and no committed settings event is emitted; new calls
-may resume after rollback, but cancelled calls are not resurrected. Policy and
-caller listeners are released at the call's terminal result. The public stable
-code is localized in all eight locales; provider-flattened stream errors retain
-the `[ai/local-only]` marker for classification, not for user-facing raw prose.
-
-[环境] Isolated macOS debug Tauri tested both actors, ordinary/structured/stream
-calls, native connection UI, concurrent cancellation, late-output suppression,
-new calls after re-enable, and SQLite failure/rollback. The diagnostic fixture
-now backs up its configuration in the encrypted secret store before mutation
-and can recover after a WebView reload. The initial closure-only fixture lost
-its first backup during development reload; that attempt is not counted as a
-successful restoration.
-
-[代码/边界] This is not a global network firewall: arbitrary granted plugin
-HTTP, TTS, sync, and other network services are not governed by this policy.
-`sendHighlightedText` and `sendSurroundingContext` now constrain the Agent's
-automatic reading inputs as described below, not arbitrary plugin content.
-SET26 therefore remains partial. Complete
-privacy-boundary coverage, packaged CSP and other desktop platforms are not
-verified by this change.
-
-### Host Reading Context Policy
-
-[代码] The existing Agent settings tools and exactly authorized plugin settings
-paths now control the product runtime's live reading-context policy:
-
-| Setting | Effect on new Agent requests |
-| --- | --- |
-| `ai.preferences.sendHighlightedText = false` | Omit automatic selection attachments, including hydrated history and `get_recent_turns` / `search_conversation` results. Exclude attachments from search matching, not just returned records. |
-| `ai.preferences.sendSurroundingContext = false` | Skip deterministic grounding and omit the viewport. |
-| Either setting is false | Omit the whole viewport, including `get_reading_session.visibleText`, because it can overlap a withheld selection. Preserve location metadata and the original spoiler fence. |
-
-[代码] Locally stored attachments and manually authored question text remain
-unchanged. A permission change between turns discards the cached model context
-and rehydrates permitted records. Each turn captures its grants: enabling more
-text affects only a new turn, including history/session tool calls. Tightening
-revokes the active grant permanently, rejects with retryable
-`ai/context-changed`, aborts model transport, suppresses late output, and releases
-the busy state even while an asynchronous preparation read is pending. Background
-memory jobs capture the originating turn's grants when queued; tightening cancels
-queued/in-flight work, including plugin memory candidates. Legacy history adoption
-filters attachments before extraction/summary. Re-enable or preference rollback
-never resurrects a cancelled operation. Already-sent bytes and dispatched writes
-cannot be retroactively revoked. Shared policy waits check revocation before and
-after resolution so an already-fulfilled Promise cannot win against an aborted grant.
+[代码] The host has no per-user switch for what book text a model request carries.
+`ai.preferences.localOnly`, `ai.preferences.sendHighlightedText`,
+`ai.preferences.sendSurroundingContext` and `ai.preferences.features.*` are retired
+setting paths: they are not in the catalog, and a read answers that the setting is
+unknown. The error codes `ai/local-only` and `ai/context-withheld` are no longer
+raised. An Agent turn carries the reader's selection and reading position; the
+spoiler boundary, book scope and cancellation still apply. On iPhone and iPad the app
+asks before the first request to a service, naming what is sent and to whom.
 
 [代码] `services.llm.ask` / `AgentRuntime.ask` accept `readingContext` since
 LLM capability 1.1.0. It contains optional `selection` and `surrounding` strings,
-plus `required?: Array<"selection" | "surrounding">`. The host validates the
-shape and assembles only permitted fields into the model input; surrounding is
-withheld when either text permission is false. Required fields must be nonempty
-and present: invalid declarations fail with `ai/invalid-reading-context`; a
-required but withheld field fails before inference with `ai/context-withheld`.
-Both are nonretryable without correcting input/settings. Plain, schema/retry,
-and streaming paths share the captured policy; tightening aborts transport,
-rejects with `ai/context-changed`, suppresses late output/retries and releases
-listeners. No caller-supplied cancellation/task budget is added by this contract.
+plus `required?: Array<"selection" | "surrounding">`. The host validates the shape
+and passes the fields to the model as untrusted book text, apart from the prompt.
+Required fields must be nonempty and present: invalid declarations fail with the
+nonretryable `ai/invalid-reading-context` before inference. Plain, schema/retry and
+streaming paths assemble the input the same way.
 
-[代码] Dictionary 1.3 requires LLM ^1.1.0 and settings ^1.2.0 with exact read
-access to both text preferences. Selection callbacks mark the term's source;
-term and permitted passage use the structured fields, not prompt interpolation.
-Every supplied fragment is required, so a settings race cannot cache an answer
-for a different input. Withheld context uses a distinct context-free cache key.
-Exact local cache hits do not invoke inference and remain readable with sharing
-off. Saved words retain source; legacy words without it are conservatively
-treated as selections when regenerating. Explicitly provided/typed terms remain
-ordinary prompts. Local selection processing is not itself external disclosure.
+[代码] `ai/context-changed` rejects continuing a failed Agent step after the reader's
+place or the memory policy it was prepared for has changed.
 
-[环境] The structured-reading evidence
-covers 24 isolated macOS debug calls (two actors, three modes, four flag
-combinations), actual built Dictionary Worker cold/cache/denial paths, a
-malformed-response retry, and three concurrent held calls cancelled by a
-settings Worker. Provider records prove filtering and transport cancellation;
-SQLite plugin document counts stay unchanged on denial/cancellation. Re-enable
-permits a new lookup only. Selection input is fixture-supplied, not a UI gesture;
-packaged and other platforms are not verified here.
-
-[代码/边界] This is an input-origin policy, not arbitrary string redaction or a
-global book-data prohibition. Existing assistant prose, memories, summaries and
-chapter digests can contain previously quoted material. Independent book/annotation
-retrieval, plugin context providers, selection/lookup callbacks, plugin-authored
-LLM prompts and granted HTTP/TTS retain their own boundaries; the two settings do
-not yet govern all those routes. Both SET24 and SET25 remain partial, but are no
-longer classified as having no execution consumer. The model-facing withheld
-selection note is explanatory only; runtime filtering is the enforcement.
-
-[环境] Isolated macOS debug Tauri verified four flag combinations through Agent
-and actual settings Worker writes, actual FB2 viewport sampling, outbound loopback
-requests, retained SQLite attachments with filtered history/session tools,
-in-flight transport cancellation and a new request after re-enable. The attachment
-was supplied by the fixture, not a selection UI gesture. Grounding inclusion is
-covered by runtime tests; this one-screen native sample produced no additional
-grounding block. Packaged, Windows/Linux, full privacy-settings UI and complete
-plugin data-flow coverage remain unverified.
+[代码] Dictionary's selection callbacks mark the term's source; term and passage use
+the structured fields, not prompt interpolation. Explicitly provided/typed terms
+remain ordinary prompts. The cache key covers language, term, passage and book, so
+the same word without a passage is its own entry. Saved words retain source; legacy
+words without it are conservatively treated as selections when regenerating.
 
 ### Host Memory Build Policy
 

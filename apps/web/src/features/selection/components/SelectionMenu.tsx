@@ -15,7 +15,6 @@ import {
   coreMenuMeta,
   menuConfigAtom,
   resolveSurfaceLayout,
-  type MenuOverflowEntry,
 } from "@/features/menus";
 import type { SelectionActionInput } from "@/features/plugins";
 import { useContributedActions } from "../hooks/useContributedActions";
@@ -50,11 +49,13 @@ export type SelectionMenuProps = {
   pluginInput?: SelectionActionInput | null;
   /** The operating system's text services for this passage (null hides them). */
   systemText?: SystemTextHandlers | null;
-  /** The surface's own entries, after the arranged ones behind "more". */
-  extraEntries?: readonly MenuOverflowEntry[];
+  /** The built-in actions only this surface performs, by the id they are arranged under. */
+  ownActions?: readonly SelectionMenuOwnAction[];
 };
 
-const NO_ENTRIES: readonly MenuOverflowEntry[] = [];
+export type SelectionMenuOwnAction = { id: string; run: () => void; disabled?: boolean };
+
+const NO_ACTIONS: readonly SelectionMenuOwnAction[] = [];
 
 /**
  * The action bar over selected words, in a book and in a chat — item set,
@@ -73,7 +74,7 @@ export function SelectionMenu({
   marksPausedReason,
   pluginInput = null,
   systemText = null,
-  extraEntries = NO_ENTRIES,
+  ownActions = NO_ACTIONS,
 }: SelectionMenuProps) {
   const { t } = useTranslation("reader");
   const { t: tMenus } = useTranslation("settings");
@@ -124,6 +125,12 @@ export function SelectionMenu({
       ask?.run,
       ask?.label ? { rowLabel: ask.label } : {},
     ),
+    ...ownActions.flatMap(({ id, run, disabled }) => {
+      const meta = coreMenuMeta("selection", id);
+      return meta
+        ? core(id, String(tMenus(`menus.items.${meta.labelKey}` as never)), meta.Icon, run, { disabled })
+        : [];
+    }),
   ];
 
   const byId = new Map(
@@ -152,7 +159,6 @@ export function SelectionMenu({
       label={t("menu.selectionActions")}
       actions={layout.visible.map((id) => byId.get(id)!)}
       overflow={layout.overflow.map((id) => byId.get(id)!)}
-      extraEntries={extraEntries}
     />
   );
 }

@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "KI",
-    "description": "Bring deinen eigenen Modellschlüssel mit und wähle dann, was der Assistent tun darf und was er sehen kann.",
+    "description": "Verbinde ein Modell, dann kann der Assistent mit dir über das sprechen, was du liest.",
     "connection": "Verbindung",
-    "features": {
-      "title": "Funktionen"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "Auswahl erklären"
-      },
-      "defineTerm": {
-        "label": "Begriff definieren",
-        "description": "Ein ausgewähltes Wort oder eine Phrase im Buchchat erklären."
-      },
-      "translate": {
-        "label": "Übersetzen",
-        "description": "Eine Auswahl in die Sprache deiner Benutzeroberfläche übersetzen."
-      },
-      "summarizeChapter": {
-        "label": "Kapitel zusammenfassen"
-      },
-      "askConversation": {
-        "label": "Dialogbasierte Fragen & Antworten",
-        "description": "Stelle Rückfragen, die im Buch und deinen Notizen verankert sind."
-      }
-    },
     "followStreaming": {
-      "title": "Streaming-Antworten folgen",
-      "description": "Scrollt automatisch mit, während die Antwort eintrifft. Deaktiviert bleibt die Ansicht am Anfang der Antwort."
+      "title": "Während eine Antwort entsteht",
+      "start": "Am Anfang bleiben",
+      "follow": "Mitscrollen"
     },
     "buildMemory": {
       "title": "Langzeitgedächtnis aufbauen",
       "description": "Lass ReadAware mit der Zeit ein beständiges Profil aus deinem Lesen und deinen Notizen lernen."
-    },
-    "privacy": {
-      "title": "Datenschutz",
-      "description": "Steuere, was dein Gerät verlässt, wenn eine KI-Funktion ausgeführt wird."
-    },
-    "sendHighlightedText": {
-      "title": "Markierten Text senden",
-      "description": "Die von dir ausgewählte Passage in die Anfrage einbeziehen."
-    },
-    "sendSurroundingContext": {
-      "title": "Umgebenden Kontext senden",
-      "description": "Benachbarte Absätze einbeziehen, damit Antworten im Text verankert bleiben."
     },
     "chatAndMemory": "Chat und Gedächtnis"
   },
@@ -984,7 +950,11 @@
       "askAI": "Passage besprechen",
       "importFolder": "Ordner importieren",
       "lookUp": "Systemwörterbuch",
-      "share": "Teilen"
+      "share": "Teilen",
+      "explainSelection": "Auswahl erklären",
+      "defineTerm": "Begriff definieren",
+      "translate": "Übersetzen",
+      "summarizeChapter": "Kapitel zusammenfassen"
     },
     "headerFooter": {
       "title": "Kopf- und Fußzeile",

@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "伴讀",
-    "description": "自備你的模型金鑰，再選擇伴讀可執行的功能與可存取的內容。",
+    "description": "接上一個模型，伴讀就能陪你聊正在讀的書。",
     "connection": "連線",
-    "features": {
-      "title": "功能"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "解釋選取內容"
-      },
-      "defineTerm": {
-        "label": "定義詞語",
-        "description": "在本書聊天中解釋選取的字詞。"
-      },
-      "translate": {
-        "label": "翻譯",
-        "description": "將選取內容翻譯成你的介面語言。"
-      },
-      "summarizeChapter": {
-        "label": "摘要本章"
-      },
-      "askConversation": {
-        "label": "對話式問答",
-        "description": "根據書籍內容與你的筆記提出追問。"
-      }
-    },
     "followStreaming": {
-      "title": "跟隨串流回覆捲動",
-      "description": "回覆生成時自動捲動至最新內容；關閉時檢視停留在回覆開頭。"
+      "title": "回答生成時",
+      "start": "停在開頭",
+      "follow": "跟著捲動"
     },
     "buildMemory": {
       "title": "建立長期記憶",
       "description": "讓 ReadAware 隨時間從你的閱讀與筆記中建立持久的個人檔案。"
-    },
-    "privacy": {
-      "title": "隱私",
-      "description": "控制 AI 功能執行時有哪些內容離開你的裝置。"
-    },
-    "sendHighlightedText": {
-      "title": "傳送標示的文字",
-      "description": "在請求中包含你選取的段落。"
-    },
-    "sendSurroundingContext": {
-      "title": "傳送周邊上下文",
-      "description": "包含鄰近段落，讓回答緊扣文本內容。"
     },
     "chatAndMemory": "對話與記憶"
   },
@@ -948,7 +914,11 @@
       "askAI": "聊聊這段",
       "importFolder": "匯入資料夾",
       "lookUp": "系統字典",
-      "share": "分享"
+      "share": "分享",
+      "explainSelection": "解釋選取內容",
+      "defineTerm": "定義詞語",
+      "translate": "翻譯",
+      "summarizeChapter": "摘要本章"
     },
     "headerFooter": {
       "title": "頁首頁尾",

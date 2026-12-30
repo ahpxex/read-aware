@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "AI",
-    "description": "내 모델 키를 연결하고, 어시스턴트가 할 수 있는 일과 볼 수 있는 내용을 정해요.",
+    "description": "모델을 연결하면 읽고 있는 책에 대해 어시스턴트와 이야기할 수 있어요.",
     "connection": "연결",
-    "features": {
-      "title": "기능"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "선택한 구절 설명"
-      },
-      "defineTerm": {
-        "label": "단어 뜻 풀이",
-        "description": "선택한 단어나 표현의 뜻을 책 대화에서 알려 줘요."
-      },
-      "translate": {
-        "label": "번역",
-        "description": "선택한 글을 앱에서 쓰는 언어로 번역해요."
-      },
-      "summarizeChapter": {
-        "label": "장 요약"
-      },
-      "askConversation": {
-        "label": "대화로 묻고 답하기",
-        "description": "책과 메모를 바탕으로 궁금한 점을 이어서 물어볼 수 있어요."
-      }
-    },
     "followStreaming": {
-      "title": "답변을 따라 스크롤",
-      "description": "답변이 이어지는 대로 화면을 내려요. 끄면 답변이 시작된 위치에 머물러요."
+      "title": "답변이 작성되는 동안",
+      "start": "첫머리에 머물기",
+      "follow": "따라 내려가기"
     },
     "buildMemory": {
       "title": "장기 기억 만들기",
       "description": "ReadAware가 독서와 메모를 통해 나에 대해 차츰 알아 가게 해요."
-    },
-    "privacy": {
-      "title": "개인정보 보호",
-      "description": "AI 기능을 쓸 때 기기 밖으로 나가는 내용을 정해요."
-    },
-    "sendHighlightedText": {
-      "title": "선택한 글 보내기",
-      "description": "선택한 구절을 요청에 함께 보내요."
-    },
-    "sendSurroundingContext": {
-      "title": "앞뒤 내용 보내기",
-      "description": "주변 문단도 함께 보내 본문에 근거한 답을 받아요."
     },
     "chatAndMemory": "대화와 기억"
   },
@@ -948,7 +914,11 @@
       "askAI": "이 구절 이야기하기",
       "importFolder": "폴더 가져오기",
       "lookUp": "시스템 사전",
-      "share": "공유"
+      "share": "공유",
+      "explainSelection": "선택한 구절 설명",
+      "defineTerm": "단어 뜻 풀이",
+      "translate": "번역",
+      "summarizeChapter": "장 요약"
     },
     "headerFooter": {
       "title": "읽기 화면 머리글과 바닥글",

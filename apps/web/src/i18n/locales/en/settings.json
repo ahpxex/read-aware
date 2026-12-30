@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "AI",
-    "description": "Bring your own model key, then choose what the assistant can do and what it may see.",
+    "description": "Connect a model, and the companion can talk with you about what you read.",
     "connection": "Connection",
-    "features": {
-      "title": "Features"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "Explain selection"
-      },
-      "defineTerm": {
-        "label": "Define term",
-        "description": "Define a selected word or phrase in the book chat."
-      },
-      "translate": {
-        "label": "Translate",
-        "description": "Translate a selection into your interface language."
-      },
-      "summarizeChapter": {
-        "label": "Summarize chapter"
-      },
-      "askConversation": {
-        "label": "Conversational Q&A",
-        "description": "Ask follow-up questions grounded in the book and your notes."
-      }
-    },
     "followStreaming": {
-      "title": "Follow streaming replies",
-      "description": "Scroll along as the reply streams in. Off keeps the view anchored where the reply begins."
+      "title": "While a reply is written",
+      "start": "Stay at its start",
+      "follow": "Scroll along"
     },
     "buildMemory": {
       "title": "Build long-term memory",
       "description": "Let ReadAware learn a durable profile from your reading and notes over time."
-    },
-    "privacy": {
-      "title": "Privacy",
-      "description": "Control what leaves your device when an AI feature runs."
-    },
-    "sendHighlightedText": {
-      "title": "Send highlighted text",
-      "description": "Include the passage you selected in the request."
-    },
-    "sendSurroundingContext": {
-      "title": "Send surrounding context",
-      "description": "Include nearby paragraphs so answers stay grounded in the text."
     },
     "chatAndMemory": "Chat & memory"
   },
@@ -984,7 +950,11 @@
       "askAI": "Talk this over",
       "importFolder": "Import folder",
       "lookUp": "System dictionary",
-      "share": "Share"
+      "share": "Share",
+      "explainSelection": "Explain selection",
+      "defineTerm": "Define term",
+      "translate": "Translate",
+      "summarizeChapter": "Summarize chapter"
     },
     "headerFooter": {
       "title": "Reader header & footer",

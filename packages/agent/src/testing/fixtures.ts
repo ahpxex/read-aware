@@ -421,7 +421,6 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
   const deps: RuntimeDeps = {
     contextBundles,
     readingAiActions: {
-      enabled: () => ["explainSelection", "defineTerm", "translate", "summarizeChapter"],
       run: async (action, bookId, signal) => {
         signal?.throwIfAborted();
         return bookId
@@ -1024,18 +1023,13 @@ export function createInMemoryDeps(seed: InMemorySeed = {}): {
     conversations: {
       // Read-only, as in the product: the host writes (see testing/transcript-host).
       load: async (key) => structuredClone(stores.turns.get(key) ?? []),
-      searchTurns: async ({ queries, threadKey, limit, includeAttachments }) => {
+      searchTurns: async ({ queries, threadKey, limit }) => {
         // 与产品端口同一套匹配核心（searchTurnRecords）——匹配语义在
         // 接缝两侧不许漂移，eval 不许替产品圆谎。
         const pool: Array<TurnRecord & { threadKey: string }> = [];
         for (const [key, list] of stores.turns) {
           if (threadKey && key !== threadKey) continue;
-          for (const turn of list)
-            pool.push({
-              ...turn,
-              threadKey: key,
-              attachments: includeAttachments === false ? undefined : turn.attachments,
-            });
+          for (const turn of list) pool.push({ ...turn, threadKey: key });
         }
         return searchTurnRecords(pool, queries, limit ?? 20);
       },

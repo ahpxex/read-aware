@@ -35,17 +35,6 @@ function fixture(timeout = 1000) {
     },
   });
   session.selection!.textLength = session.selection!.text.length;
-  const preferences = {
-    features: {
-      explainSelection: true,
-      defineTerm: true,
-      translate: true,
-      summarizeChapter: true,
-      askConversation: false,
-    },
-    sendHighlightedText: true,
-    sendSurroundingContext: true,
-  };
   const listeners = new Set<() => void>(),
     reads: unknown[] = [],
     opened: string[] = [],
@@ -66,7 +55,6 @@ function fixture(timeout = 1000) {
   };
   const service = new ReadingAiActions(
     {
-      preferences: () => preferences,
       snapshot: () => session,
       readRange: async (query) => {
         reads.push(query);
@@ -96,7 +84,6 @@ function fixture(timeout = 1000) {
   return {
     service,
     controls,
-    preferences,
     session,
     reads,
     opened,
@@ -123,7 +110,7 @@ test("reading actions capture one cause before chapter preparation and retain it
   expect(actorCause(f.origins[2])!.root).not.toBe(actorCause(origin)!.root);
 });
 
-test("all four actions preserve intent and exact captured target, independent of conversational Q&A", async () => {
+test("all four actions preserve intent and exact captured target", async () => {
   const f = fixture(),
     received: ReadingAiContext[] = [];
   const stop = f.service.bind("book", {
@@ -156,19 +143,8 @@ test("all four actions preserve intent and exact captured target, independent of
   await expect(f.service.run("explainSelection", "other")).rejects.toMatchObject({ code: "reader/superseded" });
 });
 
-test("disabled features and privacy gates reject retained invocations before reads or opening chat", async () => {
+test("an action the host does not know is refused before reads or opening chat", async () => {
   const f = fixture();
-  for (const action of READING_AI_ACTIONS) {
-    f.preferences.features[action] = false;
-    expect(f.service.enabled()).not.toContain(action);
-    await expect(f.service.run(action, "book")).rejects.toMatchObject({ code: "ui/unavailable" });
-    f.preferences.features[action] = true;
-  }
-  f.preferences.sendHighlightedText = false;
-  for (const action of ["explainSelection", "defineTerm", "translate"] as ReadingAiAction[])
-    await expect(f.service.run(action)).rejects.toMatchObject({ code: "ai/context-withheld" });
-  f.preferences.sendSurroundingContext = false;
-  await expect(f.service.run("summarizeChapter")).rejects.toMatchObject({ code: "ai/context-withheld" });
   await expect(f.service.run("invented" as ReadingAiAction)).rejects.toMatchObject({ code: "ui/unavailable" });
   expect(f.reads).toHaveLength(0);
   expect(f.opened).toHaveLength(0);
@@ -199,8 +175,8 @@ test("complete selection pages are assembled, never silently replaced by a previ
   expect(f.opened).toHaveLength(1);
 });
 
-test("source, selection, chapter and off/on changes during asynchronous preparation permanently invalidate that invocation", async () => {
-  for (const kind of ["source", "selection", "chapter", "feature", "privacy"]) {
+test("source, selection and chapter changes during asynchronous preparation permanently invalidate that invocation", async () => {
+  for (const kind of ["source", "selection", "chapter"]) {
     const f = fixture(),
       gate = deferred(),
       entered = deferred();
@@ -213,11 +189,6 @@ test("source, selection, chapter and off/on changes during asynchronous preparat
     if (kind === "source") f.session.sourceRevision = "changed";
     if (kind === "selection") f.session.selection!.id = "changed";
     if (kind === "chapter") f.session.location!.href = "next.xhtml";
-    if (kind === "feature") f.preferences.features.explainSelection = false;
-    if (kind === "privacy") f.preferences.sendHighlightedText = false;
-    f.changed();
-    f.preferences.features.explainSelection = true;
-    f.preferences.sendHighlightedText = true;
     f.changed();
     gate.resolve();
     await expect(pending).rejects.toBeDefined();

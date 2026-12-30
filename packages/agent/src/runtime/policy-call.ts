@@ -4,13 +4,21 @@ export interface LivePolicy {
   subscribe(listener: () => void): () => void;
 }
 
-export function policyCall(policy: LivePolicy, denied: () => Error, signal?: AbortSignal) {
+type Gate = { policy: LivePolicy; denied: () => Error };
+export type AbortableCall = ReturnType<typeof abortableCall>;
+
+/** An operation bound to a policy that can be withdrawn while it runs. */
+export const policyCall = (policy: LivePolicy, denied: () => Error, signal?: AbortSignal) =>
+  abortableCall(signal, { policy, denied });
+
+/** An operation that stops with its signal, even while it waits on work that ignores one. */
+export function abortableCall(signal?: AbortSignal, gate?: Gate) {
   const controller = new AbortController();
   const check = () => {
-    if (!policy.enabled()) controller.abort(denied());
+    if (gate && !gate.policy.enabled()) controller.abort(gate.denied());
   };
   const abort = () => controller.abort(signal?.reason);
-  const unsubscribe = policy.subscribe(check);
+  const unsubscribe = gate?.policy.subscribe(check);
   signal?.addEventListener("abort", abort, { once: true });
   check();
   if (signal?.aborted) abort();
@@ -26,12 +34,12 @@ export function policyCall(policy: LivePolicy, denied: () => Error, signal?: Abo
   let disposed = false;
   return {
     signal: controller.signal,
-    assertAllowed() {
+    assertActive() {
       check();
       controller.signal.throwIfAborted();
     },
     async wait<T>(operation: Promise<T>): Promise<T> {
-      // Even an already-settled result must not win against a revoked grant.
+      // Even an already-settled result must not win against a stop or a revoked grant.
       // Attach the race first so a rejected operation is always observed.
       const result = Promise.race([operation, aborted]);
       check();
@@ -47,7 +55,7 @@ export function policyCall(policy: LivePolicy, denied: () => Error, signal?: Abo
     dispose() {
       if (disposed) return;
       disposed = true;
-      unsubscribe();
+      unsubscribe?.();
       signal?.removeEventListener("abort", abort);
       controller.signal.removeEventListener("abort", onAbort);
     },

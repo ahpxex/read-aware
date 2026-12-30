@@ -27,7 +27,6 @@ function Menu({ moreOpen, ...options }: Options & { moreOpen: boolean }) {
     canReturn: true,
     returnPending: false,
     canAnnotate: true,
-    askAiEnabled: true,
     readAloud: { available: true, playing: false, canStart: true, toggle: say("read aloud") },
     pluginInput: null,
     systemText: null,
@@ -69,7 +68,7 @@ test("the row does to the sentence what each action says", async () => {
   expect(asked).toEqual(["highlight", "underline", "note", "ask", "copy", "read aloud"]);
 });
 
-test("what cannot be done just now is off, and what is off in the settings is not there", async () => {
+test("what cannot be done just now is off, and reading aloud is there only where it can be", async () => {
   await app.render(<Menu moreOpen={false} canAnnotate={false} />);
   const off = () =>
     labels(
@@ -79,13 +78,9 @@ test("what cannot be done just now is off, and what is off in the settings is no
     );
   expect(off()).toEqual(["Highlight", "Underline", "Add a note", "Talk this over"]);
   await app.render(
-    <Menu
-      moreOpen={false}
-      askAiEnabled={false}
-      readAloud={{ available: false, playing: false, canStart: false, toggle: () => {} }}
-    />,
+    <Menu moreOpen={false} readAloud={{ available: false, playing: false, canStart: false, toggle: () => {} }} />,
   );
-  expect(offered()).toEqual(["Highlight", "Underline", "Add a note", "Copy"]);
+  expect(offered()).toEqual(["Highlight", "Underline", "Add a note", "Talk this over", "Copy"]);
 });
 
 test("a sentence being read aloud can be stopped, though another could not start", async () => {

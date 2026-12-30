@@ -71,13 +71,6 @@ function check(
       : turnState?.modelSupportsImages === false
         ? unavailable("model-image-unsupported")
         : available;
-  const selection = need.kind === "reader" && need.needs?.includes("selection");
-  if (
-    selection &&
-    (turnState?.readingContextPermissions?.selection === false ||
-      deps.readingContextPolicy?.snapshot().selection === false)
-  )
-    return unavailable("selection-private");
   if (context === undefined) return { state: "unknown", reason: "host-readiness-unavailable" };
   if (context === null) return unavailable("host-readiness-failed");
   if (need.kind === "image-viewer")

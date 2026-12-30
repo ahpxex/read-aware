@@ -239,23 +239,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/ai/agent/reading-context-policy.ts",
-    "to": "src/features/settings/lib/ai-preferences.ts",
-    "unresolvedTo": "@/features/settings/lib/ai-preferences",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/ai/components/ChatComposer.tsx",
     "to": "src/features/reader/hooks/useReaderFocusTarget.ts",
     "unresolvedTo": "@/features/reader/hooks/useReaderFocusTarget",
@@ -449,23 +432,6 @@
     "from": "src/features/command/hooks/useReadingAiCommands.tsx",
     "to": "src/features/ai/hooks/useReadingAiControls.ts",
     "unresolvedTo": "@/features/ai/hooks/useReadingAiControls",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/command/hooks/useReadingAiCommands.tsx",
-    "to": "src/features/ai/lib/reading-ai-icons.ts",
-    "unresolvedTo": "@/features/ai/lib/reading-ai-icons",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1519,23 +1485,6 @@
   {
     "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
-    "to": "src/features/ai/hooks/useAskAiEnabled.ts",
-    "unresolvedTo": "@/features/ai/hooks/useAskAiEnabled",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/annotations/lib/annotation-types.ts",
     "unresolvedTo": "@/features/annotations/lib/annotation-types",
     "dependencyTypes": [
@@ -1725,60 +1674,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/reader/components/ReaderAnnotationMenu.tsx",
-    "to": "src/features/ai/hooks/useAskAiEnabled.ts",
-    "unresolvedTo": "@/features/ai/hooks/useAskAiEnabled",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/ai/hooks/useAskAiEnabled.ts",
-    "unresolvedTo": "@/features/ai/hooks/useAskAiEnabled",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
     "to": "src/features/ai/hooks/useReadingAiControls.ts",
     "unresolvedTo": "@/features/ai/hooks/useReadingAiControls",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/components/ReaderSelectionMenu.tsx",
-    "to": "src/features/ai/lib/reading-ai-icons.ts",
-    "unresolvedTo": "@/features/ai/lib/reading-ai-icons",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -5490,6 +5388,7 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
+      "type-only",
       "import"
     ],
     "rule": {

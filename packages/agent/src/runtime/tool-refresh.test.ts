@@ -105,58 +105,6 @@ describe("live model tool snapshots", () => {
     });
   }
 
-  for (const scope of [{ kind: "global", threadId: "reading-features" }] satisfies ThreadScope[]) {
-    test(`${scope.kind}: disabled reading actions disappear on the next request and retained definitions cannot execute`, async () => {
-      faux = registerFauxProvider({ tokensPerSecond: 100_000 });
-      const { deps } = createInMemoryDeps({ books: [{ id: "book", title: "Book", progressPercent: 0 }] });
-      const enabled = deps.readingAiActions.enabled;
-      let visible = true,
-        calls = 0;
-      deps.readingAiActions.enabled = () => (visible ? enabled() : []);
-      deps.readingAiActions.run = async (action) => {
-        calls++;
-        return { status: "started", action, bookId: "book" };
-      };
-      const seen: string[][] = [];
-      const thread = new AgentThread({
-        scope,
-        deps,
-        resolveModel: () => faux.getModel() as Model<Api>,
-        getApiKey: () => "test",
-        completeFn: async () => fauxAssistantMessage('{"new": [], "reinforced": []}'),
-        streamFn: (model, context, options) => {
-          seen.push(modelRequestView(context).tools.map((tool) => tool.name));
-          if (seen.length === 2) visible = false;
-          return streamSimple(model, context, options);
-        },
-      });
-      faux.setResponses([
-        discover("reading_action"),
-        fauxAssistantMessage([fauxToolCall("reading_action", { request: { operation: "explain" } })], {
-          stopReason: "toolUse",
-        }),
-        fauxAssistantMessage("Disabled."),
-      ]);
-      try {
-        const chunks = await collect(thread.sendTurn({ text: "Explain the selection" }));
-        for (const name of ["reading_action"]) {
-          expect(seen[0]).not.toContain(name);
-          expect(seen[1]).toContain(name);
-          expect(seen[2]).not.toContain(name);
-        }
-        expect(
-          chunks.find(
-            (chunk) => chunk.type === "tool-step" && chunk.phase === "end" && chunk.tool === "reading_action",
-          ),
-        ).toMatchObject({ isError: true });
-        expect(calls).toBe(0);
-      } finally {
-        await thread.flushBackgroundWork();
-        thread.dispose();
-      }
-    });
-  }
-
   for (const scope of [
     { kind: "book", bookId: "book" as Id },
     { kind: "global", threadId: "refresh" },

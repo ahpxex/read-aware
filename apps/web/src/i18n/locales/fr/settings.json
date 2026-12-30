@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "IA",
-    "description": "Utilisez votre propre clé de modèle, puis choisissez ce que l’assistant peut faire et ce qu’il peut voir.",
+    "description": "Connectez un modèle, et l’assistant pourra parler avec vous de ce que vous lisez.",
     "connection": "Connexion",
-    "features": {
-      "title": "Fonctionnalités"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "Expliquer la sélection"
-      },
-      "defineTerm": {
-        "label": "Définir un terme",
-        "description": "Définir un mot ou une expression sélectionnés dans le chat du livre."
-      },
-      "translate": {
-        "label": "Traduire",
-        "description": "Traduire une sélection dans la langue de votre interface."
-      },
-      "summarizeChapter": {
-        "label": "Résumer le chapitre"
-      },
-      "askConversation": {
-        "label": "Questions-réponses conversationnelles",
-        "description": "Poser des questions de suivi ancrées dans le livre et vos notes."
-      }
-    },
     "followStreaming": {
-      "title": "Suivre les réponses en continu",
-      "description": "Fait défiler la vue au fil de la réponse. Désactivé, la vue reste au début de la réponse."
+      "title": "Pendant la rédaction d’une réponse",
+      "start": "Rester au début",
+      "follow": "Suivre le texte"
     },
     "buildMemory": {
       "title": "Construire une mémoire à long terme",
       "description": "Laissez ReadAware apprendre un profil durable à partir de vos lectures et de vos notes au fil du temps."
-    },
-    "privacy": {
-      "title": "Confidentialité",
-      "description": "Contrôlez ce qui quitte votre appareil lorsqu’une fonctionnalité d’IA s’exécute."
-    },
-    "sendHighlightedText": {
-      "title": "Envoyer le texte surligné",
-      "description": "Inclure le passage que vous avez sélectionné dans la requête."
-    },
-    "sendSurroundingContext": {
-      "title": "Envoyer le contexte environnant",
-      "description": "Inclure les paragraphes voisins pour que les réponses restent ancrées dans le texte."
     },
     "chatAndMemory": "Discussion et mémoire"
   },
@@ -1020,7 +986,11 @@
       "askAI": "Discuter de ce passage",
       "importFolder": "Importer un dossier",
       "lookUp": "Dictionnaire du système",
-      "share": "Partager"
+      "share": "Partager",
+      "explainSelection": "Expliquer la sélection",
+      "defineTerm": "Définir un terme",
+      "translate": "Traduire",
+      "summarizeChapter": "Résumer le chapitre"
     },
     "headerFooter": {
       "title": "En-tête et pied de page",

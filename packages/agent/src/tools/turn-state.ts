@@ -28,8 +28,6 @@ export interface TurnReadingRanges {
 export interface AgentTurnState {
   /** Discovered tools the model holds schemas for; see tool-loadout. Kept until the thread's agent is discarded. */
   loadout: import("./tool-loadout").ToolLoadout;
-  /** Automatic reading context grants captured when this turn began. */
-  readingContextPermissions?: import("../runtime/reading-context-policy").ReadingContextPermissions;
   presentedBookIds: Set<string>;
   webImages?: Map<string, import("../web/types").WebImage>;
   presentedWebImages?: Set<string>;

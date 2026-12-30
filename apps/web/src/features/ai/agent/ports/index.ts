@@ -38,7 +38,6 @@ import { downloadResource } from "./download-port";
 import { agentWeb } from "./web-port";
 import { chatImagePort } from "@/features/ai/lib/chat-image";
 import { memoryPolicy } from "../memory-policy";
-import { readingContextPolicy } from "../reading-context-policy";
 import { inspectMemory, mutateMemory } from "@/domain/memory-management";
 import {
   inspectBookClassification,
@@ -61,7 +60,6 @@ export function buildRuntimeDeps(): RuntimeDeps {
     jobs: agentJobs,
     changes: agentChanges,
     readingAiActions: {
-      enabled: readingAiActions.enabled,
       run: (action, bookId, signal) => readingAiActions.run(action, bookId, signal, "agent"),
     },
     schedules: {
@@ -114,7 +112,6 @@ export function buildRuntimeDeps(): RuntimeDeps {
       navigate: (target, revision, signal) => workspace.navigate(target, revision, signal, true, undefined, "agent"),
     },
     memoryPolicy,
-    readingContextPolicy,
     library: createLibraryPort(),
     annotations: createAnnotationsPort(),
     bookmarks: createBookmarksPort(),

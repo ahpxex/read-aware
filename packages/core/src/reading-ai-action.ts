@@ -9,7 +9,6 @@ export type ReadingAiContext = {
 export type ReadingAiResult =
   { status: "started"; action: ReadingAiAction; bookId: string } | { status: "context"; context: ReadingAiContext };
 export type ReadingAiPort = {
-  enabled(): readonly ReadingAiAction[];
   /** A book thread answers from context in its own turn, never recursively sends to itself. */
   run(action: ReadingAiAction, answeringBookId?: string, signal?: AbortSignal): Promise<ReadingAiResult>;
 };

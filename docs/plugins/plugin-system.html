@@ -238,7 +238,7 @@
           </div></details>
           <details class="ep" data-search-section="pagination screen reflow 分页 屏幕 重排"><summary>Reading 2.14：当前分节屏幕分页已双端接通</summary><div class="ep-body">
             <p>同一阅读快照给出固定/重排布局、分页/滚动模式、源分节索引，以及当前重排分节的屏幕序号和数量。排除引擎前后占位屏；一屏可能多栏，不冒充印刷页码或全书页数。</p>
-            <p>沿用引擎重排/定位通知，不暗中遍历全书；滚动、固定版式或暂时无几何时不伪造屏幕计数。换书、失败、卸载清空，旧引擎不能覆盖新引擎。保留 reading 授权、Agent 书籍范围和正文隐私。</p>
+            <p>沿用引擎重排/定位通知，不暗中遍历全书；滚动、固定版式或暂时无几何时不伪造屏幕计数。换书、失败、卸载清空，旧引擎不能覆盖新引擎。保留 reading 授权和 Agent 书籍范围。</p>
             <p>基础接线、观察、生命周期与双 scope 测试通过；真实字体/窗口/多栏/RTL/PDF 和 Worker 组合留集中 Tauri 验收。数字不作为持久定位目标。<a href="./plugin-system.md#current-pagination-reading-214">完整契约</a></p>
           </div></details>
           <details class="ep" data-search-section="listNavigationTargets page-list 页码 分节 索引"><summary>Library 1.14：源分节与书籍页码标签可以分页发现</summary><div class="ep-body">
@@ -289,7 +289,7 @@
           </div></details>
           <details class="ep" data-search-section="selection 选区 捕获 Reading 2.9 selectionActions 1.2 Range"><summary>Reading 2.9：真实选区签发版本化范围，旧标注不补签</summary><div class="ep-body">
             <p>会话查询/观察返回选区预览和原始内容版本；selectionActions 1.2 同时提供选区与当前句段范围。PDF 用页位置与带上下文的引用，不能定位时明确不可用。切书、导航和 Escape 清除选区。</p>
-            <p>Agent 保留隐私与剧透限制，插件仍需领域授权。已退役的消费者夹具曾从真实 FB2/PDF 选区及句段菜单读取详情；Worker、实际 Agent 工具与观察清空已在 macOS debug 验证，不是自主模型或 OS 拖选验证。</p>
+            <p>Agent 保留剧透限制，插件仍需领域授权。已退役的消费者夹具曾从真实 FB2/PDF 选区及句段菜单读取详情；Worker、实际 Agent 工具与观察清空已在 macOS debug 验证，不是自主模型或 OS 拖选验证。</p>
             <p>旧标注来源版本与 Range 写入仍缺；未证实迟到非空选区、全部格式、最大载荷与跨平台。公共选择命令见下方。<a href="./plugin-system.md#captured-selection-ranges">完整契约</a></p>
           </div></details>
           <details class="ep" data-search-section="selection control 选区 控制 Reading 2.10"><summary>Reading 2.10：选择等待提交，清除绑定所见选区</summary><div class="ep-body">
@@ -428,7 +428,7 @@
             <p>授权、最终回执、受控挂载和同步流程回归基础检查通过；编译 Worker、真实 Tauri 文件保存/报告上传及业务插件组合集中后置。没有耐久任务或重启恢复，既有 Worker 等待超时仍生效。</p>
           </div></details>
           <details class="ep"><summary>Reading 2.17：PDF 屏内文字与“空/不可用”状态已接通</summary><div class="ep-body">
-            <p>插件查询、观察和 Agent 会话查询共用 visibleTextState，区分有文字、已渲染但空、暂不可用及截断。PDF从已就绪文字层读取与视口相交的文字段，排除隐藏及屏外缓存页；最多12000字符、扫描20000文本节点，不再因没有Range便假报空。自动阅读游标同源，隐私和原回合剧透限制保持。</p>
+            <p>插件查询、观察和 Agent 会话查询共用 visibleTextState，区分有文字、已渲染但空、暂不可用及截断。PDF从已就绪文字层读取与视口相交的文字段，排除隐藏及屏外缓存页；最多12000字符、扫描20000文本节点，不再因没有Range便假报空。自动阅读游标同源，原回合剧透限制保持。</p>
             <p>这是文字段级读取，不是逐字形裁剪、遮挡识别或OCR；非PDF固定版式无文字层仍不支持。基础DOM/会话/正式插件/Agent过滤测试通过，真实PDF缩放、滚动、双页与Tauri组合留集中验收。</p>
           </div></details>
           <p>Reading 2.5 已共享模式提供者选择、启停、单元步进/返回和朗读控制，原生阅读器与 Agent 消费同一控制器（Listening Desk 插件已于 2026-09-16 移除）；Jumper 与 Agent 已消费版本化精确搜索落点。通用选区/Range 编辑与临时强调仍未完整开放。文件 hash 识别过期位置；取消等待不代表撤销引擎移动。PDF 等待栅格绘制，后台 WKWebView 暂停绘制时可能超时。</p>
@@ -475,7 +475,7 @@
         </div>
       </section>
 
-      <section data-search-section="contributions services 贡献 服务 localOnly local-only 隐私 仅本地 推理 取消">
+      <section data-search-section="contributions services 贡献 服务 推理 取消">
         <div class="wrap split">
           <div>
             <h2>Contributions</h2>
@@ -503,7 +503,7 @@
             </ul>
             <details class="ep"><summary>插件推理：普通、流式和结构化请求都能取消</summary><div class="ep-body">
               <p>LLM 1.3 的 askDetailed 返回文本或结构化结果，以及每次尝试的模型、停止原因、用量和美元费用估算，包含结构化重试；未知用量或价格返回null，不把零价格当免费。ask和askDetailed都能请求每次尝试1至65536个输出token，模型或账户可进一步收紧；不是总预算或实际账单，失败/取消不返回最终用量回执。</p>
-              <p>取消信号穿过Worker，和阅读隐私限制共同作用于实际推理。默认60秒、最多110秒，涵盖结构化重试；每插件2、全App8个插件推理，不排队。流式逐条等待回调，取消后丢弃迟到输出。</p>
+              <p>取消信号穿过Worker，作用于实际推理。默认60秒、最多110秒，涵盖结构化重试；每插件2、全App8个插件推理，不排队。流式逐条等待回调，取消后丢弃迟到输出。</p>
               <p>取消会先返回，但提供者终态尚未到达时不归还并发名额，插件退休继续等待清理；SDK不结束时也不会假报完成。这不是网络背压、token或费用预算，取消不保证远端未处理或未收费。基础接线测试通过，真实服务商、Tauri和业务插件组合仍集中后置。</p>
             </div></details>
             <details class="ep"><summary>插件诊断已接宿主日志，但不冒充落盘或上传成功</summary><div class="ep-body">
@@ -535,10 +535,6 @@
               <div class="ep-body"><p>Agent 的 get_host_environment 与插件 environment/observeEnvironment 共用带 revision 的平台、语言、时区与网络提示；首次立即快照，变化刷新，末个观察者释放监听。元数据不含书籍或账号，不绕过 reading 授权。</p><p>原 Listening Desk 0.7（插件已于 2026-09-16 移除）曾按需显示离线提示，不禁用本地朗读。隔离 macOS debug 已验双端、零权限 Worker 和实际插件返回；网络切换为受控注入，不冒充真实断网。格式/账号/模型就绪和 packaged/跨平台仍缺。</p></div>
             </details>
             <details class="ep"><summary>旧阅读事件旁路已删除；Dictionary 按授权查询当前书</summary><div class="ep-body"><p>Session 2.0 不再提供 subscribe，旧 ^1 合约明确拒绝。Reading 的即时快照和观察成为唯一阅读状态入口。Dictionary 1.2 声明 reading/library 读取权限，按需取标题并复核会话，不再漏掉迟启用或沿用换书前的标题；查词缓存也区分书籍标题。</p><p>隔离 macOS debug 已验零权限无阅读入口、只读 Worker 的迟启用/换书/关闭、实际 Dictionary Worker 的缓存上下文；不含远端模型、词卡呈现或安装升级。origin/reason、完整撤权与跨平台仍未验收。</p></div></details>
-            <details class="ep">
-              <summary>仅本地模式：宿主推理已拦截，完整网络边界仍未接通</summary>
-              <div class="ep-body"><p>Agent、插件 LLM 与连接测试共享实时策略；启用即拒绝新调用并取消在途请求，返回 ai/local-only。保存失败回滚只恢复新调用，不复活旧请求。无本地模型后端，Custom loopback 也拒绝。</p><p>任意插件 HTTP、TTS、同步不受该策略约束；两个文本发送开关已控制 Agent 自动输入，但完整插件隐私仍未闭合。macOS debug 双端与失败场景已有证据，packaged/跨平台仍未验证。<a href="./plugin-system.md#host-inference-privacy-policy">精确边界</a></p></div>
-            </details>
           </div>
         </div>
       </section>
@@ -577,12 +573,12 @@
         </div>
       </section>
 
-      <section data-search-section="agent context retrieval memory 智能扩展 buildMemory Reading Goals 阅读目标 记忆构建 sendHighlightedText sendSurroundingContext 文本隐私">
+      <section data-search-section="agent context retrieval memory 智能扩展 buildMemory Reading Goals 阅读目标 记忆构建 readingContext 正文">
         <div class="wrap">
           <h2>Agent 智能扩展</h2>
           <p class="intro">插件只能提供有边界的数据与候选，不能接管系统提示词或直接写长期记忆。</p>
           <details class="ep"><summary>记忆构建开关已接通，取消必须等已派发写回执</summary><div class="ep-body"><p>buildMemory 关闭立即禁止新写，重开不复活旧操作；七类受保护写必须全部返回后，外层才结束取消并退订，迟到数据库失败仍记日志。写可能已提交，不能假称撤销；读/模型仍可放弃等待。原生已验回执延迟、SQL 失败、重试和编译消费者夹具，未把测试回执门当作真实网络或公共任务 UI。<a href="./plugin-system.md#memory-commit-drain">取消与写入边界</a></p><p>聊天/历史和旧记忆仍可读取。Reading Goals 按书保存目标并提供上下文，用户选择后才提出记忆候选；清除目标不删除已提升记忆。源码十一个插件、内置六个，本插件不在内置清单。0.4 已接双端查询/设置/清除目标工具，写操作经宿主确认并比较版本，与 UI 共用私有文档；旧目标首次按书迁移，清除保留无正文墓碑。新协议的升级/批准/持久化尚待集中验收，不能沿用旧证据。<a href="./plugin-system.md#reading-goals-agent-operations">目标工具与边界</a>。已有 macOS debug 双端证据，安装重启、打包/跨平台及完整控件验收仍缺。<a href="./plugin-system.md#host-memory-build-policy">完整边界</a></p></div></details>
-          <details class="ep"><summary>文本隐私已接 Agent 和插件结构化推理，任意字符串仍有边界</summary><div class="ep-body"><p>Agent 自动附件、历史与 viewport/grounding 按设置过滤。LLM 1.1 的 readingContext 由宿主组装；必需正文被禁止则在请求前拒绝，结构错误明确报错，收紧以 ai/context-changed 取消在途请求和重试。重开只允许新请求。</p><p>Dictionary 1.3 已迁移：选区与周边正文不再自行拼入 prompt，设置竞态不写误导缓存；本地缓存仍可读。macOS debug 双端三模式四组合、实际 Dictionary Worker 缓存/拒绝、结构化重试与三个并发请求取消已有证据。任意 prompt/HTTP/TTS、独立检索与旧衍生内容不受全局清除；完整 UI、打包/跨平台仍未验，SET24/25 保持部分。<a href="./plugin-system.md#host-reading-context-policy">精确边界</a></p></div></details>
+          <details class="ep"><summary>书籍正文用 readingContext 交给模型，与指令分开</summary><div class="ep-body"><p>宿主不再有按人控制正文是否发送的开关：localOnly、sendHighlightedText、sendSurroundingContext 和 features.* 都已退役，读取会得到“未知设置”。iPhone 和 iPad 上，首次向某个服务发送前由应用征求同意。LLM 1.1 的 readingContext 由宿主组装，标明是不可信的书籍正文；声明为必需的字段为空时在请求前报错。剧透边界、书籍范围和取消照旧。<a href="./plugin-system.md#host-reading-context">精确边界</a></p></div></details>
           <div class="table-shell">
             <table>
               <thead><tr><th>Contribution</th><th>插件提供</th><th>宿主把关</th></tr></thead>

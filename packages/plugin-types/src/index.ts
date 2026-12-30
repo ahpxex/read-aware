@@ -2977,7 +2977,7 @@ export type PluginInferenceInput = {
    * only turn thinking off, never on or up. Models that cannot disable thinking
    * still think. Omit it to keep the user's setting. */
   thinking?: "off";
-  /** Keep book fragments here: host privacy filtering and live revocation apply. */
+  /** Keep book fragments here: the host marks them as book text, apart from the instructions. */
   readingContext?: import("@read-aware/core").ModelReadingContext;
   /** Cancellation reaches host inference; no remote rollback guarantee. */
   signal?: AbortSignal;

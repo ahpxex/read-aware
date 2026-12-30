@@ -7,7 +7,7 @@ import { classifyModelFailure } from "../models/failure";
 import type { ModelRole } from "../models/roles";
 import { extractJsonObject, schemaViolations } from "../structured";
 import { modelReadingPrompt, validateModelReadingContext } from "./model-reading-context";
-import { readingContextCall, type ReadingContextPolicy } from "./reading-context-policy";
+import { abortableCall } from "./policy-call";
 import { inferenceReceipt } from "./inference-receipt";
 
 export type OneShotInput = InferenceSourceTracking &
@@ -48,7 +48,6 @@ type OneShotDeps = {
   streamFns: Record<ModelRole, StreamFn>;
   /** The same seams with thinking off, used when a request asks for it. */
   unthinking: { complete: CompleteFn; stream: StreamFn };
-  readingContextPolicy?: ReadingContextPolicy;
 };
 
 export async function askOneShot(input: OneShotInput, deps: OneShotDeps): Promise<unknown> {
@@ -70,12 +69,12 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
   const reading = input.readingContext === undefined ? undefined : validateModelReadingContext(input.readingContext);
   const failed = new AbortController();
   const signal = input.signal ? AbortSignal.any([input.signal, failed.signal]) : failed.signal;
-  const call = readingContextCall(reading ? deps.readingContextPolicy : undefined, signal);
+  const call = abortableCall(signal);
   try {
-    call?.assertAllowed();
-    const originalPrompt = reading ? modelReadingPrompt(input.prompt, reading, call!.permissions) : input.prompt;
+    call.assertActive();
+    const originalPrompt = reading ? modelReadingPrompt(input.prompt, reading) : input.prompt;
     const complete = async (system: string | undefined, prompt: string): Promise<string> => {
-      call?.assertAllowed();
+      call.assertActive();
       const role = input.model ?? "fast";
       const model = input.modelId === undefined ? deps.resolveModel(role) : deps.lookupModel(input.modelId);
       const completeFn = input.thinking === "off" ? deps.unthinking.complete : deps.completeFns[role];
@@ -110,7 +109,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
         input.onAttempt?.(structuredClone(receipt));
       };
       const trackSource = (source: Promise<unknown>) => {
-        // Observe the SDK's terminal result, not a policy wrapper's early abort.
+        // Observe the SDK's terminal result, not the call's early abort.
         const receiptSource = source.then(
           (message) => {
             if (message && typeof message === "object" && "stopReason" in message) record(message as AssistantMessage);
@@ -125,7 +124,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
         if (input.onText) {
           const stream = streamFn(model, context, { signal: call.signal, trackSource, maxTokens });
           for await (const event of stream) {
-            call?.assertAllowed();
+            call.assertActive();
             if (event.type === "text_delta") {
               budget.output(event.delta);
               await call.wait(Promise.resolve(input.onText!(event.delta)));
@@ -136,7 +135,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
           message = await completeFn(model, context, { signal: call.signal, trackSource, maxTokens });
         }
         record(message);
-        call?.assertAllowed();
+        call.assertActive();
         if (message.stopReason === "error") throw classifyModelFailure(message.errorMessage ?? "ask failed");
         if (message.stopReason === "aborted") throw new Error(message.errorMessage ?? "ask aborted");
         reservation.assertWithinBudget();
@@ -147,7 +146,7 @@ export async function askOneShotDetailed(input: OneShotInput, deps: OneShotDeps)
         if (!input.onText) budget.output(text);
         return text;
       };
-      return call ? call.wait(run()) : run();
+      return call.wait(run());
     };
     if (!input.schema) return { value: await complete(input.system, originalPrompt), attempts };
 

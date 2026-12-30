@@ -144,6 +144,10 @@ const CORE_ITEM_LABELS: Record<string, string> = {
   underline: "Underline",
   addNote: "Add note",
   askAI: "Talk this over",
+  explainSelection: "Explain selection",
+  defineTerm: "Define term",
+  translate: "Translate",
+  summarizeChapter: "Summarize chapter",
   lookUp: "System dictionary",
   share: "Share",
 };

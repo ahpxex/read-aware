@@ -42,7 +42,6 @@ export function useTextUnitHoldActions({
   canReturn,
   returnPending,
   canAnnotate,
-  askAiEnabled,
   readAloud,
   pluginInput,
   systemText,
@@ -56,7 +55,6 @@ export function useTextUnitHoldActions({
   canReturn: boolean;
   returnPending: boolean;
   canAnnotate: boolean;
-  askAiEnabled: boolean;
   readAloud: { available: boolean; playing: boolean; canStart: boolean; toggle: () => void };
   /** The resting unit as plugin input; null hides plugin lookups. */
   pluginInput: SelectionActionInput | null;
@@ -106,17 +104,13 @@ export function useTextUnitHoldActions({
       run: on.addNote,
       disabled: !canAnnotate,
     },
-    ...(askAiEnabled
-      ? [
-          {
-            id: "askAI",
-            label: t("menu.askAi"),
-            icon: <ChatCircleDots size={16} aria-hidden="true" />,
-            run: on.askAI,
-            disabled: !canAnnotate,
-          },
-        ]
-      : []),
+    {
+      id: "askAI",
+      label: t("menu.askAi"),
+      icon: <ChatCircleDots size={16} aria-hidden="true" />,
+      run: on.askAI,
+      disabled: !canAnnotate,
+    },
     { id: "copy", label: t("menu.copy"), icon: <Copy size={16} aria-hidden="true" />, run: on.copy },
     ...(readAloud.available
       ? [

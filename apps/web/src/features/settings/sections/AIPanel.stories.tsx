@@ -11,8 +11,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The AI section on jotai defaults: unconfigured BYOK connection form, all
-    feature toggles on. Renders standalone — the connection "Test" button is the
+/** The AI section on jotai defaults: unconfigured BYOK connection form,
+    replies that stay at their start, memory on. Renders standalone — the connection "Test" button is the
     only live network call, and it's user-triggered. Connection fields and
     toggles write through reactively to this Storybook origin's localStorage. */
 export const Default: Story = {};

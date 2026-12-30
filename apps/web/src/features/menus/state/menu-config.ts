@@ -74,8 +74,9 @@ export const CORE_OVERFLOW_DEFAULTS: Record<MenuSurface, string[]> = {
   readerHeader: [],
   // A phone's bottom bar is full; bookmarking a page waits in "More".
   readerToolbar: ["core:bookmark"],
+  // What the companion does at one press waits behind talking the passage over, which can do it all.
   // Sharing a passage is occasional; Look Up is the everyday text service.
-  selection: ["core:share"],
+  selection: ["core:explainSelection", "core:defineTerm", "core:translate", "core:summarizeChapter", "core:share"],
 };
 
 /** Per-surface arrangement rules the Menus editor enforces. */

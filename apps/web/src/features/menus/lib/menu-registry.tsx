@@ -9,6 +9,7 @@
  * the bar, the shelf header, its "More" menu and the editor.
  */
 import {
+  Article,
   BookmarkSimple,
   BookOpenText,
   Books,
@@ -19,6 +20,7 @@ import {
   FolderPlus,
   GearSix,
   Highlighter,
+  Lightbulb,
   ListBullets,
   MagnifyingGlass,
   Notebook,
@@ -29,8 +31,10 @@ import {
   SlidersHorizontal,
   TextAa,
   TextUnderline,
+  Translate,
   type Icon,
 } from "@phosphor-icons/react";
+import type { ReadingAiAction } from "@read-aware/core";
 import type { TopNav } from "@/state/ui";
 import { CORE_DESTINATION_IDS, type MenuSurface } from "../state/menu-config";
 
@@ -61,6 +65,15 @@ export const CORE_DESTINATIONS: CoreDestinationMeta[] = [
 export function coreDestination(id: string): CoreDestinationMeta | undefined {
   return CORE_DESTINATIONS.find((destination) => destination.id === id);
 }
+
+/** What the companion does with a passage or its chapter at one press, as menu items: over selected
+ *  words, and in the command palette under the same names. */
+export const READING_AI_MENU_ITEMS: ReadonlyArray<CoreMenuItemMeta & { action: ReadingAiAction }> = [
+  { id: "core:explainSelection", action: "explainSelection", labelKey: "explainSelection", Icon: Lightbulb },
+  { id: "core:defineTerm", action: "defineTerm", labelKey: "defineTerm", Icon: TextAa },
+  { id: "core:translate", action: "translate", labelKey: "translate", Icon: Translate },
+  { id: "core:summarizeChapter", action: "summarizeChapter", labelKey: "summarizeChapter", Icon: Article },
+];
 
 /** The built-in ACTIONS per surface. Destinations are listed once, above;
  *  the catalog offers them to the primary navigation and the shelf header. */
@@ -99,6 +112,7 @@ export const CORE_MENU_ITEMS: Record<MenuSurface, CoreMenuItemMeta[]> = {
     { id: "core:underline", labelKey: "underline", Icon: TextUnderline },
     { id: "core:addNote", labelKey: "addNote", Icon: NotePencil },
     { id: "core:askAI", labelKey: "askAI", Icon: ChatCircleDots },
+    ...READING_AI_MENU_ITEMS,
     // Platform text services (platform/text-services): offered only where the
     // host provides them — Look Up on macOS/iOS, Share on Android.
     { id: "core:lookUp", labelKey: "lookUp", Icon: BookOpenText },

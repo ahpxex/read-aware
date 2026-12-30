@@ -2,16 +2,12 @@ import { expect, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { getDefaultStore } from "jotai";
 import { ToastProvider } from "@read-aware/ui";
-import { READING_AI_ACTIONS } from "@read-aware/core";
 import { initI18n } from "@/i18n";
 import { localKV } from "@/platform/local-store";
-import { aiPreferencesAtom } from "@/state/ui";
 import { ReadingSessionController } from "@/domain/reading-session-controller";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { readerPanels } from "@/services/reader-panels";
-import { readingAiActions } from "@/services/reading-ai-runtime";
 import { useReadingAiSurface } from "./useReadingAiSurface";
 import { useReadingAiControls } from "./useReadingAiControls";
 import { ReaderSelectionMenu } from "@/features/reader/components/ReaderSelectionMenu";
@@ -19,7 +15,7 @@ import { CommandPalette } from "@/features/command/components/CommandPalette";
 import type { BookConversation } from "./useBookConversation";
 
 if (process.env.READING_AI_SURFACES_CASE === "1") {
-  test("selection overflow and palette react to feature toggles, and the mounted chat receives the actual captured turn once", async () => {
+  test("selection overflow and palette offer the four actions, and the mounted chat receives the actual captured turn once", async () => {
     const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost" });
     const globals = {
       window: dom.window,
@@ -45,9 +41,7 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
     Object.defineProperty(dom.window, "matchMedia", {
       value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     });
-    const store = getDefaultStore(),
-      original = store.get(aiPreferencesAtom),
-      session = new ReadingSessionController(() => {}).snapshot();
+    const session = new ReadingSessionController(() => {}).snapshot();
     Object.assign(session, {
       status: "ready",
       sessionId: "session",
@@ -111,10 +105,6 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
     try {
       await initI18n("en");
       await act(async () => {
-        store.set(aiPreferencesAtom, {
-          ...original,
-          features: { ...original.features, ...Object.fromEntries(READING_AI_ACTIONS.map((action) => [action, true])) },
-        });
         root.render(
           <ToastProvider>
             <Harness />
@@ -132,18 +122,6 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
           (offer) => offer.textContent === label,
         );
       for (const label of labels) expect(offers(label).length).toBe(2);
-      for (const [index, action] of READING_AI_ACTIONS.entries()) {
-        await act(async () => {
-          const prefs = store.get(aiPreferencesAtom);
-          store.set(aiPreferencesAtom, { ...prefs, features: { ...prefs.features, [action]: false } });
-        });
-        expect(offers(labels[index])).toHaveLength(0);
-        await expect(readingAiActions.run(action)).rejects.toBeDefined();
-      }
-      await act(async () => {
-        const prefs = store.get(aiPreferencesAtom);
-        store.set(aiPreferencesAtom, { ...prefs, features: { ...prefs.features, explainSelection: true } });
-      });
       await act(async () => {
         const action = [...dom.window.document.querySelectorAll("button")].find(
           (button) => button.textContent === labels[0],
@@ -182,7 +160,6 @@ if (process.env.READING_AI_SURFACES_CASE === "1") {
     } finally {
       await act(async () => {
         root.unmount();
-        store.set(aiPreferencesAtom, original);
       });
       for (const spy of spies) spy.mockRestore();
       dom.window.close();

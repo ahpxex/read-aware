@@ -186,50 +186,16 @@
   },
   "ai": {
     "title": "AI",
-    "description": "独自のモデルキーを設定し、アシスタントができることと参照できる内容を選びます。",
+    "description": "モデルを接続すると、読んでいる本についてアシスタントと話せるようになります。",
     "connection": "接続",
-    "features": {
-      "title": "機能"
-    },
-    "featureList": {
-      "explainSelection": {
-        "label": "選択範囲を説明"
-      },
-      "defineTerm": {
-        "label": "用語を定義",
-        "description": "本のチャットで選択した単語やフレーズを説明します。"
-      },
-      "translate": {
-        "label": "翻訳",
-        "description": "選択範囲をインターフェースの言語に翻訳します。"
-      },
-      "summarizeChapter": {
-        "label": "章を要約"
-      },
-      "askConversation": {
-        "label": "対話型Q&A",
-        "description": "本とメモに基づいて追加の質問ができます。"
-      }
-    },
     "followStreaming": {
-      "title": "ストリーミング返信に追従",
-      "description": "返信の生成に合わせて自動でスクロールします。オフの場合は返信の冒頭に留まります。"
+      "title": "回答の生成中",
+      "start": "冒頭にとどまる",
+      "follow": "一緒にスクロール"
     },
     "buildMemory": {
       "title": "長期メモリを構築",
       "description": "ReadAwareが読書やメモから、時間をかけて永続的なプロフィールを学習します。"
-    },
-    "privacy": {
-      "title": "プライバシー",
-      "description": "AI機能の実行時に端末から送信される内容を制御します。"
-    },
-    "sendHighlightedText": {
-      "title": "ハイライトしたテキストを送信",
-      "description": "選択した一節をリクエストに含めます。"
-    },
-    "sendSurroundingContext": {
-      "title": "周辺のコンテキストを送信",
-      "description": "回答が本文に基づくよう、近くの段落を含めます。"
     },
     "chatAndMemory": "チャットとメモリ"
   },
@@ -948,7 +914,11 @@
       "askAI": "この一節を話す",
       "importFolder": "フォルダを読み込む",
       "lookUp": "システム辞書",
-      "share": "共有"
+      "share": "共有",
+      "explainSelection": "選択範囲を説明",
+      "defineTerm": "用語を定義",
+      "translate": "翻訳",
+      "summarizeChapter": "章を要約"
     },
     "headerFooter": {
       "title": "ヘッダーとフッター",

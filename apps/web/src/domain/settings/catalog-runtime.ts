@@ -102,10 +102,7 @@ function cloneDraft(draft: SettingsDraft): SettingsDraft {
         { ...override, settings: { ...override.settings } },
       ]),
     ),
-    aiPreferences: {
-      ...draft.aiPreferences,
-      features: { ...draft.aiPreferences.features },
-    },
+    aiPreferences: { ...draft.aiPreferences },
     aiConfig: draft.aiConfig ? { ...draft.aiConfig } : null,
     pluginThemes: draft.pluginThemes,
     pluginFonts: draft.pluginFonts,

@@ -1,8 +1,11 @@
 # Reading AI Actions
 
-The four feature preferences govern host-owned explain, define, translate and
-chapter-summary actions. They are independent of the general conversation toggle.
-All surfaces use the same execution gate; hiding controls alone is insufficient.
+Explain, define, translate and chapter summary are host-owned actions. They are
+always offered; there is no switch per action. In the menu over selected words they
+are ordinary items (`core:explainSelection`, `core:defineTerm`, `core:translate`,
+`core:summarizeChapter`) that wait behind "More" until the reader moves them in
+Settings → Customize → Selection menu. The command palette offers them under the
+same names. All surfaces use the same execution path.
 
 Selection actions capture the active reader session and exact selection. A bounded
 preview is not a complete selection: the host reads its versioned range, or rejects
@@ -14,18 +17,19 @@ Agent or writes synthetic assistant messages.
 
 Native clicks and palette commands open the book chat and wait for its existing
 send handler to accept the prepared turn. Loading can wait; busy chat, cancellation,
-retired reader, changed source/selection or disabled preference cannot start a late
-turn. After acceptance the receipt says started, not completed inference. Normal
-chat error/retry/stop semantics own the remainder. No new unbounded request queue.
+a retired reader or a changed source/selection cannot start a late turn. After
+acceptance the receipt says started, not completed inference. Normal chat
+error/retry/stop semantics own the remainder. No new unbounded request queue.
 
 An Agent already answering in this book receives the captured instruction and
 context as its tool result, then answers in that same turn. It does not schedule a
 recursive new turn into itself. A global Agent opens the active book chat and starts
-the same host-owned action. Tools are rebuilt from enabled preferences before each
-model request, and execution rechecks the gate. Book threads cannot act on a different
-active book. These are explicit reading actions, not permission to reconstruct text
-withheld by sendHighlightedText/sendSurroundingContext or to bypass localOnly.
+the same host-owned action. Book threads cannot act on a different active book.
 
-Stage one verifies pure behavior, actual adapters, cancellation/permissions and
-types only. Real Tauri interaction, source format coverage and model response quality
-remain stage-three acceptance; no fixture constitutes those results.
+What the reader selected and where they are reading always goes to the model with a
+question: the Agent cannot answer about a passage it does not have. On iPhone and
+iPad the app says what is sent and to whom, and asks, before the first request to a
+service.
+
+Unit tests cover the actions and the surfaces that offer them; the desktop e2e suite
+`agent` arranges one into the bar and runs it against a fake model.

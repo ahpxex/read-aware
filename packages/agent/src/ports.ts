@@ -570,8 +570,6 @@ export interface ConversationPort {
     queries: string[];
     threadKey?: string;
     limit?: number;
-    /** False excludes selection attachments from both matching and results. */
-    includeAttachments?: boolean;
   }): Promise<Array<TurnRecord & { threadKey: string }>>;
   /** 线程的滚动摘要（conversation_insights bundle v0）；无则 undefined。 */
   getInsights(threadKey: string): Promise<string | undefined>;
@@ -885,7 +883,6 @@ export interface RuntimeDeps {
       signal?: AbortSignal,
     ): Promise<import("@read-aware/core").HostCommandReceipt>;
   };
-  readingContextPolicy?: import("./runtime/reading-context-policy").ReadingContextPolicy;
   environment: { snapshot(): Promise<import("@read-aware/core").HostEnvironmentSnapshot> };
   operationAvailability?: import("@read-aware/core").OperationAvailabilityPort;
   changes?: (scope: import("./thread-scope").ThreadScope) => import("@read-aware/core").ChangesPort;

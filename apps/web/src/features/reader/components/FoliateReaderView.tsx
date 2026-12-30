@@ -89,7 +89,6 @@ import { ReaderZoomIndicator } from "./ReaderZoomIndicator";
 import { ReaderSelectionHighlight } from "./ReaderSelectionHighlight";
 import { ReaderSelectionMenu } from "./ReaderSelectionMenu";
 import { BookEndPage } from "./BookEndPage";
-import { useAskAiEnabled } from "@/features/ai/hooks/useAskAiEnabled";
 import type { Highlight, Note, Observed } from "@/features/annotations/lib/annotation-types";
 import { markOn, observeReaderAnnotations, type ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
 import { hasCoarsePointer, isIOS, isMobileOS, suppressNativeContextMenu } from "@/platform/environment";
@@ -606,9 +605,7 @@ export function FoliateReaderView({
 
   // "Talk this over" hands a passage to the note panel's chat (a sibling
   // component) via this atom; the shell reveals the Chat tab and the chat panel
-  // adopts the passage. Whether the action is offered follows the user's
-  // conversational-Q&A preference, read at key time by the key handler.
-  const askAiEnabled = useAskAiEnabled();
+  // adopts the passage.
 
   // Footnote popover: the engine loads + extracts the note into an off-screen
   // staging view; we read its text and show it in the popover.
@@ -1292,7 +1289,6 @@ export function FoliateReaderView({
     canReturn: textUnitNavigator.canReturn,
     returnPending: textUnitNavigator.hasReturnPoint,
     canAnnotate: !marksPaused && textUnitNavigator.status === "ready" && textUnitNavigator.current?.cfiRange != null,
-    askAiEnabled,
     readAloud: {
       available: readAloud.available,
       playing: readAloud.playing,
@@ -1687,7 +1683,7 @@ export function FoliateReaderView({
           handleNavigatorLookUp();
           return;
         }
-        if (askAiEnabled && shortcut === "selection-ask-ai") {
+        if (shortcut === "selection-ask-ai") {
           event.preventDefault();
           handleNavigatorAskAI();
           return;
@@ -1730,7 +1726,7 @@ export function FoliateReaderView({
         handleLookUp();
         return;
       }
-      if (askAiEnabled && shortcut === "selection-ask-ai") {
+      if (shortcut === "selection-ask-ai") {
         event.preventDefault();
         handleAskAI();
         return;

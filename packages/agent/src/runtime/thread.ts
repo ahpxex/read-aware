@@ -53,13 +53,7 @@ import { formatPromptTurn, type ReadingCursor } from "./reading-cursor";
 import { recordToolFailures, toolResultText, toolStepOutcome } from "./tool-trace";
 import { windowByTurns } from "./windowing";
 import { hasConversation, withConversation, withSystemPrompt } from "./transcript";
-import {
-  readingContextCall,
-  permittedReadingCursor,
-  permittedTurnRecords,
-  type ReadingContextCall,
-  type ReadingContextPermissions,
-} from "./reading-context-policy";
+import { abortableCall, type AbortableCall } from "./policy-call";
 
 /**
  * A selection as the host sends it. `position` is for callers that already
@@ -207,7 +201,6 @@ export class AgentThread {
   private sessionStarted = false;
   private sessionChapter: string | undefined;
   private sessionMemoryPolicy: string | undefined;
-  private contextPermissionsKey: string | undefined;
   /** 一轮内的工具侧状态（出卡去重 + 剧透围栏）；每轮 sendTurn 开始时重算。 */
   private readonly turnState = createAgentTurnState();
 
@@ -268,7 +261,7 @@ export class AgentThread {
    * 书线程不水化 —— 章节会话首轮由 sendTurn 重置为"一轮尾巴"基线。
    * 水化只取本轮之前的历史（宿主可能已落库本轮用户消息）。
    */
-  private async ensureAgent(call: ReadingContextCall, turnId?: string): Promise<Agent> {
+  private async ensureAgent(call: AbortableCall, turnId?: string): Promise<Agent> {
     if (this.agent) {
       // Apply refreshed metadata only between turns; never replace the user's model ID.
       this.agent.state.model = this.resolveModel("smart");
@@ -277,13 +270,13 @@ export class AgentThread {
     const model = this.resolveModel("smart");
     const records =
       this.scope.kind === "book" ? [] : historyBeforeTurn(await this.deps.conversations.load(this.key), turnId);
-    call.assertAllowed();
+    call.assertActive();
     const agent = new Agent({
       initialState: {
         model,
         thinkingLevel: this.thinkingLevel,
         tools: [],
-        messages: turnRecordsToMessages(permittedTurnRecords(records, call.permissions), model),
+        messages: turnRecordsToMessages(records, model),
       },
       // pi's Agent attributes requests to pi by default; they are ReadAware's.
       identity: READAWARE_IDENTITY,
@@ -381,24 +374,15 @@ export class AgentThread {
     input.signal?.addEventListener("abort", cancel, { once: true });
     this.lifecycle.signal.addEventListener("abort", cancel, { once: true });
     if (input.signal?.aborted || this.lifecycle.signal.aborted) cancel();
-    const call = readingContextCall(this.deps.readingContextPolicy, controller.signal);
-    const key = JSON.stringify(call.permissions);
-    if (this.contextPermissionsKey !== key) this.discardAgent();
-    this.contextPermissionsKey = key;
+    const call = abortableCall(controller.signal);
     try {
-      const permitted: SendTurnInput = {
-        ...input,
-        signal: call.signal,
-        attachments: call.permissions.selection ? input.attachments : undefined,
-        readingCursor: permittedReadingCursor(input.readingCursor, call.permissions),
-      };
       const emitted: ThreadChunk[] = [];
       // Calls the consumer saw start and not end, by id: tool name.
       const open = new Map<string, string>();
       let stopped: { error: unknown } | undefined;
       try {
-        for await (const chunk of this.sendPermittedTurn(permitted, input, call, emitted)) {
-          call.assertAllowed();
+        for await (const chunk of this.runTurn({ ...input, signal: call.signal }, call, emitted)) {
+          call.assertActive();
           if (chunk.type !== "metric" && chunk.type !== "status") emitted.push(chunk);
           if (chunk.type === "tool-step" && chunk.phase === "start") open.set(chunk.id, chunk.tool);
           if (chunk.type === "tool-step" && chunk.phase === "end") open.delete(chunk.id);
@@ -408,9 +392,8 @@ export class AgentThread {
         stopped = { error };
       }
       // Every call the consumer saw start ends, even when the turn stops before
-      // its result: a stop, a dispose or a withdrawn permission cuts it short
-      // (the gate above withholds its own end), and so does a run that fails
-      // under it. These ends carry no output, so nothing passes the gate.
+      // its result: a stop or a dispose cuts it short, and so does a run that
+      // fails under it. These ends carry no output.
       for (const [id, tool] of open) {
         yield { type: "tool-step", phase: "end", id, tool, isError: true, outcome: "interrupted" };
       }
@@ -422,10 +405,9 @@ export class AgentThread {
     }
   }
 
-  private async *sendPermittedTurn(
+  private async *runTurn(
     input: SendTurnInput,
-    localInput: SendTurnInput,
-    call: ReadingContextCall,
+    call: AbortableCall,
     emitted: ThreadChunk[],
   ): AsyncGenerator<ThreadChunk> {
     if (this.disposed) throw new Error(`thread ${this.key} has been disposed`);
@@ -433,7 +415,7 @@ export class AgentThread {
     this.busy = true;
     this.toolErrors.clear();
     const resume =
-      !input.reset && input.retry && this.retryCheckpoint?.inputKey === retryInputKey(localInput)
+      !input.reset && input.retry && this.retryCheckpoint?.inputKey === retryInputKey(input)
         ? this.retryCheckpoint
         : undefined;
     if (input.reset || (this.retryCheckpoint && !resume) || (input.retry && !resume)) this.discardAgent();
@@ -456,9 +438,8 @@ export class AgentThread {
       this.turnState.spoilerAccessDeclined = false;
       this.turnState.spoilerProtectionChanged = false;
     }
-    this.turnState.readingContextPermissions = call.permissions;
     try {
-      call.assertAllowed();
+      call.assertActive();
       this.turnState.modelSupportsImages = this.resolveModel("smart").input?.includes("image") ?? false;
       // 游标章节坐标归一：宿主（阅读器）只带 href——抽取章节 index 由 agent 用
       // 自己的权威映射反查（与 read_chapter 同一坐标系）。eval 等直接给 index
@@ -477,38 +458,31 @@ export class AgentThread {
         }
       }
       // 阅读坐标：视口与选区解析成章内地址（见 reading-position.ts）。位置用宿主的
-      // 真实采样解析——围栏不随隐私设置变宽；给模型的那份另按授权裁剪。
-      let located: TurnReadingPosition = { selections: [] };
+      // 真实采样解析。
+      let position: TurnReadingPosition = { selections: [] };
       if (this.scope.kind === "book") {
-        located = await call.wait(
+        position = await call.wait(
           resolveReadingPosition({
             bookText: this.deps.bookText,
             bookId: this.scope.bookId,
-            cursor: localInput.readingCursor && { ...localInput.readingCursor, chapterIndex: cursor?.chapterIndex },
-            attachments: localInput.attachments,
+            cursor: input.readingCursor && { ...input.readingCursor, chapterIndex: cursor?.chapterIndex },
+            attachments: input.attachments,
             signal: call.signal,
           }).catch((error): TurnReadingPosition => {
-            call.assertAllowed();
+            call.assertActive();
             this.deps.log?.warn("reading position could not be located; continuing without coordinates", error);
             return { selections: [] };
           }),
         );
         // 定位到的章节比 href 反查更准（同一文件里可以有多章）。
-        if (located.viewport && cursor) {
+        if (position.viewport && cursor) {
           cursor = {
             ...cursor,
-            chapterIndex: located.viewport.chapterIndex,
-            chapterTitle: located.viewport.chapterTitle ?? cursor.chapterTitle,
+            chapterIndex: position.viewport.chapterIndex,
+            chapterTitle: position.viewport.chapterTitle ?? cursor.chapterTitle,
           };
         }
       }
-      // Coordinates are a pointer to the paragraphs around the reader, so they follow the rule
-      // the surrounding text itself did: disclosed only when both the selection and its context are.
-      const disclosed = call.permissions.selection && call.permissions.surrounding;
-      const position: TurnReadingPosition = {
-        ...(disclosed && located.viewport ? { viewport: located.viewport } : {}),
-        selections: disclosed ? located.selections : [],
-      };
       const selection = position.selections.find((range) => range !== undefined);
       this.turnState.readingRanges = {
         ...(position.viewport
@@ -540,24 +514,18 @@ export class AgentThread {
           book.status !== "finished" &&
           (book.narrativity === undefined || book.spoilerSensitive === undefined)
         )
-          this.classifyInBackground(
-            book.id,
-            call.permissions.surrounding ? (cursor?.chapterIndex ?? 0) : 0,
-            call.permissions,
-          );
+          this.classifyInBackground(book.id, cursor?.chapterIndex ?? 0);
         currentBook = book;
         this.turnState.bookMemoryBoundary = chapterMemoryPolicy(book, cursor?.chapterIndex).boundary;
         // One verdict for the fence, the spoiler card, the prompt and the graph.
         narrativeUnfinished = !!book && needsSpoilerProtection(book);
         this.turnState.spoilerProtected = narrativeUnfinished;
         if (book && book.status !== "finished" && cursor?.chapterIndex !== undefined) {
-          // 位置在章内（已定位，或宿主给了视口文本）→ 本章不整章开放：这一判断用宿主的
-          // 真实采样，围栏不随隐私设置变宽。章内边界则只在位置对模型公开时才给——
-          // 读到读者那一页为止，等于交出周边上下文和读者的确切位置；被隐私设置扣留时
-          // 本章保持整章不可读。
+          // 位置在章内（已定位，或宿主给了视口文本）→ 本章不整章开放，只读到读者那一页
+          // 为止；只有视口文本、定位不到坐标时，本章保持整章不可读。
           this.turnState.positionFence = {
             throughChapterIndex:
-              located.viewport || localInput.readingCursor?.visibleText?.trim()
+              position.viewport || input.readingCursor?.visibleText?.trim()
                 ? cursor.chapterIndex - 1
                 : cursor.chapterIndex,
             readerChapterIndex: cursor.chapterIndex,
@@ -581,12 +549,12 @@ export class AgentThread {
             }),
         ),
       );
-      call.assertAllowed();
+      call.assertActive();
       const agent = await call.wait(this.ensureAgent(call, input.turnId));
       const profile = await call.wait(this.deps.profile.getProfileContext());
       // 本轮所在章节：选区的章节优先于阅读位置（问哪段话,会话就属于哪章）。
       // 仅决定对话会话；纪要的阅读边界始终来自当前游标。
-      const turnChapter = localInput.attachments?.[0]?.chapter ?? cursor?.chapter;
+      const turnChapter = input.attachments?.[0]?.chapter ?? cursor?.chapter;
       if (this.scope.kind === "book") {
         // 书线程章节会话（doc §5）：同章节内的轮次共享同一个上下文树
         // （agent.state 连续累积，windowByTurns 封顶）；当且仅当这条消息
@@ -638,10 +606,7 @@ export class AgentThread {
           const records = historyBeforeTurn(await call.wait(this.deps.conversations.load(this.key)), input.turnId);
           agent.state.messages = withConversation(
             agent.state.messages,
-            turnRecordsToMessages(
-              permittedTurnRecords(lastTurnTail(records, 1), call.permissions),
-              this.resolveModel("smart"),
-            ),
+            turnRecordsToMessages(lastTurnTail(records, 1), this.resolveModel("smart")),
           );
           this.sessionStarted = true;
         }
@@ -665,18 +630,14 @@ export class AgentThread {
       unsubscribe = agent.subscribe((event) => queue.push(event));
 
       const onAbort = () => agent.abort();
-      call.assertAllowed();
+      call.assertActive();
       // The loop preparation hook runs only after the first model response.
       // Build before attaching the abort listener, so a failed discovery cannot leak it.
       agent.state.tools = this.modelTools();
 
       const userText = formatUserTurn(input.text, input.attachments, input.quotes);
       const basePromptText = formatPromptTurn(input.text, input.attachments, cursor, position, input.quotes);
-      const withheldNote =
-        localInput.attachments?.length && !call.permissions.selection
-          ? "[host note: The selected passage is withheld by the reader's privacy settings. Do not guess its wording or automatically reconstruct that selection with tools. Ask for a self-contained question when the request depends on the missing passage.]"
-          : undefined;
-      const promptText = [basePromptText, withheldNote, extensionContext].filter(Boolean).join("\n\n");
+      const promptText = [basePromptText, extensionContext].filter(Boolean).join("\n\n");
       // 宿主在流开始前就把本轮用户消息持久化（retry 的截断可见性依赖这一点）。
       // 带 turnId 时水化已按身份切掉本轮（historyBeforeTurn）；只有不标识轮次的
       // 宿主才会把它带进 state，而 prompt() 马上又注入同一条 —— 此时尾部等值的
@@ -702,7 +663,7 @@ export class AgentThread {
             this.turnState,
             call.signal,
           );
-      call.assertAllowed();
+      call.assertActive();
       input.signal?.addEventListener("abort", onAbort, { once: true });
       let runError: unknown;
       let sawInteraction = resume?.sawInteraction ?? false;
@@ -742,7 +703,7 @@ export class AgentThread {
         switch (event.type) {
           case "model-checkpoint":
             checkpoint = {
-              inputKey: retryInputKey(localInput),
+              inputKey: retryInputKey(input),
               messages: event.messages,
               chunks: emitted.slice(),
               runMessageStart,
@@ -882,7 +843,7 @@ export class AgentThread {
       const heldText = emojiFilter.flush();
       if (heldText) yield { type: "text", text: heldText };
       await run;
-      call.assertAllowed();
+      call.assertActive();
       // 结构化状态码在 pi-ai 层已折叠成文本 —— 在这里（结构最后可见处）分类出
       // 稳定错误码，UI 据此决定文案与重试可见性，而不是转发 provider 原文。
       if (runError || agent.state.errorMessage) {
@@ -920,8 +881,8 @@ export class AgentThread {
 
       // 轮后管道：记忆提炼 + 滚动摘要 + 图谱节拍。异步、不阻塞、失败静默
       // （doc §10 第 6 步）
-      call.assertAllowed();
-      this.scheduleBackgroundPipeline(userText, answer, call.permissions, cursor?.chapter, input.turnId);
+      call.assertActive();
+      this.scheduleBackgroundPipeline(userText, answer, cursor?.chapter, input.turnId);
       // The reader's spoiler approval covered this reply only. Later text its tools
       // returned stays in the chapter session (old results are trimmed, not removed),
       // so drop the session: the next message rebuilds from the transcript, which
@@ -959,7 +920,6 @@ export class AgentThread {
     fast: () => ReturnType<ResolveModel>,
     deps: RuntimeDeps,
     complete: CompleteFn,
-    permissions: ReadingContextPermissions,
     turnId: string | undefined,
   ): Promise<string | undefined> {
     const persisted = await deps.conversations.load(this.key).catch((error) => {
@@ -968,7 +928,7 @@ export class AgentThread {
       deps.log?.warn("legacy thread adoption could not read the transcript", error);
       return [];
     });
-    const history = permittedTurnRecords(historyBeforeTurn(persisted, turnId), permissions);
+    const history = historyBeforeTurn(persisted, turnId);
     if (history.length < 2) return undefined;
     const window = history.slice(-AgentThread.ADOPTION_WINDOW_TURNS);
     const summary = await bootstrapSummaryFromHistory({
@@ -1009,13 +969,12 @@ export class AgentThread {
 
   /**
    * Classify the thread's book off the reply's path. It is reading policy, not
-   * memory, so the memory-build switch does not gate it; the reading-context
-   * permissions captured for this turn do. One classification at a time; a
-   * failed or unsure verdict is retried by a later turn.
+   * memory, so the memory-build switch does not gate it. One classification at
+   * a time; a failed or unsure verdict is retried by a later turn.
    */
-  private classifyInBackground(bookId: Id, beforeChapterIndex: number, permissions: ReadingContextPermissions): void {
+  private classifyInBackground(bookId: Id, beforeChapterIndex: number): void {
     if (this.classification || this.disposed) return;
-    const call = readingContextCall(this.deps.readingContextPolicy, this.lifecycle.signal, permissions);
+    const call = abortableCall(this.lifecycle.signal);
     const work = call
       .wait(
         ensureBookClassification(
@@ -1045,7 +1004,6 @@ export class AgentThread {
   private scheduleBackgroundPipeline(
     userText: string,
     assistantText: string,
-    permissions: ReadingContextPermissions,
     cursorChapterHref: string | undefined,
     // The current turn's host identity: the transcript this pipeline reads may
     // or may not hold this turn yet, so history is cut by identity, not count.
@@ -1054,8 +1012,6 @@ export class AgentThread {
     if (!assistantText) return;
     const fast = () => this.resolveModel("fast");
     const previousWork = this.backgroundWork;
-    const contextCall = readingContextCall(this.deps.readingContextPolicy, this.lifecycle.signal, permissions);
-    // Subscribe when enqueued so an off/on cycle also revokes waiting jobs.
     this.backgroundWork = runMemoryBuild(
       this.deps,
       async (operation) => {
@@ -1067,9 +1023,7 @@ export class AgentThread {
         // 同一事实不会被写两遍。
         const previousInsights = await deps.conversations.getInsights(this.key);
         const bootstrapped =
-          previousInsights === undefined
-            ? await this.adoptLegacyThread(fast, deps, complete, permissions, turnId)
-            : undefined;
+          previousInsights === undefined ? await this.adoptLegacyThread(fast, deps, complete, turnId) : undefined;
         if (this.disposed) return;
         const snapshots = await deps.memory.snapshotMemories({
           scopes: visibleScopes(this.scope),
@@ -1149,15 +1103,13 @@ export class AgentThread {
           });
         }
       },
-      contextCall.signal,
-    )
-      .catch((error: unknown) => {
-        // Opting out is an expected stop, not a failed background pipeline.
-        if (errorCode(error) === ERR_AI_MEMORY_DISABLED) return;
-        // 轮后管道失败绝不影响对话，但必须留痕：这一轮的记忆巩固与滚动
-        // 摘要没有落下。巩固管道之后会有自己的重试语义。
-        this.deps.log?.warn("post-turn pipeline failed; memory/summary skipped this turn", error);
-      })
-      .finally(() => contextCall.dispose());
+      this.lifecycle.signal,
+    ).catch((error: unknown) => {
+      // Opting out is an expected stop, not a failed background pipeline.
+      if (errorCode(error) === ERR_AI_MEMORY_DISABLED) return;
+      // 轮后管道失败绝不影响对话，但必须留痕：这一轮的记忆巩固与滚动
+      // 摘要没有落下。巩固管道之后会有自己的重试语义。
+      this.deps.log?.warn("post-turn pipeline failed; memory/summary skipped this turn", error);
+    });
   }
 }

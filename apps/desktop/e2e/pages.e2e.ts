@@ -73,12 +73,7 @@ describe("the app's other pages", () => {
   test("About shows the app's version", async () => {
     const settings = await openSettings(app, "About");
     await expect(settings.getByText(new RegExp(`^${escapeRegExp(APP_VERSION)} .* · Desktop$`))).toBeVisible();
-    await closeSettings(app);
-  });
-
-  test("a development build has no releases to check for updates", async () => {
-    const settings = await openSettings(app, "General");
-    await expect(settings.getByText(`ReadAware ${APP_VERSION}`, { exact: true })).toBeVisible();
+    // Updates come from releases; a development build has none to check.
     await expect(settings.getByRole("button", { name: "Check for updates" })).toBeDisabled();
     await closeSettings(app);
   });

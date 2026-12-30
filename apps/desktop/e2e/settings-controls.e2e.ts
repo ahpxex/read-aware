@@ -42,24 +42,13 @@ async function press(settings: Locator, group: string, name: string): Promise<vo
 }
 
 /** Leaves the "Launch at startup" switch alone: it changes the machine the tests run on. */
-const GENERAL_SWITCHES = [
+const GENERAL_SWITCHES = ["Keep running in the background", "Open book files with ReadAware"];
+const ABOUT_SWITCHES = [
   "Automatically check for updates",
   "Show the “what’s new” notice after updates",
-  "Keep running in the background",
-  "Open book files with ReadAware",
+  "Ask to send a report after a crash",
 ];
-const ABOUT_SWITCHES = ["Ask to send a report after a crash"];
-const AI_SWITCHES = [
-  "Explain selection",
-  "Define term",
-  "Translate",
-  "Summarize chapter",
-  "Conversational Q&A",
-  "Follow streaming replies",
-  "Build long-term memory",
-  "Send highlighted text",
-  "Send surrounding context",
-];
+const AI_SWITCHES = ["Build long-term memory"];
 
 describe("what is chosen in Settings is kept", () => {
   let app: LaunchedApp;
@@ -95,6 +84,7 @@ describe("what is chosen in Settings is kept", () => {
     settings = await openSettings(app, "AI");
     const ai = await states(settings, AI_SWITCHES);
     for (const name of AI_SWITCHES) await flip(settings, name);
+    await press(settings, "While a reply is written", "Scroll along");
     settings = await openSettings(app, "About");
     const about = await states(settings, ABOUT_SWITCHES);
     for (const name of ABOUT_SWITCHES) await flip(settings, name);
@@ -107,9 +97,11 @@ describe("what is chosen in Settings is kept", () => {
     assert(await states(settings, ABOUT_SWITCHES)).toEqual(flipped(about));
     settings = await openSettings(app, "AI");
     assert(await states(settings, AI_SWITCHES)).toEqual(flipped(ai));
+    await expect(pressed(settings, "While a reply is written", "Scroll along")).toHaveAttribute("aria-pressed", "true");
     // Back to what they were, from the state a restart read.
     for (const name of AI_SWITCHES) await flip(settings, name);
     assert(await states(settings, AI_SWITCHES)).toEqual(ai);
+    await press(settings, "While a reply is written", "Stay at its start");
     await closeSettings(app);
   });
 

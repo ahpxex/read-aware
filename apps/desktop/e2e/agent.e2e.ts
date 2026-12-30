@@ -29,6 +29,8 @@ import {
   goToChapter3,
   openBook,
   openReaderPanel,
+  closeSettings,
+  openSettings,
   showReaderControls,
   clickWords,
 } from "./ui";
@@ -633,6 +635,41 @@ describe("the agent, with a model connected", () => {
     await details.getByRole("button", { name: /Who said this\?/ }).click();
     await expect(details).toHaveCount(0);
     await expect(bookPage(app).getByText(/^“If it stinks, change it\.”/)).toBeInViewport();
+    await backToShelf(app);
+  });
+
+  test("a passage is translated from the menu, where the reader put it", async () => {
+    const bar = app.getByRole("toolbar", { name: "Actions for the selection" });
+    const chat = app.getByRole("region", { name: "Chat" });
+    const byline = "Kent Beck and Martin Fowler";
+    const select = () => bookPage(app).getByText("by Kent Beck and Martin Fowler").selectText({ text: byline });
+    await openBook(app, BOOKS.refactoring.title);
+    await goToChapter3(app);
+    // It waits behind "More" with the other things the companion does at one press.
+    await select();
+    await bar.getByRole("button", { name: "More" }).click();
+    for (const name of ["Explain selection", "Define term", "Translate", "Summarize chapter"])
+      await expect(app.getByRole("button", { name, exact: true })).toBeVisible();
+    await app.keyboard.press("Escape");
+    await app.keyboard.press("Escape");
+    await expect(bar).toHaveCount(0);
+
+    const settings = await openSettings(app, "Customize");
+    const list = (name: string) => settings.getByRole("list", { name, exact: true });
+    const translate = (name: string) => list(name).getByRole("button", { name: "Translate", exact: true });
+    await translate("Selection menu: More menu").focus();
+    await app.keyboard.press("Enter");
+    await app.getByRole("menuitem", { name: "Move to Selection menu" }).click();
+    await expect(translate("Selection menu")).toBeVisible();
+    await closeSettings(app);
+
+    model.respond(turn(isCompanion, "Translate"), { text: "Kent Beck y Martin Fowler" });
+    await select();
+    await bar.getByRole("button", { name: "Translate", exact: true }).click();
+    await expect(chat.getByText("Kent Beck y Martin Fowler")).toBeVisible();
+    // The passage went with the request.
+    assert(model.requests.some((request) => lastUserText(request).includes(byline))).toBe(true);
+    await chat.getByRole("button", { name: "Close chat" }).click();
     await backToShelf(app);
   });
 

@@ -148,8 +148,8 @@ privacy toggles do not apply to their items.
 
 There is no settings page for bundles. A reader asks ReadAware for one in
 conversation, and the Agent captures it, exports it and saves the file through
-the native save dialog; the `ra` CLI reads notes, the profile, memories and
-conversations directly, without bundles ([cli.md](cli.md)).
+the native save dialog; the `ra` CLI reads book text, notes, the profile,
+memories and conversations directly, without bundles ([cli.md](cli.md)).
 
 `export` captures the durable source clock before the archive read, performs
 the same fence check, then hands the sealed transport a lease whose revocation

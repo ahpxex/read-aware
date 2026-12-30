@@ -5,14 +5,14 @@
 
 ## 1. 目标与边界
 
-`ra` 是没有 Agent 的无界面 ReadAware：读写桌面端的同一份数据，导入书籍，读出书里的笔记和伴读留下的记忆、画像与对话。
+`ra` 是没有 Agent 的无界面 ReadAware：读写桌面端的同一份数据，导入书籍，读出 app 已备好的正文、书里的笔记和伴读留下的记忆、画像与对话。
 
 - **独立运行**：桌面 app 没开也能用；app 开着时也是同一个 CLI、同一条数据路径，直接打开同一个 SQLite。
   不做"app 在线走 IPC、离线直连"两套模式。
 - **同一套写入契约**：写入走 domain events → `commit_events_in_transaction` → `apply.rs`，事件追加与投影同事务。
   CLI 不裸写投影表，不另起一份写入实现。
 - **不在范围内**：Agent、模型调用与密钥；同步推送（由 app 的同步调度负责，CLI 写入的事件会进入同一个 outbox）；
-  移动端；阅读引擎（foliate 需要 webview）。
+  移动端；阅读引擎（foliate 需要 webview），所以 `ra` 不解析书，只读 app 已经备好的正文（见 8.1）。
 
 ## 2. 为什么是纯 Rust
 
@@ -161,6 +161,11 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
   books export <id>... | --all [--to <dir>]
                         把原书文件按“书名 - 作者.扩展名”复制到文件夹（默认当前目录），
                         同名时加 (2)、(3)…，从不覆盖已有文件
+  books toc <id>        目录：章节编号、标题、字数，读者读到哪一章
+  books read <id> <章> [--offset <n>] [--limit <n>] [--so-far]
+                        一章正文，分段读出，并给出下一段从哪里开始
+  books search <文字> [--book <id>] [--through <章>] [--so-far] [--limit <n>]
+                        在一本书或整个书架的正文里查找
   books summaries <id>  伴读写下的各章摘要（含人物与关系）
   notes list [--book <id>] [--kind highlight|note|ask]... [--search <文字>]
                         划线和笔记的全文，按书分组、按时间排列；提问过的段落（ask）点名才列
@@ -185,7 +190,41 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
 - 导出与桌面端共用 `crates/store/src/book_export.rs`：同一套命名、同一份字节。
 - 用 `clap` 解析参数。日志走 `log` 门面输出到 stderr，`-v` 打开。不向用户打印 Rust 的 panic 或调试信息。
 
-### 8.1 随 app 分发（2026-12-30）
+### 8.1 书的正文（2026-12-30）
+
+`books toc`、`read` 和 `search` 读的是 app 备好的正文，也就是数据目录 `book-text/` 下每本书一个的 SQLite 文件（`crates/store/src/book_text.rs`）。
+`ra` 没有阅读引擎，不自己解析书。
+
+**什么时候会有正文**：在 app 里打开一本书，app 就开始备它的正文，任何格式都一样；关掉阅读页也会继续，退出 app 则停下，下次打开这本书时接着做。
+向伴读提问、插件读取目录或正文时，app 也会备。只导入、不打开的书没有正文。
+
+**没有正文就照实说**，从不当作空书或“没有结果”。单本书的命令返回 1，原因同时写在提示和 JSON 的 `error.text.status` 里：
+
+| `status` | 意思 | 用户能做什么 | `error.code` |
+| --- | --- | --- | --- |
+| `missing` | 还没有备过 | 在 app 里打开这本书 | `library/content-unavailable` |
+| `preparing` | 备了一部分（附 `completed`、`required`） | 让 app 开着；停过就再打开这本书 | 同上 |
+| `replaced` | 正文来自换掉之前的文件 | 再打开这本书 | 同上 |
+| `olderFormat` | 旧版 app 备的 | 再打开这本书 | 同上 |
+| `damaged` | 正文文件损坏 | 再打开这本书 | 同上 |
+| `fileElsewhere` | 书的文件不在这台设备上 | 在 app 里打开，先同步下载 | 同上 |
+| `failed` | 有章节读不出（附数量和 `errorCode`） | 再打开这本书会重试 | `library/text-extraction-failed` |
+| `noText` | 全书没有文字，例如扫描版、漫画 | 无 | `library/text-unsupported` |
+| `unsupported` | app 读不了这种书的文字 | 无 | 同上 |
+| `newerFormat` | 比这个 `ra` 新的 app 备的 | 更新 ReadAware | `store/schema-newer` |
+
+- 查整个书架时，查得到的书照常给结果并返回 0，同时报告 `books`（总数）、`searched`（查了几本）和 `notSearched`（每种原因几本，附前 10 本）；
+  `notReached` 是结果满了 `--limit` 而没有查到的书。一本都查不了时返回 1。
+- 章节从 1 编号，各条命令一致；`offset`、`limit`、`chars` 都是 UTF-16 单位，与批注和 app 的定位相同。`books read` 一次默认 8000，尽量停在句末；
+  JSON 的 `nextOffset` 是下一段的起点，读完为 null。查找结果的 `offset` 可以直接交给 `books read`。
+- 查找与 app 用同一份实现（`book_text/search`），区分大小写；整句找不到时改列至少含有一半词的章节，`match` 为 `partial`。
+- `--so-far` 只到读者读完的章节：正在读的那一章不算，读完的书不设限，还没读完第一章（`nothingFinished`）或不知道读到哪一章（`placeUnknown`）时不给结果。
+  查书架时每本书各按自己的进度。`--through <章>` 自己指定到哪一章，含该章。
+- 插件提供的书没有文件可以核对，读到的是 app 上次读取时的正文。
+- 只读打开（`book_text/prepared.rs`），不建库、不迁移、不删除，也不锁住 app：app 正在备的那本报 `preparing`，其他书照常可读。
+  SQLite 以只读方式打开 WAL 库时，会在正文文件旁留下空的 `-wal` 和 `-shm`，app 自己的查找也是这样。
+
+### 8.2 随 app 分发（2026-12-30）
 
 `ra` 装在桌面 app 的安装包里，版本号就是 app 的版本号（`apps/cli/build.rs` 读 `tauri.conf.json`），随 app 一起更新。
 用户在「设置 → 通用 → 桌面集成 → 命令行工具」里安装或移除，应用只是让终端找得到它：
@@ -232,4 +271,4 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
 
 1. 第 6 节：持久化元数据"待补"状态。
 2. 二进制名为 `ra`，提供 `init`。
-3. 随桌面 app 一起装、一起更新，在设置 → 通用里安装命令（2026-12-30 确定，见 8.1）。
+3. 随桌面 app 一起装、一起更新，在设置 → 通用里安装命令（2026-12-30 确定，见 8.2）。

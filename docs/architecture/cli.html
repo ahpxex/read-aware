@@ -275,6 +275,11 @@
   books export &lt;id&gt;... | --all [--to &lt;文件夹&gt;]
                         把原书文件按“书名 - 作者.扩展名”复制出来（默认当前目录），
                         重名时加 (2)、(3)…，不会覆盖已有文件
+  books toc &lt;id&gt;        目录：章节编号、标题、字数，读者读到哪一章
+  books read &lt;id&gt; &lt;章&gt; [--offset &lt;n&gt;] [--limit &lt;n&gt;] [--so-far]
+                        一章正文，分段读出，并给出下一段从哪里开始
+  books search &lt;文字&gt; [--book &lt;id&gt;] [--through &lt;章&gt;] [--so-far] [--limit &lt;n&gt;]
+                        在一本书或整个书架的正文里查找
   books summaries &lt;id&gt;  伴读写下的各章摘要
   notes list [--book &lt;id&gt;] [--kind highlight|note|ask]... [--search &lt;文字&gt;]
                         划线和笔记的全文，按书分组、按时间排列；提问过的段落（ask）点名才列
@@ -289,6 +294,8 @@
       <li>默认输出给人看；加 <code>--json</code> 输出固定结构，方便脚本处理，出错时带稳定的错误码。</li>
       <li>退出码：0 成功，1 运行出错（批量导入或导出中有任何一本失败也算），2 参数用错。<code>books export --all</code> 只导出文件在本机的书。</li>
       <li>笔记、画像、记忆、对话和章节摘要只读不改，方便其他 AI 或脚本取用。内容和 app 里看到的一致：过时的画像和旧文件的摘要不会给出。</li>
+      <li>书的正文来自 app：在 app 里打开过一本书，app 就会备好它的正文，<code>ra</code> 才能读和查。还没备好、没备完或备不了的书，命令会说明原因和办法，不会当成“没有结果”；查整个书架时会列出哪些书没有查到。</li>
+      <li>加 <code>--so-far</code> 只读、只查读者已经读完的章节，避免剧透；<code>--through</code> 可以自己指定到哪一章。</li>
       <li><code>ra</code> 随桌面 app 一起安装和更新，版本始终一致。在「设置 → 通用 → 命令行工具」里点「安装」，终端就能用；同一处可以移除。</li>
       <li>不会把程序内部的报错堆栈打给用户；加 <code>-v</code> 才输出诊断日志。</li>
     </ul>

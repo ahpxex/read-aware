@@ -4,8 +4,11 @@
 //! same store the app runs (`read-aware-store`): the same schema, event log,
 //! projections and import pipeline. It works whether or not the app is
 //! running; a running app notices its writes and refreshes.
+mod chapters;
 mod commands;
+mod companion;
 mod library;
+mod notes;
 mod output;
 
 use clap::{Parser, Subcommand};
@@ -16,7 +19,7 @@ use std::process::ExitCode;
 #[command(
     name = "ra",
     version,
-    about = "Headless ReadAware: read the library, import books and export their files"
+    about = "Headless ReadAware: read the library, the notes made in it and what ReadAware knows of the reader; import books and export their files"
 )]
 struct Cli {
     /// Library directory (default: the desktop app's, or $READAWARE_DATA_DIR)
@@ -40,6 +43,17 @@ enum Command {
     /// Books on the shelf
     #[command(subcommand)]
     Books(BooksCommand),
+    /// Highlights and notes, grouped by book
+    #[command(subcommand)]
+    Notes(NotesCommand),
+    /// What ReadAware knows of the reader
+    Profile,
+    /// What ReadAware remembers, about the reader and about each book
+    #[command(subcommand)]
+    Memories(MemoriesCommand),
+    /// Conversations with ReadAware
+    #[command(subcommand)]
+    Chats(ChatsCommand),
     /// Import book files into the library
     Import {
         /// Book files (EPUB, PDF, MOBI/AZW3, FB2, CBZ/CBR/CB7/CBT, TXT, HTML, Markdown, DOCX, ODT, RTF)
@@ -56,6 +70,8 @@ enum BooksCommand {
     List,
     /// Show one book by id (or a unique id prefix)
     Show { id: String },
+    /// The chapter summaries ReadAware wrote while the book was read
+    Summaries { id: String },
     /// Copy books' original files out of the library, named "Title - Author.ext"
     ///
     /// Files already in the folder are never replaced: a name that is taken
@@ -77,6 +93,43 @@ enum BooksCommand {
     },
 }
 
+#[derive(Subcommand)]
+enum NotesCommand {
+    /// List highlights and notes, by book and in the order they were made
+    List {
+        /// Only this book (id or unique id prefix)
+        #[arg(long, value_name = "ID")]
+        book: Option<String>,
+        /// Only this kind (repeatable; default: highlights and notes)
+        #[arg(long, value_name = "KIND", value_enum)]
+        kind: Vec<notes::Kind>,
+        /// Only those with these words, in the passage or in the note
+        #[arg(long, value_name = "TEXT")]
+        search: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum MemoriesCommand {
+    /// List what is remembered: about the reader, across books, and by book
+    List {
+        /// Only this book (id or unique id prefix)
+        #[arg(long, value_name = "ID")]
+        book: Option<String>,
+        /// Only those with these words
+        #[arg(long, value_name = "TEXT")]
+        search: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum ChatsCommand {
+    /// List conversations, the latest first
+    List,
+    /// Show one conversation; a book's has the book's id
+    Show { id: String },
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     output::init_logging(cli.verbose);
@@ -94,6 +147,16 @@ fn main() -> ExitCode {
         Command::Books(BooksCommand::Export { ids, all, to }) => {
             commands::books_export(&dir, &ids, all, &to, &out)
         }
+        Command::Books(BooksCommand::Summaries { id }) => companion::summaries(&dir, &id, &out),
+        Command::Notes(NotesCommand::List { book, kind, search }) => {
+            notes::list(&dir, book.as_deref(), &kind, search.as_deref(), &out)
+        }
+        Command::Profile => companion::profile(&dir, &out),
+        Command::Memories(MemoriesCommand::List { book, search }) => {
+            companion::memories(&dir, book.as_deref(), search.as_deref(), &out)
+        }
+        Command::Chats(ChatsCommand::List) => companion::chats(&dir, &out),
+        Command::Chats(ChatsCommand::Show { id }) => companion::chat(&dir, &id, &out),
         Command::Import { files } => commands::import(&dir, &files, &out),
         Command::Init => commands::init(&dir, &out),
     };

@@ -23,6 +23,31 @@ pub fn plain(value: impl std::fmt::Display) -> String {
         .collect()
 }
 
+/// Text of several lines as a person wrote it, each line safe to print and
+/// set in by `indent`.
+pub fn block(value: &str, indent: &str) -> String {
+    value
+        .trim()
+        .lines()
+        .map(|line| {
+            format!("{indent}{}", plain(line.replace('\t', "    ")))
+                .trim_end()
+                .to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The day of a stored UTC timestamp.
+pub fn day(timestamp: &str) -> String {
+    plain(timestamp.get(..10).unwrap_or(timestamp))
+}
+
+/// "1 note", "2 notes".
+pub fn count(number: usize, noun: &str) -> String {
+    format!("{number} {noun}{}", if number == 1 { "" } else { "s" })
+}
+
 /// A path as JSON text. File names need not be Unicode (Linux allows any
 /// bytes, Windows unpaired surrogates) while JSON is: what cannot be written
 /// shows as U+FFFD, and the rest of the report still arrives.

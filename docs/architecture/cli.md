@@ -5,7 +5,7 @@
 
 ## 1. 目标与边界
 
-`ra` 是没有 Agent 的无界面 ReadAware：读写桌面端的同一份数据，导入书籍。
+`ra` 是没有 Agent 的无界面 ReadAware：读写桌面端的同一份数据，导入书籍，读出书里的笔记和伴读留下的记忆、画像与对话。
 
 - **独立运行**：桌面 app 没开也能用；app 开着时也是同一个 CLI、同一条数据路径，直接打开同一个 SQLite。
   不做"app 在线走 IPC、离线直连"两套模式，也不复用只读的 `local_api.rs`。
@@ -151,7 +151,7 @@ desktop → store ← cli
 - 目录里没有 `read-aware.db` 时报错，并提示先打开一次 app，或用 `ra init` 显式创建。避免路径写错时凭空建出一份空书库。
 - 设备身份读自同一个 `local_device` 表，所以 CLI 写的事件归属本机设备，同步时与 app 写的事件没有区别。
 
-## 8. 第一期命令
+## 8. 命令
 
 ```
 ra [--data-dir <path> | --dev] [--json] [-v] <command>
@@ -161,6 +161,14 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
   books export <id>... | --all [--to <dir>]
                         把原书文件按“书名 - 作者.扩展名”复制到文件夹（默认当前目录），
                         同名时加 (2)、(3)…，从不覆盖已有文件
+  books summaries <id>  伴读写下的各章摘要（含人物与关系）
+  notes list [--book <id>] [--kind highlight|note|ask]... [--search <文字>]
+                        划线和笔记的全文，按书分组、按时间排列；提问过的段落（ask）点名才列
+  profile               ReadAware 对读者的了解
+  memories list [--book <id>] [--search <文字>]
+                        现行的记忆：关于读者的、跨书的、每本书的
+  chats list            列出对话，最近的在前
+  chats show <id>       一段对话的全文；书内对话的 id 就是书的 id
   import <path>...      导入一个或多个文件，逐个报告：新增 / 重复 / 补齐空壳 / 失败
   init                  在指定目录创建新书库
 ```
@@ -169,6 +177,11 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
 - 退出码：0 成功；1 运行错误；2 用法错误。`import` 部分失败时返回 1，并逐项报告每个文件的结果。`books export` 同样逐本报告，有任何一本失败或文件不在本机时返回 1；`--all` 只导出文件在本机的书。
 - 输出管道被读方提前关闭（`ra books list | head -1`）时，命令照常做完并返回自己的退出码；因其他原因写不出输出（如磁盘已满）时返回 1。
   JSON 里的路径遇到非 Unicode 的文件名时，用 U+FFFD 代替写不出的部分。
+- `<id>` 可以只给唯一的开头几位。
+- 笔记、画像、记忆、对话、章节摘要（2026-12-30 加入）只读，供其他 AI 或脚本取用，取代了设置页里“给其他 AI 应用的资料”。
+  它们经由 store 里与 app 相同的读取函数，判断也相同：由记忆推出的画像只在依据没变时给出，否则 `derivedStatus` 说明原因；
+  章节摘要只给当前这份书文件的；失败的回答不算对话内容。章节名来自 app 抽取过的正文，没有抽取过就为空。
+  旧库还差一步只有 app 能做的整理时，画像、摘要和带总结的对话返回 `memory/conflict`，提示先打开一次 app。
 - 导出与桌面端共用 `crates/store/src/book_export.rs`：同一套命名、同一份字节。
 - 用 `clap` 解析参数。日志走 `log` 门面输出到 stderr，`-v` 打开。不向用户打印 Rust 的 panic 或调试信息。
 

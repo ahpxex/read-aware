@@ -20,13 +20,13 @@ clap = { version = "4", features = ["derive"] }
 # (Tauri depends on the same major version).
 dirs = "7"
 log = "0.4"
+# The connection the store's reads take (same version as the store).
+rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
-# Reads an upgraded library's migration ledger (same version as the store).
-rusqlite = { version = "0.32", features = ["bundled"] }
 tempfile = "3"
 # Builds a minimal EPUB fixture (same version and features as the store).
 zip = { version = "2.2", default-features = false, features = ["deflate"] }

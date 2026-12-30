@@ -121,7 +121,7 @@
       <li><a href="#concurrency">两个进程共用一个库</a></li>
       <li><a href="#enrich">元数据补全</a></li>
       <li><a href="#datadir">数据目录与身份</a></li>
-      <li><a href="#commands">第一期命令</a></li>
+      <li><a href="#commands">命令</a></li>
       <li><a href="#phases">实施阶段与验收</a></li>
       <li><a href="#decide">已确认的决定</a></li>
     </ol>
@@ -267,7 +267,7 @@
 
 <section id="commands">
   <div class="wrap">
-    <h2>8. 第一期命令</h2>
+    <h2>8. 命令</h2>
 <pre><code>ra [--data-dir &lt;路径&gt; | --dev] [--json] [-v] &lt;命令&gt;
 
   books list            列出书架：书名、作者、格式、阅读进度、封面状态
@@ -275,11 +275,20 @@
   books export &lt;id&gt;... | --all [--to &lt;文件夹&gt;]
                         把原书文件按“书名 - 作者.扩展名”复制出来（默认当前目录），
                         重名时加 (2)、(3)…，不会覆盖已有文件
+  books summaries &lt;id&gt;  伴读写下的各章摘要
+  notes list [--book &lt;id&gt;] [--kind highlight|note|ask]... [--search &lt;文字&gt;]
+                        划线和笔记的全文，按书分组、按时间排列；提问过的段落（ask）点名才列
+  profile               ReadAware 对读者的了解
+  memories list [--book &lt;id&gt;] [--search &lt;文字&gt;]
+                        ReadAware 记住的事：关于读者的、跨书的、每本书的
+  chats list            列出对话，最近的在前
+  chats show &lt;id&gt;       一段对话的全文；书内对话的 id 就是书的 id
   import &lt;文件&gt;...       导入一个或多个文件，逐个报告：新增 / 已存在 / 补齐文件 / 失败
   init                  在指定目录新建书库</code></pre>
     <ul>
       <li>默认输出给人看；加 <code>--json</code> 输出固定结构，方便脚本处理，出错时带稳定的错误码。</li>
       <li>退出码：0 成功，1 运行出错（批量导入或导出中有任何一本失败也算），2 参数用错。<code>books export --all</code> 只导出文件在本机的书。</li>
+      <li>笔记、画像、记忆、对话和章节摘要只读不改，方便其他 AI 或脚本取用。内容和 app 里看到的一致：过时的画像和旧文件的摘要不会给出。</li>
       <li>不会把程序内部的报错堆栈打给用户；加 <code>-v</code> 才输出诊断日志。</li>
     </ul>
   </div>

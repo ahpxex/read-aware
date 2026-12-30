@@ -289,10 +289,10 @@ fn export_copies_originals_without_replacing_anything() {
 
 /// The rows of an existing library, for what no `ra` command writes.
 fn edit(library: &Path, sql: &str) {
-    rusqlite::Connection::open(library.join("read-aware.db"))
-        .unwrap()
-        .execute_batch(sql)
-        .unwrap();
+    let conn = rusqlite::Connection::open(library.join("read-aware.db")).unwrap();
+    // The search indexes' triggers call the store's own functions.
+    read_aware_store::storage::schema::register_sql_functions(&conn).unwrap();
+    conn.execute_batch(sql).unwrap();
 }
 
 /// Import `text` as `name`; the book's id.
@@ -739,4 +739,235 @@ fn show_prints_what_the_library_knows_of_a_book() {
         listed.starts_with(&format!("{}  Emma — Jane Austen  [txt, 42%]", &id[..8])),
         "{listed}"
     );
+}
+
+/// Highlights, a note and a question in two books, the later book first in the
+/// store.
+fn marked_library(dir: &Path) -> (std::path::PathBuf, String, String) {
+    let library = dir.join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let tale = import_text(&library, dir, "a tale of two cities - dickens.txt", PROSE);
+    let emma = import_text(&library, dir, "emma - jane austen.txt", "Emma Woodhouse.\n");
+    edit(
+        &library,
+        &format!(
+            "INSERT INTO annotations(id,book_id,type,chapter_href,text,content,created_at,updated_at) VALUES
+              ('n2','{tale}','note','two.xhtml#p3','the worst of times','Two lines:\nof a note.','2026-01-02T00:00:00.000Z','2026-01-02T00:00:00.000Z'),
+              ('n1','{tale}','highlight','one.xhtml','the best of times',NULL,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z'),
+              ('n3','{tale}','ask',NULL,'It was',NULL,'2026-01-03T00:00:00.000Z','2026-01-03T00:00:00.000Z'),
+              ('n4','{emma}','highlight',NULL,'Woodhouse',NULL,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z');"
+        ),
+    );
+    (library, tale, emma)
+}
+
+/// The book's text as the app publishes it, down to what a chapter's name needs.
+fn publish_chapters(library: &Path, book: &str) -> String {
+    let shelf = rusqlite::Connection::open(library.join("read-aware.db")).unwrap();
+    let version = read_aware_store::storage::file_content_version(&shelf, book)
+        .unwrap()
+        .expect("the book has a file");
+    let text = read_aware_store::book_text::open(library, book).unwrap();
+    text.execute(
+        "INSERT INTO run(id,book_id,content_version,generation,section_count,required,required_count,extracted_at,finalized,has_text,chapter_count)
+         VALUES(1,?1,?2,'g1',2,'[]',0,'now',1,1,2)",
+        [book, &version],
+    )
+    .unwrap();
+    text.execute_batch(
+        r#"INSERT INTO chapters(chapter_index,title,chars,parts,hrefs,sources,blocks,unit,layout) VALUES
+            (0,'The Period',1,1,'["one.xhtml"]','[]',1,'utf16','{}'),
+            (1,'The Mail',1,1,'["two.xhtml"]','[]',1,'utf16','{}');"#,
+    )
+    .unwrap();
+    version
+}
+
+fn ids(list: &serde_json::Value) -> Vec<&str> {
+    let items = list.as_array().unwrap().iter();
+    items.map(|item| item["id"].as_str().unwrap()).collect()
+}
+
+#[test]
+fn notes_are_listed_by_book_in_the_order_they_were_made() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, emma) = marked_library(dir.path());
+    publish_chapters(&library, &tale);
+
+    let all = json(&ra(&library, &["--json", "notes", "list"]));
+    assert_eq!(ids(&all["notes"]), ["n1", "n2", "n4"]);
+    let note = &all["notes"][1];
+    assert_eq!(note["bookTitle"], "A Tale Of Two Cities");
+    assert_eq!(note["chapterTitle"], "The Mail");
+    assert_eq!(note["content"], "Two lines:\nof a note.");
+    // A book the app has not read the text of has no chapter names yet.
+    assert_eq!(all["notes"][2]["chapterTitle"], serde_json::Value::Null);
+
+    let text = stdout(&ra(&library, &["notes", "list"]));
+    assert!(
+        text.contains(
+            "2026-01-02  note  The Mail\n  > the worst of times\n  Two lines:\n  of a note.\n"
+        ),
+        "{text}"
+    );
+    assert!(text.ends_with("3 notes in 2 books\n"), "{text}");
+
+    let listed = |args: &[&str]| {
+        let args: Vec<&str> = ["--json", "notes", "list"]
+            .iter()
+            .chain(args)
+            .copied()
+            .collect();
+        let output = json(&ra(&library, &args));
+        ids(&output["notes"]).join(" ")
+    };
+    assert_eq!(listed(&["--book", &emma[..8]]), "n4");
+    assert_eq!(listed(&["--kind", "ask"]), "n3");
+    assert_eq!(listed(&["--kind", "ask", "--kind", "note"]), "n2 n3");
+    assert_eq!(listed(&["--search", "worst"]), "n2");
+    assert_eq!(listed(&["--search", "nowhere"]), "");
+    let missing = ra(&library, &["--json", "notes", "list", "--book", "zzzz"]);
+    assert_eq!(json(&missing)["error"]["code"], "library/book-not-found");
+    let unknown = ra(&library, &["notes", "list", "--kind", "doodle"]);
+    assert_eq!(unknown.status.code(), Some(2));
+}
+
+#[test]
+fn chapter_summaries_are_those_of_the_file_the_book_has_now() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, _) = marked_library(dir.path());
+    let version = publish_chapters(&library, &tale);
+    edit(
+        &library,
+        &format!(
+            r#"INSERT INTO chapter_digests(book_id,chapter_index,chapter_href,summary,characters_json,updated_at,content_version) VALUES
+                ('{tale}',0,'one.xhtml','An age of opposites.','[{{"name":"Jarvis"}}]','now','{version}'),
+                ('{tale}',1,'two.xhtml','Of an older file.','[]','now','sha256:replaced');"#
+        ),
+    );
+    let output = json(&ra(&library, &["--json", "books", "summaries", &tale[..8]]));
+    assert_eq!(output["bookId"], tale.as_str());
+    let summaries = output["summaries"].as_array().unwrap();
+    assert_eq!(summaries.len(), 1, "{output}");
+    assert_eq!(summaries[0]["chapterTitle"], "The Period");
+    assert_eq!(summaries[0]["summary"], "An age of opposites.");
+    assert_eq!(summaries[0]["characters"][0]["name"], "Jarvis");
+    let text = stdout(&ra(&library, &["books", "summaries", &tale]));
+    assert!(
+        text.contains("1. The Period\n  An age of opposites.\n"),
+        "{text}"
+    );
+    assert!(text.ends_with("1 chapter summarized\n"), "{text}");
+}
+
+#[test]
+fn memories_of_every_scope_are_listed_however_many_there_are() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, emma) = marked_library(dir.path());
+    // More books than one query of the store takes, and more memories than one
+    // of its pages holds.
+    for number in 0..18 {
+        import_text(
+            &library,
+            dir.path(),
+            &format!("more {number:02} - someone.txt"),
+            &format!("Book {number}.\n"),
+        );
+    }
+    let mut rows = String::new();
+    for number in 0..130 {
+        rows += &format!("('u{number}','user','fact','Fact {number}.',0.5,1,0,'active','2026-01-01','2026-01-01'),");
+    }
+    edit(
+        &library,
+        &format!(
+            "INSERT INTO memories(id,scope,kind,content,importance,evidence_count,pinned,status,created_at,updated_at) VALUES {rows}
+              ('g','global','fact','Reads on trains.',0.5,1,1,'active','2026-01-01','2026-01-01'),
+              ('t','book:{tale}','fact','Likes Carton.',0.5,1,0,'active','2026-01-01','2026-01-01'),
+              ('e','book:{emma}','fact','Doubts Emma.',0.5,1,0,'active','2026-01-01','2026-01-01'),
+              ('old','user','fact','Forgotten.',0.5,1,0,'forgotten','2026-01-01','2026-01-01');"
+        ),
+    );
+    let all = json(&ra(&library, &["--json", "memories", "list"]));
+    let listed = ids(&all["memories"]);
+    assert_eq!(listed.len(), 133);
+    assert!(!listed.contains(&"old"));
+    assert_eq!(listed[130..], ["g", "t", "e"]);
+    assert_eq!(all["memories"][131]["bookTitle"], "A Tale Of Two Cities");
+
+    let of_book = json(&ra(
+        &library,
+        &["--json", "memories", "list", "--book", &emma],
+    ));
+    assert_eq!(ids(&of_book["memories"]), ["e"]);
+    let text = stdout(&ra(&library, &["memories", "list", "--search", "trains"]));
+    assert_eq!(
+        text,
+        "Across books\n  2026-01-01  fact, pinned\n    Reads on trains.\n\n1 memory\n"
+    );
+}
+
+#[test]
+fn a_profile_is_shown_once_there_is_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path().join("library");
+    assert!(ra(&library, &["init"]).status.success());
+    let none = ra(&library, &["profile"]);
+    assert!(none.status.success(), "{}", stderr(&none));
+    assert!(stdout(&none).contains("no profile"), "{}", stdout(&none));
+    edit(
+        &library,
+        r#"INSERT OR REPLACE INTO user_profile(id,summary,traits_json,created_at,updated_at,updated_event_id)
+           VALUES('local','Reads slowly.','{"consolidated":{"version":99}}','now','now','e1');"#,
+    );
+    let profile = json(&ra(&library, &["--json", "profile"]));
+    assert_eq!(profile["profile"]["summary"], "Reads slowly.");
+    assert_eq!(profile["profile"]["derived"], serde_json::Value::Null);
+    assert_eq!(stdout(&ra(&library, &["profile"])), "Reads slowly.\n");
+}
+
+#[test]
+fn a_conversation_is_shown_as_it_was_said() {
+    let dir = tempfile::tempdir().unwrap();
+    let (library, tale, _) = marked_library(dir.path());
+    edit(
+        &library,
+        &format!(
+            r#"INSERT INTO ai_conversations(id,created_at,updated_at,title) VALUES
+                ('{tale}','2026-01-01','2026-01-02T00:00:00.000Z',NULL),
+                ('thread-1','2026-01-01','2026-01-03T00:00:00.000Z','What next'),
+                ('gone-book','2026-01-01','2026-01-01T00:00:00.000Z',NULL);
+               INSERT INTO ai_messages(id,conversation_id,role,seq,content,created_at,attachments_json,error) VALUES
+                ('m1','{tale}','user',1,'Why both?','2026-01-01T00:00:00.000Z','[{{"kind":"selection","text":"the best of times"}}]',NULL),
+                ('m2','{tale}','assistant',2,'Because of the age.','2026-01-01T00:00:00.000Z',NULL,NULL),
+                ('m3','{tale}','assistant',3,'','2026-01-02T00:00:00.000Z',NULL,'timed out'),
+                ('m4','thread-1','user',1,'What shall I read?','2026-01-03T00:00:00.000Z',NULL,NULL),
+                ('m5','gone-book','user',1,'Still here?','2026-01-01T00:00:00.000Z',NULL,NULL);
+               INSERT OR REPLACE INTO app_kv(key,value_json,updated_at)
+                VALUES('read-aware-agent-insights','{{"book:{tale}":"On opposites."}}','now');"#
+        ),
+    );
+    let chats = json(&ra(&library, &["--json", "chats", "list"]));
+    assert_eq!(
+        ids(&chats["chats"]),
+        ["thread-1", tale.as_str(), "gone-book"]
+    );
+    assert_eq!(chats["chats"][1]["bookTitle"], "A Tale Of Two Cities");
+    let text = stdout(&ra(&library, &["chats", "list"]));
+    assert!(
+        text.starts_with("thread-1  2026-01-03  What next  [1 message]\n"),
+        "{text}"
+    );
+
+    let text = stdout(&ra(&library, &["chats", "show", &tale[..8]]));
+    assert_eq!(
+        text,
+        "A Tale Of Two Cities — Dickens\n\nIn short\n  On opposites.\n\nReader  2026-01-01\n  > the best of times\n  Why both?\n\nReadAware  2026-01-01\n  Because of the age.\n"
+    );
+    // A conversation outlives its book.
+    let gone = json(&ra(&library, &["--json", "chats", "show", "gone-book"]));
+    assert_eq!(gone["messages"][0]["content"], "Still here?");
+    let missing = ra(&library, &["--json", "chats", "show", "zzzz"]);
+    assert_eq!(missing.status.code(), Some(1));
+    assert_eq!(json(&missing)["error"]["code"], "ui/invalid-target");
 }

@@ -22,8 +22,9 @@ fn ra(dir: &Path, args: &[&str]) -> Output {
 fn json(output: &Output) -> serde_json::Value {
     assert!(
         output.status.success(),
-        "ra failed: {}",
-        String::from_utf8_lossy(&output.stderr)
+        "ra failed: {}{}",
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout)
     );
     serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
         panic!(
@@ -102,6 +103,8 @@ fn upgrade_with_ra(fixture: &Path, tag: &str) {
         "{tag}: ra upgraded the library from v{released}"
     );
 
+    reads_what_was_kept_beside_the_books(&library, &manifest, tag);
+
     // Every book with a file exports byte for byte the file once imported.
     let out = temp.path().join("exported");
     let exported = json(&ra(
@@ -154,4 +157,99 @@ fn upgrade_with_ra(fixture: &Path, tag: &str) {
         upgraded,
         "{tag}: a second open migrates nothing"
     );
+}
+
+/// The notes, memories, profile and conversations of a released library, as
+/// its manifest lists them.
+fn reads_what_was_kept_beside_the_books(library: &Path, manifest: &serde_json::Value, tag: &str) {
+    let ids = |list: &serde_json::Value| {
+        let mut ids: Vec<String> = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["id"].as_str().unwrap().to_owned())
+            .collect();
+        ids.sort();
+        ids
+    };
+    let kept = |section: &str, keep: &dyn Fn(&serde_json::Value) -> bool| {
+        let mut ids: Vec<String> = manifest[section]
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(_, item)| keep(item))
+            .map(|(id, _)| id.clone())
+            .collect();
+        ids.sort();
+        ids
+    };
+
+    let notes = json(&ra(library, &["--json", "notes", "list"]));
+    assert_eq!(
+        ids(&notes["notes"]),
+        kept("annotations", &|mark| mark["type"] == "highlight"
+            || mark["type"] == "note"),
+        "{tag}: notes listed"
+    );
+    for note in notes["notes"].as_array().unwrap() {
+        let want = &manifest["annotations"][note["id"].as_str().unwrap()];
+        assert_eq!(note["text"], want["text"], "{tag}: {note}");
+        assert_eq!(note["content"], want["content"], "{tag}: {note}");
+        assert_eq!(
+            note["bookTitle"],
+            manifest["books"][want["bookId"].as_str().unwrap()]["title"],
+            "{tag}: {note}"
+        );
+    }
+
+    let memories = json(&ra(library, &["--json", "memories", "list"]));
+    assert_eq!(
+        ids(&memories["memories"]),
+        kept("memories", &|memory| memory["status"] == "active"),
+        "{tag}: memories listed"
+    );
+
+    // Releases that kept the profile apart from the log left it for the app to
+    // move: until then ra says so instead of showing an empty one.
+    let conn = rusqlite::Connection::open(library.join("read-aware.db")).unwrap();
+    let left_for_the_app: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM app_kv WHERE key = 'read-aware-agent-profile')",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    if left_for_the_app {
+        let refused = ra(library, &["--json", "profile"]);
+        assert_eq!(refused.status.code(), Some(1), "{tag}: profile");
+        let refused: serde_json::Value = serde_json::from_slice(&refused.stdout).unwrap();
+        assert_eq!(refused["error"]["code"], "memory/conflict", "{tag}");
+        conn.execute(
+            "DELETE FROM app_kv WHERE key = 'read-aware-agent-profile'",
+            [],
+        )
+        .unwrap();
+    }
+    let profile = json(&ra(library, &["--json", "profile"]));
+    assert_eq!(
+        profile["profile"]["summary"], manifest["profileSummary"],
+        "{tag}: profile"
+    );
+
+    let chats = json(&ra(library, &["--json", "chats", "list"]));
+    assert_eq!(
+        ids(&chats["chats"]),
+        kept("conversations", &|_| true),
+        "{tag}: conversations listed"
+    );
+    for (id, said) in manifest["conversations"].as_object().unwrap() {
+        let chat = json(&ra(library, &["--json", "chats", "show", id]));
+        // What the release's readers and ReadAware said, without the answers
+        // that failed.
+        let text = |messages: &serde_json::Value| -> Vec<serde_json::Value> {
+            let messages = messages.as_array().unwrap().iter();
+            messages.map(|message| message["content"].clone()).collect()
+        };
+        assert_eq!(text(&chat["messages"]), text(said), "{tag}: chat {id}");
+    }
 }

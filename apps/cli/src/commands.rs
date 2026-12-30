@@ -8,6 +8,7 @@ use read_aware_store::import::{
 };
 use read_aware_store::storage::book_metadata::{get_book_metadata_inner, MetadataField};
 use read_aware_store::storage::{get_book_inner, list_books_inner, LibraryBook};
+use rusqlite::Connection;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -42,10 +43,7 @@ pub fn books_show(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, Comman
     let library = library::open(dir)?;
     let (book, metadata) = {
         let conn = library.db.0.lock()?;
-        let book = match get_book_inner(&conn, id)? {
-            Some(book) => book,
-            None => by_prefix(list_books_inner(&conn)?, id)?,
-        };
+        let book = find_book(&conn, id)?;
         let metadata = get_book_metadata_inner(&conn, &book.id)?;
         (book, metadata)
     };
@@ -115,15 +113,9 @@ pub fn books_export(
             books.sort_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)));
             books
         } else {
-            let mut books = Vec::with_capacity(ids.len());
-            for id in ids {
-                let book = match get_book_inner(&conn, id)? {
-                    Some(book) => book,
-                    None => by_prefix(list_books_inner(&conn)?, id)?,
-                };
-                books.push(book);
-            }
-            books
+            ids.iter()
+                .map(|id| find_book(&conn, id))
+                .collect::<Result<_, _>>()?
         }
     };
     std::fs::create_dir_all(to).map_err(|error| {
@@ -175,6 +167,14 @@ pub fn books_export(
     } else {
         ExitCode::SUCCESS
     })
+}
+
+/// The book with this id, or the only one whose id starts with it.
+pub fn find_book(conn: &Connection, id: &str) -> Result<LibraryBook, CommandError> {
+    match get_book_inner(conn, id)? {
+        Some(book) => Ok(book),
+        None => by_prefix(list_books_inner(conn)?, id),
+    }
 }
 
 fn by_prefix(books: Vec<LibraryBook>, prefix: &str) -> Result<LibraryBook, CommandError> {
@@ -337,7 +337,7 @@ pub fn init(dir: &Path, out: &Output) -> Result<ExitCode, CommandError> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn short_id(id: &str) -> String {
+pub fn short_id(id: &str) -> String {
     plain(id.get(..8).unwrap_or(id))
 }
 
@@ -347,12 +347,17 @@ fn summary(book: &LibraryBook) -> String {
     } else {
         String::new()
     };
-    format!(
-        "{} — {}  [{}{progress}]",
-        plain(&book.title),
-        plain(&book.author),
-        plain(&book.format)
-    )
+    format!("{}  [{}{progress}]", heading(book), plain(&book.format))
+}
+
+/// A book by its title and author; a feed or a bare file may have no author.
+pub fn heading(book: &LibraryBook) -> String {
+    let title = plain(&book.title);
+    if book.author.trim().is_empty() {
+        title
+    } else {
+        format!("{title} — {}", plain(&book.author))
+    }
 }
 
 /// One resolved descriptive field as a `show` line: its value, and its

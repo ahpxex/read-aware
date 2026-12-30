@@ -223,10 +223,13 @@ describe("exact numbers", () => {
 });
 
 describe("the writing", () => {
+  // One document for every case: jsdom's `closest` takes longer with each
+  // document its window has made, and a long run would come to a crawl.
   const { window } = new JSDOM();
+  const doc = window.document;
   const mark = (html: string, lang?: string) => {
-    const doc = new window.DOMParser().parseFromString(`<html><body>${html}</body></html>`, "text/html");
-    if (lang) doc.documentElement.lang = lang;
+    doc.body.innerHTML = html;
+    doc.documentElement.lang = lang ?? "";
     globalThis.NodeFilter ??= window.NodeFilter;
     markReaderScript(doc);
     const { documentElement: root } = doc;

@@ -207,6 +207,104 @@
     "leadIn": " : ",
     "entries": [
       {
+        "version": "0.8.0",
+        "date": "2026-12-31",
+        "codename": "Saudade",
+        "letter": {
+          "greeting": "Bonne année !",
+          "opening": [
+            "Merci d’avoir lu cette année jusqu’à sa dernière page avec ReadAware. Cette version s’était fixé un but simple : rendre la page plus agréable à regarder, rendre les questions plus faciles à poser, et laisser moins de choses que vous ne comprenez pas."
+          ],
+          "closing": [
+            "Si quelque chose gêne votre lecture, continuez de nous le dire. En cette nouvelle année, qu’il y ait toujours un livre auquel vous aurez envie de revenir.",
+            "Cette version est dédiée à M., à Pékin."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "Une version du Nouvel An : des passages entiers traduits à côté de l’original, un passage discuté dans sa propre note, des statistiques de lecture tenues comme un journal, des pages composées avec plus de soin, et quatre nouvelles langues.",
+        "notices": [
+          {
+            "title": "Les pages sont blanches par défaut",
+            "body": "Un livre pour lequel vous n’avez jamais choisi de couleur suit désormais l’application, en clair comme en sombre. Si vous préférez une page plus chaude, choisissez Crème ou Sépia dans les réglages d’apparence du lecteur."
+          },
+          {
+            "title": "L’API locale a disparu",
+            "body": "Les autres applications d’IA lisent désormais votre bibliothèque avec l’outil en ligne de commande ra. Installez-le dans Paramètres → Général → Outil en ligne de commande."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Traduire une phrase ou un passage",
+                "body": "Sélectionnez une phrase ou davantage et sa traduction se place à côté, phrase par phrase. Appuyez sur un mot de l’original que vous ne connaissez pas pour le consulter."
+              },
+              {
+                "title": "Discuter un passage dans sa note",
+                "body": "Ce que vous demandez à propos d’un passage, et les réponses, restent dans sa propre note."
+              },
+              {
+                "title": "Questions enregistrées",
+                "body": "Conservez les questions que vous posez souvent et posez-les d’un seul appui."
+              },
+              {
+                "title": "Des statistiques comme un journal",
+                "body": "Les couvertures de vos livres montrent ce que vous avez lu chaque mois."
+              },
+              {
+                "title": "La fin d’un livre",
+                "body": "Un livre terminé se referme sur une page de plus, consacrée au temps que vous y avez passé."
+              },
+              {
+                "title": "Quatre nouvelles langues",
+                "body": "ReadAware parle désormais coréen, portugais brésilien, italien et turc."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Typographie",
+                "body": "La longueur des lignes, les titres, la ponctuation et l’espacement entre le texte chinois et le texte latin sont tous recomposés, et les surlignages ont des couleurs plus calmes."
+              },
+              {
+                "title": "Paramètres",
+                "body": "Chaque page est plus courte et plus facile à comprendre."
+              },
+              {
+                "title": "Sur téléphone",
+                "body": "Traductions, consultations et extensions montent du bas de l’écran, à portée d’une seule main."
+              },
+              {
+                "title": "Synchronisation WebDAV",
+                "body": "Un seul appui envoie tout, et la synchronisation attend toute seule pendant que le serveur est occupé."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Fichiers volumineux",
+                "body": "Envoyer un livre volumineux ne fige plus l’application."
+              },
+              {
+                "title": "Conversations",
+                "body": "Rien de ce qui est dit dans un livre n’est plus perdu, et une question restée sans réponse peut être reposée là où elle se trouve."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "yusuferdemyamali",
+            "body": "a demandé une traduction à l’endroit même où le texte est sélectionné, sans quitter la page ni passer par une discussion. C’est désormais le cas, et l’application parle aussi turc."
+          }
+        ]
+      },
+      {
         "version": "0.7.2",
         "date": "2026-12-25",
         "codename": "Recalire",

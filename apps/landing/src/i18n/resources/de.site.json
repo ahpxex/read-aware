@@ -207,6 +207,104 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.8.0",
+        "date": "2026-12-31",
+        "codename": "Saudade",
+        "letter": {
+          "greeting": "Frohes neues Jahr!",
+          "opening": [
+            "Danke, dass du dieses Jahr mit ReadAware bis zur letzten Seite gelesen hast. Was diese Version tun wollte, ist einfach: die Seite besser aussehen lassen, das Fragen leichter machen und weniger Dinge übrig lassen, die du nicht verstehen kannst."
+          ],
+          "closing": [
+            "Wenn etwas deinem Lesen im Weg steht, schreib es uns weiter. Ins neue Jahr: dass es immer ein Buch gibt, zu dem du zurückmöchtest.",
+            "Diese Version ist M. in Peking gewidmet."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "Eine Neujahrsversion: ganze Absätze neben dem Original übersetzt, ein Absatz in seiner eigenen Notiz besprochen, Lesestatistiken wie ein Tagebuch geführt, Seiten sorgfältiger gesetzt und vier neue Sprachen.",
+        "notices": [
+          {
+            "title": "Seiten sind standardmäßig weiß",
+            "body": "Ein Buch, für das du nie eine Farbe gewählt hast, folgt jetzt der App, hell oder dunkel. Wenn du lieber eine warme Seite hast, wähle Creme oder Sepia in den Darstellungseinstellungen der Leseansicht."
+          },
+          {
+            "title": "Die lokale API ist weg",
+            "body": "Andere KI-Apps lesen deine Bibliothek jetzt über das Befehlszeilenwerkzeug ra. Installiere es unter Einstellungen → Allgemein → Befehlszeilenwerkzeug."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Einen Satz oder einen Absatz übersetzen",
+                "body": "Wähle einen Satz oder mehr aus, und seine Übersetzung steht daneben, Satz für Satz. Tippe im Original ein Wort an, das du nicht kennst, um es nachzuschlagen."
+              },
+              {
+                "title": "Einen Absatz in seiner Notiz besprechen",
+                "body": "Was du zu einem Absatz fragst, und die Antworten, bleiben in seiner eigenen Notizkarte."
+              },
+              {
+                "title": "Eigene Fragen",
+                "body": "Behalte die Fragen, die du oft stellst, und stelle sie mit einem Tipp."
+              },
+              {
+                "title": "Statistiken wie ein Tagebuch",
+                "body": "Die Cover deiner Bücher zeigen, was du in jedem Monat gelesen hast."
+              },
+              {
+                "title": "Das Ende eines Buchs",
+                "body": "Ein beendetes Buch schließt mit einer letzten Seite, über die Zeit, die du mit ihm verbracht hast."
+              },
+              {
+                "title": "Vier neue Sprachen",
+                "body": "ReadAware spricht jetzt Koreanisch, brasilianisches Portugiesisch, Italienisch und Türkisch."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Typografie",
+                "body": "Zeilenlänge, Überschriften, Zeichensetzung und der Abstand zwischen chinesischem und lateinischem Text sind neu gesetzt, und Markierungen haben ruhigere Farben."
+              },
+              {
+                "title": "Einstellungen",
+                "body": "Jede Seite ist kürzer und leichter zu verstehen."
+              },
+              {
+                "title": "Auf dem Telefon",
+                "body": "Übersetzungen, Nachschlagen und Plugins erscheinen am unteren Bildschirmrand, in Reichweite einer Hand."
+              },
+              {
+                "title": "WebDAV-Synchronisation",
+                "body": "Ein Tipp sendet alles und wartet von allein, solange der Server beschäftigt ist."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Große Dateien",
+                "body": "Das Senden eines großen Buchs friert die App nicht mehr ein."
+              },
+              {
+                "title": "Unterhaltungen",
+                "body": "Nichts, was in einem Buch gesagt wurde, geht mehr verloren, und eine Frage, die keine Antwort bekam, lässt sich genau dort erneut stellen, wo sie steht."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "yusuferdemyamali",
+            "body": "bat um eine Übersetzung genau dort, wo der Text ausgewählt ist, ohne die Seite zu verlassen und ohne einen Chat zurückzulassen. Jetzt ist sie da, und die App spricht auch Türkisch."
+          }
+        ]
+      },
+      {
         "version": "0.7.2",
         "date": "2026-12-25",
         "codename": "Recalire",

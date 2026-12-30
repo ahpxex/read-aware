@@ -207,6 +207,104 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.8.0",
+        "date": "2026-12-31",
+        "codename": "Saudade",
+        "letter": {
+          "greeting": "Happy New Year!",
+          "opening": [
+            "Thank you for reading this year to its last page with ReadAware. What this release set out to do is simple: make the page better to look at, make asking easier, and leave fewer things you cannot understand."
+          ],
+          "closing": [
+            "If something gets in the way of your reading, keep telling us. In the new year, may there always be a book you want to get back to.",
+            "This version is dedicated to M., in Beijing."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "A New Year release: whole passages translated beside the original, a passage talked over in its own note, reading stats kept like a diary, pages set with more care, and four new languages.",
+        "notices": [
+          {
+            "title": "Pages are white by default",
+            "body": "A book you never chose a color for now follows the app, light or dark. If you prefer a warm page, choose Cream or Sepia in the reader’s appearance controls."
+          },
+          {
+            "title": "The local API is gone",
+            "body": "Other AI apps now read your library with the command-line tool ra. Install it in Settings → General → Command-line tool."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Translate a sentence or a passage",
+                "body": "Select a sentence or more and its translation stands beside it, sentence by sentence. Press a word you don’t know in the original to look it up."
+              },
+              {
+                "title": "Talk a passage over in its note",
+                "body": "What you ask about a passage, and the answers, stay in its own note card."
+              },
+              {
+                "title": "Saved questions",
+                "body": "Keep the questions you ask often and ask them with one press."
+              },
+              {
+                "title": "Stats like a diary",
+                "body": "The covers of your books show what you read each month."
+              },
+              {
+                "title": "The end of a book",
+                "body": "A finished book closes with one more page, about the time you spent with it."
+              },
+              {
+                "title": "Four new languages",
+                "body": "ReadAware now speaks Korean, Brazilian Portuguese, Italian and Turkish."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Typography",
+                "body": "Line length, headings, punctuation and the space between Chinese and Latin text are all set anew, and highlights have calmer colors."
+              },
+              {
+                "title": "Settings",
+                "body": "Every page is shorter and easier to understand."
+              },
+              {
+                "title": "On a phone",
+                "body": "Translations, lookups and plugins rise from the bottom of the screen, within reach of one hand."
+              },
+              {
+                "title": "WebDAV sync",
+                "body": "One press sends everything, and waits by itself while the server is busy."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Large files",
+                "body": "Sending a large book no longer freezes the app."
+              },
+              {
+                "title": "Conversations",
+                "body": "Nothing said in a book is lost any more, and a question that got no answer can be asked again where it stands."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "yusuferdemyamali",
+            "body": "asked for a translation right where the text is selected, without leaving the page or a chat behind. It is there now, and the app speaks Turkish too."
+          }
+        ]
+      },
+      {
         "version": "0.7.2",
         "date": "2026-12-25",
         "codename": "Recalire",

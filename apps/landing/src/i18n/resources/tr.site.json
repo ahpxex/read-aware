@@ -207,6 +207,104 @@
     "leadIn": ". ",
     "entries": [
       {
+        "version": "0.8.0",
+        "date": "2026-12-31",
+        "codename": "Saudade",
+        "letter": {
+          "greeting": "Mutlu Yıllar!",
+          "opening": [
+            "Bu yılı ReadAware’le son sayfasına kadar okuduğunuz için teşekkür ederiz. Bu sürümle yapmak istediğimiz basitti: sayfayı daha güzel göstermek, soru sormayı kolaylaştırmak ve anlaşılmadan kalan şeyleri azaltmak."
+          ],
+          "closing": [
+            "Okumanıza engel olan bir şey olursa yazmayı sürdürün. Yeni yılda, dönmek isteyeceğiniz bir kitap her zaman olsun.",
+            "Bu sürüm Pekin’deki M.’ye ithaf edilmiştir."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "Bir yılbaşı sürümü: bütün pasajlar özgün metnin yanında çevriliyor, bir pasaj kendi notunda konuşuluyor, okuma istatistikleri günlük gibi tutuluyor, sayfalar daha büyük bir özenle diziliyor ve dört yeni dil var.",
+        "notices": [
+          {
+            "title": "Sayfalar varsayılan olarak beyaz",
+            "body": "Hiç renk seçmediğiniz bir kitap artık açık ya da koyu, uygulamayı izliyor. Sıcak bir sayfa tercih ediyorsanız okuyucunun görünüm denetimlerinde Krem ya da Sepya’yı seçin."
+          },
+          {
+            "title": "Yerel API kaldırıldı",
+            "body": "Diğer yapay zekâ uygulamaları artık kitaplığınızı ra komut satırı aracıyla okuyor. Ayarlar → Genel → Komut satırı aracı bölümünden kurun."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Bir cümleyi ya da pasajı çevirin",
+                "body": "Bir cümle ya da daha fazlasını seçin; çevirisi cümle cümle yanında durur. Özgün metinde bilmediğiniz bir sözcüğe dokunarak anlamına bakın."
+              },
+              {
+                "title": "Bir pasajı kendi notunda konuşun",
+                "body": "Bir pasaj hakkında sorduklarınız ve yanıtları, o pasajın kendi not kartında kalır."
+              },
+              {
+                "title": "Kayıtlı sorular",
+                "body": "Sık sorduğunuz soruları saklayın ve tek dokunuşla sorun."
+              },
+              {
+                "title": "Günlük gibi istatistikler",
+                "body": "Kitaplarınızın kapakları, her ay ne okuduğunuzu gösteriyor."
+              },
+              {
+                "title": "Bir kitabın sonu",
+                "body": "Biten bir kitap, onunla geçirdiğiniz zamanı anlatan son bir sayfayla kapanıyor."
+              },
+              {
+                "title": "Dört yeni dil",
+                "body": "ReadAware artık Korece, Brezilya Portekizcesi, İtalyanca ve Türkçe konuşuyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Tipografi",
+                "body": "Satır uzunluğu, başlıklar, noktalama ve Çince ile Latin metni arasındaki boşluk yeniden dizildi; vurgular daha sakin renklere kavuştu."
+              },
+              {
+                "title": "Ayarlar",
+                "body": "Her sayfa daha kısa ve daha kolay anlaşılıyor."
+              },
+              {
+                "title": "Telefonda",
+                "body": "Çeviriler, sözlük ve eklentiler ekranın altından açılıyor; hepsi tek elle erişebileceğiniz yerde."
+              },
+              {
+                "title": "WebDAV eşitleme",
+                "body": "Tek dokunuş her şeyi gönderiyor; sunucu meşgulse kendiliğinden bekliyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Büyük dosyalar",
+                "body": "Büyük bir kitabı göndermek uygulamayı artık dondurmuyor."
+              },
+              {
+                "title": "Sohbetler",
+                "body": "Bir kitapta söylenen hiçbir şey artık kaybolmuyor; yanıt alamayan bir soru da durduğu yerden yeniden sorulabiliyor."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "yusuferdemyamali",
+            "body": "Çevirinin, sayfadan ayrılmadan ve geride bir sohbet bırakmadan, metnin seçildiği yerde görünmesini istedi. Artık orada; uygulama Türkçe de konuşuyor."
+          }
+        ]
+      },
+      {
         "version": "0.7.2",
         "date": "2026-12-25",
         "codename": "Recalire",

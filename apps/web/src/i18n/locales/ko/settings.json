@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "단축키",
-    "description": "오른쪽 키를 클릭하면 바꿀 수 있어요.",
     "categories": {
       "Global": "전체",
       "Reading": "읽기",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "AI",
-    "description": "모델을 연결하면 읽고 있는 책에 대해 어시스턴트와 이야기할 수 있어요.",
-    "connection": "연결",
     "followStreaming": {
       "title": "답변이 작성되는 동안",
       "start": "첫머리에 머물기",

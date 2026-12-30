@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "Shortcuts",
-    "description": "Click a shortcut to change it.",
     "categories": {
       "Global": "Global",
       "Reading": "Reading",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "AI",
-    "description": "Connect a model, and the companion can talk with you about what you read.",
-    "connection": "Connection",
     "followStreaming": {
       "title": "While a reply is written",
       "start": "Stay at its start",

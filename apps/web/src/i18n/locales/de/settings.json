@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "Tastenkürzel",
-    "description": "Klicke auf ein Kürzel, um es zu ändern.",
     "categories": {
       "Global": "Global",
       "Reading": "Lesen",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "KI",
-    "description": "Verbinde ein Modell, dann kann der Assistent mit dir über das sprechen, was du liest.",
-    "connection": "Verbindung",
     "followStreaming": {
       "title": "Während eine Antwort entsteht",
       "start": "Am Anfang bleiben",

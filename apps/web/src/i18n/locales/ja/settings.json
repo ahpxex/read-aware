@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "ショートカット",
-    "description": "右側のキーをクリックすると変更できます。",
     "categories": {
       "Global": "全体",
       "Reading": "読書",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "AI",
-    "description": "モデルを接続すると、読んでいる本についてアシスタントと話せるようになります。",
-    "connection": "接続",
     "followStreaming": {
       "title": "回答の生成中",
       "start": "冒頭にとどまる",

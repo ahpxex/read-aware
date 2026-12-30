@@ -6,13 +6,18 @@ import { usePhoneViewport } from "@read-aware/ui/media";
 import { useSettingsNavigation } from "../state/settings-navigation-context";
 
 type SettingsPageProps = {
+  /**
+   * The rail already names a section, so there it is for assistive technology
+   * alone; it shows on a page nested in a section, and beside `description` or
+   * `actions`, which are about what it names (a pinned plugin's page).
+   */
   title: string;
-  /** What the page is about, where its title does not say it. */
+  /** What the page is about, where its name does not say it. */
   description?: ReactNode;
   /**
-   * What the page starts with in the title's place: how things stand
-   * (`SettingsOpening`), or a picture of what is chosen here. The rail already
-   * names the page, so its title is then for assistive technology alone.
+   * What a section starts with, where it has something to say or show before
+   * its plates: how things stand (`SettingsOpening`), or a picture of what is
+   * chosen here.
    */
   opening?: ReactNode;
   /** The opening stays in view while the page scrolls under it: it shows what the controls do. */
@@ -24,8 +29,9 @@ type SettingsPageProps = {
 };
 
 /**
- * Standard frame for a settings page: an opening or a serif title, then the
- * plates (`SettingsGroup`). On a phone the dialog's top bar already names the
+ * Standard frame for a settings page: the plates (`SettingsGroup`), under an
+ * opening where a section has one, or under the serif title where the page
+ * needs one (`title`). On a phone the dialog's top bar already names the
  * page, so a title here is for assistive technology (and a focus target) only.
  */
 export function SettingsPage({
@@ -46,6 +52,7 @@ export function SettingsPage({
   );
   const lead = description && <p className="text-pretty font-sans text-label text-fg-muted">{description}</p>;
   const controls = actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>;
+  const titled = !opening && Boolean(parent || lead || controls);
   const body = <Stack className="gap-6.5">{children}</Stack>;
   // The negative margins bleed the opaque backdrop to the page's edges, covering
   // the controls that scroll underneath, and a pixel of it runs over the top
@@ -73,10 +80,10 @@ export function SettingsPage({
     );
   return (
     <div className={cn("mx-auto max-w-2xl px-9 pb-10", motionClassName)}>
-      {opening ? (
+      {!titled ? (
         <>
           {heading("sr-only")}
-          <header className={cn("pb-6", pinned && "-mx-9 px-9", pinnedClassName)}>{opening}</header>
+          {opening && <header className={cn("pb-6", pinned && "-mx-9 px-9", pinnedClassName)}>{opening}</header>}
         </>
       ) : (
         <header className="pb-5.5">

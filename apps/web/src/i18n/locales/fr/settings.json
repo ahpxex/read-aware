@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "Raccourcis",
-    "description": "Cliquez sur un raccourci pour le modifier.",
     "categories": {
       "Global": "Global",
       "Reading": "Lecture",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "IA",
-    "description": "Connectez un modèle, et l’assistant pourra parler avec vous de ce que vous lisez.",
-    "connection": "Connexion",
     "followStreaming": {
       "title": "Pendant la rédaction d’une réponse",
       "start": "Rester au début",

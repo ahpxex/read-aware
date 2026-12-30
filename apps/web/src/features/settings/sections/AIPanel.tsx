@@ -72,8 +72,7 @@ function AIOverview({
   const searchProvider = WEB_PROVIDERS[search.config.provider].label;
 
   return (
-    // What a model is for is said until there is one.
-    <SettingsPage title={t("ai.title")} description={setup.isConfigured ? undefined : t("ai.description")}>
+    <SettingsPage title={t("ai.title")}>
       <AIConnectionGroup setup={setup} testRef={testRef} />
       <SettingsGroup title={t("ai.chat")}>
         <ChoiceGroup

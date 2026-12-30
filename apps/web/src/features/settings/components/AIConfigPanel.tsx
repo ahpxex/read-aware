@@ -58,7 +58,7 @@ export function AIConnectionGroup({ setup, testRef }: AIConnectionGroupProps) {
 
   return (
     <>
-      <SettingsGroup title={t("ai.connection")}>
+      <SettingsGroup>
         <SettingsRow
           title={t("aiConfig.provider")}
           description={

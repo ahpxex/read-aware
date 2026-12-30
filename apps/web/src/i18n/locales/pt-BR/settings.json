@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "Atalhos",
-    "description": "Clique em um atalho para mudá-lo.",
     "categories": {
       "Global": "Gerais",
       "Reading": "Leitura",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "IA",
-    "description": "Conecte um modelo, e o assistente poderá conversar com você sobre o que você lê.",
-    "connection": "Conexão",
     "followStreaming": {
       "title": "Enquanto a resposta é escrita",
       "start": "Ficar no início",

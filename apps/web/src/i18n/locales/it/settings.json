@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "Scorciatoie",
-    "description": "Fai clic su una scorciatoia per cambiarla.",
     "categories": {
       "Global": "Globali",
       "Reading": "Lettura",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "IA",
-    "description": "Collega un modello e l’assistente potrà parlare con te di quello che leggi.",
-    "connection": "Connessione",
     "followStreaming": {
       "title": "Mentre la risposta viene scritta",
       "start": "Resta all’inizio",

@@ -136,7 +136,6 @@
   },
   "shortcuts": {
     "title": "快捷鍵",
-    "description": "點右邊的按鍵就能改。",
     "categories": {
       "Global": "全域",
       "Reading": "閱讀",
@@ -183,8 +182,6 @@
   },
   "ai": {
     "title": "伴讀",
-    "description": "接上一個模型，伴讀就能陪你聊正在讀的書。",
-    "connection": "連線",
     "followStreaming": {
       "title": "回答生成時",
       "start": "停在開頭",

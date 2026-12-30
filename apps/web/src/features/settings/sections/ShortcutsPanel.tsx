@@ -118,17 +118,7 @@ export function ShortcutsPanel() {
   }
 
   return (
-    <SettingsPage
-      title={t("shortcuts.title")}
-      description={t("shortcuts.description")}
-      actions={
-        hasOverrides && (
-          <Button variant="outline" size="xs" disabled={busy} onClick={() => void resetAll()}>
-            {t("shortcuts.resetAll")}
-          </Button>
-        )
-      }
-    >
+    <SettingsPage title={t("shortcuts.title")}>
       {CATEGORIES.map((category) => {
         const modeCategoryAvailable = category !== "TextUnitMode" || textUnitMode !== null;
         const editable = modeCategoryAvailable
@@ -313,6 +303,14 @@ export function ShortcutsPanel() {
             />
           ))}
         </SettingsGroup>
+      )}
+
+      {hasOverrides && (
+        <div className="flex justify-end">
+          <Button variant="outline" size="xs" disabled={busy} onClick={() => void resetAll()}>
+            {t("shortcuts.resetAll")}
+          </Button>
+        </div>
       )}
     </SettingsPage>
   );

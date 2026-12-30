@@ -30,7 +30,7 @@ import {
   snapSelectionRange,
   type SelectionOverlayRect,
 } from "@/features/selection";
-import type { ReaderSelectionState } from "../lib/selection-overlay";
+import { passageAnchor, type ReaderSelectionState } from "../lib/selection-overlay";
 import { flattenToc, findTocIndexForHref, adjacentTocEntry, tocLabelForHref } from "../lib/epub-utils";
 import { stepReadingHistory, type ReadingHistoryDirection } from "../lib/reading-history";
 import { bookmarkReadingPosition } from "../lib/reader-bookmarks";
@@ -905,7 +905,7 @@ export function FoliateReaderView({
       const identity = selectionContentRef.current;
       const captured = captureReadingSelection(identity, view, index, range, text);
       const nextSelection: ReaderSelectionState = {
-        anchorRect: rects[rects.length - 1] ?? null,
+        anchorRect: passageAnchor(rects),
         appearance: "selection",
         cfiRange,
         chapterHref: currentChapterHrefRef.current,
@@ -2208,7 +2208,7 @@ export function FoliateReaderView({
             .map((rect) => visibleFrameRectInRoot(rect, mapping))
             .filter((rect): rect is SelectionOverlayRect => rect != null)
         : [];
-    const anchorRect = rects[rects.length - 1] ?? null;
+    const anchorRect = passageAnchor(rects);
     // A noted passage opens its note card — notes and mark together — even
     // where a highlight or underline also marks it. A mark alone opens its menu.
     const note = notesRef.current.find((item) => item.cfiRange === detail.value);

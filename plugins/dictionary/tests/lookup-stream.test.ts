@@ -20,7 +20,6 @@ function fixture(options: { reply?: string; stopReason?: string; structured?: un
   let held = false;
   const ctx = {
     locale: "en",
-    domains: { settings: { queries: { read: async () => ({ value: true }) } } },
     services: {
       storage: {
         get: () => undefined,

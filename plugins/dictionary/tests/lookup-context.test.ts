@@ -9,18 +9,9 @@ function fixture() {
   const documents = new Map<string, unknown>();
   type Request = Parameters<DictionaryContext["services"]["llm"]["ask"]>[0];
   const requests: Request[] = [];
-  let selection = true,
-    surrounding = true,
-    failure: Error | undefined;
+  let failure: Error | undefined;
   const ctx = {
     locale: "en",
-    domains: {
-      settings: {
-        queries: {
-          read: async (path: string) => ({ value: path.endsWith("sendHighlightedText") ? selection : surrounding }),
-        },
-      },
-    },
     services: {
       storage: {
         get: () => undefined,
@@ -50,10 +41,6 @@ function fixture() {
     ctx,
     documents,
     requests,
-    settings(s: boolean, c: boolean) {
-      selection = s;
-      surrounding = c;
-    },
     fail(error: Error) {
       failure = error;
     },
@@ -75,10 +62,9 @@ test("selected text and surrounding passage travel only in structured host field
   expect(unstructured).not.toContain(input.context);
 });
 
-test("withheld surrounding context uses a distinct cache identity", async () => {
+test("the same word without a passage is its own entry", async () => {
   const f = fixture();
-  f.settings(true, false);
-  await lookUpTerm(f.ctx, input);
+  await lookUpTerm(f.ctx, { ...input, context: "  " });
   expect(f.requests[0]!.readingContext).toEqual({
     selection: input.term,
     surrounding: undefined,
@@ -88,29 +74,28 @@ test("withheld surrounding context uses a distinct cache identity", async () => 
   expect(f.documents.has(lookupCacheId(input.term, "English", undefined, "Probe"))).toBe(true);
 });
 
-test("exact local cache hits work with both flags off without invoking inference", async () => {
+test("an entry that is kept is read again without inference", async () => {
   const f = fixture();
   const first = await lookUpTerm(f.ctx, input);
-  f.settings(false, false);
   f.fail(Error("Inference must not run"));
   expect(await lookUpTerm(f.ctx, input)).toEqual(first);
   expect(f.requests).toHaveLength(1);
 });
 
-test("host denial or settings races do not write a misleading cache entry", async () => {
-  for (const message of ["ai/context-withheld", "ai/context-changed"]) {
-    const f = fixture();
-    f.fail(Error(message));
-    await expect(lookUpTerm(f.ctx, input)).rejects.toThrow(message);
-    expect(f.documents.size).toBe(0);
-  }
+test("a refused request does not write a misleading cache entry", async () => {
+  const f = fixture();
+  f.fail(Error("ai/invalid-reading-context"));
+  await expect(lookUpTerm(f.ctx, input)).rejects.toThrow("ai/invalid-reading-context");
+  expect(f.documents.size).toBe(0);
 });
 
-test("typed terms still work when book-text sharing is off", async () => {
+test("a typed word travels in the prompt, its passage in the structured field", async () => {
   const f = fixture();
-  f.settings(false, false);
   await lookUpTerm(f.ctx, { ...input, source: "provided" });
   expect(f.requests[0]!.prompt).toContain(input.term);
-  expect(f.requests[0]!.readingContext).toBeUndefined();
-  expect(JSON.stringify(f.requests[0])).not.toContain(input.context);
+  expect(f.requests[0]!.readingContext).toEqual({
+    selection: undefined,
+    surrounding: input.context,
+    required: ["surrounding"],
+  });
 });

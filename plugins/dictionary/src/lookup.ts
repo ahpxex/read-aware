@@ -148,28 +148,13 @@ export async function lookUpTerm(
   const term = input.term.trim();
   const languageName = resolveLanguageName(ctx, input.language ?? getTargetLanguage(ctx));
   const cache = ctx.services.storage.collection(LOOKUPS_COLLECTION);
-  const originalId = lookupCacheId(term, languageName, input.context, input.bookTitle);
-
-  // Existing entries are local data: a privacy opt-out must not disable reading them.
-  const cached = await cache.get<CachedLookup>(originalId);
+  const context = input.context?.trim() ? input.context : undefined;
+  const id = lookupCacheId(term, languageName, context, input.bookTitle);
+  const cached = await cache.get<CachedLookup>(id);
   if (cached?.data?.entry && Array.isArray(cached.data.entry.senses)) {
     return { entry: cached.data.entry, language: languageName };
   }
 
-  const [selectionSetting, surroundingSetting] = input.context?.trim()
-    ? await Promise.all([
-        ctx.domains.settings.queries.read("ai.preferences.sendHighlightedText"),
-        ctx.domains.settings.queries.read("ai.preferences.sendSurroundingContext"),
-      ])
-    : [];
-  const context = selectionSetting?.value === true && surroundingSetting?.value === true ? input.context : undefined;
-  const id = lookupCacheId(term, languageName, context, input.bookTitle);
-  if (id !== originalId) {
-    const withoutPassage = await cache.get<CachedLookup>(id);
-    if (withoutPassage?.data?.entry && Array.isArray(withoutPassage.data.entry.senses)) {
-      return { entry: withoutPassage.data.entry, language: languageName };
-    }
-  }
   const selected = input.source === "selection";
   const prompt = [
     selected
@@ -192,7 +177,7 @@ export async function lookUpTerm(
       ? {
           selection: selected ? term : undefined,
           surrounding: context,
-          // Required fragments make a settings race fail instead of caching a different request.
+          // A fragment lost on the way fails the request instead of caching the answer to a different one.
           required: [...(selected ? ["selection" as const] : []), ...(context ? ["surrounding" as const] : [])],
         }
       : undefined;

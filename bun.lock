@@ -287,7 +287,7 @@
     },
     "plugins/dictionary": {
       "name": "@read-aware/plugin-dictionary",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",

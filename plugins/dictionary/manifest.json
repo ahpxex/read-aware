@@ -1,14 +1,13 @@
 {
   "id": "dictionary",
   "name": "Dictionary",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
     "domains": {
       "reading": "^2.0.0",
-      "library": "^1.0.0",
-      "settings": "^1.2.0"
+      "library": "^1.0.0"
     },
     "contributions": {
       "selectionActions": "^1.0.0",
@@ -27,12 +26,6 @@
     }
   },
   "description": "Look words up while you read. Every word is kept with the sentence it came from.",
-  "settingsAccess": {
-    "read": [
-      "ai.preferences.sendHighlightedText",
-      "ai.preferences.sendSurroundingContext"
-    ]
-  },
   "author": "ReadAware",
   "permissions": [
     "reading:read",

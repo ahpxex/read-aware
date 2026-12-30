@@ -222,5 +222,38 @@ export async function runVisibleRangeRegressions(geometry: typeof Geometry): Pro
         },
       );
 
+  // What a page shows is what its place is saved as: going there again must
+  // lead to that page, be it full of text or of one picture.
+  for (const layout of layouts.filter(({ paginated }) => paginated))
+    await check(`${layout.name}: the place a page gives leads back to that page`, async () => {
+      const picture = (inner: string) => `<div style="break-before:column;break-after:column">${inner}</div>`;
+      const image = `<img alt="" width="300" height="200" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="/>`;
+      const body = Array.from({ length: 80 }, (_, index) =>
+        index % 20 === 9
+          ? picture(image)
+          : index % 20 === 14
+            ? picture(`\n<a href="#p11" id="picture${index}">${image}</a>\n`)
+            : paragraph(index),
+      ).join("\n");
+      const { doc, dispose } = await frame(`${body}${picture(image)}`, layout.root, layout.rtl);
+      try {
+        const content = doc.createRange();
+        content.selectNodeContents(doc.body);
+        const full = layout.map(content.getBoundingClientRect()).right;
+        let pictures = 0;
+        for (let start = 0; start < full; start += layout.page) {
+          const range = geometry.getVisibleRange(doc, start, start + layout.page, layout.map);
+          if (!range.toString().trim()) pictures++;
+          const rect = geometry.anchorRect(range);
+          const page = rect && Math.floor(layout.map(rect).left / layout.page);
+          if (page !== start / layout.page)
+            throw new Error(`Page ${start / layout.page} of ${full / layout.page} leads to page ${page}`);
+        }
+        if (pictures < 8) throw new Error(`Only ${pictures} pages held a picture alone`);
+      } finally {
+        dispose();
+      }
+    });
+
   return results;
 }

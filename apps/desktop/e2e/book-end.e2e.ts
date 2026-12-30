@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
-import { chooseAppearance, closeAppearance, openAppearance } from "./appearance";
+import { appearanceChoice, chooseAppearance, closeAppearance, openAppearance } from "./appearance";
 import { FORMAT_BOOKS, writeFormatBooks } from "./format-fixtures";
 import { launchReadAware } from "./readaware";
 import {
@@ -103,6 +103,36 @@ describe("the end of a book", () => {
     await expect(button("Next page")).toHaveCount(0);
     await button("Previous page").click();
     await expect(end).toHaveCount(0);
+  });
+
+  test("set anew in single pages and in spreads, the book stays where it is, whatever is pressed meanwhile", async () => {
+    await openBook(app, novel);
+    const end = await readToTheEnd(app, novel);
+    // The last page holds a picture and no text.
+    const last = (await readerPosition(app)).pages;
+    for (const [mode, impatient] of [
+      ["Two Pages", false],
+      ["Single Page", false],
+      ["Two Pages", true],
+      ["Single Page", true],
+      ["Two Pages", true],
+      ["Single Page", true],
+    ] as const) {
+      if ((await end.count()) > 0) await press("ArrowLeft");
+      await expect(end).toHaveCount(0);
+      await openAppearance(app, "Page");
+      await appearanceChoice(app, "Reading Mode", mode).click();
+      await press("Escape");
+      // The page is being set: there is none yet to turn from.
+      if (impatient) for (let turn = 0; turn < 3; turn++) await press("ArrowRight");
+      await expect(async () => {
+        await press("ArrowRight");
+        await expect(end).toBeVisible({ timeout: 1_500 });
+      }).toPass();
+      await press("ArrowLeft");
+      await expect(end).toHaveCount(0);
+      assert((await readerPosition(app)).page).toBeGreaterThanOrEqual(last - 1);
+    }
   });
 
   test("turned to and back over and over, at any pace, it is there exactly when it should be", async () => {

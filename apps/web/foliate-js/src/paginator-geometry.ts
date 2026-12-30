@@ -21,6 +21,36 @@ export const uncollapse = (range: Element | Range): Element | Range | null => {
   return range;
 };
 
+const hasSize = ({ width, height }: DOMRect) => width > 0 && height > 0;
+
+/**
+ * READAWARE: where an anchor lies, or null when nothing of it is laid out.
+ *
+ * A range has rects for its text and for the elements wholly inside it. The
+ * range of a page that shows nothing but one picture has neither: it runs from
+ * the start of the picture's block to the picture itself. Its place is then
+ * that of the elements it runs between, the inner one first, for an outer one
+ * may begin pages before it.
+ */
+export const anchorRect = (anchor: Element | Range): DOMRect | null => {
+  const target = uncollapse(anchor);
+  // When the start of the range is immediately after a hyphen in the previous
+  // column, there is an extra zero width rect in that column.
+  const rects = target ? Array.from(target.getClientRects()) : [];
+  const sized = rects.find(hasSize);
+  if (sized) return sized;
+  if ("startContainer" in anchor) {
+    const elementOf = (node: Node) => (isElement(node) ? node : node.parentElement);
+    const start = elementOf(anchor.startContainer);
+    const end = elementOf(anchor.endContainer);
+    for (const element of end && start?.contains(end) ? [end, start] : [start, end]) {
+      const rect = element && Array.from(element.getClientRects()).find(hasSize);
+      if (rect) return rect;
+    }
+  }
+  return rects[0] ?? null;
+};
+
 const makeRange = (doc: Document, node: Node, start: number, end = start): Range => {
   const range = doc.createRange();
   range.setStart(node, start);

@@ -1,6 +1,6 @@
 import { SectionView, type Layout, type BeforeRender } from "./paginator-view.js";
 import {
-  uncollapse,
+  anchorRect,
   getVisibleRange,
   selectionIsBackward,
   setSelectionTo,
@@ -1366,12 +1366,9 @@ export class Paginator extends HTMLElement {
     this.#anchorIndex = this.#index;
     this.#anchorContext = context;
     this.#reveal(anchor);
-    const rects = typeof anchor !== "number" ? uncollapse(anchor)?.getClientRects() : undefined;
     // if anchor is an element or a range
-    if (rects) {
-      // when the start of the range is immediately after a hyphen in the
-      // previous column, there is an extra zero width rect in that column
-      const rect = Array.from(rects).find((r) => r.width > 0 && r.height > 0) || rects[0];
+    if (typeof anchor !== "number") {
+      const rect = anchorRect(anchor);
       // A stored CFI can resolve to collapsed whitespace or a hidden
       // publisher anchor (common on covers). It has no layout rect;
       // still position the selected chapter and publish its relocation.
@@ -1381,18 +1378,12 @@ export class Paginator extends HTMLElement {
       if (!rect) return reason === "anchor" ? undefined : this.#scrollToAnchor(0, reason, context);
       // A scroll chapter holds several documents; map the anchor with
       // the part that owns it, not with whichever part is active.
-      const doc =
-        typeof anchor === "number"
-          ? null
-          : "startContainer" in anchor
-            ? anchor.startContainer.ownerDocument
-            : anchor.ownerDocument;
+      const doc = "startContainer" in anchor ? anchor.startContainer.ownerDocument : anchor.ownerDocument;
       const owner = this.#entries.find((entry) => entry.view.document === doc)?.view ?? this.#view;
       await this.#scrollToRect(rect, reason, context, owner);
       return;
     }
     // if anchor is a fraction
-    if (typeof anchor !== "number") return;
     if (this.scrolled) {
       this.#entries.at(-1)?.view.setScrollExtent(0);
       const size = this.#view?.element.getBoundingClientRect()[this.sideProp] ?? 0;

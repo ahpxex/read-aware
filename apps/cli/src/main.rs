@@ -18,7 +18,7 @@ use std::process::ExitCode;
 #[derive(Parser)]
 #[command(
     name = "ra",
-    version,
+    version = env!("READAWARE_VERSION"),
     about = "Headless ReadAware: read the library, the notes made in it and what ReadAware knows of the reader; import books and export their files"
 )]
 struct Cli {

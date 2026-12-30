@@ -122,6 +122,17 @@ fn a_batch_imports_what_it_can_and_fails_with_the_rest() {
 }
 
 #[test]
+fn the_version_is_the_apps() {
+    let config = include_str!("../../desktop/src-tauri/tauri.conf.json");
+    let config: serde_json::Value = serde_json::from_str(config).unwrap();
+    let output = ra(Path::new("unused"), &["--version"]);
+    assert_eq!(
+        stdout(&output).trim(),
+        format!("ra {}", config["version"].as_str().unwrap())
+    );
+}
+
+#[test]
 fn usage_errors_exit_with_two() {
     let dir = tempfile::tempdir().unwrap();
     let output = ra(dir.path(), &["import"]);

@@ -105,7 +105,10 @@ export function CodeBlock({ code, language }: { code: string; language: string }
   return (
     <figure className="code-block">
       <figcaption className="code-block-toolbar">
-        <span className="code-block-language">{normalizedLanguage}</span>
+        {/* A name, not the page's language: Turkish rules would capitalize its i with a dot. */}
+        <span lang="en" className="code-block-language">
+          {normalizedLanguage}
+        </span>
         <IconButton
           size="sm"
           label={copyLabel}

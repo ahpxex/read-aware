@@ -1,0 +1,1693 @@
+{
+  "chrome": {
+    "docs": "Belgeler",
+    "blog": "Blog",
+    "download": "İndir",
+    "allPosts": "← Tüm yazılar",
+    "tagline": "Önce yerel. Size ait.",
+    "more": "Daha fazla",
+    "language": "Dil",
+    "pricing": "Fiyatlar",
+    "changelog": "Sürüm notları",
+    "changelogTitle": "Sürüm notları",
+    "changelogLead": "Her sürümde nelerin değiştiği, uygulamayı kullananlar için yazıldı. Her sürümün eksiksiz notları ve indirme dosyaları GitHub’da.",
+    "changelogNew": "Yeni",
+    "changelogImproved": "İyileştirildi",
+    "changelogFixed": "Düzeltildi",
+    "changelogThanks": "Teşekkürler",
+    "changelogSnow": "Kar yağdır",
+    "changelogOlder": "Daha eski sürümler GitHub’da →",
+    "changelogRelease": "Ayrıntılı notlar",
+    "privacy": "Gizlilik",
+    "plugins": "Eklentiler"
+  },
+  "code": {
+    "copy": "Kodu kopyala",
+    "copied": "Kopyalandı"
+  },
+  "docsNav": {
+    "ariaLabel": "Belgeler",
+    "startTitle": "Başlangıç",
+    "pluginsTitle": "Eklentiler",
+    "labels": {
+      "overview": "Genel bakış",
+      "install": "İndirme ve kurulum",
+      "gettingStarted": "İlk adımlar",
+      "pluginsOverview": "Eklenti sistemi",
+      "pluginsDevelop": "Eklenti geliştirme",
+      "pluginsCapabilities": "Yetenekler",
+      "pluginsApi": "API başvurusu",
+      "pluginsPublishing": "Yayımlama"
+    }
+  },
+  "home": {
+    "metaTitle": "ReadAware: EPUB ve PDF için ücretsiz e-kitap okuyucu",
+    "metaDescription": "macOS, Windows, Linux ve Android için ücretsiz, açık kaynaklı e-kitap okuyucu. EPUB, PDF, MOBI ve çizgi romanları çevrimdışı okuyun; yapay zekâ belleği, eklentiler, şifreli eşitleme.",
+    "heroTitle": [
+      "Bütün okuma hayatınız tek uygulamada"
+    ],
+    "heroLead": "Modern bir Calibre, zarif bir e-kitap okuyucu ve belleği olan, eklentilerle gelişen bir okuma asistanı.",
+    "shelfAlt": "Bir bilgisayarda, bir iPad’de ve bir Android telefonda ReadAware: klasiklerle dolu bir kitaplık, Alice’teki farenin sayfada kuyruk gibi kıvrılarak inen öyküsü ve Su Shi’nin dikey Çince dizilmiş “Kızıl Kayalık” metni. Aralarında Gurur ve Önyargı’nın 1894 baskısındaki gravürlerden figürler duruyor.",
+    "shelfCaption": "Tek kitaplık, bütün cihazlarınızda. Figürler Hugh Thomson’ın, Gurur ve Önyargı’nın 1894 baskısından.",
+    "readerTitle": "Her şeyi okuyabileceğiniz sakin bir yer",
+    "readerBody": "Bir EPUB, PDF, MOBI ya da çizgi roman ekleyip okumaya başlayın. Hiçbir dosya dönüştürülmez, hiçbir yere yüklenmez. Daha dikkatli okumak isterseniz cümle cümle ilerleyin: okuduğunuz cümle öne çıkar, sayfanın geri kalanı soluklaşır; sesli okuma da size eşlik edebilir.",
+    "readerAlt": "ReadAware okuyucusunda Ulysses’ten bir sayfa: tek bir cümle öne çıkmış, sayfanın geri kalanı soluklaşmış; yanında Elizabeth Bennet, 1894 tarihli bir gravürde mektuplarını okuyor.",
+    "readerCaption": "Ulysses, her seferinde tek cümle.",
+    "memoryTitle": "İster tek kitap hakkında sorun, ister bütün kitaplık",
+    "memoryBody": "Önünüzdeki pasaj ya da sahip olduğunuz bütün kitaplar hakkında soru sorun. Üç kitap önce vurguladığınız bir satır veya geçen hafta sorduğunuz bir soru yanıtla ilgiliyse asistan onu hatırlatır. Hatırladıkları kendi cihazınızda saklanır.",
+    "contextAlt": "ReadAware asistanı, okurun kitaplığını ve son okumalarını gözden geçirip aralarındaki ortak noktayı söylüyor.",
+    "contextCaption": "Soru: Sakladığım kitapların ortak noktası ne?",
+    "pluginTitle": "Eklentiler ona yeni beceriler öğretir",
+    "pluginBody": "Yerleşik eklenti mağazasında sesli okuma sesleri, sözlükler, okuma temaları ve kitap gibi okuyabileceğiniz haber akışları var. Bir eklenti asistana yeni bir araç da kazandırabilir; asistan onu eklenti yüklenir yüklenmez kullanmaya başlar.",
+    "pluginAlt": "ReadAware’in eklenti paneli: Calibre’den içe aktarma, bir sözlük ve temalar yüklü; yanında, 1894 tarihli bir gravürdeki kadın elindeki teraziyle bir şeyler tartıyor.",
+    "pluginCaption": "Sesler, sözlükler, temalar, haber akışları ve asistan için yeni araçlar.",
+    "syncTitle": "Okumalarınız sizinle gelir",
+    "syncBody": "Eşitlemeyi açın; kitaplarınız, vurgularınız, notlarınız, kaldığınız yer ve bellek bütün cihazlarınızda görünsün. Her şey cihazdan çıkmadan şifrelenir, yani sunucuda yalnızca şifreli veri bulunur. İster ReadAware eşitlemesini kullanın (ücretsiz hesapta 50 MB kitap dosyası), ister hiç hesap açmadan kendi WebDAV sunucunuzu.",
+    "syncAlt": "Bir iPad ile bir iPhone, Gurur ve Önyargı’nın aynı sayfasında açık; ikisinde de aynı cümle vurgulanmış. Aralarında, kitabın 1894 gravürlerindeki atlı postacı dörtnala gidiyor.",
+    "syncCaption": "Aynı sayfa, aynı vurgu; bir cihazdan ötekine.",
+    "inShortTitle": "Bilmekte fayda var",
+    "notes": [
+      {
+        "title": "Okuduğu biçimler",
+        "body": "EPUB, MOBI, AZW3, FB2, PDF, DOCX, ODT, RTF, Markdown, TXT, HTML ve CBZ, CBR, CB7, CBT biçimindeki çizgi romanlar. Özgün dosyalarınız olduğu gibi kalır."
+      },
+      {
+        "title": "Kitaplığınızı yanınızda getirin",
+        "body": "Calibre kitaplığınızı bütünüyle içe aktarın ya da Kindle, KOReader ve Kobo’daki vurgularınızı ve notlarınızı taşıyın."
+      },
+      {
+        "title": "Verileriniz nerede durur",
+        "body": "Kitaplar, notlar ve bellek cihazınızda saklanır; kaynak kod AGPL-3.0 lisansıyla herkese açıktır. Yapay zekâyı kullandığınızda ilgili metin, seçtiğiniz yapay zekâ hizmetine gönderilir."
+      },
+      {
+        "title": "Ne kadar tutar",
+        "body": "Okumak, vurgulamak ve not almak ücretsizdir. Yapay zekâ için kendi API anahtarınızı kullanıp ücreti doğrudan sağlayıcıya ödeyebilir ya da bir ReadAware planına abone olabilirsiniz. Planlar eşitleme alanınızı da artırabilir."
+      }
+    ],
+    "freeLine": "Ücretsiz ve açık kaynak.",
+    "freeLineWithTag": "Ücretsiz ve açık kaynak. {{tag}}.",
+    "download": {
+      "title": "ReadAware’i indirin",
+      "intro": "İndirmesi ücretsiz; okumaya başlamak için hesap gerekmez.",
+      "yourPlatform": "— sizin platformunuz",
+      "comingSoon": "Yakında",
+      "download": "İndir",
+      "choosePlatform": "Platform seçin",
+      "signingNote": "macOS uygulaması imzalı ve Apple tarafından onaylıdır. Windows uygulaması henüz imzalı değil, bu yüzden SmartScreen bir uyarı gösterebilir. ReadAware’i yalnızca bu sayfadan veya GitHub’daki resmî sürümden indirin.",
+      "latest": " Son sürüm: {{tag}}.",
+      "downloadFor": "{{name}} için indir",
+      "links": {
+        "macosArm": ".dmg indir (Apple Silicon)",
+        "macosIntel": "Intel için .dmg",
+        "windowsInstaller": "Kurulum dosyasını indir",
+        "windowsPortable": "Taşınabilir .zip",
+        "linuxAppImage": ".AppImage indir",
+        "linuxDeb": ".deb",
+        "linuxRpm": ".rpm",
+        "androidApk": ".apk indir",
+        "iosTestFlight": "TestFlight betasına katıl"
+      }
+    }
+  },
+  "pricing": {
+    "metaTitle": "Fiyatlar: ücretsiz okuyucu, şifreli eşitleme — ReadAware",
+    "metaDescription": "Yerel kitaplar, notlar ve kendi anahtarınızla yapay zekâ ücretsiz. İlerleme, vurgu ve not eşitlemesi de ücretsiz, 50 MB kitap dosyasıyla; ücretli planlar alan ve yapay zekâ ekler.",
+    "title": "Fiyatlar",
+    "lead": "Okuyucu ücretsizdir; yerel kitaplar, notlar ve kendi anahtarınızla yapay zekâ buna dahildir. Ücretsiz hesaplar ilerlemeyi, vurguları, notları ve belleği pratikte sınırsız, kitap dosyalarını ise 50 MB’a kadar eşitler. Ücretli planlara bütün bir kitaplık sığar; Pro ve Max yerleşik yapay zekâyı da içerir.",
+    "perMonth": "/ay",
+    "recommended": "Önerilen",
+    "ctaFree": "İndir",
+    "ctaPaid": "Abone ol",
+    "ctaPaidBusy": "Ödeme sayfası açılıyor…",
+    "purchaseSuccess": "Ödemeniz alındı, planınız etkin. Uygulamaya, ödeme yaparken kullandığınız e-posta adresiyle giriş yapın.",
+    "checkoutFailed": "Ödeme başlatılamadı. Yeniden deneyin veya bize yazın.",
+    "paidNote": "Faturalandırmayla ilgili sorunuz mu var?",
+    "paidNoteLink": "Bize yazın",
+    "finePrintTitle": "Ayrıntılar, sade bir dille",
+    "finePrint": [
+      "Yapay zekâ kredileri: 1 kredi, liste fiyatıyla 0,001 $ değerinde model kullanımıdır. Sıradan bir soru 2–4 kredi tutar; yani 5.000 kredi yaklaşık bin sohbete yeter. Krediler her ay yenilenir.",
+      "Hangi planda olursanız olun, kendi anahtarınızı kullandığınızda ReadAware yapay zekâ için abonelik ücreti almaz. Model sağlayıcınız API kullanımını ücretlendirebilir.",
+      "Eşitlenen veriler uçtan uca şifrelidir. Sunucu, okuyamadığı şifreli verileri saklar; şifreleme parolası cihazlarınızdan hiç çıkmaz. Kendi sunucunuzu mu tercih edersiniz? “WebDAV ile eşitleme” eklentisi aynı şifreli kitaplığı kendi WebDAV sunucunuz (Nextcloud, Jianguoyun vb.) üzerinden ücretsiz eşitler; ReadAware hesabı gerekmez.",
+      "Yerleşik yapay zekâ istekleri aktarma sunucumuz üzerinden TLS ile model sağlayıcısına gider; hiçbir zaman kaydedilmez veya saklanmaz, yalnızca token sayısı ölçülür. Bu size uymuyorsa kendi anahtarınızı kullanın.",
+      "İlerleme, vurgu, not ve bellek eşitlemesinin hiçbir planda pratik bir sınırı yoktur. Adil kullanım sınırları yalnızca kötüye kullanımı önlemek içindir: Ücretsiz planda 2,5 milyon eşitlenmiş değişiklik ve uzun yapay zekâ sohbetleri ile eşitleme denetim noktaları gibi büyük öğeler için 1 GB. Bu, günlük okumanın çok üzerindedir. Planlarda belirtilen alan kitap dosyaları içindir.",
+      "Daha düşük bir plana geçmek hiçbir şeyi silmez. Kotası dolan hesaplar okumaya ve verilerini indirmeye devam eder; yalnızca yeni yüklemeler durur."
+    ],
+    "plans": [
+      {
+        "id": "free",
+        "name": "Ücretsiz",
+        "price": "0 $",
+        "tagline": "Okuma uygulamasının tamamı, hesap gerekmez.",
+        "features": [
+          "Bütün okuma özellikleri: EPUB, PDF, MOBI ve dahası",
+          "Kendi API anahtarınızla yapay zekâ sohbeti ve bellek",
+          "Bütün veriler yerel, kendi diskinizde",
+          "İlerleme, vurgu ve notlar için sınırsız şifreli eşitleme",
+          "50 MB eşitlenen kitap dosyası"
+        ]
+      },
+      {
+        "id": "sync",
+        "name": "Sync",
+        "price": "5 $",
+        "tagline": "Kitaplığınız her cihazda. Yapay zekâ anahtarı sizden.",
+        "features": [
+          "10 GB uçtan uca şifreli kitap dosyası",
+          "Bütün kitaplık, notlar, ilerleme, bellek",
+          "Sınırsız cihaz",
+          "Kendi yapay zekâ anahtarınız"
+        ]
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "price": "20 $",
+        "tagline": "Sync planına ek olarak yerleşik yapay zekâ; ayar gerekmez.",
+        "highlight": true,
+        "features": [
+          "Sync planındaki her şey",
+          "Yerleşik yapay zekâ, anahtar gerekmez",
+          "Ayda 5.000 yapay zekâ kredisi, yaklaşık bin sohbet",
+          "DeepSeek V4 Flash ve V4 Pro modelleri"
+        ]
+      },
+      {
+        "id": "max",
+        "name": "Max",
+        "price": "50 $",
+        "tagline": "Çok okuyanlar ve büyük kitaplıklar için.",
+        "features": [
+          "Pro planındaki her şey",
+          "Ayda 30.000 yapay zekâ kredisi",
+          "100 GB şifreli kitap dosyası",
+          "Yeni yapay zekâ modellerinde öncelik"
+        ]
+      }
+    ]
+  },
+  "plugins": {
+    "metaTitle": "ReadAware eklentileri: eklenti mağazası",
+    "metaDescription": "ReadAware mağazasındaki bütün eklentiler: sözlükler, temalar, haber akışları ve okuma araçları; her biri kaynak koduyla ve uygulamada açan bağlantısıyla.",
+    "title": "Eklentiler",
+    "lead": "Eklentiler uygulamaya yeni şeyler katar: sözlükler, temalar, haber akışları, asistan için araçlar. ReadAware’de Ayarlar → Eklentiler → Mağaza bölümünden yükleyebilirsiniz.",
+    "loading": "Eklentiler yükleniyor…",
+    "failed": "Mağaza şu anda okunamıyor. Şurada da bulabilirsiniz:",
+    "all": "← Tüm eklentiler",
+    "missingTitle": "Eklenti bulunamadı",
+    "missing": "Bu eklenti mağazada yok. Geri çekilmiş olabilir.",
+    "open": "ReadAware’de aç",
+    "get": "ReadAware’i indir",
+    "permissions": "ReadAware bir eklentiyi yüklemeden önce neler yapabileceğini gösterir ve hangi kitapları kullanabileceğini sorar.",
+    "source": "Kaynak kodu",
+    "report": "Bu eklentiyi bildir"
+  },
+  "changelog": {
+    "metaTitle": "Sürüm notları: yenilikler ve düzeltmeler — ReadAware",
+    "metaDescription": "Her ReadAware sürümünde nelerin değiştiği, uygulamayı kullananlar için yazıldı.",
+    "leadIn": ". ",
+    "entries": [
+      {
+        "version": "0.7.2",
+        "date": "2026-12-25",
+        "codename": "Recalire",
+        "occasion": "christmas",
+        "letter": {
+          "greeting": "Mutlu Noeller!",
+          "opening": [
+            "Bu yıl ReadAware’le okuduğunuz için teşekkür ederiz. Küçük bir okuyucu olarak başladı; bugünkü hâlini, onu kullanmayı sürdüren ve neyin yolunda gitmediğini bize yazan sizlere borçlu.",
+            "Bu sürüm daha çok o mesajların yanıtı: daha hafif, daha sağlam ve telefonda nihayet tek elle rahatça kullanılıyor. İşte değişenler."
+          ],
+          "closing": [
+            "Okumanıza hâlâ engel olan bir şey varsa bize yazın. Her mesajı okuyoruz.",
+            "Size sakin bir akşam, sıcak bir içecek ve elinizden bırakmak istemeyeceğiniz bir kitap dileriz. Yeni yılda görüşmek üzere."
+          ],
+          "signature": "ahpxex"
+        },
+        "summary": "Bir Noel sürümü: telefonda gezinme başparmağınızın altında, sorular kitabın notlarına dönüşüyor, kitaplarınızın klasörünü siz seçiyorsunuz; taranmış PDF’ler ve büyük kitaplıklar çok daha az bellek kullanıyor.",
+        "notices": [
+          {
+            "title": "Telefonda gezinme artık altta",
+            "body": "Kitaplık, Asistan ve Notlar sol üstten ekranın altına taşındı. Yeniden üstte görmek için Ayarlar → Özelleştir → Ana gezinme bölümünde Konum ayarını Üstte yapın."
+          },
+          {
+            "title": "Kaydırma modunda üst ve alt bilgi yok",
+            "body": "Kaydırılan kitapta metin artık bütün pencereyi kaplıyor. Geri getirmek için okuyucunun görünüm ayarlarından “Kaydırma modunda üst ve alt bilgi” seçeneğini açın."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Telefonda gezinme",
+                "body": "Kitaplık, Asistan ve Notlar ekranın altında duruyor; yana kaydırınca bitişikteki sayfaya geçiliyor."
+              },
+              {
+                "title": "Sorular artık birer not",
+                "body": "Hakkında soru sorduğunuz pasajın altında kesik bir çizgi kalıyor; dokununca sorularınız ve yanıtları açılıyor. Bunlar kitabın notları arasında da listeleniyor."
+              },
+              {
+                "title": "Yanıtı işaretleyin, karşılık verin",
+                "body": "Bir yanıttaki sözcükleri seçip vurgulayabilir, altını çizebilir ya da doğrudan o sözcüklere yanıt yazabilirsiniz. Son sorunuzu düzenleyip yeniden de sorabilirsiniz."
+              },
+              {
+                "title": "Kitapların nerede duracağını seçin",
+                "body": "Ayarlar → Veri ve eşitleme → Kitapların konumu, siz okumaya devam ederken kitap dosyalarınızı istediğiniz klasöre taşır; harici disk de olur."
+              },
+              {
+                "title": "Notları Markdown olarak dışa aktarın",
+                "body": "Notlar sayfası, listelediği notları bir Markdown dosyasına kaydediyor."
+              },
+              {
+                "title": "Başka cihazda kaldırılan kitabı saklayın",
+                "body": "Okuduğunuz kitap başka bir cihazda kaldırılırsa açık kalıyor ve içine yazdığınız her şeyle birlikte saklamayı öneriyor."
+              },
+              {
+                "title": "Hatırlatıcılar artık bir eklenti",
+                "body": "Okuma hatırlatıcıları artık yerleşik bir eklenti. Kullanmıyorsanız Ayarlar → Eklentiler bölümünden kapatın; hatırlatıcılarınız silinmez."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Bellek kullanımı",
+                "body": "Taranmış bir PDF okumak eskisinin çok küçük bir kısmı kadar bellek kullanıyor; bıraktığınız kitap da birkaç dakika sonra belleği geri veriyor."
+              },
+              {
+                "title": "Büyük kitaplıklar",
+                "body": "Binlerce kitabın ve notun bulunduğu listeler akıcı kayıyor, koca klasörler uygulamayı bekletmeden içe aktarılıyor, çok uzun bölümler çok daha hızlı açılıyor."
+              },
+              {
+                "title": "Telefonda okuma",
+                "body": "Üst bilgi sayfayla birlikte dönüyor, kaydırılan metin kenarlara kadar uzanıyor, sohbetin kendi sayfası var; hiçbir şey çentiğin, sistem çubuklarının veya klavyenin altında kalmıyor."
+              },
+              {
+                "title": "Göze ve ele daha rahat",
+                "body": "Metnin kontrastı açık ve koyu görünümde arttı, düğmelere dokunmak kolaylaştı, uygulamanın daha büyük bir bölümü klavyeyle veya ekran okuyucuyla kullanılabiliyor."
+              },
+              {
+                "title": "Daha açık mesajlar",
+                "body": "Bir şey başarısız olduğunda ReadAware nedenini sade bir dille söylüyor ve yalnızca işe yarayacaksa yeniden denemeyi öneriyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Eşitleme",
+                "body": "İki cihaz aynı kitabı, koleksiyonu veya etiketleri aynı anda değiştirdiğinde artık değişiklikler kaybolmuyor, kaldırılanlar geri gelmiyor; büyük WebDAV klasörlerinin eşitlenmesi de tamamlanıyor."
+              },
+              {
+                "title": "Başka uygulamalardan gelen kitaplar",
+                "body": "iPhone ve Android’de, başka bir uygulamadan ReadAware’le açılan veya ReadAware ile paylaşılan kitap artık açılıyor."
+              },
+              {
+                "title": "PDF yakınlaştırma",
+                "body": "İki parmakla yakınlaştırma, parmaklarınızın altındaki noktayı merkez alıyor."
+              },
+              {
+                "title": "Sohbetler",
+                "body": "Her sohbet kendi gönderilmemiş mesajını saklıyor; kaydedilemeyen bir yanıt da yeniden deneme seçeneğiyle ekranda kalıyor."
+              },
+              {
+                "title": "Notlar",
+                "body": "Kitap kapanırken hâlâ yazmakta olduğunuz not kaydediliyor."
+              },
+              {
+                "title": "Yedekler",
+                "body": "İçinde bir eklentiden gelen kitaplar olan kitaplığın tam yedeği yeniden alınabiliyor."
+              }
+            ]
+          }
+        ],
+        "thanks": [
+          {
+            "name": "gt-sun",
+            "body": "Bellek kullanımının fazlasıyla yüksek olduğunu bildirdi. Okunan PDF sayfaları bellekten hiç silinmiyordu; artık siliniyor."
+          },
+          {
+            "name": "xiachen093-art",
+            "body": "Büyük bir Android ekranında iki sayfa modunun bazı satırları gizlediğini ve yapay zekâ paneli sabitken sayfayı çevirmediğini fotoğraflarıyla gösterdi. İkisi de düzeldi, uygulamanın eski Android WebView sürümlerindeki görünümü de."
+          },
+          {
+            "name": "Gookioge",
+            "body": "Büyük bir koleksiyon için sistem diskinden başka bir yer istedi. Kitapların konumu bunun yanıtı."
+          },
+          {
+            "name": "balanqinnew",
+            "body": "Notların tek başına dışa aktarılabilmesini istedi. Artık Markdown var."
+          }
+        ]
+      },
+      {
+        "version": "0.7.1",
+        "date": "2026-12-20",
+        "codename": "Recalire",
+        "summary": "Hesabınızın artık kendi sayfası var; eşitleme masaüstünde, iPhone’da ve Android’de görebileceğiniz ve güvenebileceğiniz bir hâle geldi; okuma hatırlatıcıları ve özgün dosyaları dışa aktarma da eklendi.",
+        "notices": [
+          {
+            "title": "Hesap ayrı bir sayfada",
+            "body": "Planınız, depolama alanınız, cihazlarınız ve kurtarma kitiniz, Veri ve eşitleme bölümünden Ayarlar’ın ilk maddesi olan Ayarlar → Hesap sayfasına taşındı. Eşitleme durumu, Şimdi eşitle, yüklenmeyi bekleyen kitaplar, yedekler ve veri klasörü Veri ve eşitleme bölümünde kaldı."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Hesap sayfası",
+                "body": "Kimin giriş yaptığını, planınızı ve ne kadarını kullandığınızı, hesabınızdaki bütün cihazları ve kurtarma kitinizi tek yerde görün; bir üst planla karşılaştırma da hemen orada."
+              },
+              {
+                "title": "Cihazlar",
+                "body": "Giriş yapılmış her cihaz, adı ve son etkin olduğu zamanla listeleniyor. Bir cihazın oturumunu başka bir cihazdan kapatabilirsiniz: eşitlemesi hemen durur, kitapları yerinde kalır."
+              },
+              {
+                "title": "Kurtarma kiti",
+                "body": "Şifreleme parolasını belirlerken ya da daha sonra Ayarlar → Hesap sayfasından bir kurtarma kiti kaydedin. Parolayı unutursanız kurtarma anahtarıyla bağlanabilirsiniz."
+              },
+              {
+                "title": "Daha cömert bir ücretsiz plan",
+                "body": "Kaldığınız yer, vurgular ve notlar her planda pratikte sınırsız eşitleniyor; ücretsiz plan yalnızca kitap dosyalarını 50 MB ile sınırlıyor."
+              },
+              {
+                "title": "Eşitlemeyi görün",
+                "body": "Eşitleme sürerken üst çubuk neyin yüklendiğini veya indirildiğini gösteriyor; iş bitince kayboluyor."
+              },
+              {
+                "title": "Başka cihazda kaldığınız yerden devam edin",
+                "body": "Bir kitap açıkken ReadAware başka bir cihazda geldiğiniz yeri öneriyor; oraya ancak “Oraya git” seçeneğine dokunursanız gidiyor."
+              },
+              {
+                "title": "Okuma hatırlatıcıları",
+                "body": "Ayarlar → Hatırlatıcılar bölümünden ya da asistana söyleyerek okuma hatırlatıcıları ve alarmlar kurun. Masaüstünde, iPhone’da ve Android’de sistem bildirimi olarak çalarlar."
+              },
+              {
+                "title": "Özgün dosyaları dışa aktarma",
+                "body": "Bir kitabın özgün dosyasını menüsünden, birkaç kitabınkini ise seçim çubuğundan, okunaklı bir adla kaydedin."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Cihazlar arası eşitleme",
+                "body": "Büyük kitap dosyaları parça parça aktarılıyor ve kaldığı yerden devam ediyor, uzun notlar diğer değişiklikleri bekletmiyor, uykudan uyanınca eşitleme hemen yeniden bağlanıyor."
+              },
+              {
+                "title": "Sade bir dille eşitleme",
+                "body": "Eşitleme ve hesap mesajları artık kitaplardan, cihazlardan ve alandan söz ediyor; kitaplık dolduğunda da nelerin çalışmaya devam ettiğini sakince anlatan bir bildirim çıkıyor."
+              },
+              {
+                "title": "Kitaplık ve okuyucu",
+                "body": "Koleksiyon oluşturmak için bir kitabı başka bir kitabın üzerine bırakın, okuyucunun yan panellerini sabitleyin veya sayfanın üzerinde açılmalarını sağlayın, uzun kitaplarda çok daha hızlı arayın."
+              },
+              {
+                "title": "Asistanın etkinliği",
+                "body": "Asistan çalışırken canlı etkinlik satırı yerinde duruyor, yanıtlar da geldikleri hızda akıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Kaldığınız yer",
+                "body": "Pencereyi yeniden boyutlandırmak veya eşitleme, saati yanlış bir cihazda bile okuduğunuz sayfayı artık geri almıyor."
+              },
+              {
+                "title": "Pencereler",
+                "body": "Esc tuşu yalnızca en son açılan pencereyi veya menüyü kapatıyor; pencereler kapandıktan sonra sayfa yeniden kaydırılabiliyor."
+              },
+              {
+                "title": "Aynı dosya iki kez",
+                "body": "Aynı dosyayı aynı anda iki kez içe aktarmak tek kitap oluşturuyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.7.0",
+        "date": "2026-12-09",
+        "codename": "Recalire",
+        "summary": "Recalire yeni bir seri açıyor: Word, OpenDocument, RTF ve Markdown dosyaları kitaplığa katılıyor, her kitap kendi etiketleriniz ve puanınızla birlikte bütün bilgilerini taşıyor; kitaplığınızı ve vurgularınızı Calibre, Kindle, KOReader ve Kobo’dan getirebiliyorsunuz.",
+        "notices": [
+          {
+            "title": "Eklenti ayarlarının yeri değişti",
+            "body": "Eklentiler artık Ayarlar’ın yan çubuğuna kendi maddelerini eklemiyor. Ayarlar → Eklentiler bölümünü açıp bir eklenti seçin: ayarları da izinleri de kendi sayfasında."
+          }
+        ],
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Daha fazla biçim",
+                "body": "Word, OpenDocument, RTF ve Markdown dosyaları başlıkları, listeleri, tabloları, görselleri, bağlantıları ve dipnotlarıyla kitap olarak açılıyor. CB7 ve CBT çizgi romanlar da CBR gibi açılıyor."
+              },
+              {
+                "title": "Kitap bilgileri",
+                "body": "Her kitap yayınevini, dizisini, tanımlayıcılarını, açıklamasını ve daha fazlasını, kendi etiketleriniz ve yıldızlı puanınızla birlikte taşıyor. Bunları kitap ayrıntılarında düzenleyin ya da birkaç kitabı seçip birlikte düzenleyin; etiketler yeniden adlandırılabiliyor, birleştirilebiliyor veya kaldırılabiliyor."
+              },
+              {
+                "title": "Kapağın kaynağını seçin",
+                "body": "Bir kitabın kapağını dosyadan, bir bilgi kaynağından veya kendi görselinizden seçin; otomatik kapağa istediğiniz zaman dönün."
+              },
+              {
+                "title": "Open Library ve Calibre’den içe aktarma",
+                "body": "İki yerleşik eklenti: Open Library kitabın bilgilerini ve kapağını arar; Calibre’den içe aktarma ise masaüstünde Calibre kitaplığınızı, klasörünü yalnızca okuyup hiç değiştirmeden getirir."
+              },
+              {
+                "title": "Başka uygulamalardaki vurgular",
+                "body": "Kindle, KOReader ve Kobo’daki vurguları ve notları içe aktarın. Her biri yalnızca pasajı kesin olarak bulunabildiğinde yerine konur ve yapıldığı zamanı korur."
+              },
+              {
+                "title": "Sözlükte ara, paylaş, uygulamaya gönder",
+                "body": "Seçim menüsü sisteminizin sunduklarını da gösteriyor: macOS ve iOS’te sistem sözlüğünde arama, Paylaş ve Android’de yüklü sözlük ve çeviri uygulamalarınız."
+              },
+              {
+                "title": "Daha hızlı bir sözlük",
+                "body": "Sonuç geldikçe görünüyor, önce sözcüğün o pasajdaki kısa anlamı çıkıyor. Sözlük kendi modelini kullanabiliyor; modeli eklenti sayfasından seçebilirsiniz."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Eklenti sayfaları",
+                "body": "Her eklenti sürümünü, geliştiricisini, izinlerini, zamanlamalarını ve ayarlarını gösteren kendi sayfasını açıyor; yerleşik eklentilerin adı ve açıklaması uygulamanın bütün dillerinde."
+              },
+              {
+                "title": "Sürpriz bozan korumasını söyleyerek değiştirin",
+                "body": "Asistandan bir kitapta sürpriz bozan korumasını açmasını veya kapatmasını, kitabın bilgilerini, etiketlerini ve puanını okuyup düzenlemesini isteyebilirsiniz."
+              },
+              {
+                "title": "Daha akıcı okuma",
+                "body": "Sayfa çevirme ve sayfa düzeni hızlandı; telefonda üst çubuk, sığmayan sayfaları Daha fazla menüsüne taşıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Eski Android’de PDF",
+                "body": "Eski Android WebView sürümlerinde PDF sayfalarının metni artık sayfanın üzerine bir kez daha çizilmiyor."
+              },
+              {
+                "title": "Google AI Studio",
+                "body": "Google AI Studio’dan alınan Gemini anahtarları bağlantı testinde ve sohbette yeniden çalışıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.12",
+        "date": "2026-11-22",
+        "codename": "Cambria",
+        "summary": "Bu Cambria yaması metin seçimini kastettiğiniz cümleye veya sözcüğe oturtuyor, Android’de pil göstergesini ve klasörden içe aktarmayı geri getiriyor, eklentilerin telefonlarda ve eski Android tabletlerde yüklenip çalışmasını sağlıyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Akıllı seçim",
+                "body": "Elle yaptığınız seçim, neredeyse kapsadığı cümleye veya sözcüğe oturuyor: atlanan ilk harf ya da sondaki noktalama ekleniyor, yarım kalan sözcükler tamamlanıyor, sayfalı düzende sayfa dışına taşan seçim cümlenin sonuna kadar uzanıyor. Kısa ifadeler ve alıntılar seçtiğiniz gibi kalıyor. Ayarlar → Okuma → Metin seçimi bölümünden kapatabilirsiniz."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Daha derli toplu ayarlar",
+                "body": "Hakkında sayfası kısaldı; topluluk ve yardım bağlantıları tek satırda. Telefonlarda Ayarlar artık klavye kısayollarını ve yalnızca masaüstüne özgü veri seçeneklerini göstermiyor."
+              },
+              {
+                "title": "Daha yararlı tanılama",
+                "body": "Tanılama paketi derlemeyi, cihazı, saat dilimini ve yüklü eklentileri belirtiyor; günlük satırları UTC farkını taşıyor. Böylece bildirdiğiniz bir sorunun izini sürmek kolaylaşıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Android’de pil göstergesi ve klasörden içe aktarma",
+                "body": "Okuyucudaki pil göstergesi ve klasörden içe aktarma, Android’in yayımlanan sürümlerinde yeniden çalışıyor."
+              },
+              {
+                "title": "Telefonlarda ve eski Android’de eklentiler",
+                "body": "Mobil cihazlarda zip dosyasından eklenti yüklenebiliyor. Android 12 ve öncesinde (HarmonyOS 4 dahil) eklentiler dosyalarla çalışırken artık “Permission denied” hatası vermiyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.11",
+        "date": "2026-11-18",
+        "codename": "Cambria",
+        "summary": "Bu Cambria sürümü PDF’leri cümle cümle okuyor, notları pasajın yanındaki bir karta taşıyor, bir Notlar sayfası ve yeniden tasarlanmış bir Asistan sayfası getiriyor, Asistan’ın ileriyi ne zaman okuyacağını size bırakıyor ve yedek geri yüklemeyi bir birleştirmeye dönüştürüyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "PDF’lerde cümle cümle okuma",
+                "body": "PDF’nin metin katmanı varsa cümle cümle okuma, sayfada bulunduğunuz yerden başlayarak cümle veya paragraf adımlarıyla ilerliyor. Metin içermeyen taranmış PDF’lerde bu mod hâlâ sunulmuyor."
+              },
+              {
+                "title": "Pasajın yanında bir kartta notlar",
+                "body": "Bir pasajın notları yanındaki kartta, en eskiden başlayarak tarihleriyle açılıyor; yeni not eklemek için bir alan da var. Kartı kapatınca yazdıklarınız kaydediliyor; not alınmış pasajın altında kesik bir çizgi görünüyor."
+              },
+              {
+                "title": "Notlar sayfası",
+                "body": "Notlar, Kitaplık ve Asistan’ın yanında yeni bir sayfa. İşaretlediğiniz kitapları listeliyor, her kitabın vurgularını ve notlarını bölüm bölüm gösteriyor; filtreleri ve araması da var."
+              },
+              {
+                "title": "Yeniden tasarlanan Asistan sayfası",
+                "body": "Boş bir sohbet önerilerle açılıyor, Sohbetler aranabilir bir palette bütün sohbetlerinizi listeliyor, sohbetler de ilk soru ve yanıttan sonra kendiliğinden adlandırılıyor."
+              },
+              {
+                "title": "Asistan’ın ileriyi ne zaman okuyacağına siz karar verin",
+                "body": "Yanıt için kitapta bulunduğunuz yerden sonraki metin gerektiğinde Asistan bir kartla soruyor; izniniz yalnızca o yanıt için geçerli. Yanıtlar artık yazıldıkça görünüyor."
+              },
+              {
+                "title": "Kapak destesi olarak koleksiyonlar",
+                "body": "Kitaplıktaki bir koleksiyon, kapaklarından oluşan bir deste gibi duruyor. Kitapların arasında, sıralamadaki yerinde bulunuyor ve kendi sayfasında açılıyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Yedeği geri yüklemek artık birleştiriyor",
+                "body": "Tam yedeği geri yüklemek, yalnızca yedekte olanları ekliyor ve şimdiki kitaplıkta hiçbir şeyi değiştirmiyor; kayıtları tek tek gözden geçirmek yerine tek onay yetiyor."
+              },
+              {
+                "title": "Daha akıcı PDF yakınlaştırma",
+                "body": "Yakınlaştırma parmaklarınızı izliyor; yakınlaştırma kilidi artık sürekli kaydırmada da çalışıyor ve aşağı doğru okurken sayfanın yana kaymasını önlüyor."
+              },
+              {
+                "title": "Asistan nerede olduğunuzu biliyor",
+                "body": "Asistan bir PDF’de sayfanın hangi kısmının ekranda olduğunu biliyor. Hangi kitapların dosyasının bu cihazda bulunduğunu, hangilerinin eşitlemeyle hâlâ indirilebileceğini, hangilerinin artık olmadığını da söyleyebiliyor."
+              },
+              {
+                "title": "Bütün sayfalar tek yerde",
+                "body": "Ayarlar → Özelleştir bölümünde her sayfa ya gezinmede ya da kitaplığın üst çubuğunda duruyor; komut paletindeki Git bölümü bütün sayfaları listeliyor."
+              },
+              {
+                "title": "Ölçülü köşeler",
+                "body": "Düğmelerin, alanların, kartların ve menülerin köşeleri, görevlerine göre hafifçe yuvarlatıldı."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Açık temalar her PDF’yi renklendiriyor",
+                "body": "Krem ve diğer açık temalarda bazı PDF’ler beyaz kalıyordu; kâğıt rengi artık bütün PDF’lere uygulanıyor."
+              },
+              {
+                "title": "Yanıt dili",
+                "body": "Asistan istediğiniz dilde yanıt veriyor; başka bir dilden alıntı içeren soru, sorunun dilinde yanıtlanıyor."
+              },
+              {
+                "title": "Eski yedekler geri yükleniyor",
+                "body": "Eski bir sürümün yazdığı yedek artık reddedilmiyor, yükseltilip geri yükleniyor."
+              },
+              {
+                "title": "Oturum süresi ile okuma istatistikleri tutarlı",
+                "body": "Cümle cümle okurken görünen süre ile okuma istatistikleri artık aynı etkin süreyi sayıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.10",
+        "date": "2026-11-12",
+        "codename": "Cambria",
+        "summary": "Bu Cambria sürümü e-mürekkep modunu, eşitlenen yerleşik yer imlerini, kitabın tamamında aramayı ve bir atlamadan sonra geri dönüşü getiriyor; kitapları çok daha hızlı açıyor, dipnotları yeniden çalıştırıyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "E-mürekkep modu",
+                "body": "Ayarlar → Tema bölümündeki bir anahtar bütün hareketi durduruyor, arayüzü ve sayfaları beyaz üzerine siyah gösteriyor, gölgeleri kaldırıyor ve her kaydırmada tam bir sayfa çeviriyor. Uygulamanın tanıdığı Android e-kâğıt cihazlarında varsayılan olarak açık."
+              },
+              {
+                "title": "Eşitlenen yerleşik yer imleri",
+                "body": "Yer imleri artık kitaplığınızın bir parçası ve diğer cihazlarınıza eşitleniyor. Not listesinde bölümlerinin altında duruyorlar; “Bu sayfaya yer imi koy” ile veya Cmd/Ctrl+D ile ekleyebilirsiniz. Jumper eklentisindeki yer imleri kendiliğinden taşınıyor."
+              },
+              {
+                "title": "Kitabın tamamında arama",
+                "body": "Okuyucunun üst çubuğundaki “Bu kitapta ara”; bölümleri adıyla veya numarasıyla, sayfa numaralarını, yer imlerini, vurgularınızı, notlarınızı ve kitabın metnini bölümlere göre gruplayarak buluyor. Her kitapta son aramanızla açılıyor."
+              },
+              {
+                "title": "Atladıktan sonra geri dönün",
+                "body": "Bir arama sonucuna, bir nota, bir bölüme veya ilerleme çubuğundaki bir noktaya atladıktan sonra “N. sayfaya dön” sizi okuduğunuz yere geri götürüyor. Alt+Sol ve Alt+Sağ atlama geçmişinizde gezdiriyor."
+              },
+              {
+                "title": "Katlanan içindekiler ve telefonda açılır paneller",
+                "body": "Çok düzeyli içindekiler katlanabiliyor, bulunduğunuz bölümün dalı açık geliyor. Telefonlarda içindekiler, notlar ve arama, aşağı çekerek kapattığınız tek bir panelde yükseliyor; Ayarlar → Özelleştir araç çubuğunu üste taşıyabiliyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Kitaplar çok daha hızlı açılıyor",
+                "body": "EPUB, CBZ, MOBI ve AZW3 dosyaları önce okuyucuya kopyalanmıyor, bulundukları yerde okunuyor; görseller ve yazı tipleri aynı anda yükleniyor, uzun bölümler önce bulunduğunuz yerin çevresinden diziliyor. Son okuduğunuz kitap hazır bekliyor, ona dönmek anında oluyor."
+              },
+              {
+                "title": "Hareketi azalt her şeyi durduruyor",
+                "body": "Hareketi azalt ayarı artık uygulamadaki ve kitapların içindeki bütün animasyonları, geçişleri ve yumuşak kaydırmaları durduruyor."
+              },
+              {
+                "title": "Jumper artık yerleşik",
+                "body": "Jumper eklentisi emekliye ayrıldı: git araması, yer imleri ve geçmiş kısayolları artık okuyucunun parçası."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Dipnotlar yeniden açılıyor",
+                "body": "Dipnot işaretine tıklamak notu yeniden küçük bir pencerede açıyor; 0.6.0’dan beri hiçbir kitapta çalışmıyordu."
+              },
+              {
+                "title": "İlerleme çubuğundaki sayfa numaraları",
+                "body": "İlerleme çubuğunun üzerine gelmek veya çubuğu sürüklemek, bir sayfa kaymış olanı değil, gerçekten varacağınız sayfayı gösteriyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.9",
+        "date": "2026-10-28",
+        "codename": "Cambria",
+        "summary": "Bu Cambria sürümü özelleştirilebilir üst ve alt bilgi, ayrıntılı tipografi, aranabilir bir yazı tipi seçici ve Xiaomi MiMo sesli okuma sesleri getiriyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Okuyucuda üst ve alt bilgi",
+                "body": "Bölümü, kitap adını, ilerlemeyi, sayfa numaralarını, saati ve pili sayfanın üstündeki ve altındaki ince şeritlerde gösterin; Ayarlar → Özelleştir bölümünde sürükleyerek düzenleyin. Okuyucunun sistem durum çubuğunu gizlediği Android ve iOS’te varsayılan olarak açık."
+              },
+              {
+                "title": "Ayrıntılı tipografi",
+                "body": "Yazı boyutu, satır yüksekliği, paragraf aralığı, kenar boşlukları ve kalınlık için hazır adımlar yerine kesin değerler girin. İlk satır girintisi kitabınki olabilir, kapatılabilir veya sizin belirlediğiniz değerde kalabilir."
+              },
+              {
+                "title": "Aranabilir yazı tipi seçici",
+                "body": "Seçilmiş, eklentiden gelen, içe aktarılmış ve yüklü yazı tipleri başlıklarla ayrılmış tek bir listede; adıyla arayabilirsiniz."
+              },
+              {
+                "title": "Xiaomi MiMo sesli okuma sesleri",
+                "body": "Xiaomi MiMo, sesli okuma için ses sağlayıcısı olarak kullanılabiliyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Telefonda sayfa başına daha çok metin",
+                "body": "Çentik ve ana ekran çubuğunun çevresindeki güvenli alan artık kenar boşluğundan sayılıyor; böylece iPhone’larda her sayfada yaklaşık üç satır kaybolmuyor."
+              },
+              {
+                "title": "Bölümler arasında yazı tipi değişip durmuyor",
+                "body": "Yeni bölüm, kısa süreliğine yedek bir yazı tipiyle görünmek yerine kendi yazı tipi yüklenince beliriyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "iOS’te dışa aktarma",
+                "body": "iPhone ve iPad’de dosya dışa aktarmak artık boş dosya üretmiyor veya başarısız olmuyor."
+              },
+              {
+                "title": "Eski iOS ve Safari sürümleri",
+                "body": "Uygulama ve EPUB yükleme, iOS 16.0–16.3 sürümlerinde çalışıyor. Desteklenen en düşük iOS sürümü artık 16.0."
+              },
+              {
+                "title": "Satır içi harf görselleri cümlede kalıyor",
+                "body": "Çince, Japonca ve Korece kitaplarda harf yerine kullanılan küçük görseller kendi metin satırında kalıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.8",
+        "date": "2026-10-21",
+        "codename": "Cambria",
+        "summary": "Bu Cambria sürümü okuma için görsel arka planlar, sayfa çevirmek için dokunma bölgeleri ve ses tuşları, klasörün tamamını içe aktarma ve her platformda kendi yazı tipi dosyalarınızı getiriyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Okuma için görsel arka planlar",
+                "body": "Yerleşik Arka plan görseli eklentisi, cihazınızdaki bir PNG, JPEG veya WebP dosyasını okuma temasına dönüştürüyor. Görseli önizleyin, renkler ve tipografi için bir temel tema seçin, opaklığını ve karartmasını ayarlayın. Görsel temalar ile normal sayfa renkleri arasında doğrudan eklenti sayfasından geçiş yapabilirsiniz."
+              },
+              {
+                "title": "Dokunma bölgeleri ve ses tuşlarıyla sayfa çevirme",
+                "body": "Ayarlar → Okuma → Sayfa çevirme, sayfanın kenarlarına dokunmayı ya da tek el için ileri bölgesini, Android’de de ses tuşlarını ekliyor. İkisi de varsayılan olarak kapalı; Asistan da sizin için değiştirebilir."
+              },
+              {
+                "title": "Klasörün tamamını içe aktarın",
+                "body": "Masaüstünde, Android’de ve iOS’te bir klasördeki bütün kitapları tek seferde ekleyin ya da masaüstünde klasörü pencereye bırakın. Her kitap klasörünü hatırlıyor; Asistan’dan kitaplığınızı klasörlere göre gruplamasını isteyebilirsiniz."
+              },
+              {
+                "title": "Her platformda kendi yazı tipleriniz",
+                "body": "Masaüstünde, Android’de ve iOS’te okuma yazı tipi menüsünden TTF, OTF, WOFF, WOFF2 veya TTC dosyalarını içe aktarın. İçe aktarılan yazı tipleri diğer cihazlarınıza eşitlenir."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Okuma yazı tipleri tek açılır listede",
+                "body": "Yazı tipi içe aktarma ve kaldırma, altındaki ayrı bir liste yerine doğrudan açılır listenin içinde yapılıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Cümle modu diğer cihazlarınızı izliyor",
+                "body": "Eşitlemeden sonra cümle ve paragraf modu eski bir bölüme atlamak yerine diğer cihazda okumayı bıraktığınız yerden sürüyor."
+              },
+              {
+                "title": "iOS’te Ayarlar’da kaydırarak geri dönme",
+                "body": "Kenardan kaydırma hareketi iPhone ve iPad’de Ayarlar’da bir düzey geri götürüyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.7",
+        "date": "2026-10-13",
+        "codename": "Cambria",
+        "summary": "Bu Cambria yaması dokunmatik ekranlarda sayfayı kısa bir kaydırmayla çeviriyor, uygulamanın bir web sayfası gibi büyümesini engelliyor ve Android’de yapay zekâ model listesini açık tutuyor.",
+        "groups": [
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Kısa kaydırma sayfayı çeviriyor",
+                "body": "Telefon ve tabletlerde sayfa çevirme modunda hızlı bir kaydırma, parmağınız kalkmadan önce yavaşlasa bile sayfayı çeviriyor; daha yavaş bir sürükleme ise sayfanın dörtte birini geçince çeviriyor. Bir kaydırma her zaman tam bir sayfa ilerletiyor."
+              },
+              {
+                "title": "Uygulamanın tamamı artık büyümüyor",
+                "body": "Android ve iOS’te iki parmakla yakınlaştırma veya çift dokunma artık bütün uygulamayı büyütmüyor. PDF’ler ve çizgi romanlar hâlâ iki parmakla yakınlaşıyor; metin boyutu okuyucunun yazı tipi ayarlarında."
+              },
+              {
+                "title": "Android’de model listesi açık kalıyor",
+                "body": "Ayarlar → Yapay zekâ bölümünde model seçici, ekran klavyesi çıkar çıkmaz kapanmıyor; arayıp seçebilmeniz için alan klavyenin üzerine kayıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.6",
+        "date": "2026-10-12",
+        "codename": "Cambria",
+        "summary": "Bu Cambria yaması mağazadaki eklentileri kendiliğinden güncel tutuyor, bir eklentinin neden çalışmadığını ve nasıl düzeltileceğini açıklıyor, yapay zekâ yanıtlarındaki kaynak işaretlerini çalıştırıyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Kendini güncelleyen eklentiler",
+                "body": "Mağazadan yüklediğiniz veya güncellediğiniz eklentiler artık kendiliğinden güncel kalıyor; her gün ve ReadAware güncellendikten hemen sonra denetleniyorlar. Kitap erişimleri ve açık veya kapalı olmaları değişmiyor; kapattığınız eklenti çalıştırılmadan güncelleniyor. Yeni izin isteyen güncellemeler Ayarlar → Eklentiler bölümünde onayınızı bekliyor; klasörden veya zip dosyasından yüklenen eklentiler hiçbir zaman değiştirilmiyor. 0.6.6’dan önce yüklenen eklentiler bir sonraki güncellemelerini bir kez haber veriyor; onları mağazadan güncelleyin, sonrası kendiliğinden gelir."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Çalışamayan eklenti nedenini söylüyor",
+                "body": "Eklentinin satırı sizi günlüğe yönlendirmek yerine, eklentinin daha eski bir ReadAware için mi yapıldığını yoksa daha yenisini mi gerektirdiğini açıklıyor; mağazada uyumlu bir sürüm varsa Güncelle düğmesi, yoksa uygulama güncellemelerini denetleme kısayolu sunuyor."
+              },
+              {
+                "title": "Eklentilerin sayı ayarları aralıkta kalıyor",
+                "body": "Eklentinin ayar sayfası, eklentinin bildirdiği aralığın dışındaki sayıyı kabul etmiyor ve hangi değerlerin geçerli olduğunu söylüyor."
+              },
+              {
+                "title": "Eşitleme, sunucunun istediği kadar bekliyor",
+                "body": "Eşitleme sunucusu meşgulse bir sonraki deneme on dakika beklemek yerine sunucunun istediği zamanda yapılıyor."
+              },
+              {
+                "title": "İnsanlar ve kodlama asistanları için eklenti seti",
+                "body": "Eklenti deposundaki şablon, tipler ve denetimler artık bu sürümle uyumlu; tek bir kılavuz kodlama asistanına baştan sona eklenti yaptırıyor; API başvurusu her yeteneği ve yöntemi bu sürümdeki sürüm numarasıyla listeliyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Yapay zekâ yanıtlarında dipnotlar",
+                "body": "Dipnot işaretine tıklamak, dış bağlantı uyarısı açmak yerine yanıtın içindeki nota götürüyor; ok da geri getiriyor."
+              },
+              {
+                "title": "Çince ve Japonca yanıtlarda bağlantılar",
+                "body": "Ardından tam genişlikte kapanış parantezi gibi bir noktalama gelen çıplak web adresi, artık o noktalamayı ve sonraki metni bağlantının içine almıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.5",
+        "date": "2026-09-30",
+        "codename": "Cambria",
+        "summary": "Bu Cambria yaması PDF ve çizgi roman sayfalarını yakınlaştırmanızı, sayfa çevirirken yakınlaştırılmış görünümü kilitlemenizi sağlıyor ve içindekiler listesi yok denecek kadar kısa kitaplar için bu listeyi yeniden kuruyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "PDF’ler ve çizgi romanlar için yakınlaştırma",
+                "body": "İzleme dörtgeninde veya dokunmatik ekranda iki parmağınızı açın ya da ⌘= ve ⌘− tuşlarına basın (Windows ve Linux’ta Ctrl). Parmaklarınızın altındaki nokta yerinde kalıyor, yakınlaştırılmış sayfa her yöne kayıyor. Okuma görünümünde %100’ün sayfa genişliğine mi yoksa sayfanın tamamına mı sığacağını seçebilirsiniz."
+              },
+              {
+                "title": "Tek tıkla sığdırılmış görünüme",
+                "body": "Yakınlaştırırken yüzde görünüyor; okuyucunun düğmeleri açıkken yakınlaştırılmış sayfada, %100’e döndüren bir düğmeyle birlikte ekranda kalıyor. ⌘0 da aynı işi yapıyor."
+              },
+              {
+                "title": "Yakınlaştırılmış görünümü kilitleyin",
+                "body": "Tek ve iki sayfa modlarında görünümü yakınlaştırma göstergesinden veya ⌘L ile kilitleyin. Tekerlek, ok tuşları ve kaydırma yeniden sayfa çeviriyor; her sayfa aynı kısmından açılıyor: bir makalenin tek sütunu, sayfa sayfa."
+              },
+              {
+                "title": "İçindekiler listesi neredeyse olmayan kitaplar",
+                "body": "İçindekilerinde yalnızca ciltleri listeleyen takımlar ve anahattı olmayan PDF’ler, başlıklarından çıkarılan iç içe bir içindekiler listesi kazanıyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Yakınlaştırılmış sayfadaki yeriniz",
+                "body": "Her kitap yakınlaştırma düzeyini ve sayfanın neresini okuduğunuzu hatırlıyor, aynı pasajda yeniden açılıyor."
+              },
+              {
+                "title": "Her düzeyde keskin",
+                "body": "Çizim sınırı aşıldığında PDF sayfasının ekrandaki kısmı tam çözünürlükte yeniden çiziliyor."
+              },
+              {
+                "title": "Gerçek bölümleri izleyen bölüm özetleri",
+                "body": "Bölümler okuyucu ve asistan için bir kez belirleniyor; böylece çok kısımlı kitaplar ve takımlar bölüm bölüm özetleniyor."
+              },
+              {
+                "title": "Büyük Kindle kitapları",
+                "body": "Büyük veya hafifçe hasarlı KF8/AZW3 dosyaları sorunsuz açılıyor, içlerindeki atlamalar saniyeler değil milisaniyeler sürüyor."
+              },
+              {
+                "title": "Yayınevinin sayfa düzeni sütunda kalıyor",
+                "body": "Kapaklar, kod, geniş tablolar ve konumlandırılmış bloklar artık boş görünmüyor veya sonraki sayfaya taşmıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Eksik kapaklar",
+                "body": "Dosya yoluyla belirtilen EPUB kapakları artık görünüyor; bu cihaza hiç ulaşmamış bir kapak kitap dosyasından yeniden alınıyor."
+              },
+              {
+                "title": "İlerleme çubuğuyla atlama",
+                "body": "Bölüm değişimi animasyonu sürerken ilerleme çubuğuyla yapılan atlama artık kaybolmuyor."
+              },
+              {
+                "title": "Eski yedekler",
+                "body": "Yedekler artık yalnızca şifreli arşivi kullanıyor; eski v1 JSON yedeği yanlış parola diye bildirilmek yerine tanınıyor ve ne olduğu açıklanıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.4",
+        "date": "2026-09-25",
+        "codename": "Cambria",
+        "summary": "Bu Cambria yaması telefonda okuyucunun düğmelerini başparmağınızın eriştiği yere taşıyor, panelleri kaydırarak kapattırıyor ve iPhone’da kitapları daha hızlı açıyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Telefonda okuyucu düğmeleri altta",
+                "body": "Telefonda içindekiler, notlar, okuma modu, görünüm ve sohbet ekranın altındaki araç çubuğunda; üst çubukta geri, başlık ve Daha fazla kalıyor. Araç çubuğunu Ayarlar → Özelleştir bölümünde, masaüstünün üst çubuğundan ayrı olarak düzenleyebilirsiniz."
+              },
+              {
+                "title": "Görünüm ve notlar alt çubuktan açılıyor",
+                "body": "Sayfanın üzerinde duran bir kart yerine çubuk yukarı doğru büyüyüp onları içine alıyor; aşağı çekince kapanıyor. Görünüm önce metin boyutunu ve sayfa renklerini gösteriyor; yazı tipleri ve ince tipografi ayarları bir dokunuş ötede."
+              },
+              {
+                "title": "Panelleri kaydırarak kapatın",
+                "body": "İçindekiler ve sohbet, sol kenardan geri kaydırma hareketiyle veya geldikleri yöne sürüklenerek kapanıyor. Notu silmek için sola kaydırın."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "iPhone’da kitaplar daha hızlı açılıyor",
+                "body": "Büyük kitaplar belirgin biçimde hızlı açılıyor; uzun bir biyografi iPhone 14 Pro’da yaklaşık 1,3 saniye yerine 0,5 saniyede açıldı."
+              },
+              {
+                "title": "Hemen beliren düğmeler",
+                "body": "Sayfaya dokununca okuyucunun düğmeleri artık çeyrek saniye beklemeden görünüyor."
+              },
+              {
+                "title": "Göz gezdirmesi kolay notlar",
+                "body": "Not listesi kitabın değil uygulamanın yazı tipini kullanıyor; her vurgunun rengi pasajının yanında duruyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "iPhone’da durum çubuğu",
+                "body": "Durum çubuğu okurken yeniden gizleniyor."
+              },
+              {
+                "title": "Hasarlı MOBI dosyaları",
+                "body": "Hasarlı bir MOBI dosyası artık DRM korumalı diye değil, hasarlı kopya olarak bildiriliyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.3",
+        "date": "2026-09-23",
+        "codename": "Cambria",
+        "summary": "Bu Cambria yaması, tarayıcı motoru eski olan e-kitap okuyucularda ReadAware’i yeniden başlatıyor ve kitapları, geriye dönmüş olsanız bile, en son okuduğunuz yerde açıyor.",
+        "groups": [
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Bazı Android e-kitap okuyucularda başlamıyordu",
+                "body": "Google Play’i olmayan birçok e-mürekkepli okuyucu gibi, sistem web motoru 2023 sonundan eski olan cihazlar 0.6.0’dan beri “Başlatılamadı” ekranında kalıyordu. Uygulama artık gereken motor özelliklerini kendisi tamamlıyor; o ekran da motor sürümünü belirtiyor, böylece bir bildirimin gereği yapılabiliyor."
+              },
+              {
+                "title": "Çoktan ayrıldığınız sayfada açılan kitaplar",
+                "body": "Uygulama 0.6.0’dan beri ulaştığınız en ileri sayfayı tutuyor, geri dönüşleri yok sayıyordu; önceki bir sayfaya dönüp kitabı kapattığınızda kitap yine ilerideki sayfada açılıyordu. Artık bütün cihazlarda en son bulunduğunuz yerde açılıyor; mevcut ilerlemeniz de ilk açılışta okuma geçmişinizden düzeltiliyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.2",
+        "date": "2026-09-22",
+        "codename": "Cambria",
+        "summary": "Bu Cambria yaması telefonlarda cümle cümle okumaya bir basılı tutma menüsü kazandırıyor, işaretlerinizi yaptığınız anda çiziyor, bozuk içindekiler listelerini kitap açılırken onarıyor ve kitap sonu ekranını geri getiriyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Telefonda cümle cümle okuma için basılı tutma menüsü",
+                "body": "Telefon ve tabletlerde alt araç çubuğu kalktı. Sayfanın herhangi bir yerine basılı tutun; geçerli cümlenin eylemleri parmağınızın altında açılır: vurgula, altını çiz, not al, yapay zekâya sor, kopyala, sesli oku. Çalıştırmak için parmağınızı bir eylemin üzerine kaydırıp kaldırın ya da yerinde kaldırıp dokunun. Gezinme, cümle ve paragraf arasında geçiş, eklenti aramaları, paneller ve çıkış Daha fazla altında. Vurgulanan cümleye dokunmak da aynı menüyü açar."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "İşaretler anında beliriyor",
+                "body": "Yeni bir vurgu veya altı çizili metin, bir saniyeye varan gecikme yerine kaydedilir kaydedilmez çiziliyor; çok işaretli kitaplar da her yenisinde hepsini baştan çizmiyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Bütün bölümleri kapağa götüren içindekiler",
+                "body": "Dönüştürülmüş bazı kitaplar bütün bölümleri listeliyor ama hepsini ilk sayfaya bağlıyor; bu yüzden gezinme kapağa götürüyor, bölüm adı yanlış görünüyor, sürekli kaydırma da bütün kitabı tek bölüm sayıyordu. Okuyucu artık bu maddeleri, adlarıyla başlayan bölümlere yerleştiriyor."
+              },
+              {
+                "title": "Kitap sonu ekranına yeniden ulaşılıyor",
+                "body": "Son sayfadan ileri gitmek masaüstünde de telefonda da bir şey yapmıyordu. Artık klavye, tekerlek, dokunma ve kaydırma kitabı bitiriyor."
+              },
+              {
+                "title": "Dokunmatik ekranda cümle eylemleri",
+                "body": "Vurgulanan cümleye dokunmak yeniden eylemlerini açıyor; önceki sürüm bir sonraki cümleye geçiyordu."
+              },
+              {
+                "title": "Özel bağlantı noktalı yapay zekâ sağlayıcıları",
+                "body": "Varsayılan olmayan bağlantı noktası içeren HTTP sağlayıcı adresleri kabul ediliyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.1",
+        "date": "2026-09-21",
+        "codename": "Cambria",
+        "summary": "Bu Cambria güncellemesi büyük kitapları sürekli kaydırmada anında açıyor, telefonda cümle cümle okumayı güvenilir kılıyor ve Beta kanalındaki cihazların güncellemeleri her yerde bulmasını sağlıyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Çevirdiğiniz sayfadan okumaya devam edin",
+                "body": "Sayfalı düzenlerde sayfaları elle çevirdikten sonra, cümle cümle okumada bir sonraki dokunma veya ses tuşu, baktığınız sayfadan devam ediyor. Bıraktığınız cümle “Geçerli cümleye dön” ile bir dokunuş uzakta."
+              },
+              {
+                "title": "Jumper’da git kutusu",
+                "body": "Tek bir alan; bölümler, basılı sayfa numaraları ve kitapta canlı metin aramasıyla yanıt veriyor, altında da içindekiler ve bulunduğunuz bölüm var. Eklentiler artık liste görünümlerinde kendi aramalarını sunabiliyor."
+              },
+              {
+                "title": "Web araması varsayılan olarak açık",
+                "body": "Asistanla web araması yapmak için arama sağlayıcınızın API anahtarını ekleyin. Anahtar eksikse güncelleme penceresi yapay zekâ ayarlarına bir kısayol sunuyor; aramayı kapalı tutma tercihinize dokunmuyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Sürekli kaydırmada anında açılış",
+                "body": "Bölümleri onlarca dosyaya yayılan kitapların açılması veya bir yere atlaması saniyeler alıyordu. Okuyucu artık hedef sayfayı hemen gösteriyor ve metni yerinden oynatmadan yalnızca bulunduğunuz yerin çevresindeki dosyaları yüklü tutuyor."
+              },
+              {
+                "title": "Uzun kitaplarda hızlı arama",
+                "body": "Büyük-küçük harf ve aksan ayrımı yapmayan metin araması artık her kısmı bir kez işliyor; kitabın tamamında dakikalar süren arama bir saniyeden kısa sürüyor."
+              },
+              {
+                "title": "Cümleler, okurun beklediği yerden bölünüyor",
+                "body": "Açılış tırnağı, başlattığı konuşma satırına ait sayılıyor; Mr., Dr. ve e.g. gibi kısaltmalar artık cümleyi bitirmiyor, dipnot numaraları iki cümleyi birbirine yapıştırmıyor."
+              },
+              {
+                "title": "Telefonda daha dengeli cümle adımları",
+                "body": "Görünen metinde adım adım ilerlerken ekran yerinde kalıyor, sayfa sınırına yayılan cümleler geçilmeden önce tamamen gösteriliyor, vurgulanan cümleye dokunmak ilerletmeyi sürdürüyor. Küçük araç çubuğu işaretleme eylemlerini ve çıkışı tek satırda tutuyor."
+              },
+              {
+                "title": "Her yerde çalışan Beta kanalı",
+                "body": "Beta güncellemeleri GitHub API yerine sabit bir sürüm adresinden bulunuyor; paylaşılan ağlardaki veya API’nin engellendiği yerlerdeki cihazlar da artık yeni betaları görüyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Büyük kitaplar açılırken daha az boş ekran",
+                "body": "Kaydedilen konumun görünür bir alanı olmasa bile kaldığınız yer geri geliyor, PDF sayfaları geri dönmeden önce sayfa düzenini bekliyor, kaydırma modunda bölüm atlamaları önceki bölümü ekranda bırakmıyor."
+              },
+              {
+                "title": "Android’de cümle cümle okuma düğmeleri",
+                "body": "Bir not veya sohbet alanı odaktayken ses tuşları yeniden çalışıyor; sürüklenen araç çubuğu artık durum çubuğunun veya hareket şeridinin altına bırakılamıyor."
+              },
+              {
+                "title": "Telefonda paneller yolunuzdan çekiliyor",
+                "body": "Okuyucunun düğmeleri gizlenince içindekiler ve sohbet panelleri de kapanıyor, kitap yeniden açıldığında sayfanın üzerinde belirmiyor."
+              },
+              {
+                "title": "İki eklenti emekliye ayrıldı",
+                "body": "Okuma Hedefleri ve İşaretler eklentileri kaldırıldı. İşaretleri okuyucunun kendisi yönetiyor; asistan okuma niyetinizi eklenti olmadan da taşıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.6.0",
+        "date": "2026-09-21",
+        "codename": "Cambria",
+        "summary": "Cambria, cihazlarınız arasında en ileri okuma ilerlemenizi koruyor, asistana web kaynaklarını ve görselleri getiriyor, kitaplığınızı yedeklemeyi ve başka araçlarla kullanmayı kolaylaştırıyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Kendi anahtarlarınızla web araştırması",
+                "body": "Web araması ve sayfa okuma için TinyFish, Exa, Tavily, SerpAPI veya Brave bağlayın. Asistan seçtiğiniz sağlayıcıdan şaşmıyor, kaynaklara bağlantı veriyor ve ilgili görselleri gösterebiliyor. Görsel destekleyen modeller görsellerin içeriğini de inceleyebiliyor."
+              },
+              {
+                "title": "Okuma alanınızın şifreli yedeği",
+                "body": "Kitaplarınızın, vurgularınızın ve notlarınızın, sohbetlerinizin, belleğin, ayarların ve eklenti verilerinin tam şifreli yedeğini alın. Başka bir kuruluma birleştirmeden önce nelerin geri yükleneceğini gözden geçirin; o cihazın hesap oturumu ve yerel ayarları korunur."
+              },
+              {
+                "title": "Kitaplığınız başka asistanlarda",
+                "body": "İsteğe bağlı, token korumalı yerel HTTP API, başka araçların kitaplığınızı ve okuma bağlamınızı okumasına izin veriyor. Uyumlu bir asistanı bağlamak için ReadAware becerisinin kurulum istemini Ayarlar’dan kopyalayın."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Daha yararlı bir okuma asistanı",
+                "body": "Başarısız olan bir model adımını sohbeti baştan başlatmadan yeniden deneyin; araç etkinliğini incelemek için tek bir grup görünümünü açın. Kurmacada okuma ilerlemenize bağlı sürpriz bozan koruması sürüyor; tarih ve biyografide ise ilgili gerçek bilgiler kullanılabiliyor."
+              },
+              {
+                "title": "Tercihlerinizi hatırlayan bir okuyucu",
+                "body": "Yazı tipi seçimleri kitabın diline göre hatırlanıyor, iki sayfalı düzenlerde daha çok yer var, birkaç bölüm aynı kaynak dosyayı paylaşsa bile bölümler arası gezinme içindekileri izliyor."
+              },
+              {
+                "title": "Daha yetenekli eklentiler",
+                "body": "Eklentiler, sınırları belli izinlerle okuma alanınızın daha büyük bir kısmıyla çalışabiliyor. Yenilenen gezinme, işaretler ve okuma hedefleri günlük kullanımı sadeleştiriyor; eklentiyle gelen eşitleme yollarının da kendi ayarları ve elle çalışan bir Şimdi eşitle eylemi var."
+              },
+              {
+                "title": "ReadAware’e katkıda bulunun",
+                "body": "Güncelleme penceresi artık GitHub’da ReadAware’e yıldız vermenin veya Discord topluluğuna katılmanın doğrudan bir yolunu sunuyor. Hakkında sayfasının altında AHpx için küçük bir imza da var."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Çevrimdışı ilerleme artık geri gitmiyor",
+                "body": "Eşitleme, cihazlar arasında en ileri okuma konumunu koruyor. Çevrimdışı bir cihaz 300. sayfaya ulaşmışsa ve başka bir cihazda 200. sayfaya ait daha yeni bir kayıt varsa, yeniden bağlanınca 300. sayfa korunuyor. Okuma süresi, konumdan ayrı tutuluyor."
+              },
+              {
+                "title": "Daha doğru okuma süresi, daha akıcı gezinme",
+                "body": "Uygulama boştayken veya arka plandayken okuma oturumları duraklıyor. Dokunarak işaretleme daha güvenilir yanıt veriyor; kaydırma modunda bölüm geçişleri artık yanlış kısma kaymıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.4",
+        "date": "2026-09-07",
+        "codename": "Lake Baikal",
+        "summary": "ReadAware masaüstü pencerenizi hatırlıyor, Android’de kitapları daha güvenilir biçimde içe aktarıyor ve okumaya döndüğünüzde sizi doğru pasaja getiriyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Pencereniz bıraktığınız gibi",
+                "body": "Masaüstü uygulaması kapattığınızda boyutunu, konumunu ve ekranı kaplama veya tam ekran durumunu hatırlıyor. Ekranı kaplamaktan çıkınca önceki pencere boyutunuz ve konumunuz geri geliyor; bir monitörü çıkarmak pencereyi ulaşılmaz bırakmıyor. Bu ayarlar her cihazın kendisinde kalıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "Android’de daha güvenilir içe aktarma",
+                "body": "Android’in dosya seçicisinden seçilen kitaplar artık uygulamanın özel önbelleğinden geçiyor; böylece erişilemeyen veya yazılamayan harici önbellek klasörleri yüzünden içe aktarma başarısız olmuyor."
+              },
+              {
+                "title": "Eski Android WebView sürümlerinde EPUB",
+                "body": "EPUB bilgileri artık bazı Android WebView sürümlerinde bulunmayan yeni tarayıcı işlevlerine dayanmıyor; bu cihazlarda kitap içe aktarırken veya açarken oluşan hatalar giderildi."
+              },
+              {
+                "title": "Doğru pasaja dönüş",
+                "body": "Kaydedilen okuma konumları ve pasaj bağlantıları kaydırma modunda sizi doğru pasaja götürüyor. İleri ve geri gezinme de tek piksel yerine okuyucunun görünen yüksekliği kadar ilerliyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.2",
+        "date": "2026-09-05",
+        "codename": "Lake Baikal",
+        "summary": "İçe aktarma anında oluyor, kapaklar saklanmayı bırakıyor. Kitaplar bir saniyeden kısa sürede kapaklarıyla kitaplığa düşüyor, kapaklar hiçbir şey açmadan diğer cihazlarınıza ulaşıyor, Kindle biçimindeki kitaplar yeniden sorunsuz açılıyor; macOS sürümleri de imzalı ve Apple onaylı.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "macOS’te imzalı ve onaylı",
+                "body": "macOS için ReadAware artık bir Developer ID ile imzalanıyor ve Apple tarafından onaylanıyor; ilk açılışta herhangi bir uygulama gibi açılıyor. “Yine de aç” yok, Terminal’le uğraşmak yok."
+              },
+              {
+                "title": "Her kitaba bir kapak",
+                "body": "Kapağı belirtilmemiş bir kitap artık kitaplıkta içindeki ilk görselle duruyor; EPUB, MOBI, AZW3 ve FB2 için de böyle. Dönüştürücülerden ve taramalardan gelen dosyalar kapaksız kutular olarak görünmüyor."
+              },
+              {
+                "title": "Hesabınızı uygulamadan silin",
+                "body": "Ayarlar → Veri ve eşitleme bölümünden eşitleme hesabınızı tamamen silebilirsiniz. Sunucu varsa faturalandırmayı iptal eder ve sizin için tuttuğu her şeyi siler."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "title": "Göz açıp kapayıncaya kadar içe aktarma",
+                "body": "Bir kitap seçtiğinizde kopyalanması, içeriğine göre yinelenen denetimi, bilgilerinin okunması ve kapağının kaydedilmesi tek adımda yapılıyor; 36 MB’lık bir EPUB yaklaşık onda bir saniyede gerçek adı, yazarı ve kapağıyla kitaplıkta. Zaten sahip olduğunuz bir kitap farklı bir dosya adıyla bile tanınıyor ve hiçbir şey kopyalanmıyor."
+              },
+              {
+                "title": "Her platformda PDF kapakları ve adları",
+                "body": "Windows, Linux, iOS ve Android, PDF’nin kapağını sizin açmanızı beklemeden içe aktarmanın hemen ardından çiziyor; PDF adları ve yazarları her yerde belgenin kendisinden okunuyor."
+              },
+              {
+                "title": "Kapaklar kitaplarınızla birlikte geliyor",
+                "body": "Eşitlenen kitaplar siz açana kadar kapaksız duruyordu. Artık kapaklar kitap dosyasından önce geliyor; her cihaz her eşitlemeden sonra eksik kapaklarını indirmeyi sürdürüyor ve biri gelir gelmez kitaplıkta gösteriyor."
+              },
+              {
+                "title": "Daha hafif bir kitaplık",
+                "body": "Kapak görselleri artık kitaplık verisinin içinde taşınmıyor; her kitap kapağını doğrudan yerel depodan yüklüyor. Büyük kitaplıklar daha hızlı açılıyor ve çok daha az bellek kullanıyor."
+              },
+              {
+                "title": "Kindle kitaplarında bölüm işaretleri",
+                "body": "İlerleme çubuğu artık MOBI ve AZW3 kitaplarında da bölüm sınırlarını gösteriyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "title": "MOBI ve AZW3 kitapları hatasız açılıyor",
+                "body": "İçindekiler onarımı, Kindle biçimindeki hiçbir kitabın kullanılabilir bir içindekiler listesi olmadığını sanıyor, listeyi okuyucunun çözemediği maddelerle dolduruyordu; kitap açılır açılmaz her bölüm için bir hata çıkıyordu."
+              },
+              {
+                "title": "Okuyucudayken kitap değiştirme",
+                "body": "Bir kitap açıkken başka bir dosya açmak, artık kapanan kitaptan gelen sayfa düzeni hatalarına yol açmıyor."
+              },
+              {
+                "title": "Eski tarz EPUB kapakları",
+                "body": "Guide bölümünde listelenen kapak sayfası ya da kimlik yerine görsel yolunu gösteren kapak maddesi artık içe aktarma sırasında bulunuyor; ilk açılışa kadar yer tutucu gösterilmiyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.1",
+        "date": "2026-08-31",
+        "codename": "Lake Baikal",
+        "summary": "Eşitleme kendi sunucunuza geliyor, PDF’ler olgunlaşıyor. Yeni WebDAV eklentisi şifreli kitaplığınızı kendi sunucunuz üzerinden eşitliyor; PDF’ler yaklaşık bir saniyede açılıyor, tek bir sürekli belge gibi kayıyor ve metni hassas biçimde seçtiriyor; kitaplık da sürükleyip bırakmayı öğreniyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Kendi sunucunuz üzerinden eşitleme",
+                "body": "Yeni “WebDAV ile eşitleme” eklentisi, Nextcloud, 坚果云 ve benzeri her WebDAV sunucusunu bir eşitleme sunucusuna dönüştürüyor. Kitaplığınız cihazdan çıkmadan uçtan uca şifreleniyor; sunucu yalnızca okuyamadığı şifreli verileri saklıyor. Her cihazı aynı sunucu ve aynı parolayla bağlayın; kitaplar dahil her şey buluşsun."
+              },
+              {
+                "title": "Eklenti olarak eşitleme sunucuları",
+                "body": "Eklenti geliştiricileri yeni bir sync:transport yeteneği kazanıyor: şifreleme, olay günlüğü ve birleştirme uygulamada kalıyor, eklenti yalnızca şifreli verileri seçtiği sunucuya taşıyor. İlk örneği WebDAV."
+              },
+              {
+                "title": "PDF gibi kayan PDF’ler",
+                "body": "PDF’ler ve çizgi romanlarda kaydırma modu artık tek bir sürekli belge: kaydırma çubuğu bütün sayfaları kapsıyor, atlamalar her yere anında ulaşıyor, sayfalar ekran değiştirmeden akıp gidiyor. Bu kitaplarda kaydırma artık varsayılan ve düzen tercihi ayrı hatırlanıyor; romanı sayfa sayfa, makaleyi kaydırarak okumak tek bir ayar için çekişmiyor."
+              },
+              {
+                "title": "Kitaplıkta sürükleyip bırakma",
+                "body": "Kitaplar doğrudan bir koleksiyonun üzerine sürükleniyor; siz sürüklerken bütün koleksiyonların, yeni koleksiyon ve kaldırma alanlarının bulunduğu bir şerit beliriyor. Seçili bir kitabı sürüklemek bütün seçimi birlikte taşıyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "Büyük PDF’ler yaklaşık bir saniyede açılıyor. Büyük bir taranmış kitabın ilk sayfası yarım dakikayı bulabiliyor, anahattında bir daha takılıyordu; okuyucu artık yalnızca görünen sayfanın gerektirdiği baytları alıyor."
+              },
+              {
+                "body": "Tek ve çift sayfa modlarında sayfa çevirme anında oluyor: yakındaki sayfalar önceden çiziliyor, son okunanlar hazır tutuluyor. Kısa belgeler bütünüyle çizili kalıyor."
+              },
+              {
+                "body": "Sürükleme harflerin biraz dışından başladığında PDF’de metin seçimi artık bozulmuyor; seçim işaretçinizi olması gerektiği gibi izliyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "Eklentilerin ağ erişimi 0.5.0’da bozulmuştu: RSS akışlarını yenileme ve sesli okuma, hiçbir iznin gideremediği bir izin hatasıyla başarısız oluyordu. İkisi de yeniden çalışıyor."
+              },
+              {
+                "body": "Pencere örtülüyken veya başka bir Space’teyken içe aktarılan PDF’ler ilk açılışa kadar kapaksız kalıyordu; kapaklar artık her durumda çiziliyor."
+              },
+              {
+                "body": "Kitaplığın içinde bir kitabı sürüklemek artık “içe aktarmak için bırakın” katmanını açmıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.5.0",
+        "date": "2026-08-30",
+        "codename": "Lake Baikal",
+        "summary": "Kitaplığınız yolculuğa çıkıyor. Uçtan uca şifreli eşitleme kitapları, ilerlemeyi, vurguları, notları ve yapay zekâ sohbetlerini cihazlar arasında taşıyor; kitap belleği siz okurken oluşuyor; uygulamadaki her hata artık insan gibi konuşuyor.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Cihazlar arası eşitleme",
+                "body": "Google veya GitHub ile giriş yapın, bir şifreleme parolası belirleyin; kitaplarınız, kaldığınız yerler, vurgularınız, notlarınız, yapay zekâ sohbetleriniz ve kapaklar sizinle gelsin. Hepsi uçtan uca şifreli, sunucu yalnızca şifreli veri görüyor. Değişiklikler anında ulaşıyor, büyük kitaplar kaldığı yerden sürdürülebilen parçalar hâlinde geliyor, her kitabın paneli buluta tam olarak neyin ulaştığını gösteriyor."
+              },
+              {
+                "title": "Sizinle gezen ayarlar",
+                "body": "Temalar, tipografi, yapay zekâ sağlayıcı ayarları ve API anahtarları hesabınızla birlikte geliyor. Yeni bir kurulum, giriş yaptıktan sonra bir dakika içinde sizinmiş gibi oluyor."
+              },
+              {
+                "title": "Size yetişen kitap belleği",
+                "body": "Karakter ve kavram ağı artık uygulama saatlerce boşta beklerken değil, kitabı açtıktan sonraki ilk dakikalarda oluşuyor. Asistan onu gerektiğinde sorguluyor, anlatı kitaplarını açıklayıcı kitaplardan ayırıyor, karakterlerin takma adlarını birleştiriyor ve eski sohbetlerinizi unutmak yerine onlardan bellek kayıtları çıkarıyor."
+              },
+              {
+                "title": "İki güncelleme kanalı",
+                "body": "Ayarlar → Hakkında bölümünde Kararlı veya Beta seçin; Yenilikler penceresi her yükseltmede size yol gösteriyor."
+              },
+              {
+                "title": "Çökmelerin ardından",
+                "body": "ReadAware çökerse bir sonraki açılış, önizlemesiyle birlikte bir tanılama raporu göndermeyi öneriyor; onayınız olmadan hiçbir zaman göndermiyor."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "Uygulamadaki bütün hatalar sade bir dille yeniden yazıldı: ham hata dökümleri yerine dilinizde, ne yapacağınızı söyleyen mesajlar; yalnızca işe yarayacaksa yeniden deneme; varsa çözüme doğrudan bağlantı."
+              },
+              {
+                "body": "OpenRouter model seçici artık fiyatlarıyla birlikte bütün katalogda arıyor; Ollama Cloud da sağlayıcı listesine katıldı."
+              },
+              {
+                "body": "Eklenti güncellemeleri, sorun çıkarsa kendiliğinden geri alınacak biçimde hazırlanıyor; eklentiler artık kendi uygulama ve okuyucu temalarını getirebiliyor."
+              },
+              {
+                "body": "Taranmış PDF’lerin metni çıkarılıyor, böylece asistan onları nihayet okuyabiliyor. Sayfalı modda fare tekerleğiyle sayfa çevrilebiliyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "Android nihayet TXT dosyalarını içe aktarabiliyor; sistem seçicisinin tür filtresi TXT desteğinden eskiydi ve onları soluk gösteriyordu. TXT dosyaları her platformda “Birlikte aç” menüsünde ReadAware’i de sunuyor."
+              },
+              {
+                "body": "Aynı kitabı iki kez içe aktarmak artık yineleneni tanıyor ve tek kopya tutuyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.4.2",
+        "date": "2026-08-12",
+        "summary": "Kapıyı açan bir yama: kitap dosyaları doğrudan dosya yöneticinizden açılıyor, sürükleyip bırakarak içe aktarılıyor; her çizimin tam ekran bir görüntüleyicisi var.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "ReadAware ile aç",
+                "body": "ReadAware’i kitap dosyalarınızın varsayılan uygulaması yapın; bir dosyaya çift tıklayınca doğrudan okuyucu açılsın, kitap da yol üstünde kitaplığınıza eklensin. Uygulama zaten çalışıyorsa açık pencere devreye giriyor, ikinci bir kopya açılmıyor."
+              },
+              {
+                "title": "İçe aktarmak için kitapları bırakın",
+                "body": "Kitap dosyalarını pencerenin herhangi bir yerine sürükleyin, hemen içe aktarılsınlar."
+              },
+              {
+                "title": "Çizimlere yakından bakın",
+                "body": "Herhangi bir kitaptaki görsele dokunup tam ekran görün. Tekerlekle veya iki parmakla imlecin çevresinde yakınlaştırın, sürükleyerek gezin, çift tıklayarak sığdırın; küçük bir araç çubuğu yakınlaştırma, döndürme, panoya kopyalama ve kapatmayı sunuyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.4.1",
+        "date": "2026-08-11",
+        "summary": "İstatistik sayfası ve cümle cümle okuma için bir yama: dokunabildiğiniz grafikler ve ayarlarını nihayet kendi çatısı altında tutan bir eklenti; ilerleme göstergesi ve oturum süresiyle birlikte.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Grafiklere dokunun",
+                "body": "Okuma istatistiklerindeki çubuklarda koyu vurgu artık dokunduğunuz çubuğa geçiyor; günlük, haftalık ve günün saatlerine göre grafiklerin hepsinde. Bıraktığınız yerde de kalıyor."
+              },
+              {
+                "title": "Cümle cümle okuma kendi ayarlarını tutuyor",
+                "body": "Adım birimi, dokunarak ilerleme ve kaydırarak ilerleme eklentinin kendi ayar sayfasına taşındı; iki yeni seçenek de eklendi: bölümdeki yerinizi gösteren bir sayaç (12 / 87) ve her girişte sıfırdan başlayan, hiç kaydedilmeyen bir oturum süresi. İkisi de istediğiniz yere sürükleyebileceğiniz küçük bir etiketin üzerinde."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "Grafik ipuçları, yüzen kart yerine çubukların üzerinde sabit duran sade bir yazıyla gösteriliyor."
+              },
+              {
+                "body": "Hakkında sayfası sürümün yanında serinin kod adını gösteriyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "Toplam süre başlığı telefonlarda artık taşmıyor; grafiğe dokunmak odak çerçevesi çizmiyor."
+              },
+              {
+                "body": "Göstergeleri ayarlardan kapatmak, uygulamayı yeniden başlatmadan etkili oluyor."
+              },
+              {
+                "body": "iOS’te okuyucuda artık aynı anda iki seçim menüsü çıkmıyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.4.0",
+        "date": "2026-08-10",
+        "codename": "El Alto",
+        "summary": "El Alto serisinin ilk sürümü ve mesafeyle ilgili bir sürüm: okurken gereken eylemler cümlenin üzerine geldi, açmaya değer paneller bir dokunuş uzağa taşındı, asistan da yanıtlamadan önce dolambaçlı yollara sapmayı bıraktı.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Cümleye dokunun",
+                "body": "Cümle veya paragraf okurken vurgulanan cümleye dokunmak eylemlerini hemen orada açıyor: kopyala, vurgula, altını çiz, not al, yapay zekâya sor, sözlük. Alt çubuğa uzanmaya gerek kalmıyor."
+              },
+              {
+                "title": "Araç çubuğu yerine kapılar",
+                "body": "Yüzen gezinme şeridi içindekileri, notlarınızı, okuma görünümünü veya sohbeti tek dokunuşla açıyor; telefonda sayfalara bölünüyor, böylece hep tek satıra sığıyor."
+              },
+              {
+                "title": "Güncellemeler kendini tanıtıyor",
+                "body": "Uygulama güncellendikten sonra sessiz bir bağlantı bu sürüm notlarını dilinizde açıyor. Kapatın ya da bırakın iki gün sonra kendiliğinden kaybolsun."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "Okuma asistanı yazdığınız dilde yanıt veriyor, okuma süresini ham sayılar yerine saat ve dakika olarak söylüyor, kitapla ilgili bir soruyu yanıtlamadan önce artık istatistiklerinizi saymıyor."
+              },
+              {
+                "body": "Sürpriz bozan koruması artık asistanın ünlü bir roman hakkında zaten bildiklerini de sınırlıyor: siz açıkça istemedikçe bulunduğunuz yerden ötesi anlatılmıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "Dış bağlantılar (Hakkında paneli, yenilikler bağlantısı) artık gerçekten tarayıcınızı açıyor."
+              },
+              {
+                "body": "Yapıştırılan bir API anahtarı, sohbete geri yazılmadan reddediliyor."
+              },
+              {
+                "body": "Kitap kartları artık aynı yanıtta iki kez gösterilemiyor."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.3.1",
+        "date": "2026-08-10",
+        "summary": "PDF’lerle ve okuyucu düğmelerinin ne zaman çekileceğini bilmesiyle ilgili bir sürüm. PDF sayfası bir resimdir; bu yüzden sayfa rengi ona hiç ulaşmıyor, sabit düzenli bütün kitaplar koyu bir uygulamanın içinde beyaz kâğıtta kalıyordu. Bu düzeldi; o kitapların sunup da yerine getiremediği ayarlar da.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "PDF’ler sayfa rengini izliyor",
+                "body": "Açık bir palet, sayfa çizilirken kâğıdı renklendiriyor; bütün mürekkep ve fotoğraflar basıldığı gibi kalıyor. Koyu bir palet sayfayı iki tonda yeniden çiziyor; metin koyu bir kâğıtta siyah mürekkep gibi durmuyor, okunaklı kalıyor."
+              },
+              {
+                "title": "Sayfa gösterimi",
+                "body": "Geri kalan her şey paletinizi izlerken bir kitabı özgün renklerinde tutun. Kitap başına hatırlanıyor; asıl meselesi renk olan sanat ve fotoğraf kitapları için."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "Sabit düzenli kitaplar artık yerine getiremeyecekleri tipografi ayarlarını sunmuyor. PDF veya çizgi roman, başkasının çoktan dizdiği bir sayfa dizisidir; bu yüzden yazı tipi, boyut, kalınlık, aralık, hizalama ve kenar boşlukları bu kitaplarda kalktı. Sayfa rengi ve okuma modu duruyor, çünkü ikisi de hâlâ gözle görülür bir iş yapıyor."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "Okuyucunun araç çubuğu, sayfaya dokunduktan hemen sonra parlayıp kaybolmuyor. Metni yeniden akıtan her şey (ekran klavyesi, cihazı döndürme, yazı boyutunu değiştirme) sayfa çevirme sanılıyordu."
+              },
+              {
+                "body": "Sohbet alanı imleci araç çubuğu her göründüğünde değil, paneli açtığınızda alıyor. Telefonda bu, yalnızca göz atmak istediğiniz sayfanın üzerine klavyeyi getiriyordu."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "version": "0.3.0",
+        "date": "2026-08-07",
+        "summary": "Uygulamanın sabit bir özellikler bütünü olmaktan çıkıp sizin genişlettiğiniz bir şeye dönüştüğü sürüm. Eklentiler gerçek korumalı alanlarda çalışıyor, neredeyse her yüzeye katkıda bulunuyor ve bir mağazadan geliyor. Asistan araçlar ve adım kayıtları, okuyucu bir son kazanıyor; kitabın da sohbetin de tipografisi artık sizin elinizde.",
+        "groups": [
+          {
+            "kind": "new",
+            "items": [
+              {
+                "title": "Eklentiler",
+                "body": "Eksiksiz bir eklenti sistemi: korumalı alanda çalışan ve yetenekleri izinle açılan Worker’lar, TypeScript öncelikli geliştirme ve yüklerken onay isteyen bir mağaza. Eklentiler okuyucu menüleri, üst çubuk düğmeleri, komut paleti maddeleri, bütün sayfalar, yapay zekâ araçları, sözlük aramaları, temalar ve yazı tipleri, ses motorları, zamanlanmış görevler, hatta kitaplığınızda herhangi bir kitap gibi duran sanal kitaplar ekleyebiliyor. Beşi yerleşik geliyor: Sözlük, RSS okuyucu, Cümle cümle okuma, Okuma sesleri ve Editoryal temalar."
+              },
+              {
+                "title": "Sesli okuma",
+                "body": "Okuyucu, gözünüzle okurken kullandığınız cümle ve paragraf gezginini izleyerek konuşuyor. Her sağlayıcının kendi sesleri ve özel uç noktalarıyla istediğiniz ses motoru bağlanabiliyor."
+              },
+              {
+                "title": "Bir son",
+                "body": "Bir kitabı bitirmek artık birden durmak yerine kitap sonu ekranına götürüyor; isterseniz asistan geriye dönüp bir değerlendirme de yazıyor."
+              },
+              {
+                "title": "Başlı başına bir yer olarak Asistan",
+                "body": "Asistan artık kendi ana sayfasına, birden çok sohbete, kitapta gerçekten bulunduğunuz yere dayanan yanıtlara, açılabilen adım kayıtlarına ve ayarlarınızı güvenle okuyup değiştirebilen araçlara sahip."
+              },
+              {
+                "title": "Daha fazla biçim",
+                "body": "CBZ, CBR, TXT ve HTML; EPUB, MOBI, AZW3, FB2 ve PDF’ye katılıyor. Kapaklar ve kitap bilgileri içe aktarırken dolduruluyor."
+              },
+              {
+                "title": "Kendinize göre düzenleyin",
+                "body": "Ana gezinme ve bütün menüler sürükleyerek düzenlenebiliyor. Komut paleti okurken de çalışıyor; Mod+1..9 sayfalar arasında geçiyor."
+              },
+              {
+                "title": "Yalnızca kitap için değil, uygulama için de tipografi",
+                "body": "Sohbet yanıtları, notlar ve eklenti görünümlerinin kendi yazı tipi, boyutu ve satır aralığı var; varsayılan olarak okuma ayarlarınızı izliyorlar, isterseniz ayırabilirsiniz. Metin hizalama da bir okuma ayarı oldu; varsayılanı yayınevinin seçimi."
+              }
+            ]
+          },
+          {
+            "kind": "improved",
+            "items": [
+              {
+                "body": "Okuyucunun üst çubuğundaki ilerleme çubuğu artık sürüklenebiliyor."
+              },
+              {
+                "body": "Sabit düzenli kitaplarda (PDF, çizgi roman) işaretleme ve kaydırarak sayfa çevirme çalışıyor."
+              },
+              {
+                "body": "Yapay zekâ sağlayıcısı kurulumu daha basit; her sağlayıcı için bir model hatırlıyor, akıllı ve hızlı modeller için ayrı ayrı düşünme düzeyi destekliyor."
+              },
+              {
+                "body": "API anahtarınız diskte şifreli saklanıyor; yapay zekâ istekleri web görünümü yerine yerel HTTP üzerinden gidiyor."
+              },
+              {
+                "body": "Bütün durum değişiklikleri olaylara dayanıyor: görünümler yalnızca eklenen bir günlükten yeniden kuruluyor ve onunla doğrulanabiliyor."
+              },
+              {
+                "body": "Kitaplık ızgarası geniş pencereleri dolduruyor; dosya adlarından alınan kitap adları temiz görünüyor."
+              },
+              {
+                "body": "Masaüstü uygulaması macOS sistem vekil sunucu ayarınızı kullanıyor."
+              },
+              {
+                "body": "Geliştirme sürümlerinin kendi kimliği ve veri klasörü var; artık yayımlanan uygulamanın kitaplığını paylaşmıyorlar."
+              },
+              {
+                "body": "readaware.app’teki belgeler ve blog artık İngilizce, Basitleştirilmiş Çince ve Japonca."
+              }
+            ]
+          },
+          {
+            "kind": "fixed",
+            "items": [
+              {
+                "body": "Stil dosyası metin rengini siyaha yakın bir değere sabitleyen kitaplar koyu sayfa renginde artık görünmez olmuyor; calibre ile dönüştürülmüş birçok EPUB koyu modda okunamıyordu."
+              },
+              {
+                "body": "EPUB 3 satır içi dipnotları bir bölüm dolusu notu metnin içine dökmek yerine gizli kalıyor ve küçük bir pencerede açılıyor."
+              },
+              {
+                "body": "Satır aralığı ayarı, paragraflarında kendi satır yüksekliğini bildiren kitaplarda da çalışıyor; önceden hiçbir etkisi yoktu."
+              },
+              {
+                "body": "Gerçek hayattaki .txt dosyalarının bölüm başlıkları tanınıyor."
+              },
+              {
+                "body": "Android yerleşik eklentileriyle birlikte geliyor ve eklenti dosyalarını gerçekten kullandığı şema üzerinden sunuyor."
+              },
+              {
+                "body": "Mağaza, çalışan son yansı sunucusunu hatırlıyor."
+              },
+              {
+                "body": "Dokunmatik cihazlarda okuyucunun ilerleme çubuğuna yanlışlıkla dokunmak artık konumu değiştirmiyor."
+              },
+              {
+                "body": "Eklenti sayfaları sayfa gibi kayıyor, sanal satırlar üstlerindeki içerik değişince yeniden ölçülüyor, açık ayar formları dışarıdan yapılan değişiklikleri örtmek yerine alıyor."
+              },
+              {
+                "body": "Mağazadaki dosya yolları izin listesine göre doğrulanıyor; Windows’ta sürücüye göreli yolla yapılan bir aşma yolu kapatıldı."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

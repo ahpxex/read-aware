@@ -4,7 +4,7 @@
  * resource lookup and English fallback, while this module owns URL mapping
  * and language metadata only.
  */
-export type Locale = "en" | "zh" | "zh-hant" | "ja" | "fr" | "de" | "ru" | "es" | "ko" | "pt-br" | "it";
+export type Locale = "en" | "zh" | "zh-hant" | "ja" | "fr" | "de" | "ru" | "es" | "ko" | "pt-br" | "it" | "tr";
 
 /**
  * Where an explicit language-switcher pick persists. The homepage's
@@ -14,7 +14,20 @@ export type Locale = "en" | "zh" | "zh-hant" | "ja" | "fr" | "de" | "ru" | "es" 
 export const LOCALE_CHOICE_KEY = "read-aware-landing-locale";
 
 /** The full site locale set — mirrors the app's own i18n locales. */
-export const LOCALES: readonly Locale[] = ["en", "zh", "zh-hant", "ja", "fr", "de", "ru", "es", "ko", "pt-br", "it"];
+export const LOCALES: readonly Locale[] = [
+  "en",
+  "zh",
+  "zh-hant",
+  "ja",
+  "fr",
+  "de",
+  "ru",
+  "es",
+  "ko",
+  "pt-br",
+  "it",
+  "tr",
+];
 
 /**
  * Docs routes exist in every locale and render one shared component from
@@ -46,6 +59,7 @@ export const LOCALE_LANG: Record<Locale, string> = {
   ko: "ko",
   "pt-br": "pt-BR",
   it: "it",
+  tr: "tr",
 };
 
 /** Native-name labels for the language switcher menu. */
@@ -61,6 +75,7 @@ export const LOCALE_LABEL: Record<Locale, string> = {
   ko: "한국어",
   "pt-br": "Português (Brasil)",
   it: "Italiano",
+  tr: "Türkçe",
 };
 
 const PREFIX: Record<Locale, string> = {
@@ -75,6 +90,7 @@ const PREFIX: Record<Locale, string> = {
   ko: "/ko",
   "pt-br": "/pt-br",
   it: "/it",
+  tr: "/tr",
 };
 
 // Longest prefix first, so "/zh-hant" never matches as "/zh".

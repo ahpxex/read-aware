@@ -151,7 +151,9 @@ export function validateExplorerSearch(input: Record<string, unknown>): Explorer
     cap: typeof input.cap === "string" && KEYS.has(input.cap) ? (input.cap as CapabilityKey) : undefined,
   };
 }
-export const normalizeSearchText = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+/** Folds case and accents; Turkish ı folds to i, as its capital I does, so either finds the other. */
+export const normalizeSearchText = (text: string) =>
+  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/ı/g, "i");
 
 export function filterCapabilities(
   search: ExplorerSearch,

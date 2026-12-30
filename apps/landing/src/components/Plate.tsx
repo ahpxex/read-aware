@@ -1,4 +1,5 @@
 import type { Locale } from "../lib/i18n";
+import { illustrationLocale } from "../lib/illustrations";
 import type { TopicLocale } from "./TopicPage";
 
 // Cache-buster for the illustrations (bump when drawing them again); the
@@ -19,7 +20,7 @@ const ILLUSTRATIONS = {
 } as const;
 
 const source = (locale: Locale, name: string, theme: "light" | "dark") =>
-  `/illustrations/${locale}/${name}-${theme}.webp${ILLUSTRATION_VERSION}`;
+  `/illustrations/${illustrationLocale(locale)}/${name}-${theme}.webp${ILLUSTRATION_VERSION}`;
 
 type PlateProps = { alt: string; caption: string } & (
   | { base: "library"; locale: TopicLocale }

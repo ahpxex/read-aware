@@ -15,6 +15,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { illustrationLocale } from "../src/lib/illustrations.ts";
 import { contentHash, validateManifest } from "./search-manifest.ts";
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,7 +49,7 @@ const heroPreloads = (locale) =>
       { name: "hero-narrow", width: "(max-width: 639px)" },
       { name: "hero", width: "(min-width: 640px)" },
     ].map(({ name, width }) => ({
-      href: `/illustrations/${locale}/${name}-${theme}.webp?v=2613`,
+      href: `/illustrations/${illustrationLocale(locale)}/${name}-${theme}.webp?v=2613`,
       media: `${width} and (prefers-color-scheme: ${theme})`,
     })),
   );
@@ -73,6 +74,7 @@ const LOCALES = [
   { locale: "ko", prefix: "/ko", hreflang: "ko", ogLocale: "ko_KR" },
   { locale: "pt-br", prefix: "/pt-br", hreflang: "pt-BR", ogLocale: "pt_BR" },
   { locale: "it", prefix: "/it", hreflang: "it", ogLocale: "it_IT" },
+  { locale: "tr", prefix: "/tr", hreflang: "tr", ogLocale: "tr_TR" },
 ];
 
 // RSS, BlogPosting metadata, and the desktop changelog feed are projections
@@ -427,8 +429,8 @@ function breadcrumbJsonLd(routePath, post, plainTitle) {
  * but excluding them from sitemap.xml keeps Googlebot's crawl budget focused on
  * high-value product, topic, blog, pricing, and EN/ZH documentation routes.
  */
-const SECONDARY_SITEMAP_LOCALES = new Set(["de", "es", "fr", "it", "ja", "ko", "pt-br", "ru", "zh-hant"]);
-const LOW_DEMAND_SECONDARY_DOCS = new Set(["de", "es", "fr", "it", "ko", "pt-br", "ru"]);
+const SECONDARY_SITEMAP_LOCALES = new Set(["de", "es", "fr", "it", "ja", "ko", "pt-br", "ru", "tr", "zh-hant"]);
+const LOW_DEMAND_SECONDARY_DOCS = new Set(["de", "es", "fr", "it", "ko", "pt-br", "ru", "tr"]);
 function isSitemapRoute(routePath) {
   const { locale } = localeOf(routePath);
   const base = basePathOf(routePath);
@@ -441,11 +443,15 @@ function isSitemapRoute(routePath) {
   return true;
 }
 
+/** The Literata subset a language needs, besides Latin, from its first line on: ğ, ş and İ are Latin Extended. */
+const LOCALE_FONTS = { ru: "cyrillic", tr: "latin-ext" };
+
 function resourcePreloads(routePath) {
   const tags = [];
-  if (localeOf(routePath).locale === "ru") {
+  const subset = LOCALE_FONTS[localeOf(routePath).locale];
+  if (subset) {
     tags.push(
-      '<link rel="preload" as="font" type="font/woff2" href="/fonts/literata-normal-cyrillic.woff2" crossorigin />',
+      `<link rel="preload" as="font" type="font/woff2" href="/fonts/literata-normal-${subset}.woff2" crossorigin />`,
     );
   }
   if (isHomepage(routePath)) {

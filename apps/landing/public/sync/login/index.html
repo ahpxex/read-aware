@@ -9,7 +9,7 @@
   static HTML on purpose: it must work without the SPA and never log tokens.
 
   Locale comes from ?lang= (set by the relay when it minted the link, from
-  the requesting device's app language); the eight app locales are inlined
+  the requesting device's app language); the app locales are inlined
   below and unknown values fall back to English. Keep terminology in lockstep
   with apps/web/src/i18n/locales and apps/relay/src/i18n.ts.
 -->
@@ -149,6 +149,15 @@
         expires: "Il token scade tra 15 minuti. Puoi chiudere questa scheda.",
         badTitle: "Link incompleto",
         badBody: "In questo link di accesso manca il token. Apri di nuovo il link nell’email o richiedine uno nuovo nelle impostazioni “Dati e sincronizzazione” di ReadAware."
+      },
+      "tr": {
+        signed: "Giriş yapıldı",
+        opening: "Bağlantıyı tamamlamak için ReadAware açılıyor…",
+        open: "ReadAware’i aç",
+        fallback: "Uygulama açılmadı mı? Bunun yerine bu token’ı yapıştırın.",
+        expires: "Token 15 dakika geçerlidir. Bu sekmeyi kapatabilirsiniz.",
+        badTitle: "Bağlantı eksik",
+        badBody: "Bu giriş bağlantısında token yok. E-postanızdaki bağlantıyı yeniden açın veya ReadAware’in “Veri ve eşitleme” ayarlarından yenisini isteyin."
       }
     };
 

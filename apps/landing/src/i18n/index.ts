@@ -38,6 +38,7 @@ const docsLoaders: Record<Locale, () => Promise<{ default: Translation<DocsResou
   ko: () => import("./resources/ko.docs.json"),
   "pt-br": () => import("./resources/pt-br.docs.json"),
   it: () => import("./resources/it.docs.json"),
+  tr: () => import("./resources/tr.docs.json"),
 };
 
 const siteLoaders = {
@@ -51,6 +52,7 @@ const siteLoaders = {
   ko: () => import("./resources/ko.site.json"),
   "pt-br": () => import("./resources/pt-br.site.json"),
   it: () => import("./resources/it.site.json"),
+  tr: () => import("./resources/tr.site.json"),
 } satisfies Record<TranslatedLocale, () => Promise<{ default: unknown }>>;
 
 function initializeLandingI18n(locale: Locale, site: SiteResource) {

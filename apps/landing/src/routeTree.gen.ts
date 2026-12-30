@@ -78,6 +78,11 @@ import { Route as RuChangelogRouteImport } from './routes/ru/changelog'
 import { Route as RuDocsRouteImport } from './routes/ru/docs'
 import { Route as RuPricingRouteImport } from './routes/ru/pricing'
 import { Route as RuPrivacyRouteImport } from './routes/ru/privacy'
+import { Route as TrIndexRouteImport } from './routes/tr/index'
+import { Route as TrChangelogRouteImport } from './routes/tr/changelog'
+import { Route as TrDocsRouteImport } from './routes/tr/docs'
+import { Route as TrPricingRouteImport } from './routes/tr/pricing'
+import { Route as TrPrivacyRouteImport } from './routes/tr/privacy'
 import { Route as ZhHantIndexRouteImport } from './routes/zh-hant/index'
 import { Route as ZhHantAiEbookReaderRouteImport } from './routes/zh-hant/ai-ebook-reader'
 import { Route as ZhHantCalibreAlternativeRouteImport } from './routes/zh-hant/calibre-alternative'
@@ -148,6 +153,11 @@ import { Route as RuDocsGettingStartedRouteImport } from './routes/ru/docs/getti
 import { Route as RuDocsInstallRouteImport } from './routes/ru/docs/install'
 import { Route as RuPluginsIndexRouteImport } from './routes/ru/plugins/index'
 import { Route as RuPluginsPluginIdRouteImport } from './routes/ru/plugins/$pluginId'
+import { Route as TrDocsIndexRouteImport } from './routes/tr/docs/index'
+import { Route as TrDocsGettingStartedRouteImport } from './routes/tr/docs/getting-started'
+import { Route as TrDocsInstallRouteImport } from './routes/tr/docs/install'
+import { Route as TrPluginsIndexRouteImport } from './routes/tr/plugins/index'
+import { Route as TrPluginsPluginIdRouteImport } from './routes/tr/plugins/$pluginId'
 import { Route as ZhHantDocsIndexRouteImport } from './routes/zh-hant/docs/index'
 import { Route as ZhHantDocsGettingStartedRouteImport } from './routes/zh-hant/docs/getting-started'
 import { Route as ZhHantDocsInstallRouteImport } from './routes/zh-hant/docs/install'
@@ -203,6 +213,11 @@ import { Route as RuDocsPluginsApiRouteImport } from './routes/ru/docs/plugins/a
 import { Route as RuDocsPluginsCapabilitiesRouteImport } from './routes/ru/docs/plugins/capabilities'
 import { Route as RuDocsPluginsDevelopRouteImport } from './routes/ru/docs/plugins/develop'
 import { Route as RuDocsPluginsPublishingRouteImport } from './routes/ru/docs/plugins/publishing'
+import { Route as TrDocsPluginsIndexRouteImport } from './routes/tr/docs/plugins/index'
+import { Route as TrDocsPluginsApiRouteImport } from './routes/tr/docs/plugins/api'
+import { Route as TrDocsPluginsCapabilitiesRouteImport } from './routes/tr/docs/plugins/capabilities'
+import { Route as TrDocsPluginsDevelopRouteImport } from './routes/tr/docs/plugins/develop'
+import { Route as TrDocsPluginsPublishingRouteImport } from './routes/tr/docs/plugins/publishing'
 import { Route as ZhHantDocsPluginsIndexRouteImport } from './routes/zh-hant/docs/plugins/index'
 import { Route as ZhHantDocsPluginsApiRouteImport } from './routes/zh-hant/docs/plugins/api'
 import { Route as ZhHantDocsPluginsCapabilitiesRouteImport } from './routes/zh-hant/docs/plugins/capabilities'
@@ -560,6 +575,31 @@ const RuPrivacyRoute = RuPrivacyRouteImport.update({
   path: '/ru/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrIndexRoute = TrIndexRouteImport.update({
+  id: '/tr/',
+  path: '/tr/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrChangelogRoute = TrChangelogRouteImport.update({
+  id: '/tr/changelog',
+  path: '/tr/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrDocsRoute = TrDocsRouteImport.update({
+  id: '/tr/docs',
+  path: '/tr/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrPricingRoute = TrPricingRouteImport.update({
+  id: '/tr/pricing',
+  path: '/tr/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrPrivacyRoute = TrPrivacyRouteImport.update({
+  id: '/tr/privacy',
+  path: '/tr/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ZhHantIndexRoute = ZhHantIndexRouteImport.update({
   id: '/zh-hant/',
   path: '/zh-hant/',
@@ -915,6 +955,31 @@ const RuPluginsPluginIdRoute = RuPluginsPluginIdRouteImport.update({
   path: '/ru/plugins/$pluginId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrDocsIndexRoute = TrDocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TrDocsRoute,
+} as any)
+const TrDocsGettingStartedRoute = TrDocsGettingStartedRouteImport.update({
+  id: '/getting-started',
+  path: '/getting-started',
+  getParentRoute: () => TrDocsRoute,
+} as any)
+const TrDocsInstallRoute = TrDocsInstallRouteImport.update({
+  id: '/install',
+  path: '/install',
+  getParentRoute: () => TrDocsRoute,
+} as any)
+const TrPluginsIndexRoute = TrPluginsIndexRouteImport.update({
+  id: '/tr/plugins/',
+  path: '/tr/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrPluginsPluginIdRoute = TrPluginsPluginIdRouteImport.update({
+  id: '/tr/plugins/$pluginId',
+  path: '/tr/plugins/$pluginId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ZhHantDocsIndexRoute = ZhHantDocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1201,6 +1266,32 @@ const RuDocsPluginsPublishingRoute = RuDocsPluginsPublishingRouteImport.update({
   path: '/plugins/publishing',
   getParentRoute: () => RuDocsRoute,
 } as any)
+const TrDocsPluginsIndexRoute = TrDocsPluginsIndexRouteImport.update({
+  id: '/plugins/',
+  path: '/plugins/',
+  getParentRoute: () => TrDocsRoute,
+} as any)
+const TrDocsPluginsApiRoute = TrDocsPluginsApiRouteImport.update({
+  id: '/plugins/api',
+  path: '/plugins/api',
+  getParentRoute: () => TrDocsRoute,
+} as any)
+const TrDocsPluginsCapabilitiesRoute =
+  TrDocsPluginsCapabilitiesRouteImport.update({
+    id: '/plugins/capabilities',
+    path: '/plugins/capabilities',
+    getParentRoute: () => TrDocsRoute,
+  } as any)
+const TrDocsPluginsDevelopRoute = TrDocsPluginsDevelopRouteImport.update({
+  id: '/plugins/develop',
+  path: '/plugins/develop',
+  getParentRoute: () => TrDocsRoute,
+} as any)
+const TrDocsPluginsPublishingRoute = TrDocsPluginsPublishingRouteImport.update({
+  id: '/plugins/publishing',
+  path: '/plugins/publishing',
+  getParentRoute: () => TrDocsRoute,
+} as any)
 const ZhHantDocsPluginsIndexRoute = ZhHantDocsPluginsIndexRouteImport.update({
   id: '/plugins/',
   path: '/plugins/',
@@ -1315,6 +1406,10 @@ export interface FileRoutesByFullPath {
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
+  '/tr/changelog': typeof TrChangelogRoute
+  '/tr/docs': typeof TrDocsRouteWithChildren
+  '/tr/pricing': typeof TrPricingRoute
+  '/tr/privacy': typeof TrPrivacyRoute
   '/zh-hant/ai-ebook-reader': typeof ZhHantAiEbookReaderRoute
   '/zh-hant/calibre-alternative': typeof ZhHantCalibreAlternativeRoute
   '/zh-hant/changelog': typeof ZhHantChangelogRoute
@@ -1344,6 +1439,7 @@ export interface FileRoutesByFullPath {
   '/plugins/': typeof PluginsIndexRoute
   '/pt-br/': typeof PtBrIndexRoute
   '/ru/': typeof RuIndexRoute
+  '/tr/': typeof TrIndexRoute
   '/zh-hant/': typeof ZhHantIndexRoute
   '/zh/': typeof ZhIndexRoute
   '/de/docs/getting-started': typeof DeDocsGettingStartedRoute
@@ -1378,6 +1474,9 @@ export interface FileRoutesByFullPath {
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
   '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
+  '/tr/docs/getting-started': typeof TrDocsGettingStartedRoute
+  '/tr/docs/install': typeof TrDocsInstallRoute
+  '/tr/plugins/$pluginId': typeof TrPluginsPluginIdRoute
   '/zh-hant/docs/getting-started': typeof ZhHantDocsGettingStartedRoute
   '/zh-hant/docs/install': typeof ZhHantDocsInstallRoute
   '/zh-hant/plugins/$pluginId': typeof ZhHantPluginsPluginIdRoute
@@ -1406,6 +1505,8 @@ export interface FileRoutesByFullPath {
   '/pt-br/plugins/': typeof PtBrPluginsIndexRoute
   '/ru/docs/': typeof RuDocsIndexRoute
   '/ru/plugins/': typeof RuPluginsIndexRoute
+  '/tr/docs/': typeof TrDocsIndexRoute
+  '/tr/plugins/': typeof TrPluginsIndexRoute
   '/zh-hant/docs/': typeof ZhHantDocsIndexRoute
   '/zh-hant/plugins/': typeof ZhHantPluginsIndexRoute
   '/zh/blog/': typeof ZhBlogIndexRoute
@@ -1443,6 +1544,10 @@ export interface FileRoutesByFullPath {
   '/ru/docs/plugins/capabilities': typeof RuDocsPluginsCapabilitiesRoute
   '/ru/docs/plugins/develop': typeof RuDocsPluginsDevelopRoute
   '/ru/docs/plugins/publishing': typeof RuDocsPluginsPublishingRoute
+  '/tr/docs/plugins/api': typeof TrDocsPluginsApiRoute
+  '/tr/docs/plugins/capabilities': typeof TrDocsPluginsCapabilitiesRoute
+  '/tr/docs/plugins/develop': typeof TrDocsPluginsDevelopRoute
+  '/tr/docs/plugins/publishing': typeof TrDocsPluginsPublishingRoute
   '/zh-hant/docs/plugins/api': typeof ZhHantDocsPluginsApiRoute
   '/zh-hant/docs/plugins/capabilities': typeof ZhHantDocsPluginsCapabilitiesRoute
   '/zh-hant/docs/plugins/develop': typeof ZhHantDocsPluginsDevelopRoute
@@ -1459,6 +1564,7 @@ export interface FileRoutesByFullPath {
   '/ko/docs/plugins/': typeof KoDocsPluginsIndexRoute
   '/pt-br/docs/plugins/': typeof PtBrDocsPluginsIndexRoute
   '/ru/docs/plugins/': typeof RuDocsPluginsIndexRoute
+  '/tr/docs/plugins/': typeof TrDocsPluginsIndexRoute
   '/zh-hant/docs/plugins/': typeof ZhHantDocsPluginsIndexRoute
   '/zh/docs/plugins/': typeof ZhDocsPluginsIndexRoute
 }
@@ -1510,6 +1616,9 @@ export interface FileRoutesByTo {
   '/ru/changelog': typeof RuChangelogRoute
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
+  '/tr/changelog': typeof TrChangelogRoute
+  '/tr/pricing': typeof TrPricingRoute
+  '/tr/privacy': typeof TrPrivacyRoute
   '/zh-hant/ai-ebook-reader': typeof ZhHantAiEbookReaderRoute
   '/zh-hant/calibre-alternative': typeof ZhHantCalibreAlternativeRoute
   '/zh-hant/changelog': typeof ZhHantChangelogRoute
@@ -1536,6 +1645,7 @@ export interface FileRoutesByTo {
   '/plugins': typeof PluginsIndexRoute
   '/pt-br': typeof PtBrIndexRoute
   '/ru': typeof RuIndexRoute
+  '/tr': typeof TrIndexRoute
   '/zh-hant': typeof ZhHantIndexRoute
   '/zh': typeof ZhIndexRoute
   '/de/docs/getting-started': typeof DeDocsGettingStartedRoute
@@ -1570,6 +1680,9 @@ export interface FileRoutesByTo {
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
   '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
+  '/tr/docs/getting-started': typeof TrDocsGettingStartedRoute
+  '/tr/docs/install': typeof TrDocsInstallRoute
+  '/tr/plugins/$pluginId': typeof TrPluginsPluginIdRoute
   '/zh-hant/docs/getting-started': typeof ZhHantDocsGettingStartedRoute
   '/zh-hant/docs/install': typeof ZhHantDocsInstallRoute
   '/zh-hant/plugins/$pluginId': typeof ZhHantPluginsPluginIdRoute
@@ -1598,6 +1711,8 @@ export interface FileRoutesByTo {
   '/pt-br/plugins': typeof PtBrPluginsIndexRoute
   '/ru/docs': typeof RuDocsIndexRoute
   '/ru/plugins': typeof RuPluginsIndexRoute
+  '/tr/docs': typeof TrDocsIndexRoute
+  '/tr/plugins': typeof TrPluginsIndexRoute
   '/zh-hant/docs': typeof ZhHantDocsIndexRoute
   '/zh-hant/plugins': typeof ZhHantPluginsIndexRoute
   '/zh/blog': typeof ZhBlogIndexRoute
@@ -1635,6 +1750,10 @@ export interface FileRoutesByTo {
   '/ru/docs/plugins/capabilities': typeof RuDocsPluginsCapabilitiesRoute
   '/ru/docs/plugins/develop': typeof RuDocsPluginsDevelopRoute
   '/ru/docs/plugins/publishing': typeof RuDocsPluginsPublishingRoute
+  '/tr/docs/plugins/api': typeof TrDocsPluginsApiRoute
+  '/tr/docs/plugins/capabilities': typeof TrDocsPluginsCapabilitiesRoute
+  '/tr/docs/plugins/develop': typeof TrDocsPluginsDevelopRoute
+  '/tr/docs/plugins/publishing': typeof TrDocsPluginsPublishingRoute
   '/zh-hant/docs/plugins/api': typeof ZhHantDocsPluginsApiRoute
   '/zh-hant/docs/plugins/capabilities': typeof ZhHantDocsPluginsCapabilitiesRoute
   '/zh-hant/docs/plugins/develop': typeof ZhHantDocsPluginsDevelopRoute
@@ -1651,6 +1770,7 @@ export interface FileRoutesByTo {
   '/ko/docs/plugins': typeof KoDocsPluginsIndexRoute
   '/pt-br/docs/plugins': typeof PtBrDocsPluginsIndexRoute
   '/ru/docs/plugins': typeof RuDocsPluginsIndexRoute
+  '/tr/docs/plugins': typeof TrDocsPluginsIndexRoute
   '/zh-hant/docs/plugins': typeof ZhHantDocsPluginsIndexRoute
   '/zh/docs/plugins': typeof ZhDocsPluginsIndexRoute
 }
@@ -1714,6 +1834,10 @@ export interface FileRoutesById {
   '/ru/docs': typeof RuDocsRouteWithChildren
   '/ru/pricing': typeof RuPricingRoute
   '/ru/privacy': typeof RuPrivacyRoute
+  '/tr/changelog': typeof TrChangelogRoute
+  '/tr/docs': typeof TrDocsRouteWithChildren
+  '/tr/pricing': typeof TrPricingRoute
+  '/tr/privacy': typeof TrPrivacyRoute
   '/zh-hant/ai-ebook-reader': typeof ZhHantAiEbookReaderRoute
   '/zh-hant/calibre-alternative': typeof ZhHantCalibreAlternativeRoute
   '/zh-hant/changelog': typeof ZhHantChangelogRoute
@@ -1743,6 +1867,7 @@ export interface FileRoutesById {
   '/plugins/': typeof PluginsIndexRoute
   '/pt-br/': typeof PtBrIndexRoute
   '/ru/': typeof RuIndexRoute
+  '/tr/': typeof TrIndexRoute
   '/zh-hant/': typeof ZhHantIndexRoute
   '/zh/': typeof ZhIndexRoute
   '/de/docs/getting-started': typeof DeDocsGettingStartedRoute
@@ -1777,6 +1902,9 @@ export interface FileRoutesById {
   '/ru/docs/getting-started': typeof RuDocsGettingStartedRoute
   '/ru/docs/install': typeof RuDocsInstallRoute
   '/ru/plugins/$pluginId': typeof RuPluginsPluginIdRoute
+  '/tr/docs/getting-started': typeof TrDocsGettingStartedRoute
+  '/tr/docs/install': typeof TrDocsInstallRoute
+  '/tr/plugins/$pluginId': typeof TrPluginsPluginIdRoute
   '/zh-hant/docs/getting-started': typeof ZhHantDocsGettingStartedRoute
   '/zh-hant/docs/install': typeof ZhHantDocsInstallRoute
   '/zh-hant/plugins/$pluginId': typeof ZhHantPluginsPluginIdRoute
@@ -1805,6 +1933,8 @@ export interface FileRoutesById {
   '/pt-br/plugins/': typeof PtBrPluginsIndexRoute
   '/ru/docs/': typeof RuDocsIndexRoute
   '/ru/plugins/': typeof RuPluginsIndexRoute
+  '/tr/docs/': typeof TrDocsIndexRoute
+  '/tr/plugins/': typeof TrPluginsIndexRoute
   '/zh-hant/docs/': typeof ZhHantDocsIndexRoute
   '/zh-hant/plugins/': typeof ZhHantPluginsIndexRoute
   '/zh/blog/': typeof ZhBlogIndexRoute
@@ -1842,6 +1972,10 @@ export interface FileRoutesById {
   '/ru/docs/plugins/capabilities': typeof RuDocsPluginsCapabilitiesRoute
   '/ru/docs/plugins/develop': typeof RuDocsPluginsDevelopRoute
   '/ru/docs/plugins/publishing': typeof RuDocsPluginsPublishingRoute
+  '/tr/docs/plugins/api': typeof TrDocsPluginsApiRoute
+  '/tr/docs/plugins/capabilities': typeof TrDocsPluginsCapabilitiesRoute
+  '/tr/docs/plugins/develop': typeof TrDocsPluginsDevelopRoute
+  '/tr/docs/plugins/publishing': typeof TrDocsPluginsPublishingRoute
   '/zh-hant/docs/plugins/api': typeof ZhHantDocsPluginsApiRoute
   '/zh-hant/docs/plugins/capabilities': typeof ZhHantDocsPluginsCapabilitiesRoute
   '/zh-hant/docs/plugins/develop': typeof ZhHantDocsPluginsDevelopRoute
@@ -1858,6 +1992,7 @@ export interface FileRoutesById {
   '/ko/docs/plugins/': typeof KoDocsPluginsIndexRoute
   '/pt-br/docs/plugins/': typeof PtBrDocsPluginsIndexRoute
   '/ru/docs/plugins/': typeof RuDocsPluginsIndexRoute
+  '/tr/docs/plugins/': typeof TrDocsPluginsIndexRoute
   '/zh-hant/docs/plugins/': typeof ZhHantDocsPluginsIndexRoute
   '/zh/docs/plugins/': typeof ZhDocsPluginsIndexRoute
 }
@@ -1922,6 +2057,10 @@ export interface FileRouteTypes {
     | '/ru/docs'
     | '/ru/pricing'
     | '/ru/privacy'
+    | '/tr/changelog'
+    | '/tr/docs'
+    | '/tr/pricing'
+    | '/tr/privacy'
     | '/zh-hant/ai-ebook-reader'
     | '/zh-hant/calibre-alternative'
     | '/zh-hant/changelog'
@@ -1951,6 +2090,7 @@ export interface FileRouteTypes {
     | '/plugins/'
     | '/pt-br/'
     | '/ru/'
+    | '/tr/'
     | '/zh-hant/'
     | '/zh/'
     | '/de/docs/getting-started'
@@ -1985,6 +2125,9 @@ export interface FileRouteTypes {
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
     | '/ru/plugins/$pluginId'
+    | '/tr/docs/getting-started'
+    | '/tr/docs/install'
+    | '/tr/plugins/$pluginId'
     | '/zh-hant/docs/getting-started'
     | '/zh-hant/docs/install'
     | '/zh-hant/plugins/$pluginId'
@@ -2013,6 +2156,8 @@ export interface FileRouteTypes {
     | '/pt-br/plugins/'
     | '/ru/docs/'
     | '/ru/plugins/'
+    | '/tr/docs/'
+    | '/tr/plugins/'
     | '/zh-hant/docs/'
     | '/zh-hant/plugins/'
     | '/zh/blog/'
@@ -2050,6 +2195,10 @@ export interface FileRouteTypes {
     | '/ru/docs/plugins/capabilities'
     | '/ru/docs/plugins/develop'
     | '/ru/docs/plugins/publishing'
+    | '/tr/docs/plugins/api'
+    | '/tr/docs/plugins/capabilities'
+    | '/tr/docs/plugins/develop'
+    | '/tr/docs/plugins/publishing'
     | '/zh-hant/docs/plugins/api'
     | '/zh-hant/docs/plugins/capabilities'
     | '/zh-hant/docs/plugins/develop'
@@ -2066,6 +2215,7 @@ export interface FileRouteTypes {
     | '/ko/docs/plugins/'
     | '/pt-br/docs/plugins/'
     | '/ru/docs/plugins/'
+    | '/tr/docs/plugins/'
     | '/zh-hant/docs/plugins/'
     | '/zh/docs/plugins/'
   fileRoutesByTo: FileRoutesByTo
@@ -2117,6 +2267,9 @@ export interface FileRouteTypes {
     | '/ru/changelog'
     | '/ru/pricing'
     | '/ru/privacy'
+    | '/tr/changelog'
+    | '/tr/pricing'
+    | '/tr/privacy'
     | '/zh-hant/ai-ebook-reader'
     | '/zh-hant/calibre-alternative'
     | '/zh-hant/changelog'
@@ -2143,6 +2296,7 @@ export interface FileRouteTypes {
     | '/plugins'
     | '/pt-br'
     | '/ru'
+    | '/tr'
     | '/zh-hant'
     | '/zh'
     | '/de/docs/getting-started'
@@ -2177,6 +2331,9 @@ export interface FileRouteTypes {
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
     | '/ru/plugins/$pluginId'
+    | '/tr/docs/getting-started'
+    | '/tr/docs/install'
+    | '/tr/plugins/$pluginId'
     | '/zh-hant/docs/getting-started'
     | '/zh-hant/docs/install'
     | '/zh-hant/plugins/$pluginId'
@@ -2205,6 +2362,8 @@ export interface FileRouteTypes {
     | '/pt-br/plugins'
     | '/ru/docs'
     | '/ru/plugins'
+    | '/tr/docs'
+    | '/tr/plugins'
     | '/zh-hant/docs'
     | '/zh-hant/plugins'
     | '/zh/blog'
@@ -2242,6 +2401,10 @@ export interface FileRouteTypes {
     | '/ru/docs/plugins/capabilities'
     | '/ru/docs/plugins/develop'
     | '/ru/docs/plugins/publishing'
+    | '/tr/docs/plugins/api'
+    | '/tr/docs/plugins/capabilities'
+    | '/tr/docs/plugins/develop'
+    | '/tr/docs/plugins/publishing'
     | '/zh-hant/docs/plugins/api'
     | '/zh-hant/docs/plugins/capabilities'
     | '/zh-hant/docs/plugins/develop'
@@ -2258,6 +2421,7 @@ export interface FileRouteTypes {
     | '/ko/docs/plugins'
     | '/pt-br/docs/plugins'
     | '/ru/docs/plugins'
+    | '/tr/docs/plugins'
     | '/zh-hant/docs/plugins'
     | '/zh/docs/plugins'
   id:
@@ -2320,6 +2484,10 @@ export interface FileRouteTypes {
     | '/ru/docs'
     | '/ru/pricing'
     | '/ru/privacy'
+    | '/tr/changelog'
+    | '/tr/docs'
+    | '/tr/pricing'
+    | '/tr/privacy'
     | '/zh-hant/ai-ebook-reader'
     | '/zh-hant/calibre-alternative'
     | '/zh-hant/changelog'
@@ -2349,6 +2517,7 @@ export interface FileRouteTypes {
     | '/plugins/'
     | '/pt-br/'
     | '/ru/'
+    | '/tr/'
     | '/zh-hant/'
     | '/zh/'
     | '/de/docs/getting-started'
@@ -2383,6 +2552,9 @@ export interface FileRouteTypes {
     | '/ru/docs/getting-started'
     | '/ru/docs/install'
     | '/ru/plugins/$pluginId'
+    | '/tr/docs/getting-started'
+    | '/tr/docs/install'
+    | '/tr/plugins/$pluginId'
     | '/zh-hant/docs/getting-started'
     | '/zh-hant/docs/install'
     | '/zh-hant/plugins/$pluginId'
@@ -2411,6 +2583,8 @@ export interface FileRouteTypes {
     | '/pt-br/plugins/'
     | '/ru/docs/'
     | '/ru/plugins/'
+    | '/tr/docs/'
+    | '/tr/plugins/'
     | '/zh-hant/docs/'
     | '/zh-hant/plugins/'
     | '/zh/blog/'
@@ -2448,6 +2622,10 @@ export interface FileRouteTypes {
     | '/ru/docs/plugins/capabilities'
     | '/ru/docs/plugins/develop'
     | '/ru/docs/plugins/publishing'
+    | '/tr/docs/plugins/api'
+    | '/tr/docs/plugins/capabilities'
+    | '/tr/docs/plugins/develop'
+    | '/tr/docs/plugins/publishing'
     | '/zh-hant/docs/plugins/api'
     | '/zh-hant/docs/plugins/capabilities'
     | '/zh-hant/docs/plugins/develop'
@@ -2464,6 +2642,7 @@ export interface FileRouteTypes {
     | '/ko/docs/plugins/'
     | '/pt-br/docs/plugins/'
     | '/ru/docs/plugins/'
+    | '/tr/docs/plugins/'
     | '/zh-hant/docs/plugins/'
     | '/zh/docs/plugins/'
   fileRoutesById: FileRoutesById
@@ -2521,6 +2700,10 @@ export interface RootRouteChildren {
   RuDocsRoute: typeof RuDocsRouteWithChildren
   RuPricingRoute: typeof RuPricingRoute
   RuPrivacyRoute: typeof RuPrivacyRoute
+  TrChangelogRoute: typeof TrChangelogRoute
+  TrDocsRoute: typeof TrDocsRouteWithChildren
+  TrPricingRoute: typeof TrPricingRoute
+  TrPrivacyRoute: typeof TrPrivacyRoute
   ZhHantAiEbookReaderRoute: typeof ZhHantAiEbookReaderRoute
   ZhHantCalibreAlternativeRoute: typeof ZhHantCalibreAlternativeRoute
   ZhHantChangelogRoute: typeof ZhHantChangelogRoute
@@ -2548,6 +2731,7 @@ export interface RootRouteChildren {
   PluginsIndexRoute: typeof PluginsIndexRoute
   PtBrIndexRoute: typeof PtBrIndexRoute
   RuIndexRoute: typeof RuIndexRoute
+  TrIndexRoute: typeof TrIndexRoute
   ZhHantIndexRoute: typeof ZhHantIndexRoute
   ZhIndexRoute: typeof ZhIndexRoute
   DePluginsPluginIdRoute: typeof DePluginsPluginIdRoute
@@ -2558,6 +2742,7 @@ export interface RootRouteChildren {
   KoPluginsPluginIdRoute: typeof KoPluginsPluginIdRoute
   PtBrPluginsPluginIdRoute: typeof PtBrPluginsPluginIdRoute
   RuPluginsPluginIdRoute: typeof RuPluginsPluginIdRoute
+  TrPluginsPluginIdRoute: typeof TrPluginsPluginIdRoute
   ZhHantPluginsPluginIdRoute: typeof ZhHantPluginsPluginIdRoute
   ZhPluginsPluginIdRoute: typeof ZhPluginsPluginIdRoute
   DePluginsIndexRoute: typeof DePluginsIndexRoute
@@ -2568,6 +2753,7 @@ export interface RootRouteChildren {
   KoPluginsIndexRoute: typeof KoPluginsIndexRoute
   PtBrPluginsIndexRoute: typeof PtBrPluginsIndexRoute
   RuPluginsIndexRoute: typeof RuPluginsIndexRoute
+  TrPluginsIndexRoute: typeof TrPluginsIndexRoute
   ZhHantPluginsIndexRoute: typeof ZhHantPluginsIndexRoute
   ZhPluginsIndexRoute: typeof ZhPluginsIndexRoute
 }
@@ -3055,6 +3241,41 @@ declare module '@tanstack/react-router' {
       path: '/ru/privacy'
       fullPath: '/ru/privacy'
       preLoaderRoute: typeof RuPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tr/': {
+      id: '/tr/'
+      path: '/tr'
+      fullPath: '/tr/'
+      preLoaderRoute: typeof TrIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tr/changelog': {
+      id: '/tr/changelog'
+      path: '/tr/changelog'
+      fullPath: '/tr/changelog'
+      preLoaderRoute: typeof TrChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tr/docs': {
+      id: '/tr/docs'
+      path: '/tr/docs'
+      fullPath: '/tr/docs'
+      preLoaderRoute: typeof TrDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tr/pricing': {
+      id: '/tr/pricing'
+      path: '/tr/pricing'
+      fullPath: '/tr/pricing'
+      preLoaderRoute: typeof TrPricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tr/privacy': {
+      id: '/tr/privacy'
+      path: '/tr/privacy'
+      fullPath: '/tr/privacy'
+      preLoaderRoute: typeof TrPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zh-hant/': {
@@ -3547,6 +3768,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RuPluginsPluginIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tr/docs/': {
+      id: '/tr/docs/'
+      path: '/'
+      fullPath: '/tr/docs/'
+      preLoaderRoute: typeof TrDocsIndexRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
+    '/tr/docs/getting-started': {
+      id: '/tr/docs/getting-started'
+      path: '/getting-started'
+      fullPath: '/tr/docs/getting-started'
+      preLoaderRoute: typeof TrDocsGettingStartedRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
+    '/tr/docs/install': {
+      id: '/tr/docs/install'
+      path: '/install'
+      fullPath: '/tr/docs/install'
+      preLoaderRoute: typeof TrDocsInstallRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
+    '/tr/plugins/': {
+      id: '/tr/plugins/'
+      path: '/tr/plugins'
+      fullPath: '/tr/plugins/'
+      preLoaderRoute: typeof TrPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tr/plugins/$pluginId': {
+      id: '/tr/plugins/$pluginId'
+      path: '/tr/plugins/$pluginId'
+      fullPath: '/tr/plugins/$pluginId'
+      preLoaderRoute: typeof TrPluginsPluginIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/zh-hant/docs/': {
       id: '/zh-hant/docs/'
       path: '/'
@@ -3932,6 +4188,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RuDocsPluginsPublishingRouteImport
       parentRoute: typeof RuDocsRoute
     }
+    '/tr/docs/plugins/': {
+      id: '/tr/docs/plugins/'
+      path: '/plugins'
+      fullPath: '/tr/docs/plugins/'
+      preLoaderRoute: typeof TrDocsPluginsIndexRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
+    '/tr/docs/plugins/api': {
+      id: '/tr/docs/plugins/api'
+      path: '/plugins/api'
+      fullPath: '/tr/docs/plugins/api'
+      preLoaderRoute: typeof TrDocsPluginsApiRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
+    '/tr/docs/plugins/capabilities': {
+      id: '/tr/docs/plugins/capabilities'
+      path: '/plugins/capabilities'
+      fullPath: '/tr/docs/plugins/capabilities'
+      preLoaderRoute: typeof TrDocsPluginsCapabilitiesRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
+    '/tr/docs/plugins/develop': {
+      id: '/tr/docs/plugins/develop'
+      path: '/plugins/develop'
+      fullPath: '/tr/docs/plugins/develop'
+      preLoaderRoute: typeof TrDocsPluginsDevelopRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
+    '/tr/docs/plugins/publishing': {
+      id: '/tr/docs/plugins/publishing'
+      path: '/plugins/publishing'
+      fullPath: '/tr/docs/plugins/publishing'
+      preLoaderRoute: typeof TrDocsPluginsPublishingRouteImport
+      parentRoute: typeof TrDocsRoute
+    }
     '/zh-hant/docs/plugins/': {
       id: '/zh-hant/docs/plugins/'
       path: '/plugins'
@@ -4267,6 +4558,31 @@ const RuDocsRouteChildren: RuDocsRouteChildren = {
 const RuDocsRouteWithChildren =
   RuDocsRoute._addFileChildren(RuDocsRouteChildren)
 
+interface TrDocsRouteChildren {
+  TrDocsGettingStartedRoute: typeof TrDocsGettingStartedRoute
+  TrDocsInstallRoute: typeof TrDocsInstallRoute
+  TrDocsIndexRoute: typeof TrDocsIndexRoute
+  TrDocsPluginsApiRoute: typeof TrDocsPluginsApiRoute
+  TrDocsPluginsCapabilitiesRoute: typeof TrDocsPluginsCapabilitiesRoute
+  TrDocsPluginsDevelopRoute: typeof TrDocsPluginsDevelopRoute
+  TrDocsPluginsPublishingRoute: typeof TrDocsPluginsPublishingRoute
+  TrDocsPluginsIndexRoute: typeof TrDocsPluginsIndexRoute
+}
+
+const TrDocsRouteChildren: TrDocsRouteChildren = {
+  TrDocsGettingStartedRoute: TrDocsGettingStartedRoute,
+  TrDocsInstallRoute: TrDocsInstallRoute,
+  TrDocsIndexRoute: TrDocsIndexRoute,
+  TrDocsPluginsApiRoute: TrDocsPluginsApiRoute,
+  TrDocsPluginsCapabilitiesRoute: TrDocsPluginsCapabilitiesRoute,
+  TrDocsPluginsDevelopRoute: TrDocsPluginsDevelopRoute,
+  TrDocsPluginsPublishingRoute: TrDocsPluginsPublishingRoute,
+  TrDocsPluginsIndexRoute: TrDocsPluginsIndexRoute,
+}
+
+const TrDocsRouteWithChildren =
+  TrDocsRoute._addFileChildren(TrDocsRouteChildren)
+
 interface ZhHantDocsRouteChildren {
   ZhHantDocsGettingStartedRoute: typeof ZhHantDocsGettingStartedRoute
   ZhHantDocsInstallRoute: typeof ZhHantDocsInstallRoute
@@ -4390,6 +4706,10 @@ const rootRouteChildren: RootRouteChildren = {
   RuDocsRoute: RuDocsRouteWithChildren,
   RuPricingRoute: RuPricingRoute,
   RuPrivacyRoute: RuPrivacyRoute,
+  TrChangelogRoute: TrChangelogRoute,
+  TrDocsRoute: TrDocsRouteWithChildren,
+  TrPricingRoute: TrPricingRoute,
+  TrPrivacyRoute: TrPrivacyRoute,
   ZhHantAiEbookReaderRoute: ZhHantAiEbookReaderRoute,
   ZhHantCalibreAlternativeRoute: ZhHantCalibreAlternativeRoute,
   ZhHantChangelogRoute: ZhHantChangelogRoute,
@@ -4417,6 +4737,7 @@ const rootRouteChildren: RootRouteChildren = {
   PluginsIndexRoute: PluginsIndexRoute,
   PtBrIndexRoute: PtBrIndexRoute,
   RuIndexRoute: RuIndexRoute,
+  TrIndexRoute: TrIndexRoute,
   ZhHantIndexRoute: ZhHantIndexRoute,
   ZhIndexRoute: ZhIndexRoute,
   DePluginsPluginIdRoute: DePluginsPluginIdRoute,
@@ -4427,6 +4748,7 @@ const rootRouteChildren: RootRouteChildren = {
   KoPluginsPluginIdRoute: KoPluginsPluginIdRoute,
   PtBrPluginsPluginIdRoute: PtBrPluginsPluginIdRoute,
   RuPluginsPluginIdRoute: RuPluginsPluginIdRoute,
+  TrPluginsPluginIdRoute: TrPluginsPluginIdRoute,
   ZhHantPluginsPluginIdRoute: ZhHantPluginsPluginIdRoute,
   ZhPluginsPluginIdRoute: ZhPluginsPluginIdRoute,
   DePluginsIndexRoute: DePluginsIndexRoute,
@@ -4437,6 +4759,7 @@ const rootRouteChildren: RootRouteChildren = {
   KoPluginsIndexRoute: KoPluginsIndexRoute,
   PtBrPluginsIndexRoute: PtBrPluginsIndexRoute,
   RuPluginsIndexRoute: RuPluginsIndexRoute,
+  TrPluginsIndexRoute: TrPluginsIndexRoute,
   ZhHantPluginsIndexRoute: ZhHantPluginsIndexRoute,
   ZhPluginsIndexRoute: ZhPluginsIndexRoute,
 }

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOCALES } from "@/lib/i18n";
+import { illustrationLocale } from "@/lib/illustrations";
 
 const root = join(import.meta.dir, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -12,8 +13,15 @@ const inBothThemes = (scenes: string[]) =>
 describe("illustrations", () => {
   const homepage = ["hero", "hero-narrow", "memory", "plugins", "reader", "sync"];
 
-  test.each([...LOCALES])("the homepage has its own pictures in %s, light and dark", (locale) => {
-    expect(pictures(locale)).toEqual(expect.arrayContaining(inBothThemes(homepage)));
+  test.each([...LOCALES])("the homepage finds all its pictures in %s, light and dark", (locale) => {
+    expect(pictures(illustrationLocale(locale))).toEqual(expect.arrayContaining(inBothThemes(homepage)));
+  });
+
+  test("a language shows another's pictures only while it has none of its own", () => {
+    const own = readdirSync(join(root, "public/illustrations"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    expect(LOCALES.filter((locale) => illustrationLocale(locale) === locale).sort()).toEqual(own.sort() as never);
   });
 
   test("a page about a subject finds the picture it asks for in its language", () => {

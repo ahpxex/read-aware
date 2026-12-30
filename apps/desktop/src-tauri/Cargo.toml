@@ -114,10 +114,7 @@ tauri-plugin-notification = "2.8.1"
 # Reminder occurrences in the device's zone (read_aware_store::reminders).
 jiff = "0.2"
 cap-std = "4"
-tokio = { version = "1", features = ["time", "net", "sync"] }
-# Read-only loopback API for external agents. HTTP transport only; domain reads
-# stay behind the same application query interfaces as the built-in agent.
-axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+tokio = { version = "1", features = ["time", "sync"] }
 
 # Desktop only: plugins and helpers that do not compile for (or make sense on)
 # Android/iOS, where the webview is fullscreen.

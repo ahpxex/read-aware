@@ -272,8 +272,6 @@
     "searchProvider": "Le fournisseur de recherche a renvoyé une réponse inutilisable. Réessayez plus tard.",
     "searchFetchFailed": "Cette page est illisible. Elle peut nécessiter une connexion ou bloquer l’accès automatisé.",
     "searchTooLarge": "Cette page est trop volumineuse. Essayez une source plus petite.",
-    "localApiBind": "Le port de l’API locale est déjà utilisé. Fermez l’autre service qui utilise ce port, puis redémarrez l’API.",
-    "localApiUnavailable": "L’API locale n’est pas encore prête. Gardez ReadAware ouvert et réessayez.",
     "bookFolderTooLarge": "Ce dossier contient plus de 50 000 livres. Choisissez un dossier plus petit et importez en plusieurs fois.",
     "fontInvalid": "Ce fichier n’est pas une police prise en charge (TTF, OTF, TTC, WOFF ou WOFF2).",
     "fontTooLarge": "Ce fichier de police est trop volumineux (la limite est de 128 Mo).",

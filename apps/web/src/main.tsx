@@ -111,10 +111,6 @@ void (async () => {
     })
     .catch((error) => log.error("Jumper bookmark migration failed; will retry next launch", error));
 
-  void import("./platform/local-api")
-    .then(({ startLocalApiBridge }) => startLocalApiBridge())
-    .catch((error) => log.error("Local API initialization failed", error));
-
   // Coordinated close/quit: the native close button and app exit wait for reading
   // traces, plugin quiescence, dispatched events and the KV queue before the window goes.
   const [{ registerShutdownOwners }, { installNativeCloseCoordination }] = await Promise.all([

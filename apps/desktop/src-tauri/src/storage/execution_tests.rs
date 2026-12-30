@@ -197,27 +197,6 @@ const ASYNC_ONLY: &[(&str, &str)] = &[
         "iOS: hands the request to a Swift task and awaits its answer",
     ),
     (
-        "local_api_status",
-        "awaits an async mutex and pooled secret reads",
-    ),
-    (
-        "local_api_attach",
-        "awaits an async mutex, pooled secret reads and the async server",
-    ),
-    (
-        "local_api_set_enabled",
-        "awaits an async mutex, pooled secret I/O and the async server",
-    ),
-    (
-        "local_api_token",
-        "awaits an async mutex and pooled secret reads",
-    ),
-    (
-        "local_api_rotate_token",
-        "awaits an async mutex, pooled secret I/O and the async server",
-    ),
-    ("local_api_complete", "hands a response to an async channel"),
-    (
         "export_choose_target",
         "awaits the dialog plugin's callback; the dialog runs off the runtime",
     ),
@@ -253,14 +232,6 @@ const IN_MEMORY_LOCKS: &[(&str, &str)] = &[
     (
         "book_text_search_candidates",
         "registers and drops the prefilter's cancel flag in an in-memory map",
-    ),
-    (
-        "local_api_attach",
-        "resets the bridge's pending-request map",
-    ),
-    (
-        "local_api_complete",
-        "removes one sender from the bridge's pending-request map",
     ),
 ];
 

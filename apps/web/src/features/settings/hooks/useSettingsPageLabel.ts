@@ -12,8 +12,6 @@ export function useSettingsPageLabel(): (page: SettingsSubpageId) => string {
         return t("ai.model.title");
       case "ai/webSearch":
         return t("search.title");
-      case "ai/localApi":
-        return t("localApi.title");
       case "about/diagnostics":
         return t("about.diagnostics.more");
       case "menus/headerFooter":

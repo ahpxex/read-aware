@@ -209,8 +209,7 @@
       "connect": "Conectar um modelo",
       "change": "Trocar modelo ou chave"
     },
-    "chat": "Chat",
-    "otherApps": "Outros apps"
+    "chat": "Chat"
   },
   "aiConfig": {
     "provider": "Provedor de IA",
@@ -1069,32 +1068,6 @@
     "testSuccess": "A busca e a leitura de páginas da web funcionam.",
     "off": "Desativada",
     "withoutKey": "{{provider}}, falta a chave"
-  },
-  "localApi": {
-    "title": "API local",
-    "enabled": "Permitir que outros apps de IA leiam o ReadAware",
-    "description": "Eles podem ler livros, anotações, progresso de leitura e memórias salvas neste computador. O acesso é só para leitura e não inclui credenciais guardadas.",
-    "address": "Endereço da API",
-    "running": "Em execução · Mantenha o ReadAware aberto durante a conexão.",
-    "stopped": "Parada.",
-    "start": "Iniciar API",
-    "refresh": "Atualizar status",
-    "copyConnection": "Copiar conexão",
-    "rotate": "Redefinir token de acesso",
-    "rotated": "Token de acesso redefinido. Copie a nova conexão para reconectar seus apps de IA.",
-    "copied": "Conexão copiada, com o token de acesso. Compartilhe só com apps de IA em que você confia.",
-    "skillHint": "Cole o prompt de instalação no seu app de IA. Ele vai instalar a Skill a partir do GitHub; informe a configuração da conexão separadamente.",
-    "copyInstallPrompt": "Copiar prompt de instalação",
-    "viewSkill": "Ver a Skill no GitHub",
-    "installPromptCopied": "Prompt de instalação copiado.",
-    "installPrompt": "Instale a skill do ReadAware a partir desta fonte oficial:\n{{url}}\n\nBaixe o arquivo SKILL.md e instale-o como readaware/SKILL.md no diretório de skills usado pelo seu app de IA. Use o mecanismo de instalação de skills do app, se houver; pergunte pelo destino só se não for possível determiná-lo. Preserve as personalizações locais que já existirem.\n\nA Skill acessa o ReadAware pela API HTTP local, que é só para leitura. Instale-a sem configurar MCP. As credenciais de conexão não estão neste prompt; se READAWARE_API_URL e READAWARE_API_TOKEN ainda não estiverem configurados, peça que eu forneça a configuração da conexão, que fica em ReadAware → Configurações → IA → API local. Não inclua o token no arquivo da Skill nem nas suas respostas. Depois de configurar, consulte /v1/health a partir deste computador e informe se a conexão funciona. Se não for possível baixar o arquivo do GitHub, relate a falha em vez de inventar o conteúdo.",
-    "connection": "Conexão",
-    "token": "Token de acesso",
-    "tokenDescription": "Com ele é possível ler sua biblioteca, então dê só a apps em que você confia. Ao redefinir, o antigo deixa de funcionar.",
-    "skill": "Skill",
-    "installPromptTitle": "Prompt de instalação",
-    "runningShort": "Em execução",
-    "stoppedShort": "Parada"
   },
   "reminders": {
     "reading": {

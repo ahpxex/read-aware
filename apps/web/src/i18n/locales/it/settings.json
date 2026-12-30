@@ -209,8 +209,7 @@
       "connect": "Collega un modello",
       "change": "Cambia modello o chiave"
     },
-    "chat": "Chat",
-    "otherApps": "Altre app"
+    "chat": "Chat"
   },
   "aiConfig": {
     "provider": "Fornitore di IA",
@@ -1069,32 +1068,6 @@
     "testSuccess": "La ricerca e la lettura delle pagine web funzionano.",
     "off": "Disattivata",
     "withoutKey": "{{provider}}, manca la chiave"
-  },
-  "localApi": {
-    "title": "API locale",
-    "enabled": "Consenti ad altre app di IA di leggere ReadAware",
-    "description": "Possono leggere libri, annotazioni, avanzamento della lettura e ricordi salvati su questo computer. L’accesso è di sola lettura ed esclude le credenziali salvate.",
-    "address": "Indirizzo dell’API",
-    "running": "In esecuzione · Tieni aperto ReadAware finché serve la connessione.",
-    "stopped": "Non in esecuzione.",
-    "start": "Avvia l’API",
-    "refresh": "Aggiorna lo stato",
-    "copyConnection": "Copia connessione",
-    "rotate": "Reimposta token di accesso",
-    "rotated": "Token di accesso reimpostato. Copia la nuova connessione per ricollegare le tue app di IA.",
-    "copied": "Connessione copiata, token di accesso compreso. Condividila solo con app di IA di cui ti fidi.",
-    "skillHint": "Incolla il prompt di installazione nella tua app di IA. Installerà la Skill da GitHub; la configurazione della connessione va fornita a parte.",
-    "copyInstallPrompt": "Copia prompt di installazione",
-    "viewSkill": "Vedi la Skill su GitHub",
-    "installPromptCopied": "Prompt di installazione copiato.",
-    "installPrompt": "Installa la Skill di ReadAware da questa fonte ufficiale:\n{{url}}\n\nScarica il file SKILL.md e installalo come readaware/SKILL.md nella cartella delle Skill supportata dalla tua app di IA. Usa il meccanismo di installazione delle Skill dell’app, se c’è; chiedi la destinazione solo se non è possibile determinarla. Conserva le eventuali personalizzazioni locali già presenti.\n\nLa Skill accede a ReadAware tramite la sua API HTTP locale di sola lettura. Installala senza configurare MCP. Le credenziali di connessione non sono incluse in questo prompt; se READAWARE_API_URL e READAWARE_API_TOKEN non sono già configurate, chiedimi di fornire la configurazione della connessione da ReadAware → Impostazioni → IA → API locale. Non inserire il token nel file della Skill né nelle tue risposte. Una volta completata la configurazione, controlla /v1/health da questo computer e di’ se la connessione funziona. Se non è possibile scaricare il file da GitHub, segnala l’errore invece di inventarne il contenuto.",
-    "connection": "Connessione",
-    "token": "Token di accesso",
-    "tokenDescription": "Permette di leggere la tua libreria: dallo solo ad app di cui ti fidi. Se lo reimposti, il vecchio smette di funzionare.",
-    "skill": "Skill",
-    "installPromptTitle": "Prompt di installazione",
-    "runningShort": "In esecuzione",
-    "stoppedShort": "Non in esecuzione"
   },
   "reminders": {
     "reading": {

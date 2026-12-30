@@ -272,8 +272,6 @@
     "searchProvider": "O provedor de busca devolveu algo que o ReadAware não consegue usar. Tente de novo mais tarde.",
     "searchFetchFailed": "Não foi possível ler esta página. Ela pode exigir login ou bloquear o acesso automatizado.",
     "searchTooLarge": "Esta página é grande demais para ler. Tente uma fonte menor.",
-    "localApiBind": "A porta da API local está em uso. Feche o outro serviço que usa essa porta e inicie a API de novo.",
-    "localApiUnavailable": "A API local não está pronta. Mantenha o ReadAware aberto e tente de novo.",
     "bookFolderTooLarge": "Esta pasta tem mais de 50.000 livros. Escolha uma pasta menor e importe por partes.",
     "fontInvalid": "Este arquivo não é uma fonte compatível (TTF, OTF, TTC, WOFF ou WOFF2).",
     "fontTooLarge": "Este arquivo de fonte é grande demais (o limite é 128 MB).",

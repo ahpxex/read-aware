@@ -209,8 +209,7 @@
       "connect": "모델 연결",
       "change": "모델 또는 키 변경"
     },
-    "chat": "채팅",
-    "otherApps": "다른 앱"
+    "chat": "채팅"
   },
   "aiConfig": {
     "provider": "AI 제공업체",
@@ -997,32 +996,6 @@
     "testSuccess": "검색과 웹페이지 읽기가 모두 잘 돼요.",
     "off": "꺼짐",
     "withoutKey": "{{provider}}, 키 필요"
-  },
-  "localApi": {
-    "title": "로컬 API",
-    "enabled": "다른 AI 앱이 ReadAware를 읽도록 허용",
-    "description": "이 컴퓨터에서 책, 주석, 읽기 진행률, 저장된 기억을 읽을 수 있게 해요. 읽기만 할 수 있고, 저장된 키나 비밀번호는 제외돼요.",
-    "address": "API 주소",
-    "running": "실행 중 · 연결해 쓰는 동안 ReadAware를 켜 두세요.",
-    "stopped": "실행하고 있지 않아요.",
-    "start": "API 시작",
-    "refresh": "상태 새로 고침",
-    "copyConnection": "연결 정보 복사",
-    "rotate": "액세스 토큰 재설정",
-    "rotated": "액세스 토큰을 재설정했어요. 새 연결 정보를 복사해 AI 앱을 다시 연결해 주세요.",
-    "copied": "액세스 토큰이 포함된 연결 정보를 복사했어요. 믿을 수 있는 AI 앱에만 알려 주세요.",
-    "skillHint": "설치 프롬프트를 AI 앱에 붙여 넣으면 GitHub에서 스킬을 설치해요. 연결 정보는 따로 알려 주세요.",
-    "copyInstallPrompt": "설치 프롬프트 복사",
-    "viewSkill": "GitHub에서 스킬 보기",
-    "installPromptCopied": "설치 프롬프트를 복사했어요.",
-    "installPrompt": "다음 공식 출처에서 ReadAware 스킬을 설치해 줘:\n{{url}}\n\nSKILL.md 파일을 받아서, 지금 쓰는 AI 앱이 지원하는 스킬 디렉터리에 readaware/SKILL.md로 설치해. 앱에 스킬 설치 기능이 있으면 그 기능을 쓰고, 설치 위치를 알아낼 수 없을 때만 나에게 물어봐. 로컬에서 수정해 둔 내용이 있으면 그대로 보존해.\n\n이 스킬은 로컬 읽기 전용 HTTP API로 ReadAware에 접근해. MCP는 설정하지 말고 설치해. 이 프롬프트에는 연결에 필요한 인증 정보가 들어 있지 않아. READAWARE_API_URL과 READAWARE_API_TOKEN이 아직 설정되어 있지 않으면 ReadAware → 설정 → AI → 로컬 API에 있는 연결 정보를 알려 달라고 해. 토큰은 스킬 파일이나 답변에 적지 마. 설정이 끝나면 이 컴퓨터에서 /v1/health를 확인하고 연결이 되는지 알려 줘. GitHub 파일을 받을 수 없으면 내용을 지어내지 말고 실패했다고 알려 줘.",
-    "connection": "연결",
-    "token": "액세스 토큰",
-    "tokenDescription": "이 토큰이 있으면 서재를 읽을 수 있으니 믿을 수 있는 앱에만 주세요. 재설정하면 이전 토큰은 더 이상 쓸 수 없어요.",
-    "skill": "Skill",
-    "installPromptTitle": "설치 프롬프트",
-    "runningShort": "실행 중",
-    "stoppedShort": "중지됨"
   },
   "reminders": {
     "reading": {

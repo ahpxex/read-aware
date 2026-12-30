@@ -3,7 +3,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { connectModel } from "./ai";
-import { copiedTexts } from "./clipboard";
 import { FAKE_MODEL_ID, FakeModel } from "./fake-model";
 import { FakeWeb } from "./fake-web";
 import { launchReadAware, raBinary, REPO_ROOT, run } from "./readaware";
@@ -18,7 +17,6 @@ import {
   openModelSettings,
   openSettings,
   openSettingsPage,
-  pageRow,
   readerPosition,
 } from "./ui";
 
@@ -386,48 +384,6 @@ describe("Settings that reach outside the window", () => {
     await settings.getByRole("tab", { name: "Controls" }).click();
     await choose(app, settings, "Tap to Turn", "Off");
     await expect(pressed(settings, "Tap Zone Width", "Wide")).toBeDisabled();
-    await closeSettings(app);
-  });
-
-  test("the local API answers with the copied connection only, until its token is reset or it is turned off", async () => {
-    const settings = await openSettings(app, "AI");
-    await flip(settings, "Allow other AI apps to read ReadAware");
-    await pageRow(settings, "Local API").click();
-    await expect(settings.getByText("Running · Keep ReadAware open while connected.")).toBeVisible();
-    const connection = async () => {
-      await copiedTexts(app);
-      await settings.getByRole("button", { name: "Copy connection" }).click();
-      await expect(async () =>
-        assert((await app.evaluate(() => (window as never as { __copied__: string[] }).__copied__)).length).toBe(1),
-      ).toPass();
-      const [copied = ""] = await copiedTexts(app);
-      const value = (name: string) => copied.match(new RegExp(`${name}='([^']+)'`))?.[1] ?? "";
-      return { url: value("READAWARE_API_URL"), token: value("READAWARE_API_TOKEN") };
-    };
-    const ask = (url: string, token: string) =>
-      fetch(`${url}/v1/health`, { headers: { authorization: `Bearer ${token}` } });
-
-    const first = await connection();
-    assert((await ask(first.url, first.token)).status).toBe(200);
-    assert((await ask(first.url, "someone-else")).status).toBe(401);
-
-    await settings.getByRole("button", { name: "Reset access token" }).click();
-    await expect(app.getByText("Access token reset.", { exact: false }).first()).toBeVisible();
-    const second = await connection();
-    assert(second.token).not.toBe(first.token);
-    assert((await ask(second.url, first.token)).status).toBe(401);
-    assert((await ask(second.url, second.token)).status).toBe(200);
-
-    await settings.getByRole("button", { name: "Copy installation prompt" }).click();
-    await expect(app.getByText("Installation prompt copied.").first()).toBeVisible();
-    assert((await copiedTexts(app)).join()).toContain("Install the ReadAware skill");
-    await app.standIns.queue("opener.url", true);
-    await settings.getByRole("button", { name: "View Skill on GitHub" }).click();
-    const { request } = await app.standIns.waitForRequest("opener.url");
-    assert((request as { url: string }).url).toStartWith("https://github.com/");
-
-    await flip(settings, "Allow other AI apps to read ReadAware");
-    await expect(async () => assert(ask(second.url, second.token)).rejects.toThrow()).toPass();
     await closeSettings(app);
   });
 

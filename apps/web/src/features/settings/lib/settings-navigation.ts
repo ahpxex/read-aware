@@ -24,7 +24,7 @@ export type PluginSettingsSectionId = `plugin:${string}`;
 /** The pages one level below a core section. */
 export const SETTINGS_SUBPAGES = {
   menus: ["primaryNav", "shelfHeader", "readerHeader", "readerToolbar", "selection", "headerFooter"],
-  ai: ["model", "webSearch", "localApi"],
+  ai: ["model", "webSearch"],
   about: ["diagnostics"],
 } as const satisfies Partial<Record<CoreSettingsSectionId, readonly string[]>>;
 

@@ -8,7 +8,7 @@
 `ra` 是没有 Agent 的无界面 ReadAware：读写桌面端的同一份数据，导入书籍，读出书里的笔记和伴读留下的记忆、画像与对话。
 
 - **独立运行**：桌面 app 没开也能用；app 开着时也是同一个 CLI、同一条数据路径，直接打开同一个 SQLite。
-  不做"app 在线走 IPC、离线直连"两套模式，也不复用只读的 `local_api.rs`。
+  不做"app 在线走 IPC、离线直连"两套模式。
 - **同一套写入契约**：写入走 domain events → `commit_events_in_transaction` → `apply.rs`，事件追加与投影同事务。
   CLI 不裸写投影表，不另起一份写入实现。
 - **不在范围内**：Agent、模型调用与密钥；同步推送（由 app 的同步调度负责，CLI 写入的事件会进入同一个 outbox）；
@@ -47,7 +47,7 @@ desktop → store ← cli
 ### 3.2 留在桌面端的内容
 
 - 全部 `#[tauri::command]` 包装、`State<Db>` 管理与 `spawn_blocking`。
-- 与 OS 或 webview 绑定的部分：`native_path`（Android content URI，经由 `tauri-plugin-fs`）、`resources`、`ExternalOpenQueue`、`rablob://` 协议处理、`desktop_preferences::commit_entries`（开机启动、文件关联等副作用）、插件内置包、备份导出与导入的对话框和任务、`local_api.rs`、`secrets.rs`。
+- 与 OS 或 webview 绑定的部分：`native_path`（Android content URI，经由 `tauri-plugin-fs`）、`resources`、`ExternalOpenQueue`、`rablob://` 协议处理、`desktop_preferences::commit_entries`（开机启动、文件关联等副作用）、插件内置包、备份导出与导入的对话框和任务、`secrets.rs`。
 
 ### 3.3 规则
 

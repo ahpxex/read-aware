@@ -35,17 +35,6 @@ export const ERR_EVENT_HLC_CONFLICT = "event/hlc-conflict";
 export const ERR_STORE_IN_USE = "store/in-use";
 /** The library was written by a newer ReadAware than this build. */
 export const ERR_STORE_SCHEMA_NEWER = "store/schema-newer";
-/** Local read-only HTTP transport. */
-export const ERR_LOCAL_API_BIND = "local-api/bind";
-export const ERR_LOCAL_API_UNAVAILABLE = "local-api/unavailable";
-export const ERR_LOCAL_API_INVALID_INPUT = "local-api/invalid-input";
-export const ERR_LOCAL_API_FORBIDDEN = "local-api/forbidden";
-export const ERR_LOCAL_API_UNAUTHORIZED = "local-api/unauthorized";
-export const ERR_LOCAL_API_READ_ONLY = "local-api/read-only";
-export const ERR_LOCAL_API_BUSY = "local-api/busy";
-export const ERR_LOCAL_API_TIMEOUT = "local-api/timeout";
-export const ERR_LOCAL_API_TOO_LARGE = "local-api/too-large";
-export const ERR_LOCAL_API_NOT_FOUND = "local-api/not-found";
 export const ERR_SECRETS_UNAVAILABLE = "secrets/unavailable";
 /** Local records were cleared, but file cleanup must finish before normal use. */
 export const ERR_DATA_WIPE_INCOMPLETE = "data/wipe-incomplete";
@@ -348,10 +337,6 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_LIBRARY_INVALID_TAG,
   ERR_LIBRARY_RESTORE_UNAVAILABLE,
   ERR_LIBRARY_TOO_MANY_TAGS,
-  ERR_LOCAL_API_BIND,
-  ERR_LOCAL_API_FORBIDDEN,
-  ERR_LOCAL_API_INVALID_INPUT,
-  ERR_LOCAL_API_UNAVAILABLE,
   ERR_MEMORY_CONFLICT,
   ERR_MEMORY_FORGOTTEN_SUPPRESSED,
   ERR_MEMORY_INPUT_BUDGET_EXCEEDED,

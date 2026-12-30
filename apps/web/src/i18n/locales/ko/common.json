@@ -272,8 +272,6 @@
     "searchProvider": "검색 제공업체가 ReadAware에서 쓸 수 없는 응답을 보냈어요. 나중에 다시 시도해 주세요.",
     "searchFetchFailed": "이 페이지를 읽지 못했어요. 로그인이 필요하거나 자동 접근을 막는 페이지일 수 있어요.",
     "searchTooLarge": "페이지가 너무 커서 읽을 수 없어요. 더 작은 자료로 시도해 주세요.",
-    "localApiBind": "로컬 API 포트가 이미 사용 중이에요. 이 포트를 쓰는 다른 서비스를 닫고 API를 다시 시작해 주세요.",
-    "localApiUnavailable": "로컬 API가 아직 준비되지 않았어요. ReadAware를 켜 둔 채로 다시 시도해 주세요.",
     "bookFolderTooLarge": "이 폴더에는 책이 50,000권 넘게 들어 있어요. 더 작은 폴더를 골라 나누어 가져와 주세요.",
     "fontInvalid": "지원하는 글꼴 파일(TTF, OTF, TTC, WOFF, WOFF2)이 아니에요.",
     "fontTooLarge": "글꼴 파일이 너무 커요(최대 128MB).",

@@ -52,7 +52,6 @@ impl Shell {
             .manage(book_archive::BookArchives::default())
             .manage(book_text::Searches::default())
             .manage(palm_book::PalmBooks::default())
-            .manage(crate::local_api::LocalApi::<MockRuntime>::default())
             .manage(crate::exit_coordination::ExitCoordination::default())
             .manage(resources::ResourceFiles::default())
             .manage(resources::directories::DirectoryGrants::default())
@@ -63,12 +62,6 @@ impl Shell {
                 crate::background::background_hide_main,
                 crate::book_file_size,
                 crate::exit_coordination::app_exit_confirm,
-                crate::local_api::local_api_attach,
-                crate::local_api::local_api_complete,
-                crate::local_api::local_api_rotate_token,
-                crate::local_api::local_api_set_enabled,
-                crate::local_api::local_api_status,
-                crate::local_api::local_api_token,
                 crate::read_book_head,
                 crate::reminders::reminders_alarm_stop,
                 crate::reminders::reminders_ringing,

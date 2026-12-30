@@ -35,7 +35,6 @@ mod ipc;
 #[cfg(test)]
 mod ipc_error_codes;
 mod library_export;
-mod local_api;
 mod mac_open_panel;
 mod native_path;
 mod os_facts;
@@ -1142,12 +1141,6 @@ macro_rules! ipc_commands {
             storage::blob_download_commit,
             storage::blob_download_discard,
             secrets::secret_get,
-            local_api::local_api_attach,
-            local_api::local_api_status,
-            local_api::local_api_set_enabled,
-            local_api::local_api_token,
-            local_api::local_api_rotate_token,
-            local_api::local_api_complete,
             storage::restored_credentials_pending,
             storage::restored_credentials_enqueue_current,
             storage::restored_credentials_publish,
@@ -1508,7 +1501,6 @@ pub fn run() {
         .manage(android_update::AndroidUpdateState::default())
         .manage(desktop_update::DesktopUpdateState::default())
         .manage(exit_coordination::ExitCoordination::default())
-        .manage(local_api::LocalApi::<tauri::Wry>::default())
         .manage(external_open::ExternalOpenQueue::new(launch_open_paths))
         .manage(save_targets::SaveTargets::default())
         .manage(storage::BlobReadSessions::default())

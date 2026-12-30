@@ -9123,34 +9123,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/platform/local-api.ts",
-    "to": "src/domain/local-api.ts",
-    "unresolvedTo": "../domain/local-api",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "platform-not-to-domain-or-services"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/platform/local-api.ts",
-    "to": "src/domain/registry.ts",
-    "unresolvedTo": "../domain/registry",
-    "dependencyTypes": [
-      "local",
-      "dynamic-import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "platform-not-to-domain-or-services"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/platform/local-store.ts",
     "to": "src/domain/user-profile.ts",
     "unresolvedTo": "../domain/user-profile",

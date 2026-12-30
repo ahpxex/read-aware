@@ -2102,22 +2102,6 @@
         ],
         "type": "object"
       },
-      "Reply": {
-        "properties": {
-          "body": true,
-          "status": {
-            "format": "uint16",
-            "maximum": 65535,
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "status",
-          "body"
-        ],
-        "type": "object"
-      },
       "RestoreRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2789,32 +2773,6 @@
         "required": [
           "first",
           "last"
-        ],
-        "type": "object"
-      },
-      "ApiStatus": {
-        "properties": {
-          "baseUrl": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "errorCode": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "running": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled",
-          "running",
-          "baseUrl",
-          "errorCode"
         ],
         "type": "object"
       },
@@ -12499,109 +12457,6 @@
         "type": "object"
       }
     },
-    "local_api_attach": {
-      "arguments": {
-        "properties": {
-          "session": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "session"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/ApiStatus",
-        "unevaluatedProperties": false
-      }
-    },
-    "local_api_complete": {
-      "arguments": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "reply": {
-            "$ref": "#/$defs/arguments/Reply",
-            "unevaluatedProperties": false
-          },
-          "session": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "session",
-          "id",
-          "reply"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "type": "null"
-      }
-    },
-    "local_api_rotate_token": {
-      "arguments": {
-        "properties": {},
-        "required": [],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/ApiStatus",
-        "unevaluatedProperties": false
-      }
-    },
-    "local_api_set_enabled": {
-      "arguments": {
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/ApiStatus",
-        "unevaluatedProperties": false
-      }
-    },
-    "local_api_status": {
-      "arguments": {
-        "properties": {},
-        "required": [],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/ApiStatus",
-        "unevaluatedProperties": false
-      }
-    },
-    "local_api_token": {
-      "arguments": {
-        "properties": {},
-        "required": [],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "type": "string"
-      }
-    },
     "local_device_get": {
       "arguments": {
         "properties": {},
@@ -15982,10 +15837,6 @@
     "library/invalid-tag",
     "library/restore-unavailable",
     "library/too-many-tags",
-    "local-api/bind",
-    "local-api/forbidden",
-    "local-api/invalid-input",
-    "local-api/unavailable",
     "memory/conflict",
     "memory/forgotten-suppressed",
     "memory/input-budget-exceeded",

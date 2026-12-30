@@ -125,15 +125,11 @@ const TRANSPORT_SETTINGS: ErrorAction = "open-transport-settings";
 /**
  * Copy by code. A code left out renders the generic line or the caller's
  * fallback; only a code no person reads may be left out (`internal` and
- * `ipc/unknown`, whose copy the generic line is; local API codes, which go
- * to the HTTP client in the response body or guard commands only the app's
- * own window calls; the plugin runtime's protocol), each listed with its
- * reason in `error-copy-completeness.test.ts`, which fails for any other code
+ * `ipc/unknown`, whose copy the generic line is; the plugin runtime's
+ * protocol), each listed with its reason in `error-copy-completeness.test.ts`, which fails for any other code
  * the app or its native side can throw (native: `NATIVE_ERROR_CODES`).
  */
 const CODE_COPY: Record<string, CopyEntry> = {
-  "local-api/bind": { key: "localApiBind", retryable: false },
-  "local-api/unavailable": { key: "localApiUnavailable", retryable: true },
   "search/not-configured": { key: "searchNotConfigured", retryable: false, action: AI_SETTINGS },
   "search/auth": { key: "searchAuth", retryable: false, action: AI_SETTINGS },
   "search/access": { key: "searchAccess", retryable: false },

@@ -209,8 +209,7 @@
       "connect": "Connect a model",
       "change": "Change model or key"
     },
-    "chat": "Chat",
-    "otherApps": "Other apps"
+    "chat": "Chat"
   },
   "aiConfig": {
     "provider": "AI Provider",
@@ -1033,32 +1032,6 @@
     "testSuccess": "Searching and reading web pages both work.",
     "off": "Off",
     "withoutKey": "{{provider}}, key needed"
-  },
-  "localApi": {
-    "title": "Local API",
-    "enabled": "Allow other AI apps to read ReadAware",
-    "description": "Read books, annotations, reading progress and saved memories on this computer. Access is read-only and excludes stored credentials.",
-    "address": "API address",
-    "running": "Running · Keep ReadAware open while connected.",
-    "stopped": "Not running.",
-    "start": "Start API",
-    "refresh": "Reload status",
-    "copyConnection": "Copy connection",
-    "rotate": "Reset access token",
-    "rotated": "Access token reset. Copy the new connection to reconnect your AI apps.",
-    "copied": "Connection copied, including the access token. Share it only with AI apps you trust.",
-    "skillHint": "Paste the installation prompt into your AI app. It will install the Skill from GitHub; provide the connection configuration separately.",
-    "copyInstallPrompt": "Copy installation prompt",
-    "viewSkill": "View Skill on GitHub",
-    "installPromptCopied": "Installation prompt copied.",
-    "installPrompt": "Install the ReadAware skill from this official source:\n{{url}}\n\nFetch the SKILL.md file and install it as readaware/SKILL.md in the skills directory supported by your AI app. Use your app’s skill installation mechanism when available; ask for the destination only if it cannot be determined. Preserve any existing local customizations.\n\nThe Skill accesses ReadAware through its local read-only HTTP API. Install it without configuring MCP. Connection credentials are not included in this prompt; if READAWARE_API_URL and READAWARE_API_TOKEN are not already configured, ask me to provide the connection configuration from ReadAware → Settings → AI → Local API. Keep the token out of the Skill file and your replies. Once configured, check /v1/health from this computer and report whether the connection works. If the GitHub file cannot be fetched, report the failure instead of inventing its contents.",
-    "connection": "Connection",
-    "token": "Access token",
-    "tokenDescription": "Whoever has it can read your library, so give it only to apps you trust. Resetting it ends the old one.",
-    "skill": "Skill",
-    "installPromptTitle": "Installation prompt",
-    "runningShort": "Running",
-    "stoppedShort": "Not running"
   },
   "reminders": {
     "reading": {

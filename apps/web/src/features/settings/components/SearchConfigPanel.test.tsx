@@ -30,9 +30,8 @@ beforeEach(async () => {
   // The credential snapshot is module state too: start every test without a
   // TinyFish key, removed the way a synced removal lands (no roaming event).
   app.native.answer("secret_delete", null);
-  // What the section reads beside web search: no account signed in, and the local API off.
-  const off = { enabled: false, running: false, baseUrl: "http://127.0.0.1:47321", errorCode: null };
-  app.native.answer("sync_profile_get", SIGNED_OUT).answer("local_api_attach", off).answer("local_api_status", off);
+  // What the section reads beside web search: no account signed in.
+  app.native.answer("sync_profile_get", SIGNED_OUT);
   await deleteSecretAsync("ai-api-key.search.tinyfish", "remote");
 });
 afterEach(() => app.cleanup());

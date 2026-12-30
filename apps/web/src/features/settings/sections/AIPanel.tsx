@@ -1,5 +1,5 @@
 import { useAtom } from "jotai";
-import { SettingsRow, Stack, Toggle } from "@read-aware/ui";
+import { SettingsRow, Toggle } from "@read-aware/ui";
 import { aiPreferencesAtom } from "@/state/ui";
 import { useTranslation } from "@/i18n";
 import { AIConfigPanel } from "../components/AIConfigPanel";
@@ -9,6 +9,9 @@ import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { AI_FEATURE_KEYS, type AIPreferences } from "../lib/ai-preferences";
 
+/** The features whose names leave something to say; "Translate" does not say into what. */
+const FEATURES_EXPLAINED = ["defineTerm", "translate", "askConversation"] as const;
+
 export function AIPanel() {
   const { t } = useTranslation("settings");
   const [prefs, setPrefs] = useAtom(aiPreferencesAtom);
@@ -16,27 +19,30 @@ export function AIPanel() {
   return (
     <SettingsPage title={t("ai.title")} description={t("ai.description")}>
       <SettingsGroup title={t("ai.connection")}>
-        <AIConfigPanel advancedContent={<AIAdvancedPreferences prefs={prefs} onChange={setPrefs} />} />
+        <AIConfigPanel />
       </SettingsGroup>
+      <CompanionPreferences prefs={prefs} onChange={setPrefs} />
       <SearchConfigPanel />
       <LocalApiPanel />
     </SettingsPage>
   );
 }
 
-function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onChange: (next: AIPreferences) => void }) {
+/** What the companion does, remembers and may see: the reader's own choices, so on the page itself. */
+function CompanionPreferences({ prefs, onChange }: { prefs: AIPreferences; onChange: (next: AIPreferences) => void }) {
   const { t } = useTranslation("settings");
 
   return (
-    <Stack gap="xl">
-      <SettingsGroup headingLevel={4} title={t("ai.features.title")}>
+    <>
+      <SettingsGroup title={t("ai.features.title")}>
         {AI_FEATURE_KEYS.map((key) => {
+          const explained = FEATURES_EXPLAINED.find((feature) => feature === key);
           const label = t(`ai.featureList.${key}.label`);
           return (
             <SettingsRow
               key={key}
               title={label}
-              description={t(`ai.featureList.${key}.description`)}
+              hint={explained && t(`ai.featureList.${explained}.description`)}
               control={
                 <Toggle
                   aria-label={label}
@@ -54,10 +60,10 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
         })}
       </SettingsGroup>
 
-      <SettingsGroup headingLevel={4} title={t("ai.chat")}>
+      <SettingsGroup title={t("ai.chatAndMemory")}>
         <SettingsRow
           title={t("ai.followStreaming.title")}
-          description={t("ai.followStreaming.description")}
+          hint={t("ai.followStreaming.description")}
           control={
             <Toggle
               aria-label={t("ai.followStreaming.title")}
@@ -66,12 +72,9 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
             />
           }
         />
-      </SettingsGroup>
-
-      <SettingsGroup headingLevel={4} title={t("ai.memory")}>
         <SettingsRow
           title={t("ai.buildMemory.title")}
-          description={t("ai.buildMemory.description")}
+          hint={t("ai.buildMemory.description")}
           control={
             <Toggle
               aria-label={t("ai.buildMemory.title")}
@@ -82,10 +85,10 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
         />
       </SettingsGroup>
 
-      <SettingsGroup headingLevel={4} title={t("ai.privacy.title")} description={t("ai.privacy.description")}>
+      <SettingsGroup title={t("ai.privacy.title")} description={t("ai.privacy.description")}>
         <SettingsRow
           title={t("ai.sendHighlightedText.title")}
-          description={t("ai.sendHighlightedText.description")}
+          hint={t("ai.sendHighlightedText.description")}
           control={
             <Toggle
               aria-label={t("ai.sendHighlightedText.title")}
@@ -96,7 +99,7 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
         />
         <SettingsRow
           title={t("ai.sendSurroundingContext.title")}
-          description={t("ai.sendSurroundingContext.description")}
+          hint={t("ai.sendSurroundingContext.description")}
           control={
             <Toggle
               aria-label={t("ai.sendSurroundingContext.title")}
@@ -106,6 +109,6 @@ function AIAdvancedPreferences({ prefs, onChange }: { prefs: AIPreferences; onCh
           }
         />
       </SettingsGroup>
-    </Stack>
+    </>
   );
 }

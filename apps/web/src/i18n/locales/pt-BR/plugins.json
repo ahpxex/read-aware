@@ -89,7 +89,7 @@
       "saveFailed": "Não foi possível salvar a escolha do modelo"
     },
     "title": "Plugins",
-    "trustWarning": "Os plugins rodam dentro do app com o mesmo acesso que ele tem. Instale só plugins em que você confia.",
+    "trustWarning": "Os plugins rodam separados do app e só podem fazer o que você aprovar. Instale só plugins em que você confia.",
     "install": "Instalar plugin…",
     "installMenu": "Instalar plugin",
     "installFromZip": "De um zip…",

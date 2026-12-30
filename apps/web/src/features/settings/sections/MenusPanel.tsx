@@ -8,8 +8,9 @@
 import { useTranslation } from "@/i18n";
 import {
   BarPlacementChoice,
+  HeaderFooterControls,
   HeaderFooterEditor,
-  HeaderFooterEnabledToggle,
+  MenuSurfaceReset,
   useMenuSurfaces,
   usePrimaryNavPlacementOffered,
 } from "@/features/menus";
@@ -28,7 +29,7 @@ export function MenusPanel() {
       description={t(hasCoarsePointer() ? "menus.descriptionTouch" : "menus.description")}
     >
       {surfaces.map((surface) => (
-        <SettingsGroup key={surface} title={surfaceName(surface)}>
+        <SettingsGroup key={surface} title={surfaceName(surface)} aside={<MenuSurfaceReset surface={surface} />}>
           {(surface === "readerToolbar" || (surface === "primaryNav" && navPlacementOffered)) && (
             <div className="mb-4">
               <BarPlacementChoice surface={surface} />
@@ -37,7 +38,7 @@ export function MenusPanel() {
           <MenuSurfaceEditor surface={surface} />
         </SettingsGroup>
       ))}
-      <SettingsGroup title={t("menus.headerFooter.title")} aside={<HeaderFooterEnabledToggle />}>
+      <SettingsGroup title={t("menus.headerFooter.title")} aside={<HeaderFooterControls />}>
         <HeaderFooterEditor />
       </SettingsGroup>
     </SettingsPage>

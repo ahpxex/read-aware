@@ -1,5 +1,6 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, SettingsRow, Stack, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, SettingsRow, Stack, SwatchGroup, Toggle } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { appSettingsAtom, contentTypographyAtom } from "@/state/ui";
 import { useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
@@ -9,6 +10,7 @@ import { FontField } from "../components/FontField";
 import { OptionStepperRow } from "../components/OptionStepperRow";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
+import { appThemeSwatch } from "../lib/app-theme-swatch";
 import { isEinkActive, type AppThemePreference } from "../lib/app-settings";
 import { einkPanelDetected } from "@/platform/display-profile";
 import { CONTENT_FONT_SIZES, type ContentFontSize } from "../lib/content-typography";
@@ -27,10 +29,6 @@ export function AppearancePanel() {
   // E-ink mode pins the chrome to its light high-contrast tokens and keeps
   // motion off, so the theme and motion choices stand aside while it is on.
   const eink = isEinkActive(settings);
-  const einkDescription =
-    settings.eink === "auto" && einkPanelDetected()
-      ? `${t("appearance.eink.description")} ${t("appearance.eink.detected")}`
-      : t("appearance.eink.description");
 
   const contentSizeOptions: { value: ContentFontSize; label: string }[] = CONTENT_FONT_SIZES.map((value) => ({
     value,
@@ -41,10 +39,11 @@ export function AppearancePanel() {
     label: tReader(`lineSpacingOption.${value}`),
   }));
 
-  const themeOptions: { value: AppThemePreference; label: string }[] = [
+  const themeOptions = [
     ...THEME_VALUES.map((value) => ({
-      value,
+      value: value as AppThemePreference,
       label: t(`appearance.themeOptions.${value}`),
+      ...appThemeSwatch(value),
     })),
     // Plugin skins (ui:themes contributions with an app part) join the fixed
     // choices; their labels are plugin-owned copy, not catalog strings.
@@ -53,24 +52,27 @@ export function AppearancePanel() {
       .map((theme) => ({
         value: toPluginRef(theme.pluginId, theme.id) as AppThemePreference,
         label: contributionText(theme.name),
+        ...appThemeSwatch(theme),
       })),
   ];
 
   return (
     <SettingsPage title={t("appearance.title")} description={t("appearance.description")}>
       <SettingsGroup>
-        <ChoiceGroup
-          layout="row"
+        <SwatchGroup
           label={t("appearance.theme.title")}
+          spread
+          // As far apart as the page's colors stand in Reading.
+          className={cn("pb-3", themeOptions.length > 3 ? "max-w-sm" : "max-w-52")}
           value={settings.theme}
           options={themeOptions}
           disabled={eink}
           onChange={(theme) => setSettings({ ...settings, theme })}
         />
-        {/* Its description says why the choice above and the switch below stand aside while it is on. */}
         <SettingsRow
           title={t("appearance.eink.title")}
-          description={einkDescription}
+          hint={t("appearance.eink.description")}
+          description={settings.eink === "auto" && einkPanelDetected() ? t("appearance.eink.detected") : undefined}
           control={
             <Toggle
               aria-label={t("appearance.eink.title")}
@@ -81,7 +83,7 @@ export function AppearancePanel() {
         />
         <SettingsRow
           title={t("appearance.reduceMotion.title")}
-          description={eink ? t("appearance.reduceMotion.einkDescription") : t("appearance.reduceMotion.description")}
+          description={eink ? t("appearance.reduceMotion.einkDescription") : undefined}
           control={
             <Toggle
               aria-label={t("appearance.reduceMotion.title")}
@@ -96,12 +98,12 @@ export function AppearancePanel() {
       {/* Content typography — the chat transcript, notes, and plugin markdown.
           Deliberately not the chrome: nav, buttons, and labels keep their own
           scale so a larger reading size never reflows the furniture. */}
-      <SettingsGroup title={t("appearance.contentType.title")} description={t("appearance.contentType.description")}>
+      <SettingsGroup title={t("appearance.contentType.title")} hint={t("appearance.contentType.description")}>
         <Stack gap="lg">
           <ContentTypographyPreview />
           <SettingsRow
             title={t("appearance.contentType.follow.title")}
-            description={t("appearance.contentType.follow.description")}
+            hint={t("appearance.contentType.follow.description")}
             control={
               <Toggle
                 aria-label={t("appearance.contentType.follow.title")}

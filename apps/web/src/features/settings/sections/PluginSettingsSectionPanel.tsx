@@ -130,7 +130,7 @@ export function PluginSettingsSectionPanel({
         <PluginActivationError
           error={plugin.error}
           update={updateOffer(plugin)}
-          onCheckAppUpdate={() => setSectionRequest("about")}
+          onCheckAppUpdate={() => setSectionRequest("general")}
         />
       )}
       {custom.page ? (

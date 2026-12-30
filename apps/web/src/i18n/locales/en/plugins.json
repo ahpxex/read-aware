@@ -88,7 +88,7 @@
       "saveFailed": "Couldn’t save the model choice"
     },
     "title": "Plugins",
-    "trustWarning": "Plugins run inside the app with the same access as the app itself. Install only plugins you trust.",
+    "trustWarning": "Plugins run apart from the app and can do only what you approve. Install only ones you trust.",
     "install": "Install plugin…",
     "installMenu": "Install plugin",
     "installFromZip": "From zip…",

@@ -23,7 +23,7 @@ export {
   type PluginBookOption,
 } from "./components/PluginBookAccessSelector";
 export { setPluginEnabled, uninstallPlugin, updatePluginBookAccess } from "./runtime/plugin-host";
-export type { InstalledPlugin, PluginBookAccess } from "./lib/plugin-types";
+export type { InstalledPlugin, PluginBookAccess, RegisteredPluginTheme } from "./lib/plugin-types";
 export { permissionLabelKey, permissionNameKey } from "./lib/plugin-types";
 
 export {

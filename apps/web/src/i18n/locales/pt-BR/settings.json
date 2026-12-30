@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "Geral",
-    "description": "Comportamento do app: o que abre ao iniciar, idioma e integração com o computador.",
-    "descriptionMobile": "Comportamento do app: o que abre ao iniciar, atualizações e idioma.",
     "startView": "Tela inicial",
     "startViewOptions": {
       "shelf": "Estante da biblioteca",
@@ -32,7 +30,7 @@
         "title": "Abrir ao ligar o computador"
       },
       "fileAssociations": {
-        "title": "Associação de arquivos",
+        "title": "Abrir arquivos de livros com o ReadAware",
         "description": "Aceita arquivos de livros que seu sistema abrir com o ReadAware.",
         "descriptionMac": "Aceita arquivos enviados pelo macOS. Desativar esta opção não remove o ReadAware das associações de arquivos do macOS.",
         "descriptionRegistration": "Registra o ReadAware como opção para abrir arquivos de livros compatíveis. Seus apps padrão não mudam."
@@ -48,12 +46,10 @@
         "removePrompt": "O ReadAware precisa da sua permissão para remover a ferramenta de linha de comando ra."
       },
       "autoUpdate": {
-        "title": "Buscar atualizações automaticamente",
-        "description": "Mostra um aviso discreto quando há uma nova versão."
+        "title": "Buscar atualizações automaticamente"
       },
       "whatsNewDialog": {
-        "title": "Mostrar o aviso de novidades depois de atualizar",
-        "description": "Depois de uma atualização, mostra uma única vez uma pequena janela que indica onde ver o que mudou."
+        "title": "Mostrar o aviso de novidades depois de atualizar"
       },
       "keepRunningInBackground": {
         "title": "Continuar em segundo plano",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "Reduzir movimento",
-      "description": "Desativa transições e animações decorativas em todo o app.",
       "einkDescription": "O movimento fica desativado enquanto o modo e-ink está ativo."
     }
   },
   "reading": {
     "title": "Leitura",
-    "description": "Como os livros aparecem na página. As alterações são aplicadas na hora ao leitor.",
     "previewLabel": "Prévia da leitura",
     "previewText": "Algum tempo hesitei se devia abrir estas memórias pelo princípio ou pelo fim.",
     "previewTextSecondary": "Não tive filhos, não transmiti a nenhuma criatura o legado da nossa miséria.",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "Explicar seleção",
-        "description": "Explica um trecho selecionado em linguagem simples."
+        "label": "Explicar seleção"
       },
       "defineTerm": {
         "label": "Definir termo",
@@ -211,20 +204,17 @@
         "description": "Traduz uma seleção para o idioma da interface."
       },
       "summarizeChapter": {
-        "label": "Resumir capítulo",
-        "description": "Resume o capítulo atual em pontos principais."
+        "label": "Resumir capítulo"
       },
       "askConversation": {
         "label": "Perguntas e respostas em conversa",
         "description": "Faça uma pergunta após a outra, com respostas baseadas no livro e nas suas notas."
       }
     },
-    "chat": "Chat",
     "followStreaming": {
       "title": "Acompanhar as respostas em tempo real",
       "description": "Rola a tela conforme a resposta chega. Desativado, a tela fica parada onde a resposta começa."
     },
-    "memory": "Memória",
     "buildMemory": {
       "title": "Criar memória de longo prazo",
       "description": "Permite que o ReadAware forme, com o tempo, um perfil duradouro a partir das suas leituras e notas."
@@ -240,7 +230,8 @@
     "sendSurroundingContext": {
       "title": "Enviar o contexto ao redor",
       "description": "Inclui os parágrafos próximos, para que as respostas se apoiem no texto."
-    }
+    },
+    "chatAndMemory": "Conversa e memória"
   },
   "aiConfig": {
     "provider": "Provedor de IA",
@@ -536,7 +527,7 @@
     "backup": {
       "title": "Backup e exportação"
     },
-    "import": "Importar",
+    "import": "Restaurar",
     "export": "Exportar",
     "working": "Trabalhando…",
     "deleteAccount": {
@@ -950,12 +941,10 @@
       "description": "Se algo der errado, envie um relatório para nós ou salve-o em um arquivo. Ele pode incluir dados pessoais, e você vê tudo antes de qualquer envio ou salvamento.",
       "exportRow": {
         "title": "Salvar um relatório",
-        "description": "Salve-o como um arquivo que você pode anexar a um e-mail.",
         "button": "Salvar…"
       },
       "reportRow": {
         "title": "Relatar um problema",
-        "description": "Dê uma olhada e envie aos desenvolvedores.",
         "button": "Enviar relatório…"
       },
       "logsRow": {
@@ -1076,7 +1065,8 @@
       "toBar": "Mover para: {{surface}}",
       "toPosition": "Mover para: {{position}}",
       "moved": "{{item}} agora está em {{zone}}, posição {{position}} de {{total}}."
-    }
+    },
+    "nothingHidden": "Nada escondido"
   },
   "search": {
     "braveFetchHint": "O Brave dá ao Agente trechos de uma página da web, nem sempre a página inteira ou a versão mais recente.",

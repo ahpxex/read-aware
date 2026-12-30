@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "Général",
-    "description": "Comportement global de l’application — ce qui s’ouvre au démarrage, la langue et l’intégration au bureau.",
-    "descriptionMobile": "Comportement global de l’application — ce qui s’ouvre au démarrage, les mises à jour et la langue.",
     "startView": "Vue de démarrage",
     "startViewOptions": {
       "shelf": "Étagère de la bibliothèque",
@@ -32,7 +30,7 @@
         "title": "Lancer au démarrage"
       },
       "fileAssociations": {
-        "title": "Associations de fichiers",
+        "title": "Ouvrir les fichiers de livres avec ReadAware",
         "description": "Accepter les livres ouverts avec ReadAware par le système.",
         "descriptionMac": "Accepter les fichiers transmis par macOS. Désactiver cette option ne supprime pas les associations de fichiers de ReadAware dans macOS.",
         "descriptionRegistration": "Enregistrer ReadAware comme option pour ouvrir les fichiers de livres pris en charge. Vos applications par défaut restent inchangées."
@@ -48,12 +46,10 @@
         "removePrompt": "ReadAware a besoin de votre autorisation pour supprimer son outil en ligne de commande, ra."
       },
       "autoUpdate": {
-        "title": "Rechercher automatiquement les mises à jour",
-        "description": "Afficher un avis discret lorsqu’une nouvelle version est disponible."
+        "title": "Rechercher automatiquement les mises à jour"
       },
       "whatsNewDialog": {
-        "title": "Afficher la note « nouveautés » après les mises à jour",
-        "description": "Après une mise à jour, afficher une petite boîte de dialogue une seule fois."
+        "title": "Afficher la note « nouveautés » après les mises à jour"
       },
       "keepRunningInBackground": {
         "title": "Continuer en arrière-plan",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "Réduire les animations",
-      "description": "Désactiver les transitions et les effets d’animation dans toute l’application.",
       "einkDescription": "Les animations restent désactivées tant que le mode encre électronique est actif."
     }
   },
   "reading": {
     "title": "Lecture",
-    "description": "Le rendu des livres sur la page. Les modifications s’appliquent en direct au lecteur.",
     "previewLabel": "Aperçu de lecture",
     "previewText": "Longtemps, je me suis couché de bonne heure.",
     "previewTextSecondary": "Parfois, à peine ma bougie éteinte, mes yeux se fermaient si vite que je n’avais pas le temps de me dire : « Je m’endors. »",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "Expliquer la sélection",
-        "description": "Décrypter un passage surligné en langage clair."
+        "label": "Expliquer la sélection"
       },
       "defineTerm": {
         "label": "Définir un terme",
@@ -211,20 +204,17 @@
         "description": "Traduire une sélection dans la langue de votre interface."
       },
       "summarizeChapter": {
-        "label": "Résumer le chapitre",
-        "description": "Condenser le chapitre en cours en points clés."
+        "label": "Résumer le chapitre"
       },
       "askConversation": {
         "label": "Questions-réponses conversationnelles",
         "description": "Poser des questions de suivi ancrées dans le livre et vos notes."
       }
     },
-    "chat": "Discussion",
     "followStreaming": {
       "title": "Suivre les réponses en continu",
       "description": "Fait défiler la vue au fil de la réponse. Désactivé, la vue reste au début de la réponse."
     },
-    "memory": "Mémoire",
     "buildMemory": {
       "title": "Construire une mémoire à long terme",
       "description": "Laissez ReadAware apprendre un profil durable à partir de vos lectures et de vos notes au fil du temps."
@@ -240,7 +230,8 @@
     "sendSurroundingContext": {
       "title": "Envoyer le contexte environnant",
       "description": "Inclure les paragraphes voisins pour que les réponses restent ancrées dans le texte."
-    }
+    },
+    "chatAndMemory": "Discussion et mémoire"
   },
   "aiConfig": {
     "provider": "Fournisseur d’IA",
@@ -536,7 +527,7 @@
     "backup": {
       "title": "Sauvegarde et export"
     },
-    "import": "Importer",
+    "import": "Restaurer",
     "export": "Exporter",
     "working": "En cours…",
     "deleteAccount": {
@@ -950,12 +941,10 @@
       "description": "En cas de problème, envoyez-nous un rapport ou enregistrez-le dans un fichier. Il peut contenir des données personnelles ; vous voyez tout avant l’envoi ou l’enregistrement.",
       "exportRow": {
         "title": "Enregistrer un rapport",
-        "description": "L’enregistrer dans un fichier à joindre à un e-mail.",
         "button": "Enregistrer…"
       },
       "reportRow": {
         "title": "Signaler un problème",
-        "description": "Relisez-le, puis envoyez-le aux développeurs.",
         "button": "Envoyer un rapport…"
       },
       "logsRow": {
@@ -1076,7 +1065,8 @@
       "toBar": "Déplacer vers : {{surface}}",
       "toPosition": "Déplacer vers : {{position}}",
       "moved": "{{item}} : déplacement vers {{zone}}, position {{position}} sur {{total}}."
-    }
+    },
+    "nothingHidden": "Rien n’est rangé ici"
   },
   "search": {
     "braveFetchHint": "Brave fournit à l’agent des extraits de page, pas toujours la page entière ni sa dernière version.",

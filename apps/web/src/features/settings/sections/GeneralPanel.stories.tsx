@@ -10,8 +10,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The general section on jotai defaults: start view, desktop integration,
-    language + privacy. Note: changing controls writes through
+/** The general section on jotai defaults: start view, language, updates and
+    desktop integration. Note: changing controls writes through
     `generalSettingsAtom` to this Storybook origin's localStorage (and the
     language select switches Storybook's live i18n locale). */
 export const Default: Story = {};

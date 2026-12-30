@@ -71,10 +71,11 @@ export function DataSyncPanel() {
       <SettingsGroup title={t("dataSync.backup.title")}>
         <SettingsRow
           title={t("dataSync.exportDialog.title")}
-          description={t("dataSync.exportDialog.fullDescription")}
+          hint={t("dataSync.exportDialog.fullDescription")}
           control={
             <Button
               ref={exportControlRef}
+              variant="outline"
               size="sm"
               disabled={busy || deleteOpen || deleting || requested === "import"}
               onClick={() => void run("export")}
@@ -110,7 +111,7 @@ export function DataSyncPanel() {
           control={
             <Button
               ref={deleteControlRef}
-              variant="danger"
+              variant="danger-outline"
               size="sm"
               disabled={busy || requested !== null || wipe !== null}
               onClick={() => setDeleteOpen(true)}

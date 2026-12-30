@@ -3,7 +3,7 @@
  * BYOK (Bring Your Own Key) setup
  */
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { CustomOpenAIApi } from "@read-aware/agent";
 import {
   Accordion,
@@ -42,11 +42,7 @@ import { KeyLink } from "./KeyLink";
 import { ModelField } from "./ModelField";
 import { useModelCatalog } from "../hooks/useModelCatalog";
 
-type AIConfigPanelProps = {
-  advancedContent?: ReactNode;
-};
-
-export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
+export function AIConfigPanel() {
   const { t } = useTranslation(["settings", "common"]);
   const connectionTestRef = useMaintenanceSurface("ai-connection");
   const form = useAIConfigDraft();
@@ -309,10 +305,15 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
               <Stack gap="lg">
                 {provider === "custom" && (
                   <>
-                    <Toggle
-                      label={t("aiConfig.customSupportsThinking")}
-                      checked={customSupportsThinking}
-                      onChange={(checked) => change({ customSupportsThinking: checked })}
+                    <SettingsRow
+                      title={t("aiConfig.customSupportsThinking")}
+                      control={
+                        <Toggle
+                          aria-label={t("aiConfig.customSupportsThinking")}
+                          checked={customSupportsThinking}
+                          onChange={(checked) => change({ customSupportsThinking: checked })}
+                        />
+                      }
                     />
                     <TextField
                       label={t("aiConfig.customMaxOutputTokens.label")}
@@ -410,15 +411,18 @@ export function AIConfigPanel({ advancedContent }: AIConfigPanelProps) {
                       placeholder="coreweave, deepinfra"
                       helperText={t("aiConfig.openRouter.order.helper")}
                     />
-                    <Toggle
-                      label={t("aiConfig.openRouter.allowFallbacks")}
-                      checked={openRouterAllowFallbacks}
-                      onChange={(checked) => change({ openRouterAllowFallbacks: checked })}
+                    <SettingsRow
+                      title={t("aiConfig.openRouter.allowFallbacks")}
+                      control={
+                        <Toggle
+                          aria-label={t("aiConfig.openRouter.allowFallbacks")}
+                          checked={openRouterAllowFallbacks}
+                          onChange={(checked) => change({ openRouterAllowFallbacks: checked })}
+                        />
+                      }
                     />
                   </>
                 )}
-
-                {advancedContent && <div className="pt-4">{advancedContent}</div>}
               </Stack>
             ),
           },

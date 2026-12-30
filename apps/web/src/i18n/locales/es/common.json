@@ -262,7 +262,7 @@
     "transactionReceiptMissing": "Ya no queda constancia de esto.",
     "transactionQuota": "Hay demasiadas cosas en marcha a la vez. Espera un momento e inténtalo de nuevo.",
     "transactionNoChanges": "Ya estaba así; no hacía falta cambiar nada.",
-    "searchNotConfigured": "Activa la búsqueda y añade su clave API en Ajustes → IA.",
+    "searchNotConfigured": "Activa la búsqueda y añade su clave de API en Ajustes → IA.",
     "searchAuth": "El proveedor rechazó la clave de búsqueda. Revísala en Ajustes → IA.",
     "searchAccess": "Tu cuenta con este proveedor de búsqueda no incluye esto. Compruébalo en su sitio web.",
     "searchRateLimited": "Se alcanzó el límite de búsqueda. Inténtalo más tarde.",

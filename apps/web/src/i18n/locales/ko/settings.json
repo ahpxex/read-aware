@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "일반",
-    "description": "시작 화면, 언어, 데스크톱 연동 등 앱 전체의 동작을 설정해요.",
-    "descriptionMobile": "시작 화면, 업데이트, 언어 등 앱 전체의 동작을 설정해요.",
     "startView": "시작 화면",
     "startViewOptions": {
       "shelf": "서재 책장",
@@ -32,7 +30,7 @@
         "title": "시작 시 자동 실행"
       },
       "fileAssociations": {
-        "title": "파일 연결",
+        "title": "책 파일을 ReadAware로 열기",
         "description": "시스템에서 ReadAware로 여는 책 파일을 받아요.",
         "descriptionMac": "macOS에서 보내는 파일을 받아요. 꺼도 macOS의 파일 연결 목록에서 ReadAware가 사라지지는 않아요.",
         "descriptionRegistration": "지원하는 책 파일을 여는 앱 목록에 ReadAware를 등록해요. 기본 앱은 바뀌지 않아요."
@@ -48,12 +46,10 @@
         "removePrompt": "명령줄 도구 ra를 제거하려면 허용이 필요해요."
       },
       "autoUpdate": {
-        "title": "업데이트 자동 확인",
-        "description": "새 버전이 나오면 조용히 알려 드려요."
+        "title": "업데이트 자동 확인"
       },
       "whatsNewDialog": {
-        "title": "업데이트 후 새로운 기능 안내 표시",
-        "description": "업데이트한 뒤, 달라진 점을 볼 수 있는 작은 안내 창을 한 번 표시해요."
+        "title": "업데이트 후 새로운 기능 안내 표시"
       },
       "keepRunningInBackground": {
         "title": "백그라운드에서 계속 실행",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "움직임 줄이기",
-      "description": "앱 전체의 화면 전환과 애니메이션 효과를 꺼요.",
       "einkDescription": "전자잉크 모드에서는 움직임이 항상 꺼져 있어요."
     }
   },
   "reading": {
     "title": "읽기",
-    "description": "책이 페이지에 표시되는 모습을 설정해요. 바꾸면 읽기 화면에 바로 적용돼요.",
     "previewLabel": "읽기 미리 보기",
     "previewText": "‘박제가 되어 버린 천재’를 아시오?",
     "previewTextSecondary": "나는 유쾌하오. 이런 때 연애까지가 유쾌하오.",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "선택한 구절 설명",
-        "description": "선택한 구절을 쉬운 말로 풀어 줘요."
+        "label": "선택한 구절 설명"
       },
       "defineTerm": {
         "label": "단어 뜻 풀이",
@@ -211,20 +204,17 @@
         "description": "선택한 글을 앱에서 쓰는 언어로 번역해요."
       },
       "summarizeChapter": {
-        "label": "장 요약",
-        "description": "지금 읽는 장의 핵심을 간추려 줘요."
+        "label": "장 요약"
       },
       "askConversation": {
         "label": "대화로 묻고 답하기",
         "description": "책과 메모를 바탕으로 궁금한 점을 이어서 물어볼 수 있어요."
       }
     },
-    "chat": "대화",
     "followStreaming": {
       "title": "답변을 따라 스크롤",
       "description": "답변이 이어지는 대로 화면을 내려요. 끄면 답변이 시작된 위치에 머물러요."
     },
-    "memory": "기억",
     "buildMemory": {
       "title": "장기 기억 만들기",
       "description": "ReadAware가 독서와 메모를 통해 나에 대해 차츰 알아 가게 해요."
@@ -240,7 +230,8 @@
     "sendSurroundingContext": {
       "title": "앞뒤 내용 보내기",
       "description": "주변 문단도 함께 보내 본문에 근거한 답을 받아요."
-    }
+    },
+    "chatAndMemory": "대화와 기억"
   },
   "aiConfig": {
     "provider": "AI 제공업체",
@@ -522,7 +513,7 @@
     "backup": {
       "title": "백업 및 내보내기"
     },
-    "import": "가져오기",
+    "import": "복원",
     "export": "내보내기",
     "working": "처리 중…",
     "deleteAccount": {
@@ -878,12 +869,10 @@
       "description": "문제가 생기면 보고서를 보내거나 파일로 저장해 주세요. 개인정보가 들어 있을 수 있으며, 보내거나 저장하기 전에 전체 내용을 직접 확인할 수 있어요.",
       "exportRow": {
         "title": "보고서 저장",
-        "description": "이메일에 첨부할 수 있는 파일로 저장해요.",
         "button": "저장…"
       },
       "reportRow": {
         "title": "문제 신고",
-        "description": "내용을 살펴본 뒤 개발자에게 보내요.",
         "button": "보고서 보내기…"
       },
       "logsRow": {
@@ -1004,7 +993,8 @@
       "toBar": "‘{{surface}}’ 영역으로 이동",
       "toPosition": "‘{{position}}’ 영역으로 이동",
       "moved": "{{item}} 이동함: {{zone}}, {{total}}개 중 {{position}}번째."
-    }
+    },
+    "nothingHidden": "숨긴 항목이 없어요"
   },
   "search": {
     "braveFetchHint": "Brave는 에이전트에게 웹페이지의 발췌문을 제공해요. 페이지 전체나 최신 내용이 아닐 수도 있어요.",

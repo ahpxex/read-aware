@@ -47,7 +47,6 @@ import {
   menuConfigAtom,
   moveMenuItem,
   pluginMenuId,
-  resetSurfaceLayout,
   textAppMenuId,
   resolveMenuLayouts,
   type MenuItemRef,
@@ -223,9 +222,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
   );
 
   return (
-    // A phone's bar takes the whole width, its reset button a line of its own:
-    // beside each other they leave no room for a full bar.
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <div className="flex flex-col gap-2">
       {/* The bar, as it renders live: icon buttons + the dots trigger. */}
       <div
         role="list"
@@ -281,17 +278,8 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
           </span>
         )}
       </div>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="order-last -mr-4 justify-self-end sm:order-none"
-        onClick={() => resetSurfaceLayout(surface)}
-      >
-        {t("menus.reset")}
-      </Button>
-
       {labelBar ? (
-        <div className="flex flex-col gap-3 sm:col-span-2">
+        <div className="flex flex-col gap-3">
           {addable.length > 0 && (
             <div>
               <Caption id={`${captionIds}-add`} className="text-fg-subtle">
@@ -326,7 +314,7 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
           aria-label={zoneName(surface, "overflow")}
           {...dropTarget("overflow", null)}
           className={cn(
-            "ml-auto mr-2 w-max min-w-56 max-w-[calc(100%-0.5rem)] rounded-surface border bg-[var(--ra-main-surface-color)] p-1 sm:col-span-2 sm:mr-12",
+            "ml-auto mr-2 w-max min-w-56 max-w-[calc(100%-0.5rem)] rounded-surface border bg-[var(--ra-main-surface-color)] p-1",
             layout.overflow.length === 0
               ? "border-dashed border-border"
               : "border-border shadow-[0_4px_16px_-6px_rgba(28,25,23,0.15)]",
@@ -357,9 +345,9 @@ export function MenuSurfaceEditor({ surface }: { surface: MenuSurface }) {
             });
           })}
           {layout.overflow.length === 0 && (
-            // An empty list reads as such; the dash only shows it.
+            // To a screen reader an empty list reads as such.
             <div aria-hidden="true" className="px-2 py-1.5 text-center font-sans text-caption text-fg-subtle">
-              —
+              {t("menus.nothingHidden")}
             </div>
           )}
         </div>

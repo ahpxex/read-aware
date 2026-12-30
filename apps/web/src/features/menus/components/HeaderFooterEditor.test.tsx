@@ -16,7 +16,7 @@ import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { HEADER_FOOTER_SETTINGS_KEY, type HeaderFooterSettings } from "@/domain/settings/header-footer-settings";
 import { headerFooterSettingsAtom } from "@/state/ui";
-import { HeaderFooterEditor } from "./HeaderFooterEditor";
+import { HeaderFooterControls, HeaderFooterEditor } from "./HeaderFooterEditor";
 
 const shown: HeaderFooterSettings = {
   enabled: true,
@@ -135,4 +135,28 @@ test("with the strips off, the chips cannot be moved", async () => {
 
   expect(app.screen.getByRole("button", { name: "Chapter title" }).hasAttribute("disabled")).toBe(true);
   expect(app.screen.getByRole("button", { name: "Hide Chapter title" }).hasAttribute("disabled")).toBe(true);
+});
+
+test("the way back to the default layout is offered once the strips are arranged, and only while they are shown", async () => {
+  app.native.answer("set_kv", null);
+  await seedLocalKV({ [HEADER_FOOTER_SETTINGS_KEY]: null });
+  await app.render(
+    <>
+      <HeaderFooterControls />
+      <HeaderFooterEditor />
+    </>,
+  );
+  const reset = () => app.screen.queryByRole("button", { name: "Reset to defaults" });
+  const strips = () => app.screen.getByRole("switch", { name: "Show header and footer" });
+  if (strips().getAttribute("aria-checked") !== "true") await app.user.click(strips());
+  expect(reset()).toBeNull();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Hide Chapter title" }));
+  expect(reset()).not.toBeNull();
+  await app.user.click(strips());
+  expect(reset()).toBeNull();
+  await app.user.click(strips());
+  await app.user.click(reset()!);
+  expect(app.screen.getByRole("button", { name: "Hide Chapter title" })).toBeDefined();
+  expect(reset()).toBeNull();
 });

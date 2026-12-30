@@ -99,7 +99,7 @@
       "none": "Es kann von sich aus keine Websites aufrufen"
     },
     "title": "Plugins",
-    "trustWarning": "Plugins laufen in der App mit demselben Zugriff wie die App selbst. Installiere nur Plugins, denen du vertraust.",
+    "trustWarning": "Plugins laufen getrennt von der App und können nur, was du erlaubst. Installiere nur Plugins, denen du vertraust.",
     "install": "Plugin installieren…",
     "installMenu": "Plugin installieren",
     "installFromZip": "Aus Zip…",

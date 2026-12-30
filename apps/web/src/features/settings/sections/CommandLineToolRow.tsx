@@ -32,9 +32,10 @@ export function CommandLineToolRow() {
   return (
     <SettingsRow
       title={title}
+      hint={installed ? undefined : t("settings:general.desktopIntegration.commandLineTool.description")}
       description={
         !installed
-          ? t("settings:general.desktopIntegration.commandLineTool.description")
+          ? undefined
           : tool.onPath
             ? t("settings:general.desktopIntegration.commandLineTool.installed")
             : t("settings:general.desktopIntegration.commandLineTool.notOnPath", { directory: tool.directory ?? "" })

@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "一般",
-    "description": "全應用程式的行為 — 啟動時開啟的內容、語言與桌面整合。",
-    "descriptionMobile": "全應用程式的行為 — 啟動時開啟的內容、更新與語言。",
     "startView": "起始畫面",
     "startViewOptions": {
       "shelf": "書庫書架",
@@ -32,7 +30,7 @@
         "title": "開機時啟動"
       },
       "fileAssociations": {
-        "title": "檔案關聯",
+        "title": "用 ReadAware 開啟書籍檔案",
         "description": "接受系統透過 ReadAware 開啟的書籍檔案。",
         "descriptionMac": "接受 macOS 轉交的書籍檔案。關閉此項不會移除 macOS 中 ReadAware 的檔案關聯。",
         "descriptionRegistration": "將 ReadAware 註冊為支援的書籍檔案的開啟方式，不變更預設應用程式。"
@@ -48,12 +46,10 @@
         "removePrompt": "ReadAware 需要你的許可，才能移除命令列工具 ra。"
       },
       "autoUpdate": {
-        "title": "自動檢查更新",
-        "description": "發現新版本時，安靜地顯示提示。"
+        "title": "自動檢查更新"
       },
       "whatsNewDialog": {
-        "title": "更新後顯示「新內容」提示",
-        "description": "應用程式更新後，彈出一次小視窗提示可以在哪裡查看更新內容。"
+        "title": "更新後顯示「新內容」提示"
       },
       "keepRunningInBackground": {
         "title": "關閉視窗後在背景執行",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "減少動態效果",
-      "description": "關閉整個應用程式的過場與動畫效果。",
       "einkDescription": "電子墨水模式開啟時，動態效果一律關閉。"
     }
   },
   "reading": {
     "title": "閱讀",
-    "description": "書籍在頁面上的呈現方式。變更會即時套用到閱讀器。",
     "previewLabel": "閱讀預覽",
     "previewText": "有時，有些悲哀與痛苦的深度是說不出的，有些愛的深度是再愛不到的，它在身體內發生後，那個地方就空掉了。",
     "previewTextSecondary": "如果水要流向我，我拿什麼阻截？她天生就會對我如此，根本無須情節。",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "解釋選取內容",
-        "description": "以淺白的語言解說標示的段落。"
+        "label": "解釋選取內容"
       },
       "defineTerm": {
         "label": "定義詞語",
@@ -211,20 +204,17 @@
         "description": "將選取內容翻譯成你的介面語言。"
       },
       "summarizeChapter": {
-        "label": "摘要本章",
-        "description": "將目前章節濃縮為重點。"
+        "label": "摘要本章"
       },
       "askConversation": {
         "label": "對話式問答",
         "description": "根據書籍內容與你的筆記提出追問。"
       }
     },
-    "chat": "對話",
     "followStreaming": {
       "title": "跟隨串流回覆捲動",
       "description": "回覆生成時自動捲動至最新內容；關閉時檢視停留在回覆開頭。"
     },
-    "memory": "記憶",
     "buildMemory": {
       "title": "建立長期記憶",
       "description": "讓 ReadAware 隨時間從你的閱讀與筆記中建立持久的個人檔案。"
@@ -240,14 +230,15 @@
     "sendSurroundingContext": {
       "title": "傳送周邊上下文",
       "description": "包含鄰近段落，讓回答緊扣文本內容。"
-    }
+    },
+    "chatAndMemory": "對話與記憶"
   },
   "aiConfig": {
-    "provider": "AI 供應商",
+    "provider": "AI 服務商",
     "readaware": {
-      "description": "內建模型，無需自己的 API key——用量按方案以 credits 逐月計量。",
+      "description": "內建模型，無需自己的 API 金鑰——用量按方案以 credits 逐月計量。",
       "notConnected": "內建 AI 隨 ReadAware 帳號提供。請先在「帳號」頁登入。",
-      "requiresPaid": "內建 AI 包含在 Pro 和 Max 方案中；目前方案請使用你自己的 key。",
+      "requiresPaid": "內建 AI 包含在 Pro 和 Max 方案中；目前方案請使用你自己的金鑰。",
       "credits_other": "本月已用 {{used}} / {{count, number}} credits",
       "creditsUnlimited_other": "本月已用 {{count, number}} credits（不限量）"
     },
@@ -263,8 +254,8 @@
     "customSupportsThinking": "模型支援思考",
     "customMaxOutputTokens": {
       "label": "最大輸出 token 數",
-      "placeholder": "使用供應商預設值",
-      "helper": "選填。留空時不設定上限，由供應商決定。",
+      "placeholder": "使用服務商預設值",
+      "helper": "選填。留空時不設定上限，由服務商決定。",
       "error": "請輸入正整數。"
     },
     "apiKey": {
@@ -285,7 +276,7 @@
     "testing": "測試中…",
     "clear": "清除",
     "testSuccessMessage": "測試成功！回應：「{{response}}」",
-    "testEmptyMessage": "測試失敗：AI 供應商回傳空白回應。",
+    "testEmptyMessage": "測試失敗：AI 服務商回傳空白回應。",
     "testUnknownError": "測試期間發生未知錯誤。",
     "smartModel": "Smart 模型",
     "fastModel": "Fast 模型",
@@ -377,7 +368,7 @@
     "failedOther": "無法連線。請稍後再試，詳細資訊見應用程式記錄。",
     "intro": {
       "heading": "你的書庫，在每台裝置上",
-      "everywhere": "書、劃線、筆記和讀到的位置，跟著你到每一台讀書的裝置。",
+      "everywhere": "書、畫線、筆記和讀到的位置，跟著你到每一台讀書的裝置。",
       "resume": "在一台裝置上放下書，換一台接著讀，從停下的地方繼續。",
       "private": "端對端加密：只有你能讀——ReadAware 也不能。"
     },
@@ -522,7 +513,7 @@
     "backup": {
       "title": "備份與匯出"
     },
-    "import": "匯入",
+    "import": "還原",
     "export": "匯出",
     "working": "處理中…",
     "deleteAccount": {
@@ -627,10 +618,10 @@
     },
     "deleteAll": {
       "title": "刪除全部資料",
-      "description": "抹除此裝置上的一切——書籍、標註、閱讀紀錄、設定與同步憑證。已同步帳號在其他裝置上的副本不受影響。",
+      "description": "抹除此裝置上的一切——書籍、畫線、筆記、閱讀紀錄、設定與同步憑證。已同步帳號在其他裝置上的副本不受影響。",
       "button": "刪除全部資料",
       "dialogTitle": "刪除全部資料？",
-      "dialogBody": "這將抹除此裝置上的所有書籍、標註、記憶、對話與設定，且無法復原。已同步到其他裝置的資料仍保留在那些裝置上。",
+      "dialogBody": "這將抹除此裝置上的所有書籍、畫線、筆記、記憶、對話與設定，且無法復原。已同步到其他裝置的資料仍保留在那些裝置上。",
       "confirmLabel": "輸入 {{phrase}} 以確認",
       "cancel": "取消",
       "deleting": "正在刪除…",
@@ -650,7 +641,7 @@
     "exportDialog": {
       "title": "匯出備份",
       "full": "完整加密備份",
-      "fullDescription": "書籍、批註、對話、記憶、設定、外掛和已儲存的金鑰，存成一個用密碼保護的檔案。",
+      "fullDescription": "書籍、畫線、筆記、對話、記憶、設定、外掛和已儲存的金鑰，存成一個用密碼保護的檔案。",
       "password": "備份密碼",
       "passwordHint": "請妥善保存密碼，還原備份時需要它。",
       "passwordError": "請至少使用 12 個字元，也不要過長。",
@@ -765,7 +756,7 @@
       "changePlan": "更換方案",
       "storageFull": "書庫空間已滿。閱讀、筆記和下載照常可用；新加入的書會先留在此裝置，等有空間再上傳。",
       "recordsFull": "已同步的閱讀資料已達到此方案的合理使用上限。閱讀照常可用；新的筆記和閱讀進度會先留在此裝置，等有空間再上傳。",
-      "builtInAi": "{{plan}} 方案附帶內建 AI，無需自己的 key。",
+      "builtInAi": "{{plan}} 方案附帶內建 AI，無需自己的金鑰。",
       "gain": {
         "storage": "書籍檔案空間 {{to}}（目前為 {{from}}）",
         "storageUnlimited": "書籍檔案空間不限（目前為 {{from}}）",
@@ -878,12 +869,10 @@
       "description": "遇到問題時，可以把報告傳給我們或存成檔案。報告可能包含個人資料，傳送或儲存前你會看到全部內容。",
       "exportRow": {
         "title": "儲存報告",
-        "description": "存成檔案，方便附在郵件裡。",
         "button": "儲存…"
       },
       "reportRow": {
         "title": "回報問題",
-        "description": "先看一遍內容，再傳送給開發者。",
         "button": "傳送回報…"
       },
       "logsRow": {
@@ -1004,7 +993,8 @@
       "toBar": "移到{{surface}}",
       "toPosition": "移到{{position}}",
       "moved": "{{item}}已移到{{zone}}，第 {{position}} 項，共 {{total}} 項。"
-    }
+    },
+    "nothingHidden": "沒有收起的項目"
   },
   "search": {
     "braveFetchHint": "Brave 提供給伴讀的是網頁節選，不一定是全文，也不一定是最新內容。",
@@ -1012,12 +1002,12 @@
     "testSearchSuccess": "搜尋可以用了。這家服務商不能開啟網頁。",
     "title": "聯網搜尋",
     "enabled": "允許聯網搜尋",
-    "description": "允許伴讀在需要時上網搜尋、閱讀網頁。搜尋內容會用你自己的 Key 傳送給所選服務商。",
+    "description": "允許伴讀在需要時上網搜尋、閱讀網頁。搜尋內容會用你自己的金鑰傳送給所選服務商。",
     "provider": "搜尋服務商",
-    "apiKey": "搜尋 API Key",
-    "keyPlaceholder": "輸入搜尋服務商的 API Key",
-    "keyHint": "與模型 API Key 分開儲存。",
-    "getKey": "取得 API Key",
+    "apiKey": "搜尋 API 金鑰",
+    "keyPlaceholder": "輸入搜尋服務商的 API 金鑰",
+    "keyHint": "與模型的 API 金鑰分開儲存。",
+    "getKey": "取得 API 金鑰",
     "test": "測試連線",
     "testing": "正在測試…",
     "testSuccess": "搜尋和讀網頁都可以用了。"
@@ -1025,7 +1015,7 @@
   "localApi": {
     "title": "本機 API",
     "enabled": "允許其他 AI 應用程式讀取 ReadAware",
-    "description": "讀取這台電腦上的書籍、標註、閱讀進度和已儲存的記憶。僅提供唯讀存取，不包含已儲存的金鑰等憑證。",
+    "description": "讀取這台電腦上的書籍、畫線、筆記、閱讀進度和已儲存的記憶。僅提供唯讀存取，不包含已儲存的金鑰等憑證。",
     "address": "API 位址",
     "running": "執行中 · 連線期間請保持 ReadAware 開啟。",
     "stopped": "未執行。",

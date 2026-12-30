@@ -28,6 +28,9 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
       document: dom.window.document,
       navigator: dom.window.navigator,
       localStorage: dom.window.localStorage,
+      Node: dom.window.Node,
+      Element: dom.window.Element,
+      HTMLElement: dom.window.HTMLElement,
       IS_REACT_ACT_ENVIRONMENT: true,
     };
     const saved = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
@@ -53,6 +56,7 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
         reads++;
         return adapter.read();
       })
+      .answer("plugin:app|version", "0.7.1")
       .answer("command_line_tool_status", { state: "unavailable", directory: null, onPath: false })
       .answer("local_device_get", { deviceId: "startup-test", lastHlcWallMs: null, lastHlcCounter: null })
       .answer("set_kv", (args: { key: string; value: string }) => write([[args.key, args.value]]))
@@ -318,7 +322,7 @@ if (process.env.DESKTOP_STARTUP_CASE === "1") {
       expect(doc.querySelector('[role=switch][aria-label="Launch at startup"]')).toBeNull();
       expect(doc.body.textContent).not.toContain("Launch at startup");
       expect(doc.querySelector("[role=alert]")).toBeNull();
-      expect(doc.body.textContent).toContain("File associations");
+      expect(doc.body.textContent).toContain("Open book files with ReadAware");
     } finally {
       await act(async () => {
         root.unmount();

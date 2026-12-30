@@ -98,7 +98,7 @@
       "none": "它不能自行访问网站"
     },
     "title": "插件",
-    "trustWarning": "插件与应用运行在同一环境，拥有与应用相同的数据访问能力。请只安装你信任的插件。",
+    "trustWarning": "插件与应用分开运行，只能做你同意的事。请只安装你信任的插件。",
     "install": "安装插件…",
     "installMenu": "安装插件",
     "installFromZip": "从 zip…",

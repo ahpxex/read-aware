@@ -70,12 +70,12 @@ export function AccountSecurityGroupView({
               <Button size="sm" variant="outline" onClick={onCopy}>
                 {t("accountSecurity.key.copy")}
               </Button>
-              <Button size="sm" variant="ghost" onClick={onHide}>
+              <Button size="sm" variant="ghost" className="-mr-4" onClick={onHide}>
                 {t("accountSecurity.key.hide")}
               </Button>
             </div>
           ) : (
-            <Button size="sm" variant="ghost" onClick={onReveal}>
+            <Button size="sm" variant="ghost" className="-mr-4" onClick={onReveal}>
               {t("accountSecurity.key.show")}
             </Button>
           )

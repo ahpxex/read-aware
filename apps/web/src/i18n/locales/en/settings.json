@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "General",
-    "description": "App-wide behavior — what opens on launch, language, and desktop integration.",
-    "descriptionMobile": "App-wide behavior — what opens on launch, updates, and language.",
     "startView": "Start view",
     "startViewOptions": {
       "shelf": "Library shelf",
@@ -32,7 +30,7 @@
         "title": "Launch at startup"
       },
       "fileAssociations": {
-        "title": "File associations",
+        "title": "Open book files with ReadAware",
         "description": "Accept book files opened with ReadAware by your system.",
         "descriptionMac": "Accept files sent by macOS. Turning this off does not remove ReadAware from macOS file associations.",
         "descriptionRegistration": "Register ReadAware as an option for opening supported book files. Your default apps stay unchanged."
@@ -48,12 +46,10 @@
         "removePrompt": "ReadAware needs permission to remove its command-line tool, ra."
       },
       "autoUpdate": {
-        "title": "Automatically check for updates",
-        "description": "Show a quiet notice when a new version is available."
+        "title": "Automatically check for updates"
       },
       "whatsNewDialog": {
-        "title": "Show the “what’s new” notice after updates",
-        "description": "After an update, show a small dialog once summarizing where to find what changed."
+        "title": "Show the “what’s new” notice after updates"
       },
       "keepRunningInBackground": {
         "title": "Keep running in the background",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "Reduce motion",
-      "description": "Turn off transitions and animation flourishes across the app.",
       "einkDescription": "Motion stays off while e-ink mode is on."
     }
   },
   "reading": {
     "title": "Reading",
-    "description": "How books render on the page. Changes apply live to the reader.",
     "previewLabel": "Reading preview",
     "previewText": "History, Stephen said, is a nightmare from which I am trying to awake.",
     "previewTextSecondary": "Think you’re escaping and run into yourself. Longest way round is the shortest way home.",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "Explain selection",
-        "description": "Unpack a highlighted passage in plain language."
+        "label": "Explain selection"
       },
       "defineTerm": {
         "label": "Define term",
@@ -211,20 +204,17 @@
         "description": "Translate a selection into your interface language."
       },
       "summarizeChapter": {
-        "label": "Summarize chapter",
-        "description": "Condense the current chapter into key points."
+        "label": "Summarize chapter"
       },
       "askConversation": {
         "label": "Conversational Q&A",
         "description": "Ask follow-up questions grounded in the book and your notes."
       }
     },
-    "chat": "Chat",
     "followStreaming": {
       "title": "Follow streaming replies",
       "description": "Scroll along as the reply streams in. Off keeps the view anchored where the reply begins."
     },
-    "memory": "Memory",
     "buildMemory": {
       "title": "Build long-term memory",
       "description": "Let ReadAware learn a durable profile from your reading and notes over time."
@@ -240,7 +230,8 @@
     "sendSurroundingContext": {
       "title": "Send surrounding context",
       "description": "Include nearby paragraphs so answers stay grounded in the text."
-    }
+    },
+    "chatAndMemory": "Chat & memory"
   },
   "aiConfig": {
     "provider": "AI Provider",
@@ -529,7 +520,7 @@
     "backup": {
       "title": "Backup & export"
     },
-    "import": "Import",
+    "import": "Restore",
     "export": "Export",
     "working": "Working…",
     "deleteAccount": {
@@ -914,12 +905,10 @@
       "description": "If something goes wrong, send us a report or save it to a file. It can include personal data, and you see all of it before anything is sent or saved.",
       "exportRow": {
         "title": "Save a report",
-        "description": "Save it as a file you can attach to an email.",
         "button": "Save…"
       },
       "reportRow": {
         "title": "Report a problem",
-        "description": "Look it over, then send it to the developers.",
         "button": "Send report…"
       },
       "logsRow": {
@@ -1040,7 +1029,8 @@
       "toBar": "Move to {{surface}}",
       "toPosition": "Move to {{position}}",
       "moved": "{{item}} moved to {{zone}}, position {{position}} of {{total}}."
-    }
+    },
+    "nothingHidden": "Nothing tucked away"
   },
   "search": {
     "braveFetchHint": "Brave gives the Agent excerpts of a web page, not always the whole page or its latest version.",

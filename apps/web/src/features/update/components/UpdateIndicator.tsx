@@ -62,7 +62,7 @@ export function UpdateIndicator() {
     if (restartPending) void restartToFinishUpdate();
     else if (failure?.retryable) void checkForUpdates();
     else if (failure) {
-      setSectionRequest("about");
+      setSectionRequest("general");
       setSettingsOpen(true);
     } else if (installReady) void installUpdate();
   };

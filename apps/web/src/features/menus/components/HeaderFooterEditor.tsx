@@ -41,17 +41,28 @@ const ITEM_ICONS: Record<HeaderFooterItem, ReactNode> = {
   battery: <BatteryHigh size={13} aria-hidden="true" />,
 };
 
-/** The strips' on/off switch, shown beside the Customize group title. */
-export function HeaderFooterEnabledToggle() {
+/** Beside the Customize group title: the strips' on/off switch, and the way back once they are arranged. */
+export function HeaderFooterControls() {
   const { t } = useTranslation("settings");
   const [settings, setSettings] = useAtom(headerFooterSettingsAtom);
   return (
-    <Toggle
-      className="ml-auto"
-      aria-label={t("menus.headerFooter.enabled.title")}
-      checked={settings.enabled}
-      onChange={(enabled) => setSettings({ ...settings, enabled })}
-    />
+    <div className="ml-auto flex items-center gap-2">
+      {settings.enabled && JSON.stringify(settings.slots) !== JSON.stringify(defaultSlots) && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="-my-1 pointer-coarse:my-0.5"
+          onClick={() => setSettings({ ...settings, slots: { ...defaultSlots } })}
+        >
+          {t("menus.reset")}
+        </Button>
+      )}
+      <Toggle
+        aria-label={t("menus.headerFooter.enabled.title")}
+        checked={settings.enabled}
+        onChange={(enabled) => setSettings({ ...settings, enabled })}
+      />
+    </div>
   );
 }
 
@@ -167,24 +178,14 @@ export function HeaderFooterEditor() {
             )}
           >
             {hidden.length === 0 ? (
-              // An empty list reads as such; the dash only shows it.
+              // To a screen reader an empty list reads as such.
               <span aria-hidden="true" className="px-1 font-sans text-caption text-fg-subtle">
-                —
+                {t("menus.nothingHidden")}
               </span>
             ) : (
               hidden.map((item) => chip(item, false))
             )}
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            // The words end where the page does.
-            className="-mr-4"
-            disabled={disabled}
-            onClick={() => setSettings({ ...settings, slots: { ...defaultSlots } })}
-          >
-            {t("menus.reset")}
-          </Button>
         </div>
       </div>
 

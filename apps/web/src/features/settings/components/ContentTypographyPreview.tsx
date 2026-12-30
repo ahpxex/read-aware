@@ -11,7 +11,7 @@ export function ContentTypographyPreview() {
   const { t } = useTranslation("settings");
   return (
     <div
-      className="overflow-hidden rounded-surface border border-border bg-surface"
+      className="overflow-hidden rounded-surface border border-border"
       aria-label={t("appearance.contentType.previewLabel")}
     >
       <div className="flex flex-col gap-2 px-5 py-4">

@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "General",
-    "description": "Comportamiento general de la app: qué se abre al iniciar, el idioma y la integración con el escritorio.",
-    "descriptionMobile": "Comportamiento general de la app: qué se abre al iniciar, las actualizaciones y el idioma.",
     "startView": "Vista inicial",
     "startViewOptions": {
       "shelf": "Estantería de la biblioteca",
@@ -32,7 +30,7 @@
         "title": "Iniciar al arrancar"
       },
       "fileAssociations": {
-        "title": "Asociaciones de archivos",
+        "title": "Abrir archivos de libros con ReadAware",
         "description": "Aceptar los libros que el sistema abra con ReadAware.",
         "descriptionMac": "Aceptar archivos enviados por macOS. Desactivar esta opción no elimina las asociaciones de archivos de ReadAware en macOS.",
         "descriptionRegistration": "Registrar ReadAware como opción para abrir archivos de libros compatibles. Tus aplicaciones predeterminadas no cambian."
@@ -48,12 +46,10 @@
         "removePrompt": "ReadAware necesita tu permiso para quitar su herramienta de línea de comandos, ra."
       },
       "autoUpdate": {
-        "title": "Buscar actualizaciones automáticamente",
-        "description": "Muestra un aviso discreto cuando hay una nueva versión."
+        "title": "Buscar actualizaciones automáticamente"
       },
       "whatsNewDialog": {
-        "title": "Mostrar el aviso de novedades tras actualizar",
-        "description": "Tras una actualización, mostrar una vez un pequeño diálogo con las novedades."
+        "title": "Mostrar el aviso de novedades tras actualizar"
       },
       "keepRunningInBackground": {
         "title": "Seguir en segundo plano",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "Reducir el movimiento",
-      "description": "Desactiva las transiciones y los efectos de animación en toda la app.",
       "einkDescription": "El movimiento permanece desactivado mientras el modo tinta electrónica esté activo."
     }
   },
   "reading": {
     "title": "Lectura",
-    "description": "Cómo se muestran los libros en la página. Los cambios se aplican en directo al lector.",
     "previewLabel": "Vista previa de lectura",
     "previewText": "Era inevitable: el olor de las almendras amargas…",
     "previewTextSecondary": "…el destino de los amores contrariados.",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "Explicar la selección",
-        "description": "Aclara un pasaje resaltado en lenguaje sencillo."
+        "label": "Explicar la selección"
       },
       "defineTerm": {
         "label": "Definir término",
@@ -211,20 +204,17 @@
         "description": "Traduce una selección al idioma de tu interfaz."
       },
       "summarizeChapter": {
-        "label": "Resumir capítulo",
-        "description": "Condensa el capítulo actual en puntos clave."
+        "label": "Resumir capítulo"
       },
       "askConversation": {
         "label": "Preguntas y respuestas conversacionales",
         "description": "Haz preguntas de seguimiento basadas en el libro y tus notas."
       }
     },
-    "chat": "Chat",
     "followStreaming": {
       "title": "Seguir las respuestas en streaming",
       "description": "Desplaza la vista mientras llega la respuesta. Desactivado, la vista permanece al inicio de la respuesta."
     },
-    "memory": "Memoria",
     "buildMemory": {
       "title": "Crear memoria a largo plazo",
       "description": "Deja que ReadAware aprenda un perfil duradero a partir de tu lectura y tus notas con el tiempo."
@@ -240,12 +230,13 @@
     "sendSurroundingContext": {
       "title": "Enviar el contexto circundante",
       "description": "Incluye los párrafos cercanos para que las respuestas se ajusten al texto."
-    }
+    },
+    "chatAndMemory": "Chat y memoria"
   },
   "aiConfig": {
     "provider": "Proveedor de IA",
     "readaware": {
-      "description": "Modelos integrados, sin necesidad de tu propia clave API: el uso se mide cada mes en créditos según tu plan.",
+      "description": "Modelos integrados, sin necesidad de tu propia clave de API: el uso se mide cada mes en créditos según tu plan.",
       "notConnected": "La IA integrada viene con una cuenta de ReadAware. Primero inicia sesión en la página Cuenta.",
       "requiresPaid": "La IA integrada viene con los planes Pro y Max; con tu plan, usa una clave propia.",
       "credits_one": "{{used}} / {{count, number}} crédito usado este mes",
@@ -284,7 +275,7 @@
     "modelHelper": "Se usa de forma predeterminada para las tareas inteligentes y rápidas.",
     "advancedSettings": "Ajustes avanzados",
     "separateFastModel": "Usar un modelo rápido distinto",
-    "getKey": "Obtener una clave API",
+    "getKey": "Obtener una clave de API",
     "test": "Probar conexión",
     "testing": "Probando…",
     "clear": "Borrar",
@@ -536,7 +527,7 @@
     "backup": {
       "title": "Copia de seguridad y exportación"
     },
-    "import": "Importar",
+    "import": "Restaurar",
     "export": "Exportar",
     "working": "Trabajando…",
     "deleteAccount": {
@@ -950,12 +941,10 @@
       "description": "Si algo va mal, envíanos un informe o guárdalo en un archivo. Puede incluir datos personales; lo verás todo antes de enviar o guardar nada.",
       "exportRow": {
         "title": "Guardar un informe",
-        "description": "Guárdalo en un archivo que puedas adjuntar a un correo.",
         "button": "Guardar…"
       },
       "reportRow": {
         "title": "Informar de un problema",
-        "description": "Revísalo y envíalo a los desarrolladores.",
         "button": "Enviar informe…"
       },
       "logsRow": {
@@ -1076,7 +1065,8 @@
       "toBar": "Mover a: {{surface}}",
       "toPosition": "Mover a: {{position}}",
       "moved": "{{item}}: se movió a {{zone}}, posición {{position}} de {{total}}."
-    }
+    },
+    "nothingHidden": "No hay nada oculto"
   },
   "search": {
     "braveFetchHint": "Brave da al agente fragmentos de una página, no siempre completa ni en su última versión.",
@@ -1086,10 +1076,10 @@
     "enabled": "Permitir búsqueda web",
     "description": "Deja que el agente busque en la web y lea páginas cuando una pregunta lo necesite. Lo que busca se envía al proveedor que elijas, con tu propia clave.",
     "provider": "Proveedor de búsqueda",
-    "apiKey": "Clave API de búsqueda",
-    "keyPlaceholder": "Introduce tu clave API de búsqueda",
+    "apiKey": "Clave de API de búsqueda",
+    "keyPlaceholder": "Introduce tu clave de API de búsqueda",
     "keyHint": "Se guarda por separado de la clave del modelo.",
-    "getKey": "Obtener una clave API",
+    "getKey": "Obtener una clave de API",
     "test": "Probar Search y Fetch",
     "testing": "Probando…",
     "testSuccess": "Buscar y leer páginas web funciona."

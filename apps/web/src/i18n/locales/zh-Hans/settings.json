@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "通用",
-    "description": "全局行为——启动时打开的内容、语言以及桌面集成。",
-    "descriptionMobile": "全局行为——启动时打开的内容、更新和语言。",
     "startView": "起始视图",
     "startViewOptions": {
       "shelf": "书架",
@@ -32,7 +30,7 @@
         "title": "开机启动"
       },
       "fileAssociations": {
-        "title": "文件关联",
+        "title": "用 ReadAware 打开书籍文件",
         "description": "接受系统通过 ReadAware 打开的书籍文件。",
         "descriptionMac": "接受 macOS 转交的书籍文件。关闭此项不会移除 macOS 中 ReadAware 的文件关联。",
         "descriptionRegistration": "将 ReadAware 注册为支持的书籍文件的打开方式，不更改默认应用。"
@@ -48,12 +46,10 @@
         "removePrompt": "ReadAware 需要你的许可，才能移除命令行工具 ra。"
       },
       "autoUpdate": {
-        "title": "自动检查更新",
-        "description": "发现新版本时，安静地显示提示。"
+        "title": "自动检查更新"
       },
       "whatsNewDialog": {
-        "title": "更新后显示「新内容」提示",
-        "description": "应用更新后，弹一次小弹窗提示去哪里查看更新内容。"
+        "title": "更新后显示「新内容」提示"
       },
       "keepRunningInBackground": {
         "title": "关闭窗口后在后台运行",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "减弱动效",
-      "description": "关闭应用中的过渡与动画效果。",
       "einkDescription": "墨水屏模式开启时，动效始终关闭。"
     }
   },
   "reading": {
     "title": "阅读",
-    "description": "书籍在页面上的呈现方式。更改会实时应用到阅读器。",
     "previewLabel": "阅读预览",
     "previewText": "那一天我二十一岁，在我一生的黄金时代。我有好多奢望。",
     "previewTextSecondary": "我想爱，想吃，还想在一瞬间变成天上半明半暗的云……我觉得自己会永远生猛下去，什么也锤不了我。",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "解释选中内容",
-        "description": "用通俗的语言解读高亮的段落。"
+        "label": "解释选中内容"
       },
       "defineTerm": {
         "label": "释义术语",
@@ -211,20 +204,17 @@
         "description": "将选中内容翻译为你的界面语言。"
       },
       "summarizeChapter": {
-        "label": "总结章节",
-        "description": "将当前章节浓缩为要点。"
+        "label": "总结章节"
       },
       "askConversation": {
         "label": "对话式问答",
         "description": "结合书籍内容和你的笔记提出追问。"
       }
     },
-    "chat": "对话",
     "followStreaming": {
       "title": "跟随流式回答滚动",
       "description": "回答生成时自动滚动到最新内容；关闭时视图停留在回答开头。"
     },
-    "memory": "记忆",
     "buildMemory": {
       "title": "构建长期记忆",
       "description": "让 ReadAware 随时间从你的阅读和笔记中学习，形成持久的个人画像。"
@@ -240,14 +230,15 @@
     "sendSurroundingContext": {
       "title": "发送周围上下文",
       "description": "包含附近的段落，让回答更贴合原文。"
-    }
+    },
+    "chatAndMemory": "对话与记忆"
   },
   "aiConfig": {
-    "provider": "AI 提供方",
+    "provider": "AI 服务商",
     "readaware": {
-      "description": "内置模型，无需自己的 API key——用量按方案以 credits 逐月计量。",
+      "description": "内置模型，无需自己的 API 密钥——用量按方案以 credits 逐月计量。",
       "notConnected": "内置 AI 随 ReadAware 账号提供。请先在「账号」页登录。",
-      "requiresPaid": "内置 AI 包含在 Pro 和 Max 方案中；当前方案请使用你自己的 key。",
+      "requiresPaid": "内置 AI 包含在 Pro 和 Max 方案中；当前方案请使用你自己的密钥。",
       "credits_other": "本月已用 {{used}} / {{count, number}} credits",
       "creditsUnlimited_other": "本月已用 {{count, number}} credits（不限量）"
     },
@@ -263,8 +254,8 @@
     "customSupportsThinking": "模型支持思考",
     "customMaxOutputTokens": {
       "label": "最大输出 token 数",
-      "placeholder": "使用提供方默认值",
-      "helper": "可选。留空时不设置上限，由提供方决定。",
+      "placeholder": "使用服务商默认值",
+      "helper": "可选。留空时不设置上限，由服务商决定。",
       "error": "请输入正整数。"
     },
     "apiKey": {
@@ -285,7 +276,7 @@
     "testing": "测试中…",
     "clear": "清除",
     "testSuccessMessage": "测试成功！响应：「{{response}}」",
-    "testEmptyMessage": "测试失败：AI 提供方返回了空响应。",
+    "testEmptyMessage": "测试失败：AI 服务商返回了空响应。",
     "testUnknownError": "测试过程中发生未知错误。",
     "smartModel": "Smart 模型",
     "fastModel": "Fast 模型",
@@ -522,7 +513,7 @@
     "backup": {
       "title": "备份与导出"
     },
-    "import": "导入",
+    "import": "恢复",
     "export": "导出",
     "working": "处理中…",
     "deleteAccount": {
@@ -627,10 +618,10 @@
     },
     "deleteAll": {
       "title": "删除全部数据",
-      "description": "抹掉此设备上的一切——书籍、标注、阅读记录、设置与同步凭据。已同步账号在其他设备上的副本不受影响。",
+      "description": "抹掉此设备上的一切——书籍、划线、笔记、阅读记录、设置与同步凭据。已同步账号在其他设备上的副本不受影响。",
       "button": "删除全部数据",
       "dialogTitle": "删除全部数据？",
-      "dialogBody": "这将抹掉此设备上的所有书籍、标注、记忆、对话与设置，且无法撤销。已同步到其他设备的数据仍保留在那些设备上。",
+      "dialogBody": "这将抹掉此设备上的所有书籍、划线、笔记、记忆、对话与设置，且无法撤销。已同步到其他设备的数据仍保留在那些设备上。",
       "confirmLabel": "输入 {{phrase}} 以确认",
       "cancel": "取消",
       "deleting": "正在删除…",
@@ -650,7 +641,7 @@
     "exportDialog": {
       "title": "导出备份",
       "full": "完整加密备份",
-      "fullDescription": "书籍、批注、对话、记忆、设置、插件和已保存的密钥，存成一个用密码保护的文件。",
+      "fullDescription": "书籍、划线、笔记、对话、记忆、设置、插件和已保存的密钥，存成一个用密码保护的文件。",
       "password": "备份密码",
       "passwordHint": "请妥善保存密码，恢复备份时需要它。",
       "passwordError": "请至少使用 12 个字符，也不要过长。",
@@ -765,7 +756,7 @@
       "changePlan": "更换方案",
       "storageFull": "书库空间已满。阅读、笔记和下载照常可用；新加入的书会先留在本设备，等有空间再上传。",
       "recordsFull": "已同步的阅读数据已达到此方案的合理使用上限。阅读照常可用；新的笔记和阅读进度会先留在本设备，等有空间再上传。",
-      "builtInAi": "{{plan}} 方案自带内置 AI，无需自己的 key。",
+      "builtInAi": "{{plan}} 方案自带内置 AI，无需自己的密钥。",
       "gain": {
         "storage": "书籍文件空间 {{to}}（现为 {{from}}）",
         "storageUnlimited": "书籍文件空间不限（现为 {{from}}）",
@@ -878,12 +869,10 @@
       "description": "遇到问题时，可以把报告发给我们或存成文件。报告可能包含个人数据，发送或保存前你会看到全部内容。",
       "exportRow": {
         "title": "保存报告",
-        "description": "存成文件，方便附在邮件里。",
         "button": "保存…"
       },
       "reportRow": {
         "title": "报告问题",
-        "description": "先看一遍内容，再发送给开发者。",
         "button": "发送报告…"
       },
       "logsRow": {
@@ -1004,7 +993,8 @@
       "toBar": "移到{{surface}}",
       "toPosition": "移到{{position}}",
       "moved": "{{item}}已移到{{zone}}，第 {{position}} 项，共 {{total}} 项。"
-    }
+    },
+    "nothingHidden": "没有收起的条目"
   },
   "search": {
     "braveFetchHint": "Brave 提供给伴读的是网页节选，不一定是全文，也不一定是最新内容。",
@@ -1012,12 +1002,12 @@
     "testSearchSuccess": "搜索可以用了。这家服务商不能打开网页。",
     "title": "联网搜索",
     "enabled": "允许联网搜索",
-    "description": "允许伴读在需要时上网搜索、阅读网页。搜索内容会用你自己的 Key 发送给所选服务商。",
+    "description": "允许伴读在需要时上网搜索、阅读网页。搜索内容会用你自己的密钥发送给所选服务商。",
     "provider": "搜索服务商",
-    "apiKey": "搜索 API Key",
-    "keyPlaceholder": "输入搜索服务商的 API Key",
-    "keyHint": "与模型 API Key 分开保存。",
-    "getKey": "获取 API Key",
+    "apiKey": "搜索 API 密钥",
+    "keyPlaceholder": "输入搜索服务商的 API 密钥",
+    "keyHint": "与模型的 API 密钥分开保存。",
+    "getKey": "获取 API 密钥",
     "test": "测试连接",
     "testing": "正在测试…",
     "testSuccess": "搜索和读网页都可以用了。"
@@ -1025,7 +1015,7 @@
   "localApi": {
     "title": "本地 API",
     "enabled": "允许其他 AI 应用读取 ReadAware",
-    "description": "读取本机的书籍、批注、阅读进度和已保存的记忆。仅提供只读访问，不包含已存储的密钥等凭据。",
+    "description": "读取本机的书籍、划线、笔记、阅读进度和已保存的记忆。仅提供只读访问，不包含已存储的密钥等凭据。",
     "address": "API 地址",
     "running": "运行中 · 连接期间请保持 ReadAware 开启。",
     "stopped": "未运行。",

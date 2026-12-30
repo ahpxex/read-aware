@@ -5,6 +5,7 @@
  * app never uploads anything on its own; this group is the entire reporting
  * surface.
  */
+import type { ReactNode } from "react";
 import { Button, Dialog, SettingsRow, Spinner } from "@read-aware/ui";
 import { revealItemInDir } from "@/platform/native-opener";
 import { isMobileOS, isTauri } from "@/platform/environment";
@@ -18,7 +19,8 @@ import { ProjectionRepair } from "./ProjectionRepair";
 
 const log = createLogger("diagnostics");
 
-export function DiagnosticsGroup() {
+/** `crashPrompt`: whether a crash asks for a report, a setting the page saves with its others. */
+export function DiagnosticsGroup({ crashPrompt }: { crashPrompt?: ReactNode }) {
   const { t } = useTranslation("settings");
   const diagnosticsControlRef = useMaintenanceSurface("diagnostics");
   const { report, open, confirm, close } = useDiagnosticsReport();
@@ -36,7 +38,6 @@ export function DiagnosticsGroup() {
       <SettingsGroup title={t("about.diagnostics.title")} description={t("about.diagnostics.description")}>
         <SettingsRow
           title={t("about.diagnostics.exportRow.title")}
-          description={t("about.diagnostics.exportRow.description")}
           control={
             <Button
               ref={diagnosticsControlRef}
@@ -52,7 +53,6 @@ export function DiagnosticsGroup() {
         />
         <SettingsRow
           title={t("about.diagnostics.reportRow.title")}
-          description={t("about.diagnostics.reportRow.description")}
           control={
             <Button variant="outline" size="sm" disabled={report !== null} onClick={() => open("send")}>
               {report?.step === "assembling" && report.action === "send" && <Spinner size="sm" />}
@@ -60,10 +60,11 @@ export function DiagnosticsGroup() {
             </Button>
           }
         />
+        {crashPrompt}
         {isTauri() && !isMobileOS() && (
           <SettingsRow
             title={t("about.diagnostics.logsRow.title")}
-            description={t("about.diagnostics.logsRow.description")}
+            hint={t("about.diagnostics.logsRow.description")}
             control={
               <Button variant="outline" size="sm" onClick={() => void handleRevealLogs()}>
                 {t("about.diagnostics.logsRow.button")}

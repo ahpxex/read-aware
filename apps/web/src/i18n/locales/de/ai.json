@@ -94,7 +94,7 @@
       "query_book_references": "Liest Verweise im Buch",
       "control_book_reference": "Zeigt einen Verweis im Buch",
       "reading_action": "Startet eine Leseaufgabe",
-      "apply_annotation_changes": "Aktualisiert Annotationen"
+      "apply_annotation_changes": "Aktualisiert Anmerkungen"
     },
     "interaction": {
       "form": {

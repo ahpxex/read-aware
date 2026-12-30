@@ -10,7 +10,7 @@ export function ProjectionRepair() {
     <>
       <SettingsRow
         title={t("settings:about.diagnostics.repair.title")}
-        description={t("settings:about.diagnostics.repair.description")}
+        hint={t("settings:about.diagnostics.repair.description")}
         control={
           <Button variant="outline" size="sm" disabled={state !== null} onClick={open}>
             {t("settings:about.diagnostics.repair.check")}

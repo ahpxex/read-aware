@@ -181,13 +181,20 @@ export const menuConfigAtom = atom(
   },
 );
 
+const withDefaultLayout = (config: MenuConfig, surface: MenuSurface): MenuConfig => ({
+  ...config,
+  [surface]: defaultLayout(surface),
+});
+
 export function resetSurfaceLayout(surface: MenuSurface): void {
   const store = getDefaultStore();
-  const current = store.get(menuConfigAtom);
-  store.set(menuConfigAtom, {
-    ...current,
-    [surface]: defaultLayout(surface),
-  });
+  store.set(menuConfigAtom, withDefaultLayout(store.get(menuConfigAtom), surface));
+}
+
+/** Whether giving `surface` its default layout would change what the reader sees, on this surface or another. */
+export function isSurfaceArranged(config: MenuConfig, catalog: MenuCatalog, surface: MenuSurface): boolean {
+  const shown = (candidate: MenuConfig) => JSON.stringify(resolveMenuLayouts(candidate, catalog));
+  return shown(config) !== shown(withDefaultLayout(config, surface));
 }
 
 /**

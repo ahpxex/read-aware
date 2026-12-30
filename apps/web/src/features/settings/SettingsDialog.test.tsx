@@ -26,6 +26,8 @@ const globals = {
   document: dom.window.document,
   navigator: dom.window.navigator,
   localStorage: dom.window.localStorage,
+  Node: dom.window.Node,
+  Element: dom.window.Element,
   HTMLElement: dom.window.HTMLElement,
   // jsdom has no layout to observe; the Plugins page's tabs ask for it.
   ResizeObserver: class {
@@ -75,7 +77,7 @@ test("a section request opening the closed dialog on a phone lands on that page"
   // Drilled straight into the page, not left on the section list; the
   // request is consumed so it cannot land again.
   const page = container.ownerDocument.querySelector("[role=dialog]")?.textContent ?? "";
-  expect(page).toContain("Update channel");
+  expect(page).toContain("Diagnostics");
   expect(page).not.toContain("Data & Sync");
   expect(store.get(settingsSectionRequestAtom)).toBeNull();
   await act(async () => root.unmount());

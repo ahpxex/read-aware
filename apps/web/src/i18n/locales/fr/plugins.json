@@ -100,7 +100,7 @@
       "none": "Elle ne peut pas accéder à des sites web d’elle-même"
     },
     "title": "Extensions",
-    "trustWarning": "Les extensions s’exécutent dans l’application avec le même accès qu’elle. N’installez que des extensions de confiance.",
+    "trustWarning": "Les extensions s’exécutent à part de l’application et ne peuvent faire que ce que vous autorisez. N’installez que des extensions de confiance.",
     "install": "Installer une extension…",
     "installMenu": "Installer une extension",
     "installFromZip": "Depuis un zip…",

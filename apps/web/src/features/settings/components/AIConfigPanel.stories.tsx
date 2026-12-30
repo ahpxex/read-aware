@@ -1,11 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { SettingsGroup } from "./SettingsGroup";
 import { AIConfigPanel } from "./AIConfigPanel";
 
 /**
- * The BYOK connection form: provider, key, model, and the advanced block a
- * hosting panel may extend.
+ * The BYOK connection form: provider, key, model, and the advanced block.
  *
  * It renders against this Storybook origin's own stored settings, so it starts
  * unconfigured and the fields write through as you type. The "Test" button is
@@ -51,16 +49,4 @@ export const CustomProvider: Story = {
       }),
     );
   },
-};
-
-/** With extra advanced content injected by the hosting panel. */
-export const WithHostAdvancedContent: Story = {
-  args: {
-    advancedContent: (
-      <SettingsGroup title="From the hosting panel">
-        <p className="text-sm text-fg-muted">Sections the AI settings page folds into the advanced block.</p>
-      </SettingsGroup>
-    ),
-  },
-  play: AdvancedExpanded.play,
 };

@@ -1,13 +1,14 @@
-import { ChoiceGroup, InlineError, Select, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
+import { InlineError, PictureChoice, Select, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
 import { describeError } from "@/i18n/describe-error";
 import { useGeneralSettings } from "../hooks/useGeneralSettings";
 import { isLinux, isMacOS, isMobileOS, isWindows } from "@/platform/environment";
-import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
 import { LOCALES, LOCALE_LABELS, useLocale, useTranslation } from "@/i18n";
 import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
+import { StartViewPicture } from "../components/StartViewPicture";
 import type { StartView } from "../lib/general-settings";
 import { CommandLineToolRow } from "./CommandLineToolRow";
+import { UpdatesGroup } from "./UpdatesGroup";
 
 const START_VIEW_VALUES: StartView[] = ["shelf", "resume"];
 
@@ -22,21 +23,18 @@ export function GeneralPanel() {
   const failure = startup.status === "failed" ? describeError(startup.error) : null;
   const activeLocale = useLocale();
   const mobile = isMobileOS();
-  const updates = unavailableMaintenanceSurface("updates") === null;
 
   const startViewOptions = START_VIEW_VALUES.map((value) => ({
     value,
     label: t(`general.startViewOptions.${value}`),
+    picture: <StartViewPicture view={value} />,
   }));
 
   return (
-    <SettingsPage
-      title={t("general.title")}
-      description={t(mobile ? "general.descriptionMobile" : "general.description")}
-    >
+    <SettingsPage title={t("general.title")}>
       <SettingsGroup>
-        <ChoiceGroup
-          layout="row"
+        <PictureChoice
+          className="pb-3"
           label={t("general.startView")}
           value={settings.startView}
           options={startViewOptions}
@@ -56,19 +54,9 @@ export function GeneralPanel() {
             />
           }
         />
-        <SettingsRow
-          title={t("general.crashPrompt.title")}
-          description={t("general.crashPrompt.description")}
-          control={
-            <Toggle
-              aria-label={t("general.crashPrompt.title")}
-              checked={settings.crashPrompt}
-              disabled={busy}
-              onChange={(crashPrompt) => void update("crashPrompt", crashPrompt)}
-            />
-          }
-        />
       </SettingsGroup>
+
+      <UpdatesGroup general={{ settings, busy, update }} />
 
       {/* A phone has no desktop to integrate with. */}
       {!mobile && (
@@ -106,7 +94,7 @@ export function GeneralPanel() {
           {startup.status !== "unsupported" && (
             <SettingsRow
               title={t("general.desktopIntegration.keepRunningInBackground.title")}
-              description={
+              hint={
                 isMacOS()
                   ? t("general.desktopIntegration.keepRunningInBackground.descriptionMac")
                   : t("general.desktopIntegration.keepRunningInBackground.description")
@@ -125,7 +113,7 @@ export function GeneralPanel() {
           )}
           <SettingsRow
             title={t("general.desktopIntegration.fileAssociations.title")}
-            description={
+            hint={
               isMacOS()
                 ? t("general.desktopIntegration.fileAssociations.descriptionMac")
                 : isWindows() || isLinux()
@@ -144,36 +132,6 @@ export function GeneralPanel() {
           <CommandLineToolRow />
         </SettingsGroup>
       )}
-
-      <SettingsGroup title={t("about.updates.title")}>
-        {/* Where the store updates the app there is nothing for it to check. */}
-        {updates && (
-          <SettingsRow
-            title={t("general.desktopIntegration.autoUpdate.title")}
-            description={t("general.desktopIntegration.autoUpdate.description")}
-            control={
-              <Toggle
-                aria-label={t("general.desktopIntegration.autoUpdate.title")}
-                checked={settings.autoUpdate}
-                disabled={busy}
-                onChange={(autoUpdate) => void update("autoUpdate", autoUpdate)}
-              />
-            }
-          />
-        )}
-        <SettingsRow
-          title={t("general.desktopIntegration.whatsNewDialog.title")}
-          description={t("general.desktopIntegration.whatsNewDialog.description")}
-          control={
-            <Toggle
-              aria-label={t("general.desktopIntegration.whatsNewDialog.title")}
-              checked={settings.whatsNewDialog}
-              disabled={busy}
-              onChange={(whatsNewDialog) => void update("whatsNewDialog", whatsNewDialog)}
-            />
-          }
-        />
-      </SettingsGroup>
     </SettingsPage>
   );
 }

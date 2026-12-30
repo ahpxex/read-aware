@@ -30,9 +30,9 @@ export const Default: Story = {
           control={<Toggle aria-label="Launch at startup" checked onChange={() => {}} />}
         />
         <SettingsRow
-          title="File associations"
-          description="Open EPUB, MOBI, and PDF files with ReadAware by default."
-          control={<Toggle aria-label="File associations" checked={false} onChange={() => {}} />}
+          title="Open book files with ReadAware"
+          hint="EPUB, MOBI, AZW3, PDF, FB2, CBZ and TXT files open in ReadAware from a double-click."
+          control={<Toggle aria-label="Open book files with ReadAware" checked={false} onChange={() => {}} />}
         />
         <SettingsRow
           title="Automatic updates"

@@ -92,15 +92,19 @@ export function AccountDevicesGroupView({
                     </span>
                   }
                   description={
-                    device.platform
-                      ? `${t(`settings:accountDevices.platform.${device.platform}`)} · ${activity}`
-                      : activity
+                    // Under the name, past the icon.
+                    <span className="block pl-6">
+                      {device.platform
+                        ? `${t(`settings:accountDevices.platform.${device.platform}`)} · ${activity}`
+                        : activity}
+                    </span>
                   }
                   control={
                     device.current ? undefined : (
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="-mr-4"
                         aria-label={t("settings:accountDevices.signOutNamed", { name })}
                         onClick={() => onRequestSignOut(device)}
                       >

@@ -322,13 +322,13 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           <TextField
             label={label}
             hideLabel
-            variant="outlined"
+            variant="row"
             type="number"
             min={field.min}
             max={field.max}
             step={field.step}
             aria-invalid={error ? true : undefined}
-            className="w-28"
+            className="w-20"
             value={String(values[field.id] ?? 0)}
             onChange={(event) => updateValue(field.id, Number(event.target.value))}
             onBlur={reactive ? flush : undefined}
@@ -343,6 +343,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           <TimeField
             label={label}
             hideLabel
+            variant="row"
             minuteStep={field.minuteStep}
             hoursLabel={t("viewer.hours")}
             minutesLabel={t("viewer.minutes")}

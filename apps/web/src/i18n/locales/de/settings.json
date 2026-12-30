@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "Allgemein",
-    "description": "App-weites Verhalten — was beim Start geöffnet wird, Sprache und Desktop-Integration.",
-    "descriptionMobile": "App-weites Verhalten — was beim Start geöffnet wird, Updates und Sprache.",
     "startView": "Startansicht",
     "startViewOptions": {
       "shelf": "Bibliotheksregal",
@@ -32,7 +30,7 @@
         "title": "Beim Anmelden starten"
       },
       "fileAssociations": {
-        "title": "Dateizuordnungen",
+        "title": "Buchdateien mit ReadAware öffnen",
         "description": "Vom System mit ReadAware geöffnete Buchdateien annehmen.",
         "descriptionMac": "Von macOS übergebene Dateien annehmen. Das Ausschalten entfernt ReadAware nicht aus den macOS-Dateizuordnungen.",
         "descriptionRegistration": "ReadAware als Option zum Öffnen unterstützter Buchdateien registrieren. Ihre Standard-Apps bleiben unverändert."
@@ -48,12 +46,10 @@
         "removePrompt": "ReadAware braucht deine Erlaubnis, um das Befehlszeilenwerkzeug ra zu entfernen."
       },
       "autoUpdate": {
-        "title": "Automatisch nach Updates suchen",
-        "description": "Bei einer neuen Version einen dezenten Hinweis anzeigen."
+        "title": "Automatisch nach Updates suchen"
       },
       "whatsNewDialog": {
-        "title": "Hinweis nach Updates anzeigen",
-        "description": "Nach einem Update einmalig einen kleinen Dialog mit den Neuerungen anzeigen."
+        "title": "Hinweis nach Updates anzeigen"
       },
       "keepRunningInBackground": {
         "title": "Im Hintergrund weiterlaufen",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "Bewegung reduzieren",
-      "description": "Übergänge und Animationseffekte in der gesamten App deaktivieren.",
       "einkDescription": "Solange der E-Ink-Modus an ist, bleibt Bewegung reduziert."
     }
   },
   "reading": {
     "title": "Lesen",
-    "description": "Wie Bücher auf der Seite dargestellt werden. Änderungen wirken sich live auf den Reader aus.",
     "previewLabel": "Lesevorschau",
     "previewText": "Als Gregor Samsa eines Morgens aus unruhigen Träumen erwachte, fand er sich in seinem Bett zu einem ungeheueren Ungeziefer verwandelt.",
     "previewTextSecondary": "»Was ist mit mir geschehen?« dachte er. Es war kein Traum…",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "Auswahl erklären",
-        "description": "Eine markierte Passage in einfacher Sprache aufschlüsseln."
+        "label": "Auswahl erklären"
       },
       "defineTerm": {
         "label": "Begriff definieren",
@@ -211,20 +204,17 @@
         "description": "Eine Auswahl in die Sprache deiner Benutzeroberfläche übersetzen."
       },
       "summarizeChapter": {
-        "label": "Kapitel zusammenfassen",
-        "description": "Das aktuelle Kapitel auf die wichtigsten Punkte verdichten."
+        "label": "Kapitel zusammenfassen"
       },
       "askConversation": {
         "label": "Dialogbasierte Fragen & Antworten",
         "description": "Stelle Rückfragen, die im Buch und deinen Notizen verankert sind."
       }
     },
-    "chat": "Chat",
     "followStreaming": {
       "title": "Streaming-Antworten folgen",
       "description": "Scrollt automatisch mit, während die Antwort eintrifft. Deaktiviert bleibt die Ansicht am Anfang der Antwort."
     },
-    "memory": "Gedächtnis",
     "buildMemory": {
       "title": "Langzeitgedächtnis aufbauen",
       "description": "Lass ReadAware mit der Zeit ein beständiges Profil aus deinem Lesen und deinen Notizen lernen."
@@ -240,7 +230,8 @@
     "sendSurroundingContext": {
       "title": "Umgebenden Kontext senden",
       "description": "Benachbarte Absätze einbeziehen, damit Antworten im Text verankert bleiben."
-    }
+    },
+    "chatAndMemory": "Chat und Gedächtnis"
   },
   "aiConfig": {
     "provider": "KI-Anbieter",
@@ -529,7 +520,7 @@
     "backup": {
       "title": "Backup & Export"
     },
-    "import": "Importieren",
+    "import": "Wiederherstellen",
     "export": "Exportieren",
     "working": "Wird ausgeführt…",
     "deleteAccount": {
@@ -914,12 +905,10 @@
       "description": "Wenn etwas schiefgeht, sende uns einen Bericht oder speichere ihn als Datei. Er kann persönliche Daten enthalten; du siehst alles, bevor etwas gesendet oder gespeichert wird.",
       "exportRow": {
         "title": "Bericht speichern",
-        "description": "Als Datei speichern, die du an eine E-Mail anhängen kannst.",
         "button": "Speichern…"
       },
       "reportRow": {
         "title": "Problem melden",
-        "description": "Sieh ihn dir an und sende ihn dann an die Entwickler.",
         "button": "Bericht senden…"
       },
       "logsRow": {
@@ -1040,7 +1029,8 @@
       "toBar": "Verschieben nach: {{surface}}",
       "toPosition": "Verschieben nach: {{position}}",
       "moved": "{{item}} verschoben nach {{zone}}, Position {{position}} von {{total}}."
-    }
+    },
+    "nothingHidden": "Nichts ausgeblendet"
   },
   "search": {
     "braveFetchHint": "Brave liefert dem Agent Auszüge einer Webseite, nicht immer die ganze Seite oder ihren neuesten Stand.",
@@ -1061,7 +1051,7 @@
   "localApi": {
     "title": "Lokale API",
     "enabled": "Anderen KI-Apps erlauben, ReadAware zu lesen",
-    "description": "Bücher, Annotationen, Lesefortschritt und gespeicherte Erinnerungen auf diesem Computer lesen. Der Zugriff ist schreibgeschützt und schließt gespeicherte Zugangsdaten aus.",
+    "description": "Bücher, Anmerkungen, Lesefortschritt und gespeicherte Erinnerungen auf diesem Computer lesen. Der Zugriff ist schreibgeschützt und schließt gespeicherte Zugangsdaten aus.",
     "address": "API-Adresse",
     "running": "Läuft · Lass ReadAware geöffnet, solange die Verbindung besteht.",
     "stopped": "Läuft nicht.",

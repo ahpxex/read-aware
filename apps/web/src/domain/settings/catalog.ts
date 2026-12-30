@@ -798,7 +798,7 @@ export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition
       [
         ["general.crashPrompt", "Ask to send a report after a crash", "crashPrompt"],
         ["general.launchAtStartup", "Launch at startup", "launchAtStartup"],
-        ["general.fileAssociations", "File associations", "fileAssociations"],
+        ["general.fileAssociations", "Open book files with ReadAware", "fileAssociations"],
         ["general.autoUpdate", "Automatic updates", "autoUpdate"],
         ["general.whatsNewDialog", "Show release notes after updating", "whatsNewDialog"],
         ["general.receiveReminders", "Ring reminders on this device", "receiveReminders"],

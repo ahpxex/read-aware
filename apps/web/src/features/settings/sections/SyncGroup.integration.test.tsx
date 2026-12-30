@@ -37,6 +37,7 @@ beforeEach(async () => {
   // The rest of Settings and the shell, which this suite does not exercise.
   app.native
     .answer("desktop_startup_enabled", false)
+    .answer("plugin:app|version", "0.7.1")
     .answer("command_line_tool_status", { state: "unavailable", directory: null, onPath: false })
     .answer("library_load", [])
     .answer("plugin:path|resolve_directory", "/Users/reader/Library/Application Support/ReadAware")

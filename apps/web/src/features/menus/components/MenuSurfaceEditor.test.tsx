@@ -20,6 +20,7 @@ import { contributionKey } from "@/features/plugins/lib/plugin-types";
 import { registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
 import { MENU_CONFIG_KEY, menuConfigAtom, type MenuConfig } from "../state/menu-config";
 import { MenuSurfaceEditor } from "./MenuSurfaceEditor";
+import { MenuSurfaceReset } from "./MenuSurfaceReset";
 
 let app: AppDom;
 let registrations: Array<{ dispose(): void }> = [];
@@ -140,6 +141,7 @@ test("an arrangement the store refuses goes back to the saved one, and says it w
   await app.render(
     <>
       <LocalWriteFailureToasts />
+      <MenuSurfaceReset surface="primaryNav" />
       <MenuSurfaceEditor surface="primaryNav" />
     </>,
   );
@@ -157,6 +159,28 @@ test("an arrangement the store refuses goes back to the saved one, and says it w
     "core:library",
     "core:annotations",
   ]);
+});
+
+test("the way back to the defaults is offered once a surface is arranged, and leaves with the arrangement", async () => {
+  app.native.answer("set_kv", null);
+  await app.render(
+    <>
+      <MenuSurfaceReset surface="shelfHeader" />
+      <MenuSurfaceEditor surface="shelfHeader" />
+    </>,
+  );
+  const reset = () => app.screen.queryByRole("button", { name: "Reset to defaults" });
+  expect(reset()).toBeNull();
+  // A plugin that arrives is no arrangement of the reader's.
+  await startHighlights();
+  expect(reset()).toBeNull();
+
+  await app.user.click(app.screen.getByRole("button", { name: "Search" }));
+  await app.user.click(app.screen.getByRole("menuitem", { name: "Move right" }));
+  expectItems("Shelf header", ["Import book", "Search", "Shelf view", "Stats", "Settings"]);
+  await app.user.click(reset()!);
+  expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Stats", "Settings"]);
+  expect(reset()).toBeNull();
 });
 
 test("a plugin's item joins the More menu when it starts, leaves it when it stops, and keeps the place it was given", async () => {

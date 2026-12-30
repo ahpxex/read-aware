@@ -98,7 +98,7 @@
       "none": "它不能自行存取網站"
     },
     "title": "外掛",
-    "trustWarning": "外掛與應用程式在同一環境中執行，擁有與應用程式相同的資料存取能力。請只安裝你信任的外掛。",
+    "trustWarning": "外掛與應用程式分開執行，只能做你同意的事。請只安裝你信任的外掛。",
     "install": "安裝外掛…",
     "installMenu": "安裝外掛",
     "installFromZip": "從 zip…",

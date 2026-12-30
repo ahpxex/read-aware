@@ -35,8 +35,11 @@ import {
 
 const CATEGORIES: ShortcutCategory[] = ["Global", "Reading", "TextUnitMode", "Selection", "Overlays"];
 
-/** Catalog keys for per-category helper text, shown under the group title where
- *  it helps. Categories without an entry render no description. */
+/** One line of keys after another is a list to look things up in: closer than
+ *  the settings of a page, and a fingertip apart where a finger presses them. */
+const ROW_CLASS = "py-1.5 pointer-coarse:py-3";
+
+/** Catalog keys for what a category's title does not say. */
 const CATEGORY_DESCRIPTION_KEYS: Partial<Record<ShortcutCategory, string>> = {
   Selection: "shortcuts.categoryDescriptions.selection",
 };
@@ -150,7 +153,7 @@ export function ShortcutsPanel() {
               : undefined;
 
         return (
-          <SettingsGroup key={category} title={categoryTitle} description={categoryDescription}>
+          <SettingsGroup key={category} title={categoryTitle} hint={categoryDescription}>
             {editable.map((shortcut) => {
               const binding = resolveBinding(shortcut.id, bindings);
               const overridden = bindings[shortcut.id] !== undefined;
@@ -159,6 +162,7 @@ export function ShortcutsPanel() {
 
               return (
                 <SettingsRow
+                  className={ROW_CLASS}
                   key={shortcut.id}
                   title={label}
                   description={conflictNotice(shortcut.id)}
@@ -178,7 +182,7 @@ export function ShortcutsPanel() {
                         }}
                         className={cn(
                           // Its fill reaches past the keys; the keys end where the other rows' do.
-                          "rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                          "-my-1 rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                           recording ? "bg-fill" : "hover:bg-fill",
                         )}
                       >
@@ -198,6 +202,7 @@ export function ShortcutsPanel() {
                         <IconButton
                           label={t("shortcuts.reset", { label })}
                           size="sm"
+                          className="-my-1"
                           onClick={() => void reset(shortcut.id)}
                           disabled={busy}
                           icon={<ArrowCounterClockwise size={14} aria-hidden="true" />}
@@ -211,6 +216,7 @@ export function ShortcutsPanel() {
 
             {info.map((shortcut) => (
               <SettingsRow
+                className={ROW_CLASS}
                 key={shortcut.id}
                 title={shortcutLabel(shortcut.id)}
                 control={<KeyTokens tokens={infoShortcutKeys(shortcut, volumeKeyDirection)} />}
@@ -230,6 +236,7 @@ export function ShortcutsPanel() {
 
             return (
               <SettingsRow
+                className={ROW_CLASS}
                 key={command.key}
                 title={contributionText(command.title)}
                 description={conflictNotice(id) ?? contributionOrigin(command)}
@@ -249,7 +256,7 @@ export function ShortcutsPanel() {
                       }}
                       className={cn(
                         // Its fill reaches past the keys; the keys end where the other rows' do.
-                        "rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                        "-my-1 rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
                         recording ? "bg-fill" : "hover:bg-fill",
                       )}
                     >
@@ -271,6 +278,7 @@ export function ShortcutsPanel() {
                       <IconButton
                         label={t("shortcuts.reset", { label: contributionText(command.title) })}
                         size="sm"
+                        className="-my-1"
                         onClick={() => void reset(id)}
                         disabled={busy}
                         icon={<ArrowCounterClockwise size={14} aria-hidden="true" />}
@@ -288,6 +296,7 @@ export function ShortcutsPanel() {
         <SettingsGroup title={t("shortcuts.unavailable")}>
           {dormant.map(([id, binding]) => (
             <SettingsRow
+              className={ROW_CLASS}
               key={id}
               title={<span className="[overflow-wrap:anywhere]">{id.slice(7)}</span>}
               control={
@@ -296,6 +305,7 @@ export function ShortcutsPanel() {
                   <IconButton
                     label={t("shortcuts.reset", { label: id.slice(7) })}
                     size="sm"
+                    className="-my-1"
                     disabled={busy}
                     onClick={() => void reset(id as ShortcutId)}
                     icon={<ArrowCounterClockwise size={14} aria-hidden="true" />}

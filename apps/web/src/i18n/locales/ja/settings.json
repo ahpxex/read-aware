@@ -19,8 +19,6 @@
   },
   "general": {
     "title": "一般",
-    "description": "アプリ全体の動作 — 起動時に開く画面、言語、デスクトップ連携。",
-    "descriptionMobile": "アプリ全体の動作 — 起動時に開く画面、アップデート、言語。",
     "startView": "開始画面",
     "startViewOptions": {
       "shelf": "ライブラリの本棚",
@@ -32,7 +30,7 @@
         "title": "起動時に自動で開く"
       },
       "fileAssociations": {
-        "title": "ファイルの関連付け",
+        "title": "本のファイルを ReadAware で開く",
         "description": "システムから ReadAware に渡された書籍ファイルを受け入れます。",
         "descriptionMac": "macOS から渡された書籍ファイルを受け入れます。オフにしても macOS の ReadAware のファイル関連付けは削除されません。",
         "descriptionRegistration": "対応する書籍ファイルを開く選択肢として ReadAware を登録します。既定のアプリは変更されません。"
@@ -48,12 +46,10 @@
         "removePrompt": "コマンドラインツール ra を削除するには許可が必要です。"
       },
       "autoUpdate": {
-        "title": "アップデートを自動確認",
-        "description": "新しいバージョンがあるとき、控えめな通知を表示します。"
+        "title": "アップデートを自動確認"
       },
       "whatsNewDialog": {
-        "title": "アップデート後にお知らせを表示",
-        "description": "アップデートのあと、変更内容への案内を一度だけダイアログで表示します。"
+        "title": "アップデート後にお知らせを表示"
       },
       "keepRunningInBackground": {
         "title": "ウィンドウを閉じてもバックグラウンドで実行",
@@ -101,13 +97,11 @@
     },
     "reduceMotion": {
       "title": "モーションを減らす",
-      "description": "アプリ全体のトランジションやアニメーション演出をオフにします。",
       "einkDescription": "E Ink モードがオンの間、モーションは常にオフです。"
     }
   },
   "reading": {
     "title": "読書",
-    "description": "本がページ上でどう表示されるか。変更はリーダーに即座に反映されます。",
     "previewLabel": "読書プレビュー",
     "previewText": "永いあひだ、私は自分が生れたときの光景を見たことがあると言ひ張つてゐた。",
     "previewTextSecondary": "私には凡てがわかった。一刻も早く逃げなければならぬ。",
@@ -199,8 +193,7 @@
     },
     "featureList": {
       "explainSelection": {
-        "label": "選択範囲を説明",
-        "description": "ハイライトした一節をわかりやすい言葉で読み解きます。"
+        "label": "選択範囲を説明"
       },
       "defineTerm": {
         "label": "用語を定義",
@@ -211,20 +204,17 @@
         "description": "選択範囲をインターフェースの言語に翻訳します。"
       },
       "summarizeChapter": {
-        "label": "章を要約",
-        "description": "現在の章を要点にまとめます。"
+        "label": "章を要約"
       },
       "askConversation": {
         "label": "対話型Q&A",
         "description": "本とメモに基づいて追加の質問ができます。"
       }
     },
-    "chat": "チャット",
     "followStreaming": {
       "title": "ストリーミング返信に追従",
       "description": "返信の生成に合わせて自動でスクロールします。オフの場合は返信の冒頭に留まります。"
     },
-    "memory": "メモリ",
     "buildMemory": {
       "title": "長期メモリを構築",
       "description": "ReadAwareが読書やメモから、時間をかけて永続的なプロフィールを学習します。"
@@ -240,7 +230,8 @@
     "sendSurroundingContext": {
       "title": "周辺のコンテキストを送信",
       "description": "回答が本文に基づくよう、近くの段落を含めます。"
-    }
+    },
+    "chatAndMemory": "チャットとメモリ"
   },
   "aiConfig": {
     "provider": "AIプロバイダー",
@@ -268,9 +259,9 @@
       "error": "正の整数を入力してください。"
     },
     "apiKey": {
-      "label": "APIキー",
-      "placeholder": "{{provider}}のAPIキーを入力",
-      "helper": "APIキーは暗号化され、この端末にのみ保存されます。ReadAwareのサーバーには送信されません。利用料金はプロバイダーから請求されます。",
+      "label": "API キー",
+      "placeholder": "{{provider}}のAPI キーを入力",
+      "helper": "API キーは暗号化され、この端末にのみ保存されます。ReadAwareのサーバーには送信されません。利用料金はプロバイダーから請求されます。",
       "readFailed": "保存済みのキーを読み込めませんでした。{{reason}}"
     },
     "show": "表示",
@@ -522,7 +513,7 @@
     "backup": {
       "title": "バックアップとエクスポート"
     },
-    "import": "インポート",
+    "import": "復元",
     "export": "エクスポート",
     "working": "処理中…",
     "deleteAccount": {
@@ -878,12 +869,10 @@
       "description": "問題が起きたら、レポートを送信するかファイルに保存してください。個人データが含まれる場合がありますが、送信や保存の前に全内容を確認できます。",
       "exportRow": {
         "title": "レポートを保存",
-        "description": "メールに添付できるファイルとして保存します。",
         "button": "保存…"
       },
       "reportRow": {
         "title": "問題を報告",
-        "description": "内容を確認してから開発者に送信します。",
         "button": "報告を送信…"
       },
       "logsRow": {
@@ -1004,7 +993,8 @@
       "toBar": "{{surface}}へ移動",
       "toPosition": "{{position}}へ移動",
       "moved": "{{item}}を{{zone}}に移動しました（{{total}} 件中 {{position}} 番目）。"
-    }
+    },
+    "nothingHidden": "しまった項目はありません"
   },
   "search": {
     "braveFetchHint": "Brave がエージェントに渡すのはページの抜粋で、全文や最新の内容とは限りません。",

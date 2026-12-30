@@ -62,3 +62,18 @@ test("a status that cannot be read for a reason asking again cannot fix says so,
   );
   expect(app.screen.queryByRole("button", { name: "Reload status" })).toBeNull();
 });
+
+test("what connects another app is offered once reading is allowed", async () => {
+  const off = { ...STATUS, enabled: false, running: false };
+  app.native.answer("local_api_attach", off).answer("local_api_status", off);
+  await app.render(<LocalApiPanel />);
+  const allow = await app.screen.findByRole("switch", {
+    name: "Allow other AI apps to read ReadAware",
+    checked: false,
+  });
+  expect(app.screen.queryByRole("button", { name: /copy/i })).toBeNull();
+
+  app.native.answer("local_api_set_enabled", STATUS).answer("local_api_status", STATUS);
+  await app.user.click(allow);
+  await app.screen.findByRole("button", { name: "Copy installation prompt" });
+});

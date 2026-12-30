@@ -207,7 +207,7 @@ function AccountPanelBody({
                   {t("dataSync.transport.openPluginSettings")}
                 </Button>
               ) : (
-                <Button size="sm" variant="ghost" onClick={() => onDisconnectOpenChange(true)}>
+                <Button size="sm" variant="ghost" className="-mr-4" onClick={() => onDisconnectOpenChange(true)}>
                   {t("dataSync.connected.disconnect")}
                 </Button>
               )
@@ -246,7 +246,7 @@ function AccountPanelBody({
                   {t("dataSync.reauth.action")}
                 </Button>
               )}
-              <Button size="sm" variant="ghost" onClick={() => onDisconnectOpenChange(true)}>
+              <Button size="sm" variant="ghost" className="-mr-4" onClick={() => onDisconnectOpenChange(true)}>
                 {t("dataSync.accountPage.identity.signOut")}
               </Button>
             </div>
@@ -286,7 +286,7 @@ function AccountPanelBody({
           title={t("dataSync.accountPage.delete.title")}
           description={t("dataSync.accountPage.delete.description")}
           control={
-            <Button size="sm" variant="outline" onClick={() => onDeleteAccountOpenChange(true)}>
+            <Button size="sm" variant="danger-outline" onClick={() => onDeleteAccountOpenChange(true)}>
               {t("dataSync.deleteAccount.action")}
             </Button>
           }

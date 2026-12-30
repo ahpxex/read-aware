@@ -2,7 +2,7 @@
  * Settings → General as the desktop app runs it: the panel,
  * `useGeneralSettings`, the settings domain's read and update commands and the
  * device-local KV queue they commit through, with only the native side
- * answered (`desktop_startup_enabled`, `command_line_tool_*`, `set_kv_batch`).
+ * answered (`plugin:app|version`, `desktop_startup_enabled`, `command_line_tool_*`, `set_kv_batch`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
@@ -15,16 +15,18 @@ let app: AppDom;
 beforeEach(async () => {
   app = await installAppDom();
   await seedLocalKV({ [GENERAL_SETTINGS_KEY]: JSON.stringify({ ...DEFAULT_GENERAL_SETTINGS, language: "en" }) });
+  app.native.answer("plugin:app|version", "0.7.1");
   app.native.answer("command_line_tool_status", { state: "unavailable", directory: null, onPath: false });
 });
 afterEach(() => app.cleanup());
 
-const WHATS_NEW = "Show the “what’s new” notice after updates";
+const BACKGROUND = "Keep running in the background";
+const BOOK_FILES = "Open book files with ReadAware";
 
 test("a setting the store refuses to keep goes back to its old value and says why", async () => {
   app.native.answer("desktop_startup_enabled", false);
   await app.render(<GeneralPanel />);
-  const toggle = await app.screen.findByRole("switch", { name: WHATS_NEW });
+  const toggle = await app.screen.findByRole("switch", { name: BOOK_FILES });
   expect(toggle.getAttribute("aria-checked")).toBe("true");
 
   app.native.fail("set_kv_batch", "db/locked", "database is locked");
@@ -33,7 +35,7 @@ test("a setting the store refuses to keep goes back to its old value and says wh
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
-  expect(app.screen.getByRole("switch", { name: WHATS_NEW }).getAttribute("aria-checked")).toBe("true");
+  expect(app.screen.getByRole("switch", { name: BOOK_FILES }).getAttribute("aria-checked")).toBe("true");
 });
 
 test("a startup registration the shell cannot read is an error with a retry, not “off”", async () => {
@@ -53,54 +55,54 @@ test("a startup registration the shell cannot read is an error with a retry, not
 test("a general setting changed on another device shows in the open panel", async () => {
   app.native.answer("desktop_startup_enabled", false);
   await app.render(<GeneralPanel />);
-  await app.screen.findByRole("switch", { name: WHATS_NEW, checked: true });
+  await app.screen.findByRole("switch", { name: BOOK_FILES, checked: true });
 
   // What a sync pull or the `ra` CLI does to this device's settings.
   await act(() =>
     seedLocalKV({
-      [GENERAL_SETTINGS_KEY]: JSON.stringify({ ...DEFAULT_GENERAL_SETTINGS, language: "en", whatsNewDialog: false }),
+      [GENERAL_SETTINGS_KEY]: JSON.stringify({ ...DEFAULT_GENERAL_SETTINGS, language: "en", fileAssociations: false }),
     }),
   );
 
-  await app.screen.findByRole("switch", { name: WHATS_NEW, checked: false });
+  await app.screen.findByRole("switch", { name: BOOK_FILES, checked: false });
 });
 
 test("a switch pressed the moment the one before it is saved is saved as well", async () => {
   app.native.answer("desktop_startup_enabled", false);
   await app.render(<GeneralPanel />);
-  const crash = await app.screen.findByRole("switch", { name: "Ask to send a report after a crash", checked: true });
+  const background = await app.screen.findByRole("switch", { name: BACKGROUND, checked: false });
   // Every switch is off while one is being saved; this one is pressed as soon as the page shows it can be,
   // which is before React has run the effects of that render.
   const pressed = new Promise<void>((resolve) => {
     const observer = new app.window.MutationObserver(() => {
-      if ((crash as HTMLButtonElement).disabled) return;
+      if ((background as HTMLButtonElement).disabled) return;
       observer.disconnect();
-      crash.click();
+      background.click();
       resolve();
     });
-    observer.observe(crash, { attributes: true, attributeFilter: ["disabled"] });
+    observer.observe(background, { attributes: true, attributeFilter: ["disabled"] });
   });
 
-  await app.user.click(app.screen.getByRole("switch", { name: WHATS_NEW }));
+  await app.user.click(app.screen.getByRole("switch", { name: BOOK_FILES }));
   await pressed;
 
-  await app.screen.findByRole("switch", { name: "Ask to send a report after a crash", checked: false });
-  await app.screen.findByRole("switch", { name: WHATS_NEW, checked: false });
+  await app.screen.findByRole("switch", { name: BACKGROUND, checked: true });
+  await app.screen.findByRole("switch", { name: BOOK_FILES, checked: false });
 });
 
 test("a general setting saves while the startup registration cannot be read, and the switch keeps saying so", async () => {
   app.native.fail("desktop_startup_enabled", "settings/unavailable", "Reading startup registration: denied");
   await app.render(<GeneralPanel />);
   await app.screen.findByRole("alert");
-  const toggle = app.screen.getByRole("switch", { name: WHATS_NEW, checked: true });
+  const toggle = app.screen.getByRole("switch", { name: BOOK_FILES, checked: true });
 
   await app.user.click(toggle);
 
-  await app.screen.findByRole("switch", { name: WHATS_NEW, checked: false });
+  await app.screen.findByRole("switch", { name: BOOK_FILES, checked: false });
   const written = app.native.callsTo("set_kv_batch").at(-1) as { entries: [string, string | null][] };
   const general = written.entries.find(([key]) => key === GENERAL_SETTINGS_KEY);
   // The startup preference goes back as it was stored: the write asks nothing of the OS.
-  expect(JSON.parse(general![1]!)).toMatchObject({ whatsNewDialog: false, launchAtStartup: false });
+  expect(JSON.parse(general![1]!)).toMatchObject({ fileAssociations: false, launchAtStartup: false });
   // No failure toast; the switch's own error still stands, in the app's words.
   expect(app.screen.queryByRole("status")).toBeNull();
   expect(app.screen.getByRole("alert").textContent).not.toContain("denied");
@@ -163,13 +165,10 @@ for (const [phone, userAgent] of Object.entries(PHONES)) {
   test(`${phone} is offered only what it can do`, async () => {
     Object.defineProperty(app.window.navigator, "userAgent", { configurable: true, value: userAgent });
     await app.render(<GeneralPanel />);
-    await app.screen.findByRole("switch", { name: WHATS_NEW });
+    await app.screen.findByRole("combobox", { name: "Language" });
     expect(app.screen.queryByText(/desktop/i)).toBeNull();
     // Nothing takes in a file another app hands over, and there is no window to close.
-    for (const name of ["File associations", "Launch at startup", "Keep running in the background"])
+    for (const name of [BOOK_FILES, "Launch at startup", BACKGROUND])
       expect(app.screen.queryByRole("switch", { name })).toBeNull();
-    // The App Store updates the iPhone's app.
-    const updates = app.screen.queryByRole("switch", { name: "Automatically check for updates" });
-    expect(updates !== null).toBe(phone === "an Android phone");
   });
 }

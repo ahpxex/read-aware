@@ -10,6 +10,8 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
       document: dom.window.document,
       navigator: dom.window.navigator,
       localStorage: dom.window.localStorage,
+      Node: dom.window.Node,
+      Element: dom.window.Element,
       HTMLElement: dom.window.HTMLElement,
       IS_REACT_ACT_ENVIRONMENT: true,
     }))

@@ -1,7 +1,8 @@
 /**
- * Plan & usage on the Account page, as pure presentation: the plan the
- * account holds, how full its space for book files is, its built-in AI this
- * month when the plan has some, and — for a plan that can grow — what the next
+ * Plan & usage on the Account page, as pure presentation: how full the
+ * account's space for book files is (`AccountStorageMeter`, under the page's
+ * first sentence), the plan it holds, its built-in AI this month when the plan
+ * has some, and — for a plan that can grow — what the next
  * one adds and its price, with one button that starts checkout for it (or the
  * subscription portal for an account that already pays).
  *
@@ -14,11 +15,10 @@
  * website's on an iPhone) keeps the facts and drops the price and buttons.
  */
 import type { BillingPlanId } from "@read-aware/core";
-import { Alert, Button, Progress, SettingsRow } from "@read-aware/ui";
+import { Button, Plate, Progress, SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { formatBytes, formatNumber, useTranslation } from "@/i18n";
 import type { PurchaseChannel } from "@/platform/purchase-channel";
 import { PlanOffer } from "../components/PlanOffer";
-import { SettingsGroup } from "../components/SettingsGroup";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import {
   aiCreditsMeter,
@@ -85,23 +85,10 @@ export function AccountPlanGroup({
         description={planDescription}
         control={
           manage ? (
-            <Button size="sm" variant="outline" disabled={purchaseBusy} onClick={onOpenPortal}>
+            <Button size="xs" variant="outline" disabled={purchaseBusy} onClick={onOpenPortal}>
               {t("dataSync.billing.manage")}
             </Button>
           ) : undefined
-        }
-      />
-      <MeterRow
-        title={t("dataSync.plan.storage.title")}
-        meter={storage}
-        full={storageFull}
-        describe={(used, limit) =>
-          limit === null
-            ? t("dataSync.plan.storage.used", { used: formatBytes(used) })
-            : t(`dataSync.plan.storage.${storageFull ? "full" : storage.level}`, {
-                used: formatBytes(used),
-                limit: formatBytes(limit),
-              })
         }
       />
       {records && (
@@ -131,7 +118,7 @@ export function AccountPlanGroup({
       )}
       {offer ? (
         <PlanOffer
-          className="mt-2"
+          layout="row"
           offer={offer}
           lead={fullNote}
           busy={purchaseBusy}
@@ -142,12 +129,40 @@ export function AccountPlanGroup({
         // The top of the ladder, or staff: no plan to offer, but a full
         // ceiling still says what keeps working.
         fullNote && (
-          <Alert role="note" className="mt-2">
-            <p className="text-fg">{fullNote}</p>
-          </Alert>
+          <Plate.Block>
+            <p role="note" className="font-sans text-caption text-fg-muted pointer-coarse:text-label">
+              {fullNote}
+            </p>
+          </Plate.Block>
         )
       )}
     </SettingsGroup>
+  );
+}
+
+/** How full the account's space for book files is: its bar, and the numbers under it. */
+export function AccountStorageMeter({ account, quotaBlock }: { account: SyncAccountInfo; quotaBlock: QuotaBlock }) {
+  const { t } = useTranslation("settings");
+  const { used, limit, level } = usageMeter(account.blobBytesUsed, account.limits.maxAccountBlobBytes);
+  const full = quotaBlock === "files" || level === "full";
+  const title = t("dataSync.plan.storage.title");
+  return (
+    <div className="mt-4 max-w-md">
+      {limit !== null && (
+        <Progress value={full ? Math.max(limit, 1) : used} max={Math.max(limit, 1)} size="sm" ariaLabel={title} />
+      )}
+      <p className="mt-1.5 flex flex-wrap justify-between gap-x-4 font-sans text-caption text-fg-subtle tabular-nums">
+        <span>{title}</span>
+        <span>
+          {limit === null
+            ? t("dataSync.plan.storage.used", { used: formatBytes(used) })
+            : t(`dataSync.plan.storage.${full ? "full" : level}`, {
+                used: formatBytes(used),
+                limit: formatBytes(limit),
+              })}
+        </span>
+      </p>
+    </div>
   );
 }
 

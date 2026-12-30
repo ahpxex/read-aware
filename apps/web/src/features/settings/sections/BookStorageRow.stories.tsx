@@ -1,7 +1,7 @@
+import { SettingsGroup } from "@read-aware/ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ERR_LIBRARY_BOOK_STORAGE_FULL } from "@read-aware/core";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { BookStorageRowView } from "./BookStorageRow";
 import { bookStorage } from "./book-storage.fixtures";
 

@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, ScrollArea, SettingsRow, Stack, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, Plate, ScrollArea, Select, SettingsRow, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
   effectiveReaderSettingsAtom,
@@ -26,43 +26,37 @@ export function ReadingPanel() {
   const previewPluginFont = useRegisteredPluginFont(effective.fontFamily);
 
   return (
-    <SettingsPage title={t("reading.title")}>
-      <div>
-        {/* Live preview pinned to the top of the scroll area, so every control
-          below shows its effect without scrolling back up. The negative margins
-          bleed the opaque backdrop to the panel edges, covering controls that
-          scroll underneath, and a pixel of it runs over the top edge: where
-          that edge falls between two pixels of the screen, a sliver of the
-          controls would show above the card. It ends short of the tabs, whose
-          focus ring, and the room a finger has above them, it would cover. */}
-        <div className="sticky -top-px z-10 -mx-6 mb-1.5 bg-[var(--ra-main-surface-color)] px-6 pt-px pb-4.5 sm:-mx-10 sm:px-10">
-          <ReadingPreview
-            palette={previewPalette}
-            style={getReaderPreviewStyle(effective, {
-              palette: previewPalette,
-              pluginFont: previewPluginFont,
-              fontSizeAdjust: readerFontSizeAdjust(effective.fontFamily),
-            })}
-          />
-        </div>
-
-        <AppearanceTabs
-          fontPicker="field"
-          prefs={prefs}
-          onChange={setPrefs}
-          more={[
-            {
-              label: t("reading.controls"),
-              content: (
-                <Stack gap="lg">
-                  <PageTurnControls />
-                  <SelectionControls />
-                </Stack>
-              ),
-            },
-          ]}
+    <SettingsPage
+      title={t("reading.title")}
+      // Every control below shows its effect without scrolling back up.
+      pinned
+      opening={
+        <ReadingPreview
+          palette={previewPalette}
+          style={getReaderPreviewStyle(effective, {
+            palette: previewPalette,
+            pluginFont: previewPluginFont,
+            fontSizeAdjust: readerFontSizeAdjust(effective.fontFamily),
+          })}
         />
-      </div>
+      }
+    >
+      <AppearanceTabs
+        surface="page"
+        prefs={prefs}
+        onChange={setPrefs}
+        more={[
+          {
+            label: t("reading.controls"),
+            content: (
+              <Plate>
+                <PageTurnControls />
+                <SelectionControls />
+              </Plate>
+            ),
+          },
+        ]}
+      />
     </SettingsPage>
   );
 }
@@ -88,15 +82,20 @@ function PageTurnControls() {
 
   return (
     <>
-      <ChoiceGroup
-        layout="track"
-        label={t("reading.pageTurn.tapZones.label")}
-        value={pageTurn.tapZones}
-        options={tapZoneOptions}
-        onChange={(tapZones) => setPageTurn({ ...pageTurn, tapZones })}
+      <SettingsRow
+        title={t("reading.pageTurn.tapZones.label")}
+        control={
+          <Select
+            variant="row"
+            ariaLabel={t("reading.pageTurn.tapZones.label")}
+            value={pageTurn.tapZones}
+            options={tapZoneOptions}
+            onChange={(tapZones) => setPageTurn({ ...pageTurn, tapZones: tapZones as PageTurnTapZones })}
+          />
+        }
       />
       <ChoiceGroup
-        layout="track"
+        layout="row"
         label={t("reading.pageTurn.tapZoneWidth.label")}
         value={pageTurn.tapZoneWidth}
         options={tapZoneWidthOptions}
@@ -118,7 +117,7 @@ function PageTurnControls() {
             }
           />
           <ChoiceGroup
-            layout="track"
+            layout="row"
             label={t("reading.pageTurn.volumeKeyDirection.label")}
             value={pageTurn.volumeKeyDirection}
             options={volumeKeyDirectionOptions}
@@ -136,7 +135,6 @@ function SelectionControls() {
   const [selection, setSelection] = useAtom(selectionSettingsAtom);
   return (
     <SettingsRow
-      className="py-0"
       title={t("reading.selection.snapToText.title")}
       hint={t("reading.selection.snapToText.description")}
       control={

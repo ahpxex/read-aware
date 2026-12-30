@@ -86,7 +86,9 @@
       "noAppModel": "Prima scegli un modello in Impostazioni → IA.",
       "notConfigured": "Configura l’IA per scegliere il modello usato da questo plugin.",
       "openAI": "Apri le impostazioni dell’IA",
-      "saveFailed": "Impossibile salvare la scelta del modello"
+      "saveFailed": "Impossibile salvare la scelta del modello",
+      "separateFor": "{{name}}: usa un modello separato",
+      "modelFor": "{{name}}: modello"
     },
     "title": "Plugin",
     "trustWarning": "I plugin funzionano separati dall’app e possono fare solo ciò che approvi. Installa solo quelli di cui ti fidi.",
@@ -258,7 +260,12 @@
     "uninstallFailed": "Disinstallazione non riuscita. I dettagli sono nel log dell’app.",
     "uninstallFailedTitle": "Impossibile disinstallare {{name}}",
     "withdrawnToast": "{{name}} è stato ritirato dal Marketplace e non viene più eseguito",
-    "linkedMissing": "Questo plugin non è nel Marketplace. Potrebbe essere stato ritirato."
+    "linkedMissing": "Questo plugin non è nel Marketplace. Potrebbe essere stato ritirato.",
+    "openingNone": "Nessun plugin attivo",
+    "needs": "Richiede: {{list}}",
+    "opening_one": "{{count}} plugin attivo",
+    "opening_many": "{{count}} di plugin attivi",
+    "opening_other": "{{count}} plugin attivi"
   },
   "runtime": {
     "actionFailed": "Questo plugin ha riscontrato un problema. I dettagli sono nel log dell’app."

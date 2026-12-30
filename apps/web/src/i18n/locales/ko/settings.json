@@ -19,7 +19,7 @@
   },
   "general": {
     "title": "일반",
-    "startView": "시작 화면",
+    "startView": "ReadAware를 열면 먼저 보이는 화면",
     "startViewOptions": {
       "shelf": "서재 책장",
       "resume": "마지막에 읽던 책"
@@ -67,10 +67,7 @@
   },
   "appearance": {
     "title": "화면",
-    "description": "앱 자체의 모습을 설정해요. 책의 페이지 색은 ‘읽기’에서 따로 바꿀 수 있어요.",
-    "theme": {
-      "title": "테마"
-    },
+    "description": "앱의 모습이에요. 책의 페이지 색은 ‘읽기’에서 골라요.",
     "themeOptions": {
       "system": "시스템",
       "light": "라이트",
@@ -139,7 +136,7 @@
   },
   "shortcuts": {
     "title": "단축키",
-    "description": "단축키를 클릭하면 바꿀 수 있어요. 입력 중에 Esc를 누르면 취소돼요.",
+    "description": "Esc를 누르면 취소돼요.",
     "categories": {
       "Global": "전체",
       "Reading": "읽기",
@@ -182,7 +179,8 @@
     "reset": "{{label}} 단축키 초기화",
     "resetAll": "모두 기본값으로 초기화",
     "notSet": "설정 안 함",
-    "unavailable": "사용할 수 없는 명령"
+    "unavailable": "사용할 수 없는 명령",
+    "opening": "클릭하고 새 키를 누르세요"
   },
   "ai": {
     "title": "AI",
@@ -197,7 +195,22 @@
       "title": "장기 기억 만들기",
       "description": "ReadAware가 독서와 메모를 통해 나에 대해 차츰 알아 가게 해요."
     },
-    "chatAndMemory": "대화와 기억"
+    "model": {
+      "title": "모델",
+      "pasteKey": "키 붙여넣기",
+      "choose": "모델 선택"
+    },
+    "opening": {
+      "connected": "{{name}} 모델이 함께 읽고 있어요",
+      "none": "아직 연결한 모델이 없어요",
+      "unreadable": "저장한 키를 읽을 수 없어요",
+      "missing": "{{provider}} · 더 필요한 것: {{what}}",
+      "keyStays": "키는 이 기기에만 저장돼요",
+      "connect": "모델 연결",
+      "change": "모델 또는 키 변경"
+    },
+    "chat": "채팅",
+    "otherApps": "다른 앱"
   },
   "aiConfig": {
     "provider": "AI 제공업체",
@@ -226,7 +239,6 @@
     },
     "apiKey": {
       "label": "API 키",
-      "placeholder": "{{provider}} API 키 입력",
       "helper": "API 키는 암호화되어 이 기기에만 저장돼요. ReadAware 서버로는 보내지 않아요. 사용 요금은 제공업체가 청구해요.",
       "readFailed": "저장된 키를 읽지 못했어요. {{reason}}"
     },
@@ -411,7 +423,8 @@
     "title": "암호화",
     "encryption": {
       "title": "종단간 암호화",
-      "on": "켜짐. 서재는 동기화하기 전에 기기에서 암호화되고, 내 기기에서만 읽을 수 있어요."
+      "on": "켜짐",
+      "means": "서재는 동기화하기 전에 기기에서 암호화되고, 내 기기에서만 읽을 수 있어요."
     },
     "kit": {
       "title": "복구 키트",
@@ -431,15 +444,13 @@
   },
   "dataSync": {
     "title": "데이터 및 동기화",
-    "description": "서재는 이 기기에 있어요. 동기화를 켜면 다른 기기와 내용을 맞추고, 내 기기에서만 읽을 수 있도록 암호화해요.",
     "noticeDone": "완료",
     "noticeError": "오류",
     "exportError": "데이터를 내보내지 못했어요.",
     "importError": "이 파일을 가져오지 못했어요.",
     "sync": "동기화",
     "account": {
-      "title": "계정",
-      "description": "로그인하면 책과 하이라이트, 메모, 읽던 위치를 모든 기기에서 볼 수 있어요."
+      "title": "계정"
     },
     "connectAccount": "계정 연결",
     "e2e": {
@@ -474,7 +485,6 @@
       "loadFailed": "책 파일의 보관 위치를 읽지 못했어요.",
       "changeFailed": "책 파일의 보관 위치를 바꾸지 못했어요."
     },
-    "desktopBadge": "데스크톱",
     "reveal": "폴더 열기",
     "backup": {
       "title": "백업 및 내보내기"
@@ -533,11 +543,11 @@
       "freshRemote": "이 서버에는 아직 동기화된 데이터가 없어요. 암호 문구를 이 기기에서 정하게 돼요.",
       "existingRemote": "이 서버에는 이미 암호화된 데이터가 있어요. 그 데이터를 만들 때 쓴 암호 문구를 입력해 주세요.",
       "wrongPassphrase": "이 서버에 있는 데이터의 암호 문구와 맞지 않아요.",
-      "connectedVia": "{{label}} · {{plugin}} 플러그인 사용",
       "manualHint": "‘지금 동기화’를 누를 때만 동기화해요",
       "openPluginSettings": "플러그인 설정 열기",
       "pluginUnavailable": "{{plugin}} 플러그인으로 동기화하던 중인데, 플러그인이 꺼졌거나 제거됐어요. ‘플러그인’에서 다시 켜거나 ‘계정’ 페이지에서 연결을 해제해 주세요.",
-      "otherBackend": "이 기기는 이미 다른 방식으로 동기화하고 있어요. 먼저 ‘계정’ 페이지에서 로그아웃하거나 연결을 해제해 주세요."
+      "otherBackend": "이 기기는 이미 다른 방식으로 동기화하고 있어요. 먼저 ‘계정’ 페이지에서 로그아웃하거나 연결을 해제해 주세요.",
+      "ownPage": "{{plugin}} 플러그인을 통해 내 서버로 서재를 동기화하고 있어요."
     },
     "tier": {
       "free": "무료",
@@ -657,7 +667,6 @@
     "openAccount": "계정 열기",
     "accountPage": {
       "title": "계정",
-      "description": "책과 하이라이트, 메모, 읽던 위치를 모든 기기에서 이어 가요.",
       "unsupported": "계정과 동기화는 데스크톱과 휴대폰용 ReadAware 앱에서 쓸 수 있어요.",
       "pitch": {
         "title": "어느 기기에서든 읽던 곳부터 이어 읽기",
@@ -782,18 +791,18 @@
       "fewer": "간단히 보기",
       "devices": {
         "label": "다른 기기",
-        "alone": "지금은 이 기기뿐이에요. 휴대폰이나 다른 컴퓨터에서 같은 계정으로 로그인하면 멈춘 곳부터 이어서 읽을 수 있어요.",
+        "alone": "지금은 이 기기뿐이에요",
         "away_other": "다음에 열면 지난 {{count, number}}일 동안의 내용을 자동으로 받아요.",
         "behind": "여기서 읽은 위치와 메모가 아직 가지 않았어요. 연결되면 가장 먼저 보내요.",
         "behindSince": "{{time}} 이후에 읽은 위치와 메모가 아직 가지 않았어요. 연결되면 가장 먼저 보내요.",
         "missing_other": "책 {{count, number}}권을 빼고 열면 바로 이어서 읽을 수 있어요.",
-        "ready": "열면 여기서 멈춘 곳부터 이어서 읽을 수 있고, 하이라이트와 메모도 그대로예요."
+        "ready": "열면 여기서 멈춘 곳부터 이어서 읽을 수 있고, 하이라이트와 메모도 그대로예요.",
+        "aloneMeans": "휴대폰이나 다른 컴퓨터에서 같은 계정으로 로그인하면 멈춘 곳부터 이어서 읽을 수 있어요."
       }
     }
   },
   "about": {
     "title": "정보",
-    "version": "버전",
     "buildAndroid": "Android",
     "buildIos": "iOS",
     "buildDesktop": "데스크톱",
@@ -832,10 +841,11 @@
     "links": "링크",
     "diagnostics": {
       "title": "진단",
-      "description": "문제가 생기면 보고서를 보내거나 파일로 저장해 주세요. 개인정보가 들어 있을 수 있으며, 보내거나 저장하기 전에 전체 내용을 직접 확인할 수 있어요.",
+      "description": "보내거나 저장하기 전에 보고서의 전체 내용을 볼 수 있어요.",
       "exportRow": {
         "title": "보고서 저장",
-        "button": "저장…"
+        "button": "저장…",
+        "description": "보내는 보고서와 같은 내용을 파일로만 저장하고 보내지는 않아요. 개인정보가 들어 있을 수 있어요."
       },
       "reportRow": {
         "title": "문제 신고",
@@ -869,19 +879,18 @@
         "done": "서재를 복구했어요. 계속하려면 새로 고쳐 주세요. 그 전까지는 새 변경 사항이 저장되지 않아요.",
         "reload": "앱 새로 고침",
         "confirm": "복구"
-      }
+      },
+      "more": "진단 더 보기"
     }
   },
   "menus": {
     "title": "맞춤 설정",
-    "description": "상단 바, 선택 메뉴, 읽기 화면의 머리글과 바닥글을 원하는 대로 꾸며요. 항목을 끌어 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
-    "descriptionTouch": "상단 바, 선택 메뉴, 읽기 화면의 머리글과 바닥글을 원하는 대로 꾸며요. 항목을 탭해서 옮기거나, 순서를 바꾸거나, 숨길 수 있어요.",
+    "description": "바를 골라 그 안의 항목을 정리하세요",
     "more": "더 보기",
     "shown": "표시됨",
     "overflow": "더 보기 메뉴",
     "reset": "기본값으로 초기화",
-    "primaryNavHint": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요. 페이지를 책장 상단 바로 끌면 내비게이션에서 빠져요.",
-    "primaryNavHintTouch": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요. 페이지를 탭하면 내비게이션에서 빼서 책장 상단 바로 옮길 수 있어요.",
+    "primaryNavHint": "각 페이지는 여기나 책장 상단 바 중 한 곳에만 표시돼요.",
     "addPage": {
       "label": "추가할 수 있는 페이지",
       "add": "내비게이션에 {{page}} 추가",
@@ -943,7 +952,10 @@
       },
       "notShown": "표시 안 함",
       "hideItem": "{{item}} 숨기기",
-      "showItem": "{{item}} 표시"
+      "showItem": "{{item}} 표시",
+      "placement": "위치",
+      "off": "표시 안 함",
+      "separator": ", "
     },
     "barPlacement": {
       "label": "위치",
@@ -952,19 +964,22 @@
     },
     "textAppCaption": "설치된 앱",
     "zones": {
-      "overflow": "{{surface}}: 더 보기 메뉴"
+      "overflow": "{{surface}}: 더 보기 메뉴",
+      "visible": "밖에 두는 항목",
+      "tucked": "넣어 둔 항목"
     },
     "move": {
       "left": "왼쪽으로 이동",
       "right": "오른쪽으로 이동",
-      "up": "위로 이동",
-      "down": "아래로 이동",
       "toOverflow": "더 보기 메뉴로 이동",
       "toBar": "‘{{surface}}’ 영역으로 이동",
       "toPosition": "‘{{position}}’ 영역으로 이동",
       "moved": "{{item}} 이동함: {{zone}}, {{total}}개 중 {{position}}번째."
     },
-    "nothingHidden": "숨긴 항목이 없어요"
+    "nothingHidden": "숨긴 항목이 없어요",
+    "whileReading": "읽는 동안",
+    "arrange": "끌어서 순서를 바꾸세요. 클릭하면 옮기거나 넣어 둘 수 있어요.",
+    "arrangeTouch": "길게 누른 채 끌어서 순서를 바꾸세요. 탭하면 옮기거나 넣어 둘 수 있어요."
   },
   "search": {
     "braveFetchHint": "Brave는 에이전트에게 웹페이지의 발췌문을 제공해요. 페이지 전체나 최신 내용이 아닐 수도 있어요.",
@@ -975,12 +990,13 @@
     "description": "질문에 필요할 때 에이전트가 웹을 검색하고 페이지를 읽게 해요. 검색 내용은 직접 등록한 키로, 선택한 제공업체에 전달돼요.",
     "provider": "검색 제공업체",
     "apiKey": "검색 API 키",
-    "keyPlaceholder": "검색 제공업체 키 입력",
     "keyHint": "모델 API 키와 따로 저장돼요.",
     "getKey": "API 키 받기",
     "test": "연결 테스트",
     "testing": "테스트 중…",
-    "testSuccess": "검색과 웹페이지 읽기가 모두 잘 돼요."
+    "testSuccess": "검색과 웹페이지 읽기가 모두 잘 돼요.",
+    "off": "꺼짐",
+    "withoutKey": "{{provider}}, 키 필요"
   },
   "localApi": {
     "title": "로컬 API",
@@ -999,7 +1015,14 @@
     "copyInstallPrompt": "설치 프롬프트 복사",
     "viewSkill": "GitHub에서 스킬 보기",
     "installPromptCopied": "설치 프롬프트를 복사했어요.",
-    "installPrompt": "다음 공식 출처에서 ReadAware 스킬을 설치해 줘:\n{{url}}\n\nSKILL.md 파일을 받아서, 지금 쓰는 AI 앱이 지원하는 스킬 디렉터리에 readaware/SKILL.md로 설치해. 앱에 스킬 설치 기능이 있으면 그 기능을 쓰고, 설치 위치를 알아낼 수 없을 때만 나에게 물어봐. 로컬에서 수정해 둔 내용이 있으면 그대로 보존해.\n\n이 스킬은 로컬 읽기 전용 HTTP API로 ReadAware에 접근해. MCP는 설정하지 말고 설치해. 이 프롬프트에는 연결에 필요한 인증 정보가 들어 있지 않아. READAWARE_API_URL과 READAWARE_API_TOKEN이 아직 설정되어 있지 않으면 ReadAware → 설정 → AI → 로컬 API에 있는 연결 정보를 알려 달라고 해. 토큰은 스킬 파일이나 답변에 적지 마. 설정이 끝나면 이 컴퓨터에서 /v1/health를 확인하고 연결이 되는지 알려 줘. GitHub 파일을 받을 수 없으면 내용을 지어내지 말고 실패했다고 알려 줘."
+    "installPrompt": "다음 공식 출처에서 ReadAware 스킬을 설치해 줘:\n{{url}}\n\nSKILL.md 파일을 받아서, 지금 쓰는 AI 앱이 지원하는 스킬 디렉터리에 readaware/SKILL.md로 설치해. 앱에 스킬 설치 기능이 있으면 그 기능을 쓰고, 설치 위치를 알아낼 수 없을 때만 나에게 물어봐. 로컬에서 수정해 둔 내용이 있으면 그대로 보존해.\n\n이 스킬은 로컬 읽기 전용 HTTP API로 ReadAware에 접근해. MCP는 설정하지 말고 설치해. 이 프롬프트에는 연결에 필요한 인증 정보가 들어 있지 않아. READAWARE_API_URL과 READAWARE_API_TOKEN이 아직 설정되어 있지 않으면 ReadAware → 설정 → AI → 로컬 API에 있는 연결 정보를 알려 달라고 해. 토큰은 스킬 파일이나 답변에 적지 마. 설정이 끝나면 이 컴퓨터에서 /v1/health를 확인하고 연결이 되는지 알려 줘. GitHub 파일을 받을 수 없으면 내용을 지어내지 말고 실패했다고 알려 줘.",
+    "connection": "연결",
+    "token": "액세스 토큰",
+    "tokenDescription": "이 토큰이 있으면 서재를 읽을 수 있으니 믿을 수 있는 앱에만 주세요. 재설정하면 이전 토큰은 더 이상 쓸 수 없어요.",
+    "skill": "Skill",
+    "installPromptTitle": "설치 프롬프트",
+    "runningShort": "실행 중",
+    "stoppedShort": "중지됨"
   },
   "reminders": {
     "reading": {

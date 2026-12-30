@@ -198,11 +198,11 @@ export const AllSections: Story = {
 
 /** Wired up, so switching fonts (and any curated download) can be watched. */
 export const Interactive: Story = {
-  render: function Interactive({ fontWeight, className }) {
+  render: function Interactive({ fontWeight }) {
     const [value, setValue] = useState<ReaderFontFamily>(curated);
     return (
       <>
-        <FontField value={value} onChange={setValue} fontWeight={fontWeight} className={className} />
+        <FontField value={value} onChange={setValue} fontWeight={fontWeight} />
         <p className="mt-3 text-caption text-fg-subtle">
           selected: <code>{value}</code>
         </p>

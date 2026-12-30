@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { seed, withAtoms } from "@/story-support/atoms";
 import type { SoftwareUpdateState } from "@/features/update/state/software-update";
 import { softwareUpdateAtom } from "@/features/update/state/software-update";
+import { onSettingsPage } from "@/story-support/settings-page";
 import { AboutPanel } from "./AboutPanel";
 
 const base: SoftwareUpdateState = {
@@ -17,8 +18,8 @@ const base: SoftwareUpdateState = {
 const updateState = (patch: Partial<SoftwareUpdateState>) => withAtoms(seed(softwareUpdateAtom, { ...base, ...patch }));
 
 /**
- * Settings → About: version and build, the update rows (whose states are in
- * the UpdateRows stories), the diagnostics group and the project's links.
+ * Settings → About: the app with its version and update control, the update rows
+ * (whose states are in the UpdateRows stories), diagnostics and the project's links.
  *
  * The version line pairs the number with its minor series' codename when it
  * has one. Update state lives in an atom, so the stories seed it; the build
@@ -46,3 +47,6 @@ export const VersionWithoutCodename: Story = {
 export const UnknownVersion: Story = {
   decorators: [updateState({ currentVersion: null })],
 };
+
+/** One level down: a report kept as a file. The log folder and the library check are the desktop app's own. */
+export const MoreDiagnostics: Story = { decorators: [onSettingsPage("about/diagnostics")] };

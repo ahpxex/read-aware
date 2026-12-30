@@ -9,8 +9,10 @@ import {
   Heading,
   InlineError,
   Metric,
+  Plate,
   Quote,
   Section,
+  SettingsGroup,
   Stack,
   Tag,
 } from "@read-aware/ui";
@@ -19,6 +21,8 @@ import { Markdown } from "@/features/ai/components/Markdown";
 import { AppError } from "@read-aware/core";
 import { describeError } from "@/i18n/describe-error";
 import { DictionaryEntryBody, DictionaryEntryHeading } from "@/features/reader/components/DictionaryEntryBody";
+import { PluginSurfaceContext, usePluginSurface } from "../hooks/usePluginSurface";
+import { platedBlockRuns } from "../lib/plugin-view-layout";
 import type { PluginBlock, PluginLayoutGap } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginFormViewBody } from "./PluginFormViewBody";
@@ -51,6 +55,22 @@ const toneClasses = {
 } as const;
 
 export function PluginBlocks({ blocks, gap = "normal", stackDepth, busy, onResult }: PluginBlocksProps) {
+  const surface = usePluginSurface();
+  const rest = { stackDepth, busy, onResult };
+  if (surface === "plates") return <PlatedBlocks blocks={blocks} {...rest} />;
+  if (surface === "plate")
+    return blocks.map((block, index) =>
+      // A form's fields and a list's items are the plate's own rows.
+      block.kind === "form" || block.kind === "list" ? (
+        <PluginBlockRenderer key={index} block={block} {...rest} />
+      ) : (
+        <PluginSurfaceContext.Provider key={index} value="inset">
+          <Plate.Block className={cn(index > 0 && blocks[index - 1]!.kind === "text" && "pt-0")}>
+            <PluginBlockRenderer block={block} {...rest} />
+          </Plate.Block>
+        </PluginSurfaceContext.Provider>
+      ),
+    );
   return (
     <Stack gap={gapMap[gap]}>
       {blocks.map((block, index) => (
@@ -59,6 +79,50 @@ export function PluginBlocks({ blocks, gap = "normal", stackDepth, busy, onResul
           <PluginBlockRenderer block={block} stackDepth={stackDepth} busy={busy} onResult={onResult} />
         </div>
       ))}
+    </Stack>
+  );
+}
+
+/** A settings page's blocks: every section a group of its own, what stands between them on plates. */
+function PlatedBlocks({ blocks, ...rest }: Omit<PluginBlocksProps, "gap">) {
+  return (
+    <Stack className="gap-6.5">
+      {platedBlockRuns(blocks).map((run, index) =>
+        run.kind === "section" ? (
+          <SettingsGroup
+            key={index}
+            title={run.section.title}
+            description={run.section.description}
+            aside={
+              run.section.actions?.length ? (
+                <div className="ml-auto">
+                  <PluginActionGroup
+                    actions={run.section.actions}
+                    busy={rest.busy}
+                    align="end"
+                    display="toolbar"
+                    onResult={rest.onResult}
+                  />
+                </div>
+              ) : undefined
+            }
+          >
+            <PluginSurfaceContext.Provider value="plate">
+              <PluginBlocks blocks={run.section.blocks} {...rest} />
+            </PluginSurfaceContext.Provider>
+          </SettingsGroup>
+        ) : run.kind === "bare" ? (
+          <PluginSurfaceContext.Provider key={index} value="inset">
+            <PluginBlockRenderer block={run.block} {...rest} />
+          </PluginSurfaceContext.Provider>
+        ) : (
+          <Plate key={index}>
+            <PluginSurfaceContext.Provider value="plate">
+              <PluginBlocks blocks={run.blocks} {...rest} />
+            </PluginSurfaceContext.Provider>
+          </Plate>
+        ),
+      )}
     </Stack>
   );
 }

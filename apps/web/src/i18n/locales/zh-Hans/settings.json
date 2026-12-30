@@ -19,7 +19,7 @@
   },
   "general": {
     "title": "通用",
-    "startView": "起始视图",
+    "startView": "打开 ReadAware 时，先看到",
     "startViewOptions": {
       "shelf": "书架",
       "resume": "继续上次阅读"
@@ -67,10 +67,7 @@
   },
   "appearance": {
     "title": "外观",
-    "description": "应用本身的外观——与阅读界面中的书页颜色无关。",
-    "theme": {
-      "title": "主题"
-    },
+    "description": "应用的样子。书页的颜色在「阅读」里选。",
     "themeOptions": {
       "system": "跟随系统",
       "light": "浅色",
@@ -139,7 +136,7 @@
   },
   "shortcuts": {
     "title": "快捷键",
-    "description": "点击某个快捷键即可重新绑定；录制时按 Esc 取消。",
+    "description": "按 Esc 取消。",
     "categories": {
       "Global": "全局",
       "Reading": "阅读",
@@ -182,7 +179,8 @@
     "reset": "重置 {{label}}",
     "resetAll": "全部重置为默认",
     "notSet": "未设置",
-    "unavailable": "不可用的命令"
+    "unavailable": "不可用的命令",
+    "opening": "点一下，再按新的键"
   },
   "ai": {
     "title": "伴读",
@@ -197,7 +195,22 @@
       "title": "构建长期记忆",
       "description": "让 ReadAware 随时间从你的阅读和笔记中学习，形成持久的个人画像。"
     },
-    "chatAndMemory": "对话与记忆"
+    "model": {
+      "title": "模型",
+      "pasteKey": "粘贴密钥",
+      "choose": "选一个模型"
+    },
+    "opening": {
+      "connected": "{{name}} 正在陪你读",
+      "none": "还没有接上模型",
+      "unreadable": "读不出保存的密钥",
+      "missing": "{{provider}} · 还差：{{what}}",
+      "keyStays": "密钥只存在这台设备上",
+      "connect": "接上模型",
+      "change": "换模型或密钥"
+    },
+    "chat": "聊天",
+    "otherApps": "其他应用"
   },
   "aiConfig": {
     "provider": "AI 服务商",
@@ -226,7 +239,6 @@
     },
     "apiKey": {
       "label": "API 密钥",
-      "placeholder": "输入你的 {{provider}} API 密钥",
       "helper": "你的 API 密钥经过加密，仅存储在这台设备上，不会发送到 ReadAware 的服务器。用量由服务商向你收费。",
       "readFailed": "无法读取你保存的密钥。{{reason}}"
     },
@@ -411,7 +423,8 @@
     "title": "加密",
     "encryption": {
       "title": "端到端加密",
-      "on": "已开启。书库在你的设备上加密后才同步，只有你的设备能读取。"
+      "on": "已开启",
+      "means": "书库在你的设备上加密后才同步，只有你的设备能读取。"
     },
     "kit": {
       "title": "恢复包",
@@ -431,17 +444,15 @@
   },
   "dataSync": {
     "title": "数据与同步",
-    "description": "你的书库保存在本设备上。同步会让其他设备保持一致，并且全程加密，只有你的设备能读取。",
     "noticeDone": "完成",
     "noticeError": "错误",
     "exportError": "无法导出你的数据。",
     "importError": "无法导入此文件。",
     "sync": "同步",
     "account": {
-      "title": "账户",
-      "description": "登录后，你的书、划线、笔记和阅读位置会出现在每台设备上。"
+      "title": "账号"
     },
-    "connectAccount": "连接账户",
+    "connectAccount": "连接账号",
     "e2e": {
       "title": "端到端加密",
       "description": "同步的数据在设备本地加密。在此管理你的口令和设备。",
@@ -474,7 +485,6 @@
       "loadFailed": "无法读取书籍文件的位置。",
       "changeFailed": "无法更改书籍文件的位置。"
     },
-    "desktopBadge": "桌面版",
     "reveal": "在文件夹中显示",
     "backup": {
       "title": "备份与导出"
@@ -533,11 +543,11 @@
       "freshRemote": "这个服务器上还没有同步数据——将由本设备设定加密口令。",
       "existingRemote": "这个服务器上已有加密数据。请输入创建时使用的同一口令。",
       "wrongPassphrase": "口令与该服务器上的数据不匹配。",
-      "connectedVia": "{{label}} · 由 {{plugin}} 插件提供",
       "manualHint": "仅在点击「立即同步」时同步",
       "openPluginSettings": "打开插件设置",
       "pluginUnavailable": "通过 {{plugin}} 插件同步，但该插件已停用或移除。可以在「插件」中重新启用，或在「账号」页断开。",
-      "otherBackend": "本设备已经通过其他方式同步。请先在「账号」页退出登录或断开。"
+      "otherBackend": "本设备已经通过其他方式同步。请先在「账号」页退出登录或断开。",
+      "ownPage": "你的书库通过 {{plugin}} 插件同步到你自己的服务器。"
     },
     "tier": {
       "free": "免费",
@@ -657,7 +667,6 @@
     "openAccount": "打开「账号」",
     "accountPage": {
       "title": "账号",
-      "description": "你的书、划线、笔记和阅读位置，在你读书的每台设备上。",
       "unsupported": "账号与同步需在 ReadAware 桌面版或手机版应用中使用。",
       "pitch": {
         "title": "换台设备，接着往下读",
@@ -782,18 +791,18 @@
       "fewer": "收起",
       "devices": {
         "label": "你的其他设备",
-        "alone": "目前只有这一台设备。在手机或另一台电脑上登录同一个账号，就能从停下的地方接着读。",
+        "alone": "目前只有这一台设备",
         "away_other": "下次打开时，会自动补上这 {{count, number}} 天的内容。",
         "behind": "这里的阅读位置和笔记还没过去，连上以后会先传它们。",
         "behindSince": "{{time}} 之后的阅读位置和笔记还没过去，连上以后会先传它们。",
         "missing_other": "除了 {{count, number}} 本书，打开就能接着读。",
-        "ready": "打开就能从这里停下的地方接着读，划线和笔记也都在。"
+        "ready": "打开就能从这里停下的地方接着读，划线和笔记也都在。",
+        "aloneMeans": "在手机或另一台电脑上登录同一个账号，就能从停下的地方接着读。"
       }
     }
   },
   "about": {
     "title": "关于",
-    "version": "版本",
     "buildAndroid": "Android 版",
     "buildIos": "iOS 版",
     "buildDesktop": "桌面版",
@@ -832,10 +841,11 @@
     "links": "相关链接",
     "diagnostics": {
       "title": "诊断",
-      "description": "遇到问题时，可以把报告发给我们或存成文件。报告可能包含个人数据，发送或保存前你会看到全部内容。",
+      "description": "发送或保存报告前，你会看到全部内容。",
       "exportRow": {
         "title": "保存报告",
-        "button": "保存…"
+        "button": "保存…",
+        "description": "和发给我们的报告一样，只是存成文件，不发送。可能包含个人数据。"
       },
       "reportRow": {
         "title": "报告问题",
@@ -869,19 +879,18 @@
         "done": "书库已修复。请重新载入后继续使用，在那之前新的修改不会保存。",
         "reload": "重新载入应用",
         "confirm": "修复"
-      }
+      },
+      "more": "更多诊断"
     }
   },
   "menus": {
     "title": "自定义",
-    "description": "自定义顶栏、选区菜单与页眉页脚：拖动条目到指定位置、调整顺序或将其隐藏。",
-    "descriptionTouch": "自定义顶栏、选区菜单与页眉页脚：轻点条目即可移动位置、调整顺序或将其隐藏。",
+    "description": "点哪一条，就排哪一条",
     "more": "更多",
     "shown": "显示",
     "overflow": "更多菜单",
     "reset": "恢复默认",
-    "primaryNavHint": "每个页面只出现在一处：这里或书架顶栏。把页面拖到书架顶栏，它就会从主导航移出。",
-    "primaryNavHintTouch": "每个页面只出现在一处：这里或书架顶栏。轻点页面，可以把它移到书架顶栏，它就会从主导航移出。",
+    "primaryNavHint": "每个页面只出现在一处：这里或书架顶栏。",
     "addPage": {
       "label": "可以添加的页面",
       "add": "把{{page}}加到主导航",
@@ -943,7 +952,10 @@
       },
       "notShown": "未显示",
       "hideItem": "隐藏{{item}}",
-      "showItem": "显示{{item}}"
+      "showItem": "显示{{item}}",
+      "placement": "位置",
+      "off": "不显示",
+      "separator": "、"
     },
     "barPlacement": {
       "label": "位置",
@@ -952,19 +964,22 @@
     },
     "textAppCaption": "已安装的应用",
     "zones": {
-      "overflow": "{{surface}}：更多菜单"
+      "overflow": "{{surface}}：更多菜单",
+      "visible": "放在外面",
+      "tucked": "收起来"
     },
     "move": {
       "left": "左移",
       "right": "右移",
-      "up": "上移",
-      "down": "下移",
       "toOverflow": "移到更多菜单",
       "toBar": "移到{{surface}}",
       "toPosition": "移到{{position}}",
       "moved": "{{item}}已移到{{zone}}，第 {{position}} 项，共 {{total}} 项。"
     },
-    "nothingHidden": "没有收起的条目"
+    "nothingHidden": "没有收起的条目",
+    "whileReading": "阅读时",
+    "arrange": "拖动调整顺序；点一下可以移动或收起来。",
+    "arrangeTouch": "按住拖动调整顺序；点一下可以移动或收起来。"
   },
   "search": {
     "braveFetchHint": "Brave 提供给伴读的是网页节选，不一定是全文，也不一定是最新内容。",
@@ -975,12 +990,13 @@
     "description": "允许伴读在需要时上网搜索、阅读网页。搜索内容会用你自己的密钥发送给所选服务商。",
     "provider": "搜索服务商",
     "apiKey": "搜索 API 密钥",
-    "keyPlaceholder": "输入搜索服务商的 API 密钥",
     "keyHint": "与模型的 API 密钥分开保存。",
     "getKey": "获取 API 密钥",
     "test": "测试连接",
     "testing": "正在测试…",
-    "testSuccess": "搜索和读网页都可以用了。"
+    "testSuccess": "搜索和读网页都可以用了。",
+    "off": "关",
+    "withoutKey": "{{provider}}，还差密钥"
   },
   "localApi": {
     "title": "本地 API",
@@ -999,7 +1015,14 @@
     "copyInstallPrompt": "复制安装提示词",
     "viewSkill": "在 GitHub 查看 Skill",
     "installPromptCopied": "安装提示词已复制。",
-    "installPrompt": "请从以下官方地址安装 ReadAware skill：\n{{url}}\n\n获取 SKILL.md，将其安装到当前 AI 应用支持的技能目录，路径为 readaware/SKILL.md。优先使用当前应用已有的技能安装方式；仅在无法确定目标目录时向我询问。保留已有技能中的本地自定义修改。\n\n这个 Skill 通过本地只读 HTTP API 访问 ReadAware，无需配置 MCP。此提示词不包含连接凭据；如果尚未配置 READAWARE_API_URL 和 READAWARE_API_TOKEN，请让我从 ReadAware → 设置 → 伴读 → 本地 API 复制连接配置并提供。不要把令牌写入 Skill 文件或回复中。配置完成后，在这台电脑上请求 /v1/health，确认并报告连接是否成功。如果无法获取 GitHub 文件，请报告失败，不要编造 Skill 内容。"
+    "installPrompt": "请从以下官方地址安装 ReadAware skill：\n{{url}}\n\n获取 SKILL.md，将其安装到当前 AI 应用支持的技能目录，路径为 readaware/SKILL.md。优先使用当前应用已有的技能安装方式；仅在无法确定目标目录时向我询问。保留已有技能中的本地自定义修改。\n\n这个 Skill 通过本地只读 HTTP API 访问 ReadAware，无需配置 MCP。此提示词不包含连接凭据；如果尚未配置 READAWARE_API_URL 和 READAWARE_API_TOKEN，请让我从 ReadAware → 设置 → 伴读 → 本地 API 复制连接配置并提供。不要把令牌写入 Skill 文件或回复中。配置完成后，在这台电脑上请求 /v1/health，确认并报告连接是否成功。如果无法获取 GitHub 文件，请报告失败，不要编造 Skill 内容。",
+    "connection": "连接",
+    "token": "访问令牌",
+    "tokenDescription": "有它就能读你的书库，只交给你信任的应用。重置后，旧的就失效了。",
+    "skill": "Skill",
+    "installPromptTitle": "安装提示词",
+    "runningShort": "运行中",
+    "stoppedShort": "未运行"
   },
   "reminders": {
     "reading": {

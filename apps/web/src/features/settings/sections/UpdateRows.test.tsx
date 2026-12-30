@@ -1,5 +1,5 @@
 /**
- * Settings → About → the update rows as the desktop app runs them: the rows, the
+ * Settings → About → the app's updates as the desktop app runs them: the
  * software update controller and its channel preference in device-local KV,
  * with the app shell's write-failure toasts mounted beside it, and only the
  * native side answered (`desktop_update_check`, `set_kv`). The update server is the native updater's to reach; the check
@@ -14,6 +14,7 @@ import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import { DEFAULT_GENERAL_SETTINGS, GENERAL_SETTINGS_KEY } from "../lib/general-settings";
 import { useGeneralPreferences } from "../hooks/useGeneralSettings";
+import { AboutOpening } from "../components/AboutOpening";
 import { UpdateRows } from "./UpdateRows";
 
 const AUTO_UPDATE = "Automatically check for updates";
@@ -40,7 +41,13 @@ beforeEach(async () => {
 afterEach(() => app.cleanup());
 
 function Updates() {
-  return <UpdateRows general={useGeneralPreferences()} />;
+  const general = useGeneralPreferences();
+  return (
+    <>
+      <AboutOpening />
+      <UpdateRows general={general} />
+    </>
+  );
 }
 
 async function renderUpdates() {

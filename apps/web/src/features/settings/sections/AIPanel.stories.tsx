@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { onSettingsPage } from "@/story-support/settings-page";
 import { AIPanel } from "./AIPanel";
 
 const meta = {
@@ -11,41 +12,37 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The AI section on jotai defaults: unconfigured BYOK connection form,
-    replies that stay at their start, memory on. Renders standalone — the connection "Test" button is the
-    only live network call, and it's user-triggered. Connection fields and
-    toggles write through reactively to this Storybook origin's localStorage. */
+/** The section's overview before a model is connected: what is missing, how replies read, and the ways on. */
 export const Default: Story = {};
 
-/** BYOK search has independent provider/key fields and an explicit enable switch. */
-export const SearchSettings: Story = {
+/** The model's own page: the BYOK connection form. The connection test is the only live network call,
+    and it's user-triggered; fields write through to this Storybook origin's localStorage. */
+export const Model: Story = { decorators: [onSettingsPage("ai/model")] };
+
+/** Web search on: an independent provider and key. */
+export const WebSearch: Story = {
+  decorators: [onSettingsPage("ai/webSearch")],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const input = canvas.getByLabelText("Search API key");
-    input.scrollIntoView({ block: "center" });
-    await userEvent.clear(input);
-    await userEvent.type(input, "storybook-search-key");
     const enabled = canvas.getByRole("switch", { name: "Allow web search" });
     if (enabled.getAttribute("aria-checked") !== "true") await userEvent.click(enabled);
+    const input = canvas.getByLabelText("Search API key", { selector: "input" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "storybook-search-key");
   },
 };
 
-export const AdvancedSettings: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Advanced settings" }));
-  },
-};
-
+/** A separate model for quick work. */
 export const SeparateFastModel: Story = {
+  decorators: [onSettingsPage("ai/model")],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Advanced settings" }));
-    await userEvent.click(canvas.getByRole("switch", { name: "Use a separate Fast model" }));
+    await userEvent.click(within(canvasElement).getByRole("switch", { name: "Use a separate Fast model" }));
   },
 };
 
+/** An OpenAI-compatible endpoint: its address and format, and a model typed by name. */
 export const CustomProvider: Story = {
+  decorators: [onSettingsPage("ai/model")],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("combobox", { name: "AI Provider" }));
@@ -54,13 +51,5 @@ export const CustomProvider: Story = {
         name: "Custom (OpenAI-compatible)",
       }),
     );
-  },
-};
-
-export const CustomAdvancedSettings: Story = {
-  play: async (context) => {
-    await CustomProvider.play?.(context);
-    const canvas = within(context.canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Advanced settings" }));
   },
 };

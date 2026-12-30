@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { useAISetup } from "../hooks/useAISetup";
 import { AIConfigPanel } from "./AIConfigPanel";
+
+function ModelPage() {
+  return <AIConfigPanel setup={useAISetup()} />;
+}
 
 /**
  * The BYOK connection form: provider, key, model, and the advanced block.
@@ -13,7 +18,7 @@ import { AIConfigPanel } from "./AIConfigPanel";
  */
 const meta = {
   title: "Interface/Settings/AIConfigPanel",
-  component: AIConfigPanel,
+  component: ModelPage,
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
@@ -22,21 +27,13 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof AIConfigPanel>;
+} satisfies Meta<typeof ModelPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Unconfigured: pick a provider, paste a key, choose a model. */
 export const Default: Story = {};
-
-/** The advanced block expanded. */
-export const AdvancedExpanded: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Advanced settings" }));
-  },
-};
 
 /** A custom OpenAI-compatible endpoint, which reveals the base-URL fields. */
 export const CustomProvider: Story = {

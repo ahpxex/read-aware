@@ -6,15 +6,12 @@ import { applyWithdrawnPlugins } from "../runtime/plugin-withdrawals";
 
 const log = createLogger("plugins");
 
-/**
- * The marketplace index, fetched while `enabled` and again whenever
- * `refreshToken` changes; a fetch asked for while one is running joins it.
- */
-export function useMarketplaceRegistry({ enabled = true, refreshToken = 0 } = {}) {
+/** The marketplace index, fetched once `enabled`; a fetch asked for while one is running joins it. */
+export function useMarketplaceRegistry({ enabled = true } = {}) {
   const state = useAtomValue(registryAtom);
   useEffect(() => {
     if (enabled) void loadRegistry();
-  }, [enabled, refreshToken]);
+  }, [enabled]);
   return { state, reload: loadRegistry };
 }
 

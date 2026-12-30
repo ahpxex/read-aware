@@ -189,7 +189,7 @@ function pluginFiles() {
 async function openMarketplace() {
   await app.render(
     <>
-      <PluginMarketplace />
+      <PluginMarketplace query="" />
       <PluginInstallConsentDialog />
     </>,
   );
@@ -373,7 +373,7 @@ test("an update started on the plugin's page shows in the marketplace too, and t
   await app.render(
     <>
       <OutdatedPluginPage />
-      <PluginMarketplace />
+      <PluginMarketplace query="" />
       <PluginInstallConsentDialog />
     </>,
   );
@@ -426,8 +426,8 @@ test("a withdrawn plugin is not listed, and a link to it says it may have been w
   expect(
     await app.screen.findByText("This plugin isn’t in the marketplace. It may have been withdrawn."),
   ).toBeDefined();
-  // Searching leaves the link behind.
-  await app.user.clear(app.screen.getByRole("searchbox"));
+  // Searching on the page leaves the link behind.
+  await act(async () => getDefaultStore().set(requestedMarketplacePluginAtom, null));
   expect(await app.screen.findByText("rss-reader")).toBeDefined();
   expect(app.screen.queryByText("Word Count")).toBeNull();
 });

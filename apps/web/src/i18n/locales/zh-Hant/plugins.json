@@ -84,7 +84,9 @@
       "noAppModel": "請先在「設定 → 伴讀」中選擇模型。",
       "notConfigured": "設定好 AI 後，才能選擇這個插件使用的模型。",
       "openAI": "開啟伴讀設定",
-      "saveFailed": "無法儲存模型選擇"
+      "saveFailed": "無法儲存模型選擇",
+      "separateFor": "{{name}}：使用單獨的模型",
+      "modelFor": "{{name}}：模型"
     },
     "settingsAccess": {
       "discover": "可以看到",
@@ -256,7 +258,10 @@
     "uninstallFailed": "解除安裝失敗，詳情已寫入應用程式日誌。",
     "uninstallFailedTitle": "無法解除安裝 {{name}}",
     "withdrawnToast": "{{name}} 已從外掛市集下架，不再執行",
-    "linkedMissing": "市集裡沒有這個外掛，它可能已經下架。"
+    "linkedMissing": "市集裡沒有這個外掛，它可能已經下架。",
+    "openingNone": "還沒有外掛在用",
+    "needs": "需要：{{list}}",
+    "opening_other": "{{count}} 個外掛正在用"
   },
   "runtime": {
     "actionFailed": "這個外掛發生了問題，詳情已寫入應用程式日誌。"

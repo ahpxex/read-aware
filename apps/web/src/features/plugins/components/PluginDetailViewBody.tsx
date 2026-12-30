@@ -1,5 +1,6 @@
 import { Detail, Stack, surfaceBleedClassName } from "@read-aware/ui";
 import { DictionaryEntryBody, DictionaryEntryHeading } from "@/features/reader/components/DictionaryEntryBody";
+import { usePluginSurface } from "../hooks/usePluginSurface";
 import type { PluginDetailView } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginBlocks } from "./PluginBlockRenderer";
@@ -32,8 +33,10 @@ export function PluginDetailViewBody({
   metadataPresentation = "footer",
   scrollBody = false,
 }: PluginDetailViewBodyProps) {
+  // On a settings page an entry stands on its plate like any other block.
+  const plated = usePluginSurface() === "plates";
   const firstBlock = view.content[0];
-  const dictionary = firstBlock?.kind === "dictionary" ? firstBlock.entry : null;
+  const dictionary = !plated && firstBlock?.kind === "dictionary" ? firstBlock.entry : null;
   const remainingContent = dictionary ? view.content.slice(1) : view.content;
   const controls = showControls ? (view.controls ?? []) : [];
   const actions = showActions ? (view.actions ?? []) : [];

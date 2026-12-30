@@ -85,7 +85,9 @@
       "noAppModel": "Choose a model in Settings → AI first.",
       "notConfigured": "Set up AI to choose the model this plugin uses.",
       "openAI": "Open AI settings",
-      "saveFailed": "Couldn’t save the model choice"
+      "saveFailed": "Couldn’t save the model choice",
+      "separateFor": "{{name}}: use a separate model",
+      "modelFor": "{{name}}: model"
     },
     "title": "Plugins",
     "trustWarning": "Plugins run apart from the app and can do only what you approve. Install only ones you trust.",
@@ -257,7 +259,11 @@
     "uninstallFailed": "Uninstall failed. Details are in the app log.",
     "uninstallFailedTitle": "Couldn’t uninstall {{name}}",
     "withdrawnToast": "{{name}} was withdrawn from the marketplace and no longer runs",
-    "linkedMissing": "This plugin isn’t in the marketplace. It may have been withdrawn."
+    "linkedMissing": "This plugin isn’t in the marketplace. It may have been withdrawn.",
+    "openingNone": "No plugins in use",
+    "needs": "Needs: {{list}}",
+    "opening_one": "{{count}} plugin in use",
+    "opening_other": "{{count}} plugins in use"
   },
   "runtime": {
     "actionFailed": "This plugin ran into a problem. Details are in the app log."

@@ -1,19 +1,16 @@
 import { useAtom, useAtomValue } from "jotai";
-import { ChoiceGroup, SettingsRow, Stack, SwatchGroup, Toggle } from "@read-aware/ui";
-import { cn } from "@read-aware/ui/cn";
+import { ChoiceGroup, PictureChoice, Plate, SettingsGroup, SettingsRow, SpecimenGroup, Toggle } from "@read-aware/ui";
 import { appSettingsAtom, contentTypographyAtom } from "@/state/ui";
 import { useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
 import { toPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
+import { AppThemePicture } from "../components/AppThemePicture";
 import { FontField } from "../components/FontField";
-import { OptionStepperRow } from "../components/OptionStepperRow";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
-import { appThemeSwatch } from "../lib/app-theme-swatch";
 import { isEinkActive, type AppThemePreference } from "../lib/app-settings";
 import { einkPanelDetected } from "@/platform/display-profile";
-import { CONTENT_FONT_SIZES, type ContentFontSize } from "../lib/content-typography";
+import { CONTENT_FONT_SIZE_REM, CONTENT_FONT_SIZES } from "../lib/content-typography";
 import type { ReaderFontFamily, ReaderLineSpacing } from "../lib/reader-settings";
 import { ContentTypographyPreview } from "../components/ContentTypographyPreview";
 
@@ -30,9 +27,10 @@ export function AppearancePanel() {
   // motion off, so the theme and motion choices stand aside while it is on.
   const eink = isEinkActive(settings);
 
-  const contentSizeOptions: { value: ContentFontSize; label: string }[] = CONTENT_FONT_SIZES.map((value) => ({
+  const contentSizeOptions = CONTENT_FONT_SIZES.map((value) => ({
     value,
     label: tReader(`fontSizeOption.${value}`),
+    specimen: <span style={{ fontSize: `${CONTENT_FONT_SIZE_REM[value]}rem` }}>{tReader("specimenCharacter")}</span>,
   }));
   const contentSpacingOptions: { value: ReaderLineSpacing; label: string }[] = LINE_SPACINGS.map((value) => ({
     value,
@@ -43,7 +41,7 @@ export function AppearancePanel() {
     ...THEME_VALUES.map((value) => ({
       value: value as AppThemePreference,
       label: t(`appearance.themeOptions.${value}`),
-      ...appThemeSwatch(value),
+      picture: <AppThemePicture theme={value} />,
     })),
     // Plugin skins (ui:themes contributions with an app part) join the fixed
     // choices; their labels are plugin-owned copy, not catalog strings.
@@ -52,23 +50,25 @@ export function AppearancePanel() {
       .map((theme) => ({
         value: toPluginRef(theme.pluginId, theme.id) as AppThemePreference,
         label: contributionText(theme.name),
-        ...appThemeSwatch(theme),
+        picture: <AppThemePicture theme={theme} />,
       })),
   ];
 
   return (
-    <SettingsPage title={t("appearance.title")} description={t("appearance.description")}>
-      <SettingsGroup>
-        <SwatchGroup
-          label={t("appearance.theme.title")}
-          spread
-          // As far apart as the page's colors stand in Reading.
-          className={cn("pb-3", themeOptions.length > 3 ? "max-w-sm" : "max-w-52")}
+    <SettingsPage
+      title={t("appearance.title")}
+      opening={
+        <PictureChoice
+          size="small"
+          label={t("appearance.description")}
           value={settings.theme}
           options={themeOptions}
           disabled={eink}
           onChange={(theme) => setSettings({ ...settings, theme })}
         />
+      }
+    >
+      <SettingsGroup>
         <SettingsRow
           title={t("appearance.eink.title")}
           hint={t("appearance.eink.description")}
@@ -99,48 +99,46 @@ export function AppearancePanel() {
           Deliberately not the chrome: nav, buttons, and labels keep their own
           scale so a larger reading size never reflows the furniture. */}
       <SettingsGroup title={t("appearance.contentType.title")} hint={t("appearance.contentType.description")}>
-        <Stack gap="lg">
+        <Plate.Block>
           <ContentTypographyPreview />
-          <SettingsRow
-            title={t("appearance.contentType.follow.title")}
-            hint={t("appearance.contentType.follow.description")}
-            control={
-              <Toggle
-                aria-label={t("appearance.contentType.follow.title")}
-                checked={content.followReader}
-                onChange={(followReader) => setContent({ ...content, followReader })}
-              />
-            }
-          />
-          {/* The detached controls are absent, not disabled, while following:
-              a row of dead options invites clicks that do nothing. */}
-          {!content.followReader && (
-            <>
-              <FontField
-                value={content.fontFamily}
-                defaultLabel={t("appearance.contentType.appDefaultFont")}
-                onChange={(fontFamily: ReaderFontFamily | null) => setContent({ ...content, fontFamily })}
-              />
-              <div>
-                <OptionStepperRow
-                  label={t("appearance.contentType.fontSize")}
-                  value={content.fontSize}
-                  options={contentSizeOptions}
-                  onChange={(fontSize) => setContent({ ...content, fontSize })}
-                  decrementLabel={tReader("fontSizeSmaller")}
-                  incrementLabel={tReader("fontSizeLarger")}
-                />
-                <ChoiceGroup
-                  layout="row"
-                  label={t("appearance.contentType.lineSpacing")}
-                  value={content.lineSpacing}
-                  options={contentSpacingOptions}
-                  onChange={(lineSpacing) => setContent({ ...content, lineSpacing })}
-                />
-              </div>
-            </>
-          )}
-        </Stack>
+        </Plate.Block>
+        <SettingsRow
+          title={t("appearance.contentType.follow.title")}
+          hint={t("appearance.contentType.follow.description")}
+          control={
+            <Toggle
+              aria-label={t("appearance.contentType.follow.title")}
+              checked={content.followReader}
+              onChange={(followReader) => setContent({ ...content, followReader })}
+            />
+          }
+        />
+        {/* The detached controls are absent, not disabled, while following:
+            a row of dead options invites clicks that do nothing. */}
+        {!content.followReader && (
+          <>
+            <FontField
+              layout="row"
+              value={content.fontFamily}
+              defaultLabel={t("appearance.contentType.appDefaultFont")}
+              onChange={(fontFamily: ReaderFontFamily | null) => setContent({ ...content, fontFamily })}
+            />
+            <SpecimenGroup
+              layout="row"
+              label={t("appearance.contentType.fontSize")}
+              value={content.fontSize}
+              options={contentSizeOptions}
+              onChange={(fontSize) => setContent({ ...content, fontSize })}
+            />
+            <ChoiceGroup
+              layout="row"
+              label={t("appearance.contentType.lineSpacing")}
+              value={content.lineSpacing}
+              options={contentSpacingOptions}
+              onChange={(lineSpacing) => setContent({ ...content, lineSpacing })}
+            />
+          </>
+        )}
       </SettingsGroup>
     </SettingsPage>
   );

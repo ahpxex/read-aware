@@ -19,6 +19,7 @@ import { bookIdFromBlobKey, syncMoving, type SyncBacklog, type SyncBookBacklogRo
 import { describeError, useTranslation } from "@/i18n";
 import type { ErrorAction } from "@/i18n/describe-error";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
+import { SettingsOpening } from "../components/SettingsOpening";
 import { useSteadySyncStatus } from "../hooks/useSteadySyncStatus";
 import { useUploadShelf } from "../hooks/useUploadShelf";
 import { sortBacklog, syncControl, syncMoment } from "../lib/sync-overview";
@@ -27,7 +28,6 @@ import { deviceStanding } from "../lib/sync-devices";
 import { SyncBookCovers, type MovingBook } from "./SyncBookCovers";
 import { SyncBookList } from "./SyncBookList";
 import { SyncDevices } from "./SyncDevices";
-import { SyncSentence } from "./SyncSentence";
 
 type SyncOverviewProps = {
   status: SyncStatusSnapshot;
@@ -51,6 +51,8 @@ type SyncOverviewProps = {
    */
   actions?: Partial<Record<ErrorAction, () => void>>;
   onSyncNow: () => void;
+  /** On a plate of a page with a title of its own (`SettingsOpening`). */
+  inset?: boolean;
   /** The clock everything is measured against (fixed in stories). */
   now?: number;
 };
@@ -78,6 +80,7 @@ export function SyncOverview({
   devices = null,
   actions = {},
   onSyncNow,
+  inset = false,
   now = Date.now(),
 }: SyncOverviewProps) {
   const { t } = useTranslation("settings");
@@ -97,13 +100,16 @@ export function SyncOverview({
   const unread = bookBacklogError ?? backlogError;
 
   return (
-    <SyncSentence
+    <SettingsOpening
+      inset={inset}
+      // There the plate is named for sync already.
+      label={inset ? undefined : t("dataSync.sync")}
       says={sentence?.says}
       means={sentence?.means}
       control={
         label &&
         (press || control === "busy") && (
-          <Button size="sm" variant="outline" disabled={control === "busy"} onClick={press || undefined}>
+          <Button size="xs" variant="outline" disabled={control === "busy"} onClick={press || undefined}>
             {label}
           </Button>
         )
@@ -138,6 +144,6 @@ export function SyncOverview({
           }
         />
       )}
-    </SyncSentence>
+    </SettingsOpening>
   );
 }

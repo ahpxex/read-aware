@@ -84,7 +84,9 @@
       "noAppModel": "请先在「设置 → 伴读」中选择模型。",
       "notConfigured": "设置好 AI 后，才能选择这个插件使用的模型。",
       "openAI": "打开伴读设置",
-      "saveFailed": "无法保存模型选择"
+      "saveFailed": "无法保存模型选择",
+      "separateFor": "{{name}}：使用单独的模型",
+      "modelFor": "{{name}}：模型"
     },
     "settingsAccess": {
       "discover": "可以看到",
@@ -256,7 +258,10 @@
     "uninstallFailed": "卸载失败，详情已写入应用日志。",
     "uninstallFailedTitle": "无法卸载 {{name}}",
     "withdrawnToast": "{{name}} 已从插件市场下架，不再运行",
-    "linkedMissing": "市场里没有这个插件，它可能已经下架。"
+    "linkedMissing": "市场里没有这个插件，它可能已经下架。",
+    "openingNone": "还没有插件在用",
+    "needs": "需要：{{list}}",
+    "opening_other": "{{count}} 个插件正在用"
   },
   "runtime": {
     "actionFailed": "这个插件出了点问题，详情已写入应用日志。"

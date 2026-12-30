@@ -1,10 +1,9 @@
 import { useState, useSyncExternalStore } from "react";
-import { Button, Dialog, InlineError, SettingsRow, TextField, useToast } from "@read-aware/ui";
+import { Button, Dialog, InlineError, SettingsGroup, SettingsRow, TextField, useToast } from "@read-aware/ui";
 import { ERR_DATA_WIPE_INCOMPLETE, errorCode } from "@read-aware/core";
 import { createLogger } from "@/platform/logger";
 import { unavailableMaintenanceSurface } from "@/platform/maintenance-surfaces";
 import { useTranslation } from "@/i18n";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { deleteAllData, getDataWipeState, subscribeDataWipe } from "../lib/delete-all-data";
 import { describeError } from "@/i18n/describe-error";
@@ -62,9 +61,7 @@ export function DataSyncPanel() {
   };
 
   return (
-    <SettingsPage title={t("dataSync.title")} description={t("dataSync.description")}>
-      <SyncGroup />
-
+    <SettingsPage title={t("dataSync.title")} opening={<SyncGroup />}>
       {/* The data directory is desktop-only; on a phone it would be a disabled button. */}
       {unavailableMaintenanceSurface("data-location") === null && <DataLocationGroup />}
 
@@ -76,7 +73,7 @@ export function DataSyncPanel() {
             <Button
               ref={exportControlRef}
               variant="outline"
-              size="sm"
+              size="xs"
               disabled={busy || deleteOpen || deleting || requested === "import"}
               onClick={() => void run("export")}
             >
@@ -91,7 +88,7 @@ export function DataSyncPanel() {
             <Button
               ref={importControlRef}
               variant="outline"
-              size="sm"
+              size="xs"
               disabled={busy || deleteOpen || deleting || requested === "export"}
               onClick={() => void run("import")}
             >
@@ -112,7 +109,7 @@ export function DataSyncPanel() {
             <Button
               ref={deleteControlRef}
               variant="danger-outline"
-              size="sm"
+              size="xs"
               disabled={busy || requested !== null || wipe !== null}
               onClick={() => setDeleteOpen(true)}
             >

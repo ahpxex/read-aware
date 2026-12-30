@@ -1,10 +1,12 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Button,
   Checkbox,
   CheckboxGroup,
   ChoiceGroup,
   DateField,
+  IconButton,
+  Plate,
   Select,
   SettingsRow,
   Stack,
@@ -13,7 +15,10 @@ import {
   TimeField,
   Toggle,
 } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
+import { X } from "@phosphor-icons/react";
 import { PluginFormLockContext, usePluginFormDraft } from "../hooks/usePluginFormDraft";
+import { usePluginFieldRows } from "../hooks/usePluginSurface";
 import { useLocale, useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { createLogger } from "@/platform/logger";
@@ -22,7 +27,8 @@ import { contributionText } from "@/i18n/plugin-text";
 import { pluginFormFieldLayout } from "../lib/plugin-view-layout";
 import { pluginFormFieldVisible } from "../lib/plugin-form-validation";
 import { renderPluginIcon } from "../lib/plugin-icons";
-import type { PluginFormField, PluginFormValues, PluginFormView } from "../lib/plugin-types";
+import type { PluginFormField, PluginFormValues, PluginFormView, PluginText } from "../lib/plugin-types";
+import { PluginSelectControl, PluginTextControl } from "./PluginFormControls";
 import type { PluginResultRunner } from "./plugin-view-types";
 
 const log = createLogger("plugins");
@@ -54,6 +60,7 @@ function PluginSecretField({ field, adapter, onChanged, error }: SecretFieldProp
   /** The last secret-store failure, shown on the field until an action succeeds. */
   const [failure, setFailure] = useState<string | undefined>();
   const locked = useContext(PluginFormLockContext);
+  const rows = usePluginFieldRows();
 
   useEffect(() => {
     let cancelled = false;
@@ -125,30 +132,38 @@ function PluginSecretField({ field, adapter, onChanged, error }: SecretFieldProp
       );
   };
 
+  const clearable = configured && !draft && Boolean(adapter);
+  const input = (
+    <PluginTextControl
+      label={contributionText(field.label)}
+      type="password"
+      className="min-w-0 flex-1"
+      placeholder={configured ? t("viewer.secretConfigured") : field.placeholder && contributionText(field.placeholder)}
+      helper={field.helperText && contributionText(field.helperText)}
+      // Validation from the form wins; a secret-store failure shows otherwise.
+      error={error ?? failure}
+      value={draft}
+      disabled={!adapter}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={save}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          save();
+        }
+      }}
+      trailingAction={
+        rows && clearable ? (
+          <IconButton size="sm" label={t("viewer.secretClear")} icon={<X size={13} />} onClick={clear} />
+        ) : undefined
+      }
+    />
+  );
+  if (rows) return input;
   return (
     <Stack direction="horizontal" gap="sm" align="end">
-      <TextField
-        label={contributionText(field.label)}
-        type="password"
-        className="min-w-0 flex-1"
-        placeholder={
-          configured ? t("viewer.secretConfigured") : field.placeholder && contributionText(field.placeholder)
-        }
-        helperText={field.helperText && contributionText(field.helperText)}
-        // Validation from the form wins; a secret-store failure shows otherwise.
-        error={error ?? failure}
-        value={draft}
-        disabled={!adapter}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            save();
-          }
-        }}
-      />
-      {configured && !draft && adapter && (
+      {input}
+      {clearable && (
         <Button
           size="sm"
           variant="ghost"
@@ -225,9 +240,9 @@ function PluginDynamicSelectField({
   const manualAllowed = field.kind === "select" && field.allowManualEntry !== false;
   if (!manualAllowed) {
     return (
-      <Select
+      <PluginSelectControl
         label={contributionText(field.label)}
-        helperText={field.helperText && contributionText(field.helperText)}
+        helper={field.helperText && contributionText(field.helperText)}
         error={error}
         placeholder={t("viewer.selectPlaceholder")}
         options={
@@ -243,9 +258,9 @@ function PluginDynamicSelectField({
   }
   if (options.length === 0 || editing) {
     return (
-      <TextField
+      <PluginTextControl
         label={contributionText(field.label)}
-        helperText={field.helperText && contributionText(field.helperText)}
+        helper={field.helperText && contributionText(field.helperText)}
         error={error}
         value={value}
         autoFocus={manualEntry}
@@ -262,9 +277,9 @@ function PluginDynamicSelectField({
 
   const listed = options.some((option) => option.value === value);
   return (
-    <Select
+    <PluginSelectControl
       label={contributionText(field.label)}
-      helperText={field.helperText && contributionText(field.helperText)}
+      helper={field.helperText && contributionText(field.helperText)}
       error={error}
       placeholder={t("viewer.selectPlaceholder")}
       options={[
@@ -290,6 +305,9 @@ function rowDescription(helper: string | undefined, error: string | undefined) {
   return <span className="text-danger">{error}</span>;
 }
 
+/** Fields that are a row of a plate by themselves; the rest take its width under their label. */
+const ROW_KINDS: ReadonlySet<PluginFormField["kind"]> = new Set(["text", "secret", "select", "choice"]);
+
 export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyProps) {
   const { t } = useTranslation("plugins");
   const locale = useLocale();
@@ -297,7 +315,16 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
   // Bumped when a secret field writes/clears, so state that depends on
   // stored credentials (dynamic option lists) knows to re-resolve.
   const [secretsRevision, setSecretsRevision] = useState(0);
+  const plated = usePluginFieldRows();
   const visibleFields = view.fields.filter((field) => pluginFormFieldVisible(field, values));
+
+  /** What a row says beside its control: on a settings page its help stands behind the mark, elsewhere under the name. */
+  const rowHelp = (text: PluginText | undefined, error: string | undefined) => {
+    const helper = text && contributionText(text);
+    return plated
+      ? { hint: helper, description: rowDescription(undefined, error) }
+      : { description: rowDescription(helper, error) };
+  };
 
   /** A short value: the app's settings row, label left and control trailing. */
   const rowField = (field: PluginFormField) => {
@@ -305,7 +332,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
     const error = errors[field.id];
     if (field.kind === "toggle") {
       return {
-        description: rowDescription(field.description && contributionText(field.description), error),
+        ...rowHelp(field.description, error),
         control: (
           <Toggle
             aria-label={label}
@@ -317,7 +344,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
     }
     if (field.kind === "number") {
       return {
-        description: rowDescription(field.helperText && contributionText(field.helperText), error),
+        ...rowHelp(field.helperText, error),
         control: (
           <TextField
             label={label}
@@ -338,7 +365,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
     }
     if (field.kind === "time") {
       return {
-        description: rowDescription(field.helperText && contributionText(field.helperText), error),
+        ...rowHelp(field.helperText, error),
         control: (
           <TimeField
             label={label}
@@ -358,7 +385,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
     }
     if (field.kind === "select") {
       return {
-        description: rowDescription(field.helperText && contributionText(field.helperText), error),
+        ...rowHelp(field.helperText, error),
         control: (
           <Select
             ariaLabel={label}
@@ -381,11 +408,11 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
   const stackedField = (field: PluginFormField) => {
     if (field.kind === "text") {
       return (
-        <TextField
+        <PluginTextControl
           label={contributionText(field.label)}
           type={field.inputMode ?? "text"}
           placeholder={field.placeholder && contributionText(field.placeholder)}
-          helperText={field.helperText && contributionText(field.helperText)}
+          helper={field.helperText && contributionText(field.helperText)}
           error={errors[field.id]}
           maxLength={field.maxLength}
           value={String(values[field.id] ?? "")}
@@ -469,6 +496,7 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
     if (field.kind === "choice") {
       return (
         <ChoiceGroup
+          layout={plated ? "row" : "inline"}
           label={contributionText(field.label)}
           error={errors[field.id]}
           options={field.options.map((option) => ({
@@ -512,15 +540,14 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           if (pluginFormFieldLayout(field) === "row") {
             const row = rowField(field);
             if (!row) return null;
-            return (
-              <SettingsRow
-                key={field.id}
-                title={contributionText(field.label)}
-                description={row.description}
-                control={row.control}
-              />
-            );
+            return <SettingsRow key={field.id} title={contributionText(field.label)} {...row} />;
           }
+          if (plated)
+            return ROW_KINDS.has(field.kind) ? (
+              <Fragment key={field.id}>{stackedField(field)}</Fragment>
+            ) : (
+              <Plate.Block key={field.id}>{stackedField(field)}</Plate.Block>
+            );
           return (
             <div key={field.id} className="py-3 first:pt-0 last:pb-0">
               {stackedField(field)}
@@ -528,8 +555,8 @@ export function PluginFormViewBody({ view, busy, onResult }: PluginFormViewBodyP
           );
         })}
         {!reactive && (
-          <div className="flex justify-end pt-3">
-            <Button type="submit" size="sm" disabled={busy}>
+          <div className={cn("flex justify-end", plated ? "py-2" : "pt-3")}>
+            <Button type="submit" size={plated ? "xs" : "sm"} disabled={busy}>
               {view.submitLabel ?? t("viewer.submit")}
             </Button>
           </div>

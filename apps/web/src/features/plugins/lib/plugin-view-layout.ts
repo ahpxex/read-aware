@@ -5,7 +5,7 @@
  * declared `size` (Views 1.13). The width is read from the view a container
  * opens with; pushed views and live snapshots never resize it.
  */
-import type { PluginFormField, PluginView, PluginViewContent } from "./plugin-types";
+import type { PluginBlock, PluginFormField, PluginView, PluginViewContent } from "./plugin-types";
 
 export type PluginViewSize = NonNullable<PluginView["size"]>;
 
@@ -64,4 +64,30 @@ export function pluginFormFieldLayout(
   if (field.kind === "toggle" || field.kind === "number" || field.kind === "time") return "row";
   if (field.kind === "select" && !field.dynamicOptions) return "row";
   return "stacked";
+}
+
+type SectionBlock = Extract<PluginBlock, { kind: "section" }>;
+
+/** What a plugin's settings page is made of: plates, titled groups, and notices that bring a frame of their own. */
+export type PlatedBlockRun =
+  | { kind: "plate"; blocks: PluginBlock[] }
+  | { kind: "section"; section: SectionBlock }
+  | { kind: "bare"; block: PluginBlock };
+
+/** The blocks of a settings page, parted into the plates they stand on. */
+export function platedBlockRuns(blocks: readonly PluginBlock[]): PlatedBlockRun[] {
+  const runs: PlatedBlockRun[] = [];
+  // A group that holds titled parts is only their wrapper; one of plain blocks stays together.
+  const parts = blocks.flatMap((block) =>
+    block.kind === "group" && block.blocks.some((inner) => inner.kind === "section") ? block.blocks : [block],
+  );
+  for (const block of parts) {
+    const last = runs[runs.length - 1];
+    if (block.kind === "section") runs.push({ kind: "section", section: block });
+    else if (block.kind === "alert" || block.kind === "divider") runs.push({ kind: "bare", block });
+    else if (last?.kind === "plate") last.blocks.push(block);
+    else runs.push({ kind: "plate", blocks: [block] });
+  }
+  // The white between plates is the divider.
+  return runs.filter((run) => run.kind !== "bare" || run.block.kind !== "divider");
 }

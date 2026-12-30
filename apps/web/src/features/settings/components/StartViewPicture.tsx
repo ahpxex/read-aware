@@ -20,7 +20,7 @@ const LINES = ["w-full", "w-full", "w-full", "w-3/5", "w-full", "w-full", "w-2/5
 export function StartViewPicture({ view }: { view: StartView }) {
   if (view === "shelf")
     return (
-      <span className="flex h-full flex-col">
+      <span className="flex h-full flex-col bg-plate">
         <span className="flex h-[16%] shrink-0 items-center justify-center gap-2 border-b border-border">
           <span className="h-0.75 w-5 rounded-full bg-fg/50" />
           <span className="h-0.75 w-5 rounded-full bg-fg/15" />
@@ -35,7 +35,7 @@ export function StartViewPicture({ view }: { view: StartView }) {
       </span>
     );
   return (
-    <span className="mx-auto flex h-full w-[46%] flex-col items-center justify-center gap-[6%]">
+    <span className="flex h-full flex-col items-center justify-center gap-[6%] bg-plate px-[27%]">
       <span className="mb-[4%] h-1 w-1/3 rounded-full bg-fg/50" />
       {LINES.map((width, index) => (
         <span key={index} className={`h-0.75 self-start rounded-full bg-fg/20 ${width}`} />

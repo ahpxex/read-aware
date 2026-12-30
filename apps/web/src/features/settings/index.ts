@@ -36,7 +36,3 @@ export type { ReaderSettingsPreferences } from "./lib/reader-settings";
 
 // Surfaces that name a shortcut render its keys the way Settings → Shortcuts does.
 export { chordToTokens, resolveBinding } from "./lib/shortcuts";
-
-// Another feature's settings page (Reminders) uses the same page frame and groups.
-export { SettingsPage } from "./components/SettingsPage";
-export { SettingsGroup } from "./components/SettingsGroup";

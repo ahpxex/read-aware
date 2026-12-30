@@ -19,7 +19,7 @@
   },
   "general": {
     "title": "一般",
-    "startView": "開始画面",
+    "startView": "ReadAware を開いたとき、最初に表示する画面",
     "startViewOptions": {
       "shelf": "ライブラリの本棚",
       "resume": "前回の本を再開"
@@ -67,10 +67,7 @@
   },
   "appearance": {
     "title": "外観",
-    "description": "アプリ自体の見た目 — 読書中の本のページ色とは独立しています。",
-    "theme": {
-      "title": "テーマ"
-    },
+    "description": "アプリの見た目です。本のページの色は「読書」で選べます。",
     "themeOptions": {
       "system": "システム",
       "light": "ライト",
@@ -139,7 +136,7 @@
   },
   "shortcuts": {
     "title": "ショートカット",
-    "description": "ショートカットをクリックして再設定できます。記録中にEscを押すとキャンセルします。",
+    "description": "Esc キーでキャンセルします。",
     "categories": {
       "Global": "全体",
       "Reading": "読書",
@@ -182,7 +179,8 @@
     "reset": "{{label}}をリセット",
     "resetAll": "すべて既定値にリセット",
     "notSet": "未設定",
-    "unavailable": "利用できないコマンド"
+    "unavailable": "利用できないコマンド",
+    "opening": "クリックして、新しいキーを押すだけ"
   },
   "ai": {
     "title": "AI",
@@ -197,7 +195,22 @@
       "title": "長期メモリを構築",
       "description": "ReadAwareが読書やメモから、時間をかけて永続的なプロフィールを学習します。"
     },
-    "chatAndMemory": "チャットとメモリ"
+    "model": {
+      "title": "モデル",
+      "pasteKey": "キーを貼り付け",
+      "choose": "モデルを選択"
+    },
+    "opening": {
+      "connected": "{{name}} が一緒に読んでいます",
+      "none": "モデルはまだ接続されていません",
+      "unreadable": "保存したキーを読み取れません",
+      "missing": "{{provider}} · 未入力：{{what}}",
+      "keyStays": "キーはこの端末にだけ保存されます",
+      "connect": "モデルを接続",
+      "change": "モデルやキーを変更"
+    },
+    "chat": "チャット",
+    "otherApps": "ほかのアプリ"
   },
   "aiConfig": {
     "provider": "AIプロバイダー",
@@ -226,7 +239,6 @@
     },
     "apiKey": {
       "label": "API キー",
-      "placeholder": "{{provider}}のAPI キーを入力",
       "helper": "API キーは暗号化され、この端末にのみ保存されます。ReadAwareのサーバーには送信されません。利用料金はプロバイダーから請求されます。",
       "readFailed": "保存済みのキーを読み込めませんでした。{{reason}}"
     },
@@ -411,7 +423,8 @@
     "title": "暗号化",
     "encryption": {
       "title": "エンドツーエンド暗号化",
-      "on": "オン。ライブラリはあなたの端末で暗号化されてから同期され、読めるのはあなたの端末だけです。"
+      "on": "オン",
+      "means": "ライブラリはあなたの端末で暗号化されてから同期され、読めるのはあなたの端末だけです。"
     },
     "kit": {
       "title": "リカバリーキット",
@@ -431,15 +444,13 @@
   },
   "dataSync": {
     "title": "データと同期",
-    "description": "ライブラリはこの端末に保存されます。同期すると、ほかの端末でも同じ状態に保たれます。データは暗号化され、読めるのはあなたの端末だけです。",
     "noticeDone": "完了",
     "noticeError": "エラー",
     "exportError": "データをエクスポートできませんでした。",
     "importError": "このファイルをインポートできませんでした。",
     "sync": "同期",
     "account": {
-      "title": "アカウント",
-      "description": "サインインすると、本・ハイライト・メモ・読んでいる位置をすべての端末で使えます。"
+      "title": "アカウント"
     },
     "connectAccount": "アカウントを接続",
     "e2e": {
@@ -474,7 +485,6 @@
       "loadFailed": "本のファイルの保存先を読み取れませんでした。",
       "changeFailed": "本のファイルの保存先を変更できませんでした。"
     },
-    "desktopBadge": "デスクトップ",
     "reveal": "表示",
     "backup": {
       "title": "バックアップとエクスポート"
@@ -533,11 +543,11 @@
       "freshRemote": "このサーバーにはまだ同期データがありません。このデバイスが暗号化パスフレーズを設定します。",
       "existingRemote": "このサーバーには暗号化されたデータがあります。作成時と同じパスフレーズを入力してください。",
       "wrongPassphrase": "パスフレーズがこのサーバーのデータと一致しません。",
-      "connectedVia": "{{label}} · {{plugin}} プラグイン提供",
       "manualHint": "「今すぐ同期」を押したときだけ同期します",
       "openPluginSettings": "プラグイン設定を開く",
       "pluginUnavailable": "{{plugin}} プラグインで同期していましたが、このプラグインはオフか削除されています。「プラグイン」で再びオンにするか、「アカウント」ページで接続を解除してください。",
-      "otherBackend": "この端末はすでに別の方法で同期しています。先に「アカウント」ページでサインアウトするか、接続を解除してください。"
+      "otherBackend": "この端末はすでに別の方法で同期しています。先に「アカウント」ページでサインアウトするか、接続を解除してください。",
+      "ownPage": "ライブラリは {{plugin}} プラグインを通じて、ご自身のサーバーと同期しています。"
     },
     "tier": {
       "free": "無料",
@@ -657,7 +667,6 @@
     "openAccount": "アカウントを開く",
     "accountPage": {
       "title": "アカウント",
-      "description": "本・ハイライト・メモ・読んでいる位置を、読書に使うすべての端末で。",
       "unsupported": "アカウントと同期は、デスクトップ版とスマートフォン版の ReadAware アプリで使えます。",
       "pitch": {
         "title": "どの端末でも、続きから読める",
@@ -782,18 +791,18 @@
       "fewer": "折りたたむ",
       "devices": {
         "label": "ほかの端末",
-        "alone": "今はこの端末だけです。スマートフォンや別のパソコンで同じアカウントにサインインすると、続きから読めます。",
+        "alone": "今はこの端末だけです",
         "away_other": "次に開いたとき、この {{count, number}} 日間の分が自動で届きます。",
         "behind": "ここで読んだ位置とメモは、まだ届いていません。つながったら最初に送ります。",
         "behindSince": "{{time}} 以降に読んだ位置とメモは、まだ届いていません。つながったら最初に送ります。",
         "missing_other": "{{count, number}} 冊を除いて、開けば続きから読めます。",
-        "ready": "開けば、ここで止まったところから読めます。ハイライトとメモもあります。"
+        "ready": "開けば、ここで止まったところから読めます。ハイライトとメモもあります。",
+        "aloneMeans": "スマートフォンや別のパソコンで同じアカウントにサインインすると、続きから読めます。"
       }
     }
   },
   "about": {
     "title": "アプリについて",
-    "version": "バージョン",
     "buildAndroid": "Android",
     "buildIos": "iOS",
     "buildDesktop": "デスクトップ",
@@ -832,10 +841,11 @@
     "links": "リンク",
     "diagnostics": {
       "title": "診断",
-      "description": "問題が起きたら、レポートを送信するかファイルに保存してください。個人データが含まれる場合がありますが、送信や保存の前に全内容を確認できます。",
+      "description": "送信や保存の前に、レポートの内容をすべて確認できます。",
       "exportRow": {
         "title": "レポートを保存",
-        "button": "保存…"
+        "button": "保存…",
+        "description": "送信するレポートと同じ内容をファイルに保存します。送信はされません。個人データが含まれる場合があります。"
       },
       "reportRow": {
         "title": "問題を報告",
@@ -869,19 +879,18 @@
         "done": "ライブラリを修復しました。続けるには再読み込みしてください。それまで新しい変更は保存されません。",
         "reload": "アプリを再読み込み",
         "confirm": "修復する"
-      }
+      },
+      "more": "その他の診断"
     }
   },
   "menus": {
     "title": "カスタマイズ",
-    "description": "ヘッダーバー、選択メニュー、ヘッダー/フッターをカスタマイズ：項目をドラッグして配置・並べ替え・非表示にします。",
-    "descriptionTouch": "ヘッダーバー、選択メニュー、ヘッダー/フッターをカスタマイズ：項目をタップして移動・並べ替え・非表示にします。",
+    "description": "バーを選んで、並べるものを決めます",
     "more": "その他",
     "shown": "表示",
     "overflow": "オーバーフローメニュー",
     "reset": "デフォルトに戻す",
-    "primaryNavHint": "各ページは一か所にだけ表示されます（ここか本棚ヘッダー）。ページを本棚ヘッダーへドラッグすると、メインナビゲーションから外れます。",
-    "primaryNavHintTouch": "各ページは一か所にだけ表示されます（ここか本棚ヘッダー）。ページをタップすると本棚ヘッダーへ移せます。移したページはメインナビゲーションから外れます。",
+    "primaryNavHint": "各ページは、ここか本棚ヘッダーのどちらか一か所にだけ表示されます。",
     "addPage": {
       "label": "追加できるページ",
       "add": "{{page}}をメインナビゲーションに追加",
@@ -943,7 +952,10 @@
       },
       "notShown": "非表示",
       "hideItem": "{{item}}を非表示",
-      "showItem": "{{item}}を表示"
+      "showItem": "{{item}}を表示",
+      "placement": "位置",
+      "off": "表示しない",
+      "separator": "、"
     },
     "barPlacement": {
       "label": "位置",
@@ -952,19 +964,22 @@
     },
     "textAppCaption": "インストール済みアプリ",
     "zones": {
-      "overflow": "{{surface}}：その他メニュー"
+      "overflow": "{{surface}}：その他メニュー",
+      "visible": "表に出すもの",
+      "tucked": "しまっておくもの"
     },
     "move": {
       "left": "左へ移動",
       "right": "右へ移動",
-      "up": "上へ移動",
-      "down": "下へ移動",
       "toOverflow": "その他メニューへ移動",
       "toBar": "{{surface}}へ移動",
       "toPosition": "{{position}}へ移動",
       "moved": "{{item}}を{{zone}}に移動しました（{{total}} 件中 {{position}} 番目）。"
     },
-    "nothingHidden": "しまった項目はありません"
+    "nothingHidden": "しまった項目はありません",
+    "whileReading": "読書中",
+    "arrange": "ドラッグで並べ替え。クリックすると、移動したりしまったりできます。",
+    "arrangeTouch": "長押ししてドラッグで並べ替え。タップすると、移動したりしまったりできます。"
   },
   "search": {
     "braveFetchHint": "Brave がエージェントに渡すのはページの抜粋で、全文や最新の内容とは限りません。",
@@ -975,12 +990,13 @@
     "description": "質問に必要なとき、エージェントがウェブを検索してページを読めるようにします。検索内容は、あなたのキーを使って選んだプロバイダーに送られます。",
     "provider": "検索プロバイダー",
     "apiKey": "検索 API キー",
-    "keyPlaceholder": "検索サービスの API キーを入力",
     "keyHint": "モデルの API キーとは別に保存します。",
     "getKey": "API キーを取得",
     "test": "Search と Fetch をテスト",
     "testing": "テスト中…",
-    "testSuccess": "検索もページの読み取りも使えます。"
+    "testSuccess": "検索もページの読み取りも使えます。",
+    "off": "オフ",
+    "withoutKey": "{{provider}}（キー未入力）"
   },
   "localApi": {
     "title": "ローカル API",
@@ -999,7 +1015,14 @@
     "copyInstallPrompt": "インストール用プロンプトをコピー",
     "viewSkill": "GitHub で Skill を見る",
     "installPromptCopied": "インストール用プロンプトをコピーしました。",
-    "installPrompt": "次の公式の配布元から ReadAware の skill をインストールしてください：\n{{url}}\n\nSKILL.md を取得し、お使いの AI アプリが対応するスキルのディレクトリに readaware/SKILL.md としてインストールします。アプリにスキルのインストール機能があればそれを使い、保存先を判断できない場合だけ私に確認してください。ローカルで加えられた既存の変更は残してください。\n\nこの Skill は、ローカルの読み取り専用 HTTP API を通じて ReadAware にアクセスします。MCP の設定は不要です。このプロンプトに接続用の認証情報は含まれていません。READAWARE_API_URL と READAWARE_API_TOKEN が未設定の場合は、ReadAware → 設定 → AI → ローカル API にある接続情報を渡すよう私に求めてください。トークンを Skill ファイルや返答に書かないでください。設定が終わったら、このコンピューターから /v1/health を確認し、接続できたかどうかを報告してください。GitHub のファイルを取得できない場合は、内容を作り出さず、失敗したことを報告してください。"
+    "installPrompt": "次の公式の配布元から ReadAware の skill をインストールしてください：\n{{url}}\n\nSKILL.md を取得し、お使いの AI アプリが対応するスキルのディレクトリに readaware/SKILL.md としてインストールします。アプリにスキルのインストール機能があればそれを使い、保存先を判断できない場合だけ私に確認してください。ローカルで加えられた既存の変更は残してください。\n\nこの Skill は、ローカルの読み取り専用 HTTP API を通じて ReadAware にアクセスします。MCP の設定は不要です。このプロンプトに接続用の認証情報は含まれていません。READAWARE_API_URL と READAWARE_API_TOKEN が未設定の場合は、ReadAware → 設定 → AI → ローカル API にある接続情報を渡すよう私に求めてください。トークンを Skill ファイルや返答に書かないでください。設定が終わったら、このコンピューターから /v1/health を確認し、接続できたかどうかを報告してください。GitHub のファイルを取得できない場合は、内容を作り出さず、失敗したことを報告してください。",
+    "connection": "接続",
+    "token": "アクセストークン",
+    "tokenDescription": "これがあればライブラリを読めます。信頼できるアプリにだけ渡してください。リセットすると古いものは使えなくなります。",
+    "skill": "Skill",
+    "installPromptTitle": "インストール用プロンプト",
+    "runningShort": "実行中",
+    "stoppedShort": "停止中"
   },
   "reminders": {
     "reading": {

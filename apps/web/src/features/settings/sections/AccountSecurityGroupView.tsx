@@ -7,10 +7,9 @@
  * The container is `AccountSecurityGroup`; the state comes from the device's
  * secret store and a roaming record, which Storybook cannot reach.
  */
-import { Button, SettingsRow } from "@read-aware/ui";
+import { Button, SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { formatDate, useTranslation } from "@/i18n";
 import type { RecoveryKitKeptVia } from "@/platform/sync/recovery-kit";
-import { SettingsGroup } from "../components/SettingsGroup";
 
 export type AccountSecurityGroupViewProps = {
   /** When and how the kit for the account's key was kept, on any device; null when never. */
@@ -39,7 +38,11 @@ export function AccountSecurityGroupView({
 
   return (
     <SettingsGroup title={t("accountSecurity.title")}>
-      <SettingsRow title={t("accountSecurity.encryption.title")} description={t("accountSecurity.encryption.on")} />
+      <SettingsRow
+        title={t("accountSecurity.encryption.title")}
+        hint={t("accountSecurity.encryption.means")}
+        control={<span className="font-sans text-label text-fg-muted">{t("accountSecurity.encryption.on")}</span>}
+      />
       <SettingsRow
         title={t("accountSecurity.kit.title")}
         description={
@@ -50,7 +53,7 @@ export function AccountSecurityGroupView({
             : t("accountSecurity.kit.notKept")
         }
         control={
-          <Button size="sm" variant={kept ? "outline" : "solid"} disabled={saving} onClick={onSave}>
+          <Button size="xs" variant={kept ? "outline" : "solid"} disabled={saving} onClick={onSave}>
             {kept ? t("accountSecurity.kit.saveAgain") : t("accountSecurity.kit.save")}
           </Button>
         }
@@ -66,16 +69,16 @@ export function AccountSecurityGroupView({
         }
         control={
           revealedKey ? (
-            <div className="flex items-center gap-1">
-              <Button size="sm" variant="outline" onClick={onCopy}>
+            <div className="flex items-center gap-2">
+              <Button size="xs" variant="outline" onClick={onCopy}>
                 {t("accountSecurity.key.copy")}
               </Button>
-              <Button size="sm" variant="ghost" className="-mr-4" onClick={onHide}>
+              <Button size="xs" variant="outline" onClick={onHide}>
                 {t("accountSecurity.key.hide")}
               </Button>
             </div>
           ) : (
-            <Button size="sm" variant="ghost" className="-mr-4" onClick={onReveal}>
+            <Button size="xs" variant="outline" onClick={onReveal}>
               {t("accountSecurity.key.show")}
             </Button>
           )

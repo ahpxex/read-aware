@@ -7,13 +7,12 @@
 import { useState } from "react";
 import { useSetAtom } from "jotai";
 import type { PluginModelChoiceDeclaration } from "@read-aware/plugin-types";
-import { Button, Caption, SettingsRow, Stack, Toggle } from "@read-aware/ui";
+import { Button, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { settingsSectionRequestAtom } from "@/state/ui";
 import { isCatalogProvider, PROVIDER_LABELS, type AIProvider } from "@/features/ai";
 import { modelChoiceLabel, pluginDisplayName, type InstalledPlugin } from "@/features/plugins";
 import { ModelField } from "../components/ModelField";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { useModelCatalog } from "../hooks/useModelCatalog";
 import { usePluginModelChoices, type PluginModelChoices } from "../hooks/usePluginModelChoices";
 
@@ -27,56 +26,60 @@ export function PluginModelGroup({ plugin }: { plugin: InstalledPlugin }) {
   // One choice names the group itself; several sit under a shared heading.
   const single = declared.length === 1 ? declared[0] : undefined;
   const title = single ? modelChoiceLabel(manifest, single) : t("settings.models.title");
-  if (!choices.provider) {
+  const provider = choices.provider;
+  if (!provider) {
     return (
       <SettingsGroup title={title}>
-        <Stack gap="sm" className="items-start">
-          <Caption className="block text-fg-muted">{t("settings.models.notConfigured")}</Caption>
-          <Button variant="outline" size="sm" onClick={() => setSectionRequest("ai")}>
-            {t("settings.models.openAI")}
-          </Button>
-        </Stack>
+        <SettingsRow
+          title={t("settings.models.separate")}
+          description={t("settings.models.notConfigured")}
+          control={
+            <Button variant="outline" size="xs" onClick={() => setSectionRequest("ai")}>
+              {t("settings.models.openAI")}
+            </Button>
+          }
+        />
       </SettingsGroup>
     );
   }
   return (
     <SettingsGroup
       title={title}
-      description={t("settings.models.description", {
+      hint={t("settings.models.description", {
         name: pluginDisplayName(manifest),
-        provider: PROVIDER_LABELS[choices.provider],
+        provider: PROVIDER_LABELS[provider],
       })}
     >
-      <Stack gap="lg">
-        {declared.map((choice) => (
-          <ModelChoiceRow
-            key={`${choices.provider}:${choice.id}`}
-            choice={choice}
-            heading={single ? undefined : modelChoiceLabel(manifest, choice)}
-            provider={choices.provider!}
-            catalog={catalog}
-            choices={choices}
-          />
-        ))}
-      </Stack>
+      {declared.map((choice) => (
+        <ModelChoiceRow
+          key={`${provider}:${choice.id}`}
+          choice={choice}
+          // One choice is named by the group.
+          name={single ? undefined : modelChoiceLabel(manifest, choice)}
+          provider={provider}
+          catalog={catalog}
+          choices={choices}
+        />
+      ))}
     </SettingsGroup>
   );
 }
 
 function ModelChoiceRow({
   choice,
-  heading,
+  name,
   provider,
   catalog,
   choices,
 }: {
   choice: PluginModelChoiceDeclaration;
-  heading?: string;
+  name?: string;
   provider: AIProvider;
   catalog: ReturnType<typeof useModelCatalog>;
   choices: PluginModelChoices;
 }) {
   const { t } = useTranslation("plugins");
+  const toggleLabel = name ? t("settings.models.separateFor", { name }) : t("settings.models.separate");
   const pick = choices.pick(choice.id);
   const roleModel = choices.roleModel(choice.role);
   // A free-text id commits on blur; a list selection commits at once.
@@ -89,10 +92,9 @@ function ModelChoiceRow({
     setDraft(null);
   };
   return (
-    <Stack gap="sm">
-      {heading && <h3 className="font-sans text-label font-medium text-fg">{heading}</h3>}
+    <>
       <SettingsRow
-        title={t("settings.models.separate")}
+        title={toggleLabel}
         description={
           pick !== undefined
             ? undefined
@@ -104,7 +106,7 @@ function ModelChoiceRow({
         }
         control={
           <Toggle
-            aria-label={t("settings.models.separate")}
+            aria-label={toggleLabel}
             checked={pick !== undefined}
             // Turning it on pins the model in use now, so nothing changes until a pick.
             onChange={(checked) => choices.choose(choice.id, checked ? roleModel || null : null)}
@@ -116,13 +118,13 @@ function ModelChoiceRow({
         <ModelField
           provider={provider}
           catalog={catalog}
-          label={t("settings.models.model")}
+          label={name ? t("settings.models.modelFor", { name }) : t("settings.models.model")}
           value={draft ?? pick}
           onChange={(value) => (freeText ? setDraft(value) : choices.choose(choice.id, value))}
           onBlur={commitDraft}
           placeholder={roleModel}
         />
       )}
-    </Stack>
+    </>
   );
 }

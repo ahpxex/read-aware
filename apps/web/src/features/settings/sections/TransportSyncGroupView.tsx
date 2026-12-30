@@ -13,11 +13,10 @@
  *    Account page, where that binding is signed out of, because one profile
  *    holds exactly one sync binding.
  */
-import { Button, SettingsRow, Stack } from "@read-aware/ui";
+import { Button, Plate, SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
 import type { RegisteredSyncTransport } from "@/platform/sync/transport-registry";
-import { SettingsGroup } from "../components/SettingsGroup";
 import type { SyncBacklog, SyncBookBacklogRow } from "@/features/sync";
 import { contributionText } from "@/i18n/plugin-text";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
@@ -105,7 +104,7 @@ function TransportSyncRows({
           title={t("dataSync.transport.backendTitle")}
           description={t("dataSync.transport.otherBackend")}
           control={
-            <Button size="sm" variant="outline" onClick={onOpenAccount}>
+            <Button size="xs" variant="outline" onClick={onOpenAccount}>
               {t("dataSync.openAccount")}
             </Button>
           }
@@ -123,7 +122,7 @@ function TransportSyncRows({
             title={contributionText(transport.label)}
             description={t("dataSync.transport.description", { plugin: transport.pluginId })}
             control={
-              <Button size="sm" disabled={connectDisabled} onClick={() => onConnectRefChange(transport.ref)}>
+              <Button size="xs" disabled={connectDisabled} onClick={() => onConnectRefChange(transport.ref)}>
                 {t("dataSync.transport.connect")}
               </Button>
             }
@@ -134,34 +133,35 @@ function TransportSyncRows({
   }
 
   return (
-    <Stack className="gap-7">
-      <SyncOverview
-        status={status}
-        backlog={backlog}
-        backlogError={backlogError}
-        bookBacklog={bookBacklog}
-        bookBacklogError={bookBacklogError}
-        movingBookTitle={movingBookTitle}
-        onSyncNow={onSyncNow}
-      />
-      <div>
-        <SettingsRow
-          title={t("dataSync.transport.backendTitle")}
-          description={`${contributionText(connectedHere.label)} · ${sync.connectedTransport!.endpointId}`}
-          control={
-            <Button size="sm" variant="ghost" onClick={() => onDisconnectOpenChange(true)}>
-              {t("dataSync.connected.disconnect")}
-            </Button>
-          }
+    <SettingsGroup title={t("dataSync.sync")}>
+      <Plate.Block>
+        <SyncOverview
+          inset
+          status={status}
+          backlog={backlog}
+          backlogError={backlogError}
+          bookBacklog={bookBacklog}
+          bookBacklogError={bookBacklogError}
+          movingBookTitle={movingBookTitle}
+          onSyncNow={onSyncNow}
         />
-        <SettingsRow title={t("dataSync.e2e.title")} description={t("dataSync.e2e.active")} />
-      </div>
+      </Plate.Block>
+      <SettingsRow
+        title={t("dataSync.transport.backendTitle")}
+        description={`${contributionText(connectedHere.label)} · ${sync.connectedTransport!.endpointId}`}
+        control={
+          <Button size="xs" variant="outline" onClick={() => onDisconnectOpenChange(true)}>
+            {t("dataSync.connected.disconnect")}
+          </Button>
+        }
+      />
+      <SettingsRow title={t("dataSync.e2e.title")} description={t("dataSync.e2e.active")} />
       <SyncDisconnectDialog
         open={disconnectOpen}
         busy={sync.busy || working}
         onClose={() => onDisconnectOpenChange(false)}
         onConfirm={onDisconnect}
       />
-    </Stack>
+    </SettingsGroup>
   );
 }

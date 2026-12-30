@@ -1,46 +1,107 @@
 /**
- * Settings → Menus: arrange the customizable surfaces (primary navigation,
- * shelf header, reader header, the phone reader toolbar, selection menu) and
- * the reader header/footer strips by dragging items between zones, or with
- * each item's menu of moves from the keyboard, a screen reader or touch.
+ * Settings → Customize: which bar is where, each opening a page of its own that
+ * arranges it (primary navigation, shelf header, reader header, the phone
+ * reader toolbar, selection menu, and the reader's header and footer strips).
  * (docs/plugins/plugin-system.md §7).
  */
+import { SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
   BarPlacementChoice,
-  HeaderFooterControls,
   HeaderFooterEditor,
+  HeaderFooterReset,
+  HeaderFooterSummary,
+  MenuSurfaceEditor,
   MenuSurfaceReset,
+  MenuSurfaceSummary,
+  ShelfBarsPicture,
   useMenuSurfaces,
   usePrimaryNavPlacementOffered,
 } from "@/features/menus";
-import { MenuSurfaceEditor } from "@/features/menus/components/MenuSurfaceEditor";
 import { hasCoarsePointer } from "@/platform/environment";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
+import { useSettingsPageLabel } from "../hooks/useSettingsPageLabel";
+import type { SettingsSubpageId } from "../lib/settings-navigation";
+import { useSettingsNavigation } from "../state/settings-navigation-context";
+
+type BarPage = Extract<SettingsSubpageId, `menus/${string}`>;
+type BarSurface = Parameters<typeof MenuSurfaceEditor>[0]["surface"];
 
 export function MenusPanel() {
+  const { location } = useSettingsNavigation();
+  if (location === "menus/headerFooter") return <HeaderFooterPage />;
+  if (location?.startsWith("menus/")) {
+    const surface = location.slice("menus/".length) as BarSurface;
+    return <BarPageView key={surface} surface={surface} />;
+  }
+  return <BarsOverview />;
+}
+
+function BarsOverview() {
   const { t } = useTranslation("settings");
-  const { surfaces, surfaceName } = useMenuSurfaces();
-  const navPlacementOffered = usePrimaryNavPlacementOffered();
+  const { surfaces } = useMenuSurfaces();
+  const { open } = useSettingsNavigation();
+  const pageLabel = useSettingsPageLabel();
+  const row = (page: BarPage, summary: React.ReactNode) => (
+    <SettingsRow
+      key={page}
+      title={pageLabel(page)}
+      control={summary}
+      opens={{ onClick: () => open(page), "data-settings-page": page }}
+    />
+  );
+  const surfaceRows = (group: readonly BarSurface[]) =>
+    group.map((surface) => row(`menus/${surface}`, <MenuSurfaceSummary surface={surface} />));
+  const onShelf: BarSurface[] = surfaces.filter((surface) => surface === "primaryNav" || surface === "shelfHeader");
   return (
     <SettingsPage
       title={t("menus.title")}
-      description={t(hasCoarsePointer() ? "menus.descriptionTouch" : "menus.description")}
+      opening={
+        <>
+          <p className="mb-3 font-sans text-caption text-fg-subtle">{t("menus.description")}</p>
+          <ShelfBarsPicture onOpen={(surface) => open(`menus/${surface}`)} />
+        </>
+      }
     >
-      {surfaces.map((surface) => (
-        <SettingsGroup key={surface} title={surfaceName(surface)} aside={<MenuSurfaceReset surface={surface} />}>
-          {(surface === "readerToolbar" || (surface === "primaryNav" && navPlacementOffered)) && (
-            <div className="mb-4">
-              <BarPlacementChoice surface={surface} />
-            </div>
-          )}
-          <MenuSurfaceEditor surface={surface} />
-        </SettingsGroup>
-      ))}
-      <SettingsGroup title={t("menus.headerFooter.title")} aside={<HeaderFooterControls />}>
-        <HeaderFooterEditor />
+      <SettingsGroup>{surfaceRows(onShelf)}</SettingsGroup>
+      <SettingsGroup title={t("menus.whileReading")}>
+        {surfaceRows(surfaces.filter((surface) => !onShelf.includes(surface)))}
+        {row("menus/headerFooter", <HeaderFooterSummary />)}
       </SettingsGroup>
+    </SettingsPage>
+  );
+}
+
+function BarPageView({ surface }: { surface: BarSurface }) {
+  const { t } = useTranslation("settings");
+  const pageLabel = useSettingsPageLabel();
+  const navPlacementOffered = usePrimaryNavPlacementOffered();
+  return (
+    <SettingsPage
+      title={pageLabel(`menus/${surface}`)}
+      description={
+        <>
+          {t(hasCoarsePointer() ? "menus.arrangeTouch" : "menus.arrange")}
+          {surface === "primaryNav" && <span className="block">{t("menus.primaryNavHint")}</span>}
+        </>
+      }
+      actions={<MenuSurfaceReset surface={surface} />}
+    >
+      {(surface === "readerToolbar" || (surface === "primaryNav" && navPlacementOffered)) && (
+        <SettingsGroup>
+          <BarPlacementChoice surface={surface} />
+        </SettingsGroup>
+      )}
+      <MenuSurfaceEditor surface={surface} />
+    </SettingsPage>
+  );
+}
+
+function HeaderFooterPage() {
+  const pageLabel = useSettingsPageLabel();
+  return (
+    <SettingsPage title={pageLabel("menus/headerFooter")} actions={<HeaderFooterReset />}>
+      <HeaderFooterEditor />
     </SettingsPage>
   );
 }

@@ -1,9 +1,7 @@
-import { FolderOpen } from "@phosphor-icons/react";
-import { Button, InlineError, SettingsRow, Spinner } from "@read-aware/ui";
+import { Button, InlineError, SettingsGroup, SettingsRow, Spinner } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { nativeBookStorage } from "@/platform/book-storage";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { useDataLocation } from "../hooks/useDataLocation";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import { BookStorageRow } from "./BookStorageRow";
@@ -26,7 +24,7 @@ export function DataLocationGroup() {
           title={t("settings:dataSync.dataLocation.title")}
           description={
             state.status === "ready" ? (
-              <span className="block select-text break-all font-mono">{state.path}</span>
+              <span className="block select-text break-all">{state.path}</span>
             ) : failure ? (
               <InlineError
                 compact
@@ -44,12 +42,11 @@ export function DataLocationGroup() {
           control={
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               disabled={state.status !== "ready" || revealing}
               aria-busy={revealing}
               onClick={() => void reveal()}
             >
-              <FolderOpen size={16} aria-hidden="true" />
               {t("settings:dataSync.reveal")}
             </Button>
           }

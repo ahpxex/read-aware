@@ -1,6 +1,6 @@
 /**
  * Settings → Account, as pure presentation. In reading order: who is signed
- * in (and signing out of this device), Plan & usage, the account's devices,
+ * in (and signing out of this device) with the space their books take, the plan, the account's devices,
  * its security, and a quiet place at the bottom to delete it.
  *
  * Signed out, the page is a short case for an account — the library on every
@@ -18,19 +18,19 @@
  */
 import type { ReactNode } from "react";
 import type { BillingPlanId } from "@read-aware/core";
-import { Button, Dialog, InlineError, SettingsRow } from "@read-aware/ui";
+import { Button, Dialog, InlineError, Plate, SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { PurchaseChannel } from "@/platform/purchase-channel";
 import { contributionText } from "@/i18n/plugin-text";
 import type { SyncProfile } from "@/platform/sync/sync-store";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
-import { PendingBadge } from "../components/PendingBadge";
-import { SettingsGroup } from "../components/SettingsGroup";
+import { DevicesPicture } from "../components/DevicesPicture";
+import { SettingsOpening } from "../components/SettingsOpening";
 import { SettingsPage } from "../components/SettingsPage";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
 import type { useSyncConnection } from "../hooks/useSyncConnection";
 import type { QuotaBlock } from "../lib/plan-value";
-import { AccountPlanGroup } from "./AccountPlanGroup";
+import { AccountPlanGroup, AccountStorageMeter } from "./AccountPlanGroup";
 import { SyncConnectDialog } from "./SyncConnectDialog";
 import { SyncDisconnectDialog } from "./SyncDisconnectDialog";
 
@@ -95,12 +95,7 @@ export type AccountPanelViewProps = {
 export function AccountPanelView(props: AccountPanelViewProps) {
   const { t } = useTranslation("settings");
   return (
-    // Signed out, the pitch below says what an account is for; the page's
-    // own one-line description would repeat it.
-    <SettingsPage
-      title={t("dataSync.accountPage.title")}
-      description={props.supported && props.sync.connected ? t("dataSync.accountPage.description") : undefined}
-    >
+    <SettingsPage title={t("dataSync.accountPage.title")} opening={<AccountOpening {...props} />}>
       <AccountPanelBody {...props} />
       {/* The connect dialog sits beside the page's states rather than inside
           one: connecting flips the page from the pitch to the signed-in
@@ -119,15 +114,115 @@ export function AccountPanelView(props: AccountPanelViewProps) {
   );
 }
 
-function AccountPanelBody({
+/** The connected transport as the page names it: its registration, absent while its plugin is off or gone, and the plugin. */
+function transportOf(sync: AccountPanelViewProps["sync"]) {
+  const via = sync.connectedTransport;
+  if (!via) return null;
+  return {
+    entry: sync.transports.find((entry) => entry.ref === via.ref) ?? null,
+    pluginId: via.ref.split(":")[1] ?? via.ref,
+  };
+}
+
+/** Who is signed in, in one sentence, and the way in or out. */
+function AccountOpening({
   supported,
   status,
   profile,
   accountInfo,
   accountUnavailable = null,
-  onRetryAccount,
   quotaBlock,
   onConnectOpenChange,
+  onDisconnectOpenChange,
+  onOpenTransportSettings,
+  sync,
+}: AccountPanelViewProps) {
+  const { t } = useTranslation("settings");
+  if (!supported)
+    return (
+      <SettingsOpening says={t("dataSync.accountPage.pitch.title")} means={t("dataSync.accountPage.unsupported")} />
+    );
+
+  if (!sync.connected)
+    return (
+      <SettingsOpening says={t("dataSync.accountPage.pitch.title")} means={t("dataSync.accountPage.pitch.body")}>
+        <div className="mt-4">
+          <Button size="sm" onClick={() => onConnectOpenChange(true)}>
+            {t("dataSync.connectAccount")}
+          </Button>
+        </div>
+        <p className="mt-3 font-sans text-caption text-fg-subtle">{t("dataSync.accountPage.pitch.free")}</p>
+      </SettingsOpening>
+    );
+
+  // Synced through a plugin transport: the plugin's page holds its connection,
+  // status and Sync now. Without a registered transport (the plugin is off or
+  // gone) nothing else can tear the binding down, so the disconnect is here.
+  const transport = transportOf(sync);
+  if (transport)
+    return transport.entry ? (
+      <SettingsOpening
+        says={t("dataSync.accountPage.transport.title", { label: contributionText(transport.entry.label) })}
+        means={t("dataSync.accountPage.transport.description", { plugin: transport.pluginId })}
+        control={
+          <Button size="xs" variant="outline" onClick={() => onOpenTransportSettings(transport.pluginId)}>
+            {t("dataSync.transport.openPluginSettings")}
+          </Button>
+        }
+      />
+    ) : (
+      <SettingsOpening
+        says={t("dataSync.accountPage.transport.titleUnavailable")}
+        means={t("dataSync.accountPage.transport.unavailable", { plugin: transport.pluginId })}
+        control={
+          <Button size="xs" variant="outline" onClick={() => onDisconnectOpenChange(true)}>
+            {t("dataSync.connected.disconnect")}
+          </Button>
+        }
+      />
+    );
+
+  // The scheduler learns of a dead session from a cycle; reading the account
+  // may learn it first. Either way, signing in again is what helps.
+  const sessionRejected = status.state === "unauthenticated" || accountUnavailable?.kind === "signedOut";
+  // The email is the human name of the account; the opaque id only appears
+  // while the relay hasn't answered yet (offline), shortened to stay legible.
+  const accountLabel = accountInfo?.email ?? `${(profile?.remoteAccountId ?? "").slice(0, 8)}…`;
+
+  return (
+    <SettingsOpening
+      says={accountLabel}
+      means={
+        sessionRejected
+          ? t("dataSync.accountPage.identity.sessionEnded")
+          : !accountInfo && accountUnavailable?.kind === "offline"
+            ? t("dataSync.accountPage.identity.offline")
+            : t("dataSync.accountPage.identity.signedIn")
+      }
+      control={
+        <>
+          {sessionRejected && (
+            <Button size="xs" onClick={() => onConnectOpenChange(true)}>
+              {t("dataSync.reauth.action")}
+            </Button>
+          )}
+          <Button size="xs" variant="outline" onClick={() => onDisconnectOpenChange(true)}>
+            {t("dataSync.accountPage.identity.signOut")}
+          </Button>
+        </>
+      }
+    >
+      {accountInfo && <AccountStorageMeter account={accountInfo} quotaBlock={quotaBlock} />}
+    </SettingsOpening>
+  );
+}
+
+function AccountPanelBody({
+  supported,
+  accountInfo,
+  accountUnavailable = null,
+  onRetryAccount,
+  quotaBlock,
   disconnectOpen,
   onDisconnectOpenChange,
   onDisconnect,
@@ -135,7 +230,6 @@ function AccountPanelBody({
   onDeleteAccountOpenChange,
   accountBusy,
   onDeleteAccount,
-  onOpenTransportSettings,
   purchaseChannel,
   purchaseBusy,
   onCheckout,
@@ -145,17 +239,13 @@ function AccountPanelBody({
   security,
 }: AccountPanelViewProps) {
   const { t } = useTranslation(["settings", "common"]);
-
-  if (!supported) {
+  if (!supported) return null;
+  if (!sync.connected)
     return (
-      <SettingsGroup aside={<PendingBadge>{t("dataSync.desktopBadge")}</PendingBadge>}>
-        <SettingsRow
-          title={t("dataSync.accountPage.pitch.title")}
-          description={t("dataSync.accountPage.unsupported")}
-        />
-      </SettingsGroup>
+      <Plate flush>
+        <DevicesPicture />
+      </Plate>
     );
-  }
 
   const signOutDialog = (
     <SyncDisconnectDialog
@@ -166,105 +256,29 @@ function AccountPanelBody({
       onConfirm={onDisconnect}
     />
   );
-
-  if (!sync.connected) {
-    return (
-      <section className="min-w-0 space-y-3">
-        <h2 className="font-serif text-lg leading-tight text-fg">{t("dataSync.accountPage.pitch.title")}</h2>
-        <p className="max-w-prose font-sans text-sm leading-6 text-fg-muted">{t("dataSync.accountPage.pitch.body")}</p>
-        <div className="pt-1">
-          <Button onClick={() => onConnectOpenChange(true)}>{t("dataSync.connectAccount")}</Button>
-        </div>
-        <p className="font-sans text-caption text-fg-muted">{t("dataSync.accountPage.pitch.free")}</p>
-      </section>
-    );
-  }
-
-  // Synced through a plugin transport: the plugin's page holds its connection,
-  // status and Sync now. Without a registered transport (the plugin is off or
-  // gone) nothing else can tear the binding down, so the disconnect is here.
-  const viaTransport = sync.connectedTransport;
-  if (viaTransport) {
-    const transportEntry = sync.transports.find((entry) => entry.ref === viaTransport.ref) ?? null;
-    const pluginId = viaTransport.ref.split(":")[1] ?? viaTransport.ref;
+  if (sync.connectedTransport)
     return (
       <>
-        <SettingsGroup>
-          <SettingsRow
-            title={
-              transportEntry
-                ? t("dataSync.accountPage.transport.title", { label: contributionText(transportEntry.label) })
-                : t("dataSync.accountPage.transport.titleUnavailable")
-            }
-            description={
-              transportEntry
-                ? t("dataSync.accountPage.transport.description", { plugin: pluginId })
-                : t("dataSync.accountPage.transport.unavailable", { plugin: pluginId })
-            }
-            control={
-              transportEntry ? (
-                <Button size="sm" variant="outline" onClick={() => onOpenTransportSettings(pluginId)}>
-                  {t("dataSync.transport.openPluginSettings")}
-                </Button>
-              ) : (
-                <Button size="sm" variant="ghost" className="-mr-4" onClick={() => onDisconnectOpenChange(true)}>
-                  {t("dataSync.connected.disconnect")}
-                </Button>
-              )
-            }
-          />
-          {signOutDialog}
-        </SettingsGroup>
         {security}
+        {signOutDialog}
       </>
     );
-  }
-
-  // The scheduler learns of a dead session from a cycle; reading the account
-  // may learn it first. Either way, signing in again is what helps.
-  const sessionRejected = status.state === "unauthenticated" || accountUnavailable?.kind === "signedOut";
-  // The email is the human name of the account; the opaque id only appears
-  // while the relay hasn't answered yet (offline), shortened to stay legible.
-  const accountLabel = accountInfo?.email ?? `${(profile?.remoteAccountId ?? "").slice(0, 8)}…`;
 
   return (
     <>
-      <SettingsGroup>
-        <SettingsRow
-          title={accountLabel}
-          description={
-            sessionRejected
-              ? t("dataSync.accountPage.identity.sessionEnded")
-              : !accountInfo && accountUnavailable?.kind === "offline"
-                ? t("dataSync.accountPage.identity.offline")
-                : t("dataSync.accountPage.identity.signedIn")
-          }
-          control={
-            <div className="flex flex-wrap items-center gap-1">
-              {sessionRejected && (
-                <Button size="sm" onClick={() => onConnectOpenChange(true)}>
-                  {t("dataSync.reauth.action")}
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" className="-mr-4" onClick={() => onDisconnectOpenChange(true)}>
-                {t("dataSync.accountPage.identity.signOut")}
-              </Button>
-            </div>
-          }
-        />
-      </SettingsGroup>
-
       {/* Fetched from the relay: absent while it loads and while offline (the
-          account row says when it shows); a read that failed says why. */}
+          first sentence says when it shows); a read that failed says why. */}
       {!accountInfo && accountUnavailable?.kind === "failed" && (
         <SettingsGroup title={t("dataSync.plan.title")}>
-          <InlineError
-            compact
-            onRetry={accountUnavailable.retryable ? onRetryAccount : undefined}
-            retryLabel={t("common:errorBoundary.retry")}
-          >
-            {accountUnavailable.message}
-          </InlineError>
+          <Plate.Block>
+            <InlineError
+              compact
+              onRetry={accountUnavailable.retryable ? onRetryAccount : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {accountUnavailable.message}
+            </InlineError>
+          </Plate.Block>
         </SettingsGroup>
       )}
       {accountInfo && (
@@ -286,7 +300,7 @@ function AccountPanelBody({
           title={t("dataSync.accountPage.delete.title")}
           description={t("dataSync.accountPage.delete.description")}
           control={
-            <Button size="sm" variant="danger-outline" onClick={() => onDeleteAccountOpenChange(true)}>
+            <Button size="xs" variant="danger-outline" onClick={() => onDeleteAccountOpenChange(true)}>
               {t("dataSync.deleteAccount.action")}
             </Button>
           }

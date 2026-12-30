@@ -1,4 +1,4 @@
-import { Caption, ChoiceGroup, InlineError, Select } from "@read-aware/ui";
+import { Caption, ChoiceGroup, InlineError, Plate, Select, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { PluginBookAccess } from "../lib/plugin-types";
 
@@ -12,8 +12,9 @@ type PluginBookAccessSelectorProps = {
   books: readonly PluginBookOption[];
   onChange: (value: PluginBookAccess) => void;
   disabled?: boolean;
-  /** Under a heading that already names the choice, keep the label for assistive tech only. */
-  hideLabel?: boolean;
+  /** `rows` sets it on a settings plate, `hint` behind the mark after its name. */
+  layout?: "stacked" | "rows";
+  hint?: string;
 };
 
 const ACCESS_MODES: PluginBookAccess["mode"][] = ["all", "current", "book"];
@@ -47,7 +48,8 @@ export function PluginBookAccessSelector({
   books,
   onChange,
   disabled = false,
-  hideLabel = false,
+  layout = "stacked",
+  hint,
 }: PluginBookAccessSelectorProps) {
   const { t } = useTranslation("plugins");
   const availableBooks = availablePluginBooks(books);
@@ -67,11 +69,66 @@ export function PluginBookAccessSelector({
     if (firstBook) onChange({ mode: "book", bookId: firstBook.id });
   };
 
+  const selectBook = (bookId: string) => {
+    const selected = availableBooks.find((book) => book.id === bookId);
+    if (selected) onChange({ mode: "book", bookId: selected.id });
+  };
+  const bookOptions = availableBooks.map((book) => ({ value: book.id, label: book.title }));
+  const invalidBook = selectedBookIsValid ? undefined : t("settings.bookAccess.invalidBook");
+  const meaning = (
+    <>
+      <Caption className="block leading-5 text-fg-subtle">
+        {t(`settings.bookAccess.${value.mode}Description` as never)}
+      </Caption>
+      {value.mode !== "all" && (
+        <Caption className="block leading-5 text-fg-subtle">{t("settings.bookAccess.restrictedNotice")}</Caption>
+      )}
+    </>
+  );
+
+  if (layout === "rows")
+    return (
+      <>
+        <ChoiceGroup
+          layout="row"
+          label={t("settings.bookAccess.label")}
+          hint={hint}
+          value={value.mode}
+          options={options}
+          disabled={disabled}
+          onChange={selectMode}
+        />
+        {value.mode === "book" && (
+          <SettingsRow
+            title={t("settings.bookAccess.bookLabel")}
+            description={availableBooks.length > 0 && invalidBook && <span className="text-danger">{invalidBook}</span>}
+            detail={
+              availableBooks.length === 0 && <InlineError compact>{t("settings.bookAccess.noBooks")}</InlineError>
+            }
+            control={
+              availableBooks.length > 0 && (
+                <Select
+                  variant="row"
+                  className="max-w-72"
+                  ariaLabel={t("settings.bookAccess.bookLabel")}
+                  value={selectedBookId}
+                  disabled={disabled}
+                  options={bookOptions}
+                  placeholder={t("settings.bookAccess.bookPlaceholder")}
+                  onChange={selectBook}
+                />
+              )
+            }
+          />
+        )}
+        <Plate.Block className="pt-0.5">{meaning}</Plate.Block>
+      </>
+    );
+
   return (
     <div className="flex flex-col gap-3">
       <ChoiceGroup
-        label={hideLabel ? undefined : t("settings.bookAccess.label")}
-        ariaLabel={hideLabel ? t("settings.bookAccess.label") : undefined}
+        label={t("settings.bookAccess.label")}
         value={value.mode}
         options={options}
         disabled={disabled}
@@ -86,24 +143,15 @@ export function PluginBookAccessSelector({
             variant="outlined"
             value={selectedBookId}
             disabled={disabled}
-            options={availableBooks.map((book) => ({ value: book.id, label: book.title }))}
+            options={bookOptions}
             placeholder={t("settings.bookAccess.bookPlaceholder")}
-            error={!selectedBookIsValid ? t("settings.bookAccess.invalidBook") : undefined}
-            onChange={(bookId) => {
-              const selected = availableBooks.find((book) => book.id === bookId);
-              if (selected) onChange({ mode: "book", bookId: selected.id });
-            }}
+            error={invalidBook}
+            onChange={selectBook}
           />
         ) : (
           <InlineError compact>{t("settings.bookAccess.noBooks")}</InlineError>
         ))}
-
-      <Caption className="leading-5 text-fg-muted">
-        {t(`settings.bookAccess.${value.mode}Description` as never)}
-      </Caption>
-      {value.mode !== "all" && (
-        <Caption className="leading-5 text-fg-muted">{t("settings.bookAccess.restrictedNotice")}</Caption>
-      )}
+      <div>{meaning}</div>
     </div>
   );
 }

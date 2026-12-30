@@ -1,5 +1,5 @@
 /**
- * Settings → AI → Web search as the desktop app runs it: the panel,
+ * Settings → AI → Web search as the desktop app runs it: the page,
  * `useSearchConfig`, its debounced write-through and the device-local KV and
  * secret stores, with the shell's write-failure toasts beside it and only the
  * native side answered (`set_kv`, `set_kv_batch`).
@@ -12,7 +12,16 @@ import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { SEARCH_CONFIG_KEY } from "@/features/ai/lib/search-config";
 import { deleteSecretAsync } from "@/platform/secret-store";
-import { SearchConfigPanel } from "./SearchConfigPanel";
+import { SettingsStandIn } from "@/story-support/settings-page";
+import { AIPanel } from "../sections/AIPanel";
+
+const SIGNED_OUT = {
+  syncEnabled: false,
+  remoteAccountId: null,
+  encryptionKeyRef: null,
+  lastPushAt: null,
+  lastPullAt: null,
+};
 
 let app: AppDom;
 beforeEach(async () => {
@@ -21,6 +30,9 @@ beforeEach(async () => {
   // The credential snapshot is module state too: start every test without a
   // TinyFish key, removed the way a synced removal lands (no roaming event).
   app.native.answer("secret_delete", null);
+  // What the section reads beside web search: no account signed in, and the local API off.
+  const off = { enabled: false, running: false, baseUrl: "http://127.0.0.1:47321", errorCode: null };
+  app.native.answer("sync_profile_get", SIGNED_OUT).answer("local_api_attach", off).answer("local_api_status", off);
   await deleteSecretAsync("ai-api-key.search.tinyfish", "remote");
 });
 afterEach(() => app.cleanup());
@@ -29,7 +41,9 @@ async function renderPanel() {
   await app.render(
     <>
       <LocalWriteFailureToasts />
-      <SearchConfigPanel />
+      <SettingsStandIn at="ai/webSearch">
+        <AIPanel />
+      </SettingsStandIn>
     </>,
   );
   return app.screen.findByRole("switch", { name: "Allow web search" });
@@ -63,12 +77,12 @@ test("a change from elsewhere does not undo the key being typed", async () => {
   await renderPanel();
   app.native.answer("secret_set", null);
   app.native.answer("set_kv", null);
-  await app.user.type(app.screen.getByLabelText("Search API key"), "tf-key");
+  await app.user.type(app.screen.getByLabelText("Search API key", { selector: "input" }), "tf-key");
 
   await act(() => seedLocalKV({ [SEARCH_CONFIG_KEY]: JSON.stringify({ enabled: false, provider: "tinyfish" }) }));
 
   expect(app.screen.getByRole("switch", { name: "Allow web search" }).getAttribute("aria-checked")).toBe("false");
-  expect((app.screen.getByLabelText("Search API key") as HTMLInputElement).value).toBe("tf-key");
+  expect((app.screen.getByLabelText("Search API key", { selector: "input" }) as HTMLInputElement).value).toBe("tf-key");
   // The typed key is still saved, with the switch as it now stands.
   await wait(400);
   expect(app.native.callsTo("secret_set").at(-1)).toMatchObject({ key: "ai-api-key.search.tinyfish", value: "tf-key" });
@@ -79,19 +93,19 @@ test("a key the credential store refuses to keep is taken back out of the field"
   app.native.answer("set_kv", null);
   app.native.fail("secret_set", "db/locked", "database is locked");
 
-  await app.user.type(app.screen.getByLabelText("Search API key"), "tf-refused");
+  await app.user.type(app.screen.getByLabelText("Search API key", { selector: "input" }), "tf-refused");
   await wait(400);
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
-  expect((app.screen.getByLabelText("Search API key") as HTMLInputElement).value).toBe("");
+  expect((app.screen.getByLabelText("Search API key", { selector: "input" }) as HTMLInputElement).value).toBe("");
 });
 
 test("a key saved with a space after it keeps the space while the reader is still typing", async () => {
   const toggle = await renderPanel();
   app.native.answer("set_kv", null);
   app.native.answer("secret_set", null);
-  const field = app.screen.getByLabelText("Search API key") as HTMLInputElement;
+  const field = app.screen.getByLabelText("Search API key", { selector: "input" }) as HTMLInputElement;
 
   // One save carries the switch and the key (typed last, so no blur saves it alone).
   await app.user.click(toggle);

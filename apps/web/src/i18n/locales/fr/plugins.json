@@ -86,7 +86,9 @@
       "noAppModel": "Choisissez d’abord un modèle dans Réglages → IA.",
       "notConfigured": "Configurez l’IA pour choisir le modèle de ce plugin.",
       "openAI": "Ouvrir les réglages de l’IA",
-      "saveFailed": "Impossible d’enregistrer le choix du modèle"
+      "saveFailed": "Impossible d’enregistrer le choix du modèle",
+      "separateFor": "{{name}} : utiliser un modèle distinct",
+      "modelFor": "{{name}} : modèle"
     },
     "settingsAccess": {
       "discover": "Peut voir",
@@ -258,7 +260,12 @@
     "uninstallFailed": "La désinstallation a échoué. Les détails sont dans le journal de l’application.",
     "uninstallFailedTitle": "Impossible de désinstaller {{name}}",
     "withdrawnToast": "{{name}} a été retirée du marché et ne s’exécute plus",
-    "linkedMissing": "Cette extension n’est pas sur le marché. Elle a peut-être été retirée."
+    "linkedMissing": "Cette extension n’est pas sur le marché. Elle a peut-être été retirée.",
+    "openingNone": "Aucune extension active",
+    "needs": "Nécessite : {{list}}",
+    "opening_one": "{{count}} extension active",
+    "opening_many": "{{count}} d’extensions actives",
+    "opening_other": "{{count}} extensions actives"
   },
   "runtime": {
     "actionFailed": "Ce plugin a rencontré un problème. Les détails sont dans le journal de l’application."

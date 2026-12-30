@@ -8,8 +8,8 @@
  * bundled, installing — be rendered and reviewed on its own.
  */
 import { Flag } from "@phosphor-icons/react";
-import { Badge, Button, Caption, IconButton, Spinner, Tooltip } from "@read-aware/ui";
-import { useTranslation } from "@/i18n";
+import { Button, Caption, IconButton, InlineError, Plate, Spinner, Tooltip } from "@read-aware/ui";
+import { formatList, useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { matchesPluginQuery } from "../lib/search";
 import {
@@ -22,7 +22,6 @@ import {
 import { MARKETPLACE_REPO, type MarketplaceEntry, type MarketplaceLoadState } from "../runtime/marketplace";
 import { permissionNameKey, type InstalledPlugin } from "../lib/plugin-types";
 import { versionNewer } from "../lib/plugin-version";
-import { PluginSearchInput } from "./PluginSearchInput";
 
 type PluginMarketplaceViewProps = {
   state: MarketplaceLoadState;
@@ -31,10 +30,10 @@ type PluginMarketplaceViewProps = {
   /** The plugins being installed or updated, from any view (`pluginInstallsAtom`). */
   installing: ReadonlySet<string>;
   query: string;
-  onQueryChange: (query: string) => void;
   /** Installing needs the desktop shell; elsewhere the action is disabled. */
   desktop: boolean;
-  onRetry: () => void;
+  /** Fetches the registry again: after a failure, or for what has been added since. */
+  onReload: () => void;
   onInstall: (entry: MarketplaceEntry) => void;
   onReport: (entry: MarketplaceEntry) => void;
   /** The one plugin a link asked for; the search shows only it. */
@@ -46,9 +45,8 @@ export function PluginMarketplaceView({
   installed,
   installing,
   query,
-  onQueryChange,
   desktop,
-  onRetry,
+  onReload,
   onInstall,
   onReport,
   linked = null,
@@ -67,14 +65,13 @@ export function PluginMarketplaceView({
     // Retry only where fetching again can help; a listing the app can't read would come back the same.
     const failure = describeError(state.error, { fallback: t("settings.marketplaceError") });
     return (
-      <div className="flex flex-col items-start gap-3 py-6">
-        <Caption className="text-fg-muted">{failure.body}</Caption>
-        {failure.retryable && (
-          <Button size="sm" variant="outline" onClick={onRetry}>
-            {t("settings.retry")}
-          </Button>
-        )}
-      </div>
+      <Plate>
+        <Plate.Block>
+          <InlineError onRetry={failure.retryable ? onReload : undefined} retryLabel={t("settings.retry")}>
+            {failure.body}
+          </InlineError>
+        </Plate.Block>
+      </Plate>
     );
   }
 
@@ -90,91 +87,94 @@ export function PluginMarketplaceView({
         ),
   );
 
+  const nothing =
+    state.entries.length === 0
+      ? t("settings.marketplaceEmpty")
+      : filtered.length > 0
+        ? null
+        : t(linked === null ? "settings.noMatches" : "settings.linkedMissing");
+
   return (
-    <div className="flex flex-col">
-      <PluginSearchInput
-        value={query}
-        onChange={onQueryChange}
-        placeholder={t("settings.searchPlaceholder")}
-        className="mb-3"
-      />
-
-      {state.entries.length === 0 ? (
-        <Caption className="py-6 text-fg-subtle">{t("settings.marketplaceEmpty")}</Caption>
-      ) : filtered.length === 0 ? (
-        <Caption className="py-6 text-fg-subtle">
-          {t(linked === null ? "settings.noMatches" : "settings.linkedMissing")}
-        </Caption>
-      ) : null}
-
-      {filtered.map((entry) => {
-        const installedPlugin = installed.find((p) => p.manifest.id === entry.id);
-        // Only a newer release is an update: a mirror's cached registry may
-        // still list one older than what the auto-updater installed.
-        const upToDate =
-          installedPlugin !== undefined && !versionNewer(entry.version, installedPlugin.manifest.version);
-        // A registry entry colliding with a bundled plugin must never offer
-        // install/update: the built-in cannot be uninstalled, and installing
-        // would plant a second same-id plugin beside it.
-        const builtin = installedPlugin?.builtin === true;
-        return (
-          // The action stands beside the whole entry; on a phone beside its
-          // name only, and the description takes the full width below.
-          <div key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3.5 sm:gap-x-6">
-            <span className="col-start-1 row-start-1 flex flex-wrap items-baseline gap-x-2 max-sm:self-center">
-              <span className="font-sans text-sm font-medium text-fg">{pluginDisplayName(entry)}</span>
-              <Caption className="text-fg-subtle">v{entry.version}</Caption>
-              {entry.author && <Caption className="text-fg-subtle">{entry.author}</Caption>}
-            </span>
-            <div className="col-span-full row-start-2 min-w-0 sm:col-span-1">
-              {entry.description && (
-                <p className="mt-0.5 font-sans text-label text-fg-muted">{pluginDisplayDescription(entry)}</p>
-              )}
-              <span className="mt-1.5 flex flex-wrap items-center gap-1">
-                {(entry.permissions ?? []).map((permission) => (
-                  <Badge key={permission} className="text-eyebrow">
-                    {t(permissionNameKey(permission) as never)}
-                  </Badge>
-                ))}
+    <div>
+      <Plate>
+        {nothing && (
+          <Plate.Block>
+            <Caption className="text-fg-subtle">{nothing}</Caption>
+          </Plate.Block>
+        )}
+        {filtered.map((entry) => {
+          const installedPlugin = installed.find((p) => p.manifest.id === entry.id);
+          // Only a newer release is an update: a mirror's cached registry may
+          // still list one older than what the auto-updater installed.
+          const upToDate =
+            installedPlugin !== undefined && !versionNewer(entry.version, installedPlugin.manifest.version);
+          // A registry entry colliding with a bundled plugin must never offer
+          // install/update: the built-in cannot be uninstalled, and installing
+          // would plant a second same-id plugin beside it.
+          const builtin = installedPlugin?.builtin === true;
+          const permissions = entry.permissions ?? [];
+          return (
+            // The action stands beside the whole entry; on a phone beside its
+            // name only, and the description takes the full width below.
+            <div key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-2.5 sm:gap-x-6">
+              <span className="col-start-1 row-start-1 flex flex-wrap items-baseline gap-x-2 max-sm:self-center">
+                <span className="font-sans text-label text-fg pointer-coarse:text-sm">{pluginDisplayName(entry)}</span>
+                <Caption className="text-fg-subtle">
+                  {[`v${entry.version}`, entry.author].filter(Boolean).join(" · ")}
+                </Caption>
               </span>
+              <div className="col-span-full row-start-2 min-w-0 font-sans text-caption text-pretty text-fg-subtle pointer-coarse:text-label sm:col-span-1">
+                {entry.description && <p>{pluginDisplayDescription(entry)}</p>}
+                {permissions.length > 0 && (
+                  <p>
+                    {t("settings.needs", {
+                      list: formatList(permissions.map((permission) => t(permissionNameKey(permission) as never))),
+                    })}
+                  </p>
+                )}
+              </div>
+              <div className="col-start-2 row-start-1 flex items-center gap-1 pointer-coarse:gap-2 max-sm:-mr-1.5 sm:row-span-2 sm:self-center">
+                {builtin ? (
+                  <Caption className="text-fg-subtle">{t("settings.builtin")}</Caption>
+                ) : upToDate ? (
+                  <Caption className="text-fg-subtle">{t("settings.installedBadge")}</Caption>
+                ) : (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={!desktop || installing.size > 0}
+                    onClick={() => onInstall(entry)}
+                  >
+                    {installing.has(entry.id)
+                      ? t("settings.installing")
+                      : installedPlugin
+                        ? t("settings.update")
+                        : t("settings.installFromMarketplace")}
+                  </Button>
+                )}
+                {!builtin && (
+                  <Tooltip content={t("report.action")} align="end">
+                    <IconButton
+                      size="sm"
+                      label={t("report.actionFor", { name: pluginDisplayName(entry) })}
+                      onClick={() => onReport(entry)}
+                      icon={<Flag size={14} aria-hidden="true" />}
+                    />
+                  </Tooltip>
+                )}
+              </div>
             </div>
-            <div className="col-start-2 row-start-1 flex items-center gap-1 pt-0.5 pointer-coarse:gap-2 max-sm:-mr-1.5 max-sm:pt-0 sm:row-span-2">
-              {builtin ? (
-                <Caption className="text-fg-subtle">{t("settings.builtin")}</Caption>
-              ) : upToDate ? (
-                <Caption className="text-fg-subtle">{t("settings.installedBadge")}</Caption>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!desktop || installing.size > 0}
-                  onClick={() => onInstall(entry)}
-                >
-                  {installing.has(entry.id)
-                    ? t("settings.installing")
-                    : installedPlugin
-                      ? t("settings.update")
-                      : t("settings.installFromMarketplace")}
-                </Button>
-              )}
-              {!builtin && (
-                <Tooltip content={t("report.action")} align="end">
-                  <IconButton
-                    size="sm"
-                    label={t("report.actionFor", { name: pluginDisplayName(entry) })}
-                    onClick={() => onReport(entry)}
-                    icon={<Flag size={16} aria-hidden="true" />}
-                  />
-                </Tooltip>
-              )}
-            </div>
-          </div>
-        );
-      })}
-
-      <Caption className="pt-4 text-fg-subtle">
-        {t("settings.marketplaceHint")} <code className="text-eyebrow">{MARKETPLACE_REPO}</code>
-      </Caption>
+          );
+        })}
+      </Plate>
+      <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+        <Caption className="text-fg-subtle">
+          {t("settings.marketplaceHint")} <code className="text-eyebrow">{MARKETPLACE_REPO}</code>
+        </Caption>
+        <Button variant="link" className="h-auto text-caption font-normal text-fg-muted" onClick={onReload}>
+          {t("settings.refresh")}
+        </Button>
+      </div>
     </div>
   );
 }

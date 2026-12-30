@@ -19,7 +19,7 @@
   },
   "general": {
     "title": "General",
-    "startView": "Start view",
+    "startView": "When ReadAware opens, show",
     "startViewOptions": {
       "shelf": "Library shelf",
       "resume": "Resume last book"
@@ -67,10 +67,7 @@
   },
   "appearance": {
     "title": "Appearance",
-    "description": "How the app itself looks — independent of the book page color in Reading.",
-    "theme": {
-      "title": "Theme"
-    },
+    "description": "How the app looks. Page colors in books are set under Reading.",
     "themeOptions": {
       "system": "System",
       "light": "Light",
@@ -139,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Shortcuts",
-    "description": "Click a shortcut to rebind it; press Esc while recording to cancel.",
+    "description": "Press Esc to cancel.",
     "categories": {
       "Global": "Global",
       "Reading": "Reading",
@@ -182,7 +179,8 @@
     "reset": "Reset {{label}}",
     "resetAll": "Reset all to defaults",
     "notSet": "Not set",
-    "unavailable": "Unavailable commands"
+    "unavailable": "Unavailable commands",
+    "opening": "Click a shortcut, then press the new keys"
   },
   "ai": {
     "title": "AI",
@@ -197,7 +195,22 @@
       "title": "Build long-term memory",
       "description": "Let ReadAware learn a durable profile from your reading and notes over time."
     },
-    "chatAndMemory": "Chat & memory"
+    "model": {
+      "title": "Model",
+      "pasteKey": "Paste the key",
+      "choose": "Choose a model"
+    },
+    "opening": {
+      "connected": "{{name}} is reading with you",
+      "none": "No model connected yet",
+      "unreadable": "Your saved key can’t be read",
+      "missing": "{{provider}} · Still needed: {{what}}",
+      "keyStays": "The key stays on this device",
+      "connect": "Connect a model",
+      "change": "Change model or key"
+    },
+    "chat": "Chat",
+    "otherApps": "Other apps"
   },
   "aiConfig": {
     "provider": "AI Provider",
@@ -228,7 +241,6 @@
     },
     "apiKey": {
       "label": "API Key",
-      "placeholder": "Enter your {{provider}} API key",
       "helper": "Your API key is encrypted and stored only on this device. It is never sent to ReadAware’s servers. Your provider bills you for what you use.",
       "readFailed": "Your saved key couldn’t be read. {{reason}}"
     },
@@ -413,7 +425,8 @@
     "title": "Encryption",
     "encryption": {
       "title": "End-to-end encryption",
-      "on": "On. Your library is encrypted on your devices before it syncs; only they can read it."
+      "on": "On",
+      "means": "Your library is encrypted on your devices before it syncs; only they can read it."
     },
     "kit": {
       "title": "Recovery kit",
@@ -433,15 +446,13 @@
   },
   "dataSync": {
     "title": "Data & Sync",
-    "description": "Your library lives on this device. Sync keeps it in step on your other devices, encrypted so only they can read it.",
     "noticeDone": "Done",
     "noticeError": "Error",
     "exportError": "Could not export your data.",
     "importError": "Could not import this file.",
     "sync": "Sync",
     "account": {
-      "title": "Account",
-      "description": "Sign in to keep your books, highlights, notes and reading place on every device."
+      "title": "Account"
     },
     "connectAccount": "Connect account",
     "e2e": {
@@ -481,7 +492,6 @@
       "loadFailed": "Could not read where book files are kept.",
       "changeFailed": "Could not change where book files are kept."
     },
-    "desktopBadge": "Desktop",
     "reveal": "Reveal",
     "backup": {
       "title": "Backup & export"
@@ -540,11 +550,11 @@
       "freshRemote": "This server holds no synced data yet — this device will set its encryption passphrase.",
       "existingRemote": "This server already holds encrypted data. Enter the same passphrase that created it.",
       "wrongPassphrase": "That passphrase doesn’t match this server’s data.",
-      "connectedVia": "{{label}} · via the {{plugin}} plugin",
       "manualHint": "Syncs only when you press Sync now",
       "openPluginSettings": "Open plugin settings",
       "pluginUnavailable": "Synced through the {{plugin}} plugin, which is turned off or removed. Turn it back on in Plugins, or disconnect on the Account page.",
-      "otherBackend": "This device already syncs another way. Sign out or disconnect on the Account page first."
+      "otherBackend": "This device already syncs another way. Sign out or disconnect on the Account page first.",
+      "ownPage": "Your library syncs to your own server through the {{plugin}} plugin."
     },
     "tier": {
       "free": "Free",
@@ -677,7 +687,6 @@
     "openAccount": "Open Account",
     "accountPage": {
       "title": "Account",
-      "description": "Your books, highlights, notes and reading place, on every device you read on.",
       "unsupported": "Accounts and sync come with the ReadAware app for desktop and phone.",
       "pitch": {
         "title": "Pick up where you left off, on any device",
@@ -816,20 +825,20 @@
       "fewer": "Show fewer",
       "devices": {
         "label": "Your other devices",
-        "alone": "This is your only device so far. Sign in to the same account on your phone or another computer, and read on from where you stopped.",
+        "alone": "This is your only device so far",
         "away_one": "Catches up on the last {{count, number}} day when you next open it.",
         "away_other": "Catches up on the last {{count, number}} days when you next open it.",
         "behind": "What you read and wrote here hasn’t reached it yet. It goes first once sync is back.",
         "behindSince": "What you read and wrote here since {{time}} hasn’t reached it yet. It goes first once sync is back.",
         "missing_one": "Open it and read on, in all but {{count, number}} book.",
         "missing_other": "Open it and read on, in all but {{count, number}} books.",
-        "ready": "Open it and read on from where you stopped here, with your highlights and notes."
+        "ready": "Open it and read on from where you stopped here, with your highlights and notes.",
+        "aloneMeans": "Sign in to the same account on your phone or another computer, and read on from where you stopped."
       }
     }
   },
   "about": {
     "title": "About",
-    "version": "Version",
     "buildAndroid": "Android",
     "buildIos": "iOS",
     "buildDesktop": "Desktop",
@@ -868,10 +877,11 @@
     "links": "Links",
     "diagnostics": {
       "title": "Diagnostics",
-      "description": "If something goes wrong, send us a report or save it to a file. It can include personal data, and you see all of it before anything is sent or saved.",
+      "description": "You see everything in a report before it is sent or saved.",
       "exportRow": {
         "title": "Save a report",
-        "button": "Save…"
+        "button": "Save…",
+        "description": "The same report as the one you can send us, kept as a file and sent nowhere. It can include personal data."
       },
       "reportRow": {
         "title": "Report a problem",
@@ -905,19 +915,18 @@
         "done": "Your library is repaired. Reload to continue; new changes aren’t saved until you do.",
         "reload": "Reload app",
         "confirm": "Repair"
-      }
+      },
+      "more": "More diagnostics"
     }
   },
   "menus": {
     "title": "Customize",
-    "description": "Arrange the header bars, the selection menu, and the reader header & footer: drag items into position, reorder them, or tuck them away.",
-    "descriptionTouch": "Arrange the header bars, the selection menu, and the reader header & footer: tap an item to move it, reorder it, or tuck it away.",
+    "description": "Pick a bar to arrange what is on it",
     "more": "More",
     "shown": "Shown",
     "overflow": "Overflow menu",
     "reset": "Reset to defaults",
-    "primaryNavHint": "Each page appears in one place: here or in the shelf header. Drag a page into the shelf header to take it out of the navigation.",
-    "primaryNavHintTouch": "Each page appears in one place: here or in the shelf header. Tap a page to move it to the shelf header and out of the navigation.",
+    "primaryNavHint": "Each page appears in one place: here or in the shelf header.",
     "addPage": {
       "label": "Pages you can add",
       "add": "Add {{page}} to the navigation",
@@ -979,7 +988,10 @@
       },
       "notShown": "Not shown",
       "hideItem": "Hide {{item}}",
-      "showItem": "Show {{item}}"
+      "showItem": "Show {{item}}",
+      "placement": "Position",
+      "off": "Not shown",
+      "separator": ", "
     },
     "barPlacement": {
       "label": "Position",
@@ -988,19 +1000,22 @@
     },
     "textAppCaption": "Installed app",
     "zones": {
-      "overflow": "{{surface}}: More menu"
+      "overflow": "{{surface}}: More menu",
+      "visible": "In view",
+      "tucked": "Tucked away"
     },
     "move": {
       "left": "Move left",
       "right": "Move right",
-      "up": "Move up",
-      "down": "Move down",
       "toOverflow": "Move to the More menu",
       "toBar": "Move to {{surface}}",
       "toPosition": "Move to {{position}}",
       "moved": "{{item}} moved to {{zone}}, position {{position}} of {{total}}."
     },
-    "nothingHidden": "Nothing tucked away"
+    "nothingHidden": "Nothing tucked away",
+    "whileReading": "While reading",
+    "arrange": "Drag to reorder. Click an item to move it or tuck it away.",
+    "arrangeTouch": "Hold and drag to reorder. Tap an item to move it or tuck it away."
   },
   "search": {
     "braveFetchHint": "Brave gives the Agent excerpts of a web page, not always the whole page or its latest version.",
@@ -1011,12 +1026,13 @@
     "description": "Let the Agent search the web and read pages when a question needs it. What it searches for goes to the provider you choose, with your own key.",
     "provider": "Search provider",
     "apiKey": "Search API key",
-    "keyPlaceholder": "Enter your search provider key",
     "keyHint": "Saved separately from your model API key.",
     "getKey": "Get an API key",
     "test": "Test connection",
     "testing": "Testing…",
-    "testSuccess": "Searching and reading web pages both work."
+    "testSuccess": "Searching and reading web pages both work.",
+    "off": "Off",
+    "withoutKey": "{{provider}}, key needed"
   },
   "localApi": {
     "title": "Local API",
@@ -1035,7 +1051,14 @@
     "copyInstallPrompt": "Copy installation prompt",
     "viewSkill": "View Skill on GitHub",
     "installPromptCopied": "Installation prompt copied.",
-    "installPrompt": "Install the ReadAware skill from this official source:\n{{url}}\n\nFetch the SKILL.md file and install it as readaware/SKILL.md in the skills directory supported by your AI app. Use your app’s skill installation mechanism when available; ask for the destination only if it cannot be determined. Preserve any existing local customizations.\n\nThe Skill accesses ReadAware through its local read-only HTTP API. Install it without configuring MCP. Connection credentials are not included in this prompt; if READAWARE_API_URL and READAWARE_API_TOKEN are not already configured, ask me to provide the connection configuration from ReadAware → Settings → AI → Local API. Keep the token out of the Skill file and your replies. Once configured, check /v1/health from this computer and report whether the connection works. If the GitHub file cannot be fetched, report the failure instead of inventing its contents."
+    "installPrompt": "Install the ReadAware skill from this official source:\n{{url}}\n\nFetch the SKILL.md file and install it as readaware/SKILL.md in the skills directory supported by your AI app. Use your app’s skill installation mechanism when available; ask for the destination only if it cannot be determined. Preserve any existing local customizations.\n\nThe Skill accesses ReadAware through its local read-only HTTP API. Install it without configuring MCP. Connection credentials are not included in this prompt; if READAWARE_API_URL and READAWARE_API_TOKEN are not already configured, ask me to provide the connection configuration from ReadAware → Settings → AI → Local API. Keep the token out of the Skill file and your replies. Once configured, check /v1/health from this computer and report whether the connection works. If the GitHub file cannot be fetched, report the failure instead of inventing its contents.",
+    "connection": "Connection",
+    "token": "Access token",
+    "tokenDescription": "Whoever has it can read your library, so give it only to apps you trust. Resetting it ends the old one.",
+    "skill": "Skill",
+    "installPromptTitle": "Installation prompt",
+    "runningShort": "Running",
+    "stoppedShort": "Not running"
   },
   "reminders": {
     "reading": {

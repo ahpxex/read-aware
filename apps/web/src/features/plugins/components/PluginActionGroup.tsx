@@ -3,6 +3,7 @@ import { Button, buttonClassName, DropdownMenu, Stack } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { renderPluginIcon } from "../lib/plugin-icons";
+import { usePluginFieldRows } from "../hooks/usePluginSurface";
 import { splitToolbarActions } from "../lib/plugin-actions";
 import type { PluginAction } from "../lib/plugin-types";
 import type { PluginResultRunner } from "./plugin-view-types";
@@ -33,6 +34,8 @@ export function PluginActionGroup({
   onResult,
 }: PluginActionGroupProps) {
   const { t } = useTranslation("plugins");
+  // On a settings page they are the size of the buttons in the app's own rows.
+  const size = usePluginFieldRows() ? "xs" : "sm";
   const { inline, overflow } =
     display === "toolbar" ? splitToolbarActions(actions) : { inline: actions, overflow: [] as PluginAction[] };
 
@@ -41,7 +44,7 @@ export function PluginActionGroup({
       {inline.map((action) => (
         <Button
           key={action.id}
-          size="sm"
+          size={size}
           // Beside other commands a destructive one is told by its color, not by weight.
           variant={action.variant === "danger" ? "danger-outline" : (action.variant ?? "outline")}
           disabled={busy || action.disabled}
@@ -63,8 +66,8 @@ export function PluginActionGroup({
             <span
               className={buttonClassName({
                 variant: "outline",
-                size: "sm",
-                className: cn("w-8 px-0", busy && "pointer-events-none opacity-40"),
+                size,
+                className: cn(size === "xs" ? "w-7 px-0" : "w-8 px-0", busy && "pointer-events-none opacity-40"),
               })}
               aria-disabled={busy || undefined}
             >

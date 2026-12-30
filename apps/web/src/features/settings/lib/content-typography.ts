@@ -49,7 +49,7 @@ export const CONTENT_FONT_SIZES = [
   "x-large",
 ] as const satisfies readonly ContentFontSize[];
 
-const CONTENT_FONT_SIZE_REM: Record<ContentFontSize, number> = {
+export const CONTENT_FONT_SIZE_REM: Record<ContentFontSize, number> = {
   "x-small": 0.75,
   small: 0.8125,
   medium: 0.875,

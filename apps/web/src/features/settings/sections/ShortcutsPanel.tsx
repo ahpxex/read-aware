@@ -1,7 +1,7 @@
-import { Fragment, useCallback } from "react";
+import { useCallback } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
-import { Button, IconButton, InlineError, Kbd, SettingsRow } from "@read-aware/ui";
+import { Button, IconButton, InlineError, Kbd, SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { pageTurnSettingsAtom, shortcutBindingsAtom } from "@/state/ui";
 import { isAndroid } from "@/platform/environment";
@@ -13,7 +13,7 @@ import {
   selectionActionsAtom,
   textUnitReaderModeAtom,
 } from "@/features/plugins/state/plugin-store";
-import { SettingsGroup } from "../components/SettingsGroup";
+import { SettingsOpening } from "../components/SettingsOpening";
 import { SettingsPage } from "../components/SettingsPage";
 import { useShortcutRecorder } from "../hooks/useShortcutRecorder";
 import { useShortcutPreferences } from "../hooks/useShortcutPreferences";
@@ -35,10 +35,6 @@ import {
 
 const CATEGORIES: ShortcutCategory[] = ["Global", "Reading", "TextUnitMode", "Selection", "Overlays"];
 
-/** One line of keys after another is a list to look things up in: closer than
- *  the settings of a page, and a fingertip apart where a finger presses them. */
-const ROW_CLASS = "py-1.5 pointer-coarse:py-3";
-
 /** Catalog keys for what a category's title does not say. */
 const CATEGORY_DESCRIPTION_KEYS: Partial<Record<ShortcutCategory, string>> = {
   Selection: "shortcuts.categoryDescriptions.selection",
@@ -48,10 +44,7 @@ function KeyTokens({ tokens }: { tokens: string[] }) {
   return (
     <span className="flex items-center gap-1">
       {tokens.map((token, index) => (
-        <Fragment key={index}>
-          {index > 0 && <span className="px-0.5 text-eyebrow text-fg-subtle">+</span>}
-          <Kbd>{token}</Kbd>
-        </Fragment>
+        <Kbd key={index}>{token}</Kbd>
       ))}
     </span>
   );
@@ -126,7 +119,22 @@ export function ShortcutsPanel() {
   }
 
   return (
-    <SettingsPage title={t("shortcuts.title")} description={t("shortcuts.description")}>
+    <SettingsPage
+      title={t("shortcuts.title")}
+      opening={
+        <SettingsOpening
+          says={t("shortcuts.opening")}
+          means={t("shortcuts.description")}
+          control={
+            hasOverrides && (
+              <Button variant="outline" size="xs" disabled={busy} onClick={() => void resetAll()}>
+                {t("shortcuts.resetAll")}
+              </Button>
+            )
+          }
+        />
+      }
+    >
       {CATEGORIES.map((category) => {
         const modeCategoryAvailable = category !== "TextUnitMode" || textUnitMode !== null;
         const editable = modeCategoryAvailable
@@ -162,7 +170,6 @@ export function ShortcutsPanel() {
 
               return (
                 <SettingsRow
-                  className={ROW_CLASS}
                   key={shortcut.id}
                   title={label}
                   description={conflictNotice(shortcut.id)}
@@ -216,7 +223,6 @@ export function ShortcutsPanel() {
 
             {info.map((shortcut) => (
               <SettingsRow
-                className={ROW_CLASS}
                 key={shortcut.id}
                 title={shortcutLabel(shortcut.id)}
                 control={<KeyTokens tokens={infoShortcutKeys(shortcut, volumeKeyDirection)} />}
@@ -236,7 +242,6 @@ export function ShortcutsPanel() {
 
             return (
               <SettingsRow
-                className={ROW_CLASS}
                 key={command.key}
                 title={contributionText(command.title)}
                 description={conflictNotice(id) ?? contributionOrigin(command)}
@@ -296,7 +301,6 @@ export function ShortcutsPanel() {
         <SettingsGroup title={t("shortcuts.unavailable")}>
           {dormant.map(([id, binding]) => (
             <SettingsRow
-              className={ROW_CLASS}
               key={id}
               title={<span className="[overflow-wrap:anywhere]">{id.slice(7)}</span>}
               control={
@@ -315,12 +319,6 @@ export function ShortcutsPanel() {
             />
           ))}
         </SettingsGroup>
-      )}
-
-      {hasOverrides && (
-        <Button variant="link" disabled={busy} onClick={() => void resetAll()}>
-          {t("shortcuts.resetAll")}
-        </Button>
       )}
     </SettingsPage>
   );

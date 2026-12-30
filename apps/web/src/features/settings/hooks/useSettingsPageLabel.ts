@@ -1,0 +1,33 @@
+import { useMenuSurfaces } from "@/features/menus";
+import { useTranslation } from "@/i18n";
+import type { SettingsSubpageId } from "../lib/settings-navigation";
+
+/** What a section's sub-page is called: in its row, over the page, and in a phone's top bar. */
+export function useSettingsPageLabel(): (page: SettingsSubpageId) => string {
+  const { t } = useTranslation("settings");
+  const { surfaceName } = useMenuSurfaces();
+  return (page) => {
+    switch (page) {
+      case "ai/model":
+        return t("ai.model.title");
+      case "ai/webSearch":
+        return t("search.title");
+      case "ai/localApi":
+        return t("localApi.title");
+      case "about/diagnostics":
+        return t("about.diagnostics.more");
+      case "menus/headerFooter":
+        return t("menus.headerFooter.title");
+      case "menus/primaryNav":
+        return surfaceName("primaryNav");
+      case "menus/shelfHeader":
+        return surfaceName("shelfHeader");
+      case "menus/readerHeader":
+        return surfaceName("readerHeader");
+      case "menus/readerToolbar":
+        return surfaceName("readerToolbar");
+      case "menus/selection":
+        return surfaceName("selection");
+    }
+  };
+}

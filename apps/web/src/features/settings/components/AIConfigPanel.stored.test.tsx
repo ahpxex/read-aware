@@ -15,7 +15,12 @@ import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { AI_CONFIG_KEY } from "@/features/ai/lib/ai-config";
 import { deleteSecretAsync, hydrateSecrets } from "@/platform/secret-store";
+import { useAISetup } from "../hooks/useAISetup";
 import { AIConfigPanel } from "./AIConfigPanel";
+
+function ModelPage() {
+  return <AIConfigPanel setup={useAISetup()} />;
+}
 
 function storedConfig(model: string, customBaseUrl = "https://llm.example/v1"): string {
   return JSON.stringify({
@@ -54,10 +59,10 @@ async function renderPanel() {
   await app.render(
     <>
       <LocalWriteFailureToasts />
-      <AIConfigPanel />
+      <ModelPage />
     </>,
   );
-  const model = (await app.screen.findByLabelText("Primary model")) as HTMLInputElement;
+  const model = (await app.screen.findByLabelText("Primary model", { selector: "input" })) as HTMLInputElement;
   expect(model.value).toBe("model-one");
   return model;
 }
@@ -74,7 +79,9 @@ test("a model the store refuses to keep goes back and says why", async () => {
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
   expect(toast.textContent).not.toContain("database is locked");
-  expect((app.screen.getByLabelText("Primary model") as HTMLInputElement).value).toBe("model-one");
+  expect((app.screen.getByLabelText("Primary model", { selector: "input" }) as HTMLInputElement).value).toBe(
+    "model-one",
+  );
 });
 
 test("AI settings changed elsewhere show in the open panel", async () => {
@@ -82,18 +89,22 @@ test("AI settings changed elsewhere show in the open panel", async () => {
 
   await act(() => seedLocalKV({ [AI_CONFIG_KEY]: storedConfig("model-nine") }));
 
-  expect((app.screen.getByLabelText("Primary model") as HTMLInputElement).value).toBe("model-nine");
+  expect((app.screen.getByLabelText("Primary model", { selector: "input" }) as HTMLInputElement).value).toBe(
+    "model-nine",
+  );
 });
 
 test("a change from elsewhere does not undo the address being typed, and both are saved", async () => {
   await renderPanel();
-  const address = app.screen.getByLabelText("Custom Base URL") as HTMLInputElement;
+  const address = app.screen.getByLabelText("Custom Base URL", { selector: "input" }) as HTMLInputElement;
   await app.user.clear(address);
   await app.user.type(address, "https://other.example/v1");
 
   await act(() => seedLocalKV({ [AI_CONFIG_KEY]: storedConfig("model-nine") }));
 
-  expect((app.screen.getByLabelText("Primary model") as HTMLInputElement).value).toBe("model-nine");
+  expect((app.screen.getByLabelText("Primary model", { selector: "input" }) as HTMLInputElement).value).toBe(
+    "model-nine",
+  );
   expect(address.value).toBe("https://other.example/v1");
   await wait(400);
   const saved = app.native.callsTo("set_kv_batch").at(-1) as { entries: [string, string][] };
@@ -109,14 +120,16 @@ test("a key the credential store refuses to keep is taken back out of the field"
   await renderPanel();
   app.native.fail("secret_set", "db/locked", "database is locked");
 
-  await app.user.type(app.screen.getByLabelText("API Key"), "sk-refused");
+  await app.user.type(app.screen.getByLabelText("API Key", { selector: "input" }), "sk-refused");
   await wait(400);
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("ReadAware is busy with your library. Try again in a moment.");
-  expect((app.screen.getByLabelText("API Key") as HTMLInputElement).value).toBe("");
+  expect((app.screen.getByLabelText("API Key", { selector: "input" }) as HTMLInputElement).value).toBe("");
   // The rest of the form, saved beside it, stays as it is.
-  expect((app.screen.getByLabelText("Primary model") as HTMLInputElement).value).toBe("model-one");
+  expect((app.screen.getByLabelText("Primary model", { selector: "input" }) as HTMLInputElement).value).toBe(
+    "model-one",
+  );
 });
 
 test("a saved key the store could not read at launch says so, not an empty key field, and trying again shows it", async () => {
@@ -138,7 +151,9 @@ test("a saved key the store could not read at launch says so, not an empty key f
     app.native.answer("secret_get", ({ key: slot }: { key: string }) => (slot === "ai-api-key.custom" ? key : null));
     await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
 
-    await eventually(() => expect((app.screen.getByLabelText("API Key") as HTMLInputElement).value).toBe(key));
+    await eventually(() =>
+      expect((app.screen.getByLabelText("API Key", { selector: "input" }) as HTMLInputElement).value).toBe(key),
+    );
     expect(app.screen.queryByRole("alert")).toBeNull();
   } finally {
     // Module state outlives the test: take the credential away again.

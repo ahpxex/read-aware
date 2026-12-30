@@ -11,13 +11,7 @@ export function MenuSurfaceReset({ surface }: { surface: MenuSurface }) {
   const catalog = useMenuCatalog();
   if (!isSurfaceArranged(config, catalog, surface)) return null;
   return (
-    // No taller than the title, so that nothing moves when it comes; for a finger it takes the room its reach needs.
-    <Button
-      size="sm"
-      variant="ghost"
-      className="-my-1 -mr-4 ml-auto pointer-coarse:my-0.5"
-      onClick={() => resetSurfaceLayout(surface)}
-    >
+    <Button size="xs" variant="outline" onClick={() => resetSurfaceLayout(surface)}>
       {t("menus.reset")}
     </Button>
   );

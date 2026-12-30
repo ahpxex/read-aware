@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { CloudArrowDown, Plus, Trash } from "@phosphor-icons/react";
-import { Button, Caption, IconButton, InlineError, SearchSelect, Spinner } from "@read-aware/ui";
+import { Button, Caption, IconButton, InlineError, SearchSelect, SettingsRow, Spinner } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { FONT_DOWNLOAD_LABEL, fontMeta } from "../lib/font-meta";
@@ -8,7 +8,10 @@ import { useFontChoices, type FontChoicesOptions } from "../hooks/useFontChoices
 import { useUserFontManager } from "../hooks/useUserFontManager";
 import { UserFontRemoveDialog } from "./UserFontRemoveDialog";
 
-type FontFieldProps = FontChoicesOptions & { className?: string };
+type FontFieldProps = FontChoicesOptions & {
+  /** `row` is one line of a settings list: the label leading, the font at the trailing edge. */
+  layout?: "stacked" | "row";
+};
 
 /**
  * Body-font picker as a searchable dropdown — one list in three sections (see
@@ -19,7 +22,7 @@ type FontFieldProps = FontChoicesOptions & { className?: string };
  * control. Shared by the Reading panel, the in-reader popover, and the
  * content typography controls.
  */
-export function FontField({ className, ...options }: FontFieldProps) {
+export function FontField({ layout = "stacked", ...options }: FontFieldProps) {
   const { t } = useTranslation("settings");
   const fonts = useFontChoices(options);
   const manager = useUserFontManager();
@@ -60,40 +63,47 @@ export function FontField({ className, ...options }: FontFieldProps) {
     [fonts.curatedOptions, fonts.importedOptions, fonts.installedOptions, userFontDownload, manager, t],
   );
 
+  const row = layout === "row";
+  const select = (
+    <SearchSelect
+      variant={row ? "row" : "underline"}
+      label={t("font.label")}
+      value={fonts.selectValue}
+      options={selectOptions}
+      onChange={fonts.choose}
+      matchValue={false}
+      searchLabel={t("font.search")}
+      emptyText={t("font.noMatch")}
+      placeholder={t("font.placeholder")}
+      footer={
+        manager.canImport
+          ? (close) => (
+              <>
+                {/* oxlint-disable-next-line react/forbid-elements -- an action row inside the listbox popup must render like an option, not like a Button variant */}
+                <button
+                  type="button"
+                  disabled={manager.importing}
+                  onClick={() => {
+                    close();
+                    void manager.importFonts();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-fg-muted transition-colors hover:bg-fill hover:text-fg"
+                >
+                  {manager.importing ? <Spinner size="sm" className="h-3.5 w-3.5" /> : <Plus size={15} />}
+                  {t("font.import")}
+                </button>
+              </>
+            )
+          : undefined
+      }
+    />
+  );
   return (
-    <div className={cn("relative", className)}>
-      <SearchSelect
-        label={t("font.label")}
-        value={fonts.selectValue}
-        options={selectOptions}
-        onChange={fonts.choose}
-        matchValue={false}
-        searchLabel={t("font.search")}
-        emptyText={t("font.noMatch")}
-        placeholder={t("font.placeholder")}
-        footer={
-          manager.canImport
-            ? (close) => (
-                <>
-                  {/* oxlint-disable-next-line react/forbid-elements -- an action row inside the listbox popup must render like an option, not like a Button variant */}
-                  <button
-                    type="button"
-                    disabled={manager.importing}
-                    onClick={() => {
-                      close();
-                      void manager.importFonts();
-                    }}
-                    className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-left text-sm text-fg-muted transition-colors hover:bg-fill hover:text-fg"
-                  >
-                    {manager.importing ? <Spinner size="sm" className="h-3.5 w-3.5" /> : <Plus size={15} />}
-                    {t("font.import")}
-                  </button>
-                </>
-              )
-            : undefined
-        }
-      />
-      <FontChoiceStatus fonts={fonts} />
+    <div className="relative">
+      {row ? <SettingsRow title={t("font.label")} control={select} /> : select}
+      <div className={cn(row && "pb-2 empty:hidden")}>
+        <FontChoiceStatus fonts={fonts} />
+      </div>
       <UserFontRemoveDialog
         font={manager.pendingRemoval}
         busy={manager.removing}

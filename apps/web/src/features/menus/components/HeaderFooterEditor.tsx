@@ -8,10 +8,10 @@
  * reader path, keeping focus on the chip and announcing where it went
  * (`useHeaderFooterMoves`).
  */
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useRef } from "react";
 import { useTranslation } from "@/i18n";
-import { Button, DropdownMenu, IconButton, Toggle } from "@read-aware/ui";
+import { Button, DropdownMenu, IconButton, Plate, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { BatteryHigh, Book, BookOpenText, Clock, EyeSlash, Files, Percent, Plus } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
@@ -41,31 +41,32 @@ const ITEM_ICONS: Record<HeaderFooterItem, ReactNode> = {
   battery: <BatteryHigh size={13} aria-hidden="true" />,
 };
 
-/** Beside the Customize group title: the strips' on/off switch, and the way back once they are arranged. */
-export function HeaderFooterControls() {
+/** Beside the page's title, once the strips are arranged otherwise than at first. */
+export function HeaderFooterReset() {
   const { t } = useTranslation("settings");
   const [settings, setSettings] = useAtom(headerFooterSettingsAtom);
+  if (!settings.enabled || JSON.stringify(settings.slots) === JSON.stringify(defaultSlots)) return null;
   return (
-    <div className="ml-auto flex items-center gap-2">
-      {settings.enabled && JSON.stringify(settings.slots) !== JSON.stringify(defaultSlots) && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="-my-1 pointer-coarse:my-0.5"
-          onClick={() => setSettings({ ...settings, slots: { ...defaultSlots } })}
-        >
-          {t("menus.reset")}
-        </Button>
-      )}
-      <Toggle
-        aria-label={t("menus.headerFooter.enabled.title")}
-        checked={settings.enabled}
-        onChange={(enabled) => setSettings({ ...settings, enabled })}
-      />
-    </div>
+    <Button size="xs" variant="outline" onClick={() => setSettings({ ...settings, slots: { ...defaultSlots } })}>
+      {t("menus.reset")}
+    </Button>
   );
 }
 
+/** What the strips show, for the row that opens their page. */
+export function HeaderFooterSummary() {
+  const { t } = useTranslation("settings");
+  const { enabled, slots } = useAtomValue(headerFooterSettingsAtom);
+  const batteryOffered = isMobileOS();
+  const shown = Object.values(slots)
+    .flat()
+    .filter((item) => item !== "battery" || batteryOffered);
+  return enabled && shown.length > 0
+    ? shown.map((item) => t(`menus.headerFooter.items.${item}`)).join(t("menus.headerFooter.separator"))
+    : t("menus.headerFooter.off");
+}
+
+/** The strips' switch and, on a miniature page, what stands where in them. */
 export function HeaderFooterEditor() {
   const { t } = useTranslation("settings");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -87,7 +88,7 @@ export function HeaderFooterEditor() {
       data-hf-item={item}
       role="listitem"
       className={cn(
-        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-caption text-fg pointer-coarse:py-2.5",
+        "inline-flex min-w-0 max-w-full cursor-grab select-none items-center gap-1 rounded-control border border-border-strong bg-plate px-1.5 py-0.5 font-sans text-caption text-fg pointer-coarse:py-2.5",
         "[touch-action:none]",
         draggingItem === item && "opacity-40",
         disabled && "cursor-default",
@@ -145,49 +146,72 @@ export function HeaderFooterEditor() {
   );
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-3">
-      <div aria-disabled={disabled} className={cn("flex flex-col gap-2", disabled && "pointer-events-none opacity-50")}>
-        {/* Miniature page: header band, body, footer band. */}
-        <div className="rounded-surface border border-border bg-[var(--ra-main-surface-color)] p-1.5">
-          <div className="flex gap-1">
-            {dropZone("header-left", "start")}
-            {dropZone("header-center", "center")}
-            {dropZone("header-right", "end")}
-          </div>
-          <div aria-hidden="true" className="flex flex-col gap-1.5 px-2 py-3">
-            <div className="h-1.5 w-full rounded-mark bg-fg/10" />
-            <div className="h-1.5 w-11/12 rounded-mark bg-fg/10" />
-            <div className="h-1.5 w-full rounded-mark bg-fg/10" />
-            <div className="h-1.5 w-4/5 rounded-mark bg-fg/10" />
-          </div>
-          <div className="flex gap-1">
-            {dropZone("footer-left", "start")}
-            {dropZone("footer-center", "center")}
-            {dropZone("footer-right", "end")}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+    <>
+      <SettingsGroup>
+        <SettingsRow
+          title={t("menus.headerFooter.enabled.title")}
+          control={
+            <Toggle
+              aria-label={t("menus.headerFooter.enabled.title")}
+              checked={settings.enabled}
+              onChange={(enabled) => setSettings({ ...settings, enabled })}
+            />
+          }
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("menus.headerFooter.placement")}>
+        <Plate.Block>
           <div
-            data-hf-zone="hidden"
-            role="list"
-            aria-label={t("menus.headerFooter.notShown")}
-            className={cn(
-              "flex min-h-9 flex-1 flex-wrap items-center gap-1 rounded-surface border border-dashed border-border px-1.5 py-1",
-              zoneHighlighted("hidden") && "bg-fg/5",
-            )}
+            ref={rootRef}
+            aria-disabled={disabled}
+            className={cn("flex flex-col gap-3", disabled && "pointer-events-none opacity-45")}
           >
-            {hidden.length === 0 ? (
-              // To a screen reader an empty list reads as such.
-              <span aria-hidden="true" className="px-1 font-sans text-caption text-fg-subtle">
-                {t("menus.nothingHidden")}
-              </span>
-            ) : (
-              hidden.map((item) => chip(item, false))
-            )}
+            {/* Miniature page: header band, body, footer band. */}
+            <div className="rounded-control border border-border-strong bg-paper p-1.5">
+              <div className="flex gap-1">
+                {dropZone("header-left", "start")}
+                {dropZone("header-center", "center")}
+                {dropZone("header-right", "end")}
+              </div>
+              <div aria-hidden="true" className="flex flex-col gap-1.5 px-2 py-3">
+                <div className="h-1.5 w-full rounded-mark bg-fg/10" />
+                <div className="h-1.5 w-11/12 rounded-mark bg-fg/10" />
+                <div className="h-1.5 w-full rounded-mark bg-fg/10" />
+                <div className="h-1.5 w-4/5 rounded-mark bg-fg/10" />
+              </div>
+              <div className="flex gap-1">
+                {dropZone("footer-left", "start")}
+                {dropZone("footer-center", "center")}
+                {dropZone("footer-right", "end")}
+              </div>
+            </div>
+
+            <div>
+              <p aria-hidden="true" className="mb-1.5 font-sans text-caption text-fg-subtle">
+                {t("menus.headerFooter.notShown")}
+              </p>
+              <div
+                data-hf-zone="hidden"
+                role="list"
+                aria-label={t("menus.headerFooter.notShown")}
+                className={cn(
+                  "-mx-1 flex min-h-8 flex-wrap items-center gap-1.5 rounded-control px-1",
+                  zoneHighlighted("hidden") && "bg-fg/5",
+                )}
+              >
+                {hidden.length === 0 ? (
+                  // To a screen reader an empty list reads as such.
+                  <span aria-hidden="true" className="font-sans text-label text-fg-subtle">
+                    {t("menus.nothingHidden")}
+                  </span>
+                ) : (
+                  hidden.map((item) => chip(item, false))
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </Plate.Block>
+      </SettingsGroup>
 
       <p aria-live="polite" className="sr-only">
         {announcement}
@@ -204,7 +228,7 @@ export function HeaderFooterEditor() {
           <span className="max-w-24 truncate">{t(`menus.headerFooter.items.${ghost.item}`)}</span>
         </span>
       )}
-    </div>
+    </>
   );
 }
 

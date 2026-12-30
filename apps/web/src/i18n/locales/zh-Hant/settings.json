@@ -19,7 +19,7 @@
   },
   "general": {
     "title": "一般",
-    "startView": "起始畫面",
+    "startView": "開啟 ReadAware 時，先看到",
     "startViewOptions": {
       "shelf": "書庫書架",
       "resume": "繼續上次閱讀的書"
@@ -67,10 +67,7 @@
   },
   "appearance": {
     "title": "外觀",
-    "description": "應用程式本身的外觀 — 與「閱讀」中的書頁顏色無關。",
-    "theme": {
-      "title": "主題"
-    },
+    "description": "應用程式的樣子。書頁的顏色在「閱讀」裡選。",
     "themeOptions": {
       "system": "系統",
       "light": "淺色",
@@ -139,7 +136,7 @@
   },
   "shortcuts": {
     "title": "快捷鍵",
-    "description": "點按快捷鍵即可重新設定；錄製時按 Esc 取消。",
+    "description": "按 Esc 取消。",
     "categories": {
       "Global": "全域",
       "Reading": "閱讀",
@@ -182,7 +179,8 @@
     "reset": "重設 {{label}}",
     "resetAll": "全部重設為預設值",
     "notSet": "未設定",
-    "unavailable": "無法使用的命令"
+    "unavailable": "無法使用的命令",
+    "opening": "點一下，再按新的鍵"
   },
   "ai": {
     "title": "伴讀",
@@ -197,7 +195,22 @@
       "title": "建立長期記憶",
       "description": "讓 ReadAware 隨時間從你的閱讀與筆記中建立持久的個人檔案。"
     },
-    "chatAndMemory": "對話與記憶"
+    "model": {
+      "title": "模型",
+      "pasteKey": "貼上金鑰",
+      "choose": "選一個模型"
+    },
+    "opening": {
+      "connected": "{{name}} 正在陪你讀",
+      "none": "還沒有接上模型",
+      "unreadable": "讀不出儲存的金鑰",
+      "missing": "{{provider}} · 還差：{{what}}",
+      "keyStays": "金鑰只存在這台裝置上",
+      "connect": "接上模型",
+      "change": "換模型或金鑰"
+    },
+    "chat": "聊天",
+    "otherApps": "其他應用程式"
   },
   "aiConfig": {
     "provider": "AI 服務商",
@@ -226,7 +239,6 @@
     },
     "apiKey": {
       "label": "API 金鑰",
-      "placeholder": "輸入你的 {{provider}} API 金鑰",
       "helper": "你的 API 金鑰經過加密，僅儲存在此裝置上，不會傳送到 ReadAware 的伺服器。用量由服務商向你收費。",
       "readFailed": "無法讀取你儲存的金鑰。{{reason}}"
     },
@@ -411,7 +423,8 @@
     "title": "加密",
     "encryption": {
       "title": "端對端加密",
-      "on": "已開啟。書庫在你的裝置上加密後才同步，只有你的裝置能讀取。"
+      "on": "已開啟",
+      "means": "書庫在你的裝置上加密後才同步，只有你的裝置能讀取。"
     },
     "kit": {
       "title": "復原包",
@@ -431,15 +444,13 @@
   },
   "dataSync": {
     "title": "資料與同步",
-    "description": "你的書庫存放在此裝置上。同步會讓其他裝置保持一致，並且全程加密，只有你的裝置能讀取。",
     "noticeDone": "完成",
     "noticeError": "錯誤",
     "exportError": "無法匯出你的資料。",
     "importError": "無法匯入此檔案。",
     "sync": "同步",
     "account": {
-      "title": "帳號",
-      "description": "登入後，你的書、畫線、筆記和閱讀位置會出現在每台裝置上。"
+      "title": "帳號"
     },
     "connectAccount": "連結帳號",
     "e2e": {
@@ -474,7 +485,6 @@
       "loadFailed": "無法讀取書籍檔案的位置。",
       "changeFailed": "無法更改書籍檔案的位置。"
     },
-    "desktopBadge": "桌面版",
     "reveal": "顯示位置",
     "backup": {
       "title": "備份與匯出"
@@ -533,11 +543,11 @@
       "freshRemote": "這個伺服器上還沒有同步資料——將由本裝置設定加密口令。",
       "existingRemote": "這個伺服器上已有加密資料。請輸入建立時使用的同一口令。",
       "wrongPassphrase": "口令與該伺服器上的資料不相符。",
-      "connectedVia": "{{label}} · 由 {{plugin}} 外掛提供",
       "manualHint": "僅在點選「立即同步」時同步",
       "openPluginSettings": "開啟外掛設定",
       "pluginUnavailable": "透過 {{plugin}} 外掛同步，但該外掛已停用或移除。可以在「外掛」中重新啟用，或在「帳號」頁中斷連線。",
-      "otherBackend": "此裝置已經透過其他方式同步。請先在「帳號」頁登出或中斷連線。"
+      "otherBackend": "此裝置已經透過其他方式同步。請先在「帳號」頁登出或中斷連線。",
+      "ownPage": "你的書庫透過 {{plugin}} 外掛同步到你自己的伺服器。"
     },
     "tier": {
       "free": "免費",
@@ -657,7 +667,6 @@
     "openAccount": "開啟「帳號」",
     "accountPage": {
       "title": "帳號",
-      "description": "你的書、畫線、筆記和閱讀位置，在你讀書的每台裝置上。",
       "unsupported": "帳號與同步需在 ReadAware 桌面版或手機版應用程式中使用。",
       "pitch": {
         "title": "換台裝置，接著往下讀",
@@ -782,18 +791,18 @@
       "fewer": "收起",
       "devices": {
         "label": "你的其他裝置",
-        "alone": "目前只有這一台裝置。在手機或另一台電腦上登入同一個帳號，就能從停下的地方接著讀。",
+        "alone": "目前只有這一台裝置",
         "away_other": "下次打開時，會自動補上這 {{count, number}} 天的內容。",
         "behind": "這裡的閱讀位置和筆記還沒過去，連上以後會先傳它們。",
         "behindSince": "{{time}} 之後的閱讀位置和筆記還沒過去，連上以後會先傳它們。",
         "missing_other": "除了 {{count, number}} 本書，打開就能接著讀。",
-        "ready": "打開就能從這裡停下的地方接著讀，畫線和筆記也都在。"
+        "ready": "打開就能從這裡停下的地方接著讀，畫線和筆記也都在。",
+        "aloneMeans": "在手機或另一台電腦上登入同一個帳號，就能從停下的地方接著讀。"
       }
     }
   },
   "about": {
     "title": "關於",
-    "version": "版本",
     "buildAndroid": "Android 版",
     "buildIos": "iOS 版",
     "buildDesktop": "桌面版",
@@ -832,10 +841,11 @@
     "links": "相關連結",
     "diagnostics": {
       "title": "診斷",
-      "description": "遇到問題時，可以把報告傳給我們或存成檔案。報告可能包含個人資料，傳送或儲存前你會看到全部內容。",
+      "description": "傳送或儲存報告前，你會看到全部內容。",
       "exportRow": {
         "title": "儲存報告",
-        "button": "儲存…"
+        "button": "儲存…",
+        "description": "和傳給我們的報告一樣，只是存成檔案，不傳送。可能包含個人資料。"
       },
       "reportRow": {
         "title": "回報問題",
@@ -869,19 +879,18 @@
         "done": "書庫已修復。請重新載入後繼續使用，在那之前新的修改不會儲存。",
         "reload": "重新載入應用程式",
         "confirm": "修復"
-      }
+      },
+      "more": "更多診斷"
     }
   },
   "menus": {
     "title": "自訂",
-    "description": "自訂頂欄、選取選單與頁首頁尾：拖曳項目到指定位置、調整順序或將其隱藏。",
-    "descriptionTouch": "自訂頂欄、選取選單與頁首頁尾：輕觸項目即可移動位置、調整順序或將其隱藏。",
+    "description": "點哪一條，就排哪一條",
     "more": "更多",
     "shown": "顯示",
     "overflow": "更多選單",
     "reset": "恢復預設",
-    "primaryNavHint": "每個頁面只出現在一處：這裡或書架頂欄。把頁面拖到書架頂欄，它就會從主導覽移出。",
-    "primaryNavHintTouch": "每個頁面只出現在一處：這裡或書架頂欄。輕觸頁面，可以把它移到書架頂欄，它就會從主導覽移出。",
+    "primaryNavHint": "每個頁面只出現在一處：這裡或書架頂欄。",
     "addPage": {
       "label": "可以加入的頁面",
       "add": "把{{page}}加到主導覽",
@@ -943,7 +952,10 @@
       },
       "notShown": "未顯示",
       "hideItem": "隱藏{{item}}",
-      "showItem": "顯示{{item}}"
+      "showItem": "顯示{{item}}",
+      "placement": "位置",
+      "off": "不顯示",
+      "separator": "、"
     },
     "barPlacement": {
       "label": "位置",
@@ -952,19 +964,22 @@
     },
     "textAppCaption": "已安裝的應用程式",
     "zones": {
-      "overflow": "{{surface}}：更多選單"
+      "overflow": "{{surface}}：更多選單",
+      "visible": "放在外面",
+      "tucked": "收起來"
     },
     "move": {
       "left": "左移",
       "right": "右移",
-      "up": "上移",
-      "down": "下移",
       "toOverflow": "移到更多選單",
       "toBar": "移到{{surface}}",
       "toPosition": "移到{{position}}",
       "moved": "{{item}}已移到{{zone}}，第 {{position}} 項，共 {{total}} 項。"
     },
-    "nothingHidden": "沒有收起的項目"
+    "nothingHidden": "沒有收起的項目",
+    "whileReading": "閱讀時",
+    "arrange": "拖曳調整順序；點一下可以移動或收起來。",
+    "arrangeTouch": "按住拖曳調整順序；點一下可以移動或收起來。"
   },
   "search": {
     "braveFetchHint": "Brave 提供給伴讀的是網頁節選，不一定是全文，也不一定是最新內容。",
@@ -975,12 +990,13 @@
     "description": "允許伴讀在需要時上網搜尋、閱讀網頁。搜尋內容會用你自己的金鑰傳送給所選服務商。",
     "provider": "搜尋服務商",
     "apiKey": "搜尋 API 金鑰",
-    "keyPlaceholder": "輸入搜尋服務商的 API 金鑰",
     "keyHint": "與模型的 API 金鑰分開儲存。",
     "getKey": "取得 API 金鑰",
     "test": "測試連線",
     "testing": "正在測試…",
-    "testSuccess": "搜尋和讀網頁都可以用了。"
+    "testSuccess": "搜尋和讀網頁都可以用了。",
+    "off": "關",
+    "withoutKey": "{{provider}}，還差金鑰"
   },
   "localApi": {
     "title": "本機 API",
@@ -999,7 +1015,14 @@
     "copyInstallPrompt": "複製安裝提示詞",
     "viewSkill": "在 GitHub 檢視 Skill",
     "installPromptCopied": "已複製安裝提示詞。",
-    "installPrompt": "請從以下官方來源安裝 ReadAware skill：\n{{url}}\n\n取得 SKILL.md，並安裝到目前 AI 應用程式支援的技能目錄，路徑為 readaware/SKILL.md。優先使用目前應用程式既有的技能安裝方式；只有在無法判斷目標目錄時才詢問我。請保留既有技能中的本機自訂修改。\n\n這個 Skill 透過本機唯讀 HTTP API 存取 ReadAware，不需要設定 MCP。此提示詞不包含連線憑證；如果尚未設定 READAWARE_API_URL 和 READAWARE_API_TOKEN，請讓我從 ReadAware → 設定 → 伴讀 → 本機 API 提供連線設定。不要把權杖寫進 Skill 檔案或回覆中。設定完成後，在這台電腦上請求 /v1/health，並回報連線是否成功。如果無法取得 GitHub 檔案，請回報失敗，不要編造內容。"
+    "installPrompt": "請從以下官方來源安裝 ReadAware skill：\n{{url}}\n\n取得 SKILL.md，並安裝到目前 AI 應用程式支援的技能目錄，路徑為 readaware/SKILL.md。優先使用目前應用程式既有的技能安裝方式；只有在無法判斷目標目錄時才詢問我。請保留既有技能中的本機自訂修改。\n\n這個 Skill 透過本機唯讀 HTTP API 存取 ReadAware，不需要設定 MCP。此提示詞不包含連線憑證；如果尚未設定 READAWARE_API_URL 和 READAWARE_API_TOKEN，請讓我從 ReadAware → 設定 → 伴讀 → 本機 API 提供連線設定。不要把權杖寫進 Skill 檔案或回覆中。設定完成後，在這台電腦上請求 /v1/health，並回報連線是否成功。如果無法取得 GitHub 檔案，請回報失敗，不要編造內容。",
+    "connection": "連線",
+    "token": "存取權杖",
+    "tokenDescription": "有它就能讀你的書庫，只交給你信任的應用程式。重設後，舊的就失效了。",
+    "skill": "Skill",
+    "installPromptTitle": "安裝提示詞",
+    "runningShort": "執行中",
+    "stoppedShort": "未執行"
   },
   "reminders": {
     "reading": {

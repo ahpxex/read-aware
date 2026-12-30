@@ -1,12 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { SettingsGroup } from "@read-aware/ui";
 import { seed, withAtoms } from "@/story-support/atoms";
 import type { SoftwareUpdateState } from "@/features/update/state/software-update";
 import { softwareUpdateAtom } from "@/features/update/state/software-update";
 import { useGeneralPreferences } from "../hooks/useGeneralSettings";
+import { AboutOpening } from "../components/AboutOpening";
 import { UpdateRows } from "./UpdateRows";
 
 function Updates() {
-  return <UpdateRows general={useGeneralPreferences()} />;
+  const general = useGeneralPreferences();
+  return (
+    <div className="space-y-6.5">
+      <AboutOpening />
+      <SettingsGroup title="Updates">
+        <UpdateRows general={general} />
+      </SettingsGroup>
+    </div>
+  );
 }
 
 const base: SoftwareUpdateState = {
@@ -22,7 +32,7 @@ const base: SoftwareUpdateState = {
 const updateState = (patch: Partial<SoftwareUpdateState>) => withAtoms(seed(softwareUpdateAtom, { ...base, ...patch }));
 
 /**
- * The update rows of Settings → About: the check/install control, what the
+ * The updates in Settings → About: the version with its check/install control, what the
  * app does about updates by itself, and the channel. Update state lives in an atom, so the stories seed it.
  */
 const meta = {

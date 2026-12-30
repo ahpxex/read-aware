@@ -10,9 +10,10 @@
 import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { PushPin } from "@phosphor-icons/react";
-import { Body, IconButton, InlineError, Tooltip } from "@read-aware/ui";
+import { Caption, IconButton, InlineError, Plate, Toggle, Tooltip } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
+import { usePluginEnabledToggle } from "../hooks/usePluginEnabledToggle";
 import { usePluginSettingsPage } from "../hooks/usePluginSettingsPage";
 import { usePluginSettingsPin } from "../hooks/usePluginSettingsPin";
 import { onAppEvent } from "@/platform/app-events";
@@ -38,14 +39,7 @@ import { PluginModelGroup } from "./PluginModelGroup";
 import { PluginUninstallGroup } from "./PluginUninstallGroup";
 import { TransportSyncGroup } from "./TransportSyncGroup";
 
-export function PluginSettingsSectionPanel({
-  plugin,
-  parent,
-}: {
-  plugin: InstalledPlugin;
-  /** The way back to Plugins; the phone layout's top bar carries it instead. */
-  parent?: { label: string; onSelect: () => void };
-}) {
+export function PluginSettingsSectionPanel({ plugin }: { plugin: InstalledPlugin }) {
   const { manifest, enabled } = plugin;
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const books = useMemo(() => libraryBooks.map(({ id, title }) => ({ id, title })), [libraryBooks]);
@@ -55,6 +49,7 @@ export function PluginSettingsSectionPanel({
   const [viewDepth, setViewDepth] = useState(1);
   const inPushedView = Boolean(custom.page) && !custom.failed && viewDepth > 1;
   const pin = usePluginSettingsPin(manifest.id);
+  const setEnabled = usePluginEnabledToggle();
   const { t } = useTranslation("plugins");
   // Rebuild the settings view when the plugin's storage changes — an agent
   // write or another surface editing the same settings must reach an open
@@ -111,19 +106,25 @@ export function PluginSettingsSectionPanel({
     <SettingsPage
       title={pluginDisplayName(manifest)}
       description={pluginDisplayDescription(manifest)}
-      parent={parent}
       actions={
-        // Pinning lists this page in the Settings menu as well as under Plugins.
-        <Tooltip content={pin.pinned ? t("settings.unpinFromRail") : t("settings.pinToRail")} align="end">
-          <IconButton
-            size="sm"
-            label={t("settings.pinToRail")}
-            aria-pressed={pin.pinned}
-            onClick={pin.toggle}
-            className={cn("-mr-1.5", pin.pinned && "text-fg")}
-            icon={<PushPin size={16} weight={pin.pinned ? "fill" : "regular"} aria-hidden="true" />}
+        <>
+          {/* Pinning lists this page in the Settings menu as well as under Plugins. */}
+          <Tooltip content={pin.pinned ? t("settings.unpinFromRail") : t("settings.pinToRail")} align="end">
+            <IconButton
+              size="sm"
+              label={t("settings.pinToRail")}
+              aria-pressed={pin.pinned}
+              onClick={pin.toggle}
+              className={cn(pin.pinned && "text-fg")}
+              icon={<PushPin size={15} weight={pin.pinned ? "fill" : "regular"} aria-hidden="true" />}
+            />
+          </Tooltip>
+          <Toggle
+            aria-label={t("settings.enabledLabel", { name: pluginDisplayName(manifest) })}
+            checked={enabled}
+            onChange={(next) => setEnabled(plugin, next)}
           />
-        </Tooltip>
+        </>
       }
     >
       {plugin.error && (
@@ -146,6 +147,7 @@ export function PluginSettingsSectionPanel({
               viewStateKey={`plugin-settings:${manifest.id}`}
               containerTitle={pluginDisplayName(manifest)}
               scroll="flow"
+              surface="plates"
             />
           )}
         </div>
@@ -155,15 +157,20 @@ export function PluginSettingsSectionPanel({
           viewStateKey={`plugin-settings:${manifest.id}`}
           // The settings dialog's own viewport scrolls this panel.
           scroll="flow"
+          surface="plates"
           formsLocked={updating}
         />
       ) : (
         // A turned-off plugin registers nothing; its declared form waits for it.
         !enabled &&
         Boolean(manifest.settings?.length) && (
-          <Body className="text-sm leading-6 text-fg-muted">
-            {t("settings.ownSettingsOff", { name: pluginDisplayName(manifest) })}
-          </Body>
+          <Plate>
+            <Plate.Block>
+              <Caption className="text-fg-muted">
+                {t("settings.ownSettingsOff", { name: pluginDisplayName(manifest) })}
+              </Caption>
+            </Plate.Block>
+          </Plate>
         )
       )}
       {!inPushedView && (

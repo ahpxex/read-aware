@@ -15,7 +15,7 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import type { BillingPlanId } from "@read-aware/core";
-import { Alert, Button } from "@read-aware/ui";
+import { Alert, Button, SettingsRow } from "@read-aware/ui";
 import { formatBytes, formatNumber, useTranslation } from "@/i18n";
 import { formatPlanPrice, type PlanGain, type PlanOffer as PlanOfferFacts } from "../lib/plan-value";
 
@@ -27,47 +27,67 @@ type PlanOfferProps = {
   busy?: boolean;
   onCheckout: (plan: BillingPlanId) => void;
   onOpenPortal: () => void;
-  className?: string;
+  /** `row` is one row of a settings plate; a notice stands on its own. */
+  layout?: "notice" | "row";
 };
 
-export function PlanOffer({ offer, lead, busy = false, onCheckout, onOpenPortal, className }: PlanOfferProps) {
+export function PlanOffer({ offer, lead, busy = false, onCheckout, onOpenPortal, layout = "notice" }: PlanOfferProps) {
   const { t, i18n } = useTranslation("settings");
   const plan = offer.plan;
   const planName = t(`dataSync.tier.${plan.tier}`);
   const buyable = plan.tier !== "free" ? plan.tier : null;
 
+  const title =
+    offer.route && offer.route !== "app-store"
+      ? t("dataSync.offer.planWithPrice", {
+          plan: planName,
+          price: formatPlanPrice(plan.priceCentsMonthly, i18n.language),
+        })
+      : t("dataSync.offer.plan", { plan: planName });
+  const gains = (
+    <ul className="space-y-0.5">
+      {offer.gains.map((gain) => (
+        <li key={gain.kind}>{gainText(gain, t)}</li>
+      ))}
+    </ul>
+  );
+  const button = offer.route && buyable && (
+    <Button
+      size={layout === "row" ? "xs" : "sm"}
+      disabled={busy}
+      onClick={() => (offer.route === "portal" ? onOpenPortal() : onCheckout(buyable))}
+    >
+      {offer.route === "portal"
+        ? t("dataSync.offer.changePlan")
+        : offer.route === "app-store"
+          ? t("dataSync.offer.seePlans")
+          : t("dataSync.offer.upgradeTo", { plan: planName })}
+    </Button>
+  );
+
+  if (layout === "row")
+    return (
+      <SettingsRow
+        title={title}
+        control={button}
+        detail={
+          <div
+            role="note"
+            className="space-y-1.5 pb-1 font-sans text-caption text-fg-subtle tabular-nums pointer-coarse:text-label"
+          >
+            {lead && <p className="text-fg-muted">{lead}</p>}
+            {gains}
+          </div>
+        }
+      />
+    );
   return (
-    <Alert role="note" className={className}>
+    <Alert role="note">
       <div className="space-y-2">
         {lead && <p className="text-fg">{lead}</p>}
-        <p className="font-medium text-fg">
-          {offer.route && offer.route !== "app-store"
-            ? t("dataSync.offer.planWithPrice", {
-                plan: planName,
-                price: formatPlanPrice(plan.priceCentsMonthly, i18n.language),
-              })
-            : t("dataSync.offer.plan", { plan: planName })}
-        </p>
-        <ul className="space-y-0.5">
-          {offer.gains.map((gain) => (
-            <li key={gain.kind}>{gainText(gain, t)}</li>
-          ))}
-        </ul>
-        {offer.route && buyable && (
-          <div className="pt-1">
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() => (offer.route === "portal" ? onOpenPortal() : onCheckout(buyable))}
-            >
-              {offer.route === "portal"
-                ? t("dataSync.offer.changePlan")
-                : offer.route === "app-store"
-                  ? t("dataSync.offer.seePlans")
-                  : t("dataSync.offer.upgradeTo", { plan: planName })}
-            </Button>
-          </div>
-        )}
+        <p className="font-medium text-fg">{title}</p>
+        {gains}
+        {button && <div className="pt-1">{button}</div>}
       </div>
     </Alert>
   );

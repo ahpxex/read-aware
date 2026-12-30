@@ -27,7 +27,19 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
     const { hostDiagnostics, hostProjectionRepairFlow } = await import("@/services/diagnostics");
     const { workspace } = await import("@/services/workspace");
     const { initI18n } = await import("@/i18n");
-    const { ProjectionRepair } = await import("./ProjectionRepair");
+    const { useProjectionRepair } = await import("../hooks/useProjectionRepair");
+    const { ProjectionRepairDialog } = await import("./ProjectionRepairDialog");
+    function Repair() {
+      const repair = useProjectionRepair();
+      return (
+        <>
+          <button type="button" disabled={repair.state !== null} onClick={repair.open}>
+            Check
+          </button>
+          <ProjectionRepairDialog repair={repair} />
+        </>
+      );
+    }
     spyOn(workspace, "navigate").mockResolvedValue({ status: "completed" } as never);
     spyOn(hostDiagnostics, "verifyProjections").mockResolvedValue({
       scope: "event-projections",
@@ -41,7 +53,7 @@ if (process.env.PROJECTION_REPAIR_UI_CASE === "1") {
     await initI18n("en");
     const root = createRoot(document.getElementById("root")!);
     await act(async () => {
-      root.render(<ProjectionRepair />);
+      root.render(<Repair />);
     });
     const button = (name: string) =>
       Array.from(document.querySelectorAll("button")).find((candidate) => candidate.textContent === name)!;

@@ -89,9 +89,9 @@ function layout(patch: Partial<Record<MenuSurface, SurfaceLayout>> = {}) {
 }
 
 /**
- * The drag-to-arrange editor for one surface, rendered as the real thing: the
- * live bar on top, the overflow panel opened beneath it, items dragging between
- * the two. Each item is also a button whose menu moves it — the keyboard,
+ * The drag-to-arrange editor for one surface: what stands in the bar on one
+ * plate, what waits in the More menu on another, chips dragging between the
+ * two. Each chip is also a button whose menu moves it — the keyboard,
  * screen reader and touch path.
  *
  * Both the layout and the plugin contributions live in atoms, so the stories
@@ -119,23 +119,9 @@ type Story = StoryObj<typeof meta>;
 /** The shelf header on defaults, with two plugin pages available to place. */
 export const ShelfHeader: Story = {};
 
-/**
- * The primary navigation is a row of text destinations rather than icon
- * buttons, so the bar renders labels with slash separators and has no dots
- * trigger at all. The pages it does not hold are listed below it, to add.
- */
+/** The primary navigation: its pages by name alone, and the pages it does not hold below, to add. */
 export const PrimaryNav: Story = {
   args: { surface: "primaryNav" },
-  play: async ({ canvasElement }) => {
-    const bar = within(canvasElement).getByRole("list", { name: "Primary navigation" });
-    const middle = (element: Element) => {
-      const { top, height } = element.getBoundingClientRect();
-      return top + height / 2;
-    };
-    // The words and the slashes between them stand on one line.
-    const word = within(bar).getByRole("button", { name: "Library" });
-    await expect(Math.abs(middle(word) - middle(within(bar).getAllByText("/")[0]!))).toBeLessThan(1);
-  },
 };
 
 /** The reader header, whose plugin contributions are a different set. */
@@ -216,7 +202,7 @@ export const KeyboardMove: Story = {
 };
 
 /**
- * A page's moves, open: up the More menu, back to the bar, or into the
+ * A page's moves, open: along the More menu, back to the bar, or into the
  * primary navigation — the other surface that offers pages.
  */
 export const PageMovesOpen: Story = {
@@ -224,6 +210,6 @@ export const PageMovesOpen: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Vocabulary notebook" }));
     const moves = canvas.getAllByRole("menuitem").map((entry) => entry.textContent);
-    await expect(moves).toEqual(["Move up", "Move down", "Move to Shelf header", "Move to Primary navigation"]);
+    await expect(moves).toEqual(["Move left", "Move right", "Move to Shelf header", "Move to Primary navigation"]);
   },
 };

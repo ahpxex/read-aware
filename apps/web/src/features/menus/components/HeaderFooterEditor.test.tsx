@@ -16,7 +16,7 @@ import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { HEADER_FOOTER_SETTINGS_KEY, type HeaderFooterSettings } from "@/domain/settings/header-footer-settings";
 import { headerFooterSettingsAtom } from "@/state/ui";
-import { HeaderFooterControls, HeaderFooterEditor } from "./HeaderFooterEditor";
+import { HeaderFooterReset, HeaderFooterEditor } from "./HeaderFooterEditor";
 
 const shown: HeaderFooterSettings = {
   enabled: true,
@@ -142,7 +142,7 @@ test("the way back to the default layout is offered once the strips are arranged
   await seedLocalKV({ [HEADER_FOOTER_SETTINGS_KEY]: null });
   await app.render(
     <>
-      <HeaderFooterControls />
+      <HeaderFooterReset />
       <HeaderFooterEditor />
     </>,
   );

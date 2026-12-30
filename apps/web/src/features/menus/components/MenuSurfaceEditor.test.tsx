@@ -245,7 +245,7 @@ test("every item is a button named for it, in a list named for its zone, that op
   await app.user.keyboard("{Escape}");
   await app.user.click(highlights);
   expect(app.screen.getAllByRole("menuitem").map((entry) => entry.textContent)).toEqual([
-    "Move up",
+    "Move left",
     "Move to Shelf header",
   ]);
 });
@@ -285,7 +285,7 @@ test("the keyboard alone moves an item along the bar, into the More menu and bac
 
   // And back to the end of the bar.
   await app.user.keyboard("{Enter}");
-  expect(app.document.activeElement).toBe(app.screen.getByRole("menuitem", { name: "Move up" }));
+  expect(app.document.activeElement).toBe(app.screen.getByRole("menuitem", { name: "Move left" }));
   await app.user.keyboard("{ArrowDown}{Enter}");
   expectItems("Shelf header", ["Import book", "Shelf view", "Stats", "Settings", "Search"]);
   expect(app.document.activeElement).toBe(search());
@@ -293,7 +293,7 @@ test("the keyboard alone moves an item along the bar, into the More menu and bac
   await eventually(() => expect(lastSaved().shelfHeader.visible.at(-1)).toBe("core:search"));
 });
 
-test("a page moved by the keyboard crosses from the navigation to the shelf header with focus on it", async () => {
+test("a page moved by the keyboard crosses from the navigation to the shelf header, and the page that took its place has the focus", async () => {
   app.native.answer("set_kv", null);
   await app.render(
     <>
@@ -312,8 +312,8 @@ test("a page moved by the keyboard crosses from the navigation to the shelf head
 
   expectItems("Primary navigation", ["Library", "Agent"]);
   expectItems("Shelf header", ["Search", "Import book", "Shelf view", "Stats", "Settings", "Notes"]);
-  const notes = app.screen.getByRole("button", { name: "Notes" });
-  expect(app.document.activeElement).toBe(notes);
+  // The two surfaces are arranged on pages of their own: focus stays on this one.
+  expect(app.document.activeElement).toBe(app.screen.getByRole("button", { name: "Agent" }));
   expect(announced("Notes moved to Shelf header, position 6 of 6.")).toBeDefined();
   await eventually(() => expect(lastSaved().primaryNav.visible).toEqual(["core:library", "core:agent"]));
 

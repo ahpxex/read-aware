@@ -1,5 +1,5 @@
 /** The last group on a plugin's page: reporting it to the marketplace's keepers and uninstalling it. */
-import { Button, SettingsRow } from "@read-aware/ui";
+import { Button, SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
   type InstalledPlugin,
@@ -9,7 +9,6 @@ import {
   usePluginReport,
 } from "@/features/plugins";
 import { PluginUninstallDialog } from "../components/PluginUninstallDialog";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { usePluginUninstall } from "../hooks/usePluginUninstall";
 
 export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
@@ -23,7 +22,7 @@ export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
         title={t("settings.uninstallGroup.row")}
         description={t("settings.uninstallDialog.body")}
         control={
-          <Button variant="danger" size="sm" disabled={uninstall.busy} onClick={() => uninstall.ask(plugin)}>
+          <Button variant="danger-outline" size="xs" disabled={uninstall.busy} onClick={() => uninstall.ask(plugin)}>
             {t("settings.uninstall")}
           </Button>
         }
@@ -34,7 +33,7 @@ export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
         control={
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={() => report.ask({ id: manifest.id, name: pluginNameText(manifest), version: manifest.version })}
           >
             {t("report.action")}

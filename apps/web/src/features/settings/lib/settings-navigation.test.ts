@@ -3,10 +3,12 @@ import type { SettingsSectionId } from "@/state/ui";
 import {
   hasSettingsPage,
   isForwardSettingsMove,
+  isSettingsSubpage,
   parentSettingsSection,
   railSettingsEntries,
   railSettingsSection,
   resolveSettingsSection,
+  settingsLocationSection,
   settingsPageTarget,
   type SettingsPages,
 } from "./settings-navigation";
@@ -49,6 +51,22 @@ describe("settings navigation", () => {
     // Rail order still decides between top-level sections, from a sub-page too.
     expect(isForwardSettingsMove(pages, "plugin:tts", "appearance")).toBe(true);
     expect(isForwardSettingsMove(pages, "plugin:tts", "ai")).toBe(false);
+  });
+
+  it("keeps the pages under a core section with it, one level down", () => {
+    expect(isSettingsSubpage("ai/model")).toBe(true);
+    expect(isSettingsSubpage("ai")).toBe(false);
+    expect(settingsLocationSection("ai/model")).toBe("ai");
+    expect(settingsLocationSection("plugin:tts")).toBe("plugin:tts");
+    expect(resolveSettingsSection(pages, "ai/model")).toBe("ai/model");
+    expect(parentSettingsSection(pages, "ai/model")).toBe("ai");
+    expect(railSettingsSection(pages, "about/diagnostics")).toBe("about");
+    expect(isForwardSettingsMove(pages, "ai", "ai/model")).toBe(true);
+    expect(isForwardSettingsMove(pages, "ai/model", "ai")).toBe(false);
+    expect(isForwardSettingsMove(pages, "ai/model", "about")).toBe(true);
+    // A section this platform lacks takes its pages with it.
+    expect(hasSettingsPage(pages, "menus/shelfHeader")).toBe(false);
+    expect(resolveSettingsSection(pages, "menus/shelfHeader")).toBe("general");
   });
 
   it("names the reminders provider's page by `reminders`, and Plugins while none provides them", () => {

@@ -89,7 +89,7 @@ export const SavedApiKey: Story = {
 export const SavingApiKey: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const field = canvas.getByLabelText("API key");
+    const field = canvas.getByLabelText("API key", { selector: "input" });
     await userEvent.type(field, "sk-new{Enter}");
     await waitFor(() => expect(canvas.getByPlaceholderText("Saved — enter a new value to replace")).toBeVisible());
     await expect(field).toHaveValue("");

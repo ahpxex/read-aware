@@ -7,12 +7,12 @@
  *
  * Who is signed in, the plan and its usage, signing out and deleting the
  * account all live on the Account page; this group points there instead of
- * repeating its controls. Disconnected, it is one row that says sync is off
+ * repeating its controls. Disconnected, it is one sentence that says sync is off
  * and leads to the Account page, where signing in starts.
  *
  * Plugin transports (`sync:transport`, e.g. WebDAV) are configured on the
  * plugin's own settings page (`TransportSyncGroup`). Connected through one,
- * this group shows a pointer row to that page; when the plugin is gone
+ * this group points to that page; when the plugin is gone
  * (disabled, uninstalled), the Account page offers the disconnect.
  *
  * Split from `SyncGroup` because every interesting state here comes from
@@ -20,13 +20,12 @@
  * relay, and Tauri IPC. With the data as props, each state renders on its own.
  */
 import type { AccountDevice, BillingPlanId } from "@read-aware/core";
-import { Button, SettingsRow } from "@read-aware/ui";
+import { Button } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { PurchaseChannel } from "@/platform/purchase-channel";
 import type { SyncStatusSnapshot } from "@/platform/sync/sync-scheduler";
-import { PendingBadge } from "../components/PendingBadge";
 import { PlanOffer } from "../components/PlanOffer";
-import { SettingsGroup } from "../components/SettingsGroup";
+import { SettingsOpening } from "../components/SettingsOpening";
 import type { SyncBacklog, SyncBookBacklogRow } from "@/features/sync";
 import { contributionText } from "@/i18n/plugin-text";
 import type { SyncAccountInfo } from "../hooks/useSyncAccountInfo";
@@ -34,7 +33,6 @@ import type { useSyncConnection } from "../hooks/useSyncConnection";
 import { planOffer, usageMeter } from "../lib/plan-value";
 import { backlogLimits } from "../lib/sync-backlog";
 import { SyncOverview } from "./SyncOverview";
-import { SyncSentence } from "./SyncSentence";
 
 type SyncGroupViewProps = {
   /** The web shell has no store and no sync — it keeps the placeholder row. */
@@ -91,27 +89,26 @@ export function SyncGroupView({
 }: SyncGroupViewProps) {
   const { t } = useTranslation("settings");
 
-  if (!supported) {
+  const label = t("dataSync.sync");
+  if (!supported)
     return (
-      <SettingsGroup title={t("dataSync.sync")} aside={<PendingBadge>{t("dataSync.desktopBadge")}</PendingBadge>}>
-        <SettingsRow title={t("dataSync.syncOff.title")} description={t("dataSync.account.description")} />
-      </SettingsGroup>
+      <SettingsOpening label={label} says={t("dataSync.syncOff.title")} means={t("dataSync.accountPage.unsupported")} />
     );
-  }
 
-  if (!sync.connected) {
+  const openAccount = (
+    <Button size="xs" variant="outline" onClick={onOpenAccount}>
+      {t("dataSync.openAccount")}
+    </Button>
+  );
+  if (!sync.connected)
     return (
-      <SyncSentence
+      <SettingsOpening
+        label={label}
         says={t("dataSync.syncOff.title")}
         means={t("dataSync.syncOff.description")}
-        control={
-          <Button size="sm" variant="outline" onClick={onOpenAccount}>
-            {t("dataSync.openAccount")}
-          </Button>
-        }
+        control={openAccount}
       />
     );
-  }
 
   // Connected through a plugin transport: the backend's label is the human
   // name of the remote. The registered transport may be absent while its
@@ -121,31 +118,24 @@ export function SyncGroupView({
   if (viaTransport) {
     const transportEntry = sync.transports.find((entry) => entry.ref === viaTransport.ref) ?? null;
     const pluginId = viaTransport.ref.split(":")[1] ?? viaTransport.ref;
-    return (
-      <SettingsGroup title={t("dataSync.sync")}>
-        <SettingsRow
-          title={t("dataSync.transport.backendTitle")}
-          description={
-            transportEntry
-              ? t("dataSync.transport.connectedVia", {
-                  label: contributionText(transportEntry.label),
-                  plugin: pluginId,
-                })
-              : t("dataSync.transport.pluginUnavailable", { plugin: pluginId })
-          }
-          control={
-            transportEntry ? (
-              <Button size="sm" variant="outline" onClick={() => onOpenTransportSettings(pluginId)}>
-                {t("dataSync.transport.openPluginSettings")}
-              </Button>
-            ) : (
-              <Button size="sm" variant="outline" onClick={onOpenAccount}>
-                {t("dataSync.openAccount")}
-              </Button>
-            )
-          }
-        />
-      </SettingsGroup>
+    return transportEntry ? (
+      <SettingsOpening
+        label={label}
+        says={t("dataSync.accountPage.transport.title", { label: contributionText(transportEntry.label) })}
+        means={t("dataSync.transport.ownPage", { plugin: pluginId })}
+        control={
+          <Button size="xs" variant="outline" onClick={() => onOpenTransportSettings(pluginId)}>
+            {t("dataSync.transport.openPluginSettings")}
+          </Button>
+        }
+      />
+    ) : (
+      <SettingsOpening
+        label={label}
+        says={t("dataSync.accountPage.transport.titleUnavailable")}
+        means={t("dataSync.transport.pluginUnavailable", { plugin: pluginId })}
+        control={openAccount}
+      />
     );
   }
 

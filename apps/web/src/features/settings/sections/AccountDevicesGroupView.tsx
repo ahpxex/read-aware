@@ -11,9 +11,8 @@
  */
 import { Devices, DeviceMobile, DeviceTablet, Globe, Laptop, type Icon } from "@phosphor-icons/react";
 import type { AccountDevice } from "@read-aware/core";
-import { Button, Dialog, InlineError, SettingsRow, Spinner } from "@read-aware/ui";
+import { Button, Dialog, InlineError, Plate, SettingsGroup, SettingsRow, Spinner } from "@read-aware/ui";
 import { formatRelativeTime, useTranslation } from "@/i18n";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { deviceKind, type DeviceKind } from "../lib/account-devices";
 
 export type AccountDevicesView =
@@ -59,18 +58,20 @@ export function AccountDevicesGroupView({
     device.name ?? t(`settings:accountDevices.unnamed.${device.platform ?? "unknown"}`);
 
   return (
-    <SettingsGroup title={t("settings:accountDevices.title")} description={t("settings:accountDevices.description")}>
+    <SettingsGroup title={t("settings:accountDevices.title")} hint={t("settings:accountDevices.description")}>
       {devices.status === "loading" && (
         <SettingsRow title={t("settings:accountDevices.loading")} control={<Spinner size="sm" />} />
       )}
       {devices.status === "failed" && (
-        <InlineError
-          compact
-          onRetry={devices.retryable ? onRetry : undefined}
-          retryLabel={t("common:errorBoundary.retry")}
-        >
-          {devices.message}
-        </InlineError>
+        <Plate.Block>
+          <InlineError
+            compact
+            onRetry={devices.retryable ? onRetry : undefined}
+            retryLabel={t("common:errorBoundary.retry")}
+          >
+            {devices.message}
+          </InlineError>
+        </Plate.Block>
       )}
       {devices.status === "ready" && (
         <ul aria-label={t("settings:accountDevices.listLabel")}>
@@ -83,7 +84,7 @@ export function AccountDevicesGroupView({
                   time: formatRelativeTime(Date.parse(device.lastSeenAt), now),
                 });
             return (
-              <li key={device.id} aria-label={name} className="py-3 first:pt-0 last:pb-0">
+              <li key={device.id} aria-label={name}>
                 <SettingsRow
                   title={
                     <span className="flex min-w-0 items-center gap-2">
@@ -102,9 +103,8 @@ export function AccountDevicesGroupView({
                   control={
                     device.current ? undefined : (
                       <Button
-                        size="sm"
-                        variant="ghost"
-                        className="-mr-4"
+                        size="xs"
+                        variant="outline"
                         aria-label={t("settings:accountDevices.signOutNamed", { name })}
                         onClick={() => onRequestSignOut(device)}
                       >

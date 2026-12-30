@@ -48,6 +48,8 @@ test("the panel opens on the saved model, and Test Connection tests the form wit
   const { hydrateSecrets } = await import("@/platform/secret-store");
   const { nativeConnectionTest } = await import("../lib/test-ai-connection");
   const { AIConfigPanel } = await import("./AIConfigPanel");
+  const { useAISetup } = await import("../hooks/useAISetup");
+  const ModelPage = () => createElement(AIConfigPanel, { setup: useAISetup() });
   const { initI18n } = await import("@/i18n");
   await initI18n("en");
   await hydrateSecrets();
@@ -68,11 +70,7 @@ test("the panel opens on the saved model, and Test Connection tests the form wit
   try {
     await act(async () =>
       root.render(
-        createElement(
-          Provider,
-          { store: createStore() },
-          createElement(ToastProvider, null, createElement(AIConfigPanel)),
-        ),
+        createElement(Provider, { store: createStore() }, createElement(ToastProvider, null, createElement(ModelPage))),
       ),
     );
     // Mounting shows the saved choice; it is not reset to the provider default.

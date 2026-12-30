@@ -8,10 +8,11 @@ type ModelPickerProps = {
   value: string;
   onChange: (value: string) => void;
   catalog: CatalogState & { refresh: () => void };
-  helperText?: string;
+  /** Shown while no model is chosen. */
+  placeholder?: string;
 };
 
-export function ModelPicker({ label, value, onChange, catalog, helperText }: ModelPickerProps) {
+export function ModelPicker({ label, value, onChange, catalog, placeholder }: ModelPickerProps) {
   const { t } = useTranslation("settings");
   const failure = catalog.error
     ? describeError(catalog.error, { fallback: t("aiConfig.modelPicker.loadFailed") })
@@ -21,7 +22,8 @@ export function ModelPicker({ label, value, onChange, catalog, helperText }: Mod
       label={label}
       value={value}
       onChange={onChange}
-      helperText={helperText}
+      placeholder={placeholder}
+      variant="row"
       searchLabel={t("aiConfig.modelPicker.search")}
       emptyText={
         catalog.refreshing

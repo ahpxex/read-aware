@@ -86,7 +86,9 @@
       "noAppModel": "Primero elige un modelo en Ajustes → IA.",
       "notConfigured": "Configura la IA para elegir el modelo que usa este plugin.",
       "openAI": "Abrir ajustes de IA",
-      "saveFailed": "No se pudo guardar el modelo elegido"
+      "saveFailed": "No se pudo guardar el modelo elegido",
+      "separateFor": "{{name}}: usar un modelo aparte",
+      "modelFor": "{{name}}: modelo"
     },
     "settingsAccess": {
       "discover": "Puede ver",
@@ -258,7 +260,12 @@
     "uninstallFailed": "La desinstalación falló. Los detalles están en el registro de la aplicación.",
     "uninstallFailedTitle": "No se pudo desinstalar {{name}}",
     "withdrawnToast": "{{name}} se ha retirado del mercado y ya no se ejecuta",
-    "linkedMissing": "Este plugin no está en el mercado. Puede que se haya retirado."
+    "linkedMissing": "Este plugin no está en el mercado. Puede que se haya retirado.",
+    "openingNone": "Ningún plugin activo",
+    "needs": "Necesita: {{list}}",
+    "opening_one": "{{count}} plugin activo",
+    "opening_many": "{{count}} de plugins activos",
+    "opening_other": "{{count}} plugins activos"
   },
   "runtime": {
     "actionFailed": "Este plugin tuvo un problema. Los detalles están en el registro de la aplicación."

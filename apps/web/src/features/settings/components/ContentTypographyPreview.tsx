@@ -11,12 +11,12 @@ export function ContentTypographyPreview() {
   const { t } = useTranslation("settings");
   return (
     <div
-      className="overflow-hidden rounded-surface border border-border"
+      className="overflow-hidden rounded-control border border-border bg-paper"
       aria-label={t("appearance.contentType.previewLabel")}
     >
-      <div className="flex flex-col gap-2 px-5 py-4">
+      <div className="flex flex-col gap-2 px-4 py-3.5">
         <div className="flex justify-end">
-          <div className="ra-content-type max-w-[85%] rounded-surface bg-fill-strong px-3 py-2 text-fg">
+          <div className="ra-content-type max-w-[85%] rounded-control bg-fill-strong px-3 py-1.5 text-fg">
             {t("appearance.contentType.previewQuestion")}
           </div>
         </div>

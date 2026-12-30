@@ -5,8 +5,11 @@
  */
 
 // Settings → Customize embeds the header/footer strip arrangement editor.
-export { HeaderFooterControls, HeaderFooterEditor } from "./components/HeaderFooterEditor";
+export { HeaderFooterEditor, HeaderFooterReset, HeaderFooterSummary } from "./components/HeaderFooterEditor";
+export { MenuSurfaceEditor } from "./components/MenuSurfaceEditor";
 export { MenuSurfaceReset } from "./components/MenuSurfaceReset";
+export { MenuSurfaceSummary } from "./components/MenuSurfaceSummary";
+export { ShelfBarsPicture } from "./components/ShelfBarsPicture";
 
 // Settings → Menus offers, and a phone's shell and reader follow, where their bars sit.
 export { BarPlacementChoice } from "./components/BarPlacementChoice";

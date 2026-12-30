@@ -53,7 +53,7 @@ export function BookStorageRowView({
                 : t("settings:dataSync.bookFiles.moving", left)
             }
           />
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => onPause(!location.paused)}>
+          <Button size="xs" variant="ghost" disabled={busy} onClick={() => onPause(!location.paused)}>
             {location.paused ? t("settings:dataSync.bookFiles.resume") : t("settings:dataSync.bookFiles.pause")}
           </Button>
         </div>
@@ -68,7 +68,7 @@ export function BookStorageRowView({
           compact
           action={
             location.unreachableBooks > 0 && (
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setGivingUp(true)}>
+              <Button size="xs" variant="ghost" disabled={busy} onClick={() => setGivingUp(true)}>
                 {t("settings:dataSync.bookFiles.giveUp")}
               </Button>
             )
@@ -92,7 +92,7 @@ export function BookStorageRowView({
         description={
           <>
             {location.folder ? (
-              <span className="block select-text break-all font-mono">{location.folder}</span>
+              <span className="block select-text break-all">{location.folder}</span>
             ) : (
               <span className="block">{t("settings:dataSync.bookFiles.inLibrary")}</span>
             )}
@@ -114,17 +114,17 @@ export function BookStorageRowView({
                   <IconButton
                     size="sm"
                     label={t("settings:dataSync.reveal")}
-                    icon={<FolderOpen size={16} aria-hidden="true" />}
+                    icon={<FolderOpen size={15} aria-hidden="true" />}
                     disabled={busy}
                     onClick={onReveal}
                   />
                 )}
-                <Button variant="ghost" size="sm" disabled={busy} onClick={onReturnToLibrary}>
+                <Button variant="ghost" size="xs" disabled={busy} onClick={onReturnToLibrary}>
                   {t("settings:dataSync.bookFiles.useLibrary")}
                 </Button>
               </>
             )}
-            <Button variant="outline" size="sm" disabled={busy} aria-busy={busy} onClick={onChoose}>
+            <Button variant="outline" size="xs" disabled={busy} aria-busy={busy} onClick={onChoose}>
               {t("settings:dataSync.bookFiles.choose")}
             </Button>
           </div>

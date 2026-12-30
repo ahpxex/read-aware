@@ -1,9 +1,8 @@
-import { InlineError, PictureChoice, Select, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
+import { InlineError, PictureChoice, Select, SettingsGroup, SettingsRow, Spinner, Toggle } from "@read-aware/ui";
 import { describeError } from "@/i18n/describe-error";
 import { useGeneralSettings } from "../hooks/useGeneralSettings";
 import { isLinux, isMacOS, isMobileOS, isWindows } from "@/platform/environment";
 import { LOCALES, LOCALE_LABELS, useLocale, useTranslation } from "@/i18n";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { SettingsPage } from "../components/SettingsPage";
 import { StartViewPicture } from "../components/StartViewPicture";
 import type { StartView } from "../lib/general-settings";
@@ -30,16 +29,19 @@ export function GeneralPanel() {
   }));
 
   return (
-    <SettingsPage title={t("general.title")}>
-      <SettingsGroup>
+    <SettingsPage
+      title={t("general.title")}
+      opening={
         <PictureChoice
-          className="pb-3"
           label={t("general.startView")}
           value={settings.startView}
           options={startViewOptions}
           disabled={busy}
           onChange={(startView) => void update("startView", startView)}
         />
+      }
+    >
+      <SettingsGroup>
         <SettingsRow
           title={t("general.language")}
           control={

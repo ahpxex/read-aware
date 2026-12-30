@@ -84,7 +84,9 @@
       "noAppModel": "먼저 설정 → AI에서 모델을 선택해 주세요.",
       "notConfigured": "이 플러그인이 쓸 모델을 고르려면 AI를 설정해 주세요.",
       "openAI": "AI 설정 열기",
-      "saveFailed": "선택한 모델을 저장하지 못했어요"
+      "saveFailed": "선택한 모델을 저장하지 못했어요",
+      "separateFor": "{{name}}: 별도 모델 사용",
+      "modelFor": "{{name}}: 모델"
     },
     "title": "플러그인",
     "trustWarning": "플러그인은 앱과 분리되어 실행되고, 허용한 일만 할 수 있어요. 믿을 수 있는 플러그인만 설치해 주세요.",
@@ -256,7 +258,10 @@
     "uninstallFailed": "제거하지 못했어요. 자세한 내용은 앱 로그에 있어요.",
     "uninstallFailedTitle": "{{name}} 플러그인을 제거하지 못했어요",
     "withdrawnToast": "{{name}} 플러그인은 마켓플레이스에서 게시가 중단되어 더 이상 실행되지 않아요",
-    "linkedMissing": "마켓플레이스에 없는 플러그인이에요. 게시가 중단되었을 수 있어요."
+    "linkedMissing": "마켓플레이스에 없는 플러그인이에요. 게시가 중단되었을 수 있어요.",
+    "openingNone": "사용 중인 플러그인이 없어요",
+    "needs": "필요한 권한: {{list}}",
+    "opening_other": "플러그인 {{count}}개를 쓰고 있어요"
   },
   "runtime": {
     "actionFailed": "플러그인에 문제가 생겼어요. 자세한 내용은 앱 로그에 있어요."

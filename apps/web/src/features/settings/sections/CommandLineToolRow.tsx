@@ -43,7 +43,7 @@ export function CommandLineToolRow() {
       control={
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           disabled={busy}
           aria-busy={busy}
           onClick={() =>

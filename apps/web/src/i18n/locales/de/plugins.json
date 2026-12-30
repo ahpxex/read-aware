@@ -85,7 +85,9 @@
       "noAppModel": "Wähle zuerst unter Einstellungen → KI ein Modell.",
       "notConfigured": "Richte KI ein, um das Modell dieses Plugins zu wählen.",
       "openAI": "KI-Einstellungen öffnen",
-      "saveFailed": "Die Modellauswahl konnte nicht gespeichert werden"
+      "saveFailed": "Die Modellauswahl konnte nicht gespeichert werden",
+      "separateFor": "{{name}}: eigenes Modell verwenden",
+      "modelFor": "{{name}}: Modell"
     },
     "settingsAccess": {
       "discover": "Kann sehen",
@@ -257,7 +259,11 @@
     "uninstallFailed": "Deinstallation fehlgeschlagen. Details stehen im App-Protokoll.",
     "uninstallFailedTitle": "{{name}} konnte nicht deinstalliert werden",
     "withdrawnToast": "{{name}} wurde aus dem Marktplatz zurückgezogen und läuft nicht mehr",
-    "linkedMissing": "Dieses Plugin ist nicht im Marktplatz. Vielleicht wurde es zurückgezogen."
+    "linkedMissing": "Dieses Plugin ist nicht im Marktplatz. Vielleicht wurde es zurückgezogen.",
+    "openingNone": "Keine Plugins aktiv",
+    "needs": "Benötigt: {{list}}",
+    "opening_one": "{{count}} Plugin aktiv",
+    "opening_other": "{{count}} Plugins aktiv"
   },
   "runtime": {
     "actionFailed": "Dieses Plugin hatte ein Problem. Details stehen im App-Protokoll."

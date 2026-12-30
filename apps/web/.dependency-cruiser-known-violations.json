@@ -3870,23 +3870,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/sections/MenusPanel.tsx",
-    "to": "src/features/menus/components/MenuSurfaceEditor.tsx",
-    "unresolvedTo": "@/features/menus/components/MenuSurfaceEditor",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/sections/PluginSettingsSectionPanel.tsx",
     "to": "src/features/plugins/components/PluginViewRenderer.tsx",
     "unresolvedTo": "@/features/plugins/components/PluginViewRenderer",

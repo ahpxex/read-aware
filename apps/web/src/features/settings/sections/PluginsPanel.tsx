@@ -1,8 +1,7 @@
 /**
- * Settings → Plugins: Installed / Marketplace tabs. The active tab's primary
- * action (install a plugin, refresh registry) sits on the tab strip's
- * trailing edge; both lists are searchable. Arrangement moved to the Menus
- * settings page (docs/plugins/plugin-system.md §7).
+ * Settings → Plugins: how many are at work, with the way to install one from a
+ * file; then Installed / Marketplace tabs, one search field over both.
+ * Arrangement is on the Customize page (docs/plugins/plugin-system.md §7).
  *
  * An installed plugin is one row: its name and what it does, with the on/off
  * toggle beside it. The row opens the plugin's page, which holds everything
@@ -11,7 +10,7 @@
  */
 import { useState } from "react";
 import { open as openFileDialog } from "@/platform/native-dialog";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { CaretDown } from "@phosphor-icons/react";
 import {
   Button,
@@ -19,7 +18,8 @@ import {
   Caption,
   DropdownMenu,
   InlineError,
-  ItemList,
+  Plate,
+  SettingsRow,
   Tabs,
   Toggle,
   useToast,
@@ -51,6 +51,7 @@ import {
   requestedMarketplacePluginAtom,
   useInstalledPluginsListing,
 } from "@/features/plugins";
+import { SettingsOpening } from "../components/SettingsOpening";
 import { SettingsPage } from "../components/SettingsPage";
 import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
 import { usePluginEnabledToggle } from "../hooks/usePluginEnabledToggle";
@@ -66,7 +67,7 @@ export function PluginsPanel() {
   const setEnabled = usePluginEnabledToggle();
   const libraryBooks = useAtomValue(libraryBooksAtom);
   const setSectionRequest = useSetAtom(settingsSectionRequestAtom);
-  const linkedPlugin = useAtomValue(requestedMarketplacePluginAtom);
+  const [linkedPlugin, setLinkedPlugin] = useAtom(requestedMarketplacePluginAtom);
   const [activeTab, setActiveTab] = useState(linkedPlugin ? 1 : 0);
   // A link that arrives while the page is open turns to the marketplace too.
   const [shownLink, setShownLink] = useState(linkedPlugin);
@@ -74,9 +75,8 @@ export function PluginsPanel() {
     setShownLink(linkedPlugin);
     if (linkedPlugin) setActiveTab(1);
   }
-  const [installedQuery, setInstalledQuery] = useState("");
+  const [query, setQuery] = useState("");
   const [installing, setInstalling] = useState(false);
-  const [marketRefreshToken, setMarketRefreshToken] = useState(0);
   const desktop = isTauri();
   // Installing from a folder is a desktop workflow: the mobile system pickers
   // cannot hand the native side a readable directory, so mobile installs zips.
@@ -131,7 +131,7 @@ export function PluginsPanel() {
 
   const filteredInstalled = installed.filter((plugin) =>
     matchesPluginQuery(
-      installedQuery,
+      query,
       ...pluginTextVariants(pluginNameText(plugin.manifest)),
       plugin.manifest.id,
       ...pluginTextVariants(pluginDescriptionText(plugin.manifest)),
@@ -140,123 +140,124 @@ export function PluginsPanel() {
   );
 
   const installedTab = (
-    <>
-      <PluginSearchInput
-        value={installedQuery}
-        onChange={setInstalledQuery}
-        placeholder={t("settings.searchPlaceholder")}
-      />
-
+    <Plate>
       {listing.failure ? (
         // Unlisted is not empty: say so, never the empty list's hint.
-        <ListFailure error={listing.failure} onRetry={listing.retry} />
-      ) : installed.length === 0 ? (
-        <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.empty")}</Caption>
+        <Plate.Block>
+          <ListFailure error={listing.failure} onRetry={listing.retry} />
+        </Plate.Block>
       ) : filteredInstalled.length === 0 ? (
-        <Caption className="mt-1 block py-4 text-fg-subtle">{t("settings.noMatches")}</Caption>
+        <Plate.Block>
+          <Caption className="text-fg-subtle">
+            {t(installed.length === 0 ? "settings.empty" : "settings.noMatches")}
+          </Caption>
+        </Plate.Block>
       ) : (
-        <ItemList className="mt-1">
-          {filteredInstalled.map((plugin) => {
-            const { manifest } = plugin;
-            const meta = [
-              plugin.manifestUnread ? null : `v${manifest.version}`,
-              plugin.builtin ? t("settings.builtin") : null,
-            ].filter(Boolean);
-            return (
-              <ItemList.Item
-                key={manifest.id}
-                title={
-                  <>
-                    {pluginDisplayName(manifest)}
-                    <span className="ml-2 text-caption text-fg-subtle">{meta.join(" · ")}</span>
-                  </>
-                }
-                wrapSubtitle
-                subtitle={
-                  <>
-                    {manifest.description && (
-                      <span className="block text-pretty text-label text-fg-muted">
-                        {pluginDisplayDescription(manifest)}
-                      </span>
-                    )}
-                    {plugin.error && <span className="mt-1 block text-danger">{t("settings.notRunning")}</span>}
-                  </>
-                }
-                // The hover fill says the row opens the plugin's page; a
-                // chevron beside the toggle would only crowd it.
-                disclosure="none"
-                onClick={() => setSectionRequest(`plugin:${manifest.id}`)}
-                actions={
-                  <Toggle
-                    aria-label={t("settings.enabledLabel", { name: pluginDisplayName(manifest) })}
-                    checked={plugin.enabled}
-                    onChange={(enabled) => setEnabled(plugin, enabled)}
-                  />
-                }
-              />
-            );
-          })}
-        </ItemList>
+        filteredInstalled.map((plugin) => {
+          const { manifest } = plugin;
+          const meta = [
+            plugin.manifestUnread ? null : `v${manifest.version}`,
+            plugin.builtin ? t("settings.builtin") : null,
+          ].filter(Boolean);
+          return (
+            <SettingsRow
+              key={manifest.id}
+              title={
+                <>
+                  {/* Each whole on its line, the version under the name where both do not fit. */}
+                  <span className="inline-block">{pluginDisplayName(manifest)}</span>{" "}
+                  <span className="ml-1 inline-block whitespace-nowrap text-caption text-fg-subtle">
+                    {meta.join(" · ")}
+                  </span>
+                </>
+              }
+              description={
+                <>
+                  {manifest.description && pluginDisplayDescription(manifest)}
+                  {plugin.error && <span className="block text-danger">{t("settings.notRunning")}</span>}
+                </>
+              }
+              opens={{
+                onClick: () => setSectionRequest(`plugin:${manifest.id}`),
+                "data-settings-page": `plugin:${manifest.id}`,
+              }}
+              action={
+                <Toggle
+                  aria-label={t("settings.enabledLabel", { name: pluginDisplayName(manifest) })}
+                  checked={plugin.enabled}
+                  onChange={(enabled) => setEnabled(plugin, enabled)}
+                />
+              }
+            />
+          );
+        })
       )}
-    </>
+    </Plate>
   );
 
+  // One install entry. The system picker opens either files or folders, never
+  // both, so on desktop it asks which; mobile can only hand over a zip, so it
+  // goes straight to that picker.
+  const installControl = folderInstall ? (
+    <DropdownMenu
+      align="right"
+      disabled={installing}
+      trigger={
+        <span className={buttonClassName({ variant: "outline", size: "xs" })}>
+          {installing ? t("settings.installing") : t("settings.installMenu")}
+          <CaretDown size={11} aria-hidden="true" />
+        </span>
+      }
+      items={[
+        { label: t("settings.installFromZip"), onClick: () => void install("zip") },
+        { label: t("settings.installFromFolder"), onClick: () => void install("folder") },
+      ]}
+    />
+  ) : (
+    <Button size="xs" variant="outline" disabled={!desktop || installing} onClick={() => void install("zip")}>
+      {installing ? t("settings.installing") : t("settings.install")}
+    </Button>
+  );
+  const working = installed.filter((plugin) => plugin.enabled && !plugin.error).length;
+
   return (
-    <SettingsPage headingRef={headingRef} title={t("settings.title")} description={t("settings.trustWarning")}>
+    <SettingsPage
+      headingRef={headingRef}
+      title={t("settings.title")}
+      opening={
+        <SettingsOpening
+          says={
+            listing.failure
+              ? t("settings.title")
+              : working === 0
+                ? t("settings.openingNone")
+                : t("settings.opening", { count: working })
+          }
+          means={t("settings.trustWarning")}
+          control={installControl}
+        />
+      }
+    >
       <Tabs
+        variant="plain"
         ariaLabel={t("settings.title")}
-        tabListClassName="border-transparent"
         activeIndex={activeTab}
         onActiveIndexChange={setActiveTab}
         trailing={
-          activeTab === 0 ? (
-            // One install entry. The system picker opens either files or
-            // folders, never both, so on desktop it asks which; mobile can
-            // only hand over a zip, so it goes straight to that picker.
-            folderInstall ? (
-              <DropdownMenu
-                align="right"
-                className="-mr-4"
-                disabled={installing}
-                trigger={
-                  <span className={buttonClassName({ variant: "ghost", size: "sm" })}>
-                    {installing ? t("settings.installing") : t("settings.installMenu")}
-                    <CaretDown size={12} aria-hidden="true" />
-                  </span>
-                }
-                items={[
-                  { label: t("settings.installFromZip"), onClick: () => void install("zip") },
-                  { label: t("settings.installFromFolder"), onClick: () => void install("folder") },
-                ]}
-              />
-            ) : (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="-mr-4"
-                disabled={!desktop || installing}
-                onClick={() => void install("zip")}
-              >
-                {installing ? t("settings.installing") : t("settings.install")}
-              </Button>
-            )
-          ) : (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="-mr-4"
-              onClick={() => setMarketRefreshToken((token) => token + 1)}
-            >
-              {t("settings.refresh")}
-            </Button>
-          )
+          <PluginSearchInput
+            // A link to one plugin shows that one until the reader searches.
+            value={activeTab === 1 && linkedPlugin ? linkedPlugin : query}
+            onChange={(next) => {
+              if (linkedPlugin) setLinkedPlugin(null);
+              setQuery(next);
+            }}
+            placeholder={t("settings.searchPlaceholder")}
+            className="w-52 max-w-full"
+          />
         }
         items={[
           { label: t("settings.tabInstalled"), content: installedTab },
-          {
-            label: t("settings.tabMarketplace"),
-            content: <PluginMarketplace refreshToken={marketRefreshToken} />,
-          },
+          { label: t("settings.tabMarketplace"), content: <PluginMarketplace query={query} /> },
         ]}
       />
     </SettingsPage>
@@ -269,7 +270,6 @@ function ListFailure({ error, onRetry }: { error: Error; onRetry: () => void }) 
   const failure = describeError(error);
   return (
     <InlineError
-      className="mt-1"
       title={t("settings.listFailed")}
       onRetry={failure.retryable ? onRetry : undefined}
       retryLabel={t("common:errorBoundary.retry")}

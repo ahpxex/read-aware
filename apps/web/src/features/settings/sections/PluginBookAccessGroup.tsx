@@ -3,10 +3,9 @@
  * "Book Object Access"): the grant the host enforces, edited as a draft and
  * applied with Save (there once something changed), which drains and restarts the plugin.
  */
-import { Button, Caption, InlineError } from "@read-aware/ui";
+import { Button, Caption, InlineError, Plate, SettingsGroup } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { type InstalledPlugin, PluginBookAccessSelector, type PluginBookOption } from "@/features/plugins";
-import { SettingsGroup } from "../components/SettingsGroup";
 import { type PluginBookAccessUpdate, usePluginBookAccessEditor } from "../hooks/usePluginBookAccessEditor";
 
 type PluginBookAccessGroupProps = {
@@ -20,30 +19,35 @@ export function PluginBookAccessGroup({ plugin, books, update }: PluginBookAcces
   const { t } = useTranslation("plugins");
   const editor = usePluginBookAccessEditor(plugin, books, update);
   return (
-    <SettingsGroup title={t("settings.bookAccess.label")} description={t("settings.bookAccess.description")}>
-      <div className="flex flex-col gap-3">
-        {editor.legacy && <Caption className="leading-5 text-fg-muted">{t("settings.bookAccess.legacy")}</Caption>}
-        <PluginBookAccessSelector
-          hideLabel
-          value={editor.draft}
-          books={books}
-          disabled={editor.busy}
-          onChange={editor.change}
-        />
-        {editor.failed && <InlineError>{t("settings.bookAccess.updateFailed")}</InlineError>}
-        {(editor.dirty || editor.busy) && (
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              disabled={editor.busy || !editor.valid}
-              aria-busy={editor.busy}
-              onClick={() => void editor.save()}
-            >
-              {editor.busy ? t("settings.bookAccess.saving") : t("settings.bookAccess.save")}
-            </Button>
-          </div>
-        )}
-      </div>
+    <SettingsGroup>
+      <PluginBookAccessSelector
+        layout="rows"
+        hint={t("settings.bookAccess.description")}
+        value={editor.draft}
+        books={books}
+        disabled={editor.busy}
+        onChange={editor.change}
+      />
+      {(editor.legacy || editor.failed) && (
+        <Plate.Block className="pt-0">
+          {editor.legacy && (
+            <Caption className="block leading-5 text-fg-subtle">{t("settings.bookAccess.legacy")}</Caption>
+          )}
+          {editor.failed && <InlineError compact>{t("settings.bookAccess.updateFailed")}</InlineError>}
+        </Plate.Block>
+      )}
+      {(editor.dirty || editor.busy) && (
+        <div className="flex justify-end pb-2">
+          <Button
+            size="xs"
+            disabled={editor.busy || !editor.valid}
+            aria-busy={editor.busy}
+            onClick={() => void editor.save()}
+          >
+            {editor.busy ? t("settings.bookAccess.saving") : t("settings.bookAccess.save")}
+          </Button>
+        </div>
+      )}
     </SettingsGroup>
   );
 }

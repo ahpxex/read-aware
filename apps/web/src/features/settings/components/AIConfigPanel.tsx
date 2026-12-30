@@ -1,34 +1,24 @@
 /**
- * AI Configuration Panel for Settings
- * BYOK (Bring Your Own Key) setup
+ * The model's own page under Settings → AI: BYOK (bring your own key) or the
+ * account's built-in AI, one row per value.
  */
 
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import type { CustomOpenAIApi } from "@read-aware/agent";
 import {
-  Accordion,
   Button,
-  Caption,
   IconButton,
   InlineError,
+  Plate,
   Select,
+  SettingsGroup,
   SettingsRow,
-  Stack,
-  TextField,
+  TextFieldRow,
   Toggle,
 } from "@read-aware/ui";
-import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { cn } from "@read-aware/ui/cn";
-import { describeError, formatNumber, useTranslation } from "@/i18n";
-import { purchaseChannel } from "@/platform/purchase-channel";
-import { usePlanPurchase } from "../hooks/usePlanPurchase";
-import { useSyncAccountInfo } from "../hooks/useSyncAccountInfo";
-import { useSyncConnection } from "../hooks/useSyncConnection";
-import { planOffer } from "../lib/plan-value";
-import { PlanOffer } from "./PlanOffer";
-import { useAIConnectionTest } from "../hooks/useAIConnectionTest";
-import { useAIConfigDraft } from "../hooks/useAIConfigDraft";
-import { useMaintenanceSurface } from "../hooks/useMaintenanceSurface";
+import { Eye, EyeSlash } from "@phosphor-icons/react";
+import { describeError, useTranslation } from "@/i18n";
 import {
   SUBSCRIPTION_MODELS,
   PROVIDER_LABELS,
@@ -37,15 +27,21 @@ import {
   type AIProvider,
   type ThinkingLevel,
 } from "@/features/ai/lib/ai-config";
-import type { AIConfigDraft } from "../lib/ai-config-draft";
+import type { AISetup } from "../hooks/useAISetup";
+import { useBuiltInAIUsage } from "../hooks/useBuiltInAIUsage";
+import { useModelCatalog } from "../hooks/useModelCatalog";
+import { BuiltInAIOffer } from "./BuiltInAIOffer";
 import { KeyLink } from "./KeyLink";
 import { ModelField } from "./ModelField";
-import { useModelCatalog } from "../hooks/useModelCatalog";
 
-export function AIConfigPanel() {
+type AIConfigPanelProps = {
+  setup: AISetup;
+  /** The button that tests the connection: where the rest of the app sends a reader to run the test. */
+  testRef?: Ref<HTMLButtonElement>;
+};
+
+export function AIConfigPanel({ setup, testRef }: AIConfigPanelProps) {
   const { t } = useTranslation(["settings", "common"]);
-  const connectionTestRef = useMaintenanceSurface("ai-connection");
-  const form = useAIConfigDraft();
   const {
     provider,
     apiKey,
@@ -61,88 +57,23 @@ export function AIConfigPanel() {
     openRouterSort,
     openRouterOrder,
     openRouterAllowFallbacks,
-  } = form.draft;
-  const { flush: flushConfig, invalidCustomMaxOutputTokens, invalidSeparateFastModel } = form;
+  } = setup.draft;
+  const { change, flush } = setup;
+  const { isTesting, testResult, handleTest } = setup.test;
   const [showKey, setShowKey] = useState(false);
-
-  // The ReadAware subscription rides the sync account: the panel reads its
-  // tier + credits to render an honest status line, but the relay is the
-  // enforcement point either way — offline the panel lets the attempt through
-  // and the proxy answers. A plugin transport has no ReadAware account.
-  const sync = useSyncConnection();
-  const accountConnected = sync.connected && sync.connectedTransport === null;
-  // A key the store could not read is not "no key of your own".
-  const withoutOwnKey = provider !== "readaware" && !apiKey.trim() && !form.keyReadFailure;
-  const keyFailure = form.keyReadFailure ? describeError(form.keyReadFailure) : null;
-  const subscriptionInfo = useSyncAccountInfo(accountConnected && (provider === "readaware" || withoutOwnKey));
-  const subscriptionCredits = subscriptionInfo?.limits?.aiMonthlyCredits;
-  const subscriptionReady = accountConnected && (subscriptionInfo === null || subscriptionCredits !== 0);
-  // The value moment for built-in AI: no key of the reader's own and a plan
-  // without it. Offered here only, where the missing key is visible.
-  const purchase = usePlanPurchase();
-  const aiOffer =
-    subscriptionInfo && subscriptionCredits === 0 && (provider === "readaware" || withoutOwnKey)
-      ? planOffer({ kind: "built-in-ai" }, subscriptionInfo, purchaseChannel())
-      : null;
-  const aiOfferView = aiOffer && (
-    <PlanOffer
-      offer={aiOffer}
-      lead={t("dataSync.offer.builtInAi", { plan: t(`dataSync.tier.${aiOffer.plan.tier}`) })}
-      busy={purchase.working}
-      // Both hand-offs report their own failures (toast + log).
-      onCheckout={(plan) => void purchase.checkout(plan)}
-      onOpenPortal={() => void purchase.openPortal()}
-    />
-  );
-
-  const providerOptions = Object.entries(PROVIDER_LABELS).map(([value, label]) => ({
-    value: value as AIProvider,
-    label,
-  }));
+  const usage = useBuiltInAIUsage(setup.account);
+  const keyFailure = setup.keyReadFailure ? describeError(setup.keyReadFailure) : null;
+  const keyUrl = PROVIDER_KEY_URLS[provider];
 
   const catalog = useModelCatalog(provider);
-  const modelOptions =
+  const modelIds =
     provider === "readaware"
-      ? SUBSCRIPTION_MODELS
-      : catalog.models.map((entry) => ({ label: entry.name, value: entry.id }));
+      ? SUBSCRIPTION_MODELS.map((option) => option.value)
+      : catalog.models.map((entry) => entry.id);
   const thinkingOptions = THINKING_LEVELS.map((level) => ({
     value: level,
     label: t(`aiConfig.thinkingLevels.${level}`),
   }));
-  const customApiOptions = [
-    {
-      value: "openai-completions",
-      label: t("aiConfig.customApi.chatCompletions"),
-    },
-    {
-      value: "openai-responses",
-      label: t("aiConfig.customApi.responses"),
-    },
-  ];
-  const keyUrl = PROVIDER_KEY_URLS[provider];
-  const isIncomplete =
-    (provider === "readaware" ? !subscriptionReady : !apiKey.trim()) ||
-    !model.trim() ||
-    (provider === "custom" && !customBaseUrl.trim()) ||
-    invalidCustomMaxOutputTokens ||
-    invalidSeparateFastModel;
-  const { isTesting, testResult, handleTest, resetTest } = useAIConnectionTest(form.config, !isIncomplete, flushConfig);
-
-  // Every edit invalidates a test result: it certified the form as it was.
-  const change = (patch: Partial<AIConfigDraft> | ((draft: AIConfigDraft) => Partial<AIConfigDraft>)) => {
-    form.edit(patch);
-    resetTest();
-  };
-
-  const handleProviderChange = (value: string) => {
-    form.changeProvider(value as AIProvider);
-    resetTest();
-  };
-
-  const handleClear = () => {
-    form.clear();
-    resetTest();
-  };
 
   const handleModelChange = (value: string) =>
     change((draft) => (draft.useSeparateFastModel ? { model: value } : { model: value, fastModel: value }));
@@ -151,116 +82,121 @@ export function AIConfigPanel() {
     change((draft) => {
       if (!enabled)
         return { useSeparateFastModel: false, fastModel: draft.model, fastThinkingLevel: draft.thinkingLevel };
-      const distinctFastModel = [draft.fastModel, ...modelOptions.map((option) => option.value)].find(
+      const distinctFastModel = [draft.fastModel, ...modelIds].find(
         (candidate) => candidate && candidate !== draft.model,
       );
       return { useSeparateFastModel: true, fastModel: distinctFastModel || "" };
     });
 
-  const handleSharedThinkingChange = (value: string) => {
-    const level = value as ThinkingLevel;
-    change({ thinkingLevel: level, fastThinkingLevel: level });
-  };
+  const thinkingRow = (label: string, hint: string, value: ThinkingLevel, onChange: (level: ThinkingLevel) => void) => (
+    <SettingsRow
+      title={label}
+      hint={hint}
+      control={
+        <Select
+          variant="row"
+          ariaLabel={label}
+          value={value}
+          onChange={(level) => onChange(level as ThinkingLevel)}
+          options={thinkingOptions}
+        />
+      }
+    />
+  );
+  // pi maps these levels onto each provider's thinking parameters.
+  // Unsupported models ignore them. A shared model has one effort; separate
+  // model tiers may diverge. The subscription proxy leaves reasoning to the
+  // upstream, so it offers no effort dial.
+  const offersThinking = provider !== "readaware" && (provider !== "custom" || customSupportsThinking);
 
   return (
-    <Stack gap="xl">
-      <Stack gap="lg">
-        <Select
-          label={t("aiConfig.provider")}
-          value={provider}
-          onChange={handleProviderChange}
-          options={providerOptions}
+    <>
+      <SettingsGroup title={t("ai.connection")}>
+        <SettingsRow
+          title={t("aiConfig.provider")}
+          description={
+            provider !== "readaware"
+              ? undefined
+              : setup.accountConnected
+                ? t("aiConfig.readaware.description")
+                : t("aiConfig.readaware.notConnected")
+          }
+          control={
+            <Select
+              variant="row"
+              ariaLabel={t("aiConfig.provider")}
+              value={provider}
+              onChange={(value) => setup.changeProvider(value as AIProvider)}
+              options={Object.entries(PROVIDER_LABELS).map(([value, label]) => ({ value, label }))}
+            />
+          }
+          detail={
+            provider === "readaware" && !setup.offer && usage ? (
+              <p className="text-caption text-fg-muted tabular-nums">{usage}</p>
+            ) : undefined
+          }
         />
 
         {provider === "custom" && (
           <>
-            <TextField
+            <TextFieldRow
               label={t("aiConfig.customBaseUrl.label")}
+              hint={t("aiConfig.customBaseUrl.helper")}
               type="url"
               value={customBaseUrl}
               onChange={(event) => change({ customBaseUrl: event.target.value })}
-              onBlur={flushConfig}
+              onBlur={flush}
               placeholder="https://api.example.com/v1"
-              helperText={t("aiConfig.customBaseUrl.helper")}
             />
-            <Select
-              label={t("aiConfig.customApi.label")}
-              value={customApi}
-              onChange={(value) => change({ customApi: value as CustomOpenAIApi })}
-              options={customApiOptions}
+            <SettingsRow
+              title={t("aiConfig.customApi.label")}
+              control={
+                <Select
+                  variant="row"
+                  ariaLabel={t("aiConfig.customApi.label")}
+                  value={customApi}
+                  onChange={(value) => change({ customApi: value as CustomOpenAIApi })}
+                  options={[
+                    { value: "openai-completions", label: t("aiConfig.customApi.chatCompletions") },
+                    { value: "openai-responses", label: t("aiConfig.customApi.responses") },
+                  ]}
+                />
+              }
             />
           </>
         )}
 
-        {provider === "readaware" ? (
-          <Stack gap="xs">
-            <Caption as="p" className="leading-relaxed">
-              {t("aiConfig.readaware.description")}
-            </Caption>
-            {!accountConnected ? (
-              <p className="text-caption leading-relaxed text-fg-muted">{t("aiConfig.readaware.notConnected")}</p>
-            ) : aiOfferView ? (
-              aiOfferView
-            ) : subscriptionInfo ? (
-              <p className="text-caption leading-relaxed text-fg-muted">
-                {t("dataSync.connected.plan", {
-                  tier: t(`dataSync.tier.${subscriptionInfo.tier ?? "free"}`),
-                })}
-                {" · "}
-                {subscriptionCredits === 0
-                  ? t("aiConfig.readaware.requiresPaid")
-                  : subscriptionCredits == null
-                    ? t("aiConfig.readaware.creditsUnlimited", { count: subscriptionInfo.aiCreditsUsed ?? 0 })
-                    : t("aiConfig.readaware.credits", {
-                        used: formatNumber(subscriptionInfo.aiCreditsUsed ?? 0),
-                        count: subscriptionCredits,
-                      })}
-              </p>
-            ) : null}
-          </Stack>
-        ) : (
-          <TextField
+        {provider !== "readaware" && (
+          <TextFieldRow
             label={t("aiConfig.apiKey.label")}
+            hint={t("aiConfig.apiKey.helper")}
+            description={keyUrl && <KeyLink href={keyUrl}>{t("aiConfig.getKey")}</KeyLink>}
             type={showKey ? "text" : "password"}
             value={apiKey}
             onChange={(event) => change({ apiKey: event.target.value })}
-            onBlur={flushConfig}
-            placeholder={t("aiConfig.apiKey.placeholder", {
-              provider: PROVIDER_LABELS[provider],
-            })}
-            helperText={
-              <>
-                {t("aiConfig.apiKey.helper")}
-                {keyUrl && (
-                  <>
-                    {" "}
-                    <KeyLink href={keyUrl}>{t("aiConfig.getKey")}</KeyLink>
-                  </>
-                )}
-              </>
-            }
+            onBlur={flush}
+            placeholder={t("ai.model.pasteKey")}
             trailingAction={
               <IconButton
                 size="sm"
                 label={showKey ? t("aiConfig.hide") : t("aiConfig.show")}
-                icon={showKey ? <EyeSlash size={16} /> : <Eye size={16} />}
+                icon={showKey ? <EyeSlash size={15} /> : <Eye size={15} />}
                 onClick={() => setShowKey(!showKey)}
               />
             }
           />
         )}
         {keyFailure && (
-          <InlineError
-            compact
-            onRetry={keyFailure.retryable ? () => void form.retryKeyRead() : undefined}
-            retryLabel={t("common:errorBoundary.retry")}
-          >
-            {t("aiConfig.apiKey.readFailed", { reason: keyFailure.body })}
-          </InlineError>
+          <Plate.Block>
+            <InlineError
+              compact
+              onRetry={keyFailure.retryable ? () => void setup.retryKeyRead() : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {t("aiConfig.apiKey.readFailed", { reason: keyFailure.body })}
+            </InlineError>
+          </Plate.Block>
         )}
-
-        {/* No key yet: the plan that brings built-in AI instead. */}
-        {provider !== "readaware" && aiOfferView}
 
         {/* The simple setup has one model. Fast follows it unless the advanced
             override is enabled below. */}
@@ -268,21 +204,24 @@ export function AIConfigPanel() {
           provider={provider}
           catalog={catalog}
           label={t("aiConfig.model")}
+          hint={t(useSeparateFastModel ? "aiConfig.smartModelHelper" : "aiConfig.modelHelper")}
           value={model}
           onChange={handleModelChange}
-          onBlur={flushConfig}
-          placeholder={t("aiConfig.model")}
-          helperText={t(useSeparateFastModel ? "aiConfig.smartModelHelper" : "aiConfig.modelHelper")}
+          onBlur={flush}
+          placeholder={t("ai.model.choose")}
         />
-      </Stack>
+      </SettingsGroup>
 
-      <Stack gap="sm">
-        <div className="flex gap-3">
-          <Button ref={connectionTestRef} onClick={() => void handleTest()} disabled={isIncomplete || isTesting}>
+      {/* No key yet, or a plan without it: the plan that brings built-in AI. */}
+      <BuiltInAIOffer setup={setup} />
+
+      <div>
+        <div className="flex gap-2">
+          <Button ref={testRef} size="xs" onClick={() => void handleTest()} disabled={setup.gap !== null || isTesting}>
             {isTesting ? t("aiConfig.testing") : t("aiConfig.test")}
           </Button>
-          {form.isConfigured && (
-            <Button variant="ghost" onClick={handleClear}>
+          {setup.isConfigured && (
+            <Button size="xs" variant="ghost" onClick={setup.clear}>
               {t("aiConfig.clear")}
             </Button>
           )}
@@ -290,144 +229,128 @@ export function AIConfigPanel() {
         {testResult && (
           <p
             role="status"
-            className={cn("text-caption leading-relaxed", testResult.success ? "text-fg-muted" : "text-danger")}
+            className={cn("mt-2 text-caption leading-relaxed", testResult.success ? "text-fg-muted" : "text-danger")}
           >
             {testResult.message}
           </p>
         )}
-      </Stack>
+      </div>
 
-      <Accordion
-        items={[
-          {
-            label: t("aiConfig.advancedSettings"),
-            content: (
-              <Stack gap="lg">
-                {provider === "custom" && (
-                  <>
-                    <SettingsRow
-                      title={t("aiConfig.customSupportsThinking")}
-                      control={
-                        <Toggle
-                          aria-label={t("aiConfig.customSupportsThinking")}
-                          checked={customSupportsThinking}
-                          onChange={(checked) => change({ customSupportsThinking: checked })}
-                        />
-                      }
-                    />
-                    <TextField
-                      label={t("aiConfig.customMaxOutputTokens.label")}
-                      type="number"
-                      min={1}
-                      step={1}
-                      value={customMaxOutputTokens}
-                      onChange={(event) => change({ customMaxOutputTokens: event.target.value })}
-                      onBlur={flushConfig}
-                      placeholder={t("aiConfig.customMaxOutputTokens.placeholder")}
-                      helperText={t("aiConfig.customMaxOutputTokens.helper")}
-                      error={invalidCustomMaxOutputTokens ? t("aiConfig.customMaxOutputTokens.error") : undefined}
-                    />
-                  </>
-                )}
-
-                {/* What Fast is for is said before the choice, not once it is made. */}
-                <SettingsRow
-                  title={t("aiConfig.separateFastModel")}
-                  description={t("aiConfig.fastModelHelper")}
-                  control={
-                    <Toggle
-                      aria-label={t("aiConfig.separateFastModel")}
-                      checked={useSeparateFastModel}
-                      onChange={handleSeparateFastModelChange}
-                    />
-                  }
+      <SettingsGroup title={t("aiConfig.advancedSettings")}>
+        {provider === "custom" && (
+          <>
+            <SettingsRow
+              title={t("aiConfig.customSupportsThinking")}
+              control={
+                <Toggle
+                  aria-label={t("aiConfig.customSupportsThinking")}
+                  checked={customSupportsThinking}
+                  onChange={(checked) => change({ customSupportsThinking: checked })}
                 />
+              }
+            />
+            <TextFieldRow
+              label={t("aiConfig.customMaxOutputTokens.label")}
+              hint={t("aiConfig.customMaxOutputTokens.helper")}
+              type="number"
+              min={1}
+              step={1}
+              value={customMaxOutputTokens}
+              onChange={(event) => change({ customMaxOutputTokens: event.target.value })}
+              onBlur={flush}
+              placeholder={t("aiConfig.customMaxOutputTokens.placeholder")}
+              error={setup.invalidCustomMaxOutputTokens ? t("aiConfig.customMaxOutputTokens.error") : undefined}
+            />
+          </>
+        )}
 
-                {useSeparateFastModel && (
-                  <ModelField
-                    provider={provider}
-                    catalog={catalog}
-                    label={t("aiConfig.fastModel")}
-                    value={fastModel}
-                    onChange={(value) => change({ fastModel: value })}
-                    onBlur={flushConfig}
-                    placeholder={t("aiConfig.model")}
-                  />
-                )}
+        {/* What Fast is for is said before the choice, not once it is made. */}
+        <SettingsRow
+          title={t("aiConfig.separateFastModel")}
+          description={t("aiConfig.fastModelHelper")}
+          control={
+            <Toggle
+              aria-label={t("aiConfig.separateFastModel")}
+              checked={useSeparateFastModel}
+              onChange={handleSeparateFastModelChange}
+            />
+          }
+        />
+        {useSeparateFastModel && (
+          <ModelField
+            provider={provider}
+            catalog={catalog}
+            label={t("aiConfig.fastModel")}
+            value={fastModel}
+            onChange={(value) => change({ fastModel: value })}
+            onBlur={flush}
+            placeholder={t("ai.model.choose")}
+          />
+        )}
 
-                {/* pi maps these levels onto each provider's thinking
-                    parameters. Unsupported models ignore them. A shared model
-                    has one effort; separate model tiers may diverge. The
-                    subscription proxy leaves reasoning to the upstream, so it
-                    offers no effort dial. */}
-                {provider !== "readaware" &&
-                  (provider !== "custom" || customSupportsThinking) &&
-                  (useSeparateFastModel ? (
-                    <>
-                      <Select
-                        label={t("aiConfig.smartThinking")}
-                        value={thinkingLevel}
-                        onChange={(value) => change({ thinkingLevel: value as ThinkingLevel })}
-                        options={thinkingOptions}
-                        helperText={t("aiConfig.smartThinkingHelper")}
-                      />
-                      <Select
-                        label={t("aiConfig.fastThinking")}
-                        value={fastThinkingLevel}
-                        onChange={(value) => change({ fastThinkingLevel: value as ThinkingLevel })}
-                        options={thinkingOptions}
-                        helperText={t("aiConfig.fastThinkingHelper")}
-                      />
-                    </>
-                  ) : (
-                    <Select
-                      label={t("aiConfig.thinking")}
-                      value={thinkingLevel}
-                      onChange={handleSharedThinkingChange}
-                      options={thinkingOptions}
-                      helperText={t("aiConfig.thinkingHelper")}
-                    />
-                  ))}
+        {offersThinking &&
+          (useSeparateFastModel ? (
+            <>
+              {thinkingRow(
+                t("aiConfig.smartThinking"),
+                t("aiConfig.smartThinkingHelper"),
+                thinkingLevel,
+                (thinkingLevel) => change({ thinkingLevel }),
+              )}
+              {thinkingRow(
+                t("aiConfig.fastThinking"),
+                t("aiConfig.fastThinkingHelper"),
+                fastThinkingLevel,
+                (fastThinkingLevel) => change({ fastThinkingLevel }),
+              )}
+            </>
+          ) : (
+            thinkingRow(t("aiConfig.thinking"), t("aiConfig.thinkingHelper"), thinkingLevel, (level) =>
+              change({ thinkingLevel: level, fastThinkingLevel: level }),
+            )
+          ))}
 
-                {provider === "openrouter" && (
-                  <>
-                    <Select
-                      label={t("aiConfig.openRouter.sort.label")}
-                      value={openRouterSort}
-                      onChange={(value) => change({ openRouterSort: value })}
-                      options={[
-                        { value: "", label: t("aiConfig.openRouter.sort.default") },
-                        { value: "price", label: t("aiConfig.openRouter.sort.price") },
-                        { value: "throughput", label: t("aiConfig.openRouter.sort.throughput") },
-                        { value: "latency", label: t("aiConfig.openRouter.sort.latency") },
-                      ]}
-                      helperText={t("aiConfig.openRouter.sort.helper")}
-                    />
-                    <TextField
-                      label={t("aiConfig.openRouter.order.label")}
-                      value={openRouterOrder}
-                      onChange={(event) => change({ openRouterOrder: event.target.value })}
-                      onBlur={flushConfig}
-                      placeholder="coreweave, deepinfra"
-                      helperText={t("aiConfig.openRouter.order.helper")}
-                    />
-                    <SettingsRow
-                      title={t("aiConfig.openRouter.allowFallbacks")}
-                      control={
-                        <Toggle
-                          aria-label={t("aiConfig.openRouter.allowFallbacks")}
-                          checked={openRouterAllowFallbacks}
-                          onChange={(checked) => change({ openRouterAllowFallbacks: checked })}
-                        />
-                      }
-                    />
-                  </>
-                )}
-              </Stack>
-            ),
-          },
-        ]}
-      />
-    </Stack>
+        {provider === "openrouter" && (
+          <>
+            <SettingsRow
+              title={t("aiConfig.openRouter.sort.label")}
+              hint={t("aiConfig.openRouter.sort.helper")}
+              control={
+                <Select
+                  variant="row"
+                  ariaLabel={t("aiConfig.openRouter.sort.label")}
+                  value={openRouterSort}
+                  onChange={(value) => change({ openRouterSort: value })}
+                  options={[
+                    { value: "", label: t("aiConfig.openRouter.sort.default") },
+                    { value: "price", label: t("aiConfig.openRouter.sort.price") },
+                    { value: "throughput", label: t("aiConfig.openRouter.sort.throughput") },
+                    { value: "latency", label: t("aiConfig.openRouter.sort.latency") },
+                  ]}
+                />
+              }
+            />
+            <TextFieldRow
+              label={t("aiConfig.openRouter.order.label")}
+              hint={t("aiConfig.openRouter.order.helper")}
+              value={openRouterOrder}
+              onChange={(event) => change({ openRouterOrder: event.target.value })}
+              onBlur={flush}
+              placeholder="coreweave, deepinfra"
+            />
+            <SettingsRow
+              title={t("aiConfig.openRouter.allowFallbacks")}
+              control={
+                <Toggle
+                  aria-label={t("aiConfig.openRouter.allowFallbacks")}
+                  checked={openRouterAllowFallbacks}
+                  onChange={(checked) => change({ openRouterAllowFallbacks: checked })}
+                />
+              }
+            />
+          </>
+        )}
+      </SettingsGroup>
+    </>
   );
 }

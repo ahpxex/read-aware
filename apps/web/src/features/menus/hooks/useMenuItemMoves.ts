@@ -5,12 +5,12 @@ import { menuItemMoves, menuItemPlacement, type MenuItemMove } from "../lib/menu
 import {
   menuConfigAtom,
   moveMenuItem,
+  resolveMenuLayouts,
   type MenuArrangement,
   type MenuDropTarget,
   type MenuSurface,
   type SurfaceLayout,
 } from "../state/menu-config";
-import { menuMoveFocusAtom } from "../state/menu-editor";
 import { useMenuCatalog } from "./useMenuLayouts";
 import { useMenuSurfaces } from "./useMenuSurfaces";
 import { useMovedItemFocus } from "./useMovedItemFocus";
@@ -22,17 +22,16 @@ export type MenuItemMoveAction = { label: string; disabled: boolean; onClick: ()
  * The keyboard, screen reader and touch path of one surface's editor: each
  * item's menu of moves (`menuItemMoves`), applied through the same config
  * write as a drop — so a refused save puts it back the same way — with focus
- * kept on the moved item and its new place announced.
+ * kept on the moved item (or on the one that took its place, when it left for
+ * another surface) and its new place announced.
  */
 export function useMenuItemMoves(surface: MenuSurface) {
   const { t } = useTranslation("settings");
   const [config, setConfig] = useAtom(menuConfigAtom);
   const catalog = useMenuCatalog();
-  const [focusRequest, setFocusRequest] = useAtom(menuMoveFocusAtom);
+  const [focusRequest, setFocusRequest] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const triggerRef = useMovedItemFocus(focusRequest?.surface === surface ? focusRequest.id : null, () =>
-    setFocusRequest(null),
-  );
+  const triggerRef = useMovedItemFocus(focusRequest, () => setFocusRequest(null));
 
   const { surfaceName } = useMenuSurfaces();
   /** A zone's name, as its list is labelled. */
@@ -40,13 +39,11 @@ export function useMenuItemMoves(surface: MenuSurface) {
     zone === "overflow" ? t("menus.zones.overflow", { surface: surfaceName(target) }) : surfaceName(target);
 
   const moveLabel = (move: MenuItemMove) => {
-    // A bar runs left to right; the More menu top to bottom.
-    const across = move.target.zone === "visible";
     switch (move.kind) {
       case "earlier":
-        return t(across ? "menus.move.left" : "menus.move.up");
+        return t("menus.move.left");
       case "later":
-        return t(across ? "menus.move.right" : "menus.move.down");
+        return t("menus.move.right");
       case "toOverflow":
         return t("menus.move.toOverflow");
       case "toBar":
@@ -59,7 +56,15 @@ export function useMenuItemMoves(surface: MenuSurface) {
     const next = move.arrangement.config;
     setConfig(next);
     const moved = { surface: move.target.surface, id: item.id };
-    setFocusRequest(moved);
+    // A page that went to the other surface is on that surface's own page: the
+    // one that took its place here gets the focus instead.
+    if (moved.surface === surface) setFocusRequest(item.id);
+    else {
+      const left = resolveMenuLayouts(config, catalog)[surface];
+      const zone = left.visible.includes(item.id) ? "visible" : "overflow";
+      const rest = resolveMenuLayouts(next, catalog)[surface][zone];
+      setFocusRequest(rest[Math.min(left[zone].indexOf(item.id), rest.length - 1)] ?? null);
+    }
     const placement = menuItemPlacement(next, catalog, moved);
     if (!placement) return;
     setAnnouncement(

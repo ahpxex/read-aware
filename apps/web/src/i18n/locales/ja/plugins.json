@@ -84,7 +84,9 @@
       "noAppModel": "先に「設定 → AI」でモデルを選んでください。",
       "notConfigured": "AI を設定すると、このプラグインが使うモデルを選べます。",
       "openAI": "AI 設定を開く",
-      "saveFailed": "モデルの選択を保存できませんでした"
+      "saveFailed": "モデルの選択を保存できませんでした",
+      "separateFor": "{{name}}：別のモデルを使う",
+      "modelFor": "{{name}}：モデル"
     },
     "settingsAccess": {
       "discover": "表示のみ",
@@ -256,7 +258,10 @@
     "uninstallFailed": "アンインストールに失敗しました。詳細はアプリのログに記録されています。",
     "uninstallFailedTitle": "{{name}} をアンインストールできませんでした",
     "withdrawnToast": "{{name}} はマーケットプレイスから取り下げられ、動作を停止しました",
-    "linkedMissing": "このプラグインはマーケットプレイスにありません。取り下げられた可能性があります。"
+    "linkedMissing": "このプラグインはマーケットプレイスにありません。取り下げられた可能性があります。",
+    "openingNone": "使用中のプラグインはありません",
+    "needs": "必要な権限：{{list}}",
+    "opening_other": "{{count}} 個のプラグインを使用中"
   },
   "runtime": {
     "actionFailed": "このプラグインで問題が発生しました。詳細はアプリのログに記録されています。"

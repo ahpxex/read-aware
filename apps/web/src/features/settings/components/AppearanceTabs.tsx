@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
-import { IconButton, Tabs } from "@read-aware/ui";
+import { Button, IconButton, Tabs } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
   AdvancedControls,
@@ -13,12 +13,14 @@ import { FontField } from "./FontField";
 import { FontList } from "./FontList";
 import { ScrollHeaderFooterRow } from "./ScrollHeaderFooterRow";
 
-type AppearanceTabsProps = Omit<AppearanceControlsProps, "className"> & {
+type AppearanceTabsProps = Omit<AppearanceControlsProps, "className" | "layout"> & {
   /**
-   * How the font is chosen: `page` opens the list in place of the tabs, for a
-   * popover with no room for another; `field` is a dropdown with a search.
+   * `panel` is a popover beside the page: controls stacked under their labels,
+   * and the font's list in place of the tabs, as there is no room for another
+   * popover. `page` is a settings page: rows on plates, the font a dropdown
+   * with a search.
    */
-  fontPicker: "page" | "field";
+  surface: "panel" | "page";
   /** What stands under the exact values. */
   advancedFooter?: ReactNode;
   /** Tabs after the shared three. */
@@ -30,8 +32,10 @@ type AppearanceTabsProps = Omit<AppearanceControlsProps, "className"> & {
  * page, on a tab each. The exact values open in place of the tabs, with a way
  * back. The reader's panel and Settings → Reading are this one component.
  */
-export function AppearanceTabs({ fontPicker, advancedFooter, more = [], ...controls }: AppearanceTabsProps) {
+export function AppearanceTabs({ surface, advancedFooter, more = [], ...shared }: AppearanceTabsProps) {
   const { t } = useTranslation(["reader", "settings"]);
+  const onPage = surface === "page";
+  const controls: AppearanceControlsProps = { ...shared, layout: onPage ? "row" : "track" };
   const { prefs, onChange } = controls;
   const [tab, setTab] = useState(0);
   const [subpage, setSubpage] = useState<"font" | "advanced" | null>(null);
@@ -41,21 +45,21 @@ export function AppearanceTabs({ fontPicker, advancedFooter, more = [], ...contr
 
   if (subpage === "font")
     return (
-      <Subpage title={t("settings:font.label")} onBack={back}>
+      <Subpage surface={surface} title={t("settings:font.label")} onBack={back}>
         <FontList {...font} onChange={chooseFont} />
       </Subpage>
     );
   if (subpage === "advanced")
     return (
-      <Subpage title={t("typographyAdvanced")} onBack={back}>
-        <AdvancedControls {...controls} className="pt-3" />
+      <Subpage surface={surface} title={t("typographyAdvanced")} onBack={back}>
+        <AdvancedControls {...controls} className={onPage ? undefined : "pt-3"} />
         {advancedFooter}
       </Subpage>
     );
 
   return (
     <Tabs
-      variant="nav"
+      variant={onPage ? "plain" : "nav"}
       ariaLabel={t("readingAppearance")}
       tabListClassName="border-transparent"
       activeIndex={tab}
@@ -67,7 +71,7 @@ export function AppearanceTabs({ fontPicker, advancedFooter, more = [], ...contr
             <TextControls
               {...controls}
               onPickFont={() => setSubpage("font")}
-              fontField={fontPicker === "field" ? <FontField {...font} onChange={chooseFont} /> : undefined}
+              fontField={onPage ? <FontField layout="row" {...font} onChange={chooseFont} /> : undefined}
             />
           ),
         },
@@ -78,10 +82,10 @@ export function AppearanceTabs({ fontPicker, advancedFooter, more = [], ...contr
         {
           label: t("appearanceTab.page"),
           content: (
-            <>
-              <PageControls {...controls} />
-              <ScrollHeaderFooterRow prefs={prefs} readingMode={prefs.readingMode} onChange={onChange} />
-            </>
+            <PageControls
+              {...controls}
+              more={<ScrollHeaderFooterRow prefs={prefs} readingMode={prefs.readingMode} onChange={onChange} />}
+            />
           ),
         },
         ...more,
@@ -91,8 +95,33 @@ export function AppearanceTabs({ fontPicker, advancedFooter, more = [], ...contr
 }
 
 /** A page opened from a row of a tab, with its way back. */
-function Subpage({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+function Subpage({
+  surface,
+  title,
+  onBack,
+  children,
+}: {
+  surface: AppearanceTabsProps["surface"];
+  title: string;
+  onBack: () => void;
+  children: ReactNode;
+}) {
   const { t } = useTranslation("reader");
+  if (surface === "page")
+    return (
+      <div className="w-full">
+        <Button
+          variant="link"
+          aria-label={t("readingAppearance")}
+          className="-ml-0.75 mb-3 h-auto gap-1 text-label font-normal hover:no-underline"
+          onClick={onBack}
+        >
+          <CaretLeft size={12} aria-hidden="true" className="text-fg-muted" />
+          {title}
+        </Button>
+        {children}
+      </div>
+    );
   return (
     <div className="w-full">
       <div className="-ml-1.5 mb-1 flex items-center gap-1">

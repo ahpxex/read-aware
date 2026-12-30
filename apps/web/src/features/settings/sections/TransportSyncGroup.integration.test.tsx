@@ -321,7 +321,7 @@ test("a password the server refuses when connecting: the dialog names it and lea
 
   await app.user.click(app.within(dialog).getByRole("button", { name: "Back" }));
   await eventually(() => expect(app.screen.queryByRole("dialog", { name: "Connect WebDAV" })).toBeNull());
-  await editSetting(app.screen.getByLabelText("Password"), "rotated-app-password");
+  await editSetting(app.screen.getByLabelText("Password", { selector: "input" }), "rotated-app-password");
 
   const again = await openConnect();
   await app.within(again).findByText(/holds no synced data yet/);
@@ -376,7 +376,7 @@ test("the password changed on the server after connecting: Sync now names the cr
 
   // The corrective action is in the same page: the plugin's Password field.
   // Once the settings change, the failure no longer describes them.
-  await editSetting(app.screen.getByLabelText("Password"), "rotated-app-password");
+  await editSetting(app.screen.getByLabelText("Password", { selector: "input" }), "rotated-app-password");
   device.queue(note("note-after-fix", "device-test"));
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
@@ -659,14 +659,16 @@ test("the server, username and folder stay on each device: another device's chan
 
   // This device's connection is as it was, and still syncs with its folder.
   expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!)).toEqual({ serverUrl: `${ORIGIN}/dav`, username: "reader" });
-  expect((app.screen.getByLabelText("Server URL") as HTMLInputElement).value).toBe(`${ORIGIN}/dav`);
-  expect((app.screen.getByLabelText("Username") as HTMLInputElement).value).toBe("reader");
+  expect((app.screen.getByLabelText("Server URL", { selector: "input" }) as HTMLInputElement).value).toBe(
+    `${ORIGIN}/dav`,
+  );
+  expect((app.screen.getByLabelText("Username", { selector: "input" }) as HTMLInputElement).value).toBe("reader");
   device.queue(note("note-after-phone-moved", "device-test"));
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
   await eventually(() => expect(device.pushed.has("note-after-phone-moved")).toBe(true));
 
   // Choosing another folder here changes it here only: nothing is sent for it.
-  await editSetting(app.screen.getByLabelText("Folder"), "Mine");
+  await editSetting(app.screen.getByLabelText("Folder", { selector: "input" }), "Mine");
   await eventually(() => expect(JSON.parse(localKV.getItem(SETTINGS_KEY)!).basePath).toBe("Mine"));
   expect(publishedSettings()).toEqual([]);
 });
@@ -708,7 +710,7 @@ test("two devices reaching one server by different addresses keep their own and 
     expect(app.screen.queryByText(/Reconnect to adopt the new server/)).toBeNull();
   }
   expect(device.applied.map((event) => event.id)).toContain("pref-phone-domain");
-  expect((app.screen.getByLabelText("Server URL") as HTMLInputElement).value).toBe(`${LAN}/dav`);
+  expect((app.screen.getByLabelText("Server URL", { selector: "input" }) as HTMLInputElement).value).toBe(`${LAN}/dav`);
   // Nor does this device send its LAN address for the phone to adopt.
   expect(publishedSettings()).toEqual([]);
 });

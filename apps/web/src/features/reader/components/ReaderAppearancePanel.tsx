@@ -41,7 +41,7 @@ export function ReaderAppearancePanel({ bookId, fixedLayout = false }: ReaderApp
     );
   return (
     <AppearanceTabs
-      fontPicker="page"
+      surface="panel"
       prefs={prefs}
       onChange={updatePrefs}
       language={language}

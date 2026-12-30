@@ -168,6 +168,40 @@ test("a pinned plugin's page is listed after the core sections and opens at the 
   dom.window.localStorage.removeItem("read-aware-plugins-pinned-settings");
 });
 
+test("a page under a section on a phone goes back to the section, onto the row it was entered by", async () => {
+  const { SettingsDialog } = await import("./SettingsDialog");
+  const { initI18n } = await import("@/i18n");
+  await initI18n("en");
+  const container = dom.window.document.createElement("div");
+  dom.window.document.body.append(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      createElement(
+        Provider,
+        { store: createStore() },
+        createElement(ToastProvider, null, createElement(SettingsDialog, { open: true, onClose() {} })),
+      ),
+    ),
+  );
+  const doc = container.ownerDocument;
+  const named = (name: string) =>
+    [...doc.querySelectorAll<HTMLButtonElement>("button")].find(
+      (button) => (button.getAttribute("aria-label") ?? button.textContent) === name,
+    )!;
+  const title = () => doc.querySelector("h1")?.textContent;
+  await act(async () => named("Customize").click());
+  await act(async () => named("Shelf header").click());
+  expect(title()).toBe("Shelf header");
+
+  // The way back is named for the section it leads to.
+  await act(async () => named("Customize").click());
+  expect(title()).toBe("Customize");
+  expect(doc.activeElement?.textContent).toBe("Shelf header");
+  await act(async () => root.unmount());
+  container.remove();
+});
+
 test("a request for the reminders section lands on the page of the plugin that provides reminders", async () => {
   const { SettingsDialog } = await import("./SettingsDialog");
   const { installedPluginsAtom } = await import("../plugins/state/plugin-store");

@@ -19,7 +19,7 @@
   },
   "general": {
     "title": "Général",
-    "startView": "Vue de démarrage",
+    "startView": "À l’ouverture de ReadAware, afficher",
     "startViewOptions": {
       "shelf": "Étagère de la bibliothèque",
       "resume": "Reprendre le dernier livre"
@@ -67,10 +67,7 @@
   },
   "appearance": {
     "title": "Apparence",
-    "description": "L’apparence de l’application elle-même — indépendante de la couleur de page du livre dans Lecture.",
-    "theme": {
-      "title": "Thème"
-    },
+    "description": "L’apparence de l’application. La couleur des pages des livres se choisit dans Lecture.",
     "themeOptions": {
       "system": "Système",
       "light": "Clair",
@@ -139,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Raccourcis",
-    "description": "Cliquez sur un raccourci pour le réaffecter ; appuyez sur Échap pendant l’enregistrement pour annuler.",
+    "description": "Appuyez sur Échap pour annuler.",
     "categories": {
       "Global": "Global",
       "Reading": "Lecture",
@@ -182,7 +179,8 @@
     "reset": "Réinitialiser {{label}}",
     "resetAll": "Tout réinitialiser aux valeurs par défaut",
     "notSet": "Non défini",
-    "unavailable": "Commandes indisponibles"
+    "unavailable": "Commandes indisponibles",
+    "opening": "Cliquez, puis appuyez sur les nouvelles touches"
   },
   "ai": {
     "title": "IA",
@@ -197,7 +195,22 @@
       "title": "Construire une mémoire à long terme",
       "description": "Laissez ReadAware apprendre un profil durable à partir de vos lectures et de vos notes au fil du temps."
     },
-    "chatAndMemory": "Discussion et mémoire"
+    "model": {
+      "title": "Modèle",
+      "pasteKey": "Collez la clé",
+      "choose": "Choisissez un modèle"
+    },
+    "opening": {
+      "connected": "{{name}} lit avec vous",
+      "none": "Aucun modèle connecté pour l’instant",
+      "unreadable": "Impossible de lire votre clé enregistrée",
+      "missing": "{{provider}} · Il manque encore : {{what}}",
+      "keyStays": "La clé reste sur cet appareil",
+      "connect": "Connecter un modèle",
+      "change": "Changer de modèle ou de clé"
+    },
+    "chat": "Chat",
+    "otherApps": "Autres applications"
   },
   "aiConfig": {
     "provider": "Fournisseur d’IA",
@@ -230,7 +243,6 @@
     },
     "apiKey": {
       "label": "Clé API",
-      "placeholder": "Saisissez votre clé API {{provider}}",
       "helper": "Votre clé API est chiffrée et stockée uniquement sur cet appareil. Elle n’est jamais envoyée aux serveurs de ReadAware. L’utilisation vous est facturée par votre fournisseur.",
       "readFailed": "Impossible de lire votre clé enregistrée. {{reason}}"
     },
@@ -415,7 +427,8 @@
     "title": "Chiffrement",
     "encryption": {
       "title": "Chiffrement de bout en bout",
-      "on": "Activé. Votre bibliothèque est chiffrée sur vos appareils avant d’être synchronisée ; eux seuls peuvent la lire."
+      "on": "Activé",
+      "means": "Votre bibliothèque est chiffrée sur vos appareils avant d’être synchronisée ; eux seuls peuvent la lire."
     },
     "kit": {
       "title": "Kit de récupération",
@@ -435,15 +448,13 @@
   },
   "dataSync": {
     "title": "Données et synchronisation",
-    "description": "Votre bibliothèque vit sur cet appareil. La synchronisation la tient à jour sur vos autres appareils, chiffrée pour qu’eux seuls puissent la lire.",
     "noticeDone": "Terminé",
     "noticeError": "Erreur",
     "exportError": "Impossible d’exporter vos données.",
     "importError": "Impossible d’importer ce fichier.",
     "sync": "Synchronisation",
     "account": {
-      "title": "Compte",
-      "description": "Connectez-vous pour retrouver vos livres, surlignages, notes et votre page sur chacun de vos appareils."
+      "title": "Compte"
     },
     "connectAccount": "Connecter un compte",
     "e2e": {
@@ -488,7 +499,6 @@
       "loadFailed": "Impossible de lire l’emplacement des fichiers des livres.",
       "changeFailed": "Impossible de modifier l’emplacement des fichiers des livres."
     },
-    "desktopBadge": "Bureau",
     "reveal": "Afficher",
     "backup": {
       "title": "Sauvegarde et export"
@@ -547,11 +557,11 @@
       "freshRemote": "Ce serveur ne contient encore aucune donnée synchronisée — cet appareil définira sa phrase secrète de chiffrement.",
       "existingRemote": "Ce serveur contient déjà des données chiffrées. Saisissez la phrase secrète qui les a créées.",
       "wrongPassphrase": "Cette phrase secrète ne correspond pas aux données de ce serveur.",
-      "connectedVia": "{{label}} · via le plugin {{plugin}}",
       "manualHint": "Ne synchronise que lorsque vous appuyez sur Synchroniser",
       "openPluginSettings": "Ouvrir les réglages du plugin",
       "pluginUnavailable": "Synchronisé via le plugin {{plugin}}, désactivé ou supprimé. Réactivez-le dans Extensions, ou déconnectez-le depuis la page Compte.",
-      "otherBackend": "Cet appareil se synchronise déjà autrement. Déconnectez-le d’abord depuis la page Compte."
+      "otherBackend": "Cet appareil se synchronise déjà autrement. Déconnectez-le d’abord depuis la page Compte.",
+      "ownPage": "Votre bibliothèque se synchronise avec votre propre serveur grâce au plugin {{plugin}}."
     },
     "tier": {
       "free": "Gratuite",
@@ -697,7 +707,6 @@
     "openAccount": "Ouvrir Compte",
     "accountPage": {
       "title": "Compte",
-      "description": "Vos livres, surlignages, notes et votre page, sur chaque appareil où vous lisez.",
       "unsupported": "Le compte et la synchronisation sont proposés dans l’application ReadAware pour ordinateur et téléphone.",
       "pitch": {
         "title": "Reprenez là où vous vous étiez arrêté, sur n’importe quel appareil",
@@ -850,7 +859,7 @@
       "fewer": "Afficher moins",
       "devices": {
         "label": "Vos autres appareils",
-        "alone": "C’est votre seul appareil pour l’instant. Connectez-vous au même compte sur votre téléphone ou un autre ordinateur pour reprendre là où vous vous êtes arrêté.",
+        "alone": "C’est votre seul appareil pour l’instant",
         "away_one": "Rattrapera le dernier jour ({{count, number}}) à la prochaine ouverture.",
         "away_many": "Rattrapera les {{count, number}} de derniers jours à la prochaine ouverture.",
         "away_other": "Rattrapera les {{count, number}} derniers jours à la prochaine ouverture.",
@@ -859,13 +868,13 @@
         "missing_one": "Ouvrez-le et reprenez votre lecture, sauf pour {{count, number}} livre.",
         "missing_many": "Ouvrez-le et reprenez votre lecture, sauf pour {{count, number}} de livres.",
         "missing_other": "Ouvrez-le et reprenez votre lecture, sauf pour {{count, number}} livres.",
-        "ready": "Ouvrez-le et reprenez là où vous vous êtes arrêté ici, avec vos surlignages et vos notes."
+        "ready": "Ouvrez-le et reprenez là où vous vous êtes arrêté ici, avec vos surlignages et vos notes.",
+        "aloneMeans": "Connectez-vous au même compte sur votre téléphone ou un autre ordinateur pour reprendre là où vous vous êtes arrêté."
       }
     }
   },
   "about": {
     "title": "À propos",
-    "version": "Version",
     "buildAndroid": "Android",
     "buildIos": "iOS",
     "buildDesktop": "Bureau",
@@ -904,10 +913,11 @@
     "links": "Liens",
     "diagnostics": {
       "title": "Diagnostic",
-      "description": "En cas de problème, envoyez-nous un rapport ou enregistrez-le dans un fichier. Il peut contenir des données personnelles ; vous voyez tout avant l’envoi ou l’enregistrement.",
+      "description": "Vous voyez tout le contenu d’un rapport avant son envoi ou son enregistrement.",
       "exportRow": {
         "title": "Enregistrer un rapport",
-        "button": "Enregistrer…"
+        "button": "Enregistrer…",
+        "description": "Le même rapport que celui que vous pouvez nous envoyer, enregistré dans un fichier sans être envoyé. Il peut contenir des données personnelles."
       },
       "reportRow": {
         "title": "Signaler un problème",
@@ -941,19 +951,18 @@
         "done": "Votre bibliothèque est réparée. Rechargez pour continuer ; d’ici là, les nouvelles modifications ne sont pas enregistrées.",
         "reload": "Recharger l’application",
         "confirm": "Réparer"
-      }
+      },
+      "more": "Plus de diagnostics"
     }
   },
   "menus": {
     "title": "Personnaliser",
-    "description": "Personnalisez les barres, le menu de sélection et l’en-tête/pied de page : glissez les éléments en place, réordonnez-les ou masquez-les.",
-    "descriptionTouch": "Personnalisez les barres, le menu de sélection et l’en-tête/pied de page : touchez un élément pour le déplacer, le réordonner ou le masquer.",
+    "description": "Choisissez une barre pour organiser son contenu",
     "more": "Plus",
     "shown": "Affichés",
     "overflow": "Menu de dépassement",
     "reset": "Rétablir",
-    "primaryNavHint": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque. Faites glisser une page dans la barre de la bibliothèque pour la retirer de la navigation.",
-    "primaryNavHintTouch": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque. Touchez une page pour la déplacer dans la barre de la bibliothèque et la retirer de la navigation.",
+    "primaryNavHint": "Chaque page n’apparaît qu’à un seul endroit : ici ou dans la barre de la bibliothèque.",
     "addPage": {
       "label": "Pages que vous pouvez ajouter",
       "add": "Ajouter {{page}} à la navigation",
@@ -1015,7 +1024,10 @@
       },
       "notShown": "Non affichés",
       "hideItem": "Masquer {{item}}",
-      "showItem": "Afficher {{item}}"
+      "showItem": "Afficher {{item}}",
+      "placement": "Position",
+      "off": "Masqués",
+      "separator": ", "
     },
     "barPlacement": {
       "label": "Position",
@@ -1024,19 +1036,22 @@
     },
     "textAppCaption": "App installée",
     "zones": {
-      "overflow": "{{surface}} : menu Plus"
+      "overflow": "{{surface}} : menu Plus",
+      "visible": "Visibles",
+      "tucked": "Rangés"
     },
     "move": {
       "left": "Déplacer à gauche",
       "right": "Déplacer à droite",
-      "up": "Déplacer vers le haut",
-      "down": "Déplacer vers le bas",
       "toOverflow": "Déplacer dans le menu Plus",
       "toBar": "Déplacer vers : {{surface}}",
       "toPosition": "Déplacer vers : {{position}}",
       "moved": "{{item}} : déplacement vers {{zone}}, position {{position}} sur {{total}}."
     },
-    "nothingHidden": "Rien n’est rangé ici"
+    "nothingHidden": "Rien n’est rangé ici",
+    "whileReading": "Pendant la lecture",
+    "arrange": "Faites glisser pour réordonner. Cliquez sur un élément pour le déplacer ou le ranger.",
+    "arrangeTouch": "Maintenez et faites glisser pour réordonner. Touchez un élément pour le déplacer ou le ranger."
   },
   "search": {
     "braveFetchHint": "Brave fournit à l’agent des extraits de page, pas toujours la page entière ni sa dernière version.",
@@ -1047,12 +1062,13 @@
     "description": "L’agent peut chercher sur le web et lire des pages quand une question le demande. Ses recherches sont envoyées au fournisseur choisi, avec votre propre clé.",
     "provider": "Fournisseur de recherche",
     "apiKey": "Clé API de recherche",
-    "keyPlaceholder": "Saisissez votre clé API de recherche",
     "keyHint": "Enregistrée séparément de la clé du modèle.",
     "getKey": "Obtenir une clé API",
     "test": "Tester Search et Fetch",
     "testing": "Test en cours…",
-    "testSuccess": "La recherche et la lecture de pages web fonctionnent."
+    "testSuccess": "La recherche et la lecture de pages web fonctionnent.",
+    "off": "Désactivée",
+    "withoutKey": "{{provider}}, clé manquante"
   },
   "localApi": {
     "title": "API locale",
@@ -1071,7 +1087,14 @@
     "copyInstallPrompt": "Copier le prompt d’installation",
     "viewSkill": "Voir le Skill sur GitHub",
     "installPromptCopied": "Prompt d’installation copié.",
-    "installPrompt": "Installe le skill ReadAware depuis cette source officielle :\n{{url}}\n\nRécupère le fichier SKILL.md et installe-le sous readaware/SKILL.md dans le dossier de skills pris en charge par ton application d’IA. Utilise le mécanisme d’installation de skills de l’application s’il existe ; ne me demande la destination que si elle ne peut pas être déterminée. Conserve les personnalisations locales existantes.\n\nLe Skill accède à ReadAware par son API HTTP locale en lecture seule. Installe-le sans configurer MCP. Ce prompt ne contient pas les identifiants de connexion ; si READAWARE_API_URL et READAWARE_API_TOKEN ne sont pas déjà configurés, demande-moi la configuration de connexion depuis ReadAware → Paramètres → IA → API locale. N’écris le jeton ni dans le fichier du Skill ni dans tes réponses. Une fois la configuration faite, interroge /v1/health depuis cet ordinateur et indique si la connexion fonctionne. Si le fichier GitHub ne peut pas être récupéré, signale l’échec au lieu d’en inventer le contenu."
+    "installPrompt": "Installe le skill ReadAware depuis cette source officielle :\n{{url}}\n\nRécupère le fichier SKILL.md et installe-le sous readaware/SKILL.md dans le dossier de skills pris en charge par ton application d’IA. Utilise le mécanisme d’installation de skills de l’application s’il existe ; ne me demande la destination que si elle ne peut pas être déterminée. Conserve les personnalisations locales existantes.\n\nLe Skill accède à ReadAware par son API HTTP locale en lecture seule. Installe-le sans configurer MCP. Ce prompt ne contient pas les identifiants de connexion ; si READAWARE_API_URL et READAWARE_API_TOKEN ne sont pas déjà configurés, demande-moi la configuration de connexion depuis ReadAware → Paramètres → IA → API locale. N’écris le jeton ni dans le fichier du Skill ni dans tes réponses. Une fois la configuration faite, interroge /v1/health depuis cet ordinateur et indique si la connexion fonctionne. Si le fichier GitHub ne peut pas être récupéré, signale l’échec au lieu d’en inventer le contenu.",
+    "connection": "Connexion",
+    "token": "Jeton d’accès",
+    "tokenDescription": "Il permet de lire votre bibliothèque : ne le confiez qu’à des applications de confiance. Le réinitialiser rend l’ancien inutilisable.",
+    "skill": "Skill",
+    "installPromptTitle": "Prompt d’installation",
+    "runningShort": "Active",
+    "stoppedShort": "Inactive"
   },
   "reminders": {
     "reading": {

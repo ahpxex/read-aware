@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { declaredPluginViewSize, pluginFormFieldLayout, pluginViewSize } from "./plugin-view-layout";
+import { declaredPluginViewSize, platedBlockRuns, pluginFormFieldLayout, pluginViewSize } from "./plugin-view-layout";
 
 test("forms, editors and prose open compact", () => {
   expect(pluginViewSize({ kind: "form" })).toBe("compact");
@@ -40,4 +40,23 @@ test("a declared size wins over the kind; an invalid one falls back", () => {
   expect(declaredPluginViewSize({ size: "huge" })).toBeUndefined();
   expect(declaredPluginViewSize({})).toBeUndefined();
   expect(declaredPluginViewSize(null)).toBeUndefined();
+});
+
+test("a settings page's blocks part into plates, each titled part a group of its own", () => {
+  const text = (value: string) => ({ kind: "text" as const, text: value });
+  const section = { kind: "section" as const, title: "Reminders", blocks: [text("inside")] };
+  const notice = { kind: "group" as const, blocks: [text("why"), text("how")] };
+  const alert = { kind: "alert" as const, title: "Offline", message: "Later", variant: "default" as const };
+
+  expect(platedBlockRuns([text("a"), text("b"), section, { kind: "divider" }, notice, alert])).toEqual([
+    { kind: "plate", blocks: [text("a"), text("b")] },
+    { kind: "section", section },
+    { kind: "plate", blocks: [notice] },
+    { kind: "bare", block: alert },
+  ]);
+  // Parts a plugin wrapped in a nameless group are still parts.
+  expect(platedBlockRuns([{ kind: "group", blocks: [section, section] }])).toEqual([
+    { kind: "section", section },
+    { kind: "section", section },
+  ]);
 });

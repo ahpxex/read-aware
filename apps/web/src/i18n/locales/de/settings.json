@@ -19,7 +19,7 @@
   },
   "general": {
     "title": "Allgemein",
-    "startView": "Startansicht",
+    "startView": "Beim Öffnen von ReadAware zuerst anzeigen",
     "startViewOptions": {
       "shelf": "Bibliotheksregal",
       "resume": "Letztes Buch fortsetzen"
@@ -67,10 +67,7 @@
   },
   "appearance": {
     "title": "Darstellung",
-    "description": "Wie die App selbst aussieht — unabhängig von der Seitenfarbe des Buches im Lesemodus.",
-    "theme": {
-      "title": "Design"
-    },
+    "description": "So sieht die App aus. Die Seitenfarbe der Bücher wählst du unter „Lesen“.",
     "themeOptions": {
       "system": "System",
       "light": "Hell",
@@ -139,7 +136,7 @@
   },
   "shortcuts": {
     "title": "Tastenkürzel",
-    "description": "Klicke auf ein Kürzel, um es neu zu belegen; drücke während der Aufnahme Esc zum Abbrechen.",
+    "description": "Mit Esc brichst du ab.",
     "categories": {
       "Global": "Global",
       "Reading": "Lesen",
@@ -182,7 +179,8 @@
     "reset": "{{label}} zurücksetzen",
     "resetAll": "Alle auf Standard zurücksetzen",
     "notSet": "Nicht belegt",
-    "unavailable": "Nicht verfügbare Befehle"
+    "unavailable": "Nicht verfügbare Befehle",
+    "opening": "Klicken, dann die neuen Tasten drücken"
   },
   "ai": {
     "title": "KI",
@@ -197,7 +195,22 @@
       "title": "Langzeitgedächtnis aufbauen",
       "description": "Lass ReadAware mit der Zeit ein beständiges Profil aus deinem Lesen und deinen Notizen lernen."
     },
-    "chatAndMemory": "Chat und Gedächtnis"
+    "model": {
+      "title": "Modell",
+      "pasteKey": "Schlüssel einfügen",
+      "choose": "Modell wählen"
+    },
+    "opening": {
+      "connected": "{{name}} liest mit dir",
+      "none": "Noch kein Modell verbunden",
+      "unreadable": "Dein gespeicherter Schlüssel lässt sich nicht lesen",
+      "missing": "{{provider}} · Es fehlt noch: {{what}}",
+      "keyStays": "Der Schlüssel bleibt auf diesem Gerät",
+      "connect": "Modell verbinden",
+      "change": "Modell oder Schlüssel ändern"
+    },
+    "chat": "Chat",
+    "otherApps": "Andere Apps"
   },
   "aiConfig": {
     "provider": "KI-Anbieter",
@@ -228,7 +241,6 @@
     },
     "apiKey": {
       "label": "API-Schlüssel",
-      "placeholder": "Gib deinen {{provider}}-API-Schlüssel ein",
       "helper": "Dein API-Schlüssel wird verschlüsselt und nur auf diesem Gerät gespeichert. Er wird nie an ReadAware-Server gesendet. Die Nutzung berechnet dir dein Anbieter.",
       "readFailed": "Dein gespeicherter Schlüssel konnte nicht gelesen werden. {{reason}}"
     },
@@ -413,7 +425,8 @@
     "title": "Verschlüsselung",
     "encryption": {
       "title": "Ende-zu-Ende-Verschlüsselung",
-      "on": "Aktiv. Deine Bibliothek wird auf deinen Geräten verschlüsselt, bevor sie synchronisiert wird; nur sie können sie lesen."
+      "on": "Aktiv",
+      "means": "Deine Bibliothek wird auf deinen Geräten verschlüsselt, bevor sie synchronisiert wird; nur sie können sie lesen."
     },
     "kit": {
       "title": "Wiederherstellungskit",
@@ -433,15 +446,13 @@
   },
   "dataSync": {
     "title": "Daten & Sync",
-    "description": "Deine Bibliothek liegt auf diesem Gerät. Die Synchronisierung hält sie auf deinen anderen Geräten auf dem gleichen Stand – verschlüsselt, sodass nur sie sie lesen können.",
     "noticeDone": "Fertig",
     "noticeError": "Fehler",
     "exportError": "Deine Daten konnten nicht exportiert werden.",
     "importError": "Diese Datei konnte nicht importiert werden.",
     "sync": "Sync",
     "account": {
-      "title": "Konto",
-      "description": "Melde dich an, damit deine Bücher, Markierungen, Notizen und deine Leseposition auf jedem Gerät da sind."
+      "title": "Konto"
     },
     "connectAccount": "Konto verbinden",
     "e2e": {
@@ -481,7 +492,6 @@
       "loadFailed": "Der Speicherort der Buchdateien konnte nicht gelesen werden.",
       "changeFailed": "Der Speicherort der Buchdateien konnte nicht geändert werden."
     },
-    "desktopBadge": "Desktop",
     "reveal": "Anzeigen",
     "backup": {
       "title": "Backup & Export"
@@ -540,11 +550,11 @@
       "freshRemote": "Dieser Server enthält noch keine Sync-Daten — dieses Gerät legt die Verschlüsselungs-Passphrase fest.",
       "existingRemote": "Dieser Server enthält bereits verschlüsselte Daten. Bitte dieselbe Passphrase eingeben, mit der sie erstellt wurden.",
       "wrongPassphrase": "Die Passphrase passt nicht zu den Daten auf diesem Server.",
-      "connectedVia": "{{label}} · über das Plugin {{plugin}}",
       "manualHint": "Synchronisiert nur, wenn Sie auf „Jetzt synchronisieren“ tippen",
       "openPluginSettings": "Plugin-Einstellungen öffnen",
       "pluginUnavailable": "Synchronisiert über das Plugin {{plugin}}, das deaktiviert oder entfernt ist. Aktiviere es unter „Plugins“ wieder oder trenne die Verbindung auf der Seite „Konto“.",
-      "otherBackend": "Dieses Gerät synchronisiert bereits auf andere Weise. Melde dich zuerst auf der Seite „Konto“ ab oder trenne die Verbindung dort."
+      "otherBackend": "Dieses Gerät synchronisiert bereits auf andere Weise. Melde dich zuerst auf der Seite „Konto“ ab oder trenne die Verbindung dort.",
+      "ownPage": "Deine Bibliothek wird über das Plugin {{plugin}} mit deinem eigenen Server synchronisiert."
     },
     "tier": {
       "free": "Kostenlos",
@@ -677,7 +687,6 @@
     "openAccount": "Konto öffnen",
     "accountPage": {
       "title": "Konto",
-      "description": "Deine Bücher, Markierungen, Notizen und deine Leseposition – auf jedem Gerät, auf dem du liest.",
       "unsupported": "Konto und Synchronisierung gibt es in der ReadAware-App für Desktop und Smartphone.",
       "pitch": {
         "title": "Weiterlesen, wo du aufgehört hast – auf jedem Gerät",
@@ -816,20 +825,20 @@
       "fewer": "Weniger anzeigen",
       "devices": {
         "label": "Deine anderen Geräte",
-        "alone": "Bisher ist das dein einziges Gerät. Melde dich auf dem Handy oder einem anderen Computer mit demselben Konto an und lies dort weiter, wo du aufgehört hast.",
+        "alone": "Bisher ist das dein einziges Gerät",
         "away_one": "Holt beim nächsten Öffnen den letzten {{count, number}} Tag nach.",
         "away_other": "Holt beim nächsten Öffnen die letzten {{count, number}} Tage nach.",
         "behind": "Was du hier gelesen und notiert hast, ist dort noch nicht angekommen. Es geht als Erstes raus, sobald die Verbindung steht.",
         "behindSince": "Was du hier seit {{time}} gelesen und notiert hast, ist dort noch nicht angekommen. Es geht als Erstes raus, sobald die Verbindung steht.",
         "missing_one": "Öffnen und weiterlesen, bis auf {{count, number}} Buch.",
         "missing_other": "Öffnen und weiterlesen, bis auf {{count, number}} Bücher.",
-        "ready": "Öffne es und lies dort weiter, wo du hier aufgehört hast, mit deinen Markierungen und Notizen."
+        "ready": "Öffne es und lies dort weiter, wo du hier aufgehört hast, mit deinen Markierungen und Notizen.",
+        "aloneMeans": "Melde dich auf dem Handy oder einem anderen Computer mit demselben Konto an und lies dort weiter, wo du aufgehört hast."
       }
     }
   },
   "about": {
     "title": "Über",
-    "version": "Version",
     "buildAndroid": "Android",
     "buildIos": "iOS",
     "buildDesktop": "Desktop",
@@ -868,10 +877,11 @@
     "links": "Links",
     "diagnostics": {
       "title": "Diagnose",
-      "description": "Wenn etwas schiefgeht, sende uns einen Bericht oder speichere ihn als Datei. Er kann persönliche Daten enthalten; du siehst alles, bevor etwas gesendet oder gespeichert wird.",
+      "description": "Du siehst alles, was in einem Bericht steht, bevor er gesendet oder gespeichert wird.",
       "exportRow": {
         "title": "Bericht speichern",
-        "button": "Speichern…"
+        "button": "Speichern…",
+        "description": "Derselbe Bericht, den du uns senden kannst, nur als Datei und ohne ihn zu senden. Er kann persönliche Daten enthalten."
       },
       "reportRow": {
         "title": "Problem melden",
@@ -905,19 +915,18 @@
         "done": "Deine Bibliothek ist repariert. Lade neu, um weiterzumachen; bis dahin werden neue Änderungen nicht gespeichert.",
         "reload": "App neu laden",
         "confirm": "Reparieren"
-      }
+      },
+      "more": "Weitere Diagnose"
     }
   },
   "menus": {
     "title": "Anpassen",
-    "description": "Kopfleisten, Auswahlmenü und Kopf-/Fußzeile anpassen: Einträge an Position ziehen, ordnen oder ausblenden.",
-    "descriptionTouch": "Kopfleisten, Auswahlmenü und Kopf-/Fußzeile anpassen: Tippe auf einen Eintrag, um ihn zu verschieben, neu zu ordnen oder auszublenden.",
+    "description": "Wähle eine Leiste, um sie einzurichten",
     "more": "Mehr",
     "shown": "Sichtbar",
     "overflow": "Überlaufmenü",
     "reset": "Zurücksetzen",
-    "primaryNavHint": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste. Zieh eine Seite in die Regal-Kopfleiste, um sie aus der Hauptnavigation zu nehmen.",
-    "primaryNavHintTouch": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste. Tippe auf eine Seite, um sie aus der Hauptnavigation in die Regal-Kopfleiste zu verschieben.",
+    "primaryNavHint": "Jede Seite erscheint nur an einer Stelle: hier oder in der Regal-Kopfleiste.",
     "addPage": {
       "label": "Seiten, die du hinzufügen kannst",
       "add": "{{page}} zur Hauptnavigation hinzufügen",
@@ -979,7 +988,10 @@
       },
       "notShown": "Nicht angezeigt",
       "hideItem": "{{item}} ausblenden",
-      "showItem": "{{item}} anzeigen"
+      "showItem": "{{item}} anzeigen",
+      "placement": "Position",
+      "off": "Ausgeblendet",
+      "separator": ", "
     },
     "barPlacement": {
       "label": "Position",
@@ -988,19 +1000,22 @@
     },
     "textAppCaption": "Installierte App",
     "zones": {
-      "overflow": "{{surface}}: Menü „Mehr“"
+      "overflow": "{{surface}}: Menü „Mehr“",
+      "visible": "Sichtbar",
+      "tucked": "Weggeräumt"
     },
     "move": {
       "left": "Nach links verschieben",
       "right": "Nach rechts verschieben",
-      "up": "Nach oben verschieben",
-      "down": "Nach unten verschieben",
       "toOverflow": "In das Menü „Mehr“ verschieben",
       "toBar": "Verschieben nach: {{surface}}",
       "toPosition": "Verschieben nach: {{position}}",
       "moved": "{{item}} verschoben nach {{zone}}, Position {{position}} von {{total}}."
     },
-    "nothingHidden": "Nichts ausgeblendet"
+    "nothingHidden": "Nichts ausgeblendet",
+    "whileReading": "Beim Lesen",
+    "arrange": "Zum Umordnen ziehen. Klicke auf einen Eintrag, um ihn zu verschieben oder wegzuräumen.",
+    "arrangeTouch": "Zum Umordnen halten und ziehen. Tippe auf einen Eintrag, um ihn zu verschieben oder wegzuräumen."
   },
   "search": {
     "braveFetchHint": "Brave liefert dem Agent Auszüge einer Webseite, nicht immer die ganze Seite oder ihren neuesten Stand.",
@@ -1011,12 +1026,13 @@
     "description": "Der Agent darf im Web suchen und Seiten lesen, wenn eine Frage es erfordert. Suchanfragen gehen mit deinem eigenen Schlüssel an den gewählten Anbieter.",
     "provider": "Suchanbieter",
     "apiKey": "API-Schlüssel für die Suche",
-    "keyPlaceholder": "Schlüssel des Suchanbieters eingeben",
     "keyHint": "Wird getrennt vom Modellschlüssel gespeichert.",
     "getKey": "API-Schlüssel erhalten",
     "test": "Search und Fetch testen",
     "testing": "Test läuft…",
-    "testSuccess": "Suchen und Lesen von Webseiten funktionieren."
+    "testSuccess": "Suchen und Lesen von Webseiten funktionieren.",
+    "off": "Aus",
+    "withoutKey": "{{provider}}, Schlüssel fehlt"
   },
   "localApi": {
     "title": "Lokale API",
@@ -1035,7 +1051,14 @@
     "copyInstallPrompt": "Installationsprompt kopieren",
     "viewSkill": "Skill auf GitHub ansehen",
     "installPromptCopied": "Installationsprompt kopiert.",
-    "installPrompt": "Installiere den ReadAware-Skill aus dieser offiziellen Quelle:\n{{url}}\n\nLade die Datei SKILL.md und installiere sie als readaware/SKILL.md in dem Skill-Verzeichnis, das deine KI-App unterstützt. Nutze den Installationsmechanismus der App für Skills, falls vorhanden; frage mich nur nach dem Ziel, wenn es sich nicht ermitteln lässt. Behalte vorhandene lokale Anpassungen bei.\n\nDer Skill greift über die lokale, schreibgeschützte HTTP-API auf ReadAware zu. Installiere ihn, ohne MCP einzurichten. Dieser Prompt enthält keine Zugangsdaten; falls READAWARE_API_URL und READAWARE_API_TOKEN noch nicht konfiguriert sind, bitte mich um die Verbindungskonfiguration aus ReadAware → Einstellungen → KI → Lokale API. Schreibe das Token weder in die Skill-Datei noch in deine Antworten. Rufe nach der Einrichtung /v1/health von diesem Computer aus auf und berichte, ob die Verbindung funktioniert. Wenn die Datei auf GitHub nicht abrufbar ist, melde den Fehler, statt ihren Inhalt zu erfinden."
+    "installPrompt": "Installiere den ReadAware-Skill aus dieser offiziellen Quelle:\n{{url}}\n\nLade die Datei SKILL.md und installiere sie als readaware/SKILL.md in dem Skill-Verzeichnis, das deine KI-App unterstützt. Nutze den Installationsmechanismus der App für Skills, falls vorhanden; frage mich nur nach dem Ziel, wenn es sich nicht ermitteln lässt. Behalte vorhandene lokale Anpassungen bei.\n\nDer Skill greift über die lokale, schreibgeschützte HTTP-API auf ReadAware zu. Installiere ihn, ohne MCP einzurichten. Dieser Prompt enthält keine Zugangsdaten; falls READAWARE_API_URL und READAWARE_API_TOKEN noch nicht konfiguriert sind, bitte mich um die Verbindungskonfiguration aus ReadAware → Einstellungen → KI → Lokale API. Schreibe das Token weder in die Skill-Datei noch in deine Antworten. Rufe nach der Einrichtung /v1/health von diesem Computer aus auf und berichte, ob die Verbindung funktioniert. Wenn die Datei auf GitHub nicht abrufbar ist, melde den Fehler, statt ihren Inhalt zu erfinden.",
+    "connection": "Verbindung",
+    "token": "Zugriffstoken",
+    "tokenDescription": "Damit lässt sich deine Bibliothek lesen. Gib ihn nur Apps, denen du vertraust. Nach dem Zurücksetzen gilt der alte nicht mehr.",
+    "skill": "Skill",
+    "installPromptTitle": "Installationsprompt",
+    "runningShort": "Läuft",
+    "stoppedShort": "Läuft nicht"
   },
   "reminders": {
     "reading": {

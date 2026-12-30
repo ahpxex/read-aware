@@ -1,73 +1,89 @@
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { WEB_PROVIDERS } from "@read-aware/agent";
-import { Button, Caption, IconButton, InlineError, Select, Stack, TextField, Toggle } from "@read-aware/ui";
-import { KeyLink } from "./KeyLink";
-import { SettingsGroup } from "./SettingsGroup";
+import {
+  Button,
+  IconButton,
+  InlineError,
+  Plate,
+  Select,
+  SettingsGroup,
+  SettingsRow,
+  TextFieldRow,
+} from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
-import { useSearchConfig } from "../hooks/useSearchConfig";
+import type { useSearchConfig } from "../hooks/useSearchConfig";
+import { KeyLink } from "./KeyLink";
 
-export function SearchConfigPanel() {
+/** The page of web search under Settings → AI: who searches, and with which key. */
+export function SearchConfigPanel({ state }: { state: ReturnType<typeof useSearchConfig> }) {
   const { t } = useTranslation("settings");
-  const state = useSearchConfig();
+  const provider = WEB_PROVIDERS[state.config.provider];
   return (
-    <SettingsGroup
-      title={t("search.title")}
-      description={t("search.description")}
-      aside={
-        <Toggle
-          className="ml-auto"
-          aria-label={t("search.enabled")}
-          checked={state.config.enabled}
-          onChange={(enabled) => state.change({ enabled })}
+    <>
+      <SettingsGroup>
+        <SettingsRow
+          title={t("search.provider")}
+          description={
+            state.config.provider === "brave"
+              ? t("search.braveFetchHint")
+              : provider.supportsFetch
+                ? undefined
+                : t("search.noFetchHint")
+          }
+          control={
+            <Select
+              variant="row"
+              ariaLabel={t("search.provider")}
+              value={state.config.provider}
+              onChange={state.changeProvider}
+              options={Object.entries(WEB_PROVIDERS).map(([value, { label }]) => ({ value, label }))}
+            />
+          }
         />
-      }
-    >
-      <Stack gap="lg">
-        {state.readError && <InlineError>{state.readError}</InlineError>}
-        <Select
-          label={t("search.provider")}
-          value={state.config.provider}
-          onChange={state.changeProvider}
-          options={Object.entries(WEB_PROVIDERS).map(([value, provider]) => ({ value, label: provider.label }))}
-        />
-        <TextField
+        <TextFieldRow
           label={t("search.apiKey")}
+          hint={t("search.keyHint")}
+          description={<KeyLink href={provider.keyUrl}>{t("search.getKey")}</KeyLink>}
           type={state.showKey ? "text" : "password"}
           autoComplete="off"
           value={state.config.apiKey}
           onChange={(event) => state.change({ apiKey: event.target.value })}
           onBlur={state.flush}
-          placeholder={t("search.keyPlaceholder")}
-          helperText={
-            <>
-              {t("search.keyHint")}{" "}
-              <KeyLink href={WEB_PROVIDERS[state.config.provider].keyUrl}>{t("search.getKey")}</KeyLink>
-            </>
-          }
+          placeholder={t("ai.model.pasteKey")}
           trailingAction={
             <IconButton
               size="sm"
               label={state.showKey ? t("aiConfig.hide") : t("aiConfig.show")}
               onClick={() => state.setShowKey(!state.showKey)}
-              icon={state.showKey ? <EyeSlash /> : <Eye />}
+              icon={state.showKey ? <EyeSlash size={15} /> : <Eye size={15} />}
             />
           }
         />
-        {state.config.provider === "brave" && <Caption>{t("search.braveFetchHint")}</Caption>}
-        {!WEB_PROVIDERS[state.config.provider].supportsFetch && <Caption>{t("search.noFetchHint")}</Caption>}
-        <div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={state.testing || !state.config.apiKey.trim()}
-            onClick={() => void state.test()}
+        {state.readError && (
+          <Plate.Block>
+            <InlineError compact>{state.readError}</InlineError>
+          </Plate.Block>
+        )}
+      </SettingsGroup>
+      <div>
+        <Button
+          variant="outline"
+          size="xs"
+          disabled={state.testing || !state.config.apiKey.trim()}
+          onClick={() => void state.test()}
+        >
+          {state.testing ? t("search.testing") : t("search.test")}
+        </Button>
+        {state.result && (
+          <p
+            role={state.result.success ? "status" : "alert"}
+            className={cn("mt-2 text-caption leading-relaxed", state.result.success ? "text-fg-muted" : "text-danger")}
           >
-            {state.testing ? t("search.testing") : t("search.test")}
-          </Button>
-        </div>
-        {state.result?.success && <Caption role="status">{state.result.message}</Caption>}
-        {state.result && !state.result.success && <InlineError>{state.result.message}</InlineError>}
-      </Stack>
-    </SettingsGroup>
+            {state.result.message}
+          </p>
+        )}
+      </div>
+    </>
   );
 }

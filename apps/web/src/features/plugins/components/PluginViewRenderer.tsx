@@ -7,6 +7,7 @@ import {
   Dialog,
   Divider,
   IconButton,
+  Plate,
   ScrollArea,
   Spinner,
   Stack,
@@ -22,6 +23,7 @@ import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
 import type { PluginViewSession } from "../lib/plugin-view-session";
 import { usePluginViewSession } from "../hooks/usePluginViewSession";
 import { PluginFormDraftContext, PluginFormLockContext } from "../hooks/usePluginFormDraft";
+import { PluginSurfaceContext } from "../hooks/usePluginSurface";
 import type { PluginQueryRunner, PluginResultRunner } from "./plugin-view-types";
 import { PluginBlocks } from "./PluginBlockRenderer";
 import { PluginActionGroup } from "./PluginActionGroup";
@@ -77,8 +79,16 @@ type PluginViewRendererProps = {
    * is being updated): forms render disabled and hold edits until it can.
    */
   formsLocked?: boolean;
+  /** `plates` sets the view like the app's own settings, on the plugin's settings page (`PluginSurface`). */
+  surface?: "column" | "plates";
   className?: string;
 };
+
+/** Views made of blocks, each run of which is a plate of its own. */
+const COMPOSED_VIEWS: ReadonlySet<PluginView["kind"]> = new Set(["blocks", "detail"]);
+
+/** Views whose content is the plate's rows. */
+const PLATE_ROW_VIEWS: ReadonlySet<PluginView["kind"]> = new Set(["form", "list"]);
 
 export function PluginViewRenderer({
   view = null,
@@ -92,6 +102,7 @@ export function PluginViewRenderer({
   viewStateKey,
   scroll = "contained",
   formsLocked = false,
+  surface = "column",
   className,
 }: PluginViewRendererProps) {
   const { t } = useTranslation(["plugins", "common"]);
@@ -183,7 +194,9 @@ export function PluginViewRenderer({
     );
   }
 
-  const currentView = (
+  // Composed views part themselves into plates; any other view is one plate.
+  const whole = surface === "plates" && !COMPOSED_VIEWS.has(current.kind);
+  const content = (
     <PluginFormDraftContext.Provider key={renderKey} value={forms}>
       <PluginFormLockContext.Provider value={locked}>
         {current.kind === "markdown" && <Markdown>{current.markdown}</Markdown>}
@@ -227,6 +240,19 @@ export function PluginViewRenderer({
       </PluginFormLockContext.Provider>
     </PluginFormDraftContext.Provider>
   );
+  const currentView = (
+    <PluginSurfaceContext.Provider value={whole ? (PLATE_ROW_VIEWS.has(current.kind) ? "plate" : "inset") : surface}>
+      {!whole ? (
+        content
+      ) : PLATE_ROW_VIEWS.has(current.kind) ? (
+        <Plate>{content}</Plate>
+      ) : (
+        <Plate>
+          <Plate.Block>{content}</Plate.Block>
+        </Plate>
+      )}
+    </PluginSurfaceContext.Provider>
+  );
   const busyOverlay = busy ? (
     <Stack align="center" justify="center" className="absolute inset-0 bg-[var(--ra-main-surface-color)]/70">
       <Spinner size="sm" />
@@ -235,90 +261,92 @@ export function PluginViewRenderer({
 
   return (
     <>
-      <Stack gap="sm" className={cn("min-h-0", className)}>
-        {headingLine(viewRow ? null : toolbar)}
-        {current.fileDrop && (
-          <PluginFileDrop drop={current.fileDrop} busy={busy} visible={!detailDialog} onResult={handleResult} />
-        )}
-        {liveFailure && (
-          <InlineError
-            onRetry={liveFailure.retryable ? session.retryLive : undefined}
-            retryLabel={t("common:errorBoundary.retry")}
-          >
-            {liveFailure.body}
-          </InlineError>
-        )}
-        {(viewRow || (toolbar && !rootHeading)) && (
-          <div className={cn("flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2", pushed && "pb-2")}>
-            {viewRow && (
-              <Stack direction="horizontal" gap="xs" align="center" className="min-w-0 flex-auto">
-                {pushed && (
-                  <IconButton
-                    label={t("viewer.back")}
-                    size="sm"
-                    onClick={session.back}
-                    // The arrow itself, not the button around it, starts where the text does.
-                    className="-ml-1.5 text-fg-muted hover:text-fg"
-                    icon={<CaretLeft size={16} weight="regular" aria-hidden="true" />}
+      <PluginSurfaceContext.Provider value={surface === "plates" ? "inset" : "column"}>
+        <Stack gap="sm" className={cn("min-h-0", className)}>
+          {headingLine(viewRow ? null : toolbar)}
+          {current.fileDrop && (
+            <PluginFileDrop drop={current.fileDrop} busy={busy} visible={!detailDialog} onResult={handleResult} />
+          )}
+          {liveFailure && (
+            <InlineError
+              onRetry={liveFailure.retryable ? session.retryLive : undefined}
+              retryLabel={t("common:errorBoundary.retry")}
+            >
+              {liveFailure.body}
+            </InlineError>
+          )}
+          {(viewRow || (toolbar && !rootHeading)) && (
+            <div className={cn("flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2", pushed && "pb-2")}>
+              {viewRow && (
+                <Stack direction="horizontal" gap="xs" align="center" className="min-w-0 flex-auto">
+                  {pushed && (
+                    <IconButton
+                      label={t("viewer.back")}
+                      size="sm"
+                      onClick={session.back}
+                      // The arrow itself, not the button around it, starts where the text does.
+                      className="-ml-1.5 text-fg-muted hover:text-fg"
+                      icon={<CaretLeft size={16} weight="regular" aria-hidden="true" />}
+                    />
+                  )}
+                  {title && (
+                    <h2
+                      className={cn(
+                        "min-w-0 text-balance font-semibold text-fg [overflow-wrap:anywhere]",
+                        // In the container's place it is the container's size.
+                        pushed && heading ? "text-lg tracking-tight" : "text-base",
+                      )}
+                    >
+                      {title}
+                    </h2>
+                  )}
+                </Stack>
+              )}
+              {toolbar && <div className="ml-auto shrink-0">{toolbar}</div>}
+            </div>
+          )}
+
+          {dialogFooter && current.kind === "detail" ? (
+            // Not clipped: the detail's body bleeds to the dialog's sides, and
+            // its header's menus open over the rest of the dialog.
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {currentView}
+              {busyOverlay}
+            </div>
+          ) : scroll === "flow" ? (
+            <div className="relative">
+              {currentView}
+              {busyOverlay}
+            </div>
+          ) : (
+            <ScrollArea className={cn("relative min-h-0 flex-1", surfaceBleedClassName)}>
+              {currentView}
+              {busyOverlay}
+            </ScrollArea>
+          )}
+
+          {dialogFooter && (
+            <Stack gap="md" className="shrink-0 pt-2">
+              <Divider />
+              {/* The detail's own actions lead; the host's Close stays at the end. */}
+              <Stack direction="horizontal" gap="sm" align="center" wrap>
+                {current.kind === "detail" && current.actions && current.actions.length > 0 && (
+                  <PluginActionGroup
+                    actions={current.actions}
+                    busy={busy}
+                    display="toolbar"
+                    menuSide="top"
+                    onResult={handleResult}
                   />
                 )}
-                {title && (
-                  <h2
-                    className={cn(
-                      "min-w-0 text-balance font-semibold text-fg [overflow-wrap:anywhere]",
-                      // In the container's place it is the container's size.
-                      pushed && heading ? "text-lg tracking-tight" : "text-base",
-                    )}
-                  >
-                    {title}
-                  </h2>
-                )}
+                <Button variant="outline" size="sm" disabled={busy} onClick={session.close} className="ml-auto">
+                  {t("viewer.close")}
+                </Button>
               </Stack>
-            )}
-            {toolbar && <div className="ml-auto shrink-0">{toolbar}</div>}
-          </div>
-        )}
-
-        {dialogFooter && current.kind === "detail" ? (
-          // Not clipped: the detail's body bleeds to the dialog's sides, and
-          // its header's menus open over the rest of the dialog.
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            {currentView}
-            {busyOverlay}
-          </div>
-        ) : scroll === "flow" ? (
-          <div className="relative">
-            {currentView}
-            {busyOverlay}
-          </div>
-        ) : (
-          <ScrollArea className={cn("relative min-h-0 flex-1", surfaceBleedClassName)}>
-            {currentView}
-            {busyOverlay}
-          </ScrollArea>
-        )}
-
-        {dialogFooter && (
-          <Stack gap="md" className="shrink-0 pt-2">
-            <Divider />
-            {/* The detail's own actions lead; the host's Close stays at the end. */}
-            <Stack direction="horizontal" gap="sm" align="center" wrap>
-              {current.kind === "detail" && current.actions && current.actions.length > 0 && (
-                <PluginActionGroup
-                  actions={current.actions}
-                  busy={busy}
-                  display="toolbar"
-                  menuSide="top"
-                  onResult={handleResult}
-                />
-              )}
-              <Button variant="outline" size="sm" disabled={busy} onClick={session.close} className="ml-auto">
-                {t("viewer.close")}
-              </Button>
             </Stack>
-          </Stack>
-        )}
-      </Stack>
+          )}
+        </Stack>
+      </PluginSurfaceContext.Provider>
 
       <Dialog
         open={detailDialog !== null}

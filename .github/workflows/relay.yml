@@ -1,0 +1,64 @@
+# Deploys the sync relay (apps/relay → relay.readaware.app) once ci has passed
+# on a commit of main, its D1 migrations first.
+#
+# Every synced device talks to this one Worker, so a commit whose tests fail
+# must not reach it. Cloudflare's own Workers Builds deployed on the push
+# itself, minutes before ci had a verdict; the relay must stay disconnected
+# from it, or both deploy.
+#
+# A ci run that failed and passes when re-run deploys too. When a deploy
+# itself failed, re-run it here; `cd apps/relay && bun run deploy` is the way
+# past ci in an emergency.
+name: relay
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: relay-deploy
+  # A deploy is never cut off between its migrations and its code.
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # `branches` also matches a pull request from a fork's own `main`.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # An old commit's re-run must not put an older relay over a newer one.
+      - name: Is this the newest commit ci passed on?
+        id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          newest=$(gh run list --workflow ci.yml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha')
+          echo "newest passed: $newest, this one: $COMMIT"
+          if [ "$newest" = "$COMMIT" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.newest.outputs.deploy
+        with:
+          ref: ${{ env.COMMIT }}
+      # No bun-version: setup-bun reads packageManager from package.json.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.newest.outputs.deploy
+      - run: bun install --frozen-lockfile
+        if: steps.newest.outputs.deploy
+      - name: Apply the D1 migrations, then deploy the Worker
+        if: steps.newest.outputs.deploy
+        working-directory: apps/relay
+        env:
+          # Needs Workers Scripts, Workers Routes and D1 edit permission.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a657a3e85e3a60cc228b04ba1966c656
+        run: bun run deploy

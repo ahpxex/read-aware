@@ -12,6 +12,7 @@ mod book_files;
 mod book_folders;
 mod book_storage;
 mod book_text;
+mod command_line_tool;
 mod covers;
 mod desktop_preferences;
 mod desktop_startup;
@@ -76,6 +77,8 @@ use read_aware_store::{error, metadata};
 use schemars::JsonSchema;
 use tauri::{generate_handler, Manager};
 
+#[cfg(target_os = "windows")]
+pub use command_line_tool::uninstaller_request;
 use error::CommandError;
 use storage::blocking;
 #[cfg(any(target_os = "macos", target_os = "android"))]
@@ -1325,6 +1328,9 @@ macro_rules! ipc_commands {
             android_update::android_update_install,
             desktop_update::desktop_update_check,
             desktop_startup::desktop_startup_enabled,
+            command_line_tool::command_line_tool_status,
+            command_line_tool::command_line_tool_install,
+            command_line_tool::command_line_tool_remove,
             exit_coordination::app_exit_confirm,
             desktop_update::desktop_update_install,
             set_status_bar_hidden,
@@ -1534,6 +1540,8 @@ pub fn run() {
             app.handle().plugin(tauri_plugin_autostart::Builder::new()
                 .app_name(app.config().identifier.clone())
                 .build())?;
+            #[cfg(desktop)]
+            command_line_tool::refresh_in_background(app.handle());
             #[cfg(target_os = "ios")]
             external_open::ios_inbox::empty(app.handle());
             #[cfg(target_os = "ios")]

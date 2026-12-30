@@ -268,6 +268,9 @@ export const ERR_REMINDERS_PERMISSION_UNAVAILABLE = "reminders/permission-unavai
 export const ERR_REMINDERS_SCHEDULE_FAILED = "reminders/schedule-failed";
 /** A device setting the OS keeps (startup registration, external opens) that could not be read or written. */
 export const ERR_SETTINGS_UNAVAILABLE = "settings/unavailable";
+/** Installing the `ra` command (src-tauri `command_line_tool`): another program has the name, or the app runs from where it will not stay. */
+export const ERR_COMMAND_LINE_TOOL_NAME_TAKEN = "command-line-tool/name-taken";
+export const ERR_COMMAND_LINE_TOOL_APP_NOT_IN_PLACE = "command-line-tool/app-not-in-place";
 /** Atomic commits (`storage/atomic_commit`). */
 export const ERR_TRANSACTION_CONFLICT = "transaction/conflict";
 export const ERR_TRANSACTION_INVALID_OPERATION = "transaction/invalid-operation";
@@ -311,6 +314,8 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_CHANGES_CURSOR_EXPIRED,
   ERR_CHANGES_CURSOR_SCOPE_CHANGED,
   ERR_CHANGES_INVALID_QUERY,
+  ERR_COMMAND_LINE_TOOL_APP_NOT_IN_PLACE,
+  ERR_COMMAND_LINE_TOOL_NAME_TAKEN,
   ERR_DATA_WIPE_INCOMPLETE,
   ERR_DB_ERROR,
   ERR_DB_LOCKED,

@@ -43,6 +43,10 @@ pub const CODE_PLUGIN_INVALID_PACKAGE: &str = "plugin/invalid-package";
 pub const CODE_PLUGIN_INVALID_ARGUMENT: &str = "plugin/invalid-argument";
 /// Built-in plugins ship with the app: never replaced or uninstalled.
 pub const CODE_PLUGIN_BUILT_IN: &str = "plugin/built-in";
+/// Installing `ra`: another program's command has that name, or the app runs
+/// from a disk image or a translocated copy that will not stay.
+pub const CODE_COMMAND_LINE_TOOL_NAME_TAKEN: &str = "command-line-tool/name-taken";
+pub const CODE_COMMAND_LINE_TOOL_APP_NOT_IN_PLACE: &str = "command-line-tool/app-not-in-place";
 /// A staged candidate that is gone or no longer matches its update baseline.
 pub const CODE_PLUGIN_CANDIDATE_STALE: &str = "plugin/candidate-stale";
 pub const CODE_PLUGIN_NO_PREVIOUS_VERSION: &str = "plugin/no-previous-version";

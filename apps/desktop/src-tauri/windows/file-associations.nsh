@@ -20,6 +20,15 @@
   ${EndIf}
 !macroend
 
+; An app that is going away takes its `ra` off the user's PATH; an update keeps
+; it. The app edits the value itself: NSIS cuts a long PATH short. A failure
+; leaves one entry that leads nowhere, no reason to keep the app installed.
+!macro READ_AWARE_LEAVE_PATH
+  ${If} $UpdateMode <> 1
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --remove-command-line-tool' $1
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
   Push $R0
   Push $1
@@ -64,6 +73,7 @@
     ${EndIf}
     System::Call "shell32::SHChangeNotify(i,i,p,p) (0x08000000, 0, 0, 0)"
   ${EndIf}
+  !insertmacro READ_AWARE_LEAVE_PATH
   Pop $2
   Pop $1
   Pop $R0

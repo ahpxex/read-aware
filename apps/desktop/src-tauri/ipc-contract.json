@@ -3981,6 +3981,44 @@
         ],
         "type": "object"
       },
+      "CommandLineToolState": {
+        "oneOf": [
+          {
+            "enum": [
+              "absent",
+              "installed"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "unavailable",
+            "type": "string"
+          }
+        ]
+      },
+      "CommandLineToolStatus": {
+        "properties": {
+          "directory": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "onPath": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/$defs/results/CommandLineToolState",
+            "unevaluatedProperties": false
+          }
+        },
+        "required": [
+          "state",
+          "directory",
+          "onPath"
+        ],
+        "type": "object"
+      },
       "CommitReport": {
         "properties": {
           "appended": {
@@ -10926,6 +10964,57 @@
         "type": "integer"
       }
     },
+    "command_line_tool_install": {
+      "arguments": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/CommandLineToolStatus",
+        "unevaluatedProperties": false
+      }
+    },
+    "command_line_tool_remove": {
+      "arguments": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/CommandLineToolStatus",
+        "unevaluatedProperties": false
+      }
+    },
+    "command_line_tool_status": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/CommandLineToolStatus",
+        "unevaluatedProperties": false
+      }
+    },
     "commit_events": {
       "arguments": {
         "properties": {
@@ -15858,6 +15947,8 @@
     "changes/cursor-expired",
     "changes/cursor-scope-changed",
     "changes/invalid-query",
+    "command-line-tool/app-not-in-place",
+    "command-line-tool/name-taken",
     "data/wipe-incomplete",
     "db/error",
     "db/locked",

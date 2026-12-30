@@ -162,6 +162,9 @@ windows = { version = "0.62.2", features = [
   "Win32_Graphics_DirectWrite",
   "Win32_Globalization",
   "Win32_UI_Shell",
+  # Announcing a changed PATH (command_line_tool/user_path.rs).
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
 ] }
 
 [dev-dependencies]

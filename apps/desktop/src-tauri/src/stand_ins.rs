@@ -52,6 +52,18 @@ pub(crate) struct SaveDialog {
     pub filters: Vec<DialogFilter>,
 }
 
+/// Whether this is an isolated instance, which keeps to its own home and
+/// registry keys where the app would change the reader's system.
+#[cfg(all(desktop, feature = "understudy"))]
+pub(crate) fn isolated<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> bool {
+    tauri_plugin_understudy::stand_ins(app).is_some()
+}
+
+#[cfg(all(desktop, not(feature = "understudy")))]
+pub(crate) fn isolated<R: tauri::Runtime>(_app: &tauri::AppHandle<R>) -> bool {
+    false
+}
+
 /// The paths a test chose for this open panel (`None` inside: cancelled);
 /// `None` outside an isolated instance.
 #[cfg(desktop)]

@@ -76,6 +76,7 @@ upgrade_fixture_tests! {
     upgrades_v0_7_0 => "v0.7.0",
     upgrades_v0_7_1 => "v0.7.1",
     upgrades_v0_7_2 => "v0.7.2",
+    upgrades_v0_8_0 => "v0.8.0",
 }
 
 #[test]
@@ -374,6 +375,7 @@ fn check_data(fixture: &Upgraded, conn: &Connection) {
     check_book_metadata(fixture, conn);
     check_reminders(fixture, conn);
     check_questions(fixture, conn);
+    check_answers(fixture, conn);
     check_rows(fixture, conn);
     let events: i64 = conn
         .query_row("SELECT COUNT(*) FROM domain_events", [], |row| row.get(0))
@@ -872,6 +874,27 @@ fn check_questions(fixture: &Upgraded, conn: &Connection) {
             .map(|mark| (mark.id.clone(), serde_json::to_value(&mark).unwrap()))
             .collect();
         assert_eq!(&marks, expected, "{tag}: the marks on answers");
+    }
+}
+
+/// The question each answer names, and the day each finished book was finished.
+fn check_answers(fixture: &Upgraded, conn: &Connection) {
+    let tag = &fixture.tag;
+    if let Some(expected) = fixture.section("answeredQuestions") {
+        let answered: Map<String, Value> = ai_chat_load_all_inner(conn)
+            .unwrap()
+            .into_iter()
+            .filter_map(|m| Some((m.id, Value::String(m.question_id?))))
+            .collect();
+        assert_eq!(&answered, expected, "{tag}: the questions answers name");
+    }
+    if let Some(expected) = fixture.section("finishedDays") {
+        let finished: Map<String, Value> = list_books_inner(conn)
+            .unwrap()
+            .into_iter()
+            .filter_map(|book| Some((book.id, Value::String(book.finished_at?))))
+            .collect();
+        assert_eq!(&finished, expected, "{tag}: the days books were finished");
     }
 }
 

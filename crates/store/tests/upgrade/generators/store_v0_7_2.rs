@@ -1,4 +1,4 @@
-//! Upgrade-fixture generator for v0.7.2 on (schema v84): adds questions kept
+//! Upgrade-fixture generator for v0.7.2 (schema v84): adds questions kept
 //! with their chapter, marks on answers and a removed book kept to v0.7.1's
 //! dataset. See `store/common.rs`.
 include!("upgrade_fixture_gen/common.rs");

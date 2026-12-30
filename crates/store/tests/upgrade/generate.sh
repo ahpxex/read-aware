@@ -54,6 +54,7 @@ v0.6.1[1-9]) era=store generator=store_v0_6.rs has_backup=yes ;;
 v0.7.0) era=store generator=store_v0_7_0.rs has_backup=yes ;;
 v0.7.1) era=store generator=store_v0_7_1.rs has_backup=yes ;;
 v0.7.*) era=store generator=store_v0_7_2.rs has_backup=yes ;;
+v0.8.*) era=store generator=store_v0_8_0.rs has_backup=yes ;;
 *)
 	echo "generate.sh: no generator is mapped for $tag; add one (see docs/development/testing.md)" >&2
 	exit 2

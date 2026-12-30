@@ -41,4 +41,4 @@ export { pluginMenuId, questionMenuId } from "./state/menu-config";
 // installed text apps) by the same user-owned layout as every other item.
 export { CORE_OVERFLOW_DEFAULTS, menuConfigAtom, resolveSurfaceLayout, textAppMenuId } from "./state/menu-config";
 // A chat's message field shows its own surface.
-export { COMPOSER_IMAGE_ID, composerLayout } from "./state/menu-config";
+export { COMPOSER_IMAGE_ID } from "./state/menu-config";

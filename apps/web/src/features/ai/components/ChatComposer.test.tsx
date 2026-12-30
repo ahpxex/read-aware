@@ -91,10 +91,11 @@ test("Enter sends; Shift+Enter and an IME's confirming Enter leave the draft in 
   expect(field().value).toBe("");
 });
 
-test("with nothing but the image to add, there is no menu: its button is there", async () => {
+test("before there is a question, the + holds the image and leads to where questions are written", async () => {
   await renderComposer();
+  await app.user.click(button("Add"));
   expect(button("Attach image")).toBeDefined();
-  expect(app.screen.queryByRole("button", { name: "Add" })).toBeNull();
+  expect(button("Saved questions…")).toBeDefined();
 });
 
 test("a question behind the + is sent as it is pressed, and what was being typed stays", async () => {

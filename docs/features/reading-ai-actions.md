@@ -23,8 +23,8 @@ Each is a menu item, `question:<id>`, on three surfaces of Settings → Customiz
 - the message field of the Agent page and that of a book's chats (`agentComposer`,
   `readerComposer`), beside the field or behind its "+", with the image button
   (`core:image`). Pressed, a question is sent at once with the passage, quote and images
-  the draft carries, and words being typed stay for the next message. An image alone
-  behind the "+" stands beside the field itself.
+  the draft carries, and words being typed stay for the next message. The "+" also leads
+  to where questions are written, before there is one too.
 
 Where an item stands is this device's; the questions follow the reader.
 

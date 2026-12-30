@@ -45,9 +45,11 @@ describe("saved questions", () => {
   test("a question just asked is kept at one press, and named there", async () => {
     model.respond(asks(isLibrarian, KEPT), { text: "He would shrug." });
     await goTo(app, "Agent");
-    // Nothing but a picture can be added yet, so it needs no menu.
+    // Before there is one, the menu already says where they are written.
+    await button(main, "Add").click();
     await expect(button(main, "Attach image")).toBeVisible();
-    await expect(button(main, "Add")).toHaveCount(0);
+    await expect(button(main, "Saved questions…")).toBeVisible();
+    await app.keyboard.press("Escape");
     await field(main).fill(KEPT);
     await field(main).press("Enter");
     await expect(main.getByText("He would shrug.")).toBeVisible();

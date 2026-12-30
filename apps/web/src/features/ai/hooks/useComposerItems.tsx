@@ -6,7 +6,6 @@ import { QuestionGlyph } from "@/components/QuestionGlyph";
 import type { SavedQuestion } from "@/domain/saved-questions";
 import {
   COMPOSER_IMAGE_ID,
-  composerLayout,
   CORE_OVERFLOW_DEFAULTS,
   menuConfigAtom,
   questionMenuId,
@@ -23,8 +22,8 @@ export type ComposerItem = MenuOverflowAction & { icon: ReactNode };
 /**
  * What a composer has beside its field and behind its "+", as the reader
  * arranged it (Settings → Customize): adding an image, and the saved
- * questions. Where questions wait behind the "+", the way to change them comes
- * last.
+ * questions. The way to write and change those comes last behind the "+", before
+ * there is one too: that is where a reader finds out about them.
  */
 export function useComposerItems(
   chat: ConversationTarget["kind"],
@@ -39,13 +38,11 @@ export function useComposerItems(
   const questions = useSavedQuestions();
   const openQuestions = useOpenAISettings("ai/questions");
   const surface = chat === "global" ? "agentComposer" : "readerComposer";
-  const { beside, inMenu } = useMemo(
+  const { visible, overflow } = useMemo(
     () =>
-      composerLayout(
-        resolveSurfaceLayout(config[surface], [COMPOSER_IMAGE_ID, ...questions.map(questionMenuId)], {
-          defaultOverflowIds: CORE_OVERFLOW_DEFAULTS[surface],
-        }),
-      ),
+      resolveSurfaceLayout(config[surface], [COMPOSER_IMAGE_ID, ...questions.map(questionMenuId)], {
+        defaultOverflowIds: CORE_OVERFLOW_DEFAULTS[surface],
+      }),
     [config, questions, surface],
   );
 
@@ -63,17 +60,15 @@ export function useComposerItems(
   };
 
   return {
-    beside: beside.map(item),
-    inMenu: inMenu.map(item),
-    manage: inMenu.some((id) => id !== COMPOSER_IMAGE_ID)
-      ? [
-          {
-            id: "manage",
-            label: t("settings:questions.manage"),
-            icon: <PencilSimple size={16} aria-hidden="true" />,
-            run: openQuestions,
-          },
-        ]
-      : [],
+    beside: visible.map(item),
+    inMenu: overflow.map(item),
+    manage: [
+      {
+        id: "manage",
+        label: t("settings:questions.manage"),
+        icon: <PencilSimple size={16} aria-hidden="true" />,
+        run: openQuestions,
+      },
+    ],
   };
 }

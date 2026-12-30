@@ -253,16 +253,6 @@ export function resolveSurfaceLayout(
 }
 
 /**
- * How a message field shows its layout: what stands beside the field, and what
- * its "+" opens. The "+" is for a choice: an image alone in it stands there itself.
- */
-export function composerLayout({ visible, overflow }: SurfaceLayout): { beside: string[]; inMenu: string[] } {
-  return overflow.length === 1 && overflow[0] === COMPOSER_IMAGE_ID
-    ? { beside: [COMPOSER_IMAGE_ID, ...visible], inMenu: [] }
-    : { beside: visible, inMenu: overflow };
-}
-
-/**
  * The primaryNav invariants, applied after resolution: never render an empty
  * switcher (corrupt storage falls back to the defaults) and never exceed the
  * cap the editor enforces.

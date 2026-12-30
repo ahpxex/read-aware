@@ -18,6 +18,8 @@ const variantClasses = {
 } as const;
 
 const sizeClasses = {
+  // The button at the end of a `SettingsRow`, in the row's own type size.
+  xs: "text-label h-7 gap-1.5 pointer-coarse:h-8 pointer-coarse:text-sm",
   sm: "text-sm h-8 gap-1.5",
   md: "text-sm h-9 gap-2",
   lg: "text-base h-10 gap-2",
@@ -43,6 +45,7 @@ export function buttonClassName(options?: {
     "inline-flex items-center justify-center rounded-control font-sans font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg disabled:pointer-events-none disabled:opacity-40",
     variantClasses[options?.variant ?? "solid"],
     sizeClasses[options?.size ?? "md"],
+    options?.size === "xs" && options.variant !== "link" && "px-3",
     options?.className,
   );
 }

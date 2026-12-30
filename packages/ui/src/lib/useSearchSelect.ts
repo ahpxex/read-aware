@@ -35,6 +35,7 @@ export function useSearchSelect(
   allowCustom: boolean,
   /** True (default): the query also matches option values. False: label + description only. */
   matchValue = true,
+  placement: "bottom-start" | "bottom-end" = "bottom-start",
 ) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -61,7 +62,7 @@ export function useSearchSelect(
       setQuery("");
       setActiveIndex(0);
     },
-    placement: "bottom-start",
+    placement,
     strategy: "fixed",
     whileElementsMounted: (reference, panel, update) => autoUpdate(reference, panel, update, { animationFrame: true }),
     middleware: [

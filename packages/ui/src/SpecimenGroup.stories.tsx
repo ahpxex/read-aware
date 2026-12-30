@@ -49,3 +49,9 @@ export const Default: Story = {};
 export const BetweenChoices: Story = { args: { value: "", valueText: "21 px" } };
 
 export const Disabled: Story = { args: { disabled: true } };
+
+/** One line of a settings plate: the label leads, and the samples end the row. */
+export const Row: Story = {
+  args: { layout: "row" },
+  render: (args) => <SpecimenGroup {...args} />,
+};

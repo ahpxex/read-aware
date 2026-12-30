@@ -22,15 +22,14 @@ type ChoiceGroupProps<T extends string> = {
   className?: string;
   error?: string;
   /** `inline` reads as a row of words under the label; `row` is one line of a
-   * settings list, the label leading and the words at the trailing edge, set
-   * apart from the next by room rather than a rule; `list` stacks full-width
+   * settings list, the label leading and the words at the trailing edge; `list` stacks full-width
    * rows and checks the active one, for longer option sets in narrow menus;
    * `track` fills the row, each choice a share of one line under the label, for
    * a panel of settings: the bar over the chosen one can be dragged. */
   layout?: "inline" | "row" | "list" | "track";
   /** `row` only: what the choice is about, behind a mark after the label (`SettingsRow`'s `hint`). */
   hint?: string;
-  /** `track` only: what stands at the label's trailing edge while no option is the value. */
+  /** `track` and `row`: what stands at the label's trailing edge, or before the words, while no option is the value. */
   valueText?: string;
 };
 
@@ -73,9 +72,12 @@ export function ChoiceGroup<T extends string>({
           : // On a touch screen the rows stand a fingertip apart, so that no choice's reach lies over the row above.
             "flex flex-wrap items-center gap-y-2 pointer-coarse:gap-y-4.5",
         layout === "inline" && "gap-x-6",
-        row && "gap-x-4 @md:gap-x-8",
+        row && "gap-x-4.5",
       )}
     >
+      {row && valueText !== undefined && !options.some((option) => option.value === value) && (
+        <span className="font-sans text-label tabular-nums text-fg pointer-coarse:text-sm">{valueText}</span>
+      )}
       {options.map((option) => {
         const active = option.value === value;
         if (layout === "list")
@@ -108,10 +110,8 @@ export function ChoiceGroup<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "group/choice inline-flex touch-target font-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
-              // Short words share one width, so the choices of the rows of a list stand in columns, counted from
-              // the trailing edge. The first has none to line up with, and starts where a dropped line does.
-              row && "justify-end not-first:min-w-14",
+              "group/choice inline-flex touch-target font-sans transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+              row ? "text-label pointer-coarse:text-sm" : "text-sm",
               active ? "text-fg" : "text-fg-subtle hover:text-fg-muted",
             )}
           >
@@ -120,7 +120,7 @@ export function ChoiceGroup<T extends string>({
               className={cn(
                 "relative inline-flex items-center gap-1.5",
                 // Beside a label the words keep level with it, so the underline's room is matched above.
-                row ? "py-1" : "pb-1.5",
+                row ? "py-0.5" : "pb-1.5",
                 // Hairline underline that only renders under the active choice.
                 "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:rounded-full after:transition-colors",
                 active ? "after:bg-fg" : "after:bg-transparent",
@@ -142,7 +142,7 @@ export function ChoiceGroup<T extends string>({
     <fieldset
       aria-label={ariaLabel ?? (row ? label : undefined)}
       disabled={disabled}
-      className={cn("min-w-0 disabled:opacity-50", row && "@container py-3 first:pt-0 last:pb-0", className)}
+      className={cn("min-w-0 disabled:opacity-50", className)}
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? `${id}-error` : undefined}
     >
@@ -152,11 +152,7 @@ export function ChoiceGroup<T extends string>({
       {label && !row && !track && (
         <legend className="float-left mb-2 w-full font-sans text-label font-medium text-fg-muted">{label}</legend>
       )}
-      {row ? (
-        <SettingsRow className="gap-x-4 py-0" title={label} hint={hint} control={choices} droppedControl="start" />
-      ) : (
-        choices
-      )}
+      {row ? <SettingsRow title={label} hint={hint} control={choices} droppedControl="start" /> : choices}
       {error && (
         <p id={`${id}-error`} className="mt-1 text-label text-danger">
           {error}

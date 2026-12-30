@@ -3,6 +3,7 @@ import { FloatingFocusManager, FloatingPortal } from "@floating-ui/react";
 import { CaretDown, Check } from "@phosphor-icons/react";
 import { cn } from "./lib/cn";
 import { SearchField } from "./SearchField";
+import { SelectCaret } from "./lib/select-trigger";
 import { useSearchSelect, type SearchSelectOption } from "./lib/useSearchSelect";
 
 export type SearchSelectProps = {
@@ -24,6 +25,12 @@ export type SearchSelectProps = {
   footer?: (close: () => void) => ReactNode;
   /** False: the query matches only label/description — never the stored value. */
   matchValue?: boolean;
+  /**
+   * "row" is the control of a `SettingsRow`: the value in the row's own type
+   * size, as wide as its text, at the trailing edge. The row's title names it;
+   * `label` is for assistive technology.
+   */
+  variant?: "underline" | "row";
 };
 
 /** Searchable selection in a viewport-constrained portal, including inside scrolling dialogs. */
@@ -40,8 +47,17 @@ export function SearchSelect({
   status,
   footer,
   matchValue,
+  variant = "underline",
 }: SearchSelectProps) {
-  const picker = useSearchSelect(options, value, onChange, !!customLabel, matchValue);
+  const row = variant === "row";
+  const picker = useSearchSelect(
+    options,
+    value,
+    onChange,
+    !!customLabel,
+    matchValue,
+    row ? "bottom-end" : "bottom-start",
+  );
   const listId = `${picker.id}-list`;
 
   const renderRow = (option: SearchSelectOption, index: number) => (
@@ -92,7 +108,7 @@ export function SearchSelect({
   }
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span id={`${picker.id}-label`} className="text-label font-medium text-fg-muted">
+      <span id={`${picker.id}-label`} className={row ? "sr-only" : "text-label font-medium text-fg-muted"}>
         {label}
       </span>
       <button
@@ -103,13 +119,22 @@ export function SearchSelect({
         aria-expanded={picker.open}
         aria-controls={picker.open ? `${picker.id}-popup` : undefined}
         aria-describedby={helperText ? `${picker.id}-helper` : undefined}
-        className="flex w-full touch-target items-center justify-between gap-2 border-b border-border bg-transparent pb-2 text-left text-base text-fg outline-none focus-visible:border-fg"
+        className={cn(
+          "flex w-full touch-target items-center bg-transparent text-left text-fg outline-none",
+          row
+            ? "-my-1 max-w-64 justify-end rounded-control py-1 text-label focus-visible:ring-1 focus-visible:ring-fg pointer-coarse:text-sm"
+            : "justify-between gap-2 border-b border-border pb-2 text-base focus-visible:border-fg",
+        )}
         {...picker.getReferenceProps()}
       >
         <span id={`${picker.id}-value`} className="min-w-0 truncate">
           {picker.selected?.label || value || placeholder || label}
         </span>
-        <CaretDown size={16} className="shrink-0 text-fg-muted" />
+        {row ? (
+          <SelectCaret open={picker.open} size={12} />
+        ) : (
+          <CaretDown size={16} className="shrink-0 text-fg-muted" />
+        )}
       </button>
       {helperText && (
         <p id={`${picker.id}-helper`} className="text-label text-fg-muted">

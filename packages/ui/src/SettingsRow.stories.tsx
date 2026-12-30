@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./Button";
+import { Plate } from "./Plate";
 import { Progress } from "./Progress";
 import { SettingsRow } from "./SettingsRow";
 import { Toggle } from "./Toggle";
@@ -68,12 +69,12 @@ export const WithDetail: Story = {
   },
 };
 
-/** A stack of rows with mixed controls, told apart by the white between them:
-    the rhythm of a settings list. */
+/** A stack of rows with mixed controls, told apart by the room each has:
+    the rhythm of a settings plate. */
 export const RowList: Story = {
   args: { title: "Launch at startup" },
   render: () => (
-    <div>
+    <Plate>
       <SettingsRow
         title="Launch at startup"
         control={<Toggle aria-label="Launch at startup" checked onChange={() => {}} />}
@@ -92,6 +93,26 @@ export const RowList: Story = {
           </Button>
         }
       />
-    </div>
+    </Plate>
   ),
+};
+
+/** The row is the way to a page of its own: all of it is one button, with the setting's value in words. */
+export const OpensPage: Story = {
+  args: {
+    title: "Web search",
+    hint: "Your AI companion may look things up.",
+    control: "Tavily",
+    opens: { onClick: () => {} },
+  },
+};
+
+/** A page behind the row and a switch over it: two controls, each with its own name. */
+export const OpensPageWithSwitch: Story = {
+  args: {
+    title: "Dictionary",
+    description: "Look up words while reading and keep a vocabulary notebook.",
+    opens: { onClick: () => {} },
+    action: <Toggle aria-label="Use Dictionary" checked onChange={() => {}} />,
+  },
 };

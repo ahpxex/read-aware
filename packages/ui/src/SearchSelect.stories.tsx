@@ -72,3 +72,6 @@ export const GroupedWithFooter: Story = {
     ),
   },
 };
+
+/** At the end of a settings row: the value alone, in the row's own type. */
+export const Row: Story = { args: { variant: "row" } };

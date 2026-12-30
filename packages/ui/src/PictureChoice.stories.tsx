@@ -57,3 +57,24 @@ export const Default: Story = {
 
 /** While the choice before it is being saved. */
 export const Disabled: Story = { ...Default, args: { ...Default.args, disabled: true } };
+
+/** More than a few: cards of one size, as many beside each other as fit. */
+export const Small: Story = {
+  ...Default,
+  args: {
+    ...Default.args,
+    size: "small",
+    options: ["Library", "Last book", "Notes"].map((label, index) => ({
+      value: String(index),
+      label,
+      picture: (
+        <span className="flex h-full flex-col justify-center gap-1.5 px-6">
+          {Array.from({ length: index + 2 }, (_, row) => (
+            <span key={row} className={line} />
+          ))}
+        </span>
+      ),
+    })),
+    value: "0",
+  },
+};

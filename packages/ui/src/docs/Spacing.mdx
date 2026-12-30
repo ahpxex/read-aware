@@ -37,16 +37,19 @@ interface breathes.
 ## Groups
 
 White space says what belongs together, so it is always smaller inside a thing than
-around it, and by enough to see at once. In settings:
+around it, and by enough to see at once. In settings, a group's rows stand on one
+`Plate` (`SettingsGroup`), so the edge of the plate says what the white between two
+groups would otherwise have to:
 
 | Between | Gap |
 |---------|-----|
-| A row's title and its description | 2px |
-| A group's title and what it names | 12px |
-| Two rows (`SettingsRow`) | 24px |
-| Two groups (`SettingsPage`) | 40px |
+| A group's title and its plate | 8px |
+| Two rows (`SettingsRow`), each at least 40px high, 48px under a finger | none |
+| Two groups (`SettingsPage`) | 26px |
+| A page's opening and its first group | 24px |
 
-Rows need no line between them (`SettingsRow`, `ItemList`). A hairline is for what
+Rows need no line between them (`SettingsRow`, `ItemList`). A plate is not put inside
+another plate, and a lone sentence or button needs none. A hairline is for what
 white cannot say: the edge of a scrolling region, a table's head, the menu's last
 group.
 

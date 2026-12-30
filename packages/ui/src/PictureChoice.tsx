@@ -14,6 +14,8 @@ type PictureChoiceProps<T extends string> = {
   options: PictureOption<T>[];
   disabled?: boolean;
   onChange: (value: T) => void;
+  /** `small` is for more than a few: cards of one size, as many beside each other as fit. */
+  size?: "large" | "small";
   className?: string;
 };
 
@@ -29,6 +31,7 @@ export function PictureChoice<T extends string>({
   options,
   disabled = false,
   onChange,
+  size = "large",
   className,
 }: PictureChoiceProps<T>) {
   const id = useId();
@@ -39,10 +42,17 @@ export function PictureChoice<T extends string>({
       className={cn("min-w-0 disabled:opacity-50", className)}
     >
       {/* Floated for the same WebKit flex-item legend gap as ChoiceGroup. */}
-      <legend className="float-left mb-2.5 w-full font-sans text-label font-medium text-fg-muted">
+      <legend className="float-left mb-3 w-full font-sans text-caption text-fg-subtle">
         <span id={`${id}-label`}>{label}</span>
       </legend>
-      <div className="clear-both flex gap-4 sm:gap-5">
+      <div
+        className={cn(
+          "clear-both",
+          size === "small"
+            ? "grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-x-3 gap-y-3.5"
+            : "flex gap-3.5",
+        )}
+      >
         {options.map((option) => {
           const active = option.value === value;
           return (
@@ -51,23 +61,28 @@ export function PictureChoice<T extends string>({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option.value)}
-              className="group/picture flex min-w-0 flex-1 flex-col items-center gap-2 focus-visible:outline-none"
+              className="group/picture flex min-w-0 flex-1 flex-col items-center gap-1.75 focus-visible:outline-none"
             >
               <span
+                // A drawing, for all the letters it may have in it; the name under it says what it shows.
+                role="img"
                 aria-hidden="true"
                 className={cn(
-                  "relative block aspect-2/1 w-full overflow-hidden rounded-surface border border-border-strong transition-colors",
+                  "relative block w-full overflow-hidden rounded-control border border-border-strong transition-colors",
+                  size === "small" ? "aspect-3/2" : "aspect-7/3 pointer-coarse:aspect-2/1",
                   // Focus stands off the frame, so it shows around a chosen picture too.
                   "group-focus-visible/picture:outline-1 group-focus-visible/picture:outline-offset-3 group-focus-visible/picture:outline-fg",
-                  // One frame of 2px: a picture this large needs no second line around it.
-                  active ? "border-2 border-fg" : "group-hover/picture:border-fg-subtle",
+                  // Drawn over the picture, so that choosing moves nothing in it.
+                  active
+                    ? "border-fg after:absolute after:inset-0 after:rounded-control after:border after:border-fg"
+                    : "group-hover/picture:border-fg-subtle",
                 )}
               >
                 {option.picture}
               </span>
               <span
                 className={cn(
-                  "text-balance font-sans text-sm transition-colors",
+                  "text-balance text-center font-sans text-caption transition-colors pointer-coarse:text-label",
                   active ? "text-fg" : "text-fg-subtle group-hover/picture:text-fg-muted",
                 )}
               >

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "./lib/cn";
+import { SettingsRow } from "./SettingsRow";
 
 type SpecimenOption<T extends string> = {
   value: T;
@@ -18,6 +19,8 @@ type SpecimenGroupProps<T extends string> = {
   valueText?: string;
   /** Fill the row, the first choice at its start and the last at its end. */
   spread?: boolean;
+  /** `row` is one line of a settings list: the label leading, the samples at the trailing edge, their names unwritten. */
+  layout?: "stacked" | "row";
   disabled?: boolean;
   className?: string;
 };
@@ -35,11 +38,63 @@ export function SpecimenGroup<T extends string>({
   onChange,
   valueText,
   spread = false,
+  layout = "stacked",
   disabled = false,
   className,
 }: SpecimenGroupProps<T>) {
   const [pointed, setPointed] = useState<T | null>(null);
   const named = options.find((option) => option.value === (pointed ?? value));
+  const row = layout === "row";
+  const samples = (
+    <div
+      className={cn(
+        "flex",
+        row ? "items-baseline gap-x-3.25 pointer-coarse:gap-x-6" : "items-end",
+        !row && (spread ? "justify-between" : "gap-x-7"),
+      )}
+    >
+      {row && valueText !== undefined && !options.some((option) => option.value === value) && (
+        <span className="font-sans text-label tabular-nums text-fg pointer-coarse:text-sm">{valueText}</span>
+      )}
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            aria-label={option.label}
+            title={row ? option.label : undefined}
+            onClick={() => onChange(option.value)}
+            onPointerEnter={(event) => event.pointerType === "mouse" && setPointed(option.value)}
+            onPointerLeave={() => setPointed(null)}
+            className={cn(
+              "inline-flex touch-target leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+              active ? "text-fg" : row ? "text-fg-subtle hover:text-fg" : "text-fg-subtle/80 hover:text-fg",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "relative inline-flex justify-center",
+                row ? "pb-1" : "pb-2",
+                "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:transition-colors",
+                active ? "after:bg-fg" : "after:bg-transparent",
+              )}
+            >
+              {option.specimen}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  if (row)
+    return (
+      <fieldset aria-label={label} disabled={disabled} className={cn("min-w-0 disabled:opacity-50", className)}>
+        <SettingsRow title={label} control={samples} droppedControl="start" />
+      </fieldset>
+    );
   return (
     <fieldset aria-label={label} disabled={disabled} className={cn("min-w-0 disabled:opacity-50", className)}>
       <div className="mb-3 flex items-baseline justify-between gap-2 font-sans text-label">
@@ -48,37 +103,7 @@ export function SpecimenGroup<T extends string>({
           {named?.label ?? valueText}
         </span>
       </div>
-      <div className={cn("flex items-end", spread ? "justify-between" : "gap-x-7")}>
-        {options.map((option) => {
-          const active = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              aria-label={option.label}
-              onClick={() => onChange(option.value)}
-              onPointerEnter={(event) => event.pointerType === "mouse" && setPointed(option.value)}
-              onPointerLeave={() => setPointed(null)}
-              className={cn(
-                "inline-flex touch-target leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
-                active ? "text-fg" : "text-fg-subtle/80 hover:text-fg",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "relative inline-flex justify-center pb-2",
-                  "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:transition-colors",
-                  active ? "after:bg-fg" : "after:bg-transparent",
-                )}
-              >
-                {option.specimen}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {samples}
     </fieldset>
   );
 }

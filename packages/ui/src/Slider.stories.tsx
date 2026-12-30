@@ -26,3 +26,8 @@ export const WithUnits: Story = {
 export const Disabled: Story = {
   args: { disabled: true, value: 22 },
 };
+
+/** One line of a settings plate: the label leads, then the track, then the value. */
+export const Row: Story = {
+  args: { label: "Page margins", min: 0, max: 25, value: 8, formatValue: (v) => `${v}%`, layout: "row" },
+};

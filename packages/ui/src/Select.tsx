@@ -303,16 +303,13 @@ export function Select({
               ? titleTriggerClassName
               : "flex w-full touch-target items-center justify-between bg-transparent text-left font-sans outline-none",
             // The room around the words is not the row's: they keep level with its title, over a description too.
-            variant === "row" && "-my-1 py-1 text-sm",
+            variant === "row" &&
+              "-my-1 justify-end rounded-control py-1 text-label focus-visible:ring-1 focus-visible:ring-fg pointer-coarse:text-sm",
             (variant === "underline" || variant === "outlined") && "text-base",
             isPlaceholder ? "text-fg-subtle" : "text-fg",
             disabled && "cursor-not-allowed opacity-50",
-            (variant === "underline" || variant === "row") &&
-              cn(
-                "border-b",
-                variant === "underline" && "pb-2",
-                hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
-              ),
+            variant === "underline" &&
+              cn("border-b pb-2", hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg"),
             variant === "outlined" &&
               cn(
                 "rounded-control border px-3 py-2",

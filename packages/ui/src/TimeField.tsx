@@ -107,7 +107,13 @@ export function TimeField({
           className={variant === "row" ? "tabular-nums" : "w-24"}
           onChange={(next) => emit(next, minutes)}
         />
-        <span aria-hidden className={cn("font-sans text-fg-subtle", variant === "row" ? "text-sm" : "text-base")}>
+        <span
+          aria-hidden
+          className={cn(
+            "font-sans text-fg-subtle",
+            variant === "row" ? "text-label pointer-coarse:text-sm" : "text-base",
+          )}
+        >
           :
         </span>
         <Select

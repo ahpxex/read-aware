@@ -67,3 +67,9 @@ export const Unlabeled: Story = {
   ...PageColors,
   args: { ...PageColors.args, showLabels: false },
 };
+
+/** One line of a settings plate: the label leads, the chosen color is named, and the circles end the row. */
+export const Row: Story = {
+  args: { ...Labeled.args, layout: "row" },
+  render: (args) => <SwatchGroup {...args} />,
+};

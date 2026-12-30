@@ -1,6 +1,7 @@
 import { useId, useRef } from "react";
 import { cn } from "./lib/cn";
 import { useNamesFit } from "./lib/use-names-fit";
+import { SettingsRow } from "./SettingsRow";
 
 /** The two colors a swatch paints: its fill and the "Aa" set on it. */
 export type SwatchColors = { background: string; foreground: string };
@@ -30,6 +31,9 @@ type SwatchGroupProps<T extends string> = {
    *  still overflows scrolls either way). Names that have no
    *  room between the circles give way to the chosen one's, beside the label. */
   spread?: boolean;
+  /** `row` is one line of a settings list: the label leading, small circles and the chosen one's name at the
+   *  trailing edge. */
+  layout?: "swatches" | "row";
   onChange: (value: T) => void;
   className?: string;
 };
@@ -56,6 +60,7 @@ export function SwatchGroup<T extends string>({
   disabled = false,
   showLabels = true,
   spread = false,
+  layout = "swatches",
   onChange,
   className,
 }: SwatchGroupProps<T>) {
@@ -66,9 +71,59 @@ export function SwatchGroup<T extends string>({
     options.map((option) => option.label).join("\n"),
     // From the middle of one circle to the next, less some air; never less than the least gap leaves.
     (width) => Math.max(LEAST_CIRCLE + LEAST_GAP, (width - 2 * MARGIN - CIRCLE) / Math.max(1, options.length - 1)) - 4,
-    spread && showLabels && label !== undefined,
+    spread && showLabels && label !== undefined && layout === "swatches",
   );
   const chosen = options.find((option) => option.value === value);
+  if (layout === "row")
+    return (
+      <fieldset
+        aria-label={label ?? ariaLabel}
+        disabled={disabled}
+        className={cn("min-w-0 disabled:opacity-50", className)}
+      >
+        <SettingsRow
+          title={label ?? ariaLabel}
+          droppedControl="start"
+          control={
+            <div className="flex max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1.5 pointer-coarse:gap-x-4">
+              {chosen && (
+                // The pressed button says it already.
+                <span aria-hidden="true" className="mr-1 font-sans text-label text-fg-muted pointer-coarse:text-sm">
+                  {chosen.label}
+                </span>
+              )}
+              {options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={option.value === value}
+                  aria-label={option.label}
+                  title={option.label}
+                  onClick={() => onChange(option.value)}
+                  className={cn(
+                    "touch-target rounded-full border p-0.5 transition-colors focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-fg",
+                    option.value === value ? "border-fg" : "border-transparent hover:border-control",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="relative block size-4.5 overflow-hidden rounded-full border border-border-strong pointer-coarse:size-6"
+                    style={{ backgroundColor: option.colors.background }}
+                  >
+                    {option.alternate && (
+                      <span
+                        className="absolute inset-y-0 right-0 w-1/2"
+                        style={{ backgroundColor: option.alternate.background }}
+                      />
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+          }
+        />
+      </fieldset>
+    );
   return (
     <fieldset
       aria-label={label ? undefined : ariaLabel}

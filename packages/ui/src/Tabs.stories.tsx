@@ -11,7 +11,7 @@ const meta = {
   title: "Design System/Components/Tabs",
   component: Tabs,
   argTypes: {
-    variant: { control: "select", options: ["underline", "pill"] },
+    variant: { control: "select", options: ["underline", "pill", "plain"] },
   },
 } satisfies Meta<typeof Tabs>;
 
@@ -28,4 +28,13 @@ export const Pill: Story = {
 
 export const DefaultSecondTab: Story = {
   args: { items: sampleItems, defaultIndex: 1 },
+};
+
+/** Two lists of one page: words over the content, with no line under them, and room for a search field at the end. */
+export const Plain: Story = {
+  args: {
+    items: sampleItems,
+    variant: "plain",
+    trailing: <span className="text-caption text-fg-subtle">3 notes</span>,
+  },
 };

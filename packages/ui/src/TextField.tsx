@@ -73,9 +73,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             textSize === "display"
               ? "font-serif text-2xl"
               : textSize === "code"
-                ? "font-mono text-base"
+                ? cn("font-mono", variant === "row" ? "text-caption" : "text-base")
                 : variant === "row"
-                  ? "font-sans text-sm"
+                  ? "font-sans text-label pointer-coarse:text-sm"
                   : "font-sans text-base",
             variant === "underline" &&
               cn(
@@ -90,11 +90,12 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
             // The room around the words is not the row's (see Select's row).
             variant === "row" &&
               cn(
-                "-my-1 border-b py-1 text-right tabular-nums",
-                hasError ? "border-danger/60 focus:border-danger" : "border-border focus:border-fg",
+                "-my-1 rounded-none border-b py-1 text-right tabular-nums",
+                hasError ? "border-danger/60 focus:border-danger" : "border-border-strong focus:border-fg",
               ),
             leadingIcon && (variant === "underline" ? "pl-6" : "pl-9"),
-            (trailingIcon || trailingAction) && (variant === "underline" ? "pr-8" : "pr-10"),
+            (trailingIcon || trailingAction) &&
+              (variant === "outlined" ? "pr-10" : variant === "row" ? "pr-7" : "pr-8"),
           )}
           {...props}
         />
@@ -114,7 +115,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         )}
       </div>
       {hasError && (
-        <p id={`${id}-error`} className="text-label text-danger">
+        <p
+          id={`${id}-error`}
+          className={cn("text-danger", variant === "row" ? "text-right text-caption" : "text-label")}
+        >
           {error}
         </p>
       )}

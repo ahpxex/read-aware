@@ -15,7 +15,9 @@ type TabsProps = {
    *  programmatically. Omit for the default uncontrolled behavior. */
   activeIndex?: number;
   onActiveIndexChange?: (index: number) => void;
-  variant?: "underline" | "pill" | "nav";
+  /** `plain` is for tabs over plates: words in the rows' own size, the chosen one over a line of its own width, and
+   *  no rule across the page. */
+  variant?: "underline" | "pill" | "nav" | "plain";
   ariaLabel?: string;
   stretch?: boolean;
   /** Fill the parent's height: the tab strip stays fixed and the active panel
@@ -68,7 +70,7 @@ export function Tabs({
     onActiveIndexChange?.(nextIndex);
   }
 
-  const usesUnderlineIndicator = variant === "underline" || variant === "nav";
+  const usesUnderlineIndicator = variant === "underline" || variant === "nav" || variant === "plain";
 
   const updateIndicator = useCallback(() => {
     if (!usesUnderlineIndicator) {
@@ -152,7 +154,7 @@ export function Tabs({
           fill && "shrink-0",
           usesUnderlineIndicator && "relative",
           stretch && "w-full",
-          usesUnderlineIndicator && "border-b border-border",
+          (variant === "underline" || variant === "nav") && "border-b border-border",
           variant === "pill" && "rounded-control bg-fill p-1",
           tabListClassName,
         )}
@@ -161,7 +163,8 @@ export function Tabs({
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute -bottom-px left-0 h-0.5 bg-fg transition-[transform,width,opacity] duration-250 ease-[var(--ra-ease-out-quint)] motion-reduce:transition-none",
+              "pointer-events-none absolute left-0 bg-fg transition-[transform,width,opacity] duration-250 ease-[var(--ra-ease-out-quint)] motion-reduce:transition-none",
+              variant === "plain" ? "bottom-0 h-px" : "-bottom-px h-0.5",
               !indicatorStyle.ready && "opacity-0",
             )}
             style={{
@@ -205,6 +208,11 @@ export function Tabs({
                   stretch && "flex-1 justify-center text-center",
                   variant === "underline" && cn("pb-3", isActive ? "text-fg" : "text-fg-muted hover:text-fg"),
                   variant === "nav" && cn("pb-3", isActive ? "text-fg" : "text-fg-subtle hover:text-fg"),
+                  variant === "plain" &&
+                    cn(
+                      "pb-1 text-label font-normal pointer-coarse:text-sm",
+                      isActive ? "text-fg" : "text-fg-subtle hover:text-fg",
+                    ),
                   variant === "pill" &&
                     cn("rounded-mark px-3 py-1.5", isActive ? "bg-surface text-fg" : "text-fg-muted hover:text-fg"),
                 )}
@@ -221,7 +229,7 @@ export function Tabs({
               // Underline/nav labels are a 20px line over pb-3; pull the (taller)
               // actions up so their text centers on the same 10px axis. (The
               // strip wraps in reverse, so its top is the cross axis's end.)
-              usesUnderlineIndicator ? "-mt-1.5 self-end" : "self-center",
+              variant === "plain" ? "self-end" : usesUnderlineIndicator ? "-mt-1.5 self-end" : "self-center",
             )}
           >
             {trailing}
@@ -240,7 +248,7 @@ export function Tabs({
             aria-labelledby={tabId}
             hidden={i !== activeIndex}
             className={cn(
-              fill ? "min-h-0 flex-1 overflow-hidden" : "pt-4",
+              fill ? "min-h-0 flex-1 overflow-hidden" : variant === "plain" ? "pt-3" : "pt-4",
               i === activeIndex &&
                 (transitionDirection === "forward"
                   ? "ra-motion-tab-panel-in-forward"

@@ -30,12 +30,34 @@ test("a row's hint stands behind a mark named by the row, and a screen reader he
   expect(dom.screen.getByRole("switch", { name: "Keep running" })).toBeDefined();
 });
 
+/** Longer than a pointer rests on the mark before the hint shows. */
+const rest = () => act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
+
 test("a press opens the hint and another closes it", async () => {
   await dom.render(row);
   await dom.user.click(mark());
   expect(tip()?.textContent).toBe(HINT);
   await dom.user.click(mark());
   expect(tip()).toBeNull();
+  await rest();
+  expect(tip()).toBeNull();
+});
+
+test("a pointer resting on the mark shows the hint; pressed away, it stays away until the pointer comes back", async () => {
+  await dom.render(row);
+  await dom.user.hover(mark());
+  expect(tip()).toBeNull();
+  expect((await dom.screen.findByRole("tooltip")).textContent).toBe(HINT);
+  // The first press keeps it there, the second puts it away.
+  await dom.user.click(mark());
+  expect(tip()?.textContent).toBe(HINT);
+  await dom.user.click(mark());
+  await dom.user.pointer({ target: mark(), coords: { x: 3, y: 3 } });
+  await rest();
+  expect(tip()).toBeNull();
+  await dom.user.unhover(mark());
+  await dom.user.hover(mark());
+  expect(await dom.screen.findByRole("tooltip")).toBeDefined();
 });
 
 test("a press elsewhere closes the hint", async () => {

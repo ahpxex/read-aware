@@ -74,12 +74,42 @@ export function viewportMedia(width: number): (query: string) => MediaQueryList 
     }) as MediaQueryList;
 }
 
+/**
+ * Gives the window the timers code reaches without it. In a browser
+ * `window.setTimeout` and `setTimeout` are one; jsdom's own are not the test
+ * process's, so a bare `clearTimeout` (floating-ui's, say) cancelled nothing
+ * the window had set. Returns what the window's closing does: ends them all.
+ */
+function shareTimers(window: DOMWindow): () => void {
+  const running = new Set<ReturnType<typeof setTimeout>>();
+  const { setTimeout, setInterval, clearTimeout } = globalThis;
+  Object.assign(window, {
+    setTimeout(run: (...args: unknown[]) => void, ms?: number, ...args: unknown[]) {
+      const timer = setTimeout(() => {
+        running.delete(timer);
+        run(...args);
+      }, ms);
+      running.add(timer);
+      return timer;
+    },
+    setInterval(run: (...args: unknown[]) => void, ms?: number, ...args: unknown[]) {
+      const timer = setInterval(run, ms, ...args);
+      running.add(timer);
+      return timer;
+    },
+    clearTimeout,
+    clearInterval: clearTimeout,
+  });
+  return () => running.forEach((timer) => clearTimeout(timer));
+}
+
 export function installDom({ width = 1024, height = 768 }: { width?: number; height?: number } = {}): TestDom {
   const dom = new JSDOM("<!doctype html><html><body><div id='root'></div></body></html>", {
     url: "http://localhost",
     pretendToBeVisual: true,
   });
   const { window } = dom;
+  const endTimers = shareTimers(window);
   Object.defineProperties(window, {
     innerWidth: { configurable: true, value: width },
     innerHeight: { configurable: true, value: height },
@@ -137,6 +167,7 @@ export function installDom({ width = 1024, height = 768 }: { width?: number; hei
         if (descriptor) Object.defineProperty(globalThis, key, descriptor);
         else Reflect.deleteProperty(globalThis, key);
       }
+      endTimers();
       window.close();
     },
   };

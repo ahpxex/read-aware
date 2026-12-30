@@ -61,7 +61,13 @@ export function InfoTip({ children, labelledBy, className }: InfoTipProps) {
   });
   const { getReferenceProps, getFloatingProps } = useInteractions([
     // The text can be reached and selected, so it stays while the pointer moves onto it.
-    useHover(context, { mouseOnly: true, delay: { open: HOVER_DELAY_MS }, handleClose: safePolygon() }),
+    // Put away by a press, it stays away until the pointer comes to the mark anew.
+    useHover(context, {
+      mouseOnly: true,
+      move: false,
+      delay: { open: HOVER_DELAY_MS },
+      handleClose: safePolygon(),
+    }),
     useFocus(context),
     useClick(context),
     // It hangs on its mark: once that scrolls, the text goes. Escape is the shared stack's (below).

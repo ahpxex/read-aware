@@ -511,26 +511,31 @@ export function useBookConversation(
   }, [bookId, startTurn, runTurn]);
 
   const edit = useCallback(
-    (messageId: string, text: string) =>
+    (messageId: string, text: string) => {
       // What is about to be asked comes first; then this is not the last question.
-      !conversationRuntime.isWaited(bookId) &&
-      startTurn((current) => {
+      if (conversationRuntime.isWaited(bookId)) return false;
+      const original = messagesRef.current.findLast((message) => message.role === "user");
+      if (!original || original.id !== messageId) return false;
+      const trimmed = text.trim();
+      if (!trimmed && !original.attachments?.length) return false;
+      // A new id, not the old one with new text: the store persists a
+      // transcript as appends and removals by id, so the edited turn must be
+      // a new message for the original (and its reply) to be removed.
+      const edited: ChatMessage = {
+        ...original,
+        id: crypto.randomUUID(),
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      return startTurn((current) => {
         const index = current.findLastIndex((message) => message.role === "user");
-        const original = current[index];
-        if (!original || original.id !== messageId) return null;
-        const trimmed = text.trim();
-        if (!trimmed && !original.attachments?.length) return null;
-        // A new id, not the old one with new text: the store persists a
-        // transcript as appends and removals by id, so the edited turn must be
-        // a new message for the original (and its reply) to be removed.
-        const edited: ChatMessage = {
-          ...original,
-          id: crypto.randomUUID(),
-          content: trimmed,
-          createdAt: new Date().toISOString(),
-        };
+        // While it waited the original may have been deleted, or a question of
+        // another device come after it. What the reader wrote is asked all the
+        // same, after what is there now.
+        if (current[index]?.id !== messageId) return () => runTurn(current, edited, "regenerate");
         return () => runTurn(current.slice(0, index), edited, "regenerate", current.slice(index));
-      }),
+      });
+    },
     [bookId, startTurn, runTurn],
   );
 

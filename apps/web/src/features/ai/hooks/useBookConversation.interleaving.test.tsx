@@ -108,6 +108,8 @@ const original = getChatTransport();
 
 beforeAll(async () => {
   app = await installAppDom();
+  // A deletion loads it on first use; loaded beforehand, every run of an order goes the same way.
+  await import("../agent/agent-runtime");
   app.native
     .answer("library_get_book", ({ id }: { id: string }) => libraryBookRow(id))
     .answer("ai_chat_load", ({ conversationId }: { conversationId: string }) => {
@@ -412,6 +414,13 @@ const broke: [Step[]][] = [
   ],
   // Retry pressed twice before the last save has settled.
   [[passes, passes, { do: "send" }, passes, passes, answer, { do: "retry" }, { do: "retry" }, passes, passes]],
+  // A question whose deletion is under way is edited: the new words were dropped with the old.
+  [
+    [
+      ...[passes, passes, { do: "edit" } as const, refused, refused, refused, { do: "delete", which: 0 } as const],
+      ...[passes, { do: "save again" } as const, { do: "edit" } as const, answer, passes, { do: "send" } as const],
+    ],
+  ],
 ];
 
 test("whatever overlaps, nothing said is lost, nothing deleted comes back, and the screen shows what is stored", async () => {

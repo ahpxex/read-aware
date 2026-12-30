@@ -20,7 +20,7 @@ type Harness = {
 
 /** Mount the hook against `view` in a JSDOM window and run `body`. */
 async function withPagination(
-  view: FoliateView,
+  view: FoliateView | null,
   body: (harness: Harness) => Promise<void>,
   readingMode: ReadingMode = "scroll",
 ) {
@@ -444,16 +444,36 @@ test("turns queued for a book that was replaced are not made in the next one", a
       });
       state().holdTurns();
       viewRef.current = next.view;
+      await act(async () => state().releaseTurns());
       await old.settle();
-      expect(next.asked).toEqual([]);
-      // The next one is there, but not yet at the reader's place: a turn now would be made from its first page.
-      await act(async () => state().turn(1));
-      expect(next.asked).toEqual([]);
-      state().releaseTurns();
       expect(next.asked).toEqual([]);
       expect(bookEnd.state()).toBe("away");
       await act(async () => state().turn(1));
       expect(bookEnd.state()).toBe("open");
+    },
+    "paginated-single",
+  );
+});
+
+test("a turn asked for while a book opens waits for the reader's place, and only the newest is made", async () => {
+  let end!: BookEnd;
+  const engine = pagedEngine(9, () => end, "rtl");
+  await withPagination(
+    null,
+    async ({ state, viewRef, bookEnd }) => {
+      end = bookEnd;
+      state().holdTurns();
+      // Before there is an engine, and while it is on its way to the place.
+      await act(async () => state().turn(-1));
+      viewRef.current = engine.view;
+      await act(async () => state().turnToward(-1));
+      expect(engine.asked).toEqual([]);
+      await act(async () => state().releaseTurns());
+      // Towards the left is on, in a book that reads from the right.
+      expect(engine.asked).toEqual(["next"]);
+      await engine.settle();
+      expect(engine.page()).toBe(2);
+      expect(engine.asked).toEqual(["next"]);
     },
     "paginated-single",
   );

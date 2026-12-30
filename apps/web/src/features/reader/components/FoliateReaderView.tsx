@@ -2693,6 +2693,10 @@ export function FoliateReaderView({
           fraction: initialFractionRef.current,
           context: openingContext,
         });
+        if (session.closed) return;
+        // From here on there is a page to turn from, drawn or not: a reader who
+        // sees where they are does not wait for the book to be ready elsewhere.
+        releaseTurns();
         if (view) {
           applyAnnotationMarks(view, highlightsRef.current, notesRef.current, loadedSections(view), askedRef.current);
         }
@@ -2707,7 +2711,6 @@ export function FoliateReaderView({
         if (resetPosition) resetPositionSourceRef.current = initialBook;
         // Opened, restored and painted. A reading session, present already or
         // started later, binds to it in the reading-session effect.
-        releaseTurns();
         setOpenedEngine({
           view,
           book,

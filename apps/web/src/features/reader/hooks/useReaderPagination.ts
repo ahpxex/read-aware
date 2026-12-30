@@ -53,10 +53,11 @@ type Crossing = {
   settled: Promise<void>;
 };
 
-/** The turn being made, and the newest one asked for meanwhile. */
-type TurnQueue = { running: boolean; next: -1 | 1 | null };
+/** Where a turn leads (1 = on, -1 = back), asked of the book it is made in. */
+type Turn = (view: FoliateView) => -1 | 1;
 
-const emptyTurnQueue = (): TurnQueue => ({ running: false, next: null });
+/** The turns of one engine: whether one is being made, whether it is too early to, and the newest one asked for meanwhile. */
+type TurnQueue = { running: boolean; held: boolean; next: Turn | null };
 
 export type ReaderPagination = {
   /** True while a section cross-fade is in flight; the view renders hidden. */
@@ -78,9 +79,10 @@ export type ReaderPagination = {
   /** Zero the shell-dismissal travel (the shell opened, or the book changed). */
   resetShellScrollTravel: () => void;
   /** An engine is opening: the turns queued for the one before it are
-   *  abandoned, and none is made until `releaseTurns`. */
+   *  abandoned, and what is asked for from now on waits for `releaseTurns`. */
   holdTurns: () => void;
-  /** The engine shows the place it was opened at: there is a page to turn from. */
+  /** The engine is at the place it was opened at: there is a page to turn
+   *  from, and the newest turn that waited for it is made. */
   releaseTurns: () => void;
   /** Abandon the previous engine's crossing, and any jump queued behind it,
    *  when a new book is opened. */
@@ -198,11 +200,12 @@ export function useReaderPagination({
    * a reversal replaces a stale queued turn rather than playing after it (no
    * bounce), and a held key's auto-repeat can't build a runaway backlog.
    *
-   * Null while an engine is opening. It is there before it shows anything, and
-   * a turn asked of it then would be made from the book's first page, and take
-   * the place of the navigation to where the reader was.
+   * Held while an engine is opening. It is there before it shows anything, and
+   * a turn made in it then would be made from the book's first page, and take
+   * the place of the navigation to where the reader was. The slot keeps such a
+   * turn until that navigation is done.
    */
-  const turnQueueRef = useRef<TurnQueue | null>(emptyTurnQueue());
+  const turnQueueRef = useRef<TurnQueue>({ running: false, held: false, next: null });
 
   /**
    * Cross into the section before or after, in scroll mode, where the swap
@@ -215,7 +218,7 @@ export function useReaderPagination({
    */
   const crossSection = useCallback(
     async (direction: -1 | 1): Promise<void> => {
-      if (crossingRef.current || !turnQueueRef.current) return;
+      if (crossingRef.current || turnQueueRef.current.held) return;
       const step = () => (direction === 1 ? viewRef.current?.next() : viewRef.current?.prev());
       const atBookEdge = direction === 1 ? isAtEndOfBook(viewRef.current) : isAtStartOfBook(viewRef.current);
       if (atBookEdge) await step();
@@ -317,39 +320,47 @@ export function useReaderPagination({
     [bookEnd, crossSection, keepStream, readingModeRef, viewRef],
   );
 
-  const turn = useCallback(
-    (direction: -1 | 1) => {
+  /** Makes the turns of `queue`, one after the other, until none is waiting. */
+  const runTurns = useCallback(
+    async (queue: TurnQueue): Promise<void> => {
+      if (queue.running || queue.held) return;
+      queue.running = true;
+      // A book switch abandons the queue; the new book starts a clean one.
+      while (queue.next && turnQueueRef.current === queue) {
+        const next = queue.next;
+        queue.next = null;
+        try {
+          if (viewRef.current) await turnNow(next(viewRef.current));
+        } catch (error) {
+          if (turnQueueRef.current === queue) onTurnFailed(error);
+        }
+      }
+      queue.running = false;
+    },
+    [onTurnFailed, turnNow, viewRef],
+  );
+
+  const askTurn = useCallback(
+    (next: Turn) => {
       const queue = turnQueueRef.current;
-      if (!viewRef.current || !queue) return;
+      if (!viewRef.current && !queue.held) return;
       clearSelection();
       // A turn scrolls a whole viewport in scroll mode, or crosses a section —
       // clearly past any distance threshold, so the shell goes at once.
       // Paginated turns are handled by the relocate position check.
       if (shellVisibleRef.current && readingModeRef.current === "scroll") onContentScrollRef.current?.();
 
-      queue.next = direction;
-      if (queue.running) return;
-      queue.running = true;
-      void (async () => {
-        // A book switch abandons the queue; the new book starts a clean one.
-        while (queue.next !== null && turnQueueRef.current === queue) {
-          const next = queue.next;
-          queue.next = null;
-          try {
-            await turnNow(next);
-          } catch (error) {
-            if (turnQueueRef.current === queue) onTurnFailed(error);
-          }
-        }
-        queue.running = false;
-      })();
+      queue.next = next;
+      void runTurns(queue);
     },
-    [clearSelection, onContentScrollRef, onTurnFailed, readingModeRef, shellVisibleRef, turnNow, viewRef],
+    [clearSelection, onContentScrollRef, readingModeRef, runTurns, shellVisibleRef, viewRef],
   );
 
+  const turn = useCallback((direction: -1 | 1) => askTurn(() => direction), [askTurn]);
+
   const turnToward = useCallback(
-    (side: -1 | 1) => turn(viewRef.current?.book?.dir === "rtl" ? (side === 1 ? -1 : 1) : side),
-    [turn, viewRef],
+    (side: -1 | 1) => askTurn((view) => (view.book?.dir === "rtl" ? (side === 1 ? -1 : 1) : side)),
+    [askTurn],
   );
 
   const resetShellScrollTravel = useCallback(() => {
@@ -363,14 +374,15 @@ export function useReaderPagination({
   }, []);
 
   const holdTurns = useCallback(() => {
-    turnQueueRef.current = null;
+    // A new queue: a turn of the previous engine that never settled (teardown
+    // race) must not wedge the running flag against this one.
+    turnQueueRef.current = { running: false, held: true, next: null };
   }, []);
 
   const releaseTurns = useCallback(() => {
-    // A new queue: a turn of the previous engine that never settled (teardown
-    // race) must not wedge the running flag against this one.
-    turnQueueRef.current = emptyTurnQueue();
-  }, []);
+    turnQueueRef.current.held = false;
+    void runTurns(turnQueueRef.current);
+  }, [runTurns]);
 
   // The decay timer is the only thing here that outlives a render.
   useEffect(

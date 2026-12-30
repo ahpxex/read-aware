@@ -310,7 +310,8 @@ fn save_failed_chat(peer: &mut Peer) {
         peer.event("aiMessage.appended", "user", json!({"messageId": "mixed-msg-1", "conversationId": thread,
             "role": "user", "seq": 0, "content": "Find the river chapter.", "attachments": null})),
         peer.event("aiMessage.appended", "agent", json!({"messageId": "mixed-msg-2", "conversationId": thread,
-            "role": "assistant", "seq": 1, "content": "Searching your library.", "attachments": null})),
+            "role": "assistant", "seq": 1, "content": "Searching your library.", "attachments": null,
+            "questionId": "mixed-msg-1"})),
     ];
     let parts = json!([
         {"type": "text", "text": "Searching your library."},

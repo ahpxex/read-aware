@@ -25,7 +25,7 @@ fixture="$repo/crates/store/tests/upgrade/fixtures/$tag"
 case "$tag" in
 v0.6.1[1-9]) entry=old_v0_6.rs ;;
 v0.7.0) entry=old_v0_7_0.rs ;;
-v0.7.*) entry=old_v0_7.rs ;;
+v0.7.* | v0.8.*) entry=old_v0_7.rs ;;
 *)
 	echo "run.sh: no old-device entry is mapped for $tag; add one (see docs/development/testing.md)" >&2
 	exit 2

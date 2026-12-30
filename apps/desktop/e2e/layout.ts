@@ -140,6 +140,11 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
         ? Math.min(a.size, b.size) / 2
         : 0;
 
+    /** Whether one of the two is a word of the other's sentence, as a link in it is: the space between them is the sentence's. */
+    const oneSentence = (a: Element, b: Element) =>
+      (a.contains(b) && getComputedStyle(b).display.startsWith("inline")) ||
+      (b.contains(a) && getComputedStyle(a).display.startsWith("inline"));
+
     // Two words in one place.
     for (let i = 0; i < words.length; i++) {
       for (let j = i + 1; j < words.length; j++) {
@@ -163,6 +168,7 @@ export function layoutFaults(app: App, content: readonly string[] = []): Promise
               a.element !== b.element &&
               // A list open over the page covers the words under it wherever they end.
               a.element.closest("[role=listbox], [role=menu]") === b.element.closest("[role=listbox], [role=menu]") &&
+              !oneSentence(a.element, b.element) &&
               !a.element.closest("p, li, h1, h2, h3, label, button, a")?.contains(b.element) &&
               !/^[\s·,.:;–—、。，）」-]|^$/.test(b.text) &&
               !/[\s·(]$/.test(a.text)

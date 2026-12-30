@@ -26,6 +26,7 @@ test("actual DOM CFIs preserve selected annotation text and reading position acr
     // The restoration helper uses the same resolver rather than the old fraction.
     const calls: unknown[] = [];
     const view = {
+      resolveNavigation: async (cfi: string) => resolveContentCFI(after, cfi),
       goTo: async (cfi: string) => {
         const result = resolveContentCFI(after, cfi);
         calls.push(result.index);

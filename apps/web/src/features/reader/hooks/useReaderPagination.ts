@@ -56,6 +56,8 @@ type Crossing = {
 /** The turn being made, and the newest one asked for meanwhile. */
 type TurnQueue = { running: boolean; next: -1 | 1 | null };
 
+const emptyTurnQueue = (): TurnQueue => ({ running: false, next: null });
+
 export type ReaderPagination = {
   /** True while a section cross-fade is in flight; the view renders hidden. */
   isCrossing: boolean;
@@ -75,8 +77,11 @@ export type ReaderPagination = {
   turnToward: (side: -1 | 1) => void;
   /** Zero the shell-dismissal travel (the shell opened, or the book changed). */
   resetShellScrollTravel: () => void;
-  /** Abandon the previous engine's turn queue when a new book is opened. */
-  resetPageTurnQueue: () => void;
+  /** An engine is opening: the turns queued for the one before it are
+   *  abandoned, and none is made until `releaseTurns`. */
+  holdTurns: () => void;
+  /** The engine shows the place it was opened at: there is a page to turn from. */
+  releaseTurns: () => void;
   /** Abandon the previous engine's crossing, and any jump queued behind it,
    *  when a new book is opened. */
   resetCrossing: () => void;
@@ -185,6 +190,21 @@ export function useReaderPagination({
   );
 
   /**
+   * The paginator animates a turn over ~300ms and silently drops any
+   * navigation issued while one is in flight (its internal lock) — so a second
+   * gesture or key press mid-animation would simply vanish. Run turns through
+   * a one-slot queue instead: a request made mid-animation lands the moment
+   * the current turn settles. The slot keeps only the NEWEST waiting turn —
+   * a reversal replaces a stale queued turn rather than playing after it (no
+   * bounce), and a held key's auto-repeat can't build a runaway backlog.
+   *
+   * Null while an engine is opening. It is there before it shows anything, and
+   * a turn asked of it then would be made from the book's first page, and take
+   * the place of the navigation to where the reader was.
+   */
+  const turnQueueRef = useRef<TurnQueue | null>(emptyTurnQueue());
+
+  /**
    * Cross into the section before or after, in scroll mode, where the swap
    * would otherwise be abrupt. At the book's own edge there is nothing to fade
    * to, and the engine reports the edge.
@@ -195,7 +215,7 @@ export function useReaderPagination({
    */
   const crossSection = useCallback(
     async (direction: -1 | 1): Promise<void> => {
-      if (crossingRef.current) return;
+      if (crossingRef.current || !turnQueueRef.current) return;
       const step = () => (direction === 1 ? viewRef.current?.next() : viewRef.current?.prev());
       const atBookEdge = direction === 1 ? isAtEndOfBook(viewRef.current) : isAtStartOfBook(viewRef.current);
       if (atBookEdge) await step();
@@ -275,17 +295,6 @@ export function useReaderPagination({
     dismissShellOnScrollDistanceRef.current = dismissShellOnScrollDistance;
   }, [dismissShellOnScrollDistance]);
 
-  /**
-   * The paginator animates a turn over ~300ms and silently drops any
-   * navigation issued while one is in flight (its internal lock) — so a second
-   * gesture or key press mid-animation would simply vanish. Run turns through
-   * a one-slot queue instead: a request made mid-animation lands the moment
-   * the current turn settles. The slot keeps only the NEWEST waiting turn —
-   * a reversal replaces a stale queued turn rather than playing after it (no
-   * bounce), and a held key's auto-repeat can't build a runaway backlog.
-   */
-  const turnQueueRef = useRef<TurnQueue>({ running: false, next: null });
-
   /** One turn, from the page the reader is on now. */
   const turnNow = useCallback(
     async (direction: -1 | 1): Promise<void> => {
@@ -310,14 +319,14 @@ export function useReaderPagination({
 
   const turn = useCallback(
     (direction: -1 | 1) => {
-      if (!viewRef.current) return;
+      const queue = turnQueueRef.current;
+      if (!viewRef.current || !queue) return;
       clearSelection();
       // A turn scrolls a whole viewport in scroll mode, or crosses a section —
       // clearly past any distance threshold, so the shell goes at once.
       // Paginated turns are handled by the relocate position check.
       if (shellVisibleRef.current && readingModeRef.current === "scroll") onContentScrollRef.current?.();
 
-      const queue = turnQueueRef.current;
       queue.next = direction;
       if (queue.running) return;
       queue.running = true;
@@ -353,10 +362,14 @@ export function useReaderPagination({
     crossingRef.current = null;
   }, []);
 
-  const resetPageTurnQueue = useCallback(() => {
-    // Abandon the previous engine's queue — a turn that never settled (teardown
-    // race) must not wedge the running flag against the new book.
-    turnQueueRef.current = { running: false, next: null };
+  const holdTurns = useCallback(() => {
+    turnQueueRef.current = null;
+  }, []);
+
+  const releaseTurns = useCallback(() => {
+    // A new queue: a turn of the previous engine that never settled (teardown
+    // race) must not wedge the running flag against this one.
+    turnQueueRef.current = emptyTurnQueue();
   }, []);
 
   // The decay timer is the only thing here that outlives a render.
@@ -379,7 +392,8 @@ export function useReaderPagination({
     turn,
     turnToward,
     resetShellScrollTravel,
-    resetPageTurnQueue,
+    holdTurns,
+    releaseTurns,
     resetCrossing,
   };
 }

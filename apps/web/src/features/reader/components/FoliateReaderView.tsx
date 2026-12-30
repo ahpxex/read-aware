@@ -791,7 +791,8 @@ export function FoliateReaderView({
     turn: turnPage,
     turnToward,
     resetShellScrollTravel,
-    resetPageTurnQueue,
+    holdTurns,
+    releaseTurns,
     resetCrossing,
   } = useReaderPagination({
     viewRef,
@@ -2301,7 +2302,7 @@ export function FoliateReaderView({
     reportedProgressRef.current = null;
     observedResumeRef.current = undefined;
     resetShellScrollTravel();
-    resetPageTurnQueue();
+    holdTurns();
     resetCrossing();
 
     void (async () => {
@@ -2706,6 +2707,7 @@ export function FoliateReaderView({
         if (resetPosition) resetPositionSourceRef.current = initialBook;
         // Opened, restored and painted. A reading session, present already or
         // started later, binds to it in the reading-session effect.
+        releaseTurns();
         setOpenedEngine({
           view,
           book,

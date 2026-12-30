@@ -10,6 +10,7 @@ test("fresh, reset and stale positions start at the beginning even when the rend
   ]) {
     let page = 0;
     const view = {
+      resolveNavigation: async () => undefined,
       goTo: async () => undefined,
       goToFraction: async () => {
         throw Error("Stored position unavailable");
@@ -31,6 +32,7 @@ test("fresh, reset and stale positions start at the beginning even when the rend
 test("valid saved targets and fractions are retained instead of restarting the book", async () => {
   let page = 0;
   const view = {
+    resolveNavigation: async () => ({ index: 2 }),
     goTo: async () => {
       page = 2;
       return { index: 2 };
@@ -53,9 +55,10 @@ test("failed saved positions retain the opening request identity through every f
     seen: (object | undefined)[] = [];
   await restoreReadingPosition(
     {
+      resolveNavigation: async () => ({ index: 0 }),
       goTo: async (_target, source) => {
         seen.push(source);
-        return undefined;
+        throw Error("missing passage");
       },
       goToFraction: async (_fraction, source) => {
         seen.push(source);
@@ -69,4 +72,21 @@ test("failed saved positions retain the opening request identity through every f
   );
   expect(seen).toHaveLength(3);
   expect(seen.every((source) => source === context)).toBe(true);
+});
+
+test("a place asked for while the saved one is being restored is where the reader stays", async () => {
+  let page = 7;
+  const view = {
+    resolveNavigation: async () => ({ index: 2 }),
+    // Overtaken: the engine says so by resolving to nothing.
+    goTo: async () => undefined,
+    goToFraction: async () => {
+      page = 3;
+    },
+    init: async () => {
+      page = 0;
+    },
+  };
+  await restoreReadingPosition(view, { virtual: false, reset: false, target: "saved-page", fraction: 0.5 });
+  expect(page).toBe(7);
 });

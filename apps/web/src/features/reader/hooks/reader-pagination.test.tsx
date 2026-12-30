@@ -442,9 +442,14 @@ test("turns queued for a book that was replaced are not made in the next one", a
         state().turn(1);
         state().turn(1);
       });
+      state().holdTurns();
       viewRef.current = next.view;
-      state().resetPageTurnQueue();
       await old.settle();
+      expect(next.asked).toEqual([]);
+      // The next one is there, but not yet at the reader's place: a turn now would be made from its first page.
+      await act(async () => state().turn(1));
+      expect(next.asked).toEqual([]);
+      state().releaseTurns();
       expect(next.asked).toEqual([]);
       expect(bookEnd.state()).toBe("away");
       await act(async () => state().turn(1));

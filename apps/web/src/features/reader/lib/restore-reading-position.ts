@@ -1,8 +1,14 @@
 import type { FoliateView } from "./foliate-engine";
 
-/** Virtual locators prove an unchanged section; an old whole-book fraction does not. */
+/**
+ * Virtual locators prove an unchanged section; an old whole-book fraction does not.
+ *
+ * Whether the saved target still leads anywhere is asked before going there. A
+ * navigation that says it did not arrive may also have been overtaken by one
+ * asked for since, and then the reader is where that one led.
+ */
 export async function restoreReadingPosition(
-  view: Pick<FoliateView, "goTo" | "goToFraction" | "init">,
+  view: Pick<FoliateView, "resolveNavigation" | "goTo" | "goToFraction" | "init">,
   input: { virtual: boolean; reset: boolean; target: string | null; fraction: number; context?: object },
 ): Promise<void> {
   const target = input.reset && !input.virtual ? null : input.target;
@@ -14,6 +20,8 @@ export async function restoreReadingPosition(
       await view.goToFraction(fraction, input.context).catch(() => view.init({ context: input.context }));
     else await view.init({ context: input.context });
   };
-  if (target) await view.goTo(target, input.context).then((resolved) => (resolved ? undefined : fallback()), fallback);
+  // A target that cannot be read leads nowhere, like one that is gone: the fraction is next.
+  const known = target ? await view.resolveNavigation(target).catch(() => undefined) : undefined;
+  if (target && known) await view.goTo(target, input.context).then(() => undefined, fallback);
   else await fallback();
 }

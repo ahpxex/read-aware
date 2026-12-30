@@ -123,7 +123,7 @@ import type { ScrollMotion } from "../lib/scroll-motion";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { useReferencePreview } from "../hooks/useReferencePreview";
 import { bookEndWheel, createBookEndSwipe } from "../lib/book-end-input";
-import { attachReadingEngine, waitForReadingPaint } from "../lib/reading-engine-adapter";
+import { attachReadingEngine, waitForOpeningPaint } from "../lib/reading-engine-adapter";
 import { readingRenderActor, readingRenderContext } from "../lib/reading-render-context";
 import { acknowledgeReadingSelection, readingInputContext, readingNativeInput } from "../lib/reading-document-input";
 import { captureReadingSelection, type SelectionContentIdentity } from "../lib/selection-range";
@@ -2705,7 +2705,8 @@ export function FoliateReaderView({
         if (fixedLayout) defer(fixedLayoutZoom.restoreFocus(view.renderer, () => !standbyRef.current));
         // A PDF iframe can load before its raster. Public readiness and metadata
         // enrichment must wait for the displayed page, not a background render.
-        await waitForReadingPaint(view);
+        // Turns are made already, so that may be another than the one opened at.
+        await waitForOpeningPaint(view);
         if (session.closed) return;
         if (selectedBook) assertContentNotInvalidated(selectedBook.id, invalidation);
         if (resetPosition) resetPositionSourceRef.current = initialBook;

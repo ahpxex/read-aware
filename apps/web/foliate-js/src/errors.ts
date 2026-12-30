@@ -17,3 +17,11 @@ export class BookParseError extends Error {
     this.name = "BookParseError";
   }
 }
+
+/** A page was waited for, and the reader went on to another before it was drawn. */
+export class PageReplacedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PageReplacedError";
+  }
+}

@@ -1,3 +1,5 @@
+import type { Book } from "@foliate/book";
+import { makePDFFixture } from "@tests/fixtures/foliate-pdf";
 import { parseBookFile } from "@/features/reader/lib/parse-book";
 import { readingRuntime } from "@/domain/reading-runtime";
 import type { TestCase } from "./cases";
@@ -12,6 +14,19 @@ async function unreadableNovel() {
   for (const section of book.sections)
     section.load = () => Promise.reject(Object.assign(new Error("gone"), { code: "library/file-missing" }));
   return { book, contentVersion: "unreadable", provider: null };
+}
+
+/** A PDF whose first page is drawn only once `drawn` settles. */
+function slowToDraw(book: Book, drawn: Promise<void>): Book {
+  const [first] = book.sections;
+  const load = first!.load.bind(first);
+  first!.load = async () => {
+    const page = await load();
+    if (!page || typeof page === "string" || !page.onZoom) throw new Error("The page is not drawn by its section");
+    const draw = page.onZoom;
+    return { ...page, onZoom: (zoom) => drawn.then(() => draw(zoom)) };
+  };
+  return book;
 }
 
 const engines = () => document.querySelectorAll("foliate-view").length;
@@ -101,6 +116,33 @@ export const openingTests: TestCase[] = [
       await until(() => assert(!reader.screen.queryByRole("status", { name: /Opening/ }), "The opening message stays"));
     },
   },
+  ...(["paginated-single", "scroll"] as const).map((readingMode) => ({
+    name: `a PDF read on from before its first page is drawn opens at the page gone to (${readingMode})`,
+    async run() {
+      let draw!: () => void;
+      const book = await parseBookFile(new File([await makePDFFixture()], "book.pdf", { type: "application/pdf" }));
+      const reader = await openReader({
+        content: Promise.resolve({
+          book: slowToDraw(book, new Promise((resolve) => (draw = resolve))),
+          contentVersion: "slow",
+          provider: null,
+        }),
+        opening: true,
+        settings: { fixedLayoutReadingMode: readingMode },
+      });
+      await until(() => assert(reader.place() >= 0, "The first page is not shown"));
+      const start = reader.place();
+      await keys.press("ArrowRight");
+      await until(() => assert(reader.place() > start, "The page did not turn"));
+      draw();
+      await until(() => equal(reader.told.ready, 1, "times the book was announced ready"));
+      assert(
+        !reader.screen.queryByRole("heading", { name: "Could not open this book" }),
+        "The book is said not to open",
+      );
+      assert(reader.place() > start, "The book went back to its first page");
+    },
+  })),
   {
     name: "a book that cannot be opened says why, and offers another try and the way back",
     async run() {

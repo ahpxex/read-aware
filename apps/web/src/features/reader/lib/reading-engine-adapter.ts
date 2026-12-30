@@ -12,15 +12,24 @@ import type { BookEnd } from "./book-end";
 
 const EMPTY_TOC: readonly TocNavItem[] = [];
 
-export async function waitForReadingPaint(view: FoliateView): Promise<void> {
-  const renderer = view.renderer;
-  if (renderer && "waitForCurrentRender" in renderer) {
-    try {
-      await renderer.waitForCurrentRender();
-    } catch (error) {
-      throw new AppError("reader/render-failed", "Reader page could not finish rendering", { cause: error });
-    }
+async function painted(drawn: Promise<void> | undefined): Promise<void> {
+  try {
+    await drawn;
+  } catch (error) {
+    throw new AppError("reader/render-failed", "Reader page could not finish rendering", { cause: error });
   }
+}
+
+/** Waits for the page someone asked for to be drawn. It fails when the reader goes on to another first. */
+export function waitForReadingPaint(view: FoliateView): Promise<void> {
+  const renderer = view.renderer;
+  return painted(renderer && "waitForCurrentRender" in renderer ? renderer.waitForCurrentRender() : undefined);
+}
+
+/** Waits for a book being opened to show a drawn page: the one it opens at, or the one its reader has gone on to. */
+export function waitForOpeningPaint(view: FoliateView): Promise<void> {
+  const renderer = view.renderer;
+  return renderer && "waitForShownPage" in renderer ? painted(renderer.waitForShownPage()) : waitForReadingPaint(view);
 }
 
 /**

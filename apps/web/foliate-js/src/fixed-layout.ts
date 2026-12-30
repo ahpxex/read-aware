@@ -8,6 +8,7 @@ import type {
   Rendition,
   ResolvedNavigation,
 } from "./book.js";
+import { PageReplacedError } from "./errors.js";
 import { anchorElement, anchorRange, anchorValue, isRange } from "./navigation.js";
 import type { Overlayer } from "./overlayer.js";
 import type { Content, EdgeDetail, RelocateReason, NativeInputBridge } from "./renderer.js";
@@ -181,6 +182,8 @@ export class FixedLayout extends HTMLElement {
   #index = -1;
   #displayedIndex = -1;
   #navigation = 0;
+  /** Settles once the spread last gone to is shown, or was given up for another. */
+  #arrival: Promise<void> = Promise.resolve();
   #positionContext: object = {};
   #stackScrollFeedback: { position: number; context: object } | undefined;
   #clearScrollFeedback = () => {
@@ -2005,14 +2008,27 @@ export class FixedLayout extends HTMLElement {
   goToSpread(index: number, side: Side, reason: RelocateReason = "navigation", context: object = {}) {
     return this.#goToSpread(index, side, reason, context, ++this.#navigation);
   }
-  async #goToSpread(
+  #goToSpread(
     index: number,
     side: Side,
     reason: RelocateReason,
     context: object,
     navigation: number,
     edge: PageEdge = "start",
-  ) {
+  ): Promise<void> {
+    const shown = this.#showSpread(index, side, reason, context, navigation, edge);
+    // Whoever asked for the spread hears of its failure.
+    this.#arrival = shown.catch(() => {});
+    return shown;
+  }
+  async #showSpread(
+    index: number,
+    side: Side,
+    reason: RelocateReason,
+    context: object,
+    navigation: number,
+    edge: PageEdge,
+  ): Promise<void> {
     if (index < 0 || index > this.#spreads.length - 1) return;
     if (this.scrolled) return this.#goToStack(index, reason, context);
     this.#commitPreview(context);
@@ -2156,7 +2172,11 @@ export class FixedLayout extends HTMLElement {
     const s = this.rtl ? this.#goRight(context, "end") : this.#goLeft(context, "end");
     if (!s) await this.#goToSpread(this.#index - 1, this.rtl ? "left" : "right", "page", context, navigation, "end");
   }
-  /** Wait for the displayed page, not background preloads or the iframe load. */
+  /**
+   * Wait for the displayed page, not background preloads or the iframe load.
+   * For whoever asked for this page: one that gives way to another before it
+   * is drawn rejects with `PageReplacedError`.
+   */
   async waitForCurrentRender(): Promise<void> {
     const generation = this.#frameGeneration,
       index = this.#index;
@@ -2170,11 +2190,26 @@ export class FixedLayout extends HTMLElement {
         const pending = frame.renderPromise;
         await pending;
         if (generation !== this.#frameGeneration || index !== this.#index)
-          throw new Error("Reading page was replaced before paint completed");
+          throw new PageReplacedError("Reading page was replaced before paint completed");
         if (pending !== frame.renderPromise) continue;
         if (frame.renderError) throw frame.renderError;
         if (frame.renderedScale == null) throw new Error("Reading page has not rendered");
         break;
+      }
+    }
+  }
+  /**
+   * READAWARE: wait until the reader has a drawn page in front of them: the
+   * displayed one, or the one they went on to while it was being drawn.
+   */
+  async waitForShownPage(): Promise<void> {
+    for (;;) {
+      if (this.scrolled) await this.#ensureStackFrame(this.#stackCurrent, this.#positionContext);
+      else await this.#arrival;
+      try {
+        return await this.waitForCurrentRender();
+      } catch (error) {
+        if (!(error instanceof PageReplacedError)) throw error;
       }
     }
   }

@@ -295,6 +295,8 @@ body {
   background: var(--color-fill);
   font-family: var(--font-mono);
   font-size: 0.85em;
+  /* A long API name breaks rather than widen the page on a phone. */
+  overflow-wrap: break-word;
 }
 
 .doc-prose pre {

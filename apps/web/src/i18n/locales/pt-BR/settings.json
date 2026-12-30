@@ -195,18 +195,8 @@
       "description": "Permite que o ReadAware forme, com o tempo, um perfil duradouro a partir das suas leituras e notas."
     },
     "model": {
-      "title": "Modelo",
       "pasteKey": "Cole a chave",
       "choose": "Escolha um modelo"
-    },
-    "opening": {
-      "connected": "{{name}} está lendo com você",
-      "none": "Nenhum modelo conectado ainda",
-      "unreadable": "Não foi possível ler sua chave salva",
-      "missing": "{{provider}} · Ainda falta: {{what}}",
-      "keyStays": "A chave fica neste dispositivo",
-      "connect": "Conectar um modelo",
-      "change": "Trocar modelo ou chave"
     },
     "chat": "Chat"
   },

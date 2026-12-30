@@ -1,10 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Stack } from "@read-aware/ui";
 import { userEvent, within } from "storybook/test";
 import { useAISetup } from "../hooks/useAISetup";
-import { AIConfigPanel } from "./AIConfigPanel";
+import { AIAdvancedGroup, AIConnectionGroup } from "./AIConfigPanel";
 
 function ModelPage() {
-  return <AIConfigPanel setup={useAISetup()} />;
+  const setup = useAISetup();
+  return (
+    <Stack className="gap-6.5">
+      <AIConnectionGroup setup={setup} />
+      <AIAdvancedGroup setup={setup} />
+    </Stack>
+  );
 }
 
 /**

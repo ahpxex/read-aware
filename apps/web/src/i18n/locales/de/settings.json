@@ -195,18 +195,8 @@
       "description": "Lass ReadAware mit der Zeit ein beständiges Profil aus deinem Lesen und deinen Notizen lernen."
     },
     "model": {
-      "title": "Modell",
       "pasteKey": "Schlüssel einfügen",
       "choose": "Modell wählen"
-    },
-    "opening": {
-      "connected": "{{name}} liest mit dir",
-      "none": "Noch kein Modell verbunden",
-      "unreadable": "Dein gespeicherter Schlüssel lässt sich nicht lesen",
-      "missing": "{{provider}} · Es fehlt noch: {{what}}",
-      "keyStays": "Der Schlüssel bleibt auf diesem Gerät",
-      "connect": "Modell verbinden",
-      "change": "Modell oder Schlüssel ändern"
     },
     "chat": "Chat"
   },

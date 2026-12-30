@@ -47,9 +47,17 @@ test("the panel opens on the saved model, and Test Connection tests the form wit
   const aiConfig = await import("@/features/ai/lib/ai-config");
   const { hydrateSecrets } = await import("@/platform/secret-store");
   const { nativeConnectionTest } = await import("../lib/test-ai-connection");
-  const { AIConfigPanel } = await import("./AIConfigPanel");
+  const { AIAdvancedGroup, AIConnectionGroup } = await import("./AIConfigPanel");
   const { useAISetup } = await import("../hooks/useAISetup");
-  const ModelPage = () => createElement(AIConfigPanel, { setup: useAISetup() });
+  const ModelPage = () => {
+    const setup = useAISetup();
+    return createElement(
+      "div",
+      null,
+      createElement(AIConnectionGroup, { setup }),
+      createElement(AIAdvancedGroup, { setup }),
+    );
+  };
   const { initI18n } = await import("@/i18n");
   await initI18n("en");
   await hydrateSecrets();

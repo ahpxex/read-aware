@@ -195,18 +195,8 @@
       "description": "Let ReadAware learn a durable profile from your reading and notes over time."
     },
     "model": {
-      "title": "Model",
       "pasteKey": "Paste the key",
       "choose": "Choose a model"
-    },
-    "opening": {
-      "connected": "{{name}} is reading with you",
-      "none": "No model connected yet",
-      "unreadable": "Your saved key can’t be read",
-      "missing": "{{provider}} · Still needed: {{what}}",
-      "keyStays": "The key stays on this device",
-      "connect": "Connect a model",
-      "change": "Change model or key"
     },
     "chat": "Chat"
   },

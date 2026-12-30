@@ -195,18 +195,8 @@
       "description": "Lascia che ReadAware impari a conoscerti nel tempo, dalle tue letture e dalle tue note."
     },
     "model": {
-      "title": "Modello",
       "pasteKey": "Incolla la chiave",
       "choose": "Scegli un modello"
-    },
-    "opening": {
-      "connected": "{{name}} legge con te",
-      "none": "Ancora nessun modello collegato",
-      "unreadable": "Impossibile leggere la chiave salvata",
-      "missing": "{{provider}} · Manca ancora: {{what}}",
-      "keyStays": "La chiave resta su questo dispositivo",
-      "connect": "Collega un modello",
-      "change": "Cambia modello o chiave"
     },
     "chat": "Chat"
   },

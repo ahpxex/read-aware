@@ -311,11 +311,10 @@ export async function openSettingsPage(app: App, section: string, way: string, h
   return settings;
 }
 
-/** The connection form of Settings → AI, whether a model is connected already or not. */
+/** Settings → AI, where the connection form stands. */
 export async function openModelSettings(app: App): Promise<Locator> {
   const settings = await openSettings(app, "AI");
-  await settings.getByRole("button", { name: /^(Connect a model|Change model or key)$/ }).click();
-  await expect(settings.getByRole("heading", { name: "Model", level: 1 })).toBeVisible();
+  await expect(settings.getByRole("combobox", { name: "AI Provider" })).toBeVisible();
   return settings;
 }
 

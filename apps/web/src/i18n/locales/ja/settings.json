@@ -195,18 +195,8 @@
       "description": "ReadAwareが読書やメモから、時間をかけて永続的なプロフィールを学習します。"
     },
     "model": {
-      "title": "モデル",
       "pasteKey": "キーを貼り付け",
       "choose": "モデルを選択"
-    },
-    "opening": {
-      "connected": "{{name}} が一緒に読んでいます",
-      "none": "モデルはまだ接続されていません",
-      "unreadable": "保存したキーを読み取れません",
-      "missing": "{{provider}} · 未入力：{{what}}",
-      "keyStays": "キーはこの端末にだけ保存されます",
-      "connect": "モデルを接続",
-      "change": "モデルやキーを変更"
     },
     "chat": "チャット"
   },

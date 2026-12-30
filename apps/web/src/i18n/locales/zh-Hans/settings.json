@@ -195,25 +195,15 @@
       "description": "让 ReadAware 随时间从你的阅读和笔记中学习，形成持久的个人画像。"
     },
     "model": {
-      "title": "模型",
       "pasteKey": "粘贴密钥",
       "choose": "选一个模型"
-    },
-    "opening": {
-      "connected": "{{name}} 正在陪你读",
-      "none": "还没有接上模型",
-      "unreadable": "读不出保存的密钥",
-      "missing": "{{provider}} · 还差：{{what}}",
-      "keyStays": "密钥只存在这台设备上",
-      "connect": "接上模型",
-      "change": "换模型或密钥"
     },
     "chat": "聊天"
   },
   "aiConfig": {
     "provider": "AI 服务商",
     "readaware": {
-      "description": "内置模型，无需自己的 API 密钥——用量按方案以 credits 逐月计量。",
+      "description": "不用自己的密钥，用量算在你的套餐里。",
       "notConnected": "内置 AI 随 ReadAware 账号提供。请先在「账号」页登录。",
       "requiresPaid": "内置 AI 包含在 Pro 和 Max 方案中；当前方案请使用你自己的密钥。",
       "credits_other": "本月已用 {{used}} / {{count, number}} credits",

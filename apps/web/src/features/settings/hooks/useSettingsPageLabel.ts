@@ -8,8 +8,6 @@ export function useSettingsPageLabel(): (page: SettingsSubpageId) => string {
   const { surfaceName } = useMenuSurfaces();
   return (page) => {
     switch (page) {
-      case "ai/model":
-        return t("ai.model.title");
       case "ai/webSearch":
         return t("search.title");
       case "about/diagnostics":

@@ -12,12 +12,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The section's overview before a model is connected: what is missing, how replies read, and the ways on. */
+/** Before a model is connected: the connection form, how replies read, and the way to web search. The
+    connection test is the only live network call, and it's user-triggered; fields write through to this
+    Storybook origin's localStorage. */
 export const Default: Story = {};
-
-/** The model's own page: the BYOK connection form. The connection test is the only live network call,
-    and it's user-triggered; fields write through to this Storybook origin's localStorage. */
-export const Model: Story = { decorators: [onSettingsPage("ai/model")] };
 
 /** Web search on: an independent provider and key. */
 export const WebSearch: Story = {
@@ -34,7 +32,6 @@ export const WebSearch: Story = {
 
 /** A separate model for quick work. */
 export const SeparateFastModel: Story = {
-  decorators: [onSettingsPage("ai/model")],
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("switch", { name: "Use a separate Fast model" }));
   },
@@ -42,7 +39,6 @@ export const SeparateFastModel: Story = {
 
 /** An OpenAI-compatible endpoint: its address and format, and a model typed by name. */
 export const CustomProvider: Story = {
-  decorators: [onSettingsPage("ai/model")],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("combobox", { name: "AI Provider" }));

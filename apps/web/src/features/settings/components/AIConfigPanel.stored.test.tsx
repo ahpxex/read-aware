@@ -16,10 +16,16 @@ import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { AI_CONFIG_KEY } from "@/features/ai/lib/ai-config";
 import { deleteSecretAsync, hydrateSecrets } from "@/platform/secret-store";
 import { useAISetup } from "../hooks/useAISetup";
-import { AIConfigPanel } from "./AIConfigPanel";
+import { AIAdvancedGroup, AIConnectionGroup } from "./AIConfigPanel";
 
 function ModelPage() {
-  return <AIConfigPanel setup={useAISetup()} />;
+  const setup = useAISetup();
+  return (
+    <>
+      <AIConnectionGroup setup={setup} />
+      <AIAdvancedGroup setup={setup} />
+    </>
+  );
 }
 
 function storedConfig(model: string, customBaseUrl = "https://llm.example/v1"): string {

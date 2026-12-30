@@ -32,7 +32,7 @@ const CONTENT = [
 const SECTIONS = ["General", "Reading", "AI", "Plugins", "Appearance", "Customize", "Account", "Data & Sync", "About"];
 /** What leads to the pages one level down, by the section it is in. */
 const SUBPAGES = {
-  AI: ["Connect a model", "Web search"],
+  AI: ["Web search"],
   Customize: ["Primary navigation", "Shelf header", "Reader toolbar", "Selection menu", "Reader header & footer"],
   About: ["More diagnostics"],
 };
@@ -345,7 +345,6 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
             await closeAll();
           }
         const ai = await settings("AI");
-        await button("Connect a model", undefined, ai).click();
         await ai.getByRole("combobox", { name: say("AI Provider") }).click();
         await look("the AI providers");
         await app.keyboard.press("Escape");

@@ -13,7 +13,8 @@ export type AISetupGap = "account" | "plan" | "address" | "key" | "model" | "val
 /**
  * The model the companion talks with: the form that sets it up, the test of
  * its connection, and what the ReadAware account brings to it. The AI section
- * holds it, so its overview and the model's own page speak of one setup.
+ * holds it, so its groups speak of one setup and it lasts while web search's
+ * page is open.
  */
 export function useAISetup() {
   const form = useAIConfigDraft();

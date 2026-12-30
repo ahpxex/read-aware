@@ -46,7 +46,7 @@ export function answerBackgroundWork(model: FakeModel): void {
 
 /**
  * Connects the app to the fake model as a custom OpenAI-compatible provider,
- * the way a reader does: Settings → AI, its model page, then Test Connection.
+ * the way a reader does: Settings → AI, then Test Connection.
  */
 export async function connectModel(app: App, model: FakeModel): Promise<void> {
   model.respond((request) => lastUserText(request) === CONNECTION_TEST_PROMPT, { text: "ok" });

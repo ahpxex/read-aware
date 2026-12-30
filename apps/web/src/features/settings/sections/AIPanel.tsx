@@ -1,20 +1,18 @@
 /**
- * Settings → AI: which model reads along, how it behaves in a chat, and what
- * else it may reach. The model and web search each have a page of their own;
- * what they hold lives here, so a form being edited or a test under way lasts
- * while the reader goes between them.
+ * Settings → AI: the model that reads along, how it behaves in a chat, and what
+ * else it may reach. Web search has a page of its own; what it and the model
+ * hold lives here, so a form being edited or a test under way lasts while the
+ * reader goes between them.
  */
-import { useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { useAtom } from "jotai";
 import { WEB_PROVIDERS } from "@read-aware/agent";
-import { ChoiceGroup, Plate, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
+import { ChoiceGroup, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
 import { aiPreferencesAtom } from "@/state/ui";
 import { useTranslation } from "@/i18n";
 import { hostMaintenance } from "@/services/maintenance";
-import { AIConfigPanel } from "../components/AIConfigPanel";
-import { AIOpening } from "../components/AIOpening";
-import { ReadingAlongPicture } from "../components/ReadingAlongPicture";
+import { AIAdvancedGroup, AIConnectionGroup } from "../components/AIConfigPanel";
 import { SearchConfigPanel } from "../components/SearchConfigPanel";
 import { SettingsPage } from "../components/SettingsPage";
 import { useAISetup } from "../hooks/useAISetup";
@@ -31,51 +29,42 @@ export function AIPanel() {
     testRef.current = element;
   }, []);
 
-  // The rest of the app sends a reader here to test the connection, whose
-  // button is on the model's page. A section request still on its way lands
-  // on the overview during the first move, so the second one settles it.
+  // The rest of the app sends a reader here to test the connection; web
+  // search's page, where that button is not, gives way to the section's own.
   const revealTest = useEffectEvent(() => {
-    flushSync(() => open("ai/model"));
-    if (!testRef.current) flushSync(() => open("ai/model"));
+    if (!testRef.current) flushSync(() => open("ai"));
     testRef.current?.scrollIntoView({ block: "center" });
     testRef.current?.focus({ preventScroll: true });
   });
   useEffect(() => hostMaintenance.bindSurface("ai-connection", () => revealTest()), []);
 
-  switch (location) {
-    case "ai/model":
-      return (
-        <SettingsPage title={t("ai.model.title")}>
-          <AIConfigPanel setup={setup} testRef={leaveTestRef} />
-        </SettingsPage>
-      );
-    case "ai/webSearch":
-      return (
-        <SettingsPage
-          title={t("search.title")}
-          description={t("search.description")}
-          actions={
-            <Toggle
-              aria-label={t("search.enabled")}
-              checked={search.config.enabled}
-              onChange={(enabled) => search.change({ enabled })}
-            />
-          }
-        >
-          <SearchConfigPanel state={search} />
-        </SettingsPage>
-      );
-    default:
-      return <AIOverview setup={setup} search={search} />;
-  }
+  if (location === "ai/webSearch")
+    return (
+      <SettingsPage
+        title={t("search.title")}
+        description={t("search.description")}
+        actions={
+          <Toggle
+            aria-label={t("search.enabled")}
+            checked={search.config.enabled}
+            onChange={(enabled) => search.change({ enabled })}
+          />
+        }
+      >
+        <SearchConfigPanel state={search} />
+      </SettingsPage>
+    );
+  return <AIOverview setup={setup} search={search} testRef={leaveTestRef} />;
 }
 
 function AIOverview({
   setup,
   search,
+  testRef,
 }: {
   setup: ReturnType<typeof useAISetup>;
   search: ReturnType<typeof useSearchConfig>;
+  testRef: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation("settings");
   const { open } = useSettingsNavigation();
@@ -83,13 +72,9 @@ function AIOverview({
   const searchProvider = WEB_PROVIDERS[search.config.provider].label;
 
   return (
-    <SettingsPage title={t("ai.title")} opening={<AIOpening setup={setup} />}>
-      {/* What a model would bring, until there is one; an offer of a plan says it in words. */}
-      {setup.gap && !setup.isConfigured && !setup.keyReadFailure && !setup.offer && (
-        <Plate flush>
-          <ReadingAlongPicture />
-        </Plate>
-      )}
+    // What a model is for is said until there is one.
+    <SettingsPage title={t("ai.title")} description={setup.isConfigured ? undefined : t("ai.description")}>
+      <AIConnectionGroup setup={setup} testRef={testRef} />
       <SettingsGroup title={t("ai.chat")}>
         <ChoiceGroup
           layout="row"
@@ -125,6 +110,7 @@ function AIOverview({
           opens={{ onClick: () => open("ai/webSearch"), "data-settings-page": "ai/webSearch" }}
         />
       </SettingsGroup>
+      <AIAdvancedGroup setup={setup} />
     </SettingsPage>
   );
 }

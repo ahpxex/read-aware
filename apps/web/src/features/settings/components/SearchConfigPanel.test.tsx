@@ -10,8 +10,10 @@ import { wait } from "@read-aware/ui/testing";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
+import { AI_CONFIG_KEY } from "@/features/ai/lib/ai-config";
 import { SEARCH_CONFIG_KEY } from "@/features/ai/lib/search-config";
 import { deleteSecretAsync } from "@/platform/secret-store";
+import { hostMaintenance } from "@/services/maintenance";
 import { SettingsStandIn } from "@/story-support/settings-page";
 import { AIPanel } from "../sections/AIPanel";
 
@@ -114,4 +116,16 @@ test("a key saved with a space after it keeps the space while the reader is stil
   await app.user.type(field, "two");
 
   expect(field.value).toBe("tf-key two");
+});
+
+test("a request to test the model's connection leaves web search for the page with that button", async () => {
+  // Custom takes its model by name: no catalog to download.
+  await seedLocalKV({ [AI_CONFIG_KEY]: JSON.stringify({ provider: "custom", models: {} }) });
+  await renderPanel();
+  expect(app.screen.queryByRole("button", { name: "Test Connection" })).toBeNull();
+
+  await act(async () => hostMaintenance.revealControl("ai-connection"));
+
+  expect(app.screen.getByRole("button", { name: "Test Connection" })).toBeDefined();
+  expect(app.screen.queryByRole("switch", { name: "Allow web search" })).toBeNull();
 });

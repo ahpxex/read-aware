@@ -24,7 +24,7 @@ const SECTIONS = [
 ];
 /** What leads to the pages one level down, by the section it is in. */
 const SUBPAGES = {
-  AI: ["Connect a model", "Web search"],
+  AI: ["Web search"],
   Customize: [...["Primary navigation", "Shelf header", "Reader header", "Selection menu"], "Reader header & footer"],
   About: ["More diagnostics"],
 };

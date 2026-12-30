@@ -195,18 +195,8 @@
       "description": "Deja que ReadAware aprenda un perfil duradero a partir de tu lectura y tus notas con el tiempo."
     },
     "model": {
-      "title": "Modelo",
       "pasteKey": "Pega la clave",
       "choose": "Elige un modelo"
-    },
-    "opening": {
-      "connected": "{{name}} lee contigo",
-      "none": "Todavía no hay ningún modelo conectado",
-      "unreadable": "No se puede leer tu clave guardada",
-      "missing": "{{provider}} · Falta: {{what}}",
-      "keyStays": "La clave se queda en este dispositivo",
-      "connect": "Conectar un modelo",
-      "change": "Cambiar modelo o clave"
     },
     "chat": "Chat"
   },

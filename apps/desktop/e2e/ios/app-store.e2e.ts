@@ -11,7 +11,7 @@ import { FAKE_API_KEY, FAKE_MODEL_ID, FakeModel, lastUserText } from "../fake-mo
 import { LocalRelay } from "../local-relay";
 import { IOS_RELAY_ORIGIN, launchReadAwareOnIos, openIosLink } from "../mobile";
 import { connectRelayAccount, type RelaySettings } from "../sync";
-import { closeSettings, openPhoneSettings, openPhoneSettingsPage, phoneSettings } from "../ui";
+import { closeSettings, openPhoneSettings, phoneSettings } from "../ui";
 
 const onPhone: RelaySettings = {
   account: (app) => openPhoneSettings(app, "Account"),
@@ -60,7 +60,7 @@ describe("the App Store build", () => {
 
   test("asks before the first text goes to an AI service, and sends nothing without a yes", async () => {
     model.respond((request) => lastUserText(request) === CONNECTION_TEST_PROMPT, { text: "ok" });
-    const settings = await openPhoneSettingsPage(app, "AI", "Connect a model", "Model");
+    const settings = await openPhoneSettings(app, "AI");
     await settings.getByRole("combobox", { name: "AI Provider" }).click();
     await app.getByRole("option", { name: "Custom (OpenAI-compatible)" }).click();
     await settings.getByRole("textbox", { name: "Custom Base URL" }).fill(model.baseUrl);

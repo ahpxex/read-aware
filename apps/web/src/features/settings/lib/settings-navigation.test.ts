@@ -54,16 +54,16 @@ describe("settings navigation", () => {
   });
 
   it("keeps the pages under a core section with it, one level down", () => {
-    expect(isSettingsSubpage("ai/model")).toBe(true);
+    expect(isSettingsSubpage("ai/webSearch")).toBe(true);
     expect(isSettingsSubpage("ai")).toBe(false);
-    expect(settingsLocationSection("ai/model")).toBe("ai");
+    expect(settingsLocationSection("ai/webSearch")).toBe("ai");
     expect(settingsLocationSection("plugin:tts")).toBe("plugin:tts");
-    expect(resolveSettingsSection(pages, "ai/model")).toBe("ai/model");
-    expect(parentSettingsSection(pages, "ai/model")).toBe("ai");
+    expect(resolveSettingsSection(pages, "ai/webSearch")).toBe("ai/webSearch");
+    expect(parentSettingsSection(pages, "ai/webSearch")).toBe("ai");
     expect(railSettingsSection(pages, "about/diagnostics")).toBe("about");
-    expect(isForwardSettingsMove(pages, "ai", "ai/model")).toBe(true);
-    expect(isForwardSettingsMove(pages, "ai/model", "ai")).toBe(false);
-    expect(isForwardSettingsMove(pages, "ai/model", "about")).toBe(true);
+    expect(isForwardSettingsMove(pages, "ai", "ai/webSearch")).toBe(true);
+    expect(isForwardSettingsMove(pages, "ai/webSearch", "ai")).toBe(false);
+    expect(isForwardSettingsMove(pages, "ai/webSearch", "about")).toBe(true);
     // A section this platform lacks takes its pages with it.
     expect(hasSettingsPage(pages, "menus/shelfHeader")).toBe(false);
     expect(resolveSettingsSection(pages, "menus/shelfHeader")).toBe("general");

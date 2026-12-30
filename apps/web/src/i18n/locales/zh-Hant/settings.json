@@ -195,25 +195,15 @@
       "description": "讓 ReadAware 隨時間從你的閱讀與筆記中建立持久的個人檔案。"
     },
     "model": {
-      "title": "模型",
       "pasteKey": "貼上金鑰",
       "choose": "選一個模型"
-    },
-    "opening": {
-      "connected": "{{name}} 正在陪你讀",
-      "none": "還沒有接上模型",
-      "unreadable": "讀不出儲存的金鑰",
-      "missing": "{{provider}} · 還差：{{what}}",
-      "keyStays": "金鑰只存在這台裝置上",
-      "connect": "接上模型",
-      "change": "換模型或金鑰"
     },
     "chat": "聊天"
   },
   "aiConfig": {
     "provider": "AI 服務商",
     "readaware": {
-      "description": "內建模型，無需自己的 API 金鑰——用量按方案以 credits 逐月計量。",
+      "description": "不用自己的金鑰，用量算在你的方案裡。",
       "notConnected": "內建 AI 隨 ReadAware 帳號提供。請先在「帳號」頁登入。",
       "requiresPaid": "內建 AI 包含在 Pro 和 Max 方案中；目前方案請使用你自己的金鑰。",
       "credits_other": "本月已用 {{used}} / {{count, number}} credits",

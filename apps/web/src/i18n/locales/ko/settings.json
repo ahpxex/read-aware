@@ -195,18 +195,8 @@
       "description": "ReadAware가 독서와 메모를 통해 나에 대해 차츰 알아 가게 해요."
     },
     "model": {
-      "title": "모델",
       "pasteKey": "키 붙여넣기",
       "choose": "모델 선택"
-    },
-    "opening": {
-      "connected": "{{name}} 모델이 함께 읽고 있어요",
-      "none": "아직 연결한 모델이 없어요",
-      "unreadable": "저장한 키를 읽을 수 없어요",
-      "missing": "{{provider}} · 더 필요한 것: {{what}}",
-      "keyStays": "키는 이 기기에만 저장돼요",
-      "connect": "모델 연결",
-      "change": "모델 또는 키 변경"
     },
     "chat": "채팅"
   },

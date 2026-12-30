@@ -429,7 +429,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const activeParent = parentSettingsSection(pages, activeKey);
   const navigationContext = {
     location: shownKey,
-    open: (page: SettingsSubpageId) => (isPhone ? setPhoneSection(page) : selectSection(page)),
+    open: (page: SettingsSubpageId | CoreSettingsSectionId) => (isPhone ? setPhoneSection(page) : selectSection(page)),
     // A phone's top bar carries the way back instead.
     parent:
       !isPhone && activeParent

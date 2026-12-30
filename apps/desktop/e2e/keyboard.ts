@@ -19,7 +19,7 @@ import {
   goTo,
   goToChapter3,
   openBook,
-  openPhoneSettingsPage,
+  openPhoneSettings,
   selectPassage,
   showReaderControls,
 } from "./ui";
@@ -123,7 +123,7 @@ export function keyboardSuite(phone: KeyboardPhone): void {
     }
 
     test("a field at the foot of a settings page comes up above the keyboard", async () => {
-      const settings = await openPhoneSettingsPage(app, "AI", "Connect a model", "Model");
+      const settings = await openPhoneSettings(app, "AI");
       await settings.getByRole("combobox", { name: "AI Provider" }).click();
       await app.getByRole("option", { name: "Custom (OpenAI-compatible)" }).click();
       await settings.getByRole("switch", { name: "Use a separate Fast model" }).click();

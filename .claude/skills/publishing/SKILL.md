@@ -1,13 +1,13 @@
 ---
 name: publishing
-description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全部 11 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约 → 加这个版本的升级 fixture 和混合版本矩阵。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
+description: ReadAware 发版流水线：bump 版本号 → 打 tag 推送 → 盯 release CI → 重写 GitHub release changelog → 机翻更新官网 changelog（全部 12 语）→ 同步 landing 文档/blog（push 自动部署）→ 同步插件市场的插件契约 → 加这个版本的升级 fixture 和混合版本矩阵。触发词："bump 版本"、"发版"、"发布新版本"、"发个版"、"bump version"、"cut a release"、"release vX.Y.Z"。
 ---
 
 # ReadAware 发版流水线
 
 一次发版 = 版本号 bump commit + `vX.Y.Z` tag 推送触发 `release.yml` 全平台构建，
 CI 绿后人工整理 GitHub release changelog、更新官网 changelog（英文手写、其余
-7 语机翻+复核），并检查 landing 文档是否需要跟着这次版本更新。
+11 语机翻+复核），并检查 landing 文档是否需要跟着这次版本更新。
 landing（readaware.app）是 Workers 部署（2026-08-26 从 CF Pages 切过来）；
 push main 触发 `.github/workflows/landing.yml`（paths 过滤 apps/landing/** 与
 workspace 依赖包）自动 build + `wrangler deploy`（`gh run list
@@ -182,10 +182,10 @@ CI 的每个 job 都带 `generate_release_notes: true`，会把 release body 追
    `**Full Changelog**: https://github.com/ahpxex/read-aware/compare/vPREV...vX.Y.Z`
 4. 写入：`gh release edit vX.Y.Z --notes-file <scratchpad 里的文件>`。
 
-## 5. 官网 changelog（全部 11 语，正式版必做；英文手写，其余机翻）
+## 5. 官网 changelog（全部 12 语，正式版必做；英文手写，其余机翻）
 
-`readaware.app/changelog`（11 语路由：`/changelog` + `/zh` `/zh-hant` `/ja`
-`/de` `/es` `/fr` `/ru` `/ko` `/pt-br` `/it`）的数据在
+`readaware.app/changelog`（12 语路由：`/changelog` + `/zh` `/zh-hant` `/ja`
+`/de` `/es` `/fr` `/ru` `/ko` `/pt-br` `/it` `/tr`）的数据在
 **`apps/landing/src/i18n/resources/<locale>.site.json` 的 `changelog.entries`**
 （2026-08 从旧的 `lib/changelog.ts` CHANGELOG 数组迁移过来；每条 =
 `{version, date, summary, notices?: [{title, body}], groups: [{kind:
@@ -212,7 +212,7 @@ summary 仍要写，一句话），`notices` 与 `groups` 是信的正文，`clo
 - 弹窗在升级后只出现一次、内容实时取自官网，所以官网条目要在 release 公开之前上线。
 - GitHub release 的 changelog 用同一封信的英文版，致谢处写 `@用户名`（会通知到本人）并附 issue 号。
 
-流程（**agent 只手写英文，7 个非英语语言一律机翻，不许自己手写**）：
+流程（**agent 只手写英文，11 个非英语语言一律机翻，不许自己手写**）：
 
 1. 在 `en.site.json` 的 `changelog.entries` 开头加英文条目（通常是第 4 步
    release changelog 的精简改写；title 是无标点引导短语，body 完整句子，
@@ -221,8 +221,8 @@ summary 仍要写，一句话），`notices` 与 `groups` 是信的正文，`clo
    智谱 coding plan（provider `zai-coding-cn`，模型梯队 glm-5.3 →
    glm-5.3-flash，~45-55s/语言），带结构校验、单次超时 + 重试（托管端点
    会间歇性无限卡死，2026-08-30 在 Ollama Cloud 实测过；别裸调）、以目标
-   语言**既有条目**为风格锚点，直接写回 7 个 locale 文件。串行跑（同 key
-   并发长生成会互相饿死），全量约 6 分钟，正好与盯 CI 重叠。
+   语言**既有条目**为风格锚点，直接写回 11 个 locale 文件。串行跑（同 key
+   并发长生成会互相饿死），全量约 10 分钟，正好与盯 CI 重叠。
    前提：`pi auth check --provider zai-coding-cn` 是 ready。
 3. **复核机翻 diff**（这步不能省）：术语对齐 `apps/web/src/i18n/locales/`
    的产品词表（书架 / 伴读 / 划线 / 命令面板 …）、中日文全角标点、
@@ -232,15 +232,15 @@ summary 仍要写，一句话），`notices` 与 `groups` 是信的正文，`clo
    （`packages/agent/src/translate-run.ts`，内置词表，输出到 stdout 由你
    粘回；加 `--provider zai-coding-cn --model glm-5.3`，缺省是 deepseek API）。
 - pre-release 跳过这一步（和文档同步一样，留给正式版）。
-- 验证：`cd apps/landing && bun run build`，确认预渲染含 8 个 changelog
+- 验证：`cd apps/landing && bun run build`，确认预渲染含 12 个 changelog
   路由；push 后盯 landing.yml 部署绿、再按下方 curl 姿势验证线上内容。
 
 ## 6. 同步 landing 文档 / blog
 
 用 `git diff vPREV..vX.Y.Z --stat` 圈出用户可感知的变更，对照检查。
 **文档正文已迁到数据文件**：`apps/landing/src/i18n/resources/<locale>.docs.json`
-的 `pages.<page>.body`（markdown，全部 11 语；routes 下的 TSX 只是壳）。改文档 =
-改 `en.docs.json` 对应 body，再机翻同步其余 7 语（同第 5 步的纪律：机翻 +
+的 `pages.<page>.body`（markdown，全部 12 语；routes 下的 TSX 只是壳）。改文档 =
+改 `en.docs.json` 对应 body，再机翻同步其余 11 语（同第 5 步的纪律：机翻 +
 人工复核，别手写翻译；`bun run translate - --style docs` 或照
 `scripts/translate-changelog.ts` 的调法喂 pi CLI）。给译文写自动校验时用
 **结构判据**（以 `## ` 开头、含段落分隔），别按英文长度比例卡——CJK 压缩率
@@ -256,7 +256,7 @@ summary 仍要写，一句话），`notices` 与 `groups` 是信的正文，`clo
 | 值得发声的大版本 | 写 blog：`routes/blog/<slug>.tsx` + `lib/posts.ts` 注册一条 |
 
 **多语言是文档更新的一部分，不是可选项——但翻译是模型的活，复核才是你的活。**
-docs 全部 11 语（resources 数据）；blog 是 en/zh/ja 三语：正文在
+docs 全部 12 语（resources 数据）；blog 是 en/zh/ja 三语：正文在
 `<locale>.site.json` 的 `blog.posts.<slug>`，路由只是 8 行壳
 （`routes/blog/<slug>.tsx` + zh/ja 镜像，抄现有文件改 slug 即可，
 feed/sitemap/索引页全自动）。zh/ja 先机翻再校对；**整篇博客（4K+）一次性

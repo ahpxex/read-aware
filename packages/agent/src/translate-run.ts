@@ -12,9 +12,9 @@
 import { readFileSync } from "node:fs";
 import { resolveJudgeCompletion } from "./evals/model-config";
 
-type TargetLocale = "zh" | "zh-hant" | "ja" | "fr" | "de" | "ru" | "es" | "ko" | "pt-br" | "it";
+type TargetLocale = "zh" | "zh-hant" | "ja" | "fr" | "de" | "ru" | "es" | "ko" | "pt-br" | "it" | "tr";
 
-const TARGETS: readonly TargetLocale[] = ["zh", "zh-hant", "ja", "fr", "de", "ru", "es", "ko", "pt-br", "it"];
+const TARGETS: readonly TargetLocale[] = ["zh", "zh-hant", "ja", "fr", "de", "ru", "es", "ko", "pt-br", "it", "tr"];
 
 const GLOSSARY: Record<TargetLocale, Record<string, string>> = {
   zh: {
@@ -187,6 +187,30 @@ const GLOSSARY: Record<TargetLocale, Record<string, string>> = {
     "stats (the page about your reading)": "statistiche",
     "command palette": "tavolozza dei comandi",
   },
+  tr: {
+    library: "kitaplık",
+    shelf: "kitaplık",
+    "assistant / agent": "asistan",
+    "conversation / thread": "sohbet",
+    "highlight (a reader annotation)": "vurgu",
+    note: "not",
+    bookmark: "yer imi",
+    passage: "pasaj",
+    chapter: "bölüm",
+    "read-aloud": "sesli okuma",
+    "sentence-by-sentence": "cümle cümle",
+    dictionary: "sözlük",
+    "memory (what the app remembers)": "bellek",
+    sync: "eşitleme",
+    "end-to-end encryption": "uçtan uca şifreleme",
+    AI: "yapay zekâ",
+    "local-first": "önce yerel",
+    plugin: "eklenti",
+    marketplace: "eklenti mağazası",
+    changelog: "sürüm notları",
+    "stats (the page about your reading)": "istatistikler",
+    "command palette": "komut paleti",
+  },
 };
 
 const LOCALE_NAME: Record<TargetLocale, string> = {
@@ -200,6 +224,7 @@ const LOCALE_NAME: Record<TargetLocale, string> = {
   ko: "Korean",
   "pt-br": "Brazilian Portuguese",
   it: "Italian",
+  tr: "Turkish",
 };
 
 const STYLE_RULES: Record<string, string> = {

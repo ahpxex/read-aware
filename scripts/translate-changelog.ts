@@ -45,6 +45,7 @@ const LOCALES: Record<string, string> = {
   ko: "Korean",
   "pt-br": "Brazilian Portuguese",
   it: "Italian",
+  tr: "Turkish",
 };
 
 type Entry = {

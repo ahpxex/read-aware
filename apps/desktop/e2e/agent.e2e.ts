@@ -201,8 +201,6 @@ describe("the agent, with a model connected", () => {
     const answered = model.requests.filter(asks).at(-1);
     assert(answered && toolResult(answered, "get_book_overview")).toContain("no-such-book");
 
-    // A finished answer replaces the one being written and starts folded: open its steps once it is there.
-    await expect(main.getByRole("button", { name: "Regenerate response" })).toBeVisible();
     await main.getByRole("button", { name: "1 tool call · 1 failed", exact: true }).click();
     await main.getByRole("button", { name: "Looking up the book · Failed" }).click();
     await expect(main.getByText("This step could not be completed.")).toBeVisible();
@@ -513,6 +511,8 @@ describe("the agent, with a model connected", () => {
     assert(lastUserText(model.requests.filter(asks).at(-1) as ChatRequest)).toContain("“If it stinks, change it.”");
 
     // Words marked there are listed among the book's marks, and lead back to the thread.
+    // Those of an answer can be once it is finished.
+    await expect(thread.getByRole("button", { name: "Stop generating" })).toHaveCount(0);
     await answer.selectText({ text: "this epigraph" });
     await thread.getByRole("button", { name: "Highlight" }).click();
     await expect(thread.locator("mark").filter({ hasText: "this epigraph" })).toBeVisible();
@@ -558,7 +558,8 @@ describe("the agent, with a model connected", () => {
     await expect(field).toHaveValue("");
     assert(lastUserText(model.requests.filter(asks).at(-1) as ChatRequest)).toContain(passage);
 
-    // Its words are marked there, from the menu over them (the card's own marks are the passage's).
+    // Its words are marked there once it is finished, from the menu over them (the card's own marks are the passage's).
+    await expect(card.getByRole("button", { name: "Stop generating" })).toHaveCount(0);
     await answer.selectText({ text: "named it together" });
     await card.getByRole("button", { name: "Highlight" }).last().click();
     const named = { hasText: "named it together" };

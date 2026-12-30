@@ -130,8 +130,12 @@ describe("the panels beside the page", () => {
 
     await selectPassage(app, FIRST_EDITION, "the first edition");
     await app.getByRole("button", { name: "Highlight", exact: true }).click();
-    await clickWords(bookPage(app).getByText(FIRST_EDITION), "the first edition");
     const bar = app.getByRole("toolbar", { name: "Actions for the mark" });
+    // The mark is drawn once it is kept; pressed before that, the words are only words.
+    await expect(async () => {
+      await clickWords(bookPage(app).getByText(FIRST_EDITION), "the first edition");
+      await expect(bar).toBeVisible({ timeout: 1_500 });
+    }).toPass();
     await bar.getByRole("button", { name: "Copy", exact: true }).click();
     await expect(async () => assert((await copiedTexts(app)).at(-1)).toBe("the first edition")).toPass();
     await app.keyboard.press("Escape");

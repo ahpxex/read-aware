@@ -87,7 +87,7 @@ describe("a season of reading", () => {
       remove(gone.id),
     ]);
     // What is read at a start is what the store holds.
-    await app.reload();
+    app = await app.restart();
     await openStats(app);
   });
   afterAll(() => app?.close());
@@ -230,7 +230,7 @@ describe("two devices with a messy history each", () => {
       commitHistory(first.app, [...habits(onFirst, 1, 300), ...goneHere.map(({ id }) => remove(id))]),
       commitHistory(second.app, [...habits(onSecond, 2, 300), ...goneThere.map(({ id }) => remove(id))]),
     ]);
-    await Promise.all([first.app.reload(), second.app.reload()]);
+    await Promise.all([first.restart(), second.restart()]);
   }, 120_000);
   afterAll(async () => {
     await relay?.stop();

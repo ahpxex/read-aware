@@ -283,6 +283,7 @@ describe("one conversation in the chat, the note cards and the notes panel", () 
     // Words of the reply are answered to in the thread they are in.
     const reply = "Did they agree?";
     model.respond(asks(reply), { text: "On most of it." });
+    await expect(chat.getByRole("button", { name: "Regenerate response" })).toBeVisible();
     await says(thread, "Kent Beck with Martin Fowler.").selectText({ text: "with Martin Fowler" });
     await thread.getByRole("button", { name: "Reply to this" }).click();
     await expect(thread.getByRole("button", { name: "Remove quote" })).toBeVisible();

@@ -90,7 +90,7 @@
       "modelFor": "{{name}}: model"
     },
     "title": "Plugins",
-    "trustWarning": "Plugins run apart from the app and can do only what you approve. Install only ones you trust.",
+    "trustWarning": "A plugin can do only what you allow. Install the ones you trust.",
     "install": "Install plugin…",
     "installMenu": "Install plugin",
     "installFromZip": "From zip…",

@@ -102,7 +102,7 @@
       "none": "No puede abrir sitios web por su cuenta"
     },
     "title": "Plugins",
-    "trustWarning": "Los plugins se ejecutan aparte de la aplicación y solo pueden hacer lo que apruebes. Instala solo plugins de confianza.",
+    "trustWarning": "Un plugin solo puede hacer lo que le permitas. Instala solo los que te inspiren confianza.",
     "install": "Instalar plugin…",
     "installMenu": "Instalar plugin",
     "installFromZip": "Desde zip…",

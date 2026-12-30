@@ -100,7 +100,7 @@
       "none": "它不能自行访问网站"
     },
     "title": "插件",
-    "trustWarning": "插件与应用分开运行，只能做你同意的事。请只安装你信任的插件。",
+    "trustWarning": "插件只能做你允许的事，来路不明的不要装。",
     "install": "安装插件…",
     "installMenu": "安装插件",
     "installFromZip": "从 zip…",
@@ -254,9 +254,9 @@
     "uninstallFailedTitle": "无法卸载 {{name}}",
     "withdrawnToast": "{{name}} 已从插件市场下架，不再运行",
     "linkedMissing": "市场里没有这个插件，它可能已经下架。",
-    "openingNone": "还没有插件在用",
+    "openingNone": "还没有启用插件",
     "needs": "需要：{{list}}",
-    "opening_other": "{{count}} 个插件正在用"
+    "opening_other": "已启用 {{count}} 个插件"
   },
   "runtime": {
     "actionFailed": "这个插件出了点问题，详情已写入应用日志。"

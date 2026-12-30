@@ -89,7 +89,7 @@
       "modelFor": "{{name}}: 모델"
     },
     "title": "플러그인",
-    "trustWarning": "플러그인은 앱과 분리되어 실행되고, 허용한 일만 할 수 있어요. 믿을 수 있는 플러그인만 설치해 주세요.",
+    "trustWarning": "플러그인은 허용한 일만 할 수 있어요. 믿을 수 있는 것만 설치해 주세요.",
     "install": "플러그인 설치…",
     "installMenu": "플러그인 설치",
     "installFromZip": "zip 파일에서…",

@@ -91,7 +91,7 @@
       "modelFor": "{{name}}: modelo"
     },
     "title": "Plugins",
-    "trustWarning": "Os plugins rodam separados do app e só podem fazer o que você aprovar. Instale só plugins em que você confia.",
+    "trustWarning": "Um plugin só faz o que você permitir. Instale só os que são de confiança.",
     "install": "Instalar plugin…",
     "installMenu": "Instalar plugin",
     "installFromZip": "De um zip…",

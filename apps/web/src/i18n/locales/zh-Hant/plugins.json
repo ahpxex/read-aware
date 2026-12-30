@@ -100,7 +100,7 @@
       "none": "它不能自行存取網站"
     },
     "title": "外掛",
-    "trustWarning": "外掛與應用程式分開執行，只能做你同意的事。請只安裝你信任的外掛。",
+    "trustWarning": "外掛只能做你允許的事，來路不明的不要裝。",
     "install": "安裝外掛…",
     "installMenu": "安裝外掛",
     "installFromZip": "從 zip…",
@@ -254,9 +254,9 @@
     "uninstallFailedTitle": "無法解除安裝 {{name}}",
     "withdrawnToast": "{{name}} 已從外掛市集下架，不再執行",
     "linkedMissing": "市集裡沒有這個外掛，它可能已經下架。",
-    "openingNone": "還沒有外掛在用",
+    "openingNone": "還沒有啟用外掛",
     "needs": "需要：{{list}}",
-    "opening_other": "{{count}} 個外掛正在用"
+    "opening_other": "已啟用 {{count}} 個外掛"
   },
   "runtime": {
     "actionFailed": "這個外掛發生了問題，詳情已寫入應用程式日誌。"

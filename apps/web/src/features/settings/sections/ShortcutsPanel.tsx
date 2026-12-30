@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { Fragment, useCallback } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useAtomValue } from "jotai";
 import { Button, IconButton, InlineError, Kbd, SettingsGroup, SettingsRow } from "@read-aware/ui";
@@ -43,7 +43,11 @@ function KeyTokens({ tokens }: { tokens: string[] }) {
   return (
     <span className="flex items-center gap-1">
       {tokens.map((token, index) => (
-        <Kbd key={index}>{token}</Kbd>
+        // The space is for whoever copies the keys or asks a control by the text on it: "Ctrl K", not "CtrlK".
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <Kbd>{token}</Kbd>
+        </Fragment>
       ))}
     </span>
   );
@@ -100,7 +104,7 @@ export function ShortcutsPanel() {
     const shown = recording
       ? t("shortcuts.recording")
       : binding
-        ? chordToTokens(binding).join(" + ")
+        ? chordToTokens(binding).join(" ")
         : t("shortcuts.notSet");
     return `${t("shortcuts.rebind", { label })}: ${shown}`;
   }

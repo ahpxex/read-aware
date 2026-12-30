@@ -103,7 +103,7 @@ test("a sent question is pinned just under the top and the reply streams in belo
   // 700 px down, less the 16 px gap above it.
   expect(log().scrollTop).toBe(684);
   // Room for the reply: the viewport less the gaps above and below the turn.
-  expect(app.screen.getByRole("group", { name: "q2" }).style.minHeight).toBe("368px");
+  expect(app.screen.getByRole("group", { name: "q2" }).style.minHeight).toBe("356px");
 
   height = 3000;
   await show({ messages: asked, isStreaming: true, streamingParts: text("A long answer") });
@@ -112,7 +112,7 @@ test("a sent question is pinned just under the top and the reply streams in belo
   // The settled reply stays where it was read; the turn keeps its room.
   await show({ messages: [...asked, message("a2", "assistant")] });
   expect(log().scrollTop).toBe(684);
-  expect(app.screen.getByRole("group", { name: "q2" }).style.minHeight).toBe("368px");
+  expect(app.screen.getByRole("group", { name: "q2" }).style.minHeight).toBe("356px");
 });
 
 test("an assistant message at the end of a streaming transcript opens no turn", async () => {

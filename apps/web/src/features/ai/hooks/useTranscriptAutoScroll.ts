@@ -7,7 +7,7 @@ import type { ChatAssistantPart, ChatMessage } from "../lib/chat-types";
 /** Breathing room between the viewport top and the pinned user message. */
 const TURN_TOP_GAP = 16;
 /** Top gap + the transcript's own bottom padding, subtracted from the spacer. */
-const LIVE_TURN_INSET = 32;
+const LIVE_TURN_INSET = 44;
 /** Within this distance of the bottom, a user scroll re-engages following. */
 const REENGAGE_THRESHOLD = 48;
 

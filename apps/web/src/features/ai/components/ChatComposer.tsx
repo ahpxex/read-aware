@@ -135,9 +135,12 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     // and reader chat sheet alike), so it pads itself clear of the home
     // indicator; --ra-safe-bottom is zero on desktop. The inner wrapper caps it
     // to the same measure as the transcript column.
-    <div className="shrink-0 pt-1 pb-[calc(0.75rem+var(--ra-safe-bottom))]">
+    // The plate floats: it lies over the last 12px of what is above it, so
+    // words scroll away under it. What stands above keeps that much more room
+    // at its end.
+    <div className="relative -mt-3 shrink-0 pb-[calc(0.75rem+var(--ra-safe-bottom))]">
       <div className={chatColumnClassName(target.kind)}>
-        <div className="flex flex-col gap-1.5 rounded-surface border border-border bg-plate p-1.75 transition-colors focus-within:border-border-strong">
+        <div className="flex flex-col gap-1.5 rounded-surface border border-border bg-plate p-1.75 shadow-[0_1px_3px_rgba(28,25,23,0.08),0_4px_24px_rgba(28,25,23,0.12)] transition-colors focus-within:border-border-strong">
           {draft.passage && <ComposerAttachment attachment={draft.passage} onRemove={removePassage} />}
           {draft.quote && <ComposerAttachment attachment={draft.quote} onRemove={removeQuote} />}
           {draft.images.length > 0 && (

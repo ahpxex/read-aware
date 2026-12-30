@@ -268,13 +268,25 @@ export function ChatTranscript({
     // content (code blocks, tables) scrolls inside its own streamdown frame,
     // and edge-hugging tooltip bubbles must not widen the scroll area.
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <ScrollArea ref={attachViewport} className="min-h-0 flex-1 overflow-x-hidden">
+      <ScrollArea
+        ref={attachViewport}
+        className={cn(
+          "min-h-0 flex-1 overflow-x-hidden",
+          // The Agent page's column is centered: the scrollbar's width on both sides keeps it in line with the plate.
+          scope === "global" && "[scrollbar-gutter:stable_both-edges]",
+        )}
+      >
         {/* ra-chat-selectable opts back into text selection (the app chrome is
           globally non-selectable) so replies and quoted passages can be copied.
           max-w-2xl caps line length for readability on wide surfaces (the
           Context page); the ScrollArea stays full-width so the scrollbar sits
-          at the surface edge. In the reader panel the cap is a no-op. */}
-        <div ref={contentRef} className={cn("ra-chat-selectable flex flex-col gap-4 py-4", chatColumnClassName(scope))}>
+          at the surface edge. In the reader panel the cap is a no-op.
+          The end of it clears the message plate, which lies over the last of
+          the scroll area (see ChatComposer). */}
+        <div
+          ref={contentRef}
+          className={cn("ra-chat-selectable flex flex-col gap-4 pt-4 pb-7", chatColumnClassName(scope))}
+        >
           {marks?.loadFailure && (
             <InlineError
               compact

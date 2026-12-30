@@ -30,8 +30,10 @@ interface stays visually spare because the type system handles structure.
   accent, `danger`, for errors and destructive actions; the reader's marks have
   their own muted colors. A failed `Alert` or `Toast` has a firmer border and its
   title in `danger`, never a tinted panel, and a success looks like any notice.
-- **One shadow in the whole system.** `Toast` floats over content and carries a
-  `shadow-sm`; everything else separates with hairline borders and fills.
+- **A shadow means it floats.** Only what lies over content that goes on under it casts
+  one, and a soft one: a `Toast`, the bar over selected words, the message plate of a chat,
+  which the conversation scrolls away under. Everything else separates with hairline
+  borders and fills.
 - No gradients, no ornamental highlights, no decorative icons.
 - **A note has one of three places.** One that repeats its title goes: "Launch at startup"
   needs none. One that explains the thing, for a reader who asks what it is or how it goes

@@ -94,7 +94,7 @@ function BookPlaceThread({
           {t("reader:marks.allNotes")}
         </Button>
       </div>
-      <ScrollArea ref={listRef} className="min-h-0 flex-1 overflow-x-hidden px-4 pb-4 pt-2">
+      <ScrollArea ref={listRef} className="min-h-0 flex-1 overflow-x-hidden px-4 pb-7 pt-2">
         {thread.cfiRange ? (
           // oxlint-disable-next-line react/forbid-elements -- the quoted passage itself is the way back to its page
           <button
@@ -122,7 +122,7 @@ function BookPlaceThread({
         {notice && <div className="mt-2">{notice}</div>}
       </ScrollArea>
       <p
-        className={cn("px-4 pb-2 text-eyebrow text-fg-subtle", !chat.answeringElsewhere && "sr-only")}
+        className={cn("px-4 pb-5 text-eyebrow text-fg-subtle", !chat.answeringElsewhere && "sr-only")}
         aria-live="polite"
       >
         {chat.answeringElsewhere && t("note.talkBusy")}

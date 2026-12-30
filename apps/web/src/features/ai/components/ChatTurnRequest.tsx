@@ -20,7 +20,7 @@ export function ChatTurnRequest({
   if (!request) return null;
   const label = t(`chat.turnRequest.${request.action}`);
   return (
-    <section aria-label={label} className="shrink-0 border-t border-border py-2">
+    <section aria-label={label} className="shrink-0 border-t border-border pt-2 pb-5">
       <div className={chatColumnClassName(surface)}>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">

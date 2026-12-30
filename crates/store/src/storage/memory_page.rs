@@ -15,9 +15,9 @@ use sha2::{Digest, Sha256};
 pub struct MemoryPage {
     pub items: Vec<Memory>,
     offset: usize,
-    next_offset: Option<usize>,
+    pub next_offset: Option<usize>,
     total: usize,
-    revision: String,
+    pub revision: String,
 }
 
 struct Query {

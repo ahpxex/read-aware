@@ -13,6 +13,39 @@ pub struct ProfileContextSnapshot {
     pub source_conditions: Vec<identity::IdentitySource>,
 }
 
+/// What the summary worked out from the reader's memories is worth now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DerivedStatus {
+    Absent,
+    /// Written by a build whose shape this one does not know.
+    Invalid,
+    /// The memories it was worked out from have changed since.
+    Stale,
+    Current,
+}
+
+impl ProfileContextSnapshot {
+    /// The derived summary, only while it still follows from the memories it
+    /// names: a stale claim is never handed out as a fact about the reader.
+    /// The same verdict as `identityProfileContext` in packages/core.
+    pub fn derived_summary(&self) -> (DerivedStatus, Option<String>) {
+        let Some(derived) = self.derived.as_ref().filter(|value| !value.is_null()) else {
+            return (DerivedStatus::Absent, None);
+        };
+        match serde_json::from_value::<identity::ConsolidatedProfile>(derived.clone()) {
+            Ok(derived) if derived.version == 1 => {
+                if derived.sources == self.source_conditions {
+                    (DerivedStatus::Current, Some(derived.summary))
+                } else {
+                    (DerivedStatus::Stale, None)
+                }
+            }
+            _ => (DerivedStatus::Invalid, None),
+        }
+    }
+}
+
 pub fn profile_context_inner(
     conn: &mut Connection,
 ) -> Result<ProfileContextSnapshot, CommandError> {
@@ -56,5 +89,41 @@ mod tests {
         let invalid = profile_context_inner(&mut conn).unwrap();
         assert_eq!(invalid.derived.unwrap()["version"], 999);
         assert!(invalid.source_conditions.is_empty());
+    }
+
+    #[test]
+    fn a_derived_summary_is_handed_out_only_while_its_memories_are_the_ones_it_came_from() {
+        let source = |revision: &str| identity::IdentitySource {
+            memory_id: "m1".into(),
+            revision: revision.into(),
+        };
+        let verdict = |derived: Option<serde_json::Value>, revision: &str| {
+            ProfileContextSnapshot {
+                profile: user_profile::ProfileSnapshot {
+                    summary: None,
+                    revision: String::new(),
+                },
+                derived,
+                source_conditions: vec![source(revision)],
+            }
+            .derived_summary()
+        };
+        let derived = |version: u8| {
+            Some(serde_json::json!({
+                "version": version, "summary": "Reads at night.",
+                "sources": [{ "memoryId": "m1", "revision": "r1" }], "entityEvidence": [],
+            }))
+        };
+        assert_eq!(verdict(None, "r1"), (DerivedStatus::Absent, None));
+        assert_eq!(
+            verdict(derived(1), "r1"),
+            (DerivedStatus::Current, Some("Reads at night.".into()))
+        );
+        assert_eq!(verdict(derived(1), "r2"), (DerivedStatus::Stale, None));
+        assert_eq!(verdict(derived(2), "r1"), (DerivedStatus::Invalid, None));
+        assert_eq!(
+            verdict(Some(serde_json::json!({ "text": "old" })), "r1"),
+            (DerivedStatus::Invalid, None)
+        );
     }
 }

@@ -273,6 +273,16 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
       await reading.getByRole("tab", { name: say(name) }).click();
       await lookThrough(`Settings, Reading, ${name}`);
     }
+    await reading.getByRole("tab", { name: say("Text") }).click();
+    const sizes = reading.getByRole("group", { name: say("Font Size") });
+    await sizes.getByRole("button").last().click();
+    await look("Settings, Reading, the largest type");
+    await sizes.getByRole("button", { name: say("Medium") }).click();
+    await closeAll();
+    const shortcut = button("Rebind {{label}}", "starts", await settings("Shortcuts"));
+    await shortcut.click();
+    await look("Settings, Shortcuts, new keys for one");
+    await app.keyboard.press("Escape");
     await closeAll();
     await button("Connect account", undefined, await settings("Account")).click();
     await look("the connection of an account");

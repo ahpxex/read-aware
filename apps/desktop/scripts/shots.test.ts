@@ -1,10 +1,12 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type Pixels, png } from "../e2e/images";
 import { parseLooks, type Picture, PICTURES_FILE } from "../e2e/pictures";
-import { difference, pairs } from "./shots-report";
+import { notedPictures, partToShow, writeNotes } from "./shots-notes";
+import { difference, pairs, picturesOf } from "./shots-report";
+import { covers, keep } from "./shots-sets";
 
 const dir = mkdtempSync(join(tmpdir(), "readaware-shots-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -95,4 +97,61 @@ test("looks are languages the tests speak, light unless said", () => {
     { language: "zh-Hans", theme: "dark" },
   ]);
   expect(() => parseLooks("xx-dark")).toThrow('No look "xx-dark"');
+});
+
+const VERSION = { name: "abc", commit: "abc", subject: "a change", changed: false };
+const EN = parseLooks("en");
+
+test("a version has the pictures to compare only of the devices, looks and walk they were taken by", () => {
+  const root = join(dir, "sets");
+  const kept = keep(root, set("phone", { "ios/en-light/shelf": "white" }), VERSION, { ios: "walk 1" });
+  expect(covers(root, kept, { ios: "walk 1" }, EN)).toBe(true);
+  expect(covers(root, kept, { desktop: "walk 1" }, EN)).toBe(false);
+  expect(covers(root, kept, { ios: "walk 1" }, parseLooks("en,de"))).toBe(false);
+  expect(covers(root, kept, { ios: "walk 2" }, EN)).toBe(false);
+});
+
+test("pictures taken later of the same version join those there, and replace those of an earlier walk", () => {
+  const root = join(dir, "joined");
+  const add = (name: string, pictures: Record<string, "white" | "black">, walks: Record<string, string>) =>
+    keep(root, set(name, pictures), VERSION, walks);
+  const files = () => [...picturesOf(join(root, "abc")).keys()].sort();
+  add("first", { "ios/en-light/shelf": "white" }, { ios: "1" });
+  add("second", { "desktop/en-light/shelf": "white" }, { desktop: "1" });
+  const kept = add("third", { "desktop/de-light/shelf": "white" }, { desktop: "1" });
+  expect(files()).toEqual(["desktop/de-light/shelf.png", "desktop/en-light/shelf.png", "ios/en-light/shelf.png"]);
+  expect(covers(root, kept, { desktop: "1", ios: "1" }, EN)).toBe(true);
+  add("fourth", { "desktop/en-light/shelf": "black" }, { desktop: "2" });
+  expect(files()).toEqual(["desktop/en-light/shelf.png", "ios/en-light/shelf.png"]);
+});
+
+test("notes show the screens they name, also one that has another name now", async () => {
+  const before = set("noted before", { "desktop/en-light/old": "white", "desktop/en-light/shelf": "white" });
+  const after = set("noted after", { "desktop/en-light/new": "black", "desktop/en-light/shelf": "black" });
+  const notes = (...screens: (string | { before?: string; after?: string })[]) => ({
+    title: "What changed",
+    sections: [{ title: "A <page>", asked: "make it black", notes: ["it is"], screens }],
+  });
+  const [section] = notedPictures(notes("shelf", { before: "old", after: "new" }), before, after);
+  expect(section?.pairs.map((pair) => [pair.before?.screen, pair.after?.screen])).toEqual([
+    ["shelf", "shelf"],
+    ["old", "new"],
+  ]);
+  expect(() => notedPictures(notes("shelve"), before, after)).toThrow('No picture of "shelve"');
+  expect(() => notedPictures(notes({ before: "old", after: "old" }), before, after)).toThrow("No picture of");
+
+  const page = join(dir, "page.html");
+  await writeNotes(page, notes("shelf"), before, after);
+  const html = readFileSync(page, "utf8");
+  expect(html).toContain("<h2>A &lt;page&gt;</h2>");
+  expect(html.match(/src="data:image\/png;base64,/g)).toHaveLength(2);
+  expect(html).not.toContain("<!-- ");
+});
+
+test("a dialog is shown by itself, as large as both its sizes need", () => {
+  const front = { left: 0.2, top: 0.1, width: 0.6, height: 0.8 };
+  const part = partToShow([{ front }, { front: { ...front, left: 0.3, width: 0.65 } }]);
+  expect(part.left).toBeCloseTo(0.2);
+  expect(part.left + part.width).toBeCloseTo(0.95);
+  expect(partToShow([{ front }, {}])).toEqual({ left: 0, top: 0, width: 1, height: 1 });
 });

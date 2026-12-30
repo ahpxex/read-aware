@@ -1,0 +1,82 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title><!-- title --></title>
+<meta name="claude:search" content="Before and after screenshots of an app's screens, side by side, with notes on what changed. Press a picture to enlarge it and switch between the two in place.">
+<style>
+  /* One column of changes; each has its words above and the two pictures side by side as wide as the window allows. */
+  :root { --page: #fafaf9; --ink: #1c1917; --quiet: #57534e; --line: #d6d3d1; --serif: "Songti SC", "Noto Serif SC", Georgia, serif; --sans: system-ui, "PingFang SC", "Noto Sans SC", sans-serif; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #171513; --ink: #f5f5f4; --quiet: #b5afaa; --line: #44403c; color-scheme: dark; } }
+  :root[data-theme="dark"] { --page: #171513; --ink: #f5f5f4; --quiet: #b5afaa; --line: #44403c; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.75 var(--sans); }
+  main { max-width: 1760px; margin: 0 auto; padding-block: 48px 96px; padding-left: max(clamp(16px, 3vw, 48px), env(safe-area-inset-left, 0px)); padding-right: max(clamp(16px, 3vw, 48px), env(safe-area-inset-right, 0px)); display: grid; gap: 80px; }
+  header, section { display: grid; gap: 14px; min-width: 0; }
+  h1, h2 { margin: 0; font-family: var(--serif); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+  h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+  p, blockquote, ul { margin: 0; max-width: 46em; }
+  p, blockquote { color: var(--quiet); }
+  blockquote::before { content: "批注："; }
+  ul { padding-left: 1.2em; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 10px; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { margin-bottom: 6px; font-size: 13px; color: var(--quiet); }
+  .shot { position: relative; display: block; width: 100%; overflow: hidden; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: zoom-in; }
+  .shot img { position: absolute; max-width: none; height: auto; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; background: var(--page); color: var(--ink); }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; justify-items: center; }
+  dialog .bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; }
+  dialog .bar button { padding: 4px 0; border: 0; border-bottom: 1.5px solid transparent; background: none; color: var(--quiet); font: inherit; cursor: pointer; }
+  dialog .bar button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+  dialog .shot { cursor: pointer; }
+  @media (max-width: 720px) { .pair { grid-template-columns: minmax(0, 1fr); } main { gap: 56px; } }
+</style>
+<main>
+<header>
+<h1><!-- title --></h1>
+<!-- about -->
+<p>点图可以放大，放大后再点一下，会在原位切换之前和现在。</p>
+</header>
+<!-- sections -->
+</main>
+<dialog id="large" aria-label="放大的图"><div class="bar"></div><div class="stage"></div></dialog>
+<script>
+  const large = document.getElementById("large");
+  const [bar, stage] = [large.querySelector(".bar"), large.querySelector(".stage")];
+  let shots = [];
+  let shown = 0;
+  function show(index) {
+    shown = (index + shots.length) % shots.length;
+    const shot = shots[shown].cloneNode(true);
+    // As large as the window lets it be, in its own proportions.
+    const [width, height] = shot.style.aspectRatio.split("/").map(Number);
+    shot.style.width = `${Math.min(innerWidth - 32, ((innerHeight - 80) * width) / height)}px`;
+    shot.removeAttribute("aria-label");
+    shot.onclick = () => show(shown + 1);
+    stage.replaceChildren(shot);
+    bar.replaceChildren(
+      ...shots.map((one, at) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = one.parentElement.querySelector("figcaption").textContent;
+        button.setAttribute("aria-pressed", String(at === shown));
+        button.onclick = () => show(at);
+        return button;
+      }),
+      Object.assign(document.createElement("button"), { type: "button", textContent: "关闭", onclick: () => large.close() }),
+    );
+  }
+  for (const pair of document.querySelectorAll(".pair"))
+    for (const [at, shot] of [...pair.querySelectorAll(".shot")].entries())
+      shot.addEventListener("click", () => {
+        shots = [...pair.querySelectorAll(".shot")];
+        show(at);
+        large.showModal();
+      });
+  large.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") show(shown + 1);
+  });
+  addEventListener("resize", () => large.open && show(shown));
+</script>

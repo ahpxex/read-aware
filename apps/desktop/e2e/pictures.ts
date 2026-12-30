@@ -28,6 +28,16 @@ export interface Picture {
   screen: string;
   /** Inside the directory. */
   file: string;
+  /** Where the dialog in front is, if one is open. */
+  front?: Box;
+}
+
+/** A part of a picture, in shares of its width and height. */
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 export const lookName = ({ language, theme }: Look): string => `${language}-${theme}`;
@@ -74,16 +84,26 @@ function steady(): void {
   }
 }
 
+/** Runs in the page: where the dialog in front is. */
+function dialogInFront(): Box | undefined {
+  const top = [...document.querySelectorAll("[role=dialog]")].filter((dialog) => dialog.checkVisibility()).at(-1);
+  if (!top) return undefined;
+  const { left, top: above, width, height } = top.getBoundingClientRect();
+  return { left: left / innerWidth, top: above / innerHeight, width: width / innerWidth, height: height / innerHeight };
+}
+
 /** Keeps a picture of the screen as it stands, in a run that asks for them. */
 export async function picture(app: App, device: string, look: Look, screen: string): Promise<void> {
   const dir = process.env[SHOTS_ENV];
   if (!dir) return;
   await app.evaluate(steady);
+  const front = (await app.evaluate(dialogInFront)) ?? undefined;
   const taken: Picture = {
     device,
     look: lookName(look),
     screen,
     file: join(slug(device), lookName(look), `${slug(screen)}.png`),
+    front,
   };
   mkdirSync(join(dir, slug(device), lookName(look)), { recursive: true });
   await app.screenshot({ path: join(dir, taken.file) });

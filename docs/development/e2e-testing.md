@@ -450,10 +450,15 @@ stand-in，由用例代答：选了哪些文件、哪个文件夹、存到哪里
 | 和某个提交对比 | `bun run shots --against HEAD~3` |
 | 换语言和主题 | `bun run shots --looks en,ja-dark` |
 | 用已有的图重写网页 | `bun run shots --report` |
+| 做一页带说明、可以直接发给人的对比 | `bun run shots desktop --against HEAD~3 --looks zh-Hans --notes target/shots/notes/<名字>.json` |
 
 - 默认拍三种样子：英文、中文深色、德文。德文的词最长，中文断行不同，两种主题都能看到。手机上最多三种。
-- 图按提交存在 `target/shots/sets`，有未提交的改动时另存一组，同一版本重拍会覆盖。`--against` 的那个提交没拍过时，
+- 图按提交存在 `target/shots/sets`，有未提交的改动时另存一组，同一版本重拍会覆盖，同一版本拍别的设备或语言会并进去。`--against` 的那个提交没有所要设备和语言的图，或者
+  拍图的用例后来改过时，
   在 `target/shots/source` 建一个工作副本，放上现在的用例，构建并拍完再删掉，所以两边走的是同样的页面。
+- 给人看改了什么，不要另写网页：用 `--notes`。文件里写标题、每处改动的说明和画面的名字（格式见 `scripts/shots-notes.ts`），
+  得到 `target/shots/<名字>.html`：只有点名的画面，有弹窗时只截弹窗，点开可以在原位切换前后，图都在文件里。
+  改文字不用重拍，加 `--report` 几秒就好。
 - 桌面走的页面在 `e2e/shots/desktop.e2e.ts`，插件自己的页面（有内容时的样子）在 `e2e/shots/plugins.e2e.ts`，手机的在 `e2e/phone-layout.ts`。加了新页面就在那里加一步 `look("名字")`，
   名字是前后两张配对的依据，不要随意改。
 - 同一版本拍两次应该没有变化。输入光标、按钮的提示气泡和转圈不拍，手机状态栏的

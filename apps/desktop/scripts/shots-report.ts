@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type Pixels, readPng } from "../e2e/images";
-import { type Picture, PICTURES_FILE } from "../e2e/pictures";
+import { type Box, type Picture, PICTURES_FILE } from "../e2e/pictures";
 
 export const SET_FILE = "set.json";
 
@@ -16,14 +16,8 @@ export interface PictureSet {
   changed: boolean;
   /** ISO 8601. */
   taken: string;
-}
-
-/** A part of a picture that differs, in shares of its width and height. */
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+  /** The walk each device was taken by: pictures of another walk are not of the same screens. */
+  walks?: Record<string, string>;
 }
 
 export interface Difference {
@@ -112,7 +106,7 @@ interface Pair {
   boxes: Box[];
 }
 
-function picturesOf(dir: string): Map<string, Picture> {
+export function picturesOf(dir: string): Map<string, Picture> {
   const file = join(dir, PICTURES_FILE);
   const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").filter(Boolean) : [];
   return new Map(

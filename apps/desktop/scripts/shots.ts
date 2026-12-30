@@ -7,34 +7,29 @@
  *                                      walked too unless its pictures are there already
  *   bun run shots --looks en,de-dark   other languages and themes than each walk's own
  *   bun run shots --report             the page again, from pictures taken before
+ *   bun run shots --notes changes.json a page to hand to someone: the screens named
+ *                                      there, with what is said about them (shots-notes.ts)
  *
  * A set of pictures belongs to a commit, or to a commit with the changes on top
- * of it, and stays in target/shots/sets. Without --against the page compares
+ * of it, and stays in target/shots/sets; taking other devices or looks of the
+ * same version adds to it. Without --against the page compares
  * with the last set taken of any of the same devices. It is for looking at:
  * no picture ever fails a test.
  *
  * The pictures come from walks through the app: those in e2e/shots, and
  * the phones' e2e/phone-layout.ts, which also measures what it sees.
  */
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { Prepared } from "@ahpx/understudy";
 import { PREPARED_ENV } from "@ahpx/understudy";
 import { prepareAndroid, prepareIos, steadyStatusBar } from "../e2e/mobile";
 import { type Look, LOOKS_ENV, lookName, parseLooks, SHOTS_ENV } from "../e2e/pictures";
 import { prepare as prepareDesktop, REPO_ROOT, run } from "../e2e/readaware";
-import { type PictureSet, SET_FILE, writeComparison } from "./shots-report";
+import { readNotes, writeNotes } from "./shots-notes";
+import { type PictureSet, writeComparison } from "./shots-report";
+import { allSets, covers, keep, partsOf } from "./shots-sets";
 
 const DESKTOP = join(REPO_ROOT, "apps/desktop");
 const DIR = join(REPO_ROOT, "target/shots");
@@ -47,10 +42,15 @@ const LOOKS: Look[] = [
   { language: "de", theme: "light" },
 ];
 
+/** `pictures` is the directory a device's pictures are in, inside a set. */
 const DEVICES = {
-  desktop: { walks: ["e2e/shots/desktop.e2e.ts", "e2e/shots/plugins.e2e.ts"], prepare: prepareDesktop },
-  ios: { walks: ["e2e/ios/layout.e2e.ts"], prepare: prepareIos },
-  android: { walks: ["e2e/android/layout.e2e.ts"], prepare: prepareAndroid },
+  desktop: {
+    pictures: "desktop",
+    walks: ["e2e/shots/desktop.e2e.ts", "e2e/shots/plugins.e2e.ts"],
+    prepare: prepareDesktop,
+  },
+  ios: { pictures: "ios-simulator", walks: ["e2e/ios/layout.e2e.ts"], prepare: prepareIos },
+  android: { pictures: "android-emulator", walks: ["e2e/android/layout.e2e.ts"], prepare: prepareAndroid },
 } as const;
 type Device = keyof typeof DEVICES;
 
@@ -60,6 +60,7 @@ const { values: options, positionals } = parseArgs({
     against: { type: "string" },
     looks: { type: "string" },
     report: { type: "boolean" },
+    notes: { type: "string" },
     /** Take the pictures of this checkout into this directory and stop: how a run has another version walked. */
     into: { type: "string" },
   },
@@ -69,10 +70,14 @@ if (unknown.length > 0) throw new Error(`No device "${unknown[0]}": name ${Objec
 const devices = (positionals.length > 0 ? positionals : Object.keys(DEVICES)) as Device[];
 const looks = options.looks ? parseLooks(options.looks) : LOOKS;
 
+/** The notes to write a page of; a path is from the root of the repository. Read first: a mistake in them should not cost a walk. */
+const notesFile = options.notes && resolve(REPO_ROOT, options.notes);
+const notes = notesFile ? readNotes(notesFile) : undefined;
+
 const git = async (...args: string[]) => (await run(["git", ...args], REPO_ROOT)).trim();
 
 /** The commit checked out here and, when files differ from it, a name for how they do. */
-async function thisVersion(): Promise<Omit<PictureSet, "taken">> {
+async function thisVersion(): Promise<Omit<PictureSet, "taken" | "walks">> {
   const commit = await git("rev-parse", "--short=9", "HEAD");
   const subject = await git("log", "-1", "--format=%s");
   const added = (await git("ls-files", "--others", "--exclude-standard")).split("\n").filter(Boolean);
@@ -122,26 +127,14 @@ async function takePictures(dir: string): Promise<boolean> {
   }
 }
 
-/** Puts a finished directory in the place of `name`'s pictures of the same devices. */
-function keep(from: string, version: Omit<PictureSet, "taken">): PictureSet {
-  const into = join(SETS, version.name);
-  const set: PictureSet = { ...version, taken: new Date().toISOString() };
-  writeFileSync(join(from, SET_FILE), `${JSON.stringify(set, null, 2)}\n`);
-  mkdirSync(SETS, { recursive: true });
-  rmSync(into, { recursive: true, force: true });
-  renameSync(from, into);
-  return set;
-}
-
-/** The sets there are, the last taken first. */
-function sets(): PictureSet[] {
-  if (!existsSync(SETS)) return [];
-  return readdirSync(SETS)
-    .map((name) => join(SETS, name, SET_FILE))
-    .filter((file) => existsSync(file))
-    .map((file) => JSON.parse(readFileSync(file, "utf8")) as PictureSet)
-    .sort((a, b) => b.taken.localeCompare(a.taken));
-}
+/** What the pictures of each device asked for depend on besides the app: the walk itself, and how it takes them. */
+const WALKS = Object.fromEntries(
+  devices.map((device) => {
+    const { pictures, walks } = DEVICES[device];
+    const files = [...walks, "e2e/phone-layout.ts", "e2e/pictures.ts", "e2e/screens.ts"];
+    return [pictures, Bun.hash(files.map((file) => readFileSync(join(DESKTOP, file), "utf8")).join("\0")).toString(16)];
+  }),
+);
 
 /**
  * Has another commit walked by today's walk: its source in a checkout of its
@@ -180,39 +173,47 @@ async function walkCommit(commit: string, into: string): Promise<void> {
   }
 }
 
-async function picturesOf(ref: string): Promise<PictureSet> {
+/** The pictures of a commit, taken now unless they are there; or a set, by its name. */
+async function setOf(ref: string): Promise<PictureSet> {
+  const named = allSets(SETS).find(({ name }) => name === ref);
+  if (named?.changed) return named;
   const commit = await git("rev-parse", "--short=9", `${ref}^{commit}`);
-  const there = sets().find(({ name }) => name === commit || name === ref);
-  if (there) return there;
+  const there = allSets(SETS).find(({ name }) => name === commit);
+  if (there && covers(SETS, there, WALKS, looks)) return there;
   console.log(`Taking the pictures of ${commit} first…`);
   const into = join(DIR, "taking", commit);
   rmSync(into, { recursive: true, force: true });
   await walkCommit(commit, into);
-  return keep(into, { name: commit, commit, subject: await git("log", "-1", "--format=%s", commit), changed: false });
+  const subject = await git("log", "-1", "--format=%s", commit);
+  return keep(SETS, into, { name: commit, commit, subject, changed: false }, WALKS);
 }
 
 if (options.into) process.exit((await takePictures(options.into)) ? 0 : 1);
 
-const before = options.against ? await picturesOf(options.against) : undefined;
+const before = options.against ? await setOf(options.against) : undefined;
 let whole = true;
 let now: PictureSet | undefined;
-if (options.report) now = sets()[0];
+if (options.report) now = allSets(SETS).find(({ name }) => name !== before?.name);
 else {
   const version = await thisVersion();
   const taking = join(DIR, "taking", version.name);
   rmSync(taking, { recursive: true, force: true });
   whole = await takePictures(taking);
-  now = keep(taking, version);
+  now = keep(SETS, taking, version, WALKS);
 }
 if (!now) throw new Error("No pictures yet: run it without --report");
-/** The devices a set has pictures of. */
-const devicesOf = ({ name }: PictureSet) =>
-  readdirSync(join(SETS, name), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-const taken = devicesOf(now);
-// A set of other devices has nothing to compare: the last one with a device of this one.
-const last = sets().find((set) => set.name !== now.name && devicesOf(set).some((device) => taken.includes(device)));
-const page = await writeComparison(DIR, SETS, now, before ?? last);
+// A set without a device and look of this one has nothing to compare.
+const taken = partsOf(join(SETS, now.name));
+const last = allSets(SETS).find(
+  ({ name }) => name !== now.name && partsOf(join(SETS, name)).some((part) => taken.includes(part)),
+);
+const compared = before ?? last;
+const page = await writeComparison(DIR, SETS, now, compared);
 console.log(`\n${page}`);
+if (notes && notesFile) {
+  if (!compared) throw new Error("There is no earlier version to write notes about: name one with --against");
+  const file = join(DIR, `${basename(notesFile, ".json")}.html`);
+  await writeNotes(file, notes, join(SETS, compared.name), join(SETS, now.name));
+  console.log(file);
+}
 process.exit(whole ? 0 : 1);

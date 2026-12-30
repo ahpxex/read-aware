@@ -54,6 +54,7 @@ const LEAD_IN: Record<string, string> = {
   ko: ". ",
   "pt-BR": ". ",
   it: ". ",
+  tr: ". ",
   fr: " : ",
   "zh-Hans": "：",
   "zh-Hant": "：",

@@ -108,7 +108,14 @@ export function formatPercent(value0to100: number, fractionDigits = 0): string {
 }
 
 function unit(value: number, name: "hour" | "minute"): string {
-  return numberFormatter(currentLocale(), { style: "unit", unit: name, unitDisplay: "narrow" }).format(value);
+  const locale = currentLocale();
+  // The narrow Turkish minute is a bare "d", which nobody writes. The short one is "20 dk.",
+  // and loses its full stop: a sentence that ends in a duration has its own.
+  if (locale === "tr")
+    return numberFormatter(locale, { style: "unit", unit: name, unitDisplay: "short" })
+      .format(value)
+      .replace(/\.$/, "");
+  return numberFormatter(locale, { style: "unit", unit: name, unitDisplay: "narrow" }).format(value);
 }
 
 /** Compact, locale-aware reading duration: `<1m` → `42m` → `3h` → `3h 20m`. */

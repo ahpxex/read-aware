@@ -88,6 +88,7 @@ test("it tells when the book was begun and finished, how long it took and what w
   expect(await spelled("it")).toBe("iniziato l’8 ottobre, finito il 1º dicembre 2026");
   expect(await spelled("de")).toBe("begonnen am 8. Oktober, beendet am 1. Dezember 2026");
   expect(await spelled("ru")).toBe("начата 8 октября, дочитана 1 декабря 2026 года");
+  expect(await spelled("tr")).toBe("8 Ekim günü başlandı, 1 Aralık 2026 günü bitirildi");
 });
 
 test("what is not known is left out", async () => {

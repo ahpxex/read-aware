@@ -18,6 +18,7 @@ export const LANGUAGES = {
   de: "Deutsch",
   fr: "Français",
   ru: "Русский",
+  tr: "Türkçe",
   ja: "日本語",
   "zh-Hans": "简体中文",
 } as const;

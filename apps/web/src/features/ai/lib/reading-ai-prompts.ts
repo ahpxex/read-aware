@@ -86,6 +86,14 @@ const prompts: Record<string, Record<ReadingAiAction, string>> = {
     summarizeChapter:
       "Riassumi il capitolo {{chapter}} di questo libro. Leggi il capitolo intero, non solo la pagina visibile. Concentrati sui punti chiave di questo capitolo.",
   },
+  tr: {
+    explainSelection:
+      "Seçili pasajı bağlamını göz önünde tutarak sade bir dille açıkla; kesin olanı yoruma açık olandan ayır.",
+    defineTerm: "Seçili kelimeyi ya da deyimi bu pasajda kullanıldığı gibi, bağlamdaki anlamını da vererek tanımla.",
+    translate: "Seçili pasajı anlamını ve tonunu koruyarak Türkçeye çevir.",
+    summarizeChapter:
+      "Bu kitabın {{chapter}}. bölümünü özetle. Yalnızca görünen sayfayı değil, bölümün kendisini oku. Bu bölümün ana noktalarına odaklan.",
+  },
 };
 
 function promptsIn(locale: string): Record<ReadingAiAction, string> {

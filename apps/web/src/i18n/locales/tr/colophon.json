@@ -1,0 +1,17 @@
+{
+  "opening": "Kitabın sonu",
+  "by": "yazan {{author}}",
+  "begun": "{{date}} günü başlandı",
+  "finished": "{{date}} günü bitirildi",
+  "oneDay": "{{date}} günü başlanıp bitirildi",
+  "hoursMinutes": "{{hours}} {{minutes}}",
+  "read": "{{time}} okundu",
+  "readOver_one": "{{count}} günde {{time}} okundu",
+  "readOver_other": "{{count}} günde {{time}} okundu",
+  "marks_one": "{{count}} pasaj işaretlendi",
+  "marks_other": "{{count}} pasaj işaretlendi",
+  "notes_one": "{{count}} not alındı",
+  "notes_other": "{{count}} not alındı",
+  "andNotes_one": "ve {{count}} not alındı",
+  "andNotes_other": "ve {{count}} not alındı"
+}

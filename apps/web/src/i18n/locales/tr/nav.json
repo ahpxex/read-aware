@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "description": "EPUB ve PDF’leri bağlamıyla okumak için yapay zekâ destekli okuma alanı."
+  },
+  "header": {
+    "back": {
+      "allBooks": "Tüm kitaplar",
+      "toShelf": "Kitaplığa dön"
+    },
+    "search": "Ara",
+    "import": "İçe aktar",
+    "importing": "İçe aktarılıyor…",
+    "library": "Kitaplık",
+    "agent": "Asistan",
+    "annotations": "Notlar",
+    "primaryNavigation": "Ana gezinme",
+    "stats": "İstatistikler",
+    "settings": "Ayarlar",
+    "more": "Daha fazla",
+    "importFolder": "Klasör içe aktar"
+  },
+  "update": {
+    "available": "Güncelleme var",
+    "availableVersion": "{{version}} sürümü yüklenmeye hazır",
+    "downloading": "Güncelleme indiriliyor…",
+    "downloadingProgress": "İndiriliyor: %{{progress}}",
+    "installing": "Güncelleme yükleniyor…",
+    "failed": "Güncellenemedi. Yeniden dene",
+    "failedFinal": "Güncellenemedi",
+    "restartRequired": "Tamamlamak için yeniden başlat",
+    "restartRequiredVersion": "{{version}} sürümü yüklendi. Güncellemeyi tamamlamak için ReadAware’i yeniden başlatın.",
+    "whatsNewTitle": "ReadAware artık v{{version}}",
+    "whatsNewBody": "Bu sürümde nelerin değiştiğine göz atın.",
+    "whatsNewChangelog": "Sürüm notlarını gör",
+    "whatsNewDone": "Okumaya devam et",
+    "whatsNewNew": "Yeni",
+    "whatsNewImproved": "İyileştirildi",
+    "whatsNewFixed": "Düzeltildi",
+    "whatsNewThanks": "Teşekkürler",
+    "letItSnow": "Kar yağsın"
+  },
+  "error": {
+    "title": "Okuma akışı kesintiye uğradı.",
+    "body": "Devam etmek için sayfayı yenileyin. Sorun sürerse kitabı kitaplığınızdan yeniden açın."
+  },
+  "notFound": {
+    "title": "Bu sayfa yok.",
+    "body": "Ana okuma alanına dönüp kaldığınız yerden sürdürün."
+  },
+  "window": {
+    "minimize": "Simge durumuna küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Önceki boyut",
+    "close": "Pencereyi kapat"
+  }
+}

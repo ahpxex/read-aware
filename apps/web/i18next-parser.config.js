@@ -12,7 +12,7 @@
  * fall back to `en` until translated.
  */
 export default {
-  locales: ["en", "zh-Hans", "zh-Hant", "ja", "fr", "de", "ru", "es", "ko", "pt-BR", "it"],
+  locales: ["en", "zh-Hans", "zh-Hant", "ja", "fr", "de", "ru", "es", "ko", "pt-BR", "it", "tr"],
   input: ["src/**/*.{ts,tsx}", "../../packages/ui/src/**/*.{ts,tsx}"],
   output: "src/i18n/locales/$LOCALE/$NAMESPACE.json",
   defaultNamespace: "common",

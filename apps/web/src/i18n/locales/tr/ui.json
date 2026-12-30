@@ -1,0 +1,26 @@
+{
+  "loading": "Yükleniyor",
+  "progress": "İlerleme",
+  "tabs": "Sekmeler",
+  "breadcrumb": "Gezinme yolu",
+  "avatar": "Profil resmi",
+  "info": "Bilgi",
+  "remove": "Kaldır: {{name}}",
+  "ratingNone": "Puan verilmedi",
+  "ratingValue_one": "{{count}} yıldız",
+  "ratingValue_other": "{{count}} yıldız",
+  "date": {
+    "year": "Yıl",
+    "month": "Ay",
+    "day": "Gün"
+  },
+  "validation": {
+    "dateInvalid": "Bir tarih seçin.",
+    "dateRange": "{{min}} ile {{max}} arasında bir tarih seçin.",
+    "dateMin": "{{min}} veya sonrası bir tarih seçin.",
+    "dateMax": "{{max}} veya öncesi bir tarih seçin.",
+    "choiceUnknown": "Listedeki seçeneklerden birini seçin.",
+    "minSelected_one": "En az {{count}} seçenek seçin.",
+    "minSelected_other": "En az {{count}} seçenek seçin."
+  }
+}

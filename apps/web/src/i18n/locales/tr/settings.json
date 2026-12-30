@@ -1,0 +1,1162 @@
+{
+  "dialog": {
+    "title": "Ayarlar",
+    "sectionsLabel": "Ayar bölümleri",
+    "close": "Ayarları kapat"
+  },
+  "sections": {
+    "account": "Hesap",
+    "general": "Genel",
+    "appearance": "Görünüm",
+    "reading": "Okuma",
+    "reminders": "Hatırlatıcılar",
+    "ai": "Yapay zekâ",
+    "shortcuts": "Kısayollar",
+    "dataSync": "Veri ve eşitleme",
+    "about": "Hakkında",
+    "plugins": "Eklentiler",
+    "menus": "Özelleştir"
+  },
+  "general": {
+    "title": "Genel",
+    "interface": "Arayüz",
+    "startView": "ReadAware açıldığında göster",
+    "startViewOptions": {
+      "shelf": "Kitaplık",
+      "resume": "Son okunan kitap"
+    },
+    "desktopIntegration": {
+      "title": "Masaüstü bütünleşmesi",
+      "launchAtStartup": {
+        "title": "Bilgisayar açılınca başlat"
+      },
+      "fileAssociations": {
+        "title": "Kitap dosyalarını ReadAware ile aç",
+        "description": "Sisteminizin ReadAware ile açtığı kitap dosyalarını kabul eder.",
+        "descriptionMac": "macOS’in gönderdiği dosyaları kabul eder. Bunu kapatmak, ReadAware’i macOS’in dosya ilişkilendirmelerinden çıkarmaz.",
+        "descriptionRegistration": "ReadAware’i desteklenen kitap dosyalarını açma seçeneklerine ekler. Varsayılan uygulamalarınız değişmez."
+      },
+      "commandLineTool": {
+        "title": "Komut satırı aracı",
+        "description": "ra komutuyla kitaplığınızı, açtığınız kitapların metnini, notları, bellek kayıtlarını ve sohbetleri terminalden ya da bu bilgisayardaki başka yapay zekâ uygulamalarından okuyun. Kitap da içe aktarır.",
+        "installed": "Yüklendi. Neler yapabildiğini görmek için yeni bir terminal açıp ra --help yazın.",
+        "notOnPath": "{{directory}} klasörüne yüklendi, ama terminaliniz henüz oraya bakmıyor. Oturumu kapatıp yeniden açın; ra yine bulunamazsa bu klasörü PATH değişkeninize ekleyin.",
+        "install": "Yükle",
+        "remove": "Kaldır",
+        "installPrompt": "ReadAware’in komut satırı aracı ra’yı yüklemek için izne ihtiyacı var.",
+        "removePrompt": "ReadAware’in komut satırı aracı ra’yı kaldırmak için izne ihtiyacı var."
+      },
+      "autoUpdate": {
+        "title": "Güncellemeleri otomatik denetle"
+      },
+      "whatsNewDialog": {
+        "title": "Güncellemelerden sonra “yenilikler” bildirimini göster"
+      },
+      "keepRunningInBackground": {
+        "title": "Arka planda çalışmayı sürdür",
+        "description": "Pencereyi kapattığınızda ReadAware sistem tepsisinde kalır, hatırlatıcılar çalmaya devam eder. Tepsi simgesinden çıkabilirsiniz.",
+        "descriptionMac": "Pencereyi kapattığınızda ReadAware menü çubuğunda kalır, hatırlatıcılar çalmaya devam eder. Menü çubuğu simgesinden ya da ⌘Q ile çıkabilirsiniz.",
+        "trayOpen": "ReadAware’i aç",
+        "trayQuit": "ReadAware’den çık"
+      }
+    },
+    "language": "Dil",
+    "crashPrompt": {
+      "title": "Çökmeden sonra rapor göndermeyi sor",
+      "description": "ReadAware çökerse bir sonraki açılışta tanılama raporu göndermeyi önerir. Siz onaylamadan hiçbir şey gönderilmez."
+    }
+  },
+  "appearance": {
+    "title": "Görünüm",
+    "display": "Ekran",
+    "description": "Uygulamanın görünümü. Kitap sayfalarının rengi <reading>Okuma</reading> bölümünden ayarlanır.",
+    "themeOptions": {
+      "system": "Sistem",
+      "light": "Açık",
+      "dark": "Koyu"
+    },
+    "contentType": {
+      "title": "İçerik yazı düzeni",
+      "description": "Sohbet yanıtlarının, notların ve eklenti görünümlerinin yazı düzeni. Asistan sayfası ve uygulama denetimleri uygulamanın kendi yazı tipini kullanır.",
+      "follow": {
+        "title": "Okuma ayarlarını izle",
+        "description": "Kitaplar için seçtiğiniz yazı tipi ve satır aralığı, sohbete göre küçültülerek kullanılır."
+      },
+      "appDefaultFont": "Uygulama varsayılanı",
+      "fontSize": "Boyut",
+      "lineSpacing": "Satır aralığı",
+      "previewLabel": "İçerik yazı düzeni önizlemesi",
+      "previewQuestion": "Bu bölüm neyi savunuyor?",
+      "previewAnswer": "Reformun doğaçlama başladığını: kimsenin izin vermediği, işe yaradığı için yaşatılan bir dizi yerel deneme olarak."
+    },
+    "eink": {
+      "title": "E-mürekkep modu",
+      "description": "Tüm animasyonları kapatır, arayüzü ve kitap sayfalarını beyaz üzerine siyah gösterir, karartma ve gölgeleri kaldırır; böylece ekran olabildiğince az yenilenir.",
+      "detected": "Bu cihazın ekranı e-mürekkep olduğu için kendiliğinden açık."
+    },
+    "reduceMotion": {
+      "title": "Hareketi azalt",
+      "einkDescription": "E-mürekkep modu açıkken hareket kapalı kalır."
+    }
+  },
+  "reading": {
+    "title": "Okuma",
+    "previewLabel": "Okuma önizlemesi",
+    "previewText": "Şimdiye kadar tesadüf ettiğim insanlardan bir tanesi benim üzerimde belki en büyük tesiri yapmıştır.",
+    "previewTextSecondary": "Dünyanın en basit, en zavallı, hatta en ahmak adamı bile, insanı hayretten hayrete düşürecek ne müthiş ve karışık bir ruha maliktir!",
+    "previewSource": "Sabahattin Ali · Kürk Mantolu Madonna",
+    "controls": "Denetimler",
+    "pageTurn": {
+      "tapZones": {
+        "label": "Dokunarak çevirme",
+        "off": "Kapalı",
+        "sides": "Sol geri, sağ ileri",
+        "forward": "İki yan da ileri"
+      },
+      "tapZoneWidth": {
+        "label": "Dokunma alanı genişliği",
+        "narrow": "Dar",
+        "medium": "Orta",
+        "wide": "Geniş"
+      },
+      "volumeKeys": {
+        "title": "Sayfaları ses tuşlarıyla çevir",
+        "description": "Kitap açıkken ses tuşları sesi değiştirmek yerine sayfa çevirir. Yazı yazarken her zamanki gibi sesi değiştirir."
+      },
+      "volumeKeyDirection": {
+        "label": "Ses tuşlarının yönü",
+        "downForward": "Ses kısma tuşu ileri",
+        "upForward": "Ses açma tuşu ileri"
+      }
+    },
+    "selection": {
+      "snapToText": {
+        "title": "Akıllı seçim",
+        "description": "Seçimi, neredeyse kapladığı cümleye ya da kelimeye oturtur: atlanan ilk harf veya kapanış noktalaması eklenir, sonraki cümleden karışan harf çıkarılır, sayfadan taşan seçim cümlenin sonuna kadar sürer. Tutamaçları yeniden sürüklerseniz sizin ayarınız geçerli olur."
+      }
+    }
+  },
+  "shortcuts": {
+    "title": "Kısayollar",
+    "categories": {
+      "Global": "Genel",
+      "Reading": "Okuma",
+      "Selection": "Seçim",
+      "Overlays": "Pencereler",
+      "Plugins": "Eklentiler"
+    },
+    "categoryDescriptions": {
+      "selection": "Okurken metin seçiliyken geçerlidir."
+    },
+    "actions": {
+      "search": "Aramayı aç",
+      "settings": "Ayarları aç",
+      "new-conversation": "Yeni sohbet",
+      "primary-nav": "Ana sayfalar arasında geç",
+      "next-page": "Sonraki sayfa",
+      "prev-page": "Önceki sayfa",
+      "next-chapter": "Sonraki bölüm",
+      "prev-chapter": "Önceki bölüm",
+      "history-back": "Önceki konuma dön",
+      "history-forward": "Sonraki konuma ilerle",
+      "add-bookmark": "Bu sayfaya yer imi koy",
+      "toggle-controls": "Okuma denetimlerini göster veya gizle",
+      "zoom-in": "Yakınlaştır (PDF ve çizgi roman)",
+      "zoom-out": "Uzaklaştır (PDF ve çizgi roman)",
+      "zoom-reset": "Sayfaya sığdır (PDF ve çizgi roman)",
+      "zoom-lock": "Yakınlaştırılmış görünümü kilitle (PDF ve çizgi roman)",
+      "selection-copy": "Kopyala",
+      "selection-highlight": "Vurgula",
+      "selection-underline": "Altını çiz",
+      "selection-add-note": "Not ekle",
+      "selection-look-up": "Sözlükte ara",
+      "selection-ask-ai": "Bunu konuşalım",
+      "close": "Pencereyi veya paneli kapat"
+    },
+    "recording": "Yeni tuşlara basın ya da Esc ile vazgeçin",
+    "conflict": "“{{label}}” zaten bu kısayolu kullanıyor",
+    "conflictInactive": "Kısayol etkin değil: {{label}} ile çakışıyor.",
+    "rebind": "{{label}} kısayolunu değiştir",
+    "reset": "{{label}} kısayolunu sıfırla",
+    "resetAll": "Tümünü varsayılana döndür",
+    "notSet": "Atanmamış",
+    "unavailable": "Kullanılamayan komutlar"
+  },
+  "ai": {
+    "title": "Yapay zekâ",
+    "connection": "Bağlantı",
+    "followStreaming": {
+      "title": "Yanıt yazılırken",
+      "start": "Başında kal",
+      "follow": "Birlikte kaydır"
+    },
+    "buildMemory": {
+      "title": "Uzun süreli bellek oluştur",
+      "description": "ReadAware, okumalarınızdan ve notlarınızdan zamanla sizi tanıyan kalıcı bir profil çıkarsın."
+    },
+    "model": {
+      "pasteKey": "Anahtarı yapıştırın",
+      "choose": "Model seçin"
+    },
+    "chat": "Sohbet"
+  },
+  "questions": {
+    "title": "Kayıtlı sorular",
+    "description": "Sık sorduklarınız tek dokunuş uzağınızda: seçili metnin üzerinde ve sohbetteki “+” düğmesinin arkasında.",
+    "place": "Seçim menüsündeki “Daha fazla”nın içinde ve sohbetteki “+” düğmesinin arkasında dururlar. <menus>Özelleştir</menus> bölümünden öne çıkarabilirsiniz.",
+    "none": "Henüz yok",
+    "mine": "Sizinkiler",
+    "starters": "Başlangıç için",
+    "add": "Soru ekle",
+    "newTitle": "Yeni soru",
+    "editTitle": "Soruyu düzenle",
+    "text": "Soru",
+    "name": "Ad",
+    "nameHint": "Boş bırakılırsa sorunun başı kullanılır",
+    "manage": "Kayıtlı sorular…",
+    "delete": "Sil",
+    "deleteBody": "Eşitlediğiniz tüm cihazlardan silinir. Bununla sorduklarınız kitap sohbetlerinde kalır.",
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "starter": {
+      "plain": {
+        "name": "Sade bir dille",
+        "text": "Bunu sade bir dille, gündelik hayattan bir örnekle açıkla."
+      },
+      "words": {
+        "name": "Çevir, kelimeleriyle",
+        "text": "Bunu Türkçeye çevir ve öğrenmeye değer kelimeleri buradaki anlamlarıyla listele."
+      },
+      "quiz": {
+        "name": "Beni sına",
+        "text": "Bununla ilgili bana teker teker üç soru sor ve nasıl yanıtladığımı söyle."
+      }
+    }
+  },
+  "aiConfig": {
+    "provider": "Yapay zekâ sağlayıcısı",
+    "readaware": {
+      "description": "Kendi API anahtarınız gerekmeden yerleşik modeller. Kullanım, planınızdaki aylık krediden düşer.",
+      "notConnected": "Yerleşik yapay zekâ ReadAware hesabıyla gelir. Önce Hesap sayfasından giriş yapın.",
+      "requiresPaid": "Yerleşik yapay zekâ Pro ve Max planlarında bulunur; sizin planınızda kendi anahtarınızı kullanabilirsiniz.",
+      "credits_one": "Bu ay {{used}} / {{count, number}} kredi kullanıldı",
+      "credits_other": "Bu ay {{used}} / {{count, number}} kredi kullanıldı",
+      "creditsUnlimited_one": "Bu ay {{count, number}} kredi kullanıldı (sınırsız)",
+      "creditsUnlimited_other": "Bu ay {{count, number}} kredi kullanıldı (sınırsız)"
+    },
+    "customBaseUrl": {
+      "label": "Özel temel URL",
+      "helper": "OpenAI uyumlu API uç noktanızın temel URL’sini girin."
+    },
+    "customApi": {
+      "label": "API biçimi",
+      "chatCompletions": "Chat Completions (/chat/completions)",
+      "responses": "Responses (/responses)"
+    },
+    "customSupportsThinking": "Model düşünmeyi destekliyor",
+    "customMaxOutputTokens": {
+      "label": "En fazla çıktı token’ı",
+      "placeholder": "Sağlayıcı varsayılanı",
+      "helper": "İsteğe bağlı. Boş bırakırsanız sınırı sağlayıcı belirler.",
+      "error": "Pozitif bir tam sayı girin."
+    },
+    "apiKey": {
+      "label": "API anahtarı",
+      "helper": "API anahtarınız şifrelenir ve yalnızca bu cihazda saklanır. ReadAware sunucularına hiç gönderilmez. Kullanımınızı sağlayıcınız faturalandırır.",
+      "readFailed": "Kayıtlı anahtarınız okunamadı. {{reason}}"
+    },
+    "show": "Göster",
+    "hide": "Gizle",
+    "model": "Ana model",
+    "modelDefault": "Varsayılan",
+    "modelHelper": "Varsayılan olarak hem Akıllı hem Hızlı görevlerde kullanılır.",
+    "advancedSettings": "Gelişmiş ayarlar",
+    "separateFastModel": "Ayrı bir Hızlı model kullan",
+    "getKey": "API anahtarı al",
+    "test": "Bağlantıyı sına",
+    "testing": "Sınanıyor…",
+    "clear": "Temizle",
+    "testSuccessMessage": "Sınama başarılı. Yanıt: “{{response}}”",
+    "testEmptyMessage": "Sınama başarısız: Yapay zekâ sağlayıcısından boş yanıt geldi.",
+    "testUnknownError": "Sınama sırasında bilinmeyen bir hata oluştu.",
+    "smartModel": "Akıllı model",
+    "fastModel": "Hızlı model",
+    "smartModelHelper": "Sohbet, tanışma ve kitaplar arası çıkarımlar için; daha yavaş, daha yetenekli.",
+    "fastModelHelper": "Sözlük, bellek ve özetler için; daha ucuz, daha hızlı.",
+    "modelPlaceholder": "ör. gpt-5.5",
+    "fastModelCustomPlaceholder": "Akıllı modelle aynı olsun diye boş bırakın",
+    "thinking": "Düşünme düzeyi",
+    "thinkingHelper": "Hem Akıllı hem Hızlı görevlerde kullanılır. Yüksek düzeylerde yanıttan önce daha uzun düşünülür; düşünmeyi desteklemeyen modeller bunu yok sayar.",
+    "smartThinking": "Akıllı modelin düşünmesi",
+    "fastThinking": "Hızlı modelin düşünmesi",
+    "smartThinkingHelper": "Sohbet yanıtları için düşünme düzeyi. Yüksek düzeylerde yanıttan önce daha uzun düşünülür. Düşünmeyi desteklemeyen modeller bunu yok sayar.",
+    "fastThinkingHelper": "Arka plandaki işler için düşünme düzeyi. Düşük düzeyler daha hızlı ve daha ucuzdur.",
+    "thinkingLevels": {
+      "off": "Kapalı",
+      "minimal": "En az",
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek",
+      "xhigh": "Çok yüksek",
+      "max": "En yüksek"
+    },
+    "modelPicker": {
+      "loading": "Modeller güncelleniyor…",
+      "refresh": "Modelleri yenile",
+      "updated": "Güncellendi: {{time}}",
+      "notLoaded": "Model kataloğu yüklenmedi",
+      "loadFailed": "Model kataloğu güncellenemedi.",
+      "search": "Model ara…",
+      "recommended": "Önerilen",
+      "useCustom": "Model kimliği olarak “{{id}}” kullan",
+      "empty": "Eşleşen model yok"
+    },
+    "openRouter": {
+      "sort": {
+        "label": "Üst sağlayıcı sıralaması",
+        "default": "OpenRouter varsayılanı (yük dengeli)",
+        "price": "Önce en ucuz",
+        "throughput": "Önce en yüksek aktarım hızı",
+        "latency": "Önce en düşük gecikme",
+        "helper": "OpenRouter’ın, modelinizi sunan üst sağlayıcılar arasından nasıl seçim yapacağı."
+      },
+      "order": {
+        "label": "Tercih edilen üst sağlayıcılar",
+        "helper": "Sırayla denenecek sağlayıcı kısa adları, virgülle ayrılmış (ör. coreweave, deepinfra). Tercihiniz yoksa boş bırakın."
+      },
+      "allowFallbacks": "Tercih edilenler kullanılamıyorsa diğer üst sağlayıcılara geç"
+    }
+  },
+  "font": {
+    "label": "Yazı tipi",
+    "placeholder": "Yazı tipi seçin",
+    "search": "Yazı tipi ara",
+    "noMatch": "Eşleşen yazı tipi yok",
+    "downloading": "Yazı tipi indiriliyor · %{{percent}}",
+    "downloadFailed": "Yazı tipi indirilemedi. Ağ bağlantınızı denetleyin.",
+    "retry": "Yeniden dene",
+    "import": "Yazı tipi içe aktar…",
+    "importTitle": "Yazı tipi dosyalarını seçin",
+    "importFilter": "Yazı tipi dosyaları",
+    "imported": "İçe aktarılan yazı tipleri",
+    "installed": "Bu cihazda yüklü olanlar",
+    "remove": "Yazı tipini kaldır",
+    "removeTitle": "Bu yazı tipi kaldırılsın mı?",
+    "removeBody": "<strong>{{name}}</strong> tüm cihazlarınızdan kaldırılacak. Onu kullanan kitaplar varsayılan yazı tipine döner.",
+    "importFailed": "Bu yazı tipi dosyası içe aktarılamadı.",
+    "removeFailed": "Bu yazı tipi kaldırılamadı.",
+    "importedReadFailed": "İçe aktardığınız yazı tipleri okunamadı.",
+    "syncing": "Eşitleniyor…",
+    "signInToDownload": "İndirmek için giriş yapın",
+    "locked": "Şifresi çözülemiyor",
+    "signInNote": "Bu cihazda olmayan yazı tipleri, cihaz eşitleme için yeniden giriş yapınca indirilir.",
+    "lockedNote": "Yazı tipinin eşitlenen dosyası başka bir hesaptan ya da paroladan gelen farklı bir anahtarla kilitli, bu yüzden bu cihaz onu açamıyor. Yazı tipini kaldırıp dosyasını yeniden içe aktarın.",
+    "cancel": "İptal",
+    "removeConfirm": "Kaldır"
+  },
+  "pendingBadge": {
+    "comingSoon": "Yakında"
+  },
+  "syncConnect": {
+    "continue": "Devam",
+    "back": "Geri",
+    "connect": "Bağlan",
+    "connecting": "Bağlanıyor…",
+    "connected": "Eşitleme açık.",
+    "failed": "Bağlanılamadı. İnternet bağlantınızı denetleyip yeniden deneyin.",
+    "failedServer": "Bağlanılamadı: eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin.",
+    "failedRateLimited": "Bağlanılamadı: eşitleme sunucusu istekleri sınırlıyor. Birkaç dakika bekleyip yeniden deneyin.",
+    "failedOther": "Bağlanılamadı. Birazdan yeniden deneyin; ayrıntılar uygulama günlüğünde.",
+    "intro": {
+      "heading": "Kitaplığınız her cihazda",
+      "everywhere": "Kitaplarınız, vurgularınız, notlarınız ve kaldığınız yer, okuduğunuz her cihaza sizinle gelir.",
+      "resume": "Bir cihazda bıraktığınız kitabı bir başkasında, tam kaldığınız yerden sürdürün.",
+      "private": "Uçtan uca şifreli: yalnızca siz okuyabilirsiniz, ReadAware bile okuyamaz."
+    },
+    "signIn": {
+      "lead": "Kitaplığınızı saklamak istediğiniz hesapla giriş yapın.",
+      "google": "Google ile devam et",
+      "github": "GitHub ile devam et",
+      "orEmail": "ya da e-posta kullanın",
+      "emailLabel": "E-posta",
+      "emailPlaceholder": "siz@example.com",
+      "send": "Giriş bağlantısı gönder",
+      "sending": "Gönderiliyor…",
+      "sendFailed": "Giriş bağlantısı gönderilemedi. Adresi denetleyip yeniden deneyin.",
+      "sendOffline": "Eşitleme sunucusuna ulaşılamıyor. Bağlantınızı denetleyip yeniden deneyin.",
+      "sendServer": "Eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin.",
+      "sendRateLimited": "Çok fazla giriş bağlantısı istendi. Birkaç dakika bekleyip yeniden deneyin.",
+      "sent": "Gelen kutunuza bakın, sonra giriş bağlantısını veya kodunu aşağıya yapıştırın.",
+      "oauthStarted": "Girişi tarayıcıda tamamlayın, sonra gösterdiği kodu aşağıya yapıştırın.",
+      "tokenLabel": "Giriş bağlantısı veya kodu",
+      "verifying": "Doğrulanıyor…",
+      "tokenInvalid": "Bu giriş bağlantısı veya kodu işe yaramadı; süresi dolmuş ya da daha önce kullanılmış olabilir. Yenisini isteyin.",
+      "tokenRetry": "Bu kod şu anda doğrulanamadı. Bağlantınızı denetleyip yeniden deneyin; kod aşağıda duruyor.",
+      "tokenRetryServer": "Eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin; kod aşağıda duruyor.",
+      "tokenRetryRateLimited": "Bu ağdan çok fazla giriş denemesi yapıldı. Birkaç dakika bekleyip yeniden deneyin; kod aşağıda duruyor.",
+      "apple": "Apple ile devam et"
+    },
+    "confirm": {
+      "signedInAs": "Giriş yapılan hesap",
+      "freshAccount": "Bu hesabın henüz şifreleme parolası yok; bir sonraki adımda bu cihazda seçeceksiniz. Hesabın size ait olduğundan emin olun: bağlandığınızda bu cihazın kitaplığı bu hesaba eşitlenir."
+    },
+    "secret": {
+      "passphraseLabel": "Şifreleme parolası",
+      "createHint": "Unutmayacağınız bir parola seçin. Kitaplığınız bu cihazdan çıkmadan önce onunla şifrelenir ve diğer cihazlarınız onu sorar. Kimse sizin yerinize sıfırlayamaz; unutma ihtimaline karşı bir sonraki adımda kurtarma kiti kaydedeceksiniz.",
+      "enterHint": "Eşitlemeyi ilk açtığınızda seçtiğiniz parola.",
+      "tooShort": "En az 8 karakter kullanın.",
+      "wrongPassphrase": "Bu parola bu hesapla eşleşmiyor.",
+      "useRecoveryKey": "Kurtarma anahtarını kullan",
+      "usePassphrase": "Parolayı kullan",
+      "recoveryKeyLabel": "Kurtarma anahtarı",
+      "recoveryKeyHint": "Kurtarma kitinizden: gruplar hâlinde 55 harf ve rakam. Boşluk, tire ve büyük harf fark etmez.",
+      "recoveryKeyIncomplete": "Bu, kurtarma anahtarının tamamı değil. Eksik ya da iki kez yazılmış grup olup olmadığına bakın.",
+      "recoveryKeyTypo": "Bu kurtarma anahtarında bir yazım hatası var. Kitinizle grup grup karşılaştırın.",
+      "recoveryKeyNewer": "Bu kurtarma anahtarı ReadAware’in daha yeni bir sürümünde oluşturulmuş. Uygulamayı güncelleyip yeniden deneyin.",
+      "wrongRecoveryKey": "Bu kurtarma anahtarı başka bir hesaba ait.",
+      "wrongRecoveryKeyTransport": "Bu kurtarma anahtarı bu sunucudaki eşitlenmiş verilere ait değil.",
+      "recoveryKeyNoKeysTransport": "Bu sunucunun klasöründe artık eşitlenmiş veri yok, yani kurtarma anahtarının açacağı bir şey kalmamış. Eşitlemeyi bu cihazdan başlatmak için bir parola seçin."
+    }
+  },
+  "recoveryKit": {
+    "step": {
+      "title": "Kurtarma kitinizi kaydedin",
+      "body": "Parolanızı unutursanız eşitlenmiş kitaplığınıza kurtarma kitiyle dönersiniz. Onu parola yöneticisi ya da basılı kopya gibi güvenli bir yerde saklayın: kite sahip olan herkes eşitlenmiş kitaplığınızı okuyabilir.",
+      "save": "Kurtarma kitini kaydet…",
+      "copy": "Kurtarma anahtarını kopyala",
+      "later": "Sonra",
+      "done": "Bitti",
+      "laterHint": "Daha sonra hesap ayarlarınızdan da kaydedebilirsiniz."
+    },
+    "file": {
+      "title": "ReadAware kurtarma kiti",
+      "account": "Hesap: {{account}}",
+      "key": "Kurtarma anahtarı: {{recoveryKey}}",
+      "date": "Kaydedildiği tarih: {{date}}",
+      "use": "Parolanızı unutursanız bunu kullanın. ReadAware bir cihazda parolanızı sorduğunda “Kurtarma anahtarını kullan” seçeneğini seçip yukarıdaki kurtarma anahtarını yazın.",
+      "keepSafe": "Güvenli bir yerde saklayın. Bu anahtara sahip olan herkes eşitlenmiş kitaplığınızı okuyabilir; ReadAware parolanızı da bu anahtarı da sizin için kurtaramaz."
+    },
+    "saved": "Kurtarma kiti kaydedildi.",
+    "copied": "Kurtarma anahtarı kopyalandı.",
+    "saveFailed": "Kurtarma kiti kaydedilemedi.",
+    "copyFailed": "Kurtarma anahtarı kopyalanamadı.",
+    "recordFailed": "Kurtarma anahtarınız güvende, ama bu cihaz bunu not edemedi. Size yeniden hatırlatacak."
+  },
+  "accountSecurity": {
+    "title": "Şifreleme",
+    "encryption": {
+      "title": "Uçtan uca şifreleme",
+      "on": "Açık",
+      "means": "Kitaplığınız eşitlenmeden önce cihazlarınızda şifrelenir; onu yalnızca cihazlarınız okuyabilir."
+    },
+    "kit": {
+      "title": "Kurtarma kiti",
+      "notKept": "Henüz kaydedilmedi. Parolanızı unutursanız eşitlenmiş kitaplığınıza bununla dönersiniz.",
+      "keptFile": "{{date}} tarihinde kaydedildi.",
+      "keptCopy": "Kurtarma anahtarı {{date}} tarihinde kopyalandı.",
+      "save": "Kurtarma kitini kaydet…",
+      "saveAgain": "Yeniden kaydet…"
+    },
+    "key": {
+      "title": "Kurtarma anahtarı",
+      "hidden": "Gizli. Onu gören herkes eşitlenmiş kitaplığınızı okuyabilir.",
+      "show": "Göster",
+      "hide": "Gizle",
+      "copy": "Kopyala"
+    }
+  },
+  "dataSync": {
+    "title": "Veri ve eşitleme",
+    "manage": "Verileri yönet",
+    "noticeDone": "Bitti",
+    "noticeError": "Hata",
+    "exportError": "Verileriniz dışa aktarılamadı.",
+    "importError": "Bu dosya içe aktarılamadı.",
+    "sync": "Eşitleme",
+    "account": {
+      "title": "Hesap"
+    },
+    "connectAccount": "Hesap bağla",
+    "e2e": {
+      "title": "Uçtan uca şifreleme",
+      "description": "Eşitlenen veriler cihazda şifrelenir. Parolanızı ve cihazlarınızı buradan yönetin.",
+      "active": "Açık, parolanızla korunuyor."
+    },
+    "storage": "Depolama",
+    "dataLocation": {
+      "title": "Veri konumu",
+      "descTauri": "Bu cihazdaki ReadAware uygulama verileri klasöründe saklanır.",
+      "descWeb": "Veri klasörü masaüstü uygulamasında kullanılabilir.",
+      "loadFailed": "Veri klasörü okunamadı.",
+      "revealFailed": "Veri klasörü gösterilemedi."
+    },
+    "bookFiles": {
+      "title": "Kitapların konumu",
+      "inLibrary": "ReadAware veri klasöründe duruyor.",
+      "total_one": "{{count, number}} kitap, {{size}}",
+      "total_other": "{{count, number}} kitap, {{size}}",
+      "choose": "Değiştir…",
+      "chooseTitle": "ReadAware’in kitap dosyalarınızı nerede saklayacağını seçin",
+      "useLibrary": "Veri klasörünü kullan",
+      "moving_one": "Kitaplar taşınıyor: {{count, number}} kaldı, {{size}}",
+      "moving_other": "Kitaplar taşınıyor: {{count, number}} kaldı, {{size}}",
+      "paused_one": "Taşıma duraklatıldı: {{count, number}} kitap kaldı, {{size}}",
+      "paused_other": "Taşıma duraklatıldı: {{count, number}} kitap kaldı, {{size}}",
+      "pause": "Duraklat",
+      "resume": "Sürdür",
+      "moveFailed": "Bazı kitaplar taşınamadı. Bulundukları yerden açılmaya devam ederler.",
+      "unreachable_one": "{{count, number}} kitap, ulaşılamayan {{folder}} klasöründe. Sürücüyü bağlayın ya da klasörün yeni yerini göstermek için “Değiştir…” seçeneğini kullanın.",
+      "unreachable_other": "{{count, number}} kitap, ulaşılamayan {{folder}} klasöründe. Sürücüyü bağlayın ya da klasörün yeni yerini göstermek için “Değiştir…” seçeneğini kullanın.",
+      "giveUp": "Aramaktan vazgeç",
+      "giveUpTitle": "Bu dosyaları aramaktan vazgeçilsin mi?",
+      "giveUpBody_one": "{{count, number}} kitap, notları ve ilerlemesiyle kitaplığınızda kalır, ama bu cihazda dosyası olmaz. Eşitleme onu yeniden indirebilir ya da siz yeniden içe aktarabilirsiniz. Eksik sürücüdeki dosyalar silinmez.",
+      "giveUpBody_other": "{{count, number}} kitap, notları ve ilerlemeleriyle kitaplığınızda kalır, ama bu cihazda dosyaları olmaz. Eşitleme onları yeniden indirebilir ya da siz yeniden içe aktarabilirsiniz. Eksik sürücüdeki dosyalar silinmez.",
+      "loadFailed": "Kitap dosyalarının nerede saklandığı okunamadı.",
+      "changeFailed": "Kitap dosyalarının saklandığı yer değiştirilemedi."
+    },
+    "reveal": "Göster",
+    "backup": {
+      "title": "Yedekleme ve dışa aktarma"
+    },
+    "import": "Geri yükle",
+    "export": "Dışa aktar",
+    "working": "Çalışıyor…",
+    "deleteAccount": {
+      "action": "Hesabı sil…",
+      "title": "Bu hesap silinsin mi?",
+      "body": "Hesabınız ve ona eşitlenmiş her şey kalıcı olarak silinir: vurgular, notlar, okuma geçmişi ve yüklenen tüm kitap dosyaları. Bu hesapla giriş yapılmış diğer cihazlar eşitlemeyi durdurur.",
+      "billingNote": "Aboneliğiniz hesapla birlikte iptal edilir; başka ücret alınmaz.",
+      "localNote": "Bu cihazdaki kitaplar, notlar ve okuma geçmişi etkilenmez.",
+      "confirm": "Hesabı sil",
+      "done": "Hesabınız ve eşitlenmiş verileri silindi.",
+      "failed": "Hesap silinemedi. Bağlantınızı denetleyip yeniden deneyin.",
+      "appStoreNote": "Hesabı silmek App Store aboneliğinizi iptal etmez. Aboneliği oradan da iptal edin, yoksa yenilenmeye devam eder."
+    },
+    "syncStatus": {
+      "idle": "Eşitlendi",
+      "syncing": "Eşitleniyor…",
+      "error": "Eşitleme hatası",
+      "lastSync": "Son eşitleme: {{time}}",
+      "never": "Henüz eşitlenmedi",
+      "signedOut": "Duraklatıldı: bu cihazın yeniden giriş yapması gerekiyor. Buradaki her şey güvende.",
+      "waitingServer": "Sunucu şu anda daha fazlasını kabul etmiyor. Eşitlemenin kendiliğinden süreceği saat: {{time}}",
+      "waitingNetwork": "Eşitleme sunucusuna ulaşılamıyor. Eşitlemenin kendiliğinden süreceği saat: {{time}}",
+      "waitingFiles": "Bazı dosyalar iletilemedi. Eşitlemenin kendiliğinden süreceği saat: {{time}}"
+    },
+    "reauth": {
+      "action": "Yeniden giriş yap"
+    },
+    "connect": {
+      "failed": "Bağlanılamadı. Bağlantıyı denetleyip yeniden deneyin."
+    },
+    "connected": {
+      "syncNow": "Şimdi eşitle",
+      "disconnect": "Bağlantıyı kes",
+      "disconnectTitle": "Eşitleme bağlantısı kesilsin mi?",
+      "disconnectBody": "Bu cihaz tüm verilerini korur ve eşitlemeyi durdurur. Aynı parolayla istediğiniz zaman yeniden bağlanabilirsiniz.",
+      "cancel": "İptal",
+      "plan": "Plan: {{tier}}"
+    },
+    "transport": {
+      "backendTitle": "Eşitleme yolu",
+      "description": "Kendi sunucunuz üzerinden eşitleyin; bunu {{plugin}} eklentisi sağlar.",
+      "connect": "Bağlan",
+      "connectTitle": "Bağlan: {{label}}",
+      "checking": "Sunucu denetleniyor…",
+      "checkFailed": "Sunucuya ulaşılamadı. Eklentinin ayarlarını denetleyip yeniden deneyin.",
+      "checkOffline": "Eşitleme sunucusuna ulaşılamıyor. Bağlantıyı denetleyip yeniden deneyin.",
+      "checkServer": "Eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin.",
+      "checkRateLimited": "Eşitleme sunucusu istekleri sınırlıyor. Biraz bekleyip yeniden deneyin.",
+      "settingsHint": "Sunucu adresi ve giriş bilgileri eklentinin ayarlarından belirlenir.",
+      "retry": "Yeniden dene",
+      "freshRemote": "Bu sunucuda henüz eşitlenmiş veri yok; şifreleme parolasını bu cihaz belirleyecek.",
+      "existingRemote": "Bu sunucuda zaten şifreli veriler var. Onları oluşturan parolanın aynısını girin.",
+      "wrongPassphrase": "Bu parola bu sunucudaki verilerle eşleşmiyor.",
+      "manualHint": "Yalnızca “Şimdi eşitle”ye bastığınızda eşitlenir",
+      "openPluginSettings": "Eklenti ayarlarını aç",
+      "pluginUnavailable": "Eşitleme {{plugin}} eklentisi üzerinden yapılıyor, ama eklenti kapalı ya da kaldırılmış. Eklentiler bölümünden yeniden açın ya da Hesap sayfasından bağlantıyı kesin.",
+      "otherBackend": "Bu cihaz zaten başka bir yolla eşitleniyor. Önce Hesap sayfasından çıkış yapın ya da bağlantıyı kesin.",
+      "ownPage": "Kitaplığınız {{plugin}} eklentisi aracılığıyla kendi sunucunuza eşitlenir."
+    },
+    "tier": {
+      "free": "Ücretsiz",
+      "sync": "Sync",
+      "pro": "Pro",
+      "max": "Max",
+      "staff": "Ekip"
+    },
+    "billing": {
+      "manage": "Aboneliği yönet",
+      "failed": "Fatura sayfası açılamadı. Yeniden deneyin."
+    },
+    "progress": {
+      "pulling_one": "Değişiklikler alınıyor… {{count}} birleştirildi",
+      "pulling_other": "Değişiklikler alınıyor… {{count}} birleştirildi",
+      "pushing_one": "Değişiklikler gönderiliyor… {{count}} gönderildi",
+      "pushing_other": "Değişiklikler gönderiliyor… {{count}} gönderildi",
+      "verifying_one": "Sunucuda zaten olanlar denetleniyor… {{count}} doğrulandı",
+      "verifying_other": "Sunucuda zaten olanlar denetleniyor… {{count}} doğrulandı",
+      "backfillRemaining_one": "Eski geçmiş hâlâ geliyor: {{count}} değişiklik kaldı",
+      "backfillRemaining_other": "Eski geçmiş hâlâ geliyor: {{count}} değişiklik kaldı",
+      "pending": "Gönderilmeyi bekleyen: {{changes}}, {{files}}",
+      "lastCycle": "Son eşitleme: {{received}} · {{sent}} · {{files}}",
+      "blobs": "Dosyalar aktarılıyor… {{done}}/{{total}}",
+      "pendingUnknown": "Eşitlenmeyi bekleyenler sayılamadı",
+      "bookUp": "“{{title}}” yükleniyor",
+      "bookDown": "“{{title}}” indiriliyor",
+      "bookUpParts": "“{{title}}” yükleniyor ({{done}}/{{total}})",
+      "bookDownParts": "“{{title}}” indiriliyor ({{done}}/{{total}})",
+      "bootstrap": "Kitaplığınız bu cihaza getiriliyor…",
+      "backfill": "Eski okuma geçmişi getiriliyor… {{done}}/{{total}}",
+      "checkpoint": "Tamamlanıyor…"
+    },
+    "counts": {
+      "changes_one": "{{count}} değişiklik",
+      "changes_other": "{{count}} değişiklik",
+      "files_one": "{{count}} dosya",
+      "files_other": "{{count}} dosya",
+      "received_one": "{{count}} alındı",
+      "received_other": "{{count}} alındı",
+      "sent_one": "{{count}} gönderildi",
+      "sent_other": "{{count}} gönderildi",
+      "historyEntries_one": "{{count}} geçmiş kaydı",
+      "historyEntries_other": "{{count}} geçmiş kaydı",
+      "plugins_one": "{{count}} eklenti",
+      "plugins_other": "{{count}} eklenti",
+      "pluginNamespaces_one": "{{count}} eklentinin verileri",
+      "pluginNamespaces_other": "{{count}} eklentinin verileri",
+      "credentials_one": "{{count}} kayıtlı anahtar",
+      "credentials_other": "{{count}} kayıtlı anahtar"
+    },
+    "indicator": {
+      "uploading": "Yükleniyor: {{current}} / {{total}}",
+      "downloading": "İndiriliyor…",
+      "openSettings": "Eşitleme ayarları"
+    },
+    "deleteAll": {
+      "title": "Tüm verileri sil",
+      "description": "Bu cihazdaki her şeyi siler: kitaplar, işaretler, okuma geçmişi, ayarlar ve eşitleme bilgileri. Eşitlenmiş hesabın diğer cihazlardaki kopyasına dokunulmaz.",
+      "button": "Tüm verileri sil",
+      "dialogTitle": "Tüm veriler silinsin mi?",
+      "dialogBody": "Bu cihazdaki tüm kitaplar, işaretler, bellek kayıtları, sohbetler ve ayarlar silinir; bu işlem geri alınamaz. Diğer cihazlara eşitlenmiş veriler o cihazlarda kalır.",
+      "confirmLabel": "Onaylamak için {{phrase}} yazın",
+      "cancel": "İptal",
+      "deleting": "Siliniyor…",
+      "failed": "Veriler silinemedi. Hiçbir şey silinmemiş olabilir; yeniden deneyin."
+    },
+    "books": {
+      "pending": "Yüklenmeyi bekliyor",
+      "unverified": "Zaten eşitlenenler denetleniyor",
+      "failed": "Yükleme tamamlanmadı, yeniden denenecek",
+      "rejectedQuota": "Kitaplık alanınızda yer açılmasını bekliyor",
+      "rejectedQuotaTransport": "Eşitleme sunucusunda yer açılmasını bekliyor",
+      "rejected": "Eşitlenemedi, ayrıntılar uygulama günlüğünde",
+      "awaitingOtherDevice": "Dosyanın bulunduğu cihaz bekleniyor",
+      "rejectedTooLarge": "Planınız için çok büyük, bu cihazda kalıyor",
+      "rejectedTooLargeTransport": "Eşitleme sunucusunun kabul ettiğinden büyük, bu cihazda kalıyor"
+    },
+    "exportDialog": {
+      "title": "Yedek dışa aktar",
+      "full": "Şifreli tam yedek",
+      "fullDescription": "Kitaplar, işaretler, sohbetler, bellek, ayarlar, eklentiler ve kayıtlı anahtarlar; hepsi parolayla korunan tek dosyada.",
+      "password": "Yedek parolası",
+      "passwordHint": "Bu parolayı saklayın: yedeği geri yüklemek için gerekecek.",
+      "passwordError": "En az 12 karakter kullanın. Çok uzun parolalar da kabul edilmez.",
+      "confirmation": "Parolayı doğrulayın",
+      "confirmationError": "Parolalar eşleşmiyor.",
+      "save": "Kaydedilecek yeri seç…",
+      "cancelling": "İptal ediliyor…",
+      "success": "Şifreli tam yedek kaydedildi.",
+      "phases": {
+        "choosing": "Kaydedilecek yeri seçin…",
+        "preparing": "Dosyalar hazırlanıyor…",
+        "database": "Verileriniz toplanıyor…",
+        "files": "Dosyalar kopyalanıyor…",
+        "verifyingPrograms": "Eklentiler denetleniyor…",
+        "encrypting": "Şifrelenip kaydediliyor…"
+      }
+    },
+    "importDialog": {
+      "title": "Yedeği geri yükle",
+      "description": "Tam bir yedek açıp bu kitaplığa ekleyin. Bu cihaz kendi hesabında kalır.",
+      "open": "Yedek dosyası seç",
+      "close": "Kapat",
+      "summary": "Yedekle gelecekler: {{entries}}, {{files}}, {{plugins}} ve {{credentials}}.",
+      "success": "Birleştirilenler: {{entries}}, {{files}}, {{namespaces}} ve {{credentials}}.",
+      "eventConflict_one": "Bu yedek burada geri yüklenemez: içindeki {{count}} değişiklik bu kitaplıkla çelişiyor.",
+      "eventConflict_other": "Bu yedek burada geri yüklenemez: içindeki {{count}} değişiklik bu kitaplıkla çelişiyor.",
+      "mergeNotice": "Geri yükleme, yedeği bu kitaplığa ekler. Elinizdeki her şey kalır, yalnızca yedekte olanlar eklenir. Yedekte sizde olmayan eklentiler varsa ReadAware çalıştırmadan önce sorar; hayır derseniz yalnızca verileri gelir.",
+      "restore": "Bu kitaplıkla birleştir",
+      "cleanupPending": "Yedeğiniz geri yüklendi. Artakalan birkaç dosya ReadAware bir sonraki açılışında temizlenecek.",
+      "reloadNotice": "Geri yüklenen kitaplığı görmek için yeniden yükleyin. O zamana kadar yeni değişiklikler kaydedilmez.",
+      "reload": "Geri yüklenen kitaplığı aç",
+      "phases": {
+        "choosing": "Yedek seçiliyor…",
+        "decrypting": "Yedeğin şifresi çözülüyor…",
+        "checkingSource": "Yedeğin eksiksiz olduğu denetleniyor…",
+        "comparingEvents": "Geçmiş karşılaştırılıyor…",
+        "comparingRows": "Kayıtlar karşılaştırılıyor…",
+        "comparingFiles": "Dosyalar karşılaştırılıyor…",
+        "preparingReview": "Özet hazırlanıyor…",
+        "migrating": "Eklentiler denetleniyor…",
+        "restoring": "Yedek birleştiriliyor…"
+      }
+    },
+    "syncOff": {
+      "title": "Eşitleme kapalı",
+      "description": "Kitaplarınız, vurgularınız, notlarınız ve kaldığınız yer her cihazda olsun diye Hesap sayfasından giriş yapın."
+    },
+    "openAccount": "Hesap sayfasını aç",
+    "accountPage": {
+      "title": "Hesap",
+      "manage": "Hesabı yönet",
+      "unsupported": "Hesap ve eşitleme, ReadAware’in masaüstü ve telefon uygulamalarında bulunur.",
+      "pitch": {
+        "title": "Kaldığınız yerden, istediğiniz cihazda",
+        "body": "Giriş yapın; kitaplarınız, vurgularınız, notlarınız ve kaldığınız yer okuduğunuz her cihaza sizinle gelsin. Her şey bu cihazdan çıkmadan önce şifrelenir, yani yalnızca sizin cihazlarınız okuyabilir.",
+        "free": "Başlamak ücretsiz. Kitaplığınız hiçbir zaman hesaba bağlı değildir; her durumda bu cihazda kalır."
+      },
+      "identity": {
+        "signedIn": "Bu cihazda giriş yapıldı",
+        "offline": "Planınız ve kullanımınız yeniden çevrimiçi olduğunuzda görünecek.",
+        "sessionEnded": "Bu cihazın oturumu kapatıldı, bu yüzden eşitleme durdu. Kaldığı yerden sürmesi için yeniden giriş yapın; buradaki her şey güvende.",
+        "signOut": "Çıkış yap"
+      },
+      "signOut": {
+        "title": "Bu cihazdan çıkış yapılsın mı?",
+        "body": "Bu cihaz tüm kitapları, vurguları ve notları korur, eşitlemeyi durdurur. Aynı parolayla istediğiniz zaman yeniden giriş yapabilirsiniz.",
+        "confirm": "Çıkış yap"
+      },
+      "transport": {
+        "title": "Eşitleme yolu: {{label}}",
+        "titleUnavailable": "Bir eklenti üzerinden eşitleniyor",
+        "description": "Kitaplığınız {{plugin}} eklentisi aracılığıyla kendi sunucunuza eşitlenir. Planlar ve depolama alanı ReadAware hesapları içindir.",
+        "unavailable": "Kitaplığınız {{plugin}} eklentisi üzerinden eşitleniyordu, ama eklenti kapalı ya da kaldırılmış. Eklentiler bölümünden yeniden açın ya da başka bir yolla eşitlemek için buradan bağlantıyı kesin."
+      },
+      "delete": {
+        "title": "Hesabı sil",
+        "description": "Hesabınızı ve ona eşitlenmiş her şeyi siler. Bu cihazdaki kitaplarınız, notlarınız ve okuma geçmişiniz kalır."
+      }
+    },
+    "plan": {
+      "title": "Plan ve kullanım",
+      "loadFailed": "Planınız ve kullanımınız yüklenemedi.",
+      "name": "{{plan}} planı",
+      "free": "Kaldığınız yer, vurgular ve notlar sınırsız eşitlenir",
+      "subscribed": "Aylık abonelik",
+      "granted": "Hesabınıza dahil",
+      "staff": "Ekip hesabı · sınırsız",
+      "storage": {
+        "title": "Kitap dosyaları",
+        "used": "{{used}} saklanıyor",
+        "ok": "{{used}} / {{limit}}",
+        "near": "Neredeyse dolu · {{used}} / {{limit}}",
+        "full": "Dolu · {{used}} / {{limit}}"
+      },
+      "records": {
+        "title": "Okuma verileri",
+        "near": "Adil kullanım sınırına yakın · {{used}} / {{limit}}",
+        "full": "Adil kullanım sınırına ulaşıldı · {{used}} / {{limit}}"
+      },
+      "ai": {
+        "title": "Bu ayki yerleşik yapay zekâ",
+        "ok_one": "{{used}} / {{count, number}} kredi",
+        "ok_other": "{{used}} / {{count, number}} kredi",
+        "near_one": "Neredeyse bitti · {{used}} / {{count, number}} kredi",
+        "near_other": "Neredeyse bitti · {{used}} / {{count, number}} kredi",
+        "full_one": "Gelecek aya kadar bitti · {{used}} / {{count, number}} kredi",
+        "full_other": "Gelecek aya kadar bitti · {{used}} / {{count, number}} kredi",
+        "unlimited_one": "{{count, number}} kredi · aylık sınır yok",
+        "unlimited_other": "{{count, number}} kredi · aylık sınır yok"
+      },
+      "appStore": "App Store üzerinden aylık abonelik"
+    },
+    "offer": {
+      "plan": "{{plan}} planı",
+      "planWithPrice": "{{plan}} planı · ayda {{price}}",
+      "upgradeTo": "{{plan}} planına geç",
+      "changePlan": "Planı değiştir",
+      "storageFull": "Kitaplık alanınız dolu. Okuma, notlar ve indirmeler çalışmaya devam eder; yeni kitaplar yer açılana kadar bu cihazda bekler.",
+      "recordsFull": "Eşitlenen okuma verileriniz bu planın adil kullanım sınırına ulaştı. Okuma çalışmaya devam eder; yeni notlar ve ilerleme yer açılana kadar bu cihazda bekler.",
+      "builtInAi": "{{plan}} planında yerleşik yapay zekâ var, anahtar gerekmez.",
+      "gain": {
+        "storage": "Kitap dosyaları için {{to}} (şimdi {{from}})",
+        "storageUnlimited": "Kitap dosyaları için sınırsız alan (şimdi {{from}})",
+        "records": "Okuma verileri için {{to}} (şimdi {{from}})",
+        "recordsUnlimited": "Okuma verilerinde sınır yok (şimdi {{from}})",
+        "bookSize": "Kitap başına en çok {{to}} (şimdi {{from}})",
+        "bookSizeUnlimited": "Her boyutta kitap (şimdi en çok {{from}})",
+        "aiNew_one": "Ayda {{count, number}} kredi ile yerleşik yapay zekâ",
+        "aiNew_other": "Ayda {{count, number}} kredi ile yerleşik yapay zekâ",
+        "aiMore_one": "Ayda {{count, number}} yerleşik yapay zekâ kredisi (şimdi {{from}})",
+        "aiMore_other": "Ayda {{count, number}} yerleşik yapay zekâ kredisi (şimdi {{from}})",
+        "aiUnlimited": "Aylık sınırı olmayan yerleşik yapay zekâ"
+      },
+      "seePlans": "Planları gör"
+    },
+    "limitNotice": {
+      "quotaTitle": "Kitaplık alanınız dolu",
+      "quotaBody": "Okuma ve indirmeler çalışmaya devam eder. Yeni kitaplar yer açılana kadar bu cihazda bekler.",
+      "recordsTitle": "Okuma verileriniz sınıra ulaştı",
+      "recordsBody": "Okuma çalışmaya devam eder. Yeni notlar ve ilerleme yer açılana kadar bu cihazda bekler.",
+      "tooLargeTitle": "Bir kitap eşitlenemeyecek kadar büyük",
+      "tooLargeBody": "Bu cihazda kalır ve burada her zamanki gibi açılır.",
+      "seePlan": "Planı gör",
+      "seeBooks": "Ayrıntıları gör"
+    },
+    "overview": {
+      "manual": "Yalnızca “Şimdi eşitle”ye bastığınızda eşitlenir.",
+      "sentences": "{{before}} {{after}}",
+      "lastSync": "Son eşitleme: {{time}}.",
+      "paused": "Eşitleme duraklatıldı",
+      "pausedMeans": "Bu cihazın yeniden giriş yapması gerekiyor. Buradaki her şey güvende.",
+      "stopped": "Eşitleme durdu",
+      "partial": "Her şey eşitlenmedi",
+      "serverFull": "Eşitleme sunucusunda yer kalmadı",
+      "fullMeans": "Sığmayanlar bu cihazda kalır. Okuma, notlar ve indirmeler çalışmaya devam eder.",
+      "fullBooks_one": "Kitaplık alanınız dolu: {{count, number}} kitap yüklenemedi",
+      "fullBooks_other": "Kitaplık alanınız dolu: {{count, number}} kitap yüklenemedi",
+      "serverFullBooks_one": "Eşitleme sunucusunda yer kalmadı: {{count, number}} kitap yüklenemedi",
+      "serverFullBooks_other": "Eşitleme sunucusunda yer kalmadı: {{count, number}} kitap yüklenemedi",
+      "notUploaded_one": "{{count, number}} kitap henüz yüklenmedi",
+      "notUploaded_other": "{{count, number}} kitap henüz yüklenmedi",
+      "cannotSync": "Şu anda eşitlenemiyor",
+      "resumes": "{{reason}}.",
+      "readingWorks": "Okuma ve notlar her zamanki gibi çalışır.",
+      "connecting": "Eşitleme sunucusuna bağlanılıyor…",
+      "uploading_one": "Yükleniyor, {{count, number}} kitap kaldı",
+      "uploading_other": "Yükleniyor, {{count, number}} kitap kaldı",
+      "bytesLeft": "{{size}} kaldı.",
+      "keepsGoing": "Ayarlar kapalıyken de sürer.",
+      "triesAgain": "Kendiliğinden yeniden dener.",
+      "unsent": "Bazı değişiklikler henüz gönderilmedi",
+      "allBut_one": "{{count, number}} kitap dışında hepsi eşitlendi",
+      "allBut_other": "{{count, number}} kitap dışında hepsi eşitlendi",
+      "allBooks_one": "{{count, number}} kitap, hepsi eşitlendi",
+      "allBooks_other": "{{count, number}} kitap, hepsi eşitlendi",
+      "everything": "Her şey eşitlendi",
+      "anyDevice": "İstediğiniz cihazı alıp okumayı sürdürün",
+      "allBooksSentence_one": "{{count, number}} kitap, hepsi eşitlendi.",
+      "allBooksSentence_other": "{{count, number}} kitap, hepsi eşitlendi.",
+      "bookUploading": "Yükleniyor…",
+      "bookUploadingShare": "Yükleniyor, {{share}}",
+      "bookUploaded": "Yüklendi",
+      "uploads": "Yüklenen kitaplar",
+      "stuckBooks": "Eşitlenmeyen kitaplar",
+      "more_one": "{{count, number}} tane daha",
+      "more_other": "{{count, number}} tane daha",
+      "fewer": "Daha az göster",
+      "devices": {
+        "label": "Diğer cihazlarınız",
+        "alone": "Şimdilik tek cihazınız bu",
+        "away_one": "Bir dahaki açışınızda son {{count, number}} günü yakalar.",
+        "away_other": "Bir dahaki açışınızda son {{count, number}} günü yakalar.",
+        "behind": "Burada okuyup yazdıklarınız ona henüz ulaşmadı. Eşitleme dönünce önce onlar gider.",
+        "behindSince": "Burada okuyup yazdıklarınız ona henüz ulaşmadı (başlangıç: {{time}}). Eşitleme dönünce önce onlar gider.",
+        "missing_one": "Açıp okumayı sürdürün; yalnızca {{count, number}} kitap eksik.",
+        "missing_other": "Açıp okumayı sürdürün; yalnızca {{count, number}} kitap eksik.",
+        "ready": "Açın ve burada bıraktığınız yerden, vurgularınız ve notlarınızla okumayı sürdürün.",
+        "aloneMeans": "Telefonunuzda ya da başka bir bilgisayarda aynı hesapla giriş yapın, kaldığınız yerden okumayı sürdürün."
+      }
+    }
+  },
+  "about": {
+    "title": "Hakkında",
+    "buildAndroid": "Android",
+    "buildIos": "iOS",
+    "buildDesktop": "Masaüstü",
+    "buildWeb": "Web önizlemesi",
+    "updates": {
+      "title": "Güncellemeler"
+    },
+    "channel": {
+      "title": "Güncelleme kanalı",
+      "description": "Kararlı kanalda tamamlanmış sürümler gelir. Beta’da ön sürümler de gelir: özellikler daha erken, pürüzler daha çok.",
+      "stable": "Kararlı",
+      "beta": "Beta"
+    },
+    "checkUpdates": "Güncellemeleri denetle",
+    "checkingUpdates": "Denetleniyor…",
+    "installUpdate": "Güncellemeyi yükle",
+    "restartNow": "Şimdi yeniden başlat",
+    "versionUnknown": "Bilinmiyor",
+    "updateStatus": {
+      "upToDate": "Güncel",
+      "available": "{{version}} sürümü hazır",
+      "downloading": "İndiriliyor…",
+      "downloadingProgress": "İndiriliyor: %{{progress}}",
+      "installing": "Yükleniyor…",
+      "permissionRequired": "Android ayarlarından yüklemeye izin verin",
+      "installerOpen": "Sistem yükleyicisi açıldı",
+      "restartRequired": "{{version}} sürümü yüklendi. Tamamlamak için yeniden başlatın.",
+      "failed": "Güncellenemedi"
+    },
+    "website": {
+      "title": "Web sitesi"
+    },
+    "contact": {
+      "title": "İletişim"
+    },
+    "links": "Bağlantılar",
+    "diagnostics": {
+      "title": "Tanılama",
+      "description": "Rapor gönderilmeden ya da kaydedilmeden önce içindeki her şeyi görürsünüz.",
+      "exportRow": {
+        "title": "Rapor kaydet",
+        "button": "Kaydet…",
+        "description": "Bize gönderebileceğiniz raporun aynısı; dosya olarak saklanır, hiçbir yere gönderilmez. Kişisel veri içerebilir."
+      },
+      "reportRow": {
+        "title": "Sorun bildir",
+        "button": "Rapor gönder…"
+      },
+      "logsRow": {
+        "title": "Günlük dosyaları",
+        "description": "ReadAware’in ne yaptığını ve neyin ters gittiğini yazdığı yer.",
+        "button": "Göster"
+      },
+      "dialogTitle": "Rapor gönder",
+      "previewBody": "Raporda bulunan her şey burada. Kişisel veri içerebilir; cihaz modelinizi, sistem sürümünüzü ve yüklü eklentilerinizi içerir.",
+      "send": "Gönder",
+      "cancel": "İptal",
+      "done": "Bitti",
+      "sentBody": "Gönderildi, teşekkürler. Bu sorun için bize yazarsanız şu alındı numarasını belirtin:",
+      "noticeDone": "Bitti",
+      "noticeError": "Bir şeyler ters gitti",
+      "exportSuccess": "Rapor kaydedildi.",
+      "exportError": "Rapor kaydedilemedi.",
+      "reportError": "Rapor gönderilemedi. Bunun yerine kaydedip bize e-postayla gönderebilirsiniz.",
+      "repair": {
+        "title": "Kitaplığınızı denetleyip onarın",
+        "description": "Eksik ya da yanlış görünen bir şey varsa kitaplığı değişikliklerinizin geçmişiyle karşılaştırın.",
+        "check": "Denetle",
+        "checking": "Kitaplığınız denetleniyor…",
+        "working": "Kitaplığınız onarılıyor…",
+        "consistent": "Kitaplığınızda sorun yok. Onarılacak bir şey bulunmadı.",
+        "preview": "Kitaplığınızın bir kısmı değişikliklerinizin geçmişiyle uyuşmuyor.",
+        "warning": "Onarım, kitaplığınızı bu geçmişten yeniden kurar. Geçmişte yer almayan her şey kaybolur. Kitap dosyalarınıza, yedeklerinize ve diğer cihazlarınıza dokunulmaz. Yeniden yükleyene kadar yeni değişiklikler kaydedilmez.",
+        "done": "Kitaplığınız onarıldı. Devam etmek için yeniden yükleyin; o zamana kadar yeni değişiklikler kaydedilmez.",
+        "reload": "Uygulamayı yeniden yükle",
+        "confirm": "Onar"
+      },
+      "more": "Diğer tanılama araçları"
+    }
+  },
+  "menus": {
+    "title": "Özelleştir",
+    "onShelf": "Kitaplıkta",
+    "description": "Üzerindekileri düzenlemek için bir çubuk seçin",
+    "more": "Daha fazla",
+    "shown": "Gösterilen",
+    "overflow": "Taşma menüsü",
+    "reset": "Varsayılana döndür",
+    "primaryNavHint": "Her sayfa tek yerde görünür: ya burada ya da kitaplığın üst çubuğunda.",
+    "addPage": {
+      "label": "Ekleyebileceğiniz sayfalar",
+      "add": "{{page}} sayfasını gezinmeye ekle",
+      "full": "Gezinme çubuğu dolu. Yenisini eklemek için bir sayfayı çıkarın."
+    },
+    "surface": {
+      "primaryNav": "Ana gezinme",
+      "shelfHeader": "Kitaplık üst çubuğu",
+      "readerHeader": "Okuma üst çubuğu",
+      "readerToolbar": "Okuma araç çubuğu (telefon)",
+      "selection": "Seçim menüsü",
+      "agentComposer": "Asistan mesaj alanı",
+      "readerComposer": "Sohbet mesaj alanı"
+    },
+    "readerToolbar": "Okuma araç çubuğu",
+    "items": {
+      "search": "Ara",
+      "import": "Kitap içe aktar",
+      "viewControl": "Kitaplık görünümü",
+      "settings": "Ayarlar",
+      "toc": "İçindekiler",
+      "notes": "Notlar",
+      "appearance": "Görünüm",
+      "chat": "Sohbet",
+      "navigator": "Okuma modu",
+      "findInBook": "Bu kitapta ara",
+      "addBookmark": "Bu sayfaya yer imi koy",
+      "copy": "Kopyala",
+      "highlight": "Vurgula",
+      "underline": "Altını çiz",
+      "addNote": "Not ekle",
+      "askAI": "Bunu konuşalım",
+      "importFolder": "Klasör içe aktar",
+      "lookUp": "Sistem sözlüğü",
+      "share": "Paylaş",
+      "explainSelection": "Seçimi açıkla",
+      "defineTerm": "Terimi tanımla",
+      "translate": "Çevir",
+      "summarizeChapter": "Bölümü özetle",
+      "image": "Görsel ekle"
+    },
+    "headerFooter": {
+      "title": "Sayfanın üst ve alt bilgisi",
+      "enabled": {
+        "title": "Üst ve alt bilgiyi göster"
+      },
+      "items": {
+        "chapter": "Bölüm başlığı",
+        "bookTitle": "Kitap adı",
+        "progress": "Okuma ilerlemesi",
+        "pages": "Sayfa numaraları",
+        "time": "Saat",
+        "battery": "Pil"
+      },
+      "positions": {
+        "header-left": "Üst sol",
+        "header-center": "Üst orta",
+        "header-right": "Üst sağ",
+        "footer-left": "Alt sol",
+        "footer-center": "Alt orta",
+        "footer-right": "Alt sağ"
+      },
+      "notShown": "Gösterilmiyor",
+      "hideItem": "Gizle: {{item}}",
+      "showItem": "Göster: {{item}}",
+      "off": "Gösterilmiyor",
+      "separator": ", "
+    },
+    "barPlacement": {
+      "label": "Konum",
+      "bottom": "Altta",
+      "top": "Üstte"
+    },
+    "textAppCaption": "Yüklü uygulama",
+    "zones": {
+      "overflow": "{{surface}}: Daha fazla menüsü",
+      "visible": "Görünen",
+      "tucked": "Geride duran",
+      "overflowPlus": "{{surface}}: “+” düğmesinin arkası",
+      "tuckedPlus": "“+” düğmesinin arkasında"
+    },
+    "move": {
+      "left": "Sola taşı",
+      "right": "Sağa taşı",
+      "toOverflow": "Daha fazla menüsüne taşı",
+      "toBar": "Şuraya taşı: {{surface}}",
+      "toPosition": "Şuraya taşı: {{position}}",
+      "moved": "{{item}} taşındı: {{zone}}, sıra {{position}} / {{total}}.",
+      "toPlus": "“+” düğmesinin arkasına taşı"
+    },
+    "nothingHidden": "Geride duran bir şey yok",
+    "whileReading": "Okurken",
+    "arrange": "Sıralamak için sürükleyin. Taşımak ya da geriye almak için bir ögeye tıklayın.",
+    "arrangeTouch": "Sıralamak için basılı tutup sürükleyin. Taşımak ya da geriye almak için bir ögeye dokunun.",
+    "nothingShown": "Burada henüz bir şey yok",
+    "questionsHint": "<questions>Kayıtlı sorular</questions> bölümünde yazdıklarınız burada da görünür."
+  },
+  "search": {
+    "braveFetchHint": "Brave, Asistan’a web sayfasından alıntılar verir; sayfanın tamamı ya da son hâli olmayabilir.",
+    "noFetchHint": "Bu sağlayıcıyla Asistan arama yapabilir, ama web sayfalarını açamaz.",
+    "testSearchSuccess": "Arama çalışıyor. Bu sağlayıcı web sayfalarını açamaz.",
+    "title": "Web araması",
+    "enabled": "Web aramasına izin ver",
+    "description": "Soru gerektirdiğinde Asistan web’de arama yapıp sayfaları okusun. Aradıkları, kendi anahtarınızla seçtiğiniz sağlayıcıya gider.",
+    "provider": "Arama sağlayıcısı",
+    "apiKey": "Arama API anahtarı",
+    "keyHint": "Model API anahtarınızdan ayrı saklanır.",
+    "getKey": "API anahtarı al",
+    "test": "Bağlantıyı sına",
+    "testing": "Sınanıyor…",
+    "testSuccess": "Hem arama hem web sayfası okuma çalışıyor.",
+    "off": "Kapalı",
+    "withoutKey": "{{provider}}, anahtar gerekli"
+  },
+  "reminders": {
+    "reading": {
+      "notice": {
+        "channel": "Okuma",
+        "sentenceSeparator": " ",
+        "dailyTitle": "Bugün {{duration}} okudunuz",
+        "progressFinished": "{{book}} bitti.",
+        "progressStarted": "{{book}} kitabına yeni başladınız.",
+        "progressAt": "{{book}} kitabında geldiğiniz yer: {{percent}}.",
+        "dailyAlso": "{{book}} kitabını da okudunuz.",
+        "dailyAlsoMore": "{{book}} kitabını ve başkalarını da okudunuz.",
+        "weeklyTitle": "Bu hafta: {{duration}} okuma",
+        "weeklyDays_one": "Bu hafta {{count}} gün okudunuz.",
+        "weeklyDays_other": "Bu hafta {{count}} gün okudunuz.",
+        "weeklyEveryDay": "Bu hafta her gün okudunuz.",
+        "weeklyTop": "En çok zamanı {{book}} aldı.",
+        "idleTitle": "{{book}} kitabına dönelim mi?",
+        "idleInvite": "Bugün birkaç sayfa?",
+        "idleNextTitle": "Sırada ne var?",
+        "idlePickNew": "Kitaplığınızdan yeni bir şey seçin.",
+        "idleLaterTitle": "Vaktiniz olduğunda",
+        "idleLaterInvite": "Siz hazır olduğunuzda orada.",
+        "idleShelf": "Kitaplığınız siz hazır olduğunuzda orada."
+      }
+    },
+    "alarm": {
+      "stop": "Durdur",
+      "snooze": "{{minutes}} dk ertele"
+    },
+    "shell": {
+      "missedTitle": "Kaçırdığınız hatırlatıcılar",
+      "listSeparator": ", ",
+      "alarmChannel": "Alarmlar",
+      "reminderChannel": "Hatırlatıcılar"
+    }
+  },
+  "accountDevices": {
+    "title": "Cihazlar",
+    "description": "Hesabınızla giriş yapılmış tüm cihazlar. Çıkış yaptırdığınız cihaz eşitlemeyi hemen durdurur ve kitaplığını korur.",
+    "listLabel": "Giriş yapılmış cihazlar",
+    "thisDevice": "Bu cihaz",
+    "lastActive": "Son etkinlik: {{time}}",
+    "loading": "Cihazlar yükleniyor…",
+    "loadFailed": "Cihazlarınız yüklenemedi.",
+    "signOut": "Çıkış yaptır",
+    "signOutNamed": "{{name}} cihazından çıkış yap",
+    "signOutTitle": "{{name}} cihazından çıkış yapılsın mı?",
+    "signOutBody": "{{name}} eşitlemeyi hemen durdurur. Kitaplığı üzerinde kalır ve istediği zaman yeniden giriş yapabilir.",
+    "signOutFailed": "O cihazdan çıkış yapılamadı.",
+    "signingOut": "Çıkış yapılıyor…",
+    "cancel": "İptal",
+    "platform": {
+      "macos": "macOS",
+      "windows": "Windows",
+      "linux": "Linux",
+      "ios": "iOS",
+      "android": "Android",
+      "web": "Web"
+    },
+    "unnamed": {
+      "macos": "Mac",
+      "windows": "Windows bilgisayar",
+      "linux": "Linux bilgisayar",
+      "ios": "iPhone veya iPad",
+      "android": "Android cihaz",
+      "web": "Web tarayıcısı",
+      "unknown": "Adsız cihaz"
+    }
+  },
+  "appStorePlans": {
+    "title": "ReadAware planları",
+    "lead": "Plan, ReadAware hesabınıza aittir ve giriş yaptığınız her cihazda geçerlidir.",
+    "loading": "Planlar yükleniyor",
+    "none": "Planlar App Store bölgenizde henüz satışta değil.",
+    "perMonth": "ayda {{price}}",
+    "storage": "Kitap dosyaları için {{size}}",
+    "bookSize": "Kitap başına en çok {{size}}",
+    "subscribe": "Abone ol",
+    "subscribeTo": "{{plan}} planına abone ol",
+    "switch": "Geç",
+    "switchTo": "{{plan}} planına geç",
+    "current": "Geçerli plan",
+    "working": "Bekleniyor…",
+    "terms": "Abonelik, siz iptal edene kadar her ay yenilenir. Ücret, onayladığınızda, sonra da her yeni aydan önceki 24 saat içinde Apple Hesabınızdan alınır. İptal için ay bitmeden en az 24 saat önce App Store’un abonelik ayarlarını kullanın.",
+    "termsLink": "Kullanım Koşulları",
+    "privacyLink": "Gizlilik Politikası",
+    "restore": "Satın alımları geri yükle",
+    "purchased": "Planınız etkin.",
+    "purchasedLater": "Abone oldunuz. ReadAware eşitleme sunucusuna ulaşınca plan burada görünecek.",
+    "pendingTitle": "Onay bekleniyor",
+    "pending": "Satın alma için birinin onayı gerekiyor. Onaylanınca plan başlar.",
+    "restored": "Aboneliğiniz bu hesapta.",
+    "nothingToRestore": "Apple Hesabınız için ReadAware aboneliği bulunamadı."
+  }
+}

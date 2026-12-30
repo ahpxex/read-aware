@@ -32,6 +32,11 @@ test("a language switch formats in the new language", async () => {
   expect(formatDate(day, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })).toBe(
     "16. November 2026",
   );
+  await i18n.changeLanguage("tr");
+  // Which no-break space stands before a unit depends on the system's ICU.
+  const spoken = (ms: number) => formatDuration(ms).replace(/[\u00a0\u202f]/g, " ");
+  expect(spoken(3 * 3_600_000 + 20 * 60_000)).toBe("3 sa 20 dk");
+  expect(spoken(1)).toBe("<1 dk");
   await i18n.changeLanguage("en");
 });
 

@@ -1,0 +1,69 @@
+{
+  "title": "İstatistikler",
+  "periods": "Yıl ve aylar",
+  "wholeYear": "Tüm yıl",
+  "readingTimeFailed": "Okuma süreniz okunamadı",
+  "empty": {
+    "title": "Henüz okuma yok",
+    "description": "Bir kitap açın. Her gün ne okuduğunuz, kapağının altına burada yazılır."
+  },
+  "bookTitle": "“{{title}}”",
+  "days_one": "{{count}} gün",
+  "days_other": "{{count}} gün",
+  "daysAndTime": "{{days}} · {{duration}}",
+  "underMinute": "bir dakikadan az",
+  "state": {
+    "finishedOn": "Bitti: {{date}}",
+    "finished": "Bitti",
+    "at": "{{percent}} okundu"
+  },
+  "moreBooks_one": "{{count}} kitap daha",
+  "moreBooks_other": "{{count}} kitap daha",
+  "removed": "Artık kitaplığınızda olmayan kitaplara ayrılan süre: {{duration}}.",
+  "chart": {
+    "show": "Grafik",
+    "hide": "Grafiği gizle"
+  },
+  "told": {
+    "read_one": "{{count}} gün, toplam {{duration}} okundu.",
+    "read_other": "{{count}} gün, toplam {{duration}} okundu.",
+    "longestDay": "En çok okunan gün: {{date}}, {{duration}}.",
+    "fullestMonth": "En dolu ay: {{month}}, {{duration}}.",
+    "day": "{{date}}: {{duration}}, {{books}}.",
+    "dayNone": "{{date}}: okuma yok.",
+    "dayRemoved": "{{date}}: artık kitaplığınızda olmayan bir kitap.",
+    "moreBooks_one": "{{count}} tane daha",
+    "moreBooks_other": "{{count}} tane daha"
+  },
+  "month": {
+    "previous": "Önceki ay",
+    "next": "Sonraki ay",
+    "none": "Bu ay hiçbir şey okunmadı."
+  },
+  "diary": {
+    "days_one": "Üst üste {{count}} gün {{book}}, toplam {{duration}}.",
+    "days_other": "Üst üste {{count}} gün {{book}}, toplam {{duration}}.",
+    "read": "{{book}} okundu, {{duration}}.",
+    "began": "{{book}} başladı, {{duration}}.",
+    "finished": "{{book}} bitti, son gün {{duration}}.",
+    "finishedOnly": "{{book}} bitti.",
+    "beganAndFinished": "{{book}} başladı ve aynı gün bitti, {{duration}}.",
+    "leafed": "{{books}} karıştırıldı.",
+    "alsoLeafed": "Ayrıca {{books}} karıştırıldı.",
+    "since": "ilk gün {{day}}",
+    "idle_one": "Okumadan geçen {{count}} gün.",
+    "idle_other": "Okumadan geçen {{count}} gün.",
+    "marksFailed": "Bu ay işaretledikleriniz okunamadı",
+    "more_one": "{{count}} tane daha",
+    "more_other": "{{count}} tane daha"
+  },
+  "year": {
+    "previous": "Önceki yıl",
+    "next": "Sonraki yıl",
+    "none": "Bu yıl hiçbir şey okunmadı.",
+    "nothing": "Yok",
+    "books": "Bu yıl okunanlar",
+    "leafed_one": "{{count}} kitap daha yalnızca karıştırıldı.",
+    "leafed_other": "{{count}} kitap daha yalnızca karıştırıldı."
+  }
+}

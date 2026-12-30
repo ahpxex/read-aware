@@ -6,7 +6,7 @@
  */
 
 /** BCP-47 tags for every locale ReadAware ships. `en` is the source/fallback. */
-export const LOCALES = ["en", "zh-Hans", "zh-Hant", "ja", "fr", "de", "ru", "es", "ko", "pt-BR", "it"] as const;
+export const LOCALES = ["en", "zh-Hans", "zh-Hant", "ja", "fr", "de", "ru", "es", "ko", "pt-BR", "it", "tr"] as const;
 
 export type AppLocale = (typeof LOCALES)[number];
 
@@ -47,6 +47,7 @@ export const LOCALE_LABELS: Record<AppLocale, string> = {
   ko: "한국어",
   "pt-BR": "Português (Brasil)",
   it: "Italiano",
+  tr: "Türkçe",
 };
 
 export function isAppLocale(value: string): value is AppLocale {

@@ -50,6 +50,7 @@ const LANDING_LOCALE: Record<string, string> = {
   ko: "ko",
   "pt-BR": "pt-br",
   it: "it",
+  tr: "tr",
 };
 
 type Handoff =

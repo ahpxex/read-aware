@@ -1,0 +1,271 @@
+{
+  "actions": {
+    "import": "İçe aktar",
+    "create": "Oluştur",
+    "cancel": "İptal",
+    "remove": "Kaldır",
+    "delete": "Sil",
+    "close": "Kapat",
+    "done": "Bitti"
+  },
+  "books_one": "{{count}} kitap",
+  "books_other": "{{count}} kitap",
+  "workspace": {
+    "errorTitle": "Kitaplık hatası",
+    "importTitle": "İçe aktarma",
+    "emptyTitle": "İlk kitabınızı içe aktarın",
+    "emptyCollection": "Bu koleksiyonda kitap yok.",
+    "nothingToShow": "Gösterilecek bir şey yok.",
+    "loadFailed": "Kitaplığınız okunamadı"
+  },
+  "importNotice": {
+    "duplicate_one": "Kitaplığınızda zaten olan {{count}} kitap atlandı.",
+    "duplicate_other": "Kitaplığınızda zaten olan {{count}} kitap atlandı.",
+    "duplicateSingle": "“{{title}}” zaten kitaplığınızda.",
+    "combined_one": "{{skipped}} {{count}} yeni kitap içe aktarıldı.",
+    "combined_other": "{{skipped}} {{count}} yeni kitap içe aktarıldı.",
+    "failedTitle": "Bazı kitaplar içe aktarılamadı",
+    "failed_one": "{{count}} kitap içe aktarılamadı: “{{title}}”.",
+    "failed_other": "“{{title}}” dahil {{count}} kitap içe aktarılamadı.",
+    "failedSingle": "“{{title}}” içe aktarılamadı."
+  },
+  "importDialog": {
+    "title": "Kitap içe aktar",
+    "filterName": "Kitaplar"
+  },
+  "dropImport": {
+    "hint": "İçe aktarmak için kitapları buraya bırakın",
+    "libraryUnread": "Kitaplığınız okunamadığı için bıraktığınız kitaplar içe aktarılmadı."
+  },
+  "book": {
+    "cover": "{{title}} kapağı",
+    "star": "Yıldızla: {{title}}",
+    "unstar": "Yıldızı kaldır: {{title}}",
+    "info": "Kitap bilgisi: {{title}}",
+    "remove": "Kaldır: {{title}}",
+    "export": "Özgün dosyayı dışa aktar: {{title}}",
+    "actions": "İşlemler: {{title}}",
+    "menu": {
+      "star": "Yıldızla",
+      "unstar": "Yıldızı kaldır",
+      "info": "Kitap bilgisi",
+      "addToCollection": "Koleksiyona ekle…",
+      "select": "Seç",
+      "export": "Özgün dosyayı dışa aktar…",
+      "remove": "Kaldır",
+      "label": "Kitap işlemleri"
+    }
+  },
+  "status": {
+    "finished": "Bitti",
+    "notStarted": "Başlanmadı"
+  },
+  "details": {
+    "title": "Kitap ayrıntıları",
+    "fieldTitle": "Ad",
+    "fieldAuthor": "Yazar",
+    "fieldFormat": "Biçim",
+    "fieldReading": "Okuma süresi",
+    "edit": "Düzenle",
+    "save": "Kaydet",
+    "progress": "İlerleme",
+    "highlights": "Vurgular",
+    "notes": "Notlar",
+    "annotations": "Notlar ve vurgular",
+    "back": "Kitap ayrıntılarına dön",
+    "openPassageFailed": "Bu pasaj açılamadı"
+  },
+  "removeBook": {
+    "title": "Kitap kaldırılsın mı?",
+    "body": "<strong>{{title}}</strong> kitaplığınızdan kaldırılsın ve saklanan dosyası bu cihazdan silinsin mi?"
+  },
+  "removeBooks": {
+    "title_one": "{{count}} kitap kaldırılsın mı?",
+    "title_other": "{{count}} kitap kaldırılsın mı?",
+    "body_one": "{{count}} kitap kitaplığınızdan kaldırılsın ve saklanan dosyası bu cihazdan silinsin mi? Bu işlem geri alınamaz.",
+    "body_other": "Bu {{count}} kitap kitaplığınızdan kaldırılsın ve saklanan dosyaları bu cihazdan silinsin mi? Bu işlem geri alınamaz.",
+    "bodySingle": "Bu kitap kitaplığınızdan kaldırılsın ve saklanan dosyası bu cihazdan silinsin mi? Bu işlem geri alınamaz.",
+    "cleanupPending_one": "{{count}} kitap kaldırıldı, ama yerel dosyasının temizliği tamamlanmadı.",
+    "cleanupPending_other": "{{count}} kitap kaldırıldı, ama yerel dosyalarının temizliği tamamlanmadı."
+  },
+  "collectionDialog": {
+    "title_one": "{{count}} kitabı ekle…",
+    "title_other": "{{count}} kitabı ekle…",
+    "newLabel": "Yeni koleksiyon",
+    "newPlaceholder": "ör. Okunacaklar",
+    "removeFromCollection": "Koleksiyondan çıkar"
+  },
+  "collection": {
+    "nameLabel": "Koleksiyon adı",
+    "rename": "Yeniden adlandır",
+    "renameAction": "Koleksiyonu yeniden adlandır",
+    "deleteTooltip": "Koleksiyonu sil",
+    "deleteAction": "Koleksiyonu sil",
+    "deleteTitle": "Koleksiyon silinsin mi?",
+    "deleteBody": "<strong>{{name}}</strong> silinsin mi? Kitaplar kitaplığınızda kalır, yalnızca grupları dağılır."
+  },
+  "manage": {
+    "layout": "Düzen",
+    "groupBy": "Gruplama",
+    "sortBy": "Sıralama",
+    "selectBooks": "Kitap seç",
+    "tags": "Etiketleri yönet"
+  },
+  "layout": {
+    "grid": "Izgara",
+    "list": "Liste"
+  },
+  "group": {
+    "none": "Yok",
+    "status": "Okuma durumu",
+    "author": "Yazar",
+    "format": "Biçim"
+  },
+  "sort": {
+    "recent": "Son açılan",
+    "added": "Son eklenen",
+    "title": "Ad",
+    "author": "Yazar",
+    "progress": "İlerleme"
+  },
+  "groupSection": {
+    "reading": "Şimdi okunanlar",
+    "unread": "Sıradakiler",
+    "finished": "Bitenler",
+    "unknownAuthor": "Bilinmeyen yazar",
+    "collections": "Koleksiyonlar",
+    "noFile": "Dosya yok"
+  },
+  "toolbar": {
+    "selected_one": "{{count}} seçildi",
+    "selected_other": "{{count}} seçildi",
+    "clear": "Temizle",
+    "selectAll": "Tümünü seç",
+    "edit": "Düzenle",
+    "editSelected": "Seçili kitapları düzenle",
+    "addToCollection": "Koleksiyona ekle",
+    "addSelected": "Seçilenleri koleksiyona ekle",
+    "export": "Özgün dosyaları dışa aktar",
+    "exportSelected": "Seçili kitapların özgün dosyalarını dışa aktar",
+    "removeTooltip": "Kaldır",
+    "removeSelected": "Seçilenleri kaldır"
+  },
+  "export": {
+    "doneTitle": "Dışa aktarma tamamlandı",
+    "folderDialogTitle": "Dışa aktarılan kitaplar için bir klasör seçin",
+    "savedOne": "“{{title}}” dışa aktarıldı",
+    "savedMany_one": "{{count}} kitap dışa aktarıldı",
+    "savedMany_other": "{{count}} kitap dışa aktarıldı",
+    "partialTitle": "{{exported}} / {{total}} dışa aktarıldı",
+    "unavailableMany_one": "{{count}} kitabın dosyası bu cihazda değil.",
+    "unavailableMany_other": "{{count}} kitabın dosyası bu cihazda değil.",
+    "failedMany_one": "{{count}} kitap dışa aktarılamadı.",
+    "failedMany_other": "{{count}} kitap dışa aktarılamadı.",
+    "failedTitle": "Dışa aktarılamadı",
+    "failed": "Özgün dosya dışa aktarılamadı."
+  },
+  "errors": {
+    "generic": "Kitaplığınız güncellenirken bir şeyler ters gitti.",
+    "unsupportedFormat": "Desteklenmeyen dosya türü: {{name}}. Desteklenen biçimler: EPUB, MOBI, AZW3, FB2, CBZ, CBR, CB7, CBT, TXT, HTML, Markdown, DOCX, ODT, RTF, PDF."
+  },
+  "dragDock": {
+    "newCollectionTitle_one": "{{count}} kitap için yeni koleksiyon",
+    "newCollectionTitle_other": "{{count}} kitap için yeni koleksiyon"
+  },
+  "folderImport": {
+    "dialogTitle": "Kitap klasörü seçin",
+    "doneTitle": "“{{folder}}” içe aktarıldı",
+    "doneTitleMany_one": "{{count}} klasör içe aktarıldı",
+    "doneTitleMany_other": "{{count}} klasör içe aktarıldı",
+    "imported_one": "{{count}} yeni kitap.",
+    "imported_other": "{{count}} yeni kitap.",
+    "duplicates_one": "{{count}} kitap zaten kitaplığınızdaydı.",
+    "duplicates_other": "{{count}} kitap zaten kitaplığınızdaydı.",
+    "agentHint": "Özgün klasörlerine göre gruplamak için Asistan’a sorun.",
+    "empty": "“{{folder}}” klasöründe içe aktarılacak kitap yok."
+  },
+  "batchEdit": {
+    "title_one": "{{count}} kitabı düzenle",
+    "title_other": "{{count}} kitabı düzenle",
+    "addTags": "Etiket ekle",
+    "removeTags": "Etiket kaldır",
+    "tagCount": "{{name}} ({{tagged}}/{{total}})",
+    "keep": "Değişmedi",
+    "willClear": "Hepsinde boşaltılacak",
+    "willReset": "Hepsinde otomatik olacak",
+    "undo": "Her kitabın kendi değerini koru",
+    "fieldActions": "Diğer seçenekler: {{field}}",
+    "clear": "Tüm kitaplarda boşalt",
+    "reset": "Tüm kitaplarda otomatik değeri kullan",
+    "clearRatings": "Puanları temizle",
+    "keepRatings": "Puanları koru",
+    "ratingCleared": "Tüm puanlar temizlenecek.",
+    "failed": "Kitaplar düzenlenemedi"
+  },
+  "tagManager": {
+    "title": "Etiketler",
+    "empty": "Henüz etiket yok. Bir kitabı ayrıntılarından, birden çok kitabı da “Kitap seç” ile etiketleyin.",
+    "renameTag": "Yeniden adlandır: {{name}}",
+    "removeTag": "Kaldır: {{name}}",
+    "newName": "{{name}} için yeni ad",
+    "mergeHint": "“{{name}}” zaten var: iki etiket birleşecek.",
+    "merge": "Birleştir",
+    "rename": "Yeniden adlandır",
+    "removeConfirm": "“{{name}}” etiketi tüm kitaplardan kaldırılsın mı?",
+    "remove": "Kaldır",
+    "renameFailed": "Etiket yeniden adlandırılamadı",
+    "removeFailed": "Etiket kaldırılamadı",
+    "loadFailed": "Etiketleriniz okunamadı"
+  },
+  "cover": {
+    "change": "Kapağı değiştir",
+    "choose": "Görsel seç…",
+    "reset": "Otomatik kapağı kullan",
+    "chooseFailed": "Kapak değiştirilemedi",
+    "resetFailed": "Otomatik kapağa dönülemedi"
+  },
+  "metadata": {
+    "information": "Bilgiler",
+    "rating": "Puan",
+    "yourRating": "Puanınız",
+    "tags": "Etiketler",
+    "addTag": "Etiket ekle",
+    "subtitle": "Alt başlık",
+    "authors": "Yazarlar",
+    "authorsHint": "Adları virgülle ayırın",
+    "authorSort": "Yazar sıralama adı",
+    "authorSortHint": "Kitaplığı yazara göre sıralarken kullanılır, ör. “Ali, Sabahattin”",
+    "series": "Dizi",
+    "seriesIndex": "Dizideki sırası",
+    "seriesEntry": "{{series}} #{{index}}",
+    "publisher": "Yayınevi",
+    "published": "Yayım tarihi",
+    "publishedHint": "YYYY, YYYY-AA veya YYYY-AA-GG",
+    "language": "Dil",
+    "isbn": "ISBN",
+    "identifiers": "Tanımlayıcılar",
+    "subjects": "Konular",
+    "description": "Açıklama",
+    "noInformation": "Bu kitap hakkında henüz başka bilgi yok.",
+    "sourceUser": "Düzenlendi",
+    "sourceProvider": "Kaynak: {{name}}",
+    "resetField": "Otomatik değeri kullan",
+    "saveFailed": "Kitap bilgileri kaydedilemedi",
+    "ratingFailed": "Puan kaydedilemedi",
+    "tagsFailed": "Etiketler kaydedilemedi",
+    "loadFailed": "Kitap bilgileri okunamadı",
+    "lookUp": "{{name}} ile ara",
+    "lookUpFailed": "Bu kitap {{name}} ile aranamadı",
+    "lookUpEmpty": "{{name}} bu kitap için bir şey bulamadı",
+    "role": {
+      "trl": "Çevirmen",
+      "edt": "Editör",
+      "ill": "Resimleyen",
+      "art": "Çizer",
+      "clr": "Renklendiren",
+      "nrt": "Seslendiren",
+      "cov": "Kapak tasarımcısı",
+      "other": "Katkıda bulunan"
+    }
+  }
+}

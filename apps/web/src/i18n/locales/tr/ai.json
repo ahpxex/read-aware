@@ -1,0 +1,421 @@
+{
+  "chat": {
+    "turnRequest": {
+      "draft": "Taslağı kullan",
+      "send": "Önerilen mesajı gönder",
+      "retry": "Son mesajı yeniden dene",
+      "dismiss": "İsteği kapat",
+      "agent": "Asistan",
+      "failed": "Sohbet isteği başarısız oldu"
+    },
+    "messageLabel": "Mesaj",
+    "placeholder": "Bu kitap hakkında sorun…",
+    "globalPlaceholder": "Kitaplığınız hakkında sorun…",
+    "placeholderWithPassage": "Bu pasaj hakkında sorun…",
+    "send": "Gönder",
+    "stopGenerating": "Yazmayı durdur",
+    "loadingConversation": "Sohbet yükleniyor",
+    "loadFailed": "Bu sohbet açılamadı",
+    "notSaved": "Henüz kaydedilmedi",
+    "thinking": "Düşünüyor…",
+    "thought": "Düşünme süreci",
+    "tools": {
+      "calls_one": "{{count}} araç çağrısı",
+      "calls_other": "{{count}} araç çağrısı",
+      "failures_one": "{{count}} başarısız",
+      "failures_other": "{{count}} başarısız",
+      "interruptions_one": "{{count}} yarıda kesildi",
+      "interruptions_other": "{{count}} yarıda kesildi",
+      "list_host_commands": "Uygulamanın neler yapabildiğine bakılıyor",
+      "execute_host_command": "Bir uygulama özelliği kullanılıyor",
+      "get_workspace": "Çalışma alanı",
+      "navigate_app": "Uygulamada geziniliyor",
+      "get_reading_time": "Geçerli okuma süresine bakılıyor",
+      "get_reading_insights": "Okuma eğilimleri",
+      "delete_books": "Kitaplar kaldırılıyor",
+      "export_book_files": "Kitap dosyaları dışa aktarılıyor",
+      "list_book_removal_cleanup": "Silinecek dosya kalıp kalmadığına bakılıyor",
+      "check_book_files": "Kitap dosyaları denetleniyor",
+      "search_memory": "Hatırlananlar aranıyor",
+      "remember": "Belleğe kaydediliyor",
+      "search_conversation": "Eski sohbetler aranıyor",
+      "get_conversation_insights": "Kitabın sohbeti gözden geçiriliyor",
+      "list_books": "Kitaplığa bakılıyor",
+      "get_book_overview": "Kitaba bakılıyor",
+      "get_annotations": "Vurgularınız okunuyor",
+      "get_toc": "İçindekiler okunuyor",
+      "read_chapter": "Bir bölüm okunuyor",
+      "search_book_text": "Metinde aranıyor",
+      "list_collections": "Koleksiyonlar gözden geçiriliyor",
+      "get_reading_stats": "Okuma etkinliği gözden geçiriliyor",
+      "update_book": "Kitap güncelleniyor",
+      "manage_collection": "Koleksiyonlar düzenleniyor",
+      "edit_book_metadata": "Kitap bilgileri düzenleniyor",
+      "tag_books": "Kitaplar etiketleniyor",
+      "manage_tags": "Etiketler düzenleniyor",
+      "look_up_book_metadata": "Kitap bilgileri aranıyor",
+      "delete_book": "Bir kitap kaldırılıyor",
+      "delete_collection": "Bir koleksiyon kaldırılıyor",
+      "create_annotation": "İşaret ekleniyor",
+      "edit_annotation": "İşaret güncelleniyor",
+      "delete_annotation": "İşaret kaldırılıyor",
+      "list_bookmarks": "Yer imleri gözden geçiriliyor",
+      "save_bookmark": "Yer imi kaydediliyor",
+      "set_spoiler_protection": "Sürpriz bozan koruması güncelleniyor",
+      "manage_bookmark": "Yer imi düzenleniyor",
+      "open_book": "Kitap açılıyor",
+      "get_recent_turns": "Son mesajlar gözden geçiriliyor",
+      "get_settings": "Ayarlar okunuyor",
+      "update_settings": "Ayarlar güncelleniyor",
+      "input": "Girdi",
+      "output": "Çıktı",
+      "running": "Çalışıyor…",
+      "fallback": "Çalışıyor",
+      "failed": "Başarısız",
+      "interrupted": "Yarıda kesildi",
+      "failedReason": "Bu adım tamamlanamadı.",
+      "web_search": "Web’de aranıyor",
+      "web_fetch": "Web sayfası okunuyor",
+      "query_conversation": "Sohbet geçmişi okunuyor",
+      "query_reading_stats": "Okuma istatistiklerine bakılıyor",
+      "query_book_text_tasks": "Kitabın metninin hazır olup olmadığına bakılıyor",
+      "manage_book_text_task": "Kitabın metni hazırlanıyor",
+      "reader_panels": "Okuma panelleri düzenleniyor",
+      "model_catalog": "Kullanılabilir modellere bakılıyor",
+      "acquire_resource": "Bir dosya hazırlanıyor",
+      "manage_resource": "Bir dosyayla çalışılıyor",
+      "resource_directory": "Bir klasöre bakılıyor",
+      "query_book_imports": "Kitap içe aktarmalarına bakılıyor",
+      "manage_book_import": "Kitap içe aktarma yönetiliyor",
+      "query_durable_jobs": "Kayıtlı görevlere bakılıyor",
+      "manage_durable_job": "Kayıtlı bir görev yönetiliyor",
+      "query_context_bundles": "Diğer yapay zekâ uygulamaları için kayıtlı dosyalara bakılıyor",
+      "manage_context_bundle": "Diğer yapay zekâ uygulamaları için dosya hazırlanıyor",
+      "query_book_references": "Kitaptaki göndermeler okunuyor",
+      "control_book_reference": "Kitaptaki bir gönderme gösteriliyor",
+      "reading_action": "Bir okuma görevi başlatılıyor",
+      "apply_annotation_changes": "İşaretler güncelleniyor"
+    },
+    "interaction": {
+      "form": {
+        "required": "Bu alanı doldurun.",
+        "invalid": "Bu değeri denetleyin.",
+        "choose": "Bir seçenek seçin",
+        "checked": "İşaretli",
+        "unchecked": "İşaretli değil"
+      },
+      "customAnswer": "Başka bir şey",
+      "customAnswerLabel": "Yanıtınız",
+      "customAnswerPlaceholder": "Başka bir yanıt yazın…",
+      "submit": "Devam",
+      "skip": "Atla",
+      "answered": "Yanıtlandı",
+      "skipped": "Atlandı",
+      "permission": {
+        "approved": "Onaylandı",
+        "declined": "Onaylanmadı",
+        "decline": "Kalsın",
+        "deleteBooks": {
+          "question": "Bu kitaplar ya da kalan dosyalar kaldırılsın mı?",
+          "description": "Listelenen kitaplar ve kaynak dosyaları kalıcı olarak kaldırılır. Bu işlem geri alınamaz.\n\n{{subject}}",
+          "approve": "Kalıcı olarak kaldır"
+        },
+        "deleteBook": {
+          "question": "“{{subject}}” kitaplığınızdan silinsin mi?",
+          "description": "İçe aktarılan kaynak dosya ve yerel okuma verileri kalıcı olarak kaldırılır. Bu işlem geri alınamaz.",
+          "approve": "Kitabı sil"
+        },
+        "manageEntity": {
+          "question": "Bunun kim ya da ne olduğu değiştirilsin mi?",
+          "description": "{{subject}}\n\nReadAware, aynı kişiyi ya da şeyi anlatan adları her yerde ve eşitlenen cihazlarınızda tek sayar. İki kaydı birleştirmek buradan geri alınamaz; yalnızca aynı olduklarından eminseniz onaylayın.",
+          "approve": "Uygula"
+        },
+        "updateProfile": {
+          "question": "Profiliniz değiştirilsin mi?",
+          "description": "Aşağıdaki metin profil özetinizin yerini alır; boşsa özet temizlenir. Bundan sonraki sohbetleriniz, eşitlenen cihazlarınız dahil, bunu kullanır. Bellek kayıtları ve eski sohbetler kalır.\n\n{{subject}}",
+          "approve": "Profili kaydet"
+        },
+        "downloadResource": {
+          "question": "Bu dosya indirilsin mi?",
+          "description": "Bu adresteki dosya (en çok 64 MB) bu sohbet için indirilir. Giriş bilgilerinizin hiçbiri gönderilmez. Adres başka bir yere yönlendirirse size yeniden sorulur.\n\n{{subject}}",
+          "approve": "Dosyayı indir"
+        },
+        "pluginTool": {
+          "question": "Eklenti bunu yapsın mı?",
+          "description": "Verileri değiştirebilir ya da silebilir. Buna yalnızca bu kez, tam olarak gösterildiği gibi izin veriyorsunuz.\n\n{{subject}}",
+          "approve": "Bir kez izin ver"
+        },
+        "mergeBooks": {
+          "question": "Bu yinelenen kitaplar birleştirilsin mi?",
+          "description": "İlk kitap kalır, diğerlerinin vurgularını, notlarını ve okuma süresini devralır. Eski sohbetler olduğu gibi kalır. Bu işlem geri alınamaz.\n\n{{subject}}",
+          "approve": "Kitapları birleştir"
+        },
+        "importResource": {
+          "question": "Bu dosya kitaplığınıza eklensin mi?",
+          "description": "{{subject}} kitaplığınıza kopyalanır; özgün dosya değişmez. Eşitleme açıksa kitap da eşitlenir.",
+          "approve": "Kitabı içe aktar"
+        },
+        "accessBookFile": {
+          "question": "Bu kitap dosyasının bir kopyası kaydedilsin mi?",
+          "description": "“{{subject}}” için kaydedilecek yeri bir sonraki adımda seçeceksiniz. Kitabın kendisi değişmez, dosyası yapay zekâya gönderilmez.",
+          "approve": "Devam"
+        },
+        "manageSchedule": {
+          "question": "Bu eklentinin çalışma zamanı değiştirilsin mi?",
+          "description": "{{subject}}. Bu, yalnızca bu cihaz için geçerlidir. Eklenti çalışırsa yaptıkları buradan geri alınamaz.",
+          "approve": "Onayla"
+        },
+        "syncNow": {
+          "question": "Şimdi eşitlensin mi?",
+          "description": "Bu cihaz hesabınızla güncel hâle gelir. Yarıda durdurursanız o ana kadar eşitlenenler eşitlenmiş kalır.",
+          "approve": "Şimdi eşitle"
+        },
+        "clearConversation": {
+          "question": "Bu sohbet temizlensin mi?",
+          "description": "{{subject}}\n\nSüren yanıt durdurulur ve mesajlar silinir. ReadAware’in sizin hakkınızda hatırladıkları ve Asistan’ın şimdiye kadar yaptıkları kalır.",
+          "approve": "Sohbeti temizle"
+        },
+        "deleteCollection": {
+          "question": "“{{subject}}” koleksiyonu silinsin mi?",
+          "description": "Koleksiyon kaldırılır. İçindeki kitaplar koleksiyonsuz olarak kitaplığınızda kalır.",
+          "approve": "Koleksiyonu sil"
+        },
+        "generateBookGraph": {
+          "question": "Bu kitap için bölüm notları hazırlansın mı?",
+          "description": "{{subject}}\n\nBu kitabın bölümlerinin metni yapay zekâ modelinize gönderilir; bu ücretli olabilir (en çok bölüm: {{maxChapters}}). Var olan bölüm notları ancak yenileri hazır olunca değiştirilir. Durdurursanız biten bölümler kalır.",
+          "approve": "Notları hazırla"
+        },
+        "classifyBook": {
+          "question": "Bu kitabın türü değiştirilsin mi?",
+          "description": "{{subject}}\n\nKurgu dışı kitaplarda Asistan ileride gelecekleri saklamaz. Kitabın bölüm notları zamanla yeniden yazılır; önceki yanıtlar olduğu gibi kalır.",
+          "approve": "Değiştir"
+        },
+        "manageMemory": {
+          "question": "Bu bellek kaydı değiştirilsin mi?",
+          "description": "{{subject}}\n\nYalnızca bu değişiklik yapılır. Unutulan bir kayıt artık kullanılmaz.",
+          "approve": "Değişikliği uygula"
+        },
+        "deleteAnnotation": {
+          "question": "Bu işaret silinsin mi?",
+          "description": "“{{subject}}” kalıcı olarak silinir.",
+          "approve": "İşareti sil"
+        },
+        "deleteBookmark": {
+          "question": "Bu yer imi silinsin mi?",
+          "description": "“{{subject}}” bu kitabın yer imlerinden kaldırılır.",
+          "approve": "Yer imini sil"
+        },
+        "completeOnboarding": {
+          "question": "Okuma profiliniz kaydedilsin mi?",
+          "description": "Aşağıdaki profilin tamamı ve listelenen bellek kayıtları bu cihaza birlikte kaydedilir ve diğer cihazlarınıza eşitlenebilir. Siz onaylamadan hiçbir şey kaydedilmez.\n\n{{subject}}",
+          "approve": "Profili ve kayıtları kaydet",
+          "memories": "Hatırlanacaklar",
+          "fact": "Bilgi",
+          "preference": "Tercih"
+        },
+        "manageJob": {
+          "question": "Bu görev başlatılsın mı?",
+          "description": "Gösterilen adımlar birbiri ardına çalışır ve ReadAware yeniden başladıktan sonra da sürer. İstediğiniz zaman iptal edebilirsiniz; tamamlanan adımlar tamamlanmış kalır.",
+          "approve": "Başlat"
+        },
+        "atomicTransaction": {
+          "question": "Bu değişiklikler yapılsın mı?",
+          "description": "Değişiklikler birlikte yapılır; bu arada bir şey değiştiyse hiçbiri yapılmaz. Aynı şeylere daha yeni bir değişiklik dokunmadıkça geri alabilirsiniz.",
+          "approve": "Değişiklikleri uygula"
+        },
+        "revealSpoilers": {
+          "question": "İleride olanlar açıklansın mı?",
+          "description": "Asistan’ın yanıt verebilmesi için bu kitapta bulunduğunuz yerin ötesini okuması gerekiyor:\n\n{{subject}}\n\nBu yalnızca bu yanıt için geçerlidir.",
+          "approve": "Açıkla",
+          "decline": "Şimdi değil"
+        },
+        "turnOffSpoilerProtection": {
+          "question": "Bu kitabın sürpriz bozan koruması kapatılsın mı?",
+          "description": "Bundan sonra Asistan, bulunduğunuz yerden sonrası dahil “{{subject}}” kitabının tamamından söz edebilir. Korumayı geri istediğinizde kitabın sürprizlerini bozmamasını söylemeniz yeter.",
+          "approve": "Kapat",
+          "decline": "Korumayı sürdür"
+        }
+      }
+    },
+    "references": {
+      "showAll": "Tümünü göster ({{total}})",
+      "showFewer": "Daha az göster",
+      "missingBook": "Artık kitaplıkta değil",
+      "openBook": "Aç: {{title}}",
+      "openBookFailed": "Kitap açılamadı",
+      "saveWord": "Kelimelerime ekle",
+      "removeWord": "Kelimelerimden çıkar",
+      "imageUnavailable": "Görsel kullanılamıyor",
+      "imageLoading": "Görsel yükleniyor",
+      "openImage": "Görseli aç: {{caption}}",
+      "imageSource": "Kaynak: {{source}}"
+    },
+    "externalLink": {
+      "title": "Dış bağlantı açılsın mı?",
+      "description": "Bu bağlantı varsayılan tarayıcınızda açılacak.",
+      "copy": "Bağlantıyı kopyala",
+      "copyFailed": "Bağlantı kopyalanamadı",
+      "open": "Bağlantıyı aç",
+      "close": "Kapat"
+    },
+    "message": {
+      "copy": "Mesajı kopyala",
+      "copied": "Kopyalandı",
+      "copyFailed": "Mesaj kopyalanamadı",
+      "regenerate": "Yanıtı yeniden oluştur",
+      "edit": "Mesajı düzenle",
+      "editLabel": "Mesajınızı düzenleyin",
+      "cancelEdit": "İptal",
+      "sendEdit": "Gönder",
+      "retry": "Yeniden dene",
+      "failed": "Yanıt oluşturulamadı"
+    },
+    "removePassage": "Pasajı kaldır",
+    "globalEmpty": {
+      "title": "Kitaplığınızı keşfedin",
+      "description": "Kitaplarınız hakkında sorun, aralarındaki fikirleri birbirine bağlayın ya da eski sohbetlere dönün."
+    },
+    "setup": {
+      "title": "Yapay zekâ henüz ayarlanmadı",
+      "description": "Burada sohbet etmek için Ayarlar’dan bir yapay zekâ hizmeti seçip anahtarını ekleyin. Okuma, notlar ve arama onsuz da çalışır."
+    },
+    "empty": {
+      "title": "Bu kitap hakkında sorun",
+      "description": "Bir pasaj seçip “Bunu konuşalım”a dokunun ya da doğrudan yazmaya başlayın. Bu sohbet kitapla birlikte kalır."
+    },
+    "error": {
+      "generic": "Yanıt alınırken bir şeyler ters gitti."
+    },
+    "attachImage": "Görsel ekle",
+    "removeImage": "Görseli kaldır",
+    "localImageUnavailable": "Bu görsel artık bu cihazda değil.",
+    "markFailed": "İşaretlenemedi",
+    "unmarkFailed": "İşaret kaldırılamadı",
+    "marksLoadFailed": "Bu yanıtlardaki işaretleriniz yüklenemedi.",
+    "placeholderFollowUp": "Bu pasajı konuşmayı sürdürün…",
+    "placeholderWithQuote": "Bu sözlere yanıt verin…",
+    "quoteReply": "Bunu yanıtla",
+    "removeQuote": "Alıntıyı kaldır",
+    "showQuote": "Sohbette göster",
+    "copyWordsFailed": "Metin kopyalanamadı",
+    "add": "Ekle",
+    "keep": {
+      "offer": "Sonrası için sakla",
+      "name": "Ad",
+      "done": "Bitti",
+      "kept": "Kayıtlı sorulara eklendi",
+      "rename": "Yeniden adlandır",
+      "undo": "Geri al"
+    }
+  },
+  "note": {
+    "bodyLabel": "Notunuz",
+    "placeholder": "Bu pasaj hakkında ne düşünüyorsunuz?",
+    "placeholderMore": "Yazmayı sürdürün…",
+    "addAnother": "Bir not daha ekle",
+    "cardLabel": "Bu pasajdaki notlar",
+    "done": "Bitti",
+    "doneHint": "kaydeder ve kapatır",
+    "editNote": "Notu düzenle",
+    "deleteNote": "Notu sil",
+    "edited": "düzenlendi",
+    "held": "Kitap kaldırıldı. Bu notu kaydetmek için kitabı bu cihazda tutun ya da notu atın.",
+    "discard": "Notu at",
+    "deleteExchange": "Soruyu sil",
+    "talk": "Bunu konuşalım",
+    "talkBusy": "Bu kitabın başka bir yerinde hâlâ yanıt yazılıyor.",
+    "talkMore": "Devam edin…",
+    "threadLabel": "Bu yer hakkındaki sohbet",
+    "showPassage": "Kitapta göster",
+    "deleteExchangeFailed": "Soru silinemedi",
+    "threadCount_one": "{{count}} soru",
+    "threadCount_other": "{{count}} soru",
+    "deleteThread_one": "{{count}} soruyu sil",
+    "deleteThread_other": "{{count}} soruyu sil",
+    "deleteThreadFailed": "Bu sorular silinemedi",
+    "openThreadFailed": "Bu sorular açılamadı"
+  },
+  "annotation": {
+    "delete": "Sil"
+  },
+  "agent": {
+    "threads": {
+      "title": "Sohbetler",
+      "new": "Yeni sohbet",
+      "untitled": "Yeni sohbet",
+      "delete": "Sohbeti sil",
+      "search": "Sohbetlerde ara",
+      "noMatches": "“{{query}}” ile eşleşen sohbet yok.",
+      "empty": "Henüz sohbet yok.",
+      "groups": {
+        "today": "Bugün",
+        "yesterday": "Dün",
+        "previous7": "Son 7 gün",
+        "previous30": "Son 30 gün",
+        "older": "Daha eski"
+      },
+      "footerOpen": "↵ Aç",
+      "footerDelete": "⇧⌦ Sil"
+    },
+    "welcome": {
+      "greetings": {
+        "explore": {
+          "title": "Kitaplığınızı keşfedin",
+          "description": "Kitaplarınız hakkında sorun, aralarındaki fikirleri birbirine bağlayın ya da eski sohbetlere dönün."
+        },
+        "mind": {
+          "title": "Aklınızda ne var?",
+          "description": "Bir kitaptan, bir pasajdan ya da bir süredir aklınızda taşıdığınız bir sorudan başlayın."
+        },
+        "across": {
+          "title": "Kitaplar arasında okuyun",
+          "description": "Yalnızca önünüzdeki kitabı değil, okuduğunuz her şeyi sorun."
+        },
+        "thread": {
+          "title": "Bir izin peşinden gidin",
+          "description": "Bir fikri bir kitaptan ötekine izleyin ya da vurgularınızın toplamda ne anlattığını sorun."
+        },
+        "think": {
+          "title": "Birlikte düşünelim",
+          "description": "Okuduklarınızı konuşun; kitaplarınız, notlarınız ve ilerlemeniz elinizin altında."
+        }
+      },
+      "suggestions": {
+        "readingMonth": "Bu ay ne kadar okudum ve en çok zamanı hangi kitap aldı?",
+        "unfinished": "Hangi kitaplara başlayıp bitirmedim?",
+        "slowest": "En yavaş ilerlediğim kitap hangisi ve nerede takıldım?",
+        "connect": "Kitaplığımdaki iki kitabı birbirine bağlayan fikirler bul.",
+        "disagree": "Kitaplığımdaki hangi iki kitap en çok tartışırdı, hem de ne üzerine?",
+        "highlightThemes": "Vurgularımda hangi temalar tekrar tekrar karşıma çıkıyor?",
+        "notesReview": "Son notlarımı gözden geçir ve ne üzerine düşündüğümü özetle.",
+        "organize": "Kitaplığımdaki kitapları türlerine göre koleksiyonlara ayır.",
+        "nextRead": "Okuduklarıma bakarak kitaplığımdan sırada hangisini okumalıyım?",
+        "shelfTour": "Kitaplığımı kısaca gezdir: ne tür kitaplar var?",
+        "memory": "Nasıl okuduğum hakkında neler hatırlıyorsun?",
+        "curiosity": "Son zamanlarda en çok hangi konuları merak ettim?",
+        "reviews": "Şu an okuduğum kitabın eleştirilerini bul ve eleştirmenlerin ne düşündüğünü anlat.",
+        "author": "Okuduğum kitabın yazarını araştır ve diğer eserlerini anlat."
+      }
+    },
+    "annotations": {
+      "title": "Vurgular ve notlar"
+    },
+    "vocabulary": {
+      "title": "Kelimelerim",
+      "empty": "Henüz kayıtlı kelime yok. Okurken bir kelimeyi sözlükte arayın ve kaydetmek için yer imine dokunun.",
+      "remove": "Kaldır",
+      "contextLabel": "Bağlam içinde",
+      "etymologyLabel": "Köken"
+    }
+  },
+  "consent": {
+    "title": "Metin {{service}} hizmetine gönderilsin mi?",
+    "what": "Yapay zekâ özellikleri sorularınızı, yanıt için gerekenlerle birlikte üçüncü taraf bir yapay zekâ hizmeti olan {{service}} hizmetine gönderir: kitaplarınızdan pasajlar, vurgularınız ve notlarınız, okuma ilerlemeniz ve ReadAware’in okumalarınız hakkında hatırladıkları.",
+    "viaReadAware": "Metin ReadAware’in sunucusundan geçer; sunucu onu iletir ve saklamaz.",
+    "direct": "Metin bu cihazdan doğrudan seçtiğiniz hizmete, o hizmetin kendi koşullarıyla gider.",
+    "background": "Bu, belleğini güncellemek ve sohbetlere ad vermek gibi ReadAware’in kendiliğinden yaptığı yapay zekâ işlerini de kapsar. İzin vermezseniz okuma her zamanki gibi çalışır, yapay zekâ kapalı kalır.",
+    "privacy": "Gizlilik Politikası",
+    "decline": "İzin verme",
+    "allow": "İzin ver"
+  }
+}

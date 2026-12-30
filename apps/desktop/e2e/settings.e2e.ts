@@ -87,6 +87,7 @@ describe.skipIf(process.platform === "win32")("the first start", () => {
     ["ko-KR", "ko", "서재"],
     ["pt-PT", "pt-BR", "Biblioteca"],
     ["it-IT", "it", "Libreria"],
+    ["tr-TR", "tr", "Kitaplık"],
   ] as const) {
     test(`speaks the system's language: ${system}`, async () => {
       const app = await launchReadAware({ locale: system });

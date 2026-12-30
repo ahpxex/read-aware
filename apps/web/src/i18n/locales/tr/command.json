@@ -1,0 +1,94 @@
+{
+  "partial": "Ayar kaydedildi, ama sayfası açılmadı",
+  "search": {
+    "placeholder": "Kitap, koleksiyon, komut ara…",
+    "libraryPlaceholder": "Kitap ve not ara…"
+  },
+  "noMatches": "“{{query}}” için eşleşme yok",
+  "results_one": "{{count}} sonuç",
+  "results_other": "{{count}} sonuç",
+  "footer": {
+    "navigate": "↑↓ Gezin",
+    "run": "↵ Çalıştır",
+    "close": "Esc Kapat"
+  },
+  "groups": {
+    "goto": "Git",
+    "shelf": "Kitaplık",
+    "collections": "Koleksiyonlar",
+    "books": "Kitaplar",
+    "notes": "Vurgular ve notlar",
+    "plugins": "Eklentiler"
+  },
+  "actions": {
+    "openBook": { "title": "Kitabı aç" },
+    "openCollection": { "title": "Koleksiyonu aç" },
+    "goShelf": {
+      "title": "Kitaplık"
+    },
+    "goStats": {
+      "title": "İstatistikler"
+    },
+    "openSettings": {
+      "title": "Ayarlar",
+      "keywords": "tercihler görünüm seçenekler"
+    },
+    "import": {
+      "title": "Kitap içe aktar",
+      "keywords": "ekle dosya epub pdf"
+    },
+    "select": {
+      "title": "Kitap seç",
+      "keywords": "toplu çoklu yönet"
+    },
+    "goAgent": {
+      "title": "ReadAware’e sor"
+    },
+    "importFolder": {
+      "title": "Klasör içe aktar",
+      "keywords": "ekle klasör dizin kitaplık kitaplar toplu"
+    }
+  },
+  "destinations": {
+    "library": {
+      "keywords": "raf kitaplar ana sayfa Kitaplık"
+    },
+    "agent": {
+      "keywords": "asistan yapay zeka ai sohbet sor bağlam ReadAware"
+    },
+    "annotations": {
+      "keywords": "notlar vurgular işaretler altı çizili alıntılar"
+    },
+    "stats": {
+      "keywords": "istatistik grafik seri süre okuma"
+    }
+  },
+  "layout": {
+    "grid": "Izgara görünümüne geç",
+    "list": "Liste görünümüne geç",
+    "keywords": "düzen ızgara liste görünüm"
+  },
+  "sort": {
+    "keywords": "sırala sıralama",
+    "by": {
+      "recent": "Son açılana göre sırala",
+      "added": "Son eklenene göre sırala",
+      "title": "Ada göre sırala",
+      "author": "Yazara göre sırala",
+      "progress": "İlerlemeye göre sırala"
+    }
+  },
+  "group": {
+    "keywords": "grupla bölüm",
+    "none": "Gruplamadan göster",
+    "by": {
+      "status": "Okuma durumuna göre grupla",
+      "author": "Yazara göre grupla",
+      "format": "Biçime göre grupla"
+    }
+  },
+  "collection": {
+    "subtitle": "Koleksiyon",
+    "keywords": "koleksiyon klasör grup"
+  }
+}

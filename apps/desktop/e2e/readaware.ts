@@ -25,6 +25,11 @@ import { collectCoverage } from "./coverage";
 import { failOnUnexpectedErrors } from "./unexpected-errors";
 import { virtualDisplay } from "./virtual-display";
 
+// `bun test` runs in UTC unless told a time zone, and the app in the machine's: for some hours of a
+// day the two would name different days, months or years. The runner reads this first, before any
+// test, and hands its environment on.
+process.env.TZ ??= Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export const REPO_ROOT = resolve(import.meta.dir, "../../..");
 const DESKTOP = join(REPO_ROOT, "apps/desktop");
 const WEB = join(REPO_ROOT, "apps/web");

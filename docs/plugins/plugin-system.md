@@ -2782,6 +2782,14 @@ evidence below does not validate the new close callback.
 
 ### Live Plugin Views
 
+Use `services.ui.liveView(render, follow)` (UI 1.21). `render` gives the view as things
+stand; `follow(changed)` runs whenever the view comes in sight, subscribes to what it is
+made of, calls `changed` when that changes and returns what ends the subscriptions.
+Changes that come faster than they can be shown are shown as one. An observer hands its
+delivery on and returns the promise, `(value, event) => changed(event)`, so that a view
+that shows what its own showing changed does not go round for ever. All built-in plugins
+with live views use it. What follows is the channel underneath.
+
 [代码] `schemas.views` 1.1 adds optional `PluginView.live.subscribe(channel)`;
 `services.ui` 1.2 adds `publishView(channel, { revision, view })`. Existing static
 views are unchanged. `view` in an update is `PluginViewContent`: markdown, list,
@@ -3022,6 +3030,14 @@ cover nor its file's; SVG, placeholders and bytes that are no image are treated
 as no cover. `null` clears the provider's earlier cover; an unchanged image
 writes nothing. A cover lookup that rejects fails the lookup (its fields are
 already recorded).
+
+[代码] `metadataProviders.lookUp(bookId)` (1.1) runs the plugin's own provider for one
+book and resolves to how many details it found, for what the reader asked of several
+books at once. Without `library:read` or `library:write` it takes only the books the
+reader chose one of the plugin's `contextActions` on since it was activated; any other
+id is refused with `plugin/object-access-denied`. `library.queries.books.listMetadata`
+(Library 1.40, `library:read`) reads the resolved values of 1-16 fields for up to 500
+books at once.
 
 [代码] Library 1.38 lets `library:write` set the reader's own cover:
 `commands.books.chooseCover(bookId, resourceId)` takes one of the activation's
@@ -5987,12 +6003,21 @@ The canonical contribution roster is:
 | --- | --- | --- |
 | `selectionActions` | selection action and handler | selection menu and invocation UX |
 | `headerActions` | reader/library/Agent action and view | toolbar/page placement and accessibility |
-| `contextActions` | book/collection action and handler | target metadata, object menu and invocation UX |
+| `contextActions` | book/collection/selected-books action and handler | target metadata, object menu and invocation UX |
+| `composerActions` | something to add to a message, as words or a view to choose them in | the message field's "+", its arrangement, the draft and sending |
 | `commands` | command metadata and handler | registry, palette, shortcuts |
 | `settingsOptions` | dynamic options for a declared plugin field | settings form and validation |
 | `voiceProviders` | voice discovery and synthesis | selected voice, playback, fallback |
 | `contentProviders` | virtual book content loader | library binding, navigation, presentation |
 | `readerModes` | bounded text segmentation behavior | reader lifecycle and controls |
+| `pageContents` | notes on a book's paragraphs | [layout on the page](#page-contents), when to ask, the reader's choice |
+| `readerStatus` | a few words about the page being read | place in the header and footer |
+| `contentsLabels` | a few words beside entries of the contents | layout, when to ask |
+| `bookLabels` | a few words under books on the shelf | layout, batching, whether they show |
+| `shelfFacets` | groups and which books are in them | the grouping menu, headings, sorting |
+| `sections` | a view and the pages it suits | where it stands, heading, loading, failure |
+| `searchSources` | matches among the plugin's own things | the search window, title, order, opening |
+| `metadataProviders` | a book-information source | lookups, provenance, display |
 | `agentTools` | tool schema and executor | approval, orchestration, presentation |
 | `agentContextProviders` | bounded per-turn reference blocks | provenance, size limits, prompt placement |
 | `agentRetrievalProviders` | searchable private source | tool schema, query/limit bounds, result clipping |
@@ -6015,7 +6040,7 @@ inline view. `presentation` is `popup` (the default), `page` on the shelf only, 
 navigation, shelf/reader customization, or the global command palette.
 
 [代码] `contributions.contextActions.register` accepts `id`, `title`, optional
-`icon`, `state`, optional `presentation: "dialog"`, `surface: "book" | "collection"`,
+`icon`, `state`, optional `presentation: "dialog"`, `surface: "book" | "collection" | "books"`,
 and `run(input)` returning the existing `PluginViewResult` (view/toast/void).
 The host consumes it in BookCover's shared action menu (hover trigger, right-click,
 long press), BookRow's action menu, CollectionTile's grid/list menu, and
@@ -6024,7 +6049,10 @@ collection open buttons. Menus disappear when no visible contribution remains.
 
 [代码] Input is a discriminated union: book receives only
 `{ surface: "book", book: { id, title, author? } }`; collection receives only
-`{ surface: "collection", collection: { id, name } }`. Rendering does not call
+`{ surface: "collection", collection: { id, name } }`. `surface: "books"`
+(contextActions 1.1) is offered under "More actions" in the bar over the books
+selected on the shelf and receives `{ surface: "books", books: [{ id, title,
+author? }] }`; a plugin given some of the books is told of those. Rendering does not call
 plugin code; clicking sends a fresh copy of the rendered target snapshot.
 No original file paths, cover URLs, full LibraryBook/Collection objects, members,
 transcripts or selection sets cross this boundary. Registration needs no extra
@@ -6042,9 +6070,60 @@ Unknown surfaces reject with `plugin/invalid-input`.
 [环境] Focused context projection, state/retirement, bridge and type checks cover
 the new wiring. Actual native menu interactions, narrow-window placement, plugin
 view composition and focus restoration remain for the concentrated Tauri E2E
-phase. This does not provide OS-native context menus, bulk selection actions,
+phase. This does not provide OS-native context menus,
 per-object dynamic conditions, or new menu layout settings. Agent uses existing
 semantic library/conversation tools, not tools that click these menu entries.
+
+<a id="plugin-surfaces"></a>
+### Words And Blocks In The App's Own Places
+
+The plugin supplies words or a view; the host draws them. A host surface never
+waits for a plugin: it stands without the plugin's part until that arrives, keeps
+what it had while newer words are on their way, and a callback that rejects leaves
+its part out and is logged. `updateState` with a new revision asks for everything
+anew, and so does a change of the app's language. Labels are plain text on one line,
+at most 120 characters. Everything here is at 1.0.0.
+
+| Point | Permission | Asked with | Answers |
+| --- | --- | --- | --- |
+| `readerStatus` | `reader:page` | the book and one page's place (fraction, page of pages, chapter with its bounds) | a label or null |
+| `contentsLabels` | `reader:page` | the book and its contents entries with their bounds | labels by entry id |
+| `bookLabels` | none | up to 500 book ids | labels by book id |
+| `shelfFacets` | none | book ids | at most 5,000 groups in shelf order, and each book's groups |
+| `sections` | none | the place, and the book where there is one | a view, or null for no block |
+| `searchSources` | `library:read` | the typed words and a limit | matches, best first; `open({ id })` opens one |
+
+- The reader places status items in Customize → Header and footer, next to the host's
+  own; one that is not placed is not asked.
+- Facets are choices in the shelf's grouping menu, titled as the plugin names them.
+- A section declares its `places`: `shelf`, `book` (details), `book-end`, `agent`,
+  `stats`. The reader has it stand in any of them. Until then a section of an
+  installed plugin stands in the first and a built-in plugin's nowhere.
+- Book ids alone open nothing: reading a book still needs its grant.
+- Search sources come after what the app itself finds, each under its title, and are
+  asked once typing pauses.
+
+First consumers: Reading Time (`readerStatus`, `contentsLabels`, `bookLabels`), More
+Groupings (`shelfFacets`), Daily Goal (`sections`, `readerStatus`), Dictionary
+(`searchSources`).
+
+**At once beside selected words** (`selectionActions` 1.5). An action may add
+`glance(input)`: what it has to say of the words before anyone chose it. The reader
+picks one action to do so (Customize → Selection menu; none by default), and its view
+stands in a small card beside the words and goes with the selection. Every selection
+asks, so `glance` keeps nothing and changes nothing; null shows no card. `input.language`
+is the tag the book declares for the words. A view whose answer came too late to be
+shown is told `onClose({ reason: "replaced" })`.
+
+**Behind the message field's "+"** (`composerActions` 1.0). `run({ book, text,
+passage })` is told what the message holds so far: the book whose chat it is (null on
+the Agent page), the typed text and the passage asked about. It answers with
+`{ draft }` (Views 1.17), or with a view any of whose actions answers so. The words go
+after what is typed in the draft it was chosen at, even when another conversation is on
+screen by then, and what the action opened closes. Only the reader sends. `{ draft }`
+anywhere else is refused. `chats: ["global"]` or `["book"]` limits where it is offered;
+the reader arranges it with the image button and the saved questions. A book that cannot
+be read ends the action before the plugin is asked. First consumer: Question Ideas.
 
 All contribution registries use the same ownership rules:
 
@@ -7329,11 +7408,10 @@ orphaned. A retired id's data is left to the migration that adopts it.
 
 ## 13. First-Party Coverage
 
-The ten source plugins use the registry-backed contract (four capability-matrix
-consumer fixtures were removed on 2026-09-15; Listening Desk was removed on
-2026-09-16). Rust currently bundles six; source presence is not installation or
-enablement. Theme Schedule is in the adjacent distribution repository, not an
-additional source plugin in this checkout:
+The plugins under `plugins/` use the registry-backed contract; `plugin_bundled.rs`
+lists those that ship inside the app, and each of them has its own desktop e2e file.
+Source presence is not enablement. Theme Schedule is in the adjacent distribution
+repository, not an additional source plugin in this checkout:
 
 | Plugin | Primary capabilities |
 | --- | --- |
@@ -7342,6 +7420,15 @@ additional source plugin in this checkout:
 | RSS Reader | Library, Reading, content provider, commands, agent tools, storage, schedule, network, views/settings |
 | Sentence Reader | reader mode, storage, settings schema |
 | Text to Speech | voice/options providers, storage, secrets, network, settings schema |
+| Reading Time | reader status, contents labels and book labels from the reading log, storage |
+| More Groupings | shelf facets from the library |
+| Daily Goal | sections and reader status from the reading log, storage, views |
+| Question Ideas | composer actions that answer with a draft, storage |
+| Notes in a Folder | lasting folder writes, change log, schedules, settings page, commands |
+| Reminders | reminders domain and delivery, settings page, commands, agent tools |
+| Open Library | metadata provider, context action for books, network |
+| Calibre Import | folder and file resources, library import, commands, settings page |
+| Image Background | theme contribution from a picked image, commands, settings page |
 | Theme Schedule | Settings domain, options/commands, storage/UI, committed schedule, settings schema |
 | WebDAV Sync | sync transport, storage, secrets, network, settings schema |
 

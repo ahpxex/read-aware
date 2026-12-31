@@ -116,8 +116,12 @@
         "hostOwns": "El host valida el registro, el contexto, los límites y el ciclo de vida."
       },
       "contributions__contextActions": {
-        "purpose": "Aportar la contribución de plugin contextActions mediante el contrato público.",
+        "purpose": "Añadir acciones tipadas a un libro, a una colección o a los libros seleccionados en la estantería.",
         "hostOwns": "El host valida el registro, el contexto, los límites y el ciclo de vida."
+      },
+      "contributions__composerActions": {
+        "purpose": "Ofrecer, tras el «+» del campo de mensaje, algo para añadir al mensaje: texto, o una vista donde elegirlo.",
+        "hostOwns": "El menú y su disposición, lo que ya contiene el mensaje, escribir el texto en el campo, y el envío, que es solo del lector."
       },
       "contributions__commands": {
         "purpose": "Aportar la contribución de plugin commands mediante el contrato público.",
@@ -146,6 +150,30 @@
       "contributions__pageContents": {
         "purpose": "Insertar contenido, como una traducción, entre el texto de las páginas del libro abierto, párrafo a párrafo.",
         "hostOwns": "Qué párrafos se piden y cuándo, la disposición debajo, al lado, en el margen o encima de las palabras, la elección del lector para cada libro, y que las posiciones, la búsqueda y las exportaciones no se vean afectadas."
+      },
+      "contributions__readerStatus": {
+        "purpose": "Mostrar algo breve en el encabezado o el pie del lector, como el tiempo que queda del capítulo.",
+        "hostOwns": "El lugar que elige el lector, cuándo se vuelve a preguntar, el recorte a una línea, y el libro y el punto que se comunican."
+      },
+      "contributions__contentsLabels": {
+        "purpose": "Añadir unas palabras tras las entradas del índice del libro abierto, como cuánto se tarda en leer cada una.",
+        "hostOwns": "Las entradas que se comunican, la disposición junto a los títulos y volver a preguntar cuando cambian el libro o el estado del plugin."
+      },
+      "contributions__bookLabels": {
+        "purpose": "Añadir unas palabras bajo los libros de la estantería.",
+        "hostOwns": "Los libros por los que se pregunta en lotes, la disposición, la caché y si el lector las muestra."
+      },
+      "contributions__shelfFacets": {
+        "purpose": "Ofrecer una manera de dividir la estantería en grupos.",
+        "hostOwns": "El menú de agrupación, los títulos y el orden de los grupos, la ordenación dentro de ellos y la elección del lector."
+      },
+      "contributions__sections": {
+        "purpose": "Colocar un bloque en la estantería, los detalles de un libro, el final de un libro, la página Agent o las estadísticas.",
+        "hostOwns": "En cuáles de los lugares ofrecidos está, según elija el lector, su título, la carga y los fallos."
+      },
+      "contributions__searchSources": {
+        "purpose": "Hacer que el contenido propio del plugin se encuentre en la búsqueda de la app.",
+        "hostOwns": "La ventana de búsqueda, cuándo se consulta una fuente, el título sobre los resultados, su orden y abrir el elegido."
       },
       "contributions__agentTools": {
         "purpose": "Aportar la contribución de plugin agentTools mediante el contrato público.",
@@ -361,7 +389,7 @@
       "annotations__write": "Leer y gestionar annotations write según la autorización del host.",
       "conversations__read": "Leer y gestionar conversations read según la autorización del host.",
       "reader__modes": "Leer y gestionar reader modes según la autorización del host.",
-      "reader__page": "Insertar contenido entre el texto de las páginas de un libro. Mientras el lector lo tenga activado, el plugin recibe los párrafos que se están leyendo.",
+      "reader__page": "Mostrar contenido entre el texto de las páginas, en el encabezado y el pie del lector y en el índice. El plugin sabe qué libro está abierto y en qué punto, y recibe los párrafos que se están leyendo mientras su contenido de página esté activado.",
       "agent__tools": "Leer y gestionar agent tools según la autorización del host.",
       "agent__context": "Leer y gestionar agent context según la autorización del host.",
       "agent__retrieval": "Leer y gestionar agent retrieval según la autorización del host.",

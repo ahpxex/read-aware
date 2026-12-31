@@ -116,8 +116,12 @@
         "hostOwns": "Posizione, focus, navigazione tra le viste, caricamento e pulizia."
       },
       "contributions__contextActions": {
-        "purpose": "Aggiungere azioni tipizzate ai menu contestuali supportati di libri e raccolte.",
+        "purpose": "Aggiungere azioni tipizzate a un libro, a una raccolta o ai libri selezionati sullo scaffale.",
         "hostOwns": "Identità dell’oggetto, punti supportati, chiamata e privilegi correnti."
+      },
+      "contributions__composerActions": {
+        "purpose": "Offrire, dietro il «+» del campo del messaggio, qualcosa da aggiungere: testo, o una vista in cui sceglierlo.",
+        "hostOwns": "Il menu e la sua disposizione, ciò che il messaggio contiene già, la scrittura nel campo e l’invio, che spetta solo al lettore."
       },
       "contributions__commands": {
         "purpose": "Aggiungere alla palette dei comandi azioni con namespace e aggiornarne lo stato.",
@@ -146,6 +150,30 @@
       "contributions__pageContents": {
         "purpose": "Inserire contenuti, come una traduzione, nel testo delle pagine del libro aperto, paragrafo per paragrafo.",
         "hostOwns": "Quali paragrafi vengono richiesti e quando, la disposizione sotto, accanto, a margine o sopra le parole, la scelta del lettore per ogni libro, e posizioni, ricerca ed esportazioni che non ne risentono."
+      },
+      "contributions__readerStatus": {
+        "purpose": "Mostrare qualcosa di breve nell’intestazione o nel piè di pagina del lettore, come il tempo che manca alla fine del capitolo.",
+        "hostOwns": "Il posto scelto dal lettore, quando chiedere di nuovo, il taglio a una riga, il libro e il punto comunicati."
+      },
+      "contributions__contentsLabels": {
+        "purpose": "Aggiungere qualche parola dopo le voci dell’indice del libro aperto, come il tempo di lettura.",
+        "hostOwns": "Le voci comunicate, la disposizione accanto ai titoli e una nuova richiesta quando cambiano il libro o lo stato del plugin."
+      },
+      "contributions__bookLabels": {
+        "purpose": "Aggiungere qualche parola sotto i libri dello scaffale.",
+        "hostOwns": "I libri su cui si chiede a gruppi, la disposizione, la cache e la scelta del lettore di mostrarle."
+      },
+      "contributions__shelfFacets": {
+        "purpose": "Offrire un modo per dividere lo scaffale in gruppi.",
+        "hostOwns": "Il menu dei raggruppamenti, i titoli e l’ordine dei gruppi, l’ordinamento al loro interno e la scelta del lettore."
+      },
+      "contributions__sections": {
+        "purpose": "Mettere un blocco sullo scaffale, nei dettagli di un libro, alla fine di un libro, nella pagina Agent o nelle statistiche.",
+        "hostOwns": "In quali dei posti offerti si trova, secondo la scelta del lettore, il titolo, il caricamento e gli errori."
+      },
+      "contributions__searchSources": {
+        "purpose": "Far trovare i contenuti propri del plugin nella ricerca dell’app.",
+        "hostOwns": "La finestra di ricerca, quando si interroga una fonte, il titolo sopra i risultati, il loro ordine e l’apertura di quello scelto."
       },
       "contributions__agentTools": {
         "purpose": "Registrare strumenti con namespace che l’assistente di lettura può trovare e chiamare.",
@@ -361,7 +389,7 @@
       "annotations__write": "Creare, modificare e rimuovere annotazioni; la scrittura include la lettura.",
       "conversations__read": "Leggere le trascrizioni autorizzate, dei libri o globali, i riassunti salvati e i metadati di esecuzione.",
       "reader__modes": "Registrare una modalità di lettura guidata; per ora riservato ai plugin inclusi.",
-      "reader__page": "Inserire contenuti nel testo delle pagine di un libro. Finché il lettore li tiene attivi, il plugin riceve i paragrafi in lettura.",
+      "reader__page": "Mostrare contenuti nel testo delle pagine, nell’intestazione e nel piè di pagina del lettore e nell’indice. Il plugin sa quale libro è aperto e a che punto, e riceve i paragrafi in lettura finché i suoi contenuti di pagina sono attivi.",
       "agent__tools": "Registrare strumenti che l’assistente di lettura può chiamare.",
       "agent__context": "Aggiungere a un turno blocchi di riferimento limitati e non attendibili.",
       "agent__retrieval": "Mettere a disposizione dell’assistente una fonte del plugin in cui cercare.",

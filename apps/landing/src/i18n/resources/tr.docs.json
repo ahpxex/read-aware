@@ -115,8 +115,12 @@
         "hostOwns": "Yerleşim, odak, görünümler arası gezinme, yükleme ve temizlik."
       },
       "contributions__contextActions": {
-        "purpose": "Desteklenen kitap veya koleksiyon bağlam yüzeylerine tipli eylemler ekler.",
+        "purpose": "Bir kitaba, bir koleksiyona ya da rafta seçilen kitaplara tipli eylemler ekler.",
         "hostOwns": "Hedefin kimliği, desteklenen yüzeyler, çağrı ve geçerli yetki."
+      },
+      "contributions__composerActions": {
+        "purpose": "Mesaj alanının “+” menüsünde mesaja eklenecek bir şey sunar: metin ya da onu seçmek için bir görünüm.",
+        "hostOwns": "Menü ve düzeni, mesajda o ana kadar ne olduğu, metni alana yazma ve yalnızca okura ait olan gönderme."
       },
       "contributions__commands": {
         "purpose": "Komut paletine ad alanlı eylemler ekler ve kendi durumlarını günceller.",
@@ -145,6 +149,30 @@
       "contributions__pageContents": {
         "purpose": "Açık kitabın sayfalarındaki metnin arasına, çeviri gibi içerikleri paragraf paragraf yerleştirir.",
         "hostOwns": "Hangi paragrafların ne zaman isteneceği, metnin altındaki, yanındaki, kenar boşluğundaki veya kelimelerin üzerindeki yerleşim, okurun her kitap için yaptığı seçim ve konumların, aramanın ve dışa aktarımların bundan etkilenmemesi."
+      },
+      "contributions__readerStatus": {
+        "purpose": "Okuyucunun üst ya da alt bilgisinde, bölümün kalan süresi gibi kısa bir söz gösterir.",
+        "hostOwns": "Okurun düzenine göre yeri, ne zaman yeniden sorulacağı, tek satıra kısaltma, bildirilen kitap ve konum."
+      },
+      "contributions__contentsLabels": {
+        "purpose": "Açık kitabın içindekiler girişlerinin ardına, okuma süresi gibi birkaç sözcük ekler.",
+        "hostOwns": "Bildirilen girişler, başlıkların yanındaki yerleşim ve kitap ya da eklenti durumu değişince yeniden sorma."
+      },
+      "contributions__bookLabels": {
+        "purpose": "Raftaki kitapların altına birkaç sözcük ekler.",
+        "hostOwns": "Toplu olarak sorulan kitaplar, yerleşim, önbellek ve okurun bunları gösterip göstermediği."
+      },
+      "contributions__shelfFacets": {
+        "purpose": "Rafı gruplara ayırmanın bir yolunu sunar.",
+        "hostOwns": "Gruplama menüsü, grupların başlıkları ve sırası, içlerindeki sıralama ve okurun seçimi."
+      },
+      "contributions__sections": {
+        "purpose": "Rafa, kitap ayrıntılarına, kitabın sonuna, Agent sayfasına ya da istatistiklere bir blok yerleştirir.",
+        "hostOwns": "Okurun seçimine göre sunulan yerlerden hangisinde durduğu, başlığı, yüklenmesi ve hataları."
+      },
+      "contributions__searchSources": {
+        "purpose": "Eklentinin kendi içeriğinin uygulamanın aramasında bulunmasını sağlar.",
+        "hostOwns": "Arama penceresi, bir kaynağa ne zaman sorulacağı, sonuçların üstündeki başlık, sıraları ve seçileni açma."
       },
       "contributions__agentTools": {
         "purpose": "Okuma asistanının bulup çağırabileceği ad alanlı araçlar kaydeder.",
@@ -355,7 +383,7 @@
       "annotations__write": "Vurgu ve not oluşturur, düzenler ve kaldırır; yazma okumayı da içerir.",
       "conversations__read": "İzin verilen kitap sohbetlerinin ve genel sohbetlerin dökümlerini, saklanan özetleri ve çalışma bilgilerini okur.",
       "reader__modes": "Yönlendirmeli bir okuma modu kaydeder; şu anda yalnızca yerleşik eklentilere açık.",
-      "reader__page": "Kitap sayfalarındaki metnin arasına içerik yerleştirir. Okur açık tuttuğu sürece eklenti, okunan paragrafları alır.",
+      "reader__page": "Sayfa metninin arasında, okuyucunun üst ve alt bilgisinde ve içindekiler listesinde içerik gösterir. Eklenti hangi kitabın neresinin açık olduğunu bilir; sayfa içeriği açık olduğu sürece okunan paragrafları da alır.",
       "agent__tools": "Okuma asistanının çağırabileceği araçlar kaydeder.",
       "agent__context": "Tek bir soruya sınırlı, güvenilmeyen başvuru blokları ekler.",
       "agent__retrieval": "Eklentinin aranabilir bir kaynağını asistana açar.",

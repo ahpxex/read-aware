@@ -147,8 +147,12 @@
         "hostOwns": "URI 路由、驗證、同意與處理常式生命週期；不得接管任意 scheme。"
       },
       "contributions__contextActions": {
-        "purpose": "為支援的書籍或集合上下文介面加入具型別的動作。",
+        "purpose": "為一本書、一個集合或書架上選取的多本書加入具型別的動作。",
         "hostOwns": "目標身分、支援介面、呼叫與目前授權。"
+      },
+      "contributions__composerActions": {
+        "purpose": "在提問框的「＋」裡提供可以加進提問的東西：一段文字，或一個供挑選的檢視。",
+        "hostOwns": "選單及其排列、告訴外掛提問裡已有什麼、把文字寫進提問框；傳送只由讀者來做。"
       },
       "contributions__selectionActions": {
         "purpose": "為擷取的選取內容、標註或導覽器輸入加入動作。",
@@ -185,6 +189,30 @@
       "contributions__pageContents": {
         "purpose": "在開啟的書頁正文之間逐段放入內容，例如譯文。",
         "hostOwns": "請求哪些段落、何時請求，原文下方、左右兩欄、頁邊或文字上方的排版，讀者為每本書所做的選擇，以及讓閱讀位置、搜尋與匯出不受其影響。"
+      },
+      "contributions__readerStatus": {
+        "purpose": "在閱讀頁的頁首或頁尾顯示一句短話，例如本章還剩多少時間。",
+        "hostOwns": "依讀者的安排決定位置、何時重新詢問、截成一行，以及告訴外掛是哪本書、讀到哪裡。"
+      },
+      "contributions__contentsLabels": {
+        "purpose": "在開啟的書的目錄條目後面加幾個字，例如每章要讀多久。",
+        "hostOwns": "告訴外掛有哪些條目、在標題旁排版，以及在書或外掛狀態變化時重新詢問。"
+      },
+      "contributions__bookLabels": {
+        "purpose": "在書架上的書下面加幾個字。",
+        "hostOwns": "分批詢問哪些書，排版、快取，以及讀者是否顯示。"
+      },
+      "contributions__shelfFacets": {
+        "purpose": "提供一種為書架分組的方式。",
+        "hostOwns": "分組選單，書架上各組的標題與順序，組內排序，以及讀者的選擇。"
+      },
+      "contributions__sections": {
+        "purpose": "在書架、書籍詳情、書末、Agent 頁或統計頁放一塊內容。",
+        "hostOwns": "依讀者的選擇決定放在它支援的哪些位置，以及標題、載入與失敗提示。"
+      },
+      "contributions__searchSources": {
+        "purpose": "讓外掛自己的內容能在應用的搜尋裡找到。",
+        "hostOwns": "搜尋視窗、何時詢問各來源、結果上方的標題、排列順序，以及開啟選中的那一條。"
       },
       "contributions__agentTools": {
         "purpose": "註冊伴讀可以探索與呼叫的具命名空間工具。",
@@ -349,7 +377,7 @@
       "annotations__write": "建立、編輯和移除標註；寫入包含讀取。",
       "conversations__read": "讀取書籍和全域對話摘要。",
       "reader__modes": "註冊引導式閱讀模式；目前僅限內建外掛。",
-      "reader__page": "在書頁正文之間放入內容。讀者開啟後，插件會收到正在閱讀的段落。",
+      "reader__page": "在書頁正文之間、閱讀頁的頁首頁尾和目錄裡顯示內容。外掛會知道開啟的是哪本書、讀到哪裡；讀者開啟它的正文內容時，還會收到正在閱讀的段落。",
       "agent__tools": "註冊伴讀可以呼叫的工具。",
       "agent__context": "向一輪對話加入受限的非可信參考區塊。",
       "agent__retrieval": "向伴讀公開可搜尋的外掛來源。",

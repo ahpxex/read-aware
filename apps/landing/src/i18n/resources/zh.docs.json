@@ -114,8 +114,12 @@
         "hostOwns": "位置、焦点、查看导航、载入与清理。"
       },
       "contributions__contextActions": {
-        "purpose": "为支持的书籍或集合上下文界面加入具类型的动作。",
+        "purpose": "为一本书、一个集合或书架上选中的多本书加入具类型的动作。",
         "hostOwns": "目标身分、支持界面、调用与目前授权。"
+      },
+      "contributions__composerActions": {
+        "purpose": "在提问框的「＋」里提供可以加进提问的东西：一段文字，或一个供挑选的视图。",
+        "hostOwns": "菜单及其排列、告诉插件提问里已有什么、把文字写进提问框；发送只由读者来做。"
       },
       "contributions__commands": {
         "purpose": "加入具命名空间的命令面板动作并更新其拥有的状态。",
@@ -144,6 +148,30 @@
       "contributions__pageContents": {
         "purpose": "在打开的书页正文之间逐段放入内容，例如译文。",
         "hostOwns": "请求哪些段落、何时请求，原文下方、左右两栏、页边或文字上方的排版，读者为每本书所做的选择，以及让阅读位置、搜索和导出不受其影响。"
+      },
+      "contributions__readerStatus": {
+        "purpose": "在阅读页的页眉或页脚显示一句短话，例如本章还剩多少时间。",
+        "hostOwns": "按读者的安排决定位置、何时重新询问、截成一行，以及告诉插件是哪本书、读到哪里。"
+      },
+      "contributions__contentsLabels": {
+        "purpose": "在打开的书的目录条目后面加几个字，例如每章要读多久。",
+        "hostOwns": "告诉插件有哪些条目、在标题旁排版，以及在书或插件状态变化时重新询问。"
+      },
+      "contributions__bookLabels": {
+        "purpose": "在书架上的书下面加几个字。",
+        "hostOwns": "分批询问哪些书，排版、缓存，以及读者是否显示。"
+      },
+      "contributions__shelfFacets": {
+        "purpose": "提供一种给书架分组的方式。",
+        "hostOwns": "分组菜单，书架上各组的标题与顺序，组内排序，以及读者的选择。"
+      },
+      "contributions__sections": {
+        "purpose": "在书架、图书详情、书末、Agent 页或统计页放一块内容。",
+        "hostOwns": "按读者的选择决定放在它支持的哪些位置，以及标题、加载与失败提示。"
+      },
+      "contributions__searchSources": {
+        "purpose": "让插件自己的内容能在应用的搜索里找到。",
+        "hostOwns": "搜索窗口、何时询问各来源、结果上方的标题、排列顺序，以及打开选中的那一条。"
       },
       "contributions__agentTools": {
         "purpose": "注册伴读可以探索与调用的具命名空间工具。",
@@ -349,7 +377,7 @@
       "annotations__write": "建立、编辑和移除标注；写入包含读取。",
       "conversations__read": "读取书籍和全域对话摘要。",
       "reader__modes": "注册引导式阅读模式；目前仅限内建插件。",
-      "reader__page": "在书页正文之间放入内容。读者开启后，插件会收到正在阅读的段落。",
+      "reader__page": "在书页正文之间、阅读页的页眉页脚和目录里显示内容。插件会知道打开的是哪本书、读到哪里；读者开启它的正文内容时，还会收到正在阅读的段落。",
       "agent__tools": "注册伴读可以调用的工具。",
       "agent__context": "向一轮对话加入受限的非可信参考区块。",
       "agent__retrieval": "向伴读公开可搜索的插件来源。",

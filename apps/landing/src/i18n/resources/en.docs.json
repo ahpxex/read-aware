@@ -115,8 +115,12 @@
         "hostOwns": "Placement, focus, view navigation, loading and cleanup."
       },
       "contributions__contextActions": {
-        "purpose": "Add typed actions for supported book or collection context surfaces.",
+        "purpose": "Add typed actions to a book, a collection, or the books selected on the shelf.",
         "hostOwns": "Target identity, supported surfaces, invocation and current authority."
+      },
+      "contributions__composerActions": {
+        "purpose": "Offer something to add to a message behind the message field’s “+”: words, or a view to choose them in.",
+        "hostOwns": "The menu and its arrangement, what the message holds so far, writing the words into the field, and sending, which is the reader’s alone."
       },
       "contributions__commands": {
         "purpose": "Add namespaced command-palette actions and update their owned state.",
@@ -145,6 +149,30 @@
       "contributions__pageContents": {
         "purpose": "Set content such as a translation in among the text of the open book’s pages, paragraph by paragraph.",
         "hostOwns": "Which paragraphs are asked for and when, the layout under, beside, in the margin or above the words, the reader’s choice for each book, and keeping positions, search and exports free of it."
+      },
+      "contributions__readerStatus": {
+        "purpose": "Say something short in the reader’s header or footer, such as the time left in the chapter.",
+        "hostOwns": "Where it stands as the reader arranges it, when it is asked again, the cut to one line, and the book and place it is told of."
+      },
+      "contributions__contentsLabels": {
+        "purpose": "Put a few words after the entries of an open book’s table of contents, such as how long each takes.",
+        "hostOwns": "The entries it is told of, layout beside the titles, and asking again when the book or the plugin’s state changes."
+      },
+      "contributions__bookLabels": {
+        "purpose": "Add a few words under the books on the shelf.",
+        "hostOwns": "The books it is asked about, in batches; layout, caching, and whether the reader shows them."
+      },
+      "contributions__shelfFacets": {
+        "purpose": "Offer a way to divide the shelf into groups.",
+        "hostOwns": "The grouping menu, the groups’ headings and order on the shelf, sorting inside them, and the reader’s choice."
+      },
+      "contributions__sections": {
+        "purpose": "Place a block on the shelf, a book’s details, the end of a book, the Agent page or the statistics.",
+        "hostOwns": "Which of the offered places it stands in, as the reader chooses, its heading, loading and failures."
+      },
+      "contributions__searchSources": {
+        "purpose": "Have the plugin’s own things found in the app’s search.",
+        "hostOwns": "The search window, when a source is asked, the title over its results, their order and opening the one chosen."
       },
       "contributions__agentTools": {
         "purpose": "Register namespaced tools that the reading assistant can discover and call.",
@@ -355,7 +383,7 @@
       "annotations__write": "Create, edit, and remove annotations; write includes read.",
       "conversations__read": "Read authorized book/global transcripts, stored summaries and runtime metadata.",
       "reader__modes": "Register a guided reader mode; currently bundled-only.",
-      "reader__page": "Set content in among the text of a book’s pages. The plugin is given the paragraphs being read while the reader has it on.",
+      "reader__page": "Show things on a book’s pages, in the reader’s header and footer, and in the contents. The plugin is told which book is open and where in it the reader is, and is given the paragraphs being read while content of its own is on.",
       "agent__tools": "Register tools the reading assistant may call.",
       "agent__context": "Add bounded untrusted reference blocks to one turn.",
       "agent__retrieval": "Expose a searchable plugin source to the assistant.",

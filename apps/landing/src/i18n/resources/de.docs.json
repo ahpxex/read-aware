@@ -115,8 +115,12 @@
         "hostOwns": "Position, Fokus, Ansichts-Navigation, Laden und Bereinigung."
       },
       "contributions__contextActions": {
-        "purpose": "Typisierte Aktionen für unterstützte Buch- oder Sammlungskontextflächen hinzufügen.",
+        "purpose": "Typisierte Aktionen für ein Buch, eine Sammlung oder die im Regal ausgewählten Bücher hinzufügen.",
         "hostOwns": "Zielidentität, unterstützte Flächen, Aufruf und aktuelle Berechtigung."
+      },
+      "contributions__composerActions": {
+        "purpose": "Hinter dem „+“ des Nachrichtenfelds etwas für die Nachricht anbieten: Text oder eine Ansicht zum Auswählen.",
+        "hostOwns": "Das Menü und seine Anordnung, was die Nachricht schon enthält, das Einfügen in das Feld und das Absenden, das allein dem Leser gehört."
       },
       "contributions__commands": {
         "purpose": "Namespacespezifische Aktionen für die Befehlspalette hinzufügen und ihren eigenen Status aktualisieren.",
@@ -145,6 +149,30 @@
       "contributions__pageContents": {
         "purpose": "Inhalte wie eine Übersetzung absatzweise in den Text der Seiten des geöffneten Buchs einfügen.",
         "hostOwns": "Welche Absätze wann angefragt werden, die Anordnung unter oder neben dem Text, am Rand oder über den Wörtern, die Wahl der Lesenden für jedes Buch und dass Positionen, Suche und Exporte davon unberührt bleiben."
+      },
+      "contributions__readerStatus": {
+        "purpose": "Etwas Kurzes in der Kopf- oder Fußzeile des Readers zeigen, etwa die Restzeit des Kapitels.",
+        "hostOwns": "Der Platz nach der Anordnung des Lesers, wann erneut gefragt wird, das Kürzen auf eine Zeile sowie Buch und Stelle, die mitgeteilt werden."
+      },
+      "contributions__contentsLabels": {
+        "purpose": "Ein paar Worte hinter die Einträge im Inhaltsverzeichnis des offenen Buchs setzen, etwa die Lesedauer.",
+        "hostOwns": "Die mitgeteilten Einträge, die Darstellung neben den Titeln und erneutes Fragen, wenn sich Buch oder Plugin-Zustand ändern."
+      },
+      "contributions__bookLabels": {
+        "purpose": "Ein paar Worte unter die Bücher im Regal setzen.",
+        "hostOwns": "Nach welchen Büchern stapelweise gefragt wird, Darstellung, Zwischenspeicher und ob der Leser sie anzeigt."
+      },
+      "contributions__shelfFacets": {
+        "purpose": "Eine Möglichkeit bieten, das Regal in Gruppen zu teilen.",
+        "hostOwns": "Das Gruppierungsmenü, Überschriften und Reihenfolge der Gruppen, die Sortierung darin und die Wahl des Lesers."
+      },
+      "contributions__sections": {
+        "purpose": "Einen Block im Regal, in den Buchdetails, am Buchende, auf der Agent-Seite oder in der Statistik platzieren.",
+        "hostOwns": "An welchen der angebotenen Orte er nach Wahl des Lesers steht, Überschrift, Laden und Fehler."
+      },
+      "contributions__searchSources": {
+        "purpose": "Eigene Inhalte des Plugins über die Suche der App auffindbar machen.",
+        "hostOwns": "Das Suchfenster, wann eine Quelle gefragt wird, die Überschrift über den Treffern, ihre Reihenfolge und das Öffnen."
       },
       "contributions__agentTools": {
         "purpose": "Namespacespezifische Tools registrieren, die der Leseassistent entdecken und aufrufen kann.",
@@ -355,7 +383,7 @@
       "annotations__write": "Annotationen erstellen, bearbeiten und entfernen; Schreiben schließt Lesen ein.",
       "conversations__read": "Autorisierte Buch-/globale Transkripte, gespeicherte Zusammenfassungen und Laufzeitmetadaten lesen.",
       "reader__modes": "Geführten Reader-Modus registrieren; derzeit nur gebündelt.",
-      "reader__page": "Inhalte in den Text der Buchseiten einfügen. Solange sie eingeschaltet sind, erhält das Plugin die gerade gelesenen Absätze.",
+      "reader__page": "Inhalte im Text der Buchseiten, in Kopf- und Fußzeile des Readers und im Inhaltsverzeichnis zeigen. Das Plugin erfährt, welches Buch an welcher Stelle geöffnet ist, und erhält die gerade gelesenen Absätze, solange seine Seiteninhalte eingeschaltet sind.",
       "agent__tools": "Tools registrieren, die der Leseassistent aufrufen darf.",
       "agent__context": "Begrenzte nicht vertrauenswürdige Referenzblöcke zu einem Zug hinzufügen.",
       "agent__retrieval": "Eine durchsuchbare Plugin-Quelle für den Assistenten bereitstellen.",

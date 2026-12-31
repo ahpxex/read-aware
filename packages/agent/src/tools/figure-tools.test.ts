@@ -33,6 +33,46 @@ const events = (...at: { chapterIndex?: number; paragraph?: number; bookId?: str
   items: at.map((place, index) => ({ when: `Day ${index + 1}`, text: `Event ${index + 1}`, ...place })),
 });
 
+describe("the language of the labels", () => {
+  const steps = (...texts: string[]): FigureInput => ({
+    kind: "flow",
+    title: "The spiral",
+    items: texts.map((text) => ({ text })),
+  });
+  const chinese = steps("物价上涨", "工人要求加薪", "工厂提价");
+  const asked = (question: string) => drawer({ ...createAgentTurnState(), question });
+
+  test("labels in another script than the question are sent back once, then taken as meant", async () => {
+    const draw = asked("How does the price spiral keep itself going?");
+    await expect(draw(chinese)).rejects.toThrow(/did not write in the language of these labels: 物价上涨/);
+    expect(await draw(chinese)).toMatchObject({ kind: "flow" });
+  });
+
+  test("an English book asked about in Chinese is the same the other way round", async () => {
+    await expect(asked("《The Great Gatsby》讲了什么？画出来")(steps("Party", "Meeting", "Crash"))).rejects.toThrow(
+      /Party/,
+    );
+  });
+
+  test("a figure in the reader's language passes, with the book's own words among it", async () => {
+    expect(await asked("How does it go on?")(steps("Prices rise", "Rates go up in 海陵", "柳树街"))).toBeTruthy();
+    expect(await asked("一环一环是怎么接上的？")(chinese)).toBeTruthy();
+  });
+
+  test("people and books keep the names they have", async () => {
+    expect(
+      await asked("How long did I read each of these?")({
+        kind: "bars",
+        title: "Hours",
+        items: [
+          { text: "旧城地图", value: 34 },
+          { text: "造桥的人", value: 27 },
+        ],
+      }),
+    ).toMatchObject({ kind: "bars" });
+  });
+});
+
 describe("what a figure is made of", () => {
   test("an outline becomes a tree, and a skipped level hangs under the nearest item above", async () => {
     const figure = await drawer()({
@@ -140,14 +180,38 @@ describe("what a figure refuses", () => {
       /Nothing links C/,
     ],
     [
+      "a flow that gives only the way back",
+      {
+        kind: "flow",
+        title: "A spiral",
+        items: [{ text: "money" }, { text: "prices" }, { text: "wages" }, { text: "costs" }],
+        links: [{ from: "costs", to: "prices", label: "again" }],
+      },
+      /No line joins "money" to "prices", "wages", "costs"/,
+    ],
+    [
       "a bar without a number",
       { kind: "bars", title: "Sizes", items: [{ text: "A", value: 1 }, { text: "B" }] },
       /"B" needs a number/,
     ],
     [
       "a paragraph where a label belongs",
-      { kind: "map", title: "Long", items: [{ text: "x".repeat(81) }, { text: "b" }, { text: "c" }] },
-      /longer than 80/,
+      { kind: "map", title: "Long", items: [{ text: "x".repeat(45) }, { text: "b" }, { text: "供".repeat(23) }] },
+      /"x{45}" \(44\); "供{23}" \(44\)/,
+    ],
+    [
+      "a second label its line has no room for",
+      {
+        kind: "relations",
+        title: "People",
+        items: [{ text: "A" }, { text: "B" }, { text: "C" }],
+        links: [
+          { from: "A", to: "B", label: "were to be married" },
+          { from: "B", to: "A", label: "will not let him go" },
+          { from: "B", to: "C" },
+        ],
+      },
+      /"B" and "A" share one line/,
     ],
     ["a chapter the book does not have", events({ chapterIndex: 9 }, {}, {}), /chapterIndex 9 is not in the book/],
   ];

@@ -420,6 +420,8 @@ export class AgentThread {
       this.turnState.webImages?.clear();
       this.turnState.presentedWebImages?.clear();
       this.turnState.figures = 0;
+      this.turnState.question = input.text;
+      this.turnState.figureLanguageAsked = false;
       this.turnState.modelSupportsImages = false;
       this.turnState.modelImageCount = 0;
       this.turnState.modelImageBytes = 0;

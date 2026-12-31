@@ -31,6 +31,9 @@ export interface AgentTurnState {
   presentedBookIds: Set<string>;
   /** Figures this reply already shows. */
   figures?: number;
+  /** What the reader typed this turn, and whether a figure was sent back for not being in its language. */
+  question?: string;
+  figureLanguageAsked?: boolean;
   webImages?: Map<string, import("../web/types").WebImage>;
   presentedWebImages?: Set<string>;
   modelSupportsImages?: boolean;

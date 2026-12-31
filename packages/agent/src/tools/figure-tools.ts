@@ -27,11 +27,14 @@ import { recoverImageSource } from "./book-image-tools";
 import { normalizeBookIdParam, resolveBookId } from "./current-book";
 import {
   figureFromInput,
+  FIGURE_ITEMS,
   FIGURE_TEXT,
+  MAX_FIGURE_LINKS,
   type FigureInput,
   type FigureItemInput,
   type FigureLinkInput,
 } from "./figure-input";
+import { labelsInAnotherScript } from "./figure-language";
 import { BEYOND_READER_POSITION, readingFence } from "./spoiler-access";
 import type { AgentTurnState } from "./turn-state";
 
@@ -134,7 +137,7 @@ const axis = (description: string) =>
   opt(obj({ name: opt(str()), low: opt(str()), high: opt(str()) }, { description }));
 
 export function buildFigureTools(scope: ThreadScope, deps: RuntimeDeps, state?: AgentTurnState): AgentTool[] {
-  const counted = state ?? { figures: 0 };
+  const counted: Pick<AgentTurnState, "figures" | "figureLanguageAsked"> = state ?? { figures: 0 };
   const show = (figure: Figure, ack: Record<string, unknown>) => {
     counted.figures = (counted.figures ?? 0) + 1;
     return {
@@ -144,7 +147,7 @@ export function buildFigureTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
           text: JSON.stringify({
             shown: true,
             ...ack,
-            note: "The reader sees it here, between your paragraphs. Do not list or describe what it shows; add only what it cannot say.",
+            note: "The reader sees it here, between your paragraphs. Do not say again what is in it, nor mention it; go on with what it cannot say, or stop.",
           }),
         },
       ],
@@ -160,21 +163,22 @@ export function buildFigureTools(scope: ThreadScope, deps: RuntimeDeps, state?: 
       name: DRAW_FIGURE_TOOL,
       label: "Draw a figure",
       executionMode: "sequential",
-      description: `Draw a figure inside your reply. You give what is in it; the app draws it. The reader can enlarge it, and press an item to go to its place in the book.
-Draw when the reader asks for one (a mind map, timeline, diagram, chart, "draw it"), or when the answer itself has one of these shapes with four or more items, so that prose would make the reader hold it in their head:
-- relations: how several people (or concepts) stand to one another. items = who; links = {from, to, label}, naming items by their text; main = the one asked about.
+      description: `Draw a figure inside your reply. You give what is in it; the app draws it. Pressing an item goes to its place in the book.
+Draw when the reader asks for one (a mind map, timeline, diagram, chart), or when what they asked about itself has one of these shapes with four or more items, which prose would leave them to hold in their head. The figure then takes the place of a list or table:
+- relations: how several people (or concepts) stand to one another. items = who, at most ${FIGURE_ITEMS.relations.max}; links = {from, to, label}, lines without arrows between items' texts, at most ${MAX_FIGURE_LINKS}; main = the one asked about.
 - timeline: events spread over days, years or chapters. items in order: when, text, detail.
-- map: how an argument, a chapter or a book divides. title = the whole; items in reading order with depth 1-3.
-- flow: what leads to what over several steps, forks or loops. items = steps; links = {from, to, label}, omitted when the steps simply follow one another.
-- bars: one measure across several things. items: text, value; unit.
+- map: how an argument, a chapter or a book divides, or its kinds of something. title = the whole; items in reading order with depth 1-3, at most ${FIGURE_ITEMS.map.max}.
+- flow: what leads to what over several steps, forks or loops. items = steps; links = every {from, to, label}; none when steps simply follow one another.
+- bars: one measure across several things, when the amounts are the question. items: text, value; unit.
 - trend: one measure over time. items: when, value, line (when there are several); unit.
-- curves: a relation the text argues as a graph, such as supply and demand; no numbers. items: text, shape, shift for a curve that moved; x.name, y.name; links = crossings, with the label of the crossing point.
-- matrix: things placed by two either-or distinctions. items: text, x and y each low or high; x and y = {name, low, high}.
-Do not draw for one fact, person, word or passage; for an opinion, a recommendation or talk; to retell a chapter's events; for a comparison of several attributes (write a Markdown table); or when the reader wants it short. When in doubt, answer in words. One figure per reply unless they ask for more.
-Labels are a few words, in the reply's language, with names as this edition spells them. Every item comes from retrieved text or the reader's own data; numbers exactly as the source has them, never estimated. Leave out what lies past the reader's position, without a placeholder. Give each item the chapterIndex, and paragraph when known, of the result it came from.`,
+- curves: a relation the text argues as a graph, such as supply and demand; no numbers, two items are enough. items: text, shape, shift for a curve that moved; x.name, y.name; links = crossings and their labels.
+- matrix: four kinds told apart by two yes-or-no questions, such as urgent or not and important or not. items: text, x and y each low or high; x and y = {name, low, high}.
+Do not draw for one fact, person, word or passage; an opinion, a recommendation or other advice, even when numbers support it; talk; a chapter retold; a comparison on three or more attributes (write a Markdown table); or when they want it short. When in doubt, use words. One figure per reply unless they ask for more.
+Draw before you write that part. What the figure says, do not also say in prose, a list or a table, before or after it: write what it means and why. Do not talk about the figure itself.
+Labels, not sentences: an item at most ${FIGURE_TEXT.text} letters or ${FIGURE_TEXT.text / 2} Chinese characters, a person ${FIGURE_TEXT.name} or ${FIGURE_TEXT.name / 2}, a link ${FIGURE_TEXT.link} or ${FIGURE_TEXT.link / 2}. Write them in the reply's language, translating the book's words; names as this edition spells them. Items come from retrieved text or the reader's own data; numbers exactly as there, never estimated. Leave out what lies past the reader's position. Give each item the chapterIndex and paragraph of the result it came from.`,
       parameters: obj({
         kind: oneOf([...DRAWN_FIGURE_KINDS]),
-        title: str({ maxLength: FIGURE_TEXT.title * 2, description: "What it shows, in a few words" }),
+        title: str({ maxLength: FIGURE_TEXT.title * 2, description: "A few words" }),
         items: arr(
           obj({
             text: opt(str()),
@@ -197,7 +201,7 @@ Labels are a few words, in the reply's language, with names as this edition spel
         unit: opt(str({ description: 'e.g. "%", "$", "hours"' })),
         x: axis("Horizontal axis"),
         y: axis("Vertical axis"),
-        bookId: opt(str({ description: "The book its items come from; defaults to the current book" })),
+        bookId: opt(str({ description: "Defaults to the current book" })),
       }),
       execute: async (_id, params) => {
         room();
@@ -205,6 +209,13 @@ Labels are a few words, in the reply's language, with names as this edition spel
         const named: (FigureItemInput | FigureLinkInput)[] = [...(input.items ?? []), ...(input.links ?? [])];
         const source = await sourcesOf(scope, deps, state, normalizeBookIdParam(input.bookId), named);
         const figure = figureFromInput(input, source);
+        const foreign = counted.figureLanguageAsked ? [] : labelsInAnotherScript(input, state?.question);
+        if (foreign.length) {
+          counted.figureLanguageAsked = true;
+          throw new Error(
+            `The reader did not write in the language of these labels: ${foreign.join(", ")}. Translate the title and the labels into the language of your reply. If that is already their language, draw it again as it is.`,
+          );
+        }
         return show(figure, {
           kind: figure.kind,
           items: input.items.length,

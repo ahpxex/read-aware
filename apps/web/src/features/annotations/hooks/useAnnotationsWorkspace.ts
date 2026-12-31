@@ -6,7 +6,7 @@ import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { useQuestionNotes } from "@/features/ai";
 import type { LibraryBook } from "@/features/library";
-import { chapterAnchorsFromToc, type ChapterAnchor, type MarksFilter } from "@/features/reader";
+import { chapterAnchorsFromToc, type ChapterAnchor, type MarksFilter } from "@/features/reader/runtime";
 import { isReaderMark } from "../lib/annotation-types";
 import type { QuestionThread } from "../lib/question-thread";
 import { groupMarksByBook, type BookMarks } from "../lib/marks-by-book";

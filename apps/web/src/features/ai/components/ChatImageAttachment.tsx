@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { Button, IconButton, InlineError, Skeleton } from "@read-aware/ui";
 import { X } from "@phosphor-icons/react";
-import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
+import { ReaderImageLightbox } from "@/features/reader";
 import { errorCode } from "@read-aware/core";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, useTranslation } from "@/i18n";

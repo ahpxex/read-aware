@@ -1,6 +1,6 @@
 import { Button, Caption, InlineError, Skeleton } from "@read-aware/ui";
 import { createPortal } from "react-dom";
-import { ReaderImageLightbox } from "@/features/reader/components/ReaderImageLightbox";
+import { ReaderImageLightbox } from "@/features/reader";
 import { describeError, useTranslation } from "@/i18n";
 import { useExternalLink } from "@/hooks/useExternalLink";
 import { useWebImage } from "@/features/ai/hooks/useWebImage";

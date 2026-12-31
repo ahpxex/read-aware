@@ -3,9 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { readingRuntime } from "@/domain/reading-runtime";
 import { readerImageOpen } from "@/services/reader-image-open";
 import type { ActivatedImage } from "../lib/image-activation";
+import type { ImageViewLifetime } from "../lib/image-view-lifetime";
 import { AppError } from "@read-aware/core";
 
-export type ImageViewLifetime = { opening: DomainActor; closedBy?: DomainActor };
 type ImageView = ActivatedImage & {
   lifetime: ImageViewLifetime;
   id: string;

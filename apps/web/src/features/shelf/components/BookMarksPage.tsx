@@ -1,13 +1,8 @@
 import type { Ref } from "react";
 import { useTranslation } from "@/i18n";
 import type { NotesListMark } from "@/features/annotations";
-import {
-  MarksBrowser,
-  ReaderNotesList,
-  type ChapterAnchor,
-  type MarksFilter,
-  type NotesListQuestions,
-} from "@/features/reader";
+import { MarksBrowser, ReaderNotesList, type NotesListQuestions } from "@/features/reader";
+import { type ChapterAnchor, type MarksFilter } from "@/features/reader/runtime";
 import { BookDetailsPageHeader } from "./BookDetailsPageHeader";
 
 export type BookMarksFilter = MarksFilter;

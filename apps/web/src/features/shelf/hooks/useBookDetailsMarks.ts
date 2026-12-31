@@ -5,7 +5,8 @@ import { describeError, useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import type { QuestionNotes } from "@/features/ai";
 import { isReaderMark, useMarkRemoval, type Annotation, type NotesListMark } from "@/features/annotations";
-import { chapterAnchorsFromToc, type ChapterAnchor, type NotesListQuestions } from "@/features/reader";
+import { type NotesListQuestions } from "@/features/reader";
+import { chapterAnchorsFromToc, type ChapterAnchor } from "@/features/reader/runtime";
 
 const log = createLogger("shelf");
 

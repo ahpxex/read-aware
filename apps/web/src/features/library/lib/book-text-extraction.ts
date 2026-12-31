@@ -3,7 +3,7 @@ import { pageHeadingOf, pageHeadingsFrom } from "./page-headings";
 import type { ChapterMap, FoliateBook } from "@/features/reader/lib/foliate-engine";
 import { readerChapterBlock, readSectionBlocks } from "@/features/reader/lib/reader-document-layout";
 import { collapseText, pageTextBlocks } from "./book-text-layout";
-import { navigationFromOutlines, navigationState, readSectionOutline } from "@/features/reader";
+import { navigationFromOutlines, navigationState, readSectionOutline } from "@/features/reader/runtime";
 import { buildChapterMap } from "@foliate/chapter-map";
 import { documentSearchIndex, plainSearchIndex } from "@foliate/content-navigation";
 import type { ResolvedNavigation, TOCItem } from "@foliate/book";

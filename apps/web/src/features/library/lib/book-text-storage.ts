@@ -17,7 +17,7 @@ import {
   type ShelfTextSearchResult,
 } from "@read-aware/core";
 import { invoke } from "@/platform/ipc";
-import type { SectionOutline } from "@/features/reader";
+import type { SectionOutline } from "@/features/reader/runtime";
 import {
   parseNavigation,
   parsePieceCuts,

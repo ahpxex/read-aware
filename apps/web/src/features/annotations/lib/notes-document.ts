@@ -6,7 +6,7 @@
  * about it below.
  */
 import { compareCfiStarts } from "@/features/library";
-import { groupMarksByChapter, type ChapterAnchor } from "@/features/reader";
+import { groupMarksByChapter, type ChapterAnchor } from "@/features/reader/runtime";
 import type { Mark } from "./marks-by-book";
 
 export type NotesDocumentBook = {

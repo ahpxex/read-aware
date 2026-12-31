@@ -7,18 +7,15 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { ArrowClockwise, Check, CopySimple, MagnifyingGlassMinus, MagnifyingGlassPlus, X } from "@phosphor-icons/react";
-import { writeImage } from "@tauri-apps/plugin-clipboard-manager";
 import { Caption, IconButton, useModalFocus } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import { isTauri, isMobileOS } from "@/platform/environment";
-import { copyResourceImageBytes } from "@/platform/resource-export";
-import { nativeResourceFiles } from "@/platform/resource-files";
+import { copyPng } from "@/platform/copy-png";
 import { createLogger } from "@/platform/logger";
 import { useZoomPan } from "../hooks/useZoomPan";
 import { useImageControls } from "../hooks/useImageControls";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
 import type { DomainActor } from "@/platform/domain-actor";
-import type { ImageViewLifetime } from "../hooks/useImageViewer";
+import type { ImageViewLifetime } from "../lib/image-view-lifetime";
 import { focusWithReadingSource } from "../lib/reading-document-input";
 
 const log = createLogger("reader");
@@ -26,6 +23,8 @@ const log = createLogger("reader");
 type ReaderImageLightboxProps = {
   src: string;
   alt: string | null;
+  /** Written under the picture; one that carries its own title has none. */
+  caption?: string | null;
   onClose: (origin?: DomainActor) => void;
   session?: { bookId: string; sessionId: string };
   viewerId?: string;
@@ -39,7 +38,15 @@ type ReaderImageLightboxProps = {
  * rotation, copy-to-clipboard, and close; Esc and a clean backdrop click
  * close too.
  */
-export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, lifetime }: ReaderImageLightboxProps) {
+export function ReaderImageLightbox({
+  src,
+  alt,
+  caption = alt,
+  onClose,
+  session,
+  viewerId,
+  lifetime,
+}: ReaderImageLightboxProps) {
   const { t } = useTranslation("reader");
   const zoom = useZoomPan(lifetime?.opening);
   useImageControls(zoom, session, onClose, undefined, viewerId, lifetime);
@@ -103,12 +110,7 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
 
   // Copy the plate as PNG. Books carry JPEG/SVG/whatever; the clipboard wants
   // PNG, so redraw through a canvas (the displayed blob is same-origin — no
-  // taint). In the app the bytes go through the clipboard-manager plugin —
-  // WKWebView rejects navigator.clipboard.write for images outright
-  // (NotAllowedError, no permission prompt to grant). The web/Storybook branch
-  // keeps clipboard.write, called synchronously with a promise-shaped
-  // ClipboardItem so the click's user activation still covers it. The
-  // check-mark flash is the only feedback a quiet overlay needs.
+  // taint). The check-mark flash is the only feedback a quiet overlay needs.
   const [copied, setCopied] = useState(false);
   const copyResetRef = useRef<number | null>(null);
   const flashCopied = useCallback(() => {
@@ -128,17 +130,9 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
       if (!blob) throw new Error("PNG encode failed");
       return blob;
     };
-    const write = isTauri()
-      ? renderPng().then(async (blob) => {
-          const bytes = new Uint8Array(await blob.arrayBuffer());
-          return isMobileOS()
-            ? writeImage(bytes)
-            : copyResourceImageBytes(nativeResourceFiles, bytes, (error) =>
-                log.warn("Image resource cleanup failed", error),
-              );
-        })
-      : navigator.clipboard.write([new ClipboardItem({ "image/png": renderPng() })]);
-    write.then(flashCopied).catch((error) => log.warn("copy image failed", error));
+    copyPng(renderPng, (error) => log.warn("Image resource cleanup failed", error))
+      .then(flashCopied)
+      .catch((error) => log.warn("copy image failed", error));
   }, [flashCopied, zoom.imgRef]);
   useEffect(
     () => () => {
@@ -208,7 +202,7 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
         />
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-5 pb-[calc(1.25rem+var(--ra-safe-bottom))]">
-        {alt && <Caption className="max-w-xl truncate text-stone-400">{alt}</Caption>}
+        {caption && <Caption className="max-w-xl truncate text-stone-400">{caption}</Caption>}
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-surface bg-stone-900/95 px-1.5 py-1">
           <IconButton
             size="sm"

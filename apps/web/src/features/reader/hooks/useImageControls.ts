@@ -3,7 +3,7 @@ import { errorCode } from "@read-aware/core";
 import { readerImage, type ReaderImageService } from "@/services/reader-image";
 import type { useZoomPan } from "./useZoomPan";
 import { causalActor, type DomainActor } from "@/platform/domain-actor";
-import type { ImageViewLifetime } from "./useImageViewer";
+import type { ImageViewLifetime } from "../lib/image-view-lifetime";
 
 export function useImageControls(
   zoom: ReturnType<typeof useZoomPan>,

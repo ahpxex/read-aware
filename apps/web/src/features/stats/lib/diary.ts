@@ -1,6 +1,6 @@
 /** A month of the record written down as a diary: what there is to say of which days. */
 import type { Annotation } from "@/features/annotations";
-import { localDayKey } from "@/features/reader";
+import { localDayKey } from "@/features/reader/runtime";
 import { finishedIn, LEAFED_MS, shiftDay, type DayReading, type ReadingRecord } from "./reading-record";
 
 export type DiaryEntry = {

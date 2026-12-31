@@ -1,7 +1,7 @@
 /** Story fixtures for the shelf's book dialogs. */
 import type { Highlight, Note, QuestionThread } from "@/features/annotations";
 import type { LibraryBook } from "@/features/library";
-import type { ChapterAnchor } from "@/features/reader";
+import type { ChapterAnchor } from "@/features/reader/runtime";
 import type { BookDetailsMarks } from "../hooks/useBookDetailsMarks";
 
 export const book: LibraryBook = {

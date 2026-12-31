@@ -20,14 +20,8 @@ import { usePhoneViewport } from "@read-aware/ui/media";
 import { formatNumber, useTranslation } from "@/i18n";
 import { PageTitle } from "@/features/navigation";
 import type { LibraryBook } from "@/features/library";
-import {
-  MarksBrowser,
-  ReaderNotesList,
-  WINDOWED_FROM,
-  type ChapterAnchor,
-  type MarksFilter,
-  type NotesListQuestions,
-} from "@/features/reader";
+import { MarksBrowser, ReaderNotesList, WINDOWED_FROM, type NotesListQuestions } from "@/features/reader";
+import { type ChapterAnchor, type MarksFilter } from "@/features/reader/runtime";
 import type { BookMarks, Mark } from "../lib/marks-by-book";
 
 /**

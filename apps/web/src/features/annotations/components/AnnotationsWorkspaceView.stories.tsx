@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import type { LibraryBook } from "@/features/library";
-import type { MarksFilter } from "@/features/reader";
+import type { MarksFilter } from "@/features/reader/runtime";
 import {
   book as paleFire,
   chapters,

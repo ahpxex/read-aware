@@ -1,6 +1,6 @@
 /** Dates and times as the stats page says them. */
 import { formatDate, formatRoughDuration } from "@/i18n";
-import { formatReadingDuration } from "@/features/reader";
+import { formatReadingDuration } from "@/features/reader/runtime";
 import { dateOfKey, isYear } from "./reading-record";
 
 const HOUR = 3_600_000;

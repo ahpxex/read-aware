@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
 import type { LibraryBook } from "@/features/library";
-import { chapterAnchorsFromToc, filterMarks, type ChapterAnchor, type MarksFilter } from "@/features/reader";
+import { chapterAnchorsFromToc, filterMarks, type ChapterAnchor, type MarksFilter } from "@/features/reader/runtime";
 import { describeError, describeErrorCode, useTranslation, type ErrorDescription } from "@/i18n";
 import { exportTextFile } from "@/platform/export-file";
 import { createLogger } from "@/platform/logger";

@@ -273,23 +273,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/ai/components/ChatImageAttachment.tsx",
-    "to": "src/features/reader/components/ReaderImageLightbox.tsx",
-    "unresolvedTo": "@/features/reader/components/ReaderImageLightbox",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/ai/components/references/BookReferenceCard.tsx",
     "to": "src/features/library/lib/library-types.ts",
     "unresolvedTo": "@/features/library/lib/library-types",
@@ -311,23 +294,6 @@
     "from": "src/features/ai/components/references/BookReferenceCard.tsx",
     "to": "src/features/shelf/components/BookCoverPlaceholder.tsx",
     "unresolvedTo": "@/features/shelf/components/BookCoverPlaceholder",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/ai/components/references/WebImageCard.tsx",
-    "to": "src/features/reader/components/ReaderImageLightbox.tsx",
-    "unresolvedTo": "@/features/reader/components/ReaderImageLightbox",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import type { MarksFilter } from "@/features/reader";
+import type { MarksFilter } from "@/features/reader/runtime";
 
 /**
  * What the highlights & notes page is showing. Held above the page, for the

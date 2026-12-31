@@ -9,7 +9,7 @@
  * them. Read far from home, the three can be a day apart.
  */
 import type { LibraryBook } from "@/features/library";
-import { localDayKey, type BookReadingStats, type ReadingStatsStore } from "@/features/reader";
+import { localDayKey, type BookReadingStats, type ReadingStatsStore } from "@/features/reader/runtime";
 
 /** One book on one day. */
 export type DayReading = { bookId: string; ms: number };

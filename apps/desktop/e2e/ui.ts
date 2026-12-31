@@ -370,6 +370,7 @@ export const BUILT_IN_PLUGINS = [
   "Dictionary",
   "Editorial Themes",
   "Image Background",
+  "Notes in a Folder",
   "Open Library",
   "Reminders",
   "RSS Reader",

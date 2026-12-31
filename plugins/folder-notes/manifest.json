@@ -1,0 +1,124 @@
+{
+  "id": "folder-notes",
+  "name": "Notes in a Folder",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "Keeps each book’s highlights, notes and questions as a Markdown file in a folder you choose, and updates it as you read.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "service:folders",
+    "library:read",
+    "annotations:read",
+    "conversations:read"
+  ],
+  "requires": {
+    "domains": {
+      "annotations": "^2.3.0",
+      "library": "^1.0.0",
+      "conversations": "^1.0.0"
+    },
+    "contributions": {
+      "settingsPage": "^1.0.0",
+      "commands": "^1.0.0"
+    },
+    "services": {
+      "folders": "^1.0.0",
+      "changes": "^1.0.0",
+      "storage": "^2.2.0",
+      "schedules": "^2.0.0",
+      "ui": "^1.2.0",
+      "logging": "^1.0.0"
+    },
+    "schemas": {
+      "views": "^1.8.0"
+    }
+  },
+  "schedules": [
+    {
+      "id": "update",
+      "label": "Update the note files",
+      "everyMinutes": 60
+    }
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "笔记存到文件夹",
+      "description": "把每本书的高亮、笔记和提问存成 Markdown 文件，放在你选的文件夹里，边读边更新。",
+      "schedules": {
+        "update": "更新笔记文件"
+      }
+    },
+    "zh-Hant": {
+      "name": "筆記存到資料夾",
+      "description": "把每本書的高亮、筆記和提問存成 Markdown 檔案，放在你選的資料夾裡，邊讀邊更新。",
+      "schedules": {
+        "update": "更新筆記檔案"
+      }
+    },
+    "ja": {
+      "name": "メモをフォルダに保存",
+      "description": "本ごとのハイライト、メモ、質問を Markdown ファイルとして選んだフォルダに保存し、読み進めるたびに更新します。",
+      "schedules": {
+        "update": "メモのファイルを更新"
+      }
+    },
+    "ru": {
+      "name": "Заметки в папке",
+      "description": "Хранит выделения, заметки и вопросы по каждой книге в файле Markdown в выбранной папке и обновляет его по мере чтения.",
+      "schedules": {
+        "update": "Обновление файлов заметок"
+      }
+    },
+    "fr": {
+      "name": "Notes dans un dossier",
+      "description": "Garde les surlignages, notes et questions de chaque livre dans un fichier Markdown du dossier de votre choix, et le met à jour au fil de la lecture.",
+      "schedules": {
+        "update": "Mettre à jour les fichiers de notes"
+      }
+    },
+    "de": {
+      "name": "Notizen im Ordner",
+      "description": "Legt Markierungen, Notizen und Fragen zu jedem Buch als Markdown-Datei in einem Ordner deiner Wahl ab und aktualisiert sie beim Lesen.",
+      "schedules": {
+        "update": "Notizdateien aktualisieren"
+      }
+    },
+    "es": {
+      "name": "Notas en una carpeta",
+      "description": "Guarda los resaltados, notas y preguntas de cada libro en un archivo Markdown de la carpeta que elijas y lo actualiza mientras lees.",
+      "schedules": {
+        "update": "Actualizar los archivos de notas"
+      }
+    },
+    "ko": {
+      "name": "폴더에 메모 저장",
+      "description": "책마다 하이라이트, 메모, 질문을 선택한 폴더에 Markdown 파일로 저장하고, 읽는 동안 업데이트해요.",
+      "schedules": {
+        "update": "메모 파일 업데이트"
+      }
+    },
+    "pt-BR": {
+      "name": "Notas em uma pasta",
+      "description": "Guarda os destaques, notas e perguntas de cada livro em um arquivo Markdown na pasta que você escolher e o atualiza enquanto você lê.",
+      "schedules": {
+        "update": "Atualizar os arquivos de notas"
+      }
+    },
+    "it": {
+      "name": "Note in una cartella",
+      "description": "Conserva evidenziazioni, note e domande di ogni libro in un file Markdown nella cartella che scegli e lo aggiorna mentre leggi.",
+      "schedules": {
+        "update": "Aggiorna i file delle note"
+      }
+    },
+    "tr": {
+      "name": "Klasörde Notlar",
+      "description": "Her kitabın vurgularını, notlarını ve sorularını seçtiğiniz klasörde bir Markdown dosyasında tutar ve siz okudukça günceller.",
+      "schedules": {
+        "update": "Not dosyalarını güncelle"
+      }
+    }
+  }
+}

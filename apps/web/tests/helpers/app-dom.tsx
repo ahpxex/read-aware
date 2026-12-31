@@ -51,6 +51,8 @@ export async function installAppDom(options?: Parameters<typeof installDom>[0]):
     // Device-local settings (the open thread, panel sizes) are written as the
     // app changes them; the store takes them. A test about them reads the calls.
     .answer("set_kv_batch", null)
+    // What can be done with selected text besides the app's own, read with every arranged menu.
+    .answer("text_services_list", { lookUp: false, share: false, apps: [] })
     // Every plugin start settles which of its collections sync; nothing had to move.
     .answer("plugin_docs_sync_collections", { stamp: null });
   await initI18n("en");

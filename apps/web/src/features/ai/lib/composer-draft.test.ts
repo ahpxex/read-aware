@@ -8,6 +8,7 @@ import {
   withComposerDraft,
   withComposerPassage,
   withComposerQuote,
+  withComposerWords,
   type ComposerDraft,
 } from "./composer-draft";
 
@@ -81,4 +82,12 @@ test("answering to a reply goes on with the passage that reply was about, unless
   expect(withComposerQuote(picked, quote, passage)).toEqual({ ...picked, quote });
   // Taking the quote back leaves the rest.
   expect(withComposerQuote(answering, null)).toEqual({ ...answering, quote: null });
+});
+
+test("words a plugin supplies come after what is typed, and leave the rest of the draft", () => {
+  const draft = { ...EMPTY_COMPOSER_DRAFT, passage };
+  expect(withComposerWords(draft, "Who tells this?")).toEqual({ ...draft, text: "Who tells this?" });
+  expect(withComposerWords({ ...draft, text: "Half a thought \n" }, "Who tells this?").text).toBe(
+    "Half a thought\nWho tells this?",
+  );
 });

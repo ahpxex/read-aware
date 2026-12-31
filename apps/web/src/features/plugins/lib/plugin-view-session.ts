@@ -1,3 +1,4 @@
+import { composeWith, type PluginDraftTarget } from "./plugin-draft";
 import type {
   PluginToast,
   PluginView,
@@ -38,6 +39,8 @@ type Effects = {
   /** The plugin stopped, and its view with it; a container that does not say what then follows closes. */
   retired?: () => void;
   refresh?: () => void;
+  /** The message field the view was opened from, for the words it answers with. */
+  draft?: PluginDraftTarget;
   toast?: (message: PluginToast) => void;
   failure?: (error: unknown) => void;
 };
@@ -305,6 +308,10 @@ export class PluginViewSession {
     this.dispose("closed");
     (this.effects.retired ?? this.effects.close)?.();
   };
+  /** Nested dialogs write where the view under them was opened from. */
+  private get draftTarget(): PluginDraftTarget | undefined {
+    return this.effects.draft ?? this.parent?.draftTarget;
+  }
   private dismissAll(): void {
     if (!this.active) return;
     if (!this.parent) this.close();
@@ -432,7 +439,10 @@ export class PluginViewSession {
         throw new PluginViewError("Plugin close must be a boolean or all");
       }
       if (result.toast !== undefined) normalizePluginToast(result.toast);
-      if (result.fieldErrors) {
+      if (result.draft !== undefined) {
+        composeWith(this.draftTarget, result.draft);
+        this.dismissAll();
+      } else if (result.fieldErrors) {
         if (dialog) throw new PluginViewError("Dialog item cannot return form field errors");
       } else if (result.view) {
         if (dialog) {

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
-import { createStore, Provider } from "jotai";
+import { createStore, getDefaultStore, Provider } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { menuConfigAtom, questionMenuId } from "@/features/menus";
 import { defaultMenuConfig } from "@/features/menus/state/menu-config";
+import { contributionKey, type RegisteredComposerAction } from "@/features/plugins/lib/plugin-types";
+import { registerComposerActionContribution } from "@/features/plugins/state/contributions";
 import { SAVED_QUESTION_PREFIX } from "@/platform/saved-question-key";
 import type { ChatAttachment, ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-types";
 import { composerDraftKey, EMPTY_COMPOSER_DRAFT } from "../lib/composer-draft";
@@ -184,4 +186,36 @@ test("on a phone a question asked leaves the keyboard down, over the answer", as
   await app.user.click(button("Quiz me"));
   expect(sent).toEqual([["Ask me three questions.", []]]);
   expect(app.document.activeElement).not.toBe(field());
+});
+
+test("what a plugin offers behind the + is told what is typed, and its words wait in the field", async () => {
+  const inputs: unknown[] = [];
+  const action = {
+    key: contributionKey("ideas", "more"),
+    pluginId: "ideas",
+    pluginName: "Ideas",
+    id: "more",
+    title: "More ideas",
+    run: (input: unknown) => {
+      inputs.push(input);
+      return { draft: "Who tells this?" };
+    },
+  } as unknown as RegisteredComposerAction;
+  const registration = registerComposerActionContribution(action);
+  // Where plugins register.
+  store = getDefaultStore();
+  try {
+    await renderComposer({ isStreaming: true });
+    await app.user.type(field(), "Half a thought");
+    await app.user.click(button("Add"));
+    await app.user.click(button("More ideas"));
+    await act(() => Bun.sleep(50));
+    expect(field().value).toBe("Half a thought\nWho tells this?");
+    expect(inputs).toEqual([{ book: null, text: "Half a thought", passage: null }]);
+    expect(sent).toEqual([]);
+    expect(app.document.activeElement).toBe(field());
+  } finally {
+    registration.dispose();
+    store.set(composerDraftsAtom, new Map());
+  }
 });

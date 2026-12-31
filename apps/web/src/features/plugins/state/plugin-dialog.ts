@@ -1,6 +1,7 @@
 /** The view a plugin's action opens as a modal dialog. */
 import { atom, getDefaultStore, type Getter, type Setter } from "jotai";
 import { createLogger } from "@/platform/logger";
+import type { PluginDraftTarget } from "../lib/plugin-draft";
 import type { PluginText, PluginView } from "../lib/plugin-types";
 import { observePluginCallbackOwners, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
 
@@ -19,6 +20,8 @@ export type PluginDialogRequest = {
   title?: PluginText;
   /** Null while the contribution is still resolving its host-rendered view. */
   view: PluginView | null;
+  /** Where the words go that the view answers with, opened from a message field. */
+  draft?: PluginDraftTarget;
   /** Original registered callback, not the host closure wrapping its inputs. */
   owner?: unknown;
   /**

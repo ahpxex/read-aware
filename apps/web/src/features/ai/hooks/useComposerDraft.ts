@@ -7,6 +7,7 @@ import {
   sentComposerDraft,
   withComposerPassage,
   withComposerQuote,
+  withComposerWords,
   type ComposerDraft,
   type ComposerTarget,
 } from "../lib/composer-draft";
@@ -24,6 +25,8 @@ export type ComposerDraftControls = {
   asked: () => void;
   /** Put `text` in an empty draft; false when the reader has typed something already. */
   adopt: (text: string) => boolean;
+  /** Put `words` after what is typed: into this conversation's draft, whichever is shown by then. */
+  add: (words: string) => void;
 };
 
 /**
@@ -63,6 +66,10 @@ export function useComposerDraft(target: ComposerTarget): ComposerDraftControls 
   const sent = useCallback(() => update({ kind, id, place }, sentComposerDraft), [update, kind, id, place]);
   const asked = useCallback(() => update({ kind, id, place }, askedComposerDraft), [update, kind, id, place]);
   const adopt = useCallback((text: string) => adoptInto({ kind, id, place }, text), [adoptInto, kind, id, place]);
+  const add = useCallback(
+    (words: string) => update({ kind, id, place }, (current) => withComposerWords(current, words)),
+    [update, kind, id, place],
+  );
 
-  return { draft, setText, removePassage, removeQuote, removeImage, sent, asked, adopt };
+  return { draft, setText, removePassage, removeQuote, removeImage, sent, asked, adopt, add };
 }

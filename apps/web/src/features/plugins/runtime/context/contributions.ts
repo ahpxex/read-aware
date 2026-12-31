@@ -5,6 +5,7 @@ import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-acce
 import {
   invalidInput,
   normalizeCommand,
+  normalizeComposerAction,
   normalizeContextAction,
   normalizeHeaderAction,
   normalizeSelectionAction,
@@ -43,6 +44,7 @@ import {
   registerSettingsPageContribution,
   registerBookLabelsContribution,
   registerCommandContribution,
+  registerComposerActionContribution,
   registerContentsLabelsContribution,
   registerContextActionContribution,
   registerAgentContextProviderContribution,
@@ -221,6 +223,9 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
           return [];
         },
       ),
+    })),
+    composerActions: stateful(normalizeComposerAction, registerComposerActionContribution, ({ run }) => ({
+      run: forItsBooks(run, (input) => [input.book?.id]),
     })),
     commands: stateful(normalizeCommand, registerCommandContribution),
     readerStatus: granted("readerStatus", () =>

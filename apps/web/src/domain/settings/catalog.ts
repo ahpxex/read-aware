@@ -561,13 +561,15 @@ const MENU_SURFACE_SETTINGS: Array<{
   {
     surface: "agentComposer",
     label: "Agent page message field",
-    description: "Beside the message field on the Agent page: adding images, and the reader's saved questions",
+    description:
+      "Beside the message field on the Agent page: adding images, the reader's saved questions, and plugins' actions",
     overflowDescription: "Behind the message field's + menu",
   },
   {
     surface: "readerComposer",
     label: "Book chat message field",
-    description: "Beside the message field of a book's chat: adding images, and the reader's saved questions",
+    description:
+      "Beside the message field of a book's chat: adding images, the reader's saved questions, and plugins' actions",
     overflowDescription: "Behind the message field's + menu",
   },
 ];

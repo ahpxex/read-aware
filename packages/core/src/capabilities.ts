@@ -6,6 +6,7 @@ export const CONTRIBUTION_CATALOG = {
   selectionActions: { version: "1.5.0", permission: null },
   headerActions: { version: "1.3.0", permission: null },
   contextActions: { version: "1.1.0", permission: null },
+  composerActions: { version: "1.0.0", permission: null },
   commands: { version: "1.1.0", permission: null },
   settingsOptions: { version: "1.0.0", permission: null },
   settingsPage: { version: "1.0.0", permission: null },
@@ -63,7 +64,7 @@ export type HostServicePermission = Exclude<(typeof HOST_SERVICE_CATALOG)[HostSe
 
 /** Host-rendered declaration grammars, versioned apart from executable APIs. */
 export const DECLARATIVE_SCHEMA_CATALOG = {
-  views: { version: "1.16.0" },
+  views: { version: "1.17.0" },
   settings: { version: "1.1.0" },
   themes: { version: "1.0.0" },
 } as const;

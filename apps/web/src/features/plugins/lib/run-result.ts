@@ -15,6 +15,7 @@ import { errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { showPluginFailureToast, showPluginToast } from "./plugin-toast";
 import type { PluginText, PluginViewResult } from "./plugin-types";
+import { composeWith, type PluginDraftTarget } from "./plugin-draft";
 import { createLogger } from "@/platform/logger";
 import { observePluginCallbackOwners, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
 
@@ -24,7 +25,7 @@ export async function runPluginContribution(
   pluginId: string,
   pluginName: PluginText,
   run: () => PluginViewResult | Promise<PluginViewResult>,
-  options?: { presentation?: "dialog"; owner?: unknown; title?: PluginText },
+  options?: { presentation?: "dialog"; owner?: unknown; title?: PluginText; draft?: PluginDraftTarget },
 ): Promise<void> {
   try {
     observePluginCallbackOwners(options?.owner ?? run, () => {})();
@@ -32,10 +33,14 @@ export async function runPluginContribution(
     log.warn("Contribution owner is unavailable", error);
     return;
   }
-  const pendingDialogId =
-    options?.presentation === "dialog"
-      ? openPluginDialog({ pluginId, pluginName, title: options?.title, view: null, owner: options?.owner ?? run })
-      : null;
+  const dialog = {
+    pluginId,
+    pluginName,
+    title: options?.title,
+    owner: options?.owner ?? run,
+    draft: options?.draft,
+  };
+  const pendingDialogId = options?.presentation === "dialog" ? openPluginDialog({ ...dialog, view: null }) : null;
   let result: PluginViewResult;
   try {
     result = await run();
@@ -78,24 +83,19 @@ export async function runPluginContribution(
     return;
   }
   try {
+    if (result.draft !== undefined) composeWith(options?.draft, result.draft);
     if (result.toast !== undefined) showPluginToast(result.toast);
   } catch (error) {
-    log.warn("Plugin returned an invalid toast", error);
+    log.warn("Plugin returned an invalid toast or draft", error);
     if (pendingDialogId) closePluginDialog(pendingDialogId);
     releasePluginCallbacks(result);
     showPluginFailureToast(pluginName, error);
     return;
   }
-  if (result.view) {
+  if (result.view && result.draft === undefined) {
     const accepted = pendingDialogId
       ? resolvePluginDialog(pendingDialogId, result.view)
-      : openPluginDialog({
-          pluginId,
-          pluginName,
-          title: options?.title,
-          view: result.view,
-          owner: options?.owner ?? run,
-        });
+      : openPluginDialog({ ...dialog, view: result.view });
     releasePluginCallbacks(result, accepted ? result.view : undefined);
   } else if (pendingDialogId) {
     closePluginDialog(pendingDialogId);

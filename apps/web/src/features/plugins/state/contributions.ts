@@ -15,6 +15,7 @@ import type {
   PluginSelectOption,
   PluginView,
   RegisteredCommand,
+  RegisteredComposerAction,
   RegisteredContextAction,
   RegisteredAgentContextProvider,
   RegisteredAgentRetrievalProvider,
@@ -47,6 +48,10 @@ const selectionActionsRegistry = createInteractiveContributionRegistry<Registere
 const headerActionsRegistry = createInteractiveContributionRegistry<RegisteredHeaderAction>("headerActions", "view");
 const settingsPageRegistry = createInteractiveContributionRegistry<RegisteredSettingsPage>("settingsPage", "view");
 const contextActionsRegistry = createInteractiveContributionRegistry<RegisteredContextAction>("contextActions", "run");
+const composerActionsRegistry = createInteractiveContributionRegistry<RegisteredComposerAction>(
+  "composerActions",
+  "run",
+);
 const readerModesRegistry = createContributionRegistry<RegisteredReaderMode>("readerModes");
 const pageContentsRegistry = createInteractiveContributionRegistry<RegisteredPageContent>("pageContents", "provide");
 const readerStatusRegistry = createInteractiveContributionRegistry<RegisteredReaderStatusItem>(
@@ -77,6 +82,7 @@ export const selectionActionsAtom = selectionActionsRegistry.atom;
 export const headerActionsAtom = headerActionsRegistry.atom;
 export const pluginSettingsPagesAtom = settingsPageRegistry.atom;
 export const contextActionsAtom = contextActionsRegistry.atom;
+export const composerActionsAtom = composerActionsRegistry.atom;
 export const readerModesAtom = readerModesRegistry.atom;
 export const pageContentsAtom = pageContentsRegistry.atom;
 export const readerStatusAtom = readerStatusRegistry.atom;
@@ -98,6 +104,7 @@ export const registerSettingsPageContribution = settingsPageRegistry.register;
 export const registerSelectionActionContribution = selectionActionsRegistry.register;
 export const registerHeaderActionContribution = headerActionsRegistry.register;
 export const registerContextActionContribution = contextActionsRegistry.register;
+export const registerComposerActionContribution = composerActionsRegistry.register;
 export const registerReaderModeContribution = readerModesRegistry.register;
 export const registerPageContentContribution = pageContentsRegistry.register;
 export const registerReaderStatusContribution = readerStatusRegistry.register;

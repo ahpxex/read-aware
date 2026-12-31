@@ -1329,7 +1329,8 @@ export type PluginView = PluginViewContent & {
    * views and live snapshots never resize it, and full pages ignore it.
    */
   size?: "compact" | "standard" | "wide";
-  /** Once when this accepted frame is removed, not when covered or live-updated.
+  /** Once when this accepted frame is removed, not when covered or live-updated; and with
+   * `replaced` when it came too late to be shown.
    * Notification only: cannot veto closing or return navigation. Not guaranteed after
    * activation retirement/crash; use activate's disposer for activation resources. */
   onClose?(event: { reason: PluginViewCloseReason }): void | Promise<void>;
@@ -1351,7 +1352,10 @@ export type PluginView = PluginViewContent & {
  * - `{ close: "all" }` — since views 1.9, dismiss this presentation and its
  *   nested plugin dialogs, not another plugin presentation or native viewer;
  * - `{ fieldErrors }` (from a form submit) — stay on the form and show the
- *   errors under their fields.
+ *   errors under their fields;
+ * - `{ draft }` — since views 1.17, in what a `composerActions` action opened or
+ *   answers: these words (up to 65,536 characters) go into the message field it was
+ *   chosen at, after what is typed there, and what it opened closes. The reader sends them.
  */
 export type PluginViewResult =
   | void
@@ -1363,6 +1367,7 @@ export type PluginViewResult =
       navigation?: "push" | "replace" | "reset";
       close?: boolean | "all";
       fieldErrors?: Record<string, string>;
+      draft?: string;
     };
 
 // ─── UI contributions ────────────────────────────────────────────────────────
@@ -1474,6 +1479,32 @@ export type ContextActionInput =
   /** Since contextActions 1.1: the books the reader has selected on the shelf, in the bar that acts on them
    * together. A plugin given some of the books is told of those. */
   | { surface: "books"; books: { id: string; title: string; author?: string }[] };
+
+/** What a message field holds when the reader chooses an action of it. */
+export type ComposerActionInput = {
+  /** The book whose chat it is; null on the Agent page. */
+  book: { id: string; title: string; author?: string } | null;
+  /** What is typed so far. */
+  text: string;
+  /** The passage the message asks about, where it carries one. */
+  passage: string | null;
+};
+
+/**
+ * composerActions 1.0: something to add to a message, behind the message field's "+" or
+ * beside the field, as the reader arranges it. `run` answers with the words (`{ draft }`)
+ * or a view to choose them in; the message is the reader's to send.
+ */
+export type PluginComposerAction = {
+  id: string;
+  title: PluginText;
+  icon?: string;
+  /** The chats it is offered in; both without it. */
+  chats?: ("global" | "book")[];
+  state?: PluginActionState;
+  presentation?: "dialog";
+  run(input: ComposerActionInput): PluginViewResult | Promise<PluginViewResult>;
+};
 
 export type PluginContextAction = {
   id: string;
@@ -3258,6 +3289,9 @@ export type PluginContributions = {
   };
   contextActions: {
     register(action: PluginContextAction): PluginActionRegistration;
+  };
+  composerActions: {
+    register(action: PluginComposerAction): PluginActionRegistration;
   };
   commands: {
     register(command: PluginCommand): PluginActionRegistration;

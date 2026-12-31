@@ -10,6 +10,7 @@ export {
   contentProvidersAtom,
   contentsLabelsAtom,
   getSettingsOptionsProvider,
+  composerActionsAtom,
   headerActionsAtom,
   pluginAgentContextProvidersAtom,
   pluginCommandsAtom,
@@ -36,6 +37,7 @@ export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
 export type {
   RegisteredBookLabels,
   RegisteredReaderStatusItem,
+  RegisteredComposerAction,
   RegisteredSearchSource,
   RegisteredShelfFacet,
 } from "./lib/plugin-types";

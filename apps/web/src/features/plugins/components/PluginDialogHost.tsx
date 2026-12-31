@@ -77,6 +77,7 @@ export function PluginDialogHost() {
               key={request.requestId}
               view={request.view}
               onClose={close}
+              onDraft={request.draft}
               sheet
               containerTitle={title}
               // An entry on its way will be headed by its word.
@@ -107,6 +108,7 @@ export function PluginDialogHost() {
               key={request.requestId}
               view={request.view}
               onClose={close}
+              onDraft={request.draft}
               dialogFooter
               containerTitle={title}
               heading={heading}

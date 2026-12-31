@@ -6,7 +6,14 @@ import { defaultMenuConfig, MENU_SURFACES } from "../state/menu-config";
 const NO_TEXT_SERVICES: TextServices = { lookUp: false, share: false, apps: [] };
 
 function sources(textServices: TextServices = NO_TEXT_SERVICES): MenuSources {
-  return { headerActions: [], selectionActions: [], textUnitReaderMode: null, textServices, questions: [] };
+  return {
+    headerActions: [],
+    selectionActions: [],
+    composerActions: [],
+    textUnitReaderMode: null,
+    textServices,
+    questions: [],
+  };
 }
 
 const dictionary = {
@@ -79,5 +86,25 @@ describe("selection menu text services", () => {
     expect(
       resolvedSurfaceLayout("selection", config, sources({ lookUp: false, share: true, apps: [dictionary] })).visible,
     ).toEqual(["core:copy", appId, "core:highlight", "core:underline", "core:addNote", "core:askAI"]);
+  });
+});
+
+test("what a plugin offers at a message field is an item of the chats it is for, out of sight at first", () => {
+  const action = (id: string, chats?: Array<"global" | "book">) =>
+    ({ key: `ideas.${id}`, pluginId: "ideas", pluginName: "Ideas", id, title: id, chats, run: () => null }) as never;
+  const withActions = { ...sources(), composerActions: [action("both"), action("book", ["book"])] };
+  const { known } = menuCatalog(withActions);
+  const holding = (id: string) => MENU_SURFACES.filter((surface) => known[surface].includes(id));
+  expect(holding("plugin:ideas.both")).toEqual(["agentComposer", "readerComposer"]);
+  expect(holding("plugin:ideas.book")).toEqual(["readerComposer"]);
+  expect(resolvedSurfaceLayout("agentComposer", defaultMenuConfig(), withActions).overflow).toEqual([
+    "core:image",
+    "plugin:ideas.both",
+  ]);
+  expect(knownSurfaceItems("readerComposer", withActions).at(-1)).toEqual({
+    id: "plugin:ideas.book",
+    label: "book",
+    source: "plugin",
+    pluginName: "Ideas",
   });
 });

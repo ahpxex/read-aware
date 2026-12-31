@@ -68,6 +68,7 @@ const STATEFUL_POINTS = [
   "selectionActions",
   "headerActions",
   "contextActions",
+  "composerActions",
   "commands",
   "agentTools",
   "pageContents",

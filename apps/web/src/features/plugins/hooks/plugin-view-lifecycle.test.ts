@@ -47,7 +47,7 @@ test("React StrictMode, same-key source replacement, refresh and unmount transfe
     const loaded = usePluginViewSource(source, true, source.load, () => {
       failures++;
     });
-    const rendered = usePluginViewSession(loaded.view, undefined);
+    const rendered = usePluginViewSession(loaded.view, undefined, {});
     session = rendered.session;
     refresh = loaded.refresh;
     return createElement("div", null, rendered.stack.at(-1)?.title ?? "loading");
@@ -104,7 +104,8 @@ test("React StrictMode, same-key source replacement, refresh and unmount transfe
     expect(registry.size).toBe(0);
     expect(failures).toBe(0);
     expect(closed).toContain("Second:unmounted");
-    expect(closed.some((value) => value.startsWith("Late:"))).toBe(false);
+    // Too late to be shown, and told so: what it was still writing can stop.
+    expect(closed.filter((value) => value.startsWith("Late:"))).toEqual(["Late:replaced"]);
   } finally {
     await act(async () => {
       root.unmount();

@@ -85,6 +85,12 @@ export function askedComposerDraft(draft: ComposerDraft): ComposerDraft {
   return { ...sentComposerDraft(draft), text: draft.text };
 }
 
+/** A draft with words a plugin supplied: after what is typed already, on a line of their own. */
+export function withComposerWords(draft: ComposerDraft, words: string): ComposerDraft {
+  const typed = draft.text.trimEnd();
+  return { ...draft, text: typed ? `${typed}\n${words}` : words };
+}
+
 /** The attachments a draft sends with its text: the passage, the quote, then the images in staged order. */
 export function composerDraftAttachments(draft: ComposerDraft): ChatAttachment[] {
   return [...(draft.passage ? [draft.passage] : []), ...(draft.quote ? [draft.quote] : []), ...draft.images];

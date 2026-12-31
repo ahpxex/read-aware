@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import { useLocale, useTranslation } from "@/i18n";
 import {
+  composerActionsAtom,
   contributionOrigin,
   contributionText,
   headerActionsAtom,
@@ -20,7 +21,7 @@ import { useSavedQuestions } from "@/hooks/useSavedQuestions";
 import { useTextServices } from "@/hooks/useTextServices";
 import { holdsQuestions } from "../lib/menu-catalog";
 import { CORE_MENU_ITEMS, coreDestination } from "../lib/menu-registry";
-import { pluginMenuId, questionMenuId, textAppMenuId, type MenuSurface } from "../state/menu-config";
+import { isComposerSurface, pluginMenuId, questionMenuId, textAppMenuId, type MenuSurface } from "../state/menu-config";
 
 export type ArrangedItem = {
   id: string;
@@ -39,7 +40,9 @@ export function useArrangedItems(surface: MenuSurface, ids: readonly string[]): 
   const headerActions = useAtomValue(headerActionsAtom);
   const selectionActions = useAtomValue(selectionActionsAtom);
   const textUnitReaderMode = useAtomValue(textUnitReaderModeAtom);
-  const pluginActions = surface === "selection" ? selectionActions : headerActions;
+  const composerActions = useAtomValue(composerActionsAtom);
+  const pluginActions =
+    surface === "selection" ? selectionActions : isComposerSurface(surface) ? composerActions : headerActions;
   const textApps = useTextServices().apps;
   const questions = useSavedQuestions();
 

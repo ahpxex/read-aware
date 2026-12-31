@@ -45,6 +45,7 @@ import {
 import { menuConfigAtom } from "@/features/menus/state/menu-config";
 import { agentVisiblePluginSettings, readPluginSettingsValues } from "@/features/plugins/lib/plugin-settings";
 import {
+  composerActionsAtom,
   headerActionsAtom,
   pluginFontsAtom,
   pluginThemesAtom,
@@ -137,6 +138,7 @@ function readDraft(): SettingsDraft {
       sources: {
         headerActions: store.get(headerActionsAtom),
         selectionActions: store.get(selectionActionsAtom),
+        composerActions: store.get(composerActionsAtom),
         textUnitReaderMode: store.get(textUnitReaderModeAtom),
         textServices: getTextServices(),
         questions: getSavedQuestions(),

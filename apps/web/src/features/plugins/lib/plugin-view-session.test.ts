@@ -769,3 +769,27 @@ test("a page writes its forms' pending edits before an action, Back or closing i
   f.session.closeDialog();
   expect(writes).toEqual(["root", "pushed", "dialog"]);
 });
+
+test("words for the message field go to the one the view was opened from, and what it opened closes", async () => {
+  const f = fixture();
+  const words: string[] = [];
+  let closed = 0;
+  f.session.configure({ close: () => closed++, draft: (text) => words.push(text) });
+  f.session.setRoot(f.view("root"));
+  await f.session.run(() => ({ view: f.view("child") }), { presentation: "dialog" });
+  // A nested dialog knows only the view under it.
+  await f.session.getSnapshot().dialog!.session.run(() => ({ draft: "  Who tells this? " }));
+  expect(words).toEqual(["Who tells this?"]);
+  expect(closed).toBe(1);
+  expect(f.session.getSnapshot().stack).toEqual([]);
+});
+
+test("a view opened anywhere else has no message field to write in", async () => {
+  const f = fixture();
+  let failures = 0;
+  f.session.configure({ failure: () => failures++ });
+  f.session.setRoot(f.view("root"));
+  await f.session.run(() => ({ draft: "Send this" }));
+  expect(failures).toBe(1);
+  expect(f.session.getSnapshot().stack[0].title).toBe("root");
+});

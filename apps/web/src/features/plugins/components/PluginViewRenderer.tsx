@@ -25,6 +25,7 @@ import { headingToolbarActions } from "../lib/plugin-actions";
 import type { PluginView } from "../lib/plugin-types";
 import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
 import type { PluginViewSession } from "../lib/plugin-view-session";
+import type { PluginDraftTarget } from "../lib/plugin-draft";
 import { usePluginViewSession } from "../hooks/usePluginViewSession";
 import { PluginFormDraftContext, PluginFormLockContext } from "../hooks/usePluginFormDraft";
 import { PluginBesideContext } from "../hooks/usePluginBeside";
@@ -61,6 +62,8 @@ type PluginViewRendererProps = {
   onDepthChange?: (depth: number) => void;
   /** Refetches the owning root after a modal detail closes. */
   onRequestRefresh?: () => void;
+  /** Where `{ draft }` results go: the message field the view was opened from. */
+  onDraft?: PluginDraftTarget;
   /** Adds host Close + detail actions in a fixed dialog footer. */
   dialogFooter?: boolean;
   /** On a phone's sheet, which is pulled down to close: no footer, and a detail's own actions follow its text. */
@@ -117,6 +120,7 @@ export function PluginViewRenderer({
   onRetired,
   onDepthChange,
   onRequestRefresh,
+  onDraft,
   dialogFooter = false,
   sheet = false,
   containerTitle,
@@ -142,7 +146,14 @@ export function PluginViewRenderer({
     searchQuery,
     formsLocked: locked,
     dialog: detailDialog,
-  } = usePluginViewSession(view, provided, onClose, onRequestRefresh, formsLocked, paused, onRetired);
+  } = usePluginViewSession(view, provided, {
+    onClose,
+    onRetired,
+    onRefresh: onRequestRefresh,
+    onDraft,
+    formsLocked,
+    paused,
+  });
 
   useEffect(() => {
     onDepthChange?.(stack.length);

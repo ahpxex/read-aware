@@ -12,6 +12,7 @@ import { contributionText } from "@/i18n/plugin-text";
 import type { SavedQuestion } from "@/domain/saved-questions";
 import type { TextServices } from "@/platform/text-services";
 import type {
+  RegisteredComposerAction,
   RegisteredHeaderAction,
   RegisteredReaderMode,
   RegisteredSelectionAction,
@@ -24,6 +25,7 @@ import {
   questionMenuId,
   textAppMenuId,
   resolveMenuLayouts,
+  type ComposerSurface,
   type MenuCatalog,
   type MenuConfig,
   type MenuSurface,
@@ -42,6 +44,7 @@ export type MenuSurfaceItem = {
 export type MenuSources = {
   headerActions: RegisteredHeaderAction[];
   selectionActions: RegisteredSelectionAction[];
+  composerActions: RegisteredComposerAction[];
   textUnitReaderMode: RegisteredReaderMode | null;
   /** What the host offers for selected text: gates Look Up and Share, and
    *  lists the apps (platform/text-services). */
@@ -55,12 +58,21 @@ export function isPluginPage(action: RegisteredHeaderAction): boolean {
   return action.surface === "shelf" && action.presentation === "page";
 }
 
+/** The plugin actions the message field of one kind of chat offers. */
+export function composerActionsOf(
+  actions: readonly RegisteredComposerAction[],
+  surface: ComposerSurface,
+): RegisteredComposerAction[] {
+  const chat = surface === "agentComposer" ? "global" : "book";
+  return actions.filter((action) => action.chats?.includes(chat) ?? true);
+}
+
 /** The plugin contributions a surface offers. Plugin pages count as
  *  destinations, so the primary navigation offers them too. */
 function pluginActionsForSurface(
   surface: MenuSurface,
   sources: MenuSources,
-): Array<RegisteredHeaderAction | RegisteredSelectionAction> {
+): Array<RegisteredHeaderAction | RegisteredSelectionAction | RegisteredComposerAction> {
   switch (surface) {
     case "primaryNav":
       return sources.headerActions.filter(isPluginPage);
@@ -73,7 +85,7 @@ function pluginActionsForSurface(
       return sources.selectionActions;
     case "agentComposer":
     case "readerComposer":
-      return [];
+      return composerActionsOf(sources.composerActions, surface);
   }
 }
 

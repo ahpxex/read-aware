@@ -18,6 +18,25 @@ afterEach(() => {
 });
 
 describe("runPluginContribution", () => {
+  test("words for the message field reach the one it was chosen at, from the answer or a view it opens", async () => {
+    const words: string[] = [];
+    const draft = (text: string) => void words.push(text);
+    await runPluginContribution("ideas", "Ideas", () => ({ draft: "At once" }), { draft, presentation: "dialog" });
+    expect(words).toEqual(["At once"]);
+    expect(store.get(pluginDialogAtom)).toBeNull();
+    const view: PluginView = { kind: "detail", content: [] };
+    await runPluginContribution("ideas", "Ideas", () => ({ view }), { draft });
+    store.get(pluginDialogAtom)!.draft!("Chosen there");
+    expect(words).toEqual(["At once", "Chosen there"]);
+  });
+
+  test("an action of another place cannot write a message", async () => {
+    const notices: unknown[] = [];
+    setPluginToastHandler((value) => notices.push(value));
+    await runPluginContribution("ideas", "Ideas", () => ({ draft: "Send this" }));
+    expect(notices).toHaveLength(1);
+  });
+
   test("a retired non-dialog contribution cannot emit a late failure toast", async () => {
     const owner = new AbortController();
     const registry = new PluginCallbackRegistry();

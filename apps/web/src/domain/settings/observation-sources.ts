@@ -20,6 +20,7 @@ import { CONTENT_TYPOGRAPHY_KEY } from "@/features/settings/lib/content-typograp
 import { DEFAULT_COLOR_KEY } from "@/features/annotations/lib/annotation-prefs";
 import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import {
+  composerActionsAtom,
   headerActionsAtom,
   pluginFontsAtom,
   pluginThemesAtom,
@@ -80,6 +81,7 @@ export function initializeSettingsObservation(): void {
     installedPluginsAtom,
     pluginFontsAtom,
     pluginThemesAtom,
+    composerActionsAtom,
     headerActionsAtom,
     selectionActionsAtom,
     readerModesAtom,

@@ -11,6 +11,7 @@ import type { ChatAttachment } from "../lib/chat-types";
 import { composerDraftAttachments, composerDraftSends, type ComposerTarget } from "../lib/composer-draft";
 import { composerKeySends } from "../lib/composer-keys";
 import { useChatImages } from "../hooks/useChatImages";
+import { useComposerAction } from "../hooks/useComposerAction";
 import { useComposerDraft } from "../hooks/useComposerDraft";
 import { useComposerField } from "../hooks/useComposerField";
 import { useComposerItems } from "../hooks/useComposerItems";
@@ -48,7 +49,7 @@ const BUTTON = "pointer-coarse:h-9 pointer-coarse:w-9";
  * The message input: one plate that holds everything the next message is made
  * of. What it is about comes first (a passage, words of a reply, images), then
  * the field between what can be added to it and sending it. What can be added,
- * the saved questions among it, stands where the reader put it
+ * the saved questions and what plugins offer among it, stands where the reader put it
  * (`useComposerItems`). Enter sends; Shift+Enter inserts a newline. A turn can
  * be sent with just an attached passage and no typed text. The passage stays
  * after sending: what is asked next follows up on the same passage, until the
@@ -64,7 +65,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   ref,
 ) {
   const { t } = useTranslation("ai");
-  const { draft, setText, removePassage, removeQuote, removeImage, sent, asked, adopt } = useComposerDraft(target);
+  const { draft, setText, removePassage, removeQuote, removeImage, sent, asked, adopt, add } = useComposerDraft(target);
   const imageInput = useChatImages(target);
   const fileRef = useRef<HTMLInputElement>(null);
   const value = draft.text;
@@ -110,7 +111,21 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     if (!isMobileOS()) textareaRef.current?.focus({ preventScroll: true });
   }
 
-  const items = useComposerItems(target.kind, { disabled: busy, attachImage: () => fileRef.current?.click(), ask });
+  const choose = useComposerAction(target, draft, (words) => {
+    add(words);
+    // Once what it opened has closed, and given the caret back to the button that led there.
+    requestAnimationFrame(() => {
+      const field = textareaRef.current;
+      field?.focus({ preventScroll: true });
+      field?.setSelectionRange(field.value.length, field.value.length);
+    });
+  });
+  const items = useComposerItems(target.kind, {
+    disabled: busy,
+    attachImage: () => fileRef.current?.click(),
+    ask,
+    choose,
+  });
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends; Shift+Enter, and the Enter that confirms an IME candidate,
@@ -229,6 +244,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
                     size="sm"
                     icon={item.icon}
                     disabled={item.disabled}
+                    aria-pressed={item.checked}
                     onClick={item.run}
                     className={cn(BUTTON, "hover:bg-fg/5")}
                   />

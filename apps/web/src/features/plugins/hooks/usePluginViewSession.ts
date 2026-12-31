@@ -1,21 +1,32 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import type { PluginDraftTarget } from "../lib/plugin-draft";
 import type { PluginView } from "../lib/plugin-types";
 import { PluginViewSession } from "../lib/plugin-view-session";
 
 export function usePluginViewSession(
   view: PluginView | null,
   provided: PluginViewSession | undefined,
-  onClose?: () => void,
-  onRefresh?: () => void,
-  formsLocked = false,
-  paused = false,
-  onRetired?: () => void,
+  {
+    onClose,
+    onRetired,
+    onRefresh,
+    onDraft,
+    formsLocked = false,
+    paused = false,
+  }: {
+    onClose?: () => void;
+    onRetired?: () => void;
+    onRefresh?: () => void;
+    onDraft?: PluginDraftTarget;
+    formsLocked?: boolean;
+    paused?: boolean;
+  },
 ) {
   const [owned] = useState(() => new PluginViewSession());
   const session = provided ?? owned;
   useLayoutEffect(() => {
-    session.configure({ close: onClose, refresh: onRefresh, retired: onRetired });
-  }, [session, onClose, onRefresh, onRetired]);
+    session.configure({ close: onClose, refresh: onRefresh, retired: onRetired, draft: onDraft });
+  }, [session, onClose, onRefresh, onRetired, onDraft]);
   // Before the root: a lock and the root it comes with reach the session in
   // one commit, so its forms render them together.
   useLayoutEffect(() => {

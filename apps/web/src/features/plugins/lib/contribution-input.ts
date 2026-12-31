@@ -9,6 +9,7 @@ import { normalizeActionState } from "./plugin-action-state";
 import type {
   PluginActionState,
   PluginCommand,
+  PluginComposerAction,
   PluginContextAction,
   PluginHeaderAction,
   PluginSelectionAction,
@@ -137,6 +138,21 @@ export function normalizeContextAction(value: PluginContextAction): PluginContex
     surface: fields.surface,
     ...(fields.presentation === "dialog" ? { presentation: fields.presentation } : {}),
     run: requireCallback(fields.run, "Context action run()"),
+  };
+}
+
+const CHATS = ["global", "book"] as const;
+
+export function normalizeComposerAction(value: PluginComposerAction): PluginComposerAction {
+  const { fields, named } = normalizeNamed<PluginComposerAction>(value, "Composer action");
+  const { chats } = fields;
+  if (chats !== undefined && (!Array.isArray(chats) || !chats.length || chats.some((chat) => !CHATS.includes(chat))))
+    throw invalidInput(`Composer action chats must be one or both of ${CHATS.join(", ")}`);
+  return {
+    ...named,
+    ...(chats ? { chats: CHATS.filter((chat) => chats.includes(chat)) } : {}),
+    ...(fields.presentation === "dialog" ? { presentation: fields.presentation } : {}),
+    run: requireCallback(fields.run, "Composer action run()"),
   };
 }
 

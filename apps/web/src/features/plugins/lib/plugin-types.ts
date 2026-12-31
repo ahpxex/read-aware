@@ -6,6 +6,7 @@
  */
 import type {
   PluginCommand,
+  PluginComposerAction,
   PluginContextAction,
   PluginFontContribution,
   PluginHeaderAction,
@@ -72,6 +73,7 @@ export type RegisteredHeaderAction = PluginHeaderAction &
     pageContent?: ContributionKey;
   };
 
+export type RegisteredComposerAction = PluginComposerAction & ContributionBrand;
 export type RegisteredContextAction = PluginContextAction & ContributionBrand;
 
 /**

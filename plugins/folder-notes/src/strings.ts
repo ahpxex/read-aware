@@ -23,22 +23,6 @@ export const STRINGS = {
     it: "File delle note",
     tr: "Not dosyaları",
   },
-  intro: {
-    default:
-      "Each book’s highlights, notes and questions become one Markdown file in a folder you choose, and the file follows as you read on.",
-    "zh-Hans": "每本书的高亮、笔记和提问存成一个 Markdown 文件，放在你选的文件夹里。以后有新的，文件跟着更新。",
-    "zh-Hant": "每本書的高亮、筆記和提問存成一個 Markdown 檔案，放在你選的資料夾裡。以後有新的，檔案跟著更新。",
-    ja: "本ごとのハイライト、メモ、質問を、選んだフォルダに 1 冊 1 つの Markdown ファイルとして保存します。読み進めて増えた分も、ファイルに反映されます。",
-    ru: "Выделения, заметки и вопросы по каждой книге сохраняются в отдельный файл Markdown в выбранной вами папке. Когда появляется новое, файл обновляется.",
-    fr: "Les surlignages, notes et questions de chaque livre forment un fichier Markdown dans le dossier de votre choix. Le fichier suit au fil de votre lecture.",
-    de: "Markierungen, Notizen und Fragen zu jedem Buch werden zu einer Markdown-Datei in einem Ordner deiner Wahl. Kommt Neues dazu, zieht die Datei nach.",
-    es: "Los resaltados, notas y preguntas de cada libro forman un archivo Markdown en la carpeta que elijas. El archivo se actualiza a medida que lees.",
-    ko: "책마다 하이라이트, 메모, 질문을 하나의 Markdown 파일로 만들어 선택한 폴더에 저장해요. 새로 생긴 내용도 파일에 이어서 담겨요.",
-    "pt-BR":
-      "Os destaques, notas e perguntas de cada livro viram um arquivo Markdown na pasta que você escolher. O arquivo acompanha a sua leitura.",
-    it: "Evidenziazioni, note e domande di ogni libro diventano un file Markdown nella cartella che scegli. Il file si aggiorna man mano che leggi.",
-    tr: "Her kitabın vurguları, notları ve soruları, seçtiğiniz klasörde bir Markdown dosyası olur. Okudukça dosya da güncellenir.",
-  },
   anyFolder: {
     default: "A folder of your notes app or a synced drive works too.",
     "zh-Hans": "笔记软件的文件夹、云盘里的文件夹都可以。",
@@ -52,6 +36,20 @@ export const STRINGS = {
     "pt-BR": "Também serve uma pasta do seu app de notas ou de um drive sincronizado.",
     it: "Va bene anche una cartella della tua app di note o di un’unità sincronizzata.",
     tr: "Not uygulamanızın ya da eşitlenen bir sürücünün klasörü de olur.",
+  },
+  none: {
+    default: "No notes yet. A book’s file appears once you highlight something in it or write a note.",
+    "zh-Hans": "还没有笔记。在书里做了高亮或写了笔记，这本书的文件就会出现。",
+    "zh-Hant": "還沒有筆記。在書裡做了高亮或寫了筆記，這本書的檔案就會出現。",
+    ja: "メモはまだありません。本でハイライトしたりメモを書いたりすると、その本のファイルができます。",
+    ru: "Заметок пока нет. Файл книги появится, когда вы что-нибудь выделите в ней или напишете заметку.",
+    fr: "Pas encore de notes. Le fichier d’un livre apparaît dès que vous y surlignez un passage ou écrivez une note.",
+    de: "Noch keine Notizen. Die Datei eines Buchs erscheint, sobald du darin etwas markierst oder eine Notiz schreibst.",
+    es: "Todavía no hay notas. El archivo de un libro aparece cuando resaltas algo en él o escribes una nota.",
+    ko: "아직 메모가 없어요. 책에서 하이라이트하거나 메모를 쓰면 그 책의 파일이 생겨요.",
+    "pt-BR": "Ainda não há notas. O arquivo de um livro aparece quando você destaca algo nele ou escreve uma nota.",
+    it: "Ancora nessuna nota. Il file di un libro compare quando evidenzi qualcosa o scrivi una nota.",
+    tr: "Henüz not yok. Bir kitapta bir yeri vurguladığınızda ya da not yazdığınızda kitabın dosyası oluşur.",
   },
   choose: {
     default: "Choose folder…",

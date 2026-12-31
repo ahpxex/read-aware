@@ -56,13 +56,17 @@ describe("the Notes in a Folder plugin", () => {
   });
 
   test("a folder the reader chooses gets a file for the book with notes", async () => {
+    let page = await chooseFolder("Choose folder…");
+    await expect(page.getByText(/^No notes yet\./)).toBeVisible();
+    assert(readdirSync(vault).sort()).toEqual([".obsidian", "Shopping.md"]);
+    await closeSettings(app);
     await highlight(app, DILEMMA, "Now comes the dilemma");
-    const page = await chooseFolder("Choose folder…");
     await written(/^> Now comes the dilemma\b/m);
     assert(read()).toMatch(/^# Refactoring: Improving the Design of Existing Code$/m);
     assert(read()).toMatch(/^## .*Bad Smells in Code$/m);
     assert(readdirSync(vault).sort()).toEqual([".obsidian", FILE, "Shopping.md"]);
 
+    page = await openPluginPage(app, NAME);
     await expect(page.getByText("Last updated")).toBeVisible();
     await expect(page.getByText("Books", { exact: true })).toBeVisible();
     // The host names the folder, and offers it back.

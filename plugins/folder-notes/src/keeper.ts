@@ -76,6 +76,8 @@ export type KeeperState = {
   /** Files with newer notes waiting because the reader changed them. */
   edited: string[];
   writtenAt: number | null;
+  /** Whether the reader's notes were looked through for this folder yet. */
+  looked: boolean;
   /** Why the last run did not finish. */
   problem: string | null;
 };
@@ -125,6 +127,7 @@ export class NotesKeeper {
       books: records.filter((record) => record.path).length,
       edited: records.filter((record) => record.edited).map((record) => record.path),
       writtenAt: this.progress?.writtenAt ?? null,
+      looked: (this.progress?.cursor ?? null) !== null,
       problem: this.problem,
     };
   }

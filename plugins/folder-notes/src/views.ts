@@ -27,7 +27,7 @@ export function notesView(ctx: PluginContext, keeper: NotesKeeper, runSoon: () =
   const render = (): PluginView => {
     // Read per render: a live update after a language switch speaks the new language.
     const locale = ctx.locale;
-    const { folder, running, books, edited, writtenAt, problem } = keeper.state();
+    const { folder, running, books, edited, writtenAt, looked, problem } = keeper.state();
     if (!folder)
       return {
         kind: "blocks",
@@ -36,29 +36,35 @@ export function notesView(ctx: PluginContext, keeper: NotesKeeper, runSoon: () =
             kind: "section",
             title: tr(locale, "group"),
             blocks: [
-              { kind: "text", text: tr(locale, "intro") },
-              caption(tr(locale, "anyFolder")),
+              { kind: "text", text: tr(locale, "anyFolder") },
               { kind: "actions", actions: [choose(locale, true)] },
             ],
           },
         ],
       };
     const reachable = folder.state === "available";
-    const blocks: PluginBlock[] = [
-      {
-        kind: "keyValue",
-        layout: "inline",
-        rows: [
-          { label: tr(locale, "books"), value: new Intl.NumberFormat(locale).format(books) },
-          ...(writtenAt === null ? [] : [{ label: tr(locale, "lastWritten"), value: moment(locale, writtenAt) }]),
-        ],
-      },
-    ];
+    // Nothing is said of the notes until they were looked through.
+    const empty = books === 0 && !running && !problem && reachable;
+    const blocks: PluginBlock[] = empty
+      ? looked
+        ? [{ kind: "text", text: tr(locale, "none") }]
+        : []
+      : [
+          {
+            kind: "keyValue",
+            layout: "inline",
+            rows: [
+              { label: tr(locale, "books"), value: new Intl.NumberFormat(locale).format(books) },
+              ...(writtenAt === null ? [] : [{ label: tr(locale, "lastWritten"), value: moment(locale, writtenAt) }]),
+            ],
+          },
+        ];
     if (!reachable) blocks.push({ kind: "alert", message: tr(locale, "waiting") });
     else if (running)
       blocks.push({ kind: "progress", value: running.done, max: running.total, label: tr(locale, "writing") });
     else if (problem) blocks.push({ kind: "error", code: problem });
-    blocks.push(caption(tr(locale, "yours")), { kind: "actions", actions: [choose(locale, false)] });
+    if (!empty) blocks.push(caption(tr(locale, "yours")));
+    blocks.push({ kind: "actions", actions: [choose(locale, false)] });
     const groups: PluginBlock[] = [{ kind: "section", title: tr(locale, "group"), blocks }];
     if (edited.length > 0) {
       const names = edited.slice(0, LIST_LIMIT).map((path) => ({ label: path.replace(/\.md$/i, ""), value: "" }));

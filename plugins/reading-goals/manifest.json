@@ -1,0 +1,101 @@
+{
+  "id": "reading-goals",
+  "name": "Daily Goal",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "Set how many minutes a day you want to read, and see how far along you are today and how many days in a row you have made it. It can stand on the shelf, in the statistics, on the Agent page, and in the reader’s header or footer.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "reading:read",
+    "reader:page"
+  ],
+  "requires": {
+    "domains": {
+      "reading": "^2.0.0"
+    },
+    "contributions": {
+      "sections": "^1.0.0",
+      "readerStatus": "^1.0.0"
+    },
+    "services": {
+      "storage": "^2.0.0"
+    },
+    "schemas": {
+      "views": "^1.8.0"
+    }
+  },
+  "settings": [
+    {
+      "kind": "number",
+      "id": "minutes",
+      "label": {
+        "default": "Minutes a day",
+        "translations": {
+          "zh-Hans": "每天读多少分钟",
+          "zh-Hant": "每天讀多少分鐘",
+          "ja": "1日の分数",
+          "ru": "Минут в день",
+          "fr": "Minutes par jour",
+          "de": "Minuten pro Tag",
+          "es": "Minutos al día",
+          "ko": "하루 몇 분",
+          "pt-BR": "Minutos por dia",
+          "it": "Minuti al giorno",
+          "tr": "Günde kaç dakika"
+        }
+      },
+      "value": 30,
+      "min": 1,
+      "max": 1440,
+      "step": 5
+    }
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "每日目标",
+      "description": "定下每天想读多少分钟，看今天读到了哪儿、已经连续做到几天。可以放在书架、统计和伴读页面上，也可以放进页眉页脚。"
+    },
+    "zh-Hant": {
+      "name": "每日目標",
+      "description": "定下每天想讀多少分鐘，看今天讀到了哪兒、已經連續做到幾天。可以放在書架、統計和伴讀頁面上，也可以放進頁眉頁腳。"
+    },
+    "ja": {
+      "name": "毎日の目標",
+      "description": "1日に読みたい分数を決めると、今日どこまで進んだか、何日続いているかがわかります。ライブラリ、統計、エージェントのページのほか、ヘッダーやフッターにも置けます。"
+    },
+    "ru": {
+      "name": "Цель на день",
+      "description": "Задайте, сколько минут в день вы хотите читать, и смотрите, сколько уже прочитано сегодня и сколько дней подряд это удаётся. Цель можно поместить в библиотеку, в статистику, на страницу агента и в колонтитулы."
+    },
+    "fr": {
+      "name": "Objectif quotidien",
+      "description": "Fixez le nombre de minutes à lire par jour, puis voyez où vous en êtes aujourd’hui et depuis combien de jours vous y arrivez. L’objectif peut s’afficher dans la bibliothèque, les statistiques, la page de l’agent, l’en-tête ou le pied de page."
+    },
+    "de": {
+      "name": "Tägliches Ziel",
+      "description": "Lege fest, wie viele Minuten du am Tag lesen möchtest, und sieh, wie weit du heute bist und wie viele Tage in Folge du es geschafft hast. Das Ziel lässt sich in der Bibliothek, in der Statistik, auf der Agent-Seite und in Kopf- oder Fußzeile zeigen."
+    },
+    "es": {
+      "name": "Objetivo diario",
+      "description": "Fija cuántos minutos quieres leer al día y mira cuánto llevas hoy y cuántos días seguidos lo has logrado. Puede verse en la biblioteca, en las estadísticas, en la página del agente y en el encabezado o el pie de página."
+    },
+    "ko": {
+      "name": "매일 목표",
+      "description": "하루에 몇 분 읽을지 정해 두면 오늘 얼마나 읽었는지, 며칠째 이어 왔는지 보여 줘요. 서재, 통계, 에이전트 페이지와 머리글, 바닥글에 둘 수 있어요."
+    },
+    "pt-BR": {
+      "name": "Meta diária",
+      "description": "Defina quantos minutos quer ler por dia e veja quanto já leu hoje e há quantos dias seguidos consegue. A meta pode ficar na biblioteca, nas estatísticas, na página do agente e no cabeçalho ou no rodapé."
+    },
+    "it": {
+      "name": "Obiettivo giornaliero",
+      "description": "Decidi quanti minuti vuoi leggere al giorno e guarda a che punto sei oggi e da quanti giorni di fila ci riesci. Può stare nella libreria, nelle statistiche, nella pagina dell’agente e nell’intestazione o nel piè di pagina."
+    },
+    "tr": {
+      "name": "Günlük hedef",
+      "description": "Günde kaç dakika okumak istediğinizi belirleyin; bugün ne kadar okuduğunuzu ve kaç gündür üst üste başardığınızı görün. Kitaplıkta, istatistiklerde, asistan sayfasında ve üst ya da alt bilgide durabilir."
+    }
+  }
+}

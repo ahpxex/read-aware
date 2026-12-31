@@ -367,6 +367,7 @@ export async function openPluginPage(app: App, name: string): Promise<Locator> {
  */
 export const BUILT_IN_PLUGINS = [
   "Calibre Import",
+  "Daily Goal",
   "Dictionary",
   "Editorial Themes",
   "Image Background",

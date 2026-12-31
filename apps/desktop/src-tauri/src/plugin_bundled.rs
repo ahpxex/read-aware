@@ -43,6 +43,8 @@ static BUNDLED_CALIBRE_IMPORT: Dir =
 static BUNDLED_REMINDERS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reminders/dist");
 static BUNDLED_FOLDER_NOTES: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/folder-notes/dist");
+static BUNDLED_READING_GOALS: Dir =
+    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reading-goals/dist");
 static BUNDLED_READING_TIME: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reading-time/dist");
 static BUNDLED_SHELF_GROUPS: Dir =
@@ -59,6 +61,7 @@ static BUNDLED: &[(&str, &Dir)] = &[
     ("calibre-import", &BUNDLED_CALIBRE_IMPORT),
     ("reminders", &BUNDLED_REMINDERS),
     ("folder-notes", &BUNDLED_FOLDER_NOTES),
+    ("reading-goals", &BUNDLED_READING_GOALS),
     ("reading-time", &BUNDLED_READING_TIME),
     ("shelf-groups", &BUNDLED_SHELF_GROUPS),
 ];

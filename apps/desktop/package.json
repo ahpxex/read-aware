@@ -34,6 +34,7 @@
     "@read-aware/plugin-open-library": "workspace:*",
     "@read-aware/plugin-calibre-import": "workspace:*",
     "@read-aware/plugin-folder-notes": "workspace:*",
+    "@read-aware/plugin-reading-goals": "workspace:*",
     "@read-aware/plugin-reading-time": "workspace:*",
     "@read-aware/plugin-shelf-groups": "workspace:*"
   },

@@ -32,9 +32,9 @@ const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script
 const firstOf = (text: string): string | undefined => /^./su.exec(text)?.[0];
 const lastOf = (text: string): string | undefined => /.$/su.exec(text)?.[0];
 
-/** Whether `term` stands in `page` as a word of its own; both already case-folded. */
-export function standsIn(page: string, term: string): boolean {
-  if (!term) return false;
+/** Where `term` first stands in `page` as a word of its own, or -1; both already case-folded. */
+export function placeIn(page: string, term: string): number {
+  if (!term) return -1;
   const joined = (inside: string, outside: string | undefined) =>
     outside !== undefined && LETTER.test(outside) && LETTER.test(inside) && !UNSPACED.test(inside);
   const first = firstOf(term)!;
@@ -42,10 +42,12 @@ export function standsIn(page: string, term: string): boolean {
   for (let at = page.indexOf(term); at !== -1; at = page.indexOf(term, at + 1)) {
     const before = lastOf(page.slice(Math.max(0, at - 2), at));
     const after = firstOf(page.slice(at + term.length, at + term.length + 2));
-    if (!joined(first, before) && !joined(last, after)) return true;
+    if (!joined(first, before) && !joined(last, after)) return at;
   }
-  return false;
+  return -1;
 }
+
+export const standsIn = (page: string, term: string): boolean => placeIn(page, term) !== -1;
 
 const pageText = (text: string) => foldCase(text).replace(/\s+/g, " ");
 

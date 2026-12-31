@@ -42,6 +42,7 @@ export type DictionaryPluginContext = DictionaryContext & {
     library: NonNullable<PluginContext["domains"]["library"]>;
   };
   contributions: PluginContext["contributions"] & {
+    pageContents: NonNullable<PluginContext["contributions"]["pageContents"]>;
     agentTools: NonNullable<PluginContext["contributions"]["agentTools"]>;
     agentRetrievalProviders: NonNullable<PluginContext["contributions"]["agentRetrievalProviders"]>;
   };
@@ -53,6 +54,9 @@ export function assertPluginCapabilities(ctx: PluginContext): asserts ctx is Dic
   }
   if (!ctx.services.llm) {
     throw new Error('Dictionary requires the "service:llm" permission');
+  }
+  if (!ctx.contributions.pageContents) {
+    throw new Error('Dictionary requires the "reader:page" permission');
   }
   if (!ctx.contributions.agentTools) {
     throw new Error('Dictionary requires the "agent:tools" permission');

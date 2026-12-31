@@ -15,12 +15,17 @@ describe("Dictionary contributions", () => {
           },
         },
         headerActions: { register: () => disposable },
+        pageContents: { register: () => ({ ...disposable, updateState: async () => ({ status: "applied" }) }) },
         commands: { register: () => disposable },
         agentTools: { register: () => disposable },
         agentRetrievalProviders: { register: () => disposable },
       },
       services: {
         llm: {},
+        storage: {
+          collection: () => ({}),
+          observeDocuments: () => disposable,
+        },
       },
       domains: { reading: {}, library: {} },
       locale: "en",

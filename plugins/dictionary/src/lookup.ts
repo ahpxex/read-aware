@@ -20,8 +20,17 @@ export function getTargetLanguage(ctx: DictionaryContext): TargetLanguage {
   return isTargetLanguage(raw) ? raw : "auto";
 }
 
-export function saveTargetLanguage(ctx: DictionaryContext, language: TargetLanguage): Promise<void> {
-  return ctx.services.storage.set(LANGUAGE_KEY, language);
+const languageListeners = new Set<() => void>();
+
+/** Hears of every change of the language, wherever in the plugin it was made. */
+export function onTargetLanguage(listener: () => void): void {
+  languageListeners.add(listener);
+}
+
+export async function saveTargetLanguage(ctx: DictionaryContext, language: TargetLanguage): Promise<void> {
+  const before = getTargetLanguage(ctx);
+  await ctx.services.storage.set(LANGUAGE_KEY, language);
+  if (language !== before) for (const listener of languageListeners) listener();
 }
 
 /** Resolve a preference (possibly "auto") to a model-ready language name. */

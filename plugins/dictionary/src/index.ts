@@ -10,6 +10,8 @@ import { registerAgentTools } from "./agent-tools";
 import { bookWordsView } from "./book-words";
 import { passageOf } from "./format";
 import { liveEntryView } from "./live-entry";
+import { registerPageTranslation } from "./page-translation";
+import { registerPageWords } from "./page-words";
 import { passageView } from "./passage-view";
 import { COMMAND_KEYWORDS, localized, tr } from "./strings";
 import { assertPluginCapabilities } from "./types";
@@ -76,6 +78,9 @@ const plugin: PluginModule = {
         return bookWordsView(ctx, book);
       },
     });
+
+    registerPageTranslation(ctx);
+    registerPageWords(ctx);
 
     ctx.contributions.commands.register({
       id: "open",

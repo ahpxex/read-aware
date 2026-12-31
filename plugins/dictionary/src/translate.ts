@@ -31,19 +31,28 @@ export type TranslateInput = {
   signal?: AbortSignal;
 };
 
-function systemPrompt(language: string): string {
+/** What the numbered lines are: the sentences of a selected passage, or the paragraphs of a page. */
+type Unit = "sentence" | "paragraph";
+
+function systemPrompt(language: string, unit: Unit): string {
   return [
     "You are a literary translator embedded in a reading app.",
-    `Translate the passage a reader has selected in a book into ${language}.`,
-    "It is one continuous text, given as numbered sentences. Keep its meaning, tone and register, keep names and",
+    unit === "sentence"
+      ? `Translate the passage a reader has selected in a book into ${language}.`
+      : `Translate the page a reader is at in a book into ${language}, to be read together with the original.`,
+    `It is one continuous text, given as numbered ${unit}s. Keep its meaning, tone and register, keep names and`,
     `terms consistent, and write what a good writer of ${language} would write rather than word for word.`,
-    `Where the passage is already in ${language}, put it into plain present-day ${language} instead, so that a`,
-    "difficult or old-fashioned sentence becomes easy to follow.",
+    ...(unit === "sentence"
+      ? [
+          `Where the passage is already in ${language}, put it into plain present-day ${language} instead, so that a`,
+          "difficult or old-fashioned sentence becomes easy to follow.",
+        ]
+      : ["A title or a heading stays as short as it is."]),
     "",
-    "Reply with one line for each sentence and nothing else: its number in square brackets, then its translation.",
-    "[1] the first sentence translated",
-    "[2] the second sentence translated",
-    "Every sentence has its own line, in order: leave none out, and neither join nor split them.",
+    `Reply with one line for each ${unit} and nothing else: its number in square brackets, then its translation.`,
+    `[1] the first ${unit} translated`,
+    `[2] the second ${unit} translated`,
+    `Every ${unit} has its own line, in order: leave none out, and neither join nor split them.`,
     "No notes, no Markdown, and not the original.",
   ].join("\n");
 }
@@ -94,9 +103,11 @@ function nextStretch(sentences: readonly string[], translated: Translated, most:
   return stretch;
 }
 
+const cacheId = (language: string, sentences: readonly string[], bookTitle: string | undefined) =>
+  textId(JSON.stringify([language, bookTitle ?? "", sentences]));
+
 /** Stable id over what shapes a translation (FNV-1a over two lanes, base36). */
-function cacheId(language: string, sentences: readonly string[], bookTitle: string | undefined): string {
-  const text = JSON.stringify([language, bookTitle ?? "", sentences]);
+export function textId(text: string): string {
   let a = 0x811c9dc5;
   let b = 5381;
   for (let index = 0; index < text.length; index++) {
@@ -115,20 +126,51 @@ export async function translatePassage(
   input: TranslateInput,
   onProgress: (translated: Translated) => void,
 ): Promise<string[]> {
-  const { sentences, bookTitle, signal } = input;
+  const { sentences, bookTitle } = input;
   const language = resolveLanguageName(ctx, input.language ?? getTargetLanguage(ctx));
   const cache = ctx.services.storage.collection(TRANSLATIONS_COLLECTION);
   const id = cacheId(language, sentences, bookTitle);
   const cached = (await cache.get<CachedTranslation>(id))?.data;
   if (cached?.translated?.length === sentences.length) return cached.translated;
 
+  const whole = await translateNumbered(ctx, { ...input, language, unit: "sentence" }, onProgress);
+  await cache.put(id, {
+    language,
+    sentences: [...sentences],
+    translated: whole,
+    at: new Date().toISOString(),
+  } satisfies CachedTranslation);
+  return whole;
+}
+
+/**
+ * A page's paragraphs, each with its translation. `earlier` is how the
+ * translation of the paragraph before them ended, when there is one.
+ */
+export function translateParagraphs(
+  ctx: DictionaryContext,
+  input: { paragraphs: readonly string[]; before?: string; earlier?: string; bookTitle?: string; language: string },
+): Promise<string[]> {
+  const { paragraphs, before, ...rest } = input;
+  return translateNumbered(ctx, { ...rest, sentences: paragraphs, context: before, unit: "paragraph" }, () => {});
+}
+
+type NumberedInput = Omit<TranslateInput, "language"> & { language: string; unit: Unit; earlier?: string };
+
+/** Everything translated, in as many requests as that takes. */
+async function translateNumbered(
+  ctx: DictionaryContext,
+  input: NumberedInput,
+  onProgress: (translated: Translated) => void,
+): Promise<string[]> {
+  const { sentences, signal } = input;
   const translated: Translated = sentences.map((_, index) => input.translated?.[index]);
   let most = MAX_REQUEST_SENTENCES;
   for (;;) {
     signal?.throwIfAborted();
     const stretch = nextStretch(sentences, translated, most);
     if (!stretch.length) break;
-    const written = await translateStretch(ctx, { ...input, language, stretch, translated }, (part) => {
+    const written = await translateStretch(ctx, { ...input, stretch, translated }, (part) => {
       const shown = [...translated];
       for (const [at, index] of stretch.entries()) shown[index] = part[at];
       onProgress(shown);
@@ -140,32 +182,26 @@ export async function translatePassage(
       throw Object.assign(new Error("The model returned no translation"), { code: "ai/unknown" });
     most = 1;
   }
-  const whole = translated as string[];
-  await cache.put(id, {
-    language,
-    sentences: [...sentences],
-    translated: whole,
-    at: new Date().toISOString(),
-  } satisfies CachedTranslation);
-  return whole;
+  return translated as string[];
 }
 
 async function translateStretch(
   ctx: DictionaryContext,
-  request: Omit<TranslateInput, "language"> & { language: string; stretch: number[]; translated: Translated },
+  request: Omit<NumberedInput, "translated"> & { stretch: number[]; translated: Translated },
   emit: (part: Translated) => void,
 ): Promise<Translated> {
-  const { sentences, stretch, translated, language } = request;
+  const { sentences, stretch, translated, language, unit } = request;
   const first = stretch[0]!;
   // Further into the passage, its own last sentences are the closest context there is.
   const before = sentences.slice(Math.max(0, first - 2), first).join(" ");
   const surrounding = before || request.context?.trim() || undefined;
-  const earlier = translated
-    .slice(Math.max(0, first - 2), first)
-    .filter(Boolean)
-    .join(" ");
+  const earlier =
+    translated
+      .slice(Math.max(0, first - 2), first)
+      .filter(Boolean)
+      .join(" ") || request.earlier;
   const prompt = [
-    "Translate the numbered sentences in the host reading context's selection field.",
+    `Translate the numbered ${unit}s in the host reading context's selection field.`,
     surrounding ? "The surrounding field is the text around them, for understanding only: do not translate it." : "",
     request.bookTitle ? `The book is ${JSON.stringify(request.bookTitle)}.` : "",
     earlier ? `Your translation up to here ended with: ${JSON.stringify(earlier)}. Go on from it.` : "",
@@ -176,7 +212,7 @@ async function translateStretch(
   let shown = "";
   const reply = await ctx.services.llm.askDetailed({
     prompt,
-    system: systemPrompt(language),
+    system: systemPrompt(language, unit),
     model: LOOKUP_MODEL,
     thinking: "off",
     timeoutMs: REQUEST_TIMEOUT_MS,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAtomValue } from "jotai";
-import type { LibraryBook } from "@/features/library/lib/library-types";
+import type { LibraryBook } from "@/features/library";
 import {
   actionEnabled,
   actionVisible,

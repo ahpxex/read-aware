@@ -62,7 +62,7 @@ import type { ContentTypographySettings } from "@/features/settings/lib/content-
 import type { UpdateChannel } from "@/platform/update-channel";
 import type { Highlight } from "@/features/annotations/lib/annotation-types";
 import { contentPreferenceDefinitions } from "./content-preferences";
-import type { ShelfView } from "@/features/shelf/lib/shelf-view";
+import { GROUPS, type ShelfView } from "@/features/shelf/lib/shelf-view";
 import { shelfPreferenceDefinitions } from "./shelf-preferences";
 import {
   PAGE_TURN_TAP_ZONE_WIDTHS,
@@ -806,7 +806,7 @@ function pluginFieldDefinition(plugin: AgentPluginSettings, field: PluginFormFie
 export function buildSettingDefinitions(draft: SettingsDraft): SettingDefinition[] {
   const definitions: SettingDefinition[] = [
     ...contentPreferenceDefinitions(),
-    ...shelfPreferenceDefinitions(),
+    ...shelfPreferenceDefinitions(GROUPS),
     ...shortcutPreferenceDefinitions(draft),
     globalDefinition({
       path: "general.startView",

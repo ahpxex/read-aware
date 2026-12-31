@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
-import type { LibraryBook } from "@/features/library/lib/library-types";
+import type { LibraryBook } from "@/features/library";
 import { actionEnabled, actionVisible, shelfFacetsAtom, type PluginShelfGroups } from "@/features/plugins/runtime";
 import { describeError, useLocale, useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";

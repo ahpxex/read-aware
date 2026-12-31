@@ -1,4 +1,4 @@
-import type { LibraryBook } from "@/features/library/lib/library-types";
+import type { LibraryBook } from "@/features/library";
 import type { RegisteredBookLabels } from "@/features/plugins/runtime";
 
 type Provider = Pick<RegisteredBookLabels, "key" | "state" | "provide">;

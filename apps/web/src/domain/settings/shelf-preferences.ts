@@ -1,11 +1,10 @@
-import { GROUPS } from "@/features/shelf/lib/shelf-view";
 import { contributionText } from "@/i18n/plugin-text";
 import type { SettingDefinition, SettingsDraft } from "./catalog";
 
 /** The shelf's own groupings, and those plugins offer. */
-const groupings = (state: SettingsDraft) => {
+const groupings = (own: readonly string[], state: SettingsDraft) => {
   const offered = [
-    ...GROUPS.map((value) => ({ value: value as string, label: value as string })),
+    ...own.map((value) => ({ value, label: value })),
     ...state.shelfFacets.map((facet) => ({
       value: facet.key,
       label: contributionText(facet.title),
@@ -19,11 +18,11 @@ const groupings = (state: SettingsDraft) => {
 };
 
 /** View preferences never mutate books, active filters, or the user's selection. */
-export function shelfPreferenceDefinitions(): SettingDefinition[] {
+export function shelfPreferenceDefinitions(ownGroups: readonly string[]): SettingDefinition[] {
   return (
     [
       ["layout", "Shelf layout", ["grid", "list"]],
-      ["group", "Shelf grouping", groupings],
+      ["group", "Shelf grouping", (state: SettingsDraft) => groupings(ownGroups, state)],
       ["sort", "Shelf ordering", ["recent", "added", "title", "author", "progress"]],
     ] as const
   ).map(([key, label, values]) => ({

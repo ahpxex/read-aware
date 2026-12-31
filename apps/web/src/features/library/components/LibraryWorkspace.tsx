@@ -5,16 +5,14 @@ import { Body, Button, EmptyState, InlineError, Skeleton, useEscapeLayer } from 
 import { cn } from "@read-aware/ui/cn";
 import { describeError, useTranslation } from "@/i18n";
 import { Shelf, SHELF_GRID } from "@/features/shelf/components/Shelf";
-import { AddToCollectionDialog } from "@/features/shelf";
+import { AddToCollectionDialog, useBookWords, useShelfFacet } from "@/features/shelf";
 import { BooksRemoveDialog } from "@/features/shelf/components/BookDialogs";
 import { CollectionHeader } from "@/features/shelf/components/CollectionHeader";
 import { NewCollectionDialog } from "@/features/shelf/components/NewCollectionDialog";
 import { ShelfDragDock } from "@/features/shelf/components/ShelfDragDock";
 import { ShelfSelectionToolbar } from "@/features/shelf/components/ShelfSelectionToolbar";
 import { deriveShelfView, type ShelfCollection } from "@/features/shelf/lib/derive-shelf-view";
-import { useBookWords } from "@/features/shelf/hooks/useBookWords";
 import { useShelfBookDrag } from "@/features/shelf/hooks/useShelfBookDrag";
-import { useShelfFacet } from "@/features/shelf/hooks/useShelfFacet";
 import { useShelfSelection } from "@/features/shelf/hooks/useShelfSelection";
 import { useBookExport } from "../hooks/useBookExport";
 import { useShelfLevel } from "../hooks/useShelfLevel";

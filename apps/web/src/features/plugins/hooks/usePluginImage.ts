@@ -5,7 +5,7 @@ import { pluginImageOwner, type PluginImageOwner } from "../lib/plugin-image-own
 
 type State = { owner?: PluginImageOwner; id: string; attempt: number; url?: string; loaded?: boolean; error?: unknown };
 
-export function usePluginImage(view: PluginImageView) {
+export function usePluginImage(view: Pick<PluginImageView, "resourceId">) {
   const owner = pluginImageOwner(view),
     id = view.resourceId;
   const [attempt, setAttempt] = useState(0);

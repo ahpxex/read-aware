@@ -2369,6 +2369,18 @@ beside it is tapped. A detail's metadata and actions follow its content there.
 keyboard have tests. The desktop e2e `plugin-dictionary.e2e.ts` covers a
 streamed translation, its words and the card in the running app.
 
+### List Thumbnails
+
+[代码] `PluginListItem.thumbnail?: { resourceId, alt }` adds a small leading
+raster image (usually a book cover) to a list row. It follows the same sealed
+activation resource and owner binding rules as `kind: "image"`: a blank or
+over-256-unit id rejects, `alt` is required (empty marks it decorative), and
+the host decodes a static preview without trusting MIME or a URL. The row keeps
+its ordinary title, subtitle, accessories and click behavior; a missing or
+failed preview leaves the other row content usable. Lists remain virtualized,
+and no extra permission or data grant is added. The current views contract
+carries the optional field without a new schema version.
+
 ### Form Dates, Multiple Choices and Length Limits (Views 1.15)
 
 [代码] `schemas.views` 1.15 adds two form field kinds and a length limit, so a

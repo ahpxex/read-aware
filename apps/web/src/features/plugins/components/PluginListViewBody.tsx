@@ -16,9 +16,10 @@ import { cn } from "@read-aware/ui/cn";
 import { useLocale, useTranslation } from "@/i18n";
 import { localKV } from "@/platform/local-store";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { usePluginImage } from "../hooks/usePluginImage";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { filterPluginTimelineItems, groupPluginTimelineItems, type PluginTimelineRange } from "../lib/plugin-timeline";
-import type { PluginListAccessory, PluginListItem, PluginListView } from "../lib/plugin-types";
+import type { PluginListAccessory, PluginListItem, PluginListThumbnail, PluginListView } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginViewEmpty } from "./PluginViewEmpty";
 import { PluginViewPagination } from "./PluginViewPagination";
@@ -54,6 +55,25 @@ function readTimelineRange(viewStateKey: string | undefined): PluginTimelineRang
   if (!viewStateKey) return "today";
   const stored = localKV.getItem(timelineStorageKey(viewStateKey));
   return stored && (TIMELINE_RANGES as string[]).includes(stored) ? (stored as PluginTimelineRange) : "today";
+}
+
+/** A quiet, lightweight thumbnail: a small 2:3 cover or a plain plate while loading. */
+function ListThumbnail({ thumbnail }: { thumbnail: PluginListThumbnail }) {
+  const image = usePluginImage(thumbnail);
+  return (
+    <span className="relative flex h-12 w-8 shrink-0 items-center justify-center overflow-hidden rounded-fine bg-fill">
+      {image.url && !image.error && (
+        <img
+          src={image.url}
+          alt={thumbnail.alt}
+          draggable={false}
+          className="size-full object-cover"
+          onLoad={image.loadedImage}
+          onError={image.failedImage}
+        />
+      )}
+    </span>
+  );
 }
 
 function accessoryNode(accessory: PluginListAccessory, index: number) {
@@ -135,6 +155,7 @@ export function PluginListViewBody({
       <ItemList.Item
         title={item.title}
         subtitle={item.subtitle}
+        leading={item.thumbnail ? <ListThumbnail thumbnail={item.thumbnail} /> : undefined}
         icon={item.icon ? renderPluginIcon(item.icon, 16) : undefined}
         accessories={item.accessories?.map(accessoryNode)}
         disclosure={item.presentation === "dialog" ? "none" : "chevron"}

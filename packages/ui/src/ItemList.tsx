@@ -15,6 +15,8 @@ type ItemListItemProps = {
   subtitle?: ReactNode;
   /** Shows the whole subtitle, on as many lines as it takes, for a description worth reading; else it is cut to one. */
   wrapSubtitle?: boolean;
+  /** A leading visual before the icon and title, e.g. a small cover thumbnail. */
+  leading?: ReactNode;
   icon?: ReactNode;
   /**
    * Passive trailing content — tags, status icons, a spinner. It renders inside
@@ -54,6 +56,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
   {
     title,
     subtitle,
+    leading,
     icon,
     accessories,
     wrapSubtitle = false,
@@ -69,6 +72,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
 ) {
   const content = (
     <>
+      {leading}
       {/* An icon starts where the titles of the rows without one do. */}
       {icon && <span className="flex h-7 w-5 shrink-0 items-center text-fg-muted">{icon}</span>}
       <span className={cn("min-w-0 flex-1", wrapAccessories && "max-w-full basis-auto")}>

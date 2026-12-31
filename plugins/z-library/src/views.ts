@@ -359,7 +359,7 @@ function retrySearch(
   });
 }
 
-const RESULTS_CHUNK = 8;
+const RESULTS_CHUNK = 12;
 
 async function releaseResources(ctx: PluginContext, ids: string[]): Promise<void> {
   await Promise.all(
@@ -403,158 +403,109 @@ async function resultsView(
   controller: DownloadController,
   filters: SearchFilters,
   result: { books: ZlibBook[]; hasNext: boolean },
-  page: number,
+  serverPage: number,
   chunk: number,
 ): Promise<PluginView> {
   const locale = ctx.locale;
-  const title = tr(locale, "resultsTitle", { query: filters.query });
   const start = chunk * RESULTS_CHUNK;
   const books = result.books.slice(start, start + RESULTS_CHUNK);
-  const resourceIds: string[] = [];
   const covers = await Promise.all(
     books.map(async (book) => {
       if (!book.coverUrl) return null;
       try {
-        const cover = await client.coverResource(book.coverUrl);
-        resourceIds.push(cover.id);
-        return cover.id;
+        return (await client.coverResource(book.coverUrl)).id;
       } catch (error) {
         console.warn("Z-Library: loading a result cover failed", error);
         return null;
       }
     }),
   );
-  const blocks: PluginBlock[] = [];
-  if (result.books.length) {
-    blocks.push({
-      kind: "text",
-      variant: "caption",
-      tone: "muted",
-      text: tr(locale, "resultsRange", { page, from: start + 1, to: start + books.length }),
-    });
-  } else {
-    blocks.push({ kind: "text", text: tr(locale, "noResults") });
-  }
-  books.forEach((book, index) => {
+  const resourceIds = covers.filter((id): id is string => Boolean(id));
+  let released = false;
+  const disposeCovers = async () => {
+    if (released) return;
+    released = true;
+    await releaseResources(ctx, resourceIds);
+  };
+  const items = books.map((book, index) => {
     const coverId = covers[index] ?? null;
     const bookTitle = book.title || book.id || tr(locale, "downloadAction");
-    const meta = [book.author, book.publisher, book.year].filter(Boolean).join(" · ");
-    const facts = [
-      book.extension ? book.extension.toUpperCase() : "",
-      book.filesize,
-      book.language,
-      book.rating ? `${tr(locale, "bookRating")} ${book.rating}` : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const info: PluginBlock[] = [{ kind: "text", variant: "heading", text: bookTitle }];
-    if (meta) info.push({ kind: "text", variant: "caption", tone: "muted", text: meta });
-    if (facts) info.push({ kind: "text", variant: "caption", tone: "muted", text: facts });
-    if (client.downloadedBookId(book))
-      info.push({ kind: "text", variant: "caption", tone: "muted", text: tr(locale, "inLibrary") });
-    info.push({
-      kind: "actions",
-      align: "start",
-      actions: [
-        {
-          id: `details-${index}`,
-          label: tr(locale, "detailsAction"),
-          icon: "arrow-right",
-          run: async () => ({
-            view: await bookDetailView(ctx, client, controller, book),
-            navigation: "push",
-          }),
-        },
-        {
-          id: `download-${index}`,
-          label: tr(locale, "downloadAction"),
-          icon: "download-simple",
-          variant: "solid",
-          priority: "primary",
-          run: () => {
-            if (!controller.running()) controller.start(book);
-            return { view: downloadView(ctx, client, controller), navigation: "push" };
-          },
-        },
+    return {
+      id: `${serverPage}:${book.id || book.download}:${index}`,
+      title: bookTitle,
+      subtitle: [book.author, book.publisher, book.year].filter(Boolean).join(" · ") || undefined,
+      ...(coverId ? { thumbnail: { resourceId: coverId, alt: bookTitle } } : {}),
+      keywords: [book.author, book.publisher, book.language, book.isbn, book.year].filter(Boolean),
+      accessories: [
+        ...(book.extension ? [{ kind: "text" as const, text: book.extension.toUpperCase() }] : []),
+        ...(book.filesize ? [{ kind: "text" as const, text: book.filesize }] : []),
+        ...(book.language ? [{ kind: "text" as const, text: book.language }] : []),
+        ...(client.downloadedBookId(book) ? [{ kind: "text" as const, text: tr(locale, "inLibrary") }] : []),
       ],
-    });
-    const coverBlocks: PluginBlock[] = coverId
-      ? [{ kind: "image", resourceId: coverId, alt: bookTitle, aspectRatio: 2 / 3 }]
-      : [
-          {
-            kind: "text",
-            variant: "caption",
-            tone: "muted",
-            text: book.extension ? book.extension.toUpperCase() : "—",
-          },
-        ];
-    blocks.push({
-      kind: "columns",
-      gap: "normal",
-      align: "start",
-      cells: [
-        { weight: 1, minWidth: "compact", blocks: coverBlocks },
-        { weight: 3, minWidth: "standard", blocks: info },
-      ],
-    });
-    if (index < books.length - 1) blocks.push({ kind: "divider" });
+      onSelect: async () => ({
+        view: await bookDetailView(ctx, client, controller, book),
+        navigation: "push" as const,
+      }),
+    };
   });
-  const actions: PluginAction[] = [];
-  if (chunk > 0 || page > 1) {
-    actions.push({
-      id: "previous",
-      label: tr(locale, "previousPage"),
-      icon: "arrow-left",
-      run: async () => {
-        if (chunk > 0) {
-          return {
-            view: await resultsView(ctx, client, controller, filters, result, page, chunk - 1),
-            navigation: "replace",
-          };
+  const bufferedMore = start + RESULTS_CHUNK < result.books.length;
+  const canNext = bufferedMore || result.hasNext;
+  const pagination =
+    chunk > 0 || canNext
+      ? {
+          page: chunk + 1,
+          ...(result.hasNext ? {} : { pageCount: Math.max(1, Math.ceil(result.books.length / RESULTS_CHUNK)) }),
+          ...(chunk > 0
+            ? {
+                onPrevious: async (): Promise<PluginViewResult> => {
+                  await disposeCovers();
+                  return {
+                    view: await resultsView(ctx, client, controller, filters, result, serverPage, chunk - 1),
+                    navigation: "replace" as const,
+                  };
+                },
+              }
+            : {}),
+          ...(canNext
+            ? {
+                onNext: async (): Promise<PluginViewResult> => {
+                  let nextResult = result;
+                  let nextServerPage = serverPage;
+                  if (!bufferedMore) {
+                    try {
+                      const more = await client.search(filters, serverPage + 1);
+                      nextResult = { books: [...result.books, ...more.books], hasNext: more.hasNext };
+                      nextServerPage = serverPage + 1;
+                    } catch (error) {
+                      return { toast: reason(locale, errorCode(error)) };
+                    }
+                  }
+                  await disposeCovers();
+                  return {
+                    view: await resultsView(ctx, client, controller, filters, nextResult, nextServerPage, chunk + 1),
+                    navigation: "replace" as const,
+                  };
+                },
+              }
+            : {}),
         }
-        return { view: await searchView(ctx, client, controller, filters, page - 1), navigation: "replace" };
-      },
-    });
-  }
-  if (start + RESULTS_CHUNK < result.books.length) {
-    actions.push({
-      id: "next",
-      label: tr(locale, "nextPage"),
-      icon: "arrow-right",
-      variant: "solid",
-      priority: "primary",
-      run: async () => ({
-        view: await resultsView(ctx, client, controller, filters, result, page, chunk + 1),
-        navigation: "replace",
-      }),
-    });
-  } else if (result.hasNext) {
-    actions.push({
-      id: "next",
-      label: tr(locale, "nextPage"),
-      icon: "arrow-right",
-      variant: "solid",
-      priority: "primary",
-      run: async () => ({
-        view: await searchView(ctx, client, controller, filters, page + 1),
-        navigation: "replace",
-      }),
-    });
-  }
-  actions.push({
-    id: "new-search",
-    label: tr(locale, "searchAnother"),
-    icon: "magnifying-glass",
-    run: () => ({ view: searchFormView(ctx, client, controller, filters.query), navigation: "replace" }),
-  });
-  blocks.push({ kind: "divider" }, { kind: "actions", actions, align: "end" });
+      : undefined;
   return {
-    kind: "blocks",
-    title,
-    size: "wide",
-    blocks,
+    kind: "list",
+    title: tr(locale, "resultsTitle", { query: filters.query }),
+    items,
+    emptyText: tr(locale, "noResults"),
+    ...(pagination ? { pagination } : {}),
+    actions: [
+      {
+        id: "new-search",
+        label: tr(locale, "searchAnother"),
+        icon: "magnifying-glass",
+        run: () => ({ view: searchFormView(ctx, client, controller, filters.query), navigation: "replace" }),
+      },
+    ],
     onClose: async () => {
-      await releaseResources(ctx, resourceIds);
+      await disposeCovers();
     },
   };
 }

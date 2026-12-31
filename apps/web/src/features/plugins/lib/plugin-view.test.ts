@@ -213,6 +213,7 @@ describe("normalizePluginView", () => {
           timestamp: "2026-07-24T10:00:00.000Z",
           presentation: "dialog",
           keywords: ["chance"],
+          thumbnail: { resourceId: "cover-1", alt: "Cover" },
           accessories: [{ kind: "tag", text: "Frankenstein" }],
           onSelect: noOp,
         },
@@ -227,6 +228,16 @@ describe("normalizePluginView", () => {
     expect(view.items[0].timestamp).toBe("2026-07-24T10:00:00.000Z");
     expect(view.items[0].presentation).toBe("dialog");
     expect(view.items[0].accessories?.[0]).toEqual({ kind: "tag", text: "Frankenstein" });
+    expect(view.items[0].thumbnail).toEqual({ resourceId: "cover-1", alt: "Cover" });
+    for (const thumbnail of [
+      {},
+      { resourceId: " ", alt: "Cover" },
+      { resourceId: "x".repeat(257), alt: "Cover" },
+      { resourceId: "cover-1", alt: 1 },
+    ])
+      expect(() => normalizePluginView({ kind: "list", items: [{ id: "one", title: "One", thumbnail }] })).toThrow(
+        PluginViewError,
+      );
   });
 
   test("preserves change-submit forms for reactive settings", () => {

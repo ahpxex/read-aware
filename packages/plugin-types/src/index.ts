@@ -661,10 +661,21 @@ export type PluginAction = {
 export type PluginListAccessory =
   { kind: "text"; text: string } | { kind: "tag"; text: string } | { kind: "icon"; icon: string; label?: string };
 
+/** A small leading cover or thumbnail for a list row. The image is a sealed
+ * raster resource owned by this activation, decoded by the host like any other
+ * plugin image view. */
+export type PluginListThumbnail = {
+  resourceId: string;
+  /** Required accessible text; an empty string explicitly marks it decorative. */
+  alt: string;
+};
+
 export type PluginListItem = {
   id: string;
   title: string;
   subtitle?: string;
+  /** A lightweight leading thumbnail image, when the plugin has one. */
+  thumbnail?: PluginListThumbnail;
   /** ISO timestamp used by the host timeline, never formatted by the plugin. */
   timestamp?: string;
   /** Icon name from the curated Phosphor set. Without one the row has no icon. */

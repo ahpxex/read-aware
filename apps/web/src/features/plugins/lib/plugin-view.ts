@@ -11,6 +11,7 @@ import type {
   PluginListAccessory,
   PluginListItem,
   PluginListSearch,
+  PluginListThumbnail,
   PluginListView,
   PluginViewPagination,
   PluginTableView,
@@ -184,6 +185,19 @@ function normalizeListAccessory(input: unknown, context: string): PluginListAcce
   throw new PluginViewError(`${context}.kind is not supported`);
 }
 
+function normalizeListThumbnail(input: unknown, context: string): PluginListThumbnail {
+  const value = record(input, context);
+  const resourceId = string(value.resourceId, `${context}.resourceId`)!;
+  if (!resourceId.trim() || resourceId.length > 256)
+    throw new PluginViewError(`${context}.resourceId must be a bounded resource ID`);
+  const thumbnail: PluginListThumbnail = {
+    resourceId,
+    alt: string(value.alt, `${context}.alt`)!,
+  };
+  bindPluginImageOwner(input as object, thumbnail);
+  return thumbnail;
+}
+
 function normalizeListItem(input: unknown, context: string): PluginListItem {
   const value = record(input, context);
   if (value.onSelect != null && typeof value.onSelect !== "function") {
@@ -193,6 +207,7 @@ function normalizeListItem(input: unknown, context: string): PluginListItem {
     id: string(value.id, `${context}.id`)!,
     title: string(value.title, `${context}.title`)!,
     subtitle: string(value.subtitle, `${context}.subtitle`, true),
+    thumbnail: value.thumbnail == null ? undefined : normalizeListThumbnail(value.thumbnail, `${context}.thumbnail`),
     timestamp: string(value.timestamp, `${context}.timestamp`, true),
     icon: string(value.icon, `${context}.icon`, true),
     presentation:

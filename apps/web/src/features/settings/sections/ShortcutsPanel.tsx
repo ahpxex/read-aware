@@ -8,11 +8,7 @@ import { isAndroid } from "@/platform/environment";
 import { useLocale, useTranslation } from "@/i18n";
 import { contributionOrigin, contributionText, resolvePluginText } from "@/i18n/plugin-text";
 import { resolveReaderModeUnit } from "@/features/plugins/lib/reader-mode";
-import {
-  pluginCommandsAtom,
-  selectionActionsAtom,
-  textUnitReaderModeAtom,
-} from "@/features/plugins/state/plugin-store";
+import { pluginCommandsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "@/features/plugins/runtime";
 import { SettingsPage } from "../components/SettingsPage";
 import { useShortcutRecorder } from "../hooks/useShortcutRecorder";
 import { useShortcutPreferences } from "../hooks/useShortcutPreferences";

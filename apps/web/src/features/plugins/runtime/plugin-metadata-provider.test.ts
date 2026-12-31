@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import type { PluginMetadataProvider } from "@read-aware/plugin-types";
-import { listMetadataProviders } from "../state/plugin-store";
+import { listMetadataProviders } from "../state/contributions";
 import { registerPluginMetadataProvider } from "./plugin-metadata-provider";
 
 const registrations: Array<{ dispose(): void }> = [];

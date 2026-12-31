@@ -13,10 +13,7 @@ import type { Id } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { appHttpFetch } from "@/platform/http-client";
 import { rereadSecrets } from "@/platform/secret-store";
-import {
-  pluginAgentContextProvidersAtom,
-  pluginMemoryCandidateProvidersAtom,
-} from "@/features/plugins/state/plugin-store";
+import { pluginAgentContextProvidersAtom, pluginMemoryCandidateProvidersAtom } from "@/features/plugins/runtime";
 import { getAIConfig, type OpenRouterRoutingConfig } from "../lib/ai-config";
 import { aiConsentMissing, requestAIConsent } from "../lib/ai-consent";
 import { accountFromConfig, credentialReadFailure } from "./account";

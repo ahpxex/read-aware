@@ -19,11 +19,9 @@ import { BookChatProvider } from "@/features/ai/components/BookChatProvider";
 import type { LibraryBook } from "@/features/library";
 import { MENU_CONFIG_KEY } from "@/features/menus/state/menu-config";
 import { READER_TOOLBAR_PLACEMENT_KEY } from "@/features/menus/state/bar-placement";
-import {
-  pluginDialogAtom,
-  pluginsReadyAtom,
-  registerHeaderActionContribution,
-} from "@/features/plugins/state/plugin-store";
+import { pluginDialogAtom } from "@/features/plugins/state/plugin-dialog";
+import { pluginsReadyAtom } from "@/features/plugins/state/installed-plugins";
+import { registerHeaderActionContribution } from "@/features/plugins/state/contributions";
 import { getReaderPanelLayout } from "@/features/reader/lib/reader-panel-layout";
 import type { PluginPageContent, PluginView } from "@/features/plugins/lib/plugin-types";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";

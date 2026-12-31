@@ -3,7 +3,7 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { hostIO } from "./host-io";
 import { pluginDirectory, pluginDirectoryPage } from "./plugin-directory";
-import { installedPluginsAtom, setInstalledPlugins } from "../features/plugins/state/plugin-store";
+import { installedPluginsAtom, setInstalledPlugins } from "../features/plugins/state/installed-plugins";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import type { PluginPermission } from "@read-aware/plugin-types";
 import { installNativeShell } from "@tests/helpers/native-shell";

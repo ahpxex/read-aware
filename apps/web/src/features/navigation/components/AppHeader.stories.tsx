@@ -7,7 +7,7 @@ import { PHONE_VIEWPORT_QUERY } from "@read-aware/ui/media";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { buildStore, seed, withAtoms } from "@/story-support/atoms";
 import { defaultMenuConfig, menuConfigAtom, type MenuConfig } from "@/features/menus/state/menu-config";
-import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
+import { headerActionsAtom } from "@/features/plugins/state/contributions";
 import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
 import { SyncIndicatorView } from "@/features/sync/components/SyncIndicatorView";
 import { uploadingBook } from "@/features/sync/components/sync.fixtures";

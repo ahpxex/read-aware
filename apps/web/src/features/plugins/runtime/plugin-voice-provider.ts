@@ -6,7 +6,7 @@ import { createLogger } from "@/platform/logger";
 import { contributionKey, type RegisteredVoiceProvider } from "../lib/plugin-types";
 import { normalizePluginVoices } from "../lib/plugin-voices";
 import { commitContributionReplacement } from "../state/contribution-activation";
-import { registerVoiceProviderContribution, updateVoiceProviderVoices } from "../state/plugin-store";
+import { registerVoiceProviderContribution, updateVoiceProviderVoices } from "../state/contributions";
 import { releasePluginCallbacks } from "./plugin-callback-wire";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 

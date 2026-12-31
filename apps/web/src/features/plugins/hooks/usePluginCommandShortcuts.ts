@@ -10,7 +10,7 @@ import { isEditableKeyTarget, subscribeToAppKeyDown } from "@/platform/app-keydo
 import { pluginShortcutId } from "@/features/settings/lib/shortcuts";
 import { appShortcutForEvent } from "@/features/settings/lib/shortcut-dispatch";
 import { runPluginContribution } from "../lib/run-result";
-import { pluginCommandsAtom } from "../state/plugin-store";
+import { pluginCommandsAtom } from "../state/contributions";
 import { actionEnabled } from "../lib/plugin-action-state";
 
 export function usePluginCommandShortcuts(): void {

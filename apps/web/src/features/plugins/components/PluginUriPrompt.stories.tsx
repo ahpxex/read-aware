@@ -5,7 +5,8 @@ import type { PluginUriRequest, PluginViewResult } from "@read-aware/plugin-type
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { appLinkScheme } from "@/platform/app-identity";
 import { parsePluginUri, pendingPluginUrisAtom, pluginUriRegistry } from "../lib/plugin-uri";
-import { pluginDialogAtom, pluginsReadyAtom } from "../state/plugin-store";
+import { pluginDialogAtom } from "../state/plugin-dialog";
+import { pluginsReadyAtom } from "../state/installed-plugins";
 import { PluginDialogHost } from "./PluginDialogHost";
 import { PluginUriPrompt } from "./PluginUriPrompt";
 

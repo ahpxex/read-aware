@@ -14,7 +14,7 @@
 import { useEffect } from "react";
 import { useAtomValue } from "jotai";
 import { contentTypographyAtom, readerPreferencesAtom } from "@/state/ui";
-import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
+import { pluginFontsAtom } from "@/features/plugins/runtime";
 import { findRegisteredByRef } from "@/features/plugins/lib/plugin-theme";
 import { isPluginFont, type ReaderFontFamily } from "../lib/reader-settings";
 import { activeContentFont, applyContentTypography, resolveContentTypography } from "../lib/content-typography";

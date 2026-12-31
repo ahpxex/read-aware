@@ -4,7 +4,7 @@ import { getDefaultStore } from "jotai";
 import { i18n } from "@/i18n";
 import { pluginSettingsKey } from "@/features/plugins/lib/plugin-settings";
 import { pluginDisplayName } from "@/i18n/plugin-text";
-import { installedPluginsAtom, getSettingsOptionsProvider } from "@/features/plugins/state/plugin-store";
+import { installedPluginsAtom, getSettingsOptionsProvider } from "@/features/plugins/runtime";
 import { localKV } from "@/platform/local-store";
 import { settingsObservation } from "./observation-sources";
 

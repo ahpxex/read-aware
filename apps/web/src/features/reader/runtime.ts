@@ -31,3 +31,6 @@ export {
 // filtered and searched with the reader's own matcher.
 export { chapterAnchorsFromToc, groupMarksByChapter, type ChapterAnchor } from "./lib/notes-grouping";
 export { filterMarks, type MarksFilter } from "./lib/marks-filter";
+
+// What a content provider plugin answers with, which the reader opens as a book.
+export type { VirtualBookContent } from "./lib/virtual-book";

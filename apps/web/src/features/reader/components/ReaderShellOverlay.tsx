@@ -50,7 +50,7 @@ import { openHeaderActionDialog } from "@/features/plugins/lib/open-header-actio
 import { resolvePluginText } from "@/i18n/plugin-text";
 import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
 import type { RegisteredHeaderAction, RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
-import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
+import { headerActionsAtom } from "@/features/plugins/runtime";
 import { findTocIndexForHref, tocLabelForHref } from "../lib/epub-utils";
 import type { ReadingCursor } from "../lib/reader-types";
 import type { ReadingPageLocator } from "../lib/reading-pagination";

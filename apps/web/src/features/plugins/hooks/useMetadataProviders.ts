@@ -4,7 +4,7 @@ import { useLocale } from "@/i18n";
 import { lookUpBookMetadata } from "../lib/metadata-lookup";
 import type { PluginText } from "@read-aware/plugin-types";
 import { resolvePluginText } from "@/i18n/plugin-text";
-import { metadataProvidersAtom } from "../state/plugin-store";
+import { metadataProvidersAtom } from "../state/contributions";
 
 /** How a declared extension field shows; mirrors the shelf's ExtensionFieldDeclaration. */
 export type MetadataFieldDeclaration = {

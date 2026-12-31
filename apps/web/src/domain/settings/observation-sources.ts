@@ -21,14 +21,14 @@ import { DEFAULT_COLOR_KEY } from "@/features/annotations/lib/annotation-prefs";
 import { CHANNEL_KV_KEY } from "@/platform/update-channel";
 import {
   headerActionsAtom,
-  installedPluginsAtom,
   pluginFontsAtom,
   pluginThemesAtom,
   selectionActionsAtom,
   readerModesAtom,
   pluginCommandsAtom,
+  installedPluginsAtom,
   activeReaderModeSourceAtom,
-} from "@/features/plugins/state/plugin-store";
+} from "@/features/plugins/runtime";
 import { SettingsObservationHub } from "./observation";
 import { copyEventCause } from "@/platform/domain-actor";
 

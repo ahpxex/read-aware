@@ -1,11 +1,7 @@
 import { atom } from "jotai";
 import { shortcutBindingsAtom } from "@/state/ui";
 import { contributionText } from "@/i18n/plugin-text";
-import {
-  pluginCommandsAtom,
-  selectionActionsAtom,
-  textUnitReaderModeAtom,
-} from "@/features/plugins/state/plugin-store";
+import { pluginCommandsAtom, selectionActionsAtom, textUnitReaderModeAtom } from "@/features/plugins/runtime";
 import { shortcutRows, type ShortcutEnvironment } from "../lib/shortcut-catalog";
 
 export const shortcutEnvironmentAtom = atom(

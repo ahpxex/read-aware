@@ -8,7 +8,7 @@ import {
   unbindVirtualBook,
 } from "./virtual-books";
 import { assertContentNotInvalidated, contentInvalidationRevision } from "@/features/library/lib/content-invalidation";
-import { registerContentProviderContribution } from "../state/plugin-store";
+import { registerContentProviderContribution } from "../state/contributions";
 
 const registryKey = "read-aware-virtual-books";
 const binding = { pluginId: "virtual-test", providerId: "content", key: "feed" };

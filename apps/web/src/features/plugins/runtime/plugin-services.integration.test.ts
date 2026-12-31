@@ -34,7 +34,7 @@ if (process.env.READAWARE_SERVICE_WORKER_PROOF !== "1") {
   });
   const { startPluginWorker } = await import("./plugin-worker-host");
   const { buildPluginContext } = await import("./plugin-context");
-  const { pluginCommandsAtom } = await import("../state/plugin-store");
+  const { pluginCommandsAtom } = await import("../state/contributions");
   const { getDefaultStore } = await import("jotai");
   const { hostEnvironment } = await import("@/platform/host-environment");
   const { spyOn } = await import("bun:test");

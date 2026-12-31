@@ -9,7 +9,7 @@ const storage = new Map<string, string>();
 installFileGlobals({ localStorage: memoryStorage(storage) });
 
 const { runPluginContribution } = await import("./run-result");
-const { closePluginDialog, openPluginDialog, pluginDialogAtom } = await import("../state/plugin-store");
+const { closePluginDialog, openPluginDialog, pluginDialogAtom } = await import("../state/plugin-dialog");
 const store = getDefaultStore();
 
 afterEach(() => {

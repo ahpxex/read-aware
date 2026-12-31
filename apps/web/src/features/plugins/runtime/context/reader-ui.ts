@@ -6,7 +6,7 @@ import { readerImageOpen } from "@/services/reader-image-open";
 import { readBookImage } from "@/features/library";
 import { AppError } from "@read-aware/core";
 import { contributionKey, type PluginContext } from "@/features/plugins/lib/plugin-types";
-import { isReaderPanelRegistered } from "@/features/plugins/state/plugin-store";
+import { isReaderPanelRegistered } from "@/features/plugins/state/contributions";
 import { createLogger } from "@/platform/logger";
 import type { PluginActorKit } from "./kit";
 

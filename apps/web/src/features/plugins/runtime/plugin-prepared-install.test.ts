@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { standInPluginSandboxes, type PluginSandboxes } from "@tests/helpers/plugin-sandbox";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
 import { preparePluginInstall, preparePluginZipInstall, uninstallPlugin } from "./plugin-host";
 import type { PluginUpdateJournal } from "./plugin-update-journal";
 

@@ -10,7 +10,7 @@ import { getDefaultStore } from "jotai";
 import { actorFromEvent, eventCause, type DomainActor } from "@/platform/domain-actor";
 import { reminderDelivery } from "@/platform/reminder-delivery";
 import type { InstalledPlugin } from "../lib/plugin-types";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
 
 /** The plugin that provides reminders here: the first installed one that is
  * enabled, has no error and declares `reminders:manage`; null when none does. */

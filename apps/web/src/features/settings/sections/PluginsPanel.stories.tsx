@@ -3,7 +3,7 @@ import { AppError, ERR_PLUGIN_UPDATE_REQUIRED } from "@read-aware/core";
 import { userEvent, within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
 import type { InstalledPlugin, PluginPermission } from "@/features/plugins/lib/plugin-types";
-import { installedPluginsAtom } from "@/features/plugins/state/plugin-store";
+import { installedPluginsAtom } from "@/features/plugins/state/installed-plugins";
 import { PluginsPanel } from "./PluginsPanel";
 
 function plugin(

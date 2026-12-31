@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { PluginContext, PluginDisposable, PluginManifest } from "../lib/plugin-types";
 import { getDefaultStore } from "jotai";
-import { contextActionsAtom, pluginCommandsAtom, voiceProvidersAtom } from "../state/plugin-store";
+import { contextActionsAtom, pluginCommandsAtom, voiceProvidersAtom } from "../state/contributions";
 import { emitAppEvent } from "@/platform/app-events";
 import { localKV } from "@/platform/local-store";
 import * as libraryDb from "@/features/library/lib/library-db";
@@ -898,11 +898,8 @@ describe("plugin worker capability bridge", () => {
         method: "services.schedules.bind",
         args: candidate.worker.callbacks.encode(["tick", () => undefined]),
       });
-      await candidate.worker.deliver({
-        t: "call",
-        id: 952,
-        method: "contributions.commands.register",
-        args: candidate.worker.callbacks.encode([{ id: "invalid", title: "Invalid", run: () => null, state: {} }]),
+      candidate.runtime.stageHostContribution(() => {
+        throw new Error("This contribution cannot be installed");
       });
       expect(() => candidate.runtime.promote()).toThrow();
       await candidate.close();
@@ -1172,18 +1169,16 @@ describe("plugin worker capability bridge", () => {
       const original = getDefaultStore()
         .get(pluginCommandsAtom)
         .find((command) => command.id === "rollback")!;
-      for (const [id, command] of [
-        [902, { id: "rollback", title: "New", run: () => "new" }],
-        [903, { id: "invalid", title: "Invalid", run: () => null, state: {} }],
-      ] as const) {
-        await candidate.worker.deliver({
-          t: "call",
-          id,
-          method: "contributions.commands.register",
-          args: candidate.worker.callbacks.encode([command]),
-        });
-        expect(candidate.worker.sent.find((message) => message.id === id)).toMatchObject({ ok: true });
-      }
+      await candidate.worker.deliver({
+        t: "call",
+        id: 902,
+        method: "contributions.commands.register",
+        args: candidate.worker.callbacks.encode([{ id: "rollback", title: "New", run: () => "new" }]),
+      });
+      expect(candidate.worker.sent.find((message) => message.id === 902)).toMatchObject({ ok: true });
+      candidate.runtime.stageHostContribution(() => {
+        throw new Error("This contribution cannot be installed");
+      });
       expect(() => candidate.runtime.promote()).toThrow();
       expect(
         getDefaultStore()

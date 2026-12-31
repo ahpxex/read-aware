@@ -3,25 +3,18 @@
  * registration, and the notes a request is answered with. The plugin's words
  * are data; how they look and where they stand is the reader's.
  */
-import { AppError } from "@read-aware/core";
+import { invalidInput as invalid, normalizeNamed, requireCallback, requireStrictId } from "./contribution-input";
 import type { PluginPageContent, PluginPageNote, PluginPagePlacement, PluginPageRequest } from "./plugin-types";
 
-const CONTRIBUTION_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const PLACEMENTS: readonly PluginPagePlacement[] = ["below", "beside", "margin", "above"];
 /** Far more than a paragraph's translation; what stops a runaway answer from filling a chapter. */
 const MAX_NOTE_LENGTH = 20_000;
 const MAX_WORD_LENGTH = 200;
 
-const invalid = (message: string) => new AppError("plugin/invalid-input", message);
-
 /** Runtime gate for registrations coming from untyped plugin JS. */
 export function normalizePageContent(value: PluginPageContent): PluginPageContent {
-  if (!value || typeof value !== "object") throw invalid("Page content must be an object");
-  const { id, title, icon, placements, provide, options, state } = value;
-  if (typeof id !== "string" || !CONTRIBUTION_ID.test(id))
-    throw invalid("Page content id must be lowercase letters, digits and hyphens");
-  if (!title || (typeof title !== "string" && typeof title !== "object"))
-    throw invalid("Page content requires a title");
+  const { fields, named } = normalizeNamed<PluginPageContent>(value, "Page content", requireStrictId);
+  const { placements, options } = fields;
   if (
     !Array.isArray(placements) ||
     !placements.length ||
@@ -29,16 +22,11 @@ export function normalizePageContent(value: PluginPageContent): PluginPageConten
     new Set(placements).size !== placements.length
   )
     throw invalid(`Page content placements must be distinct values of ${PLACEMENTS.join(", ")}`);
-  if (typeof provide !== "function") throw invalid("Page content must provide provide()");
-  if (options !== undefined && typeof options !== "function") throw invalid("Page content options must be a function");
   return {
-    id,
-    title,
-    ...(typeof icon === "string" && icon ? { icon } : {}),
+    ...named,
     placements: [...placements],
-    provide,
-    ...(options ? { options } : {}),
-    ...(state === undefined ? {} : { state }),
+    provide: requireCallback(fields.provide, "Page content provide()"),
+    ...(options === undefined ? {} : { options: requireCallback(options, "Page content options()") }),
   };
 }
 

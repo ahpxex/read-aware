@@ -1,5 +1,5 @@
 import { getDefaultStore } from "jotai";
-import { contentProvidersAtom } from "../features/plugins/state/plugin-store";
+import { contentProvidersAtom } from "@/features/plugins/runtime";
 import { onLocalKVChange } from "../platform/local-store";
 import { onAppEvent } from "../platform/app-events";
 import { onDomainEventBroadcast } from "../platform/domain-events";

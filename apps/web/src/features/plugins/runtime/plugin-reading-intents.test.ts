@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createReadingIntentSources, wrapReadingIntent } from "./plugin-reading-intents";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { buildPluginContext } from "./plugin-context";
-import { getRegisteredAgentContextProviders } from "../state/plugin-store";
+import { getRegisteredAgentContextProviders } from "../state/contributions";
 import type { PluginAgentContextProvider, RegisteredAgentContextProvider } from "../lib/plugin-types";
 import { deferred } from "@tests/helpers/profile-host";
 

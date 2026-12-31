@@ -151,16 +151,13 @@ test("observers are bounded and disposal suppresses in-flight reads", async () =
 
 test("settings catalog invalidation retains contribution and selected-mode causes", async () => {
   const { initializeSettingsObservation, settingsObservation } = await import("./observation-sources");
-  const {
-    setInstalledPlugins,
-    updateInstalledPlugin,
-    installedPluginsAtom,
-    registerCommandContribution,
-    pluginCommandsAtom,
-    setActiveReaderMode,
-    releaseActiveReaderMode,
-    activeReaderModeSourceAtom,
-  } = await import("@/features/plugins/state/plugin-store");
+  const { setInstalledPlugins, updateInstalledPlugin, installedPluginsAtom } = await import(
+    "@/features/plugins/state/installed-plugins"
+  );
+  const { registerCommandContribution, pluginCommandsAtom } = await import("@/features/plugins/state/contributions");
+  const { setActiveReaderMode, releaseActiveReaderMode, activeReaderModeSourceAtom } = await import(
+    "@/features/plugins/state/reader-mode-selection"
+  );
   const { getDefaultStore } = await import("jotai");
   const store = getDefaultStore(),
     owner = {};

@@ -4,7 +4,8 @@ import type { PluginFormValues, PluginSelectOption } from "@read-aware/plugin-ty
 import { DynamicOptionsCache } from "./dynamic-options";
 import { createSettingsDomain } from "./domain";
 import { createSettingsPort } from "@/features/ai/agent/ports/settings-port";
-import { installedPluginsAtom, registerSettingsOptionsContribution } from "@/features/plugins/state/plugin-store";
+import { installedPluginsAtom } from "@/features/plugins/state/installed-plugins";
+import { registerSettingsOptionsContribution } from "@/features/plugins/state/contributions";
 import { localKV } from "@/platform/local-store";
 import { emitAppEvent } from "@/platform/app-events";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";

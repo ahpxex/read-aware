@@ -2,7 +2,7 @@ import type { ExternalMemoryCandidate, ExternalMemoryCandidateRequest } from "@r
 import { AppError, type MemoryCandidateOutcome, type MemoryCandidateReceipt } from "@read-aware/core";
 import { createLogger } from "@/platform/logger";
 import type { RegisteredMemoryCandidateProvider } from "../lib/plugin-types";
-import { getRegisteredMemoryCandidateProviders } from "../state/plugin-store";
+import { getRegisteredMemoryCandidateProviders } from "../state/contributions";
 import { pluginCallbackOwner } from "./plugin-callback-wire";
 import { consumePluginResult } from "./plugin-result";
 import { pluginObjectAccessDenied } from "@/domain/plugin-object-access";

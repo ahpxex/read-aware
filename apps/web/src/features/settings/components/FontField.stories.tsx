@@ -5,7 +5,7 @@ import { seed, withAtoms } from "@/story-support/atoms";
 import { installStoryFontDownloads } from "@/story-support/font-downloads";
 import { snapshot } from "@/features/sync/components/sync.fixtures";
 import { contributionKey } from "@/features/plugins/lib/plugin-types";
-import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
+import { pluginFontsAtom } from "@/features/plugins/state/contributions";
 import { CURATED_FONTS } from "../lib/curated-fonts";
 import {
   toCuratedFont,

@@ -26,16 +26,12 @@ export { setPluginEnabled, uninstallPlugin, updatePluginBookAccess } from "./run
 export type { InstalledPlugin, PluginBookAccess, RegisteredPluginTheme } from "./lib/plugin-types";
 export { permissionLabelKey, permissionNameKey } from "./lib/plugin-types";
 
-export {
-  headerActionsAtom,
-  pluginSettingsPagesAtom,
-  selectionActionsAtom,
-  textUnitReaderModeAtom,
-} from "./state/plugin-store";
+export { headerActionsAtom, pluginSettingsPagesAtom, selectionActionsAtom } from "./state/contributions";
+export { textUnitReaderModeAtom } from "./state/reader-mode-selection";
 export { usePluginViewSource } from "./hooks/usePluginViewSource";
 // The reader sets what plugins say about a book's paragraphs in among its text.
 export { PluginViewRenderer } from "./components/PluginViewRenderer";
-export { pageContentsAtom } from "./state/plugin-store";
+export { pageContentsAtom } from "./state/contributions";
 export type {
   HeaderActionInput,
   PluginPageNote,
@@ -46,7 +42,7 @@ export type {
 } from "./lib/plugin-types";
 // A plugin's settings page can be pinned to the Settings rail.
 export { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "./lib/pinned-plugin-settings";
-export { installedPluginsAtom } from "./state/plugin-store";
+export { installedPluginsAtom } from "./state/installed-plugins";
 // Settings → Plugins says when the installed plugins could not be listed.
 export { useInstalledPluginsListing } from "./hooks/useInstalledPluginsListing";
 // The `reminders` settings section is the page of the plugin that provides reminders.
@@ -57,7 +53,8 @@ export { remindersProvider } from "./runtime/reminders-provider";
 export { PluginHeaderItem } from "./components/PluginHeaderItem";
 // The reader puts a plugin's own panel in the chat's place beside the book.
 export { PluginReaderPanel } from "./components/PluginReaderPanel";
-export { isReaderPanelAction, pluginsReadyAtom } from "./state/plugin-store";
+export { isReaderPanelAction } from "./state/contributions";
+export { pluginsReadyAtom } from "./state/installed-plugins";
 export { openHeaderActionDialog } from "./lib/open-header-action";
 export { renderPluginIcon } from "./lib/plugin-icons";
 export {

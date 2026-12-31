@@ -15,7 +15,7 @@ import { pluginDataRevision, withPluginDataWrites } from "@/platform/plugin-data
 import { emitAppEvent } from "@/platform/app-events";
 import { localKV, onLocalKVChange } from "@/platform/local-store";
 import { deletePluginSecret, getPluginSecret, setPluginSecret } from "@/platform/secret-store";
-import { getSettingsOptionsProvider } from "../state/plugin-store";
+import { getSettingsOptionsProvider } from "../state/contributions";
 import { isCalendarDate } from "@read-aware/core";
 import { pluginFormErrors } from "./plugin-form-validation";
 import type {

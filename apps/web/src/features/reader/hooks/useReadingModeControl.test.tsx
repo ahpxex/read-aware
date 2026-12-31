@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { useReadingModeControl } from "./useReadingModeControl";
-import { registerReaderModeContribution } from "@/features/plugins/state/plugin-store";
+import { registerReaderModeContribution } from "@/features/plugins/state/contributions";
 import {
   readTextUnitModeState,
   writeTextUnitModeState,

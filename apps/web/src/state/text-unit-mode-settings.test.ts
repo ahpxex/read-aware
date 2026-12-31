@@ -23,7 +23,7 @@ if (process.env.TEXT_UNIT_SETTINGS_CASE === "1") {
   const { getDefaultStore } = await import("jotai");
   const { localKV } = await import("../platform/local-store");
   const { pluginSettingsKey } = await import("../features/plugins/lib/plugin-settings");
-  const { registerReaderModeContribution } = await import("../features/plugins/state/plugin-store");
+  const { registerReaderModeContribution } = await import("../features/plugins/state/contributions");
   const { textUnitModeSettingsAtom } = await import("./ui");
   type RegisteredReaderMode = import("../features/plugins/lib/plugin-types").RegisteredReaderMode;
 

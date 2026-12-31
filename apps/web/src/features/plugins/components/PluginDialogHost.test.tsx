@@ -13,7 +13,8 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { openHeaderActionDialog } from "../lib/open-header-action";
 import { contributionKey, type PluginView, type RegisteredHeaderAction } from "../lib/plugin-types";
-import { headerActionsAtom, pluginDialogAtom, registerHeaderActionContribution } from "../state/plugin-store";
+import { headerActionsAtom, registerHeaderActionContribution } from "../state/contributions";
+import { pluginDialogAtom } from "../state/plugin-dialog";
 import { PluginDialogHost } from "./PluginDialogHost";
 
 let app: AppDom;

@@ -5,7 +5,7 @@
  */
 import { errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
 import type { InstalledPlugin } from "./plugin-types";
 
 export type PluginInventoryEntry = {

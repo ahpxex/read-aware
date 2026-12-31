@@ -3,7 +3,7 @@ import { getDefaultStore } from "jotai";
 import type { PluginManifest, PluginRuntimeTheme } from "@read-aware/plugin-types";
 import { ResourceOwner } from "@/services/resource-owner";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
-import { pluginThemesAtom, pluginSettingsPagesAtom, registerThemeContribution } from "../state/plugin-store";
+import { pluginThemesAtom, pluginSettingsPagesAtom, registerThemeContribution } from "../state/contributions";
 import { buildPluginContext } from "./plugin-context";
 import { resolveReaderPalette } from "@/features/settings/lib/reader-theme";
 import { describeContext } from "./plugin-worker-host";

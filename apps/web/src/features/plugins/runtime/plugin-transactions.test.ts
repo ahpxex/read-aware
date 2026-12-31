@@ -15,7 +15,7 @@ import { localKV } from "@/platform/local-store";
 import { answerAtomicStore, type AtomicStore } from "@tests/helpers/atomic-ipc";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
 import { buildPluginContext } from "./plugin-context";
 
 const id = "editor";

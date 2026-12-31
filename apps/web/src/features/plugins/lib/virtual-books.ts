@@ -10,7 +10,7 @@ import { AppError, type EventOrigin } from "@read-aware/core";
 import { afterLocalKVWrites, commitLocalKVTransaction, localKV } from "@/platform/local-store";
 import type { VirtualBookRef } from "@/features/reader/lib/reader-types";
 import { invalidateBookContent } from "@/features/library/lib/content-invalidation";
-import { getContentProvider, type RegisteredContentProvider } from "../state/plugin-store";
+import { getContentProvider, type RegisteredContentProvider } from "../state/contributions";
 
 import { invoke } from "@/platform/ipc";
 import { runDomainWrite } from "@/platform/domain-write-gate";

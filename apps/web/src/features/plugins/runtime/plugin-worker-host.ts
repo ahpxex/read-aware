@@ -23,7 +23,7 @@ import type {
   PluginBookAccess,
   PluginStorage,
 } from "@read-aware/plugin-types";
-import { AppError, errorCode } from "@read-aware/core";
+import { AppError, errorCode, type ContributionId } from "@read-aware/core";
 import { injectPluginCallSignal, pluginCallDrainsCancellation } from "./plugin-call-options";
 import { buildPluginContext, currentAppLocale, pluginStoragePrefix } from "./plugin-context";
 import { pluginModuleUrl } from "./plugin-backend";
@@ -33,7 +33,7 @@ import { actorFromEvent, causalActor, stampEventCause, type DomainActor } from "
 import { localKV, onLocalKVChange } from "@/platform/local-store";
 import { createLogger } from "@/platform/logger";
 import { invalidateSyncTransportSessions } from "@/platform/sync/transport-registry";
-import { updateInstalledPlugin } from "../state/plugin-store";
+import { updateInstalledPlugin } from "../state/installed-plugins";
 import { flattenPluginRequest, flattenPluginResponse } from "./plugin-network-wire";
 import { PluginRpcPending } from "./plugin-rpc-pending";
 import { pluginCallbackInvoker } from "./plugin-callback-results";
@@ -62,10 +62,23 @@ export type PluginRestoreStorage = {
 
 type HeldRegistration = PluginDisposable &
   Partial<Pick<PluginActionRegistration, "updateState">> & { contribution?: PluginDisposable };
-const actionRegistrations = new Set(
-  ["uriHandlers", "selectionActions", "headerActions", "contextActions", "commands", "agentTools", "pageContents"].map(
-    (point) => `contributions.${point}.register`,
-  ),
+/** The points whose registrations take a new state later (`PluginActionRegistration`). */
+const STATEFUL_POINTS = [
+  "uriHandlers",
+  "selectionActions",
+  "headerActions",
+  "contextActions",
+  "commands",
+  "agentTools",
+  "pageContents",
+  "readerStatus",
+  "contentsLabels",
+  "bookLabels",
+  "shelfFacets",
+  "sections",
+] as const satisfies readonly ContributionId[];
+const actionRegistrations: ReadonlySet<string> = new Set(
+  STATEFUL_POINTS.map((point) => `contributions.${point}.register`),
 );
 
 const log = createLogger("plugins");

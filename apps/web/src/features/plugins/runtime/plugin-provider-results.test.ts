@@ -10,14 +10,14 @@ import {
   registerAgentRetrievalProviderContribution,
   registerMemoryCandidateProviderContribution,
   registerToolContribution,
-} from "../state/plugin-store";
+} from "../state/contributions";
 import { getPluginAgentContext, getPluginAgentTools } from "./plugin-tools";
 import { proposePluginMemories } from "./plugin-memory-candidates";
 import { decodePluginCallbacks, PluginCallbackRegistry } from "./plugin-callback-wire";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { wrapReadingIntent } from "./plugin-reading-intents";
 import { registerPluginContentProvider } from "./plugin-content-provider";
-import { getContentProvider } from "../state/plugin-store";
+import { getContentProvider } from "../state/contributions";
 import { DynamicOptionsCache } from "@/domain/settings/dynamic-options";
 import type { PluginBookContent, PluginSelectOption } from "@read-aware/plugin-types";
 

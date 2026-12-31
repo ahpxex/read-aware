@@ -20,7 +20,7 @@ import { describeErrorCode, useTranslation } from "@/i18n";
 import { settingsOpenAtom, settingsSectionRequestAtom } from "@/state/ui";
 import { PLUGIN_DIALOG_WIDTH, pluginSheetHeight, pluginViewSize } from "../lib/plugin-view-layout";
 import { contributionText } from "@/i18n/plugin-text";
-import { pluginDialogAtom } from "../state/plugin-store";
+import { pluginDialogAtom } from "../state/plugin-dialog";
 import { PluginSheet } from "./PluginSheet";
 import { PluginViewRenderer } from "./PluginViewRenderer";
 

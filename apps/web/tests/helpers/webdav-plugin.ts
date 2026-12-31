@@ -26,7 +26,7 @@ import type { InstalledPlugin } from "@/features/plugins";
 import type { PluginManifest } from "@/features/plugins/lib/plugin-types";
 import { startPluginWorker, type SandboxedPlugin } from "@/features/plugins/runtime/plugin-worker-host";
 import { pluginStoragePrefix } from "@/features/plugins/runtime/context/helpers";
-import { setInstalledPlugins } from "@/features/plugins/state/plugin-store";
+import { setInstalledPlugins } from "@/features/plugins/state/installed-plugins";
 import { NetworkTransferBudget, networkTransferBudget } from "@/services/network-transfer-budget";
 import { seedLocalKV } from "./local-kv";
 import type { NativeShell } from "./native-shell";

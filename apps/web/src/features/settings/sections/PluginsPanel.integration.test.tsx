@@ -21,7 +21,7 @@ import {
   updatePluginBookAccess,
 } from "@/features/plugins/runtime/plugin-host";
 import { updatePluginsFromMarketplace } from "@/features/plugins/runtime/plugin-updates";
-import { installedPluginsAtom, pluginsListFailureAtom } from "@/features/plugins/state/plugin-store";
+import { installedPluginsAtom, pluginsListFailureAtom } from "@/features/plugins/state/installed-plugins";
 import { PluginsPanel } from "./PluginsPanel";
 
 let app: AppDom;

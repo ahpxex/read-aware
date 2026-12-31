@@ -12,7 +12,7 @@ import { seedLocalKV } from "@tests/helpers/local-kv";
 import type { MenuOverflowAction } from "@/features/menus";
 import { MENU_CONFIG_KEY, type MenuConfig } from "@/features/menus/state/menu-config";
 import { contributionKey } from "@/features/plugins/lib/plugin-types";
-import { registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
+import { registerHeaderActionContribution } from "@/features/plugins/state/contributions";
 import type { TopNav } from "@/state/ui";
 import { AppHeader } from "./AppHeader";
 

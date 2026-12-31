@@ -37,9 +37,6 @@ import type {
 } from "../lib/plugin-types";
 import {
   forgetPluginEnabled,
-  getPluginBookAccess,
-  persistPluginBookAccess,
-  forgetPluginBookAccess,
   forgetPluginInstallSource,
   installedPluginsAtom,
   pluginInstallsAtom,
@@ -48,12 +45,12 @@ import {
   persistPluginEnabled,
   persistPluginInstallSource,
   pluginInstallSource,
-  registerFontContribution,
-  registerThemeContribution,
   setInstalledPlugins,
   setPluginsListFailure,
   updateInstalledPlugin,
-} from "../state/plugin-store";
+} from "../state/installed-plugins";
+import { getPluginBookAccess, persistPluginBookAccess, forgetPluginBookAccess } from "../state/plugin-book-access";
+import { registerFontContribution, registerThemeContribution } from "../state/contributions";
 import { forgetPluginSettingsPin } from "../lib/pinned-plugin-settings";
 import { contributionKey } from "../lib/plugin-types";
 import { pluginNameText } from "@/i18n/plugin-text";

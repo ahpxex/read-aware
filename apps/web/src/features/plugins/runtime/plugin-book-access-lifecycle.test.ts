@@ -30,7 +30,8 @@ if (process.env.PLUGIN_BOOK_ACCESS_LIFECYCLE === "1") {
   const worker = await import("./plugin-worker-host");
   const { getDefaultStore } = await import("jotai");
   const { localKV } = await import("@/platform/local-store");
-  const { installedPluginsAtom, getPluginBookAccess, persistPluginBookAccess } = await import("../state/plugin-store");
+  const { installedPluginsAtom } = await import("../state/installed-plugins");
+  const { getPluginBookAccess, persistPluginBookAccess } = await import("../state/plugin-book-access");
   const host = await import("./plugin-host");
   const { causalActor, actorCause, eventCause } = await import("@/platform/domain-actor");
   const tick = () => Bun.sleep(0);

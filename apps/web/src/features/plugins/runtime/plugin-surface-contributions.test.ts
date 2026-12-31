@@ -1,0 +1,101 @@
+/** What a plugin adds to the app's own places, through the context it registers with. */
+import { expect, test } from "bun:test";
+import { getDefaultStore } from "jotai";
+import type { PluginBookAccess, PluginDisposable, PluginPermission } from "../lib/plugin-types";
+import { bookLabelsAtom, readerStatusAtom, sectionsAtom, shelfFacetsAtom } from "../state/contributions";
+import { buildPluginContext } from "./plugin-context";
+
+function fixture(permissions: PluginPermission[] = [], bookAccess?: PluginBookAccess) {
+  const disposables: PluginDisposable[] = [];
+  const { context, lifecycle } = buildPluginContext(
+    { id: "places", name: "Places", version: "1.0.0", schemaVersion: 1, permissions, requires: {} },
+    "1.0.0",
+    disposables,
+    bookAccess,
+  );
+  lifecycle.promote();
+  return {
+    context,
+    close: () => {
+      for (const item of disposables.reverse()) item.dispose();
+    },
+  };
+}
+
+const one = { mode: "book", bookId: "mine" } as const;
+const place = { fraction: 0.5, page: 5, pages: 10, chapter: null };
+
+test("words on the reader's page are for a plugin that may put something there", async () => {
+  const without = fixture();
+  expect(without.context.contributions.readerStatus).toBeUndefined();
+  expect(without.context.contributions.contentsLabels).toBeUndefined();
+  without.close();
+
+  const { context, close } = fixture(["reader:page"], one);
+  try {
+    context.contributions.readerStatus!.register({
+      id: "left",
+      title: "Left",
+      provide: ({ place }) => ` page ${place.page}\n`,
+    });
+    const [item] = getDefaultStore().get(readerStatusAtom);
+    expect(item).toMatchObject({ key: "places:left", pluginId: "places" });
+    expect(await item!.provide({ book: { id: "mine", title: "Mine" }, place })).toBe("page 5");
+    await expect(
+      Promise.resolve(item!.provide({ book: { id: "other", title: "Other" }, place })),
+    ).rejects.toMatchObject({
+      code: "plugin/object-access-denied",
+    });
+  } finally {
+    close();
+  }
+  expect(getDefaultStore().get(readerStatusAtom)).toEqual([]);
+});
+
+test("a plugin given one book is asked about that one only", async () => {
+  const { context, close } = fixture([], one);
+  const asked: string[][] = [];
+  try {
+    context.contributions.bookLabels.register({
+      id: "labels",
+      title: "Labels",
+      provide: ({ bookIds }) => {
+        asked.push(bookIds);
+        return { mine: "read twice", other: "a guess" };
+      },
+    });
+    context.contributions.shelfFacets.register({
+      id: "facet",
+      title: "Facet",
+      provide: ({ bookIds }) => {
+        asked.push(bookIds);
+        return { groups: [{ id: "g", label: "G" }], books: { mine: ["g"], other: ["g"] } };
+      },
+    });
+    const store = getDefaultStore();
+    const labels = store.get(bookLabelsAtom)[0]!;
+    expect(await labels.provide({ bookIds: ["other", "mine"] })).toEqual({ mine: "read twice" });
+    expect(await labels.provide({ bookIds: ["other"] })).toEqual({});
+    expect(await store.get(shelfFacetsAtom)[0]!.provide({ bookIds: ["other", "mine"] })).toEqual({
+      groups: [{ id: "g", label: "G" }],
+      books: { mine: ["g"] },
+    });
+    expect(asked).toEqual([["mine"], ["mine"]]);
+  } finally {
+    close();
+  }
+});
+
+test("a section is refused a book that is not the plugin's, and says when it has nothing", async () => {
+  const { context, close } = fixture([], one);
+  try {
+    context.contributions.sections.register({ id: "s", title: "S", places: ["book"], view: () => null });
+    const section = getDefaultStore().get(sectionsAtom)[0]!;
+    expect(await section.view({ place: "book", book: { id: "mine", title: "Mine" } })).toBeNull();
+    expect(() => section.view({ place: "book", book: { id: "other", title: "Other" } })).toThrow(
+      expect.objectContaining({ code: "plugin/object-access-denied" }),
+    );
+  } finally {
+    close();
+  }
+});

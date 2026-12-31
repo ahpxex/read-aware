@@ -4,7 +4,7 @@ import { appSettingsAtom, contentTypographyAtom } from "@/state/ui";
 import { Trans, useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
 import { toPluginRef } from "@/features/plugins/lib/plugin-theme";
-import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
+import { pluginThemesAtom } from "@/features/plugins/runtime";
 import { AppThemePicture } from "../components/AppThemePicture";
 import { FontField } from "../components/FontField";
 import { SettingsLink } from "../components/SettingsLink";

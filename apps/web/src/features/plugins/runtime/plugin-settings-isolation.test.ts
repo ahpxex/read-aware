@@ -7,7 +7,7 @@ import { LOCALES } from "@/i18n/config";
 if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
   const { getDefaultStore } = await import("jotai");
   const worker = await import("./plugin-worker-host");
-  const { installedPluginsAtom } = await import("../state/plugin-store");
+  const { installedPluginsAtom } = await import("../state/installed-plugins");
   const { localKV } = await import("@/platform/local-store");
   const { buildPluginSettingsView } = await import("../lib/plugin-settings");
   const { createSettingsDomain } = await import("@/domain/settings/domain");

@@ -26,7 +26,7 @@ import { versionNewer } from "../lib/plugin-version";
 import { showPluginToast } from "../lib/plugin-toast";
 import type { InstalledPlugin } from "../lib/plugin-types";
 import { pluginDisplayName } from "@/i18n/plugin-text";
-import { installedPluginsAtom, pluginsListFailureAtom } from "../state/plugin-store";
+import { installedPluginsAtom, pluginsListFailureAtom } from "../state/installed-plugins";
 import { fetchMarketplaceRegistry, prepareMarketplaceInstall, type MarketplaceEntry } from "./marketplace";
 import { updatePluginFiles, withPluginInstall } from "./plugin-host";
 import { assertPluginManifestCanActivate } from "./plugin-manifest-readiness";

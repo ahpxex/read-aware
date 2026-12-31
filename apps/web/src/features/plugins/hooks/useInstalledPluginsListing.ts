@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useAtomValue, useStore } from "jotai";
 import { createLogger } from "@/platform/logger";
 import { initializePlugins } from "../runtime/plugin-host";
-import { pluginsListFailureAtom } from "../state/plugin-store";
+import { pluginsListFailureAtom } from "../state/installed-plugins";
 
 const log = createLogger("plugins");
 

@@ -11,7 +11,7 @@ import { APP_SETTINGS_KEY, DEFAULT_APP_SETTINGS } from "@/features/settings/lib/
 import { GENERAL_SETTINGS_KEY, DEFAULT_GENERAL_SETTINGS } from "@/features/settings/lib/general-settings";
 import { buildPluginSettingsView } from "@/features/plugins/lib/plugin-settings";
 import { withPluginDataUpdate } from "@/platform/plugin-data-access";
-import { installedPluginsAtom } from "@/features/plugins/state/plugin-store";
+import { installedPluginsAtom } from "@/features/plugins/state/installed-plugins";
 import type { SettingsObservation } from "@read-aware/core";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));

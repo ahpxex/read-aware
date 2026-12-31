@@ -13,7 +13,7 @@ import { openHeaderActionDialog } from "../lib/open-header-action";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { pluginTextIn } from "@/i18n/plugin-text";
 import { runPluginContribution } from "../lib/run-result";
-import { headerActionsAtom, pluginCommandsAtom } from "../state/plugin-store";
+import { headerActionsAtom, pluginCommandsAtom } from "../state/contributions";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 
 export function usePluginCommandItems(): CommandItem[] {

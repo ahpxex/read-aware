@@ -22,7 +22,7 @@ import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
 import { resolveReaderModeUnit } from "@/features/plugins/lib/reader-mode";
 import type { RegisteredReaderMode, SelectionActionInput } from "@/features/plugins/lib/plugin-types";
 import { selectionActionOver } from "@/features/plugins";
-import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
+import { selectionActionsAtom } from "@/features/plugins/runtime";
 import type { HoldMenuAction, HoldMenuMoreItem } from "../components/ReaderHoldMenu";
 import type { ReaderPanelKind } from "../state/panel-intent";
 import { useSystemTextMenuItems, type SystemTextHandlers } from "@/features/selection";

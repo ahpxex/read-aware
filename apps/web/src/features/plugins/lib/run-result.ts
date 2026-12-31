@@ -10,7 +10,7 @@ import {
   openPluginDialog,
   pluginDialogAtom,
   resolvePluginDialog,
-} from "../state/plugin-store";
+} from "../state/plugin-dialog";
 import { errorCode } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
 import { showPluginFailureToast, showPluginToast } from "./plugin-toast";

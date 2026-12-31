@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useAtomValue } from "jotai";
 import { useToast } from "@read-aware/ui";
 import { describeError } from "@/i18n";
-import { voiceProvidersAtom } from "@/features/plugins/state/plugin-store";
+import { voiceProvidersAtom } from "@/features/plugins/runtime";
 import { playAudioBytes } from "../lib/read-aloud-audio";
 import { activePluginVoice } from "../lib/read-aloud-voice";
 import { speakText, speechAvailable } from "../lib/read-aloud-speech";

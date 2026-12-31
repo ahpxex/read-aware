@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { createSettingsDomain } from "@/domain/settings/domain";
 import { forwardKeyDownToApp } from "@/platform/app-keydown";
 import { usePluginCommandShortcuts } from "@/features/plugins/hooks/usePluginCommandShortcuts";
-import { registerCommandContribution } from "@/features/plugins/state/plugin-store";
+import { registerCommandContribution } from "@/features/plugins/state/contributions";
 import type { PluginDisposable } from "@read-aware/plugin-types";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 

@@ -3,7 +3,7 @@ import { AppError, type WorkspaceTarget } from "@read-aware/core";
 import type { createStore } from "jotai";
 import { readingRuntime } from "../domain/reading-runtime";
 import { listCollections, listLibraryBooks } from "../features/library/lib/library-db";
-import { installedPluginsAtom } from "../features/plugins/state/plugin-store";
+import { installedPluginsAtom } from "@/features/plugins/runtime";
 import { libraryBooksAtom, libraryCollectionsAtom, libraryReadyAtom } from "../features/library/state/library-store";
 import {
   activeCollectionAtom,

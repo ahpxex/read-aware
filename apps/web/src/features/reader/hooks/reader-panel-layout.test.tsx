@@ -18,7 +18,8 @@ import {
   type DomainActor,
 } from "@/platform/domain-actor";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
-import { pluginsReadyAtom, registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
+import { pluginsReadyAtom } from "@/features/plugins/state/installed-plugins";
+import { registerHeaderActionContribution } from "@/features/plugins/state/contributions";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { getReaderPanelLayout, updateReaderPanelLayout } from "../lib/reader-panel-layout";
 import { useReaderControls } from "./useReaderControls";

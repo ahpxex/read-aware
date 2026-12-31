@@ -6,7 +6,7 @@ import { installNativeShell } from "@tests/helpers/native-shell";
 if (process.env.PLUGIN_AUTO_UPDATE === "1") {
   const { getDefaultStore } = await import("jotai");
   const worker = await import("./plugin-worker-host");
-  const { installedPluginsAtom } = await import("../state/plugin-store");
+  const { installedPluginsAtom } = await import("../state/installed-plugins");
   const { localKV } = await import("@/platform/local-store");
   const { setPluginToastHandler } = await import("../lib/plugin-toast");
   const { initI18n } = await import("@/i18n");

@@ -7,7 +7,7 @@ import type {
   PluginHeaderAction,
 } from "../lib/plugin-types";
 import { contextActionItems } from "../lib/context-action-items";
-import { contextActionsAtom, headerActionsAtom } from "../state/plugin-store";
+import { contextActionsAtom, headerActionsAtom } from "../state/contributions";
 import { buildPluginContext } from "./plugin-context";
 
 function fixture() {

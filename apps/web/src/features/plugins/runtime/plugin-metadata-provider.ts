@@ -2,7 +2,7 @@ import { AppError, checkedMetadataFields, type MetadataFields } from "@read-awar
 import type { PluginMetadataField, PluginMetadataProvider } from "@read-aware/plugin-types";
 import type { DomainActor } from "@/platform/domain-actor";
 import { contributionKey } from "../lib/plugin-types";
-import { registerMetadataProviderContribution } from "../state/plugin-store";
+import { registerMetadataProviderContribution } from "../state/contributions";
 import { consumePluginResult } from "./plugin-result";
 import { createLogger } from "@/platform/logger";
 

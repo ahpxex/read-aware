@@ -15,7 +15,7 @@ import { recordProvidedCover } from "@/domain/library-covers";
 import { emitAppEvent } from "@/platform/app-events";
 import { onDomainEventBroadcast } from "@/platform/domain-events";
 import { createLogger } from "@/platform/logger";
-import { listMetadataProviders } from "../state/plugin-store";
+import { listMetadataProviders } from "../state/contributions";
 import { provideMetadataProviders } from "@/domain/metadata-providers";
 import { contributionText } from "@/i18n/plugin-text";
 

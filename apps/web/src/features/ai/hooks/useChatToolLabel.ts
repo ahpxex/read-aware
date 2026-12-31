@@ -2,7 +2,7 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
 import { pluginToolName } from "@/features/plugins/runtime/plugin-tools";
-import { pluginToolsAtom } from "@/features/plugins/state/plugin-store";
+import { pluginToolsAtom } from "@/features/plugins/runtime";
 
 /**
  * Tool name → localized label key. Unknown tools (a future backend may add

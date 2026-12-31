@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import type { PluginVoice, PluginVoiceProvider } from "@read-aware/plugin-types";
 import { emitAppEvent } from "@/platform/app-events";
-import { voiceProvidersAtom } from "../state/plugin-store";
+import { voiceProvidersAtom } from "../state/contributions";
 import { PluginLifecycleController } from "./plugin-lifecycle";
 import { registerPluginVoiceProvider } from "./plugin-voice-provider";
 import { decodePluginCallbacks, PluginCallbackRegistry } from "./plugin-callback-wire";

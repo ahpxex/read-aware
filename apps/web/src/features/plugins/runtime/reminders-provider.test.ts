@@ -3,7 +3,7 @@ import { createStore } from "jotai";
 import type { PluginPermission } from "@read-aware/core";
 import type { DomainActor } from "@/platform/domain-actor";
 import { REMINDERS_PROVIDER_KEY, reminderDelivery } from "@/platform/reminder-delivery";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
 import type { InstalledPlugin } from "../lib/plugin-types";
 import { publishRemindersProvider, remindersProvided } from "./reminders-provider";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";

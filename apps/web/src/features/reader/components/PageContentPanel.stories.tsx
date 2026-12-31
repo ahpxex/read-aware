@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError } from "@read-aware/core";
 import type { PluginView, RegisteredHeaderAction, RegisteredPageContent } from "@/features/plugins/lib/plugin-types";
-import { pageContentsAtom } from "@/features/plugins/state/plugin-store";
+import { pageContentsAtom } from "@/features/plugins/state/contributions";
 import { DEFAULT_READER_SETTINGS } from "@/features/settings/lib/reader-settings";
 import { readerPageLayout } from "@/features/settings/lib/reader-css";
 import { localKV } from "@/platform/local-store";

@@ -118,7 +118,7 @@ test("a page a plugin requests is published as the plugin's doing, not a fresh u
 
 test("a pinned plugin's page is listed after the core sections and opens at the top level", async () => {
   const { SettingsDialog } = await import("./SettingsDialog");
-  const { installedPluginsAtom } = await import("../plugins/state/plugin-store");
+  const { installedPluginsAtom } = await import("../plugins/state/installed-plugins");
   const { stampEventCause } = await import("@/platform/domain-actor");
   const { initI18n } = await import("@/i18n");
   await initI18n("en");
@@ -204,7 +204,7 @@ test("a page under a section on a phone goes back to the section, onto the row i
 
 test("a request for the reminders section lands on the page of the plugin that provides reminders", async () => {
   const { SettingsDialog } = await import("./SettingsDialog");
-  const { installedPluginsAtom } = await import("../plugins/state/plugin-store");
+  const { installedPluginsAtom } = await import("../plugins/state/installed-plugins");
   const { settingsSectionRequestAtom } = await import("@/state/ui");
   const { stampEventCause } = await import("@/platform/domain-actor");
   const { initI18n } = await import("@/i18n");

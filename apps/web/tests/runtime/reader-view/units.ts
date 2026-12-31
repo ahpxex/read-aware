@@ -2,7 +2,7 @@
 import { getDefaultStore } from "jotai";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
-import { registerReaderModeContribution } from "@/features/plugins/state/plugin-store";
+import { registerReaderModeContribution } from "@/features/plugins/state/contributions";
 import { readerPanelIntentAtom } from "@/features/reader/state/panel-intent";
 import { parseBookFile } from "@/features/reader/lib/parse-book";
 import { readTextUnitModeSettings, updateTextUnitModeSettings } from "@/features/reader/lib/text-unit-mode-state";

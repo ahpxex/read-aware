@@ -26,7 +26,7 @@ import {
   pluginMenuId,
 } from "@/features/menus/state/menu-config";
 import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
-import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
+import { headerActionsAtom } from "@/features/plugins/state/contributions";
 import "@/index.css";
 
 declare global {

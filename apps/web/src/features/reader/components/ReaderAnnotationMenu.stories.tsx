@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { HIGHLIGHT_COLORS } from "@/features/annotations";
 import type { RegisteredSelectionAction } from "@/features/plugins/lib/plugin-types";
-import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
+import { selectionActionsAtom } from "@/features/plugins/state/contributions";
 import type { SelectionOverlayRect } from "@/features/selection";
 import { seed, withAtoms } from "@/story-support/atoms";
 import { ReaderAnnotationMenu } from "./ReaderAnnotationMenu";

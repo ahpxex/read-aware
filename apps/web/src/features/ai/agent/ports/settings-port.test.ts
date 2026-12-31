@@ -12,11 +12,11 @@ import {
 import type { RegisteredHeaderAction, RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
 import {
   headerActionsAtom,
-  installedPluginsAtom,
   pluginFontsAtom,
   pluginThemesAtom,
   selectionActionsAtom,
-} from "@/features/plugins/state/plugin-store";
+} from "@/features/plugins/state/contributions";
+import { installedPluginsAtom } from "@/features/plugins/state/installed-plugins";
 import type { InstalledPlugin } from "@/features/plugins/lib/plugin-types";
 import { readPluginSettingsValues } from "@/features/plugins/lib/plugin-settings";
 import { CORE_MENU_DEFAULTS, defaultMenuConfig, menuConfigAtom } from "@/features/menus/state/menu-config";

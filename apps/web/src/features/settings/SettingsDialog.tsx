@@ -46,7 +46,7 @@ import {
   type DomainActor,
 } from "@/platform/domain-actor";
 import { workspace } from "@/services/workspace";
-import { installedPluginsAtom } from "../plugins/state/plugin-store";
+import { installedPluginsAtom } from "@/features/plugins/runtime";
 import { pinnedPluginSettingsAtom, remindersProvider } from "@/features/plugins";
 import type { InstalledPlugin } from "../plugins/lib/plugin-types";
 import { pluginDisplayName } from "@/i18n/plugin-text";

@@ -5,7 +5,7 @@ import { i18n } from "@/i18n";
 import { pluginDisplayName } from "@/i18n/plugin-text";
 import { isPluginWithdrawn, rememberWithdrawnList, type WithdrawnList } from "../lib/withdrawn-plugins";
 import { showPluginToast } from "../lib/plugin-toast";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
 import { restartPlugin } from "./plugin-host";
 
 /**

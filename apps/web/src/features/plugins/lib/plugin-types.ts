@@ -21,6 +21,11 @@ import type {
   PluginVoice,
   PluginVoiceProvider,
   PluginBookAccess,
+  PluginBookLabels,
+  PluginContentsLabels,
+  PluginReaderStatusItem,
+  PluginSection,
+  PluginShelfFacet,
   PluginText,
 } from "@read-aware/plugin-types";
 
@@ -51,25 +56,22 @@ export function permissionNameKey(permission: string): string {
   return `settings.permissionName.${permission.replace(/:/g, "_")}`;
 }
 
-export type RegisteredSelectionAction = PluginSelectionAction & {
+/** Whose a contribution is, as the host marks each one it holds. */
+export type ContributionBrand = {
   key: ContributionKey;
   pluginId: string;
   pluginName: PluginText;
 };
 
-export type RegisteredHeaderAction = PluginHeaderAction & {
-  /** The button of page content (its key): the host puts the choice of its place above the view. */
-  pageContent?: ContributionKey;
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-};
+export type RegisteredSelectionAction = PluginSelectionAction & ContributionBrand;
 
-export type RegisteredContextAction = PluginContextAction & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-};
+export type RegisteredHeaderAction = PluginHeaderAction &
+  ContributionBrand & {
+    /** The button of page content (its key): the host puts the choice of its place above the view. */
+    pageContent?: ContributionKey;
+  };
+
+export type RegisteredContextAction = PluginContextAction & ContributionBrand;
 
 /**
  * A reader mode as the HOST holds it.
@@ -77,91 +79,69 @@ export type RegisteredContextAction = PluginContextAction & {
  * Segmentation crosses a Worker boundary even for synchronous providers.
  * The public contract also permits asynchronous providers since readerModes 1.1.
  */
-export type RegisteredReaderMode = PluginReaderMode & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-};
+export type RegisteredReaderMode = PluginReaderMode & ContributionBrand;
 
 /** What a plugin sets in among a book's text; the reader lays it out (features/reader/lib/page-content-*). */
-export type RegisteredPageContent = PluginPageContent & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-};
+export type RegisteredPageContent = PluginPageContent & ContributionBrand;
 
-export type RegisteredCommand = PluginCommand & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-};
+export type RegisteredReaderStatusItem = PluginReaderStatusItem & ContributionBrand;
+export type RegisteredContentsLabels = PluginContentsLabels & ContributionBrand;
+export type RegisteredBookLabels = PluginBookLabels & ContributionBrand;
+export type RegisteredShelfFacet = PluginShelfFacet & ContributionBrand;
+export type RegisteredSection = PluginSection & ContributionBrand;
 
-export type RegisteredTool = PluginToolDefinition & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-  /** Host-installed authorization closure; never accepted from plugin input. */
-  resolveBookCards?: import("../runtime/plugin-book-cards").PluginBookCardResolver;
-  /** Host-owned object scope; used again when the Agent invokes this callback. */
-  bookAccess?: PluginBookAccess;
-  assertBookAccess?: (bookId: string) => void;
-};
+export type RegisteredCommand = PluginCommand & ContributionBrand;
 
-export type RegisteredAgentContextProvider = PluginAgentContextProvider & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-  /** Host-owned realm guard; plugin-supplied values are never retained. */
-  readingIntentLifetime?: AbortSignal;
-  bookAccess?: PluginBookAccess;
-  assertBookAccess?: (bookId: string) => void;
-};
+export type RegisteredTool = PluginToolDefinition &
+  ContributionBrand & {
+    /** Host-installed authorization closure; never accepted from plugin input. */
+    resolveBookCards?: import("../runtime/plugin-book-cards").PluginBookCardResolver;
+    /** Host-owned object scope; used again when the Agent invokes this callback. */
+    bookAccess?: PluginBookAccess;
+    assertBookAccess?: (bookId: string) => void;
+  };
 
-export type RegisteredAgentRetrievalProvider = PluginAgentRetrievalProvider & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-  bookAccess?: PluginBookAccess;
-  assertBookAccess?: (bookId: string) => void;
-};
+export type RegisteredAgentContextProvider = PluginAgentContextProvider &
+  ContributionBrand & {
+    /** Host-owned realm guard; plugin-supplied values are never retained. */
+    readingIntentLifetime?: AbortSignal;
+    bookAccess?: PluginBookAccess;
+    assertBookAccess?: (bookId: string) => void;
+  };
 
-export type RegisteredMemoryCandidateProvider = PluginMemoryCandidateProvider & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-  /** Host-owned object grant used when the Agent invokes this callback. */
-  bookAccess?: PluginBookAccess;
-  assertBookAccess?: (bookId: string) => void;
-};
+export type RegisteredAgentRetrievalProvider = PluginAgentRetrievalProvider &
+  ContributionBrand & {
+    bookAccess?: PluginBookAccess;
+    assertBookAccess?: (bookId: string) => void;
+  };
+
+export type RegisteredMemoryCandidateProvider = PluginMemoryCandidateProvider &
+  ContributionBrand & {
+    /** Host-owned object grant used when the Agent invokes this callback. */
+    bookAccess?: PluginBookAccess;
+    assertBookAccess?: (bookId: string) => void;
+  };
 
 /**
  * A theme as the host holds it: the validated manifest declaration plus its
  * provenance. `typography.fontFamily` self-references (`plugin:<fontId>`)
  * have been expanded to the full stored ref at registration.
  */
-export type RegisteredVoiceProvider = PluginVoiceProvider & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-  /** Snapshot taken at registration (and re-taken on settings changes), so
-   *  pickers and the settings catalog read voices synchronously. */
-  voices: PluginVoice[];
-};
+export type RegisteredVoiceProvider = PluginVoiceProvider &
+  ContributionBrand & {
+    /** Snapshot taken at registration (and re-taken on settings changes), so
+     *  pickers and the settings catalog read voices synchronously. */
+    voices: PluginVoice[];
+  };
 
-export type RegisteredPluginTheme = PluginThemeContribution & {
-  /** Host-created raster URL, scoped to this exact registration. */
-  readerBackground?: { url: string; opacity: number; dim: number };
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-};
+export type RegisteredPluginTheme = PluginThemeContribution &
+  ContributionBrand & {
+    /** Host-created raster URL, scoped to this exact registration. */
+    readerBackground?: { url: string; opacity: number; dim: number };
+  };
 
 /** A bundled font as the host holds it. */
-export type RegisteredPluginFont = PluginFontContribution & {
-  key: ContributionKey;
-  pluginId: string;
-  pluginName: PluginText;
-};
+export type RegisteredPluginFont = PluginFontContribution & ContributionBrand;
 
 /**
  * Where an installed plugin's files came from. Only `marketplace` plugins

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { CONTRIBUTION_CATALOG } from "@read-aware/core";
-import * as registry from "../features/plugins/state/plugin-store";
+import * as registry from "../features/plugins/state/contributions";
 import { registerSyncTransport } from "../platform/sync/transport-registry";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
 import { pluginUriRegistry } from "../features/plugins/lib/plugin-uri";
@@ -26,6 +26,11 @@ test("every current contribution point is discoverable without invoking or expos
     registry.registerContentProviderContribution,
     registry.registerReaderModeContribution,
     registry.registerPageContentContribution,
+    registry.registerReaderStatusContribution,
+    registry.registerContentsLabelsContribution,
+    registry.registerBookLabelsContribution,
+    registry.registerShelfFacetContribution,
+    registry.registerSectionContribution,
     registry.registerToolContribution,
     registry.registerAgentContextProviderContribution,
     registry.registerAgentRetrievalProviderContribution,
@@ -78,7 +83,7 @@ test("every current contribution point is discoverable without invoking or expos
   try {
     const page = await actor.context.services.plugins.contributions({ pluginId: "discovery" });
     expect(Object.keys(CONTRIBUTION_CATALOG).sort()).toEqual(page.contributions.map((item) => item.point).sort());
-    expect(page.total).toBe(19);
+    expect(page.total).toBe(Object.keys(CONTRIBUTION_CATALOG).length);
     expect(calls).toBe(0);
     expect(JSON.stringify(page)).not.toMatch(/PRIVATE|secret|\/private\/|execute|synthesize|label/);
     expect(page.contributions.find((item) => item.point === "syncTransports")?.key).toBe("plugin:discovery:main");

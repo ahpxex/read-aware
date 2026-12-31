@@ -53,7 +53,7 @@ import {
   updateTextUnitModeSettings,
   type TextUnitModeSettings,
 } from "../features/reader/lib/text-unit-mode-state";
-import { textUnitReaderModeAtom } from "../features/plugins/state/plugin-store";
+import { textUnitReaderModeAtom } from "@/features/plugins/runtime";
 import { FIXED_LAYOUT_ZOOM_KEY, getFixedLayoutViews } from "../domain/reading-zoom";
 import { onAppEvent } from "../platform/app-events";
 import { onDomainEventBroadcast } from "../platform/domain-events";

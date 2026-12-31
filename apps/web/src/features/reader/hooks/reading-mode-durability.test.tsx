@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { useReadingModeControl } from "./useReadingModeControl";
-import { registerReaderModeContribution } from "@/features/plugins/state/plugin-store";
+import { registerReaderModeContribution } from "@/features/plugins/state/contributions";
 import { sentenceReaderCopy, sentenceReaderUnits } from "../../../../../../plugins/sentence-reader/src/copy";
 import { flushLocalKV, localKV, onLocalKVCommit, type KVCommit } from "@/platform/local-store";
 import { readTextUnitModeSettings } from "../lib/text-unit-mode-state";

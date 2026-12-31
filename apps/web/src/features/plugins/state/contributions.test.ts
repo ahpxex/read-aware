@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import type { RegisteredVoiceProvider } from "../lib/plugin-types";
-import { registerVoiceProviderContribution, updateVoiceProviderVoices, voiceProvidersAtom } from "./plugin-store";
+import { registerVoiceProviderContribution, updateVoiceProviderVoices, voiceProvidersAtom } from "./contributions";
 
 function provider(version: string): RegisteredVoiceProvider {
   return {

@@ -5,7 +5,8 @@ import { createRoot } from "react-dom/client";
 import { getDefaultStore } from "jotai";
 import { usePluginUriPrompt } from "./usePluginUriPrompt";
 import { pluginUriRegistry, pendingPluginUrisAtom, receivePluginUris } from "../lib/plugin-uri";
-import { pluginsReadyAtom, pluginDialogAtom } from "../state/plugin-store";
+import { pluginsReadyAtom } from "../state/installed-plugins";
+import { pluginDialogAtom } from "../state/plugin-dialog";
 
 test("cold-start links await plugin initialization and explicit acceptance; replacements cannot inherit approval", async () => {
   const dom = new JSDOM("<!doctype html><div id='root'></div>");

@@ -7,7 +7,7 @@ import type { PluginBookAccess } from "@read-aware/plugin-types";
 import { describeError } from "@/i18n/describe-error";
 import { createLogger } from "@/platform/logger";
 import { libraryBooksAtom } from "@/features/library/state/library-store";
-import { requestInstallConsent } from "@/features/plugins/state/plugin-store";
+import { requestInstallConsent } from "@/features/plugins/runtime";
 import { backupPasswordProblem, type BackupPasswordProblem } from "../lib/backup-password";
 import { prepareFullBackupImport } from "../lib/full-backup-import";
 import type { FullBackupReview, FullBackupImportProgress } from "../lib/full-backup-import-task";

@@ -34,9 +34,10 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
   const { getDefaultStore } = await import("jotai");
   const { appSettingsAtom } = await import("@/state/ui");
   const { emitAppEvent } = await import("@/platform/app-events");
-  const { registerFontContribution, registerThemeContribution, markPluginsReady } = await import(
-    "@/features/plugins/state/plugin-store"
+  const { registerFontContribution, registerThemeContribution } = await import(
+    "@/features/plugins/state/contributions"
   );
+  const { markPluginsReady } = await import("@/features/plugins/state/installed-plugins");
   const { BUILTIN_READER_PALETTES } = await import("@/features/settings/lib/reader-theme");
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 

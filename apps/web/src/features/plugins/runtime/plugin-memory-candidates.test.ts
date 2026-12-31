@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { ExternalMemoryCandidateRequest } from "@read-aware/agent";
 import type { MemoryCandidateReceipt } from "@read-aware/core";
 import type { RegisteredMemoryCandidateProvider } from "../lib/plugin-types";
-import { registerMemoryCandidateProviderContribution } from "../state/plugin-store";
+import { registerMemoryCandidateProviderContribution } from "../state/contributions";
 import { proposePluginMemories } from "./plugin-memory-candidates";
 import { decodePluginCallbacks, PluginCallbackRegistry, releasePluginCallbacks } from "./plugin-callback-wire";
 

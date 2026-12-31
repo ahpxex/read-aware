@@ -6,7 +6,7 @@ import {
   registerAgentRetrievalProviderContribution,
   registerMemoryCandidateProviderContribution,
   registerToolContribution,
-} from "../state/plugin-store";
+} from "../state/contributions";
 import { inspectContributions } from "../state/contribution-registry";
 import { assertToolApproval } from "../lib/plugin-tool-approval";
 import { getPluginAgentContext, getPluginAgentTools, getPluginMemoryCandidates } from "./plugin-tools";

@@ -10,7 +10,7 @@ import {
 import type { RegisteredTool } from "../lib/plugin-types";
 import { actionEnabled } from "../lib/plugin-action-state";
 import { contributionText } from "@/i18n/plugin-text";
-import { getRegisteredPluginTools, pluginToolsAtom } from "../state/plugin-store";
+import { getRegisteredPluginTools, pluginToolsAtom } from "../state/contributions";
 import { pluginCallbackOwner } from "./plugin-callback-wire";
 
 /** Freeze exactly the JSON shown to the user, before any plugin callback runs. */

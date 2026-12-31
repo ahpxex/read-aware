@@ -1645,6 +1645,131 @@ export type PluginPageContent = {
   options?(input: { book: { id: string; title: string; author?: string } }): PluginView | Promise<PluginView>;
 };
 
+// ─── What a plugin has to say in the app's own places ────────────────────────
+//
+// In each of these the plugin supplies words or a view, and the host decides
+// how they look and when they are asked for. A host surface never waits for a
+// plugin: it stands without the plugin's part until that arrives, and keeps
+// what it had while newer words are on their way. A callback that rejects
+// leaves its part out and is logged; the surface around it is unaffected.
+// `updateState` with a new revision also asks for everything anew, and so does
+// a change of the app's language.
+
+/** One page of the open book, by its place in the book. */
+export type PluginReaderPlace = {
+  /** How far through the whole book the page is, 0..1. */
+  fraction: number;
+  /** The page's number and how many there are, as the reader counts them. */
+  page: number;
+  pages: number;
+  /** The contents entry the page belongs to, with where it starts and ends in the book (0..1).
+   * Null where the book has no contents, or their places are not known yet. */
+  chapter: { title: string; start: number; end: number } | null;
+};
+
+/**
+ * A piece of reading status for the strips above and below the page, beside
+ * the host's own (chapter, progress, time …). The reader places it, in
+ * Settings → Customize → Header and footer; it is asked for only while it is placed.
+ */
+export type PluginReaderStatusItem = {
+  state?: PluginActionState;
+  id: string;
+  /** What it is called where the reader arranges the strips. */
+  title: PluginText;
+  icon?: string;
+  /** A few words about one page, on one line, or null for nothing. Asked once for each page the reader comes to. */
+  provide(input: {
+    book: { id: string; title: string; author?: string };
+    place: PluginReaderPlace;
+  }): string | null | Promise<string | null>;
+};
+
+/** One entry of the open book's contents. */
+export type PluginContentsEntry = {
+  id: string;
+  label: string;
+  /** 0 for the outermost entries. */
+  depth: number;
+  /** Where it starts and ends in the book, 0..1, with everything under it. Absent where its place is not known. */
+  start?: number;
+  end?: number;
+};
+
+/** A few words beside each entry of the reader's table of contents. */
+export type PluginContentsLabels = {
+  state?: PluginActionState;
+  id: string;
+  title: PluginText;
+  /** The words, by entry id; leave out an entry there is nothing to say about. Asked when the contents are
+   * first shown for a book, and again when they change. */
+  provide(input: {
+    book: { id: string; title: string; author?: string };
+    entries: PluginContentsEntry[];
+  }): Record<string, string> | Promise<Record<string, string>>;
+};
+
+/** A few words under each book on the shelf. */
+export type PluginBookLabels = {
+  state?: PluginActionState;
+  id: string;
+  title: PluginText;
+  /** The words, by book id; leave out a book there is nothing to say about. Asked for the books on the
+   * shelf, at most 500 at a time, and for a book again when it changes. Reading them needs library:read. */
+  provide(input: { bookIds: string[] }): Record<string, string> | Promise<Record<string, string>>;
+};
+
+/** What a facet makes of the library: its groups in the order they stand on the shelf, and which of them each book is in. */
+export type PluginShelfGroups = {
+  groups: { id: string; label: string }[];
+  /** Group ids by book id. A book in several stands in each of them; one in none stands last, among the others. */
+  books: Record<string, string[]>;
+};
+
+/**
+ * A way to divide the shelf: by subject, by series, by length. The reader
+ * chooses it where they choose the host's own groupings, and narrows the shelf
+ * to one of its groups. It is asked for only while it is chosen.
+ */
+export type PluginShelfFacet = {
+  state?: PluginActionState;
+  id: string;
+  title: PluginText;
+  /** Every book of the library the plugin may see. Asked again when books come, go or change. */
+  provide(input: { bookIds: string[] }): PluginShelfGroups | Promise<PluginShelfGroups>;
+};
+
+/**
+ * A place on one of the app's pages where a plugin's block can stand:
+ *
+ * - `shelf`: above the books of the library;
+ * - `book`: a book's own page;
+ * - `book-end`: the page after a book's last one;
+ * - `agent`: the Agent's page before a conversation begins;
+ * - `stats`: the reading statistics.
+ */
+export type PluginSectionPlace = "shelf" | "book" | "book-end" | "agent" | "stats";
+
+export type PluginSectionInput = {
+  place: PluginSectionPlace;
+  /** The book the page is about (`book` and `book-end`). */
+  book?: { id: string; title: string; author?: string };
+};
+
+/** A block of a plugin's own on the app's pages. The reader chooses, in Settings → Customize, where it stands. */
+export type PluginSection = {
+  state?: PluginActionState;
+  id: string;
+  /** Its heading on the page, and its name where the reader chooses. */
+  title: PluginText;
+  icon?: string;
+  /** Where it can stand. It first stands in the first of them. */
+  places: PluginSectionPlace[];
+  /** Null when there is nothing to show here now: the block, with its heading, is left out. Keep it small;
+   * what needs room belongs behind an action in it. Give it `live` to follow what it depends on. */
+  view(input: PluginSectionInput): PluginView | null | Promise<PluginView | null>;
+};
+
 /**
  * A key chord for a command's default binding. `mod` is the platform command
  * key (⌘ on macOS, Ctrl elsewhere); `key` is a `KeyboardEvent.key`, single
@@ -3106,6 +3231,26 @@ export type PluginContributions = {
    * with a new revision also asks for the notes anew (after a change of language, say). */
   pageContents?: {
     register(content: PluginPageContent): PluginActionRegistration;
+  };
+  /** readerStatus 1.0 (`reader:page`): words in the strips above and below the page. */
+  readerStatus?: {
+    register(item: PluginReaderStatusItem): PluginActionRegistration;
+  };
+  /** contentsLabels 1.0 (`reader:page`): words beside the entries of the open book's contents. */
+  contentsLabels?: {
+    register(labels: PluginContentsLabels): PluginActionRegistration;
+  };
+  /** bookLabels 1.0: words under the books on the shelf. */
+  bookLabels: {
+    register(labels: PluginBookLabels): PluginActionRegistration;
+  };
+  /** shelfFacets 1.0: a way to divide the shelf. */
+  shelfFacets: {
+    register(facet: PluginShelfFacet): PluginActionRegistration;
+  };
+  /** sections 1.0: a block on the app's own pages. */
+  sections: {
+    register(section: PluginSection): PluginActionRegistration;
   };
   agentTools?: {
     register(tool: PluginToolDefinition): PluginActionRegistration;

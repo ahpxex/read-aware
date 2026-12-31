@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
-import type { PluginDialogRequest } from "../state/plugin-store";
-import { pluginDialogAtom } from "../state/plugin-store";
+import type { PluginDialogRequest } from "../state/plugin-dialog";
+import { pluginDialogAtom } from "../state/plugin-dialog";
 import { PluginDialogHost } from "./PluginDialogHost";
 import { expectScrollsToEdge, findScroller } from "@/story-support/surface-edge";
 import { everyBlockKind, sampleActions, sampleMetadata } from "./plugin.fixtures";

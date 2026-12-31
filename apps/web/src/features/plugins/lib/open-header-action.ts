@@ -3,7 +3,7 @@
  * where an anchored popup can't live: overflow-menu entries and the phone
  * header menu. Fetch errors surface as a toast.
  */
-import { failPluginDialog, openPluginDialog, resolvePluginDialog } from "../state/plugin-store";
+import { failPluginDialog, openPluginDialog, resolvePluginDialog } from "../state/plugin-dialog";
 import { errorCode } from "@read-aware/core";
 import type { HeaderActionInput, RegisteredHeaderAction } from "./plugin-types";
 import { createLogger } from "@/platform/logger";

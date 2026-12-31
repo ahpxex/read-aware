@@ -17,7 +17,7 @@ import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { contributionKey } from "@/features/plugins/lib/plugin-types";
-import { registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
+import { registerHeaderActionContribution } from "@/features/plugins/state/contributions";
 import { MENU_CONFIG_KEY, menuConfigAtom, type MenuConfig } from "../state/menu-config";
 import { MenuSurfaceEditor } from "./MenuSurfaceEditor";
 import { MenuSurfaceReset } from "./MenuSurfaceReset";

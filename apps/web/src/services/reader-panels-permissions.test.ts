@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { PluginDisposable, PluginPermission } from "@read-aware/plugin-types";
 import { buildPluginContext } from "../features/plugins/runtime/plugin-context";
-import { registerHeaderActionContribution } from "../features/plugins/state/plugin-store";
+import { registerHeaderActionContribution } from "../features/plugins/state/contributions";
 import { readerPanels } from "./reader-panels";
 
 const cleanups: (() => void)[] = [];

@@ -8,7 +8,7 @@ import {
   type PluginDirectoryQuery,
 } from "@read-aware/core";
 import { getDefaultStore } from "jotai";
-import { installedPluginsAtom } from "../features/plugins/state/plugin-store";
+import { installedPluginsAtom } from "@/features/plugins/runtime";
 import type { InstalledPlugin } from "../features/plugins/lib/plugin-types";
 import { createLogger } from "../platform/logger";
 import { pluginContributions } from "./plugin-contributions";

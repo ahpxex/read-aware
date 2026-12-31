@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { seed, withAtoms } from "@/story-support/atoms";
 import { STORY_QUESTIONS, withSavedQuestions } from "@/story-support/saved-questions";
 import type { RegisteredHeaderAction, RegisteredSelectionAction } from "@/features/plugins/lib/plugin-types";
-import { headerActionsAtom, selectionActionsAtom } from "@/features/plugins/state/plugin-store";
+import { headerActionsAtom, selectionActionsAtom } from "@/features/plugins/state/contributions";
 import {
   CORE_MENU_DEFAULTS,
   CORE_OVERFLOW_DEFAULTS,

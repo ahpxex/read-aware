@@ -7,7 +7,7 @@ import {
 } from "@read-aware/core";
 import type { PluginAgentContextProvider, RegisteredAgentContextProvider } from "../lib/plugin-types";
 import type { PluginLifecycleController } from "./plugin-lifecycle";
-import { getRegisteredAgentContextProviders } from "../state/plugin-store";
+import { getRegisteredAgentContextProviders } from "../state/contributions";
 import { subscribeContributions } from "../state/contribution-registry";
 import { getBookRecord } from "@/features/library/lib/library-db";
 import { createLogger } from "@/platform/logger";

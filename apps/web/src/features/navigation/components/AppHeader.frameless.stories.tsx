@@ -1,7 +1,7 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
 import { seed, withAtoms } from "@/story-support/atoms";
-import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
+import { headerActionsAtom } from "@/features/plugins/state/contributions";
 import type { RegisteredHeaderAction } from "@/features/plugins/lib/plugin-types";
 import { AppHeader } from "./AppHeader";
 import { shelfViewControl } from "./header.fixtures";

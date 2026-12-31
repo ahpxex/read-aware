@@ -3,7 +3,7 @@ import { useAtomValue } from "jotai";
 import { useLocale } from "@/i18n";
 import { resolvePluginText } from "@/i18n/plugin-text";
 import { toPluginRef } from "@/features/plugins/lib/plugin-theme";
-import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
+import { pluginThemesAtom } from "@/features/plugins/runtime";
 import type { ReaderThemePreference } from "../lib/reader-settings";
 
 /**

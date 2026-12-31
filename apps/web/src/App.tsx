@@ -65,7 +65,7 @@ import { PluginToastBridge } from "./features/plugins/components/PluginToastBrid
 import { usePluginCommandItems } from "./features/plugins/hooks/usePluginCommandItems";
 import { initializePlugins } from "./features/plugins/runtime/plugin-host";
 import { initializeUserFonts } from "./features/settings/lib/user-fonts";
-import { pluginsReadyAtom } from "./features/plugins/state/plugin-store";
+import { pluginsReadyAtom } from "@/features/plugins/runtime";
 import { updatePluginsFromMarketplace } from "./features/plugins/runtime/plugin-updates";
 import { useReadingRuntimeShell } from "./features/reader/hooks/useReadingRuntimeShell";
 import { useWorkspaceShell } from "./hooks/useWorkspaceShell";

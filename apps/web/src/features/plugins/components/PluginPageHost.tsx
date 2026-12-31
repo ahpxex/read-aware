@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { useAtomValue } from "jotai";
 import { Caption, Heading, Stack } from "@read-aware/ui";
 import { showPluginFailureToast } from "../lib/plugin-toast";
-import { headerActionsAtom } from "../state/plugin-store";
+import { headerActionsAtom } from "../state/contributions";
 import { PluginViewRenderer } from "./PluginViewRenderer";
 import { contributionText } from "@/i18n/plugin-text";
 import { usePluginViewSource } from "../hooks/usePluginViewSource";

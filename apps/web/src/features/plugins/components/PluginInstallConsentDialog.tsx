@@ -12,7 +12,7 @@ import { parsePluginOriginPattern } from "@read-aware/core";
 import { pluginBookAccessApplies } from "@/domain/plugin-book-access-offer";
 import { permissionLabelKey, permissionNameKey, type PluginBookAccess } from "../lib/plugin-types";
 import { pluginDisplayDescription, pluginDisplayName } from "@/i18n/plugin-text";
-import { pluginInstallConsentAtom } from "../state/plugin-store";
+import { pluginInstallConsentAtom } from "../state/install-consent";
 import { isValidPluginBookAccess, PluginBookAccessSelector } from "./PluginBookAccessSelector";
 
 export function PluginInstallConsentDialog() {

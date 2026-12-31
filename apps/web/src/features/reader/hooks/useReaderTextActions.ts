@@ -15,7 +15,7 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { ReadingModePosition, ReadingSelectionSnapshot } from "@read-aware/core";
 import { useAtomValue, useSetAtom } from "jotai";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
-import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
+import { selectionActionsAtom } from "@/features/plugins/runtime";
 import { selectionActionOver } from "@/features/plugins";
 import type { SelectionActionInput, SelectionActionSource } from "@/features/plugins/lib/plugin-types";
 import { createHighlight, restoreAnnotation } from "@/features/annotations/lib/annotation-db";

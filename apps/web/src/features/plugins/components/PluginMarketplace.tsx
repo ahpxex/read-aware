@@ -16,7 +16,7 @@ import { useMarketplaceInstall } from "../hooks/useMarketplaceInstall";
 import { useMarketplaceRegistry } from "../hooks/useMarketplaceRegistry";
 import { usePluginReport } from "../hooks/usePluginReport";
 import { requestedMarketplacePluginAtom } from "../lib/marketplace-link";
-import { installedPluginsAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
 import { PluginMarketplaceView } from "./PluginMarketplaceView";
 import { PluginReportDialog } from "./PluginReportDialog";
 

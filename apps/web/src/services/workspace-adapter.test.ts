@@ -15,7 +15,7 @@ import {
 import { activeCollectionAtom, shelfSelectionAtom } from "../state/ui";
 import { libraryBooksAtom, libraryCollectionsAtom, libraryReadyAtom } from "../features/library/state/library-store";
 import { applyWorkspaceTarget, validateWorkspaceTarget } from "./workspace-adapter";
-import { installedPluginsAtom } from "../features/plugins/state/plugin-store";
+import { installedPluginsAtom } from "../features/plugins/state/installed-plugins";
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {

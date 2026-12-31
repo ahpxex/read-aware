@@ -4,7 +4,7 @@ import { installDom, type TestDom } from "@read-aware/ui/testing";
 import { act } from "react";
 import { initI18n } from "@/i18n";
 import type { PluginBookAccess, PluginManifest, PluginPermission } from "../lib/plugin-types";
-import { pluginInstallConsentAtom } from "../state/plugin-store";
+import { pluginInstallConsentAtom } from "../state/install-consent";
 import { PluginInstallConsentDialog } from "./PluginInstallConsentDialog";
 
 const books = [

@@ -15,7 +15,7 @@ import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 import { storeKeepsAnnotations, type StoredRow } from "@tests/helpers/annotation-store";
 import type { Highlight, Observed } from "@/features/annotations";
 import { DEFAULT_COLOR_KEY, getDefaultMarkColor } from "@/features/annotations/lib/annotation-prefs";
-import { registerSelectionActionContribution } from "@/features/plugins/state/plugin-store";
+import { registerSelectionActionContribution } from "@/features/plugins/state/contributions";
 import type { LibraryBook } from "@/features/library";
 import { createReaderAnnotationMarks } from "../lib/observe-reader-annotations";
 import { useReaderTextActions } from "./useReaderTextActions";

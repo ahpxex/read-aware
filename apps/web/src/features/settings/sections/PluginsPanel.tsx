@@ -44,7 +44,7 @@ import {
   preparePluginZipInstall,
   withPluginInstall,
 } from "@/features/plugins/runtime/plugin-host";
-import { installedPluginsAtom, requestInstallConsent } from "@/features/plugins/state/plugin-store";
+import { installedPluginsAtom, requestInstallConsent } from "@/features/plugins/runtime";
 import { createLogger } from "@/platform/logger";
 import {
   describePluginInstallFailure,

@@ -1,45 +1,71 @@
-import { prepareRuntimeTheme, readerThemeBases } from "../plugin-runtime-theme";
+import { canUseContribution, type ContributionId, type ReadingIntentScope } from "@read-aware/core";
 import type { DomainActor } from "@/platform/domain-actor";
-import { pluginUriRegistry } from "@/features/plugins/lib/plugin-uri";
-import { normalizeActionState } from "@/features/plugins/lib/plugin-action-state";
-import { assertToolApproval } from "@/features/plugins/lib/plugin-tool-approval";
-import { resolvePluginBookCards } from "../plugin-book-cards";
-import { wrapReadingIntent } from "../plugin-reading-intents";
-import { AppError, canUseContribution } from "@read-aware/core";
-import { normalizeReaderMode } from "@/features/plugins/lib/reader-mode";
-import { normalizePageContent, normalizePageNotes } from "@/features/plugins/lib/page-content";
-import { consumePluginResult } from "@/features/plugins/runtime/plugin-result";
-import { contributionKey, type PluginContext, type PluginHeaderAction } from "@/features/plugins/lib/plugin-types";
 import { registerSyncTransport } from "@/platform/sync/transport-registry";
-import { releasePluginCallbacks } from "../plugin-callback-wire";
+import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
+import {
+  invalidInput,
+  normalizeCommand,
+  normalizeContextAction,
+  normalizeHeaderAction,
+  normalizeSelectionAction,
+  normalizeUriHandler,
+  requireCallback,
+  requireId,
+  requireStrictId,
+} from "@/features/plugins/lib/contribution-input";
+import { normalizePageContent, normalizePageNotes } from "@/features/plugins/lib/page-content";
+import { assertToolApproval } from "@/features/plugins/lib/plugin-tool-approval";
+import {
+  contributionKey,
+  type ContributionBrand,
+  type PluginActionRegistration,
+  type PluginContext,
+  type PluginHeaderAction,
+} from "@/features/plugins/lib/plugin-types";
+import { pluginUriRegistry } from "@/features/plugins/lib/plugin-uri";
+import { normalizeReaderMode } from "@/features/plugins/lib/reader-mode";
+import {
+  normalizeBookLabels,
+  normalizeContentsLabels,
+  normalizeLabel,
+  normalizeLabels,
+  normalizeReaderStatusItem,
+  normalizeSection,
+  normalizeShelfFacet,
+  normalizeShelfGroups,
+} from "@/features/plugins/lib/surface-contributions";
+import { consumePluginResult } from "@/features/plugins/runtime/plugin-result";
 import {
   registerThemeContribution,
   registerSettingsPageContribution,
+  registerBookLabelsContribution,
   registerCommandContribution,
+  registerContentsLabelsContribution,
   registerContextActionContribution,
   registerAgentContextProviderContribution,
   registerAgentRetrievalProviderContribution,
   registerHeaderActionContribution,
   registerPageContentContribution,
   registerReaderModeContribution,
+  registerReaderStatusContribution,
+  registerSectionContribution,
   registerSelectionActionContribution,
   registerSettingsOptionsContribution,
+  registerShelfFacetContribution,
   registerToolContribution,
   registerMemoryCandidateProviderContribution,
-} from "@/features/plugins/state/plugin-store";
-import { registerPluginVoiceProvider } from "../plugin-voice-provider";
+} from "@/features/plugins/state/contributions";
+import type { HostActionRegistration } from "@/features/plugins/state/interactive-contribution-registry";
+import { resolvePluginBookCards } from "../plugin-book-cards";
+import { releasePluginCallbacks } from "../plugin-callback-wire";
 import { registerPluginContentProvider } from "../plugin-content-provider";
 import { registerPluginMetadataProvider } from "../plugin-metadata-provider";
-import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
-import { NAMESPACE_KEY, normalizeDefaultShortcut } from "./helpers";
+import { wrapReadingIntent } from "../plugin-reading-intents";
+import { prepareRuntimeTheme, readerThemeBases } from "../plugin-runtime-theme";
+import { registerPluginVoiceProvider } from "../plugin-voice-provider";
 import type { PluginActorKit } from "./kit";
 
-/** Where a header action's view opens; each surface has its own containers. */
-function headerPresentation(action: PluginHeaderAction): NonNullable<PluginHeaderAction["presentation"]> {
-  if (action.surface === "reader") return action.presentation === "panel" ? "panel" : "popup";
-  if (action.surface === "shelf") return action.presentation ?? "popup";
-  return "popup";
-}
+type Granted<K extends keyof PluginContext["contributions"]> = NonNullable<PluginContext["contributions"][K]>;
 
 /** Contribution points: every registration is branded with the plugin and tracked for retirement. */
 export function contributionsFacet(kit: PluginActorKit, self: () => PluginContext): PluginContext["contributions"] {
@@ -57,169 +83,155 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
     trackAction,
     brand,
   } = kit;
+
+  const branded = (id: string): ContributionBrand => ({ ...brand, key: contributionKey(manifest.id, id) });
+  /** A contribution point the plugin's permissions open to it, or nothing at all. */
+  const granted = <K extends ContributionId & keyof PluginContext["contributions"]>(
+    point: K,
+    build: () => Granted<K>,
+  ): Granted<K> | undefined => (canUseContribution(point, permissions) ? build() : undefined);
+  /** A plugin given some books hears of no others: `run`, for input about books it was given. */
+  const forItsBooks = <I, R>(
+    run: (input: I) => R,
+    booksOf: (input: I) => Array<string | undefined>,
+  ): ((input: I) => R) =>
+    objectAccess.restricted
+      ? (input) => {
+          for (const bookId of booksOf(input)) if (bookId !== undefined) assertBookScope(bookId);
+          return run(input);
+        }
+      : run;
+  /** What a plugin answers about one book, checked; dropped when the book it was given changed meanwhile. */
+  const answerAbout = <T, R>(
+    bookId: string,
+    operation: string,
+    ask: () => T | Promise<T>,
+    check: (answer: T) => R,
+  ): Promise<R> => {
+    const answer = async () => ask();
+    return consumePluginResult(objectAccess.restricted ? scopedRead(bookId, operation, answer) : answer(), check);
+  };
+  const itsBooks = (bookIds: string[]): string[] =>
+    objectAccess.restricted ? objectAccess.filterBooks(bookIds.map((id) => ({ id }))).map(({ id }) => id) : bookIds;
+
+  /** What the Agent asks a plugin about one book, or about all of them (`null`), which only a plugin given every book answers. */
+  const inItsScope = <T>(bookId: string | null, operation: string, ask: () => Promise<T>): Promise<T> => {
+    if (!objectAccess.restricted) return ask();
+    if (bookId === null) return Promise.reject(pluginObjectAccessDenied(`${operation} global scope`));
+    return scopedRead(bookId, operation, ask);
+  };
+  /** The grant the Agent checks again when it calls on a plugin given some books. */
+  const agentBookGrant = objectAccess.restricted
+    ? { bookAccess: grantedBookAccess, assertBookAccess: assertBookScope }
+    : {};
+
+  /** The points whose contributions carry a state: checked, then registered under the plugin's name. */
+  const stateful = <T extends { id: string }>(
+    normalize: (input: T) => T,
+    register: (item: T & ContributionBrand, source: DomainActor) => HostActionRegistration,
+    bind: (item: T) => Partial<T> = () => ({}),
+  ): { register(input: T): PluginActionRegistration } => ({
+    register: (input) => {
+      const item = normalize(input);
+      return trackAction((source) => register({ ...item, ...bind(item), ...branded(item.id) }, source));
+    },
+  });
+
   return {
     settingsPage: {
-      register: (page) =>
-        trackContribution((source) =>
-          registerSettingsPageContribution(
-            { ...brand, key: contributionKey(manifest.id, "settings"), view: page.view },
-            source,
-          ),
-        ),
-    },
-    ...(canUseContribution("themes", permissions)
-      ? {
-          themes: {
-            readerBases: () => lifecycle.read("themes.readerBases", async () => readerThemeBases(), lifecycle.signal),
-            register: async (input) => {
-              const prepared = await prepareRuntimeTheme(input, manifest, lifecycle, resources);
-              return trackContribution((source) => {
-                const background = prepared.background;
-                const url = background ? URL.createObjectURL(background.blob) : undefined;
-                try {
-                  const registration = registerThemeContribution(
-                    {
-                      ...prepared.theme,
-                      ...brand,
-                      key: contributionKey(manifest.id, prepared.theme.id),
-                      readerBackground:
-                        background && url ? { url, opacity: background.opacity, dim: background.dim } : undefined,
-                    },
-                    source,
-                  );
-                  return {
-                    dispose: (origin) => {
-                      registration.dispose(origin);
-                      if (url) URL.revokeObjectURL(url);
-                    },
-                  };
-                } catch (error) {
-                  if (url) URL.revokeObjectURL(url);
-                  throw error;
-                }
-              });
-            },
-          },
-        }
-      : {}),
-    uriHandlers: {
-      register: (handler) => {
-        if (
-          !handler ||
-          typeof handler !== "object" ||
-          typeof handler.id !== "string" ||
-          !NAMESPACE_KEY.test(handler.id) ||
-          typeof handler.open !== "function"
-        )
-          throw new AppError("plugin/invalid-input", "Invalid URI handler");
-        const captured = {
-          id: handler.id,
-          open: handler.open,
-          ...(handler.state === undefined ? {} : { state: normalizeActionState(handler.state) }),
-        };
-        return trackAction((source) =>
-          pluginUriRegistry.register({ ...captured, ...brand, key: contributionKey(manifest.id, captured.id) }, source),
+      register: (page) => {
+        const view = requireCallback(page?.view, "Settings page view()");
+        return trackContribution((source) =>
+          registerSettingsPageContribution({ ...branded("settings"), view }, source),
         );
       },
     },
-    selectionActions: {
-      register: (action) =>
-        trackAction((source) =>
-          registerSelectionActionContribution(
-            {
-              ...action,
-              ...(objectAccess.restricted
-                ? {
-                    run: (input) => {
-                      assertBookScope(input.book.id);
-                      if (input.range) assertBookScope(input.range.bookId);
-                      return action.run(input);
-                    },
-                  }
-                : {}),
-              ...brand,
-              key: contributionKey(manifest.id, action.id),
-            },
-            source,
+    themes: granted("themes", () => ({
+      readerBases: () => lifecycle.read("themes.readerBases", async () => readerThemeBases(), lifecycle.signal),
+      register: async (input) => {
+        const prepared = await prepareRuntimeTheme(input, manifest, lifecycle, resources);
+        return trackContribution((source) => {
+          const background = prepared.background;
+          const url = background ? URL.createObjectURL(background.blob) : undefined;
+          try {
+            const registration = registerThemeContribution(
+              {
+                ...prepared.theme,
+                ...branded(prepared.theme.id),
+                readerBackground:
+                  background && url ? { url, opacity: background.opacity, dim: background.dim } : undefined,
+              },
+              source,
+            );
+            return {
+              dispose: (origin) => {
+                registration.dispose(origin);
+                if (url) URL.revokeObjectURL(url);
+              },
+            };
+          } catch (error) {
+            if (url) URL.revokeObjectURL(url);
+            throw error;
+          }
+        });
+      },
+    })),
+    uriHandlers: stateful(normalizeUriHandler, pluginUriRegistry.register),
+    selectionActions: stateful(normalizeSelectionAction, registerSelectionActionContribution, ({ run }) => ({
+      run: forItsBooks(run, (input) => [input.book.id, input.range?.bookId]),
+    })),
+    headerActions: stateful(normalizeHeaderAction, registerHeaderActionContribution, ({ view }) => ({
+      view: forItsBooks(view, (input) => [input.book?.id]),
+    })),
+    contextActions: stateful(normalizeContextAction, registerContextActionContribution, ({ run }) => ({
+      run: forItsBooks(run, (input) => [input.surface === "book" ? input.book.id : undefined]),
+    })),
+    commands: stateful(normalizeCommand, registerCommandContribution),
+    readerStatus: granted("readerStatus", () =>
+      stateful(normalizeReaderStatusItem, registerReaderStatusContribution, ({ provide }) => ({
+        provide: (input) => answerAbout(input.book.id, "reader status", () => provide(input), normalizeLabel),
+      })),
+    ),
+    contentsLabels: granted("contentsLabels", () =>
+      stateful(normalizeContentsLabels, registerContentsLabelsContribution, ({ provide }) => ({
+        provide: (input) =>
+          answerAbout(
+            input.book.id,
+            "contents labels",
+            () => provide(input),
+            (labels) =>
+              normalizeLabels(
+                labels,
+                input.entries.map(({ id }) => id),
+              ),
           ),
-        ),
-    },
-    headerActions: {
-      register: (action) =>
-        trackAction((source) => {
-          if (!["shelf", "reader", "agent"].includes(action.surface)) {
-            throw new AppError("plugin/invalid-input", "Unknown header surface");
-          }
-          if (action.presentation === "panel" && action.surface !== "reader") {
-            throw new AppError("plugin/invalid-input", "Only a reader header action opens as a panel");
-          }
-          return registerHeaderActionContribution(
-            {
-              ...action,
-              ...(objectAccess.restricted
-                ? {
-                    view: (input) => {
-                      if (input.book) assertBookScope(input.book.id);
-                      return action.view(input);
-                    },
-                  }
-                : {}),
-              ...brand,
-              presentation: headerPresentation(action),
-              key: contributionKey(manifest.id, action.id),
-            },
-            source,
-          );
-        }),
-    },
-    contextActions: {
-      register: (action) =>
-        trackAction((source) => {
-          if (!["book", "collection"].includes(action.surface)) {
-            throw new AppError("plugin/invalid-input", "Unknown context surface");
-          }
-          return registerContextActionContribution(
-            {
-              ...action,
-              ...(objectAccess.restricted
-                ? {
-                    run: (input) => {
-                      if (input.surface === "book") assertBookScope(input.book.id);
-                      return action.run(input);
-                    },
-                  }
-                : {}),
-              ...brand,
-              key: contributionKey(manifest.id, action.id),
-            },
-            source,
-          );
-        }),
-    },
-    commands: {
-      register: (command) =>
-        trackAction((source) =>
-          registerCommandContribution(
-            {
-              ...command,
-              defaultShortcut: normalizeDefaultShortcut(command.defaultShortcut),
-              ...brand,
-              key: contributionKey(manifest.id, command.id),
-            },
-            source,
-          ),
-        ),
-    },
+      })),
+    ),
+    bookLabels: stateful(normalizeBookLabels, registerBookLabelsContribution, ({ provide }) => ({
+      provide: async (input) => {
+        const bookIds = itsBooks(input.bookIds);
+        return bookIds.length
+          ? consumePluginResult(provide({ bookIds }), (labels) => normalizeLabels(labels, bookIds))
+          : {};
+      },
+    })),
+    shelfFacets: stateful(normalizeShelfFacet, registerShelfFacetContribution, ({ provide }) => ({
+      provide: async (input) => {
+        const bookIds = itsBooks(input.bookIds);
+        return consumePluginResult(provide({ bookIds }), (groups) => normalizeShelfGroups(groups, bookIds));
+      },
+    })),
+    sections: stateful(normalizeSection, registerSectionContribution, ({ view }) => ({
+      view: forItsBooks(view, (input) => [input.book?.id]),
+    })),
     settingsOptions: {
       register: (fieldId, provider) => {
         const id = String(fieldId);
         const declared = manifest.settings?.find((field) => field.id === id);
         if (!declared || declared.kind !== "select" || declared.dynamicOptions !== true) {
-          throw new Error(`settings field "${id}" is not declared as a dynamicOptions select in manifest.settings`);
+          throw invalidInput(`settings field "${id}" is not declared as a dynamicOptions select in manifest.settings`);
         }
-        if (typeof provider !== "function") {
-          throw new Error("settingsOptions.register requires a provider function");
-        }
+        requireCallback(provider, "settingsOptions provider");
         return trackContribution((source) =>
           registerSettingsOptionsContribution(
             {
@@ -241,285 +253,216 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       register: (provider) =>
         trackContribution((source) => registerPluginContentProvider(manifest.id, provider, lifecycle.signal, source)),
     },
-    ...(canUseContribution("metadataProviders", permissions)
-      ? {
-          metadataProviders: {
-            register: (provider) =>
-              trackContribution((source) =>
-                registerPluginMetadataProvider(
-                  manifest.id,
-                  provider,
-                  lifecycle.signal,
-                  (bookId) => objectAccess.assertBook(bookId, "contributions.metadataProviders.lookup"),
-                  source,
+    metadataProviders: granted("metadataProviders", () => ({
+      register: (provider) =>
+        trackContribution((source) =>
+          registerPluginMetadataProvider(
+            manifest.id,
+            provider,
+            lifecycle.signal,
+            (bookId) => objectAccess.assertBook(bookId, "contributions.metadataProviders.lookup"),
+            source,
+          ),
+        ),
+    })),
+    readerModes: granted("readerModes", () => ({
+      register: (input) => {
+        const mode = normalizeReaderMode(input);
+        return trackContribution((source) => registerReaderModeContribution({ ...mode, ...branded(mode.id) }, source));
+      },
+    })),
+    pageContents: granted("pageContents", () => ({
+      register: (input) => {
+        const content = normalizePageContent(input);
+        const brandOfContent = branded(content.id);
+        const options = content.options as PluginHeaderAction["view"] | undefined;
+        return trackAction((source) => {
+          const registration = registerPageContentContribution(
+            {
+              ...content,
+              provide: (request) =>
+                answerAbout(
+                  request.book.id,
+                  "page content",
+                  () => content.provide(request),
+                  (notes) => normalizePageNotes(notes, request.passages),
                 ),
-              ),
-          },
-        }
-      : {}),
-    readerModes: canUseContribution("readerModes", permissions)
-      ? {
-          register: (mode) => {
-            const normalized = normalizeReaderMode(mode);
-            return trackContribution((source) =>
-              registerReaderModeContribution(
-                {
-                  ...normalized,
-                  ...brand,
-                  key: contributionKey(manifest.id, normalized.id),
-                },
-                source,
-              ),
-            );
-          },
-        }
-      : undefined,
-    pageContents: canUseContribution("pageContents", permissions)
-      ? {
-          register: (input) => {
-            const content = normalizePageContent(input);
-            const key = contributionKey(manifest.id, content.id);
-            const { provide } = content;
-            const options = content.options as PluginHeaderAction["view"] | undefined;
-            const buttonView: PluginHeaderAction["view"] = !options
-              ? () => ({ kind: "blocks", blocks: [] })
-              : objectAccess.restricted
-                ? (input) => {
-                    if (input.book) assertBookScope(input.book.id);
-                    return options(input);
-                  }
-                : options;
-            return trackAction((source) => {
-              const registration = registerPageContentContribution(
-                {
-                  ...content,
-                  provide: (request) => {
-                    const answer = () => Promise.resolve(provide(request));
-                    return consumePluginResult(
-                      objectAccess.restricted ? scopedRead(request.book.id, "page content", answer) : answer(),
-                      (notes) => normalizePageNotes(notes, request.passages),
-                    );
-                  },
-                  ...brand,
-                  key,
-                },
-                source,
-              );
-              // Its button in the reader's header is arranged like any other.
-              const button = registerHeaderActionContribution(
-                {
-                  id: `page.${content.id}`,
-                  surface: "reader",
-                  presentation: "popup",
-                  title: content.title,
-                  ...(content.icon ? { icon: content.icon } : {}),
-                  ...(content.state ? { state: content.state } : {}),
-                  view: buttonView,
-                  ...brand,
-                  key: contributionKey(manifest.id, `page.${content.id}`),
-                  pageContent: key,
-                },
-                source,
-              );
-              return {
-                dispose: (origin) => {
-                  button.dispose(origin);
-                  registration.dispose(origin);
-                },
-                updateState: async (state, origin) => {
-                  await button.updateState(state, origin);
-                  return registration.updateState(state, origin);
-                },
-              };
-            });
-          },
-        }
-      : undefined,
-    agentTools: canUseContribution("agentTools", permissions)
-      ? {
-          register: (tool) => {
-            assertToolApproval(tool.approval, manifest.requires.contributions?.agentTools);
-            return trackAction((source) =>
-              registerToolContribution(
-                {
-                  ...tool,
-                  ...brand,
-                  key: contributionKey(manifest.id, tool.name),
-                  resolveBookCards: domain.library
-                    ? (ids, signal) =>
-                        lifecycle.read(
-                          "agentTools.bookCards",
-                          (active) => resolvePluginBookCards(ids, self().domains.library!.queries.books.list, active),
-                          signal,
-                        )
-                    : undefined,
-                  ...(objectAccess.restricted
-                    ? { bookAccess: grantedBookAccess, assertBookAccess: assertBookScope }
-                    : {}),
-                },
-                source,
-              ),
-            );
-          },
-        }
-      : undefined,
-    agentContextProviders: canUseContribution("agentContextProviders", permissions)
-      ? {
-          register: (provider) => {
-            const readingIntent = wrapReadingIntent(provider.readingIntent, lifecycle);
-            return trackContribution((source) =>
-              registerAgentContextProviderContribution(
-                {
-                  ...provider,
-                  ...brand,
-                  key: contributionKey(manifest.id, provider.id),
-                  provide: objectAccess.restricted
-                    ? (input) => {
-                        if (input.scope.kind === "book") {
-                          assertBookScope(input.scope.bookId);
-                          return scopedRead(input.scope.bookId, "agent context provider", () =>
-                            Promise.resolve(provider.provide(input)),
-                          );
-                        }
-                        if (grantedBookAccess.mode !== "all")
-                          throw pluginObjectAccessDenied("agent context provider global scope");
-                        return provider.provide(input);
-                      }
-                    : provider.provide,
-                  readingIntent:
-                    readingIntent && objectAccess.restricted
-                      ? {
-                          ...readingIntent,
-                          prepare: (scope) => {
-                            if (scope.kind === "book")
-                              return scopedRead(scope.id, "reading intention.prepare", () =>
-                                readingIntent.prepare(scope),
-                              );
-                            else if (grantedBookAccess.mode !== "all")
-                              throw pluginObjectAccessDenied("reading intention global scope");
-                            return readingIntent.prepare(scope);
+              ...brandOfContent,
+            },
+            source,
+          );
+          // Its button in the reader's header is arranged like any other.
+          const id = `page.${content.id}`;
+          const button = registerHeaderActionContribution(
+            {
+              id,
+              surface: "reader",
+              presentation: "popup",
+              title: content.title,
+              ...(content.icon ? { icon: content.icon } : {}),
+              ...(content.state ? { state: content.state } : {}),
+              view: options ? forItsBooks(options, ({ book }) => [book?.id]) : () => ({ kind: "blocks", blocks: [] }),
+              ...branded(id),
+              pageContent: brandOfContent.key,
+            },
+            source,
+          );
+          return {
+            dispose: (origin) => {
+              button.dispose(origin);
+              registration.dispose(origin);
+            },
+            updateState: async (state, origin) => {
+              await button.updateState(state, origin);
+              return registration.updateState(state, origin);
+            },
+          };
+        });
+      },
+    })),
+    agentTools: granted("agentTools", () => ({
+      register: (tool) => {
+        requireId(tool?.name, "Agent tool");
+        requireCallback(tool.execute, "Agent tool execute()");
+        assertToolApproval(tool.approval, manifest.requires.contributions?.agentTools);
+        const { library } = domain;
+        return trackAction((source) =>
+          registerToolContribution(
+            {
+              ...tool,
+              ...branded(tool.name),
+              resolveBookCards: library
+                ? (ids, signal) =>
+                    lifecycle.read(
+                      "agentTools.bookCards",
+                      (active) => resolvePluginBookCards(ids, self().domains.library!.queries.books.list, active),
+                      signal,
+                    )
+                : undefined,
+              ...agentBookGrant,
+            },
+            source,
+          ),
+        );
+      },
+    })),
+    agentContextProviders: granted("agentContextProviders", () => ({
+      register: (provider) => {
+        requireId(provider?.id, "Agent context provider");
+        requireCallback(provider.provide, "Agent context provider provide()");
+        const readingIntent = wrapReadingIntent(provider.readingIntent, lifecycle);
+        const intentOf = <T>(scope: ReadingIntentScope, operation: string, ask: () => Promise<T>) =>
+          inItsScope(scope.kind === "book" ? scope.id : null, `reading intention.${operation}`, ask);
+        return trackContribution((source) =>
+          registerAgentContextProviderContribution(
+            {
+              ...provider,
+              ...branded(provider.id),
+              provide: (input) =>
+                inItsScope(
+                  input.scope.kind === "book" ? input.scope.bookId : null,
+                  "agent context provider",
+                  async () => provider.provide(input),
+                ),
+              readingIntent: readingIntent && {
+                ...readingIntent,
+                prepare: (scope) => intentOf(scope, "prepare", () => readingIntent.prepare(scope)),
+                read: (scope) => intentOf(scope, "read", () => readingIntent.read(scope)),
+              },
+              readingIntentLifetime: lifecycle.signal,
+              ...agentBookGrant,
+            },
+            source,
+          ),
+        );
+      },
+    })),
+    agentRetrievalProviders: granted("agentRetrievalProviders", () => ({
+      register: (provider) => {
+        requireId(provider?.id, "Agent retrieval provider");
+        requireCallback(provider.retrieve, "Agent retrieval provider retrieve()");
+        return trackContribution((source) =>
+          registerAgentRetrievalProviderContribution(
+            {
+              ...provider,
+              ...branded(provider.id),
+              retrieve: (input) =>
+                inItsScope(
+                  input.scope.kind === "book" ? input.scope.bookId : null,
+                  "agent retrieval provider",
+                  async () => provider.retrieve(input),
+                ),
+              ...agentBookGrant,
+            },
+            source,
+          ),
+        );
+      },
+    })),
+    memoryCandidateProviders: granted("memoryCandidateProviders", () => ({
+      register: (provider) => {
+        requireId(provider?.id, "Memory candidate provider");
+        requireCallback(provider.propose, "Memory candidate provider propose()");
+        return trackContribution((source) =>
+          registerMemoryCandidateProviderContribution(
+            {
+              ...provider,
+              ...branded(provider.id),
+              ...(objectAccess.restricted
+                ? {
+                    propose: async (input) => {
+                      if (input.scope.kind !== "book")
+                        throw pluginObjectAccessDenied("memory candidate provider global scope");
+                      return runFenced(
+                        objectAccess.beginBook(input.scope.bookId, "memory candidate provider"),
+                        async () => provider.propose(input),
+                        {
+                          verify: (proposals) => {
+                            if (!Array.isArray(proposals) || proposals.some((candidate) => candidate.scope !== "book"))
+                              throw pluginObjectAccessDenied("memory candidate provider result");
                           },
-                          read: (scope) => {
-                            if (scope.kind === "book")
-                              return scopedRead(scope.id, "reading intention.read", () => readingIntent.read(scope));
-                            else if (grantedBookAccess.mode !== "all")
-                              throw pluginObjectAccessDenied("reading intention global scope");
-                            return readingIntent.read(scope);
-                          },
-                        }
-                      : readingIntent,
-                  readingIntentLifetime: lifecycle.signal,
-                  ...(objectAccess.restricted
-                    ? { bookAccess: grantedBookAccess, assertBookAccess: assertBookScope }
-                    : {}),
-                },
-                source,
-              ),
-            );
-          },
-        }
-      : undefined,
-    agentRetrievalProviders: canUseContribution("agentRetrievalProviders", permissions)
-      ? {
-          register: (provider) =>
-            trackContribution((source) =>
-              registerAgentRetrievalProviderContribution(
-                {
-                  ...provider,
-                  ...brand,
-                  key: contributionKey(manifest.id, provider.id),
-                  retrieve: objectAccess.restricted
-                    ? (input) => {
-                        if (input.scope.kind === "book")
-                          return scopedRead(input.scope.bookId, "agent retrieval provider", () =>
-                            Promise.resolve(provider.retrieve(input)),
-                          );
-                        throw pluginObjectAccessDenied("agent retrieval provider global scope");
-                      }
-                    : provider.retrieve,
-                  ...(objectAccess.restricted
-                    ? { bookAccess: grantedBookAccess, assertBookAccess: assertBookScope }
-                    : {}),
-                },
-                source,
-              ),
-            ),
-        }
-      : undefined,
-    memoryCandidateProviders: canUseContribution("memoryCandidateProviders", permissions)
-      ? {
-          register: (provider) =>
-            trackContribution((source) =>
-              registerMemoryCandidateProviderContribution(
-                {
-                  ...provider,
-                  ...(objectAccess.restricted
-                    ? {
-                        propose: async (input) => {
-                          if (input.scope.kind !== "book")
-                            throw pluginObjectAccessDenied("memory candidate provider global scope");
-                          return runFenced(
-                            objectAccess.beginBook(input.scope.bookId, "memory candidate provider"),
-                            async () => provider.propose(input),
-                            {
-                              verify: (proposals) => {
-                                if (
-                                  !Array.isArray(proposals) ||
-                                  proposals.some((candidate) => candidate.scope !== "book")
-                                )
-                                  throw pluginObjectAccessDenied("memory candidate provider result");
-                              },
-                            },
-                          );
                         },
-                        bookAccess: grantedBookAccess,
-                        assertBookAccess: assertBookScope,
-                      }
-                    : {}),
-                  ...brand,
-                  key: contributionKey(manifest.id, provider.id),
-                },
-                source,
-              ),
-            ),
-        }
-      : undefined,
-    syncTransports: canUseContribution("syncTransports", permissions)
-      ? {
-          register: (transport) => {
-            if (!NAMESPACE_KEY.test(String(transport?.id))) {
-              throw new Error(`invalid sync transport id: ${String(transport?.id)}`);
-            }
-            if (typeof transport.open !== "function") {
-              throw new Error("syncTransports.register requires an open() function");
-            }
-            return trackContribution((source) => {
-              const unregister = registerSyncTransport(
-                manifest.id,
-                {
-                  id: String(transport.id),
-                  label: transport.label,
-                  open: transport.open,
-                },
-                releasePluginCallbacks,
-                source,
-              );
-              let disposed = false;
-              const dispose = (retirement: DomainActor = source) => {
-                if (disposed) return;
-                disposed = true;
-                lifecycle.signal.removeEventListener("abort", cancel);
-                lifecycle.trackCleanup(unregister(retirement));
-              };
-              const cancel = () => dispose(source);
-              // Retire session waiters before native cancellation races back
-              // through provider callbacks during the quiescence barrier.
-              lifecycle.signal.addEventListener("abort", cancel, { once: true });
-              if (lifecycle.signal.aborted) dispose();
-              return { dispose };
-            });
-          },
-        }
-      : undefined,
+                      );
+                    },
+                  }
+                : {}),
+              ...agentBookGrant,
+            },
+            source,
+          ),
+        );
+      },
+    })),
+    syncTransports: granted("syncTransports", () => ({
+      register: (transport) => {
+        const id = requireStrictId(transport?.id, "Sync transport");
+        const open = requireCallback(transport.open, "Sync transport open()");
+        return trackContribution((source) => {
+          const unregister = registerSyncTransport(
+            manifest.id,
+            {
+              id,
+              label: transport.label,
+              open,
+            },
+            releasePluginCallbacks,
+            source,
+          );
+          let disposed = false;
+          const dispose = (retirement: DomainActor = source) => {
+            if (disposed) return;
+            disposed = true;
+            lifecycle.signal.removeEventListener("abort", cancel);
+            lifecycle.trackCleanup(unregister(retirement));
+          };
+          const cancel = () => dispose(source);
+          // Retire session waiters before native cancellation races back
+          // through provider callbacks during the quiescence barrier.
+          lifecycle.signal.addEventListener("abort", cancel, { once: true });
+          if (lifecycle.signal.aborted) dispose();
+          return { dispose };
+        });
+      },
+    })),
   };
 }

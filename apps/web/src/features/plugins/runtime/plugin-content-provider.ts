@@ -1,7 +1,7 @@
 import { AppError } from "@read-aware/core";
 import type { PluginBookContent } from "@read-aware/plugin-types";
 import { normalizePluginBookContent } from "../lib/plugin-book-content";
-import { registerContentProviderContribution } from "../state/plugin-store";
+import { registerContentProviderContribution } from "../state/contributions";
 import { consumePluginResult } from "./plugin-result";
 import type { DomainActor } from "@/platform/domain-actor";
 

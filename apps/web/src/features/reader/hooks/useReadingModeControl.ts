@@ -5,7 +5,7 @@ import { readingRuntime } from "@/domain/reading-runtime";
 import { afterLocalKVWrites, onLocalKVCommit } from "@/platform/local-store";
 import { actorFromEvent, causalActor, eventCause, type DomainActor } from "@/platform/domain-actor";
 import { pluginSettingsKey } from "@/features/plugins/lib/plugin-settings";
-import { readerModesAtom, setActiveReaderMode, releaseActiveReaderMode } from "@/features/plugins/state/plugin-store";
+import { readerModesAtom, setActiveReaderMode, releaseActiveReaderMode } from "@/features/plugins/runtime";
 import { selectContribution } from "@/features/plugins/state/contribution-registry";
 import { useRegisteredContribution } from "@/features/plugins/hooks/useRegisteredContribution";
 import { pluginTextIn, resolvePluginText } from "@/i18n/plugin-text";

@@ -25,7 +25,7 @@ import { useDisplayMode } from "@/features/settings";
 import { pluginFontFaceCss } from "@/features/settings/hooks/usePluginFonts";
 import { findRegisteredByRef, isPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { useRegisteredContribution } from "@/features/plugins/hooks/useRegisteredContribution";
-import { pluginFontsAtom, pluginThemesAtom } from "@/features/plugins/state/plugin-store";
+import { pluginFontsAtom, pluginThemesAtom } from "@/features/plugins/runtime";
 import { fixedLayoutPageColors } from "../lib/fixed-layout-colors";
 import type { FoliateRenderer, FoliateView } from "../lib/foliate-engine";
 import {

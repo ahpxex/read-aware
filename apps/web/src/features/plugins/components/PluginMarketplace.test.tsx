@@ -20,7 +20,8 @@ import { installPluginFiles, setPluginEnabled, shutdownPlugins } from "../runtim
 import type { PluginUpdateJournal } from "../runtime/plugin-update-journal";
 import { requestedMarketplacePluginAtom } from "../lib/marketplace-link";
 import { applyWithdrawnPlugins } from "../runtime/plugin-withdrawals";
-import { installedPluginsAtom, pluginInstallConsentAtom } from "../state/plugin-store";
+import { installedPluginsAtom } from "../state/installed-plugins";
+import { pluginInstallConsentAtom } from "../state/install-consent";
 import { useOutdatedPluginUpdates } from "../hooks/useOutdatedPluginUpdates";
 import { PluginActivationError } from "./PluginActivationError";
 import { PluginInstallConsentDialog } from "./PluginInstallConsentDialog";

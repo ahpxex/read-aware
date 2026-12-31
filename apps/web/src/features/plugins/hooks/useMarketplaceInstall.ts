@@ -6,7 +6,8 @@ import { describePluginInstallFailure } from "../lib/install-failure";
 import { pluginDisplayName } from "@/i18n/plugin-text";
 import { prepareMarketplaceInstall, type MarketplaceEntry } from "../runtime/marketplace";
 import { withPluginInstall } from "../runtime/plugin-host";
-import { installedPluginsAtom, pluginInstallsAtom, requestInstallConsent } from "../state/plugin-store";
+import { installedPluginsAtom, pluginInstallsAtom } from "../state/installed-plugins";
+import { requestInstallConsent } from "../state/install-consent";
 
 const log = createLogger("plugins");
 

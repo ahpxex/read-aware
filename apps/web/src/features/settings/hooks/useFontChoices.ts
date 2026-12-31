@@ -19,7 +19,7 @@ import { useUserFontFace } from "./useUserFontFace";
 import { useUserFontDownloads } from "./useUserFontDownloads";
 import { refreshUserFonts, userFontsAtom, userFontsReadFailureAtom } from "../lib/user-fonts";
 import { toPluginRef, parsePluginRef } from "@/features/plugins/lib/plugin-theme";
-import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
+import { pluginFontsAtom } from "@/features/plugins/runtime";
 
 const CURATED_OPTIONS: { value: string; label: string }[] = CURATED_FONTS.map((font) => ({
   value: toCuratedFont(font.id),

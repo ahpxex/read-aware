@@ -3,7 +3,7 @@ import { setSystemBarSurface } from "@/platform/status-bar";
 import { actorFromEvent, causalActor, type DomainActor } from "@/platform/domain-actor";
 import { useAtomValue, useSetAtom } from "jotai";
 import { appSettingsAtom, resolvedAppThemeAtom } from "@/state/ui";
-import { pluginThemesAtom, pluginsReadyAtom } from "@/features/plugins/state/plugin-store";
+import { pluginThemesAtom, pluginsReadyAtom } from "@/features/plugins/runtime";
 import { isPluginRef } from "@/features/plugins/lib/plugin-theme";
 import { useRegisteredContribution } from "@/features/plugins/hooks/useRegisteredContribution";
 import type { RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";

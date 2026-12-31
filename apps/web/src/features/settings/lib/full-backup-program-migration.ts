@@ -7,7 +7,7 @@ import { createBackupProgramStorage } from "@/features/plugins/runtime/backup-pr
 import { planPluginDataMigration } from "@/features/plugins/runtime/plugin-data-migration";
 import { pluginCandidateModuleUrl } from "@/features/plugins/runtime/plugin-backend";
 import { startPluginWorker } from "@/features/plugins/runtime/plugin-worker-host";
-import { getPluginBookAccess } from "@/features/plugins/state/plugin-store";
+import { getPluginBookAccess } from "@/features/plugins/runtime";
 import { reviewFullBackupPrograms } from "./full-backup-program-review";
 import type { FullBackupReview } from "./full-backup-import-task";
 

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { pluginThemesAtom } from "@/features/plugins/state/plugin-store";
+import { pluginThemesAtom } from "@/features/plugins/runtime";
 import { useTranslation } from "@/i18n";
 import {
   applyReaderThemeSelection,

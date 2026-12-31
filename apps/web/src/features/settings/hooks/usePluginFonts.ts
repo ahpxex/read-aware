@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useAtomValue } from "jotai";
-import { pluginFontsAtom } from "@/features/plugins/state/plugin-store";
+import { pluginFontsAtom } from "@/features/plugins/runtime";
 import { buildPluginFontFaceCss, findRegisteredByRef } from "@/features/plugins/lib/plugin-theme";
 import type { RegisteredPluginFont } from "@/features/plugins/lib/plugin-types";
 import { pluginAssetUrl } from "@/features/plugins/runtime/plugin-backend";

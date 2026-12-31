@@ -46,12 +46,12 @@ import { menuConfigAtom } from "@/features/menus/state/menu-config";
 import { agentVisiblePluginSettings, readPluginSettingsValues } from "@/features/plugins/lib/plugin-settings";
 import {
   headerActionsAtom,
-  installedPluginsAtom,
   pluginFontsAtom,
   pluginThemesAtom,
   selectionActionsAtom,
+  installedPluginsAtom,
   textUnitReaderModeAtom,
-} from "@/features/plugins/state/plugin-store";
+} from "@/features/plugins/runtime";
 import { getAIConfig } from "@/features/ai/lib/ai-config";
 import { withPluginDataWrites } from "@/platform/plugin-data-access";
 import { commitSettingsDraft, settingsDraftEntries } from "./persistence";

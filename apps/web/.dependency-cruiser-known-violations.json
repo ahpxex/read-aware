@@ -103,23 +103,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/ai/agent/agent-runtime.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/ai/agent/maintenance.ts",
     "to": "src/features/library/lib/library-db.ts",
     "unresolvedTo": "@/features/library/lib/library-db",
@@ -311,23 +294,6 @@
     "from": "src/features/ai/hooks/useChatToolLabel.ts",
     "to": "src/features/plugins/runtime/plugin-tools.ts",
     "unresolvedTo": "@/features/plugins/runtime/plugin-tools",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/ai/hooks/useChatToolLabel.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1432,24 +1398,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/plugins/state/plugin-store.ts",
-    "to": "src/features/reader/lib/virtual-book.ts",
-    "unresolvedTo": "@/features/reader/lib/virtual-book",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/reader/components/FoliateReaderView.tsx",
     "to": "src/features/annotations/lib/annotation-types.ts",
     "unresolvedTo": "@/features/annotations/lib/annotation-types",
@@ -1829,23 +1777,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/reader/components/ReaderShellOverlay.tsx",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/reader/components/ReaderWorkspace.tsx",
     "to": "src/features/library/lib/library-types.ts",
     "unresolvedTo": "@/features/library/lib/library-types",
@@ -1953,23 +1884,6 @@
     "from": "src/features/reader/hooks/useBookMarks.ts",
     "to": "src/features/annotations/lib/annotation-types.ts",
     "unresolvedTo": "@/features/annotations/lib/annotation-types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/hooks/useReadAloud.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -2333,23 +2247,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/reader/hooks/useReaderTextActions.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/plugins/hooks/useRegisteredContribution.ts",
     "unresolvedTo": "@/features/plugins/hooks/useRegisteredContribution",
@@ -2370,23 +2267,6 @@
     "from": "src/features/reader/hooks/useReaderTypography.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
     "unresolvedTo": "@/features/plugins/lib/plugin-theme",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/hooks/useReaderTypography.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -2537,23 +2417,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/reader/hooks/useReadingModeControl.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/reader/hooks/useReadingRuntimeShell.ts",
     "to": "src/features/library/lib/library-db.ts",
     "unresolvedTo": "@/features/library/lib/library-db",
@@ -2627,23 +2490,6 @@
     "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
     "unresolvedTo": "@/features/plugins/lib/reader-mode",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/reader/hooks/useTextUnitHoldActions.tsx",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -3008,23 +2854,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/hooks/useAppearance.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/hooks/useBackupImport.ts",
     "to": "src/features/library/state/library-store.ts",
     "unresolvedTo": "@/features/library/state/library-store",
@@ -3042,23 +2871,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/hooks/useBackupImport.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/hooks/useContentTypography.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
     "unresolvedTo": "@/features/plugins/lib/plugin-theme",
@@ -3076,43 +2888,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/hooks/useContentTypography.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/hooks/useFontChoices.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
     "unresolvedTo": "@/features/plugins/lib/plugin-theme",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/hooks/useFontChoices.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -3196,60 +2974,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/hooks/usePluginFonts.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
     "to": "src/features/plugins/lib/plugin-theme.ts",
     "unresolvedTo": "@/features/plugins/lib/plugin-theme",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/hooks/usePluginReaderThemeOptions.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/hooks/useReaderPalette.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -3560,23 +3287,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/lib/full-backup-program-migration.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/lib/full-backup-program-review.ts",
     "to": "src/features/plugins/runtime/backup-program-review.ts",
     "unresolvedTo": "@/features/plugins/runtime/backup-program-review",
@@ -3785,23 +3495,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/sections/AppearancePanel.tsx",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/sections/PluginSettingsSectionPanel.tsx",
     "to": "src/features/plugins/components/PluginViewRenderer.tsx",
     "unresolvedTo": "@/features/plugins/components/PluginViewRenderer",
@@ -3921,43 +3614,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/features/settings/sections/PluginsPanel.tsx",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/features/settings/sections/ShortcutsPanel.tsx",
     "to": "src/features/plugins/lib/reader-mode.ts",
     "unresolvedTo": "@/features/plugins/lib/reader-mode",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/sections/ShortcutsPanel.tsx",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -3978,37 +3637,6 @@
     "dependencyTypes": [
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/SettingsDialog.tsx",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../plugins/state/plugin-store",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "features-via-public-index"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/features/settings/state/shortcut-state.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
       "import"
     ],
     "rule": {
@@ -4451,9 +4079,12 @@
   {
     "type": "dependency",
     "from": "src/domain/book-content-state.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../features/plugins/state/plugin-store",
+    "to": "src/features/plugins/runtime.ts",
+    "unresolvedTo": "@/features/plugins/runtime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -5611,8 +5242,8 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/domain.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
+    "to": "src/features/plugins/runtime.ts",
+    "unresolvedTo": "@/features/plugins/runtime",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -5816,8 +5447,8 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/observation-sources.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
+    "to": "src/features/plugins/runtime.ts",
+    "unresolvedTo": "@/features/plugins/runtime",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -6224,8 +5855,8 @@
   {
     "type": "dependency",
     "from": "src/domain/settings/plugin-option-source.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "@/features/plugins/state/plugin-store",
+    "to": "src/features/plugins/runtime.ts",
+    "unresolvedTo": "@/features/plugins/runtime",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -6575,9 +6206,12 @@
   {
     "type": "dependency",
     "from": "src/services/plugin-directory.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../features/plugins/state/plugin-store",
+    "to": "src/features/plugins/runtime.ts",
+    "unresolvedTo": "@/features/plugins/runtime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6716,9 +6350,12 @@
   {
     "type": "dependency",
     "from": "src/services/workspace-adapter.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../features/plugins/state/plugin-store",
+    "to": "src/features/plugins/runtime.ts",
+    "unresolvedTo": "@/features/plugins/runtime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],
@@ -6730,9 +6367,12 @@
   {
     "type": "dependency",
     "from": "src/state/ui.ts",
-    "to": "src/features/plugins/state/plugin-store.ts",
-    "unresolvedTo": "../features/plugins/state/plugin-store",
+    "to": "src/features/plugins/runtime.ts",
+    "unresolvedTo": "@/features/plugins/runtime",
     "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
       "local",
       "import"
     ],

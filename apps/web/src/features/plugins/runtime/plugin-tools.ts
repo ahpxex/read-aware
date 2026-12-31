@@ -22,7 +22,7 @@ import {
   getRegisteredAgentRetrievalProviders,
   getRegisteredMemoryCandidateProviders,
   getRegisteredPluginTools,
-} from "../state/plugin-store";
+} from "../state/contributions";
 import { contributionText, defaultPluginText } from "@/i18n/plugin-text";
 import { actionEnabled } from "../lib/plugin-action-state";
 import { confirmPluginTool } from "./plugin-tool-confirmation";

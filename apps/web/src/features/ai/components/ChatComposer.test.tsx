@@ -9,7 +9,7 @@ import { contributionKey, type RegisteredComposerAction } from "@/features/plugi
 import { registerComposerActionContribution } from "@/features/plugins/state/contributions";
 import { SAVED_QUESTION_PREFIX } from "@/platform/saved-question-key";
 import type { ChatAttachment, ChatQuoteAttachment, ChatSelectionAttachment } from "../lib/chat-types";
-import { composerDraftKey, EMPTY_COMPOSER_DRAFT } from "../lib/composer-draft";
+import { composerDraftKey, type ComposerTarget, EMPTY_COMPOSER_DRAFT } from "../lib/composer-draft";
 import { composerDraftsAtom } from "../state/composer-drafts";
 import { ChatComposer } from "./ChatComposer";
 
@@ -31,11 +31,11 @@ afterEach(async () => {
   await app.cleanup();
 });
 
-const renderComposer = ({ accept = true, isStreaming = false } = {}) =>
+const renderComposer = ({ accept = true, isStreaming = false, target = TARGET as ComposerTarget } = {}) =>
   app.render(
     <Provider store={store}>
       <ChatComposer
-        target={TARGET}
+        target={target}
         isStreaming={isStreaming}
         onSend={(text, attachments) => {
           if (accept) sent.push([text, attachments]);
@@ -217,5 +217,31 @@ test("what a plugin offers behind the + is told what is typed, and its words wai
   } finally {
     registration.dispose();
     store.set(composerDraftsAtom, new Map());
+  }
+});
+
+test("in the chat of a book that cannot be read a plugin is not asked as if it were about no book", async () => {
+  let asked = 0;
+  const registration = registerComposerActionContribution({
+    key: contributionKey("ideas", "more"),
+    pluginId: "ideas",
+    pluginName: "Ideas",
+    id: "more",
+    title: "More ideas",
+    run: () => {
+      asked++;
+    },
+  } as unknown as RegisteredComposerAction);
+  store = getDefaultStore();
+  app.native.answer("library_get_book", null);
+  try {
+    await renderComposer({ target: { kind: "book", id: "gone" } });
+    await app.user.click(button("Add"));
+    await app.user.click(button("More ideas"));
+    await act(() => Bun.sleep(50));
+    expect(asked).toBe(0);
+    expect(app.native.calls.some((call) => call.command === "library_get_book")).toBe(true);
+  } finally {
+    registration.dispose();
   }
 });

@@ -1,3 +1,4 @@
+import { AppError } from "@read-aware/core";
 import { userDomain } from "@/domain";
 import { runPluginContribution } from "@/features/plugins";
 import type { RegisteredComposerAction } from "@/features/plugins/runtime";
@@ -22,6 +23,8 @@ export function useComposerAction(
       action.pluginName,
       async () => {
         const book = kind === "book" ? await userDomain.library.queries.books.get(id) : null;
+        // Without its book it would pass for a message about none, past the plugin's book grant.
+        if (kind === "book" && !book) throw new AppError("library/book-not-found", `No book ${id}`);
         return action.run({
           book: book && { id: book.id, title: book.title, author: book.author },
           text,

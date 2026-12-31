@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
-import { JSDOM } from "jsdom";
+import { installDom, type TestDom } from "@read-aware/ui/testing";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
 import { initI18n } from "@/i18n";
 import type { PluginBookAccess, PluginManifest, PluginPermission } from "../lib/plugin-types";
 import { pluginInstallConsentAtom } from "../state/plugin-store";
@@ -17,37 +16,17 @@ function manifest(permissions: PluginPermission[]): PluginManifest {
   return { id: "example", name: "Example", version: "1.0.0", schemaVersion: 1, requires: {}, permissions };
 }
 
-let dom: JSDOM;
-let root: Root;
-let saved: Map<string, PropertyDescriptor | undefined>;
+let dom: TestDom;
 
 beforeEach(async () => {
-  dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost", pretendToBeVisual: true });
-  const globals = {
-    window: dom.window,
-    document: dom.window.document,
-    navigator: dom.window.navigator,
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  saved = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-  for (const [key, value] of Object.entries(globals)) {
-    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-  }
+  dom = installDom();
   await initI18n("en");
-  root = createRoot(dom.window.document.getElementById("root")!);
-  await act(async () => root.render(<PluginInstallConsentDialog />));
+  await dom.render(<PluginInstallConsentDialog />);
 });
 
 afterEach(async () => {
-  await act(async () => {
-    getDefaultStore().set(pluginInstallConsentAtom, null);
-    root.unmount();
-  });
-  dom.window.close();
-  for (const [key, descriptor] of saved) {
-    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-    else Reflect.deleteProperty(globalThis, key);
-  }
+  await dom.cleanup();
+  getDefaultStore().set(pluginInstallConsentAtom, null);
 });
 
 /** Opens the gate for `permissions`, approves it, and returns the grant it resolved with. */
@@ -67,13 +46,8 @@ async function approve(
       },
     });
   });
-  const buttons = () => [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")];
-  const asked = buttons().some((button) => button.textContent === "All books");
-  await act(async () =>
-    buttons()
-      .find((button) => button.textContent === "Install")!
-      .click(),
-  );
+  const asked = dom.screen.queryByRole("button", { name: "All books" }) !== null;
+  await dom.user.click(dom.screen.getByRole("button", { name: "Install" }));
   return { asked, grant };
 }
 
@@ -104,11 +78,10 @@ test("a choice made the moment the question appears is kept", async () => {
   Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, writable: true, value: false });
   const pressed = Promise.withResolvers<void>();
   const observer = new dom.window.MutationObserver(() => {
-    const choice = [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")].find(
-      (button) => button.textContent === "One specific book",
-    );
+    const choice = dom.screen.queryByRole("button", { name: "One specific book" });
     if (!choice) return;
     observer.disconnect();
+    // This race needs a synchronous click before the first passive effect. user.click yields first.
     choice.click();
     pressed.resolve();
   });
@@ -124,9 +97,7 @@ test("a choice made the moment the question appears is kept", async () => {
   });
   await pressed.promise;
   await new Promise((resolve) => setTimeout(resolve, 20));
-  [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")]
-    .find((button) => button.textContent === "Install")!
-    .click();
-  expect(grant).toEqual({ mode: "book", bookId: "first" });
   Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, writable: true, value: true });
+  await dom.user.click(dom.screen.getByRole("button", { name: "Install" }));
+  expect(grant).toEqual({ mode: "book", bookId: "first" });
 });

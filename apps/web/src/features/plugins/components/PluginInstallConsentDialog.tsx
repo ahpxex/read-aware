@@ -5,7 +5,8 @@
  */
 import { useState } from "react";
 import { useAtomValue } from "jotai";
-import { Badge, Button, Caption, Dialog, InlineError } from "@read-aware/ui";
+import { Badge, Button, Caption, Dialog, InlineError, ScrollArea, surfaceBleedClassName } from "@read-aware/ui";
+import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { parsePluginOriginPattern } from "@read-aware/core";
 import { pluginBookAccessApplies } from "@/domain/plugin-book-access-offer";
@@ -91,9 +92,10 @@ export function PluginInstallConsentDialog() {
           : ""
       }
       className="w-full max-w-md"
+      bounded
     >
       {manifest && (
-        <div className="flex flex-col gap-3">
+        <ScrollArea className={cn("flex min-h-0 flex-1 flex-col gap-3", surfaceBleedClassName)}>
           <Caption className="text-fg-subtle">
             {update && installedVersion !== manifest.version ? `v${installedVersion} → ` : ""}v{manifest.version}
             {manifest.author ? ` · ${manifest.author}` : ""}
@@ -157,21 +159,22 @@ export function PluginInstallConsentDialog() {
             />
           )}
           {invalid && <InlineError compact>{t("settings.bookAccess.invalidBook")}</InlineError>}
-
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
-            <Button size="sm" variant="ghost" disabled={busy} onClick={cancel}>
-              {t("settings.installConfirm.cancel")}
-            </Button>
-            <Button size="sm" disabled={busy || !valid} aria-busy={busy} onClick={confirm}>
-              {update
-                ? busy
-                  ? t("settings.installConfirm.updating")
-                  : t("settings.installConfirm.updateConfirm")
-                : busy
-                  ? t("settings.installConfirm.installing")
-                  : t("settings.installConfirm.confirm")}
-            </Button>
-          </div>
+        </ScrollArea>
+      )}
+      {manifest && (
+        <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2">
+          <Button size="sm" variant="ghost" disabled={busy} onClick={cancel}>
+            {t("settings.installConfirm.cancel")}
+          </Button>
+          <Button size="sm" disabled={busy || !valid} aria-busy={busy} onClick={confirm}>
+            {update
+              ? busy
+                ? t("settings.installConfirm.updating")
+                : t("settings.installConfirm.updateConfirm")
+              : busy
+                ? t("settings.installConfirm.installing")
+                : t("settings.installConfirm.confirm")}
+          </Button>
         </div>
       )}
     </Dialog>

@@ -234,7 +234,7 @@ describe("data saved and loaded through the system's panels", () => {
     await closeSettings(app);
   });
 
-  test("a plugin is installed from the folder chosen for it", async () => {
+  test("a plugin can be installed from a folder even when its permissions exceed the window height", async () => {
     const plugin = join(files, "from-disk");
     mkdirSync(plugin);
     writeFileSync(
@@ -248,8 +248,9 @@ describe("data saved and loaded through the system's panels", () => {
         description: "A plugin the e2e test writes to disk.",
         author: "ReadAware e2e",
         main: "main.js",
-        permissions: [],
-        requires: {},
+        permissions: ["service:network"],
+        networkAccess: { origins: Array.from({ length: 32 }, (_, i) => `https://server-${i}.example.test`) },
+        requires: { services: { network: "^2.3.0" } },
       }),
     );
     writeFileSync(join(plugin, "main.js"), "export default { async activate() {} };\n");

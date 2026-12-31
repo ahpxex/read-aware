@@ -7522,10 +7522,12 @@ a settings object holding only such fields publishes nothing. The host records e
 installed plugin's device-local fields on the device (`plugin-local-state.ts`) when
 its plugin list changes, so the boot overlay, which runs before any manifest is
 read, already honors them. A host before 1.1 ignores the flag and roams the whole
-object, so a plugin relying on it requires `"settings": "^1.1.0"`. Documents,
-assets and plugin credentials remain local. Complete app backups contain KV,
+object, so a plugin relying on it requires `"settings": "^1.1.0"`. Assets, plugin
+credentials and documents remain local, except the documents of synced
+collections ([Storage 2.7](#storage-27-synced-collections)). Complete app backups contain KV,
 documents and assets, not plugin credentials; OPML/reading exports are different.
-Uninstall retains KV/credentials and removes documents/assets. Null total quotas
+Uninstall retains KV/credentials and synced documents, and removes the other
+documents and the assets. Null total quotas
 mean no enforced namespace limit, not unlimited disk. Legacy document `put` has
 no per-document budget; `applyDocuments` enforces 4 MiB/document, 8 MiB/batch and
 100 changes. Asset limits remain 64 MiB/item, 512 MiB/plugin and 256 items.
@@ -7535,6 +7537,78 @@ introduces no per-key remote acknowledgement protocol. Migration contexts do not
 expose live usage. RSS 0.18 consumes this query in its stored-data view and global
 plugin Agent tool; these implementation checks are not Tauri or remote acceptance.
 
+
+
+### Storage 2.7: synced collections
+
+A manifest may name up to 16 document collections in `syncedCollections`; it then
+requires a storage range excluding hosts before 2.7. Their documents reach the
+reader's other devices through the same encrypted sync as notes, over the account
+or a transport plugin. The storage API is the same for them: `put`, `delete`,
+`page` and `applyDocuments`, also in one transaction with local collections.
+
+```json
+{
+  "requires": { "services": { "storage": "^2.7.0" } },
+  "syncedCollections": ["words"]
+}
+```
+
+What the author has to know:
+
+- **Declare what the reader made or chose.** What a device can fetch or compute
+  again stays local: a cache, a download, a progress mark. Every version of a
+  synced document stays in the reader's log for good and goes to every device.
+  Write when something changed, not on a timer; a write with the same data, book
+  and anchor is dropped.
+- **The last write to a document wins, whole.** There is no merge inside one. Keep
+  one thing per document rather than a list, and derive its ID from what it is (a
+  feed's address, a word and its language), so that the same thing saved on two
+  devices is one document.
+- **Documents come from other versions of the plugin.** Schema migration covers this
+  device's data, not what an older or newer version writes elsewhere. Read
+  unknown and old shapes without failing, and add fields rather than change them.
+- **They change while the plugin runs.** `observeDocuments` hears of what came in;
+  a view that lists documents should be `live`.
+- A synced document is at most 1 MiB of JSON (`plugin/quota-exceeded`).
+
+The store decides from its registry of synced collections where a document lives
+and mints `pluginDocument.put` / `pluginDocument.removed` in the write's own
+transaction ([plugin_docs_sync.rs](../../crates/store/src/storage/plugin_docs_sync.rs));
+the revision a plugin sees comes from the event, so a document has the same one on
+every device that is in step. The host settles the registry before a plugin's code
+runs. When a version first declares a collection, its documents move over, with the
+time they were last written, so an old copy never replaces a newer one from another
+device. When a version stops declaring it, this device keeps a local copy and the
+synced documents stay. A failed update takes back what this device's candidate
+wrote, except where another device has written since.
+
+Uninstalling keeps synced documents, as it keeps settings: the reader may use the
+plugin on another device or install it again. The confirmation says so and offers
+to delete them on every device. An app version without this feature keeps the events
+and applies them after it is updated.
+
+`policy()` reports the declared collections and their rules under
+`syncedDocuments`, and their usage apart from that of local documents.
+
+Dictionary syncs the saved words; the entries and translations it caches stay local.
+RSS Reader 0.25 syncs `subscriptions`; articles, their cache and unfinished removals
+stay local.
+
+
+### Binding a synced virtual book (Library 1.39)
+
+A virtual book syncs like any other, but its binding to a provider key is each
+device's own, so on a second device it had no source. `bindVirtualBook({ providerId,
+key, bookId })` gives it one. It resolves to the book the key is bound to on this
+device afterwards: `bookId`, the live book it was already bound to, or null when no
+virtual book of this plugin has that ID (`book.imported` names the plugin that made
+it). It never adds a book. A provider therefore keeps `bookId` with what it syncs
+about the source, best as the document's own `bookId`, which follows the book when
+the reader merges it, and binds when such a document arrives.
+
+`addVirtualBook` no longer writes a title the book already has, so a feed refreshed
+on several devices does not send each of them the same title again.
 
 ### Host Agent tool readiness
 

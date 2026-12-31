@@ -182,6 +182,16 @@ v53 及更早的检查点不能作为重放基础。尚未补齐日志的设备�
 未超限、合起来超限时全部保留，与合并两本书时相同。v77 迁移让按旧规则留下这些结果的
 投影在启动时重放，并作废之前的检查点；旧规则因此暂不生效的事件由上节的机制自行生效。
 
+插件清单在 `syncedCollections` 里声明的文档集合也作为事件同步
+（`pluginDocument.put`、`pluginDocument.removed`，
+[plugin_docs_sync.rs](../../crates/store/src/storage/plugin_docs_sync.rs)）。这两种事件只由
+存储铸造，与插件的写入同一事务；网页端拿到最新的时钟后跟上自己的时钟，并通知调度器推送
+（`followStoreEvents`）。同一份文档按日志顺序以最后一次写入为准，整份覆盖，不合并内容。
+集合第一次被声明时，本机原有的文档带着原来的写入时间转入；写入时间较早的转入不会盖掉
+其他设备上较新的那份。书被合并后，文档关联的书随之改为保留的那本；书被移除不影响文档。
+哪些集合参与同步由本机安装的插件版本决定（`plugin_synced_collections`，不同步）：没装这个
+插件的设备照常保存收到的文档，装上后即可使用。
+
 书在一台设备上打开时被另一台设备移除，阅读器仍显示它，并可选择“保留在这台设备上”
 （`library_restore_book`，[book_restore.rs](../../crates/store/src/storage/book_restore.rs)）。
 保留写下 `book.restored`：它让同一本书在它之前的所有移除作废，书连同批注、书签、标签、

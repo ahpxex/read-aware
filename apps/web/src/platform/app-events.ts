@@ -61,6 +61,8 @@ export type AppEventMap = {
   "user-fonts-changed": { fontId: string };
   /** A plugin's namespaced KV was written on the HOST side (settings change). */
   "plugin-storage-changed": { pluginId: string };
+  /** The reader handed a folder to a plugin, showed where it is now, or took it back. */
+  "plugin-folders-changed": { pluginId: string };
   /** A sync pull moved roaming preference namespaces (see platform/roaming-preferences). */
   "roaming-preferences-changed": { keys: string[] };
   /**

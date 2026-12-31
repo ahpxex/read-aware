@@ -3,7 +3,7 @@
  * there; its pin lists it in the Settings menu as well. Top to bottom: why it is not running (with the fix, when there is
  * one), its own settings while it is enabled — its registered custom page or the
  * declarative form from its manifest — the AI models it lets the user choose, any
- * registered sync transport, then what it may do and with which books, and
+ * registered sync transport, the folders the user handed to it, then what it may do and with which books, and
  * uninstalling it. Its settings are one named group among these: by the name it
  * gives them, or as its options. A view its own page pushed has the page to itself.
  */
@@ -33,6 +33,7 @@ import {
 } from "@/features/plugins";
 import { PluginFacts } from "../components/PluginFacts";
 import { SettingsPage } from "../components/SettingsPage";
+import { PluginFoldersGroup } from "./PluginFoldersGroup";
 import { PluginModelGroup } from "./PluginModelGroup";
 import { PluginPermissionsGroup } from "./PluginPermissionsGroup";
 import { PluginUninstallGroup } from "./PluginUninstallGroup";
@@ -181,6 +182,9 @@ export function PluginSettingsSectionPanel({ plugin }: { plugin: InstalledPlugin
         <>
           {Boolean(manifest.modelChoices?.length) && <PluginModelGroup plugin={plugin} />}
           {providesTransport && <TransportSyncGroup pluginId={manifest.id} settingsUpdating={updating} />}
+          {manifest.permissions?.includes("service:folders") && (
+            <PluginFoldersGroup key={manifest.id} plugin={plugin} />
+          )}
           <PluginPermissionsGroup plugin={plugin} books={books} />
           {!plugin.builtin && <PluginUninstallGroup plugin={plugin} />}
         </>

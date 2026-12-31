@@ -40,12 +40,13 @@ export const HOST_SERVICE_CATALOG = {
   maintenance: { version: "1.7.0", permission: null },
   diagnostics: { version: "1.2.0", permission: "service:diagnostics" },
   logging: { version: "1.0.0", permission: null },
-  resources: { version: "1.7.0", permission: null },
+  resources: { version: "1.8.0", permission: null },
   sync: { version: "1.2.0", permission: "service:sync" },
   network: { version: "2.3.0", permission: "service:network" },
   llm: { version: "1.8.0", permission: "service:llm" },
   clipboard: { version: "1.1.0", permission: "service:clipboard" },
   notifications: { version: "1.0.0", permission: "service:notifications" },
+  folders: { version: "1.0.0", permission: "service:folders" },
   /** Built-in plugins only (rejected at activation otherwise): the provider of
    * this device's reminder delivery, which also manages every reminder. */
   reminderDelivery: { version: "1.0.0", permission: "reminders:manage" },

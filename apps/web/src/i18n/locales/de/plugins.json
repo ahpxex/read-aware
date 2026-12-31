@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
+  "folderPickTitle": "Ordner für {{plugin}} auswählen",
   "externalResource": {
     "title": "Datei in einer anderen App öffnen?",
     "description": "„{{name}}“ wird in der App geöffnet, die dein System für diese Dateien verwendet. Die App erhält eine Kopie; Änderungen daran landen nicht in deiner Bibliothek. ReadAware löscht die Kopie nach einer Stunde oder beim Beenden.",
@@ -165,6 +166,7 @@
       "service_llm": "KI-Anfragen",
       "service_clipboard": "Zwischenablage",
       "service_notifications": "Mitteilungen",
+      "service_folders": "Ordner",
       "sync_transport": "Synchronisierungsserver",
       "library_metadata": "Buchangaben"
     },
@@ -195,6 +197,7 @@
       "service_llm": "KI-Anfragen mit deinem konfigurierten Modell stellen",
       "service_clipboard": "In die Zwischenablage schreiben",
       "service_notifications": "Systemmitteilungen auf diesem Gerät anzeigen",
+      "service_folders": "Dateien in den Ordnern lesen und schreiben, die du dafür auswählst, und nirgends sonst",
       "sync_transport": "Deine Bibliothek über einen Server deiner Wahl synchronisieren. Alles wird verschlüsselt, bevor es dieses Gerät verlässt.",
       "library_metadata": "Buchangaben wie Bewertungen oder Erscheinungsdaten für die Bücher liefern, die du nachschlägst"
     },
@@ -234,6 +237,16 @@
       "confirm": "Installieren",
       "cancel": "Abbrechen",
       "installing": "Wird installiert…"
+    },
+    "folders": {
+      "title": "Ordner",
+      "description": "Das Plugin kann nur in den Ordnern lesen und schreiben, die hier stehen. Entziehst du ihm einen, bleiben die Dateien darin erhalten.",
+      "missing": "Nicht gefunden. Vielleicht wurde er verschoben, oder sein Laufwerk ist nicht angeschlossen.",
+      "denied": "Das System erlaubt ReadAware nicht, ihn zu öffnen.",
+      "takeBack": "Entziehen",
+      "takeBackLabel": "„{{name}}“ entziehen",
+      "takeBackFailed": "„{{name}}“ konnte nicht entzogen werden",
+      "loadFailed": "Die Ordner konnten nicht gelesen werden."
     },
     "bookAccess": {
       "label": "Buchzugriff",

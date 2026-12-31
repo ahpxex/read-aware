@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
+  "folderPickTitle": "Choose a folder for {{plugin}}",
   "externalResource": {
     "title": "Open file in another app?",
     "description": "“{{name}}” opens in the app your system uses for this kind of file. That app gets a copy, so anything you change there stays out of your library. ReadAware deletes the copy after an hour or when it quits.",
@@ -165,6 +166,7 @@
       "service_llm": "AI requests",
       "service_clipboard": "Clipboard",
       "service_notifications": "Notifications",
+      "service_folders": "Folders",
       "sync_transport": "Sync server",
       "library_metadata": "Book information"
     },
@@ -195,6 +197,7 @@
       "service_llm": "Make AI requests with your configured model",
       "service_clipboard": "Write to the clipboard",
       "service_notifications": "Show system notifications on this device",
+      "service_folders": "Read and write files in the folders you choose for it, and nowhere else",
       "sync_transport": "Sync your library through a server you choose. Everything is encrypted before it leaves this device.",
       "library_metadata": "Supply book information, such as ratings or publication details, for the books you look up"
     },
@@ -234,6 +237,16 @@
       "confirm": "Install",
       "cancel": "Cancel",
       "installing": "Installing…"
+    },
+    "folders": {
+      "title": "Folders",
+      "description": "The plugin can read and write only in the folders listed here. Taking one back leaves the files in it alone.",
+      "missing": "Can’t be found. It may have been moved, or its disk isn’t connected.",
+      "denied": "The system doesn’t let ReadAware open it.",
+      "takeBack": "Take back",
+      "takeBackLabel": "Take back {{name}}",
+      "takeBackFailed": "Couldn’t take back “{{name}}”",
+      "loadFailed": "The folders couldn’t be read."
     },
     "bookAccess": {
       "label": "Book access",

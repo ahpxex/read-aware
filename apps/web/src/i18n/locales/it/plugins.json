@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
+  "folderPickTitle": "Scegli una cartella per {{plugin}}",
   "externalResource": {
     "title": "Aprire il file in un’altra app?",
     "description": "“{{name}}” si apre nell’app che il tuo sistema usa per questo tipo di file. L’app riceve una copia, quindi le modifiche che fai lì non arrivano nella tua libreria. ReadAware elimina la copia dopo un’ora o quando si chiude.",
@@ -166,6 +167,7 @@
       "service_llm": "Richieste all’IA",
       "service_clipboard": "Appunti",
       "service_notifications": "Notifiche",
+      "service_folders": "Cartelle",
       "sync_transport": "Server di sincronizzazione",
       "library_metadata": "Informazioni sui libri"
     },
@@ -196,6 +198,7 @@
       "service_llm": "Fare richieste all’IA con il modello che hai configurato",
       "service_clipboard": "Scrivere negli appunti",
       "service_notifications": "Mostrare notifiche di sistema su questo dispositivo",
+      "service_folders": "Leggere e scrivere file nelle cartelle che scegli per lui, e da nessun’altra parte",
       "sync_transport": "Sincronizzare la tua libreria tramite un server scelto da te. Tutto viene crittografato prima di lasciare questo dispositivo.",
       "library_metadata": "Fornire informazioni sui libri che cerchi, come valutazioni o dettagli di pubblicazione"
     },
@@ -235,6 +238,16 @@
       "confirm": "Installa",
       "cancel": "Annulla",
       "installing": "Installazione…"
+    },
+    "folders": {
+      "title": "Cartelle",
+      "description": "Il plugin può leggere e scrivere solo nelle cartelle elencate qui. Se ne revochi una, i file al suo interno restano dove sono.",
+      "missing": "Non si trova. Forse è stata spostata, oppure il suo disco non è collegato.",
+      "denied": "Il sistema non permette a ReadAware di aprirla.",
+      "takeBack": "Revoca",
+      "takeBackLabel": "Revoca “{{name}}”",
+      "takeBackFailed": "Impossibile revocare “{{name}}”",
+      "loadFailed": "Impossibile leggere le cartelle."
     },
     "bookAccess": {
       "label": "Accesso ai libri",

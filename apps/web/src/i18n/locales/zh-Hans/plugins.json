@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}：{{title}}",
+  "folderPickTitle": "为{{plugin}}选择文件夹",
   "externalResource": {
     "title": "使用其他应用打开文件？",
     "description": "将用系统默认的应用打开「{{name}}」。交给它的是一份副本，在那边做的修改不会回到书库。副本会在一小时后或退出 ReadAware 时删除。",
@@ -164,6 +165,7 @@
       "service_llm": "AI 请求",
       "service_clipboard": "剪贴板",
       "service_notifications": "通知",
+      "service_folders": "文件夹",
       "sync_transport": "同步服务器",
       "library_metadata": "书籍信息"
     },
@@ -194,6 +196,7 @@
       "service_llm": "使用你配置的模型发起 AI 请求",
       "service_clipboard": "写入剪贴板",
       "service_notifications": "在本设备上显示系统通知",
+      "service_folders": "读写你为它选择的文件夹里的文件，别处的碰不到",
       "sync_transport": "通过你选择的服务器同步书库，内容离开本设备前都会加密",
       "library_metadata": "为你查询的书籍提供评分、出版信息等书籍信息"
     },
@@ -233,6 +236,16 @@
       "confirm": "安装",
       "cancel": "取消",
       "installing": "安装中…"
+    },
+    "folders": {
+      "title": "文件夹",
+      "description": "插件只能读写这里列出的文件夹。收回以后，里面的文件还在。",
+      "missing": "找不到了，可能被移走了，也可能硬盘没有接上。",
+      "denied": "系统不允许 ReadAware 打开它。",
+      "takeBack": "收回",
+      "takeBackLabel": "收回「{{name}}」",
+      "takeBackFailed": "没能收回「{{name}}」",
+      "loadFailed": "无法读取文件夹。"
     },
     "bookAccess": {
       "label": "书籍访问范围",

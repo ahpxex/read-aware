@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}：{{title}}",
+  "folderPickTitle": "{{plugin}}で使うフォルダを選択",
   "externalResource": {
     "title": "別のアプリで開きますか？",
     "description": "「{{name}}」を、この種類のファイルを開くシステム標準のアプリで開きます。渡すのはコピーなので、そこでの変更はライブラリに反映されません。コピーは 1 時間後か ReadAware の終了時に削除されます。",
@@ -164,6 +165,7 @@
       "service_llm": "AI リクエスト",
       "service_clipboard": "クリップボード",
       "service_notifications": "通知",
+      "service_folders": "フォルダ",
       "sync_transport": "同期サーバー",
       "library_metadata": "書籍情報"
     },
@@ -194,6 +196,7 @@
       "service_llm": "設定済みモデルでの AI リクエスト",
       "service_clipboard": "クリップボードへの書き込み",
       "service_notifications": "このデバイスでシステム通知を表示します",
+      "service_folders": "選んだフォルダの中のファイルだけを読み書きします",
       "sync_transport": "選んだサーバーでライブラリを同期します。すべてこのデバイスから出る前に暗号化されます。",
       "library_metadata": "調べた本に評価や出版情報などの書籍情報を提供します"
     },
@@ -233,6 +236,16 @@
       "confirm": "インストール",
       "cancel": "キャンセル",
       "installing": "インストール中…"
+    },
+    "folders": {
+      "title": "フォルダ",
+      "description": "プラグインが読み書きできるのは、ここにあるフォルダだけです。取り消しても、中のファイルは残ります。",
+      "missing": "見つかりません。移動されたか、ディスクが接続されていない可能性があります。",
+      "denied": "システムが ReadAware に開くことを許可していません。",
+      "takeBack": "取り消す",
+      "takeBackLabel": "「{{name}}」の使用を取り消す",
+      "takeBackFailed": "「{{name}}」の使用を取り消せませんでした",
+      "loadFailed": "フォルダを読み込めませんでした。"
     },
     "bookAccess": {
       "label": "書籍へのアクセス",

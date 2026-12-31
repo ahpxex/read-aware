@@ -4,6 +4,7 @@ import { resourceModelImage } from "@/services/model-image";
 import { fetch as corsFreeFetch } from "@tauri-apps/plugin-http";
 import { withOriginRoutes } from "@/platform/origin-routes";
 import { createPluginNetworkService } from "../plugin-network";
+import { createPluginFolders } from "../plugin-folders";
 import { createPluginNotifications } from "../plugin-notifications";
 import { createPluginReminderDelivery } from "../plugin-reminder-delivery";
 import { pluginDisplayName } from "@/i18n/plugin-text";
@@ -79,6 +80,17 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
     );
   }
 
+  if (canUseHostService("folders", permissions)) {
+    ctx.services.folders = createPluginFolders(
+      manifest.id,
+      () => pluginDisplayName(manifest),
+      lifecycle,
+      resources,
+      track,
+      operationActor,
+    );
+  }
+
   if (canUseHostService("reminderDelivery", permissions)) {
     ctx.services.reminderDelivery = createPluginReminderDelivery(lifecycle, track, operationActor);
   }
@@ -146,5 +158,20 @@ export function installHostServices(kit: PluginActorKit, ctx: PluginContext): vo
       open: denyUnscopedServiceData,
       delete: denyUnscopedServiceData,
     };
+    // What another plugin asks about one book does not reach the reader's folders.
+    if (ctx.services.folders)
+      ctx.services.folders = {
+        choose: denyUnscopedServiceData,
+        list: denyUnscopedServiceData,
+        observe: denyUnscopedServiceData,
+        entries: denyUnscopedServiceData,
+        readText: denyUnscopedServiceData,
+        openFile: denyUnscopedServiceData,
+        writeText: denyUnscopedServiceData,
+        writeResource: denyUnscopedServiceData,
+        removeFile: denyUnscopedServiceData,
+        moveFile: denyUnscopedServiceData,
+        release: denyUnscopedServiceData,
+      };
   }
 }

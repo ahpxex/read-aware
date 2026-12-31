@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
+  "folderPickTitle": "Escolher uma pasta para {{plugin}}",
   "externalResource": {
     "title": "Abrir o arquivo em outro app?",
     "description": "“{{name}}” será aberto no app que seu sistema usa para esse tipo de arquivo. Esse app recebe uma cópia, então o que você alterar nele não chega à sua biblioteca. O ReadAware apaga a cópia depois de uma hora ou ao ser encerrado.",
@@ -166,6 +167,7 @@
       "service_llm": "Solicitações de IA",
       "service_clipboard": "Área de transferência",
       "service_notifications": "Notificações",
+      "service_folders": "Pastas",
       "sync_transport": "Servidor de sincronização",
       "library_metadata": "Informações de livros"
     },
@@ -196,6 +198,7 @@
       "service_llm": "Fazer solicitações de IA com o modelo que você configurou",
       "service_clipboard": "Escrever na área de transferência",
       "service_notifications": "Mostrar notificações do sistema neste dispositivo",
+      "service_folders": "Ler e gravar arquivos nas pastas que você escolher para ele, e em nenhum outro lugar",
       "sync_transport": "Sincronizar sua biblioteca por um servidor que você escolhe. Tudo é criptografado antes de sair deste dispositivo.",
       "library_metadata": "Fornecer informações, como avaliações ou dados de publicação, sobre os livros que você consulta"
     },
@@ -235,6 +238,16 @@
       "confirm": "Instalar",
       "cancel": "Cancelar",
       "installing": "Instalando…"
+    },
+    "folders": {
+      "title": "Pastas",
+      "description": "O plugin só pode ler e gravar nas pastas listadas aqui. Se você retirar uma, os arquivos dela continuam no lugar.",
+      "missing": "Não foi encontrada. Ela pode ter sido movida, ou o disco não está conectado.",
+      "denied": "O sistema não permite que o ReadAware a abra.",
+      "takeBack": "Retirar",
+      "takeBackLabel": "Retirar “{{name}}”",
+      "takeBackFailed": "Não foi possível retirar “{{name}}”",
+      "loadFailed": "Não foi possível ler as pastas."
     },
     "bookAccess": {
       "label": "Acesso a livros",

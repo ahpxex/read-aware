@@ -494,7 +494,7 @@ describe("tool surface contract", () => {
             directory: { id: "surface-directory", name: "Reading", expiresAt: Date.parse("2026-09-13T12:00:00Z") },
           }),
           listDirectory: async () => ({
-            entries: [{ name: "book.txt", relativePath: "book.txt", kind: "file", size: 10 }],
+            entries: [{ name: "book.txt", relativePath: "book.txt", kind: "file", size: 10, modifiedAt: null }],
             nextCursor: null,
             omittedCount: 0,
           }),

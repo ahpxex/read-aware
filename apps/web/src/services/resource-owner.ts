@@ -76,7 +76,8 @@ function mime(value: unknown): string {
 function idValue(id: unknown): asserts id is string {
   if (typeof id !== "string" || id.length === 0 || id.length > 256) throw invalid();
 }
-function directoryPath(value: unknown, root = false): string {
+/** A path below a directory the reader chose: relative, bounded, and never climbing out. */
+export function directoryPath(value: unknown, root = false): string {
   if (value === "" && root) return "";
   if (
     typeof value !== "string" ||
@@ -88,6 +89,19 @@ function directoryPath(value: unknown, root = false): string {
   )
     throw invalid();
   return value;
+}
+
+/** A listing's query, checked and copied. */
+export function directoryQuery(query: ResourceDirectoryQuery): ResourceDirectoryQuery {
+  if (
+    !query ||
+    typeof query !== "object" ||
+    Object.keys(query).some((key) => !["relativePath", "cursor", "limit"].includes(key)) ||
+    (query.cursor !== undefined && (typeof query.cursor !== "string" || query.cursor.length > 90)) ||
+    (query.limit !== undefined && (!Number.isInteger(query.limit) || query.limit < 1 || query.limit > 100))
+  )
+    throw invalid();
+  return { ...query, relativePath: directoryPath(query.relativePath ?? "", true) };
 }
 
 /** One serial queue per actor. Public IDs cannot be reused across owners. */
@@ -151,15 +165,12 @@ export class ResourceOwner implements ResourcePort {
     }, signal);
   }
   listDirectory(id: string, query: ResourceDirectoryQuery = {}, signal?: AbortSignal) {
-    if (
-      !query ||
-      typeof query !== "object" ||
-      Object.keys(query).some((key) => !["relativePath", "cursor", "limit"].includes(key)) ||
-      (query.cursor !== undefined && (typeof query.cursor !== "string" || query.cursor.length > 90)) ||
-      (query.limit !== undefined && (!Number.isInteger(query.limit) || query.limit < 1 || query.limit > 100))
-    )
-      return Promise.reject(invalid());
-    const accepted = { ...query, relativePath: directoryPath(query.relativePath ?? "", true) };
+    let accepted: ResourceDirectoryQuery;
+    try {
+      accepted = directoryQuery(query);
+    } catch (error) {
+      return Promise.reject(error);
+    }
     return this.run(async () => {
       const entry = this.directory(id);
       const page = await this.directoryAdapter().list(entry.nativeId, accepted);
@@ -628,6 +639,34 @@ export class ResourceOwner implements ResourcePort {
       });
       // External writes cannot be recalled after dispatch; preserve their actual receipt.
       return { saved };
+    }, signal);
+  }
+  /** Host-only: takes over a file another service sealed for this owner (one in a
+   * plugin's folder), as if the reader had picked it. */
+  adopt<T extends NativeResource>(
+    open: () => Promise<T | null>,
+    signal?: AbortSignal,
+  ): Promise<{ ref: ResourceRef; value: T } | null> {
+    return this.run(async () => {
+      this.capacity([{ id: "", size: 0, name: "file", mimeType: "application/octet-stream" }]);
+      const value = await open();
+      if (!value) return null;
+      try {
+        this.guard(signal);
+        this.capacity([value]);
+        return { ref: this.register(value, "picked", "ready"), value };
+      } catch (error) {
+        await this.cleanNative([value]);
+        throw error;
+      }
+    }, signal);
+  }
+  /** Host-only: hands a sealed resource to `write`, under the checks an export gets. */
+  deliver<T>(id: string, write: (nativeId: string) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    return this.run(async () => {
+      const entry = this.get(id, true);
+      this.authorizeEntry(entry);
+      return write(entry.nativeId);
     }, signal);
   }
   release(id: string): Promise<void> {

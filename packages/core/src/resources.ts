@@ -17,7 +17,14 @@ export type ResourcePickOptions = { multiple?: boolean; extensions?: string[] };
 export type ResourceDirectoryRef = { id: string; name: string; expiresAt: number };
 export type ResourceDirectoryQuery = { relativePath?: string; cursor?: string; limit?: number };
 export type ResourceDirectoryPage = {
-  entries: { name: string; relativePath: string; kind: "file" | "directory"; size: number | null }[];
+  entries: {
+    name: string;
+    relativePath: string;
+    kind: "file" | "directory";
+    size: number | null;
+    /** Resources 1.8: when it was last written, in milliseconds since 1970, where the file system tells. */
+    modifiedAt: number | null;
+  }[];
   nextCursor: string | null;
   omittedCount: number;
 };

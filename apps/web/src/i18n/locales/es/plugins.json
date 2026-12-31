@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
+  "folderPickTitle": "Elegir una carpeta para {{plugin}}",
   "externalResource": {
     "title": "¿Abrir en otra aplicación?",
     "description": "«{{name}}» se abre en la aplicación que tu sistema usa para este tipo de archivo. Esa aplicación recibe una copia, así que lo que cambies allí no llega a tu biblioteca. ReadAware borra la copia al cabo de una hora o al cerrarse.",
@@ -166,6 +167,7 @@
       "service_llm": "Solicitudes de IA",
       "service_clipboard": "Portapapeles",
       "service_notifications": "Notificaciones",
+      "service_folders": "Carpetas",
       "sync_transport": "Servidor de sincronización",
       "library_metadata": "Información de libros"
     },
@@ -196,6 +198,7 @@
       "service_llm": "Hacer solicitudes de IA con tu modelo configurado",
       "service_clipboard": "Escribir en el portapapeles",
       "service_notifications": "Mostrar notificaciones del sistema en este dispositivo",
+      "service_folders": "Leer y escribir archivos en las carpetas que elijas para él, y en ningún otro sitio",
       "sync_transport": "Sincronizar tu biblioteca a través del servidor que elijas. Todo se cifra antes de salir de este dispositivo.",
       "library_metadata": "Aportar información de los libros que consultes, como valoraciones o datos de publicación"
     },
@@ -235,6 +238,16 @@
       "confirm": "Instalar",
       "cancel": "Cancelar",
       "installing": "Instalando…"
+    },
+    "folders": {
+      "title": "Carpetas",
+      "description": "El complemento solo puede leer y escribir en las carpetas de esta lista. Si le retiras una, los archivos que contiene se quedan donde están.",
+      "missing": "No se encuentra. Puede que se haya movido o que su disco no esté conectado.",
+      "denied": "El sistema no permite que ReadAware la abra.",
+      "takeBack": "Retirar",
+      "takeBackLabel": "Retirar «{{name}}»",
+      "takeBackFailed": "No se pudo retirar «{{name}}»",
+      "loadFailed": "No se pudieron leer las carpetas."
     },
     "bookAccess": {
       "label": "Acceso a libros",

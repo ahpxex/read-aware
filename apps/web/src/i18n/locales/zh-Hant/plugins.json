@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}：{{title}}",
+  "folderPickTitle": "為{{plugin}}選擇資料夾",
   "externalResource": {
     "title": "使用其他應用程式開啟檔案？",
     "description": "將用系統預設的應用程式開啟「{{name}}」。交給它的是一份副本，在那邊做的修改不會回到書庫。副本會在一小時後或結束 ReadAware 時刪除。",
@@ -164,6 +165,7 @@
       "service_llm": "AI 請求",
       "service_clipboard": "剪貼簿",
       "service_notifications": "通知",
+      "service_folders": "資料夾",
       "sync_transport": "同步伺服器",
       "library_metadata": "書籍資訊"
     },
@@ -194,6 +196,7 @@
       "service_llm": "使用你設定的模型發起 AI 請求",
       "service_clipboard": "寫入剪貼簿",
       "service_notifications": "在本裝置上顯示系統通知",
+      "service_folders": "讀寫你為它選擇的資料夾裡的檔案，其他地方碰不到",
       "sync_transport": "透過你選擇的伺服器同步書庫，內容離開本裝置前都會加密",
       "library_metadata": "為你查詢的書籍提供評分、出版資訊等書籍資訊"
     },
@@ -233,6 +236,16 @@
       "confirm": "安裝",
       "cancel": "取消",
       "installing": "安裝中…"
+    },
+    "folders": {
+      "title": "資料夾",
+      "description": "外掛只能讀寫這裡列出的資料夾。收回以後，裡面的檔案還在。",
+      "missing": "找不到了，可能被移走了，也可能硬碟沒有接上。",
+      "denied": "系統不允許 ReadAware 打開它。",
+      "takeBack": "收回",
+      "takeBackLabel": "收回「{{name}}」",
+      "takeBackFailed": "沒能收回「{{name}}」",
+      "loadFailed": "無法讀取資料夾。"
     },
     "bookAccess": {
       "label": "書籍存取範圍",

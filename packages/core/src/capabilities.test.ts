@@ -40,6 +40,7 @@ describe("plugin capability catalog", () => {
       "service:llm",
       "service:clipboard",
       "service:notifications",
+      "service:folders",
       "reminders:manage",
     ]);
   });

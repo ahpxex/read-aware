@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}} : {{title}}",
+  "folderPickTitle": "Choisir un dossier pour {{plugin}}",
   "externalResource": {
     "title": "Ouvrir le fichier dans une autre application ?",
     "description": "« {{name}} » s’ouvre dans l’application que votre système utilise pour ce type de fichier. Elle reçoit une copie : vos modifications n’arrivent pas dans la bibliothèque. ReadAware supprime la copie au bout d’une heure ou en se fermant.",
@@ -166,6 +167,7 @@
       "service_llm": "Requêtes IA",
       "service_clipboard": "Presse-papiers",
       "service_notifications": "Notifications",
+      "service_folders": "Dossiers",
       "sync_transport": "Serveur de synchronisation",
       "library_metadata": "Informations sur les livres"
     },
@@ -196,6 +198,7 @@
       "service_llm": "Envoyer des requêtes IA avec votre modèle configuré",
       "service_clipboard": "Écrire dans le presse-papiers",
       "service_notifications": "Afficher des notifications système sur cet appareil",
+      "service_folders": "Lire et écrire des fichiers dans les dossiers que vous lui choisissez, et nulle part ailleurs",
       "sync_transport": "Synchroniser votre bibliothèque via un serveur de votre choix. Tout est chiffré avant de quitter cet appareil.",
       "library_metadata": "Fournir des informations sur les livres consultés, comme des notes ou des détails de publication"
     },
@@ -235,6 +238,16 @@
       "confirm": "Installer",
       "cancel": "Annuler",
       "installing": "Installation…"
+    },
+    "folders": {
+      "title": "Dossiers",
+      "description": "Le plugin ne peut lire et écrire que dans les dossiers de cette liste. Si vous en retirez un, les fichiers qu’il contient restent en place.",
+      "missing": "Introuvable. Il a peut-être été déplacé, ou son disque n’est pas connecté.",
+      "denied": "Le système n’autorise pas ReadAware à l’ouvrir.",
+      "takeBack": "Retirer",
+      "takeBackLabel": "Retirer « {{name}} »",
+      "takeBackFailed": "Impossible de retirer « {{name}} »",
+      "loadFailed": "Impossible de lire les dossiers."
     },
     "bookAccess": {
       "label": "Accès aux livres",

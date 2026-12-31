@@ -3201,6 +3201,62 @@ export type PluginHostServices = {
   notifications?: {
     send(notification: PluginNotification): Promise<{ status: "sent" | "not-permitted" }>;
   };
+  /** Folders 1.0, requires service:folders: folders the reader hands to this plugin, to read and
+   * write until they take them back (on the plugin's page in Settings), also after a restart and
+   * without asking again. On every platform; a folder may be a synced one (iCloud Drive, a notes
+   * app's). The plugin never learns where a folder is, reaches nothing outside it, and hidden
+   * files and folders (`.name`) are not there for it. Paths are relative to the folder, with `/`.
+   *
+   * Other programs write there too. Every write therefore names what it replaces: the `revision`
+   * from the last read or write, or `null` for no file. If the file is another one by now, nothing
+   * is written and the call rejects `plugin/folder-file-changed`: read it again and decide. A
+   * folder that was moved, deleted, or whose disk is away rejects `plugin/folder-unavailable`, and
+   * one the reader took back `plugin/folder-taken-back`; neither is ever created again. */
+  folders?: {
+    /** Opens the system's folder dialog, titled with the plugin's name by the host. Call it from
+     * something the reader pressed. `replaces` is one of the plugin's folders the reader now shows
+     * elsewhere: it keeps its ID. A folder the plugin already has is returned as it is. At most
+     * eight (`plugin/quota-exceeded`); one that holds ReadAware's own data rejects
+     * `plugin/folder-not-allowed`. */
+    choose(options?: {
+      replaces?: string;
+    }): Promise<{ cancelled: boolean; folder: import("@read-aware/core").PluginFolderRef | null }>;
+    list(): Promise<import("@read-aware/core").PluginFolderRef[]>;
+    /** The folders now and after each is handed over, shown elsewhere or taken back. Not a watch
+     * on the files in them, nor on a disk that comes back: read `list()` when it matters. */
+    observe(
+      handler: PluginObservationHandler<{ folders: import("@read-aware/core").PluginFolderRef[] }>,
+      options?: { ruleId?: string },
+    ): PluginDisposable;
+    /** One directory's files and folders, 1..100 a page; links and special files are left out. */
+    entries(
+      folderId: string,
+      query?: import("@read-aware/core").ResourceDirectoryQuery,
+    ): Promise<import("@read-aware/core").ResourceDirectoryPage>;
+    /** UTF-8 up to 8 MiB; `null` where there is no such file. */
+    readText(folderId: string, path: string): Promise<import("@read-aware/core").PluginFolderText | null>;
+    /** Any file, as a sealed resource of this activation; `null` where there is no such file. */
+    openFile(folderId: string, path: string): Promise<import("@read-aware/core").PluginFolderFile | null>;
+    /** Puts the text there whole, making the folders on the way. Up to 8 MiB. */
+    writeText(
+      folderId: string,
+      path: string,
+      text: string,
+      options: import("@read-aware/core").PluginFolderWrite,
+    ): Promise<import("@read-aware/core").PluginFolderRevision>;
+    /** The same with a sealed resource's bytes, such as a book's original file. */
+    writeResource(
+      folderId: string,
+      path: string,
+      resourceId: string,
+      options: import("@read-aware/core").PluginFolderWrite,
+    ): Promise<import("@read-aware/core").PluginFolderRevision>;
+    removeFile(folderId: string, path: string, options: { expected: string }): Promise<void>;
+    /** Within one folder; rejects `plugin/folder-file-changed` when something is at `to`. */
+    moveFile(folderId: string, from: string, to: string, options: { expected: string }): Promise<void>;
+    /** Gives the folder back. The files in it stay. */
+    release(folderId: string): Promise<void>;
+  };
   /** Reminder Delivery 1.0, requires reminders:manage (built-in plugins only): this device's
    * side of reminders, for the plugin that provides them. The host rings reminders and sends
    * reading notifications on a device only while an enabled plugin holding reminders:manage

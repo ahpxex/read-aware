@@ -59,6 +59,8 @@ const REACHES_BOOKS: Readonly<Record<PluginPermission, boolean>> = {
   "service:network": false,
   "service:llm": false,
   "service:clipboard": false,
+  // The reader's own folder, which holds whatever they keep there.
+  "service:folders": false,
 };
 
 /** Whether these permissions let a plugin reach a book the grant could narrow. */

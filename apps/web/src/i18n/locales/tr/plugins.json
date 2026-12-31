@@ -1,5 +1,6 @@
 {
   "notificationTitle": "{{plugin}}: {{title}}",
+  "folderPickTitle": "{{plugin}} için klasör seçin",
   "externalResource": {
     "title": "Dosya başka bir uygulamada açılsın mı?",
     "description": "“{{name}}”, sisteminizin bu tür dosyalar için kullandığı uygulamada açılır. O uygulama bir kopya alır, yani orada yaptığınız değişiklikler kitaplığınıza yansımaz. ReadAware kopyayı bir saat sonra ya da kapanırken siler.",
@@ -165,6 +166,7 @@
       "service_llm": "Yapay zekâ istekleri",
       "service_clipboard": "Pano",
       "service_notifications": "Bildirimler",
+      "service_folders": "Klasörler",
       "sync_transport": "Eşitleme sunucusu",
       "library_metadata": "Kitap bilgileri"
     },
@@ -195,6 +197,7 @@
       "service_llm": "Ayarladığınız modelle yapay zekâ istekleri yapar",
       "service_clipboard": "Panoya yazar",
       "service_notifications": "Bu cihazda sistem bildirimleri gösterir",
+      "service_folders": "Yalnızca onun için seçtiğiniz klasörlerdeki dosyaları okur ve yazar",
       "sync_transport": "Kitaplığınızı seçtiğiniz bir sunucu üzerinden eşitler. Her şey bu cihazdan çıkmadan önce şifrelenir.",
       "library_metadata": "Aradığınız kitaplar için puan ya da yayın ayrıntıları gibi kitap bilgileri sağlar"
     },
@@ -234,6 +237,16 @@
       "confirm": "Yükle",
       "cancel": "İptal",
       "installing": "Yükleniyor…"
+    },
+    "folders": {
+      "title": "Klasörler",
+      "description": "Eklenti yalnızca burada listelenen klasörlerde okuyup yazabilir. Birini geri aldığınızda içindeki dosyalar yerinde kalır.",
+      "missing": "Bulunamadı. Taşınmış olabilir veya diski bağlı değildir.",
+      "denied": "Sistem, ReadAware’in bu klasörü açmasına izin vermiyor.",
+      "takeBack": "Geri al",
+      "takeBackLabel": "“{{name}}” klasörünü geri al",
+      "takeBackFailed": "“{{name}}” geri alınamadı",
+      "loadFailed": "Klasörler okunamadı."
     },
     "bookAccess": {
       "label": "Kitap erişimi",

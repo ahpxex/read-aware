@@ -35,6 +35,7 @@ export * from "./host-sync";
 export * from "./host-maintenance";
 export * from "./host-diagnostics";
 export * from "./resources";
+export * from "./plugin-folders";
 export * from "./resource-download";
 export * from "./book-enrichment";
 export * from "./book-merge";

@@ -144,6 +144,7 @@ function PluginBlockRenderer({
   busy: boolean;
   onResult: PluginResultRunner;
 }) {
+  const surface = usePluginSurface();
   if (block.kind === "markdown") {
     return <Markdown>{block.markdown}</Markdown>;
   }
@@ -221,6 +222,7 @@ function PluginBlockRenderer({
     return (
       <Section
         title={block.title}
+        quiet={surface === "panel"}
         description={block.description}
         actions={
           block.actions?.length ? (

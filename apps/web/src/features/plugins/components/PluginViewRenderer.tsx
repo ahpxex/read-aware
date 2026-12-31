@@ -96,8 +96,11 @@ type PluginViewRendererProps = {
   formsLocked?: boolean;
   /** Its container is out of sight for now: the view stays as it is, and hears of no changes. */
   paused?: boolean;
-  /** `plates` sets the view like the app's own settings, on the plugin's settings page (`PluginSurface`). */
-  surface?: "column" | "plates";
+  /**
+   * `plates` sets the view like the app's own settings, on the plugin's
+   * settings page; `panel` fits it to a panel beside the book (`PluginSurface`).
+   */
+  surface?: "column" | "panel" | "plates";
   className?: string;
 };
 

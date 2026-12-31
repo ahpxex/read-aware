@@ -62,6 +62,7 @@ export function PluginReaderPanel({ action, book, shown, sheet = false, onClose 
         containerTitle={action ? contributionText(action.title) : undefined}
         viewStateKey={action?.key}
         paused={!shown}
+        surface="panel"
         sheet={sheet}
         className="min-h-0 flex-1"
       />

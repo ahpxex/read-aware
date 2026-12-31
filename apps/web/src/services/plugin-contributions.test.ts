@@ -19,6 +19,7 @@ test("every current contribution point is discoverable without invoking or expos
     registry.registerSelectionActionContribution,
     registry.registerHeaderActionContribution,
     registry.registerContextActionContribution,
+    registry.registerComposerActionContribution,
     registry.registerCommandContribution,
     registry.registerSettingsOptionsContribution,
     registry.registerSettingsPageContribution,
@@ -31,6 +32,7 @@ test("every current contribution point is discoverable without invoking or expos
     registry.registerBookLabelsContribution,
     registry.registerShelfFacetContribution,
     registry.registerSectionContribution,
+    registry.registerSearchSourceContribution,
     registry.registerToolContribution,
     registry.registerAgentContextProviderContribution,
     registry.registerAgentRetrievalProviderContribution,
@@ -57,6 +59,7 @@ test("every current contribution point is discoverable without invoking or expos
       load: forbidden,
       synthesize: forbidden,
       provide: forbidden,
+      search: forbidden,
     } as never),
   );
   const transport = registerSyncTransport("discovery", { id: "main", label: "PRIVATE LABEL", open: forbidden });

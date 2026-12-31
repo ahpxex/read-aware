@@ -89,11 +89,15 @@ function declaredPermissions<TCatalog extends Record<string, { permission: strin
   ] as Array<Exclude<TCatalog[keyof TCatalog]["permission"], null>>;
 }
 
-/** The manifest vocabulary, wholly derived from the three capability families. */
+/** The manifest vocabulary, wholly derived from the three capability families.
+ * A contribution may ask for a domain's own permission (search sources ask for
+ * `library:read`), so each is listed once. */
 export const PLUGIN_PERMISSIONS: readonly PluginPermission[] = [
-  ...DOMAIN_PERMISSIONS,
-  ...declaredPermissions(CONTRIBUTION_CATALOG),
-  ...declaredPermissions(HOST_SERVICE_CATALOG),
+  ...new Set<PluginPermission>([
+    ...DOMAIN_PERMISSIONS,
+    ...declaredPermissions(CONTRIBUTION_CATALOG),
+    ...declaredPermissions(HOST_SERVICE_CATALOG),
+  ]),
 ];
 
 /** Permissions only bundled first-party plugins may hold: activation rejects

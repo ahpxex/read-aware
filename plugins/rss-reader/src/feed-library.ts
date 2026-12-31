@@ -2,12 +2,16 @@ import { fetchFeed, isHttpFeedUrl } from "./feed";
 import { cachedContent, prepareContent } from "./content-cache";
 import {
   discardUnreferencedContent,
+  forgetLocalFeed,
   getFeed,
+  getLocalFeed,
   loadFeeds,
   markFeedRemoval,
   pendingFeedRemovals,
   reclaimFeedContent,
   removeFeed,
+  subscribedBook,
+  unfollowedFeeds,
   upsertFeed,
 } from "./storage";
 import { PROVIDER_ID, type FeedSubscription, type RssPluginContext } from "./types";
@@ -44,10 +48,25 @@ function serial<T>(ctx: RssPluginContext, url: string, work: () => Promise<T>): 
   return next;
 }
 
+/**
+ * The feed's book on this device: the one it has, or the one another device
+ * made and the subscription names, given its source here. Null when neither is
+ * on the shelf.
+ */
+async function bookHere(ctx: RssPluginContext, url: string): Promise<string | null> {
+  const bookId = (await subscribedBook(ctx, url)) ?? (await getLocalFeed(ctx, url))?.bookId;
+  if (!bookId) return null;
+  return (await ctx.domains.library.commands.books.bindVirtualBook({ providerId: PROVIDER_ID, key: url, bookId }))
+    .bookId;
+}
+
 async function saveRefresh(ctx: RssPluginContext, url: string, notify: boolean): Promise<FeedSubscription> {
   const existing = await getFeed(ctx, url);
   assertNotRemoving(existing);
   const { title, articles, content } = await fetchFeed(ctx, url);
+  // A subscription ended on another device while the feed was fetched stays ended.
+  if (existing && !(await getFeed(ctx, url))) throw removed();
+  const shelved = await bookHere(ctx, url);
   const book = await ctx.domains.library.commands.books.addVirtualBook({
     providerId: PROVIDER_ID,
     key: url,
@@ -69,7 +88,8 @@ async function saveRefresh(ctx: RssPluginContext, url: string, notify: boolean):
     ...(pending ? { contentPending: true } : {}),
   };
   try {
-    await upsertFeed(ctx, feed, prepared.data);
+    // A new book is the one every device should have for this feed.
+    await upsertFeed(ctx, feed, prepared.data, { subscribe: !existing || !shelved });
   } catch (error) {
     if (contentId !== existing?.contentId) await discardUnreferencedContent(ctx, contentId);
     throw error;
@@ -87,6 +107,8 @@ async function saveRefresh(ctx: RssPluginContext, url: string, notify: boolean):
   }
   return feed;
 }
+
+const removed = () => Object.assign(new Error("RSS subscription was removed"), { code: "library/book-not-found" });
 
 export function subscribe(ctx: RssPluginContext, rawUrl: string): Promise<FeedSubscription> {
   const url = rawUrl.trim();
@@ -112,8 +134,9 @@ export function subscribeIfMissing(
 export function ensureBook(ctx: RssPluginContext, input: FeedSubscription): Promise<FeedSubscription> {
   return serial(ctx, input.url, async () => {
     const feed = await getFeed(ctx, input.url);
-    if (!feed) throw Object.assign(new Error("RSS subscription was removed"), { code: "library/book-not-found" });
+    if (!feed) throw removed();
     assertNotRemoving(feed);
+    const shelved = await bookHere(ctx, feed.url);
     const book = await ctx.domains.library.commands.books.addVirtualBook({
       providerId: PROVIDER_ID,
       key: feed.url,
@@ -122,7 +145,7 @@ export function ensureBook(ctx: RssPluginContext, input: FeedSubscription): Prom
     });
     if (book.id === feed.bookId) return feed;
     const healed = { ...feed, bookId: book.id };
-    await upsertFeed(ctx, healed);
+    await upsertFeed(ctx, healed, undefined, { subscribe: !shelved });
     return healed;
   });
 }
@@ -130,7 +153,13 @@ export function ensureBook(ctx: RssPluginContext, input: FeedSubscription): Prom
 export function loadFeedContent(ctx: RssPluginContext, url: string) {
   return serial(ctx, url, async () => {
     const feed = await getFeed(ctx, url);
-    if (!feed) throw Object.assign(new Error("RSS subscription was removed"), { code: "library/book-not-found" });
+    if (!feed) {
+      // No longer followed, but its book is still on this shelf to be read.
+      const kept = await getLocalFeed(ctx, url);
+      const content = kept && (await cachedContent(ctx, kept));
+      if (content) return content;
+      throw removed();
+    }
     assertNotRemoving(feed);
     const cached = await cachedContent(ctx, feed);
     if (cached) return cached;
@@ -152,15 +181,53 @@ export function unsubscribeFeed(ctx: RssPluginContext, url: string, expectedBook
   });
 }
 
+/**
+ * The reader took a feed's book off the shelf. That ends the subscription,
+ * unless this was a second book for a feed whose subscription names another
+ * one: two devices subscribed to it before they knew of each other.
+ */
 export async function forgetRemovedBook(ctx: RssPluginContext, bookId: string): Promise<FeedSubscription | null> {
   const feed = (await loadFeeds(ctx)).find((feed) => feed.bookId === bookId);
   if (!feed) return null;
   return serial(ctx, feed.url, async () => {
     const current = await getFeed(ctx, feed.url);
     if (current?.bookId !== bookId) return null;
+    const named = await subscribedBook(ctx, feed.url);
+    if (named && named !== bookId && !current.removalId) {
+      const { bookId: other } = await ctx.domains.library.commands.books.bindVirtualBook({
+        providerId: PROVIDER_ID,
+        key: feed.url,
+        bookId: named,
+      });
+      if (other) {
+        await forgetLocalFeed(ctx, feed.url);
+        return null;
+      }
+    }
     await removeFeed(ctx, feed.url, { bookId, removalId: current.removalId });
     return feed;
   });
+}
+
+/**
+ * Brings this device in line with the subscriptions as they came in from the
+ * others: books they made open here, and what is left of feeds ended there
+ * goes. A feed ended there whose own book is still on this shelf goes on.
+ */
+export async function followSubscriptions(ctx: RssPluginContext): Promise<void> {
+  for (const feed of await loadFeeds(ctx)) {
+    if (feed.lastFetched || feed.removalId) continue;
+    await serial(ctx, feed.url, () => bookHere(ctx, feed.url));
+  }
+  for (const { url } of await unfollowedFeeds(ctx)) {
+    await serial(ctx, url, async () => {
+      const feed = await getLocalFeed(ctx, url);
+      if (!feed || feed.removalId || (await getFeed(ctx, url))) return;
+      if (await ctx.domains.library.queries.books.get(feed.bookId))
+        await upsertFeed(ctx, feed, undefined, { subscribe: true });
+      else await forgetLocalFeed(ctx, url);
+    });
+  }
 }
 
 export async function openFeed(ctx: RssPluginContext, input: FeedSubscription, articleId?: string): Promise<void> {
@@ -202,10 +269,17 @@ async function finishFeedRemoval(ctx: RssPluginContext, feed: FeedSubscription):
   if (!feed.removalId || current.removalId !== feed.removalId || current.bookId !== feed.bookId) {
     throw Object.assign(new Error("RSS removal intent was replaced"), { code: "plugin/storage-conflict" });
   }
+  // A book another device made may not have its source here yet, and only then can it be removed by it.
+  if (feed.bookId)
+    await ctx.domains.library.commands.books.bindVirtualBook({
+      providerId: PROVIDER_ID,
+      key: feed.url,
+      bookId: feed.bookId,
+    });
   await ctx.domains.library.commands.books.removeVirtualBook({
     providerId: PROVIDER_ID,
     key: feed.url,
-    expectedBookId: feed.bookId,
+    expectedBookId: feed.bookId || undefined,
   });
   await removeFeed(ctx, feed.url, { bookId: feed.bookId, removalId: feed.removalId });
 }
@@ -232,6 +306,9 @@ export function refreshFeed(ctx: RssPluginContext, url: string): Promise<FeedSub
       await finishFeedRemoval(ctx, feed);
       return null;
     }
+    // Its book went on another device, whose plugin will say what became of the
+    // subscription. Refreshing does not put a book back; opening the feed does.
+    if (!(await bookHere(ctx, url))) return null;
     return saveRefresh(ctx, url, true);
   });
 }

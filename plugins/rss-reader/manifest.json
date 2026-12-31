@@ -1,12 +1,12 @@
 {
   "id": "rss-reader",
   "name": "RSS Reader",
-  "version": "0.24.1",
-  "schemaVersion": 1,
+  "version": "0.25.0",
+  "schemaVersion": 2,
   "minAppVersion": "0.3.0",
   "requires": {
     "domains": {
-      "library": "^1.30.0",
+      "library": "^1.39.0",
       "reading": "^2.21.0"
     },
     "contributions": {
@@ -18,7 +18,7 @@
     },
     "services": {
       "session": "^2.17.0",
-      "storage": "^2.5.0",
+      "storage": "^2.7.0",
       "plugins": "^1.9.0",
       "ui": "^1.2.0",
       "resources": "^1.0.0",
@@ -38,6 +38,7 @@
     "reading:write",
     "agent:tools"
   ],
+  "syncedCollections": ["subscriptions"],
   "main": "main.js",
   "networkAccess": {
     "origins": [

@@ -11,6 +11,7 @@ import type {
   PluginFormView,
   PluginListItem,
   PluginListView,
+  PluginView,
 } from "@read-aware/plugin-types";
 import { isHttpFeedUrl } from "./feed";
 import { openFeed, refreshFeed, subscribe, unsubscribeFeed } from "./feed-library";
@@ -18,7 +19,7 @@ import { feedUrlsFromOpml } from "./opml";
 import { importOpml, type OpmlImportResult } from "./opml-import";
 import { pickOpmlText } from "./opml-file";
 import { articlesTag, tr } from "./strings";
-import { getFeed, loadFeeds } from "./storage";
+import { getFeed, loadFeeds, SUBSCRIPTIONS } from "./storage";
 import type { FeedSubscription, RssPluginContext } from "./types";
 import { refreshAllFeeds } from "./refresh";
 import { refreshScheduleView } from "./schedule-view";
@@ -310,7 +311,29 @@ function siteOf(url: string): string {
   return URL.canParse(url) ? new URL(url).host.replace(/^www\./, "") : url;
 }
 
-export async function rssPageView(ctx: RssPluginContext): Promise<PluginListView> {
+/** The subscriptions, kept up with those another device adds or ends while the list is open. */
+export async function rssPageView(ctx: RssPluginContext): Promise<PluginListView & Pick<PluginView, "live">> {
+  return {
+    ...(await subscriptionList(ctx)),
+    live: {
+      subscribe(channel) {
+        let revision = 0;
+        return ctx.services.storage.observeDocuments(
+          { collection: SUBSCRIPTIONS, kind: "page", filter: { limit: 1 } },
+          async (change) => {
+            if (change.status === "error") {
+              console.warn("RSS subscriptions could not be read again", change.errorCode);
+              return;
+            }
+            await ctx.services.ui.publishView(channel, { revision: ++revision, view: await subscriptionList(ctx) });
+          },
+        );
+      },
+    },
+  };
+}
+
+async function subscriptionList(ctx: RssPluginContext): Promise<PluginListView> {
   const feeds = await loadFeeds(ctx);
   const items: PluginListItem[] = feeds.map((feed) => ({
     id: feed.url,

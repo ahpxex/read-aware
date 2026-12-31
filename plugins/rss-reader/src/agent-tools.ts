@@ -14,7 +14,7 @@ export function registerAgentTools(ctx: RssPluginContext): void {
     label: localized("toolStoredData"),
     contexts: ["global"],
     description:
-      "Query this RSS plugin's persisted payload usage, actual write limits and per-store backup/roaming policy. No other plugin data or credential values. Full app backup differs from OPML URL export. Roaming eligibility does not prove sync delivery; null quotas mean no enforced total limit, not infinite disk. Document usage includes feed metadata and article caches.",
+      "Query this RSS plugin's persisted payload usage, actual write limits and per-store backup/roaming policy. No other plugin data or credential values. Full app backup differs from OPML URL export. Roaming eligibility does not prove sync delivery; null quotas mean no enforced total limit, not infinite disk. Document usage is what this device fetched (article lists and caches); synced document usage is the subscriptions, which follow the reader to their other devices.",
     parameters: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => {
       await ctx.services.storage.flush();

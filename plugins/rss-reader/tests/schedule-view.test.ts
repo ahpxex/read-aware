@@ -169,6 +169,7 @@ test("compiled subscriptions command exposes schedule controls even with no feed
   Object.assign(f.ctx.services, {
     network: {},
     storage: {
+      observeDocuments: () => ({ dispose() {} }),
       collection: () => ({
         list: async () => [],
         page: async () => ({ status: "ready", items: [], nextCursor: null }),

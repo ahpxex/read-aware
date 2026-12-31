@@ -1,14 +1,23 @@
 /**
- * Subscriptions live in the plugin document collection ("feeds", one document
- * per feed keyed by its URL) — the structured tier, so a large subscription
- * list never round-trips as one KV blob. Early versions stored a single KV
- * array under "feeds"; the schema migration adopts it before activation.
+ * A subscription is two documents, both keyed by the feed's URL. What the
+ * reader chose, that they follow this feed, is in "subscriptions" and goes
+ * with them to every device. What this device fetched and still has to do is
+ * in "feeds" and stays here: the articles, when they were last read, the
+ * cached content they belong to, a removal not yet finished. A device that has
+ * only heard of a subscription has no "feeds" document until it first fetches.
+ *
+ * Schema 1 kept everything in "feeds", and earlier versions a single KV array
+ * under the same name; the schema migration brings both up before activation.
  */
-import type { PluginMigrationStorage } from "@read-aware/plugin-types";
+import type { PluginDocumentChange, PluginMigrationStorage } from "@read-aware/plugin-types";
 import type { FeedArticle, FeedSubscription } from "./types";
 import { CONTENT_COLLECTION, type CachedFeedContent } from "./content-cache";
 
 const COLLECTION = "feeds";
+/** Synced (`syncedCollections`); its document's `bookId` is the feed's virtual book. */
+export const SUBSCRIPTIONS = "subscriptions";
+
+type Subscription = { url: string; title: string; addedAt: string };
 
 type StorageCtx = {
   services: { storage: PluginMigrationStorage };
@@ -63,93 +72,198 @@ const FEED_PAGE = 200;
 /** Whole-scan restarts tolerated before a racing writer is reported as a conflict. */
 const FEED_SCAN_ATTEMPTS = 3;
 
+type FeedRow = { id: string; data: unknown; bookId?: string; revision: string };
+
 /**
- * All subscriptions, newest write first (the collection's natural order). Paged
- * to the end: a single bounded `list` used to cap this at 1000, so refresh, the
- * feed list, the Agent tool and book-removal cleanup silently missed the rest.
- * A write during the scan expires the cursor; the scan restarts from the first
- * page rather than combining two snapshots.
+ * A collection to its end, newest write first. Paged: a single bounded `list`
+ * used to cap this at 1000, so refresh, the feed list, the Agent tool and
+ * book-removal cleanup silently missed the rest. A write during the scan
+ * expires the cursor; the scan restarts from the first page rather than
+ * combining two snapshots.
  */
-export async function loadFeeds(ctx: StorageCtx): Promise<FeedSubscription[]> {
+async function scan(ctx: StorageCtx, collection: string): Promise<FeedRow[]> {
   for (let attempt = 0; attempt < FEED_SCAN_ATTEMPTS; attempt++) {
-    const feeds: FeedSubscription[] = [];
+    const rows: FeedRow[] = [];
     let cursor: string | undefined;
     let stale = false;
     do {
-      const page = await ctx.services.storage.collection(COLLECTION).page<unknown>({ limit: FEED_PAGE, cursor });
+      const page = await ctx.services.storage.collection(collection).page<unknown>({ limit: FEED_PAGE, cursor });
       if (page.status === "stale-cursor") {
         stale = true;
         break;
       }
-      for (const row of page.items) {
-        const feed = readFeed(row.data);
-        if (feed) feeds.push(feed);
-      }
+      rows.push(...page.items);
       cursor = page.nextCursor ?? undefined;
     } while (cursor !== undefined);
-    if (!stale) return feeds;
+    if (!stale) return rows;
   }
   throw conflict();
 }
 
+/** Another version of the plugin may have written this one, on another device. */
+function readSubscription(value: unknown, url: string): Subscription | null {
+  if (!isRecord(value) || value.url !== url || typeof value.title !== "string") return null;
+  return { url, title: value.title, addedAt: typeof value.addedAt === "string" ? value.addedAt : "" };
+}
+
+/** The feed as this device knows it; without anything of its own yet, what the subscription says. */
+function joined(subscription: Subscription, bookId: string | undefined, local: FeedSubscription | null) {
+  if (local) return { ...local, addedAt: subscription.addedAt || local.addedAt };
+  return { ...subscription, bookId: bookId ?? "", lastFetched: "", articles: [] };
+}
+
+/**
+ * Every feed the reader follows, latest subscription first, and after them the
+ * ones whose removal this device has still to finish.
+ */
+export async function loadFeeds(ctx: StorageCtx): Promise<FeedSubscription[]> {
+  const subscriptions = await scan(ctx, SUBSCRIPTIONS);
+  const local = new Map<string, FeedSubscription>();
+  for (const row of await scan(ctx, COLLECTION)) {
+    const feed = readFeed(row.data);
+    if (feed) local.set(feed.url, feed);
+  }
+  const feeds: FeedSubscription[] = [];
+  for (const row of subscriptions) {
+    const subscription = readSubscription(row.data, row.id);
+    if (!subscription) continue;
+    feeds.push(joined(subscription, row.bookId, local.get(row.id) ?? null));
+    local.delete(row.id);
+  }
+  return [...feeds, ...[...local.values()].filter((feed) => feed.removalId)];
+}
+
+const invalid = () => Object.assign(new Error("Invalid RSS subscription"), { code: "plugin/invalid-data" });
+
+async function readBoth(ctx: StorageCtx, url: string) {
+  const subscribed = await ctx.services.storage.collection(SUBSCRIPTIONS).get<unknown>(url);
+  const kept = await ctx.services.storage.collection(COLLECTION).get<unknown>(url);
+  const subscription = subscribed ? readSubscription(subscribed.data, url) : null;
+  const local = kept ? readFeed(kept.data) : null;
+  if ((subscribed && !subscription) || (kept && !local)) throw invalid();
+  return { subscribed, subscription, kept, local };
+}
+
+/** The feed at `url`, if the reader follows it or its removal is not finished. */
 export async function getFeed(ctx: StorageCtx, url: string): Promise<FeedSubscription | null> {
-  const document = await ctx.services.storage.collection(COLLECTION).get<unknown>(url);
-  const feed = document ? readFeed(document.data) : null;
-  if (document && !feed) throw Object.assign(new Error("Invalid RSS subscription"), { code: "plugin/invalid-data" });
-  return feed;
+  const { subscribed, subscription, local } = await readBoth(ctx, url);
+  if (subscription) return joined(subscription, subscribed?.bookId, local);
+  return local?.removalId ? local : null;
+}
+
+/** What this device has of a feed, followed or not: a book still on the shelf keeps opening from it. */
+export async function getLocalFeed(ctx: StorageCtx, url: string): Promise<FeedSubscription | null> {
+  return (await readBoth(ctx, url)).local;
 }
 
 const conflict = () =>
   Object.assign(new Error("RSS storage changed; retry the operation"), { code: "plugin/storage-conflict" });
-export async function upsertFeed(ctx: StorageCtx, feed: FeedSubscription, content?: CachedFeedContent): Promise<void> {
-  // Cache and its published reference share one private-document transaction.
-  // Re-publication after a collector ran must recreate/check the cache too.
-  if (!feed.contentId) {
-    await ctx.services.storage.collection(COLLECTION).put(feed.url, feed, { bookId: feed.bookId });
-    return;
-  }
-  const current = await ctx.services.storage.collection(COLLECTION).get(feed.url);
-  const cached = await ctx.services.storage.collection(CONTENT_COLLECTION).get(feed.contentId);
-  if (!content && !cached)
-    throw Object.assign(new Error("Referenced RSS cache is missing"), { code: "library/content-unavailable" });
-  const result = await ctx.services.storage.applyDocuments([
+/**
+ * Saves what this device has of a feed. `subscribe` also records that the
+ * reader follows it, with this book, for every device; without it a
+ * subscription that has gone meanwhile, perhaps ended on another device, is
+ * not brought back.
+ */
+export async function upsertFeed(
+  ctx: StorageCtx,
+  feed: FeedSubscription,
+  content?: CachedFeedContent,
+  { subscribe = false }: { subscribe?: boolean } = {},
+): Promise<void> {
+  const subscribed = await ctx.services.storage.collection(SUBSCRIPTIONS).get(feed.url);
+  const kept = await ctx.services.storage.collection(COLLECTION).get(feed.url);
+  if (!subscribed && !subscribe)
+    throw Object.assign(new Error("RSS subscription was removed"), { code: "reader/superseded" });
+  const changes: PluginDocumentChange[] = [
+    subscribe
+      ? {
+          kind: "put",
+          collection: SUBSCRIPTIONS,
+          id: feed.url,
+          expectedRevision: subscribed?.revision ?? null,
+          data: { url: feed.url, title: feed.title, addedAt: feed.addedAt } satisfies Subscription,
+          bookId: feed.bookId || undefined,
+        }
+      : { kind: "check", collection: SUBSCRIPTIONS, id: feed.url, expectedRevision: subscribed!.revision },
     {
       kind: "put",
       collection: COLLECTION,
       id: feed.url,
-      expectedRevision: current?.revision ?? null,
+      expectedRevision: kept?.revision ?? null,
       data: feed,
-      bookId: feed.bookId,
+      bookId: feed.bookId || undefined,
     },
-    content
-      ? {
-          kind: "put",
-          collection: CONTENT_COLLECTION,
-          id: feed.contentId,
-          expectedRevision: cached?.revision ?? null,
-          data: content,
-          bookId: feed.bookId,
-        }
-      : { kind: "check", collection: CONTENT_COLLECTION, id: feed.contentId, expectedRevision: cached!.revision },
-  ]);
+  ];
+  // Cache and its published reference share one private-document transaction.
+  // Re-publication after a collector ran must recreate/check the cache too.
+  if (feed.contentId) {
+    const cached = await ctx.services.storage.collection(CONTENT_COLLECTION).get(feed.contentId);
+    if (!content && !cached)
+      throw Object.assign(new Error("Referenced RSS cache is missing"), { code: "library/content-unavailable" });
+    changes.push(
+      content
+        ? {
+            kind: "put",
+            collection: CONTENT_COLLECTION,
+            id: feed.contentId,
+            expectedRevision: cached?.revision ?? null,
+            data: content,
+            bookId: feed.bookId || undefined,
+          }
+        : { kind: "check", collection: CONTENT_COLLECTION, id: feed.contentId, expectedRevision: cached!.revision },
+    );
+  }
+  const result = await ctx.services.storage.applyDocuments(changes);
   if (result.status !== "applied") throw conflict();
 }
 
+/** Ends the subscription on every device and forgets what this one has of it. */
 export async function removeFeed(
   ctx: StorageCtx,
   url: string,
   expected?: { bookId: string; removalId?: string },
 ): Promise<void> {
-  const document = await ctx.services.storage.collection(COLLECTION).get(url);
-  if (!document) return;
-  const feed = readFeed(document.data);
-  if (!feed) throw Object.assign(new Error("Invalid RSS subscription"), { code: "plugin/invalid-data" });
+  const { subscribed, subscription, kept, local } = await readBoth(ctx, url);
+  const feed = subscription ? joined(subscription, subscribed?.bookId, local) : local;
+  if (!feed) return;
   if (expected && (feed.bookId !== expected.bookId || feed.removalId !== expected.removalId)) throw conflict();
-  const result = await ctx.services.storage.applyDocuments([
-    { kind: "delete", collection: COLLECTION, id: url, expectedRevision: document.revision },
+  await deleteFeedDocuments(ctx, [
+    ...(subscribed ? [{ collection: SUBSCRIPTIONS, id: url, revision: subscribed.revision }] : []),
+    ...(kept ? [{ collection: COLLECTION, id: url, revision: kept.revision }] : []),
   ]);
-  if (result.status !== "applied") throw conflict();
   if (feed.contentId) await discardUnreferencedContent(ctx, feed.contentId);
+}
+
+/** Forgets what this device has of a feed, whoever follows it. */
+export async function forgetLocalFeed(ctx: StorageCtx, url: string): Promise<void> {
+  const { kept, local } = await readBoth(ctx, url);
+  if (!kept) return;
+  await deleteFeedDocuments(ctx, [{ collection: COLLECTION, id: url, revision: kept.revision }]);
+  if (local?.contentId) await discardUnreferencedContent(ctx, local.contentId);
+}
+
+async function deleteFeedDocuments(
+  ctx: StorageCtx,
+  documents: { collection: string; id: string; revision: string }[],
+): Promise<void> {
+  const result = await ctx.services.storage.applyDocuments(
+    documents.map(({ collection, id, revision }) => ({ kind: "delete", collection, id, expectedRevision: revision })),
+  );
+  if (result.status !== "applied") throw conflict();
+}
+
+/** The book a subscription names for every device; a feed this device has its own book for may differ. */
+export async function subscribedBook(ctx: StorageCtx, url: string): Promise<string | null> {
+  return (await ctx.services.storage.collection(SUBSCRIPTIONS).get(url))?.bookId ?? null;
+}
+
+/** What this device has of feeds the reader does not follow: ended elsewhere, or never made known. */
+export async function unfollowedFeeds(ctx: StorageCtx): Promise<FeedSubscription[]> {
+  const followed = new Set((await scan(ctx, SUBSCRIPTIONS)).map((row) => row.id));
+  return (await scan(ctx, COLLECTION)).flatMap((row) => {
+    const feed = readFeed(row.data);
+    return feed && !feed.removalId && !followed.has(row.id) ? [feed] : [];
+  });
 }
 
 /**
@@ -163,10 +277,24 @@ export async function migrateLegacyFeeds(ctx: StorageCtx): Promise<void> {
   for (const raw of legacy) {
     const feed = readFeed(raw);
     if (!feed) continue;
-    const existing = await getFeed(ctx, feed.url);
-    if (!existing) await upsertFeed(ctx, feed);
+    const existing = await ctx.services.storage.collection(COLLECTION).get(feed.url);
+    if (!existing) await ctx.services.storage.collection(COLLECTION).put(feed.url, feed, { bookId: feed.bookId });
   }
   await ctx.services.storage.remove("feeds");
+}
+
+/** Schema 2: the feeds this device had become subscriptions every device has. */
+export async function adoptSubscriptions(ctx: StorageCtx): Promise<void> {
+  const subscriptions = ctx.services.storage.collection(SUBSCRIPTIONS);
+  // Oldest first, so that the latest stays the first of the list.
+  for (const feed of (await unfollowedFeeds(ctx)).sort((a, b) => a.addedAt.localeCompare(b.addedAt)))
+    await subscriptions.put(
+      feed.url,
+      { url: feed.url, title: feed.title, addedAt: feed.addedAt } satisfies Subscription,
+      {
+        bookId: feed.bookId,
+      },
+    );
 }
 
 /** Conditional collection cleanup never deletes a currently published source. */
@@ -220,10 +348,9 @@ export async function markFeedRemoval(
   url: string,
   expectedBookId?: string,
 ): Promise<FeedSubscription | null> {
-  const document = await ctx.services.storage.collection(COLLECTION).get(url);
-  if (!document) return null;
-  const feed = readFeed(document.data);
-  if (!feed) throw Object.assign(new Error("Invalid RSS subscription"), { code: "plugin/invalid-data" });
+  const { subscribed, subscription, kept, local } = await readBoth(ctx, url);
+  const feed = subscription ? joined(subscription, subscribed?.bookId, local) : local?.removalId ? local : null;
+  if (!feed) return null;
   if (expectedBookId !== undefined && feed.bookId !== expectedBookId)
     throw Object.assign(new Error("RSS subscription changed since approval"), { code: "reader/superseded" });
   if (feed.removalId) return feed;
@@ -233,9 +360,9 @@ export async function markFeedRemoval(
       kind: "put",
       collection: COLLECTION,
       id: url,
-      expectedRevision: document.revision,
+      expectedRevision: kept?.revision ?? null,
       data: marked,
-      bookId: feed.bookId,
+      bookId: feed.bookId || undefined,
     },
   ]);
   if (result.status !== "applied") throw conflict();

@@ -21,7 +21,7 @@ import {
   subscribe,
   unsubscribeFeed,
 } from "../src/feed-library";
-import { getFeed, loadFeeds, reclaimFeedContent, upsertFeed } from "../src/storage";
+import { adoptSubscriptions, getFeed, loadFeeds, reclaimFeedContent, upsertFeed } from "../src/storage";
 import type { RssPluginContext } from "../src/types";
 import { importOpml } from "../src/opml-import";
 import { feedDetailView, importOpmlView } from "../src/views";
@@ -45,6 +45,12 @@ function fixture() {
     return values;
   };
   const writes = new Map<string, number>();
+  /** The book each document names (`options.bookId`). */
+  const documentBooks = new Map<string, string | undefined>();
+  /** Which books this device has, and which of them it knows the source of. */
+  const shelf = new Set<string>();
+  const bound = new Map<string, string>();
+  const observers: { collection: string; notify: () => Promise<void> }[] = [];
   const revision = (name: string, id: string) =>
     table(name).has(id) ? `${writes.get(`${name}:${id}`) ?? 0}:${JSON.stringify(table(name).get(id))}` : null;
   const state = {
@@ -82,6 +88,14 @@ function fixture() {
     services: {
       storage: {
         get: () => null,
+        observeDocuments: (query: { collection: string }, handler: (change: unknown) => Promise<void>) => {
+          const observer = {
+            collection: query.collection,
+            notify: () => handler({ sequence: 1, status: "ready", result: {} }),
+          };
+          observers.push(observer);
+          return { dispose: () => void observers.splice(observers.indexOf(observer), 1) };
+        },
         applyDocuments: async (changes: PluginDocumentChange[]) => {
           for (let index = 0; index < changes.length; index++) {
             const change = changes[index]!;
@@ -95,7 +109,10 @@ function fixture() {
           if (changes.some((c) => c.collection === "feed-content" && c.kind === "delete") && state.failCleanup)
             throw Object.assign(Error("Cleanup failed"), { code: "db/locked" });
           for (const change of changes) {
-            if (change.kind === "put") table(change.collection).set(change.id, structuredClone(change.data));
+            if (change.kind === "put") {
+              table(change.collection).set(change.id, structuredClone(change.data));
+              documentBooks.set(`${change.collection}:${change.id}`, change.bookId);
+            }
             if (change.kind === "delete") table(change.collection).delete(change.id);
             if (change.kind !== "check")
               writes.set(
@@ -111,16 +128,23 @@ function fixture() {
           };
         },
         collection: (name: string) => ({
-          put: async (id: string, data: unknown) => {
+          put: async (id: string, data: unknown, options?: { bookId?: string }) => {
             if (name === "feeds" && state.failIndex)
               throw Object.assign(Error("Index write failed"), { code: "db/locked" });
             table(name).set(id, structuredClone(data));
+            documentBooks.set(`${name}:${id}`, options?.bookId);
             writes.set(`${name}:${id}`, (writes.get(`${name}:${id}`) ?? 0) + 1);
           },
           get: async (id: string) => {
             if (state.failRead) throw Error("Read failed");
             return table(name).has(id)
-              ? { id, data: structuredClone(table(name).get(id)), revision: revision(name, id), updatedAt: "" }
+              ? {
+                  id,
+                  data: structuredClone(table(name).get(id)),
+                  bookId: documentBooks.get(`${name}:${id}`),
+                  revision: revision(name, id),
+                  updatedAt: "",
+                }
               : null;
           },
           delete: async (id: string) => {
@@ -136,7 +160,13 @@ function fixture() {
           page: async ({ limit = 50, cursor }: { limit?: number; cursor?: string }) => {
             const rows = [...table(name)]
               .sort(([a], [b]) => a.localeCompare(b))
-              .map(([id, data]) => ({ id, data: structuredClone(data), revision: revision(name, id), updatedAt: "" }));
+              .map(([id, data]) => ({
+                id,
+                data: structuredClone(data),
+                bookId: documentBooks.get(`${name}:${id}`),
+                revision: revision(name, id),
+                updatedAt: "",
+              }));
             const signature = JSON.stringify(rows.map((r) => [r.id, r.revision]));
             const previous = cursor ? (JSON.parse(cursor) as { offset: number; signature: string }) : null;
             if (previous && previous.signature !== signature) return { status: "stale-cursor" };
@@ -171,15 +201,29 @@ function fixture() {
       library: {
         commands: {
           books: {
-            addVirtualBook: async () => {
+            addVirtualBook: async ({ key }: { key: string }) => {
               state.adds++;
+              const has = bound.get(key);
+              if (has && shelf.has(has)) return { id: has };
+              shelf.add(state.bookId);
+              bound.set(key, state.bookId);
               return { id: state.bookId };
             },
-            removeVirtualBook: async (input: { expectedBookId?: string }) => {
+            bindVirtualBook: async ({ key, bookId }: { key: string; bookId: string }) => {
+              const has = bound.get(key);
+              if (has && shelf.has(has)) return { bookId: has };
+              bound.delete(key);
+              if (!shelf.has(bookId)) return { bookId: null };
+              bound.set(key, bookId);
+              return { bookId };
+            },
+            removeVirtualBook: async (input: { key: string; expectedBookId?: string }) => {
               state.removes++;
               state.removalTargets.push(input.expectedBookId);
               if (state.removeHold) await state.removeHold;
               if (state.failRemove) throw Object.assign(new Error("Removal failed"), { code: "db/locked" });
+              shelf.delete(bound.get(input.key) ?? "");
+              bound.delete(input.key);
             },
             invalidateVirtualBook: async ({ key }: { key: string }) => {
               state.notifications++;
@@ -191,7 +235,12 @@ function fixture() {
             },
           },
         },
-        queries: { books: { getContentState: async () => ({ sourceRevision: state.sourceRevision }) } },
+        queries: {
+          books: {
+            get: async (id: string) => (shelf.has(id) ? { id } : null),
+            getContentState: async () => ({ sourceRevision: state.sourceRevision }),
+          },
+        },
         events: {
           subscribe: (_event: string, handler: typeof removed) => {
             removed = handler;
@@ -253,12 +302,22 @@ function fixture() {
     ctx,
     state,
     table,
+    shelf,
+    documentBooks,
+    /** Subscriptions came in from another device. */
+    synced: () => Promise.all(observers.filter((o) => o.collection === "subscriptions").map((o) => o.notify())),
     tools,
     uriHandlers,
     removed: (event: Parameters<NonNullable<typeof removed>>[0]) => removed!(event),
     provider: () => provider!,
     scheduled: () => scheduled!(),
   };
+}
+
+/** A subscription as it is on this device before it was ever fetched here with this version. */
+function follow(f: ReturnType<typeof fixture>, feed: { url: string; title: string; bookId: string }) {
+  f.table("subscriptions").set(feed.url, { url: feed.url, title: feed.title, addedAt: "2026-12-01T00:00:00.000Z" });
+  f.documentBooks.set(`subscriptions:${feed.url}`, feed.bookId);
 }
 
 test("registered schedule rejects partial/all feed failures instead of reporting success", async () => {
@@ -426,7 +485,9 @@ test("failed network/index writes preserve the old readable snapshot and pending
 
 test("legacy source seeds once; a missing or corrupt referenced cache is an error, not a network fallback", async () => {
   const f = fixture();
-  f.table("feeds").set(url, { url, title: "Old", bookId: "book-1", articles: [{ id: "article-0", title: "Old" }] });
+  const old = { url, title: "Old", bookId: "book-1", articles: [{ id: "article-0", title: "Old" }] };
+  f.table("feeds").set(url, old);
+  follow(f, old);
   expect((await loadFeedContent(f.ctx, url)).sections[0]!.html).toBe("one");
   expect(f.state.fetches).toBe(1);
   expect(f.state.notifications).toBe(0);
@@ -552,6 +613,7 @@ test("a collector winning the publication race leaves no dangling reference and 
   const f = fixture();
   const prior = await subscribe(f.ctx, url);
   f.table("feeds").delete(url);
+  f.table("subscriptions").delete(url);
   const apply = f.ctx.services.storage.applyDocuments;
   let once = true;
   f.ctx.services.storage.applyDocuments = async (changes) => {
@@ -631,8 +693,7 @@ const pendingFeed = (target: string, index: number) => ({
 
 test("every subscription loads past one page and past the old 1000-row window", async () => {
   const f = fixture();
-  for (let index = 0; index < 1001; index++)
-    f.table("feeds").set(`${url}/${index}`, pendingFeed(`${url}/${index}`, index));
+  for (let index = 0; index < 1001; index++) follow(f, pendingFeed(`${url}/${index}`, index));
   const feeds = await loadFeeds(f.ctx);
   expect(feeds).toHaveLength(1001);
   expect(new Set(feeds.map((feed) => feed.url)).size).toBe(1001);
@@ -640,8 +701,7 @@ test("every subscription loads past one page and past the old 1000-row window", 
 
 test("a write during the feed scan restarts it from the first page; a writer that never stops is a conflict", async () => {
   const f = fixture();
-  for (let index = 0; index < 250; index++)
-    f.table("feeds").set(`${url}/${index}`, pendingFeed(`${url}/${index}`, index));
+  for (let index = 0; index < 250; index++) follow(f, pendingFeed(`${url}/${index}`, index));
   const collection = f.ctx.services.storage.collection;
   let racing = 1;
   let late = 0;
@@ -652,10 +712,10 @@ test("a write during the feed scan restarts it from the first page; a writer tha
       page: async <T>(filter?: PluginDocumentPageFilter) => {
         const page = await value.page<T>(filter);
         // Another write lands after each first page while `racing` lasts.
-        if (!filter?.cursor && racing > 0) {
+        if (name === "subscriptions" && !filter?.cursor && racing > 0) {
           racing--;
           late++;
-          f.table("feeds").set(`${url}/late-${late}`, pendingFeed(`${url}/late-${late}`, 999));
+          follow(f, pendingFeed(`${url}/late-${late}`, 999));
         }
         return page;
       },
@@ -792,4 +852,119 @@ test("removed-book reaction uses its bound context and shares serialization with
   await removal;
   expect(reactionWrites).toBeGreaterThan(0);
   expect(await getFeed(f.ctx, url)).toBeNull();
+});
+
+test("a feed followed on another device opens here in the book that came with it", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  f.shelf.add("from-the-other-device");
+  follow(f, { url, title: "Feed", bookId: "from-the-other-device" });
+  const arrived = structuredClone(f.table("subscriptions").get(url));
+  await f.synced();
+  // Knowing the book's source is enough until it is read; nothing is fetched for it yet.
+  expect(f.state.fetches).toBe(0);
+  expect(await loadFeeds(f.ctx)).toEqual([
+    {
+      url,
+      title: "Feed",
+      bookId: "from-the-other-device",
+      addedAt: "2026-12-01T00:00:00.000Z",
+      lastFetched: "",
+      articles: [],
+    },
+  ]);
+  expect((await f.provider()(url)).sections[0]!.html).toBe("one");
+  expect(await getFeed(f.ctx, url)).toMatchObject({ bookId: "from-the-other-device", articles: [{ title: "one" }] });
+  expect([...f.shelf]).toEqual(["from-the-other-device"]);
+  // Reading and refreshing here says nothing new to the other devices.
+  await f.scheduled();
+  expect(f.table("subscriptions").get(url)).toEqual(arrived);
+});
+
+test("a feed ended on another device leaves this one, cache and all, unless its own book is still here", async () => {
+  const f = fixture();
+  await plugin.activate(f.ctx);
+  const gone = await subscribe(f.ctx, url);
+  f.table("subscriptions").delete(url);
+  f.shelf.delete(gone.bookId);
+  await f.synced();
+  expect(await loadFeeds(f.ctx)).toEqual([]);
+  expect([f.table("feeds").size, f.table("feed-content").size]).toEqual([0, 0]);
+
+  // Both devices had subscribed before they knew of each other; the other ended its own.
+  f.state.bookId = "book-here";
+  await subscribe(f.ctx, url);
+  f.table("subscriptions").delete(url);
+  f.state.offline = true;
+  expect((await f.provider()(url)).sections[0]!.html).toBe("one");
+  await f.synced();
+  expect(await loadFeeds(f.ctx)).toMatchObject([{ url, bookId: "book-here" }]);
+  expect(f.documentBooks.get(`subscriptions:${url}`)).toBe("book-here");
+});
+
+test("a refresh neither brings back a feed ended meanwhile nor puts back a book that went on another device", async () => {
+  const f = fixture();
+  const feed = await subscribe(f.ctx, url);
+  let release!: () => void;
+  f.state.hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const refresh = refreshFeed(f.ctx, url);
+  await Bun.sleep(0);
+  f.table("subscriptions").delete(url);
+  release();
+  await expect(refresh).rejects.toMatchObject({ code: "library/book-not-found" });
+  expect(f.table("subscriptions").size).toBe(0);
+
+  f.state.hold = undefined;
+  follow(f, feed);
+  f.shelf.delete(feed.bookId);
+  const before = { adds: f.state.adds, fetches: f.state.fetches };
+  expect(await refreshFeed(f.ctx, url)).toBeNull();
+  expect({ adds: f.state.adds, fetches: f.state.fetches }).toEqual(before);
+  // Opening the feed is the reader asking for it: it gets a book, and every device is told which.
+  f.state.bookId = "book-new";
+  expect((await ensureBook(f.ctx, feed)).bookId).toBe("book-new");
+  expect(f.documentBooks.get(`subscriptions:${url}`)).toBe("book-new");
+});
+
+test("taking a second book for the same feed off the shelf keeps the subscription, with the other book", async () => {
+  const f = fixture();
+  await subscribe(f.ctx, url);
+  f.shelf.add("book-elsewhere");
+  follow(f, { url, title: "Feed", bookId: "book-elsewhere" });
+  f.shelf.delete("book-1");
+  expect(await forgetRemovedBook(f.ctx, "book-1")).toBeNull();
+  expect(await loadFeeds(f.ctx)).toMatchObject([{ url, bookId: "book-elsewhere" }]);
+
+  f.shelf.delete("book-elsewhere");
+  expect(await forgetRemovedBook(f.ctx, "book-elsewhere")).toMatchObject({ url });
+  expect(await loadFeeds(f.ctx)).toEqual([]);
+});
+
+test("a feed another device made known is unsubscribed here before it was ever opened, book included", async () => {
+  const f = fixture();
+  f.shelf.add("from-the-other-device");
+  follow(f, { url, title: "Feed", bookId: "from-the-other-device" });
+  await unsubscribeFeed(f.ctx, url, "from-the-other-device");
+  expect(f.shelf.size).toBe(0);
+  expect(await loadFeeds(f.ctx)).toEqual([]);
+});
+
+test("feeds from before subscriptions synced become subscriptions, in the order they were added", async () => {
+  const f = fixture();
+  const feed = (name: string, addedAt: string) => ({ ...pendingFeed(`${url}/${name}`, 1), addedAt });
+  f.table("feeds").set(`${url}/late`, feed("late", "2026-12-02T00:00:00.000Z"));
+  f.table("feeds").set(`${url}/early`, feed("early", "2026-12-01T00:00:00.000Z"));
+  f.table("feeds").set(`${url}/ending`, { ...feed("ending", "2026-11-01T00:00:00.000Z"), removalId: "pending" });
+  follow(f, { url: `${url}/known`, title: "Known elsewhere", bookId: "book-9" });
+  f.table("feeds").set(`${url}/known`, feed("known", "2026-10-01T00:00:00.000Z"));
+  await adoptSubscriptions(f.ctx);
+  expect([...f.table("subscriptions").keys()]).toEqual([`${url}/known`, `${url}/early`, `${url}/late`]);
+  expect(f.table("subscriptions").get(`${url}/known`)).toMatchObject({ title: "Known elsewhere" });
+  expect(f.table("subscriptions").get(`${url}/late`)).toEqual({
+    url: `${url}/late`,
+    title: "Feed 1",
+    addedAt: "2026-12-02T00:00:00.000Z",
+  });
 });

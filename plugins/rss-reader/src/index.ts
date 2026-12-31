@@ -1,9 +1,9 @@
 /** ReadAware's first-party RSS/Atom content provider and agent integration. */
 import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
-import { forgetRemovedBook, loadFeedContent } from "./feed-library";
+import { followSubscriptions, forgetRemovedBook, loadFeedContent } from "./feed-library";
 import { localized, tr } from "./strings";
-import { migrateLegacyFeeds } from "./storage";
+import { adoptSubscriptions, migrateLegacyFeeds, SUBSCRIPTIONS } from "./storage";
 import { assertPluginCapabilities, PROVIDER_ID } from "./types";
 import { addFeedView, rssPageView } from "./views";
 import { isHttpFeedUrl } from "./feed";
@@ -53,6 +53,19 @@ const plugin: PluginModule = {
       },
       { ruleId: "removed-book-cleanup" },
     );
+    // The page's cursor follows the whole collection, so one row hears of every change.
+    ctx.services.storage.observeDocuments(
+      { collection: SUBSCRIPTIONS, kind: "page", filter: { limit: 1 } },
+      async (change, delivery) => {
+        if (change.status === "error") {
+          console.warn("RSS subscriptions could not be read again", change.errorCode);
+          return;
+        }
+        const reaction = ctx.withEvent(delivery);
+        assertPluginCapabilities(reaction);
+        await followSubscriptions(reaction);
+      },
+    );
     ctx.contributions.commands.register({
       id: "subscribe",
       title: localized("commandTitle"),
@@ -73,9 +86,10 @@ const plugin: PluginModule = {
     registerAgentTools(ctx);
   },
   async migrate(ctx, migration) {
-    if (migration.direction === "upgrade" && migration.fromVersion === 0) {
-      await migrateLegacyFeeds({ services: { storage: ctx.storage } });
-    }
+    if (migration.direction !== "upgrade") return;
+    const storage = { services: { storage: ctx.storage } };
+    if (migration.fromVersion === 0) await migrateLegacyFeeds(storage);
+    if (migration.fromVersion < 2) await adoptSubscriptions(storage);
   },
 };
 

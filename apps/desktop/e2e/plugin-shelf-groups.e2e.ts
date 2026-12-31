@@ -20,7 +20,7 @@ describe("the More Groupings plugin", () => {
     await app.getByRole("group", { name: "Group by" }).getByRole("button", { name: grouping, exact: true }).click();
     await app.keyboard.press("Escape");
   };
-  const group = (name: string) => app.getByRole("button", { name: `Show only ${name}`, exact: true });
+  const group = (name: string) => app.getByRole("button", { name: new RegExp(`^${name}\\s*\\d+$`) });
 
   test("the shelf is grouped by language, by decade and by publisher", async () => {
     await expect(coverOf(app, BOOKS.berger.title)).toBeVisible();
@@ -41,7 +41,7 @@ describe("the More Groupings plugin", () => {
     await group("Chinese").click();
     await expect(coverOf(app, BOOKS.karamazov.title)).toBeVisible();
     await expect(coverOf(app, BOOKS.refactoring.title)).toHaveCount(0);
-    await app.getByRole("button", { name: "Chinese, show every group" }).click();
+    await group("Chinese").click();
     await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible();
     await group("English").click();
     await expect(coverOf(app, BOOKS.karamazov.title)).toHaveCount(0);

@@ -500,13 +500,13 @@ test("the reader groups the shelf by what a plugin offers, and shows one of its 
     await app.user.keyboard("{Escape}");
 
     const headings = () => app.screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-    await app.screen.findByRole("button", { name: "Show only Novels" });
+    await app.screen.findByRole("button", { name: /^Novels ?\d+$/ });
     expect(asked).toEqual([["dune", "emma", "walden"]]);
     expect(headings()).toEqual(["Novels1", "Classics2", "Others1"]);
     // A book in two groups stands in both.
     expect(app.screen.getAllByRole("button", { name: "Info about Emma" })).toHaveLength(2);
 
-    await app.user.click(app.screen.getByRole("button", { name: "Show only Classics" }));
+    await app.user.click(app.screen.getByRole("button", { name: /^Classics ?\d+$/ }));
     expect(headings()).toEqual(["Classics2"]);
     expect(app.screen.queryByRole("button", { name: "Info about Dune" })).toBeNull();
     // Selecting everything means what is in sight.
@@ -517,7 +517,7 @@ test("the reader groups the shelf by what a plugin offers, and shows one of its 
 
     await app.user.keyboard("{Escape}");
     expect(headings()).toHaveLength(3);
-    await app.user.click(app.screen.getByRole("button", { name: "Show only Others" }));
+    await app.user.click(app.screen.getByRole("button", { name: /^Others ?\d+$/ }));
     expect(app.screen.getAllByRole("button", { name: /^Info about/ })).toHaveLength(1);
 
     // Its plugin stops: the shelf is flat, and the choice waits for it.

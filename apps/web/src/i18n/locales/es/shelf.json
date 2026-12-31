@@ -149,7 +149,7 @@
     "noFile": "Sin archivo",
     "others": "Otros",
     "showOnly": "Mostrar solo {{label}}",
-    "showAll": "{{label}}, mostrar todos los grupos",
+    "showAll": "Mostrar todos los grupos",
     "failed": "No se pudo agrupar la estantería por «{{group}}»"
   },
   "toolbar": {

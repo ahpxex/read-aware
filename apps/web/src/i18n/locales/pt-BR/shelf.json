@@ -149,7 +149,7 @@
     "noFile": "Sem arquivo",
     "others": "Outros",
     "showOnly": "Mostrar só {{label}}",
-    "showAll": "{{label}}, mostrar todos os grupos",
+    "showAll": "Mostrar todos os grupos",
     "failed": "Não foi possível agrupar a estante por “{{group}}”"
   },
   "toolbar": {

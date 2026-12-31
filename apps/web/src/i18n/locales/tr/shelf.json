@@ -142,7 +142,7 @@
     "noFile": "Dosya yok",
     "others": "Diğer",
     "showOnly": "Yalnızca {{label}} göster",
-    "showAll": "{{label}}, tüm grupları göster",
+    "showAll": "Tüm grupları göster",
     "failed": "Raf “{{group}}” ölçütüne göre gruplanamadı"
   },
   "toolbar": {

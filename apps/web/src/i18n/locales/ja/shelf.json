@@ -135,7 +135,7 @@
     "noFile": "ファイルなし",
     "others": "その他",
     "showOnly": "{{label}}だけを表示",
-    "showAll": "{{label}}、すべてのグループを表示",
+    "showAll": "すべてのグループを表示",
     "failed": "「{{group}}」でまとめられませんでした"
   },
   "toolbar": {

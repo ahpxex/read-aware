@@ -337,7 +337,8 @@ function SectionHeading({
         // oxlint-disable-next-line react/forbid-elements -- the heading itself is the control, in the heading's own type
         <button
           type="button"
-          aria-label={t(narrowed ? "groupSection.showAll" : "groupSection.showOnly", { label })}
+          // Named by its own words, as the heading it is; what pressing it does is said after them.
+          aria-description={narrowed ? t("groupSection.showAll") : t("groupSection.showOnly", { label })}
           className="touch-target flex min-w-0 items-baseline gap-1.5 rounded-control transition-colors hover:text-fg focus-ring"
           onClick={() => onNarrow(narrowed ? null : section.id)}
         >

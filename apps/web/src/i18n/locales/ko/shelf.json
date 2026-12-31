@@ -135,7 +135,7 @@
     "noFile": "파일 없음",
     "others": "기타",
     "showOnly": "{{label}}만 보기",
-    "showAll": "{{label}}, 모든 그룹 보기",
+    "showAll": "모든 그룹 보기",
     "failed": "“{{group}}” 기준으로 묶지 못했습니다"
   },
   "toolbar": {

@@ -142,7 +142,7 @@
     "noFile": "No file",
     "others": "Others",
     "showOnly": "Show only {{label}}",
-    "showAll": "{{label}}, show every group",
+    "showAll": "Show every group",
     "failed": "Couldn’t group the shelf by “{{group}}”"
   },
   "toolbar": {

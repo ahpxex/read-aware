@@ -68,7 +68,7 @@ function Item({ item, onShow }: { item: FigureItem; onShow: (source: FigureSourc
     <g
       role="button"
       tabIndex={0}
-      aria-label={t("chat.figures.showInBook", { item: item.label })}
+      aria-description={t("chat.figures.showInBook", { item: source.chapterTitle || item.label })}
       className="group/item cursor-pointer outline-none"
       onClick={show}
       onKeyDown={(event) => {
@@ -77,6 +77,7 @@ function Item({ item, onShow }: { item: FigureItem; onShow: (source: FigureSourc
         show();
       }}
     >
+      {/* Its name: the words in reading order, which are drawn in pieces and lines, and the chapter. */}
       <title>{[item.label, source.chapterTitle].filter(Boolean).join("\n")}</title>
       <rect
         x={box.x - REACH}

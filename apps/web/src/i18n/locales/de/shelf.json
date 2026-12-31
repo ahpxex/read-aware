@@ -142,7 +142,7 @@
     "noFile": "Ohne Datei",
     "others": "Sonstige",
     "showOnly": "Nur {{label}} zeigen",
-    "showAll": "{{label}}, alle Gruppen zeigen",
+    "showAll": "Alle Gruppen zeigen",
     "failed": "Das Regal ließ sich nicht nach „{{group}}“ gruppieren"
   },
   "toolbar": {

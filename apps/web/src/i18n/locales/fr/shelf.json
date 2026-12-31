@@ -149,7 +149,7 @@
     "noFile": "Sans fichier",
     "others": "Autres",
     "showOnly": "Afficher seulement {{label}}",
-    "showAll": "{{label}}, afficher tous les groupes",
+    "showAll": "Afficher tous les groupes",
     "failed": "Impossible de regrouper l’étagère par « {{group}} »"
   },
   "toolbar": {

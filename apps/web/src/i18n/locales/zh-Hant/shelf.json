@@ -135,7 +135,7 @@
     "noFile": "沒有檔案",
     "others": "其他",
     "showOnly": "只看{{label}}",
-    "showAll": "{{label}}，顯示所有分組",
+    "showAll": "顯示所有分組",
     "failed": "沒能按「{{group}}」分組"
   },
   "toolbar": {

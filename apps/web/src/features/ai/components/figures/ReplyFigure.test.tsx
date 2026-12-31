@@ -27,7 +27,7 @@ test("what has a place in the book is pressed to go there, by hand or by keyboar
     <FigureDrawing drawing={drawing(figure)} title={figure.title} onShow={(source) => went.push(source)} />,
   );
   const shown = dom.within(dom.screen.getByRole("group", { name: figure.title }));
-  const meeting = shown.getByRole("button", { name: /^Show in the book: 第一天, 一家人在修道院见面/ });
+  const meeting = shown.getByRole("button", { name: /^第一天,? ?一家人在修道院见面/ });
   expect(shown.getAllByRole("button")).toHaveLength(2);
   await dom.user.click(meeting);
   meeting.focus();

@@ -100,7 +100,7 @@ describe("figures in a reply", () => {
     // Only what has a place in the book can be pressed.
     await expect(figure.getByRole("button")).toHaveCount(2);
 
-    await figure.getByRole("button", { name: "Show in the book: Grandma Beck’s rule" }).click();
+    await figure.getByRole("button", { name: /^Grandma Beck’s rule/ }).click();
     await expect(app.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0, { timeout: 20_000 });
     await expect(bookPage(app).getByText(STINKS)).toBeInViewport({ timeout: 20_000 });
     await backToShelf(app);

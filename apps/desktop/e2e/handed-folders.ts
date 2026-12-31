@@ -51,12 +51,13 @@ const IOS_PICKER = {
 } as const satisfies Record<string, IosPoint>;
 
 /**
- * The names under the pictures of the first two rows, and the rows of the list
- * of places that a picker without a last place starts with.
+ * Where the picker shows a name, and where to tap what it names: in the first
+ * two rows of a place the picture above it, since a tap on the name renames; in
+ * the list of places, which a picker without a last place starts with, itself.
  */
-const IOS_PLACES: IosPoint[] = [
-  ...[325, 480].flatMap((y) => [71, 201, 331].map((x) => [x, y] as const)),
-  ...Array.from({ length: 10 }, (_, row) => [130, 190 + row * 26] as const),
+const IOS_PLACES: { name: IosPoint; tap: IosPoint }[] = [
+  ...[315, 470].flatMap((y) => [71, 201, 331].map((x) => ({ name: [x, y] as const, tap: [x, y - 55] as const }))),
+  ...Array.from({ length: 10 }, (_, row) => [130, 190 + row * 26] as const).map((at) => ({ name: at, tap: at })),
 ];
 
 /**
@@ -88,9 +89,9 @@ async function iosPress(at: IosPoint, names: RegExp): Promise<void> {
   await iosTap(at);
 }
 
-async function iosPlace(name: string): Promise<IosPoint | undefined> {
-  for (const at of IOS_PLACES) if ((await iosLabelAt(at)).startsWith(name)) return at;
-  return undefined;
+/** The names the picker shows, each with where to tap for it. */
+function iosPlaces(): Promise<{ tap: IosPoint; name: string }[]> {
+  return Promise.all(IOS_PLACES.map(async ({ name, tap }) => ({ tap, name: await iosLabelAt(name) })));
 }
 
 async function iosFolder(name: string): Promise<string> {
@@ -116,8 +117,9 @@ export const iosFolders: HandedFolders = {
     const inside = async () => (await iosLabelAt(IOS_PICKER.title)).startsWith(name);
     await waitFor(`folder ${name}`, async () => {
       if (await inside()) return true;
-      const next = (await iosPlace(name)) ?? (await iosPlace("On My iPhone"));
-      if (next) await iosTap(next);
+      const places = await iosPlaces();
+      const next = [name, "On My iPhone"].flatMap((to) => places.filter((place) => place.name.startsWith(to)))[0];
+      if (next) await iosTap(next.tap);
       else if (/^Browse$/.test(await iosLabelAt(IOS_PICKER.close))) await iosTap(IOS_PICKER.close);
       return undefined;
     });

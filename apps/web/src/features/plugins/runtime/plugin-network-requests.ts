@@ -64,6 +64,12 @@ export class PluginNetworkRequests {
   ): Promise<PluginNetworkStream> {
     if (this.signal.aborted) throw pluginNetworkAbort(this.signal.reason);
     const initial = new Request(input, init);
+    // Request headers drop forbidden names in WebKit; keep the caller's full
+    // header list for the inner transport request.
+    const carriedHeaders = new Headers(initial.headers);
+    if (init?.headers) {
+      for (const [name, value] of new Headers(init.headers).entries()) carriedHeaders.set(name, value);
+    }
     if (initial.signal.aborted) throw pluginNetworkAbort(initial.signal.reason);
     if (
       this.entries.size >= this.limits.maxConcurrentRequests ||
@@ -78,7 +84,7 @@ export class PluginNetworkRequests {
       controller,
       opening: Promise.resolve().then(() => {
         controller.signal.throwIfAborted();
-        return this.request(initial, { signal: controller.signal }, retry);
+        return this.request(initial, { signal: controller.signal, headers: [...carriedHeaders.entries()] }, retry);
       }),
       timer: setTimeout(() => {
         void this.retire(entry, new AppError("plugin/network-timeout", "Network response lifetime expired"));
@@ -132,7 +138,18 @@ export class PluginNetworkRequests {
 
   async fetch(input: RequestInfo | URL, init?: RequestInit, retry = false): Promise<Response> {
     const initial = new Request(input, init);
-    const info = await this.open(initial, undefined, MAX_PLUGIN_NETWORK_BODY_BYTES, retry);
+    // Request headers drop forbidden names in WebKit; carry the caller's full
+    // header list through open() to the inner transport request.
+    const carriedHeaders = new Headers(initial.headers);
+    if (init?.headers) {
+      for (const [name, value] of new Headers(init.headers).entries()) carriedHeaders.set(name, value);
+    }
+    const info = await this.open(
+      initial,
+      { headers: [...carriedHeaders.entries()] },
+      MAX_PLUGIN_NETWORK_BODY_BYTES,
+      retry,
+    );
     const entry = this.entries.get(info.id);
     if (!entry) throw new AppError("plugin/network-closed", "Network response has already closed");
     const abort = () => {
@@ -162,8 +179,14 @@ export class PluginNetworkRequests {
         )
       : null;
     if (!body) await this.close(info.id);
-    const response = new Response(body, { status: info.status, statusText: info.statusText, headers: info.headers });
-    Object.defineProperties(response, { url: { value: info.url }, redirected: { value: info.redirected } });
+    const response = new Response(body, { status: info.status, statusText: info.statusText });
+    Object.defineProperties(response, {
+      url: { value: info.url },
+      redirected: { value: info.redirected },
+      // WebKit's Response constructor drops `set-cookie`; keep the full header
+      // list (including duplicate cookies) readable by the plugin.
+      headers: { value: new Headers(info.headers), writable: false },
+    });
     return response;
   }
 

@@ -292,6 +292,13 @@ automatically identifiable: TTS requests use `redirect: "error"` rather than ris
 forwarding vendor API keys. RSS 0.9, TTS 0.6 and WebDAV 0.3 declare `"*"` because
 their endpoints are user-configurable, including local HTTP. This is explicit
 broad authorization, not per-configured-endpoint confinement or DNS/IP isolation.
+[代码] The native dependency enables `unsafe-headers`, and the Worker/host
+Request flattening keeps caller-supplied forbidden names (`cookie`, `origin`,
+`referer`, `sec-*`) that WebKit’s `Request` constructor drops; without that,
+explicitly authenticated cookie sessions could never reach a server. Responses
+cross the Worker bridge with the full header list, so `set-cookie` stays
+readable through `headers.get()` / `getSetCookie()` instead of being lost when
+WebKit constructs or reconstructs a `Response`.
 No automatic retries, aggregate-byte/rate quota or unrestricted Agent fetch tool
 is added. Network 2.1 adds independent concurrency and streaming below. Native network
 behavior and first-party composition remain pending concentrated Tauri E2E;

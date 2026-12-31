@@ -65,11 +65,25 @@ async function readBody(
 }
 
 export async function flattenPluginRequest(input: RequestInfo | URL, init?: RequestInit) {
+  // WebKit's Request constructor drops forbidden request headers such as
+  // Cookie, Origin, Referer and Sec-*. Capture the caller's explicit headers
+  // before constructing the Request so a plugin's credentials and browser-like
+  // headers still reach the native transport.
+  const explicitHeaders: [string, string][] | null = init?.headers ? [...new Headers(init.headers).entries()] : null;
   // Request applies native inheritance/override rules, including FormData
   // boundaries and a Request input's method, headers, body and cancellation.
   const request = new Request(input, init);
   aborted(request.signal);
-  const headers = [...request.headers.entries()];
+  const headers: [string, string][] = [...request.headers.entries()];
+  if (explicitHeaders) {
+    const present = new Set(headers.map(([name]) => name.toLowerCase()));
+    for (const [name, value] of explicitHeaders) {
+      if (!present.has(name.toLowerCase())) {
+        headers.push([name, value]);
+        present.add(name.toLowerCase());
+      }
+    }
+  }
   const body = request.body ? await readBody(request.body, request.signal) : undefined;
   aborted(request.signal);
   return {
@@ -110,9 +124,12 @@ export function restorePluginResponse(value: PluginNetworkResponse): Response {
   const response = new Response([101, 204, 205, 304].includes(value.status) ? null : value.body, {
     status: value.status,
     statusText: value.statusText,
-    headers: value.headers,
   });
   Object.defineProperty(response, "url", { value: value.url });
   Object.defineProperty(response, "redirected", { value: value.redirected });
+  // WebKit's Response constructor drops `set-cookie`; exposing the Headers
+  // object directly keeps the header (including getSetCookie) readable in the
+  // plugin Worker, as tauri-plugin-http already does on its own responses.
+  Object.defineProperty(response, "headers", { value: new Headers(value.headers), writable: false });
   return response;
 }

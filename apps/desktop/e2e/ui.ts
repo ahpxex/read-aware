@@ -375,6 +375,7 @@ export const BUILT_IN_PLUGINS = [
   "RSS Reader",
   "Sentence Reader",
   "Read-aloud Voices",
+  "Z-Library",
 ];
 
 /** The built-in plugins a phone lists: Calibre Import reads a folder only a computer has. */

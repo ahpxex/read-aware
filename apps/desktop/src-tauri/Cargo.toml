@@ -86,7 +86,7 @@ age = { version = "0.12.1", default-features = false }
 tar = { version = "0.4", default-features = false }
 # Explicit auth headers belong to each caller; never share a native cookie jar
 # between plugin activations and the host's own HTTP traffic.
-tauri-plugin-http = { version = "2.5.9", default-features = false, features = ["rustls-tls", "http2", "charset", "macos-system-configuration"] }
+tauri-plugin-http = { version = "2.5.9", default-features = false, features = ["rustls-tls", "http2", "charset", "macos-system-configuration", "unsafe-headers"] }
 # Imported font metadata (fonts.rs): family name, weight and fvar axes live in
 # SFNT tables — ttf-parser reads them. WOFF wraps those tables in per-table
 # zlib streams (miniz_oxide inflates) and WOFF2 in one Brotli transform buffer;

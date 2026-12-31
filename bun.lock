@@ -28,6 +28,7 @@
         "@read-aware/plugin-rss-reader": "workspace:*",
         "@read-aware/plugin-sentence-reader": "workspace:*",
         "@read-aware/plugin-tts": "workspace:*",
+        "@read-aware/plugin-z-library": "workspace:*",
       },
       "devDependencies": {
         "@ahpx/understudy": "0.5.0",
@@ -288,7 +289,7 @@
     },
     "plugins/dictionary": {
       "name": "@read-aware/plugin-dictionary",
-      "version": "1.6.0",
+      "version": "1.8.0",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -338,7 +339,7 @@
     },
     "plugins/rss-reader": {
       "name": "@read-aware/plugin-rss-reader",
-      "version": "0.24.1",
+      "version": "0.25.0",
       "dependencies": {
         "fast-xml-parser": "^5.12.1",
       },
@@ -375,6 +376,16 @@
       "dependencies": {
         "fast-xml-parser": "^5.12.1",
       },
+      "devDependencies": {
+        "@read-aware/plugin-types": "workspace:*",
+        "@read-aware/tsconfig": "workspace:*",
+        "@types/bun": "1.4.4",
+        "typescript": "~5.8.3",
+      },
+    },
+    "plugins/z-library": {
+      "name": "@read-aware/plugin-z-library",
+      "version": "0.1.0",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -965,6 +976,8 @@
     "@read-aware/plugin-types": ["@read-aware/plugin-types@workspace:packages/plugin-types"],
 
     "@read-aware/plugin-webdav-sync": ["@read-aware/plugin-webdav-sync@workspace:plugins/webdav-sync"],
+
+    "@read-aware/plugin-z-library": ["@read-aware/plugin-z-library@workspace:plugins/z-library"],
 
     "@read-aware/relay": ["@read-aware/relay@workspace:apps/relay"],
 

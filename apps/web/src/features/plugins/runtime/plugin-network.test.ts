@@ -32,6 +32,7 @@ test("native transport has no shared cookie feature and shipped network manifest
   const http = cargo.dependencies["tauri-plugin-http"]!;
   expect(http["default-features"]).toBe(false);
   expect(http.features).not.toContain("cookies");
+  expect(http.features).toContain("unsafe-headers");
   for (const id of ["rss-reader", "tts", "webdav-sync"]) {
     const manifest = validateManifest(
       await Bun.file(new URL(`../../../../../../plugins/${id}/manifest.json`, import.meta.url)).json(),
@@ -345,6 +346,30 @@ test("stream methods consume the same authoritative origin gate and preserve non
   expect([...new Uint8Array(chunk.bytes)]).toEqual([0, 255]);
   await h.service.closeStream(stream.id);
   await expect(h.service.readStream(stream.id, 2)).rejects.toMatchObject({ code: "plugin/network-closed" });
+});
+
+test("caller-supplied forbidden headers reach the native transport for fetch and streams", async () => {
+  const h = harness();
+  const response = await h.service.fetch("https://a.test/headers", {
+    headers: {
+      cookie: "sid=1; theme=dark",
+      origin: "https://a.test",
+      referer: "https://a.test/",
+      "sec-ch-ua": '"Chromium";v="159"',
+      "x-extra": "yes",
+    },
+  });
+  await response.arrayBuffer();
+  const cookie = new Headers(h.calls[0]!.init!.headers);
+  expect(cookie.get("cookie")).toBe("sid=1; theme=dark");
+  expect(cookie.get("origin")).toBe("https://a.test");
+  expect(cookie.get("referer")).toBe("https://a.test/");
+  expect(cookie.get("sec-ch-ua")).toBe('"Chromium";v="159"');
+  expect(cookie.get("x-extra")).toBe("yes");
+
+  const stream = await h.service.openStream("https://a.test/stream", { headers: { cookie: "sid=2" } });
+  await h.service.closeStream(stream.id);
+  expect(new Headers(h.calls[1]!.init!.headers).get("cookie")).toBe("sid=2");
 });
 
 test("allowed redirects replay 307 bytes and strip cross-origin standard credentials", async () => {

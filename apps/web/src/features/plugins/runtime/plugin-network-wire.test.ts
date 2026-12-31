@@ -77,3 +77,13 @@ test("binary response, empty response and redirect URL survive the round trip", 
   expect([...new Uint8Array(await restored.arrayBuffer())]).toEqual([0, 255]);
   expect(restorePluginResponse(await flattenPluginResponse(new Response(null, { status: 204 }))).body).toBeNull();
 });
+
+test("set-cookie headers survive the worker round trip", async () => {
+  const headers = new Headers();
+  headers.append("set-cookie", "__diamwall=0xabc; Path=/; Secure");
+  headers.append("set-cookie", "remix_userkey=key123; Path=/; HttpOnly");
+  const response = new Response(null, { status: 200, headers });
+  const restored = restorePluginResponse(await flattenPluginResponse(response));
+  expect(restored.headers.get("set-cookie")).toContain("__diamwall=0xabc");
+  expect(restored.headers.get("set-cookie")).toContain("remix_userkey=key123");
+});

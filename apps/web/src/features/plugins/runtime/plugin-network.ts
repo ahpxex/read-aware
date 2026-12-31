@@ -56,9 +56,8 @@ export function createPluginNetworkService(
 
   async function fetch(input: string | URL | Request, init?: RequestInit, retry = false): Promise<Response> {
     // Flattening also strips native-only proxy/TLS options from untrusted init.
-    const initial = new Request(input, init);
-    let url = authorizePluginNetworkUrl(origins, initial.url);
-    const request = await flattenPluginRequest(initial);
+    const request = await flattenPluginRequest(input, init);
+    let url = authorizePluginNetworkUrl(origins, request.url);
     let method = request.init.method;
     let body = request.init.body;
     const headers = new Headers(request.init.headers);

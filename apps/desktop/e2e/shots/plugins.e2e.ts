@@ -1,6 +1,7 @@
 /**
  * What the built-in plugins draw, with something in it: their own pages, the
- * dialogs they open and what they add to a book. shots/desktop.e2e.ts has
+ * dialogs they open, what they add to a book and what they say in the app's
+ * own places. shots/desktop.e2e.ts has
  * their pages in the settings as a new installation shows them.
  */
 import { afterAll, beforeAll, beforeEach, describe } from "bun:test";
@@ -8,6 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
+import { ACROSS_BOOKS, BOOK_SETS, inLocale } from "../../../../plugins/question-sets/src/sets";
 import { answerBackgroundWork, connectModel, systemStarts } from "../ai";
 import { calibreLibrary } from "../calibre-library";
 import { FakeModel } from "../fake-model";
@@ -15,25 +17,25 @@ import { FakeWeb, rssFeed } from "../fake-web";
 import { png, writePng } from "../images";
 import { LANGUAGES, type Say, speaking } from "../languages";
 import { type Look, lookName, looksOr, picture } from "../pictures";
-import { launchReadAware } from "../readaware";
+import { launchReadAware, raBinary, REPO_ROOT, run } from "../readaware";
 import { rest, scrollTo } from "../screens";
+import { commitHistory } from "../seams";
+import { dayAgo, read as sitting } from "../stats-page";
 import { bookPage, BOOKS, DILEMMA, selectPassage } from "../ui";
 
 const LEXICOGRAPHER = "You are a meticulous lexicographer embedded in a reading app.";
-const ENTRY = {
-  headword: "dilemma",
-  pronunciation: "/dɪˈlɛmə/",
-  gist: "Here: knowing how to refactor is one thing, deciding when to start and stop is the hard part.",
-  senses: [
-    {
-      partOfSpeech: "noun",
-      definition: "A situation in which a difficult choice has to be made between two or more alternatives.",
-      examples: ["He faced the dilemma of telling her or keeping quiet."],
-    },
-    { partOfSpeech: "noun", definition: "An argument forcing an opponent to choose between two unfavourable ends." },
-  ],
-  etymology: "Late Latin, from Greek dilēmma, di- “twice” and lēmma “premise”.",
-};
+const GIST = "Here: knowing how to refactor is one thing, deciding when to start and stop is the hard part.";
+const DEFINITION = "A situation in which a difficult choice has to be made between two or more alternatives.";
+/** In the line format the dictionary asks its model for. */
+const ENTRY = [
+  `GIST: ${GIST}`,
+  "HEADWORD: dilemma",
+  "PRONUNCIATION: /dɪˈlɛmə/",
+  `SENSE: noun | ${DEFINITION}`,
+  "EXAMPLE: He faced the dilemma of telling her or keeping quiet.",
+  "SENSE: noun | An argument forcing an opponent to choose between two unfavourable ends.",
+  "ETYMOLOGY: Late Latin, from Greek dilēmma, di- “twice” and lēmma “premise”.",
+].join("\n");
 
 const TRANSLATOR = "You are a literary translator embedded in a reading app.";
 /** By sentence of the passage: a translation in no language in particular would say nothing. */
@@ -138,7 +140,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
 
   beforeAll(async () => {
     answerBackgroundWork(model);
-    model.respond(systemStarts(LEXICOGRAPHER), { text: JSON.stringify(ENTRY) });
+    model.respond(systemStarts(LEXICOGRAPHER), { text: ENTRY });
     model.respond(systemStarts(TRANSLATOR), {
       text: TRANSLATION.map((sentence, index) => `[${index + 1}] ${sentence}`).join("\n"),
     });
@@ -180,7 +182,10 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
       "GET /b/id/12345-L.jpg",
       () => new Response(png(200, 300, [180, 90, 40]), { headers: { "content-type": "image/png" } }),
     );
-    app = await launchReadAware({ library: [BOOKS.refactoring.file], errors: "any" });
+    app = await launchReadAware({
+      library: [BOOKS.refactoring.file, BOOKS.karamazov.file, BOOKS.berger.file],
+      errors: "any",
+    });
     await web.routeOrigins(app, ["https://openlibrary.org", "https://covers.openlibrary.org"]);
     await connectModel(app, model);
     const general = await settings("General");
@@ -226,7 +231,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
     await read();
     await selectPassage(app, DILEMMA, "dilemma");
     await button("Look up").click();
-    await expect(app.getByRole("dialog").getByText(ENTRY.senses[0]!.definition)).toBeVisible();
+    await expect(app.getByRole("dialog").getByText(DEFINITION)).toBeVisible();
     await lookThrough("Dictionary, a word looked up");
     await closeAll();
     await selectPassage(app, DILEMMA, ((await bookPage(app).getByText(DILEMMA).textContent()) ?? "").trim());
@@ -235,7 +240,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
     await expect(passage.getByText(TRANSLATION[4]!)).toBeVisible();
     await look("Dictionary, a passage translated");
     await passage.getByRole("button", { name: "dilemma", exact: true }).click();
-    await expect(app.getByRole("dialog", { name: "dilemma" }).getByText(ENTRY.gist)).toBeVisible();
+    await expect(app.getByRole("dialog", { name: "dilemma" }).getByText(GIST)).toBeVisible();
     await look("Dictionary, a word of the passage");
     await closeAll();
     // The passage is still selected, with a More menu of its own.
@@ -331,5 +336,168 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
       await app.getByRole("listbox").getByRole("option", { name: vendor }).first().click();
       await lookThrough(`Read-aloud Voices, ${vendor instanceof RegExp ? "MiMo" : vendor}`);
     }
+  });
+
+  /** A page of Customize, by the row that leads to it. */
+  const customize = async (page: string): Promise<Locator> => {
+    const dialog = await settings("Customize");
+    await button(page, undefined, dialog).click();
+    await expect(dialog.getByRole("heading", { name: say(page), level: 1 })).toBeVisible();
+    return dialog;
+  };
+  const shelfView = async (choose: (view: Locator) => Promise<void>) => {
+    await button("Shelf view").click();
+    await choose(app.getByRole("dialog").last());
+    await app.keyboard.press("Escape");
+  };
+  /** The contents beside the page, which stay as they were from one reading to the next. */
+  const contents = async (open: boolean) => {
+    await readerControls();
+    const toggle = button("Table of contents");
+    if ((await toggle.getAttribute("aria-pressed")) !== String(open)) await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", String(open));
+  };
+  const goal = () => app.getByRole("region", { name: say("Today’s goal") });
+
+  test("Daily Goal, wherever it can stand", async () => {
+    const listed = await run([raBinary(), "--data-dir", app.profile.dataDir, "books", "list", "--json"], REPO_ROOT);
+    const { books } = JSON.parse(listed) as { books: { id: string; title: string }[] };
+    const refactoring = books.find(({ title }) => title === BOOKS.refactoring.title)!.id;
+    await commitHistory(app, [
+      ...[6, 5, 4, 3, 2, 1].map((day) => sitting(refactoring, dayAgo(day), 30 + day * 4)),
+      sitting(refactoring, dayAgo(0), 12),
+    ]);
+    const places = await customize("On the app’s pages");
+    const switches = places.getByRole("switch", { name: say("Today’s goal") });
+    await expect(switches.first()).toBeVisible();
+    for (let at = 0; at < (await switches.count()); at++) await switches.nth(at).click();
+    await lookThrough("places, the app’s pages");
+    await closeAll();
+    await expect(goal().getByRole("progressbar")).toBeVisible({ timeout: 20_000 });
+    await look("places, Daily Goal on the shelf");
+    for (const page of ["Stats", "Agent"]) {
+      await button(page).click();
+      await expect(goal().getByRole("progressbar")).toBeVisible({ timeout: 20_000 });
+      await look(`places, Daily Goal on ${page}`);
+    }
+  });
+
+  test("More Groupings and Reading Time on the shelf", async () => {
+    await read();
+    await home();
+    await shelfView(async (view) => {
+      await view.getByRole("checkbox", { name: say("Time left in book") }).click();
+    });
+    await look("places, the time left under a book");
+    await shelfView(async (view) => {
+      await view
+        .getByRole("group", { name: say("Group by") })
+        .getByRole("button", { name: say("Language") })
+        .click();
+      await look("places, the shelf’s view");
+    });
+    await look("places, the shelf by language");
+    await shelfView(async (view) => {
+      await view
+        .getByRole("group", { name: say("Group by") })
+        .getByRole("button", { name: say("Publisher") })
+        .click();
+    });
+    await look("places, the shelf by publisher");
+  });
+
+  test("Reading Time in the reader", async () => {
+    const page = await customize("Reader header & footer");
+    const shown = page.getByRole("switch", { name: say("Show header and footer") });
+    if ((await shown.getAttribute("aria-checked")) === "false") await shown.click();
+    await page
+      .getByRole("list", { name: say("Not shown") })
+      .getByRole("listitem")
+      .filter({ has: app.getByRole("button", { name: say("Time left in chapter") }) })
+      .getByRole("button", { name: say("Show {{item}}") })
+      .click();
+    await lookThrough("places, the reader’s header and footer");
+    await closeAll();
+    await read();
+    await contents(false);
+    await app.keyboard.press(" ");
+    await expect(button("Back to shelf")).toHaveCount(0);
+    await expect(app.getByLabel(say("Footer"))).toHaveText(/\d/, { timeout: 60_000 });
+    await look("places, time left in the chapter");
+    await contents(true);
+    await expect(app.getByRole("button", { name: /^Chapter 3/ }).first()).toHaveText(/\d+\D*$/, { timeout: 60_000 });
+    await look("places, the time each chapter takes");
+    await contents(false);
+  });
+
+  test("Dictionary beside the words and in the search", async () => {
+    const page = await customize("Selection menu");
+    await page.getByRole("combobox", { name: say("Show right away") }).click();
+    await app
+      .getByRole("option", { name: say("Look up", "starts") })
+      .first()
+      .click();
+    await look("places, what shows right away");
+    await closeAll();
+    await read();
+    await contents(false);
+    await selectPassage(app, DILEMMA, "dilemma");
+    await expect(app.getByText(GIST)).toBeVisible();
+    await look("places, a word’s meaning beside it");
+    await button("Look up").click();
+    await expect(app.getByRole("dialog").getByText(DEFINITION)).toBeVisible();
+    await closeAll();
+    await app.keyboard.press("Escape");
+    await home();
+    await app.keyboard.press("ControlOrMeta+K");
+    const palette = app.getByRole("dialog");
+    await palette.getByRole("combobox").fill("dilem");
+    await expect(palette.getByRole("group", { name: say("Saved words") })).toBeVisible();
+    await look("places, saved words in the search");
+  });
+
+  test("Open Library for the books selected", async () => {
+    await button("More").click();
+    await button("Select books").click();
+    await button("Select all").click();
+    await button("More actions").click();
+    const lookUp = app.getByRole("menuitem", { name: say("Look up in Open Library") });
+    await expect(lookUp).toBeVisible();
+    await look("places, what can be done with the selected books");
+    await lookUp.click();
+    const dialog = app.getByRole("dialog", { name: "Open Library" });
+    await expect(dialog.getByRole("button", { name: BOOKS.berger.title })).toHaveCount(0);
+    await expect(dialog.getByText(BOOKS.berger.title)).toBeVisible({ timeout: 20_000 });
+    await look("places, the selected books looked up");
+    await closeAll();
+    await button("Done").click();
+  });
+
+  test("Question Ideas at the message fields", async () => {
+    await navigation()
+      .getByRole("button", { name: say("Agent") })
+      .click();
+    const main = app.getByRole("main");
+    await button("Add", undefined, main).click();
+    await expect(button("Question ideas")).toBeVisible();
+    await look("places, the message field’s +");
+    await button("Question ideas").click();
+    const ideas = app.getByRole("dialog", { name: say("Question ideas") });
+    await expect(ideas.getByRole("heading", { name: inLocale(ACROSS_BOOKS.title, worn.language) })).toBeVisible();
+    await look("places, questions across the books");
+    await closeAll();
+    await home();
+    await read();
+    await button("Chat").click();
+    const chat = app.getByRole("region", { name: say("Chat") });
+    await button("Add", undefined, chat).click();
+    await button("Question ideas").click();
+    await look("places, the kinds of book");
+    const practical = BOOK_SETS.find(({ id }) => id === "practical")!;
+    await ideas.getByRole("button", { name: inLocale(practical.title, worn.language), exact: true }).click();
+    await look("places, questions for a practical book");
+    await ideas.getByRole("button", { name: inLocale(practical.questions, worn.language)[0]! }).click();
+    await expect(ideas).toHaveCount(0);
+    await look("places, the question in the field");
   });
 });

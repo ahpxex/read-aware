@@ -8,7 +8,7 @@ import type { PluginLocalizedText } from "@read-aware/plugin-types";
 
 type Localized = { default: string; [locale: string]: string };
 
-const STRINGS = {
+export const STRINGS = {
   title: {
     default: "Today’s goal",
     "zh-Hans": "今日目标",

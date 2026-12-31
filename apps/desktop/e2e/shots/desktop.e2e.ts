@@ -27,7 +27,7 @@ const SUBPAGES = {
   AI: ["Saved questions", "Web search"],
   Customize: [
     ...["Primary navigation", "Shelf header", "Agent message field"],
-    ...["Reader header", "Selection menu", "Chat message field", "Reader header & footer"],
+    ...["Reader header", "Selection menu", "Chat message field", "Reader header & footer", "On the app’s pages"],
   ],
   About: ["More diagnostics"],
 };
@@ -265,12 +265,13 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
     await page("Library");
     await button("Stats").click();
     await lookThrough("the stats of a year");
-    // The month before is whole.
-    await app
-      .getByRole("navigation", { name: say("Year and months") })
-      .getByRole("button")
-      .nth(2)
-      .click();
+    // The month before is whole; in January it is in the year before.
+    const periods = app.getByRole("navigation", { name: say("Year and months") }).getByRole("button");
+    if ((await periods.count()) > 2) await periods.nth(2).click();
+    else {
+      await button("Previous year").click();
+      await periods.nth(1).click();
+    }
     await expect(app.getByRole("main").getByRole("link").first()).toBeVisible();
     await lookThrough("the stats of a month");
     await button("Chart").click();

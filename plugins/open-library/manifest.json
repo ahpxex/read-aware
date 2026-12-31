@@ -1,15 +1,17 @@
 {
   "id": "open-library",
   "name": "Open Library",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
     "contributions": {
-      "metadataProviders": "^1.0.0"
+      "metadataProviders": "^1.1.0",
+      "contextActions": "^1.1.0"
     },
     "services": {
-      "network": "^2.3.0"
+      "network": "^2.3.0",
+      "ui": "^1.21.0"
     }
   },
   "description": "Look books up in Open Library, the Internet Archive’s open catalogue: publisher, publication date, subjects, description, page count, readers’ ratings and the cover for the books you ask about.",

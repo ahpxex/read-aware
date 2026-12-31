@@ -1,6 +1,6 @@
 /**
  * Open Library as a ReadAware metadata provider. Lookups run only when the
- * user asks (book details) or asks the agent: each one tells Open Library the
+ * user asks (book details, or for the books selected on the shelf) or asks the agent: each one tells Open Library the
  * book's title, authors or ISBN.
  */
 import type { PluginContext, PluginMetadataBook, PluginMetadataCover, PluginModule } from "@read-aware/plugin-types";
@@ -17,6 +17,7 @@ import {
   workRating,
   type Fields,
 } from "./open-library";
+import { lookUpBooksView } from "./look-up-books";
 import { localized } from "./strings";
 
 const ORIGIN = "https://openlibrary.org";
@@ -151,6 +152,17 @@ const plugin: PluginModule = {
       ],
       lookup: (book) => lookUp(network, book),
       lookupCover: (book) => lookUpCover(network, book),
+    });
+    ctx.contributions.contextActions.register({
+      id: "look-up-books",
+      surface: "books",
+      title: localized("lookUpBooks"),
+      icon: "magnifying-glass",
+      presentation: "dialog",
+      run: async (input) => {
+        if (input.surface !== "books") return;
+        return { view: await lookUpBooksView(ctx, input.books, (bookId) => providers.lookUp(bookId)) };
+      },
     });
   },
 };

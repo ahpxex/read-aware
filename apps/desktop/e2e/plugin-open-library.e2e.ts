@@ -38,7 +38,7 @@ describe("the Open Library plugin", () => {
   );
 
   beforeAll(async () => {
-    app = await launchReadAware({ library: [BOOKS.refactoring.file] });
+    app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.berger.file] });
     await web.routeOrigins(app, ["https://openlibrary.org", "https://covers.openlibrary.org"]);
   });
   afterAll(async () => {
@@ -85,5 +85,23 @@ describe("the Open Library plugin", () => {
       return (image as HTMLImageElement).naturalWidth;
     });
     assert(width).toBe(200);
+  });
+
+  test("looks up the books selected on the shelf together", async () => {
+    const asked = web.requested("/search.json").length;
+    await app.getByRole("button", { name: "More", exact: true }).click();
+    await app.getByRole("button", { name: "Select books" }).click();
+    await app.getByRole("button", { name: "Select all" }).click();
+    await app.getByRole("button", { name: "More actions" }).click();
+    await app.getByRole("menuitem", { name: "Look up in Open Library" }).click();
+    const dialog = app.getByRole("dialog", { name: "Open Library" });
+    // The catalogue knows one of the two.
+    await expect(dialog.getByText("Details found: 1 of 2")).toBeVisible();
+    await expect(dialog.getByText("Not in Open Library")).toBeVisible();
+    await expect(dialog.getByText(BOOKS.berger.title)).toBeVisible();
+    assert(web.requested("/search.json").length).toBeGreaterThan(asked + 1);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await app.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(app.getByRole("button", { name: "More actions" })).toHaveCount(0);
   });
 });

@@ -32,6 +32,7 @@ describe("Open Library copy", () => {
     const ctx = {
       locale: "en",
       contributions: {
+        contextActions: { register: () => ({ dispose() {} }) },
         metadataProviders: {
           register(registered: PluginMetadataProvider) {
             provider = registered;

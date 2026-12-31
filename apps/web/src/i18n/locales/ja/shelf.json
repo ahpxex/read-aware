@@ -105,6 +105,7 @@
     "layout": "レイアウト",
     "groupBy": "グループ化",
     "sortBy": "並べ替え",
+    "bookLabels": "本の下に表示",
     "selectBooks": "本を選択",
     "tags": "タグを管理"
   },
@@ -131,7 +132,11 @@
     "finished": "読了",
     "unknownAuthor": "著者不明",
     "collections": "コレクション",
-    "noFile": "ファイルなし"
+    "noFile": "ファイルなし",
+    "others": "その他",
+    "showOnly": "{{label}}だけを表示",
+    "showAll": "{{label}}、すべてのグループを表示",
+    "failed": "「{{group}}」でまとめられませんでした"
   },
   "toolbar": {
     "selected_other": "{{count}}件選択中",

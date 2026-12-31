@@ -105,6 +105,7 @@
     "layout": "레이아웃",
     "groupBy": "묶는 기준",
     "sortBy": "정렬 기준",
+    "bookLabels": "책 아래 표시",
     "selectBooks": "책 선택",
     "tags": "태그 관리"
   },
@@ -131,7 +132,11 @@
     "finished": "완독",
     "unknownAuthor": "저자 미상",
     "collections": "컬렉션",
-    "noFile": "파일 없음"
+    "noFile": "파일 없음",
+    "others": "기타",
+    "showOnly": "{{label}}만 보기",
+    "showAll": "{{label}}, 모든 그룹 보기",
+    "failed": "“{{group}}” 기준으로 묶지 못했습니다"
   },
   "toolbar": {
     "selected_other": "{{count}}권 선택됨",

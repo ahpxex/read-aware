@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import { shelfSelectionAtom, shelfViewAtom } from "@/state/ui";
 import { DEFAULT_SHELF_VIEW, SHELF_VIEW_KEY, getShelfView } from "@/features/shelf/lib/shelf-view";
+import { registerShelfFacetContribution } from "@/features/plugins/state/contributions";
 import { localKV } from "@/platform/local-store";
 import { createSettingsDomain } from "./domain";
 import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
@@ -71,4 +72,26 @@ test("invalid, unauthorized and per-book writes leave the shelf unchanged", asyn
 test("external persisted writes refresh the atom even without a mounted shelf", async () => {
   await localKV.setItemAsync(SHELF_VIEW_KEY, JSON.stringify({ layout: "list", group: "format", sort: "progress" }));
   expect(store.get(shelfViewAtom)).toEqual({ layout: "list", group: "format", sort: "progress" });
+});
+test("a plugin's grouping is offered while it runs, and stays chosen when it stops", async () => {
+  const agent = createSettingsDomain("agent");
+  const group = (value: string) => agent.commands.update([{ path: "shelf.group", value }]);
+  const options = async () =>
+    (await agent.queries.snapshot({ section: "shelf" })).settings
+      .find((setting) => setting.path === "shelf.group")!
+      .options!.map(({ value }) => value);
+  await expect(group("taxonomy:subject")).rejects.toThrow();
+  const facet = registerShelfFacetContribution({
+    key: "taxonomy:subject",
+    pluginId: "taxonomy",
+    pluginName: "Taxonomy",
+    id: "subject",
+    title: "Subject",
+    provide: () => ({ groups: [], books: {} }),
+  });
+  expect((await options()).at(-1)).toBe("taxonomy:subject");
+  await group("taxonomy:subject");
+  facet.dispose();
+  await agent.commands.update([{ path: "shelf.sort", value: "title" }]);
+  expect(store.get(shelfViewAtom)).toEqual({ layout: "grid", group: "taxonomy:subject", sort: "title" });
 });

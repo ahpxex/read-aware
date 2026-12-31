@@ -1,8 +1,9 @@
 import type { TFunction } from "i18next";
 import { authorOrderKey } from "@read-aware/core";
+import type { PluginShelfGroups } from "@/features/plugins/runtime";
 import type { Collection, LibraryBook, ShelfEntry, ShelfSection } from "@/features/library/lib/library-types";
 import { fileFormatName } from "./file-format-name";
-import type { ShelfGroup, ShelfSort, ShelfView } from "./shelf-view";
+import { isShelfFacetGroup, type ShelfGroup, type ShelfSort, type ShelfView } from "./shelf-view";
 
 /** A collection with its member books, as the shelf orders it among the books. */
 export type ShelfCollection = { collection: Collection; members: LibraryBook[] };
@@ -97,12 +98,17 @@ function groupLabel(book: LibraryBook, group: ShelfGroup, t: TFunction<"shelf">)
  * books by status, author or format; a collection has none of these, so the
  * collections lead in a section of their own. Entries are sorted before
  * grouping, so order is preserved within each section.
+ *
+ * A plugin's grouping (`facet`) says which groups there are and which of them
+ * each book is in: a book in several stands in each, one in none stands last.
+ * Until the plugin has answered the shelf is flat.
  */
 export function deriveShelfView(
   books: LibraryBook[],
   collections: ShelfCollection[],
   view: ShelfView,
   t: TFunction<"shelf">,
+  facet: PluginShelfGroups | null = null,
 ): ShelfSection[] {
   const asEntry = (book: LibraryBook): Entry => ({ kind: "book", book });
   const sortBooks = (list: LibraryBook[]) =>
@@ -115,24 +121,42 @@ export function deriveShelfView(
     members: sortBooks(members),
   }));
 
-  if (view.group === "none") {
+  const byPlugin = isShelfFacetGroup(view.group);
+  if (view.group === "none" || (byPlugin && !facet)) {
     const entries = sortEntries([...collectionEntries, ...books.map(asEntry)], view.sort);
-    return entries.length ? [{ label: "", entries }] : [];
+    return entries.length ? [{ id: "", label: "", entries }] : [];
   }
 
   const sorted = sortBooks(books);
   const lead: ShelfSection[] = collectionEntries.length
-    ? [{ label: t("groupSection.collections"), entries: sortEntries(collectionEntries, view.sort) }]
+    ? [{ id: "collections", label: t("groupSection.collections"), entries: sortEntries(collectionEntries, view.sort) }]
     : [];
 
   if (view.group === "status") {
     return [
       ...lead,
       ...STATUS_ORDER.map((key) => ({
+        id: key,
         label: statusLabel(key, t),
         entries: sorted.filter((book) => book.readingStatus === key).map(asEntry),
       })).filter((section) => section.entries.length > 0),
     ];
+  }
+
+  if (byPlugin && facet) {
+    const held = new Map(facet.groups.map(({ id }) => [id, [] as Entry[]]));
+    const others: Entry[] = [];
+    for (const book of sorted) {
+      const ids = facet.books[book.id];
+      if (!ids?.length) others.push(asEntry(book));
+      else for (const id of ids) held.get(id)?.push(asEntry(book));
+    }
+    return [
+      ...lead,
+      // Set apart from the shelf's own ids: a plugin may call a group "collections".
+      ...facet.groups.map(({ id, label }) => ({ id: `group:${id}`, label, entries: held.get(id)! })),
+      { id: "others", label: t("groupSection.others"), entries: others },
+    ].filter((section) => section.entries.length > 0);
   }
 
   // author / format: bucket in sorted order, then order the groups alphabetically.
@@ -146,6 +170,8 @@ export function deriveShelfView(
 
   return [
     ...lead,
-    ...[...groups.entries()].sort(([a], [b]) => compareText(a, b)).map(([label, entries]) => ({ label, entries })),
+    ...[...groups.entries()]
+      .sort(([a], [b]) => compareText(a, b))
+      .map(([label, entries]) => ({ id: `group:${label}`, label, entries })),
   ];
 }

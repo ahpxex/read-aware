@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { Books } from "@phosphor-icons/react";
-import { Body, Button, EmptyState, InlineError, Skeleton } from "@read-aware/ui";
+import { Body, Button, EmptyState, InlineError, Skeleton, useEscapeLayer } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, useTranslation } from "@/i18n";
 import { Shelf, SHELF_GRID } from "@/features/shelf/components/Shelf";
@@ -12,10 +12,12 @@ import { NewCollectionDialog } from "@/features/shelf/components/NewCollectionDi
 import { ShelfDragDock } from "@/features/shelf/components/ShelfDragDock";
 import { ShelfSelectionToolbar } from "@/features/shelf/components/ShelfSelectionToolbar";
 import { deriveShelfView, type ShelfCollection } from "@/features/shelf/lib/derive-shelf-view";
+import { useBookWords } from "@/features/shelf/hooks/useBookWords";
 import { useShelfBookDrag } from "@/features/shelf/hooks/useShelfBookDrag";
+import { useShelfFacet } from "@/features/shelf/hooks/useShelfFacet";
 import { useShelfSelection } from "@/features/shelf/hooks/useShelfSelection";
 import { useBookExport } from "../hooks/useBookExport";
-import { useCollectionLevel } from "../hooks/useCollectionLevel";
+import { useShelfLevel } from "../hooks/useShelfLevel";
 import { usePageTitleInHeader } from "@/features/navigation";
 import { ShelfPageTitle } from "./ShelfPageTitle";
 import { activeCollectionAtom, shelfViewAtom } from "@/state/ui";
@@ -192,9 +194,29 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
     return collections.map((collection) => ({ collection, members: members.get(collection.id) ?? [] }));
   }, [activeCollectionId, books, collections]);
 
-  const sections = useMemo(
-    () => deriveShelfView(visible, shelfCollections, shelfView, t),
-    [visible, shelfCollections, shelfView, t],
+  const facet = useShelfFacet(shelfView.group, books);
+  const words = useBookWords(books);
+  const allSections = useMemo(
+    () => deriveShelfView(visible, shelfCollections, shelfView, t, facet),
+    [visible, shelfCollections, shelfView, t, facet],
+  );
+  // One of the grouping's groups shown alone. It belongs to where it was
+  // chosen: another grouping, another collection, or a group that no longer
+  // holds a book shows them all.
+  const [narrowing, setNarrowing] = useState<{ level: string; section: string } | null>(null);
+  const groupingLevel = `${activeCollectionId ?? ""} ${shelfView.group}`;
+  const alone =
+    narrowing?.level === groupingLevel ? allSections.find((section) => section.id === narrowing.section) : undefined;
+  const sections = useMemo(() => (alone ? [alone] : allSections), [alone, allSections]);
+  const narrow = (section: string | null) => {
+    // What is selected here is out of sight there.
+    if (active) exit();
+    setNarrowing(section === null ? null : { level: groupingLevel, section });
+  };
+  useEscapeLayer(alone !== undefined && !active, () => setNarrowing(null));
+  const selectable = useMemo(
+    () => (alone ? alone.entries.flatMap((entry) => (entry.kind === "book" ? [entry.book] : [])) : visible),
+    [alone, visible],
   );
 
   const openCollection = (id: string | null) => {
@@ -206,7 +228,11 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
   const collectionCount = activeCollection ? books.filter((b) => b.collectionId === activeCollection.id).length : 0;
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const levelMoved = useCollectionLevel(activeCollectionId, rootRef);
+  const level = [
+    ...(activeCollectionId ? [`collection ${activeCollectionId}`] : []),
+    ...(alone ? [`group ${alone.id}`] : []),
+  ];
+  const levelMoved = useShelfLevel(level, rootRef);
 
   return (
     <div
@@ -239,9 +265,9 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
         <ShelfSelectionToolbar
           selected={selectedBooks}
           count={ids.length}
-          total={visible.length}
+          total={selectable.length}
           collections={collections}
-          onSelectAll={() => selectAll(visible.map((book) => book.id))}
+          onSelectAll={() => selectAll(selectable.map((book) => book.id))}
           onClear={clear}
           onAssignCollection={(collectionId) => {
             onSetBooksCollection(ids, collectionId);
@@ -299,8 +325,8 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
       ) : (
         // Fades in over the skeleton it replaces (same grid geometry), so the
         // ready swap reads as the shelf resolving rather than a hard cut.
-        // Opening or leaving a collection remounts it as a new page.
-        <div key={activeCollectionId ?? "shelf"} className={levelMoved ? "ra-motion-page-enter" : "ra-motion-fade-in"}>
+        // Opening or leaving a collection or a group remounts it as a new page.
+        <div key={level.join("\n") || "shelf"} className={levelMoved ? "ra-motion-page-enter" : "ra-motion-fade-in"}>
           {activeCollection && (
             <CollectionHeader
               key={activeCollection.id}
@@ -323,6 +349,9 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
             <Shelf
               sections={sections}
               layout={shelfView.layout}
+              words={words}
+              onNarrow={narrow}
+              narrowed={alone !== undefined}
               pendingBookIds={pendingBookIds}
               openingBookId={openingBookId}
               getDragIds={dragIdsFor}

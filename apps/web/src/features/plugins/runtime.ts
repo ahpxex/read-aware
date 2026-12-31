@@ -5,6 +5,7 @@
  * component to draw; the index exports those.
  */
 export {
+  bookLabelsAtom,
   contentProvidersAtom,
   contentsLabelsAtom,
   getSettingsOptionsProvider,
@@ -18,6 +19,7 @@ export {
   readerModesAtom,
   readerStatusAtom,
   selectionActionsAtom,
+  shelfFacetsAtom,
   voiceProvidersAtom,
 } from "./state/contributions";
 export {
@@ -30,5 +32,5 @@ export { installedPluginsAtom, pluginsReadyAtom } from "./state/installed-plugin
 export { getPluginBookAccess } from "./state/plugin-book-access";
 export { requestInstallConsent } from "./state/install-consent";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
-export type { RegisteredReaderStatusItem } from "./lib/plugin-types";
-export type { PluginContentsEntry, PluginReaderPlace } from "@read-aware/plugin-types";
+export type { RegisteredBookLabels, RegisteredReaderStatusItem, RegisteredShelfFacet } from "./lib/plugin-types";
+export type { PluginContentsEntry, PluginReaderPlace, PluginShelfGroups } from "@read-aware/plugin-types";

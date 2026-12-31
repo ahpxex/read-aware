@@ -15,6 +15,8 @@ import { PluginContextMenu } from "@/features/plugins/components/PluginContextMe
 
 type BookRowProps = {
   book: LibraryBook;
+  /** What plugins say of the book, after its author. */
+  words?: string;
   selecting?: boolean;
   selected?: boolean;
   // The callbacks take the book, so the shelf hands every card the same
@@ -48,6 +50,7 @@ type BookRowProps = {
 
 export const BookRow = memo(function BookRow({
   book,
+  words,
   selecting = false,
   selected = false,
   onClick,
@@ -166,7 +169,9 @@ export const BookRow = memo(function BookRow({
               />
             )}
           </span>
-          <span className="mt-0.5 block truncate font-sans text-label text-fg-muted">{book.author}</span>
+          <span className="mt-0.5 block truncate font-sans text-label text-fg-muted">
+            {[book.author, words].filter(Boolean).join(" · ")}
+          </span>
         </div>
         <div className="hidden w-40 shrink-0 sm:block">
           {book.progressPercent > 0 ? (

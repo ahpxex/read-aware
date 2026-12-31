@@ -124,3 +124,26 @@ test("by author, a book files under its sort name when it has one", () => {
   // Dick, Herbert, Jane Austen: the line stands in for a missing sort name.
   expect(ids).toEqual(["Ubik", "Dune", "Emma"]);
 });
+
+test("a plugin's grouping stands in its own order, a book in each of its groups, and the rest last", () => {
+  const books = ["dune", "emma", "ulysses"].map((id) => book(id));
+  const facet = {
+    groups: [
+      { id: "z", label: "Desert" },
+      { id: "a", label: "Classics" },
+      { id: "none", label: "Empty" },
+    ],
+    books: { dune: ["z", "a"], emma: ["a"], gone: ["z"] },
+  };
+  const bySubject = view({ group: "taxonomy:subject", sort: "title" });
+  const sections = deriveShelfView(books, [collection("c", [])], bySubject, t, facet);
+  expect(order(sections)).toEqual([
+    ["groupSection.collections", ["[c]"]],
+    ["Desert", ["dune"]],
+    ["Classics", ["dune", "emma"]],
+    ["groupSection.others", ["ulysses"]],
+  ]);
+  expect(new Set(sections.map(({ id }) => id)).size).toBe(sections.length);
+  // Not answered yet, or its plugin not running: the shelf is flat.
+  expect(order(deriveShelfView(books, [], bySubject, t))).toEqual([["", ["dune", "emma", "ulysses"]]]);
+});

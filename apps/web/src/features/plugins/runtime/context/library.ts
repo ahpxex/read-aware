@@ -461,8 +461,7 @@ export function installLibraryDomain(
         grantedBookAccess.mode === "book"
           ? objectAccess.beginBook(grantedBookAccess.bookId, operation)
           : objectAccess.beginCurrent(operation),
-        async (access) =>
-          objectAccess.filterBooks(await lifecycle.read(operation, read, access.signal), currentBook()),
+        async (access) => objectAccess.filterBooks(await lifecycle.read(operation, read, access.signal), currentBook()),
       );
     };
     ctx.domains.library = restrictSurface<PluginLibraryDomain>(lifecycle, "domains.library", {

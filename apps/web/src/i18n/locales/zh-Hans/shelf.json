@@ -105,6 +105,7 @@
     "layout": "布局",
     "groupBy": "分组方式",
     "sortBy": "排序方式",
+    "bookLabels": "书的下方",
     "selectBooks": "选择书籍",
     "tags": "管理标签"
   },
@@ -131,7 +132,11 @@
     "finished": "已读完",
     "unknownAuthor": "未知作者",
     "collections": "收藏集",
-    "noFile": "没有文件"
+    "noFile": "没有文件",
+    "others": "其他",
+    "showOnly": "只看{{label}}",
+    "showAll": "{{label}}，显示所有分组",
+    "failed": "没能按「{{group}}」分组"
   },
   "toolbar": {
     "selected_other": "已选 {{count}} 项",

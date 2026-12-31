@@ -112,6 +112,7 @@
     "layout": "Düzen",
     "groupBy": "Gruplama",
     "sortBy": "Sıralama",
+    "bookLabels": "Her kitabın altında",
     "selectBooks": "Kitap seç",
     "tags": "Etiketleri yönet"
   },
@@ -138,7 +139,11 @@
     "finished": "Bitenler",
     "unknownAuthor": "Bilinmeyen yazar",
     "collections": "Koleksiyonlar",
-    "noFile": "Dosya yok"
+    "noFile": "Dosya yok",
+    "others": "Diğer",
+    "showOnly": "Yalnızca {{label}} göster",
+    "showAll": "{{label}}, tüm grupları göster",
+    "failed": "Raf “{{group}}” ölçütüne göre gruplanamadı"
   },
   "toolbar": {
     "selected_one": "{{count}} seçildi",

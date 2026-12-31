@@ -51,6 +51,7 @@ import {
   selectionActionsAtom,
   installedPluginsAtom,
   readerStatusAtom,
+  shelfFacetsAtom,
   textUnitReaderModeAtom,
 } from "@/features/plugins/runtime";
 import { getAIConfig } from "@/features/ai/lib/ai-config";
@@ -130,6 +131,7 @@ function readDraft(): SettingsDraft {
     pluginThemes: store.get(pluginThemesAtom),
     pluginFonts: store.get(pluginFontsAtom),
     readerStatus: store.get(readerStatusAtom),
+    shelfFacets: store.get(shelfFacetsAtom),
     menus: {
       config: store.get(menuConfigAtom),
       sources: {

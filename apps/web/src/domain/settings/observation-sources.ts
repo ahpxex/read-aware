@@ -26,6 +26,7 @@ import {
   selectionActionsAtom,
   readerModesAtom,
   readerStatusAtom,
+  shelfFacetsAtom,
   pluginCommandsAtom,
   installedPluginsAtom,
   activeReaderModeSourceAtom,
@@ -83,6 +84,7 @@ export function initializeSettingsObservation(): void {
     selectionActionsAtom,
     readerModesAtom,
     readerStatusAtom,
+    shelfFacetsAtom,
     pluginCommandsAtom,
     activeReaderModeSourceAtom,
   ];

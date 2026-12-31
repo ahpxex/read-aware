@@ -13,7 +13,10 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { libraryBookRow } from "@tests/fixtures/native-rows";
 import { eventually } from "@tests/helpers/eventually";
 import { emitAppEvent } from "@/platform/app-events";
-import { activeCollectionAtom, shelfSelectionAtom } from "@/state/ui";
+import { activeCollectionAtom, shelfSelectionAtom, shelfViewAtom } from "@/state/ui";
+import { registerBookLabelsContribution, registerShelfFacetContribution } from "@/features/plugins/state/contributions";
+import { DEFAULT_SHELF_VIEW } from "@/features/shelf/lib/shelf-view";
+import { ShelfViewMenu } from "@/features/shelf/components/ShelfViewMenu";
 import { BOOK_DRAG_TYPE } from "@/features/shelf/lib/book-drag";
 import { PageTitleSlot } from "@/features/navigation/components/PageTitle";
 import { useLibraryController } from "../hooks/useLibraryController";
@@ -37,6 +40,8 @@ beforeEach(async () => {
   store.set(libraryLoadFailureAtom, null);
   store.set(activeCollectionAtom, null);
   store.set(shelfSelectionAtom, { active: false, ids: [] });
+  app.native.answer("set_kv", null);
+  store.set(shelfViewAtom, DEFAULT_SHELF_VIEW);
 });
 afterEach(() => app.cleanup());
 
@@ -459,4 +464,112 @@ test("without collections the title in a phone's header is only text", async () 
   );
   expect(await app.screen.findByText("All books")).toBeDefined();
   expect(app.screen.queryByRole("combobox")).toBeNull();
+});
+
+const brand = (id: string) => ({ key: `taxonomy:${id}`, pluginId: "taxonomy", pluginName: "Taxonomy", id });
+
+test("the reader groups the shelf by what a plugin offers, and shows one of its groups alone", async () => {
+  storeLibrary([row("walden", "Walden"), row("emma", "Emma"), row("dune", "Dune")]);
+  const asked: string[][] = [];
+  const facet = registerShelfFacetContribution({
+    ...brand("subject"),
+    title: "Subject",
+    provide: ({ bookIds }) => {
+      asked.push([...bookIds].sort());
+      return Promise.resolve({
+        groups: [
+          { id: "novel", label: "Novels" },
+          { id: "classic", label: "Classics" },
+        ],
+        books: { emma: ["novel", "classic"], walden: ["classic"] },
+      });
+    },
+  });
+  try {
+    await app.render(
+      <>
+        <ShelfViewMenu />
+        <Shelf />
+      </>,
+    );
+    await app.screen.findByRole("button", { name: "Info about Walden" });
+    // Not asked before it is chosen.
+    expect(asked).toEqual([]);
+    await app.user.click(app.screen.getByRole("button", { name: "Shelf view" }));
+    await app.user.click(app.screen.getByRole("button", { name: "Subject", pressed: false }));
+    await app.user.keyboard("{Escape}");
+
+    const headings = () => app.screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    await app.screen.findByRole("button", { name: "Show only Novels" });
+    expect(asked).toEqual([["dune", "emma", "walden"]]);
+    expect(headings()).toEqual(["Novels1", "Classics2", "Others1"]);
+    // A book in two groups stands in both.
+    expect(app.screen.getAllByRole("button", { name: "Info about Emma" })).toHaveLength(2);
+
+    await app.user.click(app.screen.getByRole("button", { name: "Show only Classics" }));
+    expect(headings()).toEqual(["Classics2"]);
+    expect(app.screen.queryByRole("button", { name: "Info about Dune" })).toBeNull();
+    // Selecting everything means what is in sight.
+    await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: true, ids: [] }));
+    await app.user.click(await app.screen.findByRole("button", { name: "Select all" }));
+    expect([...getDefaultStore().get(shelfSelectionAtom).ids].sort()).toEqual(["emma", "walden"]);
+    await act(async () => getDefaultStore().set(shelfSelectionAtom, { active: false, ids: [] }));
+
+    await app.user.keyboard("{Escape}");
+    expect(headings()).toHaveLength(3);
+    await app.user.click(app.screen.getByRole("button", { name: "Show only Others" }));
+    expect(app.screen.getAllByRole("button", { name: /^Info about/ })).toHaveLength(1);
+
+    // Its plugin stops: the shelf is flat, and the choice waits for it.
+    await act(async () => facet.dispose());
+    expect(app.screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+    expect(getDefaultStore().get(shelfViewAtom).group).toBe("taxonomy:subject");
+  } finally {
+    facet.dispose();
+  }
+});
+
+test("a grouping that cannot be worked out is said, and leaves the books on a flat shelf", async () => {
+  storeLibrary([row("walden", "Walden")]);
+  const facet = registerShelfFacetContribution({
+    ...brand("subject"),
+    title: "Subject",
+    provide: () => Promise.reject(new Error("no such table: subjects")),
+  });
+  try {
+    await act(async () => getDefaultStore().set(shelfViewAtom, { ...DEFAULT_SHELF_VIEW, group: "taxonomy:subject" }));
+    await app.render(<Shelf />);
+    const toast = await app.screen.findByRole("status");
+    expect(toast.textContent).toContain("Couldn’t group the shelf by “Subject”");
+    expect(toast.textContent).not.toContain("no such table");
+    expect(app.screen.getByRole("button", { name: "Info about Walden" })).toBeDefined();
+  } finally {
+    facet.dispose();
+  }
+});
+
+test("a plugin's words stand under the books until the reader turns them off", async () => {
+  storeLibrary([row("walden", "Walden"), row("emma", "Emma")]);
+  const labels = registerBookLabelsContribution({
+    ...brand("left"),
+    title: "Time left",
+    provide: () => Promise.resolve({ walden: "3 h left" }),
+  });
+  try {
+    await app.render(
+      <>
+        <ShelfViewMenu />
+        <Shelf />
+      </>,
+    );
+    expect(await app.screen.findByText("3 h left")).toBeDefined();
+    await app.user.click(app.screen.getByRole("button", { name: "Shelf view" }));
+    const choice = app.screen.getByRole("checkbox", { name: "Time left" }) as HTMLInputElement;
+    expect(choice.checked).toBe(true);
+    await app.user.click(choice);
+    expect(app.screen.queryByText("3 h left")).toBeNull();
+    expect(getDefaultStore().get(shelfViewAtom).labels).toEqual({ "taxonomy:left": false });
+  } finally {
+    labels.dispose();
+  }
 });

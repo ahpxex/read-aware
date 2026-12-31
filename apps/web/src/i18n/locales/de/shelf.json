@@ -112,6 +112,7 @@
     "layout": "Layout",
     "groupBy": "Gruppieren nach",
     "sortBy": "Sortieren nach",
+    "bookLabels": "Unter jedem Buch",
     "selectBooks": "Bücher auswählen",
     "tags": "Schlagwörter verwalten"
   },
@@ -138,7 +139,11 @@
     "finished": "Abgeschlossen",
     "unknownAuthor": "Unbekannter Autor",
     "collections": "Sammlungen",
-    "noFile": "Ohne Datei"
+    "noFile": "Ohne Datei",
+    "others": "Sonstige",
+    "showOnly": "Nur {{label}} zeigen",
+    "showAll": "{{label}}, alle Gruppen zeigen",
+    "failed": "Das Regal ließ sich nicht nach „{{group}}“ gruppieren"
   },
   "toolbar": {
     "selected_one": "{{count}} ausgewählt",

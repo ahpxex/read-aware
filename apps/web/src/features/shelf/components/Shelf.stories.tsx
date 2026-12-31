@@ -304,7 +304,7 @@ type Story = StoryObj<typeof Shelf>;
 export const FlatGrid: Story = {
   args: {
     layout: "grid",
-    sections: [{ label: "", entries: asEntries(allBooks) }],
+    sections: [{ id: "", label: "", entries: asEntries(allBooks) }],
   },
 };
 
@@ -313,9 +313,9 @@ export const GroupedGrid: Story = {
   args: {
     layout: "grid",
     sections: [
-      { label: "Currently Reading", entries: asEntries(currentlyReading) },
-      { label: "Up Next", entries: asEntries(upNext) },
-      { label: "Finished", entries: asEntries(finished) },
+      { id: "Currently Reading", label: "Currently Reading", entries: asEntries(currentlyReading) },
+      { id: "Up Next", label: "Up Next", entries: asEntries(upNext) },
+      { id: "Finished", label: "Finished", entries: asEntries(finished) },
     ],
   },
 };
@@ -324,7 +324,7 @@ export const GroupedGrid: Story = {
 export const ListLayout: Story = {
   args: {
     layout: "list",
-    sections: [{ label: "", entries: asEntries(allBooks) }],
+    sections: [{ id: "", label: "", entries: asEntries(allBooks) }],
   },
 };
 
@@ -333,9 +333,9 @@ export const GroupedList: Story = {
   args: {
     layout: "list",
     sections: [
-      { label: "Currently Reading", entries: asEntries(currentlyReading) },
-      { label: "Up Next", entries: asEntries(upNext) },
-      { label: "Finished", entries: asEntries(finished) },
+      { id: "Currently Reading", label: "Currently Reading", entries: asEntries(currentlyReading) },
+      { id: "Up Next", label: "Up Next", entries: asEntries(upNext) },
+      { id: "Finished", label: "Finished", entries: asEntries(finished) },
     ],
   },
 };
@@ -344,7 +344,7 @@ export const GroupedList: Story = {
 export const SelectionMode: Story = {
   args: {
     layout: "grid",
-    sections: [{ label: "", entries: asEntries(allBooks) }],
+    sections: [{ id: "", label: "", entries: asEntries(allBooks) }],
     selecting: true,
     selectedIds: new Set(["2", "5", "8"]),
     onToggleSelect: () => {},
@@ -357,6 +357,7 @@ export const WithCollections: Story = {
     layout: "grid",
     sections: [
       {
+        id: "",
         label: "",
         entries: [
           ...asEntries(allBooks.slice(0, 2)),
@@ -375,7 +376,7 @@ export const WithCollections: Story = {
 export const ImportingPending: Story = {
   args: {
     layout: "grid",
-    sections: [{ label: "", entries: asEntries(allBooks) }],
+    sections: [{ id: "", label: "", entries: asEntries(allBooks) }],
     pendingBookIds: new Set(["4", "6"]),
   },
 };
@@ -384,7 +385,7 @@ export const ImportingPending: Story = {
 export const OpeningBook: Story = {
   args: {
     layout: "grid",
-    sections: [{ label: "", entries: asEntries(allBooks) }],
+    sections: [{ id: "", label: "", entries: asEntries(allBooks) }],
     openingBookId: "1",
   },
 };
@@ -396,6 +397,7 @@ const THOUSANDS: LibraryBook[] = Array.from({ length: 5_000 }, (_, index) => ({
   author: `Author ${String(index % 1_700).padStart(4, "0")}`,
 }));
 const byAuthor: ShelfSection[] = Array.from({ length: 1_700 }, (_, author) => ({
+  id: String(author),
   label: `Author ${String(author).padStart(4, "0")}`,
   entries: THOUSANDS.filter((_, index) => index % 1_700 === author).map((book) => ({ kind: "book", book })),
 }));
@@ -444,7 +446,7 @@ async function scrollTo(canvasElement: HTMLElement, where: number, title: string
 
 /** Thousands of books: only the covers around the view exist, each at its place on the whole shelf. */
 export const ThousandsOfBooks: Story = {
-  render: () => <ScrollingShelf sections={[{ label: "", entries: asEntries(THOUSANDS) }]} layout="grid" />,
+  render: () => <ScrollingShelf sections={[{ id: "", label: "", entries: asEntries(THOUSANDS) }]} layout="grid" />,
   play: async ({ canvasElement }) => {
     await scrollTo(canvasElement, 0, "Volume 0000");
     await scrollTo(canvasElement, 1, "Volume 4999");
@@ -454,10 +456,29 @@ export const ThousandsOfBooks: Story = {
 
 /** The same in the list, whose rows are as evenly spaced as those of a short shelf. */
 export const ThousandsInTheList: Story = {
-  render: () => <ScrollingShelf sections={[{ label: "", entries: asEntries(THOUSANDS) }]} layout="list" />,
+  render: () => <ScrollingShelf sections={[{ id: "", label: "", entries: asEntries(THOUSANDS) }]} layout="list" />,
   play: async ({ canvasElement }) => {
     await scrollTo(canvasElement, 1, "Volume 4999");
     await scrollTo(canvasElement, 0.5, "Volume 2502");
+  },
+};
+
+/** What plugins say under the books: every cover keeps the line, so the rows stay even. */
+export const WithWords: Story = {
+  args: {
+    sections: [{ id: "", label: "", entries: asEntries(allBooks) }],
+    layout: "grid",
+    words: new Map(allBooks.flatMap(({ id }, index) => (index % 3 ? [[id, `${index + 2} h left`] as const] : []))),
+  },
+};
+
+/** One group of a grouping alone: its heading leads back to all of them. */
+export const Narrowed: Story = {
+  args: {
+    sections: [{ id: "reading", label: "Currently Reading", entries: asEntries(currentlyReading) }],
+    layout: "grid",
+    narrowed: true,
+    onNarrow: () => {},
   },
 };
 
@@ -476,7 +497,7 @@ export const ThousandsOfAuthors: Story = {
 
 /** A book that moves out of the rendered rows keeps the dialog the reader has open on it. */
 export const MovedWithItsDialogOpen: Story = {
-  render: () => <ScrollingShelf sections={[{ label: "", entries: asEntries(THOUSANDS) }]} layout="list" />,
+  render: () => <ScrollingShelf sections={[{ id: "", label: "", entries: asEntries(THOUSANDS) }]} layout="list" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);

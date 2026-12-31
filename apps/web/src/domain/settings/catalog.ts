@@ -41,6 +41,7 @@ import type {
   RegisteredPluginFont,
   RegisteredPluginTheme,
   RegisteredReaderStatusItem,
+  RegisteredShelfFacet,
 } from "@/features/plugins/lib/plugin-types";
 import { DEFAULT_THINKING_LEVEL, THINKING_LEVELS, type AIConfig } from "@/features/ai/lib/ai-config";
 import {
@@ -109,6 +110,8 @@ export type SettingsDraft = {
   pluginFonts: RegisteredPluginFont[];
   /** Environment: what plugins have for the header and footer strips. */
   readerStatus: RegisteredReaderStatusItem[];
+  /** Environment: the groupings plugins offer for the shelf. */
+  shelfFacets: RegisteredShelfFacet[];
   menus: {
     /** Mutable: the user-arranged layouts (menuConfigAtom). */
     config: MenuConfig;

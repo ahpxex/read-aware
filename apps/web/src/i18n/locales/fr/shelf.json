@@ -119,6 +119,7 @@
     "layout": "Disposition",
     "groupBy": "Grouper par",
     "sortBy": "Trier par",
+    "bookLabels": "Sous chaque livre",
     "selectBooks": "Sélectionner des livres",
     "tags": "Gérer les étiquettes"
   },
@@ -145,7 +146,11 @@
     "finished": "Terminés",
     "unknownAuthor": "Auteur inconnu",
     "collections": "Collections",
-    "noFile": "Sans fichier"
+    "noFile": "Sans fichier",
+    "others": "Autres",
+    "showOnly": "Afficher seulement {{label}}",
+    "showAll": "{{label}}, afficher tous les groupes",
+    "failed": "Impossible de regrouper l’étagère par « {{group}} »"
   },
   "toolbar": {
     "selected_one": "{{count}} sélectionné",

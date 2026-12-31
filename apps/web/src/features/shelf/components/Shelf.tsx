@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { CaretLeft } from "@phosphor-icons/react";
 import { Eyebrow, Skeleton } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
+import { formatNumber, useTranslation } from "@/i18n";
 import type { BookMetadataPatch, LibraryBook, ShelfEntry, ShelfSection } from "@/features/library/lib/library-types";
 import { collectionTileData } from "../lib/collection-tile-data";
 import type { ShelfLayout } from "../lib/shelf-view";
@@ -22,6 +24,8 @@ const entryKey = (entry: ShelfEntry) =>
   entry.kind === "collection" ? `collection-${entry.collection.id}` : entry.book.id;
 
 type SectionBodyProps = {
+  /** What plugins say under the books, by book id; null keeps no line for it. */
+  words?: ReadonlyMap<string, string> | null;
   /** Books and collections, in shelf order: all of the section's, or the part of them in view. */
   entries: ShelfEntry[];
   /** An entry to keep out of view, in its place: the reader has its menu or dialog open, or drags it. */
@@ -56,7 +60,7 @@ type SectionBodyProps = {
   openingBookId?: string | null;
 };
 
-function PendingBookPlaceholder({ layout }: { layout: ShelfLayout }) {
+function PendingBookPlaceholder({ layout, worded }: { layout: ShelfLayout; worded: boolean }) {
   if (layout === "list") {
     return (
       <div aria-hidden="true" className="flex items-center gap-4 rounded-control px-2 py-2">
@@ -73,11 +77,13 @@ function PendingBookPlaceholder({ layout }: { layout: ShelfLayout }) {
     <div aria-hidden="true" className="w-full max-w-32 justify-self-start space-y-2.5 sm:max-w-36 lg:max-w-44">
       <Skeleton variant="rectangular" className="aspect-[2/3] w-full rounded-mark" />
       <Skeleton variant="text" className="w-3/4" />
+      {worded && <span className="block h-4" />}
     </div>
   );
 }
 
 function SectionBody({
+  words = null,
   entries,
   held,
   style,
@@ -106,17 +112,19 @@ function SectionBody({
         <CollectionTile
           data={collectionTileData(entry.collection, entry.members)}
           layout={layout}
+          worded={words !== null}
           onOpen={() => onOpenCollection?.(id)}
           onDropBooks={onDropBooksOnCollection ? (ids) => onDropBooksOnCollection(id, ids) : undefined}
         />
       );
     }
     const { book } = entry;
-    if (pendingBookIds?.has(book.id)) return <PendingBookPlaceholder layout={layout} />;
+    if (pendingBookIds?.has(book.id)) return <PendingBookPlaceholder layout={layout} worded={words !== null} />;
     const Card = layout === "list" ? BookRow : BookCover;
     return (
       <Card
         book={book}
+        words={words ? (words.get(book.id) ?? "") : undefined}
         getDragIds={getDragIds}
         onDropBooks={onDropBooksOnBook}
         onAddToCollection={onAddToCollection}
@@ -167,6 +175,12 @@ function SectionBody({
 type ShelfProps = {
   sections: ShelfSection[];
   layout: ShelfLayout;
+  /** What plugins say under the books, by book id; null keeps no line for it. */
+  words?: ReadonlyMap<string, string> | null;
+  /** Show one section alone, or all of them again (null). Absent, headings are only read. */
+  onNarrow?: (section: string | null) => void;
+  /** The shelf shows one section of several alone. */
+  narrowed?: boolean;
   /** Prepared imports rendered in their real sorted positions. */
   pendingBookIds?: ReadonlySet<string>;
   onOpenCollection?: (id: string) => void;
@@ -204,33 +218,43 @@ type ShelfProps = {
  * own, so a book that moves to another row would lose the dialog the reader
  * has open on it.
  */
-export function Shelf({ sections, layout, className, ...cards }: ShelfProps) {
+export function Shelf({ sections, layout, className, onNarrow, narrowed = false, ...cards }: ShelfProps) {
   const root = useRef<HTMLDivElement>(null);
   const count = useMemo(() => sections.reduce((total, section) => total + section.entries.length, 0), [sections]);
   const view = useShelfWindow(root, layout, count > WHOLE_SHELF_LIMIT);
   // The entry the reader is acting on: it has the focus (its menu and dialogs
   // count, React passes their events up through it) or is being dragged.
-  const [heldKey, setHeldKey] = useState<string | null>(null);
+  const [heldAt, setHeldAt] = useState<{ section: string; entry: string } | null>(null);
   const hold = (event: SyntheticEvent) => {
     const path = (event.nativeEvent.composedPath?.() ?? []) as Element[];
     const entry = path.find((node) => node.getAttribute?.("data-shelf-entry"));
     // A dialog lies outside its card in the document: its card is already held.
-    if (entry) setHeldKey(entry.getAttribute("data-shelf-entry"));
+    if (entry)
+      setHeldAt({
+        section: entry.closest("[data-shelf-section]")?.getAttribute("data-shelf-section") ?? "",
+        entry: entry.getAttribute("data-shelf-entry")!,
+      });
   };
 
   const metrics = view?.metrics;
   const places = useMemo(() => (metrics ? placeSections(sections, metrics) : null), [sections, metrics]);
 
+  const heading = (section: ShelfSection) =>
+    section.label && (
+      <SectionHeading
+        section={section}
+        narrowed={narrowed}
+        // One section alone has nothing to be told from.
+        onNarrow={narrowed || sections.length > 1 ? onNarrow : undefined}
+      />
+    );
+
   if (!view || !places)
     return (
       <div ref={root} className={cn(layout === "list" ? "space-y-8" : "space-y-12", className)}>
-        {sections.map((section, index) => (
-          <section key={section.label || `section-${index}`}>
-            {section.label && (
-              <Eyebrow data-shelf-label="" className="mb-4 block">
-                {section.label}
-              </Eyebrow>
-            )}
+        {sections.map((section) => (
+          <section key={section.id} data-shelf-section={section.id}>
+            {heading(section)}
             <SectionBody entries={section.entries} layout={layout} {...cards} />
           </section>
         ))}
@@ -238,7 +262,7 @@ export function Shelf({ sections, layout, className, ...cards }: ShelfProps) {
     );
 
   const windows = windowSections(sections, places, view.metrics, view);
-  const held = heldKey === null ? null : findEntry(sections, heldKey);
+  const held = heldAt === null ? null : findEntry(sections, heldAt);
   if (held && !windows.some((shown) => shown.section === held.section))
     windows.push({ section: held.section, top: places.sections[held.section]!.top, start: 0, end: 0, offset: 0 });
 
@@ -255,12 +279,8 @@ export function Shelf({ sections, layout, className, ...cards }: ShelfProps) {
         const outside = held?.section === index && (held.index < start || held.index >= end);
         const row = outside ? Math.floor(held.index / view.metrics.columns) : 0;
         return (
-          <section key={section.label || `section-${index}`} className="absolute inset-x-0" style={{ top }}>
-            {section.label && (
-              <Eyebrow data-shelf-label="" className="mb-4 block">
-                {section.label}
-              </Eyebrow>
-            )}
+          <section key={section.id} data-shelf-section={section.id} className="absolute inset-x-0" style={{ top }}>
+            {heading(section)}
             <SectionBody
               entries={section.entries.slice(start, end)}
               held={outside ? { entry: held.entry, top: row * view.metrics.pitch - offset } : null}
@@ -275,10 +295,57 @@ export function Shelf({ sections, layout, className, ...cards }: ShelfProps) {
   );
 }
 
-function findEntry(sections: ShelfSection[], key: string) {
-  for (const [section, { entries }] of sections.entries()) {
-    const index = entries.findIndex((entry) => entryKey(entry) === key);
-    if (index >= 0) return { section, index, entry: entries[index]! };
+/** Where the entry is now: in the section it was in, or, once its book has moved, wherever else it stands. */
+function findEntry(sections: ShelfSection[], at: { section: string; entry: string }) {
+  const within = (section: number) => {
+    const { entries } = sections[section]!;
+    const index = entries.findIndex((entry) => entryKey(entry) === at.entry);
+    return index < 0 ? null : { section, index, entry: entries[index]! };
+  };
+  const same = sections.findIndex(({ id }) => id === at.section);
+  const found = same < 0 ? null : within(same);
+  if (found) return found;
+  for (const section of sections.keys()) {
+    const elsewhere = within(section);
+    if (elsewhere) return elsewhere;
   }
   return null;
+}
+
+/** A section's name and how many it holds. Pressed, it shows that section alone; pressed there, all of them again. */
+function SectionHeading({
+  section,
+  narrowed,
+  onNarrow,
+}: {
+  section: ShelfSection;
+  narrowed: boolean;
+  onNarrow?: (section: string | null) => void;
+}) {
+  const { t } = useTranslation("shelf");
+  const { label, entries } = section;
+  const words = (
+    <>
+      {narrowed && <CaretLeft size={12} weight="regular" aria-hidden="true" className="shrink-0 rtl:rotate-180" />}
+      <span className="min-w-0 truncate">{label}</span>
+      <span className="shrink-0 font-normal tabular-nums text-fg-subtle">{formatNumber(entries.length)}</span>
+    </>
+  );
+  return (
+    <Eyebrow as="h2" data-shelf-label="" className="mb-4 flex">
+      {onNarrow ? (
+        // oxlint-disable-next-line react/forbid-elements -- the heading itself is the control, in the heading's own type
+        <button
+          type="button"
+          aria-label={t(narrowed ? "groupSection.showAll" : "groupSection.showOnly", { label })}
+          className="touch-target flex min-w-0 items-baseline gap-1.5 rounded-control transition-colors hover:text-fg focus-ring"
+          onClick={() => onNarrow(narrowed ? null : section.id)}
+        >
+          {words}
+        </button>
+      ) : (
+        <span className="flex min-w-0 items-baseline gap-1.5">{words}</span>
+      )}
+    </Eyebrow>
+  );
 }

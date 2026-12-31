@@ -175,6 +175,9 @@ export type ShelfEntry =
   { kind: "book"; book: LibraryBook } | { kind: "collection"; collection: Collection; members: LibraryBook[] };
 
 export type ShelfSection = {
+  /** Which of its grouping's groups it is; empty for the flat shelf's one section. */
+  id: string;
+  /** Its heading; empty for the flat shelf's one section. */
   label: string;
   entries: ShelfEntry[];
 };

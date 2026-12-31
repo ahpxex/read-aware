@@ -119,6 +119,7 @@
     "layout": "Layout",
     "groupBy": "Raggruppa per",
     "sortBy": "Ordina per",
+    "bookLabels": "Sotto ogni libro",
     "selectBooks": "Seleziona libri",
     "tags": "Gestisci tag"
   },
@@ -145,7 +146,11 @@
     "finished": "Finiti",
     "unknownAuthor": "Autore sconosciuto",
     "collections": "Raccolte",
-    "noFile": "Senza file"
+    "noFile": "Senza file",
+    "others": "Altri",
+    "showOnly": "Mostra solo {{label}}",
+    "showAll": "{{label}}, mostra tutti i gruppi",
+    "failed": "Impossibile raggruppare lo scaffale per “{{group}}”"
   },
   "toolbar": {
     "selected_one": "{{count}} selezionato",

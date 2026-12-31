@@ -11,6 +11,8 @@ import { BookCoverPlaceholder } from "./BookCoverPlaceholder";
 type CollectionTileProps = {
   data: CollectionTileData;
   layout: ShelfLayout;
+  /** The books beside it have a line of words under them: keep their height. */
+  worded?: boolean;
   onOpen: () => void;
   /** Books dragged from the shelf were dropped on this collection. */
   onDropBooks?: (ids: string[]) => void;
@@ -143,7 +145,7 @@ function StackVeil({ name, count, titles }: { name: string; count: string; title
  * A collection rendered as a shelf peer — a stack of its covers on exactly a
  * book's footprint. Opens the collection on click and accepts book drops.
  */
-export function CollectionTile({ data, layout, onOpen, onDropBooks }: CollectionTileProps) {
+export function CollectionTile({ data, layout, worded = false, onOpen, onDropBooks }: CollectionTileProps) {
   const { t } = useTranslation("shelf");
   const countLabel = t("books", { count: data.count });
   const { over: dragOver, dropProps } = useBookDropTarget(onDropBooks);
@@ -188,6 +190,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
         <div className="relative aspect-[2/3] w-full">
           <CoverStack data={data} count={countLabel} active={dragOver} />
         </div>
+        {worded && <span className="mt-2 h-4" />}
       </button>
       <PluginContextMenu input={{ surface: "collection", collection: data }} className="absolute right-1 top-1" />
     </div>

@@ -13,6 +13,8 @@ import { useBookMenuItems } from "../hooks/useBookMenuItems";
 
 type BookCoverProps = {
   book: LibraryBook;
+  /** What plugins say under the book. Absent keeps no line for it; empty keeps the line, as the books beside it do. */
+  words?: string;
   selecting?: boolean;
   selected?: boolean;
   // The callbacks take the book, so the shelf hands every card the same
@@ -46,6 +48,7 @@ type BookCoverProps = {
 
 export const BookCover = memo(function BookCover({
   book,
+  words,
   selecting = false,
   selected = false,
   onClick,
@@ -162,11 +165,15 @@ export const BookCover = memo(function BookCover({
         </div>
       </button>
 
+      {words !== undefined && (
+        <span className="mt-2 block h-4 truncate font-sans text-eyebrow tabular-nums text-fg-muted">{words}</span>
+      )}
+
       {/* Hover detail + actions, suppressed while selecting (the card toggles
           instead). Fine pointers only: on touch a tap's lingering focus would
           flash the overlay, and the long-press menu covers these actions. */}
       {!selecting && (
-        <div className="pointer-events-none absolute inset-0 hidden [--focus-ring-color:var(--color-white)] flex-col justify-between rounded-mark bg-stone-950/0 p-3 opacity-0 transition-all pointer-fine:flex pointer-fine:group-hover:bg-stone-950/80 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:bg-stone-950/80 pointer-fine:group-focus-within:opacity-100">
+        <div className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[2/3] [--focus-ring-color:var(--color-white)] flex-col justify-between rounded-mark bg-stone-950/0 p-3 opacity-0 transition-all pointer-fine:flex pointer-fine:group-hover:bg-stone-950/80 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:bg-stone-950/80 pointer-fine:group-focus-within:opacity-100">
           <div className="min-w-0">
             <span className="block text-left font-serif text-sm leading-tight font-medium break-words text-white/95">
               {book.title}

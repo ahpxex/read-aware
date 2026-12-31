@@ -119,6 +119,7 @@
     "layout": "Diseño",
     "groupBy": "Agrupar por",
     "sortBy": "Ordenar por",
+    "bookLabels": "Debajo de cada libro",
     "selectBooks": "Seleccionar libros",
     "tags": "Gestionar etiquetas"
   },
@@ -145,7 +146,11 @@
     "finished": "Terminados",
     "unknownAuthor": "Autor desconocido",
     "collections": "Colecciones",
-    "noFile": "Sin archivo"
+    "noFile": "Sin archivo",
+    "others": "Otros",
+    "showOnly": "Mostrar solo {{label}}",
+    "showAll": "{{label}}, mostrar todos los grupos",
+    "failed": "No se pudo agrupar la estantería por «{{group}}»"
   },
   "toolbar": {
     "selected_one": "{{count}} seleccionado",

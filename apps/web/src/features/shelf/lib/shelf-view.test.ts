@@ -38,3 +38,16 @@ test("a choice this build does not know reads as the default and leaves the othe
       expect(getShelfView()).toEqual({ ...kept, [field]: FRESH[field] });
     }
 });
+
+test("a plugin's grouping and what the reader chose to see under the books are kept", () => {
+  const view: ShelfView = {
+    layout: "grid",
+    group: "taxonomy:language",
+    sort: "title",
+    labels: { "reading-time:book": true, "stars:line": false },
+  };
+  saveShelfView(view);
+  expect(getShelfView()).toEqual(view);
+  storage.set(SHELF_VIEW_KEY, JSON.stringify({ ...FRESH, labels: { a: "yes" }, group: ":language" }));
+  expect(getShelfView()).toEqual(FRESH);
+});

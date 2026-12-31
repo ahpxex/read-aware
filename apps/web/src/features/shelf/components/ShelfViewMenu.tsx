@@ -1,19 +1,21 @@
 import { useState, type ReactNode } from "react";
 import { Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
-import { ChoiceGroup, Divider, Popover } from "@read-aware/ui";
-import { useAtom } from "jotai";
+import { CheckboxGroup, ChoiceGroup, Divider, Popover } from "@read-aware/ui";
+import { useAtom, useAtomValue } from "jotai";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
+import { contributionText } from "@/i18n/plugin-text";
 import { menuOverflowRowClass } from "@/features/menus";
+import { actionEnabled, actionVisible, shelfFacetsAtom } from "@/features/plugins/runtime";
 import { shelfViewAtom } from "@/state/ui";
-import type { ShelfGroup, ShelfLayout, ShelfSort } from "../lib/shelf-view";
+import { useBookLabelChoices } from "../hooks/useBookWords";
+import { GROUPS, type ShelfGroup, type ShelfLayout, type ShelfSort } from "../lib/shelf-view";
 
 const LAYOUT_ICONS: { value: ShelfLayout; icon: ReactNode }[] = [
   { value: "grid", icon: <SquaresFour size={15} weight="regular" /> },
   { value: "list", icon: <Rows size={15} weight="regular" /> },
 ];
 
-const GROUP_VALUES: ShelfGroup[] = ["none", "status", "author", "format"];
 const SORT_VALUES: ShelfSort[] = ["recent", "added", "title", "author", "progress"];
 
 type ShelfViewMenuProps = {
@@ -39,7 +41,16 @@ export function ShelfViewMenu({ menuItem = false }: ShelfViewMenuProps) {
     ...option,
     label: t(`layout.${option.value}`),
   }));
-  const groupOptions = GROUP_VALUES.map((value) => ({ value, label: t(`group.${value}`) }));
+  const facets = useAtomValue(shelfFacetsAtom);
+  const groupOptions = [
+    ...GROUPS.map((value): { value: ShelfGroup; label: string } => ({ value, label: t(`group.${value}`) })),
+    ...facets
+      .filter((facet) => actionVisible(facet) && actionEnabled(facet))
+      .map(({ key, title }) => ({ value: key as ShelfGroup, label: contributionText(title) })),
+  ];
+  // The grouping of a plugin that is not running is kept for when it is; the shelf is flat meanwhile, and says so.
+  const group = groupOptions.some(({ value }) => value === view.group) ? view.group : "none";
+  const bookLabels = useBookLabelChoices();
   const sortOptions = SORT_VALUES.map((value) => ({ value, label: t(`sort.${value}`) }));
 
   return (
@@ -81,7 +92,7 @@ export function ShelfViewMenu({ menuItem = false }: ShelfViewMenuProps) {
         <ChoiceGroup
           layout="list"
           label={t("manage.groupBy")}
-          value={view.group}
+          value={group}
           options={groupOptions}
           onChange={(group) => setView({ ...view, group })}
         />
@@ -93,6 +104,27 @@ export function ShelfViewMenu({ menuItem = false }: ShelfViewMenuProps) {
           options={sortOptions}
           onChange={(sort) => setView({ ...view, sort })}
         />
+        {bookLabels.length > 0 && (
+          <>
+            <Divider className="-mx-4 my-3" />
+            <CheckboxGroup
+              layout="list"
+              label={t("manage.bookLabels")}
+              value={bookLabels.flatMap(({ labels, shown }) => (shown ? [labels.key] : []))}
+              options={bookLabels.map(({ labels }) => ({ value: labels.key, label: contributionText(labels.title) }))}
+              onChange={(shown) =>
+                setView({
+                  ...view,
+                  // Those of a plugin that is not running now keep what was chosen for them.
+                  labels: {
+                    ...view.labels,
+                    ...Object.fromEntries(bookLabels.map(({ labels }) => [labels.key, shown.includes(labels.key)])),
+                  },
+                })
+              }
+            />
+          </>
+        )}
       </div>
     </Popover>
   );

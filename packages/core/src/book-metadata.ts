@@ -73,6 +73,37 @@ export type BookMetadataRecord = {
   extractedVersion: number | null;
 };
 
+/** Library 1.40: many books' resolved values of the fields asked for, without their sources. */
+export type BookMetadataListQuery = { bookIds: Id[]; fields: string[] };
+export type BookMetadataValues = {
+  bookId: Id;
+  /** By field; one without a value, or cleared by the user, is absent. */
+  fields: MetadataFields;
+};
+
+export const BOOK_METADATA_LIST_BOOKS = 500;
+export const BOOK_METADATA_LIST_FIELDS = 16;
+
+export function normalizeBookMetadataListQuery(input: BookMetadataListQuery): BookMetadataListQuery {
+  const { bookIds, fields } = input ?? {};
+  const texts = (value: unknown, limit: number): value is string[] =>
+    Array.isArray(value) &&
+    value.length <= limit &&
+    new Set(value).size === value.length &&
+    value.every((entry) => typeof entry === "string" && entry.length > 0 && entry.length <= 256);
+  if (
+    !texts(bookIds, BOOK_METADATA_LIST_BOOKS) ||
+    !texts(fields, BOOK_METADATA_LIST_FIELDS) ||
+    !fields.length ||
+    !fields.every(isValidMetadataFieldKey)
+  )
+    throw new AppError(
+      "library/invalid-input",
+      `Expected at most ${BOOK_METADATA_LIST_BOOKS} distinct book ids and 1..${BOOK_METADATA_LIST_FIELDS} metadata fields`,
+    );
+  return { bookIds: [...bookIds], fields: [...fields] };
+}
+
 export type TagSummary = { name: string; bookCount: number };
 
 export const TAG_MAX_CHARS = 64;

@@ -454,22 +454,26 @@ export function installLibraryDomain(
         },
       };
     };
+    /** What a read of several books found, down to the ones the plugin was given. */
+    const grantedBooks = <T extends { id: string }>(operation: string, read: () => Promise<T[]>): Promise<T[]> => {
+      lifecycle.assertActive(operation);
+      return runFenced(
+        grantedBookAccess.mode === "book"
+          ? objectAccess.beginBook(grantedBookAccess.bookId, operation)
+          : objectAccess.beginCurrent(operation),
+        async (access) =>
+          objectAccess.filterBooks(await lifecycle.read(operation, read, access.signal), currentBook()),
+      );
+    };
     ctx.domains.library = restrictSurface<PluginLibraryDomain>(lifecycle, "domains.library", {
       queries: {
         books: {
-          list: restricted.read(async () => {
-            const operation = "library.books.list";
-            lifecycle.assertActive(operation);
-            return runFenced(
-              grantedBookAccess.mode === "book"
-                ? objectAccess.beginBook(grantedBookAccess.bookId, operation)
-                : objectAccess.beginCurrent(operation),
-              async (access) =>
-                objectAccess.filterBooks(
-                  await lifecycle.read(operation, () => queryBooks.list(), access.signal),
-                  currentBook(),
-                ),
+          list: restricted.read(() => grantedBooks("library.books.list", () => queryBooks.list())),
+          listMetadata: restricted.read(async (query) => {
+            const granted = await grantedBooks("library.books.listMetadata", async () =>
+              (await queryBooks.listMetadata(query)).map((record) => ({ id: record.bookId, record })),
             );
+            return granted.map(({ record }) => record);
           }),
           // Supported import formats describe the host, not a library object.
           listFormats: restricted.read(() =>

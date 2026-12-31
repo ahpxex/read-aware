@@ -11,9 +11,12 @@ import {
   checkedRating,
   checkedTagName,
   isValidMetadataFieldKey,
+  normalizeBookMetadataListQuery,
   tagKey,
   TAGS_PER_BOOK,
+  type BookMetadataListQuery,
   type BookMetadataRecord,
+  type BookMetadataValues,
   type MetadataFields,
   type TagSummary,
 } from "@read-aware/core";
@@ -37,6 +40,12 @@ function assertDesktop(what: string) {
 export async function getBookMetadata(bookId: string): Promise<BookMetadataRecord | null> {
   if (!isTauri()) return null;
   return invoke<BookMetadataRecord | null>("library_get_book_metadata", { bookId });
+}
+
+export async function listBookMetadata(query: BookMetadataListQuery): Promise<BookMetadataValues[]> {
+  const { bookIds, fields } = normalizeBookMetadataListQuery(query);
+  if (!isTauri() || !bookIds.length) return [];
+  return invoke<BookMetadataValues[]>("library_list_book_metadata", { bookIds, fields });
 }
 
 export async function listTags(): Promise<TagSummary[]> {

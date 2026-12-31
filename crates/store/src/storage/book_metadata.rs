@@ -635,6 +635,55 @@ pub fn get_book_metadata_inner(
     }))
 }
 
+/// One book's resolved values of the fields that were asked for.
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct BookMetadataValues {
+    pub book_id: String,
+    /// By field; one that has no value, or that the user cleared, is absent.
+    pub fields: Map<String, Value>,
+}
+
+/// The resolved values of `fields` for each of `book_ids` that is on the
+/// shelf, in the order asked: what dividing a whole library by a field needs,
+/// without the sources behind each value.
+pub fn list_book_metadata_inner(
+    conn: &Connection,
+    book_ids: &[String],
+    fields: &[String],
+) -> Result<Vec<BookMetadataValues>, CommandError> {
+    let mut exists = conn.prepare("SELECT 1 FROM books WHERE id = ?1")?;
+    let mut candidates = conn.prepare(
+        "SELECT source, value_json FROM book_metadata WHERE book_id = ?1 AND field = ?2",
+    )?;
+    let mut records = Vec::with_capacity(book_ids.len());
+    for book_id in book_ids {
+        if !exists.exists(params![book_id])? {
+            continue;
+        }
+        let mut values = Map::new();
+        for field in fields {
+            let found = candidates
+                .query_map(params![book_id, field], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            let resolved = found
+                .iter()
+                .min_by(|(a, _), (b, _)| source_rank(a).cmp(&source_rank(b)))
+                .map(|(_, json)| serde_json::from_str(json).unwrap_or(Value::Null));
+            if let Some(value) = resolved.filter(|value| !value.is_null()) {
+                values.insert(field.clone(), value);
+            }
+        }
+        records.push(BookMetadataValues {
+            book_id: book_id.clone(),
+            fields: values,
+        });
+    }
+    Ok(records)
+}
+
 pub fn book_tags_inner(conn: &Connection, book_id: &str) -> Result<Vec<String>, CommandError> {
     let mut statement =
         conn.prepare("SELECT name FROM book_tags WHERE book_id = ?1 ORDER BY name COLLATE NOCASE")?;

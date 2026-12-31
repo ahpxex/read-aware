@@ -59,6 +59,9 @@ beforeEach(async () => {
       rating: null,
       extractedVersion: null,
     }))
+    .answer("library_list_book_metadata", ({ bookIds }: { bookIds: string[] }) =>
+      bookIds.map((bookId) => ({ bookId, fields: { publisher: "Harbour" } })),
+    )
     .answer("library_release_book_files", null);
   store = answerAtomicStore(native);
   removeEngine = await installReadingEngine();
@@ -184,6 +187,9 @@ test("its shelf holds that book alone, and a search across the shelf is refused"
     const one = plugin("one", mine);
     expect((await books(plugin("all")).list()).map((book) => book.id)).toEqual([MINE, THEIRS]);
     expect((await books(one).list()).map((book) => book.id)).toEqual([MINE]);
+    const fields = { bookIds: [THEIRS, MINE], fields: ["publisher"] };
+    expect(await books(plugin("all3")).listMetadata(fields)).toHaveLength(2);
+    expect(await books(one).listMetadata(fields)).toEqual([{ bookId: MINE, fields: { publisher: "Harbour" } }]);
     expect(await books(one).listFormats()).toEqual(await books(plugin("all2")).listFormats());
     for (const input of [{ queries: ["lighthouse"] }, undefined])
       expect(await code(() => books(one).searchText(input as never))).toBe(outside.code);

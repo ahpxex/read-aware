@@ -735,3 +735,39 @@ fn the_tag_limit_binds_the_writer_and_a_union_of_two_devices_tagging_lands() {
     .unwrap();
     assert_replays(a);
 }
+
+#[test]
+fn many_books_give_the_values_of_the_fields_asked_for() {
+    let mut conn = conn();
+    commit_events_inner(
+        &mut conn,
+        &[
+            import(1, "one"),
+            import(2, "two"),
+            event(
+                3,
+                "book.metadataExtracted",
+                json!({ "bookId": "one", "version": 1,
+                "fields": { "publisher": "Ace", "language": "en", "description": "Desert." } }),
+            ),
+            event(
+                4,
+                "book.metadataEdited",
+                json!({ "bookId": "one", "fields": { "publisher": "Chilton", "language": null } }),
+            ),
+        ],
+    )
+    .unwrap();
+    let ids = ["two", "gone", "one"].map(String::from);
+    let fields = ["publisher", "language"].map(String::from);
+    let listed = list_book_metadata_inner(&conn, &ids, &fields).unwrap();
+    // In the order asked, without the book that is not there; what the user
+    // emptied is absent, and so is a field nobody asked for.
+    assert_eq!(
+        serde_json::to_value(&listed).unwrap(),
+        json!([
+            { "bookId": "two", "fields": {} },
+            { "bookId": "one", "fields": { "publisher": "Chilton" } },
+        ])
+    );
+}

@@ -2094,6 +2094,11 @@ export type PluginLibraryDomain = {
       /** Library 1.37: every descriptive field as its sources resolve it (user, file,
        * then providers), with each source's candidate, plus tags and the user's rating. */
       getMetadata(bookId: string): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+      /** Library 1.40: the resolved values of 1-16 fields for up to 500 books at once, without their
+       * sources. A book not on the shelf, or outside the plugin's grant, is left out. */
+      listMetadata(
+        query: import("@read-aware/core").BookMetadataListQuery,
+      ): Promise<import("@read-aware/core").BookMetadataValues[]>;
     };
     /** Library 1.37: tags, identified by their normalized name. */
     tags: {

@@ -3382,6 +3382,22 @@
         ],
         "type": "object"
       },
+      "BookMetadataValues": {
+        "properties": {
+          "bookId": {
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "bookId",
+          "fields"
+        ],
+        "type": "object"
+      },
       "BookRedirect": {
         "properties": {
           "from": {
@@ -12387,6 +12403,38 @@
       "result": {
         "$ref": "#/$defs/results/ImportBookOutcome",
         "unevaluatedProperties": false
+      }
+    },
+    "library_list_book_metadata": {
+      "arguments": {
+        "properties": {
+          "bookIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "bookIds",
+          "fields"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "$ref": "#/$defs/results/BookMetadataValues",
+          "unevaluatedProperties": false
+        },
+        "type": "array"
       }
     },
     "library_list_collections": {

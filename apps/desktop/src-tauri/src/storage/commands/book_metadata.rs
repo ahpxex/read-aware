@@ -3,8 +3,8 @@
 //! Writes are domain events committed through `commit_events`.
 use crate::error::CommandError;
 use crate::storage::book_metadata::{
-    books_needing_extraction_inner, get_book_metadata_inner, list_tags_inner, BookMetadataRecord,
-    TagSummary,
+    books_needing_extraction_inner, get_book_metadata_inner, list_book_metadata_inner,
+    list_tags_inner, BookMetadataRecord, BookMetadataValues, TagSummary,
 };
 use crate::storage::{DataDir, Db};
 use read_aware_store::import::{extract_file_metadata, FileMetadataOutcome};
@@ -19,6 +19,22 @@ pub async fn library_get_book_metadata(
         let db = tauri::Manager::state::<Db>(&app);
         let conn = db.0.lock()?;
         get_book_metadata_inner(&conn, &book_id)
+    })
+    .await
+}
+
+/// The resolved values of some fields for many books at once.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn library_list_book_metadata(
+    book_ids: Vec<String>,
+    fields: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<Vec<BookMetadataValues>, CommandError> {
+    crate::storage::blocking("library_list_book_metadata", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let conn = db.0.lock()?;
+        list_book_metadata_inner(&conn, &book_ids, &fields)
     })
     .await
 }

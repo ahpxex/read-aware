@@ -80,6 +80,7 @@ import {
   editBooks,
   editBookMetadataFields,
   getBookMetadata,
+  listBookMetadata,
   listTags,
   rateBook,
   removeTag,
@@ -242,6 +243,9 @@ export type LibraryQueries = {
     searchText(input: BookTextSearch, signal?: AbortSignal): Promise<BookTextHit[]>;
     /** Resolved descriptive metadata with every source's candidate, tags and rating. */
     getMetadata(bookId: string): Promise<import("@read-aware/core").BookMetadataRecord | null>;
+    listMetadata(
+      query: import("@read-aware/core").BookMetadataListQuery,
+    ): Promise<import("@read-aware/core").BookMetadataValues[]>;
   };
   tags: {
     list(): Promise<import("@read-aware/core").TagSummary[]>;
@@ -408,6 +412,7 @@ export function createLibraryDomain(
         return (await readTextChapter(bookId, index, { text: true, layout: false }, origin))?.text ?? null;
       },
       getMetadata: (bookId) => getBookMetadata(String(bookId)),
+      listMetadata: listBookMetadata,
     },
     tags: { list: listTags },
     collections: {

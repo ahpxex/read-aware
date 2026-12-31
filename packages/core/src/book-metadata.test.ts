@@ -8,6 +8,7 @@ import {
   isCoreMetadataField,
   isValidMetadataFieldKey,
   metadataFieldNamespace,
+  normalizeBookMetadataListQuery,
   normalizeCoreMetadataValue,
   normalizeIsbn,
   resolvedMetadataValue,
@@ -201,4 +202,20 @@ test("a record's value and the author a shelf sorts by", () => {
   expect(authorOrderKey({ author: "Frank Herbert", authorSort: "Herbert, Frank" })).toBe("Herbert, Frank");
   expect(authorOrderKey({ author: "Frank Herbert", authorSort: null })).toBe("Frank Herbert");
   expect(authorOrderKey({})).toBe("");
+});
+
+test("a list of books and the fields wanted of them is bounded and without repeats", () => {
+  const query = { bookIds: ["a", "b"], fields: ["publisher", "goodreads.rating"] };
+  expect(normalizeBookMetadataListQuery(query)).toEqual(query);
+  expect(normalizeBookMetadataListQuery({ ...query, bookIds: [] }).bookIds).toEqual([]);
+  for (const wrong of [
+    { bookIds: ["a", "a"] },
+    { bookIds: [""] },
+    { bookIds: Array.from({ length: 501 }, (_, index) => `b${index}`) },
+    { bookIds: "a" },
+    { fields: [] },
+    { fields: ["Not a field"] },
+    { fields: Array.from({ length: 17 }, (_, index) => `x.f${index}`) },
+  ])
+    expect(() => normalizeBookMetadataListQuery({ ...query, ...wrong } as never)).toThrow();
 });

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import * as CFI from "@foliate/epubcfi";
+import { createInset } from "@foliate/insets";
 
 const dom = new JSDOM();
 const parser = new dom.window.DOMParser();
@@ -215,5 +216,54 @@ describe("CFI DOM round trips", () => {
     expect(() => CFI.toRange(doc, CFI.parse("/4/100/1:0"))).toThrow();
     expect(() => CFI.toRange(doc, CFI.parse("/4/2/1:100"))).toThrow();
     expect(CFI.fromElements([])).toEqual([]);
+  });
+});
+
+describe("CFIs on a page with content set in among the text", () => {
+  const BODY = '<p id="a">One <em>two</em> three</p><p>Four<br/>five</p><ul><li>six<ul><li>seven</li></ul></li></ul>';
+  const ranges = (doc: Document) => {
+    const walker = doc.createTreeWalker(doc.body, dom.window.NodeFilter.SHOW_TEXT);
+    const nodes: Node[] = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes.map((node) => {
+      const range = doc.createRange();
+      range.setStart(node, 1);
+      range.setEnd(node, node.nodeValue!.length);
+      return range;
+    });
+  };
+  /** An inset in every element: as its first child, before each of its elements, and as its last. */
+  const withInsets = (doc: Document) => {
+    for (const element of [doc.body, ...doc.body.querySelectorAll("*")]) {
+      if (element.localName === "br") continue;
+      const own = [...element.children].filter((child) => child.localName !== "br");
+      element.prepend(createInset(doc).element);
+      for (const child of own) child.before(createInset(doc).element);
+      element.append(createInset(doc).element);
+    }
+    return doc;
+  };
+
+  test("a place has the same CFI with the content and without it", () => {
+    const plain = xhtml(BODY);
+    const noted = withInsets(xhtml(BODY));
+    expect(ranges(noted).map((range) => CFI.fromRange(range))).toEqual(
+      ranges(plain).map((range) => CFI.fromRange(range)),
+    );
+  });
+
+  test("a CFI taken without it leads to the same words with it", () => {
+    const plain = xhtml(BODY);
+    const noted = withInsets(xhtml(BODY));
+    const found = ranges(plain).map((range) => CFI.toRange(noted, CFI.parse(CFI.fromRange(range)))?.toString());
+    expect(found).toEqual(ranges(plain).map(String));
+  });
+
+  test("its text is no part of the document's", () => {
+    const doc = xhtml("<p>One</p>");
+    const { element, root } = createInset(doc);
+    root.append("Uno");
+    doc.querySelector("p")!.append(element);
+    expect(doc.body.textContent).toBe("One");
   });
 });

@@ -1,3 +1,5 @@
+import { isInset } from "./insets.js";
+
 export type CFIStep = {
   index: number;
   id?: string;
@@ -240,6 +242,8 @@ function* childNodesOf(node: Node, filter?: CFIFilter): Generator<ContentNode, v
   for (let child = node.firstChild; child; child = child.nextSibling) {
     // "content other than element and character data is ignored"
     if (!isTextNode(child) && !isElementNode(child)) continue;
+    // READAWARE: what the host set in is no part of the book, and is not counted.
+    if (isInset(child)) continue;
     const accept = filter?.(child);
     if (accept === NodeFilter.FILTER_REJECT) continue;
     if (accept === NodeFilter.FILTER_SKIP) yield* childNodesOf(child, filter);
@@ -412,6 +416,9 @@ const nodeToParts = (node: Node, offset: number | null = null, filter?: CFIFilte
 // in an adjacent logical text chunk rather than discarding that offset.
 const boundaryToParts = (node: Node, offset: number, filter?: CFIFilter): CFIStep[] => {
   if (isTextNode(node)) return nodeToParts(node, offset, filter);
+  // READAWARE: a boundary inside an inset is the place in the text where it stands.
+  const { parentNode } = node;
+  if (isInset(node) && parentNode) return boundaryToParts(parentNode, [...parentNode.childNodes].indexOf(node), filter);
   const doc = node.ownerDocument;
   if (!doc) throw new Error("Cannot create a CFI without a content document");
   const point = doc.createRange();

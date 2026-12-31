@@ -530,6 +530,12 @@ export class SectionView {
     }
     for (const [el, styles] of sizes) setStylesImportant(el, styles);
   }
+  /** What stands among the text changed (see insets.ts): measure the document again, now. */
+  remeasure() {
+    // The observer reports this growth on the next frame; it is measured here.
+    this.#measuredSinceReport = true;
+    this.expand(true);
+  }
   /** The document's styles, fonts or media changed: bound, fit and measure it again. */
   refreshStyles() {
     if (this.#destroyed) return;

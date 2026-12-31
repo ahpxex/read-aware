@@ -25,6 +25,7 @@ const createSVGElement = (tag: string): SVGElement => document.createElementNS("
 export class Overlayer {
   #svg = createSVGElement("svg");
   #map = new Map<string, Overlay>();
+  #layers = new Map<string, { draw: () => SVGElement; element: SVGElement }>();
   constructor() {
     Object.assign(this.#svg.style, {
       position: "absolute",
@@ -58,7 +59,24 @@ export class Overlayer {
     this.#svg.removeChild(overlay.element);
     this.#map.delete(key);
   }
+  /**
+   * READAWARE: a drawing that finds its own places in the document, such as the
+   * words set over other words. Drawn again with the marks; never hit by a tap.
+   */
+  setLayer(key: string, draw: (() => SVGElement) | null) {
+    this.#layers.get(key)?.element.remove();
+    this.#layers.delete(key);
+    if (!draw) return;
+    const element = draw();
+    this.#svg.append(element);
+    this.#layers.set(key, { draw, element });
+  }
   redraw() {
+    for (const layer of this.#layers.values()) {
+      const element = layer.draw();
+      layer.element.replaceWith(element);
+      layer.element = element;
+    }
     for (const obj of this.#map.values()) {
       const { range, draw, options, element } = obj;
       this.#svg.removeChild(element);

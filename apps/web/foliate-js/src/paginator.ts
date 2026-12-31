@@ -38,6 +38,8 @@ type SectionEntry = { index: number; view: SectionView; release: () => void };
 /** A layout batch that holds the thread longer than this waits for the reader to pause for `READER_PAUSE_MS`. */
 const LONG_BATCH_MS = 32;
 const READER_PAUSE_MS = 700;
+/** Scrolling this long over has ended: a flick reports its movement every frame until it stops. */
+const SETTLED_MS = 150;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -146,6 +148,8 @@ export class Paginator extends HTMLElement {
   /** How long the last batch took to lay out, and when the reader last turned a page or touched it. */
   #batchTime = 0;
   #movedAt = 0;
+  /** When the surface last scrolled, by whatever moved it. */
+  #scrolledAt = 0;
   #maintainAgain = false;
   #windowing = 0;
   #layingOut = false;
@@ -397,6 +401,7 @@ export class Paginator extends HTMLElement {
     this.#container.addEventListener(
       "scroll",
       () => {
+        this.#scrolledAt = performance.now();
         if (!this.scrolled || this.#windowing || this.#maintainFrame !== undefined) return;
         this.#maintainFrame = requestAnimationFrame(() => {
           this.#maintainFrame = undefined;
@@ -1138,6 +1143,53 @@ export class Paginator extends HTMLElement {
     const max = rtl ? offset + a : offset + b;
     element[scrollProp] = Math.max(min, Math.min(max, element[scrollProp] + delta));
     this.#moved();
+  }
+  /** READAWARE: no page is being turned or dragged, and nothing scrolled just now. */
+  get atRest(): boolean {
+    return !this.#locked && !this.#touchScrolled && performance.now() - this.#scrolledAt > SETTLED_MS;
+  }
+  /**
+   * READAWARE: change what the host has set in among the text (see insets.ts)
+   * and keep the reader where they are: on the page that begins with the same
+   * words, or, in scrolled text, with those words at the same height.
+   */
+  updateInsets(change: () => void) {
+    const view = this.#view;
+    if (!view?.ready || this.#building !== undefined) {
+      // Nothing is on screen yet, or a navigation is about to place the reader.
+      change();
+      for (const entry of this.#entries) if (entry.view.ready) entry.view.remeasure();
+      return;
+    }
+    const range = this.scrolled ? this.#getVisibleRange() : null;
+    const frame = view.document?.defaultView?.frameElement;
+    // Where those words are on the scroll surface, wherever it is scrolled to.
+    const place = () => {
+      const rect = range && anchorRect(range);
+      if (!rect || !frame) return 0;
+      const box = frame.getBoundingClientRect();
+      return this.#vertical ? box.left + rect.right - this.start : box.top + rect.top + this.start;
+    };
+    const before = place();
+    this.#windowing++;
+    try {
+      change();
+      for (const entry of this.#entries) if (entry.view.ready) entry.view.remeasure();
+    } finally {
+      this.#windowing--;
+    }
+    if (!this.scrolled) {
+      this.#reanchor();
+      return;
+    }
+    const moved = (place() - before) * (this.#vertical ? -1 : 1);
+    if (Math.abs(moved) > 0.5) {
+      const start = Math.max(0, this.start + moved);
+      this.#container[this.scrollProp] = this.#vertical ? -start : start;
+      this.#scrollFeedback = { position: this.#container[this.scrollProp], context: this.#anchorContext ?? {} };
+      this.#anchoredScroll += moved;
+    }
+    this.#layOutWhenIdle();
   }
   /** Whether scrolled text stands where the reader's own scrolling brought it.
    * A position set here is a jump, or the layout settling around a reader who

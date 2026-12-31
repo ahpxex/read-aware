@@ -329,6 +329,20 @@ explicit/contextual `any`, unsafe double assertions, and suppression comments.
   reader-pagination hook test covers release on success and failure. Physical
   multi-chapter scrolling is needed in addition to scripted DOM scroll checks.
   Re-apply after any upstream update.
+- **Host content among the text (insets):** `insets.ts` defines
+  `<foliate-inset>`, an element whose content lives in an open shadow tree, so
+  the document's text, ranges and tree walkers do not see it. `epubcfi.ts`
+  leaves insets out when it counts nodes, so a CFI is the same with them and
+  without them, and `paginator-geometry.ts` leaves them out of the visible range
+  and of an anchor's rectangle (a floated inset can start on a later page than
+  its paragraph). `Paginator.updateInsets(change)` runs a change to them, lays
+  the affected sections out again and restores the reading position; `atRest`
+  tells whether the page is being turned or scrolled. `Overlayer.setLayer(key,
+  draw)` keeps drawings that belong to no annotation, redraws them with the rest
+  and leaves them out of hit testing.
+  `tests/runtime/page-content-regressions.ts` covers every writing direction,
+  flow and placement; `tests/foliate-cfi.test.ts` the CFIs. Re-apply after any
+  upstream update.
 - `vendor/` remains the pinned upstream distribution artifacts (including the
   official legacy PDF.js replacement described above).
 

@@ -1,4 +1,5 @@
 import type { Anchor } from "./book.js";
+import { INSET, isInset } from "./insets.js";
 import { LayoutWindow } from "./paginator-window.js";
 
 export type RectMapper = (rect: DOMRect) => { left: number; right: number };
@@ -24,6 +25,28 @@ export const uncollapse = (range: Element | Range): Element | Range | null => {
 const hasSize = ({ width, height }: DOMRect) => width > 0 && height > 0;
 
 /**
+ * READAWARE: which box of a range is the place it stands for. A long inset
+ * (see insets.ts) can fill whole pages, and a page of it is named by the range
+ * around it: its first box would be the page the inset begins on.
+ */
+const insetFragments = new WeakMap<Element | Range, number>();
+
+/**
+ * READAWARE: an anchor without the insets it starts with. One set at the head
+ * of a paragraph may stand pages after it, in a margin still full of others.
+ */
+const pastInsets = (anchor: Element | Range): Element | Range => {
+  if (!("startContainer" in anchor) || !isElement(anchor.startContainer)) return anchor;
+  const { childNodes } = anchor.startContainer;
+  let offset = anchor.startOffset;
+  while (childNodes[offset] && isInset(childNodes[offset]!)) offset += 1;
+  if (offset === anchor.startOffset) return anchor;
+  const range = anchor.cloneRange();
+  range.setStart(anchor.startContainer, offset);
+  return range;
+};
+
+/**
  * READAWARE: where an anchor lies, or null when nothing of it is laid out.
  *
  * A range has rects for its text and for the elements wholly inside it. The
@@ -33,11 +56,18 @@ const hasSize = ({ width, height }: DOMRect) => width > 0 && height > 0;
  * may begin pages before it.
  */
 export const anchorRect = (anchor: Element | Range): DOMRect | null => {
-  const target = uncollapse(anchor);
+  const fragment = insetFragments.get(anchor);
+  const target = uncollapse(fragment === undefined ? pastInsets(anchor) : anchor);
   // When the start of the range is immediately after a hyphen in the previous
   // column, there is an extra zero width rect in that column.
   const rects = target ? Array.from(target.getClientRects()) : [];
-  const sized = rects.find(hasSize);
+  const sized =
+    fragment === undefined
+      ? rects.find(hasSize)
+      : rects
+          .filter(hasSize)
+          .slice(0, fragment + 1)
+          .at(-1);
   if (sized) return sized;
   if ("startContainer" in anchor) {
     const elementOf = (node: Node) => (isElement(node) ? node : node.parentElement);
@@ -103,6 +133,35 @@ const boxOf = (target: Element | Range): DOMRect | null => {
  */
 const SEARCHED_CHILDREN = 32;
 
+/**
+ * READAWARE: the insets in view, for a page that shows nothing of the book's
+ * own text: the range around them, or null. Which of its boxes the page shows
+ * is remembered with the range (see `insetFragments`).
+ */
+const visibleInsets = (doc: Document, start: number, end: number, mapRect: RectMapper): Range | null => {
+  let first: Element | undefined, last: Element | undefined;
+  let fragment = 0;
+  for (const inset of doc.body.querySelectorAll(INSET)) {
+    const boxes = Array.from(inset.getClientRects()).filter(hasSize).map(mapRect);
+    const at = boxes.findIndex(({ left, right }) => right > start && left < end);
+    if (at < 0) {
+      if (first) break;
+      continue;
+    }
+    if (!first) {
+      first = inset;
+      fragment = at;
+    }
+    last = inset;
+  }
+  if (!first || !last) return null;
+  const range = doc.createRange();
+  range.setStartBefore(first);
+  range.setEndAfter(last);
+  insetFragments.set(range, fragment);
+  return range;
+};
+
 export const getVisibleRange = (doc: Document, start: number, end: number, mapRect: RectMapper): Range => {
   // Which nodes are visible: what a walk in document order accepts. An element
   // must be wholly in view (offsets cannot point inside it), a text node only partly.
@@ -112,7 +171,8 @@ export const getVisibleRange = (doc: Document, start: number, end: number, mapRe
     if (name === "script" || name === "style") return FILTER_REJECT;
     if (isElement(node)) {
       // Not laid out yet: no box, so nothing of it can be on screen.
-      if (LayoutWindow.defers(node)) return FILTER_REJECT;
+      // An inset is on the page and not in the book: no position is taken in it.
+      if (LayoutWindow.defers(node) || isInset(node)) return FILTER_REJECT;
       const rect = boxOf(node);
       // READAWARE: no box of its own (display: none, or contents): what
       // shows of it is its children's. An all-zero rect is not a place, and
@@ -147,7 +207,7 @@ export const getVisibleRange = (doc: Document, start: number, end: number, mapRe
   /** Where a child lies along the flow, or null when it has no box to say. */
   const extent = (node: Node): { left: number; right: number } | null => {
     if (isElement(node)) {
-      if (LayoutWindow.defers(node)) return null;
+      if (LayoutWindow.defers(node) || isInset(node)) return null;
       const rect = boxOf(node);
       return rect && mapRect(rect);
     }
@@ -267,7 +327,12 @@ export const getVisibleRange = (doc: Document, start: number, end: number, mapRe
   };
 
   // we're only interested in the first and last visible nodes
-  const from = firstVisible(doc.body) ?? doc.body;
+  const first = firstVisible(doc.body);
+  // A page can hold nothing but the rest of a long inset. Its place is where
+  // the inset stands, which is what keeps the page across another layout.
+  const insets = first ? null : visibleInsets(doc, start, end, mapRect);
+  if (insets) return insets;
+  const from = first ?? doc.body;
   const to = (from === doc.body ? null : lastVisible(doc.body)) ?? from;
 
   // Compare glyph extents, not collapsed carets: every character on a scrolled

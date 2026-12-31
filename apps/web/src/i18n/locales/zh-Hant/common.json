@@ -129,6 +129,7 @@
     "bookTextInvalidInput": "ReadAware 沒能理解這個請求，因此沒有做任何變更。",
     "bookNotFound": "這本書已不在書庫中。",
     "bookRestoreUnavailable": "本裝置還在同步其他裝置的紀錄，暫時無法把這本書找回。請稍後再試。",
+    "bookHistoryPending": "本裝置還在同步其他裝置的紀錄，請稍後再試。",
     "bookMetadataInvalid": "有些書籍資訊沒法儲存，請檢查你填的內容。",
     "tagInvalid": "標籤長度須為 1 到 64 個字元。",
     "tooManyTags": "一本書最多只能有 64 個標籤。",

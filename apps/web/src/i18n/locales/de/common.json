@@ -129,6 +129,7 @@
     "bookTextInvalidInput": "ReadAware konnte mit dieser Anfrage nichts anfangen; es wurde nichts geändert.",
     "bookNotFound": "Dieses Buch ist nicht mehr in der Bibliothek.",
     "bookRestoreUnavailable": "Dieses Gerät gleicht sich noch mit deinen anderen Geräten ab und kann das Buch daher noch nicht zurückholen. Versuche es gleich noch einmal.",
+    "bookHistoryPending": "Dieses Gerät gleicht sich noch mit deinen anderen Geräten ab. Versuche es gleich noch einmal.",
     "bookMetadataInvalid": "Einige dieser Buchangaben lassen sich nicht speichern. Prüfe deine Eingaben.",
     "tagInvalid": "Ein Schlagwort muss 1 bis 64 Zeichen lang sein.",
     "tooManyTags": "Ein Buch kann höchstens 64 Schlagwörter haben.",

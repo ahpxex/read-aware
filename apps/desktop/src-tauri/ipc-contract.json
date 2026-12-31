@@ -16071,6 +16071,7 @@
     "jobs/invalid-plan",
     "jobs/not-found",
     "jobs/quota-exceeded",
+    "library/book-history-pending",
     "library/book-not-found",
     "library/book-reappeared",
     "library/book-storage-full",

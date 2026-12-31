@@ -211,6 +211,8 @@ export const ERR_JOBS_INVALID_PLAN = "jobs/invalid-plan";
 export const ERR_JOBS_NOT_FOUND = "jobs/not-found";
 export const ERR_JOBS_QUOTA_EXCEEDED = "jobs/quota-exceeded";
 /** Library reads and writes: books, covers, tags, metadata, file cleanup and exports (`storage/library*`, `book_metadata`, `book_export`). */
+/** Who made a synced virtual book is not known yet: this device's log is still catching up. */
+export const ERR_LIBRARY_BOOK_HISTORY_PENDING = "library/book-history-pending";
 export const ERR_LIBRARY_BOOK_NOT_FOUND = "library/book-not-found";
 export const ERR_LIBRARY_BOOK_REAPPEARED = "library/book-reappeared";
 /** Where book files are kept (`storage/book_storage`): the folder is away, cannot be used, or has no room. */
@@ -321,6 +323,7 @@ export const NATIVE_ERROR_CODES: readonly string[] = [
   ERR_JOBS_INVALID_PLAN,
   ERR_JOBS_NOT_FOUND,
   ERR_JOBS_QUOTA_EXCEEDED,
+  ERR_LIBRARY_BOOK_HISTORY_PENDING,
   ERR_LIBRARY_BOOK_NOT_FOUND,
   ERR_LIBRARY_BOOK_REAPPEARED,
   ERR_LIBRARY_BOOK_STORAGE_FULL,

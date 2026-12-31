@@ -213,11 +213,19 @@ export async function forgetRemovedBook(ctx: RssPluginContext, bookId: string): 
  * Brings this device in line with the subscriptions as they came in from the
  * others: books they made open here, and what is left of feeds ended there
  * goes. A feed ended there whose own book is still on this shelf goes on.
+ * Answers whether every book has its source: a device that has just joined may
+ * not know yet who made one.
  */
-export async function followSubscriptions(ctx: RssPluginContext): Promise<void> {
+export async function followSubscriptions(ctx: RssPluginContext): Promise<boolean> {
+  let settled = true;
   for (const feed of await loadFeeds(ctx)) {
     if (feed.lastFetched || feed.removalId) continue;
-    await serial(ctx, feed.url, () => bookHere(ctx, feed.url));
+    try {
+      await serial(ctx, feed.url, () => bookHere(ctx, feed.url));
+    } catch (error) {
+      if (!isHistoryPending(error)) throw error;
+      settled = false;
+    }
   }
   for (const { url } of await unfollowedFeeds(ctx)) {
     await serial(ctx, url, async () => {
@@ -228,6 +236,48 @@ export async function followSubscriptions(ctx: RssPluginContext): Promise<void> 
       else await forgetLocalFeed(ctx, url);
     });
   }
+  return settled;
+}
+
+const FOLLOW_RETRY_MS = 15_000;
+const FOLLOW_RETRIES = 40;
+
+/**
+ * Follows the subscriptions again until every book has its source, for the
+ * minutes a device that has just joined takes to receive its history. After
+ * that the hourly refresh does the same.
+ */
+export function createSubscriptionFollower(ctx: RssPluginContext, wait = FOLLOW_RETRY_MS) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let tries = 0;
+  const again = () => {
+    clearTimeout(timer);
+    if (tries >= FOLLOW_RETRIES) return;
+    tries++;
+    timer = setTimeout(() => {
+      void followSubscriptions(ctx).then(
+        (settled) => {
+          if (!settled) again();
+        },
+        (error: unknown) => console.warn("RSS subscriptions could not be followed", error),
+      );
+    }, wait);
+  };
+  return {
+    /** `reaction` is `ctx` for the change that is being answered. */
+    async follow(reaction: RssPluginContext): Promise<void> {
+      if (await followSubscriptions(reaction)) clearTimeout(timer);
+      else {
+        tries = 0;
+        again();
+      }
+    },
+    dispose: () => clearTimeout(timer),
+  };
+}
+
+function isHistoryPending(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === "library/book-history-pending";
 }
 
 export async function openFeed(ctx: RssPluginContext, input: FeedSubscription, articleId?: string): Promise<void> {

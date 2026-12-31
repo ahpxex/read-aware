@@ -12,6 +12,7 @@ import type {
 import plugin from "../src/index";
 import { parseFeed } from "../src/feed";
 import {
+  createSubscriptionFollower,
   ensureBook,
   forgetRemovedBook,
   loadFeedContent,
@@ -68,6 +69,7 @@ function fixture() {
     failFeedDelete: false,
     removeHold: undefined as Promise<void> | undefined,
     failRemove: false,
+    historyPending: false,
     failCleanup: false,
     failRead: false,
     sourceRevision: "new",
@@ -214,6 +216,10 @@ function fixture() {
               if (has && shelf.has(has)) return { bookId: has };
               bound.delete(key);
               if (!shelf.has(bookId)) return { bookId: null };
+              if (state.historyPending)
+                throw Object.assign(new Error("Who made it is not known yet"), {
+                  code: "library/book-history-pending",
+                });
               bound.set(key, bookId);
               return { bookId };
             },
@@ -303,6 +309,7 @@ function fixture() {
     state,
     table,
     shelf,
+    bound,
     documentBooks,
     /** Subscriptions came in from another device. */
     synced: () => Promise.all(observers.filter((o) => o.collection === "subscriptions").map((o) => o.notify())),
@@ -879,6 +886,24 @@ test("a feed followed on another device opens here in the book that came with it
   // Reading and refreshing here says nothing new to the other devices.
   await f.scheduled();
   expect(f.table("subscriptions").get(url)).toEqual(arrived);
+});
+
+test("a device still receiving its history makes no second book, and gives the synced one its source once it can", async () => {
+  const f = fixture();
+  f.state.historyPending = true;
+  f.shelf.add("from-the-other-device");
+  follow(f, { url, title: "Feed", bookId: "from-the-other-device" });
+  const follower = createSubscriptionFollower(f.ctx, 1);
+  await follower.follow(f.ctx);
+  await expect(refreshFeed(f.ctx, url)).rejects.toMatchObject({ code: "library/book-history-pending" });
+  expect(f.state.adds).toBe(0);
+  expect(f.bound.size).toBe(0);
+
+  f.state.historyPending = false;
+  for (let i = 0; i < 200 && f.bound.size === 0; i++) await Bun.sleep(1);
+  expect(f.bound.get(url)).toBe("from-the-other-device");
+  expect(f.state.adds).toBe(0);
+  follower.dispose();
 });
 
 test("a feed ended on another device leaves this one, cache and all, unless its own book is still here", async () => {

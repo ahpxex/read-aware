@@ -129,6 +129,7 @@
     "bookTextInvalidInput": "ReadAware couldn’t make sense of that request, so nothing was changed.",
     "bookNotFound": "This book is no longer in the library.",
     "bookRestoreUnavailable": "This device is still catching up with your other devices, so it can’t bring the book back yet. Try again in a moment.",
+    "bookHistoryPending": "This device is still catching up with your other devices. Try again in a moment.",
     "bookMetadataInvalid": "Some of this book information can’t be saved. Check what you entered.",
     "tagInvalid": "A tag must be 1 to 64 characters.",
     "tooManyTags": "A book can have at most 64 tags.",

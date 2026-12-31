@@ -129,6 +129,7 @@
     "bookTextInvalidInput": "ReadAware 没能理解这个请求，因此没有做任何更改。",
     "bookNotFound": "这本书已不在书库中。",
     "bookRestoreUnavailable": "本设备还在同步其他设备的记录，暂时无法把这本书找回。请稍后再试。",
+    "bookHistoryPending": "本设备还在同步其他设备的记录，请稍后再试。",
     "bookMetadataInvalid": "有些书籍信息没法保存，请检查你填的内容。",
     "tagInvalid": "标签长度须为 1 到 64 个字符。",
     "tooManyTags": "一本书最多只能有 64 个标签。",

@@ -124,8 +124,9 @@ pub fn create_inner(
     Ok(report)
 }
 /// Bind a virtual book that came from another device to its source here. The
-/// book must be on the shelf, and be the binding's own plugin's as far as the
-/// log says who made it.
+/// book must be on the shelf, and the log must say that the binding's own
+/// plugin made it. A shelf that came from a checkpoint is there before the
+/// events that say so: until they are, the answer is to try again.
 pub fn bind_inner(
     conn: &mut Connection,
     book_id: &str,
@@ -145,15 +146,21 @@ pub fn bind_inner(
     if current(&tx)?.as_deref() != expected {
         return Err(conflict());
     }
-    let owned: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM books WHERE id=?1 AND format='virtual')
-            AND NOT EXISTS(SELECT 1 FROM domain_events
-                WHERE aggregate_type='book' AND aggregate_id=?1 AND type='book.imported'
-                  AND origin IS NOT ?2)",
+    let (shelved, made, owned): (bool, bool, bool) = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM books WHERE id=?1 AND format='virtual'),
+                COUNT(*) > 0, COUNT(*) = COALESCE(SUM(origin IS ?2), 0)
+           FROM domain_events
+          WHERE aggregate_type='book' AND aggregate_id=?1 AND type='book.imported'",
         params![book_id, format!("plugin:{}", binding.plugin_id)],
-        |row| row.get(0),
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
     )?;
-    if !owned {
+    if shelved && !made && !checkpoints::log_complete(&tx)? {
+        return Err(CommandError::new(
+            "library/book-history-pending",
+            "Who made this book is not known until this device's log is complete",
+        ));
+    }
+    if !(shelved && made && owned) {
         return Err(CommandError::new(
             "library/book-not-found",
             "No virtual book of this plugin has that id",

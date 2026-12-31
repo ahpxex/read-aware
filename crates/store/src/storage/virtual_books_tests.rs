@@ -232,3 +232,42 @@ fn a_virtual_book_from_another_device_is_bound_once_and_only_by_the_plugin_that_
     assert!(bind_inner(&mut conn, "book", &binding("owner"), Some(&bound), &bound).is_err());
     assert!(bind_inner(&mut conn, "book", &binding("owner"), None, &bound).is_err());
 }
+
+#[test]
+fn a_book_whose_maker_the_log_does_not_name_is_bound_to_no_one() {
+    let mut conn = db();
+    commit_events_inner(&mut conn, &events("book", "owner")).unwrap();
+    // A shelf restored from a checkpoint, the events before it still on their way.
+    conn.execute("DELETE FROM domain_events", []).unwrap();
+    checkpoints::set_log_complete(&conn, false).unwrap();
+    for owner in ["owner", "other"] {
+        let refused = bind_inner(
+            &mut conn,
+            "book",
+            &binding(owner),
+            None,
+            &raw("book", owner),
+        )
+        .unwrap_err();
+        assert_eq!(refused.code, "library/book-history-pending");
+    }
+    let missing = bind_inner(
+        &mut conn,
+        "gone",
+        &binding("owner"),
+        None,
+        &raw("gone", "owner"),
+    );
+    assert_eq!(missing.unwrap_err().code, "library/book-not-found");
+
+    checkpoints::set_log_complete(&conn, true).unwrap();
+    let refused = bind_inner(
+        &mut conn,
+        "book",
+        &binding("owner"),
+        None,
+        &raw("book", "owner"),
+    );
+    assert_eq!(refused.unwrap_err().code, "library/book-not-found");
+    assert_eq!(current(&conn).unwrap(), None);
+}

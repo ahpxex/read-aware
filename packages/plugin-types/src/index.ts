@@ -1941,6 +1941,8 @@ export type PluginLibraryDomain = {
        * device made its source here. Resolves to the book the key is bound to on
        * this device afterwards: `bookId`, or the one it was already bound to;
        * null when no virtual book of this plugin has that id. Never adds a book.
+       * Fails with `library/book-history-pending` while a device that has just
+       * joined does not know yet who made the book: try again, do not add one.
        */
       bindVirtualBook(input: { providerId: string; key: string; bookId: string }): Promise<{ bookId: string | null }>;
       removeVirtualBook(input: { providerId: string; key: string; expectedBookId?: string }): Promise<void>;

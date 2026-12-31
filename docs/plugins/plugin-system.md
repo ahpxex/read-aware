@@ -7603,7 +7603,10 @@ device's own, so on a second device it had no source. `bindVirtualBook({ provide
 key, bookId })` gives it one. It resolves to the book the key is bound to on this
 device afterwards: `bookId`, the live book it was already bound to, or null when no
 virtual book of this plugin has that ID (`book.imported` names the plugin that made
-it). It never adds a book. A provider therefore keeps `bookId` with what it syncs
+it). It never adds a book. A device that has just joined shows the shelf before its
+history has arrived; until then nobody can say which plugin made the book, and the call
+fails with the retryable `library/book-history-pending`. Try again later, and do not
+answer it with `addVirtualBook`, which would make a second book. A provider therefore keeps `bookId` with what it syncs
 about the source, best as the document's own `bookId`, which follows the book when
 the reader merges it, and binds when such a document arrives.
 

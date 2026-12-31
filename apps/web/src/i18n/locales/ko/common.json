@@ -129,6 +129,7 @@
     "bookTextInvalidInput": "요청을 이해하지 못해서 아무것도 바꾸지 않았어요.",
     "bookNotFound": "이 책은 더 이상 서재에 없어요.",
     "bookRestoreUnavailable": "이 기기가 아직 다른 기기의 변경 사항을 받는 중이라 책을 되돌릴 수 없어요. 잠시 후 다시 시도해 주세요.",
+    "bookHistoryPending": "이 기기가 아직 다른 기기의 변경 사항을 받는 중이에요. 잠시 후 다시 시도해 주세요.",
     "bookMetadataInvalid": "책 정보 중 저장할 수 없는 것이 있어요. 입력한 내용을 확인해 주세요.",
     "tagInvalid": "태그는 1~64자로 입력해 주세요.",
     "tooManyTags": "태그는 책 한 권에 64개까지 달 수 있어요.",

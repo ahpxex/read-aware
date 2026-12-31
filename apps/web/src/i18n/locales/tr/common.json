@@ -129,6 +129,7 @@
     "bookTextInvalidInput": "ReadAware bu isteği anlayamadı, bu yüzden hiçbir şey değiştirilmedi.",
     "bookNotFound": "Bu kitap artık kitaplıkta değil.",
     "bookRestoreUnavailable": "Bu cihaz diğer cihazlarınıza hâlâ yetişiyor, bu yüzden kitabı henüz geri getiremiyor. Birazdan yeniden deneyin.",
+    "bookHistoryPending": "Bu cihaz diğer cihazlarınıza hâlâ yetişiyor. Birazdan yeniden deneyin.",
     "bookMetadataInvalid": "Bu kitap bilgilerinin bir kısmı kaydedilemiyor. Girdiklerinizi denetleyin.",
     "tagInvalid": "Etiket 1 ile 64 karakter arasında olmalı.",
     "tooManyTags": "Bir kitapta en fazla 64 etiket olabilir.",

@@ -129,6 +129,7 @@
     "bookTextInvalidInput": "ReadAware n’a pas compris cette demande ; rien n’a été modifié.",
     "bookNotFound": "Ce livre ne figure plus dans la bibliothèque.",
     "bookRestoreUnavailable": "Cet appareil se met encore à jour avec vos autres appareils et ne peut pas encore récupérer le livre. Réessayez dans un instant.",
+    "bookHistoryPending": "Cet appareil se met encore à jour avec vos autres appareils. Réessayez dans un instant.",
     "bookMetadataInvalid": "Certaines de ces informations ne peuvent pas être enregistrées. Vérifiez votre saisie.",
     "tagInvalid": "Une étiquette doit compter de 1 à 64 caractères.",
     "tooManyTags": "Un livre peut avoir au plus 64 étiquettes.",

@@ -1,13 +1,15 @@
 /** ReadAware's first-party RSS/Atom content provider and agent integration. */
 import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
-import { followSubscriptions, forgetRemovedBook, loadFeedContent } from "./feed-library";
+import { createSubscriptionFollower, forgetRemovedBook, loadFeedContent } from "./feed-library";
 import { localized, tr } from "./strings";
 import { adoptSubscriptions, migrateLegacyFeeds, SUBSCRIPTIONS } from "./storage";
 import { assertPluginCapabilities, PROVIDER_ID } from "./types";
 import { addFeedView, rssPageView } from "./views";
 import { isHttpFeedUrl } from "./feed";
 import { REFRESH_SCHEDULE, refreshScheduledFeeds } from "./refresh";
+
+let follower: ReturnType<typeof createSubscriptionFollower> | undefined;
 
 const plugin: PluginModule = {
   async activate(ctx) {
@@ -53,6 +55,8 @@ const plugin: PluginModule = {
       },
       { ruleId: "removed-book-cleanup" },
     );
+    const following = createSubscriptionFollower(ctx);
+    follower = following;
     // The page's cursor follows the whole collection, so one row hears of every change.
     ctx.services.storage.observeDocuments(
       { collection: SUBSCRIPTIONS, kind: "page", filter: { limit: 1 } },
@@ -63,7 +67,7 @@ const plugin: PluginModule = {
         }
         const reaction = ctx.withEvent(delivery);
         assertPluginCapabilities(reaction);
-        await followSubscriptions(reaction);
+        await following.follow(reaction);
       },
     );
     ctx.contributions.commands.register({
@@ -84,6 +88,9 @@ const plugin: PluginModule = {
     });
 
     registerAgentTools(ctx);
+  },
+  deactivate() {
+    follower?.dispose();
   },
   async migrate(ctx, migration) {
     if (migration.direction !== "upgrade") return;

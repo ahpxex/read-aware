@@ -23,7 +23,7 @@ function fixture() {
 const listed = (blocks: PluginBlock[], title: string) =>
   blocks.flatMap((block) =>
     block.kind === "section" && block.title === title
-      ? block.blocks.flatMap((rows) => (rows.kind === "keyValue" ? rows.rows.map((row) => row.label) : []))
+      ? block.blocks.flatMap((line) => (line.kind === "text" ? [line.text] : []))
       : [],
   );
 

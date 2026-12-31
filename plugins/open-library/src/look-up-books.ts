@@ -54,10 +54,9 @@ export async function lookUpBooksView(ctx: PluginContext, books: readonly Book[]
   const outcome = () => tr(ctx.locale, "foundOf", { found, total: books.length });
   const titles = (title: string, list: readonly Book[]): PluginBlock[] => {
     if (!list.length) return [];
-    const rows = list.slice(0, LIST_LIMIT).map((book) => ({ label: book.title, value: "" }));
-    if (list.length > LIST_LIMIT)
-      rows.push({ label: tr(ctx.locale, "more", { count: list.length - LIST_LIMIT }), value: "" });
-    return [{ kind: "section", title, blocks: [{ kind: "keyValue", layout: "inline", rows }] }];
+    const lines = list.slice(0, LIST_LIMIT).map((book) => book.title);
+    if (list.length > LIST_LIMIT) lines.push(tr(ctx.locale, "more", { count: list.length - LIST_LIMIT }));
+    return [{ kind: "section", title, blocks: lines.map((text) => ({ kind: "text", text, tone: "muted" })) }];
   };
 
   const render = (): PluginViewContent => {

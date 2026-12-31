@@ -59,8 +59,10 @@ export function SettingsRow({
         // narrow for label + control side by side (settings on a phone), the
         // control drops to its own line instead of overflowing.
         "flex min-h-10 flex-wrap items-center justify-between gap-x-5 gap-y-1.5 pointer-coarse:min-h-12",
-        // On a touch screen a control dropped to the row's foot keeps a fingertip from the next row's.
-        description || detail ? "py-2.25" : "py-1 pointer-coarse:py-2",
+        // On a touch screen a control dropped to the row's foot, a line of words high, keeps a fingertip's
+        // reach (22px from its middle) to itself: the next row's button would lie over what goes beyond.
+        "pointer-coarse:py-2.5",
+        description || detail ? "py-2.25" : "py-1",
         opens && "group/opens relative",
         className,
       )}

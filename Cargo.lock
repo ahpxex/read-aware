@@ -6156,9 +6156,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-understudy"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "35b986b166d346e3ce10cccf588c7f9819cef41c20551951a47ecb4f82504244"
+checksum = "a27773594f1a71ac8f686e38405b2ce27b504ebdfc882bb5e5e5bc7985859634"
 dependencies = [
  "axum",
  "block",

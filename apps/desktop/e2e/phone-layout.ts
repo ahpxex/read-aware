@@ -416,6 +416,13 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await expect(app.getByRole("dialog", { name: say("Words") })).toBeVisible();
         await look("a plugin's panel over the book");
         await closeAll();
+        // Where a plugin's content stands on the page is chosen from More too.
+        await readerControls();
+        await button("More").click();
+        await button("Translation").click();
+        await expect(app.getByRole("dialog", { name: say("Translation") })).toBeVisible();
+        await look("the choice of a translation on the page");
+        await closeAll();
         await sheet("Chat");
         await button("Back to the book").click();
         await readerControls();

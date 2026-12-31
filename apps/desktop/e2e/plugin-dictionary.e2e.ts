@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
-import { FakeModel, lastUserText } from "./fake-model";
+import { type ChatRequest, FakeModel, lastUserText, systemText } from "./fake-model";
 import { freeOrigin, LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
 import { connectRelayAccount, storedInTheClear } from "./sync";
@@ -11,6 +11,7 @@ import {
   bookPage,
   CHAPTER_1,
   CHAPTER_1_HEADING,
+  closeReaderPanel,
   DILEMMA,
   goToChapter3,
   openBook,
@@ -235,6 +236,200 @@ describe("the Dictionary plugin", () => {
     await expect(words.getByRole("button", { name: /^stinks/ })).toHaveCount(0);
     await words.getByRole("button", { name: "Close panel" }).click();
     await expect(words).toHaveCount(0);
+  });
+});
+
+describe("a translation on the page", () => {
+  let app: LaunchedApp;
+  const model = FakeModel.start();
+  answerBackgroundWork(model);
+  /** How the paragraph the tests look at begins in the book, and in its translation here. */
+  const OPENING = "Now comes the dilemma.";
+  const isPage = (request: ChatRequest) =>
+    isTranslation(request) && systemText(request).includes("Translate the page a reader is at");
+  /** The paragraphs of a request, numbered from 1 as the model sees them. */
+  const paragraphsOf = (request: ChatRequest) =>
+    [...lastUserText(request).matchAll(/(?:"|\\n)\[\d+\] (.*?)(?="|\\)/g)].map((match) => match[1]!);
+  /** What was asked for since the last failure, whose paragraphs are asked for again. */
+  let answeredFrom = 0;
+  const asked = () => model.requests.slice(answeredFrom).filter(isPage).flatMap(paragraphsOf);
+  const translate = (request: ChatRequest) => ({
+    text: paragraphsOf(request)
+      .map((text, index) => `[${index + 1}] 译文：${text.slice(0, 40)}`)
+      .join("\n"),
+  });
+  beforeAll(async () => {
+    app = await launchReadAware({ library: [BOOKS.refactoring.file], viewport: { width: 1400, height: 900 } });
+  });
+  afterAll(async () => {
+    await app?.close();
+    await model.stop();
+  });
+
+  /**
+   * Where the paragraph's words and its translation stand; null while it has
+   * none, or is not on the page. Found by the book's own text: a locator reads
+   * what a page shows, the translation at the paragraph's head included.
+   */
+  const places = () =>
+    bookPage(app)
+      .locator("body")
+      .evaluate((body, opening) => {
+        const block = [...body.querySelectorAll("p")].find((p) => p.textContent?.startsWith(opening));
+        const inset = block?.querySelector("foliate-inset");
+        const note = inset?.shadowRoot?.textContent ?? "";
+        if (!block || !inset || note.length < 3) return null;
+        const text = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        const first = text.nextNode()!;
+        let last = first;
+        for (let next = text.nextNode(); next; next = text.nextNode()) if (next.nodeValue?.trim()) last = next;
+        const words = document.createRange();
+        words.setStart(first, 0);
+        words.setEnd(last, last.nodeValue!.length);
+        const { left, right, top, bottom } = words.getBoundingClientRect();
+        const frame = body.ownerDocument.defaultView!.frameElement!.getBoundingClientRect();
+        if (frame.left + right < 0 || frame.left + left > innerWidth) return null;
+        const box = inset.getBoundingClientRect();
+        /** Where this paragraph's text and the indented epigraph's start, in both columns. */
+        const epigraph = [...body.querySelectorAll("p")].find((p) => p.textContent?.startsWith("“If it stinks"))!;
+        const indents = [block, epigraph].map(
+          (of) => of.querySelector("foliate-inset")!.getBoundingClientRect().left - of.getBoundingClientRect().left,
+        );
+        return {
+          note,
+          text: block.textContent,
+          words: { left, right, top, bottom },
+          inset: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+          indents,
+        };
+      }, OPENING);
+  const expectPlaced = (check: (place: NonNullable<Awaited<ReturnType<typeof places>>>) => void) =>
+    expect(async () => {
+      const place = await places();
+      assert(place).not.toBeNull();
+      check(place!);
+    }).toPass({ timeout: 20_000 });
+
+  /** The panel of a page content, opened from the reader's More menu. */
+  const openContent = async (name: string) => {
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "More", exact: true }).click();
+    await app.getByRole("button", { name, exact: true }).click();
+    const panel = app.getByRole("dialog", { name });
+    await expect(panel.getByRole("group", { name })).toBeVisible();
+    return panel;
+  };
+  const choose = async (content: string, place: string) => {
+    const panel = await openContent(content);
+    const choice = panel.getByRole("group", { name: content }).getByRole("button", { name: place, exact: true });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await app.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    // The page is read without the controls and the panels that come with them.
+    const back = app.getByRole("button", { name: "Back to shelf" });
+    await expect(async () => {
+      if (await back.isVisible()) await app.keyboard.press(" ");
+      await expect(back).toBeHidden({ timeout: 1_000 });
+    }).toPass();
+  };
+
+  test("is asked for once the reader wants it, and says so when the page needs none", async () => {
+    await connectModel(app, model);
+    await openBook(app, BOOKS.refactoring.title);
+    await goToChapter3(app);
+    assert(asked()).toEqual([]);
+    const panel = await openContent("Translation");
+    await panel.getByRole("button", { name: "Under the text", exact: true }).click();
+    // An English book in an English app has nothing to translate until another language is chosen.
+    await expect(panel.getByText("There’s nothing to show for this page.")).toBeVisible();
+    assert(asked()).toEqual([]);
+
+    model.respond(isPage, { error: { status: 401, message: "The key is not valid" } }, { times: 1 });
+    await panel.getByRole("combobox", { name: "Translate into" }).click();
+    await app.getByRole("option", { name: "简体中文" }).click();
+    await expect(panel.getByText("There’s nothing to show for this page.")).toHaveCount(0);
+    // What went wrong is said where the choice is made, and what to do about it.
+    await expect(panel.getByRole("alert")).toBeVisible();
+    model.respond(isPage, translate);
+    await app.keyboard.press("Escape");
+  });
+
+  test("stands under each paragraph, and is no part of the book", async () => {
+    // Turned off and on again, it asks again: the key may have been put right.
+    await choose("Translation", "Off");
+    answeredFrom = model.requests.length;
+    await choose("Translation", "Under the text");
+    await expectPlaced(({ note, text, words, inset }) => {
+      assert(note).toStartWith(`译文：${OPENING}`);
+      assert(text).not.toContain("译文");
+      assert(inset.top).toBeGreaterThanOrEqual(words.bottom - 1);
+      assert(Math.abs(inset.left - words.left)).toBeLessThan(40);
+    });
+    // Only what is read and a little more, and nothing twice.
+    assert(new Set(asked()).size).toBe(asked().length);
+    await selectPassage(app, DILEMMA, OPENING);
+    await app.getByRole("button", { name: "Highlight", exact: true }).click();
+    await app.keyboard.press("Escape");
+    const notes = await openReaderPanel(app, "Notes");
+    await expect(notes.getByText(new RegExp(`^“?${OPENING}”?$`))).toBeVisible();
+    await expect(notes.getByText("译文")).toHaveCount(0);
+    await closeReaderPanel(app, "Notes");
+  });
+
+  test("moves beside the text and into the margin without losing the place", async () => {
+    const before = asked().length;
+    await choose("Translation", "Side by side");
+    await expectPlaced(({ words, inset, indents }) => {
+      assert(inset.left).toBeGreaterThan(words.right - 1);
+      assert(Math.abs(inset.top - words.top)).toBeLessThan(12);
+      // The second column repeats the first, down to the indented epigraph.
+      assert(Math.abs(indents[0]! - indents[1]!)).toBeLessThan(2);
+      assert(Math.abs(inset.right - inset.left - (words.right - words.left))).toBeLessThan(60);
+    });
+    await choose("Translation", "In the margin");
+    await expectPlaced(({ words, inset }) => {
+      assert(inset.left).toBeGreaterThan(words.right - 1);
+      assert(inset.right - inset.left).toBeLessThan((words.right - words.left) / 2);
+    });
+    // The pages turned past are not translated again for standing elsewhere.
+    assert(new Set(asked()).size).toBe(asked().length);
+    assert(asked().length - before).toBeLessThan(20);
+  });
+
+  test("is there again when the book is, without the model", async () => {
+    app = await app.restart();
+    const before = asked();
+    await openBook(app, BOOKS.refactoring.title);
+    await expectPlaced(({ note }) => assert(note).toStartWith(`译文：${OPENING}`));
+    assert(asked().filter((text) => before.includes(text)).length).toBe(before.length);
+  });
+
+  test("shares the page with the saved words' meanings, over the words", async () => {
+    model.respond(isEntry, {
+      text: "GIST: 左右为难的处境。\nHEADWORD: dilemma\nSENSE: noun | 进退两难的处境，两个选择都不好\n",
+    });
+    model.respond(systemStarts("You write the tiny glosses a reader sees over difficult words"), { text: "[1] 两难" });
+    await choose("Translation", "Under the text");
+    await selectPassage(app, DILEMMA, "dilemma");
+    await app.getByRole("button", { name: "Look up", exact: true }).click();
+    const card = app.getByRole("dialog", { name: "Dictionary" });
+    await expect(card.getByText("左右为难的处境。")).toBeVisible();
+    await expect(card.getByText("Writing the full entry…")).toHaveCount(0);
+    await app.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    // The word is still selected, with its menu.
+    await app.keyboard.press("Escape");
+    await expect(app.getByRole("toolbar", { name: "Actions for the selection" })).toHaveCount(0);
+    await choose("Saved words’ meanings", "Above the words");
+    await expect(app.locator("foliate-paginator").getByText("两难").first()).toBeVisible();
+    await expectPlaced(({ note }) => assert(note).toStartWith("译文："));
+
+    await choose("Translation", "Off");
+    await choose("Saved words’ meanings", "Off");
+    await expect(bookPage(app).locator("foliate-inset")).toHaveCount(0);
+    await expect(app.locator("foliate-paginator").getByText("两难")).toHaveCount(0);
+    await expect(bookPage(app).getByText(DILEMMA)).toBeInViewport();
   });
 });
 

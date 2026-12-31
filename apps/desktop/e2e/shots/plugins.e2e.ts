@@ -248,6 +248,12 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
     await expect(words.getByText("dilemma").first()).toBeVisible();
     await look("Dictionary, the words beside the page");
     await words.getByRole("button", { name: say("Close panel") }).click();
+    await readerControls();
+    await button("More").click();
+    await button("Translation").click();
+    await expect(app.getByRole("dialog", { name: say("Translation") })).toBeVisible();
+    await look("Dictionary, the choice of a translation on the page");
+    await closeAll();
     await home();
     await command("Dictionary: saved words");
     await expect(app.getByRole("dialog").getByText("dilemma").first()).toBeVisible();

@@ -26,6 +26,14 @@ const preview: Preview = {
       showAnnotationToolbar(id);
     }
   },
+  // Runs before the a11y addon's own (the last project annotations finish
+  // first), so that axe looks at a story at rest: a font that has just arrived
+  // changes what overflows, and what is told of that by an observer draws
+  // itself again a frame later.
+  async afterEach() {
+    await document.fonts.ready;
+    for (let frame = 0; frame < 2; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  },
   loaders: [
     async () => {
       await initI18n("en");

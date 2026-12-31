@@ -9,6 +9,7 @@ import type {
 import { liveEntryView } from "../src/live-entry";
 import type { EntryProgress } from "../src/lookup";
 import type { DictionaryContext, SavedWord } from "../src/types";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const gist: PluginDictionaryEntry = { headword: "ineffable", gist: "unspeakable", senses: [] };
@@ -50,6 +51,7 @@ function fixture() {
       },
     },
   } as unknown as DictionaryContext;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   let progress!: EntryProgress;
   let finish!: (saved: PluginDocument<SavedWord>) => void;
   let fail!: (error: unknown) => void;

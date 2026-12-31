@@ -12,12 +12,10 @@ import type {
   PluginAction,
   PluginBlock,
   PluginContext,
-  PluginDisposable,
   PluginFormField,
   PluginFormValues,
   PluginListItem,
   PluginView,
-  PluginViewChannel,
   PluginViewResult,
 } from "@read-aware/plugin-types";
 import {
@@ -155,45 +153,13 @@ export function createReminderViews(ctx: PluginContext) {
     };
   };
 
-  /** Re-render the page when anything it shows may have changed. */
-  const live = (build: () => Promise<PluginView>) => ({
-    subscribe(channel: PluginViewChannel): PluginDisposable {
-      let active = true,
-        revision = 0,
-        running: Promise<void> = Promise.resolve();
-      /**
-       * Republishes in order. The returned promise keeps the event's reaction
-       * lease alive until this publish lands; the host ends it once the
-       * observer's callback settles.
-       */
-      const publish = (event?: Parameters<PluginContext["withEvent"]>[0]): Promise<void> => {
-        if (!active) return running;
-        running = running.then(async () => {
-          if (!active) return;
-          try {
-            const reaction = ctx.withEvent(event);
-            const view = await build();
-            if (active) await reaction.services.ui.publishView(channel, { revision: ++revision, view });
-          } catch {
-            await warn("reminders.publish-failed");
-          }
-        });
-        return running;
-      };
-      const subscriptions = [
-        reminders.events.observeInvalidation((_change, event) => publish(event)),
-        delivery.observe((_change, event) => publish(event)),
-        settings.queries.observe({ section: "general" }, (_observation, event) => publish(event)),
-      ];
-      return {
-        dispose() {
-          if (!active) return;
-          active = false;
-          for (const subscription of subscriptions) subscription.dispose();
-        },
-      };
-    },
-  });
+  /** A view kept up with the reminders, with what may ring, and with how the reader writes times. */
+  const live = (build: () => Promise<PluginView>): Promise<PluginView> =>
+    ctx.services.ui.liveView(build, (changed) => [
+      reminders.events.observeInvalidation((_change, event) => changed(event)),
+      delivery.observe((_change, event) => changed(event)),
+      settings.queries.observe({ section: "general" }, (_observation, event) => changed(event)),
+    ]);
 
   // ─── The editor ───────────────────────────────────────────────────────────
 
@@ -335,10 +301,7 @@ export function createReminderViews(ctx: PluginContext) {
     };
   };
 
-  const detail = async (id: string): Promise<PluginView> => ({
-    ...(await detailContent(id)),
-    live: live(() => detailContent(id)),
-  });
+  const detail = (id: string): Promise<PluginView> => live(() => detailContent(id));
 
   // ─── The page ─────────────────────────────────────────────────────────────
 
@@ -606,7 +569,7 @@ export function createReminderViews(ctx: PluginContext) {
     };
   };
 
-  const root = async (): Promise<PluginView> => ({ ...(await page()), live: live(page) });
+  const root = (): Promise<PluginView> => live(page);
 
   return { root };
 }

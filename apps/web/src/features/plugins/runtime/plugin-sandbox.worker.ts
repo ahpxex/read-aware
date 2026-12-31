@@ -27,6 +27,7 @@
 // A worker is its own realm: plugin code gets the same ES2024 floor the host
 // guarantees itself, so the import stays first.
 import "@/platform/polyfills";
+import { createLiveView } from "./plugin-live-view";
 import { preparePluginCall, pluginCallDrainsCancellation } from "./plugin-call-options";
 import type {
   PluginActionRegistration,
@@ -356,6 +357,10 @@ function buildContext(
 
   // `showToast` is fire-and-forget in the plugin API; don't hand back a promise.
   const ui = services.ui as Record<string, unknown> | undefined;
+  if (ui && typeof ui.publishView === "function") {
+    const own = ctx as unknown as PluginContext;
+    ui.liveView = createLiveView((event) => (event?.reaction ? own.withEvent(event) : own).services.ui.publishView);
+  }
   if (ui && typeof ui.showToast === "function") {
     const call = ui.showToast as (message: string) => Promise<unknown>;
     ui.showToast = (message: string) => {

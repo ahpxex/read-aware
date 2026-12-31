@@ -1,7 +1,7 @@
 {
   "id": "reminders",
   "name": "Reminders",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "schemaVersion": 1,
   "minAppVersion": "0.7.1",
   "description": "Reminds you to read when you said you would, and sums up your day and week. The Agent can set reminders too. They ring on each of your devices; turning this off silences this one, and your reminders stay.",
@@ -26,7 +26,7 @@
     },
     "services": {
       "reminderDelivery": "^1.0.0",
-      "ui": "^1.2.0",
+      "ui": "^1.21.0",
       "logging": "^1.0.0"
     },
     "schemas": {

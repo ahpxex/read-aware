@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { PluginDetailView, PluginInferenceInput, PluginView, PluginViewContent } from "@read-aware/plugin-types";
 import { passageView } from "../src/passage-view";
 import type { DictionaryContext } from "../src/types";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 type Request = PluginInferenceInput & { onText?: (delta: string) => void };
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -54,6 +55,7 @@ function fixture() {
       },
     },
   } as unknown as DictionaryContext;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   return { ctx, collections, preferences, requests, published, toasts, answers };
 }
 const detail = (view: PluginViewContent | undefined) => view as PluginDetailView;

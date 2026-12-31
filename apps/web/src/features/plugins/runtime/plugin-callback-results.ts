@@ -70,7 +70,11 @@ type AssertComplete<T extends never> = T;
 /** Current service/domain callback parameters are notifications. New callbacks
  * must receive an explicit result policy; nested toast/LLM callbacks are listed above. */
 export type PluginNotificationResultCoverage = AssertComplete<
-  Exclude<NotificationPaths<Pick<PluginContext, "domains" | "services">>, (typeof PLUGIN_CALLBACK_RESULT_SINKS)[number]>
+  Exclude<
+    NotificationPaths<Pick<PluginContext, "domains" | "services">>,
+    // liveView never crosses: the sandbox has its own, and calls the plugin's functions there.
+    (typeof PLUGIN_CALLBACK_RESULT_SINKS)[number] | "services.ui.liveView"
+  >
 >;
 
 const sinks: ReadonlySet<string> = new Set(PLUGIN_CALLBACK_RESULT_SINKS);

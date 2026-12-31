@@ -3,6 +3,7 @@ import type { PluginBlock, PluginContext, PluginView } from "@read-aware/plugin-
 import { createController } from "../src/controller";
 import type { ImportPort } from "../src/importer";
 import { importView } from "../src/views";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 type DirectoryAccess = "desktop" | "phone" | "failing";
 
@@ -54,6 +55,7 @@ function context(locale = "en", picked = true, access: DirectoryAccess = "deskto
       },
     },
   } as unknown as PluginContext;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   return { ctx, released, published, picks: () => picks };
 }
 

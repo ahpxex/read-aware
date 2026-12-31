@@ -10,6 +10,7 @@ import type {
 import manifest from "../manifest.json";
 import plugin from "./index";
 import { STRINGS } from "./strings";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 /** The app's translation tags; `en` is each bundle's `default`. */
 const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it", "tr"];
@@ -167,6 +168,7 @@ function fixture(initial: unknown = null) {
     },
   } as unknown as PluginContext;
   (ctx as Record<"withEvent", unknown>).withEvent = () => ctx;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   return {
     ctx,
     active,
@@ -575,7 +577,8 @@ test("live republishes the root after a settings change and stops after disposal
   await plugin.activate(f.ctx);
   const root = await f.root();
   const disposable = await root.live!.subscribe({ id: "ch-1" });
-  await f.emitSettings();
+  await Bun.sleep(0);
+  // What changed since the page opened is shown at once.
   expect(f.published).toHaveLength(1);
   expect(f.published[0]!.revision).toBe(1);
   expect(f.published[0]!.view.kind).toBe("detail");
@@ -583,6 +586,7 @@ test("live republishes the root after a settings change and stops after disposal
   expect("onClose" in f.published[0]!.view).toBe(false);
   f.setTheme("dark");
   await f.emitSettings();
+  await Bun.sleep(0);
   expect(f.published).toHaveLength(2);
   disposable.dispose();
   await f.emitSettings();

@@ -8,6 +8,7 @@ import type {
 } from "@read-aware/plugin-types";
 import { bookWordsView, standsIn, wordsOnPage } from "../src/book-words";
 import type { DictionaryPluginContext, SavedWord } from "../src/types";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 const book = { id: "book-1", title: "Refactoring" };
 const range = (bookId: string) => ({ bookId, contentVersion: "v1", cfi: "epubcfi(/6/4!/4/2)" });
@@ -94,6 +95,7 @@ function fixture(saved: PluginDocument<SavedWord>[], layout: "docked" | "exclusi
       },
     },
   } as unknown as DictionaryPluginContext;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   return {
     ctx,
     state,

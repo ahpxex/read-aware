@@ -15,6 +15,7 @@ import { hostWindow } from "@/services/window";
 import { hostMaintenance } from "@/services/maintenance";
 import { hostDiagnostics } from "@/services/diagnostics";
 import { createPluginAssets } from "../plugin-assets";
+import { createLiveView } from "../plugin-live-view";
 import { deletePluginSecret, getPluginSecret, setPluginSecret } from "@/platform/secret-store";
 import { showPluginToast } from "@/features/plugins/lib/plugin-toast";
 import { pluginSchedules, registerPluginSchedule } from "../plugin-scheduler";
@@ -27,7 +28,7 @@ import { sessionServiceFacet } from "./session";
 const log = createLogger("plugins");
 
 /** Host services every plugin receives; permission-gated services are added by installHostServices. */
-export function servicesFacet(kit: PluginActorKit): PluginContext["services"] {
+export function servicesFacet(kit: PluginActorKit, self: () => PluginContext): PluginContext["services"] {
   const {
     manifest,
     permissions,
@@ -116,6 +117,8 @@ export function servicesFacet(kit: PluginActorKit): PluginContext["services"] {
       },
     },
     ui: {
+      // The sandbox has its own, beside the plugin's functions; this one serves plugins run without it.
+      liveView: createLiveView((event) => (event?.reaction ? self().withEvent(event) : self()).services.ui.publishView),
       window: {
         snapshot: () => {
           lifecycle.assertActive("services.ui.window.snapshot");

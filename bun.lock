@@ -282,7 +282,7 @@
     },
     "plugins/calibre-import": {
       "name": "@read-aware/plugin-calibre-import",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -322,7 +322,7 @@
     },
     "plugins/image-background": {
       "name": "@read-aware/plugin-image-background",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -362,7 +362,7 @@
     },
     "plugins/reminders": {
       "name": "@read-aware/plugin-reminders",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",

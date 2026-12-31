@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { PluginDocument, PluginDocumentObservation, PluginListView } from "@read-aware/plugin-types";
 import type { DictionaryContext, SavedWord } from "../src/types";
 import { notebookView } from "../src/views";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 const word = (term: string): PluginDocument<SavedWord> => ({
   id: term,
@@ -41,6 +42,7 @@ test("an open word list shows the words another device saves", async () => {
     },
   } as unknown as DictionaryContext;
 
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   const view = await notebookView(ctx);
   expect(view.items.map((item) => item.title)).toEqual(["dilemma"]);
   const subscription = await view.live!.subscribe({} as never);
@@ -50,9 +52,8 @@ test("an open word list shows the words another device saves", async () => {
   const result = { kind: "page" as const, page: { status: "ready" as const, items: [], nextCursor: null } };
   await changed({ sequence: 1, status: "ready", result });
   await changed({ sequence: 2, status: "error", errorCode: "db/locked" });
-  expect(published).toHaveLength(1);
-  expect(published[0]).toMatchObject({ revision: 1 });
-  expect(published[0]!.view.items.map((item) => item.title)).toEqual(["stink", "dilemma"]);
+  expect(published.map(({ revision }) => revision)).toEqual([1, 2]);
+  expect(published[1]!.view.items.map((item) => item.title)).toEqual(["stink", "dilemma"]);
 
   subscription.dispose();
   expect(disposed).toBe(true);

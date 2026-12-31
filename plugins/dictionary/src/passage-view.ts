@@ -12,7 +12,7 @@ import type {
 } from "@read-aware/plugin-types";
 import { LANGUAGE_VALUE_BY_NAME, isTargetLanguage, languageOptions } from "./languages";
 import { EARLY_MS, failureBlocks, liveEntryView } from "./live-entry";
-import { liveView } from "./live-view";
+import { growingView } from "./live-view";
 import { getTargetLanguage, resolveLanguageName, saveTargetLanguage } from "./lookup";
 import { sentencesOf } from "./sentences";
 import { tr } from "./strings";
@@ -122,7 +122,7 @@ export async function passageView(
       ],
     };
   };
-  const { live, changed } = liveView(ctx, render);
+  const { view, changed } = growingView(ctx, render);
 
   let early: ReturnType<typeof setTimeout> | undefined;
   await new Promise<void>((open) => {
@@ -159,10 +159,9 @@ export async function passageView(
   if (first.phase === "failed" && !first.translated.some(Boolean)) throw first.error;
   return {
     view: {
-      ...render(),
+      ...(await view()),
       // Pairs stand side by side where there are several; one is read top to bottom.
       size: sentences.length > 1 ? "wide" : "standard",
-      live,
       // Nobody is waiting for the rest.
       onClose: () => stop.abort(),
     },

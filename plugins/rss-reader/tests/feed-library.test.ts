@@ -190,7 +190,7 @@ function fixture() {
           return new Response(state.xml);
         },
       },
-      ui: { showToast: () => {} },
+      ui: { showToast: () => {}, liveView: async (render: () => unknown) => render() },
       schedules: {
         bind: (id: string, run: () => void | Promise<void>) => {
           expect(id).toBe(REFRESH_SCHEDULE);

@@ -171,30 +171,5 @@ export async function importView(
     return { kind: "blocks", blocks: place === "page" ? onPage(locale, blocks) : blocks };
   };
 
-  return {
-    ...render(),
-    live: {
-      subscribe(channel) {
-        let revision = 0;
-        let active = true;
-        const publish = async () => {
-          if (!active) return;
-          try {
-            await ctx.services.ui.publishView(channel, { revision: ++revision, view: render() });
-          } catch (error) {
-            console.warn("Calibre import: updating the page failed", error);
-          }
-        };
-        const unsubscribe = controller.subscribe(() => void publish());
-        // Each subscription starts with the current snapshot.
-        void publish();
-        return {
-          dispose() {
-            active = false;
-            unsubscribe();
-          },
-        };
-      },
-    },
-  };
+  return ctx.services.ui.liveView(render, (changed) => ({ dispose: controller.subscribe(() => void changed()) }));
 }

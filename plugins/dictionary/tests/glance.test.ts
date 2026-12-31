@@ -9,6 +9,7 @@ import { glanceView } from "../src/glance";
 import { lookUpTerm } from "../src/lookup";
 import type { DictionaryContext } from "../src/types";
 import { selectedWord } from "../src/words";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 type Request = PluginInferenceInput & { onText?: (delta: string) => void };
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -56,6 +57,7 @@ function fixture(locale = "zh-Hans") {
       },
     },
   } as unknown as DictionaryContext;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   return { ctx, collections, requests, published, answers };
 }
 const selected = (text: string, more: Partial<SelectionActionInput> = {}): SelectionActionInput => ({

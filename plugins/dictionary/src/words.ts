@@ -1,4 +1,9 @@
-import type { PluginDocument, PluginDocumentCollection, SelectionActionInput } from "@read-aware/plugin-types";
+import type {
+  PluginDisposable,
+  PluginDocument,
+  PluginDocumentCollection,
+  SelectionActionInput,
+} from "@read-aware/plugin-types";
 import { idFor, passageOf } from "./format";
 import { isTargetLanguage, type TargetLanguage } from "./languages";
 import { getTargetLanguage, lookUpTerm, saveTargetLanguage, type EntryProgress } from "./lookup";
@@ -9,6 +14,18 @@ export const WORDS_COLLECTION = "words";
 
 export function wordCollection(ctx: DictionaryContext): PluginDocumentCollection {
   return ctx.services.storage.collection(WORDS_COLLECTION);
+}
+
+/** Hears of every word saved, changed or deleted, on this device or another. */
+export function observeSavedWords(ctx: DictionaryContext, changed: () => unknown): PluginDisposable {
+  return ctx.services.storage.observeDocuments(
+    // One row is enough to hear of every write: the page's cursor follows the whole collection.
+    { collection: WORDS_COLLECTION, kind: "page", filter: { limit: 1 } },
+    (change) => {
+      if (change.status !== "error") return changed();
+      console.warn("Dictionary: the saved words could not be read again", change.errorCode);
+    },
+  );
 }
 
 /** The term a saved word keeps for `text`. */

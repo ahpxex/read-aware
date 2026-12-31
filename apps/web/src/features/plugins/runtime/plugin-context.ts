@@ -84,7 +84,7 @@ export function buildPluginContext(
       grants: activation.grantedMetadata,
       domains: { settings: settingsDomainFacet(kit) },
       contributions: contributionsFacet(kit, () => ctx),
-      services: servicesFacet(kit),
+      services: servicesFacet(kit, () => ctx),
     };
 
     restrictSettingsDomain(kit, ctx);

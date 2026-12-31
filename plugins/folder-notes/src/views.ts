@@ -12,7 +12,7 @@ function moment(locale: string, at: number): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
 }
 
-export function notesView(ctx: PluginContext, keeper: NotesKeeper, runSoon: () => void): PluginView {
+export function notesView(ctx: PluginContext, keeper: NotesKeeper, runSoon: () => void): Promise<PluginView> {
   const choose = (locale: string, first: boolean): PluginAction => ({
     id: "choose",
     label: tr(locale, first ? "choose" : "change"),
@@ -97,30 +97,5 @@ export function notesView(ctx: PluginContext, keeper: NotesKeeper, runSoon: () =
     return { kind: "blocks", blocks: groups };
   };
 
-  return {
-    ...render(),
-    live: {
-      subscribe(channel) {
-        let revision = 0;
-        let active = true;
-        const publish = async () => {
-          if (!active) return;
-          try {
-            await ctx.services.ui.publishView(channel, { revision: ++revision, view: render() });
-          } catch (error) {
-            console.warn("Notes in a Folder: updating the page failed", error);
-          }
-        };
-        const unsubscribe = keeper.subscribe(() => void publish());
-        // Each subscription starts with the current snapshot.
-        void publish();
-        return {
-          dispose() {
-            active = false;
-            unsubscribe();
-          },
-        };
-      },
-    },
-  };
+  return ctx.services.ui.liveView(render, (changed) => ({ dispose: keeper.subscribe(() => void changed()) }));
 }

@@ -29,6 +29,7 @@ function context(rows: PluginDocument<SavedWord>[]) {
         get: () => undefined,
         collection: () => ({ list: async () => rows, delete: async () => {} }),
       },
+      ui: { liveView: async (render: () => unknown) => render() },
     },
   } as unknown as DictionaryContext;
 }

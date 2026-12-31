@@ -13,6 +13,7 @@ import { refreshScheduleView } from "../src/schedule-view";
 import { scheduleCopy } from "../src/schedule-strings";
 import type { RssPluginContext } from "../src/types";
 import manifest from "../manifest.json";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 type Page = Awaited<ReturnType<PluginContext["services"]["schedules"]["list"]>>;
 function fixture() {
@@ -82,10 +83,12 @@ function fixture() {
       ui: {
         publishView: async (_channel: unknown, frame: { view: PluginView }) => {
           published.push(frame.view);
+          return { status: "applied" };
         },
       },
     },
   } as unknown as RssPluginContext;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   return { ctx, state, page, controls, published, emit: () => handler(page()), disposed: () => disposed };
 }
 function detail(view: PluginView): PluginDetailView {

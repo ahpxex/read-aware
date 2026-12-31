@@ -313,24 +313,17 @@ function siteOf(url: string): string {
 
 /** The subscriptions, kept up with those another device adds or ends while the list is open. */
 export async function rssPageView(ctx: RssPluginContext): Promise<PluginListView & Pick<PluginView, "live">> {
-  return {
-    ...(await subscriptionList(ctx)),
-    live: {
-      subscribe(channel) {
-        let revision = 0;
-        return ctx.services.storage.observeDocuments(
-          { collection: SUBSCRIPTIONS, kind: "page", filter: { limit: 1 } },
-          async (change) => {
-            if (change.status === "error") {
-              console.warn("RSS subscriptions could not be read again", change.errorCode);
-              return;
-            }
-            await ctx.services.ui.publishView(channel, { revision: ++revision, view: await subscriptionList(ctx) });
-          },
-        );
-      },
-    },
-  };
+  return ctx.services.ui.liveView(
+    () => subscriptionList(ctx),
+    (changed) =>
+      ctx.services.storage.observeDocuments(
+        { collection: SUBSCRIPTIONS, kind: "page", filter: { limit: 1 } },
+        (change) => {
+          if (change.status !== "error") return changed();
+          console.warn("RSS subscriptions could not be read again", change.errorCode);
+        },
+      ),
+  );
 }
 
 async function subscriptionList(ctx: RssPluginContext): Promise<PluginListView> {

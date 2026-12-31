@@ -16,7 +16,7 @@ import { definitionOf, foldCase } from "./format";
 import { tr } from "./strings";
 import type { DictionaryPluginContext, SavedWord } from "./types";
 import { wordDetailView } from "./views";
-import { wordCollection, WORDS_COLLECTION } from "./words";
+import { observeSavedWords, wordCollection } from "./words";
 
 type Word = PluginDocument<SavedWord>;
 type Book = NonNullable<HeaderActionInput["book"]>;
@@ -70,48 +70,24 @@ export async function bookWordsView(ctx: DictionaryPluginContext, book: Book): P
   let words = await wordCollection(ctx).list<SavedWord>();
   let page = await visiblePage(ctx, book.id);
   const content = () => bookWords(ctx, book, words, page);
-  return {
-    ...content(),
-    live: {
-      subscribe(channel) {
-        let revision = 0;
-        let shown = "";
-        const publish = async () => {
-          // A page turn that brings no other words leaves the list alone.
-          const next = JSON.stringify([
-            wordsOnPage(words, page).map((word) => [word.id, word.revision]),
-            words.map((word) => [word.id, word.revision]),
-          ]);
-          if (next === shown) return;
-          shown = next;
-          await ctx.services.ui.publishView(channel, { revision: ++revision, view: content() });
-        };
-        const saved = ctx.services.storage.observeDocuments(
-          // One row is enough to hear of every write: the page's cursor follows the whole collection.
-          { collection: WORDS_COLLECTION, kind: "page", filter: { limit: 1 } },
-          async (change) => {
-            if (change.status === "error") {
-              console.warn("Dictionary: the saved words could not be read again", change.errorCode);
-              return;
-            }
-            words = await wordCollection(ctx).list<SavedWord>();
-            await publish();
-          },
-        );
-        const reading = ctx.domains.reading.events.observeSession(async (session) => {
-          if (session.bookId !== book.id || session.status !== "ready" || session.visibleText === page) return;
-          page = session.visibleText;
-          await publish();
-        });
-        return {
-          dispose() {
-            saved.dispose();
-            reading.dispose();
-          },
-        };
-      },
-    },
-  };
+  return ctx.services.ui.liveView(content, (changed) => [
+    observeSavedWords(ctx, async () => {
+      words = await wordCollection(ctx).list<SavedWord>();
+      await changed();
+    }),
+    ctx.domains.reading.events.observeSession(async (session) => {
+      if (session.bookId !== book.id || session.status !== "ready" || session.visibleText === page) return;
+      const shown = wordsOnPage(words, page).map((word) => word.id);
+      page = session.visibleText;
+      // A page turn that brings no other words leaves the list alone.
+      if (
+        wordsOnPage(words, page)
+          .map((word) => word.id)
+          .join() !== shown.join()
+      )
+        await changed();
+    }),
+  ]);
 }
 
 async function visiblePage(ctx: DictionaryPluginContext, bookId: string): Promise<string> {

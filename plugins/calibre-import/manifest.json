@@ -1,7 +1,7 @@
 {
   "id": "calibre-import",
   "name": "Calibre Import",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
@@ -16,7 +16,7 @@
       "resources": "^1.7.0",
       "session": "^2.3.0",
       "storage": "^2.4.0",
-      "ui": "^1.2.0"
+      "ui": "^1.21.0"
     },
     "schemas": {
       "views": "^1.12.0"

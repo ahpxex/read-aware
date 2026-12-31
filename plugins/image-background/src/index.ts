@@ -516,35 +516,13 @@ const plugin: PluginModule = {
         ],
       };
     };
-    const root = async (): Promise<PluginView> => ({
-      ...(await list()),
-      live: {
-        subscribe(channel) {
-          let active = true,
-            revision = 0;
-          const subscription = ctx.domains.settings.queries.observe(
-            { section: "reading", target: { kind: "global" } },
-            async (_observation, delivery) => {
-              if (!active) return;
-              const reaction = ctx.withEvent(delivery);
-              try {
-                const view = await list();
-                if (active) await reaction.services.ui.publishView(channel, { revision: ++revision, view });
-              } catch {
-                await reaction.services.logging.write({ level: "warn", event: "background.theme-publish-failed" });
-              }
-            },
-          );
-          return {
-            dispose() {
-              if (!active) return;
-              active = false;
-              subscription.dispose();
-            },
-          };
-        },
-      },
-    });
+    const root = (): Promise<PluginView> =>
+      ctx.services.ui.liveView(list, (changed) =>
+        ctx.domains.settings.queries.observe(
+          { section: "reading", target: { kind: "global" } },
+          (_observation, delivery) => changed(delivery),
+        ),
+      );
     settingsPage.register({ view: root });
     ctx.contributions.commands.register({
       id: "open",

@@ -1,7 +1,7 @@
 {
   "id": "image-background",
   "name": "Image Background",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "schemaVersion": 1,
   "minAppVersion": "0.6.7",
   "description": "Puts a picture of yours behind the pages you read.",
@@ -19,7 +19,7 @@
     "services": {
       "resources": "^1.6.0",
       "storage": "^2.1.0",
-      "ui": "^1.2.0"
+      "ui": "^1.21.0"
     },
     "schemas": {
       "views": "^1.13.0"

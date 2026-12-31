@@ -15,6 +15,7 @@ import plugin from "./index";
 import type { Reminder, ReminderFields } from "./schedule";
 import { STRINGS } from "./strings";
 import { DEVICE_SETTINGS } from "./views";
+import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
 
 /** The app's translation tags; `en` is each bundle's `default`. */
 const LOCALES = ["zh-Hans", "zh-Hant", "ja", "ru", "fr", "de", "es", "ko", "pt-BR", "it", "tr"];
@@ -196,6 +197,7 @@ function fixture(options: { reminders?: Reminder[]; failSettings?: boolean } = {
     },
   } as unknown as PluginContext;
   (ctx as Record<"withEvent", unknown>).withEvent = () => ctx;
+  ctx.services.ui.liveView = createLiveView(() => ctx.services.ui.publishView);
   return {
     ctx,
     state,
@@ -458,7 +460,7 @@ test("a reminder removed elsewhere reads as gone, and Edit on it changes nothing
   const detail = await opened(list(section(await f.root(), "Your reminders")).items[0]!.onSelect!());
   f.reminders.clear();
   expect(await action(detail, "edit").run()).toEqual({ toast: "This reminder no longer exists." });
-  const live = detail.live!.subscribe({ id: "c" }) as { dispose(): void };
+  const live = await detail.live!.subscribe({ id: "c" });
   last(f.observers.reminders)!.handler({});
   await Bun.sleep(0);
   await Bun.sleep(0);

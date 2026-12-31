@@ -28,7 +28,7 @@
       "changes": "^1.0.0",
       "storage": "^2.2.0",
       "schedules": "^2.0.0",
-      "ui": "^1.2.0",
+      "ui": "^1.21.0",
       "logging": "^1.0.0"
     },
     "schemas": {

@@ -19,7 +19,7 @@ import type {
   PluginView,
   PluginViewContent,
 } from "@read-aware/plugin-types";
-import { liveView } from "./live-view";
+import { growingView } from "./live-view";
 import type { EntryProgress } from "./lookup";
 import { tr } from "./strings";
 import type { DictionaryContext, SavedWord } from "./types";
@@ -91,7 +91,7 @@ export async function liveEntryView(
     }
     return { kind: "detail", content: blocks };
   };
-  const { live, changed, watched } = liveView(ctx, render);
+  const { view, changed, watched } = growingView(ctx, render);
 
   let early: ReturnType<typeof setTimeout> | undefined;
   await new Promise<void>((readable) => {
@@ -120,5 +120,5 @@ export async function liveEntryView(
   const first = state as State;
   if (first.phase === "failed" && !first.entry) throw first.error;
   if (first.phase === "saved") return { view: options.savedView(first.doc), toast: options.savedToast };
-  return { view: { ...render(), live } };
+  return { view: await view() };
 }

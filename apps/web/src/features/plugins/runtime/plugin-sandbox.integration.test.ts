@@ -265,6 +265,46 @@ test("real Worker event context keeps its opaque lease across await, nested name
   expect(await s.next((message) => message.t === "result" && message.id === 935)).toMatchObject({ ok: true });
 });
 
+test("a view a plugin has followed is brought up to date from inside its sandbox, in the change's own context", async () => {
+  const s = sandbox("live-view", "live-view-probe.ts", {
+    shape: {
+      domains: { library: { events: { subscribe: "fn" } } },
+      services: { ui: { publishView: "fn", liveView: "fn" } },
+      contributions: { commands: { register: "fn" } },
+      __collection: {},
+    },
+  });
+  const answer = (message: Message, value: unknown, disposable?: string) =>
+    s.worker.postMessage({ t: "result", id: message.id, ok: true, value, disposable });
+  const invoke = (id: number, handle: unknown, args: unknown[]) =>
+    s.worker.postMessage({ t: "invoke", id, handle, args });
+  const command = await s.next((message) => message.method === "contributions.commands.register");
+  answer(command, null, "command");
+  await s.next((message) => message.t === "ready");
+  s.worker.postMessage({ t: "sync", patch: { phase: "active" } });
+  invoke(1, (data(command.args!) as { run: () => unknown }[])[0]!.run(), []);
+  const opened = data((await s.next((message) => message.t === "result" && message.id === 1)).value!) as {
+    view: { markdown: string; live: { subscribe: () => unknown } };
+  };
+  expect(opened.view.markdown).toBe("0");
+
+  invoke(2, opened.view.live.subscribe(), [{ id: "frame" }]);
+  const following = await s.next((message) => message.method === "domains.library.events.subscribe");
+  answer(following, null, "following");
+  const shown = await s.next((message) => message.method === "services.ui.publishView");
+  expect(data(shown.args!)).toEqual([{ id: "frame" }, { revision: 1, view: { kind: "markdown", markdown: "0" } }]);
+  answer(shown, { status: "applied" });
+
+  const reaction = { id: "issued-by-host", status: "ready" };
+  invoke(3, (data(following.args!) as [string, () => unknown])[1](), [{ type: "book.starred", reaction }]);
+  const changed = await s.next((message) => message.method === "services.ui.publishView");
+  expect((changed as unknown as { reaction?: unknown }).reaction).toEqual(reaction);
+  expect(data(changed.args!)).toMatchObject([{ id: "frame" }, { revision: 2, view: { markdown: "1" } }]);
+  answer(changed, { status: "applied" });
+  // The change is only done with once it is shown.
+  expect(await s.next((message) => message.t === "result" && message.id === 3)).toMatchObject({ ok: true });
+});
+
 test("real Worker receives observation causality separately from the unchanged snapshot", async () => {
   const s = sandbox("observation-reaction", "event-reaction-probe.ts", {
     shape: { domains: { settings: { queries: { observe: "fn" } } }, services: {}, contributions: {} },

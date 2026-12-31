@@ -1335,6 +1335,7 @@ export type PluginView = PluginViewContent & {
   onClose?(event: { reason: PluginViewCloseReason }): void | Promise<void>;
   /** Subscribed only while this frame is visible. Publish full snapshots through ui.publishView.
    * Return a disposer; hiding/back/close/retirement invalidates the channel immediately.
+   * `services.ui.liveView` (UI 1.21) builds this from a render function.
    * Each subscription must send its current snapshot before subsequent changes. */
   live?: { subscribe(channel: PluginViewChannel): PluginDisposable | Promise<PluginDisposable> };
 };
@@ -3552,6 +3553,21 @@ export type PluginHostServices = {
     /** Updates only this activation's visible frame. Revision is a nonnegative, increasing safe integer.
      * Receipt confirms host acceptance, not paint; updates cannot navigate or replace the subscription. */
     publishView(channel: PluginViewChannel, update: PluginViewUpdate): Promise<PluginViewUpdateReceipt>;
+    /**
+     * UI 1.21: a view that keeps itself up to date; use it rather than `live` and `publishView`.
+     * `render` gives the view as things stand. `follow` is called whenever the view comes in sight:
+     * subscribe there to what it is made of, call `changed` when that changes, and return what ends
+     * the subscriptions. Changes that come faster than they can be shown are shown as one.
+     *
+     * An observer hands its delivery on and returns the promise, `(value, event) => changed(event)`:
+     * a view that shows what its own showing changed is then not shown for ever.
+     */
+    liveView<V extends PluginViewContent>(
+      render: () => V | Promise<V>,
+      follow: (
+        changed: (event?: PluginReactionEvent) => Promise<void>,
+      ) => PluginDisposable | PluginDisposable[] | Promise<PluginDisposable | PluginDisposable[]>,
+    ): Promise<V & Pick<PluginView, "live">>;
     /** Requires reading:read (write includes read). No book content is returned. */
     reader?: {
       /** UI 1.12: already-open native image viewer. No URL, bytes, alt text or implicit opening. */

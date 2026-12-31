@@ -15,7 +15,7 @@ import type {
 import { definitionOf } from "./format";
 import { LANGUAGE_VALUE_BY_NAME } from "./languages";
 import { EARLY_MS, failureBlocks } from "./live-entry";
-import { liveView } from "./live-view";
+import { growingView } from "./live-view";
 import { getTargetLanguage, lookUpTerm, resolveLanguageName } from "./lookup";
 import { isAlreadyIn } from "./page-translation";
 import { sentencesOf } from "./sentences";
@@ -112,7 +112,7 @@ async function follow(ctx: DictionaryContext, writing: Writing): Promise<PluginV
         ]
       : (blocks ?? writing.waiting),
   });
-  const { live, changed } = liveView(ctx, render);
+  const { view, changed } = growingView(ctx, render);
 
   let early: ReturnType<typeof setTimeout> | undefined;
   await new Promise<void>((readable) => {
@@ -134,5 +134,5 @@ async function follow(ctx: DictionaryContext, writing: Writing): Promise<PluginV
   clearTimeout(early);
   const failed = failure as { error: unknown } | undefined;
   if (failed && !blocks) throw failed.error;
-  return { ...render(), live, onClose: () => stop.abort() };
+  return { ...(await view()), onClose: () => stop.abort() };
 }

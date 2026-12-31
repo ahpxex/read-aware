@@ -84,7 +84,7 @@
         "hostOwns": "Gardes de session actuelle, cycle de vie du lecteur, état stabilisé, fournisseurs et sémantique de fin."
       },
       "domains__annotations": {
-        "purpose": "Parcourir, inspecter et observer les surlignages et notes ; les créer ou appliquer des modifications et suppressions vérifiées par révision.",
+        "purpose": "Parcourir, inspecter et observer les surlignages et notes ; les créer ou appliquer des modifications et suppressions vérifiées par révision. Avec l’accès à la bibliothèque, lire les notes d’un livre sous la forme du document Markdown exporté par l’app.",
         "hostOwns": "Validation de la source capturée, révisions conditionnelles, attribution et persistance atomique."
       },
       "domains__conversations": {
@@ -251,6 +251,10 @@
         "purpose": "Afficher immédiatement une notification système sur cet appareil ; un appui ouvre un livre ou la page de réglages du plugin.",
         "hostOwns": "Autorisation, consentement du système, limites de fréquence, attribution et ce qu’un appui peut ouvrir."
       },
+      "services__folders": {
+        "purpose": "Lire et écrire des fichiers dans les dossiers que le lecteur confie au plugin, y compris après un redémarrage, tant qu’il ne les retire pas.",
+        "hostOwns": "La fenêtre de choix du dossier, son emplacement, l’interdiction d’en sortir, le refus d’écraser un fichier modifié par un autre programme et le retrait du dossier."
+      },
       "services__reminderDelivery": {
         "purpose": "Assurer l’envoi des rappels de cet appareil dans le plugin Rappels intégré : autorisations de notification et d’alarme, rappels manqués et demandes de relecture.",
         "hostOwns": "L’envoi natif, les demandes du système, la liste des rappels manqués et le fait qu’un plugin fournisse ou non les rappels sur un appareil."
@@ -368,6 +372,7 @@
       "service__llm": "Utiliser le modèle configuré pour des appels ponctuels limités.",
       "service__clipboard": "Écrire du texte dans le presse-papiers système.",
       "service__notifications": "Afficher des notifications système immédiates sur cet appareil.",
+      "service__folders": "Lire et écrire des fichiers dans les dossiers que le lecteur choisit pour le plugin, et nulle part ailleurs.",
       "conversations__write": "Proposer des actions de conversation et utiliser les contrôles autorisés des fils, de l’arrêt et de l’effacement ; l’approbation de l’hôte et la portée du livre restent applicables.",
       "memory__read": "Lire les mémoires, profils, entités, graphes et archives de contexte autorisés.",
       "memory__write": "Appliquer les changements de mémoire autorisés et lancer les travaux de mémoire pris en charge, sous réserve de la révision, de la portée et des autorisations de génération supplémentaires.",

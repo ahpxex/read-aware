@@ -83,7 +83,7 @@
         "hostOwns": "Schutz der aktuellen Sitzung, Reader-Lebenszyklus, stabiler Zustand, Anbieter und Abschlusssemantik."
       },
       "domains__annotations": {
-        "purpose": "Markierungen und Notizen auflisten, prüfen und beobachten; sie erstellen oder revisionsgeprüft bearbeiten und löschen.",
+        "purpose": "Markierungen und Notizen auflisten, prüfen und beobachten; sie erstellen oder revisionsgeprüft bearbeiten und löschen. Mit Bibliothekszugriff die Notizen eines Buchs als das Markdown-Dokument lesen, das die App exportiert.",
         "hostOwns": "Validierung der erfassten Quelle, bedingte Revisionen, Zuordnung und atomare Speicherung."
       },
       "domains__conversations": {
@@ -250,6 +250,10 @@
         "purpose": "Sofort eine Systemmitteilung auf diesem Gerät zeigen; ein Tippen öffnet ein Buch oder die Einstellungsseite des Plugins.",
         "hostOwns": "Berechtigung, Systemfreigabe, Ratenbegrenzung, Herkunftsangabe und was ein Tippen öffnen darf."
       },
+      "services__folders": {
+        "purpose": "Dateien in Ordnern lesen und schreiben, die der Leser dem Plugin übergibt, auch nach einem Neustart und bis er sie entzieht.",
+        "hostOwns": "Der Ordnerdialog, der Ort des Ordners, das Verbleiben darin, das Ablehnen von Schreibvorgängen über Dateien, die andere Programme geändert haben, und das Entziehen des Ordners."
+      },
       "services__reminderDelivery": {
         "purpose": "Die Erinnerungszustellung dieses Geräts im gebündelten Erinnerungs-Plugin betreiben: Mitteilungs- und Weckerberechtigungen, verpasste Erinnerungen und Aufforderungen zum erneuten Lesen.",
         "hostOwns": "Native Zustellung, Systemabfragen, die Liste verpasster Erinnerungen und ob ein Plugin auf einem Gerät Erinnerungen bereitstellt."
@@ -362,6 +366,7 @@
       "service__llm": "Das konfigurierte Modell für begrenzte Einzelaufrufe verwenden.",
       "service__clipboard": "Text in die System-Zwischenablage schreiben.",
       "service__notifications": "Sofortige Systemmitteilungen auf diesem Gerät zeigen.",
+      "service__folders": "Dateien in den Ordnern lesen und schreiben, die der Leser für das Plugin auswählt, und nirgends sonst.",
       "conversations__write": "Gesprächsaktionen vorschlagen und erlaubte Thread-, Stop- und Löschsteuerungen verwenden; Host-Genehmigung und Buchbereich gelten weiterhin.",
       "memory__read": "Autorisierte Erinnerungen, Profile, Entitäten, Graphen und Kontextarchive lesen.",
       "memory__write": "Autorisierte Erinnerungsänderungen anwenden und unterstützte Erinnerungsarbeit starten, abhängig von Revision, Bereich und zusätzlichen Generierungsberechtigungen.",

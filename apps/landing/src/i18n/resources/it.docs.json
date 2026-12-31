@@ -84,7 +84,7 @@
         "hostOwns": "Controlli della sessione corrente, ciclo di vita del lettore, stato definitivo, provider e semantica del completamento."
       },
       "domains__annotations": {
-        "purpose": "Sfogliare, esaminare e osservare evidenziazioni e note; crearle o applicare modifiche ed eliminazioni verificate per revisione.",
+        "purpose": "Sfogliare, esaminare e osservare evidenziazioni e note; crearle o applicare modifiche ed eliminazioni verificate per revisione. Con l’accesso alla libreria, leggere le note di un libro come il documento Markdown esportato dall’app.",
         "hostOwns": "Convalida del testo acquisito, revisioni condizionali, attribuzione e salvataggio atomico."
       },
       "domains__conversations": {
@@ -251,6 +251,10 @@
         "purpose": "Mostrare subito una notifica di sistema su questo dispositivo; toccandola si apre un libro o la pagina delle impostazioni del plugin.",
         "hostOwns": "Permesso, consenso del sistema operativo, limiti di frequenza, attribuzione e ciò che un tocco può aprire."
       },
+      "services__folders": {
+        "purpose": "Leggere e scrivere file nelle cartelle che il lettore affida al plugin, anche dopo un riavvio, finché non le revoca.",
+        "hostOwns": "La finestra di scelta della cartella, la sua posizione, il divieto di uscirne, il rifiuto di sovrascrivere file modificati da altri programmi e la revoca della cartella."
+      },
       "services__reminderDelivery": {
         "purpose": "Gestire la consegna dei promemoria su questo dispositivo nel plugin incluso Promemoria: permessi per notifiche e sveglie, promemoria persi e richieste di rilettura.",
         "hostOwns": "Consegna nativa, richieste del sistema operativo, elenco dei promemoria persi e la decisione se un plugin fornisca i promemoria su un dispositivo."
@@ -368,6 +372,7 @@
       "service__llm": "Usare il modello configurato per singole chiamate limitate.",
       "service__clipboard": "Scrivere testo negli appunti di sistema.",
       "service__notifications": "Mostrare subito notifiche di sistema su questo dispositivo.",
+      "service__folders": "Leggere e scrivere file nelle cartelle che il lettore sceglie per il plugin, e in nessun altro posto.",
       "conversations__write": "Proporre azioni sulle conversazioni e usare i comandi permessi per gestirle, interromperle e svuotarle; restano validi l’approvazione dell’host e l’ambito dei libri.",
       "memory__read": "Leggere ricordi, profili, entità, grafi e archivi di contesto autorizzati.",
       "memory__write": "Applicare modifiche autorizzate alla memoria e avviare le operazioni supportate, nel rispetto di revisione, ambito e autorizzazioni di generazione aggiuntive.",

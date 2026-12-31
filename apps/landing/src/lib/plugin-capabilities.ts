@@ -67,6 +67,7 @@ const TOPICS: Record<CapabilityKey, CapabilityTopic[]> = {
   "services:llm": ["intelligence"],
   "services:clipboard": ["integration", "reading"],
   "services:notifications": ["automation", "integration"],
+  "services:folders": ["integration", "library"],
   "services:reminderDelivery": ["automation"],
   "schemas:views": ["interface"],
   "schemas:settings": ["interface"],

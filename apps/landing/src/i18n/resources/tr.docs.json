@@ -83,7 +83,7 @@
         "hostOwns": "Geçerli oturum korumaları, okuyucunun yaşam döngüsü, kesinleşmiş durum, sağlayıcılar ve tamamlanma anlamları."
       },
       "domains__annotations": {
-        "purpose": "Vurguları ve notları sayfalar, inceler ve gözlemler; yenilerini oluşturur, revizyon denetimli düzenleme ve silme uygular.",
+        "purpose": "Vurguları ve notları sayfalar, inceler ve gözlemler; yenilerini oluşturur, revizyon denetimli düzenleme ve silme uygular. Kitaplık erişimiyle, bir kitabın notlarını uygulamanın dışa aktardığı Markdown belgesi olarak okur.",
         "hostOwns": "Yakalanan kaynağın doğrulanması, koşullu revizyonlar, atıf ve bölünmez kayıt."
       },
       "domains__conversations": {
@@ -250,6 +250,10 @@
         "purpose": "Bu cihazda hemen bir sistem bildirimi gösterir; dokununca bir kitap veya eklentinin ayar sayfası açılır.",
         "hostOwns": "İzin, işletim sistemi onayı, hız sınırları, atıf ve dokununca nelerin açılabileceği."
       },
+      "services__folders": {
+        "purpose": "Okurun eklentiye verdiği klasörlerdeki dosyaları okur ve yazar; yeniden başlatmadan sonra da, okur geri alana kadar.",
+        "hostOwns": "Klasör seçme penceresi, klasörün yeri, dışına çıkılmaması, başka programların değiştirdiği dosyaların üzerine yazılmaması ve klasörün geri alınması."
+      },
       "services__reminderDelivery": {
         "purpose": "Yerleşik Hatırlatıcılar eklentisinde bu cihazın hatırlatıcı iletimini yürütür: bildirim ve alarm izinleri, kaçırılan hatırlatıcılar ve yeniden okuma istekleri.",
         "hostOwns": "Yerel iletim, işletim sistemi istemleri, kaçırılanlar listesi ve bir cihazda hatırlatıcıları bir eklentinin sağlayıp sağlamadığı."
@@ -362,6 +366,7 @@
       "service__llm": "Yapılandırılmış modeli sınırlı, tek seferlik çağrılar için kullanır.",
       "service__clipboard": "Sistem panosuna metin yazar.",
       "service__notifications": "Bu cihazda anlık sistem bildirimleri gösterir.",
+      "service__folders": "Yalnızca okurun eklenti için seçtiği klasörlerdeki dosyaları okur ve yazar.",
       "conversations__write": "Sohbet eylemleri önerir, izin verilen sohbet, durdurma ve temizleme denetimlerini kullanır; uygulama onayı ve kitap kapsamı yine geçerlidir.",
       "memory__read": "İzin verilen bellek kayıtlarını, profilleri, varlıkları, ağları ve bağlam arşivlerini okur.",
       "memory__write": "İzin verilen bellek değişikliklerini uygular ve desteklenen bellek işlerini başlatır; revizyona, kapsama ve ek üretim izinlerine bağlıdır.",

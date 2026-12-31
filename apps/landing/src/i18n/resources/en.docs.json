@@ -83,7 +83,7 @@
         "hostOwns": "Current-session guards, reader lifecycle, settled state, providers and completion semantics."
       },
       "domains__annotations": {
-        "purpose": "Page, inspect and observe highlights and notes; create them or apply revision-checked edits and deletes.",
+        "purpose": "Page, inspect and observe highlights and notes; create them or apply revision-checked edits and deletes. With library access, read one book’s notes as the Markdown document the app exports.",
         "hostOwns": "Captured source validation, conditional revisions, attribution and atomic persistence."
       },
       "domains__conversations": {
@@ -250,6 +250,10 @@
         "purpose": "Show an immediate system notification on this device; a tap opens a book or the plugin’s settings page.",
         "hostOwns": "Permission, OS consent, rate limits, attribution and what a tap may open."
       },
+      "services__folders": {
+        "purpose": "Read and write files in folders the reader hands to the plugin, for as long as they let it, also after a restart.",
+        "hostOwns": "The folder dialog, where a folder is, staying inside it, refusing writes over files changed by other programs, and taking a folder back."
+      },
       "services__reminderDelivery": {
         "purpose": "Run this device’s reminder delivery in the bundled Reminders plugin: notification and alarm permissions, missed reminders, and re-read requests.",
         "hostOwns": "Native delivery, OS prompts, the missed list, and whether any plugin provides reminders on a device."
@@ -362,6 +366,7 @@
       "service__llm": "Use the configured model for bounded one-shot calls.",
       "service__clipboard": "Write text to the system clipboard.",
       "service__notifications": "Show immediate system notifications on this device.",
+      "service__folders": "Read and write files in the folders the reader picks for the plugin; nothing outside them.",
       "conversations__write": "Propose conversation actions and use permitted thread, stop and clear controls; host approval and book scope still apply.",
       "memory__read": "Read authorized memories, profiles, entities, graphs and context archives.",
       "memory__write": "Apply authorized memory changes and start supported memory work, subject to revision, scope and additional generation grants.",

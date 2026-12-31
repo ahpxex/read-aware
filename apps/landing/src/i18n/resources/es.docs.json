@@ -84,7 +84,7 @@
         "hostOwns": "Protecciones de la sesión actual, ciclo de vida del lector, estado asentado, proveedores y semántica de finalización."
       },
       "domains__annotations": {
-        "purpose": "Consultar, inspeccionar y observar resaltados y notas; crearlos o aplicar ediciones y eliminaciones con revisión de versión.",
+        "purpose": "Consultar, inspeccionar y observar resaltados y notas; crearlos o aplicar ediciones y eliminaciones con revisión de versión. Con acceso a la biblioteca, leer las notas de un libro como el documento Markdown que exporta la app.",
         "hostOwns": "Validación del origen capturado, versiones condicionales, atribución y persistencia atómica."
       },
       "domains__conversations": {
@@ -251,6 +251,10 @@
         "purpose": "Mostrar al instante una notificación del sistema en este dispositivo; al tocarla se abre un libro o la página de ajustes del plugin.",
         "hostOwns": "Permiso, consentimiento del sistema, límites de frecuencia, atribución y lo que puede abrir un toque."
       },
+      "services__folders": {
+        "purpose": "Leer y escribir archivos en las carpetas que el lector entrega al plugin, también tras reiniciar y hasta que las retire.",
+        "hostOwns": "El diálogo de carpetas, dónde está cada carpeta, no salir de ella, rechazar escrituras sobre archivos que otros programas han cambiado y retirar la carpeta."
+      },
       "services__reminderDelivery": {
         "purpose": "Gestionar la entrega de recordatorios de este dispositivo en el plugin de recordatorios incluido: permisos de notificación y de alarma, recordatorios perdidos y avisos para volver a leer.",
         "hostOwns": "La entrega nativa, las solicitudes del sistema, la lista de perdidos y si algún plugin ofrece recordatorios en un dispositivo."
@@ -368,6 +372,7 @@
       "service__llm": "Leer y gestionar service llm según la autorización del host.",
       "service__clipboard": "Leer y gestionar service clipboard según la autorización del host.",
       "service__notifications": "Mostrar notificaciones inmediatas del sistema en este dispositivo.",
+      "service__folders": "Leer y escribir archivos en las carpetas que el lector elige para el plugin, y en ningún otro sitio.",
       "conversations__write": "Leer y gestionar conversations write según la autorización del host.",
       "memory__read": "Leer y gestionar memory read según la autorización del host.",
       "memory__write": "Leer y gestionar memory write según la autorización del host.",

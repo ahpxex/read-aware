@@ -392,7 +392,7 @@ The current public roster is:
 | --- | --- | --- |
 | Library | books, source files, metadata, TOC, collections, import and removal | `library:read`, `library:write` |
 | Reading | active session, navigation, location, progress, reading time | `reading:read`, `reading:write` |
-| Annotations 2.0 | highlights, notes, passive question traces, conditional edits and query observations | `annotations:read`, `annotations:write` |
+| Annotations 2.3 | highlights, notes, passive question traces, conditional edits, query observations and a book's notes as a document | `annotations:read`, `annotations:write` |
 | Conversations 1.9 | threads and their titles, rolling summaries, live state, projection invalidation, thread management, host-confirmed turn requests and the reader's marks on messages | `conversations:read`, `conversations:write` |
 | Settings | catalog, resolved values, targets, validation, change events | exact path grants |
 | Memory | active memory search, chapter graphs and conditional feedback | `memory:read`, `memory:write` (1.1) |
@@ -5242,6 +5242,65 @@ plugin, across reactivations (`plugin/notification-rate-limited`). `bookId` must
 be inside the book grant. A tap opens that book, or the plugin's settings page
 when there is none. To notify later, or on every device, set a reminder instead.
 
+### Folders 1.0
+
+`services.folders` (Folders 1.0, `service:folders`) lets a plugin read and write
+files in a folder the reader hands to it, until they take it back, also after a
+restart and on every platform. `resources.pickDirectory` stays what it was: one
+look at a folder, read-only and gone with the activation.
+
+| Call | Answer |
+| --- | --- |
+| `choose({ replaces? })` | opens the system's folder dialog, titled by the host with the plugin's name; `{ cancelled, folder }`. `replaces` keeps the ID of a folder the reader now shows elsewhere |
+| `list()`, `observe(handler)` | this plugin's folders: `{ id, name, state }`, with `available`, `missing` or `denied` |
+| `entries(folderId, query?)` | one directory's files and folders, 1–100 a page |
+| `readText(folderId, path)`, `openFile(folderId, path)` | the file and its `revision`, `null` where there is none; text up to 8 MiB, anything as a sealed resource |
+| `writeText(…, { expected })`, `writeResource(…, { expected })` | the new `revision`; folders on the way are made |
+| `removeFile(…, { expected })`, `moveFile(…, { expected })` | within one folder |
+| `release(folderId)` | gives the folder back; its files stay |
+
+What the host holds, natively (`apps/desktop/src-tauri/src/plugin_folders`):
+
+- **Only what the reader chose.** Paths are relative and cannot leave the folder,
+  links are not followed, and hidden files (`.obsidian`, `.git`) are not there for
+  the plugin. The plugin learns a folder's name, never its path; errors carry the
+  code alone. A folder that holds ReadAware's own data, or holds a folder that
+  does, is refused (`plugin/folder-not-allowed`). At most eight folders a plugin.
+- **No blind overwrite.** Every write names the `revision` it replaces, or `null`
+  for no file. If the file is another one by now, nothing is written and the call
+  rejects `plugin/folder-file-changed`: read it again and decide. On desktop and
+  iOS a file is replaced whole, so other programs never see half of one.
+- **Nothing silent.** A folder that was moved, or whose disk is away, rejects
+  `plugin/folder-unavailable` (retryable) and is never created again; one taken
+  back rejects `plugin/folder-taken-back`.
+- **The reader's hand on it.** A plugin with `service:folders` has a Folders group
+  on its page in Settings, with each folder's name, path, state and a button to
+  take it back. Folders belong to this device: they are not synced and not in a
+  backup. Uninstalling the plugin takes them back.
+
+A plugin working for a book-restricted grant or as another plugin's service has
+no folders. There is no watch on the files: read when it matters.
+
+Annotations 2.3 is the other half of writing notes somewhere. With
+`library:read`, `annotations.queries.document(bookId)` answers one book's notes
+as the Markdown the notes page exports, in the app's language, with the
+questions asked about the book when the plugin also holds `conversations:read`,
+and `documentBooks()` names the books that have any. `revision` is the same in
+every language and on every device while the marks, notes and questions are, so
+it tells whether a file written earlier is behind.
+
+The bundled `folder-notes` plugin (1.0), Notes in a Folder, is their first
+consumer and one-way, from ReadAware to the folder: one Markdown file per book,
+updated a few seconds after a mark, an answer or a sync. It knows its files by
+two HTML comments around the part it keeps (book ID, notes revision, a
+fingerprint of the text). Text outside them is the reader's and written back as
+it was. If the part between them was edited, the file is left alone and listed
+on the plugin's page, where the reader can have the newest notes written to a
+new file. A file they moved or renamed is found again, one they deleted stays
+deleted until the book has something new, and no file is ever deleted by the
+plugin. Two devices may share one synced folder: a file with the same revision
+is not rewritten, whatever its language.
+
 Changes 1.1 adds the `reminders` change area for `services.changes` cursors
 (requires a reminders grant). Removing or merging a book also notifies it,
 because those events unlink or relink the book's reminders. Reminders changes
@@ -6234,6 +6293,8 @@ The current host services are:
 | `network` | 2.3: scoped HTTP (exact origins and subdomain patterns), bounded pull streams, shared concurrency, safe retries and policy discovery | `service:network` + `networkAccess.origins` for arbitrary fetch |
 | `llm` | approved one-shot/structured model calls | `service:llm` |
 | `clipboard` | 1.1: write text or a sealed raster image resource | `service:clipboard` |
+| `notifications` | 1.0: one system notification now, on this device | `service:notifications` |
+| `folders` | 1.0: files in folders the reader hands to the plugin, across restarts | `service:folders` |
 
 [代码] Resources 1.1 exposes `pick({multiple?,extensions?})`, optional
 `openBook(bookId)` / `openCover(bookId)`, `create({name,mimeType?})`, `stat(id)`,
@@ -6928,7 +6989,8 @@ The manifest permission vocabulary is derived from the catalogs:
   `annotations:read`, `annotations:write`, `conversations:read`, `conversations:write`, `memory:read`, `memory:write`.
 - Contributions: `reader:modes`, `reader:page`, `agent:tools`, `agent:context`,
   `agent:retrieval`, `agent:memory`, `ui:themes`, `sync:transport`.
-- Services: `service:diagnostics`, `service:sync`, `service:network`, `service:llm`, `service:clipboard`.
+- Services: `service:diagnostics`, `service:sync`, `service:network`, `service:llm`, `service:clipboard`,
+  `service:notifications`, `service:folders`.
 - Settings: exact `settingsAccess` grants rather than a broad permission.
 
 Write implies read within a domain. Permission-free contributions and services
@@ -7879,6 +7941,9 @@ can render its folder control inert instead of failing on tap. `resources.save`
 and `resources.openAssociated` availability now report the same platform fact,
 which earlier read "satisfied" on mobile. The first consumer is the bundled
 Calibre Import plugin.
+
+Resources 1.8 adds `modifiedAt` to directory entries, in milliseconds since
+1970, `null` where the file system does not tell.
 
 2026-10-21 v1.0 acceptance: desktop Tauri and the Android debug APK rendered a
 selected image and applied opacity/dimming through the real plugin Worker,

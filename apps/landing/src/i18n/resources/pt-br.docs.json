@@ -84,7 +84,7 @@
         "hostOwns": "Proteção da sessão atual, ciclo de vida do leitor, estado definitivo, provedores e semântica de conclusão."
       },
       "domains__annotations": {
-        "purpose": "Paginar, examinar e observar destaques e notas; criá-los ou aplicar edições e exclusões com verificação de revisão.",
+        "purpose": "Paginar, examinar e observar destaques e notas; criá-los ou aplicar edições e exclusões com verificação de revisão. Com acesso à biblioteca, ler as notas de um livro como o documento Markdown que o app exporta.",
         "hostOwns": "Validação da fonte capturada, revisões condicionais, atribuição e persistência atômica."
       },
       "domains__conversations": {
@@ -251,6 +251,10 @@
         "purpose": "Mostrar uma notificação imediata do sistema neste dispositivo; um toque abre um livro ou a página de configurações do plugin.",
         "hostOwns": "Permissão, consentimento do sistema, limites de frequência, atribuição e o que um toque pode abrir."
       },
+      "services__folders": {
+        "purpose": "Ler e gravar arquivos nas pastas que o leitor entrega ao plugin, também depois de reiniciar, até ele as retirar.",
+        "hostOwns": "O diálogo de pastas, onde cada pasta fica, não sair dela, recusar gravações sobre arquivos alterados por outros programas e retirar a pasta."
+      },
       "services__reminderDelivery": {
         "purpose": "Conduzir a entrega de lembretes deste dispositivo no plugin integrado Lembretes: permissões de notificação e de alarme, lembretes perdidos e pedidos de nova leitura.",
         "hostOwns": "Entrega nativa, avisos do sistema, a lista de perdidos e se algum plugin fornece lembretes em um dispositivo."
@@ -368,6 +372,7 @@
       "service__llm": "Usar o modelo configurado em chamadas únicas e delimitadas.",
       "service__clipboard": "Copiar texto para a área de transferência do sistema.",
       "service__notifications": "Mostrar notificações imediatas do sistema neste dispositivo.",
+      "service__folders": "Ler e gravar arquivos nas pastas que o leitor escolhe para o plugin, e em nenhum outro lugar.",
       "conversations__write": "Propor ações em conversas e usar os controles permitidos de conversas, de parar e de limpar; a aprovação do host e o escopo de livro ainda se aplicam.",
       "memory__read": "Ler memórias, perfis, entidades, grafos e arquivos de contexto autorizados.",
       "memory__write": "Aplicar alterações autorizadas na memória e iniciar os trabalhos de memória disponíveis, sujeitos à revisão, ao escopo e a concessões adicionais de geração.",

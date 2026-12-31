@@ -8,6 +8,8 @@
   "chat": "聊天",
   "resizeContents": "調整目錄面板大小",
   "resizeChat": "調整聊天面板大小",
+  "resizePanel": "調整面板大小",
+  "closePanel": "關閉面板",
   "closeContents": "關閉目錄",
   "closeNotesPanel": "關閉筆記",
   "closeChat": "關閉聊天",

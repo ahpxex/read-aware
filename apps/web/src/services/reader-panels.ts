@@ -6,6 +6,7 @@ import {
   type ReaderPanelReceipt,
   type ReaderPanelsSnapshot,
   type ReaderPanelsView,
+  type ReaderPluginPanelReceipt,
   type ReadingSessionGuard,
 } from "@read-aware/core";
 import type { ReadingSessionController } from "../domain/reading-session-controller";
@@ -17,6 +18,8 @@ import { assertReaderPanelWidth, type ResizableReaderPanel } from "@read-aware/c
 
 type Adapter = {
   apply(panel: ReaderPanel, open: boolean, signal: AbortSignal, origin: DomainActor): Promise<void>;
+  /** Show a plugin's panel in the chat's place, or put it away. */
+  applyPlugin(id: string, open: boolean, signal: AbortSignal, origin: DomainActor): Promise<void>;
   applyWidth(panel: ResizableReaderPanel, width: number, signal: AbortSignal, origin: DomainActor): Promise<void>;
   requestCommit(token: number, origin: DomainActor): void;
 };
@@ -28,7 +31,10 @@ type Binding = {
   release(origin?: DomainActor): void;
 };
 type Operation =
-  { panel: ReaderPanel; open: boolean; width?: never } | { panel: ResizableReaderPanel; width: number; open?: never };
+  | { kind: "panel"; panel: ReaderPanel; open: boolean }
+  | { kind: "plugin"; id: string; open: boolean }
+  | { kind: "width"; panel: ResizableReaderPanel; width: number };
+type Receipt = ReaderPanelReceipt | ReaderPluginPanelReceipt;
 type Request = Operation & {
   binding: Binding;
   /** The adapter applied it and asked for the matching commit. */
@@ -37,10 +43,21 @@ type Request = Operation & {
 };
 const panels: readonly ReaderPanel[] = ["toc", "annotations", "appearance", "chat"];
 
+/** Whether the committed view is what the operation asked for. */
+function fulfilled(operation: Operation, view: ReaderPanelsView): boolean {
+  if (operation.kind === "width") return view.sizes[operation.panel] === operation.width;
+  if (operation.kind === "plugin") {
+    const shown = view.pluginPanel?.id === operation.id ? view.pluginPanel : null;
+    return operation.open ? shown?.visible === true : shown === null;
+  }
+  const state = view.panels[operation.panel];
+  return state.open === operation.open && (!operation.open || state.visible);
+}
+
 /** S3 presentation service. The reading domain retains session and chrome ownership. */
 export class ReaderPanelsService {
   private binding?: Binding;
-  private readonly pending: PendingIntentSlot<Request, ReaderPanelReceipt>;
+  private readonly pending: PendingIntentSlot<Request, Receipt>;
   private revision = 0;
   private origin: DomainActor = causalActor("system");
   private observers = new Set<(source: object) => void>();
@@ -126,27 +143,24 @@ export class ReaderPanelsService {
         const intent = this.pending.current;
         const request = intent?.payload;
         if (intent && request?.binding === binding && request.ready && intent.token === token) {
-          const state = view.panels[request.panel];
-          if (
-            request.width !== undefined
-              ? view.sizes[request.panel as ResizableReaderPanel] === request.width
-              : state.open === request.open && (!request.open || state.visible)
-          )
+          if (fulfilled(request, view)) {
+            const snapshot = stampEventCause(
+              {
+                ...structuredClone(view),
+                sessionId,
+                bookId,
+                revision: this.revision + (changed ? 1 : 0),
+              },
+              request.origin,
+            );
             // Settle with this commit before an observer can start another operation.
-            this.pending.confirm(intent, {
-              status: "completed",
-              panel: request.panel,
-              snapshot: stampEventCause(
-                {
-                  ...structuredClone(view),
-                  sessionId,
-                  bookId,
-                  revision: this.revision + (changed ? 1 : 0),
-                },
-                request.origin,
-              ),
-            });
-          else this.cancel(new AppError("reader/superseded", "Reader panel state changed before completion"));
+            this.pending.confirm(
+              intent,
+              request.kind === "plugin"
+                ? { status: "completed", pluginPanel: request.id, snapshot }
+                : { status: "completed", panel: request.panel, snapshot },
+            );
+          } else this.cancel(new AppError("reader/superseded", "Reader panel state changed before completion"));
         }
         if (changed) this.changed(origin);
       },
@@ -212,7 +226,20 @@ export class ReaderPanelsService {
   ): Promise<ReaderPanelReceipt> {
     if (!panels.includes(panel) || typeof open !== "boolean")
       return Promise.reject(new AppError("reader/invalid-target", "Invalid reader panel operation"));
-    return this.dispatch({ panel, open }, signal, guard, origin);
+    return this.dispatch({ kind: "panel", panel, open }, signal, guard, origin) as Promise<ReaderPanelReceipt>;
+  }
+
+  /** `id` is a header action's key; the reader shows it only while its plugin offers that panel. */
+  setPluginPanel(
+    id: string,
+    open: boolean,
+    signal?: AbortSignal,
+    guard?: ReadingSessionGuard,
+    origin: DomainActor = "user",
+  ): Promise<ReaderPluginPanelReceipt> {
+    if (typeof id !== "string" || !id || typeof open !== "boolean")
+      return Promise.reject(new AppError("reader/invalid-target", "Invalid plugin panel operation"));
+    return this.dispatch({ kind: "plugin", id, open }, signal, guard, origin) as Promise<ReaderPluginPanelReceipt>;
   }
 
   setWidth(
@@ -227,7 +254,7 @@ export class ReaderPanelsService {
     } catch (error) {
       return Promise.reject(error);
     }
-    return this.dispatch({ panel, width }, signal, guard, origin);
+    return this.dispatch({ kind: "width", panel, width }, signal, guard, origin) as Promise<ReaderPanelReceipt>;
   }
 
   private dispatch(
@@ -235,7 +262,7 @@ export class ReaderPanelsService {
     signal?: AbortSignal,
     guard?: ReadingSessionGuard,
     origin: DomainActor = "user",
-  ): Promise<ReaderPanelReceipt> {
+  ): Promise<Receipt> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     try {
       this.checkGuard(guard);
@@ -250,11 +277,12 @@ export class ReaderPanelsService {
     const { intent, settled } = this.pending.begin(request, signal);
     void (async () => {
       const { signal: live } = intent;
-      if (operation.open)
+      if (operation.kind !== "width" && operation.open)
         await this.reading.setControls(true, live, { sessionId: binding.sessionId, bookId: binding.bookId }, origin);
       live.throwIfAborted();
-      if (operation.width !== undefined)
-        await binding.adapter.applyWidth(operation.panel, operation.width, live, origin);
+      if (operation.kind === "width") await binding.adapter.applyWidth(operation.panel, operation.width, live, origin);
+      else if (operation.kind === "plugin")
+        await binding.adapter.applyPlugin(operation.id, operation.open, live, origin);
       else await binding.adapter.apply(operation.panel, operation.open, live, origin);
       live.throwIfAborted();
       if (!this.pending.holds(intent) || this.binding !== binding) return;

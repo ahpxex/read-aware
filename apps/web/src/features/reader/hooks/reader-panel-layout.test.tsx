@@ -18,6 +18,7 @@ import {
   type DomainActor,
 } from "@/platform/domain-actor";
 import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
+import { pluginsReadyAtom, registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { getReaderPanelLayout, updateReaderPanelLayout } from "../lib/reader-panel-layout";
 import { useReaderControls } from "./useReaderControls";
@@ -357,6 +358,91 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
       layout: "exclusive",
       panels: { toc: { open: false }, chat: { open: false } },
     });
+  });
+  test("a plugin's panel and the chat take each other's place, and the panel is remembered per book", async () => {
+    hold = false;
+    const store = getDefaultStore();
+    store.set(pluginsReadyAtom, true);
+    const plugin = registerHeaderActionContribution({
+      key: "dictionary:words",
+      pluginId: "dictionary",
+      pluginName: "Dictionary",
+      id: "words",
+      title: "Words",
+      surface: "reader",
+      presentation: "panel",
+      view: () => ({ kind: "markdown", markdown: "" }),
+    });
+    const requestPlugin = (id: string, open: boolean) => begin(() => readerPanels.setPluginPanel(id, open));
+    try {
+      const opening = requestPlugin("dictionary:words", true);
+      await flush();
+      expect((await opening).snapshot).toMatchObject({
+        pluginPanel: { id: "dictionary:words", visible: true },
+        panels: { chat: { open: false } },
+      });
+      expect(getReaderPanelLayout("book")).toMatchObject({ notesOpen: false, pluginPanel: "dictionary:words" });
+
+      const chat = requestPanel("chat", true);
+      await flush();
+      await chat;
+      expect(state.plugin).toBeNull();
+      expect(getReaderPanelLayout("book")).toEqual({ tocOpen: false, notesOpen: true, annotationsOpen: false });
+
+      const again = requestPlugin("dictionary:words", true);
+      await flush();
+      await again;
+      expect(state.chat).toBe(false);
+      // Closing one that is not open leaves the one that is.
+      const other = requestPlugin("other:panel", false);
+      await flush();
+      await other;
+      expect(state.plugin?.id).toBe("dictionary:words");
+      // Without its plugin there is no panel, and none can be opened.
+      await act(async () => plugin.dispose());
+      expect(state.plugin).toBeNull();
+      expect(readerPanels.snapshot()?.pluginPanel).toBeNull();
+      const gone = requestPlugin("dictionary:words", true).catch((error) => error);
+      await flush();
+      expect(await gone).toMatchObject({ code: "reader/superseded" });
+    } finally {
+      plugin.dispose();
+      store.set(pluginsReadyAtom, false);
+    }
+  });
+  test("on a phone a plugin's panel is a passing sheet that takes the others' place", async () => {
+    await act(async () => {
+      render("book", true);
+    });
+    const before = disk.get(key);
+    getDefaultStore().set(pluginsReadyAtom, true);
+    const plugin = registerHeaderActionContribution({
+      key: "dictionary:words",
+      pluginId: "dictionary",
+      pluginName: "Dictionary",
+      id: "words",
+      title: "Words",
+      surface: "reader",
+      presentation: "panel",
+      view: () => ({ kind: "markdown", markdown: "" }),
+    });
+    try {
+      const chat = requestPanel("chat", true);
+      await flush();
+      await chat;
+      const opening = begin(() => readerPanels.setPluginPanel("dictionary:words", true));
+      await flush();
+      await opening;
+      expect(state).toMatchObject({ chat: false, plugin: { id: "dictionary:words" } });
+      const hide = begin(() => readingRuntime.setControls(false));
+      await flush();
+      await hide;
+      expect(state.plugin).toBeNull();
+      expect(disk.get(key)).toBe(before);
+    } finally {
+      await act(async () => plugin.dispose());
+      getDefaultStore().set(pluginsReadyAtom, false);
+    }
   });
   test("breakpoint changes hand TOC/chat to the other store and drop the sheets being left", async () => {
     await act(async () => {
@@ -858,6 +944,6 @@ if (process.env.PANEL_LAYOUT_CASE === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("23 pass");
+    expect(output).toContain("25 pass");
   });
 }

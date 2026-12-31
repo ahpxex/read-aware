@@ -8,17 +8,22 @@ export function usePluginViewSession(
   onClose?: () => void,
   onRefresh?: () => void,
   formsLocked = false,
+  paused = false,
+  onRetired?: () => void,
 ) {
   const [owned] = useState(() => new PluginViewSession());
   const session = provided ?? owned;
   useLayoutEffect(() => {
-    session.configure({ close: onClose, refresh: onRefresh });
-  }, [session, onClose, onRefresh]);
+    session.configure({ close: onClose, refresh: onRefresh, retired: onRetired });
+  }, [session, onClose, onRefresh, onRetired]);
   // Before the root: a lock and the root it comes with reach the session in
   // one commit, so its forms render them together.
   useLayoutEffect(() => {
     if (!provided) session.setFormsLocked(formsLocked);
   }, [session, provided, formsLocked]);
+  useLayoutEffect(() => {
+    if (!provided) session.setShown(!paused);
+  }, [session, provided, paused]);
   // Unmounting leaves the page: its pending write-through edits go out first,
   // while the session still runs them. Declared before the root effect, whose
   // cleanup suspends the session; a new root alone keeps the drafts instead.

@@ -8,6 +8,8 @@
   "chat": "대화",
   "resizeContents": "목차 패널 크기 조절",
   "resizeChat": "대화 패널 크기 조절",
+  "resizePanel": "패널 크기 조절",
+  "closePanel": "패널 닫기",
   "closeContents": "목차 닫기",
   "closeNotesPanel": "노트 닫기",
   "closeChat": "대화 닫기",

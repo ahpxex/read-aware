@@ -6,7 +6,8 @@
  *
  * Only the docked (desktop/tablet) layout reads and writes this store. The
  * docks are remembered there, so each one stays as it was left: the contents,
- * the notes (the left dock's other view) and the AI chat. The
+ * the notes (the left dock's other view), and the AI chat or the plugin panel
+ * in its place. The
  * exclusive phone layout keeps its full-screen sheets transient in
  * `useReaderPanels`, so a phone session neither restores nor records them here.
  */
@@ -45,8 +46,14 @@ export function readerPanelRenderActor(
     (panel) => !previous || previous.panels[panel].open !== next.panels[panel].open,
   );
   const persisted = (panel: (typeof changedPanels)[number]) => panel !== "appearance" && next.layout === "docked";
-  if (!previous || changedPanels.some(persisted)) inputs.push(sources.layout);
-  if (previous && (!controlsChanged || next.controlsVisible) && changedPanels.some((panel) => !persisted(panel)))
+  const pluginChanged = !previous || previous.pluginPanel?.id !== next.pluginPanel?.id;
+  const docked = next.layout === "docked";
+  if (!previous || changedPanels.some(persisted) || (pluginChanged && docked)) inputs.push(sources.layout);
+  if (
+    previous &&
+    (!controlsChanged || next.controlsVisible) &&
+    (changedPanels.some((panel) => !persisted(panel)) || (pluginChanged && !docked))
+  )
     inputs.push(sources.transient);
   return actorFromEvent(
     mergeEventCauses(
@@ -65,6 +72,8 @@ export type ReaderPanelLayout = {
   /** Whether the left dock shows the book's notes; it wins over the contents
    * while both are open. Added after the first two, so older entries lack it. */
   annotationsOpen: boolean;
+  /** The plugin panel open in the chat's place (its header action's key); absent when none is. */
+  pluginPanel?: string;
 };
 
 export const DEFAULT_PANEL_LAYOUT: ReaderPanelLayout = {
@@ -90,6 +99,7 @@ function readStore(raw: string | null): PanelLayoutStore {
         tocOpen: value.tocOpen === true,
         notesOpen: value.notesOpen === true,
         annotationsOpen: value.annotationsOpen === true,
+        ...(typeof value.pluginPanel === "string" && value.pluginPanel ? { pluginPanel: value.pluginPanel } : {}),
       };
     }
     return result;
@@ -137,15 +147,21 @@ export function updateReaderPanelLayout(
     const raw = readerPanelLayoutStore.getSnapshot();
     const previous = getReaderPanelLayout(bookId, raw);
     const next = update({ ...previous });
-    if (!next || LAYOUT_KEYS.some((key) => typeof next[key] !== "boolean")) {
-      throw new AppError("reader/invalid-target", "Panel layout requires boolean values");
+    if (
+      !next ||
+      LAYOUT_KEYS.some((key) => typeof next[key] !== "boolean") ||
+      (next.pluginPanel !== undefined && (typeof next.pluginPanel !== "string" || !next.pluginPanel))
+    ) {
+      throw new AppError("reader/invalid-target", "Panel layout requires boolean values and a plugin panel's key");
     }
     const layout: ReaderPanelLayout = {
       tocOpen: next.tocOpen,
       notesOpen: next.notesOpen,
       annotationsOpen: next.annotationsOpen,
+      ...(next.pluginPanel ? { pluginPanel: next.pluginPanel } : {}),
     };
-    if (LAYOUT_KEYS.every((key) => layout[key] === previous[key])) return layout;
+    if (LAYOUT_KEYS.every((key) => layout[key] === previous[key]) && layout.pluginPanel === previous.pluginPanel)
+      return layout;
     const store = readStore(raw);
     Object.defineProperty(store, bookId, { value: layout, enumerable: true, configurable: true, writable: true });
     return localKV.setItemAsync(STORAGE_KEY, JSON.stringify(store), origin).then(() => layout);

@@ -17,7 +17,7 @@ export function usePluginViewSource(
   source: unknown,
   enabled: boolean,
   load: () => PluginView | Promise<PluginView>,
-  onFailure: () => void,
+  onFailure: (error: unknown) => void,
   contextKey?: string,
 ) {
   const [view, setView] = useState<PluginView | null>(null);
@@ -45,7 +45,7 @@ export function usePluginViewSource(
       })
       .catch((error) => {
         log.error("Plugin root view loading failed", error);
-        if (live.current && request === revision.current) latest.current.onFailure();
+        if (live.current && request === revision.current) latest.current.onFailure(error);
       });
   }, []);
   useEffect(() => {

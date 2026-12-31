@@ -51,6 +51,12 @@ type PluginViewRendererProps = {
   session?: PluginViewSession;
   /** Handles `{ close: true }` results (dismiss the hosting container). */
   onClose?: () => void;
+  /**
+   * The view's plugin stopped (disabled, updated, or the app is quitting).
+   * Without it the container closes, as for `onClose`; one that remembers
+   * being open keeps its place here, since the reader did not close it.
+   */
+  onRetired?: () => void;
   /** Reports host-owned navigation depth so page chrome can follow the view. */
   onDepthChange?: (depth: number) => void;
   /** Refetches the owning root after a modal detail closes. */
@@ -88,6 +94,8 @@ type PluginViewRendererProps = {
    * is being updated): forms render disabled and hold edits until it can.
    */
   formsLocked?: boolean;
+  /** Its container is out of sight for now: the view stays as it is, and hears of no changes. */
+  paused?: boolean;
   /** `plates` sets the view like the app's own settings, on the plugin's settings page (`PluginSurface`). */
   surface?: "column" | "plates";
   className?: string;
@@ -103,6 +111,7 @@ export function PluginViewRenderer({
   view = null,
   session: provided,
   onClose,
+  onRetired,
   onDepthChange,
   onRequestRefresh,
   dialogFooter = false,
@@ -112,6 +121,7 @@ export function PluginViewRenderer({
   viewStateKey,
   scroll = "contained",
   formsLocked = false,
+  paused = false,
   surface = "column",
   className,
 }: PluginViewRendererProps) {
@@ -129,7 +139,7 @@ export function PluginViewRenderer({
     searchQuery,
     formsLocked: locked,
     dialog: detailDialog,
-  } = usePluginViewSession(view, provided, onClose, onRequestRefresh, formsLocked);
+  } = usePluginViewSession(view, provided, onClose, onRequestRefresh, formsLocked, paused, onRetired);
 
   useEffect(() => {
     onDepthChange?.(stack.length);

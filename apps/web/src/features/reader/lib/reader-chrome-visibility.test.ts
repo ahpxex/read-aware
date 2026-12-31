@@ -12,6 +12,7 @@ const desktop: ReaderChromeInput<"contents" | "notes"> = {
   sideOpen: false,
   sideView: "contents",
   chatOpen: false,
+  pluginOpen: false,
   appearanceOpen: false,
   toolbarOnTop: false,
 };
@@ -45,6 +46,17 @@ describe("readerChrome", () => {
     expect(readerChrome({ ...desktop, chatOpen: true }).chatShown).toBe(false);
     expect(readerChrome({ ...desktop, chatOpen: true, rightShown: true }).chatShown).toBe(true);
     expect(readerChrome({ ...desktop, rightShown: true }).chatShown).toBe(false);
+  });
+
+  it("shows a plugin's panel as the chat's dock, and as a phone's sheet", () => {
+    expect(readerChrome({ ...desktop, pluginOpen: true }).pluginShown).toBe(false);
+    expect(readerChrome({ ...desktop, pluginOpen: true, rightShown: true })).toMatchObject({
+      pluginShown: true,
+      chatShown: false,
+      phoneSheet: null,
+    });
+    const phone = readerChrome({ ...desktop, isPhone: true, visible: true, rightShown: true, pluginOpen: true });
+    expect(phone).toMatchObject({ phoneSheet: "plugin", pluginShown: true, chatPageShown: false, barsVisible: false });
   });
 
   it("gives a phone one sheet at a time, the search first, and steps the bars aside", () => {

@@ -24,7 +24,11 @@ export type ReaderPanelsView = {
   sizes: ReaderPanelSizes;
   layout: "docked" | "exclusive";
   panels: Record<ReaderPanel, { open: boolean; visible: boolean }>;
+  /** The panel a plugin put in the chat's place (`<pluginId>:<header action id>`), or null.
+   * The two share one side and its width: opening either closes the other. */
+  pluginPanel: { id: string; visible: boolean } | null;
 };
 
 export type ReaderPanelsSnapshot = ReaderPanelsView & { sessionId: string; bookId: string; revision: number };
 export type ReaderPanelReceipt = { status: "completed"; panel: ReaderPanel; snapshot: ReaderPanelsSnapshot };
+export type ReaderPluginPanelReceipt = { status: "completed"; pluginPanel: string; snapshot: ReaderPanelsSnapshot };

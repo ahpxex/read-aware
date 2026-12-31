@@ -16,19 +16,23 @@ import { usePluginViewSource } from "../hooks/usePluginViewSource";
 import { actionEnabled, actionVisible } from "../lib/plugin-action-state";
 
 /**
- * One plugin header action as an inline button: page actions navigate, popup
- * actions open an anchored Popover.
+ * One plugin header action as an inline button: page actions navigate, panel
+ * actions show or hide their panel beside the book, popup actions open an
+ * anchored Popover.
  */
 export function PluginHeaderItem({
   action,
   input = {},
   onOpenPage,
+  panel,
   buttonClassName,
   variant = "icon",
 }: {
   action: RegisteredHeaderAction;
   input?: HeaderActionInput;
   onOpenPage?: (key: string) => void;
+  /** The reader's hold on a panel action: whether it is on screen, and the way to show or hide it. */
+  panel?: { shown: boolean; toggle: () => void };
   buttonClassName?: string;
   /** "toolbar": a phone bottom-toolbar slot whose popup opens upward. */
   variant?: "icon" | "toolbar";
@@ -62,6 +66,28 @@ export function PluginHeaderItem({
           )}
           icon={renderPluginIcon(action.icon, 16)}
         />
+      </Tooltip>
+    );
+  }
+  if (action.presentation === "panel" && panel) {
+    const toolbar = variant === "toolbar";
+    const title = contributionText(action.title);
+    const button = (
+      <IconButton
+        size={toolbar ? "toolbar" : "sm"}
+        label={title}
+        disabled={!actionEnabled(action) && !panel.shown}
+        aria-pressed={panel.shown}
+        onClick={panel.toggle}
+        className={cn(panel.shown && "text-fg", buttonClassName)}
+        icon={renderPluginIcon(action.icon, toolbar ? 20 : 18, panel.shown ? "bold" : "regular")}
+      />
+    );
+    return toolbar ? (
+      button
+    ) : (
+      <Tooltip content={title} side="bottom" className={buttonClassName}>
+        {button}
       </Tooltip>
     );
   }

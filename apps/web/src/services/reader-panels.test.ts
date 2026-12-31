@@ -14,6 +14,7 @@ const initial = (): ReaderPanelsView => ({
     annotations: { open: false, visible: false },
     appearance: { open: false, visible: false },
   },
+  pluginPanel: null,
 });
 function fixture(deadline = 1000) {
   const errors: unknown[] = [];
@@ -62,6 +63,11 @@ function fixture(deadline = 1000) {
           });
         passed.throwIfAborted();
         view.panels[panel] = { open, visible: open && view.controlsVisible };
+      },
+      applyPlugin: async (id, open, passed) => {
+        applyCount++;
+        passed.throwIfAborted();
+        view.pluginPanel = open ? { id, visible: view.controlsVisible } : null;
       },
       requestCommit: (value) => {
         token = value;
@@ -326,11 +332,46 @@ test("a change asked for while the book's engine re-opens waits for its panels t
   // Ready, but the shell has not bound the panels to the new engine yet.
   expect(attached).toBe("pending");
   const noop = async () => {};
-  f.service.bind(f.id, "book", { apply: noop, applyWidth: noop, requestCommit: () => {} }, initial());
+  f.service.bind(
+    f.id,
+    "book",
+    { apply: noop, applyPlugin: noop, applyWidth: noop, requestCommit: () => {} },
+    initial(),
+  );
   await tick();
   expect(attached).toMatchObject({ sessionId: f.id, bookId: "book" });
   // Attached panels answer at once.
   expect(await f.service.whenAttached("book")).toMatchObject({ sessionId: f.id });
+});
+
+test("a plugin's panel settles on the commit that shows it, and is superseded when it does not appear", async () => {
+  const f = fixture();
+  const opening = f.service.setPluginPanel("dictionary:words", true);
+  await tick();
+  f.commit();
+  expect(await opening).toMatchObject({
+    status: "completed",
+    pluginPanel: "dictionary:words",
+    snapshot: { controlsVisible: true, pluginPanel: { id: "dictionary:words", visible: true } },
+  });
+  // Another plugin's panel is not this one's to close.
+  const other = f.service.setPluginPanel("other:panel", true);
+  await tick();
+  f.view.pluginPanel = null;
+  f.commit();
+  expect(await other.catch((error) => error)).toMatchObject({ code: "reader/superseded" });
+
+  const closing = f.service.setPluginPanel("dictionary:words", false);
+  await tick();
+  f.commit();
+  expect((await closing).snapshot.pluginPanel).toBeNull();
+  for (const [id, open] of [
+    ["", true],
+    ["dictionary:words", "yes"],
+  ])
+    expect(await f.service.setPluginPanel(id as string, open as boolean).catch((error) => error)).toMatchObject({
+      code: "reader/invalid-target",
+    });
 });
 
 test("waiting for panels ends with the session, a failure or the caller, and never starts without an opening", async () => {

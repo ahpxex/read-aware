@@ -178,6 +178,7 @@ export function createMemoryReader(
             sizes: { ...sizes },
             layout: "docked",
             panels: structuredClone(panels),
+            pluginPanel: null,
           }
         : null,
     setPanelWidth: async (panel, width, signal, guard) => {
@@ -195,6 +196,7 @@ export function createMemoryReader(
           sizes: { ...sizes },
           layout: "docked",
           panels: structuredClone(panels),
+          pluginPanel: null,
         },
       };
     },
@@ -214,6 +216,7 @@ export function createMemoryReader(
           sizes: { ...sizes },
           layout: "docked",
           panels: structuredClone(panels),
+          pluginPanel: null,
         },
       };
     },

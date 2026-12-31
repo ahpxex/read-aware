@@ -8,6 +8,8 @@
   "chat": "Чат",
   "resizeContents": "Изменить размер панели содержания",
   "resizeChat": "Изменить размер панели чата",
+  "resizePanel": "Изменить размер панели",
+  "closePanel": "Закрыть панель",
   "closeContents": "Закрыть содержание",
   "closeNotesPanel": "Закрыть заметки",
   "closeChat": "Закрыть чат",

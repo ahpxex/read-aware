@@ -16,6 +16,7 @@ import {
   type ReaderPanelLayout,
 } from "../lib/reader-panel-layout";
 import { readerPanelSizesAtom, updateReaderPanelWidth } from "../lib/reader-panel-sizes";
+import { useReaderPluginPanel } from "./useReaderPluginPanel";
 import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 import { readerPanelAcknowledgementsAtom, readerPanelIntentAtom, type ReaderPanelIntent } from "../state/panel-intent";
 
@@ -87,6 +88,7 @@ type TransientPanels = {
   chat: boolean;
   annotations: boolean;
   appearance: boolean;
+  plugin: string | null;
   origin: DomainActor;
 };
 const closedTransient = (bookId: string, origin: DomainActor): TransientPanels => ({
@@ -95,6 +97,7 @@ const closedTransient = (bookId: string, origin: DomainActor): TransientPanels =
   chat: false,
   annotations: false,
   appearance: false,
+  plugin: null,
   origin,
 });
 
@@ -131,9 +134,10 @@ export function useReaderPanels(
   const committed = useRef<ReaderPanelsView | null>(null);
   const environment = useRef({ exclusive });
   const currentTransient = visible && transient.bookId === bookId ? transient : null;
+  const plugin = useReaderPluginPanel(exclusive ? currentTransient?.plugin : layout.pluginPanel);
   const selected = {
     toc: exclusive ? currentTransient?.toc === true : layout.tocOpen,
-    chat: exclusive ? currentTransient?.chat === true : layout.notesOpen,
+    chat: exclusive ? currentTransient?.chat === true : layout.notesOpen && plugin === null,
     annotations: exclusive ? currentTransient?.annotations === true : layout.annotationsOpen,
     appearance: currentTransient?.appearance === true,
   };
@@ -156,6 +160,8 @@ export function useReaderPanels(
         },
         appearance: { open: selected.appearance, visible: selected.appearance },
       },
+      // Not before its plugin is there to fill it.
+      pluginPanel: plugin?.action ? { id: plugin.id, visible: rightShown } : null,
     };
     const origin = readerPanelRenderActor(committed.current, view, {
       layout: layoutState.origin,
@@ -177,7 +183,9 @@ export function useReaderPanels(
     if (publishedLayout.current === exclusive) return;
     publishedLayout.current = exclusive;
     setTransient((previous) =>
-      previous.toc || previous.chat ? { ...previous, toc: false, chat: false, origin: environmentOrigin } : previous,
+      previous.toc || previous.chat || previous.plugin
+        ? { ...previous, toc: false, chat: false, plugin: null, origin: environmentOrigin }
+        : previous,
     );
   }, [exclusive, environmentOrigin]);
   useEffect(() => {
@@ -200,7 +208,17 @@ export function useReaderPanels(
             signal.throwIfAborted();
             const dockKey = DOCK_LAYOUT_KEYS[panel];
             if (dockKey && !environment.current.exclusive) {
-              await updateReaderPanelLayout(bookId, (previous) => ({ ...previous, [dockKey]: open }), signal, origin);
+              await updateReaderPanelLayout(
+                bookId,
+                (previous) => ({
+                  ...previous,
+                  [dockKey]: open,
+                  // The chat and a plugin's panel stand in the same place.
+                  ...(panel === "chat" && open ? { pluginPanel: undefined } : {}),
+                }),
+                signal,
+                origin,
+              );
             } else
               setTransient((previous) =>
                 signal.aborted
@@ -211,7 +229,7 @@ export function useReaderPanels(
                       // fill it, the bottom bar's drawer grows into it), so opening
                       // one closes whichever else is showing.
                       ...(open && environment.current.exclusive
-                        ? { toc: false, chat: false, annotations: false, appearance: false }
+                        ? { toc: false, chat: false, annotations: false, appearance: false, plugin: null }
                         : {}),
                       [panel]: open,
                       origin,
@@ -220,6 +238,26 @@ export function useReaderPanels(
             signal.throwIfAborted();
             if (panel === "chat" && open)
               setChatFocus((value) => (signal.aborted ? value : { id: value.id + 1, origin }));
+          },
+          applyPlugin: async (id, open, signal, origin) => {
+            signal.throwIfAborted();
+            if (!environment.current.exclusive)
+              await updateReaderPanelLayout(
+                bookId,
+                ({ pluginPanel, ...previous }) =>
+                  open
+                    ? { ...previous, notesOpen: false, pluginPanel: id }
+                    : { ...previous, ...(pluginPanel && pluginPanel !== id ? { pluginPanel } : {}) },
+                signal,
+                origin,
+              );
+            else
+              setTransient((previous) => {
+                if (signal.aborted) return previous;
+                if (open) return { ...closedTransient(bookId, origin), plugin: id };
+                return previous.plugin === id ? { ...previous, plugin: null, origin } : previous;
+              });
+            signal.throwIfAborted();
           },
           requestCommit: setToken,
         },
@@ -255,10 +293,10 @@ export function useReaderPanels(
     lifetime.current = controller;
     return () => controller.abort();
   }, []);
-  const changePanel = useCallback(
-    (panel: ReaderPanel, open: boolean): Promise<boolean> => {
+  const change = useCallback(
+    (run: (guard: { bookId: string; sessionId?: string }) => Promise<unknown>): Promise<boolean> => {
       const dispatch = (sessionId: string | undefined) =>
-        readerPanels.setPanel(panel, open, undefined, { bookId, sessionId }).then(
+        run({ bookId, sessionId }).then(
           () => true,
           (error: unknown) => {
             report(error);
@@ -275,6 +313,16 @@ export function useReaderPanels(
         .then((attached) => (signal?.aborted ? false : dispatch(attached?.sessionId)));
     },
     [bookId, report],
+  );
+  const changePanel = useCallback(
+    (panel: ReaderPanel, open: boolean) => change((guard) => readerPanels.setPanel(panel, open, undefined, guard)),
+    [change],
+  );
+  const setPluginPanel = useCallback(
+    (id: string, open: boolean) => {
+      void change((guard) => readerPanels.setPluginPanel(id, open, undefined, guard));
+    },
+    [change],
   );
   const setPanel = useCallback(
     (panel: ReaderPanel, open: boolean) => {
@@ -297,11 +345,13 @@ export function useReaderPanels(
   usePanelIntent(bookId, "ask", askPanelIntent, report);
   return {
     ...selected,
+    plugin,
     leftShown,
     rightShown,
     chatFocusRequestId: chatFocus.id,
     chatFocusOrigin: chatFocus.origin,
     setPanel,
     changePanel,
+    setPluginPanel,
   };
 }

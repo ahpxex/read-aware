@@ -4,7 +4,9 @@ import { readerReferencePreview } from "@/services/reader-reference-preview";
 import { readerImage } from "@/services/reader-image";
 import { readerImageOpen } from "@/services/reader-image-open";
 import { readBookImage } from "@/features/library";
-import type { PluginContext } from "@/features/plugins/lib/plugin-types";
+import { AppError } from "@read-aware/core";
+import { contributionKey, type PluginContext } from "@/features/plugins/lib/plugin-types";
+import { isReaderPanelRegistered } from "@/features/plugins/state/plugin-store";
 import { createLogger } from "@/platform/logger";
 import type { PluginActorKit } from "./kit";
 
@@ -17,6 +19,7 @@ export function installReaderUi(
   reading: NonNullable<PluginActorKit["domain"]["reading"]>,
 ): void {
   const {
+    manifest,
     lifecycle,
     currentBook,
     objectAccess,
@@ -28,6 +31,13 @@ export function installReaderUi(
     domain,
     track,
   } = kit;
+  /** This plugin's panel by its action's id; only one that it offers now. */
+  const ownPanel = (actionId: string): string => {
+    const key = contributionKey(manifest.id, actionId);
+    if (!isReaderPanelRegistered(key))
+      throw new AppError("plugin/invalid-argument", "No reader panel of this plugin has that id");
+    return key;
+  };
   ctx.services.ui.reader = {
     image: {
       ...(reading.commands && domain.library
@@ -79,6 +89,14 @@ export function installReaderUi(
           ) => {
             lifecycle.assertActive("services.ui.reader.setPanel");
             return readerPanels.setPanel(panel, open, lifecycle.signal, guard, operationActor);
+          },
+          setOwnPanel: async (
+            actionId: string,
+            open: boolean,
+            guard?: import("@read-aware/core").ReadingSessionGuard,
+          ) => {
+            lifecycle.assertActive("services.ui.reader.setOwnPanel");
+            return readerPanels.setPluginPanel(ownPanel(actionId), open, lifecycle.signal, guard, operationActor);
           },
           setWidth: (
             panel: import("@read-aware/core").ResizableReaderPanel,
@@ -225,6 +243,19 @@ export function installReaderUi(
                   undefined,
                   true,
                   (value) => objectAccess.assertReturnedBook(value.snapshot.bookId, "services.ui.reader.setPanel"),
+                ),
+            }
+          : {}),
+        ...(rawReader.setOwnPanel
+          ? {
+              setOwnPanel: (actionId: string, open: boolean, guard?: import("@read-aware/core").ReadingSessionGuard) =>
+                scopedCurrentCommand(
+                  "services.ui.reader.setOwnPanel",
+                  async (signal) =>
+                    readerPanels.setPluginPanel(ownPanel(actionId), open, signal, guard, operationActor),
+                  undefined,
+                  true,
+                  (value) => objectAccess.assertReturnedBook(value.snapshot.bookId, "services.ui.reader.setOwnPanel"),
                 ),
             }
           : {}),

@@ -7,7 +7,7 @@ import { resolvePluginBookCards } from "../plugin-book-cards";
 import { wrapReadingIntent } from "../plugin-reading-intents";
 import { AppError, canUseContribution } from "@read-aware/core";
 import { normalizeReaderMode } from "@/features/plugins/lib/reader-mode";
-import { contributionKey, type PluginContext } from "@/features/plugins/lib/plugin-types";
+import { contributionKey, type PluginContext, type PluginHeaderAction } from "@/features/plugins/lib/plugin-types";
 import { registerSyncTransport } from "@/platform/sync/transport-registry";
 import { releasePluginCallbacks } from "../plugin-callback-wire";
 import {
@@ -30,6 +30,13 @@ import { registerPluginMetadataProvider } from "../plugin-metadata-provider";
 import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
 import { NAMESPACE_KEY, normalizeDefaultShortcut } from "./helpers";
 import type { PluginActorKit } from "./kit";
+
+/** Where a header action's view opens; each surface has its own containers. */
+function headerPresentation(action: PluginHeaderAction): NonNullable<PluginHeaderAction["presentation"]> {
+  if (action.surface === "reader") return action.presentation === "panel" ? "panel" : "popup";
+  if (action.surface === "shelf") return action.presentation ?? "popup";
+  return "popup";
+}
 
 /** Contribution points: every registration is branded with the plugin and tracked for retirement. */
 export function contributionsFacet(kit: PluginActorKit, self: () => PluginContext): PluginContext["contributions"] {
@@ -140,6 +147,9 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
           if (!["shelf", "reader", "agent"].includes(action.surface)) {
             throw new AppError("plugin/invalid-input", "Unknown header surface");
           }
+          if (action.presentation === "panel" && action.surface !== "reader") {
+            throw new AppError("plugin/invalid-input", "Only a reader header action opens as a panel");
+          }
           return registerHeaderActionContribution(
             {
               ...action,
@@ -152,7 +162,7 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
                   }
                 : {}),
               ...brand,
-              presentation: action.surface !== "shelf" ? "popup" : (action.presentation ?? "popup"),
+              presentation: headerPresentation(action),
               key: contributionKey(manifest.id, action.id),
             },
             source,

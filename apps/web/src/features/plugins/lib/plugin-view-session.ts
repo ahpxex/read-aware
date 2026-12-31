@@ -35,6 +35,8 @@ type Frame = OwnedView & {
 };
 type Effects = {
   close?: () => void;
+  /** The plugin stopped, and its view with it; a container that does not say what then follows closes. */
+  retired?: () => void;
   refresh?: () => void;
   toast?: (message: PluginToast) => void;
   failure?: (error: unknown) => void;
@@ -98,6 +100,7 @@ export class PluginViewSession {
   private root: PluginView | null | undefined;
   private epoch = 0;
   private active = true;
+  private shown = true;
   private nextRequest = 0;
   private nextFrameKey = 0;
   private inlineRequest = 0;
@@ -131,7 +134,7 @@ export class PluginViewSession {
   private publish(patch: Partial<PluginViewSnapshot> = {}): void {
     const dialog = patch.dialog === undefined ? this.snapshot.dialog : patch.dialog;
     for (const frame of this.frames) {
-      const visible = this.active && frame === this.frames.at(-1) && !dialog;
+      const visible = this.active && this.shown && frame === this.frames.at(-1) && !dialog;
       frame.live?.setVisible(visible);
       if (!visible) frame.forms.hide();
     }
@@ -168,11 +171,11 @@ export class PluginViewSession {
   }
 
   private ownFrame(raw: PluginView, renderKey: number, forms?: PluginFormDrafts): Frame {
-    let current = ownView(raw, this.close, renderKey);
+    let current = ownView(raw, this.retire, renderKey);
     const closed = ownPluginViewClose(current.view.onClose);
     let painted: OwnedView | undefined;
     const swap = (next: PluginViewContent) => {
-      const replacement = ownView(next, this.close, renderKey);
+      const replacement = ownView(next, this.retire, renderKey);
       const previous = current;
       current = replacement;
       frame.view = replacement.view;
@@ -256,6 +259,13 @@ export class PluginViewSession {
     this.publish({ error });
   }
 
+  /** Whether its container is on screen. Out of sight the session keeps its pages and drafts, and no frame is live. */
+  setShown(shown: boolean): void {
+    if (this.shown === shown) return;
+    this.shown = shown;
+    this.publish();
+  }
+
   resume(): void {
     this.active = true;
     this.publish();
@@ -290,6 +300,10 @@ export class PluginViewSession {
   close = (): void => {
     this.dispose("closed");
     this.effects.close?.();
+  };
+  private retire = (): void => {
+    this.dispose("closed");
+    (this.effects.retired ?? this.effects.close)?.();
   };
   private dismissAll(): void {
     if (!this.active) return;

@@ -8,6 +8,8 @@
   "chat": "Sohbet",
   "resizeContents": "İçindekiler panelini yeniden boyutlandır",
   "resizeChat": "Sohbet panelini yeniden boyutlandır",
+  "resizePanel": "Paneli yeniden boyutlandır",
+  "closePanel": "Paneli kapat",
   "closeContents": "İçindekileri kapat",
   "closeNotesPanel": "Notları kapat",
   "closeChat": "Sohbeti kapat",

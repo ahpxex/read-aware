@@ -8,6 +8,8 @@
   "chat": "Chat",
   "resizeContents": "Redimensionar o painel do sumário",
   "resizeChat": "Redimensionar o painel do chat",
+  "resizePanel": "Redimensionar o painel",
+  "closePanel": "Fechar o painel",
   "closeContents": "Fechar sumário",
   "closeNotesPanel": "Fechar notas",
   "closeChat": "Fechar chat",

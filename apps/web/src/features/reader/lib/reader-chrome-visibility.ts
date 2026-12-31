@@ -16,7 +16,7 @@ export type ReaderChromeInput<View extends string> = {
   headerPinned: boolean;
   /** The left dock shows: with the chrome, or pinned beside the page. */
   leftShown: boolean;
-  /** The right dock (the chat) shows, likewise; on a phone, with the chrome. */
+  /** The right dock (the chat, or a plugin's panel) shows, likewise; on a phone, with the chrome. */
   rightShown: boolean;
   searchOpen: boolean;
   /** The header's search button sits in "More": the search opens as a dialog. */
@@ -26,6 +26,8 @@ export type ReaderChromeInput<View extends string> = {
   sideView: View;
   /** The chat is open. */
   chatOpen: boolean;
+  /** A plugin's panel is open, in the chat's place or as a phone's sheet. */
+  pluginOpen: boolean;
   appearanceOpen: boolean;
   /** A phone's toolbar sits at the top, so appearance opens as a short sheet. */
   toolbarOnTop: boolean;
@@ -33,7 +35,7 @@ export type ReaderChromeInput<View extends string> = {
 
 export type ReaderChrome<View extends string> = {
   /** The phone sheet showing, if any. */
-  phoneSheet: View | "search" | "appearance" | null;
+  phoneSheet: View | "search" | "plugin" | "appearance" | null;
   /** The chrome's bars show (a phone's step aside for a tall sheet). */
   barsVisible: boolean;
   topBarShown: boolean;
@@ -46,6 +48,8 @@ export type ReaderChrome<View extends string> = {
   /** The chat is on screen as a phone's page, which covers the bars: they stay
    *  where they are under it, out of reach. */
   chatPageShown: boolean;
+  /** The plugin's panel is on screen. */
+  pluginShown: boolean;
 };
 
 export function readerChrome<View extends string>(input: ReaderChromeInput<View>): ReaderChrome<View> {
@@ -55,9 +59,11 @@ export function readerChrome<View extends string>(input: ReaderChromeInput<View>
       ? "search"
       : input.sideOpen
         ? input.sideView
-        : input.toolbarOnTop && input.appearanceOpen
-          ? "appearance"
-          : null;
+        : input.pluginOpen
+          ? "plugin"
+          : input.toolbarOnTop && input.appearanceOpen
+            ? "appearance"
+            : null;
   const barsVisible = input.visible && (phoneSheet === null || phoneSheet === "appearance");
   // A pinned top bar (never on a phone) stays while the chrome comes and goes.
   const topBarShown = barsVisible || input.headerPinned;
@@ -72,5 +78,6 @@ export function readerChrome<View extends string>(input: ReaderChromeInput<View>
       input.isPhone ? phoneSheet === view : input.leftShown && input.sideOpen && input.sideView === view,
     chatShown,
     chatPageShown: input.isPhone && chatShown,
+    pluginShown: input.isPhone ? phoneSheet === "plugin" : input.rightShown && input.pluginOpen,
   };
 }

@@ -125,6 +125,14 @@ export function registerHeaderActionContribution(item: RegisteredHeaderAction, s
   return headerActionsRegistry.register(item, source);
 }
 
+/** A reader header action that opens as a panel, and is offered now. */
+export const isReaderPanelAction = (action: RegisteredHeaderAction): boolean =>
+  action.surface === "reader" && action.presentation === "panel" && action.state?.visible !== false;
+
+export function isReaderPanelRegistered(key: ContributionKey): boolean {
+  return headerActionsRegistry.find((action) => action.key === key && isReaderPanelAction(action)) !== null;
+}
+
 export function registerContextActionContribution(item: RegisteredContextAction, source?: DomainActor) {
   return contextActionsRegistry.register(item, source);
 }

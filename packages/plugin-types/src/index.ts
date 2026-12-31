@@ -667,7 +667,7 @@ export type PluginListItem = {
   subtitle?: string;
   /** ISO timestamp used by the host timeline, never formatted by the plugin. */
   timestamp?: string;
-  /** Icon name from the curated Phosphor set. */
+  /** Icon name from the curated Phosphor set. Without one the row has no icon. */
   icon?: string;
   /** Additional terms used by the host's built-in filtering. */
   keywords?: string[];
@@ -1417,9 +1417,8 @@ export type HeaderActionInput = {
 };
 
 /**
- * An icon button on a header bar. On the reader surface the view always opens
- * as an anchored Popup; on the shelf it opens as a Popup or a full Page,
- * per `presentation`.
+ * An icon button on a header bar. Its view opens in an anchored Popup, on the
+ * shelf also as a full Page, and in the reader also as a panel, per `presentation`.
  */
 export type PluginHeaderAction = {
   state?: PluginActionState;
@@ -1427,8 +1426,17 @@ export type PluginHeaderAction = {
   title: PluginText;
   icon?: string;
   surface: PluginHeaderSurface;
-  /** Shelf only; reader and Agent headers always open a popup. */
-  presentation?: "popup" | "page";
+  /**
+   * `page` on the shelf only. `panel`, since headerActions 1.3, in the reader
+   * only: the button shows or hides a panel beside the open book, in the
+   * chat's place (a sheet on a phone), which the reader can pin and resize and
+   * which is open again when the book is. A panel stays while the reader goes
+   * on reading, so give its view `live` and follow what it depends on there
+   * (`reading.events.observeSession`, `storage.observeDocuments`); the
+   * subscription rests while the panel is out of sight. `view` runs once each
+   * time the panel opens and again for another book.
+   */
+  presentation?: "popup" | "page" | "panel";
   view: (input: HeaderActionInput) => PluginView | Promise<PluginView>;
 };
 
@@ -3213,6 +3221,17 @@ export type PluginHostServices = {
         open: boolean,
         guard?: import("@read-aware/core").ReadingSessionGuard,
       ): Promise<import("@read-aware/core").ReaderPanelReceipt>;
+      /**
+       * UI 1.20, reading:write: show or put away this plugin's own reader panel, a
+       * registered header action with `presentation: "panel"`. Opening reveals the
+       * controls and closes the chat, whose place it takes. Another plugin's panel
+       * cannot be named; snapshots report the open one as `pluginPanel`.
+       */
+      setOwnPanel?(
+        actionId: string,
+        open: boolean,
+        guard?: import("@read-aware/core").ReadingSessionGuard,
+      ): Promise<import("@read-aware/core").ReaderPluginPanelReceipt>;
       /** Persist a shared TOC/chat width (integer 240..640 CSS px); does not open it or focus. */
       setWidth?(
         panel: import("@read-aware/core").ResizableReaderPanel,

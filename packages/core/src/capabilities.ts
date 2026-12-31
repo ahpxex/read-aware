@@ -4,7 +4,7 @@ import { DOMAIN_CATALOG, DOMAIN_PERMISSIONS, type DomainPermission } from "./dom
 export const CONTRIBUTION_CATALOG = {
   uriHandlers: { version: "1.0.0", permission: null },
   selectionActions: { version: "1.4.0", permission: null },
-  headerActions: { version: "1.2.0", permission: null },
+  headerActions: { version: "1.3.0", permission: null },
   contextActions: { version: "1.0.0", permission: null },
   commands: { version: "1.1.0", permission: null },
   settingsOptions: { version: "1.0.0", permission: null },
@@ -29,7 +29,7 @@ export type ContributionPermission = Exclude<(typeof CONTRIBUTION_CATALOG)[Contr
 export const HOST_SERVICE_CATALOG = {
   storage: { version: "2.7.0", permission: null },
   secrets: { version: "1.0.0", permission: null },
-  ui: { version: "1.19.0", permission: null },
+  ui: { version: "1.20.0", permission: null },
   schedules: { version: "2.1.0", permission: null },
   jobs: { version: "1.1.0", permission: null },
   changes: { version: "1.1.0", permission: null },

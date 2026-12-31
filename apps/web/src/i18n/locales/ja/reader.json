@@ -8,6 +8,8 @@
   "chat": "チャット",
   "resizeContents": "目次パネルのサイズを変更",
   "resizeChat": "チャットパネルのサイズを変更",
+  "resizePanel": "パネルのサイズを変更",
+  "closePanel": "パネルを閉じる",
   "closeContents": "目次を閉じる",
   "closeNotesPanel": "メモを閉じる",
   "closeChat": "チャットを閉じる",

@@ -44,6 +44,9 @@ export { remindersProvider } from "./runtime/reminders-provider";
 // The app header renders shelf contributions (buttons, page links, overflow
 // rows) on the user-arranged surfaces the menus feature resolves.
 export { PluginHeaderItem } from "./components/PluginHeaderItem";
+// The reader puts a plugin's own panel in the chat's place beside the book.
+export { PluginReaderPanel } from "./components/PluginReaderPanel";
+export { isReaderPanelAction, pluginsReadyAtom } from "./state/plugin-store";
 export { openHeaderActionDialog } from "./lib/open-header-action";
 export { renderPluginIcon } from "./lib/plugin-icons";
 export {

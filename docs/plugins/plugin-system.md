@@ -2828,7 +2828,7 @@ MORE05 remains partial, not closed by live views alone.
 ### <a id="interactive-contribution-state"></a>Interactive Contribution State
 
 [代码] `commands` is at contribution version 1.1 and `agentTools` at 1.3;
-`selectionActions` is at 1.4, `headerActions` at 1.2, and `contextActions` at 1.0.
+`selectionActions` is at 1.4, `headerActions` at 1.3, and `contextActions` at 1.0.
 All five support optional initial `state` and returned
 `PluginActionRegistration.updateState(state)` share a full snapshot:
 `{ revision, visible, enabled, checked? }`. Omission at registration means
@@ -3633,6 +3633,28 @@ Ask AI presentation, Agent and plugin commands share the same owner. Initial
 intents wait for a ready binding; successful presentation acknowledgements
 survive a reader remount without consuming ChatPanel's independent attachment
 request. Thus a completed old Ask AI request does not reopen chat on book reopen.
+
+<a id="reader-plugin-panel"></a>
+**A plugin's own panel** (`headerActions` 1.3). A reader header action registered
+with `presentation: "panel"` opens its view beside the page instead of in a popup.
+The panel stands in the chat's place: it takes the chat's width, pin and band, and
+opening either closes the other. The host draws its title and its pin and close
+buttons, and its button in the header or in More shows whether it is open. On a
+phone it is a transient full-height sheet. The open panel is remembered per book as
+`pluginPanel: "<pluginId>:<actionId>"` in the shared panel preferences; its place is
+kept while plugins are still starting, and is let go once the plugin no longer
+offers it. A plugin that stops (an update, quitting the app) takes its panel off
+the screen without closing it: only the reader or the plugin's own command does. The view is asked for once per book. Out of sight its `live`
+subscription is disposed and its view state (position, search, pushed views) is
+kept; the subscription opens again when the panel is back on screen, so
+`subscribe` must publish the current content and not only later changes.
+Snapshots carry `pluginPanel: { id, visible } | null`.
+With `reading:write`, `services.ui.reader.setOwnPanel(actionId, open, guard?)`
+(UI 1.20) opens or closes a panel the calling plugin offers now, under the rules
+of `setPanel`; any other id fails with `plugin/invalid-argument`. Closing a panel
+that is not open leaves the one that is. The Dictionary's Words panel is the first
+consumer: the saved words that stand on the page, then the rest of the book's.
+
 When appearance is moved from the inline header to More, the same fields render
 in a viewport-bounded scrollable Dialog. This is an overflow placement, not a
 new fully-hidden menu zone.
@@ -5864,8 +5886,10 @@ The Agent page appends contributions to its existing responsive header entries;
 inline actions use the anchored popup, collapsed entries use the existing Dialog
 host. The input is `{ thread: { kind: "global", id } }`, including an empty draft
 thread that may not yet have persisted messages. Switching threads remounts the
-inline view. Reader and Agent registrations normalize `presentation` to `popup`;
-only the shelf can present a full page. Agent actions do not enter shelf primary
+inline view. `presentation` is `popup` (the default), `page` on the shelf only, or
+`panel` in the reader only ([a panel beside the page](#reader-plugin-panel));
+`page` elsewhere falls back to `popup`, and `panel` elsewhere is refused with
+`plugin/invalid-input`. Agent actions do not enter shelf primary
 navigation, shelf/reader customization, or the global command palette.
 
 [代码] `contributions.contextActions.register` accepts `id`, `title`, optional

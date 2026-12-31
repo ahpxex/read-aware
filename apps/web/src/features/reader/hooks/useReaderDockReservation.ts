@@ -4,6 +4,7 @@ import { getReaderPanelLayout, readerPanelLayoutStore } from "../lib/reader-pane
 import { committedReaderPanelSizesAtom } from "../lib/reader-panel-sizes";
 import { readerPinsAtom } from "../lib/reader-pins";
 import { reserveReaderDocks, type ReaderDockReservation } from "../lib/reader-dock-layout";
+import { useReaderPluginPanel } from "./useReaderPluginPanel";
 import { useReaderResponsiveLayout } from "./useReaderResponsiveLayout";
 
 /**
@@ -35,7 +36,8 @@ export function useReaderDockReservation(
     return () => observer.disconnect();
   }, [workspaceRef]);
   const leftOpen = layout.tocOpen || layout.annotationsOpen;
-  const rightOpen = layout.notesOpen;
+  const pluginPanel = useReaderPluginPanel(layout.pluginPanel);
+  const rightOpen = layout.notesOpen || pluginPanel !== null;
   const { left, right } = reserveReaderDocks({ exclusive, leftOpen, rightOpen, pins, sizes, workspaceWidth });
   // A stable object per decision: the page re-lays out only when it changes.
   return useMemo(() => ({ left, right }), [left, right]);

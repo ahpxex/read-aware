@@ -587,6 +587,17 @@ test("Worker retirement closes owned views, including declarations with no callb
   }
 });
 
+test("a container that remembers being open tells a stopped plugin from a closed view", () => {
+  const f = fixture();
+  const ended: string[] = [];
+  f.session.configure({ close: () => ended.push("closed"), retired: () => ended.push("retired") });
+  f.session.setRoot(f.view("Root"));
+  f.owner.abort();
+  expect(ended).toEqual(["retired"]);
+  expect(f.session.getSnapshot().stack).toEqual([]);
+  expect(f.registry.size).toBe(0);
+});
+
 test("explicit same-depth navigation changes render identity while data refreshes and errors retain it", async () => {
   const f = fixture();
   f.session.setRoot(f.view("Root"));

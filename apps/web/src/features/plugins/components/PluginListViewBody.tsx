@@ -135,7 +135,7 @@ export function PluginListViewBody({
       <ItemList.Item
         title={item.title}
         subtitle={item.subtitle}
-        icon={renderPluginIcon(item.icon, 16)}
+        icon={item.icon ? renderPluginIcon(item.icon, 16) : undefined}
         accessories={item.accessories?.map(accessoryNode)}
         disclosure={item.presentation === "dialog" ? "none" : "chevron"}
         disabled={busy}

@@ -34,6 +34,7 @@ import { PlaceThread, useQuestionThreads } from "@/features/ai";
 import { useMarkRemoval, type QuestionThread } from "@/features/annotations";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
+import { useLingering } from "@/hooks/useLingering";
 import { MenuOverflow, type MenuOverflowEntry } from "@/features/menus/components/MenuOverflow";
 import { coreMenuMeta } from "@/features/menus/lib/menu-registry";
 import {
@@ -44,10 +45,11 @@ import {
   resolveSurfaceLayout,
 } from "@/features/menus/state/menu-config";
 import { PluginHeaderItem } from "@/features/plugins/components/PluginHeaderItem";
+import { PluginReaderPanel } from "@/features/plugins";
 import { openHeaderActionDialog } from "@/features/plugins/lib/open-header-action";
 import { resolvePluginText } from "@/i18n/plugin-text";
 import { renderPluginIcon } from "@/features/plugins/lib/plugin-icons";
-import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
+import type { RegisteredHeaderAction, RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
 import { headerActionsAtom } from "@/features/plugins/state/plugin-store";
 import { findTocIndexForHref, tocLabelForHref } from "../lib/epub-utils";
 import type { ReadingCursor } from "../lib/reader-types";
@@ -80,6 +82,9 @@ import { ReaderBottomBar, type ReaderBottomBarDrawer } from "./ReaderBottomBar";
 import { useToolbarSlotCapacity } from "../hooks/useToolbarSlotCapacity";
 import { contributionText } from "@/i18n/plugin-text";
 import { readerChrome } from "../lib/reader-chrome-visibility";
+
+/** How long a dock takes to slide away (its transition below). */
+const DOCK_EXIT_MS = 200;
 
 /** Panels a phone opens in the bottom bar's drawer. */
 type ReaderDrawer = "appearance";
@@ -206,12 +211,14 @@ export function ReaderShellOverlay({
     chat: notesOpen,
     appearance: appearanceOpen,
     annotations: annotationsOpen,
+    plugin: pluginPanel,
     leftShown,
     rightShown,
     chatFocusRequestId,
     chatFocusOrigin,
     setPanel,
     changePanel,
+    setPluginPanel,
   } = useReaderPanels(bookId, visible, isPhone, visibilityOrigin, layoutOrigin, {
     left: docks.left > 0,
     right: docks.right > 0,
@@ -260,6 +267,10 @@ export function ReaderShellOverlay({
     }
     if (notesOpen) {
       setNotesOpen(false);
+      return true;
+    }
+    if (pluginPanel) {
+      setPluginPanel(pluginPanel.id, false);
       return true;
     }
     if (tocOpen) {
@@ -356,20 +367,22 @@ export function ReaderShellOverlay({
   // appearance is the bottom bar's own drawer, or a short sheet when the
   // toolbar sits at the top. The chat rises from there too, as a page of its
   // own over the bars. A pinned top bar or dock stays without the chrome.
-  const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown, chatShown, chatPageShown } = readerChrome({
-    isPhone,
-    visible,
-    headerPinned,
-    leftShown,
-    rightShown,
-    searchOpen,
-    searchDialog,
-    sideOpen,
-    sideView,
-    chatOpen: notesOpen,
-    appearanceOpen,
-    toolbarOnTop,
-  });
+  const { phoneSheet, barsVisible, topBarShown, searchShown, sideShown, chatShown, chatPageShown, pluginShown } =
+    readerChrome({
+      isPhone,
+      visible,
+      headerPinned,
+      leftShown,
+      rightShown,
+      searchOpen,
+      searchDialog,
+      sideOpen,
+      sideView,
+      chatOpen: notesOpen,
+      pluginOpen: pluginPanel !== null,
+      appearanceOpen,
+      toolbarOnTop,
+    });
   // A header button shows its panel, or hides it when it is already on
   // screen. An open panel the hidden chrome keeps off screen is shown: opening
   // goes through the panel service, which reveals the chrome first.
@@ -397,6 +410,31 @@ export function ReaderShellOverlay({
   const toggleNotesView = () => toggleSide("notes");
 
   const toggleNotes = () => setNotesOpen(!chatShown);
+
+  // A plugin's panel stands in the chat's place, and keeps its content while
+  // it slides away; the chat takes the place over at once.
+  const leavingPanel = useLingering(pluginPanel, DOCK_EXIT_MS);
+  const pluginInPlace = pluginPanel ?? (notesOpen ? null : leavingPanel);
+  const pluginPanelTitle = pluginInPlace?.action ? contributionText(pluginInPlace.action.title) : "";
+  const closePluginPanel = () => {
+    if (pluginPanel) setPluginPanel(pluginPanel.id, false);
+  };
+  const bookInput = { id: book.id, title: book.title, author: book.author };
+  /** What a header item needs to show or hide its own panel. */
+  const panelOf = (action: RegisteredHeaderAction) => {
+    const shown = pluginShown && pluginPanel?.id === action.key;
+    return { shown, toggle: () => setPluginPanel(action.key, !shown) };
+  };
+  const pluginPanelBody = pluginInPlace && (
+    <PluginReaderPanel
+      key={`${bookId}:${pluginInPlace.id}`}
+      action={pluginInPlace.action}
+      book={bookInput}
+      shown={pluginShown}
+      sheet={isPhone}
+      onClose={closePluginPanel}
+    />
+  );
 
   // The side panel's content: docked at the left edge on wider screens, in a
   // tall sheet on a phone.
@@ -595,12 +633,12 @@ export function ReaderShellOverlay({
           id,
           label: contributionText(action.title),
           disabled: action.state?.enabled === false,
-          checked: action.state?.checked,
+          checked: action.presentation === "panel" ? panelOf(action).shown : action.state?.checked,
           icon: renderPluginIcon(action.icon, 16),
           run: () =>
-            void openHeaderActionDialog(action, {
-              book: { id: book.id, title: book.title, author: book.author },
-            }),
+            action.presentation === "panel"
+              ? panelOf(action).toggle()
+              : void openHeaderActionDialog(action, { book: bookInput }),
         },
       ];
     }
@@ -650,7 +688,8 @@ export function ReaderShellOverlay({
           key={id}
           variant="toolbar"
           action={action}
-          input={{ book: { id: book.id, title: book.title, author: book.author } }}
+          input={{ book: bookInput }}
+          panel={panelOf(action)}
           buttonClassName="pointer-events-auto"
         />
       ) : null;
@@ -757,6 +796,7 @@ export function ReaderShellOverlay({
   const closePhoneSheet = () => {
     if (searchOpen) setSearchOpen(false);
     else if (sideOpen) closeSide();
+    else if (pluginPanel) closePluginPanel();
     else setAppearanceOpen(false);
   };
   const renderPhoneSheet = (key: NonNullable<typeof phoneSheet>): SheetContent =>
@@ -775,7 +815,9 @@ export function ReaderShellOverlay({
               </div>
             ),
           }
-        : { title: key === "notes" ? t("notes") : t("tableOfContents"), height: "full", body: sidePanel(key) };
+        : key === "plugin"
+          ? { title: pluginPanelTitle, height: "full", body: pluginPanelBody }
+          : { title: key === "notes" ? t("notes") : t("tableOfContents"), height: "full", body: sidePanel(key) };
   const drawer: ReaderDrawer | null = isPhone && !toolbarOnTop && appearanceOpen ? "appearance" : null;
   const closeDrawer = () => setAppearanceOpen(false);
   const renderDrawer = (): ReaderBottomBarDrawer => ({
@@ -787,6 +829,7 @@ export function ReaderShellOverlay({
     ),
   });
 
+  const rightDockShown = chatShown || (!isPhone && pluginShown);
   // The phone's chat page leaves the way it came, pulled down by its top bar
   // (its transcript scrolls by the same movement), or by the iOS back swipe.
   const tocSheetRef = useRef<HTMLElement | null>(null);
@@ -982,7 +1025,8 @@ export function ReaderShellOverlay({
                     <PluginHeaderItem
                       key={id}
                       action={action}
-                      input={{ book: { id: book.id, title: book.title, author: book.author } }}
+                      input={{ book: bookInput }}
+                      panel={panelOf(action)}
                       buttonClassName="pointer-events-auto"
                     />
                   ) : null;
@@ -1155,14 +1199,15 @@ export function ReaderShellOverlay({
           </section>
         )}
 
-        {/* AI conversation: docked at the right, or a phone's page */}
+        {/* AI conversation: docked at the right, or a phone's page. A plugin's
+            panel takes its place in the dock, over the chat, which stays as it is. */}
         <section
           ref={chatRef}
-          aria-label={t("chat")}
+          aria-label={!isPhone && pluginInPlace ? pluginPanelTitle : t("chat")}
           // Hidden via transforms (still in the DOM), so without `inert` a focused
           // composer would keep receiving keystrokes off-screen; `inert` also
           // blurs it and drops the panel out of the tab order while closed.
-          inert={!chatShown}
+          inert={!rightDockShown}
           className={cn(
             "flex min-h-0 flex-col transition-[translate,opacity,visibility] ease-out",
             isPhone
@@ -1170,7 +1215,7 @@ export function ReaderShellOverlay({
                 // only as it moves: at rest the line lies outside the window.
                 "fixed inset-0 z-30 shadow-[0_-1px_0_var(--color-border-strong)] duration-250 motion-reduce:transition-none"
               : "relative h-full shrink-0 border-l border-border-strong/70 duration-200",
-            chatShown
+            rightDockShown
               ? "pointer-events-auto visible translate-0 opacity-100"
               : cn("invisible pointer-events-none", isPhone ? "translate-y-full" : "translate-x-full opacity-0"),
           )}
@@ -1187,22 +1232,27 @@ export function ReaderShellOverlay({
             <>
               <ReaderResizeHandle
                 edge="left"
-                ariaLabel={t("resizeChat")}
+                ariaLabel={pluginInPlace ? t("resizePanel") : t("resizeChat")}
                 onResize={(delta) => adjustPanel("chat", -delta)}
                 onCommit={persistPanelSizes}
               />
               <DockBand
-                title={t("chat")}
-                closeLabel={t("closeChat")}
-                onClose={() => setNotesOpen(false)}
+                title={pluginInPlace ? pluginPanelTitle : t("chat")}
+                closeLabel={pluginInPlace ? t("closePanel") : t("closeChat")}
+                onClose={pluginInPlace ? closePluginPanel : () => setNotesOpen(false)}
                 underBar={topBarShown || !rightShown}
                 pinned={pins.right}
                 onTogglePin={() => togglePin("right")}
               />
             </>
           )}
-          <div className="min-h-0 flex-1">
-            <ChatPanel focusRequestId={chatFocusRequestId} focusOrigin={chatFocusOrigin} revealed={chatShown} />
+          <div className="relative min-h-0 flex-1">
+            <div inert={!chatShown} className={cn("h-full", !isPhone && pluginInPlace && "invisible")}>
+              <ChatPanel focusRequestId={chatFocusRequestId} focusOrigin={chatFocusOrigin} revealed={chatShown} />
+            </div>
+            {!isPhone && pluginPanelBody && (
+              <div className="absolute inset-0 flex min-h-0 flex-col">{pluginPanelBody}</div>
+            )}
           </div>
         </section>
       </div>

@@ -18,7 +18,7 @@ export type ReaderDockInputs = {
   exclusive: boolean;
   /** The left dock (contents or notes) is open. */
   leftOpen: boolean;
-  /** The right dock (the AI chat) is open. */
+  /** The right dock (the AI chat, or a plugin's panel) is open. */
   rightOpen: boolean;
   /** The sides the reader pinned beside the page; an unpinned dock floats. */
   pins: ReaderDockPins;

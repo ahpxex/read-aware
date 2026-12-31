@@ -19,7 +19,14 @@ import { BookChatProvider } from "@/features/ai/components/BookChatProvider";
 import type { LibraryBook } from "@/features/library";
 import { MENU_CONFIG_KEY } from "@/features/menus/state/menu-config";
 import { READER_TOOLBAR_PLACEMENT_KEY } from "@/features/menus/state/bar-placement";
-import { pluginDialogAtom, registerHeaderActionContribution } from "@/features/plugins/state/plugin-store";
+import {
+  pluginDialogAtom,
+  pluginsReadyAtom,
+  registerHeaderActionContribution,
+} from "@/features/plugins/state/plugin-store";
+import { getReaderPanelLayout } from "@/features/reader/lib/reader-panel-layout";
+import type { PluginView } from "@/features/plugins/lib/plugin-types";
+import { decodePluginCallbacks, PluginCallbackRegistry } from "@/features/plugins/runtime/plugin-callback-wire";
 import { BACK_REQUEST_EVENT, claimBackRequest } from "@/platform/back-navigation";
 import { JUMP_RETURN_SHOWN_MS } from "../hooks/useJumpReturn";
 import { useReaderControls } from "../hooks/useReaderControls";
@@ -285,6 +292,157 @@ test("actions arranged into More run from it, plugins' own ones too", async () =
   } finally {
     await act(async () => plugin.dispose());
     await act(async () => getDefaultStore().set(pluginDialogAtom, null));
+  }
+});
+
+/** A plugin that keeps a panel of words, and what became of it. */
+function wordsPanel(view: () => PluginView | Promise<PluginView>, running = new AbortController()) {
+  // Its callbacks cross the bridge, as those of any running plugin do.
+  const registry = new PluginCallbackRegistry();
+  const wire = <T,>(value: T): T =>
+    decodePluginCallbacks(
+      structuredClone(registry.encode(value)),
+      async (handle, args) => wire(await registry.invoke(handle, args)),
+      (handles) => registry.release(handles),
+      running.signal,
+    ) as T;
+  return registerHeaderActionContribution({
+    key: "dictionary:book-words",
+    pluginId: "dictionary",
+    pluginName: "Dictionary",
+    id: "book-words",
+    title: { default: "Words" },
+    surface: "reader",
+    presentation: "panel",
+    view: async () => wire(await view()),
+  });
+}
+
+test("a plugin's panel stands in the chat's place, live while it is seen, and gives way to the chat", async () => {
+  await installWindow();
+  getDefaultStore().set(pluginsReadyAtom, true);
+  let live = 0;
+  const plugin = wordsPanel(() => ({
+    kind: "list",
+    items: [{ id: "dilemma", title: "dilemma", subtitle: "A choice between two bad ends" }],
+    live: {
+      subscribe: () => {
+        live++;
+        return {
+          dispose: () => {
+            live--;
+          },
+        };
+      },
+    },
+  }));
+  try {
+    const readerHeader = {
+      visible: ["core:chat", "plugin:dictionary:book-words"],
+      overflow: ["core:bookmark", "core:find", "core:appearance"],
+    };
+    await seedLocalKV({ [MENU_CONFIG_KEY]: JSON.stringify({ readerHeader }) });
+    await openReader();
+    await press("Words");
+    await eventually(() => expect(shown(dock("Words"))).toBe(true));
+    const panel = app.within(dock("Words"));
+    expect(await panel.findByText("A choice between two bad ends")).toBeDefined();
+    expect(app.screen.getByRole("button", { name: "Words", pressed: true })).toBeDefined();
+    expect(app.screen.queryByRole("region", { name: "Chat" })).toBeNull();
+    await eventually(() => expect(live).toBe(1));
+
+    // With the controls it goes out of sight, and hears of nothing until it is back.
+    await act(async () => {
+      await readingRuntime.setControls(false);
+    });
+    await eventually(() => expect(live).toBe(0));
+    await showChrome();
+    await eventually(() => expect(live).toBe(1));
+    expect(panel.getByText("A choice between two bad ends")).toBeDefined();
+
+    await press("Chat");
+    await eventually(() => expect(shown(dock("Chat"))).toBe(true));
+    await eventually(() => expect(live).toBe(0));
+    await press("Words");
+    await eventually(() => expect(shown(dock("Words"))).toBe(true));
+    await app.user.click(app.within(dock("Words")).getByRole("button", { name: "Close panel" }));
+    await eventually(() => expect(app.screen.queryByRole("region", { name: "Words" })).toBeNull());
+    expect(live).toBe(0);
+  } finally {
+    await act(async () => plugin.dispose());
+    getDefaultStore().set(pluginsReadyAtom, false);
+  }
+});
+
+test("a panel goes with its plugin and is back when the plugin is", async () => {
+  await installWindow();
+  getDefaultStore().set(pluginsReadyAtom, true);
+  const words = (): PluginView => ({
+    kind: "list",
+    items: [{ id: "dilemma", title: "dilemma", onSelect: () => undefined }],
+  });
+  const running = new AbortController();
+  const first = wordsPanel(words, running);
+  let second: typeof first | undefined;
+  try {
+    await openReader();
+    await press("More");
+    await press("Words");
+    expect(await app.within(dock("Words")).findByText("dilemma")).toBeDefined();
+    // As an update or quitting the app stops it: its views end first, then its actions go.
+    await act(async () => running.abort());
+    await act(async () => first.dispose());
+    await eventually(() => expect(app.screen.queryByRole("region", { name: "Words" })).toBeNull());
+    expect(getReaderPanelLayout(book.id).pluginPanel).toBe("dictionary:book-words");
+    await act(async () => void (second = wordsPanel(words)));
+    await eventually(() => expect(shown(dock("Words"))).toBe(true));
+    expect(await app.within(dock("Words")).findByText("dilemma")).toBeDefined();
+  } finally {
+    await act(async () => second?.dispose());
+    getDefaultStore().set(pluginsReadyAtom, false);
+  }
+});
+
+test("a panel that could not be read says so in its place, and is read again on request", async () => {
+  await installWindow();
+  getDefaultStore().set(pluginsReadyAtom, true);
+  let fails = true;
+  const plugin = wordsPanel(async () => {
+    if (fails) throw Object.assign(new Error("RAW private failure"), { code: "db/locked" });
+    return { kind: "list", items: [{ id: "dilemma", title: "dilemma" }] };
+  });
+  try {
+    await openReader();
+    await press("More");
+    await press("Words");
+    await eventually(() => expect(shown(dock("Words"))).toBe(true));
+    const panel = app.within(dock("Words"));
+    const retry = await panel.findByRole("button", { name: "Try again" });
+    expect(dock("Words").textContent).not.toContain("RAW");
+    fails = false;
+    await app.user.click(retry);
+    expect(await panel.findByText("dilemma")).toBeDefined();
+  } finally {
+    await act(async () => plugin.dispose());
+    getDefaultStore().set(pluginsReadyAtom, false);
+  }
+});
+
+test("on a phone a plugin's panel is a sheet, which the back gesture closes", async () => {
+  await installWindow(390);
+  getDefaultStore().set(pluginsReadyAtom, true);
+  const plugin = wordsPanel(() => ({ kind: "list", items: [{ id: "dilemma", title: "dilemma" }] }));
+  try {
+    await openReader();
+    await press("More");
+    await press("Words");
+    await eventually(() => expect(dialogOpen("Words")).toBe(true));
+    expect(await app.screen.findByText("dilemma")).toBeDefined();
+    expect(await back()).toBe(true);
+    await eventually(() => expect(dialogOpen("Words")).toBe(false));
+  } finally {
+    await act(async () => plugin.dispose());
+    getDefaultStore().set(pluginsReadyAtom, false);
   }
 });
 

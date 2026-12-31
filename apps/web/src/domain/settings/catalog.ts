@@ -37,7 +37,11 @@ import { builtinThemesFor } from "@/features/settings/lib/appearance-control";
 import { contributionText } from "@/i18n/plugin-text";
 import { isTimeOfDay } from "@read-aware/core";
 import { toPluginRef } from "@/features/plugins/lib/plugin-theme";
-import type { RegisteredPluginFont, RegisteredPluginTheme } from "@/features/plugins/lib/plugin-types";
+import type {
+  RegisteredPluginFont,
+  RegisteredPluginTheme,
+  RegisteredReaderStatusItem,
+} from "@/features/plugins/lib/plugin-types";
 import { DEFAULT_THINKING_LEVEL, THINKING_LEVELS, type AIConfig } from "@/features/ai/lib/ai-config";
 import {
   knownSurfaceItems,
@@ -69,6 +73,7 @@ import {
 import {
   HEADER_FOOTER_ITEMS,
   HEADER_FOOTER_POSITIONS,
+  type HeaderFooterCoreItem,
   type HeaderFooterItem,
   type HeaderFooterPosition,
   type HeaderFooterSettings,
@@ -102,6 +107,8 @@ export type SettingsDraft = {
   aiConfig: AIConfig | null;
   pluginThemes: RegisteredPluginTheme[];
   pluginFonts: RegisteredPluginFont[];
+  /** Environment: what plugins have for the header and footer strips. */
+  readerStatus: RegisteredReaderStatusItem[];
   menus: {
     /** Mutable: the user-arranged layouts (menuConfigAtom). */
     config: MenuConfig;
@@ -448,7 +455,7 @@ function selectionDefinitions(): SettingDefinition[] {
 const HEADER_FOOTER_DEVICE_LOCAL =
   "Device-local reader header/footer; applies to every book and is never overridden per book.";
 
-const HEADER_FOOTER_ITEM_LABELS: Record<HeaderFooterItem, string> = {
+const HEADER_FOOTER_ITEM_LABELS: Record<HeaderFooterCoreItem, string> = {
   chapter: "Chapter title",
   bookTitle: "Book title",
   progress: "Reading progress",
@@ -460,7 +467,6 @@ const HEADER_FOOTER_ITEM_LABELS: Record<HeaderFooterItem, string> = {
 /** Header/footer info strips. Paths sit with the menu surfaces but are
  *  global-only: display habits belong to the device, not to one book. */
 function headerFooterDefinitions(): SettingDefinition[] {
-  const knownIds = new Set<string>(HEADER_FOOTER_ITEMS);
   return [
     {
       path: "menus.headerFooter.enabled",
@@ -482,10 +488,24 @@ function headerFooterDefinitions(): SettingDefinition[] {
         description: `${HEADER_FOOTER_DEVICE_LOCAL} Ordered item ids placed in the ${position} strip position; listing an item here removes it from every other position, and an item in no list is hidden. battery has no effect on desktop, which never reports a battery.`,
         kind: "id-list",
         supportedTargets: ["global"],
-        options: HEADER_FOOTER_ITEMS.map((item) => ({ value: item, label: HEADER_FOOTER_ITEM_LABELS[item] })),
+        options: (state) => [
+          ...HEADER_FOOTER_ITEMS.map((item) => ({ value: item, label: HEADER_FOOTER_ITEM_LABELS[item] })),
+          ...state.readerStatus.map((item) => ({
+            value: item.key,
+            label: contributionText(item.title),
+            source: "plugin" as const,
+            pluginName: contributionText(item.pluginName),
+          })),
+        ],
         read: (state) => state.headerFooter.slots[position],
-        validate: (value) => {
+        validate: (value, state) => {
           const ids = menuListValue(`menus.headerFooter.${position}`, value);
+          const knownIds = new Set<string>([
+            ...HEADER_FOOTER_ITEMS,
+            ...state.readerStatus.map((item) => item.key),
+            // Placed by a plugin that is not running now: what was read can be written back.
+            ...HEADER_FOOTER_POSITIONS.flatMap((p) => state.headerFooter.slots[p]),
+          ]);
           const unknown = ids.filter((id) => !knownIds.has(id));
           if (unknown.length > 0) {
             throw new Error(

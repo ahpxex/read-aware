@@ -50,6 +50,7 @@ import {
   pluginThemesAtom,
   selectionActionsAtom,
   installedPluginsAtom,
+  readerStatusAtom,
   textUnitReaderModeAtom,
 } from "@/features/plugins/runtime";
 import { getAIConfig } from "@/features/ai/lib/ai-config";
@@ -128,6 +129,7 @@ function readDraft(): SettingsDraft {
     aiConfig: getAIConfig(),
     pluginThemes: store.get(pluginThemesAtom),
     pluginFonts: store.get(pluginFontsAtom),
+    readerStatus: store.get(readerStatusAtom),
     menus: {
       config: store.get(menuConfigAtom),
       sources: {

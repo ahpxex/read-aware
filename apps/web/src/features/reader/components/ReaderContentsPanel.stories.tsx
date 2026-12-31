@@ -36,7 +36,7 @@ const meta = {
     ),
   ],
   args: {
-    bookId: "story-contents-panel",
+    book: { id: "story-contents-panel", title: "Pale Fire" },
     shown: true,
     view: "contents",
     entries: toc,

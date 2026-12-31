@@ -22,20 +22,19 @@ export function normalizeReadingCursorText(
   return `${text.slice(0, head)}${separator}${tail > 0 ? text.slice(-tail) : ""}`;
 }
 
+/** A contents entry's own stretch of the book, up to the next heading, as fractions of the whole. */
+export type ChapterSpan = { start: number; end: number };
+
 /**
- * Estimate progress through the active TOC entry on the same size-weighted
- * fraction scale as foliate. Duplicate ticks are skipped because several TOC
- * headings can resolve to the same document boundary.
+ * Where the TOC entry at `chapterHref` starts and ends, on the same
+ * size-weighted fraction scale as foliate. Duplicate ticks are skipped because
+ * several TOC headings can resolve to the same document boundary. Null while
+ * the entries' places are not known, and for an entry without one.
  */
-export function chapterProgressAt(
-  entries: TocEntry[],
-  chapterHref: string | null,
-  bookProgress: number,
-): number | undefined {
+export function chapterSpanAt(entries: TocEntry[], chapterHref: string | null): ChapterSpan | null {
   const index = findTocIndexForHref(entries, chapterHref);
-  if (index < 0) return undefined;
   const start = entries[index]?.fraction;
-  if (start === undefined) return undefined;
+  if (start === undefined) return null;
   // The next entry that starts further along; most chapters' next entry does.
   let end: number | undefined;
   for (let next = index + 1; next < entries.length; next++) {
@@ -46,6 +45,15 @@ export function chapterProgressAt(
     }
   }
   const boundary = end ?? 1;
-  if (boundary <= start) return undefined;
-  return clampFraction((bookProgress - start) / (boundary - start));
+  return boundary > start ? { start, end: boundary } : null;
+}
+
+/** Estimated progress through the TOC entry at `chapterHref`, 0..1. */
+export function chapterProgressAt(
+  entries: TocEntry[],
+  chapterHref: string | null,
+  bookProgress: number,
+): number | undefined {
+  const span = chapterSpanAt(entries, chapterHref);
+  return span ? clampFraction((bookProgress - span.start) / (span.end - span.start)) : undefined;
 }

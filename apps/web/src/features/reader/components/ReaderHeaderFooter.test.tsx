@@ -14,6 +14,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { BUILTIN_READER_PALETTES } from "@/features/settings/lib/reader-theme";
+import { registerReaderStatusContribution } from "@/features/plugins/state/contributions";
 import type { HeaderFooterLayout } from "../lib/header-footer-layout";
 import type { ScrollMotion } from "../lib/scroll-motion";
 import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
@@ -33,8 +34,8 @@ const strips = (props: Partial<Parameters<typeof ReaderHeaderFooter>[0]> = {}) =
     layout={layout}
     palette={BUILTIN_READER_PALETTES.light}
     dimmed={false}
-    bookTitle="Moby-Dick"
-    chapterTitle="Loomings"
+    book={{ id: "moby-dick", title: "Moby-Dick" }}
+    chapter={{ title: "Loomings", span: { start: 0.2, end: 0.3 } }}
     progress={0.256}
     currentPage={12}
     totalPages={400}
@@ -96,6 +97,42 @@ test("while the text scrolls past the strips step aside, and come back at rest",
   // At rest under the controls they stay away.
   await app.render(strips({ scrollMotion, dimmed: true }));
   expect(opacity()).toEqual(["0", "0"]);
+});
+
+test("a plugin's item says what the plugin has for the page, asked once, and again when it has something new", async () => {
+  const asked: unknown[] = [];
+  let minutes = 6;
+  const registration = registerReaderStatusContribution({
+    key: "time:left",
+    pluginId: "time",
+    pluginName: "Time",
+    id: "left",
+    title: "Time left",
+    provide: async (input) => {
+      asked.push(input);
+      return `${minutes} min left`;
+    },
+  });
+  const status = {
+    layout: { header: null, footer: { left: ["time:left" as const], center: [], right: ["progress" as const] } },
+  };
+  await app.render(strips(status));
+  await eventually(() => expect(footer().textContent).toBe("6 min left26%"));
+  await app.render(strips(status));
+  expect(asked).toEqual([
+    {
+      book: { id: "moby-dick", title: "Moby-Dick" },
+      place: { fraction: 0.256, page: 12, pages: 400, chapter: { title: "Loomings", start: 0.2, end: 0.3 } },
+    },
+  ]);
+
+  minutes = 5;
+  await act(() => registration.updateState({ revision: 1, visible: true, enabled: true }));
+  await eventually(() => expect(footer().textContent).toBe("5 min left26%"));
+  await act(() => registration.updateState({ revision: 2, visible: false, enabled: true }));
+  expect(footer().textContent).toBe("26%");
+  await act(() => registration.dispose());
+  expect(asked).toHaveLength(2);
 });
 
 const BATTERY: Array<[level: number, charging: boolean, icon: Icon, text: string]> = [

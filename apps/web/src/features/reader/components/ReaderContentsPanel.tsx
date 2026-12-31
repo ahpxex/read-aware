@@ -1,6 +1,7 @@
 import { useRef, type ComponentProps, type ReactNode } from "react";
 import { ScrollArea } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
+import { useContentsLabels } from "../hooks/useContentsLabels";
 import { useReaderFocusTarget } from "../hooks/useReaderFocusTarget";
 import type { TocEntry } from "../lib/reader-types";
 import { ReaderNotesList } from "./ReaderNotesList";
@@ -17,7 +18,7 @@ export type ReaderSideView = "contents" | "notes";
  * thread of the notes opens over their list, which keeps its place under it.
  */
 export function ReaderContentsPanel({
-  bookId,
+  book,
   shown,
   view,
   notes,
@@ -26,7 +27,7 @@ export function ReaderContentsPanel({
   activeIndex,
   onChapterSelect,
 }: {
-  bookId: string;
+  book: { id: string; title: string; author?: string };
   /** The panel is on screen (the current chapter is revealed only then). */
   shown: boolean;
   view: ReaderSideView;
@@ -38,7 +39,8 @@ export function ReaderContentsPanel({
   onChapterSelect: (href: string) => void;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
-  useReaderFocusTarget(bookId, "toc", listRef);
+  useReaderFocusTarget(book.id, "toc", listRef);
+  const labels = useContentsLabels(book, entries, shown && view === "contents");
   if (view === "notes")
     return (
       <div className="relative h-full min-h-0">
@@ -56,8 +58,9 @@ export function ReaderContentsPanel({
           current chapter's highlight reaches both edges. */}
       <div ref={listRef} tabIndex={-1} className={`flex flex-col py-4 ${SCROLL_BODY}`}>
         <ReaderTocList
-          bookId={bookId}
+          bookId={book.id}
           entries={entries}
+          labels={labels}
           activeIndex={activeIndex}
           revealing={shown}
           onSelect={onChapterSelect}

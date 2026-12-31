@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { CaretRight } from "@phosphor-icons/react";
 import { Body, IconButton, VirtualRows, type VirtualRow, type VirtualRowsHandle } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -11,6 +11,8 @@ import type { TocEntry } from "../lib/reader-types";
  * than to the next name. */
 const TOC_LABEL_TYPE = "text-sm leading-5";
 
+const NO_LABELS: ReadonlyMap<string, string> = new Map();
+
 /**
  * The book's foldable table of contents. Windowed: a set's contents can run
  * to tens of thousands of entries.
@@ -18,12 +20,15 @@ const TOC_LABEL_TYPE = "text-sm leading-5";
 export function ReaderTocList({
   bookId,
   entries,
+  labels = NO_LABELS,
   activeIndex,
   revealing,
   onSelect,
 }: {
   bookId: string;
   entries: TocEntry[];
+  /** A few words at the end of an entry's row, by entry id. */
+  labels?: ReadonlyMap<string, string>;
   /** The current chapter's index into `entries`, or -1. */
   activeIndex: number;
   /** The list is on screen: reveal the current chapter when this turns on. */
@@ -32,6 +37,7 @@ export function ReaderTocList({
 }) {
   const { t } = useTranslation("reader");
   const rowsRef = useRef<VirtualRowsHandle | null>(null);
+  const listId = useId();
   const outline = useTocOutline(bookId, entries, activeIndex);
 
   // Reveal the current chapter when the list comes on screen (or the chapter
@@ -62,6 +68,8 @@ export function ReaderTocList({
         const isActive = index === activeIndex;
         // A folded branch holding the current chapter stands in for it.
         const marksCurrent = row === currentRow;
+        const words = labels.get(entry.id);
+        const nameId = `${listId}-${index}`;
         const toggleLabel = t(open ? "tocCollapse" : "tocExpand", { label: entry.label });
         return {
           key: entry.id,
@@ -104,8 +112,11 @@ export function ReaderTocList({
                 type="button"
                 onClick={() => select.current(entry.href)}
                 aria-current={isActive ? "location" : undefined}
+                // Named for the entry; what stands beside it describes it.
+                aria-labelledby={words ? nameId : undefined}
+                aria-describedby={words ? `${nameId}-words` : undefined}
                 className={cn(
-                  "w-full border-l-2 py-3 pr-6 text-left transition-colors focus-ring-inset",
+                  "flex w-full items-baseline justify-between gap-4 border-l-2 py-3 pr-6 text-left transition-colors focus-ring-inset",
                   marksCurrent ? "border-fg bg-fill text-fg" : "border-transparent text-fg-muted hover:text-fg",
                 )}
                 // The row's own inset, so the text sits clear of the toggle
@@ -114,6 +125,7 @@ export function ReaderTocList({
               >
                 <Body
                   as="span"
+                  id={nameId}
                   className={cn(
                     "block min-w-0",
                     TOC_LABEL_TYPE,
@@ -122,12 +134,17 @@ export function ReaderTocList({
                 >
                   {entry.label}
                 </Body>
+                {words && (
+                  <Body as="span" id={`${nameId}-words`} className="shrink-0 text-caption tabular-nums text-fg-muted">
+                    {words}
+                  </Body>
+                )}
               </button>
             </div>
           ),
         };
       }),
-    [outlineRows, currentRow, toggle, activeIndex, t],
+    [outlineRows, currentRow, toggle, activeIndex, labels, listId, t],
   );
 
   if (entries.length === 0)

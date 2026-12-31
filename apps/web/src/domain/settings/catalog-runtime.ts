@@ -106,6 +106,7 @@ function cloneDraft(draft: SettingsDraft): SettingsDraft {
     aiConfig: draft.aiConfig ? { ...draft.aiConfig } : null,
     pluginThemes: draft.pluginThemes,
     pluginFonts: draft.pluginFonts,
+    readerStatus: draft.readerStatus,
     menus: {
       config: Object.fromEntries(
         Object.entries(draft.menus.config).map(([surface, layout]) => [

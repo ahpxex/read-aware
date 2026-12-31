@@ -9,6 +9,7 @@ import {
   type HeaderFooterMove,
   type HeaderFooterZone,
 } from "../lib/header-footer-arrangement";
+import type { HeaderFooterItems } from "./useHeaderFooterItems";
 import type { MenuItemMoveAction } from "./useMenuItemMoves";
 import { useMovedItemFocus } from "./useMovedItemFocus";
 
@@ -21,7 +22,7 @@ import { useMovedItemFocus } from "./useMovedItemFocus";
  * `available` is what the editor offers on this platform (Battery only on a
  * phone); positions are counted among those items, as the editor shows them.
  */
-export function useHeaderFooterMoves(available: readonly HeaderFooterItem[]) {
+export function useHeaderFooterMoves({ available, nameOf }: Pick<HeaderFooterItems, "available" | "nameOf">) {
   const { t } = useTranslation("settings");
   const [settings, setSettings] = useAtom(headerFooterSettingsAtom);
   const [pending, setPending] = useState<HeaderFooterItem | null>(null);
@@ -39,7 +40,7 @@ export function useHeaderFooterMoves(available: readonly HeaderFooterItem[]) {
     if (!placement) return;
     setAnnouncement(
       t("menus.move.moved", {
-        item: t(`menus.headerFooter.items.${item}`),
+        item: nameOf(item),
         zone: zoneName(placement.zone),
         position: placement.position,
         total: placement.count,

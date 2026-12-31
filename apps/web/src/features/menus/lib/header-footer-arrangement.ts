@@ -1,7 +1,7 @@
 import {
   HEADER_FOOTER_ITEMS,
   HEADER_FOOTER_POSITIONS,
-  HEADER_FOOTER_SHOW_POSITION,
+  headerFooterShowPosition,
   type HeaderFooterItem,
   type HeaderFooterPosition,
   type HeaderFooterSettings,
@@ -50,7 +50,7 @@ export function moveHeaderFooterItem(
 
 /** Put a hidden item back at its show position (appended). */
 export function showHeaderFooterItem(settings: HeaderFooterSettings, item: HeaderFooterItem): HeaderFooterSettings {
-  return moveHeaderFooterItem(settings, item, HEADER_FOOTER_SHOW_POSITION[item], null);
+  return moveHeaderFooterItem(settings, item, headerFooterShowPosition(item), null);
 }
 
 /** Remove an item from every position. */

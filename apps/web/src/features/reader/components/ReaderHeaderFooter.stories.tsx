@@ -43,8 +43,8 @@ const meta = {
     layout: resolveHeaderFooterLayout({ ...defaultHeaderFooterSettings(), enabled: true }, { batteryAvailable: false }),
     palette: BUILTIN_READER_PALETTES.light,
     dimmed: false,
-    bookTitle: "Invisible Cities",
-    chapterTitle: "Cities & Memory 2",
+    book: { id: "invisible-cities", title: "Invisible Cities" },
+    chapter: { title: "Cities & Memory 2", span: null },
     progress: 0.42,
     currentPage: 61,
     totalPages: 146,
@@ -121,8 +121,11 @@ export const LongTitles: Story = {
       "header-right": ["pages"],
       "footer-right": ["progress"],
     }),
-    bookTitle: "The Annals of the Former World: A Geological History of North America",
-    chapterTitle: "Assembling California, in which the geologist and the writer cross the Sierra Nevada",
+    book: { id: "annals", title: "The Annals of the Former World: A Geological History of North America" },
+    chapter: {
+      title: "Assembling California, in which the geologist and the writer cross the Sierra Nevada",
+      span: null,
+    },
   },
 };
 
@@ -170,8 +173,11 @@ export const Dimmed: Story = {
 export const LongChapterAlone: Story = {
   args: {
     layout: layoutFor({ "header-left": ["chapter"] }),
-    chapterTitle:
-      "In which the travellers, having lost the road, ask the way of a stranger who has also lost it, twice, and is no better for it",
+    chapter: {
+      title:
+        "In which the travellers, having lost the road, ask the way of a stranger who has also lost it, twice, and is no better for it",
+      span: null,
+    },
   },
   play: async ({ canvasElement }) => {
     const strip = within(canvasElement).getByLabelText("Header");

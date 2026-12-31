@@ -6,6 +6,7 @@
  */
 export {
   contentProvidersAtom,
+  contentsLabelsAtom,
   getSettingsOptionsProvider,
   headerActionsAtom,
   pluginAgentContextProvidersAtom,
@@ -15,6 +16,7 @@ export {
   pluginThemesAtom,
   pluginToolsAtom,
   readerModesAtom,
+  readerStatusAtom,
   selectionActionsAtom,
   voiceProvidersAtom,
 } from "./state/contributions";
@@ -27,3 +29,6 @@ export {
 export { installedPluginsAtom, pluginsReadyAtom } from "./state/installed-plugins";
 export { getPluginBookAccess } from "./state/plugin-book-access";
 export { requestInstallConsent } from "./state/install-consent";
+export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
+export type { RegisteredReaderStatusItem } from "./lib/plugin-types";
+export type { PluginContentsEntry, PluginReaderPlace } from "@read-aware/plugin-types";

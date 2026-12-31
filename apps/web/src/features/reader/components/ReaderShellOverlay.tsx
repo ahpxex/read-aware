@@ -451,7 +451,7 @@ export function ReaderShellOverlay({
   // tall sheet on a phone.
   const sidePanel = (view: ReaderSideView) => (
     <ReaderContentsPanel
-      bookId={bookId}
+      book={book}
       shown={sideShown(view)}
       view={view}
       notes={{

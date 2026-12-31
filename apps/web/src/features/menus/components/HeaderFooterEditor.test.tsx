@@ -9,12 +9,14 @@
  * each chip's menu of moves and its hide/show button.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { act } from "react";
 import { getDefaultStore } from "jotai";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { LocalWriteFailureToasts } from "@/components/LocalWriteFailureToasts";
 import { HEADER_FOOTER_SETTINGS_KEY, type HeaderFooterSettings } from "@/domain/settings/header-footer-settings";
+import { registerReaderStatusContribution } from "@/features/plugins/state/contributions";
 import { headerFooterSettingsAtom } from "@/state/ui";
 import { HeaderFooterReset, HeaderFooterEditor } from "./HeaderFooterEditor";
 
@@ -107,6 +109,29 @@ test("hiding and showing a chip from its button keeps focus on the chip where it
   expectChips("Footer right", ["Reading progress", "Chapter title"]);
   expect(app.document.activeElement).toBe(app.screen.getByRole("button", { name: "Chapter title" }));
   await eventually(() => expect(lastSaved().slots["footer-right"]).toEqual(["progress", "chapter"]));
+});
+
+test("a plugin's status item is arranged like the app's own, and is gone while the plugin is", async () => {
+  app.native.answer("set_kv", null);
+  const registration = registerReaderStatusContribution({
+    key: "reading-time:chapter",
+    pluginId: "reading-time",
+    pluginName: "Reading time",
+    id: "chapter",
+    title: "Time left in chapter",
+    icon: "clock",
+    provide: () => null,
+  });
+  await app.render(<HeaderFooterEditor />);
+  expectChips("Not shown", ["Book title", "Page numbers", "Time left in chapter"]);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Show Time left in chapter" }));
+  expectChips("Footer center", ["Time left in chapter"]);
+  await eventually(() => expect(lastSaved().slots["footer-center"]).toEqual(["reading-time:chapter"]));
+
+  await act(() => registration.dispose());
+  expectChips("Footer center", []);
+  expectChips("Not shown", ["Book title", "Page numbers"]);
 });
 
 test("a keyboard move the store refuses goes back, and says it was not saved", async () => {

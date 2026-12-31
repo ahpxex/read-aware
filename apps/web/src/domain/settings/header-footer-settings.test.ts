@@ -9,6 +9,7 @@ import {
 } from "./header-footer-settings";
 import { READER_OVERRIDES_KEY } from "@/features/settings/lib/reader-overrides";
 import { DEFAULT_READER_PREFERENCES } from "@/features/settings/lib/reader-settings";
+import { registerReaderStatusContribution } from "@/features/plugins/state/contributions";
 import { localKV } from "@/platform/local-store";
 import { createSettingsDomain } from "./domain";
 import { installFileGlobals, memoryStorage } from "@tests/helpers/file-globals";
@@ -110,6 +111,36 @@ test("invalid values, book targets and ungranted plugins leave the settings unch
     createSettingsDomain("plugin:none").commands.update([{ path: "menus.headerFooter.footer-left", value: [] }]),
   ).rejects.toThrow();
   expect(store.get(headerFooterSettingsAtom)).toEqual(before);
+});
+
+test("a plugin's status item is offered while it runs, and stays where it was put when it stops", async () => {
+  const agent = createSettingsDomain("agent");
+  const path = "menus.headerFooter.footer-center";
+  const place = (value: string[]) => agent.commands.update([{ path, value }]);
+  const options = async () =>
+    (await agent.queries.snapshot({ section: "menus" })).settings.find((setting) => setting.path === path)!.options!;
+  await expect(place(["time:left"])).rejects.toThrow();
+
+  const registration = registerReaderStatusContribution({
+    key: "time:left",
+    pluginId: "time",
+    pluginName: "Time",
+    id: "left",
+    title: "Time left",
+    provide: () => null,
+  });
+  expect((await options()).at(-1)).toEqual({
+    value: "time:left",
+    label: "Time left",
+    source: "plugin",
+    pluginName: "Time",
+  });
+  await place(["time:left"]);
+  registration.dispose();
+  expect((await options()).map(({ value }) => value)).not.toContain("time:left");
+  expect(store.get(headerFooterSettingsAtom).slots["footer-center"]).toEqual(["time:left"]);
+  await place(["time:left", "pages"]);
+  expect(store.get(headerFooterSettingsAtom).slots["footer-center"]).toEqual(["time:left", "pages"]);
 });
 
 test("a granted plugin can change the strips through the same catalog", async () => {

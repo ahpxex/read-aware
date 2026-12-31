@@ -11,10 +11,13 @@ import {
 } from "@phosphor-icons/react";
 import { formatPercent, formatTime, useLocale, useTranslation } from "@/i18n";
 import type { ReaderPalette } from "@/features/settings";
-import type { HeaderFooterItem } from "@/domain/settings/header-footer-settings";
+import { isHeaderFooterPluginItem, type HeaderFooterItem } from "@/domain/settings/header-footer-settings";
+import type { PluginReaderPlace } from "@/features/plugins/runtime";
 import { READER_STRIP_HEIGHT_PX, type HeaderFooterBand, type HeaderFooterLayout } from "../lib/header-footer-layout";
 import { useReaderHeaderFooter } from "../hooks/useReaderHeaderFooter";
-import type { PageTurns } from "../lib/turning-pages";
+import { useReaderStatusTexts } from "../hooks/useReaderStatusTexts";
+import type { ChapterSpan } from "../lib/reading-cursor";
+import type { PagePlace, PageTurns } from "../lib/turning-pages";
 import type { ScrollMotion } from "../lib/scroll-motion";
 import type { BatteryStatus } from "@/platform/battery";
 
@@ -36,8 +39,9 @@ type ReaderHeaderFooterProps = {
   /** Where the strips start and end beside the page: in line with its text on
    *  phones and tablets, near the window's edges when left out. */
   sideMargins?: { left: string; right: string };
-  bookTitle: string;
-  chapterTitle: string | null;
+  book: { id: string; title: string; author?: string };
+  /** The table of contents entry the shown page belongs to. */
+  chapter: StripChapter | null;
   /** Engine reading fraction, 0..1. */
   progress: number | undefined;
   currentPage: number;
@@ -48,13 +52,16 @@ type ReaderHeaderFooterProps = {
   /** The open book's scrolling. While the text runs past, the strips fade out
    *  as they do under the toolbars, and come back where it comes to rest. */
   scrollMotion?: ScrollMotion;
-  /** The chapter title of a page, by its table of contents entry. */
-  chapterTitleAt?: (href: string | null) => string | null;
+  /** The chapter of a page, by its table of contents entry. */
+  chapterAt?: (href: string | null) => StripChapter | null;
 };
+
+/** A chapter as the strips speak of it: its title, and where it runs once that is known. */
+export type StripChapter = { title: string; span: ChapterSpan | null };
 
 /** What a page's strips say about it. */
 type StripPage = {
-  chapterTitle: string | null;
+  chapter: StripChapter | null;
   progress: number | undefined;
   currentPage: number;
   totalPages: number;
@@ -63,6 +70,17 @@ type StripPage = {
 const noPages = () => null;
 const atRest = () => false;
 const neverChanges = () => () => {};
+
+/** The page as plugins are asked about it; null until the engine has placed it. */
+function readerPlace({ chapter, progress, currentPage, totalPages }: StripPage): PluginReaderPlace | null {
+  if (progress === undefined) return null;
+  return {
+    fraction: progress,
+    page: currentPage,
+    pages: totalPages,
+    chapter: chapter?.span ? { title: chapter.title, ...chapter.span } : null,
+  };
+}
 
 function batteryIcon({ level, charging }: BatteryStatus): Icon {
   if (charging) return BatteryCharging;
@@ -84,19 +102,19 @@ export function ReaderHeaderFooter({
   dimmed,
   headerInBarRoom = false,
   sideMargins = WINDOW_SIDE_MARGINS,
-  bookTitle,
-  chapterTitle,
+  book,
+  chapter,
   progress,
   currentPage,
   totalPages,
   pageTurns,
   scrollMotion,
-  chapterTitleAt,
+  chapterAt,
 }: ReaderHeaderFooterProps) {
   const { t } = useTranslation("reader");
   // Formatted values follow the app language; subscribing re-renders on switch.
   useLocale();
-  const wants = new Set(
+  const wants = new Set<string>(
     [layout.header, layout.footer].flatMap((band) => (band ? [...band.left, ...band.center, ...band.right] : [])),
   );
   const { now, battery } = useReaderHeaderFooter({ time: wants.has("time"), battery: wants.has("battery") });
@@ -116,15 +134,32 @@ export function ReaderHeaderFooter({
     return pageTurns.follow(place);
   }, [turning, pageTurns]);
 
-  const content = (
-    item: HeaderFooterItem,
-    { chapterTitle, progress, currentPage, totalPages }: StripPage,
-  ): ReactNode => {
+  const stripPageOf = (place: PagePlace): StripPage => ({
+    chapter: chapterAt?.(place.href) ?? null,
+    progress: place.fraction,
+    currentPage: place.current,
+    totalPages: place.total,
+  });
+  const shown: StripPage = turning ? stripPageOf(turning.shown) : { chapter, progress, currentPage, totalPages };
+  const neighbours = [turning?.before, turning?.after].flatMap((place) => (place ? [stripPageOf(place)] : []));
+  const statusText = useReaderStatusTexts(
+    book,
+    wants,
+    [shown, ...neighbours].flatMap((page) => readerPlace(page) ?? []),
+    !scrolling,
+  );
+
+  const content = (item: HeaderFooterItem, page: StripPage): ReactNode => {
+    if (isHeaderFooterPluginItem(item)) {
+      const place = readerPlace(page);
+      return place && statusText(item, place);
+    }
+    const { chapter, progress, currentPage, totalPages } = page;
     switch (item) {
       case "chapter":
-        return chapterTitle || null;
+        return chapter?.title || null;
       case "bookTitle":
-        return bookTitle || null;
+        return book.title || null;
       case "progress":
         return progress != null ? formatPercent(Math.min(100, Math.max(0, progress * 100))) : null;
       case "pages":
@@ -202,7 +237,7 @@ export function ReaderHeaderFooter({
       {layout.footer && renderBand(layout.footer, "footer", page)}
     </>
   );
-  if (!turning) return strips({ chapterTitle, progress, currentPage, totalPages });
+  if (!turning) return strips(shown);
 
   const { page, size, dir, left, right } = turning;
   const pages = [
@@ -224,12 +259,7 @@ export function ReaderHeaderFooter({
                 className="absolute inset-y-0 w-full"
                 style={{ left: (at - page) * dir * size }}
               >
-                {strips({
-                  chapterTitle: chapterTitleAt?.(place.href) ?? null,
-                  progress: place.fraction,
-                  currentPage: place.current,
-                  totalPages: place.total,
-                })}
+                {strips(stripPageOf(place))}
               </div>
             ),
         )}

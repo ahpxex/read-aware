@@ -28,6 +28,19 @@ test("a book that reads without strips has neither, whatever is configured", () 
   });
 });
 
+test("a plugin's item keeps its place, and holds its room only while the plugins are starting", () => {
+  const placed = normalizeHeaderFooterSettings(
+    { enabled: true, slots: { "footer-center": ["reading-time:chapter", "no plugin", ":x"] } },
+    settings(),
+  );
+  expect(placed.slots["footer-center"]).toEqual(["reading-time:chapter"]);
+  const footer = (pluginItems: ReadonlySet<string> | null) =>
+    resolveHeaderFooterLayout(placed, { batteryAvailable: true, pluginItems }).footer?.center;
+  expect(footer(null)).toEqual(["reading-time:chapter"]);
+  expect(footer(new Set(["reading-time:chapter"]))).toEqual(["reading-time:chapter"]);
+  expect(footer(new Set())).toBeUndefined();
+});
+
 test("normalize keeps valid lists, drops unknown ids and non-arrays", () => {
   const defaults = settings({ enabled: false });
   expect(

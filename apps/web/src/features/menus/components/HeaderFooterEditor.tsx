@@ -13,15 +13,12 @@ import { useRef } from "react";
 import { useTranslation } from "@/i18n";
 import { Button, DropdownMenu, IconButton, Plate, SettingsGroup, SettingsRow, Toggle } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
-import { BatteryHigh, Book, BookOpenText, Clock, EyeSlash, Files, Percent, Plus } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { EyeSlash, Plus } from "@phosphor-icons/react";
 import {
   defaultHeaderFooterSettings,
-  HEADER_FOOTER_ITEMS,
   type HeaderFooterItem,
   type HeaderFooterPosition,
 } from "@/domain/settings/header-footer-settings";
-import { isMobileOS } from "@/platform/environment";
 import { headerFooterSettingsAtom } from "@/state/ui";
 import {
   hideHeaderFooterItem,
@@ -30,16 +27,8 @@ import {
   showHeaderFooterItem,
 } from "../lib/header-footer-arrangement";
 import { useHeaderFooterDrag, type HfDragTarget } from "../hooks/useHeaderFooterDrag";
+import { useHeaderFooterItems } from "../hooks/useHeaderFooterItems";
 import { useHeaderFooterMoves } from "../hooks/useHeaderFooterMoves";
-
-const ITEM_ICONS: Record<HeaderFooterItem, ReactNode> = {
-  chapter: <BookOpenText size={13} aria-hidden="true" />,
-  bookTitle: <Book size={13} aria-hidden="true" />,
-  progress: <Percent size={13} aria-hidden="true" />,
-  pages: <Files size={13} aria-hidden="true" />,
-  time: <Clock size={13} aria-hidden="true" />,
-  battery: <BatteryHigh size={13} aria-hidden="true" />,
-};
 
 /** Beside the page's title, once the strips are arranged otherwise than at first. */
 export function HeaderFooterReset() {
@@ -57,12 +46,12 @@ export function HeaderFooterReset() {
 export function HeaderFooterSummary() {
   const { t } = useTranslation("settings");
   const { enabled, slots } = useAtomValue(headerFooterSettingsAtom);
-  const batteryOffered = isMobileOS();
+  const { available, nameOf } = useHeaderFooterItems();
   const shown = Object.values(slots)
     .flat()
-    .filter((item) => item !== "battery" || batteryOffered);
+    .filter((item) => available.includes(item));
   return enabled && shown.length > 0
-    ? shown.map((item) => t(`menus.headerFooter.items.${item}`)).join(t("menus.headerFooter.separator"))
+    ? shown.map(nameOf).join(t("menus.headerFooter.separator"))
     : t("menus.headerFooter.off");
 }
 
@@ -71,10 +60,9 @@ export function HeaderFooterEditor() {
   const { t } = useTranslation("settings");
   const rootRef = useRef<HTMLDivElement>(null);
   const [settings, setSettings] = useAtom(headerFooterSettingsAtom);
-  const batteryOffered = isMobileOS();
-  const available = HEADER_FOOTER_ITEMS.filter((item) => item !== "battery" || batteryOffered);
+  const { available, nameOf, iconOf } = useHeaderFooterItems();
   const hidden = hiddenHeaderFooterItems(settings, available);
-  const { moveActions, arrange, triggerRef, announcement } = useHeaderFooterMoves(available);
+  const { moveActions, arrange, triggerRef, announcement } = useHeaderFooterMoves({ available, nameOf });
   const { draggingItem, ghost, dropTarget } = useHeaderFooterDrag(rootRef, (item, target) =>
     setSettings(moveHeaderFooterItem(settings, item, target.zone, target.beforeItem)),
   );
@@ -97,8 +85,8 @@ export function HeaderFooterEditor() {
       <DropdownMenu
         trigger={
           <>
-            <span className="shrink-0 text-fg-muted">{ITEM_ICONS[item]}</span>
-            <span className="min-w-0 truncate">{t(`menus.headerFooter.items.${item}`)}</span>
+            <span className="shrink-0 text-fg-muted">{iconOf(item)}</span>
+            <span className="min-w-0 truncate">{nameOf(item)}</span>
           </>
         }
         triggerRef={triggerRef(item)}
@@ -111,7 +99,7 @@ export function HeaderFooterEditor() {
         size="sm"
         icon={shown ? <EyeSlash size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
         label={t(shown ? "menus.headerFooter.hideItem" : "menus.headerFooter.showItem", {
-          item: t(`menus.headerFooter.items.${item}`),
+          item: nameOf(item),
         })}
         disabled={disabled}
         onClick={() =>
@@ -223,8 +211,8 @@ export function HeaderFooterEditor() {
           className="pointer-events-none fixed z-[90] inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-control border border-border bg-[var(--ra-main-surface-color)] px-1.5 py-0.5 font-sans text-caption text-fg shadow-md"
           style={{ left: ghost.x, top: ghost.y }}
         >
-          <span className="text-fg-muted">{ITEM_ICONS[ghost.item]}</span>
-          <span className="max-w-24 truncate">{t(`menus.headerFooter.items.${ghost.item}`)}</span>
+          <span className="text-fg-muted">{iconOf(ghost.item)}</span>
+          <span className="max-w-24 truncate">{nameOf(ghost.item)}</span>
         </span>
       )}
     </>

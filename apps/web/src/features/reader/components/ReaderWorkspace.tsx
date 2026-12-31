@@ -25,12 +25,14 @@ import { BookChatProvider } from "@/features/ai";
 import { useReaderDockReservation } from "../hooks/useReaderDockReservation";
 import { useReaderHeaderPinned } from "../hooks/useReaderPins";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
-import { ReaderHeaderFooter } from "./ReaderHeaderFooter";
+import { ReaderHeaderFooter, type StripChapter } from "./ReaderHeaderFooter";
 import { ReaderFailureView } from "./ReaderFailureView";
 import { resolveHeaderFooterLayout } from "../lib/header-footer-layout";
 import { findTocIndexForHref } from "../lib/epub-utils";
+import { chapterSpanAt } from "../lib/reading-cursor";
 import { createPageTurns } from "../lib/turning-pages";
 import { createScrollMotion } from "../lib/scroll-motion";
+import { pluginsReadyAtom, readerStatusAtom } from "@/features/plugins/runtime";
 import { headerFooterSettingsAtom } from "@/state/ui";
 import { isMobileOS } from "@/platform/environment";
 import { readerRecoveryAction } from "../lib/reader-failure";
@@ -148,14 +150,21 @@ export function ReaderWorkspace({
   const withoutStrips =
     readingModeForBook(readerSettings, isFixedLayoutFormat(selectedBook.format)) === "scroll" &&
     !readerSettings.scrollHeaderFooter;
+  const readerStatus = useAtomValue(readerStatusAtom);
+  const pluginsReady = useAtomValue(pluginsReadyAtom);
   const headerFooterLayout = useMemo(
-    () => resolveHeaderFooterLayout(headerFooterSettings, { batteryAvailable: isMobileOS(), without: withoutStrips }),
-    [headerFooterSettings, withoutStrips],
+    () =>
+      resolveHeaderFooterLayout(headerFooterSettings, {
+        batteryAvailable: isMobileOS(),
+        pluginItems: pluginsReady ? new Set(readerStatus.map(({ key }) => key)) : null,
+        without: withoutStrips,
+      }),
+    [headerFooterSettings, withoutStrips, readerStatus, pluginsReady],
   );
-  const chapterTitleAt = useCallback(
-    (href: string | null) => {
-      const index = findTocIndexForHref(readerToc, href);
-      return index >= 0 ? (readerToc[index]?.label ?? null) : null;
+  const chapterAt = useCallback(
+    (href: string | null): StripChapter | null => {
+      const entry = readerToc[findTocIndexForHref(readerToc, href)];
+      return entry ? { title: entry.label, span: chapterSpanAt(readerToc, href) } : null;
     },
     [readerToc],
   );
@@ -395,9 +404,9 @@ export function ReaderWorkspace({
               dimmed={headerVisible && !headerPinned}
               headerInBarRoom={isMobileOS() && !headerPinned && reflowsInPages}
               sideMargins={stripMargins}
-              bookTitle={selectedBook.title}
-              chapterTitle={chapterTitleAt(currentChapterHref)}
-              chapterTitleAt={chapterTitleAt}
+              book={selectedBook}
+              chapter={chapterAt(currentChapterHref)}
+              chapterAt={chapterAt}
               pageTurns={pageTurns}
               scrollMotion={scrollMotion}
               progress={readerProgress}

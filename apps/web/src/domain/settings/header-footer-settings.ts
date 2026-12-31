@@ -3,8 +3,17 @@ import { isMobileOS } from "@/platform/environment";
 
 export const HEADER_FOOTER_SETTINGS_KEY = "read-aware-reader-header-footer";
 
-/** A piece of reading status the strips can show. */
-export type HeaderFooterItem = "chapter" | "bookTitle" | "progress" | "pages" | "time" | "battery";
+/** A piece of reading status the app itself has for the strips. */
+export type HeaderFooterCoreItem = "chapter" | "bookTitle" | "progress" | "pages" | "time" | "battery";
+
+/** One a plugin has, by its contribution key (`<pluginId>:<id>`). */
+export type HeaderFooterPluginItem = `${string}:${string}`;
+
+export type HeaderFooterItem = HeaderFooterCoreItem | HeaderFooterPluginItem;
+
+export function isHeaderFooterPluginItem(item: string): item is HeaderFooterPluginItem {
+  return /^[^:\s]+:\S+$/.test(item);
+}
 
 /** One of the six strip positions an item can occupy. */
 export type HeaderFooterPosition =
@@ -22,7 +31,8 @@ export const HEADER_FOOTER_POSITIONS: readonly HeaderFooterPosition[] = [
 /**
  * Thin always-visible info strips above and below the page. Device-local.
  * Each position holds an ordered list of items; an item in no position is
- * hidden.
+ * hidden. A plugin's item keeps its place while the plugin is off or not yet
+ * running; whoever shows the strips leaves it out until then.
  */
 export type HeaderFooterSettings = {
   enabled: boolean;
@@ -30,7 +40,7 @@ export type HeaderFooterSettings = {
 };
 
 /** The catalog order — also the order items are offered in pickers. */
-export const HEADER_FOOTER_ITEMS: readonly HeaderFooterItem[] = [
+export const HEADER_FOOTER_ITEMS: readonly HeaderFooterCoreItem[] = [
   "chapter",
   "bookTitle",
   "progress",
@@ -39,8 +49,7 @@ export const HEADER_FOOTER_ITEMS: readonly HeaderFooterItem[] = [
   "battery",
 ];
 
-/** Where "show" places a hidden item of each kind. */
-export const HEADER_FOOTER_SHOW_POSITION: Record<HeaderFooterItem, HeaderFooterPosition> = {
+const CORE_SHOW_POSITION: Record<HeaderFooterCoreItem, HeaderFooterPosition> = {
   chapter: "header-left",
   bookTitle: "header-center",
   progress: "footer-right",
@@ -48,6 +57,11 @@ export const HEADER_FOOTER_SHOW_POSITION: Record<HeaderFooterItem, HeaderFooterP
   time: "footer-left",
   battery: "footer-left",
 };
+
+/** Where "show" places a hidden item. */
+export function headerFooterShowPosition(item: HeaderFooterItem): HeaderFooterPosition {
+  return isHeaderFooterPluginItem(item) ? "footer-center" : CORE_SHOW_POSITION[item];
+}
 
 const DEFAULT_SLOTS: Record<HeaderFooterPosition, HeaderFooterItem[]> = {
   "header-left": ["chapter"],
@@ -82,7 +96,7 @@ export function normalizeHeaderFooterSettings(raw: unknown, defaults: HeaderFoot
       ? list.filter(
           (id): id is HeaderFooterItem =>
             typeof id === "string" &&
-            HEADER_FOOTER_ITEMS.includes(id as HeaderFooterItem) &&
+            (HEADER_FOOTER_ITEMS.includes(id as HeaderFooterCoreItem) || isHeaderFooterPluginItem(id)) &&
             !seen.has(id as HeaderFooterItem) &&
             (seen.add(id as HeaderFooterItem), true),
         )

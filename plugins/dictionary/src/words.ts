@@ -4,7 +4,8 @@ import { isTargetLanguage, type TargetLanguage } from "./languages";
 import { getTargetLanguage, lookUpTerm, saveTargetLanguage, type EntryProgress } from "./lookup";
 import type { DictionaryContext, SavedWord, SaveWordInput } from "./types";
 
-const WORDS_COLLECTION = "words";
+/** The reader's saved words, which follow them to every device (`syncedCollections`). */
+export const WORDS_COLLECTION = "words";
 
 export function wordCollection(ctx: DictionaryContext): PluginDocumentCollection {
   return ctx.services.storage.collection(WORDS_COLLECTION);

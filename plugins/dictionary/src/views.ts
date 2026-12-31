@@ -5,6 +5,7 @@ import type {
   PluginListView,
   PluginMetadataItem,
   PluginSelectControl,
+  PluginView,
   PluginViewResult,
 } from "@read-aware/plugin-types";
 import { exportSavedWords } from "./export";
@@ -14,7 +15,7 @@ import { liveEntryView } from "./live-entry";
 import { getTargetLanguage } from "./lookup";
 import { tr } from "./strings";
 import type { DictionaryContext, SavedWord } from "./types";
-import { changeWordLanguage, wordCollection } from "./words";
+import { changeWordLanguage, wordCollection, WORDS_COLLECTION } from "./words";
 
 function wordDetail(
   locale: string,
@@ -100,7 +101,30 @@ export function wordDetailView(ctx: DictionaryContext, doc: PluginDocument<Saved
   );
 }
 
-export async function notebookView(ctx: DictionaryContext): Promise<PluginListView> {
+/** The saved words, kept up with those another device saves while the list is open. */
+export async function notebookView(ctx: DictionaryContext): Promise<PluginListView & Pick<PluginView, "live">> {
+  return {
+    ...(await notebookList(ctx)),
+    live: {
+      subscribe(channel) {
+        let revision = 0;
+        // One row is enough to hear of every write: the page's cursor follows the whole collection.
+        return ctx.services.storage.observeDocuments(
+          { collection: WORDS_COLLECTION, kind: "page", filter: { limit: 1 } },
+          async (change) => {
+            if (change.status === "error") {
+              console.warn("Dictionary: the saved words could not be read again", change.errorCode);
+              return;
+            }
+            await ctx.services.ui.publishView(channel, { revision: ++revision, view: await notebookList(ctx) });
+          },
+        );
+      },
+    },
+  };
+}
+
+async function notebookList(ctx: DictionaryContext): Promise<PluginListView> {
   const saved = await wordCollection(ctx).list<SavedWord>();
   return {
     kind: "list",

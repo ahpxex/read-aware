@@ -1,7 +1,7 @@
 {
   "id": "dictionary",
   "name": "Dictionary",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "schemaVersion": 1,
   "minAppVersion": "0.3.0",
   "requires": {
@@ -17,7 +17,7 @@
       "agentRetrievalProviders": "^1.0.0"
     },
     "services": {
-      "storage": "^2.0.0",
+      "storage": "^2.7.0",
       "ui": "^1.2.0",
       "llm": "^1.8.0"
     },
@@ -34,6 +34,7 @@
     "agent:tools",
     "agent:retrieval"
   ],
+  "syncedCollections": ["words"],
   "modelChoices": [
     {
       "id": "lookup",

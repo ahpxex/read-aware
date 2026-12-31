@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
-import { expect, type LaunchedApp, test } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
 import { FakeModel, lastUserText } from "./fake-model";
+import { freeOrigin, LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
-import { BOOKS, bookPage, DILEMMA, goToChapter3, openBook, selectPassage } from "./ui";
+import { connectRelayAccount, storedInTheClear } from "./sync";
+import { backToShelf, BOOKS, bookPage, DILEMMA, goToChapter3, openBook, openSettings, selectPassage } from "./ui";
 
 const SENTENCES = [
   "Now comes the dilemma.",
@@ -13,6 +15,16 @@ const SENTENCES = [
 const TRANSLATED = ["难题来了。", "怎样删掉一个实例变量、怎样建立一个层次结构，这很容易讲清楚。", "这些都是简单的事。"];
 const isTranslation = systemStarts("You are a literary translator embedded in a reading app.");
 const isEntry = systemStarts("You are a meticulous lexicographer embedded in a reading app.");
+
+/** Opens the saved words from the command palette. */
+async function openSavedWords(app: App) {
+  await app.keyboard.press("ControlOrMeta+k");
+  await app
+    .getByRole("dialog")
+    .getByRole("option", { name: /^Dictionary: saved words/ })
+    .click();
+  return app.getByRole("dialog", { name: "Dictionary" });
+}
 
 describe("the Dictionary plugin", () => {
   let app: LaunchedApp;
@@ -124,15 +136,79 @@ describe("the Dictionary plugin", () => {
   });
 
   test("keeps the words that were looked up, and not the passage", async () => {
-    await app.keyboard.press("ControlOrMeta+k");
-    await app
-      .getByRole("dialog")
-      .getByRole("option", { name: /^Dictionary: saved words/ })
-      .click();
-    const saved = app.getByRole("dialog", { name: "Dictionary" });
+    const saved = await openSavedWords(app);
     await expect(saved.getByText("comes", { exact: true })).toBeVisible();
     await expect(saved.getByText("instance variable", { exact: true })).toBeVisible();
     await expect(saved.getByText(/^Now comes/)).toHaveCount(0);
     await app.keyboard.press("Escape");
+  });
+});
+
+describe("saved words on two devices of one account", () => {
+  let relay: LocalRelay;
+  let first: LaunchedApp;
+  let second: LaunchedApp;
+  const model = FakeModel.start();
+  answerBackgroundWork(model);
+  const connect = (app: App, account: "new" | "existing") =>
+    connectRelayAccount(app, account, {
+      account: (on) => openSettings(on, "Account"),
+      sync: (on) => openSettings(on, "Data & Sync"),
+    });
+  beforeAll(async () => {
+    relay = await LocalRelay.start({ origin: await freeOrigin() });
+    [first, second] = await Promise.all([
+      launchReadAware({ library: [BOOKS.refactoring.file], relay: relay.origin }),
+      launchReadAware({ relay: relay.origin }),
+    ]);
+  });
+  afterAll(async () => {
+    await Promise.all([first?.close(), second?.close()]);
+    await relay?.stop();
+    await model.stop();
+  });
+
+  const lookUp = async (app: App, word: string, meaning: string) => {
+    model.respond(isEntry, { text: `GIST: Here: ${meaning}\nHEADWORD: ${word}\nSENSE: noun | ${meaning}\n` });
+    await bookPage(app).getByText(DILEMMA).selectText({ text: word });
+    await app.getByRole("button", { name: "Look up", exact: true }).click();
+    const card = app.getByRole("dialog", { name: "Dictionary" });
+    await expect(card.getByText(meaning, { exact: true })).toBeVisible();
+    await expect(card.getByText("Writing the full entry…")).toHaveCount(0);
+    await app.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+  };
+
+  test("words saved before the account was connected reach a device that joins it", async () => {
+    await connectModel(first, model);
+    await openBook(first, BOOKS.refactoring.title);
+    await goToChapter3(first);
+    await lookUp(first, "dilemma", "A choice between two bad ends.");
+    await backToShelf(first);
+    await connect(first, "new");
+    await connect(second, "existing");
+
+    const saved = await openSavedWords(second);
+    await expect(saved.getByText("dilemma", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(saved.getByText("A choice between two bad ends.")).toBeVisible();
+    assert(storedInTheClear(relay.storedFiles(), ["dilemma", "A choice between two bad ends."])).toEqual([]);
+  });
+
+  test("a word looked up on one device appears in the list open on the other", async () => {
+    await openBook(first, BOOKS.refactoring.title);
+    await goToChapter3(first);
+    await lookUp(first, "hierarchy", "An order of ranks.");
+    await backToShelf(first);
+    const saved = second.getByRole("dialog", { name: "Dictionary" });
+    await expect(saved.getByText("hierarchy", { exact: true })).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("a word deleted on the other device goes from both", async () => {
+    const list = await openSavedWords(first);
+    await expect(list.getByText("dilemma", { exact: true })).toBeVisible();
+    await second.getByRole("dialog", { name: "Dictionary" }).getByText("dilemma", { exact: true }).click();
+    await second.getByRole("button", { name: "Delete word" }).click();
+    await expect(list.getByText("dilemma", { exact: true })).toHaveCount(0, { timeout: 30_000 });
+    await expect(list.getByText("hierarchy", { exact: true })).toBeVisible();
   });
 });

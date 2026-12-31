@@ -174,7 +174,7 @@
       "service_diagnostics": "See whether your data passed its health check, and offer to save or send a problem report. You see the report first; the plugin itself can’t read it or repair anything.",
       "service_sync": "See how sync is doing and how much space your account uses, start a sync, and open plan pages. Connecting or deleting an account always asks you first.",
       "reader_modes": "Add a reading mode that guides you through the page",
-      "reader_page": "Show things on the page, such as a translation. While one is on, the plugin is given the paragraphs you are reading.",
+      "reader_page": "Show things on the page, in the header and footer, and in the contents. The plugin is told which book you have open and where you are in it; while something like a translation is on, it is also given the paragraphs you are reading.",
       "ui_themes": "Offer themes for the app and the page. They apply only when you pick one.",
       "library_read": "Read your books, how they are grouped, their details and their full text",
       "library_write": "Import, edit, organize, and remove books and collections",

@@ -174,7 +174,7 @@
       "service_diagnostics": "Verilerinizin sağlık denetiminden geçip geçmediğini görür, sorun raporu kaydetmeyi ya da göndermeyi önerir. Raporu önce siz görürsünüz; eklentinin kendisi onu okuyamaz ve hiçbir şeyi onaramaz.",
       "service_sync": "Eşitlemenin durumunu ve hesabınızın ne kadar yer kullandığını görür, eşitleme başlatır, plan sayfalarını açar. Hesap bağlamak ya da silmek için her zaman önce size sorulur.",
       "reader_modes": "Sayfada size yol gösteren bir okuma modu ekler",
-      "reader_page": "Sayfada çeviri gibi içerikler gösterir. Açık olduğu sürece eklenti, okuduğunuz paragrafları alır",
+      "reader_page": "Sayfada, üst ve alt bilgide ve içindekiler listesinde içerik gösterir. Eklenti hangi kitabın neresinde olduğunuzu bilir; çeviri gibi bir şey açık olduğu sürece okuduğunuz paragrafları da alır",
       "ui_themes": "Uygulama ve sayfa için temalar sunar. Temalar yalnızca siz seçince uygulanır.",
       "library_read": "Kitaplarınızı, nasıl gruplandıklarını, ayrıntılarını ve tam metinlerini okur",
       "library_write": "Kitapları ve koleksiyonları içe aktarır, düzenler, sıralar ve kaldırır",

@@ -175,7 +175,7 @@
       "service_diagnostics": "Ver si tus datos pasaron la comprobación y ofrecerte guardar o enviar un informe del problema. Tú ves antes el informe; el complemento no puede leerlo ni reparar nada.",
       "service_sync": "Ver el estado de la sincronización y el espacio que usa tu cuenta, iniciar una sincronización y abrir las páginas de planes. Conectar o eliminar una cuenta siempre te lo pregunta antes.",
       "reader_modes": "Añadir un modo de lectura que te guía por la página",
-      "reader_page": "Mostrar contenido en la página, como una traducción. Mientras está activo, el plugin recibe los párrafos que estás leyendo",
+      "reader_page": "Mostrar contenido en la página, en el encabezado y el pie y en el índice. El plugin sabe qué libro tienes abierto y por dónde vas; mientras algo como una traducción está activo, también recibe los párrafos que estás leyendo",
       "ui_themes": "Ofrecer temas para la aplicación y la página. Solo se aplican si eliges uno.",
       "library_read": "Leer tus libros, sus grupos, sus datos y el texto completo",
       "library_write": "Importar, editar, organizar y eliminar libros y colecciones",

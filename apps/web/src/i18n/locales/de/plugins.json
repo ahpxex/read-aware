@@ -174,7 +174,7 @@
       "service_diagnostics": "Sehen, ob deine Daten die Prüfung bestanden haben, und anbieten, einen Problembericht zu speichern oder zu senden. Du siehst den Bericht zuerst; das Plugin selbst kann ihn nicht lesen und nichts reparieren.",
       "service_sync": "Sehen, wie es um die Synchronisierung und den Speicherplatz deines Kontos steht, eine Synchronisierung starten und Tarifseiten öffnen. Vor dem Verbinden oder Löschen eines Kontos wirst du immer gefragt.",
       "reader_modes": "Einen Lesemodus hinzufügen, der dich durch die Seite führt",
-      "reader_page": "Inhalte wie eine Übersetzung auf der Seite anzeigen. Solange sie eingeschaltet sind, erhält das Plugin die Absätze, die gerade gelesen werden",
+      "reader_page": "Inhalte auf der Seite, in Kopf- und Fußzeile und im Inhaltsverzeichnis anzeigen. Das Plugin erfährt, welches Buch an welcher Stelle geöffnet ist; solange etwas wie eine Übersetzung eingeschaltet ist, erhält es auch die Absätze, die gerade gelesen werden",
       "ui_themes": "Designs für App und Buchseite anbieten. Sie gelten erst, wenn du eines auswählst.",
       "library_read": "Deine Bücher, ihre Gruppen, ihre Angaben und den ganzen Text lesen",
       "library_write": "Bücher und Sammlungen importieren, bearbeiten, ordnen und entfernen",

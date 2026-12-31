@@ -1057,7 +1057,11 @@
     "arrange": "Drag to reorder. Click an item to move it or tuck it away.",
     "arrangeTouch": "Hold and drag to reorder. Tap an item to move it or tuck it away.",
     "nothingShown": "Nothing here yet",
-    "questionsHint": "What you write in <questions>Saved questions</questions> appears here too."
+    "questionsHint": "What you write in <questions>Saved questions</questions> appears here too.",
+    "sections": {
+      "title": "On the app’s pages",
+      "bookEnd": "After a book’s last page"
+    }
   },
   "search": {
     "braveFetchHint": "Brave gives the Agent excerpts of a web page, not always the whole page or its latest version.",

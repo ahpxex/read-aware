@@ -2,17 +2,23 @@
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
+import { connectModel } from "./ai";
+import { FakeModel } from "./fake-model";
 import { refuseListing, refuseReports, release, sentReports, standInForMarketplace } from "./marketplace";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
+  closeDetails,
   closeSettings,
   goTo,
   installPluginFolder,
   leaveReader,
   openBook,
+  openDetails,
+  openPluginPage,
   openSettings,
   openSettingsPage,
+  readToTheEnd,
   showReaderControls,
 } from "./ui";
 
@@ -264,6 +270,74 @@ describe("what a plugin shows", () => {
     await expect(popup).toBeVisible();
     await app.keyboard.press("Escape");
     await expect(popup).toHaveCount(0);
+  });
+});
+
+describe("a plugin's block on the app's pages", () => {
+  let app: LaunchedApp;
+  const title = BOOKS.refactoring.title;
+  const model = FakeModel.start();
+  beforeAll(async () => {
+    app = await launchReadAware({ library: [BOOKS.refactoring.file] });
+    await installPluginFolder(app, SPECIMENS, "View Specimens");
+    await closeSettings(app);
+    // The Agent's page is about setting it up until it is.
+    await connectModel(app, model);
+  });
+  afterAll(async () => {
+    await app?.close();
+    await model.stop();
+  });
+
+  const block = () => app.getByRole("region", { name: "Specimen block" });
+
+  test("it stands on a book's details at first, tells of the book and leads further", async () => {
+    const details = await openDetails(app, title);
+    await expect(block().getByText(`book: ${title}`)).toBeVisible();
+    await block().getByRole("button", { name: "Tell more" }).click();
+    await expect(block().getByText("More of book.")).toBeVisible();
+    await block().getByRole("button", { name: "Back", exact: true }).click();
+    await expect(block().getByText(`book: ${title}`)).toBeVisible();
+    await expect(details.getByRole("button", { name: "Close" })).toBeVisible();
+    await closeDetails(app);
+    await goTo(app, "Agent");
+    await expect(app.getByRole("textbox").first()).toBeVisible();
+    await expect(block()).toHaveCount(0);
+  });
+
+  test("the reader has it stand on other pages instead", async () => {
+    const settings = await openSettingsPage(app, "Customize", "On the app’s pages");
+    const at = (page: string) =>
+      settings.getByRole("region", { name: page, exact: true }).getByRole("switch", { name: "Specimen block" });
+    await expect(at("Book details")).toHaveAttribute("aria-checked", "true");
+    await at("Book details").click();
+    await at("Agent").click();
+    await at("After a book’s last page").click();
+    await closeSettings(app);
+    await expect(block().getByText("agent", { exact: true })).toBeVisible();
+
+    await goTo(app, "Library");
+    await openDetails(app, title);
+    await expect(block()).toHaveCount(0);
+    await closeDetails(app);
+
+    await openBook(app, title);
+    const end = await readToTheEnd(app, title);
+    await expect(end.getByRole("region", { name: "Specimen block" }).getByText(`book-end: ${title}`)).toBeVisible();
+    await leaveReader(app);
+  });
+
+  test("switched off with its plugin, it comes back where it stood", async () => {
+    await goTo(app, "Agent");
+    await expect(block()).toBeVisible();
+    const page = await openPluginPage(app, "View Specimens");
+    const enabled = page.getByRole("switch").first();
+    await enabled.click();
+    await closeSettings(app);
+    await expect(block()).toHaveCount(0);
+    await (await openPluginPage(app, "View Specimens")).getByRole("switch").first().click();
+    await closeSettings(app);
+    await expect(block().getByText("agent", { exact: true })).toBeVisible();
   });
 });
 

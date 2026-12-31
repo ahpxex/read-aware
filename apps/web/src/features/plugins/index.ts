@@ -53,6 +53,9 @@ export { remindersProvider } from "./runtime/reminders-provider";
 export { PluginHeaderItem } from "./components/PluginHeaderItem";
 // The reader puts a plugin's own panel in the chat's place beside the book.
 export { PluginReaderPanel } from "./components/PluginReaderPanel";
+// The app's own pages end or begin with what plugins put there, where the reader has it stand.
+export { PluginSections } from "./components/PluginSections";
+export { placedSectionsAtom, setSectionPlaceAtom, type PlacedSection } from "./state/section-places";
 export { isReaderPanelAction } from "./state/contributions";
 export { pluginsReadyAtom } from "./state/installed-plugins";
 export { openHeaderActionDialog } from "./lib/open-header-action";

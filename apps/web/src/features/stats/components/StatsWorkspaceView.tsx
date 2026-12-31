@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { ChartLineUp } from "@phosphor-icons/react";
 import { Button, EmptyState, InlineError } from "@read-aware/ui";
@@ -27,6 +27,8 @@ export type StatsWorkspaceViewProps = {
   readingTime?: ReadingTimeLoad;
   /** A phone's header names the page; elsewhere only a screen reader needs to be told. */
   titleInHeader?: boolean;
+  /** What plugins have on the page, over the period shown. */
+  sections?: ReactNode;
   onOpenBook: (book: LibraryBook) => void;
 };
 
@@ -43,6 +45,7 @@ export function StatsWorkspaceView({
   marks,
   readingTime,
   titleInHeader = false,
+  sections,
   onOpenBook,
 }: StatsWorkspaceViewProps) {
   const { t } = useTranslation(["stats", "common"]);
@@ -83,15 +86,23 @@ export function StatsWorkspaceView({
     );
   }
 
-  return <RecordPage record={record} marks={marks} titleInHeader={titleInHeader} onOpenBook={onOpenBook} />;
+  return (
+    <RecordPage
+      record={record}
+      marks={marks}
+      titleInHeader={titleInHeader}
+      sections={sections}
+      onOpenBook={onOpenBook}
+    />
+  );
 }
 
-type RecordPageProps = Pick<StatsWorkspaceViewProps, "marks" | "onOpenBook"> & {
+type RecordPageProps = Pick<StatsWorkspaceViewProps, "marks" | "sections" | "onOpenBook"> & {
   record: ReadingRecord;
   titleInHeader: boolean;
 };
 
-function RecordPage({ record, marks, titleInHeader, onOpenBook }: RecordPageProps) {
+function RecordPage({ record, marks, titleInHeader, sections, onOpenBook }: RecordPageProps) {
   const { t } = useTranslation("stats");
   const page = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useAtom(statsPlaceAtom);
@@ -110,6 +121,7 @@ function RecordPage({ record, marks, titleInHeader, onOpenBook }: RecordPageProp
       {!titleInHeader && <h1 className="sr-only">{t("title")}</h1>}
       <PeriodNav record={record} period={period} onPeriodChange={go} />
       <div className="min-w-0">
+        {sections}
         <PeriodHeader
           title={spokenPeriod(period)}
           previousLabel={t(year ? "year.previous" : "month.previous")}

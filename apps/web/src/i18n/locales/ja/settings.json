@@ -1021,7 +1021,11 @@
     "arrange": "ドラッグで並べ替え。クリックすると、移動したりしまったりできます。",
     "arrangeTouch": "長押ししてドラッグで並べ替え。タップすると、移動したりしまったりできます。",
     "nothingShown": "まだ何もありません",
-    "questionsHint": "「<questions>よく使う質問</questions>」に書いた質問もここに並びます。"
+    "questionsHint": "「<questions>よく使う質問</questions>」に書いた質問もここに並びます。",
+    "sections": {
+      "title": "ページに表示する内容",
+      "bookEnd": "本を読み終えたあと"
+    }
   },
   "search": {
     "braveFetchHint": "Brave がエージェントに渡すのはページの抜粋で、全文や最新の内容とは限りません。",

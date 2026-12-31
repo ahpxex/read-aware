@@ -1021,7 +1021,11 @@
     "arrange": "끌어서 순서를 바꾸세요. 클릭하면 옮기거나 넣어 둘 수 있어요.",
     "arrangeTouch": "길게 누른 채 끌어서 순서를 바꾸세요. 탭하면 옮기거나 넣어 둘 수 있어요.",
     "nothingShown": "아직 아무것도 없어요",
-    "questionsHint": "‘<questions>자주 하는 질문</questions>’에 적은 질문도 여기에 나타나요."
+    "questionsHint": "‘<questions>자주 하는 질문</questions>’에 적은 질문도 여기에 나타나요.",
+    "sections": {
+      "title": "페이지에 표시할 내용",
+      "bookEnd": "책의 마지막 쪽 다음"
+    }
   },
   "search": {
     "braveFetchHint": "Brave는 에이전트에게 웹페이지의 발췌문을 제공해요. 페이지 전체나 최신 내용이 아닐 수도 있어요.",

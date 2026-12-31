@@ -14,6 +14,7 @@ export const SETTINGS_SUBPAGES = {
     "selection",
     "readerComposer",
     "headerFooter",
+    "sections",
   ],
   ai: ["questions", "webSearch"],
   about: ["diagnostics"],

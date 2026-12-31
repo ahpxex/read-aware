@@ -18,9 +18,11 @@ export type AgentWelcomeProps = {
   onSuggest: (prompt: string) => void;
   /** The live keys of the search (here: the thread palette) and new-conversation shortcuts; null on a phone, which has no keys for them. */
   shortcuts: { search: string[]; newConversation: string[] } | null;
+  /** What plugins have on the page, under the ways in. */
+  sections?: ReactNode;
 };
 
-export function AgentWelcome({ greeting, suggestions, onSuggest, shortcuts }: AgentWelcomeProps) {
+export function AgentWelcome({ greeting, suggestions, onSuggest, shortcuts, sections }: AgentWelcomeProps) {
   const { t } = useTranslation("ai");
   return (
     <EmptyState
@@ -53,6 +55,7 @@ export function AgentWelcome({ greeting, suggestions, onSuggest, shortcuts }: Ag
               <Hint keys={shortcuts.newConversation}>{t("agent.threads.new")}</Hint>
             </p>
           )}
+          {sections}
         </div>
       }
     />

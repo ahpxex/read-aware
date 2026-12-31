@@ -1021,7 +1021,11 @@
     "arrange": "拖动调整顺序；点一下可以移动或收起来。",
     "arrangeTouch": "按住拖动调整顺序；点一下可以移动或收起来。",
     "nothingShown": "外面还没有条目",
-    "questionsHint": "在「<questions>常用提问</questions>」里写好的提问，也会出现在这里。"
+    "questionsHint": "在「<questions>常用提问</questions>」里写好的提问，也会出现在这里。",
+    "sections": {
+      "title": "页面上的内容",
+      "bookEnd": "读完一本书之后"
+    }
   },
   "search": {
     "braveFetchHint": "Brave 提供给伴读的是网页节选，不一定是全文，也不一定是最新内容。",

@@ -1057,7 +1057,11 @@
     "arrange": "Sıralamak için sürükleyin. Taşımak ya da geriye almak için bir ögeye tıklayın.",
     "arrangeTouch": "Sıralamak için basılı tutup sürükleyin. Taşımak ya da geriye almak için bir ögeye dokunun.",
     "nothingShown": "Burada henüz bir şey yok",
-    "questionsHint": "<questions>Kayıtlı sorular</questions> bölümünde yazdıklarınız burada da görünür."
+    "questionsHint": "<questions>Kayıtlı sorular</questions> bölümünde yazdıklarınız burada da görünür.",
+    "sections": {
+      "title": "Uygulamanın sayfalarında",
+      "bookEnd": "Kitabın son sayfasından sonra"
+    }
   },
   "search": {
     "braveFetchHint": "Brave, Asistan’a web sayfasından alıntılar verir; sayfanın tamamı ya da son hâli olmayabilir.",

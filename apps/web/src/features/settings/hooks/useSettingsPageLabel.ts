@@ -16,6 +16,8 @@ export function useSettingsPageLabel(): (page: SettingsSubpageId) => string {
         return t("about.diagnostics.more");
       case "menus/headerFooter":
         return t("menus.headerFooter.title");
+      case "menus/sections":
+        return t("menus.sections.title");
       case "menus/primaryNav":
         return surfaceName("primaryNav");
       case "menus/shelfHeader":

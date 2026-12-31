@@ -1021,7 +1021,11 @@
     "arrange": "拖曳調整順序；點一下可以移動或收起來。",
     "arrangeTouch": "按住拖曳調整順序；點一下可以移動或收起來。",
     "nothingShown": "外面還沒有項目",
-    "questionsHint": "在「<questions>常用提問</questions>」裡寫好的提問，也會出現在這裡。"
+    "questionsHint": "在「<questions>常用提問</questions>」裡寫好的提問，也會出現在這裡。",
+    "sections": {
+      "title": "頁面上的內容",
+      "bookEnd": "讀完一本書之後"
+    }
   },
   "search": {
     "braveFetchHint": "Brave 提供給伴讀的是網頁節選，不一定是全文，也不一定是最新內容。",

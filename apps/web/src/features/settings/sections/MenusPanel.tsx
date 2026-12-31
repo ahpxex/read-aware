@@ -2,10 +2,12 @@
  * Settings → Customize: which bar is where, each opening a page of its own that
  * arranges it (primary navigation, shelf header, reader header, the phone
  * reader toolbar, selection menu, the message fields of the Agent page and a
- * book's chat, and the reader's header and footer strips).
+ * book's chat, and the reader's header and footer strips), and where plugins'
+ * blocks stand on the app's pages.
  * (docs/plugins/plugin-system.md §7).
  */
 import { Trans } from "react-i18next";
+import { useAtomValue } from "jotai";
 import { SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
@@ -21,7 +23,9 @@ import {
   useMenuSurfaces,
   usePrimaryNavPlacementOffered,
 } from "@/features/menus";
+import { placedSectionsAtom } from "@/features/plugins";
 import { hasCoarsePointer } from "@/platform/environment";
+import { PluginSectionPlaces, PluginSectionPlacesSummary } from "../components/PluginSectionPlaces";
 import { SettingsLink } from "../components/SettingsLink";
 import { SettingsPage } from "../components/SettingsPage";
 import { useSettingsPageLabel } from "../hooks/useSettingsPageLabel";
@@ -37,6 +41,7 @@ const ON_SHELF: ReadonlySet<BarSurface> = new Set(["primaryNav", "shelfHeader", 
 export function MenusPanel() {
   const { location } = useSettingsNavigation();
   if (location === "menus/headerFooter") return <HeaderFooterPage />;
+  if (location === "menus/sections") return <SectionsPage />;
   if (location?.startsWith("menus/")) {
     const surface = location.slice("menus/".length) as BarSurface;
     return <BarPageView key={surface} surface={surface} />;
@@ -49,6 +54,7 @@ function BarsOverview() {
   const { surfaces } = useMenuSurfaces();
   const { open } = useSettingsNavigation();
   const pageLabel = useSettingsPageLabel();
+  const sectionsOffered = useAtomValue(placedSectionsAtom).length > 0;
   const row = (page: BarPage, summary: React.ReactNode) => (
     <SettingsRow
       key={page}
@@ -75,6 +81,11 @@ function BarsOverview() {
         {surfaceRows(surfaces.filter((surface) => !onShelf.includes(surface)))}
         {row("menus/headerFooter", <HeaderFooterSummary />)}
       </SettingsGroup>
+      {sectionsOffered && (
+        <SettingsGroup title={t("sections.plugins")}>
+          {row("menus/sections", <PluginSectionPlacesSummary />)}
+        </SettingsGroup>
+      )}
     </SettingsPage>
   );
 }
@@ -118,6 +129,15 @@ function HeaderFooterPage() {
   return (
     <SettingsPage title={pageLabel("menus/headerFooter")} actions={<HeaderFooterReset />}>
       <HeaderFooterEditor />
+    </SettingsPage>
+  );
+}
+
+function SectionsPage() {
+  const pageLabel = useSettingsPageLabel();
+  return (
+    <SettingsPage title={pageLabel("menus/sections")}>
+      <PluginSectionPlaces />
     </SettingsPage>
   );
 }

@@ -1057,7 +1057,11 @@
     "arrange": "Zum Umordnen ziehen. Klicke auf einen Eintrag, um ihn zu verschieben oder wegzuräumen.",
     "arrangeTouch": "Zum Umordnen halten und ziehen. Tippe auf einen Eintrag, um ihn zu verschieben oder wegzuräumen.",
     "nothingShown": "Noch nichts hier",
-    "questionsHint": "Was du unter <questions>Eigene Fragen</questions> schreibst, erscheint auch hier."
+    "questionsHint": "Was du unter <questions>Eigene Fragen</questions> schreibst, erscheint auch hier.",
+    "sections": {
+      "title": "Auf den Seiten der App",
+      "bookEnd": "Nach der letzten Seite eines Buchs"
+    }
   },
   "search": {
     "braveFetchHint": "Brave liefert dem Agent Auszüge einer Webseite, nicht immer die ganze Seite oder ihren neuesten Stand.",

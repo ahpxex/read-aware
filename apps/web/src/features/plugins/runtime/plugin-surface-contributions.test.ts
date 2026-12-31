@@ -86,15 +86,22 @@ test("a plugin given one book is asked about that one only", async () => {
   }
 });
 
-test("a section is refused a book that is not the plugin's, and says when it has nothing", async () => {
+test("a section hears nothing of a book that is not the plugin's, and is not on its page", async () => {
   const { context, close } = fixture([], one);
   try {
-    context.contributions.sections.register({ id: "s", title: "S", places: ["book"], view: () => null });
+    const asked: unknown[] = [];
+    context.contributions.sections.register({
+      id: "s",
+      title: "S",
+      places: ["book"],
+      view: ({ book }) => (asked.push(book!.id), { kind: "markdown", markdown: "Yours" }),
+    });
     const section = getDefaultStore().get(sectionsAtom)[0]!;
-    expect(await section.view({ place: "book", book: { id: "mine", title: "Mine" } })).toBeNull();
-    expect(() => section.view({ place: "book", book: { id: "other", title: "Other" } })).toThrow(
-      expect.objectContaining({ code: "plugin/object-access-denied" }),
-    );
+    expect(await section.view({ place: "book", book: { id: "mine", title: "Mine" } })).toMatchObject({
+      markdown: "Yours",
+    });
+    expect(await section.view({ place: "book", book: { id: "other", title: "Other" } })).toBeNull();
+    expect(asked).toEqual(["mine"]);
   } finally {
     close();
   }

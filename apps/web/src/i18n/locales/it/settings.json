@@ -1093,7 +1093,11 @@
     "arrange": "Trascina per riordinare. Fai clic su un elemento per spostarlo o metterlo via.",
     "arrangeTouch": "Tieni premuto e trascina per riordinare. Tocca un elemento per spostarlo o metterlo via.",
     "nothingShown": "Ancora niente qui",
-    "questionsHint": "Ciò che scrivi in <questions>Domande salvate</questions> compare anche qui."
+    "questionsHint": "Ciò che scrivi in <questions>Domande salvate</questions> compare anche qui.",
+    "sections": {
+      "title": "Nelle pagine dell’app",
+      "bookEnd": "Dopo l’ultima pagina di un libro"
+    }
   },
   "search": {
     "braveFetchHint": "Brave fornisce all’Agente estratti delle pagine web, non sempre la pagina intera o la sua versione più recente.",

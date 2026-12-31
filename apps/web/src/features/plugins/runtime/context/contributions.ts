@@ -222,7 +222,8 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       },
     })),
     sections: stateful(normalizeSection, registerSectionContribution, ({ view }) => ({
-      view: forItsBooks(view, (input) => [input.book?.id]),
+      // On the page of a book the plugin was not given it has nothing to say.
+      view: (input) => (input.book && !itsBooks([input.book.id]).length ? null : view(input)),
     })),
     settingsOptions: {
       register: (fieldId, provider) => {

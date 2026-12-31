@@ -1,12 +1,13 @@
 import type { ComponentProps, Ref } from "react";
 import type { LibraryBook } from "@/features/library";
+import { PluginSections } from "@/features/plugins";
 import { useBookMarks } from "../hooks/useBookMarks";
 import { useColophon } from "../hooks/useColophon";
 import { BookEndPageView } from "./BookEndPageView";
 
 type Props = Omit<
   ComponentProps<typeof BookEndPageView>,
-  "title" | "colophon" | "marks" | "marksError" | "onRetryMarks"
+  "title" | "colophon" | "marks" | "marksError" | "onRetryMarks" | "sections"
 > & {
   ref?: Ref<HTMLDivElement>;
   book: LibraryBook;
@@ -29,6 +30,13 @@ export function BookEndPage({ book, languageTag, ...view }: Props) {
       marks={marks?.length ?? 0}
       marksError={failed ? { error } : null}
       onRetryMarks={retry}
+      sections={
+        <PluginSections
+          place="book-end"
+          book={{ id: book.id, title: book.title, author: book.author || undefined }}
+          className="w-full max-w-[36rem]"
+        />
+      }
     />
   );
 }

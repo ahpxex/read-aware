@@ -15,7 +15,8 @@
       "library": "^1.0.0"
     },
     "contributions": {
-      "headerActions": "^1.0.0"
+      "headerActions": "^1.0.0",
+      "sections": "^1.0.0"
     },
     "services": {
       "ui": "^1.2.0"

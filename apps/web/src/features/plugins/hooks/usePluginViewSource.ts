@@ -12,15 +12,20 @@ const discard = (view: PluginView | null, transferred?: PluginView) => {
   }
 };
 
-/** Latest-source wins, including replacement registrations with the same key. */
+/**
+ * Latest-source wins, including replacement registrations with the same key.
+ * `answered` tells a source that has nothing to show (null) from one that has
+ * not said yet; a failure is an answer too.
+ */
 export function usePluginViewSource(
   source: unknown,
   enabled: boolean,
-  load: () => PluginView | Promise<PluginView>,
+  load: () => PluginView | null | Promise<PluginView | null>,
   onFailure: (error: unknown) => void,
   contextKey?: string,
 ) {
   const [view, setView] = useState<PluginView | null>(null);
+  const [answered, setAnswered] = useState(false);
   const current = useRef<PluginView | null>(null);
   const revision = useRef(0);
   const live = useRef(false);
@@ -41,16 +46,20 @@ export function usePluginViewSource(
         const previous = current.current;
         current.current = next;
         setView(next);
-        if (previous !== next) discard(previous, next);
+        setAnswered(true);
+        if (previous !== next) discard(previous, next ?? undefined);
       })
       .catch((error) => {
         log.error("Plugin root view loading failed", error);
-        if (live.current && request === revision.current) latest.current.onFailure(error);
+        if (!live.current || request !== revision.current) return;
+        setAnswered(true);
+        latest.current.onFailure(error);
       });
   }, []);
   useEffect(() => {
     live.current = enabled;
     setView(null);
+    setAnswered(false);
     let unwatch = () => {};
     try {
       unwatch = observePluginCallbackOwners(source, () => {
@@ -74,5 +83,5 @@ export function usePluginViewSource(
       current.current = null;
     };
   }, [source, enabled, contextKey, refresh]);
-  return { view, refresh };
+  return { view, answered, refresh };
 }

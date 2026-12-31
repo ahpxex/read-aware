@@ -52,6 +52,8 @@ export type BookDetailsDialogViewProps = {
   providers?: Array<{ pluginId: string; name: string }>;
   /** Choosing the book's own cover; omitted where a cover cannot be kept. */
   cover?: BookCoverControls | null;
+  /** What plugins have to say of the book, under its figures. */
+  sections?: ReactNode;
 };
 
 /** A single labelled figure in the stat strip. */
@@ -202,6 +204,7 @@ export function BookDetailsPanel({
   providerName = (id) => id,
   providers = NO_PROVIDERS,
   cover,
+  sections,
 }: BookDetailsDialogViewProps) {
   const { t } = useTranslation(["shelf", "common"]);
   const store = useAtomValue(readingStatsAtom);
@@ -504,6 +507,8 @@ export function BookDetailsPanel({
                 {t("metadata.loadFailed")}
               </InlineError>
             )}
+
+            {sections}
 
             {/* Actions */}
             <div className="flex flex-wrap justify-end gap-2 pt-1">

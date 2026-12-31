@@ -206,5 +206,22 @@ export default {
       surface: "reader",
       view: () => list("dialog"),
     });
+    ctx.contributions.sections.register({
+      id: "block",
+      title: "Specimen block",
+      icon: "globe",
+      places: ["book", "book-end", "agent"],
+      view: ({ place, book }) => ({
+        kind: "detail",
+        content: [{ kind: "text", text: book ? `${place}: ${book.title}` : place }],
+        actions: [
+          {
+            id: "more",
+            label: "Tell more",
+            run: () => ({ view: { kind: "markdown", title: "More", markdown: `More of ${place}.` } }),
+          },
+        ],
+      }),
+    });
   },
 };

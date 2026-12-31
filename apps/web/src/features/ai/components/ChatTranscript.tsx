@@ -170,16 +170,19 @@ export function ChatTranscript({
 
   if (messages.length === 0 && !isStreaming) {
     return (
-      <div className="flex flex-1 items-center justify-center px-6 py-10">
-        <ChatSetupGate size={scope === "global" ? "display" : "default"}>
-          {emptyState ?? (
-            <EmptyState
-              icon={<ChatCircleDots size={28} weight="regular" />}
-              title={t(scope === "global" ? "chat.globalEmpty.title" : "chat.empty.title")}
-              description={t(scope === "global" ? "chat.globalEmpty.description" : "chat.empty.description")}
-            />
-          )}
-        </ChatSetupGate>
+      // In the middle while there is room, and scrolled from its top where there is not.
+      <div className="flex min-h-0 flex-1 overflow-y-auto px-6 py-10">
+        <div className="m-auto flex w-full justify-center">
+          <ChatSetupGate size={scope === "global" ? "display" : "default"}>
+            {emptyState ?? (
+              <EmptyState
+                icon={<ChatCircleDots size={28} weight="regular" />}
+                title={t(scope === "global" ? "chat.globalEmpty.title" : "chat.empty.title")}
+                description={t(scope === "global" ? "chat.globalEmpty.description" : "chat.empty.description")}
+              />
+            )}
+          </ChatSetupGate>
+        </div>
       </div>
     );
   }

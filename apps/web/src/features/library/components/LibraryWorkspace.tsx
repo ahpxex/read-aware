@@ -19,6 +19,7 @@ import { useShelfSelection } from "@/features/shelf/hooks/useShelfSelection";
 import { useBookExport } from "../hooks/useBookExport";
 import { useShelfLevel } from "../hooks/useShelfLevel";
 import { usePageTitleInHeader } from "@/features/navigation";
+import { PluginSections } from "@/features/plugins";
 import { ShelfPageTitle } from "./ShelfPageTitle";
 import { activeCollectionAtom, shelfViewAtom } from "@/state/ui";
 import type { BookMetadataPatch, Collection, LibraryBook } from "../lib/library-types";
@@ -340,6 +341,8 @@ export const LibraryWorkspace = memo(function LibraryWorkspace({
               }}
             />
           )}
+
+          {!activeCollection && !alone && <PluginSections place="shelf" className="pb-8" />}
 
           {sections.length === 0 ? (
             <Body size="sm" className="py-16 text-center text-fg-muted">

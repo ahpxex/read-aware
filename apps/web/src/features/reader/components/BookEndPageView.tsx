@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import { Button, InlineError } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, useTranslation, type AppLocale } from "@/i18n";
@@ -29,6 +29,8 @@ type Props = {
   onCloseReader?: () => void;
   onOpenMarks: () => void;
   onTalk: () => void;
+  /** What plugins have to say of the book, under its colophon. */
+  sections?: ReactNode;
 };
 
 /**
@@ -52,6 +54,7 @@ export function BookEndPageView({
   onCloseReader,
   onOpenMarks,
   onTalk,
+  sections,
 }: Props) {
   const { t } = useTranslation(["reader", "common"]);
   const palette = useReaderPalette(theme);
@@ -89,6 +92,7 @@ export function BookEndPageView({
         <div className="my-auto flex min-h-[21rem] w-full max-w-[36rem] items-center">
           {colophon && <Colophon {...colophon} />}
         </div>
+        {sections}
         {failure && (
           <InlineError
             onRetry={failure.retryable ? onRetryMarks : undefined}

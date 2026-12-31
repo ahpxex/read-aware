@@ -1093,7 +1093,11 @@
     "arrange": "Arrastra para reordenar. Haz clic en un elemento para moverlo o guardarlo.",
     "arrangeTouch": "Mantén pulsado y arrastra para reordenar. Toca un elemento para moverlo o guardarlo.",
     "nothingShown": "Todavía no hay nada",
-    "questionsHint": "Lo que escribas en <questions>Preguntas guardadas</questions> también aparece aquí."
+    "questionsHint": "Lo que escribas en <questions>Preguntas guardadas</questions> también aparece aquí.",
+    "sections": {
+      "title": "En las páginas de la app",
+      "bookEnd": "Después de la última página de un libro"
+    }
   },
   "search": {
     "braveFetchHint": "Brave da al agente fragmentos de una página, no siempre completa ni en su última versión.",

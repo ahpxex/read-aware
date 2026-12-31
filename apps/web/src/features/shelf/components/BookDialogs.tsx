@@ -6,7 +6,7 @@ import type { BookMetadataPatch, LibraryBook } from "@/features/library/lib/libr
 import { useBookDetailsMarks } from "../hooks/useBookDetailsMarks";
 import { useBookMetadata } from "../hooks/useBookMetadata";
 import { useBookCover } from "../hooks/useBookCover";
-import { useMetadataProviders } from "@/features/plugins";
+import { PluginSections, useMetadataProviders } from "@/features/plugins";
 import { BookDetailsDialogFrame, BookDetailsPanel } from "./BookDetailsDialogView";
 
 type BookDetailsDialogProps = {
@@ -52,6 +52,9 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
       providerName={providers.providerName}
       providers={providers.providers}
       cover={cover}
+      sections={
+        <PluginSections place="book" book={{ id: book.id, title: book.title, author: book.author || undefined }} />
+      }
     />
   );
 }

@@ -26,10 +26,22 @@ test("an entry runs to the next at its depth or further out, with everything und
   ]);
 });
 
-test("entries that start together end where something further along starts", () => {
-  expect(spans(toc([0, 0.2], [0, 0.2], [0, 0.4]))).toEqual([
+test("a chapter and what it opens with start together and each has its own end", () => {
+  expect(spans(toc([0, 0.2], [1, 0.2], [1, 0.3], [0, 0.4]))).toEqual([
     [0.2, 0.4],
+    [0.2, 0.3],
+    [0.3, 0.4],
+    [0.4, 1],
+  ]);
+});
+
+test("the sections of a chapter that is one file have no span: the chapter's is not theirs", () => {
+  expect(spans(toc([0, 0.2], [1, 0.2], [1, 0.2], [2, 0.2], [1, 0.2], [0, 0.4]))).toEqual([
     [0.2, 0.4],
+    [undefined, undefined],
+    [undefined, undefined],
+    [undefined, undefined],
+    [undefined, undefined],
     [0.4, 1],
   ]);
 });

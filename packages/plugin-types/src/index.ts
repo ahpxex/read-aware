@@ -1739,7 +1739,8 @@ export type PluginContentsEntry = {
   label: string;
   /** 0 for the outermost entries. */
   depth: number;
-  /** Where it starts and ends in the book, 0..1, with everything under it. Absent where its place is not known. */
+  /** Where it starts and ends in the book, 0..1, with everything under it. Absent where its place is not known,
+   * as for the parts of a chapter that is one file. */
   start?: number;
   end?: number;
 };

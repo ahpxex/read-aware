@@ -57,6 +57,11 @@ describe("the Reading Time plugin", () => {
     const chapter = contents.getByRole("button", { name: CHAPTER_3 });
     // A book's text is taken out first, the first time.
     await expect(chapter).toHaveText(/\d+ min$/, { timeout: 60_000 });
+    // The chapter is one file: how much of it each of its sections takes is not known, and not said.
+    await goToChapter3(app);
+    const sections = await openReaderPanel(app, "Table of contents");
+    await expect(chapter).toHaveText(/\d+ min$/);
+    await expect(sections.getByRole("button", { name: /^Mysterious Name/ })).toHaveText("Mysterious Name");
     await closeReaderPanel(app, "Table of contents");
   });
 

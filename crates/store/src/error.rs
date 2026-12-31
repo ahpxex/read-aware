@@ -43,6 +43,13 @@ pub const CODE_PLUGIN_INVALID_PACKAGE: &str = "plugin/invalid-package";
 pub const CODE_PLUGIN_INVALID_ARGUMENT: &str = "plugin/invalid-argument";
 /// Built-in plugins ship with the app: never replaced or uninstalled.
 pub const CODE_PLUGIN_BUILT_IN: &str = "plugin/built-in";
+/// A folder the reader handed to a plugin: it is not where it was (moved,
+/// deleted, or its disk is away); the reader took it back; a file in it is not
+/// the one the plugin last saw; or it is one no plugin may have.
+pub const CODE_PLUGIN_FOLDER_UNAVAILABLE: &str = "plugin/folder-unavailable";
+pub const CODE_PLUGIN_FOLDER_TAKEN_BACK: &str = "plugin/folder-taken-back";
+pub const CODE_PLUGIN_FOLDER_FILE_CHANGED: &str = "plugin/folder-file-changed";
+pub const CODE_PLUGIN_FOLDER_NOT_ALLOWED: &str = "plugin/folder-not-allowed";
 /// Installing `ra`: another program's command has that name, or the app runs
 /// from a disk image or a translocated copy that will not stay.
 pub const CODE_COMMAND_LINE_TOOL_NAME_TAKEN: &str = "command-line-tool/name-taken";

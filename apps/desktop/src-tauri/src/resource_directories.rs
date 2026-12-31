@@ -1,5 +1,5 @@
 //! Read-only directory capabilities. Ambient authority is used only at the host picker boundary.
-use super::{invalid, missing, ResourceFiles, ResourceInfo, LIFETIME};
+use super::{invalid, missing, ResourceInfo, LIFETIME};
 use crate::error::CommandError;
 use cap_std::fs::Dir;
 use schemars::JsonSchema;
@@ -21,23 +21,32 @@ pub struct Query {
     cursor: Option<String>,
     limit: Option<usize>,
 }
+impl Query {
+    pub(crate) fn relative_path(&self) -> &str {
+        self.relative_path.as_deref().unwrap_or_default()
+    }
+}
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct Item {
-    name: String,
-    relative_path: String,
-    kind: &'static str,
-    size: Option<u64>,
+pub struct Entry {
+    pub(crate) name: String,
+    pub(crate) relative_path: String,
+    pub(crate) kind: &'static str,
+    pub(crate) size: Option<u64>,
+    /// When the file was last written, in milliseconds since 1970, where the
+    /// file system tells.
+    pub(crate) modified_at: Option<i64>,
 }
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Page {
-    entries: Vec<Item>,
+    entries: Vec<Entry>,
     next_cursor: Option<String>,
     omitted_count: usize,
 }
 
-fn path(value: &str, root: bool) -> Result<&str, CommandError> {
+/// A bounded path below a folder (`root`: or the folder itself), without `..` or another drive.
+pub(crate) fn relative_path(value: &str, root: bool) -> Result<&str, CommandError> {
     if value.is_empty() && root {
         return Ok(".");
     }
@@ -76,59 +85,94 @@ fn acquire(grants: &mut HashMap<String, Grant>, selected: &str) -> Result<String
     Ok(id)
 }
 fn listing(dir: &Dir, id: &str, query: Query) -> Result<Page, CommandError> {
-    let relative = query.relative_path.unwrap_or_default();
-    let child = dir.open_dir(path(&relative, true)?)?;
+    let (entries, omitted) = entries(dir, query.relative_path(), &|_| true)?;
+    listing_page(id, query, entries, omitted)
+}
+
+/// One directory's files and folders, and how many entries were left out: a
+/// link, a special file, a name no path here can hold, or one `named` refuses.
+pub(crate) fn entries(
+    dir: &Dir,
+    relative: &str,
+    named: &dyn Fn(&str) -> bool,
+) -> Result<(Vec<Entry>, usize), CommandError> {
+    let child = dir.open_dir(relative_path(relative, true)?)?;
+    let mut entries = Vec::new();
+    let mut omitted = 0;
+    for (index, entry) in child.entries()?.enumerate() {
+        if index >= MAX_SCAN {
+            return Err(over_scan_budget());
+        }
+        let entry = entry?;
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            omitted += 1;
+            continue;
+        };
+        let path = child_path(relative, &name);
+        let kind = entry.file_type()?;
+        if relative_path(&path, false).is_err()
+            || name.len() > 256
+            || (!kind.is_dir() && !kind.is_file())
+            || !named(&name)
+        {
+            omitted += 1;
+            continue;
+        }
+        // Metadata is a listing hint, not a promise that a later read has the same bytes.
+        let metadata = if kind.is_file() {
+            Some(entry.metadata()?)
+        } else {
+            None
+        };
+        entries.push(Entry {
+            name,
+            relative_path: path,
+            kind: if kind.is_dir() { "directory" } else { "file" },
+            size: metadata.as_ref().map(|metadata| metadata.len()),
+            modified_at: metadata
+                .and_then(|metadata| metadata.modified().ok())
+                .and_then(|time| time.into_std().duration_since(std::time::UNIX_EPOCH).ok())
+                .and_then(|age| i64::try_from(age.as_millis()).ok()),
+        });
+    }
+    Ok((entries, omitted))
+}
+
+pub(crate) const MAX_SCAN: usize = 5000;
+pub(crate) fn over_scan_budget() -> CommandError {
+    CommandError::new("ui/unavailable", "Directory exceeds 5000-entry scan budget")
+}
+pub(crate) fn child_path(relative: &str, name: &str) -> String {
+    if relative.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{relative}/{name}")
+    }
+}
+
+/// The page of `entries` a query asks for. A cursor goes on only in the
+/// listing it came from: the same names and sizes.
+pub(crate) fn listing_page(
+    id: &str,
+    query: Query,
+    mut entries: Vec<Entry>,
+    omitted_count: usize,
+) -> Result<Page, CommandError> {
     let limit = query.limit.unwrap_or(50);
     if !(1..=100).contains(&limit) {
         return Err(invalid("Directory page limit must be 1..100"));
     }
-    let mut entries = Vec::new();
-    let mut omitted_count = 0;
-    for (index, entry) in child.entries()?.enumerate() {
-        if index >= 5000 {
-            return Err(CommandError::new(
-                "ui/unavailable",
-                "Directory exceeds 5000-entry scan budget",
-            ));
-        }
-        let entry = entry?;
-        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-            omitted_count += 1;
-            continue;
-        };
-        let relative_path = if relative.is_empty() {
-            name.clone()
-        } else {
-            format!("{relative}/{name}")
-        };
-        let kind = entry.file_type()?;
-        if path(&relative_path, false).is_err()
-            || name.len() > 256
-            || (!kind.is_dir() && !kind.is_file())
-        {
-            omitted_count += 1;
-            continue;
-        }
-        // Metadata is a listing hint, not a promise that a later read has the same bytes.
-        let size = if kind.is_file() {
-            Some(entry.metadata()?.len())
-        } else {
-            None
-        };
-        entries.push(Item {
-            name,
-            relative_path,
-            kind: if kind.is_dir() { "directory" } else { "file" },
-            size,
-        });
-    }
     entries.sort_by(|a, b| a.name.cmp(&b.name));
+    let listed: Vec<_> = entries
+        .iter()
+        .map(|entry| (&entry.name, entry.kind, entry.size))
+        .collect();
     let fingerprint = format!(
         "{:x}",
         Sha256::digest(serde_json::to_vec(&(
             id,
-            &relative,
-            &entries,
+            query.relative_path(),
+            &listed,
             omitted_count
         ))?)
     );
@@ -161,8 +205,8 @@ fn listing(dir: &Dir, id: &str, query: Query) -> Result<Page, CommandError> {
         omitted_count,
     })
 }
-fn file(dir: &Dir, relative: &str) -> Result<std::fs::File, CommandError> {
-    let relative = path(relative, false)?;
+pub(crate) fn file(dir: &Dir, relative: &str) -> Result<std::fs::File, CommandError> {
+    let relative = relative_path(relative, false)?;
     let mut options = cap_std::fs::OpenOptions::new();
     options.read(true);
     // A file replaced by a FIFO must not block the host's resource queue indefinitely.
@@ -216,12 +260,7 @@ pub async fn resource_open_directory_file<R: tauri::Runtime>(
             let mut grants = state.0.lock()?;
             file(get(&mut grants, &id)?, &relative_path)?
         };
-        let scratch = super::scratch_dir(&app)?;
-        super::insert(
-            &mut *app.state::<ResourceFiles>().0.lock()?,
-            &scratch,
-            Some(source),
-        )
+        super::seal(&app, source)
     })
     .await
 }

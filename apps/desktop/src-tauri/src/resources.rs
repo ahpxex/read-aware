@@ -43,12 +43,28 @@ pub struct ResourceInfo {
     id: String,
     size: u64,
 }
+impl ResourceInfo {
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+}
 
 fn invalid(message: &str) -> CommandError {
     CommandError::new("ui/invalid-target", message)
 }
 fn missing() -> CommandError {
     CommandError::new("fs/not-found", "Resource expired or released")
+}
+
+/// Snapshots an open file as a sealed resource.
+pub(crate) fn seal<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    source: File,
+) -> Result<ResourceInfo, CommandError> {
+    let scratch = scratch_dir(app)?;
+    let resources = app.state::<ResourceFiles>();
+    let mut entries = resources.0.lock()?;
+    insert(&mut entries, &scratch, Some(source))
 }
 
 /// A sealed file lease for native consumers; expiry/release cannot invalidate the cloned descriptor.
@@ -87,7 +103,9 @@ fn used(entries: &HashMap<String, Entry>) -> u64 {
 }
 /// Where snapshot files live: the app's private cache, never the platform
 /// default temp directory (see `native_path::private_cache_dir`).
-fn scratch_dir<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, CommandError> {
+pub(crate) fn scratch_dir<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> Result<PathBuf, CommandError> {
     crate::native_path::private_cache_dir(app, "resources")
 }
 /// Snapshots are anonymous files in `scratch` that never outlive their

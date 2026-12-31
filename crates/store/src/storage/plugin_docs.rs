@@ -256,7 +256,8 @@ pub fn replace_plugin_documents(
 
 /// Clears what a plugin keeps on this device beyond its settings: its
 /// document collections (assets included), their generations, its receipts,
-/// durable jobs and change cursors, and the change log of its documents.
+/// durable jobs and change cursors, the change log of its documents, and the
+/// folders the reader handed to it (the files in them stay).
 /// Settings (KV), credentials, schema metadata and synced documents stay, so
 /// a reinstall recovers them and the other devices keep theirs
 /// (`plugin_docs_sync::remove_synced_documents` removes those everywhere).
@@ -269,6 +270,10 @@ pub fn clear_plugin_data(tx: &Transaction<'_>, plugin_id: &str) -> Result<(), Co
     )?;
     tx.execute(
         "DELETE FROM plugin_synced_collections WHERE plugin_id = ?1",
+        params![plugin_id],
+    )?;
+    tx.execute(
+        "DELETE FROM plugin_folders WHERE plugin_id = ?1",
         params![plugin_id],
     )?;
     // The generations of synced documents stay with them.
@@ -297,14 +302,15 @@ pub fn clear_plugin_data(tx: &Transaction<'_>, plugin_id: &str) -> Result<(), Co
 }
 
 /// The plugins that still hold data here which uninstalling would clear:
-/// documents (assets included) or durable jobs, the data and the work a
-/// plugin left. A plugin among them whose files are gone is one whose
+/// documents (assets included), durable jobs or folders of the reader's, the
+/// data, the work and the access a plugin left. A plugin among them whose files are gone is one whose
 /// uninstall removed its files but could not clear its data, listed so that
 /// uninstalling it again can finish. Bookkeeping that outlives a plugin's
 /// documents by design (the change log, receipts) does not count.
 pub fn plugin_data_owners(conn: &Connection) -> Result<Vec<String>, CommandError> {
     let mut stmt = conn.prepare(
         "SELECT plugin_id FROM plugin_documents
+         UNION SELECT plugin_id FROM plugin_folders
          UNION SELECT substr(owner, 8) FROM durable_jobs WHERE substr(owner, 1, 7) = 'plugin:'
          ORDER BY 1",
     )?;

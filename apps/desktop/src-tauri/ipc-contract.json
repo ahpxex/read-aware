@@ -4479,6 +4479,42 @@
         ],
         "type": "object"
       },
+      "Entry": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "relativePath": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "relativePath",
+          "kind",
+          "size",
+          "modifiedAt"
+        ],
+        "type": "object"
+      },
       "EventMatch": {
         "properties": {
           "clockTargetDigest": {
@@ -4798,6 +4834,23 @@
           }
         ]
       },
+      "FileRevision": {
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "size"
+        ],
+        "type": "object"
+      },
       "FolderBook": {
         "properties": {
           "path": {
@@ -4847,6 +4900,27 @@
         ],
         "type": "object"
       },
+      "FolderResource": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "size",
+          "revision"
+        ],
+        "type": "object"
+      },
       "FolderScan": {
         "properties": {
           "files": {
@@ -4867,6 +4941,27 @@
           "rootName",
           "files",
           "truncated"
+        ],
+        "type": "object"
+      },
+      "FolderText": {
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "size": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "revision",
+          "size"
         ],
         "type": "object"
       },
@@ -5224,34 +5319,6 @@
         "required": [
           "kind",
           "id"
-        ],
-        "type": "object"
-      },
-      "Item": {
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "relativePath": {
-            "type": "string"
-          },
-          "size": {
-            "format": "uint64",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "name",
-          "relativePath",
-          "kind",
-          "size"
         ],
         "type": "object"
       },
@@ -6200,7 +6267,7 @@
         "properties": {
           "entries": {
             "items": {
-              "$ref": "#/$defs/results/Item",
+              "$ref": "#/$defs/results/Entry",
               "unevaluatedProperties": false
             },
             "type": "array"
@@ -6841,6 +6908,32 @@
           "id",
           "manifest",
           "builtin"
+        ],
+        "type": "object"
+      },
+      "PluginFolder": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "state"
         ],
         "type": "object"
       },
@@ -13407,6 +13500,320 @@
         "unevaluatedProperties": false
       }
     },
+    "plugin_folder_choose": {
+      "arguments": {
+        "properties": {
+          "pluginId": {
+            "type": "string"
+          },
+          "replaces": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "title"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/PluginFolder"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "plugin_folder_entries": {
+      "arguments": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          },
+          "query": {
+            "$ref": "#/$defs/arguments/Query",
+            "unevaluatedProperties": false
+          }
+        },
+        "required": [
+          "pluginId",
+          "id",
+          "query"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/Page",
+        "unevaluatedProperties": false
+      }
+    },
+    "plugin_folder_move_file": {
+      "arguments": {
+        "properties": {
+          "expected": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "id",
+          "from",
+          "to",
+          "expected"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
+    "plugin_folder_open_file": {
+      "arguments": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          },
+          "relativePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "id",
+          "relativePath"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/FolderResource"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "plugin_folder_read_text": {
+      "arguments": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          },
+          "relativePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "id",
+          "relativePath"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/FolderText"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "plugin_folder_remove_file": {
+      "arguments": {
+        "properties": {
+          "expected": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          },
+          "relativePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "id",
+          "relativePath",
+          "expected"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
+    "plugin_folder_take_back": {
+      "arguments": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "id"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
+    "plugin_folder_write_resource": {
+      "arguments": {
+        "properties": {
+          "expected": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          },
+          "relativePath": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "id",
+          "relativePath",
+          "resourceId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/FileRevision",
+        "unevaluatedProperties": false
+      }
+    },
+    "plugin_folder_write_text": {
+      "arguments": {
+        "properties": {
+          "expected": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "pluginId": {
+            "type": "string"
+          },
+          "relativePath": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId",
+          "id",
+          "relativePath",
+          "text"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/FileRevision",
+        "unevaluatedProperties": false
+      }
+    },
+    "plugin_folders_list": {
+      "arguments": {
+        "properties": {
+          "pluginId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pluginId"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "$ref": "#/$defs/results/PluginFolder",
+          "unevaluatedProperties": false
+        },
+        "type": "array"
+      }
+    },
     "plugin_storage_usage": {
       "arguments": {
         "properties": {
@@ -16098,6 +16505,10 @@
     "plugin/built-in",
     "plugin/candidate-stale",
     "plugin/data-busy",
+    "plugin/folder-file-changed",
+    "plugin/folder-not-allowed",
+    "plugin/folder-taken-back",
+    "plugin/folder-unavailable",
     "plugin/invalid-argument",
     "plugin/invalid-package",
     "plugin/no-previous-version",

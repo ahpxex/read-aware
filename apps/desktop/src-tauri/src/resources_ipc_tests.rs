@@ -322,7 +322,11 @@ fn a_folder_is_read_through_its_grant_alone() {
             )
             .map_err(|failure| failure.code)
     };
-    let page = list(json!({ "limit": 2 })).unwrap();
+    let mut page = list(json!({ "limit": 2 })).unwrap();
+    for entry in page["entries"].as_array_mut().unwrap() {
+        let written = entry.as_object_mut().unwrap().remove("modifiedAt").unwrap();
+        assert!(written.as_i64().unwrap() > 0);
+    }
     assert_eq!(
         page["entries"],
         json!([
@@ -334,7 +338,7 @@ fn a_folder_is_read_through_its_grant_alone() {
     let rest = list(json!({ "limit": 2, "cursor": cursor })).unwrap();
     assert_eq!(
         rest["entries"],
-        json!([{ "name": "sub", "relativePath": "sub", "kind": "directory", "size": null }])
+        json!([{ "name": "sub", "relativePath": "sub", "kind": "directory", "size": null, "modifiedAt": null }])
     );
     assert_eq!(rest["nextCursor"], Value::Null);
     let sub = list(json!({ "relativePath": "sub" })).unwrap();

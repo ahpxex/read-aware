@@ -1377,6 +1377,21 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // theirs an older build kept as dormant wakes by itself at start.
         include_str!("plugin_docs_v87.sql"),
     ),
+    (
+        88,
+        "plugin_folders",
+        // Folders the reader handed to a plugin, to keep files in
+        // (`plugin_folders.rs`). Device state: never synced or backed up.
+        "CREATE TABLE IF NOT EXISTS plugin_folders (
+            id         TEXT PRIMARY KEY,
+            plugin_id  TEXT NOT NULL,
+            name       TEXT NOT NULL,
+            location   TEXT NOT NULL,
+            shown_path TEXT,
+            created_at TEXT NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS ix_plugin_folders_plugin ON plugin_folders (plugin_id);",
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1395,7 +1410,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 87;
+pub const SCHEMA_VERSION: i64 = 88;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.

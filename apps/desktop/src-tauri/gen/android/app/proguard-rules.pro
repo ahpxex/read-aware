@@ -50,6 +50,15 @@
     public java.lang.String takeExportFolderPickResult();
     public java.lang.String createExportDocument(java.lang.String, java.lang.String, java.lang.String);
     public boolean deleteExportDocument(java.lang.String);
+    public void startPluginFolderPick(int);
+    public java.lang.String takePluginFolderPick();
+    public void pluginFolderGiveUp(java.lang.String);
+    public void pluginFolderCheck(java.lang.String);
+    public java.lang.String pluginFolderEntries(java.lang.String, java.lang.String);
+    public int pluginFolderOpen(java.lang.String, java.lang.String);
+    public int pluginFolderOverwrite(java.lang.String, java.lang.String);
+    public int pluginFolderCreate(java.lang.String, java.lang.String);
+    public void pluginFolderRemove(java.lang.String, java.lang.String);
     public int batteryLevelPercent();
     public boolean batteryCharging();
     public java.lang.String textProcessors();

@@ -12,6 +12,7 @@
 		3DAB6AFA7119FF13D7868ABD /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3C7CF31FE35AD3898F3D11A4 /* UIKit.framework */; };
 		4A12475C1416AB923AD065D2 /* StatusBarBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCCC /* StatusBarBridge.m */; };
 		4A12475C1416AB923AD065D3 /* FolderPickBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCCD /* FolderPickBridge.m */; };
+		5C3E71A90B4D48F6A1D2C701 /* PluginFolderBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 5C3E71A90B4D48F6A1D2C702 /* PluginFolderBridge.m */; };
 		4A12475C1416AB923AD065D4 /* ExportPickBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */; };
 		4A12475C1416AB923AD065D5 /* BatteryBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */; };
 		4A12475C1416AB923AD065D6 /* TextServicesBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */; };
@@ -44,6 +45,7 @@
 		8752B87697F8220799BB13E8 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		8EB76D97869CAEE9CE62CCCC /* StatusBarBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = StatusBarBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCCD /* FolderPickBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FolderPickBridge.m; sourceTree = "<group>"; };
+		5C3E71A90B4D48F6A1D2C702 /* PluginFolderBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PluginFolderBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ExportPickBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BatteryBridge.m; sourceTree = "<group>"; };
 		8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TextServicesBridge.m; sourceTree = "<group>"; };
@@ -105,6 +107,7 @@
 			children = (
 				E9E54330BBC53503FC062EB8 /* main.mm */,
 				8EB76D97869CAEE9CE62CCCD /* FolderPickBridge.m */,
+				5C3E71A90B4D48F6A1D2C702 /* PluginFolderBridge.m */,
 				8EB76D97869CAEE9CE62CCCE /* ExportPickBridge.m */,
 				8EB76D97869CAEE9CE62CCCF /* BatteryBridge.m */,
 				8EB76D97869CAEE9CE62CCD0 /* TextServicesBridge.m */,
@@ -282,6 +285,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4A12475C1416AB923AD065D3 /* FolderPickBridge.m in Sources */,
+				5C3E71A90B4D48F6A1D2C701 /* PluginFolderBridge.m in Sources */,
 				4A12475C1416AB923AD065D4 /* ExportPickBridge.m in Sources */,
 				4A12475C1416AB923AD065D5 /* BatteryBridge.m in Sources */,
 				4A12475C1416AB923AD065D6 /* TextServicesBridge.m in Sources */,

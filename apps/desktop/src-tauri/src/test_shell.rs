@@ -9,7 +9,8 @@
 //! (`app: tauri::AppHandle<R>`).
 use crate::{
     book_archive, book_text, export_file, external_open, fonts, import, library_export, palm_book,
-    plugin_updates, plugins, resources, save_targets, secrets, storage, web_image_cache,
+    plugin_folders, plugin_updates, plugins, resources, save_targets, secrets, storage,
+    web_image_cache,
 };
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -55,6 +56,7 @@ impl Shell {
             .manage(crate::exit_coordination::ExitCoordination::default())
             .manage(resources::ResourceFiles::default())
             .manage(resources::directories::DirectoryGrants::default())
+            .manage(plugin_folders::FolderWrites::default())
             .manage(storage::backup_tasks::BackupTasks::default())
             .manage(storage::backup_staging::BackupStaging::for_app(&data))
             .invoke_handler(tauri::generate_handler![
@@ -95,6 +97,15 @@ impl Shell {
                 import::library_import,
                 library_export::library_export_books,
                 palm_book::book_records_open,
+                plugin_folders::plugin_folder_entries,
+                plugin_folders::plugin_folder_move_file,
+                plugin_folders::plugin_folder_open_file,
+                plugin_folders::plugin_folder_read_text,
+                plugin_folders::plugin_folder_remove_file,
+                plugin_folders::plugin_folder_take_back,
+                plugin_folders::plugin_folder_write_resource,
+                plugin_folders::plugin_folder_write_text,
+                plugin_folders::plugin_folders_list,
                 plugin_updates::plugins_update_begin,
                 plugin_updates::plugins_update_rollback,
                 plugins::plugins_commit_candidate,

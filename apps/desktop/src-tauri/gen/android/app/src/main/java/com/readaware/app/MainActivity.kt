@@ -40,6 +40,8 @@ class MainActivity : TauriActivity() {
     private const val RESOURCE_PICK_REQUEST = 51736
     /** The folder (SAF tree) picker for bulk book exports. */
     private const val EXPORT_FOLDER_PICK_REQUEST = 51737
+    /** The folder picker for a plugin's folder ([PluginFolders]). */
+    private const val PLUGIN_FOLDER_PICK_REQUEST = 51738
     /** Mirrors `MAX_FOLDER_BOOKS` / `MAX_FOLDER_DEPTH` in book_folders.rs. */
     private const val FOLDER_PICK_MAX_BOOKS = 50000
     private const val FOLDER_PICK_MAX_DEPTH = 32
@@ -673,6 +675,29 @@ class MainActivity : TauriActivity() {
   fun deleteExportDocument(uri: String): Boolean =
     android.provider.DocumentsContract.deleteDocument(contentResolver, Uri.parse(uri))
 
+  /** Called from Rust (`plugin_folders/android.rs`), like every
+   *  `pluginFolder…` below: open the system folder picker. */
+  fun startPluginFolderPick(generation: Int) {
+    val intent = PluginFolders.pickIntent(generation)
+    runOnUiThread {
+      try {
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, PLUGIN_FOLDER_PICK_REQUEST)
+      } catch (error: Throwable) {
+        PluginFolders.failed(error)
+      }
+    }
+  }
+
+  fun takePluginFolderPick(): String? = PluginFolders.takePick()
+  fun pluginFolderGiveUp(tree: String) = PluginFolders.giveUp(this, tree)
+  fun pluginFolderCheck(tree: String) = PluginFolders.check(this, tree)
+  fun pluginFolderEntries(tree: String, path: String): String = PluginFolders.entries(this, tree, path)
+  fun pluginFolderOpen(tree: String, path: String): Int = PluginFolders.open(this, tree, path)
+  fun pluginFolderOverwrite(tree: String, path: String): Int = PluginFolders.overwrite(this, tree, path)
+  fun pluginFolderCreate(tree: String, path: String): Int = PluginFolders.create(this, tree, path)
+  fun pluginFolderRemove(tree: String, path: String) = PluginFolders.remove(this, tree, path)
+
   private fun folderPickOutcome(generation: Int, status: String) =
     org.json.JSONObject().put("generation", generation).put("status", status)
 
@@ -774,6 +799,10 @@ class MainActivity : TauriActivity() {
     }
     if (requestCode == EXPORT_FOLDER_PICK_REQUEST) {
       onExportFolderPicked(resultCode, data)
+      return
+    }
+    if (requestCode == PLUGIN_FOLDER_PICK_REQUEST) {
+      PluginFolders.picked(this, if (resultCode == RESULT_OK) data else null)
       return
     }
     if (requestCode == RESOURCE_PICK_REQUEST) {

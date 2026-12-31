@@ -39,6 +39,7 @@ mod mac_open_panel;
 mod native_path;
 mod os_facts;
 mod palm_book;
+mod plugin_folders;
 mod plugin_sandbox_policy;
 mod plugin_updates;
 mod plugins;
@@ -1301,6 +1302,16 @@ macro_rules! ipc_commands {
             resources::directories::resource_list_directory,
             resources::directories::resource_open_directory_file,
             resources::directories::resource_release_directory,
+            plugin_folders::plugin_folder_choose,
+            plugin_folders::plugin_folders_list,
+            plugin_folders::plugin_folder_take_back,
+            plugin_folders::plugin_folder_entries,
+            plugin_folders::plugin_folder_read_text,
+            plugin_folders::plugin_folder_open_file,
+            plugin_folders::plugin_folder_write_text,
+            plugin_folders::plugin_folder_write_resource,
+            plugin_folders::plugin_folder_remove_file,
+            plugin_folders::plugin_folder_move_file,
             resources::resource_open_book,
             resources::resource_open_cover,
             resources::resource_store_plugin_asset,
@@ -1512,6 +1523,7 @@ pub fn run() {
         .manage(storage::BlobDownloads::default())
         .manage(resources::ResourceFiles::default())
         .manage(resources::directories::DirectoryGrants::default())
+        .manage(plugin_folders::FolderWrites::default())
         .manage(resources::external::ExternalPreviews::default())
         .setup(|app| {
             if let Err(error) = resources::external::initialize(app.handle()) {

@@ -60,6 +60,14 @@ export const ERR_PLUGIN_INVALID_PACKAGE = "plugin/invalid-package";
 export const ERR_PLUGIN_BUILT_IN = "plugin/built-in";
 export const ERR_PLUGIN_CANDIDATE_STALE = "plugin/candidate-stale";
 export const ERR_PLUGIN_NO_PREVIOUS_VERSION = "plugin/no-previous-version";
+/** A folder the reader handed to a plugin is not where it was: moved, deleted, or its disk is away. */
+export const ERR_PLUGIN_FOLDER_UNAVAILABLE = "plugin/folder-unavailable";
+/** The reader took the folder back from the plugin, or never handed it over. */
+export const ERR_PLUGIN_FOLDER_TAKEN_BACK = "plugin/folder-taken-back";
+/** A file in the folder is not the one the plugin last saw, so its write was refused. */
+export const ERR_PLUGIN_FOLDER_FILE_CHANGED = "plugin/folder-file-changed";
+/** The chosen folder holds the app's own data; no plugin may have it. */
+export const ERR_PLUGIN_FOLDER_NOT_ALLOWED = "plugin/folder-not-allowed";
 /** An installed plugin cannot activate on this app: it targets older host
  *  contracts (the plugin needs an update) or newer ones (the app does). */
 export const ERR_PLUGIN_UPDATE_REQUIRED = "plugin/update-required";

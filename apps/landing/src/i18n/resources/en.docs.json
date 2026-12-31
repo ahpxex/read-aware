@@ -142,6 +142,10 @@
         "purpose": "Supply bounded sentence or paragraph segmentation in bundled plugins.",
         "hostOwns": "Reader rendering, lifecycle, navigation and privileged mode admission."
       },
+      "contributions__pageContents": {
+        "purpose": "Set content such as a translation in among the text of the open book’s pages, paragraph by paragraph.",
+        "hostOwns": "Which paragraphs are asked for and when, the layout under, beside, in the margin or above the words, the reader’s choice for each book, and keeping positions, search and exports free of it."
+      },
       "contributions__agentTools": {
         "purpose": "Register namespaced tools that the reading assistant can discover and call.",
         "hostOwns": "Tool visibility, approval, book scope, orchestration and transcript UI."
@@ -347,6 +351,7 @@
       "annotations__write": "Create, edit, and remove annotations; write includes read.",
       "conversations__read": "Read authorized book/global transcripts, stored summaries and runtime metadata.",
       "reader__modes": "Register a guided reader mode; currently bundled-only.",
+      "reader__page": "Set content in among the text of a book’s pages. The plugin is given the paragraphs being read while the reader has it on.",
       "agent__tools": "Register tools the reading assistant may call.",
       "agent__context": "Add bounded untrusted reference blocks to one turn.",
       "agent__retrieval": "Expose a searchable plugin source to the assistant.",

@@ -33,6 +33,17 @@ export {
   textUnitReaderModeAtom,
 } from "./state/plugin-store";
 export { usePluginViewSource } from "./hooks/usePluginViewSource";
+// The reader sets what plugins say about a book's paragraphs in among its text.
+export { PluginViewRenderer } from "./components/PluginViewRenderer";
+export { pageContentsAtom } from "./state/plugin-store";
+export type {
+  HeaderActionInput,
+  PluginPageNote,
+  PluginPagePassage,
+  PluginPagePlacement,
+  PluginPageRequest,
+  RegisteredPageContent,
+} from "./lib/plugin-types";
 // A plugin's settings page can be pinned to the Settings rail.
 export { pinnedPluginSettingsAtom, setPluginSettingsPinned } from "./lib/pinned-plugin-settings";
 export { installedPluginsAtom } from "./state/plugin-store";

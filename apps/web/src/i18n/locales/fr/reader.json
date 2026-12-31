@@ -378,5 +378,15 @@
   "specimenCharacter": "A",
   "specimenFace": "Ag",
   "changeFont": "Changer de police",
-  "typographyRestore": "Rétablir les préréglages"
+  "typographyRestore": "Rétablir les préréglages",
+  "pageContent": {
+    "off": "Masqué",
+    "below": "Sous le texte",
+    "beside": "Côte à côte",
+    "margin": "Dans la marge",
+    "above": "Au-dessus des mots",
+    "noRoom": "Il n’y a pas la place à côté du texte, alors c’est affiché dessous.",
+    "nothingHere": "Il n’y a rien à afficher pour cette page.",
+    "failed": "Impossible d’obtenir ce contenu pour la page"
+  }
 }

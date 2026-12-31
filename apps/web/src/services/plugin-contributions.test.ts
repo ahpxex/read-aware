@@ -25,6 +25,7 @@ test("every current contribution point is discoverable without invoking or expos
     registry.registerVoiceProviderContribution,
     registry.registerContentProviderContribution,
     registry.registerReaderModeContribution,
+    registry.registerPageContentContribution,
     registry.registerToolContribution,
     registry.registerAgentContextProviderContribution,
     registry.registerAgentRetrievalProviderContribution,
@@ -50,6 +51,7 @@ test("every current contribution point is discoverable without invoking or expos
       resolve: forbidden,
       load: forbidden,
       synthesize: forbidden,
+      provide: forbidden,
     } as never),
   );
   const transport = registerSyncTransport("discovery", { id: "main", label: "PRIVATE LABEL", open: forbidden });
@@ -76,7 +78,7 @@ test("every current contribution point is discoverable without invoking or expos
   try {
     const page = await actor.context.services.plugins.contributions({ pluginId: "discovery" });
     expect(Object.keys(CONTRIBUTION_CATALOG).sort()).toEqual(page.contributions.map((item) => item.point).sort());
-    expect(page.total).toBe(18);
+    expect(page.total).toBe(19);
     expect(calls).toBe(0);
     expect(JSON.stringify(page)).not.toMatch(/PRIVATE|secret|\/private\/|execute|synthesize|label/);
     expect(page.contributions.find((item) => item.point === "syncTransports")?.key).toBe("plugin:discovery:main");

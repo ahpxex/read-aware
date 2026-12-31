@@ -369,5 +369,15 @@
   "specimenCharacter": "A",
   "specimenFace": "Ag",
   "changeFont": "Schrift ändern",
-  "typographyRestore": "Zu den Stufen zurück"
+  "typographyRestore": "Zu den Stufen zurück",
+  "pageContent": {
+    "off": "Aus",
+    "below": "Unter dem Text",
+    "beside": "Nebeneinander",
+    "margin": "Am Rand",
+    "above": "Über den Wörtern",
+    "noRoom": "Neben dem Text ist hier kein Platz, deshalb steht es darunter.",
+    "nothingHere": "Für diese Seite gibt es nichts anzuzeigen.",
+    "failed": "Das konnte für die Seite nicht geladen werden"
+  }
 }

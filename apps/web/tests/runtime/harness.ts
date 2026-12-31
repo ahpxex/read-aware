@@ -25,6 +25,7 @@ import { runMediaRegressions } from "./foliate-media-regressions";
 import { runMOBIRegressions } from "./foliate-mobi-regressions";
 import { runOpenLayoutRegressions } from "./foliate-open-layout-regressions";
 import { runPaginatorRegressions } from "./foliate-paginator-regressions";
+import { runPageContentRegressions } from "./page-content-regressions";
 import { runPDFRegressions } from "./foliate-pdf-regressions";
 import { runFitRegressions } from "./foliate-fit-regressions";
 import { runZoomRegressions } from "./foliate-zoom-regressions";
@@ -122,6 +123,7 @@ async function run(report: RuntimeReport): Promise<void> {
       () => runTypographyFuzz(paginator.Paginator, { cases: query.get("cases"), seed: query.get("seed") }),
     ],
     ["mark-lines", () => runMarkLines(view.View, { cases: query.get("cases"), seed: query.get("seed") })],
+    ["page-content", () => runPageContentRegressions(view.View, query.get("only"))],
     ["section-csp", () => runSectionCspRegressions(view.View)],
     ["fit", () => runFitRegressions(view.View)],
     ["open-layout", () => runOpenLayoutRegressions(view.View)],

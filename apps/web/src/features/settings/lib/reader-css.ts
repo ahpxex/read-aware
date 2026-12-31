@@ -258,6 +258,23 @@ export function readerLayoutSpacing(
   };
 }
 
+/**
+ * What stands beside the text of a page: content as wide as the text itself,
+ * such as a translation, or small notes in a margin kept for them.
+ */
+export type ReaderSide = "beside" | "margin";
+
+/** Between the text and what stands beside it, in the text's size. */
+const SIDE_GAP_EM = 2;
+/** The margin kept for notes, the gap before them included. */
+const SIDE_MARGIN_EM = 13;
+/** The shortest lines worth reading: narrower than this, nothing stands beside them. */
+const SIDE_LEAST_LINE_EM = { beside: 16, margin: 20 } as const;
+
+/** How wide the text and what stands beside it are together, in the text's size. */
+const withSideEm = (lineEm: number, side: ReaderSide | null) =>
+  side === "beside" ? 2 * lineEm + SIDE_GAP_EM : side === "margin" ? lineEm + SIDE_MARGIN_EM : lineEm;
+
 /** The share of a page's width the paginator leaves between its columns, and
  *  half of it at each side: its gap attribute, scaled up (see `#beforeRender`). */
 const columnGapShare = (gap: string) => {
@@ -267,19 +284,28 @@ const columnGapShare = (gap: string) => {
 
 /** The width (px) of a body whose lines come out at the measure: the text and
  *  its padding. Null where the text has no measure and fills the page. */
-function measuredBodyPx(settings: ReaderTypographySettings, mode: ReadingMode): number | null {
+function measuredBodyPx(
+  settings: ReaderTypographySettings,
+  mode: ReadingMode,
+  side: ReaderSide | null = null,
+): number | null {
   const { fontSizeRem, margins } = resolveReaderTypography(settings);
   if (margins.measureEm === null) return null;
   const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
-  return (margins.measureEm * fontSizeRem + 2 * Number.parseFloat(padding)) * REM_PX;
+  return (withSideEm(margins.measureEm, side) * fontSizeRem + 2 * Number.parseFloat(padding)) * REM_PX;
 }
 
 /**
  * What a page's only column has to be given (px) for its lines to come out at
  * the measure: the body, and in pages the column's gap.
  */
-function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode, gap: string): number | null {
-  const body = measuredBodyPx(settings, mode);
+function measuredColumnPx(
+  settings: ReaderTypographySettings,
+  mode: ReadingMode,
+  gap: string,
+  side: ReaderSide | null = null,
+): number | null {
+  const body = measuredBodyPx(settings, mode, side);
   if (body === null) return null;
   // A scrolled column has no gap of its own; the page keeps it clear outside.
   const gapShare = mode === "scroll" ? 0 : columnGapShare(gap);
@@ -296,13 +322,19 @@ function measuredColumnPx(settings: ReaderTypographySettings, mode: ReadingMode,
  * pages of a spread do; and the body's own padding. An upright page shows a
  * spread's text in one column.
  */
-export function readerTextMargins(settings: ReaderTypographySettings, mode: ReadingMode, portrait: boolean) {
+export function readerTextMargins(
+  settings: ReaderTypographySettings,
+  mode: ReadingMode,
+  portrait: boolean,
+  shown: { side: ReaderSide | null; columns: number } | null = null,
+) {
   const { horizontalPadding, spreadHorizontalPadding } = resolveReaderTypography(settings).margins;
   const spread = mode === "paginated-double";
-  const columns = spread && !portrait ? 2 : 1;
+  const side = shown?.side ?? null;
+  const columns = shown?.columns ?? (spread && !portrait ? 2 : 1);
   const { gap } = readerLayoutSpacing(settings, mode, columns);
-  const body = measuredBodyPx(settings, mode);
-  const column = measuredColumnPx(settings, mode, gap);
+  const body = measuredBodyPx(settings, mode, side);
+  const column = measuredColumnPx(settings, mode, gap, side);
   const page = column === null ? "100%" : `min(100%, ${column}px)`;
   const inner = mode === "scroll" ? 0 : Number((columnGapShare(gap) / 2).toFixed(5));
   const centered = `(100% - ${page}) / 2${inner ? ` + ${page} * ${inner}` : ""}`;
@@ -333,6 +365,8 @@ export function readerTextMargins(settings: ReaderTypographySettings, mode: Read
  * Vertical text has its lines down the page, so what caps them is the window's
  * height. Which way a book's text runs is known only once a section is loaded:
  * the paginator is told both, and takes `max-vertical-inline-size` for that.
+ *
+ * What stands beside the text (`side`) takes its room from the same page.
  */
 export function readerLayoutAttributes(
   settings: ReaderTypographySettings,
@@ -340,16 +374,18 @@ export function readerLayoutAttributes(
   widthPx: number,
   columns: number,
   heightPx: number,
+  { side = null, verticalSide = null }: { side?: ReaderSide | null; verticalSide?: ReaderSide | null } = {},
 ) {
   const { gap: leastGap, margin } = readerLayoutSpacing(settings, mode, columns);
   const share = widthPx / Math.max(1, columns);
-  const body = measuredBodyPx(settings, mode);
-  const capped = (gap: string, room: number) => Math.min(measuredColumnPx(settings, mode, gap) ?? room, room);
+  const body = measuredBodyPx(settings, mode, side);
+  const capped = (gap: string, room: number, beside: ReaderSide | null) =>
+    Math.min(measuredColumnPx(settings, mode, gap, beside) ?? room, room);
   const attributes = (gap: string, maxInlineSize: number) => ({
     gap,
     margin,
     "max-inline-size": `${Math.round(maxInlineSize)}px`,
-    "max-vertical-inline-size": `${Math.round(capped(gap, heightPx))}px`,
+    "max-vertical-inline-size": `${Math.round(capped(gap, heightPx, verticalSide))}px`,
   });
   if (columns === 2 && body !== null) {
     const even = ((1 - (2 * body) / widthPx) / 3) * 100;
@@ -357,10 +393,168 @@ export function readerLayoutAttributes(
     const gap = Math.max(Number.parseFloat(leastGap), Math.floor(even * 1000) / 1000);
     return attributes(`${gap}%`, share);
   }
-  if (body !== null) return attributes(leastGap, capped(leastGap, share));
+  if (body !== null) return attributes(leastGap, capped(leastGap, share, side));
   const filled = Math.max(FILL_MIN_REM * REM_PX, share);
   return attributes(leastGap, Math.min(filled, widthPx));
 }
+
+/** How a reader of this size shows its pages, with what is wanted beside the text. */
+export type ReaderPageLayout = {
+  /** How many columns of the book are on screen at once. */
+  columns: number;
+  /** What there is room for beside the text; null where it goes under it. */
+  side: ReaderSide | null;
+  /** The same for text that runs down the page, whose lines are as long as the page is high. */
+  verticalSide: ReaderSide | null;
+  /** The paginator's layout attributes. */
+  attributes: Record<string, string>;
+};
+
+/**
+ * The layout of a reader's pages. Two columns that belong together take a
+ * whole page each time, so a spread becomes one page of them; notes in the
+ * margin keep the spread while both of its pages have the room.
+ */
+export function readerPageLayout(
+  settings: ReaderTypographySettings,
+  mode: ReadingMode,
+  widthPx: number,
+  heightPx: number,
+  wanted: ReaderSide | null = null,
+): ReaderPageLayout {
+  const { maxColumnCount } = layoutForReadingMode(mode);
+  // foliate renders a single column in portrait containers regardless of
+  // max-column-count, so size the measure for the columns that will actually
+  // show: halving it in portrait would just shrink the one column.
+  const shown = widthPx > heightPx ? maxColumnCount : 1;
+  const { fontSizeRem, margins } = resolveReaderTypography(settings);
+  const fits = (roomPx: number, columns: number) => {
+    if (!wanted) return false;
+    const { gap } = readerLayoutSpacing(settings, mode, columns);
+    const padding = mode === "paginated-double" ? margins.spreadHorizontalPadding : margins.horizontalPadding;
+    const body = (roomPx / columns) * (1 - columnGapShare(gap)) - 2 * Number.parseFloat(padding) * REM_PX;
+    return body >= withSideEm(SIDE_LEAST_LINE_EM[wanted], wanted) * fontSizeRem * REM_PX;
+  };
+  const spread = shown === 1 || (wanted === "margin" && fits(widthPx, shown));
+  const side = fits(widthPx, spread ? shown : 1) ? wanted : null;
+  const columns = side && !spread ? 1 : shown;
+  const verticalSide = fits(heightPx, 1) ? wanted : null;
+  return {
+    columns,
+    side,
+    verticalSide,
+    attributes: {
+      "max-column-count": String(side ? columns : maxColumnCount),
+      ...readerLayoutAttributes(settings, mode, widthPx, columns, heightPx, { side, verticalSide }),
+    },
+  };
+}
+
+/**
+ * Where a plugin's content stands among the text (features/reader/lib/page-content-*).
+ * The document carries what it shows: `data-ra-side` with content beside the
+ * text, `data-ra-above` with words over other words. Beside the text means
+ * floated out of its block into the padding the body keeps at the end of the
+ * lines, so each note starts level with its paragraph on any page it runs to.
+ */
+function pageContentCss(settings: ReaderTypographySettings, inlinePadding: string, fontSize: string): string {
+  const em = (size: number) => `calc(${fontSize} * ${size})`;
+  const lineHeight = (own: string) => Math.max(Number.parseFloat(own) || 0, ABOVE_LINE_HEIGHT);
+  const { lineHeight: own, alphabeticLineHeight } = resolveReaderTypography(settings);
+  return `
+    foliate-inset {
+      display: block !important;
+      position: static !important;
+      float: none;
+      inline-size: auto;
+      margin: 0 !important;
+      margin-block: 0.3em 0.1em !important;
+      padding: 0 !important;
+      border: none !important;
+      background: none !important;
+      text-indent: 0 !important;
+      /* A centred title has its translation centred too. */
+      text-align: inherit !important;
+      font-size: 1em !important;
+      font-weight: 400 !important;
+      font-style: normal !important;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* What is said about a text is seldom in its language. Chinese under English
+       is broken and spaced as Chinese is, and the other way round. */
+    foliate-inset:not([data-ra-alphabetic]) {
+      text-autospace: normal;
+      hyphens: manual;
+    }
+
+    :where(p, li, dd, blockquote) foliate-inset:not([data-ra-alphabetic]) {
+      text-wrap: wrap;
+    }
+
+    :where(p, li, dd, blockquote) foliate-inset[data-ra-alphabetic] {
+      text-wrap: pretty;
+    }
+
+    html[data-ra-side="beside"] body {
+      padding-inline-end: calc(50% + ${em(SIDE_GAP_EM / 2)}) !important;
+    }
+
+    html[data-ra-side="margin"] body {
+      padding-inline-end: calc(${inlinePadding} + ${em(SIDE_MARGIN_EM)}) !important;
+    }
+
+    foliate-inset[data-ra-place="beside"],
+    foliate-inset[data-ra-place="margin"] {
+      float: right;
+      clear: right;
+      margin: 0 !important;
+      /* With the margin at its other side this takes no room at all: the lines keep their length. */
+      margin-inline-start: calc(${em(SIDE_GAP_EM)} + var(--ra-indent-end, 0em)) !important;
+    }
+
+    [dir="rtl"] foliate-inset[data-ra-place="beside"],
+    [dir="rtl"] foliate-inset[data-ra-place="margin"] {
+      float: left;
+      clear: left;
+    }
+
+    /* An indented block has its note indented alike: the second column repeats the first. */
+    foliate-inset[data-ra-place="beside"] {
+      inline-size: 100%;
+      margin-inline-start: calc(${em(SIDE_GAP_EM)} + var(--ra-indent-end, 0em) + var(--ra-indent-start, 0em)) !important;
+      margin-inline-end: calc(-100% - ${em(SIDE_GAP_EM)} - var(--ra-indent-end, 0em) - var(--ra-indent-start, 0em)) !important;
+    }
+
+    foliate-inset[data-ra-place="margin"] {
+      text-align: start !important;
+      inline-size: ${em(SIDE_MARGIN_EM - SIDE_GAP_EM)};
+      margin-inline-end: calc(${em(-SIDE_MARGIN_EM)} - var(--ra-indent-end, 0em)) !important;
+      margin-block-end: 0.6em !important;
+    }
+
+    /* The next paragraph starts below the longer of the two. */
+    html[data-ra-side="beside"] [data-ra-noted]::after {
+      content: "";
+      display: block;
+      clear: both;
+    }
+
+    html[data-ra-above] body {
+      line-height: ${lineHeight(own)} !important;
+    }
+
+    html[data-ra-above][data-ra-alphabetic] body {
+      line-height: ${lineHeight(alphabeticLineHeight)} !important;
+    }
+`;
+}
+
+/** Lines far enough apart for a word set small above another. */
+const ABOVE_LINE_HEIGHT = 2.1;
 
 /**
  * Wraps rules that carry a choice the reader made against the book.
@@ -610,8 +804,12 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
         ? `
     /* The document pass marks Chinese text (markReaderScript). */
     :where(html[data-ra-han]) body,
-    :where(html[data-ra-han]) body :where(*) {
+    :where(html[data-ra-han]) body :where(*),
+    body foliate-inset[data-ra-han] {
       font-family: "${punctuation.family}", ${fontFamily} !important;
+    }
+    body foliate-inset[data-ra-alphabetic] {
+      font-family: ${fontFamily} !important;
     }
     `
         : ""
@@ -993,7 +1191,7 @@ ${textAlignCss(settings.textAlign)}${textIndentCss(typography.textIndent)}
       padding-inline-start: 20px !important;
       border-inline-start: 2px solid ${theme.rule} !important;
     }
-${assets.reducedMotion ? REDUCED_MOTION_CONTENT_CSS : ""}  `;
+${pageContentCss(settings, inBookPx(bodyPadding.inline), fontSize)}${assets.reducedMotion ? REDUCED_MOTION_CONTENT_CSS : ""}  `;
 }
 
 /**

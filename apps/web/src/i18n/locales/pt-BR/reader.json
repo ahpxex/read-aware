@@ -378,5 +378,15 @@
   "specimenCharacter": "A",
   "specimenFace": "Ag",
   "changeFont": "Trocar a fonte",
-  "typographyRestore": "Restaurar os valores predefinidos"
+  "typographyRestore": "Restaurar os valores predefinidos",
+  "pageContent": {
+    "off": "Não mostrar",
+    "below": "Abaixo do texto",
+    "beside": "Lado a lado",
+    "margin": "Na margem",
+    "above": "Acima das palavras",
+    "noRoom": "Não há espaço ao lado do texto aqui, então ele fica abaixo.",
+    "nothingHere": "Não há nada para mostrar nesta página.",
+    "failed": "Não foi possível obter este conteúdo para a página"
+  }
 }

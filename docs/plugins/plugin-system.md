@@ -3674,6 +3674,50 @@ of `setPanel`; any other id fails with `plugin/invalid-argument`. Closing a pane
 that is not open leaves the one that is. The Dictionary's Words panel is the first
 consumer: the saved words that stand on the page, then the rest of the book's.
 
+<a id="page-contents"></a>
+**Content among the text** (`pageContents` 1.0, permission `reader:page`). A plugin
+registers what it can say about a book's paragraphs, such as a translation, and the
+placements it supports; the host lays it out and the reader chooses, for each book,
+whether it is on and where it stands. The choice is behind a button of its own in the
+reader's header, a phone's toolbar or More, which is arranged like any header action,
+with the plugin's own `options` view under it.
+
+| Placement | Where it stands | Where there is no room |
+| --- | --- | --- |
+| `below` | Under its paragraph | |
+| `beside` | In a second column, level with its paragraph; a spread becomes one page | `below` when lines would be under 16em |
+| `margin` | Small, in the margin beside its paragraph; a spread stays where both pages have room | `below` when lines would be under 20em |
+| `above` | Over the words it is about (`words` notes), with the lines set apart for it | |
+
+One content at a time stands beside the text: another one chosen for there moves the
+first to `below`, or turns it off if it does not support that. Any number stand below
+and above. The place last chosen is the one offered first in the next book. The choice
+is kept on the device (`read-aware-page-contents`).
+
+`provide({ book, passages, before })` is called for the paragraphs on the page and one
+or two screens further, into the next section, in requests of at most eight paragraphs
+or about 1,200 characters, two at a time, and only while the book is being read. The
+host remembers the answers by the paragraph's text while the book is open; what was
+expensive to make is the plugin's to keep, for example in a collection. A passage left
+out of the answer has nothing to be said about it, and the button's panel says so when
+that is all there is. A rejected request shows the failure once on the page, with a way
+to try again when that can help, and stops the asking until then; turning the content
+off and on asks again too. `updateState` with a new revision asks for the notes anew and
+keeps the old ones on the page until they arrive.
+
+The notes are data: `text` (plain, at most 20,000 UTF-16 units) or `words` (ordered
+spans of the passage with a few words each). They are drawn in the shadow tree of a
+`<foliate-inset>` that the engine leaves out of CFIs, the visible range and text
+extraction, so positions, marks, search, read-aloud, the agent and exports are the same
+with them and without them, and changing the placement keeps the place. Books of fixed
+pages do not offer page contents. The permission gives the plugin the paragraphs being
+read while the reader has its content on; a book grant that leaves a book out refuses it
+that book's.
+
+The Dictionary is the first consumer: `translation` (below, beside, margin), kept for
+each paragraph on the device, with a daily limit the reader may set, and `words` (above,
+margin, below), what the saved words on the page mean.
+
 When appearance is moved from the inline header to More, the same fields render
 in a viewport-bounded scrollable Dialog. This is an overflow placement, not a
 new fully-hidden menu zone.
@@ -6882,7 +6926,7 @@ The manifest permission vocabulary is derived from the catalogs:
 
 - Domains: `library:read`, `library:write`, `reading:read`, `reading:write`,
   `annotations:read`, `annotations:write`, `conversations:read`, `conversations:write`, `memory:read`, `memory:write`.
-- Contributions: `reader:modes`, `agent:tools`, `agent:context`,
+- Contributions: `reader:modes`, `reader:page`, `agent:tools`, `agent:context`,
   `agent:retrieval`, `agent:memory`, `ui:themes`, `sync:transport`.
 - Services: `service:diagnostics`, `service:sync`, `service:network`, `service:llm`, `service:clipboard`.
 - Settings: exact `settingsAccess` grants rather than a broad permission.

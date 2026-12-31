@@ -30,6 +30,7 @@ import type {
   RegisteredPluginFont,
   RegisteredVoiceProvider,
   RegisteredPluginTheme,
+  RegisteredPageContent,
   RegisteredReaderMode,
   RegisteredSelectionAction,
   RegisteredTool,
@@ -57,6 +58,7 @@ const settingsPageRegistry = createInteractiveContributionRegistry<{
 }>("settingsPage", "view");
 const contextActionsRegistry = createInteractiveContributionRegistry<RegisteredContextAction>("contextActions", "run");
 const readerModesRegistry = createContributionRegistry<RegisteredReaderMode>("readerModes");
+const pageContentsRegistry = createInteractiveContributionRegistry<RegisteredPageContent>("pageContents", "provide");
 const commandsRegistry = createInteractiveContributionRegistry<RegisteredCommand>("commands", "run");
 const toolsRegistry = createInteractiveContributionRegistry<RegisteredTool>("agentTools", "execute");
 const agentContextProvidersRegistry =
@@ -75,6 +77,7 @@ export const pluginSettingsPagesAtom = settingsPageRegistry.atom;
 export const registerSettingsPageContribution = settingsPageRegistry.register;
 export const contextActionsAtom = contextActionsRegistry.atom;
 export const readerModesAtom = readerModesRegistry.atom;
+export const pageContentsAtom = pageContentsRegistry.atom;
 export const pluginCommandsAtom = commandsRegistry.atom;
 export const pluginToolsAtom = toolsRegistry.atom;
 export const pluginAgentContextProvidersAtom = agentContextProvidersRegistry.atom;
@@ -139,6 +142,10 @@ export function registerContextActionContribution(item: RegisteredContextAction,
 
 export function registerReaderModeContribution(item: RegisteredReaderMode, source?: DomainActor): PluginDisposable {
   return readerModesRegistry.register(item, source);
+}
+
+export function registerPageContentContribution(item: RegisteredPageContent, source?: DomainActor) {
+  return pageContentsRegistry.register(item, source);
 }
 
 export function registerCommandContribution(item: RegisteredCommand, source?: DomainActor) {

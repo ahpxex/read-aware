@@ -369,5 +369,15 @@
   "specimenCharacter": "A",
   "specimenFace": "Ağ",
   "changeFont": "Yazı tipini değiştir",
-  "typographyRestore": "Hazır ayarlara dön"
+  "typographyRestore": "Hazır ayarlara dön",
+  "pageContent": {
+    "off": "Gösterme",
+    "below": "Metnin altında",
+    "beside": "Yan yana",
+    "margin": "Kenar boşluğunda",
+    "above": "Kelimelerin üstünde",
+    "noRoom": "Burada metnin yanında yer yok, bu yüzden altında gösteriliyor.",
+    "nothingHere": "Bu sayfa için gösterilecek bir şey yok.",
+    "failed": "Bu sayfa için içerik alınamadı"
+  }
 }

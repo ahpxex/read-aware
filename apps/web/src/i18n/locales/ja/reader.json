@@ -360,5 +360,15 @@
   "specimenCharacter": "文",
   "specimenFace": "永",
   "changeFont": "フォントを変更",
-  "typographyRestore": "プリセットに戻す"
+  "typographyRestore": "プリセットに戻す",
+  "pageContent": {
+    "off": "表示しない",
+    "below": "原文の下",
+    "beside": "左右に並べる",
+    "margin": "余白",
+    "above": "語の上",
+    "noRoom": "横に置く幅がないため、原文の下に表示しています。",
+    "nothingHere": "このページに表示するものはありません。",
+    "failed": "このページの内容を取得できませんでした"
+  }
 }

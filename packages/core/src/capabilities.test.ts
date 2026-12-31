@@ -26,6 +26,7 @@ describe("plugin capability catalog", () => {
       "reminders:read",
       "reminders:write",
       "reader:modes",
+      "reader:page",
       "agent:tools",
       "agent:context",
       "agent:retrieval",

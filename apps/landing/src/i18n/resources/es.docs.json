@@ -143,6 +143,10 @@
         "purpose": "Aportar la contribución de plugin readerModes mediante el contrato público.",
         "hostOwns": "El host valida el registro, el contexto, los límites y el ciclo de vida."
       },
+      "contributions__pageContents": {
+        "purpose": "Insertar contenido, como una traducción, entre el texto de las páginas del libro abierto, párrafo a párrafo.",
+        "hostOwns": "Qué párrafos se piden y cuándo, la disposición debajo, al lado, en el margen o encima de las palabras, la elección del lector para cada libro, y que las posiciones, la búsqueda y las exportaciones no se vean afectadas."
+      },
       "contributions__agentTools": {
         "purpose": "Aportar la contribución de plugin agentTools mediante el contrato público.",
         "hostOwns": "El host valida el registro, el contexto, los límites y el ciclo de vida."
@@ -353,6 +357,7 @@
       "annotations__write": "Leer y gestionar annotations write según la autorización del host.",
       "conversations__read": "Leer y gestionar conversations read según la autorización del host.",
       "reader__modes": "Leer y gestionar reader modes según la autorización del host.",
+      "reader__page": "Insertar contenido entre el texto de las páginas de un libro. Mientras el lector lo tenga activado, el plugin recibe los párrafos que se están leyendo.",
       "agent__tools": "Leer y gestionar agent tools según la autorización del host.",
       "agent__context": "Leer y gestionar agent context según la autorización del host.",
       "agent__retrieval": "Leer y gestionar agent retrieval según la autorización del host.",

@@ -96,7 +96,8 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
     let engineSource!: ReturnType<typeof useReaderEngineLoadSource>;
     const retirements: object[] = [];
     let appearance!: ReturnType<typeof useReaderAppearance>, typography!: ReturnType<typeof useReaderTypography>;
-    const layoutForReadingMode = () => ({ maxColumnCount: 1 });
+    const sideRef = { current: null };
+    const onLayout = () => {};
     const isFixedLayoutRef = { current: false },
       readingModeRef = { current: "scroll" as const };
     function Harness() {
@@ -131,7 +132,8 @@ if (process.env.READER_TYPOGRAPHY_CASE === "1") {
         viewportRef,
         isFixedLayoutRef,
         readingModeRef,
-        layoutForReadingMode,
+        sideRef,
+        onLayout,
       });
       return null;
     }

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   customTypographyFromPresets,
   DEFAULT_READER_SETTINGS,
+  type ReadingMode,
   type ReaderParagraphSpacing,
   type ReaderSettings,
 } from "./reader-settings";
@@ -9,8 +10,10 @@ import { BUILTIN_READER_PALETTES } from "./reader-theme";
 import {
   buildReaderContentCss,
   getReaderPreviewStyle,
+  type ReaderSide,
   readerLayoutAttributes,
   readerLayoutSpacing,
+  readerPageLayout,
   readerTextMargins,
   resolveReaderTypography,
 } from "./reader-css";
@@ -190,14 +193,15 @@ describe("buildReaderContentCss custom typography", () => {
     expect(build(CUSTOM)).toMatch(/body :where\(p\) \{\s*text-indent: 2em !important;\s*\}/);
   });
 
+  /** What the reader's choice makes of the book's own paragraphs. */
+  const paragraphIndent = (css: string) => css.match(/body :where\(p\) \{\s*text-indent: ([^;]*);/)?.[1] ?? null;
+
   test("book emits no indent rule; none forces 0; two forces 2em", () => {
-    const buildIndent = (extra: Partial<ReaderSettings>) => build({ ...CUSTOM, ...extra });
-    expect(build({ ...CUSTOM, customTypography: { ...CUSTOM.customTypography!, textIndentEm: null } })).not.toContain(
-      "text-indent",
-    );
-    expect(buildIndent({ textIndent: "book", typographyMode: "preset" })).not.toContain("text-indent");
-    expect(buildIndent({ textIndent: "none", typographyMode: "preset" })).toContain("text-indent: 0 !important");
-    expect(buildIndent({ textIndent: "two", typographyMode: "preset" })).toContain("text-indent: 2em !important");
+    const indent = (extra: Partial<ReaderSettings>) => paragraphIndent(build({ ...CUSTOM, ...extra }));
+    expect(indent({ customTypography: { ...CUSTOM.customTypography!, textIndentEm: null } })).toBeNull();
+    expect(indent({ textIndent: "book", typographyMode: "preset" })).toBeNull();
+    expect(indent({ textIndent: "none", typographyMode: "preset" })).toBe("0 !important");
+    expect(indent({ textIndent: "two", typographyMode: "preset" })).toBe("2em !important");
   });
 
   test("an indent or alignment the reader chose is layered, so no publisher selector out-ranks it", () => {
@@ -215,7 +219,7 @@ describe("buildReaderContentCss custom typography", () => {
     expect(css).toContain("font-size: 17px !important");
     expect(css).toContain("line-height: 1.85 !important");
     expect(css).toContain("margin-block-end: 1.2em !important");
-    expect(css).not.toContain("text-indent");
+    expect(paragraphIndent(css)).toBeNull();
   });
 });
 
@@ -407,8 +411,11 @@ describe("setting the page", () => {
   });
 
   test("breaks lines for the whole paragraph in alphabets only", () => {
-    expect(css().match(/([^\n]*)\{\s*text-wrap: pretty;/)?.[1]).toContain("html[data-ra-alphabetic]");
-    expect(css().match(/text-wrap: pretty/g)).toHaveLength(1);
+    // Content set in among the text goes by its own script, not by the book's.
+    const rules = [...css().matchAll(/([^\n]*)\{\s*text-wrap: pretty;/g)].map((rule) => rule[1] ?? "");
+    const book = rules.filter((selector) => !selector.includes("foliate-inset"));
+    expect(book).toHaveLength(1);
+    expect(book[0]).toContain("html[data-ra-alphabetic]");
   });
 
   test("evens the font out in alphabets, and leaves code alone", () => {
@@ -454,5 +461,33 @@ describe("readerTextMargins", () => {
     expect(readerTextMargins(wide, "scroll", false).left).toBe(
       "calc(max(7.527%, var(--ra-safe-left), (100% - min(100%, 694px)) / 2) + 1.5rem)",
     );
+  });
+});
+
+describe("readerPageLayout with content beside the text", () => {
+  const layout = (mode: ReadingMode, width: number, height: number, wanted: ReaderSide | null) => {
+    const { columns, side, verticalSide } = readerPageLayout(DEFAULT_READER_SETTINGS, mode, width, height, wanted);
+    return { columns, side, verticalSide };
+  };
+
+  test("changes nothing while nothing is wanted there", () => {
+    expect(readerPageLayout(DEFAULT_READER_SETTINGS, "paginated-double", 1400, 900)).toEqual(
+      readerPageLayout(DEFAULT_READER_SETTINGS, "paginated-double", 1400, 900, null),
+    );
+    expect(layout("paginated-double", 1400, 900, null)).toEqual({ columns: 2, side: null, verticalSide: null });
+  });
+
+  test("a translation beside its paragraphs takes the second page's place", () => {
+    expect(layout("paginated-double", 1400, 900, "beside")).toMatchObject({ columns: 1, side: "beside" });
+    expect(layout("scroll", 1400, 900, "beside")).toMatchObject({ columns: 1, side: "beside" });
+  });
+
+  test("a margin keeps the spread where both pages have room for one", () => {
+    expect(layout("paginated-double", 2000, 1000, "margin")).toMatchObject({ columns: 2, side: "margin" });
+    expect(layout("paginated-double", 1100, 800, "margin")).toMatchObject({ columns: 1, side: "margin" });
+  });
+
+  test.each(["beside", "margin"] as const)("a phone has no room for %s", (wanted) => {
+    expect(layout("paginated-single", 390, 844, wanted)).toMatchObject({ side: null });
   });
 });

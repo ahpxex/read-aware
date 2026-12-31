@@ -360,5 +360,15 @@
   "specimenCharacter": "글",
   "specimenFace": "글",
   "changeFont": "글꼴 바꾸기",
-  "typographyRestore": "기본 단계로 되돌리기"
+  "typographyRestore": "기본 단계로 되돌리기",
+  "pageContent": {
+    "off": "표시 안 함",
+    "below": "원문 아래",
+    "beside": "좌우로 나란히",
+    "margin": "여백",
+    "above": "단어 위",
+    "noRoom": "옆에 놓을 자리가 없어 원문 아래에 표시합니다.",
+    "nothingHere": "이 페이지에는 표시할 내용이 없습니다.",
+    "failed": "이 페이지의 내용을 가져오지 못했습니다"
+  }
 }

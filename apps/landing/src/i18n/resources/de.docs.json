@@ -142,6 +142,10 @@
         "purpose": "Begrenzte Satz- oder Absatzsegmentierung in gebündelten Plugins liefern.",
         "hostOwns": "Reader-Rendering, Lebenszyklus, Navigation und Aufnahme privilegierter Modi."
       },
+      "contributions__pageContents": {
+        "purpose": "Inhalte wie eine Übersetzung absatzweise in den Text der Seiten des geöffneten Buchs einfügen.",
+        "hostOwns": "Welche Absätze wann angefragt werden, die Anordnung unter oder neben dem Text, am Rand oder über den Wörtern, die Wahl der Lesenden für jedes Buch und dass Positionen, Suche und Exporte davon unberührt bleiben."
+      },
       "contributions__agentTools": {
         "purpose": "Namespacespezifische Tools registrieren, die der Leseassistent entdecken und aufrufen kann.",
         "hostOwns": "Tool-Sichtbarkeit, Genehmigung, Buchbereich, Orchestrierung und Transkript-UI."
@@ -347,6 +351,7 @@
       "annotations__write": "Annotationen erstellen, bearbeiten und entfernen; Schreiben schließt Lesen ein.",
       "conversations__read": "Autorisierte Buch-/globale Transkripte, gespeicherte Zusammenfassungen und Laufzeitmetadaten lesen.",
       "reader__modes": "Geführten Reader-Modus registrieren; derzeit nur gebündelt.",
+      "reader__page": "Inhalte in den Text der Buchseiten einfügen. Solange sie eingeschaltet sind, erhält das Plugin die gerade gelesenen Absätze.",
       "agent__tools": "Tools registrieren, die der Leseassistent aufrufen darf.",
       "agent__context": "Begrenzte nicht vertrauenswürdige Referenzblöcke zu einem Zug hinzufügen.",
       "agent__retrieval": "Eine durchsuchbare Plugin-Quelle für den Assistenten bereitstellen.",

@@ -11,6 +11,7 @@ import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { isDarkPalette } from "../lib/fixed-layout-colors";
 import { SLOW_OPEN_MS } from "../lib/slow-open";
 import { useReadingModeControl } from "../hooks/useReadingModeControl";
+import { pageContentStatusAtom } from "../state/page-content";
 import { useReadingModeSupport } from "../hooks/useReadingModeSupport";
 import { useImmersiveWindowControls } from "../hooks/useImmersiveWindowControls";
 import { useReaderAppearance } from "../hooks/useReaderAppearance";
@@ -198,12 +199,13 @@ export function ReaderWorkspace({
   // pixels between them to look like a mistake.
   const reflowsInPages = !isFixedLayout && readerSettings.readingMode !== "scroll";
   const portrait = useMediaQuery("(orientation: portrait)");
+  const { layout: pageLayout } = useAtomValue(pageContentStatusAtom);
   const stripMargins = useMemo(
     () =>
       reflowsInPages || isMobileOS()
-        ? readerTextMargins(readerSettings, readerSettings.readingMode, portrait)
+        ? readerTextMargins(readerSettings, readerSettings.readingMode, portrait, pageLayout?.side ? pageLayout : null)
         : undefined,
-    [readerSettings, reflowsInPages, portrait],
+    [readerSettings, reflowsInPages, portrait, pageLayout],
   );
   const modeSupport = useReadingModeSupport(selectedBook.id, selectedBook.format, isFixedLayout);
   // The open book's page count by position, for the progress bar's readout.

@@ -63,7 +63,7 @@ export type PluginRestoreStorage = {
 type HeldRegistration = PluginDisposable &
   Partial<Pick<PluginActionRegistration, "updateState">> & { contribution?: PluginDisposable };
 const actionRegistrations = new Set(
-  ["uriHandlers", "selectionActions", "headerActions", "contextActions", "commands", "agentTools"].map(
+  ["uriHandlers", "selectionActions", "headerActions", "contextActions", "commands", "agentTools", "pageContents"].map(
     (point) => `contributions.${point}.register`,
   ),
 );

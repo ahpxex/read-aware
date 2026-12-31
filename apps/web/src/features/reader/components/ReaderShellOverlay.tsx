@@ -58,6 +58,7 @@ import type { SyncedPlace } from "../lib/synced-position";
 import { buildProgressMarks } from "../lib/reader-progress";
 import { NO_DOCK_RESERVATION, type ReaderDockReservation } from "../lib/reader-dock-layout";
 import { useDockTop } from "../hooks/useDockTop";
+import { usePageContentChoice } from "../hooks/usePageContentChoice";
 import { useReaderPanels } from "../hooks/useReaderPanels";
 import { useReaderPanelSizes } from "../hooks/useReaderPanelSizes";
 import { useReaderPins } from "../hooks/useReaderPins";
@@ -78,6 +79,8 @@ import { ReaderResizeHandle } from "./ReaderResizeHandle";
 import { ReaderAppearanceMenu } from "./ReaderAppearanceMenu";
 import { ReaderAppearancePanel } from "./ReaderAppearancePanel";
 import { ReaderModePicker } from "./ReaderModePicker";
+import { PageContentHeaderItem } from "./PageContentHeaderItem";
+import { PageContentPanel } from "./PageContentPanel";
 import { ReaderBottomBar, type ReaderBottomBarDrawer } from "./ReaderBottomBar";
 import { useToolbarSlotCapacity } from "../hooks/useToolbarSlotCapacity";
 import { contributionText } from "@/i18n/plugin-text";
@@ -338,7 +341,11 @@ export function ReaderShellOverlay({
   const { t: tMenus } = useTranslation("settings");
   const menuConfig = useAtomValue(menuConfigAtom);
   const readerPluginActions = useAtomValue(headerActionsAtom).filter(
-    (action) => action.surface === "reader" && action.state?.visible !== false,
+    (action) =>
+      action.surface === "reader" &&
+      action.state?.visible !== false &&
+      // Fixed pages have no room among their text.
+      !(action.pageContent && fixedLayout),
   );
   const readerCoreItems = CORE_MENU_DEFAULTS.readerHeader.filter(
     (id) => id !== "core:navigator" || textUnitMode !== null || canSelectMode,
@@ -419,6 +426,10 @@ export function ReaderShellOverlay({
   const closePluginPanel = () => {
     if (pluginPanel) setPluginPanel(pluginPanel.id, false);
   };
+  // A page content chosen from "More", where no popup can hang from its button.
+  const [pageContentDialog, setPageContentDialog] = useState<string | null>(null);
+  const { placements: pageContentPlaces } = usePageContentChoice(bookId);
+  const pageContentAction = readerPluginActions.find((action) => action.key === pageContentDialog);
   const bookInput = { id: book.id, title: book.title, author: book.author };
   /** What a header item needs to show or hide its own panel. */
   const panelOf = (action: RegisteredHeaderAction) => {
@@ -633,12 +644,17 @@ export function ReaderShellOverlay({
           id,
           label: contributionText(action.title),
           disabled: action.state?.enabled === false,
-          checked: action.presentation === "panel" ? panelOf(action).shown : action.state?.checked,
+          checked: action.pageContent
+            ? pageContentPlaces.has(action.pageContent)
+            : action.presentation === "panel"
+              ? panelOf(action).shown
+              : action.state?.checked,
           icon: renderPluginIcon(action.icon, 16),
-          run: () =>
-            action.presentation === "panel"
-              ? panelOf(action).toggle()
-              : void openHeaderActionDialog(action, { book: bookInput }),
+          run: () => {
+            if (action.pageContent) setPageContentDialog(action.key);
+            else if (action.presentation === "panel") panelOf(action).toggle();
+            else void openHeaderActionDialog(action, { book: bookInput });
+          },
         },
       ];
     }
@@ -683,6 +699,8 @@ export function ReaderShellOverlay({
   const toolbarNode = (id: string): ReactNode => {
     if (id.startsWith("plugin:")) {
       const action = readerPluginActions.find((entry) => pluginMenuId(entry.key) === id);
+      if (action?.pageContent)
+        return <PageContentHeaderItem key={id} variant="toolbar" action={action} book={bookInput} />;
       return action ? (
         <PluginHeaderItem
           key={id}
@@ -869,6 +887,11 @@ export function ReaderShellOverlay({
           {searchPanel({ showCancel: true, className: "h-[min(32rem,70dvh)]" })}
         </Dialog>
       )}
+      {pageContentAction && (
+        <Dialog open onClose={() => setPageContentDialog(null)} aria-label={contributionText(pageContentAction.title)}>
+          <PageContentPanel action={pageContentAction} book={bookInput} onClose={() => setPageContentDialog(null)} />
+        </Dialog>
+      )}
       {appearanceDialog && (
         <Dialog
           open={appearanceOpen}
@@ -1021,6 +1044,7 @@ export function ReaderShellOverlay({
               {readerLayout.visible.map((id) => {
                 if (id.startsWith("plugin:")) {
                   const action = readerPluginActions.find((entry) => pluginMenuId(entry.key) === id);
+                  if (action?.pageContent) return <PageContentHeaderItem key={id} action={action} book={bookInput} />;
                   return action ? (
                     <PluginHeaderItem
                       key={id}

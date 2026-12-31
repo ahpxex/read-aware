@@ -143,6 +143,10 @@
         "purpose": "Fournir une segmentation limitée par phrase ou paragraphe dans les plugins intégrés.",
         "hostOwns": "Rendu du lecteur, cycle de vie, navigation et admission des modes privilégiés."
       },
+      "contributions__pageContents": {
+        "purpose": "Insérer un contenu, comme une traduction, dans le texte des pages du livre ouvert, paragraphe par paragraphe.",
+        "hostOwns": "Les paragraphes demandés et le moment de la demande, la mise en page sous le texte, à côté, dans la marge ou au-dessus des mots, le choix du lecteur pour chaque livre, et des positions, une recherche et des exports qui n’en tiennent pas compte."
+      },
       "contributions__agentTools": {
         "purpose": "Enregistrer des outils avec espace de noms que l’assistant de lecture peut découvrir et appeler.",
         "hostOwns": "Visibilité des outils, approbation, portée du livre, orchestration et interface des transcriptions."
@@ -353,6 +357,7 @@
       "annotations__write": "Créer, modifier et supprimer des annotations ; l’écriture inclut la lecture.",
       "conversations__read": "Lire les transcriptions autorisées des livres et fils globaux, les résumés enregistrés et les métadonnées d’exécution.",
       "reader__modes": "Enregistrer un mode de lecture guidé ; actuellement réservé aux plugins intégrés.",
+      "reader__page": "Insérer du contenu dans le texte des pages d’un livre. Tant que le lecteur l’active, le plugin reçoit les paragraphes en cours de lecture.",
       "agent__tools": "Enregistrer des outils que l’assistant de lecture peut appeler.",
       "agent__context": "Ajouter des blocs de référence non fiables et limités à un tour.",
       "agent__retrieval": "Exposer une source de plugin consultable à l’assistant.",

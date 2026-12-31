@@ -14,8 +14,8 @@
   },
   "uri": {
     "title": "在 {{name}} 中開啟連結？",
-    "description": "ReadAware 之外的一條連結想開啟這個外掛。按「開啟」後，外掛才會收到它。",
-    "unavailable": "這個外掛沒有啟用，或者已經打不開這條連結。請先關閉這個提示，啟用外掛，再重新開啟連結。",
+    "description": "ReadAware 之外的一條連結想開啟這個插件。按「開啟」後，插件才會收到它。",
+    "unavailable": "這個插件沒有啟用，或者已經打不開這條連結。請先關閉這個提示，啟用插件，再重新開啟連結。",
     "cancel": "取消",
     "open": "開啟"
   },
@@ -56,7 +56,7 @@
     "empty": "這裡還沒有內容",
     "search": "搜尋",
     "noMatches": "沒有符合項目",
-    "invalidView": "這個外掛現在沒有可以顯示的內容",
+    "invalidView": "這個插件現在沒有可以顯示的內容",
     "liveFailed": "即時更新已停止，目前顯示最近收到的介面。",
     "detail": "詳情",
     "timeline": {
@@ -71,7 +71,7 @@
     }
   },
   "menu": {
-    "actions": "外掛動作"
+    "actions": "插件動作"
   },
   "settings": {
     "models": {
@@ -99,30 +99,30 @@
       "subdomains": "{{origin}}（所有以 .{{domain}} 結尾的網站，不含 {{domain}} 本身）",
       "none": "它不能自行存取網站"
     },
-    "title": "外掛",
+    "title": "插件",
     "options": "選項",
-    "trustWarning": "外掛只能做你允許的事，來路不明的不要裝。",
-    "install": "安裝外掛…",
-    "installMenu": "安裝外掛",
+    "trustWarning": "插件只能做你允許的事，來路不明的不要裝。",
+    "install": "安裝插件…",
+    "installMenu": "安裝插件",
     "installFromZip": "從 zip…",
     "installFromFolder": "從資料夾…",
     "installing": "安裝中…",
     "installedToast": "{{name}} 已安裝並啟用",
-    "updateAvailableToast": "外掛有更新：{{name}} v{{version}}——設定 → 外掛 → 外掛市集",
+    "updateAvailableToast": "插件有更新：{{name}} v{{version}}——設定 → 插件 → 插件市集",
     "autoUpdatedToast": "{{name}} 已更新至 v{{version}}",
-    "updateNeedsConsentToast": "{{name}} v{{version}} 要求新的權限，請在 設定 → 外掛 → 外掛市集 中檢查並確認",
+    "updateNeedsConsentToast": "{{name}} v{{version}} 要求新的權限，請在 設定 → 插件 → 插件市集 中檢查並確認",
     "installFailed": "安裝失敗，詳情已寫入應用程式日誌。",
-    "empty": "還沒有安裝外掛。可以在外掛市集裡挑選，或從檔案安裝。",
-    "listFailed": "無法列出已安裝的外掛",
+    "empty": "還沒有安裝插件。可以在插件市集裡挑選，或從檔案安裝。",
+    "listFailed": "無法列出已安裝的插件",
     "uninstall": "解除安裝",
     "uninstallGroup": {
-      "row": "解除安裝此外掛",
-      "title": "管理外掛"
+      "row": "解除安裝此插件",
+      "title": "管理插件"
     },
     "uninstallDialog": {
       "title": "解除安裝 {{name}}？",
-      "body": "外掛檔案及其儲存的文件將被刪除，設定會保留，以便重新安裝後繼續使用。",
-      "bodySynced": "外掛檔案會被刪除，設定和它儲存的內容會保留，以便重新安裝後繼續使用。",
+      "body": "插件檔案及其儲存的文件將被刪除，設定會保留，以便重新安裝後繼續使用。",
+      "bodySynced": "插件檔案會被刪除，設定和它儲存的內容會保留，以便重新安裝後繼續使用。",
       "removeSynced": "同時刪除它儲存的內容，包括其他裝置上的",
       "cancel": "取消"
     },
@@ -141,6 +141,7 @@
       "service_diagnostics": "問題回報",
       "service_sync": "同步",
       "reader_modes": "閱讀模式",
+      "reader_page": "書頁上的內容",
       "ui_themes": "主題",
       "library_read": "讀取藏書庫",
       "library_write": "管理藏書庫",
@@ -167,9 +168,10 @@
       "library_metadata": "書籍資訊"
     },
     "permission": {
-      "service_diagnostics": "查看資料檢查的結果，並提議儲存或傳送問題回報。內容會先給你看，外掛自己讀不到，也不能修復資料",
+      "service_diagnostics": "查看資料檢查的結果，並提議儲存或傳送問題回報。內容會先給你看，插件自己讀不到，也不能修復資料",
       "service_sync": "查看同步情況和帳號用了多少空間，發起同步，開啟方案頁面。連接或刪除帳號前一定會先問你",
       "reader_modes": "新增一種帶著你逐段閱讀的模式",
+      "reader_page": "在書頁上顯示內容，例如譯文。開著的時候，插件會取得你正在讀的段落",
       "ui_themes": "提供應用程式和書頁的主題，你選用後才生效",
       "library_read": "讀取你的書籍、收藏、書籍資訊和全文",
       "library_write": "匯入、編輯、整理與刪除書籍和收藏",
@@ -181,10 +183,10 @@
       "conversations_write": "讀取 AI 對話、寫草稿、停止回覆、清空對話。替你傳送訊息前一定會先問你",
       "memory_read": "讀取 ReadAware 對你和你的書的記憶，以及截至你讀到之處的章節筆記",
       "memory_write": "修正、置頂或忘掉 ReadAware 記住的內容",
-      "reminders_read": "查看你的提醒及響鈴時間；提醒關聯的書僅在本外掛的書籍權限範圍內可見",
-      "reminders_write": "建立提醒，並且只能修改或刪除本外掛自己設定的提醒",
+      "reminders_read": "查看你的提醒及響鈴時間；提醒關聯的書僅在本插件的書籍權限範圍內可見",
+      "reminders_write": "建立提醒，並且只能修改或刪除本插件自己設定的提醒",
       "reminders_manage": "以你或伴讀的名義修改任意提醒，並負責它們在本裝置上的送達：通知權限和錯過的提醒",
-      "agent_tools": "讓伴讀能用這個外掛幫你做事",
+      "agent_tools": "讓伴讀能用這個插件幫你做事",
       "agent_context": "提供伴讀回答時參考的資料",
       "agent_retrieval": "新增伴讀可以查找資料的地方",
       "agent_memory": "建議值得記住的內容，由 ReadAware 決定是否保留",
@@ -199,7 +201,7 @@
     "numberRange": "請輸入 {{min}} 到 {{max}} 之間的數字。",
     "numberMin": "請輸入不小於 {{min}} 的數字。",
     "numberMax": "請輸入不大於 {{max}} 的數字。",
-    "activationError": "這個外掛因發生錯誤而沒有在執行。關閉再開啟，或更新外掛，可能會解決問題。",
+    "activationError": "這個插件因發生錯誤而沒有在執行。關閉再開啟，或更新插件，可能會解決問題。",
     "updateTo": "更新至 v{{version}}",
     "checkAppUpdate": "檢查更新",
     "placement": "釘選按鈕",
@@ -212,17 +214,17 @@
     "pin": "釘選",
     "unpin": "取消釘選",
     "tabInstalled": "已安裝",
-    "tabMarketplace": "外掛市集",
-    "marketplaceError": "無法載入外掛市集。",
+    "tabMarketplace": "插件市集",
+    "marketplaceError": "無法載入插件市集。",
     "retry": "重試",
     "refresh": "重新整理",
     "installFromMarketplace": "安裝",
     "installedBadge": "已安裝",
     "update": "更新",
-    "marketplaceEmpty": "市集裡還沒有外掛。",
-    "marketplaceHint": "社群外掛透過 Pull Request 提交到",
-    "searchPlaceholder": "搜尋外掛…",
-    "noMatches": "沒有符合的外掛。",
+    "marketplaceEmpty": "市集裡還沒有插件。",
+    "marketplaceHint": "社群插件透過 Pull Request 提交到",
+    "searchPlaceholder": "搜尋插件…",
+    "noMatches": "沒有符合的插件。",
     "installConfirm": {
       "title": "安裝 {{name}}?",
       "updateTitle": "更新 {{name}}？",
@@ -234,41 +236,41 @@
     },
     "bookAccess": {
       "label": "書籍存取範圍",
-      "description": "選擇此外掛可以存取哪些書。儲存後外掛會停止，並以新的存取範圍重新啟動。",
+      "description": "選擇此插件可以存取哪些書。儲存後插件會停止，並以新的存取範圍重新啟動。",
       "all": "所有書籍",
-      "allDescription": "在它的權限範圍內，外掛可以使用書庫裡的每一本書。",
+      "allDescription": "在它的權限範圍內，插件可以使用書庫裡的每一本書。",
       "current": "目前書籍",
       "currentDescription": "跟隨閱讀器中目前開啟的書籍。",
       "book": "指定一本書",
-      "bookDescription": "外掛只能使用你選定的那一本書。",
+      "bookDescription": "插件只能使用你選定的那一本書。",
       "bookLabel": "書籍",
       "bookPlaceholder": "選擇書籍…",
       "noBooks": "沒有可供選擇的書籍。",
       "invalidBook": "請選擇可用的書籍後再繼續。",
-      "restrictedNotice": "這裡只限制外掛能用哪些書，不會給它新的權限。有些需要記憶或對話的功能可能會用不了。",
-      "legacy": "這個外掛是在可以選擇書籍之前安裝的，所以能使用全部書籍。",
+      "restrictedNotice": "這裡只限制插件能用哪些書，不會給它新的權限。有些需要記憶或對話的功能可能會用不了。",
+      "legacy": "這個插件是在可以選擇書籍之前安裝的，所以能使用全部書籍。",
       "save": "儲存存取範圍",
       "saving": "儲存中…",
-      "updateFailed": "沒能更改這個外掛可以使用的書，請重試。"
+      "updateFailed": "沒能更改這個插件可以使用的書，請重試。"
     },
     "ownSettingsOff": "啟用 {{name}} 後才能修改它的設定。",
     "builtin": "內建",
-    "installFailedManifest": "這個檔案不是有效的外掛套件。",
+    "installFailedManifest": "這個檔案不是有效的插件套件。",
     "uninstallFailed": "解除安裝失敗，詳情已寫入應用程式日誌。",
     "uninstallFailedTitle": "無法解除安裝 {{name}}",
-    "withdrawnToast": "{{name}} 已從外掛市集下架，不再執行",
-    "linkedMissing": "市集裡沒有這個外掛，它可能已經下架。",
-    "openingNone": "還沒有啟用外掛",
+    "withdrawnToast": "{{name}} 已從插件市集下架，不再執行",
+    "linkedMissing": "市集裡沒有這個插件，它可能已經下架。",
+    "openingNone": "還沒有啟用插件",
     "needs": "需要：{{list}}",
-    "opening_other": "已啟用 {{count}} 個外掛"
+    "opening_other": "已啟用 {{count}} 個插件"
   },
   "runtime": {
-    "actionFailed": "這個外掛發生了問題，詳情已寫入應用程式日誌。"
+    "actionFailed": "這個插件發生了問題，詳情已寫入應用程式日誌。"
   },
   "report": {
     "action": "檢舉…",
     "actionFor": "檢舉 {{name}}",
-    "lead": "告訴我們這個外掛有什麼問題。我們會查看每一則檢舉，違規的外掛會被下架。",
+    "lead": "告訴我們這個插件有什麼問題。我們會查看每一則檢舉，違規的插件會被下架。",
     "reasonLabel": "原因",
     "reason": {
       "harmful": "損害裝置或資料",
@@ -280,13 +282,13 @@
     },
     "details": "具體情況",
     "contact": "接收回覆的電子郵件（選填）",
-    "privacy": "檢舉會附帶外掛版本、App 版本和系統資訊，不會傳送書庫內容。",
+    "privacy": "檢舉會附帶插件版本、App 版本和系統資訊，不會傳送書庫內容。",
     "cancel": "取消",
     "send": "傳送檢舉",
     "sending": "正在傳送…",
     "sent": "謝謝，檢舉已傳送。",
     "failed": "檢舉未能傳送，請檢查網路後重試。",
-    "row": "檢舉這個外掛",
-    "rowDescription": "告訴外掛市集的維護者它有什麼問題。"
+    "row": "檢舉這個插件",
+    "rowDescription": "告訴插件市集的維護者它有什麼問題。"
   }
 }

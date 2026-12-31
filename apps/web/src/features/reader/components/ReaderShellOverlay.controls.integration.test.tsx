@@ -25,12 +25,14 @@ import {
   registerHeaderActionContribution,
 } from "@/features/plugins/state/plugin-store";
 import { getReaderPanelLayout } from "@/features/reader/lib/reader-panel-layout";
-import type { PluginView } from "@/features/plugins/lib/plugin-types";
+import type { PluginPageContent, PluginView } from "@/features/plugins/lib/plugin-types";
+import { buildPluginContext } from "@/features/plugins/runtime/plugin-context";
 import { decodePluginCallbacks, PluginCallbackRegistry } from "@/features/plugins/runtime/plugin-callback-wire";
 import { BACK_REQUEST_EVENT, claimBackRequest } from "@/platform/back-navigation";
 import { JUMP_RETURN_SHOWN_MS } from "../hooks/useJumpReturn";
 import { useReaderControls } from "../hooks/useReaderControls";
 import { DEFAULT_PANEL_LAYOUT, updateReaderPanelLayout } from "../lib/reader-panel-layout";
+import { pageContentPlacements } from "../lib/page-content-choice";
 import { setReaderPinned } from "../lib/reader-pins";
 import type { ReadingCursor, TocEntry } from "../lib/reader-types";
 import { ReaderShellOverlay } from "./ReaderShellOverlay";
@@ -681,5 +683,99 @@ test("a phone with its controls at the top shows appearance as a sheet, and clos
     await eventually(() => expect(dialogOpen("Reading appearance")).toBe(false));
   } finally {
     await seedLocalKV({ [READER_TOOLBAR_PLACEMENT_KEY]: null });
+  }
+});
+
+/** A plugin with content for the page, registered the way a plugin registers it. */
+function pagePlugin(content: Partial<PluginPageContent> = {}) {
+  app.native.answer("durable_job_list", []);
+  const { context, lifecycle } = buildPluginContext(
+    {
+      id: "translator",
+      name: "Translator",
+      version: "1.0.0",
+      schemaVersion: 1,
+      requires: { contributions: { pageContents: "^1.0.0" } },
+      permissions: ["reader:page"],
+    },
+    "1.0.0",
+    [],
+  );
+  context.contributions.pageContents!.register({
+    id: "translation",
+    title: "Translation",
+    icon: "translate",
+    placements: ["below", "beside"],
+    provide: async () => ({}),
+    ...content,
+  });
+  lifecycle.promote();
+  return {
+    stop: () => lifecycle.stop(),
+    place: () =>
+      pageContentPlacements(book.id, [{ key: "translator:translation", placements: ["below", "beside"] }]).get(
+        "translator:translation",
+      ),
+  };
+}
+const NO_PAGE_CONTENTS = { "read-aware-page-contents": null };
+
+test("content for the page is turned on from its button, in the place the reader chooses", async () => {
+  await installWindow();
+  const readerHeader = { visible: ["core:chat", "plugin:translator:page.translation"], overflow: [] };
+  await seedLocalKV({ ...NO_PAGE_CONTENTS, [MENU_CONFIG_KEY]: JSON.stringify({ readerHeader }) });
+  const plugin = pagePlugin({
+    options: ({ book: { title } }) => ({ kind: "markdown", markdown: `Options for ${title}` }),
+  });
+  try {
+    await openReader();
+    expect(button("Translation").getAttribute("aria-pressed")).toBe("false");
+    await press("Translation");
+    const places = app.within(await app.screen.findByRole("group", { name: "Translation" }));
+    expect(places.getAllByRole("button").map((item) => item.textContent)).toEqual([
+      "Off",
+      "Under the text",
+      "Side by side",
+    ]);
+    expect(places.getByRole("button", { pressed: true }).textContent).toBe("Off");
+    expect(await app.screen.findByText("Options for Pale Fire")).toBeDefined();
+    await app.user.click(places.getByRole("button", { name: "Side by side" }));
+    await eventually(() => expect(plugin.place()).toBe("beside"));
+    await eventually(() => expect(button("Translation").getAttribute("aria-pressed")).toBe("true"));
+    await app.user.click(places.getByRole("button", { name: "Off" }));
+    await eventually(() => expect(plugin.place()).toBeUndefined());
+  } finally {
+    await act(async () => plugin.stop());
+  }
+  expect(app.screen.queryByRole("button", { name: "Translation" })).toBeNull();
+});
+
+test("a book of fixed pages has no text to set content in among", async () => {
+  await installWindow();
+  await seedLocalKV(NO_PAGE_CONTENTS);
+  const plugin = pagePlugin();
+  try {
+    await openReader({ fixedLayout: true });
+    expect(app.screen.queryByRole("button", { name: "Translation" })).toBeNull();
+    // It would wait in More, which nothing else is arranged into.
+    expect(app.screen.queryByRole("button", { name: "More" })).toBeNull();
+  } finally {
+    await act(async () => plugin.stop());
+  }
+});
+
+test("on a phone the page's content is chosen from More", async () => {
+  await installWindow(390);
+  await seedLocalKV(NO_PAGE_CONTENTS);
+  const plugin = pagePlugin();
+  try {
+    await openReader();
+    if (!app.screen.queryByRole("button", { name: "Translation" })) await press("More");
+    await app.user.click(await app.screen.findByRole("button", { name: "Translation" }));
+    const places = app.within(await app.screen.findByRole("group", { name: "Translation" }));
+    await app.user.click(places.getByRole("button", { name: "Under the text" }));
+    await eventually(() => expect(plugin.place()).toBe("below"));
+  } finally {
+    await act(async () => plugin.stop());
   }
 });

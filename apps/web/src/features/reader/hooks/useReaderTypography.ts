@@ -12,7 +12,9 @@ import { getDefaultStore, useAtomValue } from "jotai";
 import {
   buildReaderContentCss,
   readerFontWeightsNeeded,
-  readerLayoutAttributes,
+  readerPageLayout,
+  type ReaderPageLayout,
+  type ReaderSide,
 } from "@/features/settings/lib/reader-css";
 import { curatedFontId, isPluginFont, userFontId } from "@/features/settings/lib/reader-settings";
 import type { ReaderSettings, ReadingMode } from "@/features/settings/lib/reader-settings";
@@ -51,7 +53,10 @@ type Options = {
   /** Fixed-layout books (PDF/CBZ) size themselves; the measure must not apply. */
   isFixedLayoutRef: RefObject<boolean>;
   readingModeRef: RefObject<ReadingMode>;
-  layoutForReadingMode: (mode: ReadingMode) => { maxColumnCount: number };
+  /** What is wanted beside the text (see `ReaderSide`). */
+  sideRef: RefObject<ReaderSide | null>;
+  /** Told of every layout given to the renderer. */
+  onLayout: (layout: ReaderPageLayout) => void;
 };
 
 export type ReaderTypography = {
@@ -85,7 +90,8 @@ export function useReaderTypography({
   viewportRef,
   isFixedLayoutRef,
   readingModeRef,
-  layoutForReadingMode,
+  sideRef,
+  onLayout,
 }: Options): ReaderTypography {
   const settingsRef = useRef(readerSettings);
   const styleRequests = useRef(new WeakMap<FoliateRenderer, StyleRequest>());
@@ -109,18 +115,12 @@ export function useReaderTypography({
       if (!renderer || isFixedLayoutRef.current) return;
       const width = readerRootRef.current?.clientWidth ?? viewportRef.current?.clientWidth ?? window.innerWidth;
       const height = readerRootRef.current?.clientHeight ?? viewportRef.current?.clientHeight ?? window.innerHeight;
-      const { maxColumnCount } = layoutForReadingMode(readingModeRef.current);
-      // foliate renders a single column in portrait containers regardless of
-      // max-column-count, so size the measure for the columns that will
-      // actually show — halving it in portrait would just shrink the one column.
-      const effectiveColumns = width > height ? maxColumnCount : 1;
+      const layout = readerPageLayout(settingsRef.current, readingModeRef.current, width, height, sideRef.current);
       if ("setLayoutAttributes" in renderer)
-        renderer.setLayoutAttributes(
-          readerLayoutAttributes(settingsRef.current, readingModeRef.current, width, effectiveColumns, height),
-          readingRenderContext(origin),
-        );
+        renderer.setLayoutAttributes(layout.attributes, readingRenderContext(origin));
+      onLayout(layout);
     },
-    [isFixedLayoutRef, layoutForReadingMode, readerRootRef, readingModeRef, viewRef, viewportRef],
+    [isFixedLayoutRef, onLayout, sideRef, readerRootRef, readingModeRef, viewRef, viewportRef],
   );
 
   // Plugin contributions feed the injected CSS two ways: the palette behind a

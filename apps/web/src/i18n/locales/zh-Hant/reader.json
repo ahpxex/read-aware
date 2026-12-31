@@ -360,5 +360,15 @@
   "specimenCharacter": "文",
   "specimenFace": "永",
   "changeFont": "更換字型",
-  "typographyRestore": "恢復預設"
+  "typographyRestore": "恢復預設",
+  "pageContent": {
+    "off": "不顯示",
+    "below": "原文下面",
+    "beside": "左右兩欄",
+    "margin": "頁邊",
+    "above": "字的上方",
+    "noRoom": "這裡旁邊放不下，先放在原文下面。",
+    "nothingHere": "這一頁沒有可顯示的內容。",
+    "failed": "沒能取得這一頁的內容"
+  }
 }

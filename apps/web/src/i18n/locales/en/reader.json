@@ -369,5 +369,15 @@
   "specimenCharacter": "A",
   "specimenFace": "Ag",
   "changeFont": "Change font",
-  "typographyRestore": "Restore presets"
+  "typographyRestore": "Restore presets",
+  "pageContent": {
+    "off": "Off",
+    "below": "Under the text",
+    "beside": "Side by side",
+    "margin": "In the margin",
+    "above": "Above the words",
+    "noRoom": "There’s no room beside the text here, so it goes under it.",
+    "nothingHere": "There’s nothing to show for this page.",
+    "failed": "This couldn’t be fetched for the page"
+  }
 }

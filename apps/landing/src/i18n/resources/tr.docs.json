@@ -142,6 +142,10 @@
         "purpose": "Yerleşik eklentilerde sınırlı cümle veya paragraf bölümlemesi sağlar.",
         "hostOwns": "Okuyucunun çizimi, yaşam döngüsü, gezinme ve ayrıcalıklı modların kabulü."
       },
+      "contributions__pageContents": {
+        "purpose": "Açık kitabın sayfalarındaki metnin arasına, çeviri gibi içerikleri paragraf paragraf yerleştirir.",
+        "hostOwns": "Hangi paragrafların ne zaman isteneceği, metnin altındaki, yanındaki, kenar boşluğundaki veya kelimelerin üzerindeki yerleşim, okurun her kitap için yaptığı seçim ve konumların, aramanın ve dışa aktarımların bundan etkilenmemesi."
+      },
       "contributions__agentTools": {
         "purpose": "Okuma asistanının bulup çağırabileceği ad alanlı araçlar kaydeder.",
         "hostOwns": "Aracın görünürlüğü, onay, kitap kapsamı, düzenleme ve sohbet dökümü arayüzü."
@@ -347,6 +351,7 @@
       "annotations__write": "Vurgu ve not oluşturur, düzenler ve kaldırır; yazma okumayı da içerir.",
       "conversations__read": "İzin verilen kitap sohbetlerinin ve genel sohbetlerin dökümlerini, saklanan özetleri ve çalışma bilgilerini okur.",
       "reader__modes": "Yönlendirmeli bir okuma modu kaydeder; şu anda yalnızca yerleşik eklentilere açık.",
+      "reader__page": "Kitap sayfalarındaki metnin arasına içerik yerleştirir. Okur açık tuttuğu sürece eklenti, okunan paragrafları alır.",
       "agent__tools": "Okuma asistanının çağırabileceği araçlar kaydeder.",
       "agent__context": "Tek bir soruya sınırlı, güvenilmeyen başvuru blokları ekler.",
       "agent__retrieval": "Eklentinin aranabilir bir kaynağını asistana açar.",

@@ -7,6 +7,8 @@ import { resolvePluginBookCards } from "../plugin-book-cards";
 import { wrapReadingIntent } from "../plugin-reading-intents";
 import { AppError, canUseContribution } from "@read-aware/core";
 import { normalizeReaderMode } from "@/features/plugins/lib/reader-mode";
+import { normalizePageContent, normalizePageNotes } from "@/features/plugins/lib/page-content";
+import { consumePluginResult } from "@/features/plugins/runtime/plugin-result";
 import { contributionKey, type PluginContext, type PluginHeaderAction } from "@/features/plugins/lib/plugin-types";
 import { registerSyncTransport } from "@/platform/sync/transport-registry";
 import { releasePluginCallbacks } from "../plugin-callback-wire";
@@ -18,6 +20,7 @@ import {
   registerAgentContextProviderContribution,
   registerAgentRetrievalProviderContribution,
   registerHeaderActionContribution,
+  registerPageContentContribution,
   registerReaderModeContribution,
   registerSelectionActionContribution,
   registerSettingsOptionsContribution,
@@ -268,6 +271,67 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
                 source,
               ),
             );
+          },
+        }
+      : undefined,
+    pageContents: canUseContribution("pageContents", permissions)
+      ? {
+          register: (input) => {
+            const content = normalizePageContent(input);
+            const key = contributionKey(manifest.id, content.id);
+            const { provide } = content;
+            const options = content.options as PluginHeaderAction["view"] | undefined;
+            const buttonView: PluginHeaderAction["view"] = !options
+              ? () => ({ kind: "blocks", blocks: [] })
+              : objectAccess.restricted
+                ? (input) => {
+                    if (input.book) assertBookScope(input.book.id);
+                    return options(input);
+                  }
+                : options;
+            return trackAction((source) => {
+              const registration = registerPageContentContribution(
+                {
+                  ...content,
+                  provide: (request) => {
+                    const answer = () => Promise.resolve(provide(request));
+                    return consumePluginResult(
+                      objectAccess.restricted ? scopedRead(request.book.id, "page content", answer) : answer(),
+                      (notes) => normalizePageNotes(notes, request.passages),
+                    );
+                  },
+                  ...brand,
+                  key,
+                },
+                source,
+              );
+              // Its button in the reader's header is arranged like any other.
+              const button = registerHeaderActionContribution(
+                {
+                  id: `page.${content.id}`,
+                  surface: "reader",
+                  presentation: "popup",
+                  title: content.title,
+                  ...(content.icon ? { icon: content.icon } : {}),
+                  ...(content.state ? { state: content.state } : {}),
+                  view: buttonView,
+                  ...brand,
+                  key: contributionKey(manifest.id, `page.${content.id}`),
+                  pageContent: key,
+                },
+                source,
+              );
+              return {
+                dispose: (origin) => {
+                  button.dispose(origin);
+                  registration.dispose(origin);
+                },
+                updateState: async (state, origin) => {
+                  await button.updateState(state, origin);
+                  return registration.updateState(state, origin);
+                },
+              };
+            });
           },
         }
       : undefined,

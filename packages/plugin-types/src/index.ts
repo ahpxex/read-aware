@@ -223,6 +223,8 @@ export type {
  *   implies the domain's read surface. Library ownership and reading-state
  *   ownership are separate domains.
  * - `reader:modes` — privileged host-rendered reader-mode registration.
+ * - `reader:page` — set content in among the text of a book's pages, which
+ *   gives the plugin the paragraphs the reader is at while they show it.
  * - `ui:themes` — declare app/reader themes and bundled fonts in the
  *   manifest. The only UI contribution that needs a permission: unlike
  *   actions and commands it has visual authority over the whole app, so the
@@ -1563,6 +1565,84 @@ export type PluginReaderMode = {
    * readerModes 1.1 permits async providers. Failure rejects the section build;
    * returning [] deliberately declares this block has no reading units. */
   segmentText(input: PluginReaderTextSegmentInput): PluginReaderTextSegment[] | Promise<PluginReaderTextSegment[]>;
+};
+
+/**
+ * Where on a book's page a plugin's content can stand. The host lays all of
+ * them out and the reader chooses among the ones a contribution supports:
+ *
+ * - `below`: under the paragraph it belongs to;
+ * - `beside`: in a second column, line by line with its paragraph. A page too
+ *   narrow for two columns shows it `below` meanwhile;
+ * - `margin`: small, in the margin beside its paragraph; also `below` where
+ *   the page has no room for one;
+ * - `above`: over the words it is about (`words` content only).
+ */
+export type PluginPagePlacement = "below" | "beside" | "margin" | "above";
+
+/** One paragraph of the open book, as the page shows it. */
+export type PluginPagePassage = {
+  /** Unique within one request. The same paragraph can have another id next time: key what you keep by its text. */
+  id: string;
+  text: string;
+  kind: "paragraph" | "heading" | "item" | "cell";
+  /** The language tag the book declares, or the one found from its text. */
+  language?: string;
+};
+
+/** What a plugin has to say about one passage: plain text, laid out by the host. */
+export type PluginPageNote =
+  | {
+      kind: "text";
+      /** Line breaks separate paragraphs. At most 20,000 UTF-16 units. */
+      text: string;
+      /** Language tag of `text`, for its typography and its reading direction. */
+      language?: string;
+    }
+  | {
+      kind: "words";
+      /** Half-open spans of the passage's text, in order and not overlapping, each with a few words about it. */
+      words: { start: number; end: number; text: string }[];
+      language?: string;
+    };
+
+export type PluginPageRequest = {
+  book: { id: string; title: string; author?: string };
+  /** Consecutive paragraphs, from the place being read onward: about what is on the page and the next ones. */
+  passages: PluginPagePassage[];
+  /** The paragraph before the first of them, for understanding only. */
+  before?: string;
+};
+
+/**
+ * Content a plugin sets in among a book's text, such as a translation. The
+ * plugin supplies it paragraph by paragraph; the host asks for the paragraphs
+ * the reader is at, and a little ahead, lays them out in the placement the
+ * reader chose for this book, and shows the choice behind a button in the
+ * reader's header. Nothing is asked for until the reader turns it on.
+ *
+ * It is on the page and not in the book: positions, highlights, search,
+ * read-aloud, the agent and exports see the text without it. Books with fixed
+ * pages (PDF, comics) do not offer it.
+ */
+export type PluginPageContent = {
+  state?: PluginActionState;
+  id: string;
+  title: PluginText;
+  icon?: string;
+  /** What it supports, the one it is first shown in first. `above` needs `words` notes. */
+  placements: PluginPagePlacement[];
+  /**
+   * The notes for these passages, by passage id. Leave out a passage there is
+   * nothing to say about. Requests are small and at most two are open at a
+   * time; the host remembers the answers while the book is open, and asks again
+   * when it is reopened, so keep what was expensive to make. An answer that
+   * comes after the reader turned the content off is dropped. Rejecting shows
+   * the failure on the page with a way to try again.
+   */
+  provide(request: PluginPageRequest): Promise<Record<string, PluginPageNote>>;
+  /** More about it for the header button's popup, under the choice of placement: a language, what it costs. */
+  options?(input: { book: { id: string; title: string; author?: string } }): PluginView | Promise<PluginView>;
 };
 
 /**
@@ -3011,6 +3091,11 @@ export type PluginContributions = {
   };
   readerModes?: {
     register(mode: PluginReaderMode): PluginDisposable;
+  };
+  /** pageContents 1.0 (`reader:page`): content among the text of a book's pages. `updateState`
+   * with a new revision also asks for the notes anew (after a change of language, say). */
+  pageContents?: {
+    register(content: PluginPageContent): PluginActionRegistration;
   };
   agentTools?: {
     register(tool: PluginToolDefinition): PluginActionRegistration;

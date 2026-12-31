@@ -14,7 +14,7 @@ import { Spinner, useToast } from "@read-aware/ui";
 import type { ReadingModeResume } from "@read-aware/core";
 import { cn } from "@read-aware/ui/cn";
 import { ReaderFailureView } from "./ReaderFailureView";
-import { ReaderBackgroundLayer } from "@/features/settings";
+import { ReaderBackgroundLayer, type ReaderPageLayout, type ReaderSide } from "@/features/settings";
 import { describeError, useTranslation } from "@/i18n";
 import { pageTurnSettingsAtom, selectionSettingsAtom, textUnitModeSettingsAtom } from "@/state/ui";
 import { appShortcutForEvent, isAppSurfaceShortcut } from "@/features/settings/lib/shortcut-dispatch";
@@ -105,6 +105,7 @@ import { subscribeWheelPhaseEdges } from "@/platform/wheel-phase";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { SLOW_OPEN_MS } from "../lib/slow-open";
 import { useReaderTypography } from "../hooks/useReaderTypography";
+import { useReaderPageContents } from "../hooks/useReaderPageContents";
 import { useFixedLayoutZoom } from "../hooks/useFixedLayoutZoom";
 import { useReaderResponsiveLayout } from "../hooks/useReaderResponsiveLayout";
 import { ReaderNoteCard } from "./ReaderNoteCard";
@@ -112,7 +113,7 @@ import { useReaderEngineLoadSource } from "../hooks/useReaderEngineLoadSource";
 import { useReaderPagination } from "../hooks/useReaderPagination";
 import { setRendererAtRest, useReaderRest } from "../hooks/useReaderRest";
 import { useReaderTextActions } from "../hooks/useReaderTextActions";
-import { layoutForReadingMode, readerLayoutAttributes } from "@/features/settings/lib/reader-css";
+import { layoutForReadingMode } from "@/features/settings/lib/reader-css";
 import { useReaderPalette } from "@/features/settings/hooks/useReaderPalette";
 import { chordToTokens, isEinkActive, prefersReducedMotion } from "@/features/settings";
 import type { ReaderSettings } from "@/features/settings/lib/reader-settings";
@@ -697,6 +698,9 @@ export function FoliateReaderView({
     };
   }, [setFootnote]);
 
+  // What stands beside the text decides the layout, and the layout says what there is room for.
+  const pageSideRef = useRef<ReaderSide | null>(null);
+  const pageLaidOutRef = useRef<((layout: ReaderPageLayout) => void) | null>(null);
   const {
     settingsRef: readerSettingsRef,
     applyMaxInlineSize: applyReaderMaxInlineSize,
@@ -710,8 +714,16 @@ export function FoliateReaderView({
     viewportRef,
     isFixedLayoutRef,
     readingModeRef,
-    layoutForReadingMode,
+    sideRef: pageSideRef,
+    onLayout: useCallback((layout: ReaderPageLayout) => pageLaidOutRef.current?.(layout), []),
   });
+  const pageContents = useReaderPageContents({
+    book: { id: selectedBookId ?? "", title: selectedBook?.title ?? "", author: selectedBook?.author },
+    standby,
+    sideRef: pageSideRef,
+    applyLayout: applyReaderMaxInlineSize,
+  });
+  pageLaidOutRef.current = pageContents.laidOut;
 
   // Page zoom for fixed-layout books: the book's remembered zoom, and the
   // keys, pinches and zoom wheels that change it.
@@ -1780,6 +1792,10 @@ export function FoliateReaderView({
       cancelPendingShellOpen();
       return;
     }
+    if (pageContents.controller.current?.handleClick(event)) {
+      cancelPendingShellOpen();
+      return;
+    }
     // Tapping an existing mark opens its recolor menu (via `show-annotation`);
     // skip the tap-to-toggle-shell handling so the two don't fight.
     const hit = viewRef.current?.renderer
@@ -2434,19 +2450,9 @@ export function FoliateReaderView({
           rendererTarget.addEventListener("rendered", onRendered);
           defer(() => rendererTarget.removeEventListener("rendered", onRendered));
         }
-        {
-          // The margin preset drives the text measure and the paginator gap
-          // together (see reader-css.ts). Portrait containers render a single
-          // column regardless of max-column-count (see applyReaderMaxInlineSize).
-          const width = readerRootRef.current?.clientWidth ?? window.innerWidth;
-          const height = readerRootRef.current?.clientHeight ?? window.innerHeight;
-          const effectiveColumns = width > height ? maxColumnCount : 1;
-          if (view.renderer && "setLayoutAttributes" in view.renderer)
-            view.renderer.setLayoutAttributes(
-              readerLayoutAttributes(readerSettingsRef.current, readingMode, width, effectiveColumns, height),
-              openingContext,
-            );
-        }
+        // The margin preset drives the text measure and the paginator gap
+        // together (see reader-css.ts).
+        applyReaderMaxInlineSize(openingActor);
         // Style the renderer before its first navigation loads a section: the
         // page must never be revealed in the publisher's bare styles, then
         // repaint when the stylesheet lands (a cold start reads the reader
@@ -2563,6 +2569,7 @@ export function FoliateReaderView({
           prevReadingLocationRef.current = { current, cfi };
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           currentTextUnitNavigator().handleRelocate(detail);
+          pageContents.controller.current?.relocated();
         };
 
         const onLoad = (event: Event) => {
@@ -2582,6 +2589,7 @@ export function FoliateReaderView({
             markReaderChapterStarts(doc, index, chapterStarts);
             markReaderInlineMedia(doc);
             markReaderScript(doc);
+            pageContents.controller.current?.sectionLoaded(doc);
           }
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           attachDocListeners(doc, index);
@@ -2606,6 +2614,7 @@ export function FoliateReaderView({
             loadedSections(view, detail?.index),
             askedRef.current,
           );
+          pageContents.controller.current?.overlayReady();
           // oxlint-disable-next-line react-hooks/rules-of-hooks -- openEngine runs inside useReaderEngineSession's effect event
           currentTextUnitNavigator().handleOverlayReady(detail?.index, readingRenderActor(detail ?? {}, "system"));
         };
@@ -2642,6 +2651,7 @@ export function FoliateReaderView({
         if (pageTurns) defer(pageTurns.attach(view));
         if (scrollMotion) defer(scrollMotion.attach(view));
         defer(pageCut.attach(view));
+        if (!fixedLayout) defer(pageContents.attach(view));
         view.addEventListener("relocate", onRelocate);
         view.addEventListener("load", onLoad);
         view.addEventListener("enter-layout", onEnterLayout);

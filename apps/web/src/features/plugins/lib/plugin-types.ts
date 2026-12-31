@@ -13,6 +13,7 @@ import type {
   PluginAgentContextProvider,
   PluginAgentRetrievalProvider,
   PluginMemoryCandidateProvider,
+  PluginPageContent,
   PluginReaderMode,
   PluginSelectionAction,
   PluginThemeContribution,
@@ -57,6 +58,8 @@ export type RegisteredSelectionAction = PluginSelectionAction & {
 };
 
 export type RegisteredHeaderAction = PluginHeaderAction & {
+  /** The button of page content (its key): the host puts the choice of its place above the view. */
+  pageContent?: ContributionKey;
   key: ContributionKey;
   pluginId: string;
   pluginName: PluginText;
@@ -75,6 +78,13 @@ export type RegisteredContextAction = PluginContextAction & {
  * The public contract also permits asynchronous providers since readerModes 1.1.
  */
 export type RegisteredReaderMode = PluginReaderMode & {
+  key: ContributionKey;
+  pluginId: string;
+  pluginName: PluginText;
+};
+
+/** What a plugin sets in among a book's text; the reader lays it out (features/reader/lib/page-content-*). */
+export type RegisteredPageContent = PluginPageContent & {
   key: ContributionKey;
   pluginId: string;
   pluginName: PluginText;

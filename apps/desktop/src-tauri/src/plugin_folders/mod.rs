@@ -411,25 +411,19 @@ fn plain_path(path: &str) -> String {
     path.strip_prefix(r"\\?\").unwrap_or(path).to_owned()
 }
 
-async fn choose<R: Runtime>(
+/// Keeps the folder the reader chose as the plugin's own.
+fn hand_over<R: Runtime>(
     app: &AppHandle<R>,
-    pick: Option<Chosen>,
-    plugin_id: String,
-    replaces: Option<String>,
-) -> Result<Option<PluginFolder>, CommandError> {
-    let Some(chosen) = pick else {
-        return Ok(None);
+    chosen: Chosen,
+    plugin_id: &str,
+    replaces: Option<&str>,
+) -> Result<PluginFolder, CommandError> {
+    let folder = {
+        let db = app.state::<Db>();
+        let conn = db.0.lock()?;
+        remember(&conn, plugin_id, chosen, replaces)?
     };
-    let app = app.clone();
-    blocking("plugin_folder_choose", move || {
-        let folder = {
-            let db = app.state::<Db>();
-            let conn = db.0.lock()?;
-            remember(&conn, &plugin_id, chosen, replaces.as_deref())?
-        };
-        shown(folder, &resources::scratch_dir(&app)?).map(Some)
-    })
-    .await
+    shown(folder, &resources::scratch_dir(app)?)
 }
 
 /// Lets the reader choose a folder for the plugin; none when they cancel.
@@ -443,12 +437,15 @@ pub async fn plugin_folder_choose(
     title: String,
     replaces: Option<String>,
 ) -> Result<Option<PluginFolder>, CommandError> {
-    let picked = crate::folder_dialog::pick_folder(&app, &window, title).await?;
-    let chosen = match picked {
-        None => None,
-        Some(path) => Some(choose_path(&path, &app.state::<DataDir>().0)?),
+    let Some(path) = crate::folder_dialog::pick_folder(&app, &window, title).await? else {
+        return Ok(None);
     };
-    choose(&app, chosen, plugin_id, replaces).await
+    // Finding the folder may wait for a drive on the network.
+    blocking("plugin_folder_choose", move || {
+        let chosen = choose_path(&path, &app.state::<DataDir>().0)?;
+        hand_over(&app, chosen, &plugin_id, replaces.as_deref()).map(Some)
+    })
+    .await
 }
 
 /// Lets the reader choose a folder for the plugin; none when they cancel.
@@ -468,7 +465,13 @@ pub async fn plugin_folder_choose(
     let chosen = android::pick().await?;
     #[cfg(target_os = "ios")]
     let chosen = ios::pick().await?;
-    choose(&app, chosen, plugin_id, replaces).await
+    let Some(chosen) = chosen else {
+        return Ok(None);
+    };
+    blocking("plugin_folder_choose", move || {
+        hand_over(&app, chosen, &plugin_id, replaces.as_deref()).map(Some)
+    })
+    .await
 }
 
 /// A plugin's folders, and whether each can be reached now.

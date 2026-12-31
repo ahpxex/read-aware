@@ -5,6 +5,8 @@
  */
 import { invoke } from "@/platform/ipc";
 import { customSchemeUrl } from "@/platform/custom-scheme";
+import { followStoreEvents } from "@/platform/domain-events";
+import type { HlcStamp } from "@read-aware/core";
 import type { PluginDocumentChange, PluginDocumentCommit } from "@read-aware/plugin-types";
 
 /** A plugin folder on disk: its id (folder name) and raw manifest text. */
@@ -81,13 +83,17 @@ export type PluginDocumentSnapshotRow = Omit<PluginDocumentRow, "revision"> & {
   collection: string;
 };
 
+/** The store turns a synced collection's writes into events; it answers with
+ * the newest stamp, which `followStoreEvents` takes. Null: no event. */
+export type StoreEventStamp = HlcStamp | null;
+
 export function pluginDocsPut(
   pluginId: string,
   collection: string,
   id: string,
   json: string,
   options?: { bookId?: string; anchor?: string },
-): Promise<void> {
+): Promise<StoreEventStamp> {
   return invoke("plugin_docs_put", {
     pluginId,
     collection,
@@ -102,7 +108,7 @@ export function pluginDocsGet(pluginId: string, collection: string, id: string):
   return invoke<PluginDocumentRow | null>("plugin_docs_get", { pluginId, collection, id });
 }
 
-export function pluginDocsDelete(pluginId: string, collection: string, id: string): Promise<void> {
+export function pluginDocsDelete(pluginId: string, collection: string, id: string): Promise<StoreEventStamp> {
   return invoke("plugin_docs_delete", { pluginId, collection, id });
 }
 
@@ -134,21 +140,23 @@ export function pluginDocsPage(
   return invoke("plugin_docs_page", { pluginId, collection, query });
 }
 
-export function pluginDocsApply(pluginId: string, changes: PluginDocumentMutation[]): Promise<PluginDocumentCommit> {
+export function pluginDocsApply(
+  pluginId: string,
+  changes: PluginDocumentMutation[],
+): Promise<PluginDocumentCommit & { stamp?: HlcStamp }> {
   return invoke("plugin_docs_apply", { pluginId, changes });
 }
 
-/** Uninstall wipe — documents die with the plugin (their declared lifecycle). */
-export function pluginDocsClear(pluginId: string): Promise<void> {
-  return invoke("plugin_docs_clear", { pluginId });
+/** Make `collections` the plugin's synced ones, moving its documents along. */
+export async function pluginDocsSyncCollections(pluginId: string, collections: readonly string[]): Promise<void> {
+  const report = await invoke<{ stamp: StoreEventStamp }>("plugin_docs_sync_collections", { pluginId, collections });
+  followStoreEvents(report.stamp, "system");
 }
 
-export function pluginDocsSnapshot(pluginId: string): Promise<PluginDocumentSnapshotRow[]> {
-  return invoke<PluginDocumentSnapshotRow[]>("plugin_docs_snapshot", { pluginId });
-}
-
-export function pluginDocsRestore(pluginId: string, rows: PluginDocumentSnapshotRow[]): Promise<void> {
-  return invoke("plugin_docs_restore", { pluginId, rows });
+/** Uninstall wipe: the documents of this device die with the plugin. Synced
+ * ones stay for the other devices unless `everywhere` removes them there too. */
+export async function pluginDocsClear(pluginId: string, everywhere: boolean): Promise<void> {
+  followStoreEvents(await invoke<StoreEventStamp>("plugin_docs_clear", { pluginId, everywhere }));
 }
 
 let loadCounter = 0;

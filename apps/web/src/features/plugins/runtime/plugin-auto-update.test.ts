@@ -73,7 +73,8 @@ if (process.env.PLUGIN_AUTO_UPDATE === "1") {
     })
     .answer("plugins_update_finish", (args: any) => void journals.delete(args.updateId))
     .answer("plugins_update_rollback", (args: any) => void journals.delete(args.updateId))
-    .answer("plugins_discard_candidate", null);
+    .answer("plugins_discard_candidate", null)
+    .answer("plugin_docs_sync_collections", { stamp: null });
   const answerCommit = () =>
     native.answer("plugins_commit_candidate", async (args: any) => {
       await commitGate;

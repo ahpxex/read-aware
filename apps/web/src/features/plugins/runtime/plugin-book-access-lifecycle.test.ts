@@ -14,16 +14,18 @@ if (process.env.PLUGIN_BOOK_ACCESS_LIFECYCLE === "1") {
     writable: true,
     value: { crypto: globalThis.crypto, addEventListener() {}, removeEventListener() {} },
   });
-  const native = installNativeShell().answer("set_kv", async (args: { key: string; value: string }) => {
-    if (args.key === accessKey && holdGrant)
-      await new Promise<void>((resolve) => {
-        releaseGrant = resolve;
-      });
-    // The store refuses the grant's write, as a Rust command fails.
-    if (args.key === accessKey && failGrant) throw { code: "db/locked", message: "Injected grant write failure" };
-    disk.set(args.key, args.value);
-    return null;
-  });
+  const native = installNativeShell()
+    .answer("plugin_docs_sync_collections", { stamp: null })
+    .answer("set_kv", async (args: { key: string; value: string }) => {
+      if (args.key === accessKey && holdGrant)
+        await new Promise<void>((resolve) => {
+          releaseGrant = resolve;
+        });
+      // The store refuses the grant's write, as a Rust command fails.
+      if (args.key === accessKey && failGrant) throw { code: "db/locked", message: "Injected grant write failure" };
+      disk.set(args.key, args.value);
+      return null;
+    });
   afterAll(() => native.restore());
   const worker = await import("./plugin-worker-host");
   const { getDefaultStore } = await import("jotai");

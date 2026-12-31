@@ -107,6 +107,7 @@ test("storage policy Worker RPC stamps its own namespace and propagates storage 
   const usage = {
     kv: { items: 1, valueBytes: 2 },
     documents: { items: 3, valueBytes: 4 },
+    syncedDocuments: { items: 0, valueBytes: 0 },
     assets: { items: 0, valueBytes: 0 },
   };
   const native = installNativeShell()

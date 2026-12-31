@@ -49,7 +49,7 @@ export function servicesFacet(kit: PluginActorKit): PluginContext["services"] {
   } = kit;
   return {
     storage: {
-      policy: createPluginStoragePolicy(manifest.id, lifecycle),
+      policy: createPluginStoragePolicy(manifest.id, lifecycle, manifest.syncedCollections),
       getDurable: pluginDurableKV(lifecycle, storagePrefix),
       get: (key) => {
         const raw = localKV.getItem(storagePrefix + key);

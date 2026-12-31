@@ -17,7 +17,10 @@ export function createTextTaskHistory(
   const storage: TextHistoryStorage = pluginId
     ? {
         read: async () => (await pluginDocsGet(pluginId, "_host_text_history", "recent"))?.json ?? null,
-        write: (value) => pluginDocsPut(pluginId, "_host_text_history", "recent", value),
+        write: async (value) => {
+          // A host collection never syncs, so there is no event to follow.
+          await pluginDocsPut(pluginId, "_host_text_history", "recent", value);
+        },
         run: withPluginRuntimeDataWrite,
       }
     : {

@@ -1,9 +1,15 @@
 import { AppError, errorCode } from "@read-aware/core";
 import { invoke } from "@/platform/ipc";
 import { flushLocalKV, restoreLocalKVTransaction } from "@/platform/local-store";
-import { dispatchMinted, broadcastDomainEventDrafts, type DomainEventDraft } from "@/platform/domain-events";
+import {
+  broadcastDomainEventDrafts,
+  dispatchMinted,
+  followStoreEvents,
+  type DomainEventDraft,
+} from "@/platform/domain-events";
 import { createLogger } from "@/platform/logger";
 import { PluginPreferencePublication } from "@/platform/plugin-preference-publication";
+import type { StoreEventStamp } from "./plugin-backend";
 import { PLUGIN_SCHEMA_KEY_PREFIX, snapshotPluginData, type PluginDataSnapshot } from "./plugin-data-snapshot";
 
 export type PluginUpdateJournal = {
@@ -105,7 +111,11 @@ export async function rollbackPluginUpdate(journal: PluginUpdateJournal): Promis
     `read-aware-plugin.${journal.pluginId}.`,
     baseline.kv,
     new Map([[PLUGIN_SCHEMA_KEY_PREFIX + journal.pluginId, baseline.schema]]),
-    () => invoke("plugins_update_rollback", { updateId: journal.updateId }),
+    async () =>
+      followStoreEvents(
+        await invoke<StoreEventStamp>("plugins_update_rollback", { updateId: journal.updateId }),
+        "system",
+      ),
   );
 }
 

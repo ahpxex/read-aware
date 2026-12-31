@@ -29,6 +29,7 @@ import {
   type EventOrigin,
   type HlcStamp,
 } from "@read-aware/core";
+import { emitAppEvent } from "./app-events";
 import { isTauri } from "./environment";
 import { createHlcClock, plausibleWallTime } from "./hlc";
 import { createLogger } from "./logger";
@@ -102,6 +103,9 @@ const AGGREGATE_ROUTES: Record<DomainEventType, { type: string; idKey: string } 
   "bookmark.created": { type: "bookmark", idKey: "bookmarkId" },
   "bookmark.renamed": { type: "bookmark", idKey: "bookmarkId" },
   "bookmark.removed": { type: "bookmark", idKey: "bookmarkId" },
+  // The store mints these with an aggregate of its own (plugin, collection, id).
+  "pluginDocument.put": null,
+  "pluginDocument.removed": null,
   "reminder.created": { type: "reminder", idKey: "reminderId" },
   "reminder.updated": { type: "reminder", idKey: "reminderId" },
   "reminder.enabledSet": { type: "reminder", idKey: "reminderId" },
@@ -438,6 +442,17 @@ export async function plausibleNow(reading: number = Date.now()): Promise<number
  */
 export function observeCommittedStamps(stamps: HlcStamp[]): void {
   for (const stamp of stamps) clock.observe(stamp);
+}
+
+/**
+ * Follow events the store minted inside a write that has no draft here (a
+ * plugin's synced documents): move the clock past `stamp`, the newest of them,
+ * and have sync send them. Without a stamp the write was no event.
+ */
+export function followStoreEvents(stamp: HlcStamp | null | undefined, actor?: DomainActor): void {
+  if (!stamp) return;
+  observeCommittedStamps([stamp]);
+  emitAppEvent("store-events-committed", {}, actor);
 }
 
 /**

@@ -418,6 +418,26 @@ export function validateManifest(raw: unknown): PluginManifest {
     });
   }
 
+  let syncedCollections: PluginManifest["syncedCollections"];
+  if (record.syncedCollections != null) {
+    const range = requires.services?.storage;
+    if (!range || intersects(range, ">=0.0.0 <2.7.0")) {
+      throw new PluginManifestError(
+        "manifest.syncedCollections requires a storage capability range excluding hosts before 2.7",
+      );
+    }
+    const names = record.syncedCollections;
+    if (
+      !Array.isArray(names) ||
+      names.length > 16 ||
+      names.some((name) => typeof name !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(name)) ||
+      new Set(names).size !== names.length
+    ) {
+      throw new PluginManifestError("manifest.syncedCollections must list at most 16 distinct collection names");
+    }
+    syncedCollections = [...(names as string[])];
+  }
+
   const translations = validateManifestTranslations(record.translations, {
     schedules: new Set(schedules?.map((entry) => entry.id)),
     modelChoices: new Set(modelChoices?.map((entry) => entry.id)),
@@ -463,6 +483,7 @@ export function validateManifest(raw: unknown): PluginManifest {
     main,
     settings,
     schedules,
+    syncedCollections,
     modelChoices,
     services,
     themes,

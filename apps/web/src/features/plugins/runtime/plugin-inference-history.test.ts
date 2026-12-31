@@ -124,6 +124,7 @@ test("hidden owner storage joins backup exclusion and reloads restored state ins
   });
   const put = spyOn(backend, "pluginDocsPut").mockImplementation(async (owner, _collection, _id, json) => {
     values.set(owner, json);
+    return null;
   });
   try {
     const receipts = new PluginInferenceReceipts(active(), inferenceHistoryStorage("a"));

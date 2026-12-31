@@ -10,6 +10,29 @@ pub struct PluginDataSnapshot {
     pub kv: BTreeMap<String, String>,
     pub documents: Vec<PluginDocumentSnapshotRow>,
     pub schema: Option<String>,
+    /// The documents that sync, with what a rollback needs to undo them.
+    /// Absent from a baseline an older version of the app recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synced: Option<plugin_docs_sync::SyncedDataSnapshot>,
+}
+
+impl PluginDataSnapshot {
+    /// Everything as documents of one device, for a store with no log of its
+    /// own (the staged restore). They join the synced collections again when
+    /// the plugin next starts (`plugin_docs_sync::set_synced_collections`).
+    pub fn into_local(mut self) -> Self {
+        if let Some(synced) = self.synced.take() {
+            for row in synced.documents {
+                let known = |found: &PluginDocumentSnapshotRow| {
+                    found.collection == row.collection && found.id == row.id
+                };
+                if !self.documents.iter().any(known) {
+                    self.documents.push(row);
+                }
+            }
+        }
+        self
+    }
 }
 
 fn keys(plugin_id: &str) -> Result<(String, String), CommandError> {
@@ -74,6 +97,7 @@ pub fn plugin_data_snapshot_conn(
         kv,
         documents,
         schema,
+        synced: Some(plugin_docs_sync::snapshot(tx, plugin_id)?),
     })
 }
 
@@ -81,17 +105,19 @@ pub fn plugin_data_restore_inner(
     conn: &mut Connection,
     plugin_id: &str,
     snapshot: PluginDataSnapshot,
-) -> Result<(), CommandError> {
+) -> Result<Option<Hlc>, CommandError> {
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    plugin_data_restore_tx(&tx, plugin_id, snapshot)?;
-    Ok(tx.commit()?)
+    let stamp = plugin_data_restore_tx(&tx, plugin_id, snapshot)?;
+    tx.commit()?;
+    Ok(stamp)
 }
 
+/// Returns the newest stamp of the events that took synced documents back.
 pub fn plugin_data_restore_tx(
     tx: &Transaction,
     plugin_id: &str,
     snapshot: PluginDataSnapshot,
-) -> Result<(), CommandError> {
+) -> Result<Option<Hlc>, CommandError> {
     let (prefix, schema_key) = keys(plugin_id)?;
     if snapshot.plugin_id != plugin_id {
         return Err(CommandError::new(
@@ -111,7 +137,10 @@ pub fn plugin_data_restore_tx(
         tx.execute("INSERT INTO app_kv (key, value_json, updated_at) VALUES (?1, ?2, strftime('%Y-%m-%dT%H:%M:%fZ','now'))", params![schema_key, schema])?;
     }
     plugin_docs::replace_plugin_documents(tx, plugin_id, snapshot.documents)?;
-    Ok(())
+    match snapshot.synced {
+        Some(synced) => plugin_docs_sync::restore(tx, plugin_id, synced),
+        None => Ok(None),
+    }
 }
 
 #[cfg(test)]

@@ -23,6 +23,11 @@ export type AppEventMap = {
    */
   "store-changed-externally": Record<string, never>;
   /**
+   * The store committed events of its own making (a plugin's synced
+   * documents), which no domain broadcast names: the outbox has rows to push.
+   */
+  "store-events-committed": Record<string, never>;
+  /**
    * The reader just did demand-driven work (a relocation, a page render).
    * Background pipelines that share the reader's resources — the PDF worker,
    * the blob IPC channel, the main thread — yield while these are fresh so

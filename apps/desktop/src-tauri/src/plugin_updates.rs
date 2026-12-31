@@ -143,19 +143,19 @@ pub(crate) fn rollback_at(
     conn: &mut Connection,
     root: &Path,
     update_id: &str,
-) -> Result<(), CommandError> {
+) -> Result<Option<storage::Hlc>, CommandError> {
     let journal = storage::read_plugin_update(conn, update_id)?
         .ok_or_else(|| file_error("plugin recovery record is missing"))?;
     if journal.phase != "prepared" {
         return Err(file_error("accepted plugin update cannot be rolled back"));
     }
     restore_files(root, &journal)?;
-    storage::rollback_plugin_update(conn, update_id)?;
+    let stamp = storage::rollback_plugin_update(conn, update_id)?;
     // Recovery is complete even if the now-orphaned backup cannot be removed.
     if let Err(error) = cleanup_files(root, &journal) {
         log::warn!("plugin recovered but backup cleanup failed: {error}");
     }
-    Ok(())
+    Ok(stamp)
 }
 pub(crate) fn finish_at(
     conn: &Connection,
@@ -188,7 +188,7 @@ pub(crate) fn recover_at(
         let result = if journal.phase == "accepted" {
             finish_at(conn, root, &journal.update_id)
         } else {
-            rollback_at(conn, root, &journal.update_id)
+            rollback_at(conn, root, &journal.update_id).map(|_| ())
         };
         if let Err(error) = result {
             if journal.phase == "accepted" {
@@ -294,12 +294,13 @@ pub async fn plugins_update_accept<R: tauri::Runtime>(
     })
     .await
 }
+/// Returns the newest stamp of the events that took synced documents back.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugins_update_rollback<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     update_id: String,
-) -> Result<(), CommandError> {
+) -> Result<Option<storage::Hlc>, CommandError> {
     storage::blocking("plugins_update_rollback", move || {
         let root = plugins::plugins_dir(&app).map_err(file_error)?;
         let db = app.state::<storage::Db>();

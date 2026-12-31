@@ -27,7 +27,7 @@ export type ContributionPermission = Exclude<(typeof CONTRIBUTION_CATALOG)[Contr
 
 /** Bounded host facilities. Core local services need no additional consent. */
 export const HOST_SERVICE_CATALOG = {
-  storage: { version: "2.6.0", permission: null },
+  storage: { version: "2.7.0", permission: null },
   secrets: { version: "1.0.0", permission: null },
   ui: { version: "1.19.0", permission: null },
   schedules: { version: "2.1.0", permission: null },

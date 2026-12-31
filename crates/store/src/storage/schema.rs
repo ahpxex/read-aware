@@ -1370,6 +1370,13 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         // already finished (`apply::recover_finished_days`).
         "SELECT 1;",
     ),
+    (
+        87,
+        "synced_plugin_documents",
+        // Plugin documents that follow the reader to every device. An event of
+        // theirs an older build kept as dormant wakes by itself at start.
+        include_str!("plugin_docs_v87.sql"),
+    ),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1388,7 +1395,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 86;
+pub const SCHEMA_VERSION: i64 = 87;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1474,6 +1481,12 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
             if *version == 86 {
                 super::reading_progress::add_finished_at(&tx)?;
                 super::apply::recover_finished_days(&tx)?;
+            }
+            if *version == 87 {
+                super::context_bundle_publication::watch_source_table(
+                    &tx,
+                    super::plugin_docs_sync::SYNCED_TABLE,
+                )?;
             }
             if *version == 81 {
                 super::chat::add_answer_mark_style(&tx)?;

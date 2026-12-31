@@ -3,6 +3,7 @@ import type {
   PluginDocument,
   PluginDocumentChange,
   PluginDocumentCollection,
+  PluginDocumentCommit,
   PluginDocumentPageFilter,
   PluginStorage,
 } from "@read-aware/plugin-types";
@@ -19,10 +20,13 @@ import {
 import type { PluginLifecycleController } from "./plugin-lifecycle";
 import { PluginDocumentObserver } from "./plugin-document-observer";
 import { actorCause, type DomainActor } from "@/platform/domain-actor";
+import { followStoreEvents } from "@/platform/domain-events";
 
 const encoder = new TextEncoder();
 export const DOCUMENT_BYTES = 4 * 1024 * 1024;
 export const BATCH_BYTES = 8 * 1024 * 1024;
+/** The store's limits for synced collections (plugin_docs_sync.rs). */
+export const SYNCED_DOCUMENT_BYTES = 1024 * 1024;
 
 function invalid(message: string): never {
   throw new AppError(ERR_PLUGIN_INVALID_ARGUMENT, message);
@@ -185,7 +189,12 @@ export function createPluginDocuments(
         return observer.write(
           normalized.filter((change) => change.kind !== "check"),
           actor,
-          () => backend.pluginDocsApply(pluginId, normalized),
+          async (): Promise<PluginDocumentCommit> => {
+            const result = await backend.pluginDocsApply(pluginId, normalized);
+            if (result.status !== "applied") return result;
+            followStoreEvents(result.stamp, actor);
+            return { status: result.status, documents: result.documents };
+          },
           (result) => result.status === "applied",
         );
       }),
@@ -195,17 +204,22 @@ export function createPluginDocuments(
         put: (id, data, options) =>
           lifecycle.storageWrite("services.storage.collection.put", () => {
             const target = { collection, id: String(id) };
-            return observer.write([target], actor, () =>
-              backend.pluginDocsPut(pluginId, collection, target.id, JSON.stringify(data ?? null), {
-                bookId: options?.bookId,
-                anchor: options?.anchor,
-              }),
+            return observer.write([target], actor, async () =>
+              followStoreEvents(
+                await backend.pluginDocsPut(pluginId, collection, target.id, JSON.stringify(data ?? null), {
+                  bookId: options?.bookId,
+                  anchor: options?.anchor,
+                }),
+                actor,
+              ),
             );
           }),
         delete: (id) =>
           lifecycle.storageWrite("services.storage.collection.delete", () => {
             const target = { collection, id: String(id) };
-            return observer.write([target], actor, () => backend.pluginDocsDelete(pluginId, collection, target.id));
+            return observer.write([target], actor, async () =>
+              followStoreEvents(await backend.pluginDocsDelete(pluginId, collection, target.id), actor),
+            );
           }),
         get: <T>(id: string) =>
           lifecycle.read("services.storage.collection.get", async () => {

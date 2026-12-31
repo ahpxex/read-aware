@@ -1272,7 +1272,12 @@ function beginScheduler(origin: DomainActor): () => void {
     offBroadcast = onDomainEventBroadcast(onLocalWrite);
     // The `ra` CLI's writes land in the same outbox on this device; push them
     // on the same terms instead of waiting for the next periodic tick.
-    offExternal = onAppEvent("store-changed-externally", onLocalWrite);
+    const offCli = onAppEvent("store-changed-externally", onLocalWrite);
+    const offStore = onAppEvent("store-events-committed", onLocalWrite);
+    offExternal = () => {
+      offCli();
+      offStore();
+    };
     // The doorbell socket is a relay feature.
     void openWatch();
     // A (re)connection is news: a cycle the previous connection left running

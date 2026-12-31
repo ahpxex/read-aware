@@ -1,5 +1,7 @@
-//! Bounded, revision-aware operations over one plugin's local documents.
+//! Bounded, revision-aware operations over one plugin's documents, those of
+//! this device and the synced ones alike.
 use super::plugin_docs::row_to_plugin_document;
+use super::plugin_docs_sync::{SyncedChange, SyncedWrite};
 use super::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use rusqlite::OptionalExtension;
@@ -19,7 +21,7 @@ fn validate_key(value: &str, max: usize) -> Result<(), CommandError> {
     Ok(())
 }
 
-fn validate_collection(value: &str) -> Result<(), CommandError> {
+pub(super) fn validate_collection(value: &str) -> Result<(), CommandError> {
     validate_key(value, 64)?;
     if !value
         .bytes()
@@ -133,6 +135,7 @@ pub fn plugin_docs_page_inner(
     {
         return Ok(PluginDocumentPageResult::StaleCursor);
     }
+    let table = plugin_docs_sync::table_of(&tx, plugin_id, collection)?;
     let order = if oldest { "ASC" } else { "DESC" };
     let comparison = if oldest { ">" } else { "<" };
     let book_filter = if query.book_id.is_some() {
@@ -141,7 +144,7 @@ pub fn plugin_docs_page_inner(
         "AND :book IS NULL"
     };
     let sql = format!(
-        "SELECT id, json, book_id, anchor, updated_at, revision FROM plugin_documents
+        "SELECT id, json, book_id, anchor, updated_at, revision FROM {table}
         WHERE plugin_id=:plugin AND collection=:collection {book_filter}
         AND (:search IS NULL OR ra_plugin_document_matches(json, :search))
         AND (:updated IS NULL OR (updated_at, id) {comparison} (:updated, :id))
@@ -234,6 +237,10 @@ pub enum PluginDocumentCommitResult {
     },
     Applied {
         documents: Vec<PluginDocumentReceipt>,
+        /// Newest stamp of the events synced documents became; the caller's
+        /// clock follows it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        stamp: Option<Hlc>,
     },
 }
 
@@ -301,48 +308,83 @@ pub fn plugin_docs_apply_in_transaction(
             }
         }
     }
+    let revision_of = |collection: &str, id: &str| -> Result<Option<String>, CommandError> {
+        let table = plugin_docs_sync::table_of(tx, plugin_id, collection)?;
+        Ok(tx
+            .query_row(
+                &format!(
+                    "SELECT revision FROM {table} WHERE plugin_id=?1 AND collection=?2 AND id=?3"
+                ),
+                params![plugin_id, collection, id],
+                |row| row.get(0),
+            )
+            .optional()?)
+    };
     for (index, change) in changes.iter().enumerate() {
-        let revision: Option<String> = tx.query_row(
-            "SELECT revision FROM plugin_documents WHERE plugin_id=?1 AND collection=?2 AND id=?3",
-            params![plugin_id, change.collection, change.id], |row| row.get(0),
-        ).optional()?;
+        let revision = revision_of(&change.collection, &change.id)?;
         if revision != change.expected_revision {
             return Ok(PluginDocumentCommitResult::Conflict { index });
         }
     }
-    let mut documents = Vec::with_capacity(changes.len());
+    let targets: Vec<_> = changes
+        .iter()
+        .map(|change| (change.collection.clone(), change.id.clone()))
+        .collect();
+    let mut synced = Vec::new();
     for change in changes {
-        match change.operation {
+        let PluginDocumentMutation {
+            collection,
+            id,
+            operation,
+            ..
+        } = change;
+        let write = match operation {
             PluginDocumentOperation::Put {
                 json,
                 book_id,
                 anchor,
-            } => {
-                tx.execute("INSERT INTO plugin_documents (plugin_id, collection, id, json, book_id, anchor, updated_at)
-                    VALUES (?1,?2,?3,?4,?5,?6,strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-                    ON CONFLICT(plugin_id, collection, id) DO UPDATE SET
-                    json=excluded.json, book_id=excluded.book_id, anchor=excluded.anchor, updated_at=excluded.updated_at",
-                    params![plugin_id, change.collection, change.id, json, book_id, anchor])?;
-            }
-            PluginDocumentOperation::Delete => {
-                tx.execute(
-                    "DELETE FROM plugin_documents WHERE plugin_id=?1 AND collection=?2 AND id=?3",
-                    params![plugin_id, change.collection, change.id],
-                )?;
-            }
-            PluginDocumentOperation::Check => {}
+            } => SyncedWrite::Put {
+                json,
+                book_id,
+                anchor,
+                at: None,
+            },
+            PluginDocumentOperation::Delete => SyncedWrite::Remove,
+            PluginDocumentOperation::Check => continue,
+        };
+        if plugin_docs_sync::is_synced(tx, plugin_id, &collection)? {
+            synced.push(SyncedChange {
+                collection,
+                id,
+                write,
+            });
+            continue;
         }
-        let revision = tx.query_row(
-            "SELECT revision FROM plugin_documents WHERE plugin_id=?1 AND collection=?2 AND id=?3",
-            params![plugin_id, change.collection, change.id], |row| row.get(0),
-        ).optional()?;
+        match write {
+            SyncedWrite::Put {
+                json,
+                book_id,
+                anchor,
+                ..
+            } => plugin_docs_put_inner(tx, plugin_id, &collection, &id, &json, book_id, anchor)?,
+            SyncedWrite::Remove => plugin_docs_delete_inner(tx, plugin_id, &collection, &id)?,
+        }
+    }
+    let stamp = if synced.is_empty() {
+        None
+    } else {
+        plugin_docs_sync::commit(tx, plugin_id, synced)?
+    };
+    let mut documents = Vec::with_capacity(targets.len());
+    for (collection, id) in targets {
+        let revision = revision_of(&collection, &id)?;
         documents.push(PluginDocumentReceipt {
-            collection: change.collection,
-            id: change.id,
+            collection,
+            id,
             revision,
         });
     }
-    Ok(PluginDocumentCommitResult::Applied { documents })
+    Ok(PluginDocumentCommitResult::Applied { documents, stamp })
 }
 
 #[cfg(test)]

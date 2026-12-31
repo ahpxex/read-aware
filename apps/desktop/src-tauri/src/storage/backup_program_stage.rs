@@ -139,7 +139,10 @@ impl FilePlan {
         } else {
             &self.rows.events.target_snapshot
         };
-        let mut snapshot = storage::plugin_data_snapshot_conn(data, &selected.id)?;
+        // The stage has no event log: synced documents are migrated beside the
+        // local ones, and what the migration changed joins the log when the
+        // plugin first starts on the restored library.
+        let mut snapshot = storage::plugin_data_snapshot_conn(data, &selected.id)?.into_local();
         snapshot.kv.remove("schedule-state");
         snapshot.kv.remove("schedule-runs");
         let cancelled = self.rows.events().source().cancellation();

@@ -1322,6 +1322,17 @@
               "string",
               "null"
             ]
+          },
+          "synced": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/arguments/SyncedDataSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "unevaluatedProperties": false
           }
         },
         "required": [
@@ -2338,6 +2349,47 @@
         },
         "required": [
           "syncEnabled"
+        ],
+        "type": "object"
+      },
+      "SyncedDataSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "collections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/$defs/arguments/PluginDocumentSnapshotRow",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "frontier": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "format": "int64",
+                "type": "integer"
+              }
+            ],
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "collections",
+          "documents"
         ],
         "type": "object"
       },
@@ -6541,6 +6593,17 @@
               "string",
               "null"
             ]
+          },
+          "synced": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/results/SyncedDataSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "unevaluatedProperties": false
           }
         },
         "required": [
@@ -6598,6 +6661,17 @@
                   "unevaluatedProperties": false
                 },
                 "type": "array"
+              },
+              "stamp": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/results/Hlc"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "unevaluatedProperties": false
               },
               "status": {
                 "const": "applied",
@@ -6823,11 +6897,16 @@
           "kv": {
             "$ref": "#/$defs/results/PluginDataUsage",
             "unevaluatedProperties": false
+          },
+          "syncedDocuments": {
+            "$ref": "#/$defs/results/PluginDataUsage",
+            "unevaluatedProperties": false
           }
         },
         "required": [
           "kv",
           "documents",
+          "syncedDocuments",
           "assets"
         ],
         "type": "object"
@@ -7835,6 +7914,67 @@
           "encryptionKeyRef",
           "lastPushAt",
           "lastPullAt"
+        ],
+        "type": "object"
+      },
+      "SyncedCollectionsReport": {
+        "properties": {
+          "stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/results/Hlc"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "unevaluatedProperties": false
+          }
+        },
+        "required": [
+          "stamp"
+        ],
+        "type": "object"
+      },
+      "SyncedDataSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "collections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/$defs/results/PluginDocumentSnapshotRow",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "frontier": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "format": "int64",
+                "type": "integer"
+              }
+            ],
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "collections",
+          "documents",
+          "frontier"
         ],
         "type": "object"
       },
@@ -12963,7 +13103,15 @@
       },
       "failure": "coded",
       "result": {
-        "type": "null"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/Hlc"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
       }
     },
     "plugin_data_snapshot": {
@@ -13015,19 +13163,31 @@
     "plugin_docs_clear": {
       "arguments": {
         "properties": {
+          "everywhere": {
+            "type": "boolean"
+          },
           "pluginId": {
             "type": "string"
           }
         },
         "required": [
-          "pluginId"
+          "pluginId",
+          "everywhere"
         ],
         "type": "object",
         "unevaluatedProperties": false
       },
       "failure": "coded",
       "result": {
-        "type": "null"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/Hlc"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
       }
     },
     "plugin_docs_delete": {
@@ -13053,7 +13213,15 @@
       },
       "failure": "coded",
       "result": {
-        "type": "null"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/Hlc"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
       }
     },
     "plugin_docs_get": {
@@ -13202,55 +13370,41 @@
       },
       "failure": "coded",
       "result": {
-        "type": "null"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/Hlc"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
       }
     },
-    "plugin_docs_restore": {
+    "plugin_docs_sync_collections": {
       "arguments": {
         "properties": {
-          "pluginId": {
-            "type": "string"
-          },
-          "rows": {
+          "collections": {
             "items": {
-              "$ref": "#/$defs/arguments/PluginDocumentSnapshotRow",
-              "unevaluatedProperties": false
+              "type": "string"
             },
             "type": "array"
+          },
+          "pluginId": {
+            "type": "string"
           }
         },
         "required": [
           "pluginId",
-          "rows"
+          "collections"
         ],
         "type": "object",
         "unevaluatedProperties": false
       },
       "failure": "coded",
       "result": {
-        "type": "null"
-      }
-    },
-    "plugin_docs_snapshot": {
-      "arguments": {
-        "properties": {
-          "pluginId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "pluginId"
-        ],
-        "type": "object",
+        "$ref": "#/$defs/results/SyncedCollectionsReport",
         "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "items": {
-          "$ref": "#/$defs/results/PluginDocumentSnapshotRow",
-          "unevaluatedProperties": false
-        },
-        "type": "array"
       }
     },
     "plugin_storage_usage": {
@@ -13575,7 +13729,15 @@
       },
       "failure": "coded",
       "result": {
-        "type": "null"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/results/Hlc"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "unevaluatedProperties": false
       }
     },
     "preferences_load_all": {

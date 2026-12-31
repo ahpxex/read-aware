@@ -29,11 +29,20 @@ pub fn install_source_clock(conn: &Connection) -> Result<(), CommandError> {
         counter INTEGER NOT NULL CHECK(typeof(counter)='integer' AND counter>=0));",
     )?;
     for table in SOURCE_TABLES {
-        for action in ["INSERT", "UPDATE", "DELETE"] {
-            conn.execute_batch(&format!("CREATE TRIGGER context_source_{table}_{action} AFTER {action} ON {table}
+        watch_source_table(conn, table)?;
+    }
+    Ok(())
+}
+
+/// Make the source clock follow a table; one added since `SOURCE_TABLES` were
+/// first watched is watched by the migration that creates it.
+pub fn watch_source_table(conn: &Connection, table: &str) -> Result<(), CommandError> {
+    for action in ["INSERT", "UPDATE", "DELETE"] {
+        // A full backup is accepted only when its schema's text is this build's,
+        // so these lines keep the spacing every released library has.
+        conn.execute_batch(&format!("CREATE TRIGGER IF NOT EXISTS context_source_{table}_{action} AFTER {action} ON {table}
                 BEGIN INSERT INTO context_bundle_source_clock(id,generation,counter) VALUES(1,lower(hex(randomblob(16))),1)
                 ON CONFLICT(id) DO UPDATE SET counter=counter+1; END;"))?;
-        }
     }
     Ok(())
 }

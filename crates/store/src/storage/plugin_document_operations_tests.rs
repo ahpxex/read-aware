@@ -22,7 +22,7 @@ fn apply(
     changes: Vec<PluginDocumentMutation>,
 ) -> Vec<PluginDocumentReceipt> {
     match plugin_docs_apply_inner(conn, "sample", changes).unwrap() {
-        PluginDocumentCommitResult::Applied { documents } => documents,
+        PluginDocumentCommitResult::Applied { documents, .. } => documents,
         _ => panic!("expected commit"),
     }
 }
@@ -293,7 +293,7 @@ fn plugin_documents_invalid_input_and_byte_bounded_pages() {
 
 #[test]
 fn plugin_documents_migrate_legacy_rows_and_wipe_generations() {
-    let mut conn = Connection::open_in_memory().unwrap();
+    let conn = Connection::open_in_memory().unwrap();
     register_sql_functions(&conn).unwrap();
     conn.execute_batch(MIGRATIONS.iter().find(|(v, _, _)| *v == 10).unwrap().2)
         .unwrap();
@@ -304,7 +304,10 @@ fn plugin_documents_migrate_legacy_rows_and_wipe_generations() {
     .unwrap();
     conn.execute_batch(include_str!("plugin_docs_v32.sql"))
         .unwrap();
-    assert_eq!(page(&mut conn, "a", None, false).0[0].revision.len(), 32);
+    let revision: String = conn
+        .query_row("SELECT revision FROM plugin_documents", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(revision.len(), 32);
     let mut conn = database();
     apply(&mut conn, vec![change("a", "x", None, "put")]);
     let dir = tempfile::tempdir().unwrap();

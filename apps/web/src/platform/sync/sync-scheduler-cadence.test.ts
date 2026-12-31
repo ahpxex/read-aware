@@ -754,6 +754,20 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     }
   });
 
+  test("events the store made of a plugin's synced documents are sent like any local write", async () => {
+    reset();
+    const stop = await startRelay();
+    try {
+      expect(pendingDelays()).not.toContain(3_000);
+      domainEvents.followStoreEvents(null);
+      expect(pendingDelays()).not.toContain(3_000);
+      domainEvents.followStoreEvents({ wallMs: 1_700_000_000_000, counter: 0, deviceId: "this-device" });
+      expect(pendingDelays()).toContain(3_000);
+    } finally {
+      await stop();
+    }
+  });
+
   test("a write committed while a push is in flight is pushed right after it, not left for the next poll", async () => {
     reset();
     const stop = await startRelay();
@@ -1086,6 +1100,6 @@ if (process.env.SYNC_CADENCE_PROOF === "1") {
     });
     const output = await new Response(child.stderr).text();
     expect(await child.exited, output).toBe(0);
-    expect(output).toContain("31 pass");
+    expect(output).toContain("32 pass");
   });
 }

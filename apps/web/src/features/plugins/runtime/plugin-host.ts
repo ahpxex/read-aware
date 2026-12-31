@@ -64,6 +64,7 @@ import {
   listPluginEntries,
   pluginCandidateModuleUrl,
   pluginDocsClear,
+  pluginDocsSyncCollections,
   stagePluginFiles,
   stagePluginFromDir,
   stagePluginFromZip,
@@ -328,6 +329,10 @@ async function startPluginInstance(
   let sandbox: SandboxedPlugin | undefined;
   try {
     const { deferPromotion = false, ...workerOptions } = options;
+    // Before the plugin's code runs, so that it finds its documents where this
+    // version keeps them. An update's candidate starts beside the version it
+    // replaces, whose place holds until that one has stopped.
+    if (!deferPromotion) await withPluginDataUpdate(manifest.id, () => syncDeclaredCollections(manifest), dataUpdate);
     sandbox = await startPluginWorker(manifest, appVersion, disposables, {
       ...workerOptions,
       bookAccess: checkedBookAccess(workerOptions.bookAccess ?? getPluginBookAccess(manifest.id).grant),
@@ -569,6 +574,11 @@ async function setPluginDataSchemaVersion(id: string, version: number | null): P
   else await localKV.setItemAsync(key, String(version));
 }
 
+/** Synced documents move with the version that declares them (`syncedCollections`). */
+function syncDeclaredCollections(manifest: PluginManifest): Promise<void> {
+  return pluginDocsSyncCollections(manifest.id, manifest.syncedCollections ?? []);
+}
+
 async function migratePluginInstance(instance: ActivePlugin, storedVersion: number | null): Promise<void> {
   const target = instance.manifest.schemaVersion;
   const migration = planPluginDataMigration({
@@ -659,6 +669,9 @@ async function applyCandidate(
   let entered = false;
   await withPluginDataUpdate(manifest.id, async (dataUpdate) => {
     entered = true;
+    // With no version here yet, documents this one syncs may already have come
+    // from another device, and its code may read them as it starts.
+    if (!existing) await syncDeclaredCollections(manifest);
     await runPluginUpdateTransaction<ActivePlugin>({
       startCandidate: () =>
         startPluginInstance(
@@ -702,8 +715,9 @@ async function applyCandidate(
         journal = await beginPluginUpdate(manifest.id, entry.token);
         publication = PluginPreferencePublication.begin(manifest.id, journal.baseline.kv);
       },
-      migrateCandidate: (next) => {
+      migrateCandidate: async (next) => {
         if (!journal) throw new Error("plugin update has no rollback baseline");
+        await syncDeclaredCollections(manifest);
         return migratePluginInstance(next, pluginDataSchemaVersion(journal.baseline.schema));
       },
       promoteCandidate: (next) => promotePluginInstance(next),
@@ -981,11 +995,17 @@ async function commitDisabledReplacement(
 
 /**
  * Remove the plugin's files. Its KV storage is deliberately kept (settings
- * survive a reinstall); its DOCUMENT collections are wiped — documents'
- * declared lifecycle is the plugin's own. Until its files are removed nothing
+ * survive a reinstall), and so are the documents of its synced collections,
+ * unless `removeSyncedDocuments` removes those on every device; its other
+ * DOCUMENT collections are wiped: their declared lifecycle is the plugin's
+ * own. Until its files are removed nothing
  * is uninstalled: a failure before that starts a plugin that was on again.
  */
-export async function uninstallPlugin(id: string, origin: DomainActor = "user"): Promise<void> {
+export async function uninstallPlugin(
+  id: string,
+  origin: DomainActor = "user",
+  { removeSyncedDocuments = false }: { removeSyncedDocuments?: boolean } = {},
+): Promise<void> {
   origin = causalActor(origin);
   assertBookAccessNotChanging(id);
   const target = getInstalled().find((entry) => entry.manifest.id === id);
@@ -997,7 +1017,7 @@ export async function uninstallPlugin(id: string, origin: DomainActor = "user"):
       await clearPluginScheduleState(id);
       await uninstallPluginFiles(id);
       filesRemoved = true;
-      await pluginDocsClear(id).catch((error) => {
+      await pluginDocsClear(id, removeSyncedDocuments).catch((error) => {
         log.error(`private data wipe for "${id}" failed`, error);
         throw error;
       });

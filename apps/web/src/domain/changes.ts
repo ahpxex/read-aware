@@ -99,6 +99,9 @@ const eventAreas: Record<DomainEventType, readonly ChangeArea[]> = {
   "bookmark.created": NONE,
   "bookmark.renamed": NONE,
   "bookmark.removed": NONE,
+  // A plugin hears of its own documents as document notices, not as events.
+  "pluginDocument.put": NONE,
+  "pluginDocument.removed": NONE,
   // Reminders are host data with no plugin change area of their own yet.
   "reminder.created": REMINDERS,
   "reminder.updated": REMINDERS,

@@ -16,13 +16,14 @@ pub async fn plugin_data_snapshot(
     .await
 }
 
+/// Returns the newest stamp of the events that took synced documents back.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_data_restore(
     plugin_id: String,
     snapshot: PluginDataSnapshot,
     app: AppHandle,
-) -> Result<(), CommandError> {
+) -> Result<Option<Hlc>, CommandError> {
     blocking("plugin_data_restore", move || {
         let db = app.state::<Db>();
         let mut conn = db.0.lock()?;

@@ -182,6 +182,8 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     if (command === "plugins_commit_candidate") return { id, manifest: JSON.stringify(candidate), builtin: false };
     if (command === "plugin_data_snapshot") return snapshot();
     if (command === "plugins_discard_candidate") return;
+    // This plugin declares no synced collection, and none of its documents has to move.
+    if (command === "plugin_docs_sync_collections") return { stamp: null };
     // A roaming refresh backfills the credentials still unpublished; there are none.
     if (command === "restored_credentials_enqueue_current") return;
     throw new Error(`store: no ${command}`);
@@ -203,6 +205,7 @@ if (process.env.PLUGIN_SETTINGS_ISOLATION === "1") {
     "plugins_commit_candidate",
     "plugin_data_snapshot",
     "plugins_discard_candidate",
+    "plugin_docs_sync_collections",
     "restored_credentials_enqueue_current",
   ])
     native.answer(command, (args: any) => store(command, args));

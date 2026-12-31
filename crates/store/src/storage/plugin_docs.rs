@@ -47,6 +47,8 @@ pub fn row_to_plugin_document(row: &rusqlite::Row) -> rusqlite::Result<PluginDoc
     })
 }
 
+/// Write a document of this device only. A plugin's own writes go through
+/// `plugin_docs_write`, which knows the synced collections.
 pub fn plugin_docs_put_inner(
     conn: &Connection,
     plugin_id: &str,
@@ -74,9 +76,12 @@ pub fn plugin_docs_get_inner(
     collection: &str,
     id: &str,
 ) -> Result<Option<PluginDocumentRow>, CommandError> {
+    let table = plugin_docs_sync::table_of(conn, plugin_id, collection)?;
     match conn.query_row(
-        "SELECT id, json, book_id, anchor, updated_at, revision FROM plugin_documents
-     WHERE plugin_id = ?1 AND collection = ?2 AND id = ?3",
+        &format!(
+            "SELECT id, json, book_id, anchor, updated_at, revision FROM {table}
+     WHERE plugin_id = ?1 AND collection = ?2 AND id = ?3"
+        ),
         params![plugin_id, collection, id],
         row_to_plugin_document,
     ) {
@@ -86,6 +91,7 @@ pub fn plugin_docs_get_inner(
     }
 }
 
+/// Delete a document of this device only (see `plugin_docs_put_inner`).
 pub fn plugin_docs_delete_inner(
     conn: &Connection,
     plugin_id: &str,
@@ -99,6 +105,35 @@ pub fn plugin_docs_delete_inner(
     Ok(())
 }
 
+/// One document write of a plugin, wherever its collection lives. Returns the
+/// stamp of the event a synced collection's write became, for the caller's
+/// clock; `None` for a local document, and for a write that changed nothing.
+pub fn plugin_docs_write(
+    conn: &mut Connection,
+    plugin_id: &str,
+    change: plugin_docs_sync::SyncedChange,
+) -> Result<Option<Hlc>, CommandError> {
+    use plugin_docs_sync::SyncedWrite;
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let stamp = if plugin_docs_sync::is_synced(&tx, plugin_id, &change.collection)? {
+        plugin_docs_sync::commit(&tx, plugin_id, vec![change])?
+    } else {
+        let (collection, id) = (&change.collection, &change.id);
+        match change.write {
+            SyncedWrite::Put {
+                json,
+                book_id,
+                anchor,
+                ..
+            } => plugin_docs_put_inner(&tx, plugin_id, collection, id, &json, book_id, anchor)?,
+            SyncedWrite::Remove => plugin_docs_delete_inner(&tx, plugin_id, collection, id)?,
+        }
+        None
+    };
+    tx.commit()?;
+    Ok(stamp)
+}
+
 pub fn plugin_docs_list_inner(
     conn: &Connection,
     plugin_id: &str,
@@ -107,13 +142,29 @@ pub fn plugin_docs_list_inner(
     limit: Option<i64>,
     oldest_first: Option<bool>,
 ) -> Result<Vec<PluginDocumentRow>, CommandError> {
-    let order = if oldest_first.unwrap_or(false) {
-        "ASC"
-    } else {
-        "DESC"
-    };
+    list_from(
+        conn,
+        plugin_docs_sync::table_of(conn, plugin_id, collection)?,
+        plugin_id,
+        collection,
+        book_id,
+        limit,
+        oldest_first.unwrap_or(false),
+    )
+}
+
+pub(super) fn list_from(
+    conn: &Connection,
+    table: &str,
+    plugin_id: &str,
+    collection: &str,
+    book_id: Option<String>,
+    limit: Option<i64>,
+    oldest_first: bool,
+) -> Result<Vec<PluginDocumentRow>, CommandError> {
+    let order = if oldest_first { "ASC" } else { "DESC" };
     let sql = format!(
-        "SELECT id, json, book_id, anchor, updated_at, revision FROM plugin_documents
+        "SELECT id, json, book_id, anchor, updated_at, revision FROM {table}
      WHERE plugin_id = ?1 AND collection = ?2
        AND (?3 IS NULL OR book_id = ?3)
      ORDER BY updated_at {order}, id {order}
@@ -129,15 +180,25 @@ pub fn plugin_docs_list_inner(
     Ok(rows)
 }
 
+/// The plugin's documents of this device (its synced ones:
+/// `plugin_docs_sync::snapshot`).
 pub fn plugin_docs_snapshot_inner(
     conn: &Connection,
     plugin_id: &str,
 ) -> Result<Vec<PluginDocumentSnapshotRow>, CommandError> {
-    let mut stmt = conn.prepare(
+    snapshot_from(conn, plugin_docs_sync::LOCAL_TABLE, plugin_id)
+}
+
+pub(super) fn snapshot_from(
+    conn: &Connection,
+    table: &str,
+    plugin_id: &str,
+) -> Result<Vec<PluginDocumentSnapshotRow>, CommandError> {
+    let mut stmt = conn.prepare(&format!(
         "SELECT collection, id, json, book_id, anchor, updated_at
-             FROM plugin_documents WHERE plugin_id = ?1
-             ORDER BY collection, id",
-    )?;
+             FROM {table} WHERE plugin_id = ?1
+             ORDER BY collection, id"
+    ))?;
     let rows = stmt
         .query_map(params![plugin_id], |row| {
             Ok(PluginDocumentSnapshotRow {
@@ -196,8 +257,10 @@ pub fn replace_plugin_documents(
 /// Clears what a plugin keeps on this device beyond its settings: its
 /// document collections (assets included), their generations, its receipts,
 /// durable jobs and change cursors, and the change log of its documents.
-/// Settings (KV), credentials and schema metadata stay, so a reinstall
-/// recovers them. The caller commits the transaction.
+/// Settings (KV), credentials, schema metadata and synced documents stay, so
+/// a reinstall recovers them and the other devices keep theirs
+/// (`plugin_docs_sync::remove_synced_documents` removes those everywhere).
+/// The caller commits the transaction.
 pub fn clear_plugin_data(tx: &Transaction<'_>, plugin_id: &str) -> Result<(), CommandError> {
     let owner = format!("plugin:{plugin_id}");
     tx.execute(
@@ -205,7 +268,16 @@ pub fn clear_plugin_data(tx: &Transaction<'_>, plugin_id: &str) -> Result<(), Co
         params![plugin_id],
     )?;
     tx.execute(
-        "DELETE FROM plugin_document_generations WHERE plugin_id = ?1",
+        "DELETE FROM plugin_synced_collections WHERE plugin_id = ?1",
+        params![plugin_id],
+    )?;
+    // The generations of synced documents stay with them.
+    tx.execute(
+        "DELETE FROM plugin_document_generations
+          WHERE plugin_id = ?1 AND NOT EXISTS (
+            SELECT 1 FROM synced_plugin_documents d
+             WHERE d.plugin_id = plugin_document_generations.plugin_id
+               AND d.collection = plugin_document_generations.collection)",
         params![plugin_id],
     )?;
     tx.execute(

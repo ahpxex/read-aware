@@ -3278,6 +3278,9 @@ fn a_declared_finish_survives_further_reading() {
 /// This build's rules write a log into a library staged at an earlier version,
 /// and their rows have a column v86 adds.
 fn lend_later_columns(conn: &mut Connection) {
+    // Today's merge rule also moves synced plugin documents (v87).
+    conn.execute_batch(include_str!("plugin_docs_v87.sql"))
+        .unwrap();
     let tx = conn.transaction().unwrap();
     reading_progress::add_finished_at(&tx).unwrap();
     tx.commit().unwrap();
@@ -3373,7 +3376,7 @@ fn a_book_keeps_the_day_it_was_finished() {
             commit_events_inner(&mut conn, part).unwrap();
         }
         conn.execute_batch(
-            "ALTER TABLE books DROP COLUMN finished_at; DELETE FROM schema_migrations WHERE version = 86;",
+            "ALTER TABLE books DROP COLUMN finished_at; DELETE FROM schema_migrations WHERE version >= 86;",
         )
         .unwrap();
         run_migrations(&mut conn).unwrap();

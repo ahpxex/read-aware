@@ -58,6 +58,8 @@ pub(super) fn table(name: &str) -> Result<RowPolicy, CommandError> {
         | "book_placements"
         | "book_leftovers"
         | "book_storage"
+        // Declared by the plugins of this device each time they start.
+        | "plugin_synced_collections"
         // This device's chat presentation a replay holds for rows the log
         // has yet to bring back (`local_layer.rs`).
         | "projection_local_layer" => PreserveDevice,

@@ -208,7 +208,11 @@ pub fn accept_plugin_update(
 
 /// Files have already been restored from their retained immutable copy. The
 /// baseline and journal deletion are one SQLite transaction, safe to repeat.
-pub fn rollback_plugin_update(conn: &mut Connection, update_id: &str) -> Result<(), CommandError> {
+/// Returns the newest stamp of the events that took synced documents back.
+pub fn rollback_plugin_update(
+    conn: &mut Connection,
+    update_id: &str,
+) -> Result<Option<Hlc>, CommandError> {
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let journal = read_plugin_update(&tx, update_id)?.ok_or_else(|| {
         CommandError::new(
@@ -222,12 +226,13 @@ pub fn rollback_plugin_update(conn: &mut Connection, update_id: &str) -> Result<
             "accepted plugin update cannot be rolled back",
         ));
     }
-    plugin_data_restore_tx(&tx, &journal.plugin_id, journal.baseline)?;
+    let stamp = plugin_data_restore_tx(&tx, &journal.plugin_id, journal.baseline)?;
     tx.execute(
         "DELETE FROM plugin_update_journal WHERE update_id=?1",
         [update_id],
     )?;
-    Ok(tx.commit()?)
+    tx.commit()?;
+    Ok(stamp)
 }
 
 pub fn finish_plugin_update(conn: &Connection, update_id: &str) -> Result<(), CommandError> {

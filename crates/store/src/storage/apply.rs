@@ -604,6 +604,7 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 "UPDATE reminders SET book_id = ?2 WHERE book_id = ?1",
                 params![merged, keep],
             )?;
+            super::plugin_docs_sync::apply_book_merged(tx, &merged, &keep)?;
             // Reading time is additive: same-key rows sum, then the old rows go.
             tx.execute(
                 "INSERT INTO reading_time_totals (book_id, total_ms, first_started_at, last_read_at)
@@ -964,6 +965,14 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
                 "DELETE FROM bookmarks WHERE id = ?1",
                 params![require(p, "bookmarkId", t)?],
             )?;
+        }
+
+        // ── Plugin documents that sync (see plugin_docs_sync.rs) ─────────────
+        super::plugin_docs_sync::EVENT_PUT => {
+            return super::plugin_docs_sync::apply_put(tx, ev, &at);
+        }
+        super::plugin_docs_sync::EVENT_REMOVED => {
+            return super::plugin_docs_sync::apply_removed(tx, ev);
         }
 
         // ── Reminders (notifications and alarms; see reminders.rs) ───────────
@@ -1965,7 +1974,7 @@ impl DiffSpec {
 
 /// Projection tables `apply_event` owns, in a safe truncation order. A rebuild
 /// clears exactly these — device-local state (app_kv, local_device, the blob
-/// registry, plugin documents) is NOT derived from the log and must survive.
+/// registry, plugins' local documents) is NOT derived from the log and must survive.
 pub const DERIVED_TABLES: &[&str] = &[
     "onboarding_receipts",
     "context_bundle_items",
@@ -1990,6 +1999,7 @@ pub const DERIVED_TABLES: &[&str] = &[
     "reading_time_daily",
     "reading_time_hourly",
     "synced_preferences",
+    "synced_plugin_documents",
     "book_aliases",
     "chapter_digests",
     "user_fonts",
@@ -2051,6 +2061,7 @@ pub const DIFF_SPECS: &[DiffSpec] = &[
     DiffSpec::derived("reading_time_daily"),
     DiffSpec::derived("reading_time_hourly"),
     DiffSpec::derived("synced_preferences"),
+    DiffSpec::derived("synced_plugin_documents"),
     DiffSpec::derived("book_aliases"),
     DiffSpec::derived("user_fonts"),
     DiffSpec::derived("chapter_digests"),

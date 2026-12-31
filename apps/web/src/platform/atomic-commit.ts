@@ -1,7 +1,8 @@
-import { AppError } from "@read-aware/core";
+import { AppError, type HlcStamp } from "@read-aware/core";
 import { actorCause, type DomainActor } from "./domain-actor";
 import {
   broadcastDomainEvents,
+  followStoreEvents,
   mintEventRows,
   retryStampConflicts,
   type DomainEventDraft,
@@ -25,7 +26,8 @@ export type AtomicDocumentReceipt = { collection: string; id: string; revision: 
 export type AtomicCommitReceipt = {
   status: "applied";
   events: CommitReport;
-  documents: { status: "applied"; documents: AtomicDocumentReceipt[] }[];
+  /** `stamp`: the newest event the group's synced documents became. */
+  documents: { status: "applied"; documents: AtomicDocumentReceipt[]; stamp?: HlcStamp }[];
 };
 type NativeResult = AtomicCommitReceipt | { status: "conflict"; domain: string; index: number };
 export type AtomicJournalRecord = {
@@ -131,6 +133,7 @@ export async function commitAtomicHostPlan(
       if (!receipt) throw new AppError("transaction/receipt-missing", "Transaction completed without a receipt");
       // Once native commit succeeds, cancellation cannot pretend it was undone.
       broadcastDomainEvents(drafts);
+      for (const group of receipt.documents) followStoreEvents(group.stamp, actor);
       try {
         options.committed(receipt);
       } catch (error) {

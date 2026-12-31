@@ -49,6 +49,7 @@
 //! `PROPTEST_CASES` sets how many random scenarios run (default below);
 //! `PROPTEST_RNG_SEED` fixes the seed; `SYNC_MODEL_MAX_OPS` lengthens them.
 //! See docs/development/testing.md.
+use super::plugin_docs_sync::{set_synced_collections, SyncedChange, SyncedWrite};
 use super::*;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, FileFailurePersistence, TestCaseError, TestError, TestRunner};
@@ -74,6 +75,8 @@ const PREF_KEYS: &[&str] = &[
     "read-aware-reader-typography",
     "read-aware-highlight-palette",
 ];
+const PLUGIN: &str = "dictionary";
+const DOCUMENTS: &[&str] = &["ember", "rosebud", "余烬"];
 const CONVERSATIONS: &[&str] = &["global-default", "thread-a"];
 const TEXTS: &[&str] = &[
     "prefers hard sci-fi",
@@ -223,6 +226,16 @@ enum Cmd {
     RenameBookmark(u8, u8),
     RemoveBookmark(u8),
     Preference(u8, u8),
+    /// A plugin writes a document of a synced collection.
+    Document(u8, u8),
+    RemoveDocument(u8),
+    /// An older version of the plugin runs, writes a document of this device
+    /// some days ago, and the version that syncs the collection comes back.
+    LocalDocument {
+        document: u8,
+        text: u8,
+        days: u8,
+    },
     Remember {
         book: Option<u8>,
         text: u8,
@@ -280,6 +293,10 @@ fn cmd_strategy() -> impl Strategy<Value = Cmd> {
     ];
     let agent = prop_oneof![
         2 => (any::<u8>(), any::<u8>()).prop_map(|(k, v)| Cmd::Preference(k, v)),
+        3 => (any::<u8>(), any::<u8>()).prop_map(|(d, t)| Cmd::Document(d, t)),
+        1 => any::<u8>().prop_map(Cmd::RemoveDocument),
+        1 => (any::<u8>(), any::<u8>(), 0u8..4)
+            .prop_map(|(document, text, days)| Cmd::LocalDocument { document, text, days }),
         2 => (proptest::option::of(any::<u8>()), any::<u8>())
             .prop_map(|(book, text)| Cmd::Remember { book, text }),
         1 => (any::<u8>(), any::<u8>()).prop_map(|(m, t)| Cmd::Revise(m, t)),
@@ -1026,6 +1043,42 @@ impl World {
                     "preference",
                 )
             }
+            Cmd::Document(document, text) => {
+                self.sync_documents(d, true)?;
+                self.write_document(
+                    d,
+                    *document,
+                    SyncedWrite::Put {
+                        json: json!(TEXTS[*text as usize % TEXTS.len()]).to_string(),
+                        book_id: self.pick(d, BOOKS, *text)?,
+                        anchor: None,
+                        at: None,
+                    },
+                )
+            }
+            Cmd::RemoveDocument(document) => {
+                self.sync_documents(d, true)?;
+                self.write_document(d, *document, SyncedWrite::Remove)
+            }
+            Cmd::LocalDocument {
+                document,
+                text,
+                days,
+            } => {
+                self.sync_documents(d, false)?;
+                let at = apply::iso_from_millis(self.now - *days as i64 * DRIFT);
+                sql(self.devices[d].conn.execute(
+                    "INSERT OR REPLACE INTO plugin_documents (plugin_id, collection, id, json, updated_at)
+                     VALUES (?1, 'words', ?2, ?3, ?4)",
+                    params![
+                        PLUGIN,
+                        DOCUMENTS[*document as usize % DOCUMENTS.len()],
+                        json!(TEXTS[*text as usize % TEXTS.len()]).to_string(),
+                        at
+                    ],
+                ))?;
+                self.sync_documents(d, true)
+            }
             Cmd::Remember { book, text } => {
                 let id = self.entity("mem");
                 let content = TEXTS[*text as usize % TEXTS.len()];
@@ -1312,6 +1365,52 @@ impl World {
             "cfi": "epubcfi(/6/4!/4/2,/1:0,/1:19)",
             "textQuote": { "exact": "the spice must flow" },
         }))
+    }
+
+    /// The plugin's version on this device syncs its words, or does not.
+    fn sync_documents(&mut self, d: usize, synced: bool) -> Result<(), TestCaseError> {
+        let collections: &[String] = if synced { &["words".into()] } else { &[] };
+        let report = ok(
+            set_synced_collections(&mut self.devices[d].conn, PLUGIN, collections),
+            "synced collections",
+        )?;
+        self.follow(d, report.stamp);
+        let left: i64 = sql(self.devices[d].conn.query_row(
+            "SELECT count(*) FROM plugin_documents",
+            [],
+            |row| row.get(0),
+        ))?;
+        if synced && left > 0 {
+            return Err(fail(format!("{left} documents stayed local")));
+        }
+        Ok(())
+    }
+
+    fn write_document(
+        &mut self,
+        d: usize,
+        document: u8,
+        write: SyncedWrite,
+    ) -> Result<(), TestCaseError> {
+        let change = SyncedChange {
+            collection: "words".into(),
+            id: DOCUMENTS[document as usize % DOCUMENTS.len()].into(),
+            write,
+        };
+        let stamp = ok(
+            plugin_docs_write(&mut self.devices[d].conn, PLUGIN, change),
+            "document",
+        )?;
+        self.follow(d, stamp);
+        Ok(())
+    }
+
+    /// The web clock moves past a stamp the store minted.
+    fn follow(&mut self, d: usize, stamp: Option<Hlc>) {
+        let now = self.wall(d);
+        if let Some(stamp) = stamp {
+            self.devices[d].clock.observe(&stamp, now);
+        }
     }
 
     fn bookmark_book(&self, d: usize, id: &str) -> Result<String, TestCaseError> {
@@ -2188,6 +2287,8 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
     // book through merges and goes with it.
     let mut children: BTreeMap<String, (&str, String)> = BTreeMap::new();
     let mut preferences: BTreeMap<String, Value> = BTreeMap::new();
+    // Each plugin document: its text and the day it was written.
+    let mut documents: BTreeMap<String, (String, String)> = BTreeMap::new();
     // Per book: every observation (wall, counter or -1) a session reported.
     let mut observations: BTreeMap<String, Vec<(i64, i64)>> = BTreeMap::new();
     for ev in &sorted {
@@ -2255,6 +2356,16 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
             "preference.changed" => {
                 preferences.insert(s(ev, "key"), ev.payload["value"].clone());
             }
+            "pluginDocument.put" => {
+                let at = ev.created_at.clone().unwrap_or_default();
+                let written = documents.get(&s(ev, "id")).map(|(_, at)| at.clone());
+                if written.is_none_or(|before| at >= before) {
+                    documents.insert(s(ev, "id"), (s(ev, "json"), at));
+                }
+            }
+            "pluginDocument.removed" => {
+                documents.remove(&s(ev, "id"));
+            }
             "book.sessionRecorded" => {
                 if let Some(progress) = ev.payload.get("progress").filter(|p| p.is_object()) {
                     let at = progress["observedAt"].as_i64().unwrap_or_default();
@@ -2290,6 +2401,14 @@ fn check_semantics(conn: &Connection, log: &[EventRow]) -> Result<(), TestCaseEr
         "collections",
         &collections,
         &held("SELECT id FROM collections")?,
+    )?;
+    compare(
+        "plugin documents",
+        &documents
+            .iter()
+            .map(|(id, (text, at))| format!("{id} {text} {at}"))
+            .collect(),
+        &held("SELECT id || ' ' || json || ' ' || updated_at FROM synced_plugin_documents")?,
     )?;
     for table in ["annotations", "bookmarks"] {
         let expected: BTreeSet<String> = children

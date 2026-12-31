@@ -1,8 +1,11 @@
 //! IPC commands over `read_aware_store::storage::plugin_docs`.
 use crate::error::CommandError;
+use crate::storage::plugin_docs_sync::{SyncedChange, SyncedCollectionsReport, SyncedWrite};
 use crate::storage::*;
 use tauri::Manager;
 
+/// Write one document. In a synced collection the write is an event, whose
+/// stamp comes back for the caller's clock.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_put(
@@ -13,11 +16,25 @@ pub async fn plugin_docs_put(
     book_id: Option<String>,
     anchor: Option<String>,
     app: tauri::AppHandle,
-) -> Result<(), CommandError> {
+) -> Result<Option<Hlc>, CommandError> {
     crate::storage::blocking("plugin_docs_put", move || {
         let db = tauri::Manager::state::<Db>(&app);
-        let conn = db.0.lock()?;
-        plugin_docs_put_inner(&conn, &plugin_id, &collection, &id, &json, book_id, anchor)
+        let mut conn = db.0.lock()?;
+        let write = SyncedWrite::Put {
+            json,
+            book_id,
+            anchor,
+            at: None,
+        };
+        plugin_docs_write(
+            &mut conn,
+            &plugin_id,
+            SyncedChange {
+                collection,
+                id,
+                write,
+            },
+        )
     })
     .await
 }
@@ -45,11 +62,19 @@ pub async fn plugin_docs_delete(
     collection: String,
     id: String,
     app: tauri::AppHandle,
-) -> Result<(), CommandError> {
+) -> Result<Option<Hlc>, CommandError> {
     crate::storage::blocking("plugin_docs_delete", move || {
         let db = tauri::Manager::state::<Db>(&app);
-        let conn = db.0.lock()?;
-        plugin_docs_delete_inner(&conn, &plugin_id, &collection, &id)
+        let mut conn = db.0.lock()?;
+        plugin_docs_write(
+            &mut conn,
+            &plugin_id,
+            SyncedChange {
+                collection,
+                id,
+                write: SyncedWrite::Remove,
+            },
+        )
     })
     .await
 }
@@ -72,51 +97,48 @@ pub async fn plugin_docs_list(
     .await
 }
 
-/// Uninstall wipe — documents die with the plugin (their declared lifecycle).
+/// The collections the plugin's running version declares as synced. Runs before
+/// the plugin does, so it finds its documents where its version keeps them.
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn plugin_docs_sync_collections(
+    plugin_id: String,
+    collections: Vec<String>,
+    app: tauri::AppHandle,
+) -> Result<SyncedCollectionsReport, CommandError> {
+    crate::storage::blocking("plugin_docs_sync_collections", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        plugin_docs_sync::set_synced_collections(&mut conn, &plugin_id, &collections)
+    })
+    .await
+}
+
+/// Uninstall wipe: this device's documents die with the plugin (their declared
+/// lifecycle). Synced ones stay for the other devices, unless `everywhere`
+/// removes them on all of them.
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn plugin_docs_clear(
     plugin_id: String,
+    everywhere: bool,
     app: tauri::AppHandle,
-) -> Result<(), CommandError> {
+) -> Result<Option<Hlc>, CommandError> {
     crate::storage::blocking("plugin_docs_clear", move || {
         let db = tauri::Manager::state::<Db>(&app);
         let mut conn = db.0.lock()?;
         crate::storage::plugin_assets::assert_mutable(&conn, &plugin_id)?;
-        let tx = conn.transaction()?;
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let stamp = if everywhere {
+            plugin_docs_sync::remove_synced_documents(&tx, &plugin_id)?
+        } else {
+            None
+        };
         clear_plugin_data(&tx, &plugin_id)?;
         tx.commit()?;
         let dir = app.state::<DataDir>();
-        crate::storage::plugin_assets::reclaim(&conn, &dir.0, &plugin_id)
-    })
-    .await
-}
-
-#[crate::ipc::contract]
-#[tauri::command]
-pub async fn plugin_docs_snapshot(
-    plugin_id: String,
-    app: tauri::AppHandle,
-) -> Result<Vec<PluginDocumentSnapshotRow>, CommandError> {
-    crate::storage::blocking("plugin_docs_snapshot", move || {
-        let db = tauri::Manager::state::<Db>(&app);
-        let conn = db.0.lock()?;
-        plugin_docs_snapshot_inner(&conn, &plugin_id)
-    })
-    .await
-}
-
-#[crate::ipc::contract]
-#[tauri::command]
-pub async fn plugin_docs_restore(
-    plugin_id: String,
-    rows: Vec<PluginDocumentSnapshotRow>,
-    app: tauri::AppHandle,
-) -> Result<(), CommandError> {
-    crate::storage::blocking("plugin_docs_restore", move || {
-        let db = tauri::Manager::state::<Db>(&app);
-        let mut conn = db.0.lock()?;
-        plugin_docs_restore_inner(&mut conn, &plugin_id, rows)
+        crate::storage::plugin_assets::reclaim(&conn, &dir.0, &plugin_id)?;
+        Ok(stamp)
     })
     .await
 }

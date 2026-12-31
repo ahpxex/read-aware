@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { onAppEvent } from "@/platform/app-events";
+import { mintEventRows } from "@/platform/domain-events";
 import type { PluginDocumentChange } from "@read-aware/plugin-types";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { createPluginDocuments, normalizeDocumentChanges } from "./plugin-documents";
@@ -193,6 +195,39 @@ test("document observation snapshots its validated query and preserves private n
     ]);
     handle.dispose();
   } finally {
+    lifecycle.stop();
+    await lifecycle.drainCleanups();
+  }
+});
+
+test("a write that became an event moves the clock and asks sync to send it; the plugin never sees the stamp", async () => {
+  const lifecycle = new PluginLifecycleController([]);
+  lifecycle.promote();
+  const docs = createPluginDocuments("owner", lifecycle);
+  let sends = 0;
+  const off = onAppEvent("store-events-committed", () => {
+    sends += 1;
+  });
+  native.answer("local_device_get", { deviceId: "this-device", lastHlcWallMs: null, lastHlcCounter: null });
+  // The store's clock stands ahead of this window's.
+  const stamp = { wallMs: Date.now() + 60_000, counter: 3, deviceId: "this-device" };
+  try {
+    native.answer("plugin_docs_put", stamp).answer("plugin_docs_delete", stamp);
+    expect(await docs.collection("words").put("hello", { word: "hello" })).toBeUndefined();
+    expect(await docs.collection("words").delete("hello")).toBeUndefined();
+    const documents = [{ collection: "words", id: "hello", revision }];
+    native.answer("plugin_docs_apply", { status: "applied", documents, stamp });
+    expect(await docs.applyDocuments([change])).toEqual({ status: "applied", documents });
+    expect(sends).toBe(3);
+    const [next] = await mintEventRows([{ type: "book.metadataEdited", payload: { bookId: "b1", title: "T" } }]);
+    expect(next!.hlc).toMatchObject({ wallMs: stamp.wallMs, counter: 4 });
+
+    // A collection that stays on this device makes no event.
+    native.answer("plugin_docs_put", null);
+    await docs.collection("cache").put("hello", {});
+    expect(sends).toBe(3);
+  } finally {
+    off();
     lifecycle.stop();
     await lifecycle.drainCleanups();
   }

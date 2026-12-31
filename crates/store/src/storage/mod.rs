@@ -88,6 +88,7 @@ pub mod chat;
 pub use chat::*;
 pub mod plugin_assets;
 pub mod plugin_docs;
+pub mod plugin_docs_sync;
 pub mod plugin_storage_usage;
 pub mod virtual_books;
 pub use plugin_docs::*;
@@ -148,7 +149,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 /// Hybrid logical clock stamp. Mirrors `HlcStamp` in @read-aware/core.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Hlc {
     pub wall_ms: i64,

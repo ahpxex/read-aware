@@ -453,6 +453,23 @@ export type DomainEvent =
     >
   | DomainEventEnvelope<"bookmark.renamed", { bookmarkId: Id; bookId: Id; name: string }>
   | DomainEventEnvelope<"bookmark.removed", { bookmarkId: Id; bookId: Id }>
+  // --- Plugin documents that sync (a manifest's `syncedCollections`) -----
+  // Minted by the store inside the plugin's own write
+  // (crates/store/src/storage/plugin_docs_sync.rs), never by the web side.
+  | DomainEventEnvelope<
+      "pluginDocument.put",
+      {
+        pluginId: string;
+        collection: string;
+        /** The document's id, unique within its collection. */
+        id: string;
+        /** The document's JSON text, byte for byte as the plugin wrote it. */
+        json: string;
+        bookId?: Id;
+        anchor?: string;
+      }
+    >
+  | DomainEventEnvelope<"pluginDocument.removed", { pluginId: string; collection: string; id: string }>
   // --- Reminders (system notifications and alarms; see reminders.ts) -----
   // `created` / `updated` carry the whole editable shape; device-local
   // delivery state is never an event.

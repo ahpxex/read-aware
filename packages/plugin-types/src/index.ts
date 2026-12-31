@@ -349,6 +349,27 @@ export type PluginManifest = {
    */
   schedules?: PluginScheduleDeclaration[];
   /**
+   * Storage 2.7: document collections that follow the reader to their other
+   * devices, through the same end-to-end encrypted sync as their notes. At most
+   * 16 names; requires a storage range excluding hosts before 2.7. The storage
+   * API is unchanged, and documents already in a collection move along when a
+   * version first declares it. For such a collection:
+   *
+   * - Declare what the reader made or chose. What a device can fetch or compute
+   *   again (a cache, a download, a progress mark) stays local.
+   * - The last write to a document wins, whole. Keep one thing per document, not
+   *   a list several devices edit, and derive its id from what it is, so the
+   *   same thing saved on two devices is one document.
+   * - A document may have been written by another version of the plugin. Read
+   *   old and unknown shapes without failing.
+   * - Every version of a document is kept for good and sent to every device, so
+   *   write when something changed, not on a timer. A write with the same data
+   *   is dropped. A document is at most 1 MiB.
+   * - Documents may appear, change or go while the plugin runs: use
+   *   `observeDocuments` where they are shown.
+   */
+  syncedCollections?: string[];
+  /**
    * LLM 1.8: models the user may pick for this plugin's requests, on its page
    * in Settings → Plugins. Each choice uses its role's app model until the user
    * picks another; a request names it with `model: { choice: id }`. The pick is
@@ -1914,6 +1935,14 @@ export type PluginLibraryDomain = {
       /** Retry file release only. Refuses any ID now present in the library; never deletes records. */
       retryRemovalCleanup(bookIds: string[]): Promise<import("@read-aware/core").BookFileReleaseReceipt>;
       addVirtualBook(input: { providerId: string; key: string; title: string; author?: string }): Promise<PluginBook>;
+      /**
+       * Library 1.39: a virtual book reaches the reader's other devices through
+       * sync, but its link to `key` is each device's own. Gives a book another
+       * device made its source here. Resolves to the book the key is bound to on
+       * this device afterwards: `bookId`, or the one it was already bound to;
+       * null when no virtual book of this plugin has that id. Never adds a book.
+       */
+      bindVirtualBook(input: { providerId: string; key: string; bookId: string }): Promise<{ bookId: string | null }>;
       removeVirtualBook(input: { providerId: string; key: string; expectedBookId?: string }): Promise<void>;
       /** Announce already-saved source changes. Does not reload or move the reader.
        * revision is a process-local invalidation fence, not a content hash. Library 1.15. */
@@ -1935,14 +1964,6 @@ export type PluginLibraryDomain = {
        * `library/invalid-cover` when the resource is no image or over 40 MiB.
        * The host reads the snapshot itself; release the resource afterwards. */
       chooseCover(bookId: string, resourceId: string): Promise<void>;
-      /**
-       * Library 1.39: a virtual book reaches the reader's other devices through
-       * sync, but its link to `key` is each device's own. Gives a book another
-       * device made its source here. Resolves to the book the key is bound to on
-       * this device afterwards: `bookId`, or the one it was already bound to;
-       * null when no virtual book of this plugin has that id. Never adds a book.
-       */
-      bindVirtualBook(input: { providerId: string; key: string; bookId: string }): Promise<{ bookId: string | null }>;
       /** Library 1.38: back to the automatic cover — the file's, else a metadata provider's. */
       resetCover(bookId: string): Promise<void>;
     };
@@ -2488,6 +2509,8 @@ export type PluginDomains = {
 export type PluginStorageUsage = {
   kv: { items: number; valueBytes: number };
   documents: { items: number; valueBytes: number };
+  /** Storage 2.7: documents of synced collections; not counted in `documents`. */
+  syncedDocuments: { items: number; valueBytes: number };
   assets: { items: number; valueBytes: number };
 };
 export type PluginStoragePolicy = {
@@ -2508,6 +2531,15 @@ export type PluginStoragePolicy = {
     applyMaxDocumentBytes: number;
     applyMaxBatchBytes: number;
     applyMaxChanges: number;
+  };
+  /** Storage 2.7: the manifest's `syncedCollections` and their own rules. */
+  syncedDocuments: {
+    collections: string[];
+    roaming: "document-events";
+    backup: "complete";
+    /** Kept, with the settings, unless the reader also removes them. */
+    uninstall: "retain";
+    maxDocumentBytes: number;
   };
   secrets: { roaming: "none"; backup: "excluded"; uninstall: "retain"; maxBytes: null; usage: null };
   assets: {
@@ -2541,7 +2573,8 @@ export type PluginStorage = {
    * A named document collection — structured plugin-private data one tier
    * above the KV (queryable, per-document, optionally book-anchored). Backed
    * by the app's local store; lifecycle belongs to the plugin (uninstall
-   * clears it). `bookId`/`anchor` are provenance INDEXES, not ownership —
+   * clears it). Its documents stay on this device unless the manifest names the
+   * collection in `syncedCollections`. `bookId`/`anchor` are provenance INDEXES, not ownership —
    * documents survive the referenced book's deletion.
    */
   collection(name: string): PluginDocumentCollection;
@@ -2552,9 +2585,10 @@ export type PluginStorage = {
   /** Storage 2.2: initial and changed private document query snapshots, including
    * errors/recovery. At most 64 active observers per activation. The query is
    * re-read when one of its documents is written (from any surface of this
-   * plugin on this device, or another process such as the CLI), and one
-   * callback settles before the next. Not a replayable write stream. Dispose or plugin retirement stops
-   * delivery; sequence is not CAS. */
+   * plugin on this device, another process such as the CLI, or another device
+   * for a synced collection), and one callback settles before the next. Not a
+   * replayable write stream. Dispose or plugin retirement stops delivery;
+   * sequence is not CAS. */
   observeDocuments<T = unknown>(
     query: PluginDocumentObservationQuery,
     handler: PluginObservationHandler<PluginDocumentObservation<T>>,

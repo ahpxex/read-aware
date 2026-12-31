@@ -38,6 +38,7 @@ test("history uses the host-reserved owner namespace and participates in backup 
   const put = spyOn(backend, "pluginDocsPut").mockImplementation(async (owner, collection, id, json) => {
     calls.push([owner, collection, id]);
     values.set(owner, json);
+    return null;
   });
   try {
     const history = createTextTaskHistory("plugin:history-a", (work) => tracked.push(work));

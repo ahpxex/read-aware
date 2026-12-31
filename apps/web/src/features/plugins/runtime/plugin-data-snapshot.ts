@@ -1,6 +1,7 @@
 import { invoke } from "@/platform/ipc";
 import { flushLocalKV, restoreLocalKVTransaction } from "@/platform/local-store";
-import type { PluginDocumentSnapshotRow } from "./plugin-backend";
+import { followStoreEvents } from "@/platform/domain-events";
+import type { PluginDocumentSnapshotRow, StoreEventStamp } from "./plugin-backend";
 
 export const PLUGIN_SCHEMA_KEY_PREFIX = "read-aware-plugin-host.schema.";
 export type PluginDataSnapshot = {
@@ -8,6 +9,8 @@ export type PluginDataSnapshot = {
   kv: Record<string, string>;
   documents: PluginDocumentSnapshotRow[];
   schema: string | null;
+  /** The documents that sync, as the store takes them back; opaque here. */
+  synced?: unknown;
 };
 
 export function pluginDataSchemaVersion(raw: string | null): number | null {
@@ -29,6 +32,10 @@ export function restorePluginData(id: string, snapshot: PluginDataSnapshot): Pro
     `read-aware-plugin.${id}.`,
     baseline.kv,
     new Map([[PLUGIN_SCHEMA_KEY_PREFIX + id, baseline.schema]]),
-    () => invoke("plugin_data_restore", { pluginId: id, snapshot: baseline }),
+    async () =>
+      followStoreEvents(
+        await invoke<StoreEventStamp>("plugin_data_restore", { pluginId: id, snapshot: baseline }),
+        "system",
+      ),
   );
 }

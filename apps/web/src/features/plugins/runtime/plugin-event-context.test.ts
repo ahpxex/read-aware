@@ -692,3 +692,49 @@ test("storage change reactions serialize, reject repeated causes and stop queued
     await runtime.lifecycle.drainCleanups();
   }
 });
+
+test.each([
+  { stopped: true, reported: 0 },
+  { stopped: false, reported: 1 },
+])("an event handler cut off by its plugin's end is no failure (stopped: $stopped)", async ({ stopped, reported }) => {
+  const restoreStorage = memoryStorage();
+  const path = "appearance.theme";
+  const runtime = buildPluginContext(
+    {
+      id: "cut-off",
+      name: "Cut off",
+      version: "1",
+      schemaVersion: 1,
+      requires: {},
+      settingsAccess: { read: [path] },
+    },
+    "1",
+    [],
+  );
+  const settings = createSettingsDomain("user"),
+    entered = deferred(),
+    gate = deferred();
+  const errors = spyOn(console, "error").mockImplementation(() => {});
+  const previous = (await settings.queries.read(path)).value;
+  try {
+    runtime.lifecycle.promote();
+    runtime.context.domains.settings.events.subscribe(async () => {
+      entered.resolve();
+      await gate.promise;
+      throw new Error("its context is gone");
+    });
+    await settings.commands.update([{ path, value: previous === "dark" ? "light" : "dark" }]);
+    await entered.promise;
+    if (stopped) runtime.lifecycle.stop();
+    gate.resolve();
+    await Bun.sleep(5);
+    const failures = errors.mock.calls.filter((call) => call.some((part) => String(part).includes('"cut-off"')));
+    expect(failures).toHaveLength(reported);
+  } finally {
+    runtime.lifecycle.stop();
+    await runtime.lifecycle.drainCleanups();
+    errors.mockRestore();
+    await settings.commands.update([{ path, value: previous }]);
+    restoreStorage();
+  }
+});

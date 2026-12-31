@@ -332,6 +332,18 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
     contributionHandles.action(factory, operationActor);
   const brand = { pluginId: manifest.id, pluginName: pluginNameText(manifest) };
 
+  /** A handler that was still at work when its plugin stopped was cut off by that: its rejection is no failure. */
+  const untilStopped =
+    <E>(handler: (event: E) => unknown) =>
+    (event: E): unknown => {
+      const result = handler(event);
+      return result instanceof Promise
+        ? result.catch((error: unknown) => {
+            if (!lifecycle.signal.aborted) throw error;
+          })
+        : result;
+    };
+
   /**
    * Domain `on` returns a bare unsubscribe; plugins get a tracked disposable,
    * plus the `ignoreSelf` option that mutes this plugin's own write echoes.
@@ -344,7 +356,7 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
               if (broadcast.origin !== selfOrigin) return handler(broadcast);
             }
           : handler;
-      return track(() => ({ dispose: on(event, wrapped as never) }));
+      return track(() => ({ dispose: on(event, untilStopped(wrapped) as never) }));
     }) as never;
 
   /** Settings handlers run inside the shared dispatcher; a failing plugin
@@ -353,7 +365,7 @@ export function createPluginActorKit(activation: PluginActivationKit, operationA
   const deliverSettingsEvent = (handler: SettingsHandler, event: Parameters<SettingsHandler>[0]): void => {
     const report = (error: unknown) => log.error(`settings handler from "${manifest.id}" failed`, error);
     try {
-      const result = handler(event) as unknown;
+      const result = untilStopped(handler)(event);
       if (result instanceof Promise) result.catch(report);
     } catch (error) {
       report(error);

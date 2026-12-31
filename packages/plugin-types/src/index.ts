@@ -3280,8 +3280,9 @@ export type PluginContributions = {
     /**
      * Since metadataProviders 1.1: looks a book up with this plugin's provider and records what it found,
      * as the reader's own request does; resolves to how many details that was. Lookups of all plugins
-     * go one at a time. For what the reader asked of several books at once: do not go through the library
-     * by yourself (`automatic` looks up what is imported).
+     * go one at a time. Without `library:read`, only the books the reader chose one of this plugin's
+     * `contextActions` on since it was activated; any other is refused (`plugin/object-access-denied`).
+     * Do not go through the library by yourself (`automatic` looks up what is imported).
      */
     lookUp(bookId: string, options?: PluginCallOptions): Promise<number>;
   };

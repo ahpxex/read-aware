@@ -152,3 +152,38 @@ test("the books selected together go to the plugin as one list, without those it
     for (const item of disposables.reverse()) item.dispose();
   }
 });
+
+test("a plugin that may not read the library looks up only the books the reader chose its action on", async () => {
+  const disposables: PluginDisposable[] = [];
+  const { context, lifecycle } = buildPluginContext(
+    {
+      id: "look-up",
+      name: "Look up",
+      version: "1.0.0",
+      schemaVersion: 1,
+      permissions: ["library:metadata"],
+      requires: {},
+    },
+    "1.0.0",
+    disposables,
+  );
+  lifecycle.promote();
+  const { contextActions, metadataProviders } = context.contributions;
+  const refused = expect.objectContaining({ code: "plugin/object-access-denied" });
+  try {
+    for (const surface of ["book", "books"] as const)
+      contextActions.register({ id: surface, title: surface, surface, run() {} });
+    const actions = getDefaultStore().get(contextActionsAtom);
+    // Its ids alone (the shelf's labels hand those out) open no book.
+    await expect(metadataProviders!.lookUp("chosen")).rejects.toEqual(refused);
+    contextActionItems(actions, { surface: "books", books: [{ id: "chosen", title: "Chosen" }] })[0]!.onClick();
+    contextActionItems(actions, { surface: "book", book: { id: "alone", title: "Alone" } })[0]!.onClick();
+    // Past the check, there is no provider to ask.
+    const asked = expect.objectContaining({ code: "plugin/service-unavailable" });
+    await expect(metadataProviders!.lookUp("chosen")).rejects.toEqual(asked);
+    await expect(metadataProviders!.lookUp("alone")).rejects.toEqual(asked);
+    await expect(metadataProviders!.lookUp("another")).rejects.toEqual(refused);
+  } finally {
+    for (const item of disposables.reverse()) item.dispose();
+  }
+});

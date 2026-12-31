@@ -118,6 +118,14 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
   const itsBooks = (bookIds: string[]): string[] =>
     objectAccess.restricted ? objectAccess.filterBooks(bookIds.map((id) => ({ id }))).map(({ id }) => id) : bookIds;
 
+  /** The books the reader chose this plugin's actions on, since it was activated. */
+  const handedBooks = new Set<string>();
+  /** A plugin that may not read the library acts on the books the reader handed it, whatever other ids it has come by. */
+  const assertHanded = (bookId: string, operation: string): void => {
+    if (permissions.has("library:read") || permissions.has("library:write") || handedBooks.has(bookId)) return;
+    throw pluginObjectAccessDenied(`${operation} for a book the reader did not choose`);
+  };
+
   /** What the Agent asks a plugin about one book, or about all of them (`null`), which only a plugin given every book answers. */
   const inItsScope = <T>(bookId: string | null, operation: string, ask: () => Promise<T>): Promise<T> => {
     if (!objectAccess.restricted) return ask();
@@ -198,8 +206,10 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       run: forItsBooks(
         // Of several selected books it is told of those it was given; of none of them, that it may not.
         (input) => {
+          if (input.surface === "book") handedBooks.add(input.book.id);
           if (input.surface !== "books") return run(input);
           const its = new Set(itsBooks(input.books.map((book) => book.id)));
+          for (const id of its) handedBooks.add(id);
           return run({ ...input, books: input.books.filter((book) => its.has(book.id)) });
         },
         (input) => {
@@ -296,13 +306,11 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
             source,
           ),
         ),
-      lookUp: (bookId, options) =>
-        scopedRead(
-          bookId,
-          "contributions.metadataProviders.lookUp",
-          (signal) => lookUpBookMetadata(manifest.id, bookId, signal),
-          options,
-        ),
+      lookUp: async (bookId, options) => {
+        const operation = "contributions.metadataProviders.lookUp";
+        assertHanded(bookId, operation);
+        return scopedRead(bookId, operation, (signal) => lookUpBookMetadata(manifest.id, bookId, signal), options);
+      },
     })),
     readerModes: granted("readerModes", () => ({
       register: (input) => {

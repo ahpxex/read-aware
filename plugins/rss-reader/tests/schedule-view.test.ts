@@ -202,7 +202,7 @@ test("compiled subscriptions command exposes schedule controls even with no feed
   expect(next?.view?.kind).toBe("detail");
   expect(f.controls).toHaveLength(0);
   expect(manifest.requires.services.schedules).toBe("^2.1.0");
-  expect(manifest.requires.services.ui).toBe("^1.2.0");
+  expect(manifest.requires.services.ui).toBe("^1.21.0");
 });
 
 test("schedule labels cover all eight app locales without raw error messages", async () => {

@@ -1,15 +1,18 @@
 /**
  * Reading Time says how long each chapter takes beside the reader's contents,
  * and, once the reader places it, how much of the chapter is left at the foot
- * of the page.
+ * of the page. On the shelf it says how much of a book being read is left,
+ * once the reader asks for it.
  */
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
+  backToShelf,
   closeReaderPanel,
   closeSettings,
+  coverOf,
   goToChapter3,
   openBook,
   openPluginPage,
@@ -76,6 +79,20 @@ describe("the Reading Time plugin", () => {
     const page = await openPluginPage(app, NAME);
     await page.getByRole("switch", { name: "Times in the table of contents" }).click();
     await closeSettings(app);
-    await expect(chapter).not.toHaveText(/\d+ min$/);
+    // The settings stand in the panel's place: it is opened again.
+    const again = await openReaderPanel(app, "Table of contents");
+    await expect(again.getByRole("button", { name: CHAPTER_3 })).toHaveText(/^Chapter 3\D*$/);
+    await closeReaderPanel(app, "Table of contents");
+  });
+
+  test("the shelf says how much is left of a book being read, once it is asked to", async () => {
+    await backToShelf(app);
+    const left = app.getByText(/^(?:\d+ hr )?(?:\d+ min )?left$/);
+    await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible();
+    await expect(left).toHaveCount(0);
+    await app.getByRole("button", { name: "Shelf view" }).click();
+    await app.getByRole("checkbox", { name: "Time left in book" }).click();
+    await app.keyboard.press("Escape");
+    await expect(left).toBeVisible();
   });
 });

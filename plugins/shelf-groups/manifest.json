@@ -1,0 +1,67 @@
+{
+  "id": "shelf-groups",
+  "name": "More Groupings",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "Groups the shelf by tag, series, language, decade and publisher as well. Choose one in the shelf’s view menu.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "library:read"
+  ],
+  "requires": {
+    "domains": {
+      "library": "^1.40.0"
+    },
+    "contributions": {
+      "shelfFacets": "^1.0.0"
+    }
+  },
+  "translations": {
+    "zh-Hans": {
+      "name": "更多分组",
+      "description": "让书架还能按标签、丛书、语言、出版年代和出版社分组。在书架的视图菜单里选。"
+    },
+    "zh-Hant": {
+      "name": "更多分組",
+      "description": "讓書架還能按標籤、叢書、語言、出版年代和出版社分組。在書架的檢視選單裡選。"
+    },
+    "ja": {
+      "name": "グループ化の追加",
+      "description": "本棚をタグ、シリーズ、言語、出版年代、出版社でもまとめられます。本棚の表示メニューで選びます。"
+    },
+    "ru": {
+      "name": "Больше группировок",
+      "description": "Группирует полку ещё и по тегам, сериям, языкам, десятилетиям издания и издательствам. Выбор — в меню вида полки."
+    },
+    "fr": {
+      "name": "Autres regroupements",
+      "description": "Regroupe aussi l’étagère par étiquette, série, langue, décennie de parution et éditeur. À choisir dans le menu d’affichage de l’étagère."
+    },
+    "de": {
+      "name": "Mehr Gruppierungen",
+      "description": "Gruppiert das Regal auch nach Schlagwort, Reihe, Sprache, Jahrzehnt und Verlag. Auswahl im Ansichtsmenü des Regals."
+    },
+    "es": {
+      "name": "Más agrupaciones",
+      "description": "Agrupa también la estantería por etiqueta, serie, idioma, década de publicación y editorial. Se elige en el menú de vista de la estantería."
+    },
+    "ko": {
+      "name": "더 많은 묶음",
+      "description": "책장을 태그, 시리즈, 언어, 출간 연대, 출판사로도 묶습니다. 책장의 보기 메뉴에서 고릅니다."
+    },
+    "pt-BR": {
+      "name": "Mais agrupamentos",
+      "description": "Agrupa a estante também por etiqueta, série, idioma, década de publicação e editora. Escolha no menu de exibição da estante."
+    },
+    "it": {
+      "name": "Altri raggruppamenti",
+      "description": "Raggruppa lo scaffale anche per tag, serie, lingua, decennio di pubblicazione ed editore. Si sceglie dal menu di visualizzazione dello scaffale."
+    },
+    "tr": {
+      "name": "Daha Fazla Gruplama",
+      "description": "Rafı etikete, diziye, dile, yayımlandığı on yıla ve yayınevine göre de gruplar. Rafın görünüm menüsünden seçilir."
+    }
+  }
+}

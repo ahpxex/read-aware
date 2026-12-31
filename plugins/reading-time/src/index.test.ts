@@ -10,8 +10,10 @@ let states: { revision: number; visible: boolean }[];
 let settings: Record<string, unknown>;
 let changed: () => Promise<void>;
 let extracted: string[];
+/** Tells the plugin that a sitting was written down. */
+let sat: () => void;
 /** What the reader did with their books, by id. */
-let stats: Record<string, { progressPercent: number; totalMs: number; lastReadAt?: string }>;
+let stats: Record<string, { progressPercent: number; totalMs: number; lastReadAt?: string; status?: string }>;
 /** Books whose text can be read, by their characters a chapter. */
 let texts: Record<string, number[]>;
 let sample: string;
@@ -30,7 +32,7 @@ function context(locale = "en") {
   };
   return {
     locale,
-    contributions: { readerStatus: registry, contentsLabels: registry },
+    contributions: { readerStatus: registry, contentsLabels: registry, bookLabels: registry },
     services: {
       storage: {
         get: () => settings,
@@ -51,6 +53,7 @@ function context(locale = "en") {
         },
       },
       reading: {
+        events: { subscribe: (_event: string, handler: () => void) => ((sat = handler), { dispose() {} }) },
         queries: {
           stats: {
             forBook: async (bookId: string) => (stats[bookId] ? { bookId, ...stats[bookId] } : null),
@@ -136,5 +139,27 @@ test("the times in the contents can be switched off and on", async () => {
   expect(registered.get("chapters")!.state!.visible).toBe(false);
   settings = { contents: true };
   await changed();
+  expect(states).toEqual([{ revision: 1, visible: true, enabled: true } as never]);
+});
+
+test("the shelf says what is left of the books being read, and goes by no text that is not there", async () => {
+  stats = {
+    book: { progressPercent: 50, totalMs: 50 * MINUTE },
+    done: { progressPercent: 100, totalMs: 100 * MINUTE, status: "finished" },
+    closed: { progressPercent: 10, totalMs: 9 * MINUTE },
+    elsewhere: { progressPercent: 50, totalMs: 50 * MINUTE },
+  };
+  texts.done = [140_000];
+  texts.elsewhere = [140_000];
+  await start();
+  expect(await says("left", { bookIds: ["book", "done", "closed", "new"] })).toEqual({ book: "50 min left" });
+  expect(extracted).not.toContain("closed");
+});
+
+test("the shelf is told anew once a sitting has settled", async () => {
+  await start();
+  sat();
+  sat();
+  await new Promise((resolve) => setTimeout(resolve, 2_200));
   expect(states).toEqual([{ revision: 1, visible: true, enabled: true } as never]);
 });

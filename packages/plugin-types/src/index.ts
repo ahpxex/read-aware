@@ -1715,7 +1715,8 @@ export type PluginBookLabels = {
   id: string;
   title: PluginText;
   /** The words, by book id; leave out a book there is nothing to say about. Asked for the books on the
-   * shelf, at most 500 at a time, and for a book again when it changes. Reading them needs library:read. */
+   * shelf, at most 500 at a time, and for a book again when it changes in what the shelf itself knows of
+   * it (`PluginShelfFacet`); for anything else, raise `revision`. Reading them needs library:read. */
   provide(input: { bookIds: string[] }): Record<string, string> | Promise<Record<string, string>>;
 };
 
@@ -1735,7 +1736,9 @@ export type PluginShelfFacet = {
   state?: PluginActionState;
   id: string;
   title: PluginText;
-  /** Every book of the library the plugin may see. Asked again when books come, go or change. */
+  /** Every book of the library the plugin may see. Asked again when books come, go, or change in what the
+   * shelf itself knows of them (title, author, format, status, series, tags, rating, star, collection,
+   * marks); for anything else it goes by, raise the registration's `revision` when that changes. */
   provide(input: { bookIds: string[] }): PluginShelfGroups | Promise<PluginShelfGroups>;
 };
 

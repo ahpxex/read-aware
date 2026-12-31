@@ -29,6 +29,7 @@
         "@read-aware/plugin-reminders": "workspace:*",
         "@read-aware/plugin-rss-reader": "workspace:*",
         "@read-aware/plugin-sentence-reader": "workspace:*",
+        "@read-aware/plugin-shelf-groups": "workspace:*",
         "@read-aware/plugin-tts": "workspace:*",
       },
       "devDependencies": {
@@ -374,6 +375,16 @@
     "plugins/sentence-reader": {
       "name": "@read-aware/plugin-sentence-reader",
       "version": "1.1.0",
+      "devDependencies": {
+        "@read-aware/plugin-types": "workspace:*",
+        "@read-aware/tsconfig": "workspace:*",
+        "@types/bun": "1.4.4",
+        "typescript": "~5.8.3",
+      },
+    },
+    "plugins/shelf-groups": {
+      "name": "@read-aware/plugin-shelf-groups",
+      "version": "1.0.0",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",
@@ -985,6 +996,8 @@
     "@read-aware/plugin-rss-reader": ["@read-aware/plugin-rss-reader@workspace:plugins/rss-reader"],
 
     "@read-aware/plugin-sentence-reader": ["@read-aware/plugin-sentence-reader@workspace:plugins/sentence-reader"],
+
+    "@read-aware/plugin-shelf-groups": ["@read-aware/plugin-shelf-groups@workspace:plugins/shelf-groups"],
 
     "@read-aware/plugin-tts": ["@read-aware/plugin-tts@workspace:plugins/tts"],
 

@@ -45,6 +45,8 @@ static BUNDLED_FOLDER_NOTES: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/folder-notes/dist");
 static BUNDLED_READING_TIME: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reading-time/dist");
+static BUNDLED_SHELF_GROUPS: Dir =
+    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/shelf-groups/dist");
 
 static BUNDLED: &[(&str, &Dir)] = &[
     ("dictionary", &BUNDLED_DICTIONARY),
@@ -58,6 +60,7 @@ static BUNDLED: &[(&str, &Dir)] = &[
     ("reminders", &BUNDLED_REMINDERS),
     ("folder-notes", &BUNDLED_FOLDER_NOTES),
     ("reading-time", &BUNDLED_READING_TIME),
+    ("shelf-groups", &BUNDLED_SHELF_GROUPS),
 ];
 
 /// Where the built-in set lives at runtime.

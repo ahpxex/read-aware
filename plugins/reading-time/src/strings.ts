@@ -79,6 +79,20 @@ const STRINGS = {
     it: "{time} alla fine del libro",
     tr: "Kitabın bitmesine {time}",
   },
+  left: {
+    default: "{time} left",
+    "zh-Hans": "还剩{time}",
+    "zh-Hant": "還剩{time}",
+    ja: "あと{time}",
+    ru: "Осталось {time}",
+    fr: "Encore {time}",
+    de: "Noch {time}",
+    es: "Quedan {time}",
+    ko: "{time} 남음",
+    "pt-BR": "Faltam {time}",
+    it: "Ancora {time}",
+    tr: "{time} kaldı",
+  },
 } satisfies Record<string, Localized>;
 
 type StringKey = keyof typeof STRINGS;

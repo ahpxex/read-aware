@@ -1,7 +1,7 @@
 /**
  * Reading Time: how long the chapter and the book still take, for the
- * reader's header and footer, and how long each chapter takes, beside the
- * table of contents. All of it an estimate at the reader's own pace (pace.ts).
+ * reader's header and footer and under the books on the shelf, and how long
+ * each chapter takes, beside the table of contents. All of it an estimate at the reader's own pace (pace.ts).
  */
 import type { PluginContext, PluginModule, PluginReaderPlace } from "@read-aware/plugin-types";
 import { durationText } from "./duration";
@@ -10,6 +10,8 @@ import { localized, tr } from "./strings";
 
 /** The books whose reading tells the reader's pace: the ones read in last. */
 const PACE_BOOKS = 8;
+/** A sitting is written down in parts: the shelf is told once they have settled. */
+const SETTLE_MS = 2_000;
 /** How long a book's estimate stands before the reading since then is counted in. */
 const FRESH_MS = 60_000;
 const MINUTE_MS = 60_000;
@@ -81,6 +83,23 @@ function estimator(ctx: PluginContext) {
   }
 
   return {
+    /** Minutes left in each of the books that are being read, as far as their text is there to go by. */
+    async left(bookIds: readonly string[]): Promise<Map<string, number>> {
+      const asked = new Set(bookIds);
+      const reading = (await stats.list()).filter(
+        ({ bookId, status, progressPercent }) =>
+          asked.has(bookId) && status !== "finished" && progressPercent > 0 && progressPercent < 100,
+      );
+      const left = await Promise.all(
+        reading.map(async ({ bookId, progressPercent }) => {
+          // The shelf is never the reason a book's text is taken out.
+          if ((await library.getTextState(bookId)).status !== "ready") return [];
+          const whole = await this.minutes(bookId);
+          return whole === null ? [] : [[bookId, whole * (1 - progressPercent / 100)] as const];
+        }),
+      );
+      return new Map(left.flat());
+    },
     /** Minutes the whole book takes this reader, or null when nothing tells. */
     minutes(bookId: string): Promise<number | null> {
       const known = estimates.get(bookId);
@@ -95,7 +114,8 @@ function estimator(ctx: PluginContext) {
 
 const plugin: PluginModule = {
   activate(ctx) {
-    const { minutes } = estimator(ctx);
+    const estimates = estimator(ctx);
+    const minutes = (bookId: string) => estimates.minutes(bookId);
     const left = (key: "chapterLeft" | "bookLeft", endOf: (place: PluginReaderPlace) => number | null) => {
       return async ({ book, place }: { book: { id: string }; place: PluginReaderPlace }) => {
         const end = endOf(place);
@@ -137,6 +157,30 @@ const plugin: PluginModule = {
         );
       },
     });
+
+    const shelf = ctx.contributions.bookLabels!.register({
+      id: "left",
+      title: localized("bookTitle"),
+      async provide({ bookIds }) {
+        return Object.fromEntries(
+          [...(await estimates.left(bookIds))].map(([bookId, left]) => [
+            bookId,
+            tr(ctx.locale, "left", { time: durationText(left, ctx.locale) }),
+          ]),
+        );
+      },
+    });
+    let sittings = 0;
+    let settling: ReturnType<typeof setTimeout> | undefined;
+    ctx.domains.reading!.events.subscribe("book.sessionRecorded", () => {
+      clearTimeout(settling);
+      settling = setTimeout(() => {
+        shelf
+          .updateState({ revision: ++sittings, visible: true, enabled: true })
+          .catch((error: unknown) => console.warn("Reading Time: the shelf could not be told of a sitting", error));
+      }, SETTLE_MS);
+    });
+
     ctx.services.storage.onChange(async () => {
       await contents.updateState({ revision: ++revision, visible: wanted(), enabled: true });
     });

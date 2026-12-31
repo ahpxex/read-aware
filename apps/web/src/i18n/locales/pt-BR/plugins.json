@@ -113,6 +113,8 @@
     "uninstallDialog": {
       "title": "Desinstalar {{name}}?",
       "body": "Os arquivos do plugin e os documentos que ele guardou são removidos. As configurações dele ficam salvas para o caso de você reinstalar.",
+      "bodySynced": "Os arquivos do plugin são removidos. As configurações e o que ele guardou ficam salvos para o caso de você reinstalar.",
+      "removeSynced": "Excluir também o que ele guardou, em todos os dispositivos",
       "cancel": "Cancelar"
     },
     "enabledLabel": "Ativar {{name}}",

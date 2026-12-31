@@ -112,6 +112,8 @@
     "uninstallDialog": {
       "title": "{{name}} kaldırılsın mı?",
       "body": "Dosyaları ve sakladığı belgeler silinir. Yeniden yükleme ihtimaline karşı ayarları korunur.",
+      "bodySynced": "Dosyaları silinir. Yeniden yükleme ihtimaline karşı ayarları ve kaydettikleri korunur.",
+      "removeSynced": "Kaydettiklerini de tüm cihazlardan sil",
       "cancel": "İptal"
     },
     "enabledLabel": "{{name}} eklentisini aç",

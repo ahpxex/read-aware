@@ -123,6 +123,8 @@
     "uninstallDialog": {
       "title": "{{name}} deinstallieren?",
       "body": "Die Dateien und die vom Plugin gespeicherten Dokumente werden entfernt. Die Einstellungen bleiben für eine erneute Installation erhalten.",
+      "bodySynced": "Die Dateien des Plugins werden entfernt. Die Einstellungen und das, was es gespeichert hat, bleiben für eine erneute Installation erhalten.",
+      "removeSynced": "Auch das Gespeicherte löschen, auf allen Geräten",
       "cancel": "Abbrechen"
     },
     "enabledLabel": "{{name}} aktivieren",

@@ -20,7 +20,9 @@ export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
     <SettingsGroup title={t("settings.uninstallGroup.title")}>
       <SettingsRow
         title={t("settings.uninstallGroup.row")}
-        description={t("settings.uninstallDialog.body")}
+        description={t(
+          manifest.syncedCollections?.length ? "settings.uninstallDialog.bodySynced" : "settings.uninstallDialog.body",
+        )}
         control={
           <Button variant="danger-outline" size="xs" disabled={uninstall.busy} onClick={() => uninstall.ask(plugin)}>
             {t("settings.uninstall")}
@@ -52,6 +54,9 @@ export function PluginUninstallGroup({ plugin }: { plugin: InstalledPlugin }) {
         open={uninstall.open}
         pluginName={uninstall.pluginName}
         busy={uninstall.busy}
+        synced={uninstall.synced}
+        removeSynced={uninstall.removeSynced}
+        onRemoveSyncedChange={uninstall.setRemoveSynced}
         onClose={uninstall.cancel}
         onConfirm={() => void uninstall.confirm()}
       />

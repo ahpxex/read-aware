@@ -124,6 +124,8 @@
     "uninstallDialog": {
       "title": "Désinstaller {{name}} ?",
       "body": "Ses fichiers et les documents qu’il a enregistrés seront supprimés. Ses réglages sont conservés au cas où vous le réinstalleriez.",
+      "bodySynced": "Ses fichiers seront supprimés. Ses réglages et ce qu’il a enregistré sont conservés au cas où vous le réinstalleriez.",
+      "removeSynced": "Supprimer aussi ce qu’il a enregistré, sur tous les appareils",
       "cancel": "Annuler"
     },
     "enabledLabel": "Activer {{name}}",

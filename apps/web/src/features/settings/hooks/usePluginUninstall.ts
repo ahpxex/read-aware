@@ -14,12 +14,18 @@ export function usePluginUninstall() {
   const { toast } = useToast();
   // The target outlives `open`, so the dialog keeps naming the plugin while
   // it fades out after a cancel or a finished uninstall.
-  const [target, setTarget] = useState<{ id: string; name: PluginText } | null>(null);
+  const [target, setTarget] = useState<{ id: string; name: PluginText; synced: boolean } | null>(null);
+  const [removeSynced, setRemoveSynced] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const ask = (plugin: InstalledPlugin) => {
-    setTarget({ id: plugin.manifest.id, name: pluginNameText(plugin.manifest) });
+    setTarget({
+      id: plugin.manifest.id,
+      name: pluginNameText(plugin.manifest),
+      synced: Boolean(plugin.manifest.syncedCollections?.length),
+    });
+    setRemoveSynced(false);
     setOpen(true);
   };
 
@@ -31,7 +37,7 @@ export function usePluginUninstall() {
     if (!open || !target || busy) return;
     setBusy(true);
     try {
-      await uninstallPlugin(target.id);
+      await uninstallPlugin(target.id, "user", { removeSyncedDocuments: target.synced && removeSynced });
     } catch (error) {
       log.error("plugin uninstall failed", error);
       toast({
@@ -45,5 +51,15 @@ export function usePluginUninstall() {
     }
   };
 
-  return { open, pluginName: target ? contributionText(target.name) : "", busy, ask, cancel, confirm };
+  return {
+    open,
+    pluginName: target ? contributionText(target.name) : "",
+    busy,
+    synced: target?.synced ?? false,
+    removeSynced,
+    setRemoveSynced,
+    ask,
+    cancel,
+    confirm,
+  };
 }

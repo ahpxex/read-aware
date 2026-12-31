@@ -112,6 +112,8 @@
     "uninstallDialog": {
       "title": "Uninstall {{name}}?",
       "body": "Its files and the documents it stored are removed. Its settings are kept in case you reinstall it.",
+      "bodySynced": "Its files are removed. Its settings and what it saved are kept in case you reinstall it.",
+      "removeSynced": "Also delete what it saved, on every device",
       "cancel": "Cancel"
     },
     "enabledLabel": "Enable {{name}}",

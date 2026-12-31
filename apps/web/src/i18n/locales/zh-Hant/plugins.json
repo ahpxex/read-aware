@@ -122,6 +122,8 @@
     "uninstallDialog": {
       "title": "解除安裝 {{name}}？",
       "body": "外掛檔案及其儲存的文件將被刪除，設定會保留，以便重新安裝後繼續使用。",
+      "bodySynced": "外掛檔案會被刪除，設定和它儲存的內容會保留，以便重新安裝後繼續使用。",
+      "removeSynced": "同時刪除它儲存的內容，包括其他裝置上的",
       "cancel": "取消"
     },
     "enabledLabel": "啟用 {{name}}",

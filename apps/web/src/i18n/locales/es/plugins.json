@@ -124,6 +124,8 @@
     "uninstallDialog": {
       "title": "¿Desinstalar {{name}}?",
       "body": "Se eliminarán sus archivos y los documentos que guardó. Sus ajustes se conservan por si lo vuelves a instalar.",
+      "bodySynced": "Se eliminarán sus archivos. Sus ajustes y lo que guardó se conservan por si lo vuelves a instalar.",
+      "removeSynced": "Eliminar también lo que guardó, en todos los dispositivos",
       "cancel": "Cancelar"
     },
     "enabledLabel": "Activar {{name}}",

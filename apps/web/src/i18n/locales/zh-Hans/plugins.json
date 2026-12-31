@@ -122,6 +122,8 @@
     "uninstallDialog": {
       "title": "卸载 {{name}}？",
       "body": "插件文件及其保存的文档将被删除，设置会保留，以便重新安装后继续使用。",
+      "bodySynced": "插件文件会被删除，设置和它保存的内容会保留，以便重新安装后继续使用。",
+      "removeSynced": "同时删除它保存的内容，包括其他设备上的",
       "cancel": "取消"
     },
     "enabledLabel": "启用 {{name}}",

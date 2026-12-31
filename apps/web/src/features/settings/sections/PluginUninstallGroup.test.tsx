@@ -84,7 +84,7 @@ test("uninstalling stops the plugin, removes its files and documents, and forget
 
   await app.screen.findByText("Back on Plugins");
   expect(app.native.callsTo("plugins_uninstall")).toEqual([{ id: "word-count" }]);
-  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count" }]);
+  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count", everywhere: false }]);
   expect(sandboxes.running("word-count")).toBe(false);
   expect(JSON.parse(localKV.getItem(ENABLED)!)).toEqual({});
   expect(JSON.parse(localKV.getItem(SOURCES)!)).toEqual({});
@@ -139,7 +139,10 @@ test("an uninstall whose data the store will not clear leaves the plugin stopped
   await confirmUninstall();
 
   await app.screen.findByText("Back on Plugins");
-  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count" }, { pluginId: "word-count" }]);
+  expect(app.native.callsTo("plugin_docs_clear")).toEqual([
+    { pluginId: "word-count", everywhere: false },
+    { pluginId: "word-count", everywhere: false },
+  ]);
   expect(JSON.parse(localKV.getItem(ENABLED)!)).toEqual({});
   expect(JSON.parse(localKV.getItem(PINS)!)).toEqual([]);
 });
@@ -168,7 +171,7 @@ test("a plugin whose files an earlier uninstall removed but whose data it kept i
   await confirmUninstall("word-count");
 
   await app.screen.findByText("Back on Plugins");
-  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count" }]);
+  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count", everywhere: false }]);
   expect(getDefaultStore().get(installedPluginsAtom)).toEqual([]);
 });
 
@@ -188,4 +191,26 @@ test("a plugin listed after a restart without its files shows no version it neve
   expect(app.screen.getAllByText("word-count").length).toBeGreaterThan(0);
   expect(app.screen.queryByText(/0\.0\.0/)).toBeNull();
   expect(app.screen.queryByText(/^v\d/)).toBeNull();
+});
+
+test("a plugin whose documents sync says they stay, and removes them everywhere only when the reader ticks it", async () => {
+  await running();
+  await act(async () => {
+    getDefaultStore().set(installedPluginsAtom, [
+      { ...wordCount, enabled: true, manifest: { ...wordCount.manifest, syncedCollections: ["words"] } },
+    ]);
+  });
+  app.native.answer("plugins_uninstall", null).answer("plugin_docs_clear", null);
+
+  await app.user.click(app.screen.getByRole("button", { name: "Uninstall" }));
+  const dialog = await app.screen.findByRole("dialog", { name: "Uninstall Word Count?" });
+  expect(dialog.textContent).toContain("what it saved are kept");
+  const everywhere = app.screen.getByRole("checkbox", { name: "Also delete what it saved, on every device" });
+  expect((everywhere as HTMLInputElement).checked).toBe(false);
+  await app.user.click(everywhere);
+  const confirm = app.screen.getAllByRole("button", { name: "Uninstall" }).find((button) => dialog.contains(button));
+  await app.user.click(confirm!);
+
+  await app.screen.findByText("Back on Plugins");
+  expect(app.native.callsTo("plugin_docs_clear")).toEqual([{ pluginId: "word-count", everywhere: true }]);
 });

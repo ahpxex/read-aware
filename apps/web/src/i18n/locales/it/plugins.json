@@ -113,6 +113,8 @@
     "uninstallDialog": {
       "title": "Disinstallare {{name}}?",
       "body": "I suoi file e i documenti che ha salvato vengono rimossi. Le impostazioni restano, nel caso lo reinstallassi.",
+      "bodySynced": "I suoi file vengono rimossi. Le impostazioni e ciò che ha salvato restano, nel caso lo reinstallassi.",
+      "removeSynced": "Elimina anche ciò che ha salvato, su tutti i dispositivi",
       "cancel": "Annulla"
     },
     "enabledLabel": "Attiva {{name}}",

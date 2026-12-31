@@ -13,6 +13,7 @@ import type { FoliateView } from "../lib/foliate-engine";
 import { sideOf } from "../lib/page-content-choice";
 import { createPageContentController, type PageContentController } from "../lib/page-content-controller";
 import { NO_PAGE_CONTENT, pageContentStatusAtom } from "../state/page-content";
+import { useBookLanguage } from "./useBookLanguage";
 import { usePageContentChoice } from "./usePageContentChoice";
 
 type Options = {
@@ -38,11 +39,12 @@ export function useReaderPageContents({ book, standby, sideRef, applyLayout }: O
   );
   const side = shown.map(({ placement }) => sideOf(placement)).find(Boolean) ?? null;
   sideRef.current = side;
+  const language = useBookLanguage(book.id);
   const setStatus = useSetAtom(pageContentStatusAtom);
   const controller = useRef<PageContentController | null>(null);
   const layout = useRef<ReaderPageLayout | null>(null);
-  const latest = useRef({ book, shown, standby, t });
-  latest.current = { book, shown, standby, t };
+  const latest = useRef({ book, language, shown, standby, t });
+  latest.current = { book, language, shown, standby, t };
 
   const publishLayout = useCallback(() => {
     if (latest.current.standby) return;
@@ -66,6 +68,7 @@ export function useReaderPageContents({ book, standby, sideRef, applyLayout }: O
       const mine = createPageContentController({
         view,
         book: latest.current.book,
+        language: () => latest.current.language,
         describe: (error) => {
           const { t: translate } = latest.current;
           const failure = describeError(error, { fallback: translate("reader:pageContent.failed") });

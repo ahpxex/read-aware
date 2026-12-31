@@ -16,6 +16,15 @@ export function normalizeBookLanguage(value: unknown): string | null {
 
 const ALPHABETIC_SCRIPTS: ReadonlySet<string> = new Set(["Latn", "Cyrl", "Grek"]);
 
+/** The language tag the document declares where `node` stands. */
+export function declaredLanguage(node: Node): string | undefined {
+  for (let at = node.nodeType === 1 ? (node as Element) : node.parentElement; at; at = at.parentElement) {
+    const declared = at.getAttribute("lang") || at.getAttributeNS("http://www.w3.org/XML/1998/namespace", "lang");
+    if (declared) return declared;
+  }
+  return undefined;
+}
+
 /**
  * Whether a language is written in an alphabet of the Latin kind. Its small
  * letters leave white above and below them on every line, so its lines stand

@@ -100,6 +100,7 @@ export function normalizeSelectionAction(value: PluginSelectionAction): PluginSe
     ...(fields.role === "lookup" ? { role: fields.role } : {}),
     ...(fields.presentation === "dialog" ? { presentation: fields.presentation } : {}),
     run: requireCallback(fields.run, "Selection action run()"),
+    ...(fields.glance ? { glance: requireCallback(fields.glance, "Selection action glance()") } : {}),
   };
 }
 

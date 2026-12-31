@@ -3,6 +3,7 @@
  * content, and where each one stands so that its note can be set beside it.
  */
 import type { PluginPagePassage } from "@/features/plugins";
+import { declaredLanguage } from "./book-language";
 import { readingBlocks, type ReadingPiece } from "./reading-blocks";
 import { READER_BLOCK_TAGS } from "./reader-document-layout";
 
@@ -40,14 +41,6 @@ function kindOf(element: Element): PassageText["kind"] {
   return "paragraph";
 }
 
-function languageOf(element: Element): string | undefined {
-  for (let at: Element | null = element; at; at = at.parentElement) {
-    const declared = at.getAttribute("lang") || at.getAttributeNS("http://www.w3.org/XML/1998/namespace", "lang");
-    if (declared) return declared;
-  }
-  return undefined;
-}
-
 function stretches(pieces: ReadingPiece[]): ReadingPiece[][] {
   const length = pieces.reduce((sum, piece) => sum + piece.text.length, 0);
   if (length <= LONG_BLOCK) return [pieces];
@@ -68,7 +61,7 @@ export function pagePassages(doc: Document): Passage[] {
   for (const { element, pieces } of readingBlocks(doc, PASSAGE_TAGS)) {
     if (!pieces.length || element.closest(NOT_PASSAGES)) continue;
     const kind = kindOf(element);
-    const language = languageOf(element);
+    const language = declaredLanguage(element);
     for (const stretch of stretches(pieces)) {
       const text = joined(stretch);
       if (!/\p{L}/u.test(text)) continue;

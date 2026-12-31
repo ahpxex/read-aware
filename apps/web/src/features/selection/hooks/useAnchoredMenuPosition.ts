@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { safeViewport } from "@read-aware/ui";
+import { overlayBounds } from "../lib/overlay-bounds";
 import type { SelectionOverlayRect } from "../lib/selection-text";
 
 const EDGE_PADDING = 10;
@@ -34,13 +34,11 @@ export function useAnchoredMenuPosition(
     if (!container || !menu || !anchorRect) return;
 
     const place = () => {
-      // The container less what a cutout or a system bar covers of it.
-      const frame = container.getBoundingClientRect();
-      const safe = safeViewport();
-      const leftEdge = Math.max(0, safe.left - frame.left) + EDGE_PADDING;
-      const topEdge = Math.max(0, safe.top - frame.top) + EDGE_PADDING;
-      const rightEdge = Math.min(container.offsetWidth, safe.right - frame.left) - EDGE_PADDING;
-      const bottomEdge = Math.min(container.offsetHeight, safe.bottom - frame.top) - EDGE_PADDING;
+      const bounds = overlayBounds(container);
+      const leftEdge = bounds.left + EDGE_PADDING;
+      const topEdge = bounds.top + EDGE_PADDING;
+      const rightEdge = bounds.right - EDGE_PADDING;
+      const bottomEdge = bounds.bottom - EDGE_PADDING;
       const menuWidth = menu.offsetWidth;
       const menuHeight = menu.offsetHeight;
       const anchorCenterX = anchorRect.left + anchorRect.width / 2;

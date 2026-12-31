@@ -17,6 +17,13 @@ const KINDS = [
   ["command", normalizeCommand, { id: "a", title: "A", run }, "run"],
 ] as const;
 
+test("a selection action may also speak of the words by itself, in what can be called", () => {
+  const read = (extra: object) => normalizeSelectionAction({ id: "a", title: "A", run, ...extra } as never);
+  expect(read({ glance: run })).toMatchObject({ glance: run });
+  expect(read({})).not.toHaveProperty("glance");
+  expect(() => read({ glance: "at once" })).toThrow(refused);
+});
+
 describe.each(KINDS)("a %s", (_, normalize, valid, callback) => {
   const read = (extra: object) => normalize({ ...valid, ...extra } as never) as Record<string, unknown>;
 

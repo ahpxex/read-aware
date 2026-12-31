@@ -1061,6 +1061,11 @@
     "sections": {
       "title": "Uygulamanın sayfalarında",
       "bookEnd": "Kitabın son sayfasından sonra"
+    },
+    "glance": {
+      "title": "Hemen göster",
+      "description": "Metin seçtiğiniz anda eklentinin söyleyecekleri yanında belirir. Metin eklentiye iletilir; eklenti onu yapay zekâ hizmetinize gönderebilir.",
+      "none": "Hiçbir şey"
     }
   },
   "search": {

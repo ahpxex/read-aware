@@ -177,8 +177,15 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       },
     })),
     uriHandlers: stateful(normalizeUriHandler, pluginUriRegistry.register),
-    selectionActions: stateful(normalizeSelectionAction, registerSelectionActionContribution, ({ run }) => ({
+    selectionActions: stateful(normalizeSelectionAction, registerSelectionActionContribution, ({ run, glance }) => ({
       run: forItsBooks(run, (input) => [input.book.id, input.range?.bookId]),
+      // Nobody chose it on these words: of a book the plugin was not given it is not told, and says nothing.
+      ...(glance && {
+        glance: (input) => {
+          const bookIds = [input.book.id, ...(input.range ? [input.range.bookId] : [])];
+          return itsBooks(bookIds).length === bookIds.length ? glance(input) : null;
+        },
+      }),
     })),
     headerActions: stateful(normalizeHeaderAction, registerHeaderActionContribution, ({ view }) => ({
       view: forItsBooks(view, (input) => [input.book?.id]),

@@ -26,6 +26,7 @@ import {
 import { placedSectionsAtom } from "@/features/plugins";
 import { hasCoarsePointer } from "@/platform/environment";
 import { PluginSectionPlaces, PluginSectionPlacesSummary } from "../components/PluginSectionPlaces";
+import { SelectionGlanceChoice } from "../components/SelectionGlanceChoice";
 import { SettingsLink } from "../components/SettingsLink";
 import { SettingsPage } from "../components/SettingsPage";
 import { useSettingsPageLabel } from "../hooks/useSettingsPageLabel";
@@ -119,6 +120,7 @@ function BarPageView({ surface }: { surface: BarSurface }) {
           <BarPlacementChoice surface={surface} />
         </SettingsGroup>
       )}
+      {surface === "selection" && <SelectionGlanceChoice />}
       <MenuSurfaceEditor surface={surface} />
     </SettingsPage>
   );

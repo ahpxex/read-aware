@@ -1061,6 +1061,11 @@
     "sections": {
       "title": "On the app’s pages",
       "bookEnd": "After a book’s last page"
+    },
+    "glance": {
+      "title": "Show right away",
+      "description": "What the plugin has to say appears beside words as soon as you select them. The words go to the plugin, which may send them to your AI service.",
+      "none": "Nothing"
     }
   },
   "search": {

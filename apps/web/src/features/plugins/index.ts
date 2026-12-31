@@ -55,6 +55,9 @@ export { PluginHeaderItem } from "./components/PluginHeaderItem";
 export { PluginReaderPanel } from "./components/PluginReaderPanel";
 // The app's own pages end or begin with what plugins put there, where the reader has it stand.
 export { PluginSections } from "./components/PluginSections";
+// What a plugin says of selected words by itself stands in a card beside them.
+export { besidePlacement, type BesidePlacement } from "./lib/beside-placement";
+export { chooseSelectionGlanceAtom, glancingActionsAtom, selectionGlanceAtom } from "./state/selection-glance";
 export { placedSectionsAtom, setSectionPlaceAtom, type PlacedSection } from "./state/section-places";
 export { isReaderPanelAction } from "./state/contributions";
 export { pluginsReadyAtom } from "./state/installed-plugins";
@@ -72,7 +75,7 @@ export {
   scheduleLabelText,
 } from "@/i18n/plugin-text";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
-export type { RegisteredHeaderAction } from "./lib/plugin-types";
+export type { RegisteredHeaderAction, RegisteredSelectionAction } from "./lib/plugin-types";
 // The reader's system text actions take the same selection sources as plugin ones.
 export type { SelectionActionInput, SelectionActionSource } from "./lib/plugin-types";
 // The menus over selected words and marks run the plugins' selection actions.

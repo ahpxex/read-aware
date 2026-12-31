@@ -1097,6 +1097,11 @@
     "sections": {
       "title": "Nas páginas do app",
       "bookEnd": "Depois da última página de um livro"
+    },
+    "glance": {
+      "title": "Mostrar na hora",
+      "description": "Assim que você seleciona um texto, o que o plugin tem a dizer aparece ao lado. O texto vai para o plugin, que pode enviá-lo ao seu serviço de IA.",
+      "none": "Nada"
     }
   },
   "search": {

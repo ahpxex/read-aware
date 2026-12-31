@@ -57,6 +57,8 @@ type Page = { passages: Passage[]; placed: Map<string, Placed>; words: Map<strin
 type Options = {
   view: FoliateView;
   book: PluginPageRequest["book"];
+  /** The language found for the whole book, for passages that declare none. */
+  language?(): string | undefined;
   /** The reader's words for a failure on the page, and for asking again when that can help. */
   describe(error: unknown): { message: string; retry: string | null };
   onStatus(status: PageContentReport): void;
@@ -70,7 +72,7 @@ function textRenderer(view: FoliateView) {
 
 export type PageContentController = ReturnType<typeof createPageContentController>;
 
-export function createPageContentController({ view, book, describe, onStatus }: Options) {
+export function createPageContentController({ view, book, language: ofBook, describe, onStatus }: Options) {
   let shown: ShownPageContent[] = [];
   let sides: SideLayout = { side: null, verticalSide: null };
   let closed = false;
@@ -341,7 +343,7 @@ export function createPageContentController({ view, book, describe, onStatus }: 
 
   async function request(source: Source, batch: PassageText[], before: string | undefined): Promise<void> {
     const { content, version } = source;
-    const passages = batch.map(({ text, kind, language }, index) => ({
+    const passages = batch.map(({ text, kind, language = ofBook?.() }, index) => ({
       id: `p${index}`,
       text,
       kind,

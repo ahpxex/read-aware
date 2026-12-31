@@ -1384,6 +1384,9 @@ export type SelectionActionInput = {
   chapterHref: string | null;
   book: { id: string; title: string; author?: string };
   source: SelectionActionSource;
+  /** Since selectionActions 1.5: the language tag the book declares for the words, or the book's own.
+   * Absent when neither is known, and for words of a conversation. */
+  language?: string;
   /** Since selectionActions 1.4: whether `text` is a word or an expression (`phrase`), or a
    * sentence or more (`passage`), by the rule the host names a `passage` action by. */
   extent?: import("@read-aware/core").TextExtent;
@@ -1418,6 +1421,16 @@ export type PluginSelectionAction = {
   /** Opens the host Dialog immediately in a loading state before `run` resolves. */
   presentation?: "dialog";
   run: (input: SelectionActionInput) => PluginViewResult | Promise<PluginViewResult>;
+  /**
+   * Since selectionActions 1.5: what the action has to say of the words at once, before anyone
+   * chose it. The reader picks one action to do so (Settings → Customize → Selection menu; none
+   * by default); its view then stands in a small card beside the words and goes with the selection.
+   *
+   * Every selection asks, so keep nothing and change nothing here: that is for `run`. Null shows no
+   * card (words the reader needs no help with). Answer with what there is and follow the rest with
+   * `live`; `onClose` says that the selection is gone, also when the answer came too late to be shown.
+   */
+  glance?: (input: SelectionActionInput) => PluginView | null | Promise<PluginView | null>;
 };
 
 export type PluginHeaderSurface = "shelf" | "reader" | "agent";

@@ -21,6 +21,7 @@ import type { SelectionActionInput, SelectionActionSource } from "@/features/plu
 import { createHighlight, restoreAnnotation } from "@/features/annotations/lib/annotation-db";
 import { useRemovedMarkNotice } from "@/features/annotations";
 import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
+import { useBookLanguage } from "./useBookLanguage";
 import { useReaderNoteEditor } from "./useReaderNoteEditor";
 import type { ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
 import type { ActionTarget, MarkChange, MarkStyle } from "../lib/reader-types";
@@ -47,6 +48,7 @@ type LiveSelection = {
   cfiRange: string | null;
   chapterHref: string | null;
   context?: string;
+  language?: string;
   captured?: ReadingSelectionSnapshot;
   /** Where the selection sits in reader-root coordinates; a note card opens beside it. */
   anchorRect?: SelectionOverlayRect | null;
@@ -114,6 +116,7 @@ export function useReaderTextActions({
     });
   };
 
+  const bookLanguage = useBookLanguage(selectedBook?.id);
   const dispatchAskAi = useSetAtom(askAiRequestAtom);
   const pluginSelectionActions = useAtomValue(selectionActionsAtom);
   const lookupAction =
@@ -201,19 +204,25 @@ export function useReaderTextActions({
   );
 
   const pluginInputFor = useCallback(
-    (target: ActionTarget | null, source: SelectionActionSource, context?: string): SelectionActionInput | null => {
+    (
+      target: ActionTarget | null,
+      source: SelectionActionSource,
+      words?: { context?: string; language?: string },
+    ): SelectionActionInput | null => {
       if (!selectedBook || !target) return null;
+      const language = words?.language ?? bookLanguage;
       return {
         text: target.text,
-        context,
+        context: words?.context,
         cfiRange: target.cfiRange,
         range: target.range ? structuredClone(target.range) : null,
         chapterHref: target.chapterHref,
         book: { id: selectedBook.id, title: selectedBook.title, author: selectedBook.author },
         source,
+        ...(language ? { language } : {}),
       };
     },
-    [selectedBook],
+    [bookLanguage, selectedBook],
   );
 
   const runLookupAction = useCallback(
@@ -357,7 +366,7 @@ export function useReaderTextActions({
           range: selection.captured?.range,
         },
         "selection",
-        selection.context,
+        selection,
       ),
     );
     clearSelection();
@@ -508,7 +517,7 @@ export function useReaderTextActions({
             range: selection.captured?.range,
           },
           "selection",
-          selection.context,
+          selection,
         );
       }
       if (source === "navigator") return pluginInputFor(navigatorTarget(), "navigator");

@@ -139,7 +139,7 @@ import {
   virtualSourceRevision,
 } from "@/features/library/lib/content-invalidation";
 import type { RegisteredReaderMode } from "@/features/plugins/lib/plugin-types";
-import { bookLanguage } from "../lib/book-language";
+import { bookLanguage, declaredLanguage } from "../lib/book-language";
 import { rememberReaderBookLanguage } from "@/features/settings/lib/reader-languages";
 import { getReaderPreferences, readerPreferencesForLanguage } from "@/features/settings/lib/reader-settings";
 import { getReaderOverrides } from "@/features/settings/lib/reader-overrides";
@@ -924,6 +924,7 @@ export function FoliateReaderView({
         rects,
         text,
         context: getSelectionContext(range, text),
+        language: declaredLanguage(range.startContainer),
         captured,
       };
 

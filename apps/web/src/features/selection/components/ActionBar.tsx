@@ -6,6 +6,7 @@ import { useActionBarCapacity } from "../hooks/useActionBarCapacity";
 import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import { type BarAction, isPluginAction } from "../lib/bar-action";
 import type { SelectionOverlayRect } from "../lib/selection-text";
+import { SelectionGlance, type SelectionGlanceSource } from "./SelectionGlance";
 
 /** Hairline divider separating action groups within the bar. */
 function BarDivider() {
@@ -59,6 +60,7 @@ export function ActionBar({
   overflow,
   overflowEnd,
   trail,
+  glance,
 }: {
   /** Where the words are, in the overlay's coordinates. */
   anchorRect: SelectionOverlayRect;
@@ -72,6 +74,8 @@ export function ActionBar({
   overflowEnd?: BarAction;
   /** The last action, always in the bar. */
   trail?: BarAction;
+  /** What a plugin says of the words by itself, in a card of its own; `key` names the words. */
+  glance?: SelectionGlanceSource & { key: string };
 }) {
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect);
   const capacity = useActionBarCapacity(containerRef, {
@@ -114,6 +118,16 @@ export function ActionBar({
           </>
         )}
       </div>
+      {glance && (
+        <SelectionGlance
+          key={`${glance.action.key} ${glance.key}`}
+          action={glance.action}
+          input={glance.input}
+          barRef={menuRef}
+          barTop={position.top}
+          anchorRect={anchorRect}
+        />
+      )}
     </div>
   );
 }

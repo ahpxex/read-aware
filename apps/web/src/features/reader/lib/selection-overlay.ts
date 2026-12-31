@@ -12,6 +12,8 @@ export type ReaderSelectionState = {
   text: string;
   /** The passage the selection sits in (windowed), for a context-aware lookup. */
   context?: string;
+  /** The language tag the book declares there. */
+  language?: string;
   captured?: ReadingSelectionSnapshot;
 };
 

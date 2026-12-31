@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PluginView } from "../lib/plugin-types";
 import { observePluginCallbackOwners, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
+import { ownPluginViewClose } from "../lib/plugin-view-close";
 import { createLogger } from "@/platform/logger";
 
 const log = createLogger("plugin-views");
@@ -10,6 +11,13 @@ const discard = (view: PluginView | null, transferred?: PluginView) => {
   } catch (error) {
     log.warn("Unconsumed view cleanup failed", error);
   }
+};
+/** A view that never got to be shown is over all the same: what it was still writing can stop. */
+const turnAway = (view: PluginView | null) => {
+  const close = ownPluginViewClose(view?.onClose);
+  close.notify("replaced");
+  close.dispose();
+  discard(view);
 };
 
 /**
@@ -40,7 +48,7 @@ export function usePluginViewSource(
         if (!live.current || request !== revision.current) return;
         const next = await loadView();
         if (!live.current || request !== revision.current) {
-          discard(next);
+          turnAway(next);
           return;
         }
         const previous = current.current;

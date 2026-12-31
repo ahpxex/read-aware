@@ -2,7 +2,13 @@
 import { expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
 import type { PluginBookAccess, PluginDisposable, PluginPermission } from "../lib/plugin-types";
-import { bookLabelsAtom, readerStatusAtom, sectionsAtom, shelfFacetsAtom } from "../state/contributions";
+import {
+  bookLabelsAtom,
+  readerStatusAtom,
+  sectionsAtom,
+  selectionActionsAtom,
+  shelfFacetsAtom,
+} from "../state/contributions";
 import { buildPluginContext } from "./plugin-context";
 
 function fixture(permissions: PluginPermission[] = [], bookAccess?: PluginBookAccess) {
@@ -102,6 +108,32 @@ test("a section hears nothing of a book that is not the plugin's, and is not on 
     });
     expect(await section.view({ place: "book", book: { id: "other" } })).toBeNull();
     expect(asked).toEqual(["mine"]);
+  } finally {
+    close();
+  }
+});
+
+test("an action that speaks of selected words by itself hears none of a book that is not the plugin's", async () => {
+  const { context, close } = fixture([], one);
+  try {
+    const heard: string[] = [];
+    context.contributions.selectionActions.register({
+      id: "say",
+      title: "Say",
+      run: () => {},
+      glance: ({ text }) => (heard.push(text), { kind: "markdown", markdown: text }),
+    });
+    const [action] = getDefaultStore().get(selectionActionsAtom);
+    const words = (bookId: string) => ({
+      text: `of ${bookId}`,
+      cfiRange: null,
+      chapterHref: null,
+      book: { id: bookId, title: bookId },
+      source: "selection" as const,
+    });
+    expect(await action!.glance!(words("mine"))).toMatchObject({ markdown: "of mine" });
+    expect(await action!.glance!(words("other"))).toBeNull();
+    expect(heard).toEqual(["of mine"]);
   } finally {
     close();
   }

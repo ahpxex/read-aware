@@ -23,7 +23,11 @@ function isSubsequence(needle: string, hay: string): boolean {
   return i === needle.length;
 }
 
-/** Higher is better; null means no match. Prefix > substring > field > fuzzy. */
+/**
+ * Higher is better; null means no match. Prefix > substring > field > fuzzy.
+ * Letters that are only there in order count in the title alone: a line of
+ * keywords is long enough to hold those of almost any word.
+ */
 function score(item: CommandItem, q: string): number | null {
   // A search of its own found it, in words the title may cut off.
   if (item.kind === "note" || item.kind === "found") return WORD_MATCH;
@@ -33,7 +37,7 @@ function score(item: CommandItem, q: string): number | null {
   if (idx > 0) return 60 - idx * 0.1;
   const hay = foldForSearch(`${title} ${item.subtitle ?? ""} ${item.keywords ?? ""} ${item.group}`);
   if (hay.includes(q)) return WORD_MATCH;
-  if (isSubsequence(q, hay)) return 10;
+  if (isSubsequence(q, title)) return 10;
   return null;
 }
 

@@ -14,3 +14,12 @@ test("a Turkish command is found whichever i was typed", () => {
   expect(found("ışık")[0]).toBe("Işık teması");
   expect(found("KİTAPLIK")).toEqual(["Kitaplık"]);
 });
+
+test("letters in order find a title, and nothing by its keywords", () => {
+  const folder = { ...action("Notes in a Folder"), keywords: "write markdown vault export reader" } as CommandItem;
+  const found = (query: string) => filterCommands([folder], query).flatMap((group) => group.items);
+  expect(found("ntfld")).toEqual([folder]);
+  expect(found("markdown")).toEqual([folder]);
+  expect(found("fowler")).toEqual([]);
+  expect(found("mrkdwn")).toEqual([]);
+});

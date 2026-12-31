@@ -174,7 +174,8 @@ export function CommandPalette({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{item.title}</span>
-                    {item.subtitle && (
+                    {/* A plugin's one command is often named after it. */}
+                    {item.subtitle && item.subtitle !== item.title && (
                       <span className="block truncate text-caption text-fg-muted">{item.subtitle}</span>
                     )}
                   </span>

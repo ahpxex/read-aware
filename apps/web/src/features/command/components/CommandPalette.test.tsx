@@ -263,17 +263,18 @@ test("a disabled option is skipped by the arrows and runs neither by Enter nor b
     },
   };
   const enabled: CommandItem = { ...disabled, id: "plugin-command-enabled", title: "Sync notes", disabled: false };
-  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} extraItems={[disabled, enabled]} />);
+  const last: CommandItem = { ...enabled, id: "plugin-command-last", title: "Set up sync" };
+  await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} extraItems={[disabled, enabled, last]} />);
   await openPalette();
   await app.user.type(search(), "sync");
 
   const options = app.screen.getAllByRole("option");
   const off = options.find((option) => option.textContent?.includes("Sync highlights"))!;
   expect(off.ariaDisabled).toBe("true");
-  expect(options.map((option) => option.textContent)).toEqual(["Sync notes↵", "Sync highlights", "EssaysCollection"]);
+  expect(options.map((option) => option.textContent)).toEqual(["Sync notes↵", "Sync highlights", "Set up sync"]);
   expect(highlighted()?.textContent).toContain("Sync notes");
   await app.user.keyboard("{ArrowDown}");
-  expect(highlighted()?.textContent).toContain("Essays");
+  expect(highlighted()?.textContent).toContain("Set up sync");
   await app.user.keyboard("{ArrowUp}");
   expect(highlighted()?.textContent).toContain("Sync notes");
   await app.user.click(off);

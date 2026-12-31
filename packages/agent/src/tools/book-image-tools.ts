@@ -28,20 +28,23 @@ const imageParameters = obj({
   }),
 });
 
-export function buildBookImageTools(scope: ThreadScope, deps: RuntimeDeps, state?: AgentTurnState): AgentTool[] {
-  async function withSourceRecovery<T>(bookId: string, read: () => Promise<T>): Promise<T> {
-    try {
-      return await read();
-    } catch (error) {
-      if (errorCode(error) !== "reader/stale-location") throw error;
-      const args = scope.kind === "book" ? { view: "navigation" } : { bookId, view: "navigation" };
-      throw new AppError(
-        "reader/stale-location",
-        `The supplied contentVersion or image descriptor is stale or invented. Do not retry the same arguments. Next call get_toc with ${JSON.stringify(args)}, then use its returned contentVersion and source sectionIndex in list_book_images. Copy a fresh returned image descriptor to read_book_image. This failure does not mean there are no images. If discovery fails, report that failure instead of repeating this call.`,
-        { cause: error },
-      );
-    }
+/** A descriptor of another version of the book says how to get a fresh one, instead of only failing. */
+export async function recoverImageSource<T>(scope: ThreadScope, bookId: string, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (errorCode(error) !== "reader/stale-location") throw error;
+    const args = scope.kind === "book" ? { view: "navigation" } : { bookId, view: "navigation" };
+    throw new AppError(
+      "reader/stale-location",
+      `The supplied contentVersion or image descriptor is stale or invented. Do not retry the same arguments. Next call get_toc with ${JSON.stringify(args)}, then use its returned contentVersion and source sectionIndex in list_book_images. Copy a fresh returned image descriptor to read_book_image. This failure does not mean there are no images. If discovery fails, report that failure instead of repeating this call.`,
+      { cause: error },
+    );
   }
+}
+
+export function buildBookImageTools(scope: ThreadScope, deps: RuntimeDeps, state?: AgentTurnState): AgentTool[] {
+  const withSourceRecovery = <T>(bookId: string, read: () => Promise<T>) => recoverImageSource(scope, bookId, read);
   /** The fence a call on `bookId` carries to the host; a book thread reaches only its own book. */
   function access(bookId: string) {
     if (scope.kind === "book" && bookId !== scope.bookId)
@@ -102,7 +105,7 @@ export function buildBookImageTools(scope: ThreadScope, deps: RuntimeDeps, state
         label: "Show book illustration",
         executionMode: "sequential",
         description:
-          "On explicit user intent, open an embedded image from list_book_images in the currently open book's native lightbox. Copy its versioned descriptor unchanged; open that book first. Preserves the narrative reading fence and does not fetch remote images or navigate. Opened means the matching viewer committed, not successful pixel decoding or model vision. Returns not-opened for missing/external/unsupported images. Use the returned snapshot.id with control_reader_image to zoom, pan, rotate, reset or close. No temporary resource handle is created; viewer bytes are released on replacement/close. A later user click, request or book change supersedes a pending opening.",
+          "To show an illustration in your reply use present_book_image; this one opens it over the book. On explicit user intent, open an embedded image from list_book_images in the currently open book's native lightbox. Copy its versioned descriptor unchanged; open that book first. Preserves the narrative reading fence and does not fetch remote images or navigate. Opened means the matching viewer committed, not successful pixel decoding or model vision. Returns not-opened for missing/external/unsupported images. Use the returned snapshot.id with control_reader_image to zoom, pan, rotate, reset or close. No temporary resource handle is created; viewer bytes are released on replacement/close. A later user click, request or book change supersedes a pending opening.",
         parameters: imageParameters,
         execute: async (_id, params, signal) => {
           signal?.throwIfAborted();

@@ -127,7 +127,15 @@ export const TOOL_DISCOVERY_HINTS: Readonly<Record<string, ToolDiscoveryHint>> =
   find_book_locations: { keywords: ["locate", "exact text", "range", "where"], companions: ["get_book_text_status"] },
   read_book_range: { keywords: ["passage", "excerpt"], companions: ["find_book_locations"] },
   list_book_navigation_targets: { keywords: ["page list", "landmarks", "toc"] },
-  list_book_images: { keywords: ["picture", "figure", "illustration", "photo"] },
+  draw_figure: { keywords: ["mind map", "timeline", "diagram", "chart", "graph", "draw", "visualize"] },
+  list_book_images: {
+    keywords: ["picture", "figure", "illustration", "photo"],
+    companions: ["present_book_image"],
+  },
+  present_book_image: {
+    keywords: ["picture", "figure", "illustration", "map", "show in reply"],
+    companions: ["list_book_images"],
+  },
   show_book_image: { keywords: ["picture", "figure", "display"], companions: ["list_book_images"] },
   read_book_image: { keywords: ["picture", "figure", "look at", "describe"], companions: ["list_book_images"] },
   open_book_image_resource: { keywords: ["picture", "export image"], companions: ["list_book_images"] },

@@ -56,10 +56,10 @@ export interface TraceToolCall {
 }
 
 export interface TraceStep {
-  kind: "thinking" | "text" | "tool" | "interaction" | "reference";
+  kind: "thinking" | "text" | "tool" | "interaction" | "reference" | "figure";
   text?: string;
   tool?: TraceToolCall;
-  /** Interaction or reference payload, verbatim. */
+  /** Interaction, reference or figure payload, verbatim. */
   data?: JsonValue;
 }
 
@@ -317,6 +317,7 @@ export function stepsFromParts(partsJson: string | null): TraceStep[] {
       }
       case "interaction":
       case "reference":
+      case "figure":
         steps.push({ kind: part.type, data: toJsonValue(part) });
         break;
       default:

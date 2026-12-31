@@ -160,6 +160,10 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   get_app_window: {},
   get_reader_image: {},
   list_book_images: { bookId: BOOK_ID, contentVersion: "v1", sectionIndex: 0 },
+  present_book_image: {
+    image: { bookId: BOOK_ID, contentVersion: "v1", sectionIndex: 0, index: 0 },
+    caption: "The house",
+  },
   show_book_image: { image: { bookId: BOOK_ID, contentVersion: "v1", sectionIndex: 0, index: 0 } },
   open_book_image_resource: { image: { bookId: BOOK_ID, contentVersion: "v1", sectionIndex: 0, index: 0 } },
   control_reader_image: { request: { id: "image", action: "zoom-in" } },
@@ -231,6 +235,12 @@ const SURFACE_CASES: Record<string, Record<string, unknown>> = {
   search_book_text: { queries: ["footprints"], bookId: BOOK_ID },
   query_book_graph: { bookId: BOOK_ID },
   present_books: { bookIds: [BOOK_ID] },
+  draw_figure: {
+    kind: "timeline",
+    title: "The night",
+    bookId: BOOK_ID,
+    items: ["Dinner", "The door", "The clock"].map((text, hour) => ({ when: `${hour + 7} pm`, text })),
+  },
   open_book: { bookId: BOOK_ID },
   get_reading_session: {},
   navigate_reading: { action: "next" },
@@ -381,7 +391,21 @@ describe("tool surface contract", () => {
           contentVersion: input.contentVersion,
           sectionIndex: input.sectionIndex,
           status: "available",
-          items: [],
+          // One picture, for a call that names it; a listing of the section stays empty.
+          items:
+            input.limit === 1
+              ? [
+                  {
+                    image: {
+                      bookId: input.bookId,
+                      contentVersion: input.contentVersion,
+                      sectionIndex: input.sectionIndex,
+                      index: 0,
+                    },
+                    alt: "",
+                  },
+                ]
+              : [],
           total: 0,
           nextOffset: null,
         });

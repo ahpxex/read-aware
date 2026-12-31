@@ -140,6 +140,29 @@ describe("present flow", () => {
     expect(roundText).toContain("nope");
   });
 
+  test("a drawn figure reaches the reader where it was drawn, and is an answer by itself", async () => {
+    const { faux, model } = makeFaux();
+    const items = ["Seed", "Sprout", "Tree"].map((text) => ({ text }));
+    faux.setResponses([
+      fauxAssistantMessage(
+        [{ type: "text", text: "Like this:" }, fauxToolCall("draw_figure", { kind: "flow", title: "Growth", items })],
+        { stopReason: "toolUse" },
+      ),
+      fauxAssistantMessage(""),
+    ]);
+    const { deps } = createInMemoryDeps({ books: BOOKS });
+    const thread = makeThread({ kind: "global", threadId: "figure" }, deps, model);
+
+    const shown = (await collect(thread.sendTurn({ text: "Draw how it grows" }))).filter(
+      (chunk) => chunk.type === "text" || chunk.type === "figure",
+    );
+
+    expect(shown).toMatchObject([
+      { type: "text", text: "Like this:" },
+      { type: "figure", figure: { kind: "flow", title: "Growth", steps: items } },
+    ]);
+  });
+
   test("present_books with only unknown ids acks without a reference chunk", async () => {
     const { faux, model } = makeFaux();
     faux.setResponses([

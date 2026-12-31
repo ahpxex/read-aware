@@ -43,11 +43,19 @@ ReadAware 使用一个核心阅读 Agent，配合确定性的检索、存储与�
 [核心运行时](../../packages/agent/src/runtime/runtime.ts)、
 [工具注册](../../packages/agent/src/tools/registry.ts)。
 
-工具完整目录与模型默认列表分开。首轮最多 21 个常用阅读、搜索、记忆和设置工具；
+工具完整目录与模型默认列表分开。首轮最多 22 个常用阅读、搜索、记忆、画图和设置工具；
 其余宿主/插件能力通过 `get_host_capabilities(catalog="tools", query=...)` 发现并加载真实
 参数 schema，在下一次请求可调用。每轮最多保留最近加载的 12 个额外工具，新用户轮
 重置，失败重试保留；每次请求及执行仍重新检查范围和宿主可用性。
 工具数量和序列化预算由 model-surface 测试约束，新增宿主工具不会自动常驻。
+
+回答里的图由宿主画，模型只给内容。`draw_figure` 收结构化数据（思维导图、时间线、人物关系、
+因果流程、横条、走势、示意曲线、四象限），校验后放进工具结果的 `details`，
+[thread](../../packages/agent/src/runtime/thread.ts) 在调用处发出 `figure` chunk；
+`present_book_image` 用同一条路把书里的插图放进回答。数据契约和它的文字版在
+[figure](../../packages/core/src/figure.ts)：文字版随消息保存，旧版本、复制、对话记录和模型的历史都读它。
+什么时候画、什么时候不画写在工具描述里，由 `figures` 评测套件约束。每一项可以带章和段，
+宿主核对它存在且不越过阅读边界，点它就回到原文。
 
 完整目录也按业务对象合并，分组定义见 [tool-families](../../packages/agent/src/tools/tool-families.ts)。
 会话查询、阅读统计、正文任务、阅读侧栏、模型目录、临时文件、目录、导入、持久任务、

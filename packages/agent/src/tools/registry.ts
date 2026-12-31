@@ -26,6 +26,7 @@ import { buildCapabilityTool } from "./capability-tools";
 import { buildWindowTools } from "./window-tools";
 import { buildImageViewerTools } from "./image-viewer-tools";
 import { buildBookImageTools } from "./book-image-tools";
+import { buildFigureTools, DRAW_FIGURE_TOOL } from "./figure-tools";
 import { buildWorkspaceTools } from "./workspace-tools";
 import { buildHostCommandTools } from "./host-command-tools";
 import { buildHostIOTools } from "./host-io-tools";
@@ -78,6 +79,7 @@ const CORE_TOOLS = new Set([
   "web_fetch",
   "present_web_images",
   "present_books",
+  DRAW_FIGURE_TOOL,
   "open_book",
 ]);
 /**
@@ -132,6 +134,7 @@ function buildHostTools(scope: ThreadScope, deps: RuntimeDeps, turnState?: Agent
     ...buildGraphTools(scope, deps, turnState),
     buildBookGraphTaskTool(scope, deps),
     ...(scope.kind === "global" ? buildPresentTools(deps, turnState) : []),
+    ...buildFigureTools(scope, deps, turnState),
     ...buildReaderTools(scope, deps, turnState),
     ...buildNavigationTools(scope, deps, turnState),
     ...buildReferenceTools(scope, deps, turnState),

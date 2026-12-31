@@ -58,6 +58,7 @@ export * from "./book-range";
 export * from "./book-layout";
 export * from "./book-references";
 export * from "./book-images";
+export * from "./figure";
 export * from "./reader-reference-preview";
 export * from "./book-text";
 export * from "./book-graph-task";

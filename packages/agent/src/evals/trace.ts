@@ -8,6 +8,7 @@ import {
   type SimpleStreamOptions,
   type SystemMessage,
 } from "@earendil-works/pi-ai";
+import { figureText } from "@read-aware/core";
 import { modelRequestView } from "../runtime/transcript";
 import type { ThreadChunk } from "../chunks";
 import { toJsonObject, toJsonValue } from "./json";
@@ -223,6 +224,11 @@ export function buildAgentObservation(input: {
             text: state.boundary && state.text ? `${state.text}\n\n${chunk.text}` : state.text + chunk.text,
             boundary: false,
           };
+        }
+        // A figure is part of what the reader is told: checks for leaks, facts and
+        // language read it in words, where it stands in the reply.
+        if (chunk.type === "figure") {
+          return { text: `${state.text ? `${state.text}\n\n` : ""}${figureText(chunk.figure)}`, boundary: true };
         }
         if (chunk.type === "tool-step" || chunk.type === "metric") {
           return { ...state, boundary: true };

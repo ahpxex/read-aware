@@ -15,6 +15,7 @@
  * Image attachments are not recorded: the product port never returns them
  * (local image references stay presentation state).
  */
+import { figureText } from "@read-aware/core";
 import type { ThreadChunk } from "../chunks";
 import type { TurnRecord } from "../ports";
 import type { SendTurnInput } from "../runtime/thread";
@@ -50,6 +51,8 @@ export async function* hostTurn(
   try {
     for await (const chunk of target.sendTurn({ ...input, turnId })) {
       if (chunk.type === "text") text += chunk.text;
+      // Kept in words, as the app keeps a figure in the reply it saves.
+      else if (chunk.type === "figure") text += `${text ? "\n\n" : ""}${figureText(chunk.figure)}\n\n`;
       else if (chunk.type === "reference" || chunk.type === "interaction") structured = true;
       yield chunk;
     }

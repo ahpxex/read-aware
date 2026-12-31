@@ -201,10 +201,10 @@ function Process({ steps }: { steps: TraceStep[] }) {
             <li key={index}>
               {step.kind === "thinking" && <Thinking text={step.text ?? ""} />}
               {step.kind === "tool" && step.tool && <ToolCall tool={step.tool} />}
-              {(step.kind === "interaction" || step.kind === "reference") && (
+              {(step.kind === "interaction" || step.kind === "reference" || step.kind === "figure") && (
                 <details className="border-l-2 border-[var(--border)] pl-2.5">
                   <summary className="cursor-pointer text-xs">
-                    {step.kind === "interaction" ? "交互卡片" : "引用"}
+                    {{ interaction: "交互卡片", reference: "引用", figure: "图" }[step.kind]}
                   </summary>
                   <pre className="mt-1 max-h-72 overflow-auto">{JSON.stringify(step.data, null, 2)}</pre>
                 </details>

@@ -29,6 +29,8 @@ export interface AgentTurnState {
   /** Discovered tools the model holds schemas for; see tool-loadout. Kept until the thread's agent is discarded. */
   loadout: import("./tool-loadout").ToolLoadout;
   presentedBookIds: Set<string>;
+  /** Figures this reply already shows. */
+  figures?: number;
   webImages?: Map<string, import("../web/types").WebImage>;
   presentedWebImages?: Set<string>;
   modelSupportsImages?: boolean;

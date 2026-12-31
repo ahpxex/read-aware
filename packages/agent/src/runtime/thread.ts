@@ -35,9 +35,11 @@ import { READAWARE_IDENTITY } from "../models/identity";
 import type { ResolveModel } from "../models/roles";
 import type { BookOverview, RuntimeDeps, TurnAttachment, TurnImage, TurnQuote } from "../ports";
 import { prepareImageInputs } from "./image-input";
+import { stripEmoji } from "./emoji";
 import { findChapterByHref } from "../text/chapter-lookup";
 import { threadScopeKey, type ThreadScope } from "../thread-scope";
 import { visibleScopes } from "../tools/memory-tools";
+import { figureFromToolDetails } from "../tools/figure-tools";
 import { referenceFromToolDetails } from "../tools/present-tools";
 import { buildModelTools, createAgentTurnState } from "../tools/registry";
 import { beginLoadoutTurn, noteToolUse, resetToolLoadout } from "../tools/tool-loadout";
@@ -129,19 +131,6 @@ export interface AgentThreadOptions {
 }
 
 const DEFAULT_WINDOW_TURNS = 12;
-/**
- * "Never use emoji" 是产品级绝对禁令（设计系统: editorial restraint）——
- * 在流层确定性执行,不赌模型自觉(低 thinking 档位实测会违禁)。
- * 只剥默认以 emoji 呈现的字符、区域指示符(旗帜)、VS16 与键帽组合符：© ® ™
- * ↔ ▶ ✔ 这类默认按文字显示的符号是书目正文与引文里的正常字符，必须保留
- * (带 VS16 时只去掉 VS16，退回文字形态)。刻意不动 ZWJ —— 阿拉伯语/印地语
- * 等书目正文合法依赖它,剥了会损坏引文。
- */
-const EMOJI_PATTERN = /[\p{Emoji_Presentation}\p{Regional_Indicator}\uFE0F\u20E3]/gu;
-function stripEmoji(text: string): string {
-  return text.replace(EMOJI_PATTERN, "");
-}
-
 /**
  * The emoji ban over a stream. A delta can end between the two halves of a
  * surrogate pair, and neither half matches on its own, so a trailing high
@@ -430,6 +419,7 @@ export class AgentThread {
       this.turnState.presentedBookIds.clear();
       this.turnState.webImages?.clear();
       this.turnState.presentedWebImages?.clear();
+      this.turnState.figures = 0;
       this.turnState.modelSupportsImages = false;
       this.turnState.modelImageCount = 0;
       this.turnState.modelImageBytes = 0;
@@ -832,6 +822,11 @@ export class AgentThread {
               if (reference) {
                 sawReference = true;
                 yield { type: "reference", id: event.toolCallId, reference };
+              }
+              const figure = figureFromToolDetails((event.result as { details?: unknown } | undefined)?.details);
+              if (figure) {
+                sawReference = true;
+                yield { type: "figure", id: event.toolCallId, figure };
               }
             }
             break;

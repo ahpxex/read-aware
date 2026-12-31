@@ -19,18 +19,22 @@ afterEach(async () => {
   native.restore();
 });
 
-function activate(permissions: PluginManifest["permissions"] = ["service:folders"], access?: PluginBookAccess) {
+function build(permissions: PluginManifest["permissions"] = ["service:folders"], access?: PluginBookAccess) {
   const built = buildPluginContext(
     { id: "keeper", name: "Keeper", version: "1.0.0", schemaVersion: 1, permissions, requires: {} },
     "0.8.0",
     [],
     access,
   );
-  built.lifecycle.promote();
   stops.push(async () => {
     built.lifecycle.stop();
     await built.lifecycle.drainCleanups();
   });
+  return built;
+}
+function activate(...from: Parameters<typeof build>) {
+  const built = build(...from);
+  built.lifecycle.promote();
   return built;
 }
 const folder = { id: "f1", name: "Notes", path: "/Users/reader/Notes", state: "available" };
@@ -133,6 +137,19 @@ test("an observer hears of this plugin's folders only: now, and after each chang
   emitAppEvent("plugin-folders-changed", { pluginId: "keeper" });
   await settle();
   expect(heard).toHaveLength(2);
+});
+
+test("a plugin that starts watching as it is activated hears of its folders once it is", async () => {
+  const built = build();
+  native.answer("plugin_folders_list", [folder]);
+  const heard: number[] = [];
+  built.context.services.folders!.observe((event) => {
+    heard.push(event.folders.length);
+  });
+  expect(native.callsTo("plugin_folders_list")).toEqual([]);
+  built.lifecycle.promote();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(heard).toEqual([1]);
 });
 
 test("a failure tells the plugin and the log its code, never where the folder is", async () => {

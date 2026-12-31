@@ -112,7 +112,6 @@ export function createPluginFolders(
     list: () => lifecycle.read("services.folders.list", list),
     observe: (handler) => {
       if (typeof handler !== "function") throw invalid("expected a callback");
-      lifecycle.assertActive("services.folders.observe");
       return track(() => ({
         dispose: observeSnapshot(
           list,

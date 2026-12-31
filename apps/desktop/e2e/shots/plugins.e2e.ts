@@ -238,6 +238,16 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
     await expect(app.getByRole("dialog", { name: "dilemma" }).getByText(ENTRY.gist)).toBeVisible();
     await look("Dictionary, a word of the passage");
     await closeAll();
+    // The passage is still selected, with a More menu of its own.
+    await app.keyboard.press("Escape");
+    await expect(app.getByRole("toolbar", { name: say("Actions for the selection") })).toHaveCount(0);
+    await readerControls();
+    await button("More").click();
+    await button("Words").click();
+    const words = app.getByRole("region", { name: say("Words") });
+    await expect(words.getByText("dilemma").first()).toBeVisible();
+    await look("Dictionary, the words beside the page");
+    await words.getByRole("button", { name: say("Close panel") }).click();
     await home();
     await command("Dictionary: saved words");
     await expect(app.getByRole("dialog").getByText("dilemma").first()).toBeVisible();

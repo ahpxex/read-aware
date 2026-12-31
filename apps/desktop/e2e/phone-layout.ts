@@ -409,6 +409,13 @@ export function phoneLayoutSuite({ name: platform, launch, languages, tap }: Lay
         await expect(note).toHaveCount(0);
         await sheet("Notes");
         await closeAll();
+        // A plugin's panel: a sheet too, opened from More.
+        await readerControls();
+        await button("More").click();
+        await button("Words").click();
+        await expect(app.getByRole("dialog", { name: say("Words") })).toBeVisible();
+        await look("a plugin's panel over the book");
+        await closeAll();
         await sheet("Chat");
         await button("Back to the book").click();
         await readerControls();

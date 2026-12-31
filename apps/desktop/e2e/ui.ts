@@ -374,6 +374,7 @@ export const BUILT_IN_PLUGINS = [
   "More Groupings",
   "Notes in a Folder",
   "Open Library",
+  "Question Ideas",
   "Reading Time",
   "Reminders",
   "RSS Reader",

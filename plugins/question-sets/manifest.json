@@ -1,0 +1,68 @@
+{
+  "id": "question-sets",
+  "name": "Question Ideas",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "Questions worth asking of a novel, a book of history, philosophy, economics or science, a practical book or a poem, and some across all your books. Choose one behind the message field’s “+”: it is written into the field, and you send it.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [],
+  "requires": {
+    "contributions": {
+      "composerActions": "^1.0.0"
+    },
+    "services": {
+      "storage": "^2.0.0"
+    },
+    "schemas": {
+      "views": "^1.17.0"
+    }
+  },
+  "translations": {
+    "zh-Hans": {
+      "name": "问题集",
+      "description": "读小说、历史、哲学、经济、科学、实用书和诗文时值得问的问题，另有一组问你读过的书之间。在提问框的「＋」里选一个，它会填进提问框，由你发送。"
+    },
+    "zh-Hant": {
+      "name": "問題集",
+      "description": "讀小說、歷史、哲學、經濟、科學、實用書和詩文時值得問的問題，另有一組問你讀過的書之間。在提問框的「＋」裡選一個，它會填進提問框，由你傳送。"
+    },
+    "ja": {
+      "name": "質問集",
+      "description": "小説、歴史、哲学、経済、科学、実用書、詩やエッセイを読むときに尋ねたい質問と、本をまたいで考えるための質問を集めました。入力欄の「＋」から選ぶと入力欄に入り、送信するのはあなたです。"
+    },
+    "ko": {
+      "name": "질문 모음",
+      "description": "소설, 역사, 철학, 경제, 과학, 실용서, 시와 산문을 읽을 때 물어볼 만한 질문과 여러 책을 아우르는 질문입니다. 입력란의 ‘+’에서 고르면 입력란에 들어가고, 보내는 것은 직접 합니다."
+    },
+    "de": {
+      "name": "Fragensammlung",
+      "description": "Fragen, die sich bei Romanen, Geschichte, Philosophie, Wirtschaft, Naturwissenschaft, Ratgebern und Gedichten lohnen, und einige über alle deine Bücher hinweg. Such dir hinter dem „+“ des Nachrichtenfelds eine aus: Sie steht dann im Feld, und du schickst sie ab."
+    },
+    "fr": {
+      "name": "Idées de questions",
+      "description": "Des questions à poser à un roman, un livre d’histoire, de philosophie, d’économie, de sciences, un livre pratique ou des poèmes, et d’autres qui relient tous vos livres. Choisissez-en une derrière le « + » du champ de message : elle s’y inscrit, et c’est vous qui l’envoyez."
+    },
+    "es": {
+      "name": "Ideas de preguntas",
+      "description": "Preguntas que vale la pena hacer a una novela, a un libro de historia, filosofía, economía, ciencia, a uno práctico o a unos poemas, y otras sobre todos tus libros. Elige una tras el «+» del campo de mensaje: se escribe ahí y la envías tú."
+    },
+    "it": {
+      "name": "Idee di domande",
+      "description": "Domande da fare a un romanzo, a un libro di storia, filosofia, economia, scienza, a un manuale o a una poesia, e altre che uniscono tutti i tuoi libri. Scegline una dietro il «+» del campo del messaggio: viene scritta lì e sei tu a inviarla."
+    },
+    "pt-BR": {
+      "name": "Ideias de perguntas",
+      "description": "Perguntas que valem a pena fazer a um romance, a um livro de história, filosofia, economia, ciência, a um livro prático ou a poemas, e outras sobre todos os seus livros. Escolha uma no “+” do campo de mensagem: ela fica escrita ali, e quem envia é você."
+    },
+    "ru": {
+      "name": "Готовые вопросы",
+      "description": "Вопросы, которые стоит задать роману, книге по истории, философии, экономике, науке, практическому пособию или стихам, и ещё несколько — обо всех ваших книгах сразу. Выберите вопрос за «+» у поля сообщения: он появится в поле, а отправите его вы."
+    },
+    "tr": {
+      "name": "Soru önerileri",
+      "description": "Romanlara, tarih, felsefe, ekonomi ve bilim kitaplarına, uygulamalı kitaplara ve şiirlere sorulmaya değer sorular; bir de bütün kitaplarını kapsayanlar. Mesaj alanının “+” menüsünden birini seç: alana yazılır, gönderen sen olursun."
+    }
+  }
+}

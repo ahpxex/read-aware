@@ -49,6 +49,8 @@ static BUNDLED_READING_TIME: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reading-time/dist");
 static BUNDLED_SHELF_GROUPS: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/shelf-groups/dist");
+static BUNDLED_QUESTION_SETS: Dir =
+    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/question-sets/dist");
 
 static BUNDLED: &[(&str, &Dir)] = &[
     ("dictionary", &BUNDLED_DICTIONARY),
@@ -64,6 +66,7 @@ static BUNDLED: &[(&str, &Dir)] = &[
     ("reading-goals", &BUNDLED_READING_GOALS),
     ("reading-time", &BUNDLED_READING_TIME),
     ("shelf-groups", &BUNDLED_SHELF_GROUPS),
+    ("question-sets", &BUNDLED_QUESTION_SETS),
 ];
 
 /// Where the built-in set lives at runtime.

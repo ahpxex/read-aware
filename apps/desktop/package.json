@@ -36,7 +36,8 @@
     "@read-aware/plugin-folder-notes": "workspace:*",
     "@read-aware/plugin-reading-goals": "workspace:*",
     "@read-aware/plugin-reading-time": "workspace:*",
-    "@read-aware/plugin-shelf-groups": "workspace:*"
+    "@read-aware/plugin-shelf-groups": "workspace:*",
+    "@read-aware/plugin-question-sets": "workspace:*"
   },
   "devDependencies": {
     "@ahpx/understudy": "0.5.0",

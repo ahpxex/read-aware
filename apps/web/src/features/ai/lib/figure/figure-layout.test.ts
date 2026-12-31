@@ -197,6 +197,56 @@ test("a figure fits the reply it is in", () => {
   expect(new Set(Object.values(FIGURE_SAMPLES).map((sample) => sample.kind))).toEqual(new Set(DRAWN_FIGURE_KINDS));
 });
 
+/** Words of links that a name or another link's word lies over; the reader would have to guess them. */
+const hidden = (drawn: Extract<DrawnFigure, { kind: "relations" | "flow" }>, width: number) => {
+  const { items } = layoutFigure(drawn, room(width));
+  const count = drawn.links.filter((link) => link.label).length;
+  return items
+    .slice(0, count)
+    .filter((word, index) => items.slice(index + 1).some((other) => overlap(word.box, other.box) > 1))
+    .map((word) => word.label);
+};
+
+test("a link's word can be read: nothing lies over it", () => {
+  for (const [name, sample] of Object.entries(FIGURE_SAMPLES))
+    if (sample.kind === "relations" || sample.kind === "flow")
+      for (const width of [280, 312, 360, 480, 622])
+        expect({ name, width, hidden: hidden(sample, width) }).toEqual({ name, width, hidden: [] });
+});
+
+const short = fc.constantFrom("father", "in love", "wants to marry", "父子", "未婚夫妻", "同住一屋", "maestro");
+/** Everybody knows somebody, and a few know one more: how the people of a book mostly stand. */
+const circle = fc.integer({ min: 3, max: 7 }).chain((count) =>
+  fc
+    .tuple(
+      fc.tuple(...Array.from({ length: count - 1 }, (_, index) => fc.nat(index))),
+      fc.array(fc.tuple(fc.nat(count - 1), fc.nat(count - 1)), { maxLength: 2 }),
+      fc.array(short, { minLength: count + 1, maxLength: count + 1 }),
+    )
+    .map(([known, more, words]) => {
+      const pairs = [...known.map((to, index) => [index + 1, to] as const), ...more.filter(([a, b]) => a !== b)];
+      const once = pairs.filter(
+        ([a, b], index) => !pairs.slice(0, index).some(([c, d]) => (a === c && b === d) || (a === d && b === c)),
+      );
+      return {
+        kind: "relations" as const,
+        title: "Who is who",
+        people: Array.from({ length: count }, (_, index) => ({
+          text: ["格露莘卡", "Dmitri", "伊万"][index % 3]! + index,
+        })),
+        links: once.map(([from, to], index): FigureLink => ({ from, to, label: words[index]! })),
+      };
+    }),
+);
+test("the words between the people of an ordinary circle are never covered", () => {
+  fc.assert(
+    fc.property(circle, fc.constantFrom(300, 360, 622), (drawn, width) => {
+      expect(hidden(drawn, width)).toEqual([]);
+    }),
+    { numRuns: 300 },
+  );
+});
+
 test("a line breaks between words, and between Chinese characters but not before their punctuation", () => {
   const lines = (text: string, width: number) => wrap(text, width, room(300)).lines;
   expect(lines("the price of bread", 80)).toEqual(["the price", "of bread"]);

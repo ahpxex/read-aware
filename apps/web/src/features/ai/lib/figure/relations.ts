@@ -26,6 +26,8 @@ type Point = { x: number; y: number };
 /** Two names in one row come no nearer than this. */
 const NEAR = 5;
 const STARTS = 14;
+/** Where along its line a word may stand, the middle first. */
+const SLIDES = [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65, 0.3, 0.7, 0.25, 0.75];
 
 const boxAt = (box: NodeBox, at: Point): Box => ({
   x: at.x - box.width / 2,
@@ -71,19 +73,22 @@ function places(count: number, across: number, width: number, rowHeight: number)
   return out;
 }
 
-export function layoutRelations(figure: RelationsFigure, layout: Layout): Drawing {
+type Arranged = { drawing: Drawing; covered: number };
+
+/**
+ * The names stood `across` to a row, `loose` times as many rows apart as their
+ * words need. `covered` counts what the reader would have to guess: a word
+ * over a name, over another word, or on a line it does not belong to.
+ */
+function arrange(figure: RelationsFigure, layout: Layout, across: number, loose: number): Arranged {
   const { people, links } = figure;
   const small = noteSize(layout) - 1;
-  // As many side by side as leave every name's words whole.
-  const least = Math.max(...people.map((person) => narrowest(person.text, layout))) + PAD_X * 2 + NEAR;
-  const wanted = layout.width >= 480 && people.length > 5 ? 4 : people.length > 3 || layout.width >= 480 ? 3 : 2;
-  const across = Math.max(2, Math.min(wanted, Math.floor(layout.width / least)));
   const boxes = people.map((person) => nodeBox(person, layout.width / across - NEAR, layout));
   const labels = links.map((link) =>
     link.label ? wrap(link.label, Math.max(72, layout.width * 0.24), layout, small) : undefined,
   );
   const tallest = Math.max(...boxes.map((box) => box.height));
-  const rowHeight = tallest + 30 + Math.max(14, ...labels.map((label) => label?.height ?? 0));
+  const rowHeight = tallest + (30 + Math.max(14, ...labels.map((label) => label?.height ?? 0))) * loose;
   const spots = places(Math.ceil(people.length * 1.35) + 1, across, layout.width, rowHeight);
   const centre = { x: layout.width / 2, y: (spots.at(-1)!.y * people.length) / spots.length / 2 };
 
@@ -99,19 +104,22 @@ export function layoutRelations(figure: RelationsFigure, layout: Layout): Drawin
       sum += Math.hypot(a.x - b.x, a.y - b.y) / 40;
       for (const [person, area] of areas.entries())
         if (person !== link.from && person !== link.to && touches(a, b, area)) sum += 60;
-      for (const other of links.slice(index + 1)) {
-        if ([other.from, other.to].some((end) => end === link.from || end === link.to)) continue;
+      const label = labels[index];
+      const word = label && {
+        x: (a.x + b.x - label.width) / 2 - 4,
+        y: (a.y + b.y - label.height) / 2,
+        width: label.width + 8,
+        height: label.height,
+      };
+      for (const [place, other] of links.entries()) {
+        if (place === index) continue;
+        if (word && touches(points[other.from]!, points[other.to]!, word)) sum += 12;
+        if (place < index || [other.from, other.to].some((end) => end === link.from || end === link.to)) continue;
         if (cross(a, b, points[other.from]!, points[other.to]!)) sum += 25;
       }
-      const label = labels[index];
-      if (label) {
-        const word = {
-          x: (a.x + b.x - label.width) / 2 - 4,
-          y: (a.y + b.y - label.height) / 2,
-          width: label.width + 8,
-          height: label.height,
-        };
-        for (const area of areas) if (overlap(word, area, 2)) sum += 30;
+      if (word) {
+        // Two names side by side leave their word only the gap between them; it cannot slide out of the way.
+        for (const area of areas) if (overlap(word, area, 2)) sum += a.y === b.y ? 200 : 30;
         for (const other of words) if (overlap(word, other, 2)) sum += 20;
         words.push(word);
       }
@@ -179,36 +187,63 @@ export function layoutRelations(figure: RelationsFigure, layout: Layout): Drawin
   // Each word slides along its line to where it covers nothing.
   const placed: FigureItem[] = [];
   const lines: Mark[] = [];
+  let covered = 0;
   for (const [index, link] of links.entries()) {
     const a = points[link.from]!;
     const b = points[link.to]!;
     lines.push(line(a.x, a.y, b.x, b.y));
+    covered += areas.filter((area, person) => person !== link.from && person !== link.to && touches(a, b, area)).length;
     const block = labels[index];
     if (!block) continue;
     const others = links
       .filter((_, other) => other !== index)
       .map((other) => [points[other.from]!, points[other.to]!] as const);
-    const candidates = [0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72].map((share, order) => {
+    const candidates = SLIDES.map((share) => {
       const label = labelItem(block, a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share, link, [
         people[link.from]!,
         people[link.to]!,
       ]);
-      const covered =
-        areas.reduce((sum, area) => sum + overlap(label.box, area, 3), 0) * 4 +
-        placed.reduce((sum, other) => sum + overlap(label.box, other.box, 3), 0) * 4 +
-        others.filter(([from, to]) => touches(from, to, label.box)).length * 60 +
-        order;
-      return { label, covered };
+      const names = areas.filter((area) => overlap(label.box, area, 1) > 0).length;
+      const words = placed.filter((other) => overlap(label.box, other.box, 1) > 0).length;
+      const crossed = others.filter(([from, to]) => touches(from, to, label.box)).length;
+      return { label, covers: names * 10 + words * 6 + crossed };
     });
-    placed.push(candidates.reduce((best, entry) => (entry.covered < best.covered ? entry : best)).label);
+    const best = candidates.reduce((least, entry) => (entry.covers < least.covers ? entry : least));
+    covered += best.covers;
+    placed.push(best.label);
   }
 
   const names = boxes.map((box, index) => nodeItem(box, points[index]!.x, points[index]!.y));
-  return framed(
-    { width: 0, height: 0, marks: lines, gaps: placed.map((label) => label.box), items: [...placed, ...names] },
-    [...areas, ...placed.map((label) => label.box)],
-    layout.width,
-  );
+  return {
+    covered,
+    drawing: framed(
+      { width: 0, height: 0, marks: lines, gaps: placed.map((label) => label.box), items: [...placed, ...names] },
+      [...areas, ...placed.map((label) => label.box)],
+      layout.width,
+    ),
+  };
+}
+
+export function layoutRelations(figure: RelationsFigure, layout: Layout): Drawing {
+  const { people } = figure;
+  // As many side by side as leave every name's words whole.
+  const least = Math.max(...people.map((person) => narrowest(person.text, layout))) + PAD_X * 2 + NEAR;
+  const wanted = layout.width >= 480 && people.length > 5 ? 4 : people.length > 3 || layout.width >= 480 ? 3 : 2;
+  const across = Math.max(2, Math.min(wanted, Math.floor(layout.width / least)));
+  // The first that hides nothing; more room, then fewer to a row, only when words would be covered.
+  let best: Arranged | undefined;
+  for (const [count, loose] of [
+    [across, 1],
+    [across, 1.4],
+    [across - 1, 1],
+    [across - 1, 1.4],
+  ] as const) {
+    if (count < 2) continue;
+    const arranged = arrange(figure, layout, count, loose);
+    if (!best || arranged.covered < best.covered) best = arranged;
+    if (best.covered === 0) break;
+  }
+  return best!.drawing;
 }
 
 /** The drawing moved so that its content starts at the top and stands in the middle of the width. */

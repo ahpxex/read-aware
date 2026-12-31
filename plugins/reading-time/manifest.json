@@ -1,0 +1,97 @@
+{
+  "id": "reading-time",
+  "name": "Reading Time",
+  "version": "1.0.0",
+  "schemaVersion": 1,
+  "minAppVersion": "0.8.0",
+  "description": "Estimates, at your own pace, how long each chapter takes and how much of the chapter and the book is left. The time left can stand in the header or footer.",
+  "author": "ReadAware",
+  "main": "main.js",
+  "permissions": [
+    "library:read",
+    "reading:read",
+    "reader:page"
+  ],
+  "requires": {
+    "domains": {
+      "library": "^1.0.0",
+      "reading": "^2.0.0"
+    },
+    "contributions": {
+      "readerStatus": "^1.0.0",
+      "contentsLabels": "^1.0.0"
+    },
+    "services": {
+      "storage": "^2.0.0"
+    }
+  },
+  "settings": [
+    {
+      "kind": "toggle",
+      "id": "contents",
+      "label": {
+        "default": "Times in the table of contents",
+        "translations": {
+          "zh-Hans": "目录里显示每章时长",
+          "zh-Hant": "目錄裡顯示每章時長",
+          "ja": "目次に各章の時間を表示",
+          "ru": "Время глав в оглавлении",
+          "fr": "Durées dans la table des matières",
+          "de": "Zeiten im Inhaltsverzeichnis",
+          "es": "Tiempos en el índice",
+          "ko": "목차에 장별 시간 표시",
+          "pt-BR": "Tempos no sumário",
+          "it": "Tempi nell’indice",
+          "tr": "İçindekilerde süreler"
+        }
+      },
+      "value": true
+    }
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "阅读时间",
+      "description": "按你自己的速度估算每章要读多久、这一章和整本书还剩多久。剩余时间可以放进页眉页脚。"
+    },
+    "zh-Hant": {
+      "name": "閱讀時間",
+      "description": "按你自己的速度估算每章要讀多久、這一章和整本書還剩多久。剩餘時間可以放進頁眉頁腳。"
+    },
+    "ja": {
+      "name": "読書時間",
+      "description": "あなたの読む速さから、各章にかかる時間と、章や本の残り時間を見積もります。残り時間はヘッダーやフッターに置けます。"
+    },
+    "ru": {
+      "name": "Время чтения",
+      "description": "Оценивает по вашей скорости, сколько займёт каждая глава и сколько осталось до конца главы и книги. Оставшееся время можно поместить в колонтитулы."
+    },
+    "fr": {
+      "name": "Temps de lecture",
+      "description": "Estime, à votre propre rythme, la durée de chaque chapitre et ce qu’il reste du chapitre et du livre. Le temps restant peut se placer dans l’en-tête ou le pied de page."
+    },
+    "de": {
+      "name": "Lesezeit",
+      "description": "Schätzt nach deinem eigenen Tempo, wie lange jedes Kapitel dauert und wie viel vom Kapitel und vom Buch noch bleibt. Die Restzeit lässt sich in Kopf- oder Fußzeile legen."
+    },
+    "es": {
+      "name": "Tiempo de lectura",
+      "description": "Calcula, a tu propio ritmo, cuánto lleva cada capítulo y cuánto queda del capítulo y del libro. El tiempo restante se puede poner en el encabezado o el pie de página."
+    },
+    "ko": {
+      "name": "읽는 시간",
+      "description": "내 읽는 속도로 각 장에 걸리는 시간과 이 장과 책의 남은 시간을 어림해요. 남은 시간은 머리글과 바닥글에 둘 수 있어요."
+    },
+    "pt-BR": {
+      "name": "Tempo de leitura",
+      "description": "Estima, no seu próprio ritmo, quanto leva cada capítulo e quanto falta do capítulo e do livro. O tempo restante pode ficar no cabeçalho ou no rodapé."
+    },
+    "it": {
+      "name": "Tempo di lettura",
+      "description": "Stima, al tuo ritmo, quanto richiede ogni capitolo e quanto manca alla fine del capitolo e del libro. Il tempo rimanente può stare nell’intestazione o nel piè di pagina."
+    },
+    "tr": {
+      "name": "Okuma süresi",
+      "description": "Her bölümün ne kadar süreceğini, bölümün ve kitabın bitmesine ne kadar kaldığını kendi hızınıza göre tahmin eder. Kalan süreyi üst ya da alt bilgiye koyabilirsiniz."
+    }
+  }
+}

@@ -372,6 +372,7 @@ export const BUILT_IN_PLUGINS = [
   "Image Background",
   "Notes in a Folder",
   "Open Library",
+  "Reading Time",
   "Reminders",
   "RSS Reader",
   "Sentence Reader",

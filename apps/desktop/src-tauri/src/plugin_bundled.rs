@@ -43,6 +43,8 @@ static BUNDLED_CALIBRE_IMPORT: Dir =
 static BUNDLED_REMINDERS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reminders/dist");
 static BUNDLED_FOLDER_NOTES: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/folder-notes/dist");
+static BUNDLED_READING_TIME: Dir =
+    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reading-time/dist");
 
 static BUNDLED: &[(&str, &Dir)] = &[
     ("dictionary", &BUNDLED_DICTIONARY),
@@ -55,6 +57,7 @@ static BUNDLED: &[(&str, &Dir)] = &[
     ("calibre-import", &BUNDLED_CALIBRE_IMPORT),
     ("reminders", &BUNDLED_REMINDERS),
     ("folder-notes", &BUNDLED_FOLDER_NOTES),
+    ("reading-time", &BUNDLED_READING_TIME),
 ];
 
 /// Where the built-in set lives at runtime.

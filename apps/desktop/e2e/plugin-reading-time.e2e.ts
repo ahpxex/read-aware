@@ -1,0 +1,81 @@
+/**
+ * Reading Time says how long each chapter takes beside the reader's contents,
+ * and, once the reader places it, how much of the chapter is left at the foot
+ * of the page.
+ */
+import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { expect, type LaunchedApp, test } from "@ahpx/understudy";
+import { launchReadAware } from "./readaware";
+import {
+  BOOKS,
+  closeReaderPanel,
+  closeSettings,
+  goToChapter3,
+  openBook,
+  openPluginPage,
+  openReaderPanel,
+  openSettingsPage,
+} from "./ui";
+
+const NAME = "Reading Time";
+const CHAPTER_3 = /^Chapter 3/;
+
+describe("the Reading Time plugin", () => {
+  let app: LaunchedApp;
+  beforeAll(async () => {
+    app = await launchReadAware({ library: [BOOKS.refactoring.file] });
+  });
+  afterAll(() => app?.close());
+
+  const footer = () => app.getByLabel("Footer", { exact: true });
+  /** The minutes a strip or a row of the contents speaks of. */
+  const minutesIn = (text: string) => {
+    const [, hours, minutes] = /(?:(\d+) hr)?\s*(?:(\d+) min)?/.exec(text.slice(text.search(/\d+ (?:hr|min)/)))!;
+    return Number(hours ?? 0) * 60 + Number(minutes ?? 0);
+  };
+
+  test("its item is offered for the page's header and footer, and stands where it is put", async () => {
+    const settings = await openSettingsPage(app, "Customize", "Reader header & footer");
+    await settings.getByRole("switch", { name: "Show header and footer" }).click();
+    const hidden = settings.getByRole("list", { name: "Not shown" });
+    await expect(hidden.getByRole("button", { name: "Time left in book", exact: true })).toBeVisible();
+    await hidden.getByRole("button", { name: "Show Time left in chapter" }).click();
+    await expect(
+      settings
+        .getByRole("list", { name: "Footer center" })
+        .getByRole("button", { name: "Time left in chapter", exact: true }),
+    ).toBeVisible();
+    await closeSettings(app);
+  });
+
+  test("the contents say how long each chapter takes", async () => {
+    await openBook(app, BOOKS.refactoring.title);
+    const contents = await openReaderPanel(app, "Table of contents");
+    const chapter = contents.getByRole("button", { name: CHAPTER_3 });
+    // A book's text is taken out first, the first time.
+    await expect(chapter).toHaveText(/\d+ min$/, { timeout: 60_000 });
+    await closeReaderPanel(app, "Table of contents");
+  });
+
+  test("the foot of the page counts the chapter down as it is read", async () => {
+    await goToChapter3(app);
+    await expect(footer()).toHaveText(/(?:hr|min) left in chapter/, { timeout: 30_000 });
+    const first = minutesIn(await footer().innerText());
+    for (let page = 0; page < 6; page++) await app.keyboard.press("ArrowRight");
+    await expect(async () => {
+      const later = minutesIn(await footer().innerText());
+      assert(later).toBeLessThan(first);
+      assert(later).toBeGreaterThan(0);
+    }).toPass();
+  });
+
+  test("the times beside the contents can be switched off", async () => {
+    const contents = await openReaderPanel(app, "Table of contents");
+    const chapter = contents.getByRole("button", { name: CHAPTER_3 });
+    await expect(chapter).toHaveText(/\d+ min$/);
+    const page = await openPluginPage(app, NAME);
+    await page.getByRole("switch", { name: "Times in the table of contents" }).click();
+    await closeSettings(app);
+    await expect(chapter).not.toHaveText(/\d+ min$/);
+  });
+});

@@ -304,8 +304,7 @@
       "name": "Name",
       "done": "Fertig",
       "kept": "In den eigenen Fragen",
-      "rename": "Umbenennen",
-      "undo": "Rückgängig"
+      "rename": "Umbenennen"
     }
   },
   "note": {
@@ -340,10 +339,11 @@
   },
   "agent": {
     "threads": {
-      "title": "Threads",
+      "title": "Unterhaltungen",
       "new": "Neue Unterhaltung",
       "untitled": "Neue Unterhaltung",
-      "delete": "Thread löschen",
+      "delete": "Unterhaltung löschen",
+      "deleteFailed": "Die Unterhaltung konnte nicht gelöscht werden",
       "search": "Unterhaltungen durchsuchen",
       "noMatches": "Keine Unterhaltung passt zu „{{query}}“.",
       "empty": "Noch keine Unterhaltungen.",

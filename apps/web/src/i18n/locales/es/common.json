@@ -69,7 +69,7 @@
     "settingsObserverLimit": "Hay demasiadas cosas en marcha a la vez. Espera un momento e inténtalo de nuevo.",
     "backupInvalidArchive": "Este archivo no es una copia completa de ReadAware.",
     "backupUnlockFailed": "No se pudo abrir esta copia. Revisa la contraseña; si es correcta, puede que el archivo esté dañado.",
-    "backupPasswordPolicy": "Usa al menos 12 caracteres. Las contraseñas larguísimas tampoco sirven.",
+    "backupPasswordPolicy": "La contraseña necesita entre 12 y 250 caracteres.",
     "backupLegacyFormat": "Este archivo es una copia antigua de la biblioteca (.json) que ya no se puede restaurar. Elige en su lugar una copia completa cifrada (.age).",
     "backupNewerVersion": "Esta copia de seguridad se creó con una versión más reciente de ReadAware. Actualiza ReadAware para restaurarla.",
     "dataWipeIncomplete": "Tus datos se han borrado, pero quedan algunos archivos. Recarga para terminar.",
@@ -158,7 +158,7 @@
     "annotationConflict": "Algo ha cambiado entretanto. Inténtalo de nuevo.",
     "annotationUnavailable": "Disponible en la aplicación ReadAware.",
     "annotationCancelled": "El cambio se canceló.",
-    "annotationNotFound": "Este subrayado o nota ya no existe.",
+    "annotationNotFound": "Este resaltado o nota ya no existe.",
     "annotationInvalidInput": "ReadAware no ha entendido esa petición, así que no se ha cambiado nada.",
     "annotationImportUnrecognized": "Este archivo no es un archivo de recortes de Kindle, ni un archivo de ajustes de libro de KOReader, ni una base de datos de Kobo.",
     "annotationImportTooLarge": "Este archivo es demasiado grande para ser una exportación de anotaciones.",
@@ -306,5 +306,14 @@
     "devices_one": "Tu biblioteca ya está en {{count}} dispositivo.",
     "devices_many": "Tu biblioteca ya está en {{count}} de dispositivos.",
     "devices_other": "Tu biblioteca ya está en {{count}} dispositivos."
+  },
+  "undo": {
+    "action": "Deshacer",
+    "failed": "No se pudo recuperar",
+    "mark": "Marca quitada",
+    "note": "Nota eliminada",
+    "question": "Pregunta eliminada",
+    "questions": "Preguntas eliminadas",
+    "conversation": "Conversación eliminada"
   }
 }

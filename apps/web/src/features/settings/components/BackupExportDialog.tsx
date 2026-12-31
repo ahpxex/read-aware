@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Body, Button, Dialog, Progress, Stack, TextField } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import type { useBackupExport } from "../hooks/useBackupExport";
@@ -9,6 +10,15 @@ export function BackupExportDialog({
 }) {
   const { t } = useTranslation("settings");
   const view = flow.view;
+  const form = view?.step === "form" ? view.form : null;
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmationRef = useRef<HTMLInputElement>(null);
+  const invalid = form?.passwordError ? passwordRef : form?.confirmationError ? confirmationRef : null;
+  // `attempt` counts the refused submits: a second one brings the reader back to the field too.
+  const attempt = form?.attempt ?? 0;
+  useEffect(() => {
+    if (attempt > 0) invalid?.current?.focus();
+  }, [attempt, invalid]);
   const progress = view?.step === "running" ? view.progress : null;
   const progressValue =
     progress?.phase === "database" && progress.totalPages > 0
@@ -37,6 +47,7 @@ export function BackupExportDialog({
               {t("dataSync.exportDialog.fullDescription")}
             </Body>
             <TextField
+              ref={passwordRef}
               label={t("dataSync.exportDialog.password")}
               type="password"
               autoComplete="new-password"
@@ -44,9 +55,16 @@ export function BackupExportDialog({
               value={view.form.password}
               onChange={(event) => flow.edit({ password: event.target.value })}
               helperText={t("dataSync.exportDialog.passwordHint")}
-              error={view.form.passwordError ? t("dataSync.exportDialog.passwordError") : undefined}
+              error={
+                view.form.passwordError === "short"
+                  ? t("dataSync.exportDialog.passwordError")
+                  : view.form.passwordError === "long"
+                    ? t("dataSync.exportDialog.passwordTooLong")
+                    : undefined
+              }
             />
             <TextField
+              ref={confirmationRef}
               label={t("dataSync.exportDialog.confirmation")}
               type="password"
               autoComplete="new-password"

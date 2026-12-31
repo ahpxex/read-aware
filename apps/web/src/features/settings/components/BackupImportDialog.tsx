@@ -1,13 +1,25 @@
+import { useEffect, useRef } from "react";
 import { Body, Button, Dialog, Progress, Stack, TextField } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import type { useBackupImport } from "../hooks/useBackupImport";
+import type { BackupPasswordRefusal, useBackupImport } from "../hooks/useBackupImport";
 import { backupMergedText } from "../lib/backup-counts-text";
 import { BackupImportSummary } from "./BackupImportSummary";
 
 export type BackupImportFlow = ReturnType<typeof useBackupImport>;
+const PASSWORD_REFUSALS = {
+  short: "dataSync.importDialog.passwordShort",
+  long: "dataSync.exportDialog.passwordTooLong",
+  wrong: "common:errors.backupUnlockFailed",
+} as const satisfies Record<BackupPasswordRefusal, string>;
+
 export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
-  const { t } = useTranslation("settings");
+  const { t } = useTranslation(["settings", "common"]);
   const view = flow.view;
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const attempt = view?.step === "form" && view.passwordError ? view.attempt : 0;
+  useEffect(() => {
+    if (attempt > 0) passwordRef.current?.focus();
+  }, [attempt]);
   return (
     <Dialog
       open={view !== null && view.step !== "consent"}
@@ -27,15 +39,17 @@ export function BackupImportDialog({ flow }: { flow: BackupImportFlow }) {
               {t("dataSync.importDialog.description")}
             </Body>
             <TextField
+              ref={passwordRef}
               type="password"
               autoComplete="current-password"
               label={t("dataSync.exportDialog.password")}
               value={view.password}
               onChange={(event) => flow.edit({ password: event.target.value })}
+              error={view.passwordError && t(PASSWORD_REFUSALS[view.passwordError])}
             />
             {view.error && (
               <Body size="sm" role="alert">
-                {view.error === "password" ? t("dataSync.exportDialog.passwordError") : view.error}
+                {view.error}
               </Body>
             )}
             <Stack direction="horizontal" justify="end" gap="sm" wrap>

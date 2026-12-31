@@ -73,20 +73,24 @@
     "notes": "Notizen",
     "annotations": "Notizen & Markierungen",
     "back": "Zurück zu den Buchdetails",
-    "openPassageFailed": "Diese Stelle konnte nicht geöffnet werden"
+    "openPassageFailed": "Diese Stelle konnte nicht geöffnet werden",
+    "titleMissing": "Ein Buch braucht einen Titel."
   },
   "removeBook": {
     "title": "Buch entfernen?",
-    "body": "<strong>{{title}}</strong> aus deiner Bibliothek entfernen und die gespeicherte Datei von diesem Gerät löschen?"
+    "body": "Mit <strong>{{title}}</strong> werden auch die Markierungen, Notizen und Lesezeichen gelöscht, ebenso auf deinen synchronisierten Geräten. Das lässt sich nicht rückgängig machen.",
+    "keep": "Buch behalten",
+    "confirm": "Buch entfernen"
   },
   "removeBooks": {
     "title_one": "{{count}} Buch entfernen?",
     "title_other": "{{count}} Bücher entfernen?",
-    "body_one": "{{count}} Buch aus deiner Bibliothek entfernen und seine gespeicherte Datei von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
-    "body_other": "Diese {{count}} Bücher aus deiner Bibliothek entfernen und ihre gespeicherten Dateien von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
-    "bodySingle": "Dieses Buch aus deiner Bibliothek entfernen und seine gespeicherte Datei von diesem Gerät löschen? Dies kann nicht rückgängig gemacht werden.",
+    "bodySingle": "Mit dem Buch werden auch seine Markierungen, Notizen und Lesezeichen gelöscht, ebenso auf deinen synchronisierten Geräten. Das lässt sich nicht rückgängig machen.",
     "cleanupPending_one": "Das Buch wurde entfernt, aber seine lokale Datei wurde noch nicht vollständig bereinigt.",
-    "cleanupPending_other": "Die {{count}} Bücher wurden entfernt, aber die lokalen Dateien wurden noch nicht vollständig bereinigt."
+    "cleanupPending_other": "Die {{count}} Bücher wurden entfernt, aber die lokalen Dateien wurden noch nicht vollständig bereinigt.",
+    "bodyMany": "Mit diesen Büchern werden auch ihre Markierungen, Notizen und Lesezeichen gelöscht, ebenso auf deinen synchronisierten Geräten. Das lässt sich nicht rückgängig machen.",
+    "keep": "Bücher behalten",
+    "confirm": "Bücher entfernen"
   },
   "collectionDialog": {
     "title_one": "{{count}} Buch hinzufügen zu…",

@@ -43,12 +43,12 @@ export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>) 
     if (!open) hostSyncFlows.dismiss(action);
     set(open);
   };
-  const failure = (error: unknown) => {
+  const failure = (action: HostSyncFlow, error: unknown) => {
     log.error("sync account action failed", error);
     toast({
       variant: "destructive",
-      title: t("dataSync.noticeError"),
-      description: describeError(error, { fallback: t("dataSync.connect.failed") }).body,
+      title: t(action === "delete-account" ? "dataSync.failed.deleteAccount" : "dataSync.failed.signOut"),
+      description: describeError(error).body,
     });
   };
   const perform = async (
@@ -61,7 +61,7 @@ export function useSyncAccountFlows(sync: ReturnType<typeof useSyncConnection>) 
       await hostSyncFlows.run(action, operation, false, origin);
       close();
     } catch (error) {
-      failure(error);
+      failure(action, error);
     } finally {
       setWorking(false);
     }

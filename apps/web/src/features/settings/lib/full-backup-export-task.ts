@@ -1,5 +1,5 @@
 import { AppError } from "@read-aware/core";
-import { validBackupPassword } from "./backup-password";
+import { backupPasswordProblem } from "./backup-password";
 
 export type FullBackupProgress =
   | { phase: "preparing" }
@@ -38,7 +38,7 @@ export function createFullBackupExport(deps: Dependencies) {
     onProgress?: (update: FullBackupProgress) => void,
   ): Promise<boolean> => {
     signal?.throwIfAborted();
-    if (!validBackupPassword(password)) {
+    if (backupPasswordProblem(password)) {
       throw new AppError("backup/password-policy", "Invalid full backup passphrase length");
     }
     // Never keep a write fence across user input.

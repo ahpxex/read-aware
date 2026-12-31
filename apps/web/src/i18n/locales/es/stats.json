@@ -59,7 +59,7 @@
     "idle_one": "{{count}} día sin leer.",
     "idle_many": "{{count}} de días sin leer.",
     "idle_other": "{{count}} días sin leer.",
-    "marksFailed": "No se pudo leer lo que subrayaste este mes",
+    "marksFailed": "No se pudo leer lo que marcaste este mes",
     "more_one": "{{count}} más",
     "more_many": "{{count}} más",
     "more_other": "{{count}} más"

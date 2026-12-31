@@ -365,10 +365,10 @@
     "connect": "Conectar",
     "connecting": "Conectando…",
     "connected": "A sincronização está ativada.",
-    "failed": "Não foi possível conectar. Verifique sua conexão com a internet e tente de novo.",
-    "failedServer": "Não foi possível conectar: o servidor de sincronização está temporariamente indisponível. Tente de novo daqui a pouco.",
-    "failedRateLimited": "Não foi possível conectar: o servidor de sincronização está limitando as solicitações. Espere alguns minutos e tente de novo.",
-    "failedOther": "Não foi possível conectar. Tente de novo daqui a pouco; os detalhes estão no registro do app.",
+    "failed": "Verifique sua conexão com a internet e tente de novo.",
+    "failedServer": "O servidor de sincronização está temporariamente indisponível. Tente de novo daqui a pouco.",
+    "failedRateLimited": "O servidor de sincronização está limitando as solicitações. Espere alguns minutos e tente de novo.",
+    "failedOther": "Tente de novo daqui a pouco; os detalhes estão no registro do app.",
     "intro": {
       "heading": "Sua biblioteca, em todos os dispositivos",
       "everywhere": "Seus livros, destaques, notas e posição de leitura acompanham você em todos os dispositivos em que você lê.",
@@ -384,7 +384,7 @@
       "emailPlaceholder": "voce@exemplo.com",
       "send": "Enviar link de acesso",
       "sending": "Enviando…",
-      "sendFailed": "Não foi possível enviar o link de acesso. Confira o endereço e tente de novo.",
+      "sendFailed": "Confira o endereço e tente de novo.",
       "sendOffline": "Não foi possível acessar o servidor de sincronização. Verifique sua conexão e tente de novo.",
       "sendServer": "O servidor de sincronização está temporariamente indisponível. Tente de novo daqui a pouco.",
       "sendRateLimited": "Foram pedidos links de acesso demais. Espere alguns minutos e tente de novo.",
@@ -396,7 +396,10 @@
       "tokenRetry": "Não foi possível verificar este token agora. Verifique sua conexão e tente de novo. O token continua abaixo.",
       "tokenRetryServer": "O servidor de sincronização está temporariamente indisponível. Tente de novo daqui a pouco. O token continua abaixo.",
       "tokenRetryRateLimited": "Houve tentativas de entrada demais a partir desta rede. Espere alguns minutos e tente de novo. O token continua abaixo.",
-      "apple": "Continuar com a Apple"
+      "apple": "Continuar com a Apple",
+      "sendFailedTitle": "Não foi possível enviar o link de acesso",
+      "emailMissing": "Digite primeiro seu e-mail.",
+      "tokenMissing": "Cole primeiro o link de acesso ou o token."
     },
     "confirm": {
       "signedInAs": "Entrando como",
@@ -440,9 +443,10 @@
     },
     "saved": "Kit de recuperação salvo.",
     "copied": "Chave de recuperação copiada.",
-    "saveFailed": "Não foi possível salvar o kit de recuperação.",
-    "copyFailed": "Não foi possível copiar a chave de recuperação.",
-    "recordFailed": "Sua chave de recuperação está guardada, mas este dispositivo não conseguiu registrar isso. Ele vai lembrar você de novo."
+    "saveFailed": "Não foi possível salvar o kit de recuperação",
+    "copyFailed": "Não foi possível copiar a chave de recuperação",
+    "recordFailed": "Sua chave de recuperação está guardada, mas este dispositivo não conseguiu registrar isso. Ele vai lembrar você de novo.",
+    "recordFailedTitle": "Não foi possível registrar que a chave está guardada"
   },
   "accountSecurity": {
     "title": "Criptografia",
@@ -471,9 +475,6 @@
     "title": "Dados e sincronização",
     "manage": "Gerenciar dados",
     "noticeDone": "Concluído",
-    "noticeError": "Erro",
-    "exportError": "Não foi possível exportar seus dados.",
-    "importError": "Não foi possível importar este arquivo.",
     "sync": "Sincronização",
     "account": {
       "title": "Conta"
@@ -489,8 +490,7 @@
       "title": "Local dos dados",
       "descTauri": "Guardados na pasta de dados do ReadAware neste dispositivo.",
       "descWeb": "A pasta de dados está disponível no app para computador.",
-      "loadFailed": "Não foi possível ler a pasta de dados.",
-      "revealFailed": "Não foi possível mostrar a pasta de dados."
+      "loadFailed": "Não foi possível ler a pasta de dados."
     },
     "bookFiles": {
       "title": "Local dos livros",
@@ -518,8 +518,7 @@
       "giveUpBody_one": "{{count, number}} livro continua na sua estante com as notas e o progresso, mas sem o arquivo neste dispositivo. A sincronização pode baixá-lo de novo, ou você pode importá-lo outra vez. Os arquivos na unidade ausente não são excluídos.",
       "giveUpBody_many": "{{count, number}} de livros continuam na sua estante com as notas e o progresso, mas sem os arquivos neste dispositivo. A sincronização pode baixá-los de novo, ou você pode importá-los outra vez. Os arquivos na unidade ausente não são excluídos.",
       "giveUpBody_other": "{{count, number}} livros continuam na sua estante com as notas e o progresso, mas sem os arquivos neste dispositivo. A sincronização pode baixá-los de novo, ou você pode importá-los outra vez. Os arquivos na unidade ausente não são excluídos.",
-      "loadFailed": "Não foi possível verificar onde ficam os arquivos dos livros.",
-      "changeFailed": "Não foi possível alterar onde ficam os arquivos dos livros."
+      "loadFailed": "Não foi possível verificar onde ficam os arquivos dos livros."
     },
     "reveal": "Mostrar",
     "backup": {
@@ -552,9 +551,6 @@
     },
     "reauth": {
       "action": "Entrar de novo"
-    },
-    "connect": {
-      "failed": "Não foi possível conectar. Confira o link e tente de novo."
     },
     "connected": {
       "syncNow": "Sincronizar agora",
@@ -593,8 +589,7 @@
       "staff": "Equipe"
     },
     "billing": {
-      "manage": "Gerenciar assinatura",
-      "failed": "Não foi possível abrir a página de cobrança. Tente de novo."
+      "manage": "Gerenciar assinatura"
     },
     "progress": {
       "pulling_one": "Recebendo alterações… {{count}} mesclada",
@@ -661,7 +656,7 @@
       "confirmLabel": "Digite {{phrase}} para confirmar",
       "cancel": "Cancelar",
       "deleting": "Excluindo…",
-      "failed": "Não foi possível excluir todos os dados. Talvez nada tenha sido removido. Tente de novo."
+      "failed": "Talvez nada tenha sido removido. Tente de novo."
     },
     "books": {
       "pending": "Esperando para enviar",
@@ -679,8 +674,8 @@
       "full": "Backup completo criptografado",
       "fullDescription": "Livros, anotações, conversas, memória, configurações, plugins e chaves salvas, em um único arquivo protegido por senha.",
       "password": "Senha do backup",
-      "passwordHint": "Guarde esta senha: você vai precisar dela para restaurar o backup.",
-      "passwordError": "Use pelo menos 12 caracteres. Senhas longas demais também não funcionam.",
+      "passwordHint": "Pelo menos 12 caracteres. Guarde-a: você vai precisar dela para restaurar o backup.",
+      "passwordError": "Curta demais. Use pelo menos 12 caracteres.",
       "confirmation": "Confirmar senha",
       "confirmationError": "As senhas não são iguais.",
       "save": "Escolher onde salvar…",
@@ -693,7 +688,8 @@
         "files": "Copiando arquivos…",
         "verifyingPrograms": "Verificando plugins…",
         "encrypting": "Criptografando e salvando…"
-      }
+      },
+      "passwordTooLong": "Longa demais. Use no máximo 250 caracteres."
     },
     "importDialog": {
       "title": "Restaurar um backup",
@@ -720,7 +716,8 @@
         "preparingReview": "Preparando o resumo…",
         "migrating": "Verificando plugins…",
         "restoring": "Mesclando o backup…"
-      }
+      },
+      "passwordShort": "Senhas de backup têm pelo menos 12 caracteres. Digite a que você definiu ao exportar."
     },
     "syncOff": {
       "title": "A sincronização está desativada",
@@ -894,6 +891,20 @@
         "ready": "Abra e continue de onde parou aqui, com seus destaques e notas.",
         "aloneMeans": "Entre na mesma conta no celular ou em outro computador e continue de onde parou."
       }
+    },
+    "failed": {
+      "sync": "Não foi possível sincronizar",
+      "signIn": "Não foi possível entrar",
+      "signOut": "Não foi possível sair",
+      "disconnect": "Não foi possível desconectar",
+      "connect": "Não foi possível conectar",
+      "deleteAccount": "Não foi possível excluir a conta",
+      "exportBackup": "Não foi possível exportar o backup",
+      "restoreBackup": "Não foi possível restaurar o backup",
+      "deleteAll": "Não foi possível excluir todos os dados",
+      "billing": "Não foi possível abrir a página de cobrança",
+      "bookFiles": "Não foi possível alterar onde ficam os livros",
+      "revealFolder": "Não foi possível mostrar a pasta"
     }
   },
   "about": {
@@ -958,10 +969,9 @@
       "done": "Concluído",
       "sentBody": "Enviado. Obrigado. Se entrar em contato conosco sobre o problema, informe este código:",
       "noticeDone": "Concluído",
-      "noticeError": "Algo deu errado",
       "exportSuccess": "Relatório salvo.",
-      "exportError": "Não foi possível salvar o relatório.",
-      "reportError": "Não foi possível enviar o relatório. Você pode salvá-lo e mandá-lo para nós por e-mail.",
+      "exportError": "Não foi possível salvar o relatório",
+      "reportError": "Não foi possível enviar o relatório",
       "repair": {
         "title": "Verificar e reparar sua biblioteca",
         "description": "Se algo parecer faltar ou estar errado, compare a biblioteca com o histórico das suas alterações.",
@@ -975,7 +985,8 @@
         "reload": "Recarregar o app",
         "confirm": "Reparar"
       },
-      "more": "Mais diagnósticos"
+      "more": "Mais diagnósticos",
+      "reportErrorHint": "Você pode salvá-lo e mandá-lo para nós por e-mail."
     }
   },
   "menus": {

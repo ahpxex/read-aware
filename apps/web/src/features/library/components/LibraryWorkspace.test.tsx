@@ -122,7 +122,7 @@ test("a removed book whose file stays behind leaves the shelf and says the clean
   app.native.answer("book_text_remove", null);
   // Every library change also reloads the app's reading time (state/ui.ts).
   app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
-  await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
+  await app.user.click(app.screen.getByRole("button", { name: "Remove book" }));
 
   // The book is gone: what failed is the cleanup after it, and the toast says that.
   const toast = await app.screen.findByRole("status");
@@ -151,7 +151,7 @@ test("removed books whose files stay behind are counted in the notice", async ()
   app.native.fail("library_release_book_files", "fs/permission", "Operation not permitted (os error 1)");
   app.native.answer("book_text_remove", null);
   app.native.answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
-  await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
+  await app.user.click(app.screen.getByRole("button", { name: "Remove books" }));
 
   const toast = await app.screen.findByRole("status");
   expect(toast.textContent).toContain("The 2 books were removed, but local file cleanup did not finish.");
@@ -179,7 +179,7 @@ test("a selected book removed elsewhere leaves the selection, so the toolbar cou
   });
   app.native.answer("library_release_book_files", null);
   app.native.answer("book_text_remove", null);
-  await app.user.click(app.screen.getByRole("button", { name: "Remove" }));
+  await app.user.click(app.screen.getByRole("button", { name: "Remove book" }));
 
   await eventually(() => expect(committed()).toEqual([["book.removed", { bookId: "walden" }]]));
 });

@@ -43,16 +43,16 @@
       "get_toc": "正在閱讀目錄",
       "read_chapter": "正在閱讀章節",
       "search_book_text": "正在檢索內文",
-      "list_collections": "正在查看書架分類",
+      "list_collections": "正在查看書架收藏",
       "get_reading_stats": "正在查看統計",
       "update_book": "正在更新書籍",
-      "manage_collection": "正在整理分類",
+      "manage_collection": "正在整理收藏",
       "edit_book_metadata": "修改書籍資訊",
       "tag_books": "為書加標籤",
       "manage_tags": "整理標籤",
       "look_up_book_metadata": "查詢書籍資訊",
       "delete_book": "正在移除書籍",
-      "delete_collection": "正在移除分類",
+      "delete_collection": "正在移除收藏",
       "create_annotation": "正在建立標註",
       "edit_annotation": "正在更新標註",
       "delete_annotation": "正在移除標註",
@@ -144,7 +144,7 @@
         },
         "mergeBooks": {
           "question": "合併這些重複書籍？",
-          "description": "保留下面第一本，其他幾本的畫線、筆記和閱讀時間都併給它。過去的對話保持原樣。此操作無法復原。\n\n{{subject}}",
+          "description": "保留下面第一本，其他幾本的螢光標示、筆記和閱讀時間都併給它。過去的對話保持原樣。此操作無法復原。\n\n{{subject}}",
           "approve": "合併書籍"
         },
         "importResource": {
@@ -173,9 +173,9 @@
           "approve": "清空對話"
         },
         "deleteCollection": {
-          "question": "要刪除分類「{{subject}}」嗎？",
-          "description": "分類會被刪除，其中的書仍會保留在書架上，但不再屬於任何分類。",
-          "approve": "刪除分類"
+          "question": "要刪除收藏「{{subject}}」嗎？",
+          "description": "收藏會被刪除，其中的書仍會保留在書架上，但不再屬於任何收藏。",
+          "approve": "刪除收藏"
         },
         "generateBookGraph": {
           "question": "為這本書產生章節筆記？",
@@ -301,8 +301,7 @@
       "name": "名字",
       "done": "完成",
       "kept": "已留作常用",
-      "rename": "改名字",
-      "undo": "復原"
+      "rename": "改名字"
     }
   },
   "note": {
@@ -335,10 +334,11 @@
   },
   "agent": {
     "threads": {
-      "title": "討論串",
+      "title": "對話",
       "new": "建立新對話",
       "untitled": "新對話",
-      "delete": "刪除討論串",
+      "delete": "刪除對話",
+      "deleteFailed": "無法刪除對話",
       "search": "搜尋對話",
       "noMatches": "沒有與「{{query}}」相符的對話。",
       "empty": "還沒有對話。",
@@ -405,7 +405,7 @@
   },
   "consent": {
     "title": "向 {{service}} 傳送文字？",
-    "what": "AI 功能會把你的問題傳送給第三方 AI 服務 {{service}}，並附上回答所需的內容：書中的段落、你的畫線和筆記、閱讀進度，以及 ReadAware 記住的閱讀資訊。",
+    "what": "AI 功能會把你的問題傳送給第三方 AI 服務 {{service}}，並附上回答所需的內容：書中的段落、你的螢光標示和筆記、閱讀進度，以及 ReadAware 記住的閱讀資訊。",
     "viaReadAware": "文字經 ReadAware 的伺服器轉送，伺服器不會留存。",
     "direct": "文字從本裝置直接傳送到你選擇的服務，適用該服務自己的條款。",
     "background": "許可也包括 ReadAware 自動進行的 AI 處理，例如更新記憶、為對話命名。不允許也不影響閱讀，只是 AI 功能不會運作。",

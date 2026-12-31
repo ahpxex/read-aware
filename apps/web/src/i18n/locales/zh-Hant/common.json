@@ -69,7 +69,7 @@
     "settingsObserverLimit": "同時進行的事情太多了，請稍等片刻再試。",
     "backupInvalidArchive": "這個檔案不是完整的 ReadAware 備份。",
     "backupUnlockFailed": "無法開啟這份備份。請檢查密碼；如果密碼沒錯，可能是檔案損壞了。",
-    "backupPasswordPolicy": "請至少使用 12 個字元，也不要過長。",
+    "backupPasswordPolicy": "密碼需要 12 到 250 個字元。",
     "backupLegacyFormat": "這是已停用的舊版書庫備份（.json），無法再還原。請改為選擇完整的加密備份（.age）。",
     "backupNewerVersion": "這份備份由較新版本的 ReadAware 建立。請先更新 ReadAware 再還原。",
     "dataWipeIncomplete": "資料已刪除，但還剩一些檔案。重新載入即可清理完。",
@@ -105,7 +105,7 @@
     "commandLineToolNameTaken": "這台電腦上已經有另一個叫 ra 的命令，ReadAware 沒有動它。",
     "commandLineToolAppNotInPlace": "請先把 ReadAware 移到「應用程式」檔案夾，從那裡打開後再安裝命令列工具。",
     "workspaceInvalid": "ReadAware 沒能理解這個請求，因此沒有做任何變更。",
-    "workspaceMissing": "那個頁面或分組已經不在了。",
+    "workspaceMissing": "那個頁面或收藏已經不在了。",
     "workspaceChanged": "期間有內容發生了變化，請重試。",
     "workspaceUnavailable": "ReadAware 還在準備，請稍後再試。",
     "desktopOnly": "此功能在 ReadAware 應用程式中可用。",
@@ -158,7 +158,7 @@
     "annotationConflict": "期間有內容發生了變化，請重試。",
     "annotationUnavailable": "此功能在 ReadAware 應用程式中可用。",
     "annotationCancelled": "已取消修改。",
-    "annotationNotFound": "這條畫線或筆記已經不在了。",
+    "annotationNotFound": "這條螢光標示或筆記已經不在了。",
     "annotationInvalidInput": "ReadAware 沒能理解這個請求，因此沒有做任何變更。",
     "annotationImportUnrecognized": "這個檔案不是 Kindle 摘錄檔、KOReader 書籍設定檔或 Kobo 資料庫。",
     "annotationImportTooLarge": "這個檔案太大，不像是標註匯出檔。",
@@ -304,5 +304,14 @@
   },
   "syncMoments": {
     "devices_other": "你的書庫現已在 {{count}} 台裝置上。"
+  },
+  "undo": {
+    "action": "復原",
+    "failed": "無法復原刪除",
+    "mark": "已移除標註",
+    "note": "已刪除筆記",
+    "question": "已刪除提問",
+    "questions": "已刪除這些提問",
+    "conversation": "已刪除對話"
   }
 }

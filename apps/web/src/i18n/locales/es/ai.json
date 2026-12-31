@@ -45,7 +45,7 @@
       "get_conversation_insights": "Revisando el hilo del libro",
       "list_books": "Revisando la estantería",
       "get_book_overview": "Consultando el libro",
-      "get_annotations": "Leyendo tus subrayados",
+      "get_annotations": "Leyendo tus resaltados",
       "get_toc": "Leyendo el índice",
       "read_chapter": "Leyendo un capítulo",
       "search_book_text": "Buscando en el texto",
@@ -150,7 +150,7 @@
         },
         "mergeBooks": {
           "question": "¿Combinar estos libros duplicados?",
-          "description": "El primer libro se queda y recibe los subrayados, las notas y el tiempo de lectura de los demás. Las conversaciones anteriores no cambian. No se puede deshacer.\n\n{{subject}}",
+          "description": "El primer libro se queda y recibe los resaltados, las notas y el tiempo de lectura de los demás. Las conversaciones anteriores no cambian. No se puede deshacer.\n\n{{subject}}",
           "approve": "Fusionar libros"
         },
         "importResource": {
@@ -307,8 +307,7 @@
       "name": "Nombre",
       "done": "Listo",
       "kept": "Pregunta guardada",
-      "rename": "Cambiar nombre",
-      "undo": "Deshacer"
+      "rename": "Cambiar nombre"
     }
   },
   "note": {
@@ -345,10 +344,11 @@
   },
   "agent": {
     "threads": {
-      "title": "Hilos",
+      "title": "Conversaciones",
       "new": "Nueva conversación",
       "untitled": "Nueva conversación",
-      "delete": "Eliminar hilo",
+      "delete": "Eliminar conversación",
+      "deleteFailed": "No se pudo eliminar la conversación",
       "search": "Buscar conversaciones",
       "noMatches": "Ninguna conversación coincide con «{{query}}».",
       "empty": "Aún no hay conversaciones.",
@@ -378,7 +378,7 @@
         },
         "thread": {
           "title": "Seguir un hilo",
-          "description": "Sigue una idea de un libro al siguiente, o pregunta qué dicen tus subrayados en conjunto."
+          "description": "Sigue una idea de un libro al siguiente, o pregunta qué dicen tus resaltados en conjunto."
         },
         "think": {
           "title": "Piénsalo con calma",
@@ -391,7 +391,7 @@
         "slowest": "¿Con qué libro avanzo más despacio y dónde me he atascado?",
         "connect": "Encuentra ideas que conecten dos libros de mi estantería.",
         "disagree": "¿Qué dos libros de mi estantería discutirían más, y sobre qué?",
-        "highlightThemes": "¿Qué temas se repiten en mis subrayados?",
+        "highlightThemes": "¿Qué temas se repiten en mis resaltados?",
         "notesReview": "Repasa mis notas recientes y resume en qué estaba pensando.",
         "organize": "Organiza los libros de mi estantería en colecciones por género.",
         "nextRead": "Según lo que he leído, ¿qué libro de mi estantería debería leer después?",
@@ -403,7 +403,7 @@
       }
     },
     "annotations": {
-      "title": "Subrayados y notas"
+      "title": "Resaltados y notas"
     },
     "vocabulary": {
       "title": "Vocabulario",
@@ -415,7 +415,7 @@
   },
   "consent": {
     "title": "¿Enviar texto a {{service}}?",
-    "what": "Las funciones de IA envían tus preguntas a {{service}}, un servicio de IA de terceros, junto con lo necesario para responder: pasajes de tus libros, tus subrayados y notas, tu progreso de lectura y lo que ReadAware recuerda de tus lecturas.",
+    "what": "Las funciones de IA envían tus preguntas a {{service}}, un servicio de IA de terceros, junto con lo necesario para responder: pasajes de tus libros, tus resaltados y notas, tu progreso de lectura y lo que ReadAware recuerda de tus lecturas.",
     "viaReadAware": "El texto pasa por el servidor de ReadAware, que lo reenvía y no lo guarda.",
     "direct": "El texto va directamente de este dispositivo al servicio que elegiste, según sus propias condiciones.",
     "background": "También incluye el trabajo de IA que ReadAware hace por su cuenta, como actualizar su memoria y poner nombre a las conversaciones. Sin permiso, la lectura funciona igual y la IA queda desactivada.",

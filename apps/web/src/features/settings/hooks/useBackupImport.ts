@@ -8,7 +8,7 @@ import { describeError } from "@/i18n/describe-error";
 import { createLogger } from "@/platform/logger";
 import { libraryBooksAtom } from "@/features/library/state/library-store";
 import { requestInstallConsent } from "@/features/plugins/state/plugin-store";
-import { validBackupPassword } from "../lib/backup-password";
+import { backupPasswordProblem, type BackupPasswordProblem } from "../lib/backup-password";
 import { prepareFullBackupImport } from "../lib/full-backup-import";
 import type { FullBackupReview, FullBackupImportProgress } from "../lib/full-backup-import-task";
 import type { FullBackupRestoreReceipt } from "../lib/full-backup-apply";
@@ -25,8 +25,19 @@ type ReviewView = {
   busy: boolean;
   error?: string;
 };
+/** Too short or long to be a backup's password, or not this backup's. */
+export type BackupPasswordRefusal = BackupPasswordProblem | "wrong";
 type View =
-  | { step: "form"; password: string; error?: string }
+  | {
+      step: "form";
+      password: string;
+      /** What is wrong with the password, said on its field. */
+      passwordError?: BackupPasswordRefusal;
+      /** What is wrong with anything else. */
+      error?: string;
+      /** How many times the form was turned back. */
+      attempt: number;
+    }
   | { step: "running"; progress: FullBackupImportProgress | "migrating" | null; cancelling: boolean }
   | ReviewView
   | { step: "consent" }
@@ -95,7 +106,7 @@ export function useBackupImport() {
       };
       flight.current = current;
       signal.addEventListener("abort", abort, { once: true });
-      publish({ step: "form", password: "" });
+      publish({ step: "form", password: "", attempt: 0 });
     });
   };
   const progress = (value: FullBackupImportProgress | "migrating") => {
@@ -103,14 +114,15 @@ export function useBackupImport() {
   };
   const edit = (patch: { password?: string }) => {
     const value = currentView.current;
-    if (value?.step === "form") publish({ ...value, ...patch, error: undefined });
+    if (value?.step === "form") publish({ ...value, ...patch, passwordError: undefined, error: undefined });
   };
   const submit = async () => {
     const current = flight.current,
       value = currentView.current;
     if (!current || current.running || value?.step !== "form") return;
-    if (!validBackupPassword(value.password)) {
-      publish({ ...value, error: "password" });
+    const passwordError = backupPasswordProblem(value.password);
+    if (passwordError) {
+      publish({ ...value, passwordError, attempt: value.attempt + 1 });
       return;
     }
     current.running = true;
@@ -135,7 +147,15 @@ export function useBackupImport() {
       if (current.signal.aborted) {
         publish(null);
         finish(current, null);
-      } else publish({ step: "form", password: "", error: describeError(error).body });
+      } else
+        publish({
+          step: "form",
+          password: "",
+          attempt: value.attempt + 1,
+          ...(errorCode(error) === "backup/unlock-failed"
+            ? { passwordError: "wrong" }
+            : { error: describeError(error).body }),
+        });
     } finally {
       current.running = false;
     }

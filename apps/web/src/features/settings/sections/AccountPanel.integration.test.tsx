@@ -299,7 +299,7 @@ test("a first device whose passphrase the relay cannot store right now is told t
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
   const toast = await connectRefusedToast();
-  expect(toast).toContain("the sync server is temporarily unavailable");
+  expect(toast).toContain("The sync server is temporarily unavailable.");
   expect(toast).not.toContain("Check your internet connection");
   // Nothing was kept; the passphrase step stays for another try.
   expect(device.profile.syncEnabled).toBe(false);
@@ -330,7 +330,9 @@ test("a connect that cannot reach the sync server says to check the connection",
 
   await typeSecretAndConnect("Encryption passphrase", PASSPHRASE);
 
-  expect(await connectRefusedToast()).toContain("Couldn’t connect. Check your internet connection and try again.");
+  const toast = await connectRefusedToast();
+  expect(toast).toContain("Couldn’t connect");
+  expect(toast).toContain("Check your internet connection and try again.");
 });
 
 test("a sign-in token the sync server is down for is kept, and the server is named as the cause", async () => {

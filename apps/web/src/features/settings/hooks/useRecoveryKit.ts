@@ -36,12 +36,7 @@ export function useRecoveryKit(accountLabel: string | null) {
   const [saving, setSaving] = useState(false);
   const [revealed, setRevealed] = useState<string | null>(null);
 
-  const failure = (error: unknown, fallback: string) =>
-    toast({
-      variant: "destructive",
-      title: t("dataSync.noticeError"),
-      description: describeError(error, { fallback }).body,
-    });
+  const failure = (title: string, description: string) => toast({ variant: "destructive", title, description });
 
   const keep = async (via: RecoveryKitKeptVia) => {
     try {
@@ -50,7 +45,7 @@ export function useRecoveryKit(accountLabel: string | null) {
       // The key is already where the reader put it; only the reminder state
       // failed to save, and the next visit asks again — say so, don't hide it.
       log.error("recording the kept recovery kit failed", error);
-      failure(error, t("recoveryKit.recordFailed"));
+      failure(t("recoveryKit.recordFailedTitle"), t("recoveryKit.recordFailed"));
     }
   };
 
@@ -82,7 +77,7 @@ export function useRecoveryKit(accountLabel: string | null) {
       return true;
     } catch (error) {
       log.error("recovery kit save failed", error);
-      failure(error, t("recoveryKit.saveFailed"));
+      failure(t("recoveryKit.saveFailed"), describeError(error).body);
       return false;
     } finally {
       setSaving(false);
@@ -97,7 +92,7 @@ export function useRecoveryKit(accountLabel: string | null) {
       await navigator.clipboard.writeText(recoveryKey);
     } catch (error) {
       log.error("recovery key copy failed", error);
-      failure(error, t("recoveryKit.copyFailed"));
+      failure(t("recoveryKit.copyFailed"), describeError(error).body);
       return false;
     }
     await keep("copy");

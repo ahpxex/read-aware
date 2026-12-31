@@ -133,8 +133,8 @@ export function usePlanPurchase() {
       log.error("billing hand-off failed", error);
       toast({
         variant: "destructive",
-        title: t("dataSync.noticeError"),
-        description: describeError(error, { fallback: t("dataSync.billing.failed") }).body,
+        title: t("dataSync.failed.billing"),
+        description: describeError(error).body,
       });
     } finally {
       setWorking(false);

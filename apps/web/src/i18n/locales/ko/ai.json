@@ -301,8 +301,7 @@
       "name": "이름",
       "done": "완료",
       "kept": "자주 하는 질문에 남겼어요",
-      "rename": "이름 바꾸기",
-      "undo": "되돌리기"
+      "rename": "이름 바꾸기"
     }
   },
   "note": {
@@ -339,6 +338,7 @@
       "new": "새 대화",
       "untitled": "새 대화",
       "delete": "대화 삭제",
+      "deleteFailed": "대화를 삭제하지 못했어요",
       "search": "대화 검색",
       "noMatches": "“{{query}}” 검색 결과가 없어요.",
       "empty": "아직 대화가 없어요.",

@@ -298,7 +298,7 @@ test("a Sync now the server is down for is reported as a failed action, with the
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
 
   const toast = await app.screen.findByRole("status");
-  expect(toast.textContent).toContain("Error");
+  expect(toast.textContent).toContain("Couldn’t sync");
   expect(toast.textContent).toContain("The sync server is temporarily unavailable. It will retry automatically.");
   expect(toast.textContent).not.toContain("bad gateway");
 });

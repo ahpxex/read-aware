@@ -55,8 +55,8 @@ export function SyncGroup() {
       if (getRelayUploadLimit()) return;
       toast({
         variant: "destructive",
-        title: t("dataSync.noticeError"),
-        description: describeSyncNowFailure(error, "relay", t("dataSync.syncStatus.error")),
+        title: t("dataSync.failed.sync"),
+        description: describeSyncNowFailure(error, "relay"),
       });
     }
   };

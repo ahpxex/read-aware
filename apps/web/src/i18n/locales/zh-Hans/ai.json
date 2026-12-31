@@ -43,16 +43,16 @@
       "get_toc": "正在阅读目录",
       "read_chapter": "正在阅读章节",
       "search_book_text": "正在检索正文",
-      "list_collections": "正在查看书架分类",
+      "list_collections": "正在查看书架收藏集",
       "get_reading_stats": "正在查看统计",
       "update_book": "正在更新书籍",
-      "manage_collection": "正在整理分类",
+      "manage_collection": "正在整理收藏集",
       "edit_book_metadata": "修改书籍信息",
       "tag_books": "给书打标签",
       "manage_tags": "整理标签",
       "look_up_book_metadata": "查询书籍信息",
       "delete_book": "正在移除书籍",
-      "delete_collection": "正在移除分类",
+      "delete_collection": "正在移除收藏集",
       "create_annotation": "正在创建标注",
       "edit_annotation": "正在更新标注",
       "delete_annotation": "正在移除标注",
@@ -173,9 +173,9 @@
           "approve": "清空对话"
         },
         "deleteCollection": {
-          "question": "要删除分类「{{subject}}」吗？",
-          "description": "分类会被删除，其中的书仍会保留在书架上，但不再属于任何分类。",
-          "approve": "删除分类"
+          "question": "要删除收藏集「{{subject}}」吗？",
+          "description": "收藏集会被删除，其中的书仍会保留在书架上，但不再属于任何收藏集。",
+          "approve": "删除收藏集"
         },
         "generateBookGraph": {
           "question": "为这本书生成章节笔记？",
@@ -301,8 +301,7 @@
       "name": "名字",
       "done": "完成",
       "kept": "已留作常用",
-      "rename": "改名字",
-      "undo": "撤销"
+      "rename": "改名字"
     }
   },
   "note": {
@@ -335,10 +334,11 @@
   },
   "agent": {
     "threads": {
-      "title": "线程",
+      "title": "对话",
       "new": "创建新对话",
       "untitled": "新对话",
-      "delete": "删除线程",
+      "delete": "删除对话",
+      "deleteFailed": "无法删除对话",
       "search": "搜索对话",
       "noMatches": "没有与「{{query}}」匹配的对话。",
       "empty": "还没有对话。",
@@ -405,7 +405,7 @@
   },
   "consent": {
     "title": "向 {{service}} 发送文字？",
-    "what": "AI 功能会把你的问题发送给第三方 AI 服务 {{service}}，并附上回答所需的内容：书中的段落、你的划线和笔记、阅读进度，以及 ReadAware 记住的阅读信息。",
+    "what": "AI 功能会把你的问题发送给第三方 AI 服务 {{service}}，并附上回答所需的内容：书中的段落、你的高亮和笔记、阅读进度，以及 ReadAware 记住的阅读信息。",
     "viaReadAware": "文字经 ReadAware 的服务器转发，服务器不会留存。",
     "direct": "文字从本设备直接发送到你选择的服务，适用该服务自己的条款。",
     "background": "许可也包括 ReadAware 自动进行的 AI 处理，例如更新记忆、为对话命名。不允许也不影响阅读，只是 AI 功能不会工作。",

@@ -69,7 +69,7 @@
     "settingsObserverLimit": "同時に進めている処理が多すぎます。少し待ってからもう一度お試しください。",
     "backupInvalidArchive": "このファイルは完全な ReadAware のバックアップではありません。",
     "backupUnlockFailed": "バックアップを開けませんでした。パスワードをご確認ください。正しい場合は、ファイルが壊れている可能性があります。",
-    "backupPasswordPolicy": "12 文字以上にしてください。極端に長いパスワードも使えません。",
+    "backupPasswordPolicy": "パスワードは 12〜250 文字にしてください。",
     "backupLegacyFormat": "これは廃止された旧形式のライブラリバックアップ（.json）のため、復元できません。完全な暗号化バックアップ（.age）を選択してください。",
     "backupNewerVersion": "このバックアップは新しいバージョンの ReadAware で作成されました。復元するには ReadAware を更新してください。",
     "dataWipeIncomplete": "データは削除しましたが、一部のファイルが残っています。再読み込みすると完了します。",
@@ -304,5 +304,14 @@
   },
   "syncMoments": {
     "devices_other": "ライブラリが {{count}} 台のデバイスにそろいました。"
+  },
+  "undo": {
+    "action": "取り消す",
+    "failed": "元に戻せませんでした",
+    "mark": "マークを削除しました",
+    "note": "メモを削除しました",
+    "question": "質問を削除しました",
+    "questions": "質問を削除しました",
+    "conversation": "会話を削除しました"
   }
 }

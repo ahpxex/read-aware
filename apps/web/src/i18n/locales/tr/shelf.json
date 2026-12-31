@@ -73,20 +73,24 @@
     "notes": "Notlar",
     "annotations": "Notlar ve vurgular",
     "back": "Kitap ayrıntılarına dön",
-    "openPassageFailed": "Bu pasaj açılamadı"
+    "openPassageFailed": "Bu pasaj açılamadı",
+    "titleMissing": "Kitabın bir adı olmalı."
   },
   "removeBook": {
     "title": "Kitap kaldırılsın mı?",
-    "body": "<strong>{{title}}</strong> kitaplığınızdan kaldırılsın ve saklanan dosyası bu cihazdan silinsin mi?"
+    "body": "<strong>{{title}}</strong> ile birlikte vurguları, notları ve yer imleri de silinir; eşitlenen cihazlarınızda da. Bu işlem geri alınamaz.",
+    "keep": "Kitabı tut",
+    "confirm": "Kitabı kaldır"
   },
   "removeBooks": {
     "title_one": "{{count}} kitap kaldırılsın mı?",
     "title_other": "{{count}} kitap kaldırılsın mı?",
-    "body_one": "{{count}} kitap kitaplığınızdan kaldırılsın ve saklanan dosyası bu cihazdan silinsin mi? Bu işlem geri alınamaz.",
-    "body_other": "Bu {{count}} kitap kitaplığınızdan kaldırılsın ve saklanan dosyaları bu cihazdan silinsin mi? Bu işlem geri alınamaz.",
-    "bodySingle": "Bu kitap kitaplığınızdan kaldırılsın ve saklanan dosyası bu cihazdan silinsin mi? Bu işlem geri alınamaz.",
+    "bodySingle": "Kitapla birlikte vurguları, notları ve yer imleri de silinir; eşitlenen cihazlarınızda da. Bu işlem geri alınamaz.",
     "cleanupPending_one": "{{count}} kitap kaldırıldı, ama yerel dosyasının temizliği tamamlanmadı.",
-    "cleanupPending_other": "{{count}} kitap kaldırıldı, ama yerel dosyalarının temizliği tamamlanmadı."
+    "cleanupPending_other": "{{count}} kitap kaldırıldı, ama yerel dosyalarının temizliği tamamlanmadı.",
+    "bodyMany": "Bu kitaplarla birlikte vurguları, notları ve yer imleri de silinir; eşitlenen cihazlarınızda da. Bu işlem geri alınamaz.",
+    "keep": "Kitapları tut",
+    "confirm": "Kitapları kaldır"
   },
   "collectionDialog": {
     "title_one": "{{count}} kitabı ekle…",

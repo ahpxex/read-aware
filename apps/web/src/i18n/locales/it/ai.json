@@ -307,8 +307,7 @@
       "name": "Nome",
       "done": "Fatto",
       "kept": "Domanda salvata",
-      "rename": "Rinomina",
-      "undo": "Annulla"
+      "rename": "Rinomina"
     }
   },
   "note": {
@@ -349,6 +348,7 @@
       "new": "Nuova conversazione",
       "untitled": "Nuova conversazione",
       "delete": "Elimina conversazione",
+      "deleteFailed": "Impossibile eliminare la conversazione",
       "search": "Cerca nelle conversazioni",
       "noMatches": "Nessuna conversazione corrisponde a “{{query}}”.",
       "empty": "Ancora nessuna conversazione.",

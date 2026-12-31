@@ -37,6 +37,7 @@ import { SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyn
 import { connectFailureKey, signInLinkFailureKey, tokenRetryKey } from "../lib/sync-failure-copy";
 import { ConnectSecretField } from "./ConnectSecretField";
 import { RecoveryKitStep } from "./RecoveryKitStep";
+import { StepForm } from "./StepForm";
 
 const log = createLogger("sync");
 
@@ -59,8 +60,11 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
    */
   const [signInVia, setSignInVia] = useState<"email" | "oauth" | "link">("email");
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const [token, setToken] = useState("");
   const [tokenError, setTokenError] = useState<string | null>(null);
+  const tokenRef = useRef<HTMLInputElement>(null);
   const [verification, setVerification] = useState<SignInVerification | null>(null);
   const secret = useConnectSecret({
     wrongPassphrase: t("syncConnect.secret.wrongPassphrase"),
@@ -79,6 +83,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
     setStep("intro");
     setSignInVia("email");
     setEmail("");
+    setEmailError(null);
     setToken("");
     setTokenError(null);
     setVerification(null);
@@ -174,7 +179,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
         signedIn = await signInWithSheet(provider, i18n.language);
       } catch (error) {
         log.error("sign-in sheet failed", error);
-        toast({ variant: "destructive", title: t("dataSync.noticeError"), description: describeError(error).body });
+        toast({ variant: "destructive", title: t("dataSync.failed.signIn"), description: describeError(error).body });
       } finally {
         setSheetOpen(false);
       }
@@ -195,8 +200,14 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
   };
 
   const handleSend = async () => {
+    const address = email.trim();
+    if (!address.includes("@")) {
+      setEmailError(t("syncConnect.signIn.emailMissing"));
+      emailRef.current?.focus();
+      return;
+    }
     try {
-      const devToken = await sync.sendLink(email);
+      const devToken = await sync.sendLink(address);
       setSignInVia("email");
       setToken(devToken ?? "");
       setTokenError(null);
@@ -209,10 +220,19 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
       log.error("magic link request failed", error);
       toast({
         variant: "destructive",
-        title: t("dataSync.noticeError"),
+        title: t("syncConnect.signIn.sendFailedTitle"),
         description: t(signInLinkFailureKey(error)),
       });
     }
+  };
+
+  const submitToken = () => {
+    if (token.trim().length === 0) {
+      setTokenError(t("syncConnect.signIn.tokenMissing"));
+      tokenRef.current?.focus();
+      return;
+    }
+    void verifyToken(token, signInVia);
   };
 
   const handleConnect = async () => {
@@ -242,7 +262,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
       log.error("connect failed", error);
       toast({
         variant: "destructive",
-        title: t("dataSync.noticeError"),
+        title: t("dataSync.failed.connect"),
         description: t(connectFailureKey(error)),
       });
     }
@@ -315,24 +335,32 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
             <Caption className="text-fg-muted">{t("syncConnect.signIn.orEmail")}</Caption>
             <span className="h-px flex-1 bg-border" />
           </div>
-          <TextField
-            label={t("syncConnect.signIn.emailLabel")}
-            type="email"
-            placeholder={t("syncConnect.signIn.emailPlaceholder")}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
-          />
-          <Button className="w-full" disabled={sync.busy || !email.includes("@")} onClick={() => void handleSend()}>
-            {sync.busy ? t("syncConnect.signIn.sending") : t("syncConnect.signIn.send")}
-          </Button>
+          <StepForm className="space-y-4" onSubmit={() => void handleSend()}>
+            <TextField
+              ref={emailRef}
+              label={t("syncConnect.signIn.emailLabel")}
+              type="email"
+              placeholder={t("syncConnect.signIn.emailPlaceholder")}
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setEmailError(null);
+              }}
+              error={emailError ?? undefined}
+              autoComplete="email"
+            />
+            <Button type="submit" className="w-full" disabled={sync.busy}>
+              {sync.busy ? t("syncConnect.signIn.sending") : t("syncConnect.signIn.send")}
+            </Button>
+          </StepForm>
         </div>
       ) : current === "token" ? (
-        <div className="mt-4 space-y-4">
+        <StepForm className="mt-4 space-y-4" onSubmit={submitToken}>
           <Caption className="text-fg-muted">
             {signInVia === "oauth" ? t("syncConnect.signIn.oauthStarted") : t("syncConnect.signIn.sent")}
           </Caption>
           <TextField
+            ref={tokenRef}
             label={t("syncConnect.signIn.tokenLabel")}
             value={token}
             onChange={(event) => {
@@ -346,15 +374,11 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
             <Button variant="ghost" size="sm" onClick={restartSignIn}>
               {t("syncConnect.back")}
             </Button>
-            <Button
-              size="sm"
-              disabled={sync.busy || token.trim().length === 0}
-              onClick={() => void verifyToken(token, signInVia)}
-            >
+            <Button type="submit" size="sm" disabled={sync.busy}>
               {sync.busy ? t("syncConnect.signIn.verifying") : t("syncConnect.continue")}
             </Button>
           </div>
-        </div>
+        </StepForm>
       ) : current === "verifying" ? (
         <div className="mt-6 flex min-h-24 items-center justify-center gap-2 text-fg-muted">
           <Spinner size="sm" />
@@ -378,7 +402,7 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
           </div>
         </div>
       ) : current === "secret" ? (
-        <div className="mt-4 space-y-4">
+        <StepForm className="mt-4 space-y-4" onSubmit={() => void handleConnect()}>
           {identity}
           {/* A recovery key can only open an account that already has a
               passphrase: the first device sets one. */}
@@ -394,11 +418,11 @@ export function SyncConnectDialog({ open, onClose, sync }: SyncConnectDialogProp
             >
               {t("syncConnect.back")}
             </Button>
-            <Button size="sm" disabled={sync.busy || !verification} onClick={() => void handleConnect()}>
+            <Button type="submit" size="sm" disabled={sync.busy || !verification}>
               {sync.busy ? t("syncConnect.connecting") : t("syncConnect.connect")}
             </Button>
           </div>
-        </div>
+        </StepForm>
       ) : (
         <RecoveryKitStep
           kept={kit.kept !== null}

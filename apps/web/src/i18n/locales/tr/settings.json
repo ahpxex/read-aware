@@ -363,10 +363,10 @@
     "connect": "Bağlan",
     "connecting": "Bağlanıyor…",
     "connected": "Eşitleme açık.",
-    "failed": "Bağlanılamadı. İnternet bağlantınızı denetleyip yeniden deneyin.",
-    "failedServer": "Bağlanılamadı: eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin.",
-    "failedRateLimited": "Bağlanılamadı: eşitleme sunucusu istekleri sınırlıyor. Birkaç dakika bekleyip yeniden deneyin.",
-    "failedOther": "Bağlanılamadı. Birazdan yeniden deneyin; ayrıntılar uygulama günlüğünde.",
+    "failed": "İnternet bağlantınızı denetleyip yeniden deneyin.",
+    "failedServer": "Eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin.",
+    "failedRateLimited": "Eşitleme sunucusu istekleri sınırlıyor. Birkaç dakika bekleyip yeniden deneyin.",
+    "failedOther": "Birazdan yeniden deneyin; ayrıntılar uygulama günlüğünde.",
     "intro": {
       "heading": "Kitaplığınız her cihazda",
       "everywhere": "Kitaplarınız, vurgularınız, notlarınız ve kaldığınız yer, okuduğunuz her cihaza sizinle gelir.",
@@ -382,7 +382,7 @@
       "emailPlaceholder": "siz@example.com",
       "send": "Giriş bağlantısı gönder",
       "sending": "Gönderiliyor…",
-      "sendFailed": "Giriş bağlantısı gönderilemedi. Adresi denetleyip yeniden deneyin.",
+      "sendFailed": "Adresi denetleyip yeniden deneyin.",
       "sendOffline": "Eşitleme sunucusuna ulaşılamıyor. Bağlantınızı denetleyip yeniden deneyin.",
       "sendServer": "Eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin.",
       "sendRateLimited": "Çok fazla giriş bağlantısı istendi. Birkaç dakika bekleyip yeniden deneyin.",
@@ -394,7 +394,10 @@
       "tokenRetry": "Bu kod şu anda doğrulanamadı. Bağlantınızı denetleyip yeniden deneyin; kod aşağıda duruyor.",
       "tokenRetryServer": "Eşitleme sunucusu geçici olarak kullanılamıyor. Birazdan yeniden deneyin; kod aşağıda duruyor.",
       "tokenRetryRateLimited": "Bu ağdan çok fazla giriş denemesi yapıldı. Birkaç dakika bekleyip yeniden deneyin; kod aşağıda duruyor.",
-      "apple": "Apple ile devam et"
+      "apple": "Apple ile devam et",
+      "sendFailedTitle": "Giriş bağlantısı gönderilemedi",
+      "emailMissing": "Önce e-posta adresinizi yazın.",
+      "tokenMissing": "Önce giriş bağlantısını veya belirteci yapıştırın."
     },
     "confirm": {
       "signedInAs": "Giriş yapılan hesap",
@@ -438,9 +441,10 @@
     },
     "saved": "Kurtarma kiti kaydedildi.",
     "copied": "Kurtarma anahtarı kopyalandı.",
-    "saveFailed": "Kurtarma kiti kaydedilemedi.",
-    "copyFailed": "Kurtarma anahtarı kopyalanamadı.",
-    "recordFailed": "Kurtarma anahtarınız güvende, ama bu cihaz bunu not edemedi. Size yeniden hatırlatacak."
+    "saveFailed": "Kurtarma kiti kaydedilemedi",
+    "copyFailed": "Kurtarma anahtarı kopyalanamadı",
+    "recordFailed": "Kurtarma anahtarınız güvende, ama bu cihaz bunu not edemedi. Size yeniden hatırlatacak.",
+    "recordFailedTitle": "Anahtarın saklandığı not edilemedi"
   },
   "accountSecurity": {
     "title": "Şifreleme",
@@ -469,9 +473,6 @@
     "title": "Veri ve eşitleme",
     "manage": "Verileri yönet",
     "noticeDone": "Bitti",
-    "noticeError": "Hata",
-    "exportError": "Verileriniz dışa aktarılamadı.",
-    "importError": "Bu dosya içe aktarılamadı.",
     "sync": "Eşitleme",
     "account": {
       "title": "Hesap"
@@ -487,8 +488,7 @@
       "title": "Veri konumu",
       "descTauri": "Bu cihazdaki ReadAware uygulama verileri klasöründe saklanır.",
       "descWeb": "Veri klasörü masaüstü uygulamasında kullanılabilir.",
-      "loadFailed": "Veri klasörü okunamadı.",
-      "revealFailed": "Veri klasörü gösterilemedi."
+      "loadFailed": "Veri klasörü okunamadı."
     },
     "bookFiles": {
       "title": "Kitapların konumu",
@@ -511,8 +511,7 @@
       "giveUpTitle": "Bu dosyaları aramaktan vazgeçilsin mi?",
       "giveUpBody_one": "{{count, number}} kitap, notları ve ilerlemesiyle kitaplığınızda kalır, ama bu cihazda dosyası olmaz. Eşitleme onu yeniden indirebilir ya da siz yeniden içe aktarabilirsiniz. Eksik sürücüdeki dosyalar silinmez.",
       "giveUpBody_other": "{{count, number}} kitap, notları ve ilerlemeleriyle kitaplığınızda kalır, ama bu cihazda dosyaları olmaz. Eşitleme onları yeniden indirebilir ya da siz yeniden içe aktarabilirsiniz. Eksik sürücüdeki dosyalar silinmez.",
-      "loadFailed": "Kitap dosyalarının nerede saklandığı okunamadı.",
-      "changeFailed": "Kitap dosyalarının saklandığı yer değiştirilemedi."
+      "loadFailed": "Kitap dosyalarının nerede saklandığı okunamadı."
     },
     "reveal": "Göster",
     "backup": {
@@ -545,9 +544,6 @@
     },
     "reauth": {
       "action": "Yeniden giriş yap"
-    },
-    "connect": {
-      "failed": "Bağlanılamadı. Bağlantıyı denetleyip yeniden deneyin."
     },
     "connected": {
       "syncNow": "Şimdi eşitle",
@@ -586,8 +582,7 @@
       "staff": "Ekip"
     },
     "billing": {
-      "manage": "Aboneliği yönet",
-      "failed": "Fatura sayfası açılamadı. Yeniden deneyin."
+      "manage": "Aboneliği yönet"
     },
     "progress": {
       "pulling_one": "Değişiklikler alınıyor… {{count}} birleştirildi",
@@ -642,7 +637,7 @@
       "confirmLabel": "Onaylamak için {{phrase}} yazın",
       "cancel": "İptal",
       "deleting": "Siliniyor…",
-      "failed": "Veriler silinemedi. Hiçbir şey silinmemiş olabilir; yeniden deneyin."
+      "failed": "Hiçbir şey silinmemiş olabilir. Yeniden deneyin."
     },
     "books": {
       "pending": "Yüklenmeyi bekliyor",
@@ -660,8 +655,8 @@
       "full": "Şifreli tam yedek",
       "fullDescription": "Kitaplar, işaretler, sohbetler, bellek, ayarlar, eklentiler ve kayıtlı anahtarlar; hepsi parolayla korunan tek dosyada.",
       "password": "Yedek parolası",
-      "passwordHint": "Bu parolayı saklayın: yedeği geri yüklemek için gerekecek.",
-      "passwordError": "En az 12 karakter kullanın. Çok uzun parolalar da kabul edilmez.",
+      "passwordHint": "En az 12 karakter. Saklayın: yedeği geri yüklemek için gerekecek.",
+      "passwordError": "Çok kısa. En az 12 karakter kullanın.",
       "confirmation": "Parolayı doğrulayın",
       "confirmationError": "Parolalar eşleşmiyor.",
       "save": "Kaydedilecek yeri seç…",
@@ -674,7 +669,8 @@
         "files": "Dosyalar kopyalanıyor…",
         "verifyingPrograms": "Eklentiler denetleniyor…",
         "encrypting": "Şifrelenip kaydediliyor…"
-      }
+      },
+      "passwordTooLong": "Çok uzun. En fazla 250 karakter kullanın."
     },
     "importDialog": {
       "title": "Yedeği geri yükle",
@@ -700,7 +696,8 @@
         "preparingReview": "Özet hazırlanıyor…",
         "migrating": "Eklentiler denetleniyor…",
         "restoring": "Yedek birleştiriliyor…"
-      }
+      },
+      "passwordShort": "Yedek parolaları en az 12 karakterdir. Dışa aktarırken belirlediğinizi girin."
     },
     "syncOff": {
       "title": "Eşitleme kapalı",
@@ -858,6 +855,20 @@
         "ready": "Açın ve burada bıraktığınız yerden, vurgularınız ve notlarınızla okumayı sürdürün.",
         "aloneMeans": "Telefonunuzda ya da başka bir bilgisayarda aynı hesapla giriş yapın, kaldığınız yerden okumayı sürdürün."
       }
+    },
+    "failed": {
+      "sync": "Eşitlenemedi",
+      "signIn": "Giriş yapılamadı",
+      "signOut": "Çıkış yapılamadı",
+      "disconnect": "Bağlantı kesilemedi",
+      "connect": "Bağlanılamadı",
+      "deleteAccount": "Hesap silinemedi",
+      "exportBackup": "Yedek dışa aktarılamadı",
+      "restoreBackup": "Yedek geri yüklenemedi",
+      "deleteAll": "Veriler silinemedi",
+      "billing": "Fatura sayfası açılamadı",
+      "bookFiles": "Kitap dosyalarının yeri değiştirilemedi",
+      "revealFolder": "Klasör gösterilemedi"
     }
   },
   "about": {
@@ -922,10 +933,9 @@
       "done": "Bitti",
       "sentBody": "Gönderildi, teşekkürler. Bu sorun için bize yazarsanız şu alındı numarasını belirtin:",
       "noticeDone": "Bitti",
-      "noticeError": "Bir şeyler ters gitti",
       "exportSuccess": "Rapor kaydedildi.",
-      "exportError": "Rapor kaydedilemedi.",
-      "reportError": "Rapor gönderilemedi. Bunun yerine kaydedip bize e-postayla gönderebilirsiniz.",
+      "exportError": "Rapor kaydedilemedi",
+      "reportError": "Rapor gönderilemedi",
       "repair": {
         "title": "Kitaplığınızı denetleyip onarın",
         "description": "Eksik ya da yanlış görünen bir şey varsa kitaplığı değişikliklerinizin geçmişiyle karşılaştırın.",
@@ -939,7 +949,8 @@
         "reload": "Uygulamayı yeniden yükle",
         "confirm": "Onar"
       },
-      "more": "Diğer tanılama araçları"
+      "more": "Diğer tanılama araçları",
+      "reportErrorHint": "Bunun yerine kaydedip bize e-postayla gönderebilirsiniz."
     }
   },
   "menus": {

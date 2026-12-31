@@ -69,7 +69,7 @@
     "settingsObserverLimit": "Trop de choses sont en cours en même temps. Patientez un instant, puis réessayez.",
     "backupInvalidArchive": "Ce fichier n’est pas une sauvegarde ReadAware complète.",
     "backupUnlockFailed": "Impossible d’ouvrir cette sauvegarde. Vérifiez le mot de passe ; s’il est correct, le fichier est peut-être endommagé.",
-    "backupPasswordPolicy": "Utilisez au moins 12 caractères. Les mots de passe extrêmement longs ne conviennent pas non plus.",
+    "backupPasswordPolicy": "Le mot de passe doit compter de 12 à 250 caractères.",
     "backupLegacyFormat": "Ce fichier est une ancienne sauvegarde de bibliothèque (.json) qui ne peut plus être restaurée. Choisissez plutôt une sauvegarde complète chiffrée (.age).",
     "backupNewerVersion": "Cette sauvegarde a été créée avec une version plus récente de ReadAware. Mettez ReadAware à jour pour la restaurer.",
     "dataWipeIncomplete": "Vos données sont supprimées, mais il reste quelques fichiers. Rechargez pour terminer.",
@@ -306,5 +306,14 @@
     "devices_one": "Votre bibliothèque est maintenant sur {{count}} appareil.",
     "devices_many": "Votre bibliothèque est maintenant sur {{count}} d’appareils.",
     "devices_other": "Votre bibliothèque est maintenant sur {{count}} appareils."
+  },
+  "undo": {
+    "action": "Annuler",
+    "failed": "Impossible de le rétablir",
+    "mark": "Marque retirée",
+    "note": "Note supprimée",
+    "question": "Question supprimée",
+    "questions": "Questions supprimées",
+    "conversation": "Conversation supprimée"
   }
 }

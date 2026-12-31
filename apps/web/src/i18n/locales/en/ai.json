@@ -304,8 +304,7 @@
       "name": "Name",
       "done": "Done",
       "kept": "Kept in saved questions",
-      "rename": "Rename",
-      "undo": "Undo"
+      "rename": "Rename"
     }
   },
   "note": {
@@ -340,10 +339,11 @@
   },
   "agent": {
     "threads": {
-      "title": "Threads",
+      "title": "Conversations",
       "new": "New conversation",
       "untitled": "New conversation",
-      "delete": "Delete thread",
+      "delete": "Delete conversation",
+      "deleteFailed": "Couldn’t delete the conversation",
       "search": "Search conversations",
       "noMatches": "No conversations match “{{query}}”.",
       "empty": "No conversations yet.",

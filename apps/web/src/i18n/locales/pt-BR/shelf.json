@@ -77,23 +77,26 @@
     "notes": "Notas",
     "annotations": "Notas e destaques",
     "back": "Voltar aos detalhes do livro",
-    "openPassageFailed": "Não foi possível abrir este trecho"
+    "openPassageFailed": "Não foi possível abrir este trecho",
+    "titleMissing": "O livro precisa de um título."
   },
   "removeBook": {
     "title": "Remover o livro?",
-    "body": "Remover <strong>{{title}}</strong> da sua biblioteca e excluir o arquivo guardado neste dispositivo?"
+    "body": "Os destaques, as notas e os marcadores de <strong>{{title}}</strong> são excluídos junto com o livro, também nos seus dispositivos sincronizados. Esta ação não pode ser desfeita.",
+    "keep": "Manter livro",
+    "confirm": "Remover livro"
   },
   "removeBooks": {
     "title_one": "Remover {{count}} livro?",
     "title_many": "Remover {{count}} de livros?",
     "title_other": "Remover {{count}} livros?",
-    "body_one": "Remover {{count}} livro da sua biblioteca e excluir o arquivo guardado neste dispositivo? Esta ação não pode ser desfeita.",
-    "body_many": "Remover {{count}} de livros da sua biblioteca e excluir os arquivos guardados neste dispositivo? Esta ação não pode ser desfeita.",
-    "body_other": "Remover estes {{count}} livros da sua biblioteca e excluir os arquivos guardados neste dispositivo? Esta ação não pode ser desfeita.",
-    "bodySingle": "Remover este livro da sua biblioteca e excluir o arquivo guardado neste dispositivo? Esta ação não pode ser desfeita.",
+    "bodySingle": "Os destaques, as notas e os marcadores são excluídos junto com o livro, também nos seus dispositivos sincronizados. Esta ação não pode ser desfeita.",
     "cleanupPending_one": "{{count}} livro foi removido, mas a limpeza do arquivo local não terminou.",
     "cleanupPending_many": "{{count}} de livros foram removidos, mas a limpeza dos arquivos locais não terminou.",
-    "cleanupPending_other": "Os {{count}} livros foram removidos, mas a limpeza dos arquivos locais não terminou."
+    "cleanupPending_other": "Os {{count}} livros foram removidos, mas a limpeza dos arquivos locais não terminou.",
+    "bodyMany": "Os destaques, as notas e os marcadores destes livros são excluídos junto com eles, também nos seus dispositivos sincronizados. Esta ação não pode ser desfeita.",
+    "keep": "Manter livros",
+    "confirm": "Remover livros"
   },
   "collectionDialog": {
     "title_one": "Adicionar {{count}} livro a…",

@@ -50,7 +50,7 @@ export function useBookStorage() {
     };
   }, [revision, refresh]);
 
-  const act = async (action: () => Promise<BookStorage | null | void>, fallback: string) => {
+  const act = async (action: () => Promise<BookStorage | null | void>, failedTitle: string) => {
     if (busy) return;
     setBusy(true);
     const before = latest.current;
@@ -69,14 +69,14 @@ export function useBookStorage() {
       if (mounted.current)
         toast({
           variant: "destructive",
-          title: t("dataSync.noticeError"),
-          description: describeError(error, { fallback }).body,
+          title: failedTitle,
+          description: describeError(error).body,
         });
     } finally {
       if (mounted.current) setBusy(false);
     }
   };
-  const changeFailed = t("dataSync.bookFiles.changeFailed");
+  const changeFailed = t("dataSync.failed.bookFiles");
 
   return {
     state,
@@ -86,6 +86,6 @@ export function useBookStorage() {
     returnToLibrary: () => act(nativeBookStorage.useLibrary, changeFailed),
     pause: (paused: boolean) => act(() => nativeBookStorage.pause(paused), changeFailed),
     giveUp: () => act(nativeBookStorage.giveUp, changeFailed),
-    reveal: () => act(nativeBookStorage.reveal, t("dataSync.dataLocation.revealFailed")),
+    reveal: () => act(nativeBookStorage.reveal, t("dataSync.failed.revealFolder")),
   };
 }

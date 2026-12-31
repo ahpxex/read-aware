@@ -21,6 +21,7 @@ export function ConnectSecretField({ secret, creating }: ConnectSecretFieldProps
       {secret.mode === "recoveryKey" && !creating ? (
         <TextField
           key="recoveryKey"
+          ref={secret.fieldRef}
           label={t("syncConnect.secret.recoveryKeyLabel")}
           value={secret.value}
           onChange={(event) => secret.setValue(event.target.value)}
@@ -36,6 +37,7 @@ export function ConnectSecretField({ secret, creating }: ConnectSecretFieldProps
       ) : (
         <TextField
           key="passphrase"
+          ref={secret.fieldRef}
           label={t("syncConnect.secret.passphraseLabel")}
           type="password"
           value={secret.value}

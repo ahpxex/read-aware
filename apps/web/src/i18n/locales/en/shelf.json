@@ -73,20 +73,24 @@
     "notes": "Notes",
     "annotations": "Notes & highlights",
     "back": "Back to book details",
-    "openPassageFailed": "Couldn’t open this passage"
+    "openPassageFailed": "Couldn’t open this passage",
+    "titleMissing": "A book needs a title."
   },
   "removeBook": {
     "title": "Remove book?",
-    "body": "Remove <strong>{{title}}</strong> from your library and delete its stored file from this device?"
+    "body": "Its highlights, notes and bookmarks are deleted with <strong>{{title}}</strong>, on your synced devices too. This can’t be undone.",
+    "keep": "Keep book",
+    "confirm": "Remove book"
   },
   "removeBooks": {
     "title_one": "Remove {{count}} book?",
     "title_other": "Remove {{count}} books?",
-    "body_one": "Remove {{count}} book from your library and delete its stored file from this device? This can’t be undone.",
-    "body_other": "Remove these {{count}} books from your library and delete their stored files from this device? This can’t be undone.",
-    "bodySingle": "Remove this book from your library and delete its stored file from this device? This can’t be undone.",
+    "bodySingle": "Its highlights, notes and bookmarks are deleted with it, on your synced devices too. This can’t be undone.",
     "cleanupPending_one": "The book was removed, but its local file cleanup did not finish.",
-    "cleanupPending_other": "The {{count}} books were removed, but local file cleanup did not finish."
+    "cleanupPending_other": "The {{count}} books were removed, but local file cleanup did not finish.",
+    "bodyMany": "The highlights, notes and bookmarks in these books are deleted with them, on your synced devices too. This can’t be undone.",
+    "keep": "Keep books",
+    "confirm": "Remove books"
   },
   "collectionDialog": {
     "title_one": "Add {{count}} book to…",

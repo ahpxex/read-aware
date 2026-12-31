@@ -361,13 +361,13 @@
     "connect": "連線",
     "connecting": "連線中…",
     "connected": "同步已開啟。",
-    "failed": "無法連線。請檢查網路後重試。",
-    "failedServer": "無法連線：同步伺服器暫時無法使用。請稍後再試。",
-    "failedRateLimited": "無法連線：同步伺服器正在限制請求。請等幾分鐘後再試。",
-    "failedOther": "無法連線。請稍後再試，詳細資訊見應用程式記錄。",
+    "failed": "請檢查網路後重試。",
+    "failedServer": "同步伺服器暫時無法使用。請稍後再試。",
+    "failedRateLimited": "同步伺服器正在限制請求。請等幾分鐘後再試。",
+    "failedOther": "請稍後再試，詳細資訊見應用程式記錄。",
     "intro": {
       "heading": "你的書庫，在每台裝置上",
-      "everywhere": "書、畫線、筆記和讀到的位置，跟著你到每一台讀書的裝置。",
+      "everywhere": "書、螢光標示、筆記和讀到的位置，跟著你到每一台讀書的裝置。",
       "resume": "在一台裝置上放下書，換一台接著讀，從停下的地方繼續。",
       "private": "端對端加密：只有你能讀——ReadAware 也不能。"
     },
@@ -380,7 +380,7 @@
       "emailPlaceholder": "you@example.com",
       "send": "傳送登入連結",
       "sending": "傳送中…",
-      "sendFailed": "登入連結沒能送出。請檢查電子郵件地址後重試。",
+      "sendFailed": "請檢查電子郵件地址後重試。",
       "sendOffline": "無法連線同步伺服器。請檢查網路連線後重試。",
       "sendServer": "同步伺服器暫時無法使用。請稍後再試。",
       "sendRateLimited": "請求登入連結的次數過多。請等幾分鐘後再試。",
@@ -392,7 +392,10 @@
       "tokenRetry": "暫時無法驗證該權杖。請檢查網路後重試，權杖已保留在下方。",
       "tokenRetryServer": "同步伺服器暫時無法使用。請稍後再試，權杖已保留在下方。",
       "tokenRetryRateLimited": "來自此網路的登入嘗試過多。請等幾分鐘後再試，權杖已保留在下方。",
-      "apple": "使用 Apple 登入"
+      "apple": "使用 Apple 登入",
+      "sendFailedTitle": "登入連結沒能送出",
+      "emailMissing": "請先填寫電子郵件地址。",
+      "tokenMissing": "請先貼上登入連結或權杖。"
     },
     "confirm": {
       "signedInAs": "即將連結的帳號",
@@ -436,9 +439,10 @@
     },
     "saved": "復原包已儲存。",
     "copied": "復原金鑰已複製。",
-    "saveFailed": "無法儲存復原包。",
-    "copyFailed": "無法複製復原金鑰。",
-    "recordFailed": "復原金鑰已經保存好，但本裝置沒能記下這一點，之後還會再提醒你。"
+    "saveFailed": "無法儲存復原包",
+    "copyFailed": "無法複製復原金鑰",
+    "recordFailed": "復原金鑰已經保存好，但本裝置沒能記下這一點，之後還會再提醒你。",
+    "recordFailedTitle": "沒能記下復原金鑰已保存"
   },
   "accountSecurity": {
     "title": "加密",
@@ -467,9 +471,6 @@
     "title": "資料與同步",
     "manage": "管理資料",
     "noticeDone": "完成",
-    "noticeError": "錯誤",
-    "exportError": "無法匯出你的資料。",
-    "importError": "無法匯入此檔案。",
     "sync": "同步",
     "account": {
       "title": "帳號"
@@ -485,8 +486,7 @@
       "title": "資料位置",
       "descTauri": "儲存在本裝置的 ReadAware 應用程式資料夾中。",
       "descWeb": "資料目錄僅在桌面應用程式中可用。",
-      "loadFailed": "無法讀取資料目錄。",
-      "revealFailed": "無法在檔案管理員中顯示資料目錄。"
+      "loadFailed": "無法讀取資料目錄。"
     },
     "bookFiles": {
       "title": "書籍存放位置",
@@ -504,8 +504,7 @@
       "giveUp": "不再尋找",
       "giveUpTitle": "不再尋找這些檔案？",
       "giveUpBody_other": "這 {{count, number}} 本書會連同筆記和進度留在書架上，但本裝置上不再有它們的檔案。可以透過同步重新下載，也可以重新匯入。那個磁碟上的檔案不會被刪除。",
-      "loadFailed": "無法讀取書籍檔案的位置。",
-      "changeFailed": "無法更改書籍檔案的位置。"
+      "loadFailed": "無法讀取書籍檔案的位置。"
     },
     "reveal": "顯示位置",
     "backup": {
@@ -517,7 +516,7 @@
     "deleteAccount": {
       "action": "刪除帳號…",
       "title": "刪除此帳號？",
-      "body": "將永久清除你的帳號及其同步的全部內容——畫線、筆記、閱讀記錄和所有已上傳的書籍檔案。登入此帳號的其他裝置將停止同步。",
+      "body": "將永久清除你的帳號及其同步的全部內容——螢光標示、筆記、閱讀記錄和所有已上傳的書籍檔案。登入此帳號的其他裝置將停止同步。",
       "billingNote": "訂閱會隨帳號一併取消，不再產生任何扣款。",
       "localNote": "本裝置上的書籍、筆記和閱讀記錄不受影響。",
       "confirm": "刪除帳號",
@@ -538,9 +537,6 @@
     },
     "reauth": {
       "action": "重新登入"
-    },
-    "connect": {
-      "failed": "連線失敗，請檢查連結後重試。"
     },
     "connected": {
       "syncNow": "立即同步",
@@ -579,8 +575,7 @@
       "staff": "內部"
     },
     "billing": {
-      "manage": "管理訂閱",
-      "failed": "無法開啟付款頁面，請重試。"
+      "manage": "管理訂閱"
     },
     "progress": {
       "pulling_other": "正在接收變更… 已合併 {{count}} 條",
@@ -616,14 +611,14 @@
     },
     "deleteAll": {
       "title": "刪除全部資料",
-      "description": "抹除此裝置上的一切——書籍、畫線、筆記、閱讀紀錄、設定與同步憑證。已同步帳號在其他裝置上的副本不受影響。",
+      "description": "抹除此裝置上的一切——書籍、螢光標示、筆記、閱讀紀錄、設定與同步憑證。已同步帳號在其他裝置上的副本不受影響。",
       "button": "刪除全部資料",
       "dialogTitle": "刪除全部資料？",
-      "dialogBody": "這將抹除此裝置上的所有書籍、畫線、筆記、記憶、對話與設定，且無法復原。已同步到其他裝置的資料仍保留在那些裝置上。",
+      "dialogBody": "這將抹除此裝置上的所有書籍、螢光標示、筆記、記憶、對話與設定，且無法復原。已同步到其他裝置的資料仍保留在那些裝置上。",
       "confirmLabel": "輸入 {{phrase}} 以確認",
       "cancel": "取消",
       "deleting": "正在刪除…",
-      "failed": "刪除失敗，資料可能未被移除——請重試。"
+      "failed": "資料可能還在，請重試。"
     },
     "books": {
       "pending": "等待上傳",
@@ -639,10 +634,10 @@
     "exportDialog": {
       "title": "匯出備份",
       "full": "完整加密備份",
-      "fullDescription": "書籍、畫線、筆記、對話、記憶、設定、外掛和已儲存的金鑰，存成一個用密碼保護的檔案。",
+      "fullDescription": "書籍、螢光標示、筆記、對話、記憶、設定、外掛和已儲存的金鑰，存成一個用密碼保護的檔案。",
       "password": "備份密碼",
-      "passwordHint": "請妥善保存密碼，還原備份時需要它。",
-      "passwordError": "請至少使用 12 個字元，也不要過長。",
+      "passwordHint": "至少 12 個字元。請保存好，還原備份時需要它。",
+      "passwordError": "太短了，至少需要 12 個字元。",
       "confirmation": "確認密碼",
       "confirmationError": "兩次輸入的密碼不一致。",
       "save": "選擇儲存位置…",
@@ -655,7 +650,8 @@
         "files": "正在複製檔案…",
         "verifyingPrograms": "正在檢查外掛…",
         "encrypting": "正在加密並儲存…"
-      }
+      },
+      "passwordTooLong": "太長了，最多 250 個字元。"
     },
     "importDialog": {
       "title": "還原備份",
@@ -680,11 +676,12 @@
         "preparingReview": "正在彙整…",
         "migrating": "正在檢查外掛…",
         "restoring": "正在合併備份…"
-      }
+      },
+      "passwordShort": "備份密碼至少有 12 個字元。請輸入匯出時設的密碼。"
     },
     "syncOff": {
       "title": "同步未開啟",
-      "description": "在「帳號」頁登入後，你的書、畫線、筆記和閱讀位置會出現在每台裝置上。"
+      "description": "在「帳號」頁登入後，你的書、螢光標示、筆記和閱讀位置會出現在每台裝置上。"
     },
     "openAccount": "開啟「帳號」",
     "accountPage": {
@@ -693,7 +690,7 @@
       "unsupported": "帳號與同步需在 ReadAware 桌面版或手機版應用程式中使用。",
       "pitch": {
         "title": "換台裝置，接著往下讀",
-        "body": "登入後，你的書、畫線、筆記和閱讀位置會跟著你到每一台讀書的裝置上。所有內容在離開此裝置前就已加密，只有你的裝置能讀取。",
+        "body": "登入後，你的書、螢光標示、筆記和閱讀位置會跟著你到每一台讀書的裝置上。所有內容在離開此裝置前就已加密，只有你的裝置能讀取。",
         "free": "免費即可開始。書庫從不依賴帳號——無論如何都會留在此裝置上。"
       },
       "identity": {
@@ -704,7 +701,7 @@
       },
       "signOut": {
         "title": "在此裝置登出？",
-        "body": "此裝置會保留所有書、畫線和筆記，只是不再同步。隨時可以用同一密語重新登入。",
+        "body": "此裝置會保留所有書、螢光標示和筆記，只是不再同步。隨時可以用同一密語重新登入。",
         "confirm": "登出"
       },
       "transport": {
@@ -722,7 +719,7 @@
       "title": "方案與用量",
       "loadFailed": "無法載入你的方案與用量。",
       "name": "方案：{{plan}}",
-      "free": "閱讀位置、畫線和筆記同步不限量",
+      "free": "閱讀位置、螢光標示和筆記同步不限量",
       "subscribed": "按月訂閱",
       "granted": "隨帳號附贈",
       "staff": "內部帳號 · 不設上限",
@@ -819,9 +816,23 @@
         "behind": "這裡的閱讀位置和筆記還沒過去，連上以後會先傳它們。",
         "behindSince": "{{time}} 之後的閱讀位置和筆記還沒過去，連上以後會先傳它們。",
         "missing_other": "除了 {{count, number}} 本書，打開就能接著讀。",
-        "ready": "打開就能從這裡停下的地方接著讀，畫線和筆記也都在。",
+        "ready": "打開就能從這裡停下的地方接著讀，螢光標示和筆記也都在。",
         "aloneMeans": "在手機或另一台電腦上登入同一個帳號，就能從停下的地方接著讀。"
       }
+    },
+    "failed": {
+      "sync": "無法同步",
+      "signIn": "無法登入",
+      "signOut": "無法登出",
+      "disconnect": "無法中斷連線",
+      "connect": "無法連線",
+      "deleteAccount": "無法刪除帳號",
+      "exportBackup": "無法匯出備份",
+      "restoreBackup": "無法還原備份",
+      "deleteAll": "無法刪除全部資料",
+      "billing": "無法開啟付款頁面",
+      "bookFiles": "無法更改書籍檔案的位置",
+      "revealFolder": "無法開啟資料夾"
     }
   },
   "about": {
@@ -886,10 +897,9 @@
       "done": "完成",
       "sentBody": "已傳送，謝謝。若就此問題聯絡我們，請附上這個回執編號：",
       "noticeDone": "完成",
-      "noticeError": "發生錯誤",
       "exportSuccess": "報告已儲存。",
-      "exportError": "沒能儲存報告。",
-      "reportError": "報告沒能送出。你可以先儲存，再用郵件傳給我們。",
+      "exportError": "無法儲存報告",
+      "reportError": "無法傳送報告",
       "repair": {
         "title": "檢查並修復書庫",
         "description": "如果覺得有內容遺失或不對，可以和你的修改記錄核對一下。",
@@ -903,7 +913,8 @@
         "reload": "重新載入應用程式",
         "confirm": "修復"
       },
-      "more": "更多診斷"
+      "more": "更多診斷",
+      "reportErrorHint": "你可以先儲存，再用郵件傳給我們。"
     }
   },
   "menus": {
@@ -943,7 +954,7 @@
       "findInBook": "在本書中搜尋",
       "addBookmark": "為此頁加入書籤",
       "copy": "複製",
-      "highlight": "螢光標記",
+      "highlight": "螢光標示",
       "underline": "底線",
       "addNote": "新增筆記",
       "askAI": "聊聊這段",

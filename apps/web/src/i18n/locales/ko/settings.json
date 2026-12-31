@@ -361,10 +361,10 @@
     "connect": "연결",
     "connecting": "연결 중…",
     "connected": "동기화를 켰어요.",
-    "failed": "연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
-    "failedServer": "연결하지 못했어요. 동기화 서버를 일시적으로 사용할 수 없으니 잠시 후 다시 시도해 주세요.",
-    "failedRateLimited": "연결하지 못했어요. 동기화 서버가 요청을 제한하고 있으니 몇 분 뒤 다시 시도해 주세요.",
-    "failedOther": "연결하지 못했어요. 잠시 후 다시 시도해 주세요. 자세한 내용은 앱 로그에 있어요.",
+    "failed": "인터넷 연결을 확인하고 다시 시도해 주세요.",
+    "failedServer": "동기화 서버를 일시적으로 사용할 수 없으니 잠시 후 다시 시도해 주세요.",
+    "failedRateLimited": "동기화 서버가 요청을 제한하고 있으니 몇 분 뒤 다시 시도해 주세요.",
+    "failedOther": "잠시 후 다시 시도해 주세요. 자세한 내용은 앱 로그에 있어요.",
     "intro": {
       "heading": "모든 기기에서 만나는 내 서재",
       "everywhere": "책과 하이라이트, 메모, 읽던 위치가 어느 기기에서든 그대로 이어져요.",
@@ -380,7 +380,7 @@
       "emailPlaceholder": "you@example.com",
       "send": "로그인 링크 보내기",
       "sending": "보내는 중…",
-      "sendFailed": "로그인 링크를 보내지 못했어요. 주소를 확인하고 다시 시도해 주세요.",
+      "sendFailed": "주소를 확인하고 다시 시도해 주세요.",
       "sendOffline": "동기화 서버에 연결할 수 없어요. 연결을 확인하고 다시 시도해 주세요.",
       "sendServer": "동기화 서버를 일시적으로 사용할 수 없어요. 잠시 후 다시 시도해 주세요.",
       "sendRateLimited": "로그인 링크를 너무 많이 요청했어요. 몇 분 뒤 다시 시도해 주세요.",
@@ -392,7 +392,10 @@
       "tokenRetry": "지금은 토큰을 확인할 수 없어요. 연결을 확인하고 다시 시도해 주세요. 토큰은 아래에 그대로 두었어요.",
       "tokenRetryServer": "동기화 서버를 일시적으로 사용할 수 없어요. 잠시 후 다시 시도해 주세요. 토큰은 아래에 그대로 두었어요.",
       "tokenRetryRateLimited": "이 네트워크에서 로그인을 너무 많이 시도했어요. 몇 분 뒤 다시 시도해 주세요. 토큰은 아래에 그대로 두었어요.",
-      "apple": "Apple로 계속하기"
+      "apple": "Apple로 계속하기",
+      "sendFailedTitle": "로그인 링크를 보내지 못했어요",
+      "emailMissing": "이메일 주소를 먼저 입력해 주세요.",
+      "tokenMissing": "로그인 링크나 토큰을 먼저 붙여 넣어 주세요."
     },
     "confirm": {
       "signedInAs": "로그인할 계정",
@@ -436,9 +439,10 @@
     },
     "saved": "복구 키트를 저장했어요.",
     "copied": "복구 키를 복사했어요.",
-    "saveFailed": "복구 키트를 저장하지 못했어요.",
-    "copyFailed": "복구 키를 복사하지 못했어요.",
-    "recordFailed": "복구 키는 보관했지만, 보관했다는 사실을 이 기기에 기록하지 못했어요. 나중에 다시 안내해 드릴게요."
+    "saveFailed": "복구 키트를 저장하지 못했어요",
+    "copyFailed": "복구 키를 복사하지 못했어요",
+    "recordFailed": "복구 키는 보관했지만, 보관했다는 사실을 이 기기에 기록하지 못했어요. 나중에 다시 안내해 드릴게요.",
+    "recordFailedTitle": "보관했다는 사실을 기록하지 못했어요"
   },
   "accountSecurity": {
     "title": "암호화",
@@ -467,9 +471,6 @@
     "title": "데이터 및 동기화",
     "manage": "데이터 관리",
     "noticeDone": "완료",
-    "noticeError": "오류",
-    "exportError": "데이터를 내보내지 못했어요.",
-    "importError": "이 파일을 가져오지 못했어요.",
     "sync": "동기화",
     "account": {
       "title": "계정"
@@ -485,8 +486,7 @@
       "title": "데이터 위치",
       "descTauri": "이 기기의 ReadAware 앱 데이터 폴더에 저장돼요.",
       "descWeb": "데이터 폴더는 데스크톱 앱에서 볼 수 있어요.",
-      "loadFailed": "데이터 폴더를 읽지 못했어요.",
-      "revealFailed": "데이터 폴더를 열지 못했어요."
+      "loadFailed": "데이터 폴더를 읽지 못했어요."
     },
     "bookFiles": {
       "title": "책 보관 위치",
@@ -504,8 +504,7 @@
       "giveUp": "그만 찾기",
       "giveUpTitle": "이 파일들을 그만 찾을까요?",
       "giveUpBody_other": "책 {{count, number}}권은 메모와 진행률과 함께 책장에 남지만, 이 기기에는 파일이 없는 상태가 돼요. 동기화로 다시 다운로드하거나 직접 다시 가져올 수 있어요. 연결되지 않은 드라이브의 파일은 삭제되지 않아요.",
-      "loadFailed": "책 파일의 보관 위치를 읽지 못했어요.",
-      "changeFailed": "책 파일의 보관 위치를 바꾸지 못했어요."
+      "loadFailed": "책 파일의 보관 위치를 읽지 못했어요."
     },
     "reveal": "폴더 열기",
     "backup": {
@@ -538,9 +537,6 @@
     },
     "reauth": {
       "action": "다시 로그인"
-    },
-    "connect": {
-      "failed": "연결하지 못했어요. 링크를 확인하고 다시 시도해 주세요."
     },
     "connected": {
       "syncNow": "지금 동기화",
@@ -579,8 +575,7 @@
       "staff": "스태프"
     },
     "billing": {
-      "manage": "구독 관리",
-      "failed": "결제 페이지를 열지 못했어요. 다시 시도해 주세요."
+      "manage": "구독 관리"
     },
     "progress": {
       "pulling_other": "변경 사항 받는 중… {{count}}개 반영",
@@ -623,7 +618,7 @@
       "confirmLabel": "확인하려면 {{phrase}} 문구를 입력해 주세요",
       "cancel": "취소",
       "deleting": "삭제 중…",
-      "failed": "데이터를 모두 삭제하지 못했어요. 아무것도 지워지지 않았을 수 있으니 다시 시도해 주세요."
+      "failed": "아무것도 지워지지 않았을 수 있어요. 다시 시도해 주세요."
     },
     "books": {
       "pending": "업로드 대기 중",
@@ -641,8 +636,8 @@
       "full": "전체 암호화 백업",
       "fullDescription": "책, 주석, 대화, 기억, 설정, 플러그인, 저장된 키를 비밀번호로 보호된 파일 하나에 담아요.",
       "password": "백업 비밀번호",
-      "passwordHint": "백업을 복원할 때 필요하니 이 비밀번호를 잘 보관해 주세요.",
-      "passwordError": "12자 이상으로 입력해 주세요. 지나치게 긴 비밀번호도 쓸 수 없어요.",
+      "passwordHint": "12자 이상. 백업을 복원할 때 필요하니 잘 보관해 주세요.",
+      "passwordError": "너무 짧아요. 12자 이상으로 입력해 주세요.",
       "confirmation": "비밀번호 확인",
       "confirmationError": "비밀번호가 서로 달라요.",
       "save": "저장할 위치 선택…",
@@ -655,7 +650,8 @@
         "files": "파일 복사 중…",
         "verifyingPrograms": "플러그인 확인 중…",
         "encrypting": "암호화해서 저장하는 중…"
-      }
+      },
+      "passwordTooLong": "너무 길어요. 250자 이하로 입력해 주세요."
     },
     "importDialog": {
       "title": "백업 복원",
@@ -680,7 +676,8 @@
         "preparingReview": "요약 준비 중…",
         "migrating": "플러그인 확인 중…",
         "restoring": "백업 합치는 중…"
-      }
+      },
+      "passwordShort": "백업 비밀번호는 12자 이상이에요. 내보낼 때 정한 비밀번호를 입력해 주세요."
     },
     "syncOff": {
       "title": "동기화 꺼짐",
@@ -822,6 +819,20 @@
         "ready": "열면 여기서 멈춘 곳부터 이어서 읽을 수 있고, 하이라이트와 메모도 그대로예요.",
         "aloneMeans": "휴대폰이나 다른 컴퓨터에서 같은 계정으로 로그인하면 멈춘 곳부터 이어서 읽을 수 있어요."
       }
+    },
+    "failed": {
+      "sync": "동기화하지 못했어요",
+      "signIn": "로그인하지 못했어요",
+      "signOut": "로그아웃하지 못했어요",
+      "disconnect": "연결을 끊지 못했어요",
+      "connect": "연결하지 못했어요",
+      "deleteAccount": "계정을 삭제하지 못했어요",
+      "exportBackup": "백업을 내보내지 못했어요",
+      "restoreBackup": "백업을 복원하지 못했어요",
+      "deleteAll": "데이터를 모두 삭제하지 못했어요",
+      "billing": "결제 페이지를 열지 못했어요",
+      "bookFiles": "책 파일의 보관 위치를 바꾸지 못했어요",
+      "revealFolder": "폴더를 열지 못했어요"
     }
   },
   "about": {
@@ -886,10 +897,9 @@
       "done": "완료",
       "sentBody": "보냈어요. 고맙습니다. 이 문제로 문의하실 때는 아래 접수 번호를 알려 주세요.",
       "noticeDone": "완료",
-      "noticeError": "문제가 생겼어요",
       "exportSuccess": "보고서를 저장했어요.",
-      "exportError": "보고서를 저장하지 못했어요.",
-      "reportError": "보고서를 보내지 못했어요. 대신 파일로 저장해 이메일로 보내 주셔도 돼요.",
+      "exportError": "보고서를 저장하지 못했어요",
+      "reportError": "보고서를 보내지 못했어요",
       "repair": {
         "title": "서재 점검 및 복구",
         "description": "빠지거나 잘못된 내용이 있는 것 같으면 변경 기록과 비교해 봐요.",
@@ -903,7 +913,8 @@
         "reload": "앱 새로 고침",
         "confirm": "복구"
       },
-      "more": "진단 더 보기"
+      "more": "진단 더 보기",
+      "reportErrorHint": "대신 파일로 저장해 이메일로 보내 주셔도 돼요."
     }
   },
   "menus": {

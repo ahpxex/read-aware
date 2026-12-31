@@ -2,7 +2,7 @@ import { actorFromEvent, causalActor, stampEventCause, type DomainActor } from "
 import { useLayoutEffect, useRef, useState } from "react";
 import { AppError, type DiagnosticsReportAction } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
-import { useTranslation } from "@/i18n";
+import { describeError, useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { hostDiagnosticsFlows } from "@/services/diagnostics";
 import {
@@ -39,8 +39,8 @@ export function useDiagnosticsReport() {
     log.error(`diagnostics ${action} failed`, error);
     toast({
       variant: "destructive",
-      title: t("about.diagnostics.noticeError"),
-      description: t(action === "export" ? "about.diagnostics.exportError" : "about.diagnostics.reportError"),
+      title: t(action === "export" ? "about.diagnostics.exportError" : "about.diagnostics.reportError"),
+      description: action === "export" ? describeError(error).body : t("about.diagnostics.reportErrorHint"),
     });
   };
   const open = (action: DiagnosticsReportAction, signal?: AbortSignal, origin: DomainActor = "user") => {

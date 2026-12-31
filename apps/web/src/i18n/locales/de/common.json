@@ -69,7 +69,7 @@
     "settingsObserverLimit": "Gerade läuft zu vieles gleichzeitig. Warte kurz und versuche es noch einmal.",
     "backupInvalidArchive": "Diese Datei ist keine vollständige ReadAware-Sicherung.",
     "backupUnlockFailed": "Diese Sicherung konnte nicht geöffnet werden. Prüfe das Passwort; stimmt es, ist die Datei vielleicht beschädigt.",
-    "backupPasswordPolicy": "Verwende mindestens 12 Zeichen. Sehr lange Passwörter funktionieren ebenfalls nicht.",
+    "backupPasswordPolicy": "Das Passwort braucht 12 bis 250 Zeichen.",
     "backupLegacyFormat": "Dies ist eine eingestellte Bibliothekssicherung (.json), die nicht mehr wiederhergestellt werden kann. Wählen Sie stattdessen eine vollständige verschlüsselte Sicherung (.age).",
     "backupNewerVersion": "Dieses Backup wurde mit einer neueren Version von ReadAware erstellt. Aktualisiere ReadAware, um es wiederherzustellen.",
     "dataWipeIncomplete": "Deine Daten sind gelöscht, aber einige Dateien sind noch übrig. Lade neu, um das abzuschließen.",
@@ -305,5 +305,14 @@
   "syncMoments": {
     "devices_one": "Deine Bibliothek ist jetzt auf {{count}} Gerät.",
     "devices_other": "Deine Bibliothek ist jetzt auf {{count}} Geräten."
+  },
+  "undo": {
+    "action": "Rückgängig",
+    "failed": "Wiederherstellen fehlgeschlagen",
+    "mark": "Markierung entfernt",
+    "note": "Notiz gelöscht",
+    "question": "Frage gelöscht",
+    "questions": "Fragen gelöscht",
+    "conversation": "Unterhaltung gelöscht"
   }
 }

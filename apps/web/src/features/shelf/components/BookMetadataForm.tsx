@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import {
   resolvedMetadataValue,
@@ -126,6 +126,9 @@ export function BookMetadataForm({ title, author, authorSort, record, onSubmit, 
   const [initial] = useState(() => draftOf(title, author, authorSort, record));
   const [draft, setDraft] = useState(initial);
   const [reset, setReset] = useState<Set<CoreMetadataField>>(new Set());
+  // A book is found by its title on every surface: the one field that cannot be cleared.
+  const [titleMissing, setTitleMissing] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
 
   const edited = (key: keyof Draft) => {
     const field = FIELD_OF[key];
@@ -165,13 +168,27 @@ export function BookMetadataForm({ title, author, authorSort, record, onSubmit, 
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!draft.title.trim()) {
+          setTitleMissing(true);
+          titleRef.current?.focus();
+          return;
+        }
         const change = metadataEdit(initial, draft, record);
         // A field reset to automatic is not also written.
         for (const field of reset) delete change.fields[field];
         onSubmit({ title: draft.title, ...change, reset: [...reset] });
       }}
     >
-      {input("title", t("details.fieldTitle"))}
+      <TextField
+        ref={titleRef}
+        label={t("details.fieldTitle")}
+        value={draft.title}
+        onChange={(event) => {
+          set("title")(event.target.value);
+          setTitleMissing(false);
+        }}
+        error={titleMissing ? t("details.titleMissing") : undefined}
+      />
       {input("authors", t("metadata.authors"), { helperText: t("metadata.authorsHint") })}
       {input("authorSort", t("metadata.authorSort"), { helperText: t("metadata.authorSortHint") })}
       {input("subtitle", t("metadata.subtitle"))}

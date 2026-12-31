@@ -307,8 +307,7 @@
       "name": "Nome",
       "done": "Concluir",
       "kept": "Pergunta salva",
-      "rename": "Renomear",
-      "undo": "Desfazer"
+      "rename": "Renomear"
     }
   },
   "note": {
@@ -349,6 +348,7 @@
       "new": "Nova conversa",
       "untitled": "Nova conversa",
       "delete": "Excluir conversa",
+      "deleteFailed": "Não foi possível excluir a conversa",
       "search": "Buscar conversas",
       "noMatches": "Nenhuma conversa corresponde a “{{query}}”.",
       "empty": "Nenhuma conversa ainda.",

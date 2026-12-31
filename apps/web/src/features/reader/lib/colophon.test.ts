@@ -69,7 +69,7 @@ test("it tells when the book was begun and finished, how long it took and what w
     opening: "全书终",
     title: "边城",
     author: "沈从文　著",
-    clauses: ["二〇二六年十月八日始读", "同年十二月一日读毕", "凡三日　三小时", "划线三十七处　笔记十二则"],
+    clauses: ["二〇二六年十月八日始读", "同年十二月一日读毕", "凡三日　三小时", "标注三十七处　笔记十二则"],
   });
   expect((await write("ja", "こころ", "夏目漱石", facts)).clauses).toEqual([
     "二〇二六年十月八日　読み始め",

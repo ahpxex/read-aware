@@ -77,23 +77,26 @@
     "notes": "Note",
     "annotations": "Note ed evidenziazioni",
     "back": "Torna ai dettagli del libro",
-    "openPassageFailed": "Impossibile aprire questo passaggio"
+    "openPassageFailed": "Impossibile aprire questo passaggio",
+    "titleMissing": "Il libro deve avere un titolo."
   },
   "removeBook": {
     "title": "Rimuovere il libro?",
-    "body": "Rimuovere <strong>{{title}}</strong> dalla tua libreria ed eliminare il suo file da questo dispositivo?"
+    "body": "Insieme a <strong>{{title}}</strong> vengono eliminati evidenziazioni, note e segnalibri, anche sui tuoi dispositivi sincronizzati. L’operazione non può essere annullata.",
+    "keep": "Tieni il libro",
+    "confirm": "Rimuovi libro"
   },
   "removeBooks": {
     "title_one": "Rimuovere {{count}} libro?",
     "title_many": "Rimuovere {{count}} di libri?",
     "title_other": "Rimuovere {{count}} libri?",
-    "body_one": "Rimuovere {{count}} libro dalla tua libreria ed eliminare il suo file da questo dispositivo? L’operazione non può essere annullata.",
-    "body_many": "Rimuovere questi {{count}} di libri dalla tua libreria ed eliminare i loro file da questo dispositivo? L’operazione non può essere annullata.",
-    "body_other": "Rimuovere questi {{count}} libri dalla tua libreria ed eliminare i loro file da questo dispositivo? L’operazione non può essere annullata.",
-    "bodySingle": "Rimuovere questo libro dalla tua libreria ed eliminare il suo file da questo dispositivo? L’operazione non può essere annullata.",
+    "bodySingle": "Insieme al libro vengono eliminati evidenziazioni, note e segnalibri, anche sui tuoi dispositivi sincronizzati. L’operazione non può essere annullata.",
     "cleanupPending_one": "{{count}} libro è stato rimosso, ma la pulizia del suo file locale non è finita.",
     "cleanupPending_many": "{{count}} di libri sono stati rimossi, ma la pulizia dei file locali non è finita.",
-    "cleanupPending_other": "{{count}} libri sono stati rimossi, ma la pulizia dei file locali non è finita."
+    "cleanupPending_other": "{{count}} libri sono stati rimossi, ma la pulizia dei file locali non è finita.",
+    "bodyMany": "Insieme a questi libri vengono eliminati evidenziazioni, note e segnalibri, anche sui tuoi dispositivi sincronizzati. L’operazione non può essere annullata.",
+    "keep": "Tieni i libri",
+    "confirm": "Rimuovi libri"
   },
   "collectionDialog": {
     "title_one": "Aggiungi {{count}} libro a…",

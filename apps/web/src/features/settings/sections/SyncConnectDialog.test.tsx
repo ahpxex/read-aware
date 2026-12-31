@@ -94,7 +94,8 @@ test("an address the sync server turns down is the address to check", async () =
 
   const toast = await sendRefused();
 
-  expect(toast.textContent).toContain("Couldn’t send the sign-in link. Check the address and try again.");
+  expect(toast.textContent).toContain("Couldn’t send the sign-in link");
+  expect(toast.textContent).toContain("Check the address and try again.");
   expect(toast.textContent).not.toContain("invalid email");
 });
 
@@ -156,4 +157,33 @@ test("on iPhone, Google signs in inside the app, and closing the sheet leaves th
   } finally {
     leaveIPhone();
   }
+});
+
+const errorOf = (field: HTMLElement) => {
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  return app.document.getElementById(field.getAttribute("aria-describedby")!)?.textContent;
+};
+
+test("Enter goes on in each step, and what is missing is said on its field", async () => {
+  let links = 0;
+  requestLink = async () => {
+    links++;
+    return { ok: true };
+  };
+  await openSignIn();
+  const email = app.screen.getByRole("textbox", { name: "Email" });
+  await app.user.click(app.screen.getByRole("button", { name: "Send sign-in link" }));
+  expect(errorOf(email)).toBe("Enter your email address first.");
+  expect(app.document.activeElement).toBe(email);
+  expect(links).toBe(0);
+  await app.user.type(email, "reader@example.com");
+  expect(email.getAttribute("aria-invalid")).not.toBe("true");
+  await app.user.keyboard("{Enter}");
+
+  const token = await app.screen.findByRole("textbox", { name: "Sign-in link or token" });
+  expect(links).toBe(1);
+  await app.user.click(token);
+  await app.user.keyboard("{Enter}");
+  expect(errorOf(token)).toBe("Paste the sign-in link or token first.");
+  expect(app.document.activeElement).toBe(token);
 });

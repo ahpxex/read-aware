@@ -69,7 +69,7 @@
     "settingsObserverLimit": "Too much is going on at once. Wait a moment, then try again.",
     "backupInvalidArchive": "This file isn’t a complete ReadAware backup.",
     "backupUnlockFailed": "This backup couldn’t be opened. Check the password; if it’s right, the file may be damaged.",
-    "backupPasswordPolicy": "Use at least 12 characters. Very long passwords don’t work either.",
+    "backupPasswordPolicy": "The password needs 12 to 250 characters.",
     "backupLegacyFormat": "This is a retired library backup (.json) and can no longer be restored. Choose a complete encrypted backup (.age) instead.",
     "backupNewerVersion": "This backup was made by a newer version of ReadAware. Update ReadAware to restore it.",
     "dataWipeIncomplete": "Your data is deleted, but a few files are left. Reload to finish.",
@@ -305,5 +305,14 @@
   "syncMoments": {
     "devices_one": "Your library is now on {{count}} device.",
     "devices_other": "Your library is now on {{count}} devices."
+  },
+  "undo": {
+    "action": "Undo",
+    "failed": "Couldn’t bring it back",
+    "mark": "Mark removed",
+    "note": "Note deleted",
+    "question": "Question deleted",
+    "questions": "Questions deleted",
+    "conversation": "Conversation deleted"
   }
 }

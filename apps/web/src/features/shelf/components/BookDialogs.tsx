@@ -79,10 +79,10 @@ export function BookRemoveDialog({ book, open, onClose, onConfirm }: BookRemoveD
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>
-            {t("actions.cancel")}
+            {t("removeBook.keep")}
           </Button>
           <Button variant="danger" size="sm" onClick={onConfirm}>
-            {t("actions.remove")}
+            {t("removeBook.confirm")}
           </Button>
         </div>
       </div>
@@ -100,17 +100,17 @@ type BooksRemoveDialogProps = {
 /** Bulk remove-from-library confirmation for the batch selection toolbar. */
 export function BooksRemoveDialog({ count, open, onClose, onConfirm }: BooksRemoveDialogProps) {
   const { t } = useTranslation("shelf");
+  const single = count === 1;
   return (
     <Dialog open={open} onClose={onClose} title={t("removeBooks.title", { count })}>
       <div className="space-y-4">
-        {/* "This book" is its own message: the `one` form also reads 21 in Russian. */}
-        <p>{count === 1 ? t("removeBooks.bodySingle") : t("removeBooks.body", { count })}</p>
+        <p>{t(single ? "removeBooks.bodySingle" : "removeBooks.bodyMany")}</p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>
-            {t("actions.cancel")}
+            {t(single ? "removeBook.keep" : "removeBooks.keep")}
           </Button>
           <Button variant="danger" size="sm" onClick={onConfirm}>
-            {t("actions.remove")}
+            {t(single ? "removeBook.confirm" : "removeBooks.confirm")}
           </Button>
         </div>
       </div>

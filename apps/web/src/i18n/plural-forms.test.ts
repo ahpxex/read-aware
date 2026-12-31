@@ -75,11 +75,11 @@ test("one duplicate or failure is named; 21 in Russian is counted, not named as 
   );
 });
 
-test("removing books asks about this book for one and counts every other number", () => {
-  expect(fixed("en", "shelf")("removeBooks.bodySingle")).toStartWith("Remove this book");
-  expect(fixed("en", "shelf")("removeBooks.body", { count: 3 })).toStartWith("Remove these 3 books");
-  expect(fixed("ru", "shelf")("removeBooks.body", { count: 21 })).toStartWith("Удалить эти 21 книгу");
-  expect(fixed("ru", "shelf")("removeBooks.body", { count: 25 })).toStartWith("Удалить эти 25 книг");
+test("removing books counts them in the question", () => {
+  expect(fixed("en", "shelf")("removeBooks.title", { count: 1 })).toBe("Remove 1 book?");
+  expect(fixed("en", "shelf")("removeBooks.title", { count: 3 })).toBe("Remove 3 books?");
+  expect(fixed("ru", "shelf")("removeBooks.title", { count: 21 })).toBe("Удалить 21 книгу?");
+  expect(fixed("ru", "shelf")("removeBooks.title", { count: 25 })).toBe("Удалить 25 книг?");
   expect(fixed("fr", "shelf")("removeBooks.cleanupPending", { count: 1_000_000 })).toStartWith(
     "Les 1000000 de livres ont été supprimés",
   );

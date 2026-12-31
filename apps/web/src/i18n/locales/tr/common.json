@@ -69,7 +69,7 @@
     "settingsObserverLimit": "Aynı anda çok fazla işlem var. Biraz bekleyip yeniden deneyin.",
     "backupInvalidArchive": "Bu dosya eksiksiz bir ReadAware yedeği değil.",
     "backupUnlockFailed": "Bu yedek açılamadı. Parolayı denetleyin; parola doğruysa dosya bozulmuş olabilir.",
-    "backupPasswordPolicy": "En az 12 karakter kullanın. Çok uzun parolalar da kabul edilmez.",
+    "backupPasswordPolicy": "Parola 12 ile 250 karakter arasında olmalı.",
     "backupLegacyFormat": "Bu, artık kullanılmayan bir kitaplık yedeği (.json) ve geri yüklenemez. Bunun yerine şifreli tam yedek (.age) seçin.",
     "backupNewerVersion": "Bu yedek ReadAware’in daha yeni bir sürümüyle alınmış. Geri yüklemek için ReadAware’i güncelleyin.",
     "dataWipeIncomplete": "Verileriniz silindi, ama birkaç dosya kaldı. Tamamlamak için yeniden yükleyin.",
@@ -305,5 +305,14 @@
   "syncMoments": {
     "devices_one": "Kitaplığınız artık {{count}} cihazda.",
     "devices_other": "Kitaplığınız artık {{count}} cihazda."
+  },
+  "undo": {
+    "action": "Geri al",
+    "failed": "Geri alınamadı",
+    "mark": "İşaret kaldırıldı",
+    "note": "Not silindi",
+    "question": "Soru silindi",
+    "questions": "Sorular silindi",
+    "conversation": "Sohbet silindi"
   }
 }

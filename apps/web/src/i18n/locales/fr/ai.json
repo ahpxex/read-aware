@@ -307,8 +307,7 @@
       "name": "Nom",
       "done": "Terminé",
       "kept": "Question gardée",
-      "rename": "Renommer",
-      "undo": "Annuler"
+      "rename": "Renommer"
     }
   },
   "note": {
@@ -345,10 +344,11 @@
   },
   "agent": {
     "threads": {
-      "title": "Fils",
+      "title": "Conversations",
       "new": "Nouvelle conversation",
       "untitled": "Nouvelle conversation",
-      "delete": "Supprimer le fil",
+      "delete": "Supprimer la conversation",
+      "deleteFailed": "Impossible de supprimer la conversation",
       "search": "Rechercher dans les conversations",
       "noMatches": "Aucune conversation ne correspond à « {{query}} ».",
       "empty": "Aucune conversation pour l’instant.",

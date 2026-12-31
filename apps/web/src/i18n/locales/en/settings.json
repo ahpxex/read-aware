@@ -363,10 +363,10 @@
     "connect": "Connect",
     "connecting": "Connecting…",
     "connected": "Sync is on.",
-    "failed": "Couldn’t connect. Check your internet connection and try again.",
-    "failedServer": "Couldn’t connect: the sync server is temporarily unavailable. Try again in a moment.",
-    "failedRateLimited": "Couldn’t connect: the sync server is limiting requests. Wait a few minutes, then try again.",
-    "failedOther": "Couldn’t connect. Try again in a moment; the details are in the app log.",
+    "failed": "Check your internet connection and try again.",
+    "failedServer": "The sync server is temporarily unavailable. Try again in a moment.",
+    "failedRateLimited": "The sync server is limiting requests. Wait a few minutes, then try again.",
+    "failedOther": "Try again in a moment; the details are in the app log.",
     "intro": {
       "heading": "Your library, on every device",
       "everywhere": "Your books, highlights, notes and reading place come with you to every device you read on.",
@@ -382,7 +382,7 @@
       "emailPlaceholder": "you@example.com",
       "send": "Send sign-in link",
       "sending": "Sending…",
-      "sendFailed": "Couldn’t send the sign-in link. Check the address and try again.",
+      "sendFailed": "Check the address and try again.",
       "sendOffline": "Can’t reach the sync server. Check your connection and try again.",
       "sendServer": "The sync server is temporarily unavailable. Try again in a moment.",
       "sendRateLimited": "Too many sign-in links were requested. Wait a few minutes, then try again.",
@@ -394,7 +394,10 @@
       "tokenRetry": "We couldn’t verify this token right now. Check your connection and try again — the token has been kept below.",
       "tokenRetryServer": "The sync server is temporarily unavailable. Try again in a moment — the token has been kept below.",
       "tokenRetryRateLimited": "Too many sign-in attempts from this network. Wait a few minutes, then try again — the token has been kept below.",
-      "apple": "Continue with Apple"
+      "apple": "Continue with Apple",
+      "sendFailedTitle": "Couldn’t send the sign-in link",
+      "emailMissing": "Enter your email address first.",
+      "tokenMissing": "Paste the sign-in link or token first."
     },
     "confirm": {
       "signedInAs": "Signing in as",
@@ -438,9 +441,10 @@
     },
     "saved": "Recovery kit saved.",
     "copied": "Recovery key copied.",
-    "saveFailed": "Couldn’t save the recovery kit.",
-    "copyFailed": "Couldn’t copy the recovery key.",
-    "recordFailed": "Your recovery key is kept, but this device couldn’t note that down. It will remind you again."
+    "saveFailed": "Couldn’t save the recovery kit",
+    "copyFailed": "Couldn’t copy the recovery key",
+    "recordFailed": "Your recovery key is kept, but this device couldn’t note that down. It will remind you again.",
+    "recordFailedTitle": "Couldn’t note that the key is kept"
   },
   "accountSecurity": {
     "title": "Encryption",
@@ -469,9 +473,6 @@
     "title": "Data & Sync",
     "manage": "Manage data",
     "noticeDone": "Done",
-    "noticeError": "Error",
-    "exportError": "Could not export your data.",
-    "importError": "Could not import this file.",
     "sync": "Sync",
     "account": {
       "title": "Account"
@@ -487,8 +488,7 @@
       "title": "Data location",
       "descTauri": "Stored in the ReadAware application data folder on this device.",
       "descWeb": "The data directory is available in the desktop app.",
-      "loadFailed": "Could not read the data directory.",
-      "revealFailed": "Could not reveal the data directory."
+      "loadFailed": "Could not read the data directory."
     },
     "bookFiles": {
       "title": "Book location",
@@ -511,8 +511,7 @@
       "giveUpTitle": "Stop looking for these files?",
       "giveUpBody_one": "{{count, number}} book stays on your shelf with its notes and progress, but without a file on this device. Sync can download it again, or you can import it again. Files on the missing drive are not deleted.",
       "giveUpBody_other": "{{count, number}} books stay on your shelf with their notes and progress, but without files on this device. Sync can download them again, or you can import them again. Files on the missing drive are not deleted.",
-      "loadFailed": "Could not read where book files are kept.",
-      "changeFailed": "Could not change where book files are kept."
+      "loadFailed": "Could not read where book files are kept."
     },
     "reveal": "Reveal",
     "backup": {
@@ -545,9 +544,6 @@
     },
     "reauth": {
       "action": "Sign in again"
-    },
-    "connect": {
-      "failed": "Could not connect. Check the link and try again."
     },
     "connected": {
       "syncNow": "Sync now",
@@ -586,8 +582,7 @@
       "staff": "Staff"
     },
     "billing": {
-      "manage": "Manage subscription",
-      "failed": "Couldn’t open the billing page. Try again."
+      "manage": "Manage subscription"
     },
     "progress": {
       "pulling_one": "Receiving changes… {{count}} merged",
@@ -642,7 +637,7 @@
       "confirmLabel": "Type {{phrase}} to confirm",
       "cancel": "Cancel",
       "deleting": "Deleting…",
-      "failed": "Couldn’t delete all data. Nothing may have been removed — try again."
+      "failed": "Nothing may have been removed. Try again."
     },
     "books": {
       "pending": "Waiting to upload",
@@ -660,8 +655,8 @@
       "full": "Complete encrypted backup",
       "fullDescription": "Books, annotations, conversations, memory, settings, plugins and saved keys, in one file protected by a password.",
       "password": "Backup password",
-      "passwordHint": "Keep this password: you will need it to restore the backup.",
-      "passwordError": "Use at least 12 characters. Very long passwords don’t work either.",
+      "passwordHint": "At least 12 characters. Keep it: you’ll need it to restore the backup.",
+      "passwordError": "Too short. Use at least 12 characters.",
       "confirmation": "Confirm password",
       "confirmationError": "The passwords do not match.",
       "save": "Choose where to save…",
@@ -674,7 +669,8 @@
         "files": "Copying files…",
         "verifyingPrograms": "Checking plugins…",
         "encrypting": "Encrypting and saving…"
-      }
+      },
+      "passwordTooLong": "Too long. Use 250 characters or fewer."
     },
     "importDialog": {
       "title": "Restore a backup",
@@ -700,7 +696,8 @@
         "preparingReview": "Preparing summary…",
         "migrating": "Checking plugins…",
         "restoring": "Merging the backup…"
-      }
+      },
+      "passwordShort": "Backup passwords have at least 12 characters. Enter the one you set when exporting."
     },
     "syncOff": {
       "title": "Sync is off",
@@ -858,6 +855,20 @@
         "ready": "Open it and read on from where you stopped here, with your highlights and notes.",
         "aloneMeans": "Sign in to the same account on your phone or another computer, and read on from where you stopped."
       }
+    },
+    "failed": {
+      "sync": "Couldn’t sync",
+      "signIn": "Couldn’t sign in",
+      "signOut": "Couldn’t sign out",
+      "disconnect": "Couldn’t disconnect",
+      "connect": "Couldn’t connect",
+      "deleteAccount": "Couldn’t delete the account",
+      "exportBackup": "Couldn’t export the backup",
+      "restoreBackup": "Couldn’t restore the backup",
+      "deleteAll": "Couldn’t delete all data",
+      "billing": "Couldn’t open the billing page",
+      "bookFiles": "Couldn’t change where book files are kept",
+      "revealFolder": "Couldn’t show the folder"
     }
   },
   "about": {
@@ -922,10 +933,9 @@
       "done": "Done",
       "sentBody": "Sent — thank you. Quote this receipt id if you contact us about the problem:",
       "noticeDone": "Done",
-      "noticeError": "Something went wrong",
       "exportSuccess": "Report saved.",
-      "exportError": "The report couldn’t be saved.",
-      "reportError": "The report couldn’t be sent. You can save it and email it to us instead.",
+      "exportError": "Couldn’t save the report",
+      "reportError": "Couldn’t send the report",
       "repair": {
         "title": "Check and repair your library",
         "description": "If something looks missing or wrong, compare it with the history of your changes.",
@@ -939,7 +949,8 @@
         "reload": "Reload app",
         "confirm": "Repair"
       },
-      "more": "More diagnostics"
+      "more": "More diagnostics",
+      "reportErrorHint": "You can save it and email it to us instead."
     }
   },
   "menus": {

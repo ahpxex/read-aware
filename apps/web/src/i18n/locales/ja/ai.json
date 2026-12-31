@@ -301,8 +301,7 @@
       "name": "名前",
       "done": "完了",
       "kept": "よく使う質問に残しました",
-      "rename": "名前を変更",
-      "undo": "取り消す"
+      "rename": "名前を変更"
     }
   },
   "note": {
@@ -335,10 +334,11 @@
   },
   "agent": {
     "threads": {
-      "title": "スレッド",
+      "title": "会話",
       "new": "新しい会話",
       "untitled": "新しい会話",
-      "delete": "スレッドを削除",
+      "delete": "会話を削除",
+      "deleteFailed": "会話を削除できませんでした",
       "search": "会話を検索",
       "noMatches": "「{{query}}」に一致する会話はありません。",
       "empty": "まだ会話はありません。",

@@ -28,6 +28,7 @@ import { useRecoveryKit } from "../hooks/useRecoveryKit";
 import { NoAccountKeysError, SyncConnectionBusyError, type useSyncConnection } from "../hooks/useSyncConnection";
 import { ConnectSecretField } from "./ConnectSecretField";
 import { RecoveryKitStep } from "./RecoveryKitStep";
+import { StepForm } from "./StepForm";
 
 const log = createLogger("sync");
 
@@ -131,7 +132,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
       log.error("transport connect failed", error);
       toast({
         variant: "destructive",
-        title: t("dataSync.noticeError"),
+        title: t("dataSync.failed.connect"),
         description: describeTransportCheckFailure(error, t("dataSync.transport.checkFailed")).body,
       });
     }
@@ -174,7 +175,7 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
           </div>
         </div>
       ) : step.name === "passphrase" ? (
-        <div className="space-y-4">
+        <StepForm className="space-y-4" onSubmit={() => void handleConnect()}>
           <p className="text-caption leading-relaxed text-fg-muted">
             {step.hasKeys ? t("dataSync.transport.existingRemote") : t("dataSync.transport.freshRemote")}
           </p>
@@ -183,11 +184,11 @@ export function TransportConnectDialog({ transport, onClose, sync }: TransportCo
             <Button variant="ghost" size="sm" onClick={handleClose}>
               {t("syncConnect.back")}
             </Button>
-            <Button size="sm" disabled={sync.busy} onClick={() => void handleConnect()}>
+            <Button type="submit" size="sm" disabled={sync.busy}>
               {sync.busy ? t("syncConnect.connecting") : t("syncConnect.connect")}
             </Button>
           </div>
-        </div>
+        </StepForm>
       ) : (
         <RecoveryKitStep
           kept={kit.kept !== null}

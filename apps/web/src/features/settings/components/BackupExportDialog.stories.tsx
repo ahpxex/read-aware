@@ -17,8 +17,9 @@ export const Password: Story = {
         form: {
           password: "",
           confirmation: "",
-          passwordError: false,
+          passwordError: null,
           confirmationError: false,
+          attempt: 0,
         },
       },
     },

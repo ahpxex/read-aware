@@ -361,13 +361,13 @@
     "connect": "连接",
     "connecting": "连接中…",
     "connected": "同步已开启。",
-    "failed": "无法连接。请检查网络后重试。",
-    "failedServer": "无法连接：同步服务器暂时不可用。请稍后再试。",
-    "failedRateLimited": "无法连接：同步服务器正在限制请求。请等几分钟后再试。",
-    "failedOther": "无法连接。请稍后再试，详细信息见应用日志。",
+    "failed": "请检查网络后重试。",
+    "failedServer": "同步服务器暂时不可用。请稍后再试。",
+    "failedRateLimited": "同步服务器正在限制请求。请等几分钟后再试。",
+    "failedOther": "请稍后再试，详细信息见应用日志。",
     "intro": {
       "heading": "你的书库，在每台设备上",
-      "everywhere": "书、划线、笔记和读到的位置，跟着你到每一台读书的设备。",
+      "everywhere": "书、高亮、笔记和读到的位置，跟着你到每一台读书的设备。",
       "resume": "在一台设备上放下书，换一台接着读，从停下的地方继续。",
       "private": "端到端加密：只有你能读——ReadAware 也不能。"
     },
@@ -380,7 +380,7 @@
       "emailPlaceholder": "you@example.com",
       "send": "发送登录链接",
       "sending": "发送中…",
-      "sendFailed": "登录链接没能发出。请检查邮箱地址后重试。",
+      "sendFailed": "请检查邮箱地址后重试。",
       "sendOffline": "无法连接同步服务器。请检查网络连接后重试。",
       "sendServer": "同步服务器暂时不可用。请稍后再试。",
       "sendRateLimited": "请求登录链接的次数过多。请等几分钟后再试。",
@@ -392,7 +392,10 @@
       "tokenRetry": "暂时无法验证该令牌。请检查网络后重试，令牌已保留在下方。",
       "tokenRetryServer": "同步服务器暂时不可用。请稍后再试，令牌已保留在下方。",
       "tokenRetryRateLimited": "来自此网络的登录尝试过多。请等几分钟后再试，令牌已保留在下方。",
-      "apple": "使用 Apple 登录"
+      "apple": "使用 Apple 登录",
+      "sendFailedTitle": "登录链接没能发出",
+      "emailMissing": "请先填写邮箱地址。",
+      "tokenMissing": "请先粘贴登录链接或令牌。"
     },
     "confirm": {
       "signedInAs": "即将连接的账号",
@@ -436,9 +439,10 @@
     },
     "saved": "恢复包已保存。",
     "copied": "恢复密钥已复制。",
-    "saveFailed": "无法保存恢复包。",
-    "copyFailed": "无法复制恢复密钥。",
-    "recordFailed": "恢复密钥已经保存好，但本设备没能记下这一点，之后还会再提醒你。"
+    "saveFailed": "无法保存恢复包",
+    "copyFailed": "无法复制恢复密钥",
+    "recordFailed": "恢复密钥已经保存好，但本设备没能记下这一点，之后还会再提醒你。",
+    "recordFailedTitle": "没能记下恢复密钥已保存"
   },
   "accountSecurity": {
     "title": "加密",
@@ -467,9 +471,6 @@
     "title": "数据与同步",
     "manage": "管理数据",
     "noticeDone": "完成",
-    "noticeError": "错误",
-    "exportError": "无法导出你的数据。",
-    "importError": "无法导入此文件。",
     "sync": "同步",
     "account": {
       "title": "账号"
@@ -485,8 +486,7 @@
       "title": "数据位置",
       "descTauri": "保存在本设备的 ReadAware 应用数据文件夹中。",
       "descWeb": "数据目录仅在桌面应用中可用。",
-      "loadFailed": "无法读取数据目录。",
-      "revealFailed": "无法在文件管理器中显示数据目录。"
+      "loadFailed": "无法读取数据目录。"
     },
     "bookFiles": {
       "title": "书籍存放位置",
@@ -504,8 +504,7 @@
       "giveUp": "不再寻找",
       "giveUpTitle": "不再寻找这些文件？",
       "giveUpBody_other": "这 {{count, number}} 本书会连同笔记和进度留在书架上，但本设备上不再有它们的文件。可以通过同步重新下载，也可以重新导入。那块磁盘上的文件不会被删除。",
-      "loadFailed": "无法读取书籍文件的位置。",
-      "changeFailed": "无法更改书籍文件的位置。"
+      "loadFailed": "无法读取书籍文件的位置。"
     },
     "reveal": "在文件夹中显示",
     "backup": {
@@ -517,7 +516,7 @@
     "deleteAccount": {
       "action": "删除账号…",
       "title": "删除此账号？",
-      "body": "将永久清除你的账号及其同步的全部内容——划线、笔记、阅读记录和所有已上传的书籍文件。登录此账号的其他设备将停止同步。",
+      "body": "将永久清除你的账号及其同步的全部内容——高亮、笔记、阅读记录和所有已上传的书籍文件。登录此账号的其他设备将停止同步。",
       "billingNote": "订阅会随账号一并取消，不再产生任何扣费。",
       "localNote": "本设备上的书籍、笔记和阅读记录不受影响。",
       "confirm": "删除账号",
@@ -538,9 +537,6 @@
     },
     "reauth": {
       "action": "重新登录"
-    },
-    "connect": {
-      "failed": "连接失败，请检查链接后重试。"
     },
     "connected": {
       "syncNow": "立即同步",
@@ -579,8 +575,7 @@
       "staff": "内部"
     },
     "billing": {
-      "manage": "管理订阅",
-      "failed": "打不开支付页面，请重试。"
+      "manage": "管理订阅"
     },
     "progress": {
       "pulling_other": "正在接收更改… 已合并 {{count}} 条",
@@ -616,14 +611,14 @@
     },
     "deleteAll": {
       "title": "删除全部数据",
-      "description": "抹掉此设备上的一切——书籍、划线、笔记、阅读记录、设置与同步凭据。已同步账号在其他设备上的副本不受影响。",
+      "description": "抹掉此设备上的一切——书籍、高亮、笔记、阅读记录、设置与同步凭据。已同步账号在其他设备上的副本不受影响。",
       "button": "删除全部数据",
       "dialogTitle": "删除全部数据？",
-      "dialogBody": "这将抹掉此设备上的所有书籍、划线、笔记、记忆、对话与设置，且无法撤销。已同步到其他设备的数据仍保留在那些设备上。",
+      "dialogBody": "这将抹掉此设备上的所有书籍、高亮、笔记、记忆、对话与设置，且无法撤销。已同步到其他设备的数据仍保留在那些设备上。",
       "confirmLabel": "输入 {{phrase}} 以确认",
       "cancel": "取消",
       "deleting": "正在删除…",
-      "failed": "删除失败，数据可能未被移除——请重试。"
+      "failed": "数据可能还在，请重试。"
     },
     "books": {
       "pending": "等待上传",
@@ -639,10 +634,10 @@
     "exportDialog": {
       "title": "导出备份",
       "full": "完整加密备份",
-      "fullDescription": "书籍、划线、笔记、对话、记忆、设置、插件和已保存的密钥，存成一个用密码保护的文件。",
+      "fullDescription": "书籍、高亮、笔记、对话、记忆、设置、插件和已保存的密钥，存成一个用密码保护的文件。",
       "password": "备份密码",
-      "passwordHint": "请妥善保存密码，恢复备份时需要它。",
-      "passwordError": "请至少使用 12 个字符，也不要过长。",
+      "passwordHint": "至少 12 个字符。请保存好，恢复备份时需要它。",
+      "passwordError": "太短了，至少需要 12 个字符。",
       "confirmation": "确认密码",
       "confirmationError": "两次输入的密码不一致。",
       "save": "选择保存位置…",
@@ -655,7 +650,8 @@
         "files": "正在复制文件…",
         "verifyingPrograms": "正在检查插件…",
         "encrypting": "正在加密并保存…"
-      }
+      },
+      "passwordTooLong": "太长了，最多 250 个字符。"
     },
     "importDialog": {
       "title": "恢复备份",
@@ -680,11 +676,12 @@
         "preparingReview": "正在汇总…",
         "migrating": "正在检查插件…",
         "restoring": "正在合并备份…"
-      }
+      },
+      "passwordShort": "备份密码至少有 12 个字符。请输入导出时设的密码。"
     },
     "syncOff": {
       "title": "同步未开启",
-      "description": "在「账号」页登录后，你的书、划线、笔记和阅读位置会出现在每台设备上。"
+      "description": "在「账号」页登录后，你的书、高亮、笔记和阅读位置会出现在每台设备上。"
     },
     "openAccount": "打开「账号」",
     "accountPage": {
@@ -693,7 +690,7 @@
       "unsupported": "账号与同步需在 ReadAware 桌面版或手机版应用中使用。",
       "pitch": {
         "title": "换台设备，接着往下读",
-        "body": "登录后，你的书、划线、笔记和阅读位置会跟着你到每一台读书的设备上。所有内容在离开本设备前就已加密，只有你的设备能读取。",
+        "body": "登录后，你的书、高亮、笔记和阅读位置会跟着你到每一台读书的设备上。所有内容在离开本设备前就已加密，只有你的设备能读取。",
         "free": "免费即可开始。书库从不依赖账号——无论如何都会留在本设备上。"
       },
       "identity": {
@@ -704,7 +701,7 @@
       },
       "signOut": {
         "title": "在本设备退出登录？",
-        "body": "本设备会保留所有书、划线和笔记，只是不再同步。随时可以用同一口令重新登录。",
+        "body": "本设备会保留所有书、高亮和笔记，只是不再同步。随时可以用同一口令重新登录。",
         "confirm": "退出登录"
       },
       "transport": {
@@ -722,7 +719,7 @@
       "title": "方案与用量",
       "loadFailed": "无法载入你的方案与用量。",
       "name": "方案：{{plan}}",
-      "free": "阅读位置、划线和笔记同步不限量",
+      "free": "阅读位置、高亮和笔记同步不限量",
       "subscribed": "按月订阅",
       "granted": "随账号附赠",
       "staff": "内部账号 · 不设上限",
@@ -819,9 +816,23 @@
         "behind": "这里的阅读位置和笔记还没过去，连上以后会先传它们。",
         "behindSince": "{{time}} 之后的阅读位置和笔记还没过去，连上以后会先传它们。",
         "missing_other": "除了 {{count, number}} 本书，打开就能接着读。",
-        "ready": "打开就能从这里停下的地方接着读，划线和笔记也都在。",
+        "ready": "打开就能从这里停下的地方接着读，高亮和笔记也都在。",
         "aloneMeans": "在手机或另一台电脑上登录同一个账号，就能从停下的地方接着读。"
       }
+    },
+    "failed": {
+      "sync": "无法同步",
+      "signIn": "无法登录",
+      "signOut": "无法退出登录",
+      "disconnect": "无法断开连接",
+      "connect": "无法连接",
+      "deleteAccount": "无法删除账号",
+      "exportBackup": "无法导出备份",
+      "restoreBackup": "无法恢复备份",
+      "deleteAll": "无法删除全部数据",
+      "billing": "无法打开支付页面",
+      "bookFiles": "无法更改书籍文件的位置",
+      "revealFolder": "无法打开文件夹"
     }
   },
   "about": {
@@ -886,10 +897,9 @@
       "done": "完成",
       "sentBody": "已发送，谢谢。若就此问题联系我们，请附上这个回执编号：",
       "noticeDone": "完成",
-      "noticeError": "出错了",
       "exportSuccess": "报告已保存。",
-      "exportError": "没能保存报告。",
-      "reportError": "报告没能发出去。你可以先保存，再用邮件发给我们。",
+      "exportError": "无法保存报告",
+      "reportError": "无法发送报告",
       "repair": {
         "title": "检查并修复书库",
         "description": "如果觉得有内容丢失或不对，可以和你的修改记录核对一下。",
@@ -903,7 +913,8 @@
         "reload": "重新载入应用",
         "confirm": "修复"
       },
-      "more": "更多诊断"
+      "more": "更多诊断",
+      "reportErrorHint": "你可以先保存，再用邮件发给我们。"
     }
   },
   "menus": {

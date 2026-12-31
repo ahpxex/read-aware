@@ -44,8 +44,8 @@ export function useTransportSyncFlows(
     log.error("sync transport action failed", error);
     toast({
       variant: "destructive",
-      title: t("dataSync.noticeError"),
-      description: describeError(error, { fallback: t("dataSync.connect.failed") }).body,
+      title: t("dataSync.failed.disconnect"),
+      description: describeError(error).body,
     });
   };
   const perform = async (

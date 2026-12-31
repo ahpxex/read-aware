@@ -1,9 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { AppError } from "@read-aware/core";
-import { validBackupPassword } from "../lib/backup-password";
+import { backupPasswordProblem, type BackupPasswordProblem } from "../lib/backup-password";
 import type { FullBackupProgress } from "../lib/full-backup-export-task";
 
-type Form = { password: string; confirmation: string; passwordError: boolean; confirmationError: boolean };
+type Form = {
+  password: string;
+  confirmation: string;
+  passwordError: BackupPasswordProblem | null;
+  confirmationError: boolean;
+  /** How many times the form was turned back. */
+  attempt: number;
+};
 type View =
   { step: "form"; form: Form } | { step: "running"; progress: FullBackupProgress | null; cancelling: boolean };
 type Flight = {
@@ -14,7 +21,13 @@ type Flight = {
   reject(error: unknown): void;
   cleanup(): void;
 };
-const emptyForm = (): Form => ({ password: "", confirmation: "", passwordError: false, confirmationError: false });
+const emptyForm = (): Form => ({
+  password: "",
+  confirmation: "",
+  passwordError: null,
+  confirmationError: false,
+  attempt: 0,
+});
 
 /** Owns a host-only interactive export. Cancellation/unmount closes a pending
  * form immediately, but never releases a running native task before receipt. */
@@ -72,7 +85,7 @@ export function useBackupExport() {
             form: {
               ...value.form,
               ...patch,
-              passwordError: false,
+              passwordError: null,
               confirmationError: false,
             },
           }
@@ -83,10 +96,14 @@ export function useBackupExport() {
     const current = flight.current;
     if (!current || current.phase !== "form" || view?.step !== "form") return;
     const { password, confirmation } = view.form;
-    const passwordError = !validBackupPassword(password);
-    const confirmationError = password !== confirmation;
+    const passwordError = backupPasswordProblem(password);
+    // One thing at a time: a password that has to change anyway is typed again below, too.
+    const confirmationError = passwordError === null && password !== confirmation;
     if (passwordError || confirmationError) {
-      setView({ step: "form", form: { ...view.form, passwordError, confirmationError } });
+      setView({
+        step: "form",
+        form: { ...view.form, passwordError, confirmationError, attempt: view.form.attempt + 1 },
+      });
       return;
     }
     current.phase = "running";

@@ -7,7 +7,7 @@
   "hoursMinutes": "{{hours}}{{minutes}}",
   "read": "凡{{time}}",
   "readOver_other": "凡{{count}}日　{{time}}",
-  "marks_other": "划线{{count}}处",
+  "marks_other": "标注{{count}}处",
   "notes_other": "笔记{{count}}则",
   "andNotes_other": "笔记{{count}}则"
 }

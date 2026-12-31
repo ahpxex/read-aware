@@ -69,7 +69,7 @@
     "settingsObserverLimit": "한꺼번에 처리 중인 일이 너무 많아요. 잠시 후 다시 시도해 주세요.",
     "backupInvalidArchive": "이 파일은 온전한 ReadAware 백업이 아니에요.",
     "backupUnlockFailed": "백업을 열지 못했어요. 비밀번호를 확인해 주세요. 비밀번호가 맞다면 파일이 손상되었을 수 있어요.",
-    "backupPasswordPolicy": "12자 이상으로 입력해 주세요. 지나치게 긴 비밀번호도 쓸 수 없어요.",
+    "backupPasswordPolicy": "비밀번호는 12자에서 250자 사이여야 해요.",
     "backupLegacyFormat": "더 이상 지원하지 않는 이전 형식의 서재 백업(.json)이라 복원할 수 없어요. 전체 암호화 백업(.age) 파일을 선택해 주세요.",
     "backupNewerVersion": "더 최신 버전의 ReadAware에서 만든 백업이에요. 복원하려면 ReadAware를 업데이트해 주세요.",
     "dataWipeIncomplete": "데이터는 삭제했지만 파일이 몇 개 남아 있어요. 새로 고치면 마저 지워요.",
@@ -304,5 +304,14 @@
   },
   "syncMoments": {
     "devices_other": "이제 기기 {{count}}대에서 서재를 볼 수 있어요."
+  },
+  "undo": {
+    "action": "되돌리기",
+    "failed": "되돌리지 못했어요",
+    "mark": "표시를 제거했어요",
+    "note": "메모를 삭제했어요",
+    "question": "질문을 삭제했어요",
+    "questions": "질문을 삭제했어요",
+    "conversation": "대화를 삭제했어요"
   }
 }

@@ -69,7 +69,7 @@
     "settingsObserverLimit": "Ci sono troppe operazioni in corso. Attendi un momento, poi riprova.",
     "backupInvalidArchive": "Questo file non è un backup completo di ReadAware.",
     "backupUnlockFailed": "Impossibile aprire questo backup. Controlla la password; se è corretta, il file potrebbe essere danneggiato.",
-    "backupPasswordPolicy": "Usa almeno 12 caratteri. Anche le password lunghissime non vanno bene.",
+    "backupPasswordPolicy": "La password deve avere da 12 a 250 caratteri.",
     "backupLegacyFormat": "Questo è un vecchio backup della libreria (.json) che non può più essere ripristinato. Scegli invece un backup completo crittografato (.age).",
     "backupNewerVersion": "Questo backup è stato creato con una versione più recente di ReadAware. Aggiorna ReadAware per ripristinarlo.",
     "dataWipeIncomplete": "I dati sono stati eliminati, ma restano alcuni file. Ricarica per completare.",
@@ -306,5 +306,14 @@
     "devices_one": "La tua libreria è ora su {{count}} dispositivo.",
     "devices_many": "La tua libreria è ora su {{count}} di dispositivi.",
     "devices_other": "La tua libreria è ora su {{count}} dispositivi."
+  },
+  "undo": {
+    "action": "Annulla",
+    "failed": "Impossibile ripristinare",
+    "mark": "Segno rimosso",
+    "note": "Nota eliminata",
+    "question": "Domanda eliminata",
+    "questions": "Domande eliminate",
+    "conversation": "Conversazione eliminata"
   }
 }

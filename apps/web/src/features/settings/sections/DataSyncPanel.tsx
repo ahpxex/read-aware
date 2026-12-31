@@ -54,7 +54,7 @@ export function DataSyncPanel() {
       if (errorCode(error) === ERR_DATA_WIPE_INCOMPLETE) return; // Persistent recovery controls below.
       toast({
         variant: "destructive",
-        title: t("dataSync.noticeError"),
+        title: t("dataSync.failed.deleteAll"),
         description: describeError(error, { fallback: t("dataSync.deleteAll.failed") }).body,
       });
     }

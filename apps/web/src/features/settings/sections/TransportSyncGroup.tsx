@@ -47,8 +47,8 @@ export function TransportSyncGroup({
       log.error("manual sync failed", error);
       toast({
         variant: "destructive",
-        title: t("dataSync.noticeError"),
-        description: describeSyncNowFailure(error, "transport", t("dataSync.syncStatus.error")),
+        title: t("dataSync.failed.sync"),
+        description: describeSyncNowFailure(error, "transport"),
       });
     }
   };

@@ -69,7 +69,7 @@
     "settingsObserverLimit": "同时进行的事情太多了，请稍等片刻再试。",
     "backupInvalidArchive": "这个文件不是完整的 ReadAware 备份。",
     "backupUnlockFailed": "无法打开这份备份。请检查密码；如果密码没错，可能是文件损坏了。",
-    "backupPasswordPolicy": "请至少使用 12 个字符，也不要过长。",
+    "backupPasswordPolicy": "密码需要 12 到 250 个字符。",
     "backupLegacyFormat": "这是已停用的旧版书库备份（.json），无法再恢复。请改为选择完整的加密备份（.age）。",
     "backupNewerVersion": "这份备份由更新版本的 ReadAware 创建。请先更新 ReadAware 再恢复。",
     "dataWipeIncomplete": "数据已删除，但还剩一些文件。重新载入即可清理完。",
@@ -105,7 +105,7 @@
     "commandLineToolNameTaken": "这台电脑上已经有另一个叫 ra 的命令，ReadAware 没有动它。",
     "commandLineToolAppNotInPlace": "请先把 ReadAware 移到「应用程序」文件夹，从那里打开后再安装命令行工具。",
     "workspaceInvalid": "ReadAware 没能理解这个请求，因此没有做任何更改。",
-    "workspaceMissing": "那个页面或分组已经不在了。",
+    "workspaceMissing": "那个页面或收藏集已经不在了。",
     "workspaceChanged": "期间有内容发生了变化，请重试。",
     "workspaceUnavailable": "ReadAware 还在准备，请稍后再试。",
     "desktopOnly": "此功能在 ReadAware 应用中可用。",
@@ -304,5 +304,14 @@
   },
   "syncMoments": {
     "devices_other": "你的书库现已在 {{count}} 台设备上。"
+  },
+  "undo": {
+    "action": "撤销",
+    "failed": "无法撤销删除",
+    "mark": "已移除标注",
+    "note": "已删除笔记",
+    "question": "已删除提问",
+    "questions": "已删除这些提问",
+    "conversation": "已删除对话"
   }
 }

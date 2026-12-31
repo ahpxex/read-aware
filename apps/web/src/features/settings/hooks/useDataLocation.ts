@@ -56,8 +56,8 @@ export function useDataLocation() {
       if (!owner.signal.aborted)
         toast({
           variant: "destructive",
-          title: t("dataSync.noticeError"),
-          description: describeError(error, { fallback: t("dataSync.dataLocation.revealFailed") }).body,
+          title: t("dataSync.failed.revealFolder"),
+          description: describeError(error).body,
         });
     } finally {
       active.current = false;

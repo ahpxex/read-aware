@@ -365,10 +365,10 @@
     "connect": "Collega",
     "connecting": "Collegamento…",
     "connected": "La sincronizzazione è attiva.",
-    "failed": "Collegamento non riuscito. Controlla la connessione a internet e riprova.",
-    "failedServer": "Collegamento non riuscito: il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento.",
-    "failedRateLimited": "Collegamento non riuscito: il server di sincronizzazione sta limitando le richieste. Attendi qualche minuto, poi riprova.",
-    "failedOther": "Collegamento non riuscito. Riprova tra un momento; i dettagli sono nel log dell’app.",
+    "failed": "Controlla la connessione a internet e riprova.",
+    "failedServer": "Il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento.",
+    "failedRateLimited": "Il server di sincronizzazione sta limitando le richieste. Attendi qualche minuto, poi riprova.",
+    "failedOther": "Riprova tra un momento; i dettagli sono nel log dell’app.",
     "intro": {
       "heading": "La tua libreria, su ogni dispositivo",
       "everywhere": "Libri, evidenziazioni, note e punto di lettura ti seguono su ogni dispositivo su cui leggi.",
@@ -384,7 +384,7 @@
       "emailPlaceholder": "tu@example.com",
       "send": "Invia link di accesso",
       "sending": "Invio…",
-      "sendFailed": "Impossibile inviare il link di accesso. Controlla l’indirizzo e riprova.",
+      "sendFailed": "Controlla l’indirizzo e riprova.",
       "sendOffline": "Impossibile raggiungere il server di sincronizzazione. Controlla la connessione e riprova.",
       "sendServer": "Il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento.",
       "sendRateLimited": "Sono stati richiesti troppi link di accesso. Attendi qualche minuto, poi riprova.",
@@ -396,7 +396,10 @@
       "tokenRetry": "Al momento non è possibile verificare questo token. Controlla la connessione e riprova: il token è rimasto qui sotto.",
       "tokenRetryServer": "Il server di sincronizzazione è temporaneamente non disponibile. Riprova tra un momento: il token è rimasto qui sotto.",
       "tokenRetryRateLimited": "Troppi tentativi di accesso da questa rete. Attendi qualche minuto, poi riprova: il token è rimasto qui sotto.",
-      "apple": "Continua con Apple"
+      "apple": "Continua con Apple",
+      "sendFailedTitle": "Impossibile inviare il link di accesso",
+      "emailMissing": "Inserisci prima il tuo indirizzo email.",
+      "tokenMissing": "Incolla prima il link di accesso o il token."
     },
     "confirm": {
       "signedInAs": "Stai accedendo come",
@@ -440,9 +443,10 @@
     },
     "saved": "Kit di recupero salvato.",
     "copied": "Chiave di recupero copiata.",
-    "saveFailed": "Impossibile salvare il kit di recupero.",
-    "copyFailed": "Impossibile copiare la chiave di recupero.",
-    "recordFailed": "Hai messo al sicuro la chiave di recupero, ma questo dispositivo non è riuscito a prenderne nota. Te lo ricorderà di nuovo."
+    "saveFailed": "Impossibile salvare il kit di recupero",
+    "copyFailed": "Impossibile copiare la chiave di recupero",
+    "recordFailed": "Hai messo al sicuro la chiave di recupero, ma questo dispositivo non è riuscito a prenderne nota. Te lo ricorderà di nuovo.",
+    "recordFailedTitle": "Impossibile annotare che la chiave è al sicuro"
   },
   "accountSecurity": {
     "title": "Crittografia",
@@ -471,9 +475,6 @@
     "title": "Dati e sincronizzazione",
     "manage": "Gestisci i dati",
     "noticeDone": "Fatto",
-    "noticeError": "Errore",
-    "exportError": "Impossibile esportare i tuoi dati.",
-    "importError": "Impossibile importare questo file.",
     "sync": "Sincronizzazione",
     "account": {
       "title": "Account"
@@ -489,8 +490,7 @@
       "title": "Posizione dei dati",
       "descTauri": "Salvati nella cartella dei dati di ReadAware su questo dispositivo.",
       "descWeb": "La cartella dei dati è disponibile nell’app desktop.",
-      "loadFailed": "Impossibile leggere la cartella dei dati.",
-      "revealFailed": "Impossibile mostrare la cartella dei dati."
+      "loadFailed": "Impossibile leggere la cartella dei dati."
     },
     "bookFiles": {
       "title": "Posizione dei libri",
@@ -518,8 +518,7 @@
       "giveUpBody_one": "{{count, number}} libro resta sullo scaffale con le sue note e i progressi, ma senza file su questo dispositivo. La sincronizzazione può scaricarlo di nuovo, oppure puoi importarlo di nuovo. I file sul disco mancante non vengono eliminati.",
       "giveUpBody_many": "{{count, number}} di libri restano sullo scaffale con le loro note e i progressi, ma senza file su questo dispositivo. La sincronizzazione può scaricarli di nuovo, oppure puoi importarli di nuovo. I file sul disco mancante non vengono eliminati.",
       "giveUpBody_other": "{{count, number}} libri restano sullo scaffale con le loro note e i progressi, ma senza file su questo dispositivo. La sincronizzazione può scaricarli di nuovo, oppure puoi importarli di nuovo. I file sul disco mancante non vengono eliminati.",
-      "loadFailed": "Impossibile leggere dove sono conservati i file dei libri.",
-      "changeFailed": "Impossibile cambiare la posizione dei file dei libri."
+      "loadFailed": "Impossibile leggere dove sono conservati i file dei libri."
     },
     "reveal": "Mostra",
     "backup": {
@@ -552,9 +551,6 @@
     },
     "reauth": {
       "action": "Accedi di nuovo"
-    },
-    "connect": {
-      "failed": "Collegamento non riuscito. Controlla il link e riprova."
     },
     "connected": {
       "syncNow": "Sincronizza ora",
@@ -593,8 +589,7 @@
       "staff": "Interno"
     },
     "billing": {
-      "manage": "Gestisci abbonamento",
-      "failed": "Impossibile aprire la pagina di fatturazione. Riprova."
+      "manage": "Gestisci abbonamento"
     },
     "progress": {
       "pulling_one": "Ricezione delle modifiche… {{count}} unita",
@@ -661,7 +656,7 @@
       "confirmLabel": "Scrivi {{phrase}} per confermare",
       "cancel": "Annulla",
       "deleting": "Eliminazione…",
-      "failed": "Impossibile eliminare tutti i dati. Potrebbe non essere stato rimosso nulla: riprova."
+      "failed": "Potrebbe non essere stato rimosso nulla. Riprova."
     },
     "books": {
       "pending": "In attesa di caricamento",
@@ -679,8 +674,8 @@
       "full": "Backup completo crittografato",
       "fullDescription": "Libri, annotazioni, conversazioni, memoria, impostazioni, plugin e chiavi salvate, in un unico file protetto da password.",
       "password": "Password del backup",
-      "passwordHint": "Conserva questa password: ti servirà per ripristinare il backup.",
-      "passwordError": "Usa almeno 12 caratteri. Anche le password lunghissime non vanno bene.",
+      "passwordHint": "Almeno 12 caratteri. Conservala: ti servirà per ripristinare il backup.",
+      "passwordError": "Troppo corta. Usa almeno 12 caratteri.",
       "confirmation": "Conferma password",
       "confirmationError": "Le password non coincidono.",
       "save": "Scegli dove salvare…",
@@ -693,7 +688,8 @@
         "files": "Copia dei file…",
         "verifyingPrograms": "Controllo dei plugin…",
         "encrypting": "Crittografia e salvataggio…"
-      }
+      },
+      "passwordTooLong": "Troppo lunga. Usa al massimo 250 caratteri."
     },
     "importDialog": {
       "title": "Ripristina un backup",
@@ -720,7 +716,8 @@
         "preparingReview": "Preparazione del riepilogo…",
         "migrating": "Controllo dei plugin…",
         "restoring": "Unione del backup…"
-      }
+      },
+      "passwordShort": "Le password dei backup hanno almeno 12 caratteri. Inserisci quella scelta durante l’esportazione."
     },
     "syncOff": {
       "title": "La sincronizzazione è disattivata",
@@ -894,6 +891,20 @@
         "ready": "Aprilo e riprendi da dove ti sei fermato qui, con le tue evidenziazioni e note.",
         "aloneMeans": "Accedi allo stesso account sul telefono o su un altro computer e riprendi da dove ti eri fermato."
       }
+    },
+    "failed": {
+      "sync": "Impossibile sincronizzare",
+      "signIn": "Impossibile accedere",
+      "signOut": "Impossibile uscire dall’account",
+      "disconnect": "Impossibile scollegare",
+      "connect": "Collegamento non riuscito",
+      "deleteAccount": "Impossibile eliminare l’account",
+      "exportBackup": "Impossibile esportare il backup",
+      "restoreBackup": "Impossibile ripristinare il backup",
+      "deleteAll": "Impossibile eliminare tutti i dati",
+      "billing": "Impossibile aprire la pagina di fatturazione",
+      "bookFiles": "Impossibile cambiare la posizione dei libri",
+      "revealFolder": "Impossibile mostrare la cartella"
     }
   },
   "about": {
@@ -958,10 +969,9 @@
       "done": "Fine",
       "sentBody": "Inviato, grazie. Se ci contatti per questo problema, indica il codice di ricevuta:",
       "noticeDone": "Fatto",
-      "noticeError": "Qualcosa è andato storto",
       "exportSuccess": "Rapporto salvato.",
-      "exportError": "Impossibile salvare il rapporto.",
-      "reportError": "Impossibile inviare il rapporto. Puoi salvarlo e mandarcelo per email.",
+      "exportError": "Impossibile salvare il rapporto",
+      "reportError": "Impossibile inviare il rapporto",
       "repair": {
         "title": "Controlla e ripara la libreria",
         "description": "Se qualcosa sembra mancante o sbagliato, confronta la libreria con la cronologia delle tue modifiche.",
@@ -975,7 +985,8 @@
         "reload": "Ricarica l’app",
         "confirm": "Ripara"
       },
-      "more": "Altra diagnostica"
+      "more": "Altra diagnostica",
+      "reportErrorHint": "Puoi salvarlo e mandarcelo per email."
     }
   },
   "menus": {

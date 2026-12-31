@@ -304,8 +304,7 @@
       "name": "Ad",
       "done": "Bitti",
       "kept": "Kayıtlı sorulara eklendi",
-      "rename": "Yeniden adlandır",
-      "undo": "Geri al"
+      "rename": "Yeniden adlandır"
     }
   },
   "note": {
@@ -344,6 +343,7 @@
       "new": "Yeni sohbet",
       "untitled": "Yeni sohbet",
       "delete": "Sohbeti sil",
+      "deleteFailed": "Sohbet silinemedi",
       "search": "Sohbetlerde ara",
       "noMatches": "“{{query}}” ile eşleşen sohbet yok.",
       "empty": "Henüz sohbet yok.",

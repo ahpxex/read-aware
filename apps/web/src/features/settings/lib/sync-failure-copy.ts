@@ -2,8 +2,7 @@
  * Copy for a failed manual sync ("Sync now"): the same code mapping the sync
  * status row uses (`classifySyncError` → `describeSyncErrorCode`), so the toast
  * names the cause — offline, server down, quota, expired session — instead of
- * a bare "Sync error". Unclassifiable failures get `fallback`. The raw error
- * belongs in the log at the catch site.
+ * a bare "Couldn’t sync". The raw error belongs in the log at the catch site.
  *
  * The backend decides the advice: the relay retries by itself and renews its
  * session by signing in again, while a plugin transport syncs only when asked
@@ -12,6 +11,7 @@
 import { ERR_SYNC_NETWORK, ERR_SYNC_RATE_LIMITED, ERR_SYNC_SERVER } from "@read-aware/core";
 import { i18n } from "@/i18n/instance";
 import {
+  describeError,
   describeSyncError,
   describeSyncErrorCode,
   type ErrorDescription,
@@ -19,8 +19,8 @@ import {
 } from "@/i18n/describe-error";
 import { classifySyncError } from "@/platform/sync/classify-sync-error";
 
-export function describeSyncNowFailure(error: unknown, backend: SyncBackend, fallback: string): string {
-  return describeSyncErrorCode(classifySyncError(error) ?? undefined, backend)?.body ?? fallback;
+export function describeSyncNowFailure(error: unknown, backend: SyncBackend): string {
+  return (describeSyncErrorCode(classifySyncError(error) ?? undefined, backend) ?? describeError(error)).body;
 }
 
 /** The settings keys a plugin transport's failed check or connect is told with. */

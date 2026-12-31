@@ -72,10 +72,8 @@ export function useBackupActions(blocked = false) {
       if (!owner?.signal.aborted && !operationSignal?.aborted)
         toast({
           variant: "destructive",
-          title: t("dataSync.noticeError"),
-          description: describeError(error, {
-            fallback: t(action === "export" ? "dataSync.exportError" : "dataSync.importError"),
-          }).body,
+          title: t(action === "export" ? "dataSync.failed.exportBackup" : "dataSync.failed.restoreBackup"),
+          description: describeError(error).body,
         });
     } finally {
       active.current = restarting;

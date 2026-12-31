@@ -173,7 +173,7 @@ if (process.env.DATA_LOCATION_CASE === "1") {
         button.click();
         await Bun.sleep(0);
       });
-      expect(f.dom.window.document.body.textContent).toContain("Could not reveal the data directory.");
+      expect(f.dom.window.document.body.textContent).toContain("Couldn’t show the folder");
       expect(f.dom.window.document.body.textContent).not.toContain("PRIVATE OPENER FAILURE");
       expect(button.disabled).toBe(false);
 

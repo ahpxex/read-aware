@@ -8,7 +8,7 @@
  * Nothing typed survives a mode switch or a reset: a passphrase field never
  * lingers in mounted state after it stops being the question.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/i18n";
 import { InvalidRecoveryKeyError, parseRecoveryKey } from "@/platform/sync/recovery-key";
 import {
@@ -38,7 +38,18 @@ export function useConnectSecret(messages: {
   const { t } = useTranslation("settings");
   const [mode, setMode] = useState<ConnectSecretMode>("passphrase");
   const [value, setValue] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorText] = useState<string | null>(null);
+  /** Counts the secrets turned back: each puts the reader on the field that says why. */
+  const [refusals, setRefusals] = useState(0);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (refusals > 0) fieldRef.current?.focus();
+  }, [refusals]);
+
+  const setError = (reason: string | null) => {
+    setErrorText(reason);
+    if (reason !== null) setRefusals((count) => count + 1);
+  };
 
   const reset = () => {
     setMode("passphrase");
@@ -93,6 +104,7 @@ export function useConnectSecret(messages: {
     mode,
     value,
     error,
+    fieldRef,
     setValue: (next: string) => {
       setValue(next);
       setError(null);

@@ -1,7 +1,7 @@
 import { causalActor, stampEventCause, type DomainActor } from "@/platform/domain-actor";
 import { AppError, errorCode } from "@read-aware/core";
 import type { BackupTargetReservation } from "./backup-target-reservation";
-import { validBackupPassword } from "./backup-password";
+import { backupPasswordProblem } from "./backup-password";
 import type { BackupReviewPage, BackupReviewQuery } from "./backup-review-types";
 
 import type { BackupProgramChoice } from "@/features/plugins/runtime/backup-program-review";
@@ -106,7 +106,7 @@ export function createFullBackupImport(deps: Dependencies) {
     onProgress?: (update: FullBackupImportProgress) => void,
   ): Promise<FullBackupReview | null> => {
     signal?.throwIfAborted();
-    if (!validBackupPassword(password)) throw new AppError("backup/password-policy", "Invalid backup password length");
+    if (backupPasswordProblem(password)) throw new AppError("backup/password-policy", "Invalid backup password length");
     const sourcePath = await deps.selectSource();
     signal?.throwIfAborted();
     if (sourcePath === null) return null;

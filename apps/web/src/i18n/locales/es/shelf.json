@@ -77,23 +77,26 @@
     "notes": "Notas",
     "annotations": "Notas y resaltados",
     "back": "Volver a los detalles del libro",
-    "openPassageFailed": "No se pudo abrir este pasaje"
+    "openPassageFailed": "No se pudo abrir este pasaje",
+    "titleMissing": "El libro necesita un título."
   },
   "removeBook": {
     "title": "¿Quitar el libro?",
-    "body": "¿Quitar <strong>{{title}}</strong> de tu biblioteca y eliminar su archivo guardado de este dispositivo?"
+    "body": "Con <strong>{{title}}</strong> se eliminan también sus resaltados, notas y marcadores, incluso en tus dispositivos sincronizados. No se puede deshacer.",
+    "keep": "Conservar libro",
+    "confirm": "Quitar libro"
   },
   "removeBooks": {
     "title_one": "¿Quitar {{count}} libro?",
     "title_many": "¿Quitar {{count}} de libros?",
     "title_other": "¿Quitar {{count}} libros?",
-    "body_one": "¿Quitar {{count}} libro de tu biblioteca y eliminar su archivo guardado de este dispositivo? Esto no se puede deshacer.",
-    "body_many": "¿Quitar estos {{count}} de libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
-    "body_other": "¿Quitar estos {{count}} libros de tu biblioteca y eliminar sus archivos guardados de este dispositivo? Esto no se puede deshacer.",
-    "bodySingle": "¿Quitar este libro de tu biblioteca y eliminar su archivo guardado de este dispositivo? Esto no se puede deshacer.",
+    "bodySingle": "Con el libro se eliminan también sus resaltados, notas y marcadores, incluso en tus dispositivos sincronizados. No se puede deshacer.",
     "cleanupPending_one": "El libro se eliminó, pero la limpieza de su archivo local no terminó.",
     "cleanupPending_many": "Los {{count}} de libros se eliminaron, pero la limpieza de los archivos locales no terminó.",
-    "cleanupPending_other": "Los {{count}} libros se eliminaron, pero la limpieza de los archivos locales no terminó."
+    "cleanupPending_other": "Los {{count}} libros se eliminaron, pero la limpieza de los archivos locales no terminó.",
+    "bodyMany": "Con estos libros se eliminan también sus resaltados, notas y marcadores, incluso en tus dispositivos sincronizados. No se puede deshacer.",
+    "keep": "Conservar libros",
+    "confirm": "Quitar libros"
   },
   "collectionDialog": {
     "title_one": "Añadir {{count}} libro a…",

@@ -69,17 +69,22 @@
     "notes": "메모",
     "annotations": "메모 및 하이라이트",
     "back": "책 상세 정보로 돌아가기",
-    "openPassageFailed": "이 구절을 열지 못했어요"
+    "openPassageFailed": "이 구절을 열지 못했어요",
+    "titleMissing": "책 제목을 입력해 주세요."
   },
   "removeBook": {
     "title": "책을 제거할까요?",
-    "body": "서재에서 <strong>{{title}}</strong> 책을 제거하고, 이 기기에 저장된 파일도 삭제할까요?"
+    "body": "<strong>{{title}}</strong>에 남긴 하이라이트, 메모, 북마크도 함께 삭제돼요. 동기화된 기기에서도 마찬가지예요. 되돌릴 수 없어요.",
+    "keep": "책 남기기",
+    "confirm": "책 제거"
   },
   "removeBooks": {
     "title_other": "책 {{count}}권을 제거할까요?",
-    "body_other": "서재에서 책 {{count}}권을 제거하고, 이 기기에 저장된 파일도 삭제할까요? 되돌릴 수 없어요.",
-    "bodySingle": "서재에서 이 책을 제거하고, 이 기기에 저장된 파일도 삭제할까요? 되돌릴 수 없어요.",
-    "cleanupPending_other": "책 {{count}}권을 제거했지만, 이 기기의 파일 정리는 끝나지 않았어요."
+    "bodySingle": "이 책에 남긴 하이라이트, 메모, 북마크도 함께 삭제돼요. 동기화된 기기에서도 마찬가지예요. 되돌릴 수 없어요.",
+    "cleanupPending_other": "책 {{count}}권을 제거했지만, 이 기기의 파일 정리는 끝나지 않았어요.",
+    "bodyMany": "이 책들에 남긴 하이라이트, 메모, 북마크도 함께 삭제돼요. 동기화된 기기에서도 마찬가지예요. 되돌릴 수 없어요.",
+    "keep": "책 남기기",
+    "confirm": "책 제거"
   },
   "collectionDialog": {
     "title_other": "책 {{count}}권을 추가할 컬렉션",

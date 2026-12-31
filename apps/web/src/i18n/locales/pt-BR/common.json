@@ -69,7 +69,7 @@
     "settingsObserverLimit": "Há coisas demais acontecendo ao mesmo tempo. Espere um pouco e tente de novo.",
     "backupInvalidArchive": "Este arquivo não é um backup completo do ReadAware.",
     "backupUnlockFailed": "Não foi possível abrir este backup. Confira a senha; se estiver certa, o arquivo pode estar danificado.",
-    "backupPasswordPolicy": "Use pelo menos 12 caracteres. Senhas longas demais também não funcionam.",
+    "backupPasswordPolicy": "A senha precisa ter de 12 a 250 caracteres.",
     "backupLegacyFormat": "Este é um backup de biblioteca em um formato antigo (.json), que não pode mais ser restaurado. Escolha um backup completo criptografado (.age).",
     "backupNewerVersion": "Este backup foi feito por uma versão mais nova do ReadAware. Atualize o ReadAware para restaurá-lo.",
     "dataWipeIncomplete": "Seus dados foram excluídos, mas restaram alguns arquivos. Recarregue para concluir.",
@@ -306,5 +306,14 @@
     "devices_one": "Sua biblioteca agora está em {{count}} dispositivo.",
     "devices_many": "Sua biblioteca agora está em {{count}} de dispositivos.",
     "devices_other": "Sua biblioteca agora está em {{count}} dispositivos."
+  },
+  "undo": {
+    "action": "Desfazer",
+    "failed": "Não foi possível recuperar",
+    "mark": "Marcação removida",
+    "note": "Nota excluída",
+    "question": "Pergunta excluída",
+    "questions": "Perguntas excluídas",
+    "conversation": "Conversa excluída"
   }
 }

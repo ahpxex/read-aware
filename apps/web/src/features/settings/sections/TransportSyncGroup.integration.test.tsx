@@ -286,13 +286,13 @@ test("disconnecting stops syncing and keeps the library on this device and on th
   expect(server.files.has("dav/ReadAware/meta/keys")).toBe(true);
 });
 
-/** A failed action's toast saying `copy` (the destructive toast's title is "Error"). */
-async function toastSaying(copy: string) {
+/** A failed action's toast: `title` says what failed, `copy` why. */
+async function toastSaying(title: string, copy: string) {
   await eventually(() =>
     expect(
       app.screen
         .getAllByRole("status")
-        .some((toast) => toast.textContent?.startsWith("Error") && toast.textContent.includes(copy)),
+        .some((toast) => toast.textContent?.startsWith(title) && toast.textContent.includes(copy)),
     ).toBe(true),
   );
 }
@@ -355,7 +355,7 @@ test("the server lost between the check and Connect: the toast says to try again
   server.outage("unreachable");
 
   await connectWith("Encryption passphrase", "correct horse battery");
-  await toastSaying("Can’t reach the sync server. Check the connection, then try again.");
+  await toastSaying("Couldn’t connect", "Can’t reach the sync server. Check the connection, then try again.");
   expect(device.profile.syncEnabled).toBe(false);
 
   // The dialog keeps what was typed: Connect again once the server answers.
@@ -369,7 +369,7 @@ test("the password changed on the server after connecting: Sync now names the cr
   server.changePassword("rotated-app-password");
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await toastSaying(UNAUTHORIZED);
+  await toastSaying("Couldn’t sync", UNAUTHORIZED);
   expect(pageSays(UNAUTHORIZED)).toBe(true);
   // Pressing it again would be refused the same way: it is not offered.
   expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();
@@ -391,7 +391,7 @@ test("the server down during Sync now: the status says to press Sync now again, 
   device.queue(note("note-from-mac", "device-test"));
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await toastSaying(SERVER_DOWN);
+  await toastSaying("Couldn’t sync", SERVER_DOWN);
   expect(pageSays(SERVER_DOWN)).toBe(true);
   expect(device.pushed.has("note-from-mac")).toBe(false);
 
@@ -407,7 +407,7 @@ test("the folder changed after connecting: nothing syncs to the new one until th
   device.queue(note("note-from-mac", "device-test"));
 
   await app.user.click(app.screen.getByRole("button", { name: "Sync now" }));
-  await toastSaying(MISMATCH);
+  await toastSaying("Couldn’t sync", MISMATCH);
   expect(pageSays(MISMATCH)).toBe(true);
   // Syncing again can't pass until the reader reconnects: it is not offered.
   expect(app.screen.queryByRole("button", { name: "Sync now" })).toBeNull();

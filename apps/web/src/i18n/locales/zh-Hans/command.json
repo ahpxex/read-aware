@@ -21,7 +21,7 @@
   },
   "actions": {
     "openBook": { "title": "打开书籍" },
-    "openCollection": { "title": "打开集合" },
+    "openCollection": { "title": "打开收藏集" },
     "goShelf": {
       "title": "书库"
     },

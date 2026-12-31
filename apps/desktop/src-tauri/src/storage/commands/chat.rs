@@ -91,6 +91,35 @@ pub async fn ai_chat_commit(
     .await
 }
 
+/// Put back what a delete took out of a conversation: its messages, and the
+/// marks and title that went with them, as events, with the presentation of
+/// the transcript that leaves. Column ownership is `ai_chat_commit`'s. A
+/// thread that comes back whole keeps its place in the list (`updated_at`).
+#[crate::ipc::contract]
+#[tauri::command]
+pub async fn ai_chat_restore(
+    conversation_id: String,
+    events: Vec<EventRow>,
+    presentation: Vec<AiMessagePresentation>,
+    error_stubs: Vec<AiMessage>,
+    updated_at: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<CommitReport, CommandError> {
+    crate::storage::blocking("ai_chat_restore", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        ai_chat_restore_inner(
+            &mut conn,
+            &conversation_id,
+            &events,
+            &presentation,
+            &error_stubs,
+            updated_at.as_deref(),
+        )
+    })
+    .await
+}
+
 #[crate::ipc::contract]
 #[tauri::command]
 pub async fn ai_chat_list(app: tauri::AppHandle) -> Result<Vec<AiChatSummary>, CommandError> {

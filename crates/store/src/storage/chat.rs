@@ -170,8 +170,18 @@ const SAVE_EVENT_TYPES: &[&str] = &[
     "aiMessage.removed",
 ];
 
+/// What putting a deleted message, exchange or thread back may carry: its
+/// messages again, with the marks and the title that went with them.
+const RESTORE_EVENT_TYPES: &[&str] = &[
+    "aiConversation.started",
+    "aiMessage.appended",
+    "aiMessage.marked",
+    "aiConversation.titled",
+];
+
 fn validate_chat_commit(
     conversation_id: &str,
+    vocabulary: &[&str],
     events: &[EventRow],
     presentation: &[AiMessagePresentation],
     error_stubs: &[AiMessage],
@@ -183,7 +193,7 @@ fn validate_chat_commit(
         return Err(invalid("empty conversation id"));
     }
     for event in events {
-        if !SAVE_EVENT_TYPES.contains(&event.event_type.as_str()) {
+        if !vocabulary.contains(&event.event_type.as_str()) {
             return Err(invalid("event outside the conversation save vocabulary"));
         }
         if event.payload.get("conversationId").and_then(Value::as_str) != Some(conversation_id) {
@@ -212,7 +222,55 @@ pub fn ai_chat_commit_inner(
     presentation: &[AiMessagePresentation],
     error_stubs: &[AiMessage],
 ) -> Result<CommitReport, CommandError> {
-    validate_chat_commit(conversation_id, events, presentation, error_stubs)?;
+    commit_transcript(
+        conn,
+        conversation_id,
+        SAVE_EVENT_TYPES,
+        events,
+        presentation,
+        error_stubs,
+        None,
+    )
+}
+
+/// Put back what a delete took out of a conversation, with the presentation
+/// of the transcript that leaves. A thread that comes back whole keeps its
+/// place in the list (`updated_at`); without one, this is activity in it now.
+pub fn ai_chat_restore_inner(
+    conn: &mut Connection,
+    conversation_id: &str,
+    events: &[EventRow],
+    presentation: &[AiMessagePresentation],
+    error_stubs: &[AiMessage],
+    updated_at: Option<&str>,
+) -> Result<CommitReport, CommandError> {
+    commit_transcript(
+        conn,
+        conversation_id,
+        RESTORE_EVENT_TYPES,
+        events,
+        presentation,
+        error_stubs,
+        updated_at,
+    )
+}
+
+fn commit_transcript(
+    conn: &mut Connection,
+    conversation_id: &str,
+    vocabulary: &[&str],
+    events: &[EventRow],
+    presentation: &[AiMessagePresentation],
+    error_stubs: &[AiMessage],
+    updated_at: Option<&str>,
+) -> Result<CommitReport, CommandError> {
+    validate_chat_commit(
+        conversation_id,
+        vocabulary,
+        events,
+        presentation,
+        error_stubs,
+    )?;
     let tx = conn.transaction()?;
     let report = commit_events_in_transaction(&tx, events)?;
     // The save states this conversation's failed turns: those on the rows
@@ -252,9 +310,10 @@ pub fn ai_chat_commit_inner(
         )?;
     }
     tx.execute(
-        "UPDATE ai_conversations SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-         WHERE id = ?1",
-        params![conversation_id],
+        "UPDATE ai_conversations
+            SET updated_at = COALESCE(?2, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+          WHERE id = ?1",
+        params![conversation_id, updated_at],
     )?;
     tx.commit()?;
     Ok(report)

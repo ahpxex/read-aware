@@ -2,7 +2,7 @@
 //! presentation-only columns in ONE transaction, and never writes an
 //! event-owned column outside `apply_event`.
 use super::*;
-use chat::{ai_chat_commit_inner, AiMessage, AiMessagePresentation};
+use chat::{ai_chat_commit_inner, ai_chat_restore_inner, AiMessage, AiMessagePresentation};
 use events::projections_stale_conn;
 use serde_json::json;
 
@@ -1069,4 +1069,113 @@ fn an_upgrade_adds_the_mark_style_and_replays_what_an_older_build_could_not_appl
     downgrade(&conn);
     run_migrations(&mut conn).unwrap();
     assert!(stale(&conn));
+}
+
+#[test]
+fn a_deleted_exchange_comes_back_with_its_marks_and_presentation_and_replays() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    commit_events_inner(&mut conn, &[marked("m1", 2_000, "k1", "a1", "the answer")]).unwrap();
+    let before = rows(&conn);
+    let removed = |id: &str, wall: i64, message: &str| {
+        ev(
+            id,
+            wall,
+            "aiMessage.removed",
+            json!({ "messageId": message, "conversationId": CONVERSATION }),
+        )
+    };
+    ai_chat_commit_inner(
+        &mut conn,
+        CONVERSATION,
+        &[removed("r1", 3_000, "u1"), removed("r2", 3_001, "a1")],
+        &[],
+        &[],
+    )
+    .unwrap();
+    assert!(rows(&conn).is_empty());
+
+    ai_chat_restore_inner(
+        &mut conn,
+        CONVERSATION,
+        &[
+            started("b0", 4_000),
+            appended("b1", 4_001, "u1", "user", 0, "question"),
+            appended("b2", 4_002, "a1", "assistant", 1, "answer"),
+            marked("b3", 4_003, "k1", "a1", "the answer"),
+        ],
+        &[
+            shown("u1", 0, None),
+            shown("a1", 1, Some(r#"[{"type":"text","text":"answer"}]"#)),
+        ],
+        &[],
+        None,
+    )
+    .unwrap();
+    assert_eq!(rows(&conn), before);
+    assert_eq!(mark_ids(&conn), vec!["k1"]);
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn a_deleted_thread_comes_back_with_its_title_where_it_was_in_the_list() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    let titled = |id: &str, wall: i64| {
+        ev(
+            id,
+            wall,
+            "aiConversation.titled",
+            json!({ "conversationId": CONVERSATION, "title": "On tides", "messageId": "u1" }),
+        )
+    };
+    commit_events_inner(&mut conn, &[titled("t1", 2_000)]).unwrap();
+    commit_events_inner(
+        &mut conn,
+        &[ev(
+            "c1",
+            3_000,
+            "aiConversation.cleared",
+            json!({ "conversationId": CONVERSATION }),
+        )],
+    )
+    .unwrap();
+    assert!(chat::ai_chat_list_inner(&conn).unwrap().is_empty());
+
+    ai_chat_restore_inner(
+        &mut conn,
+        CONVERSATION,
+        &[
+            started("b0", 4_000),
+            appended("b1", 4_001, "u1", "user", 0, "question"),
+            titled("b2", 4_002),
+        ],
+        &[shown("u1", 0, None)],
+        &[stub("x1", 1, "offline")],
+        Some("2026-09-27T08:00:00.000Z"),
+    )
+    .unwrap();
+    let list = chat::ai_chat_list_inner(&conn).unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].title.as_deref(), Some("On tides"));
+    assert_eq!(list[0].updated_at, "2026-09-27T08:00:00.000Z");
+    assert_eq!(list[0].message_count, 2);
+    assert_replay_matches_live(&mut conn);
+}
+
+#[test]
+fn restoring_removes_nothing_and_a_save_still_marks_nothing() {
+    let mut conn = migrated_conn();
+    first_exchange(&mut conn);
+    let before = rows(&conn);
+    let removal = ev(
+        "r1",
+        2_000,
+        "aiMessage.removed",
+        json!({ "messageId": "a1", "conversationId": CONVERSATION }),
+    );
+    assert!(ai_chat_restore_inner(&mut conn, CONVERSATION, &[removal], &[], &[], None).is_err());
+    let mark = marked("m1", 2_001, "k1", "a1", "the answer");
+    assert!(ai_chat_commit_inner(&mut conn, CONVERSATION, &[mark], &[], &[]).is_err());
+    assert_eq!(rows(&conn), before);
 }

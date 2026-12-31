@@ -8278,6 +8278,55 @@
         "type": "null"
       }
     },
+    "ai_chat_restore": {
+      "arguments": {
+        "properties": {
+          "conversationId": {
+            "type": "string"
+          },
+          "errorStubs": {
+            "items": {
+              "$ref": "#/$defs/arguments/AiMessage",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/$defs/arguments/EventRow",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "presentation": {
+            "items": {
+              "$ref": "#/$defs/arguments/AiMessagePresentation",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "conversationId",
+          "events",
+          "presentation",
+          "errorStubs"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "$ref": "#/$defs/results/CommitReport",
+        "unevaluatedProperties": false
+      }
+    },
     "android_update_check": {
       "arguments": {
         "properties": {

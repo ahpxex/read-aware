@@ -1470,7 +1470,10 @@ export type PluginHeaderAction = {
 /** User-selected target metadata only; reading or mutating it still requires domain grants. */
 export type ContextActionInput =
   | { surface: "book"; book: { id: string; title: string; author?: string } }
-  | { surface: "collection"; collection: { id: string; name: string } };
+  | { surface: "collection"; collection: { id: string; name: string } }
+  /** Since contextActions 1.1: the books the reader has selected on the shelf, in the bar that acts on them
+   * together. A plugin given some of the books is told of those. */
+  | { surface: "books"; books: { id: string; title: string; author?: string }[] };
 
 export type PluginContextAction = {
   id: string;
@@ -3274,6 +3277,13 @@ export type PluginContributions = {
   /** metadataProviders 1.0 (`library:metadata`): one book-information source per plugin. */
   metadataProviders?: {
     register(provider: PluginMetadataProvider): PluginDisposable;
+    /**
+     * Since metadataProviders 1.1: looks a book up with this plugin's provider and records what it found,
+     * as the reader's own request does; resolves to how many details that was. Lookups of all plugins
+     * go one at a time. For what the reader asked of several books at once: do not go through the library
+     * by yourself (`automatic` looks up what is imported).
+     */
+    lookUp(bookId: string, options?: PluginCallOptions): Promise<number>;
   };
   readerModes?: {
     register(mode: PluginReaderMode): PluginDisposable;

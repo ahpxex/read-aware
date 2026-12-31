@@ -130,7 +130,8 @@ export function normalizeHeaderAction(value: PluginHeaderAction): PluginHeaderAc
 
 export function normalizeContextAction(value: PluginContextAction): PluginContextAction {
   const { fields, named } = normalizeNamed<PluginContextAction>(value, "Context action");
-  if (fields.surface !== "book" && fields.surface !== "collection") throw invalidInput("Unknown context surface");
+  if (fields.surface !== "book" && fields.surface !== "collection" && fields.surface !== "books")
+    throw invalidInput("Unknown context surface");
   return {
     ...named,
     surface: fields.surface,

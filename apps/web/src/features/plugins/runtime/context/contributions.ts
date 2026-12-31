@@ -13,6 +13,7 @@ import {
   requireId,
   requireStrictId,
 } from "@/features/plugins/lib/contribution-input";
+import { lookUpBookMetadata } from "@/features/plugins/lib/metadata-lookup";
 import { normalizePageContent, normalizePageNotes } from "@/features/plugins/lib/page-content";
 import { assertToolApproval } from "@/features/plugins/lib/plugin-tool-approval";
 import {
@@ -194,7 +195,22 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
       view: forItsBooks(view, (input) => [input.book?.id]),
     })),
     contextActions: stateful(normalizeContextAction, registerContextActionContribution, ({ run }) => ({
-      run: forItsBooks(run, (input) => [input.surface === "book" ? input.book.id : undefined]),
+      run: forItsBooks(
+        // Of several selected books it is told of those it was given; of none of them, that it may not.
+        (input) => {
+          if (input.surface !== "books") return run(input);
+          const its = new Set(itsBooks(input.books.map((book) => book.id)));
+          return run({ ...input, books: input.books.filter((book) => its.has(book.id)) });
+        },
+        (input) => {
+          if (input.surface === "book") return [input.book.id];
+          if (input.surface === "books") {
+            const ids = input.books.map((book) => book.id);
+            return itsBooks(ids).length ? [] : ids;
+          }
+          return [];
+        },
+      ),
     })),
     commands: stateful(normalizeCommand, registerCommandContribution),
     readerStatus: granted("readerStatus", () =>
@@ -279,6 +295,13 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
             (bookId) => objectAccess.assertBook(bookId, "contributions.metadataProviders.lookup"),
             source,
           ),
+        ),
+      lookUp: (bookId, options) =>
+        scopedRead(
+          bookId,
+          "contributions.metadataProviders.lookUp",
+          (signal) => lookUpBookMetadata(manifest.id, bookId, signal),
+          options,
         ),
     })),
     readerModes: granted("readerModes", () => ({

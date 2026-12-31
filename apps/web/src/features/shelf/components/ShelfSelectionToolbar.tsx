@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Export, FolderPlus, PencilSimple, Trash } from "@phosphor-icons/react";
-import { Button, IconButton, Spinner, Tooltip } from "@read-aware/ui";
+import { DotsThree, Export, FolderPlus, PencilSimple, Trash } from "@phosphor-icons/react";
+import { Button, DropdownMenu, IconButton, iconButtonClassName, Spinner, Tooltip } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { canExportBook } from "@/features/library";
+import { usePluginContextItems } from "@/features/plugins";
 import type { Collection, LibraryBook } from "@/features/library/lib/library-types";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { BooksRemoveDialog } from "./BookDialogs";
@@ -36,7 +37,7 @@ type ShelfSelectionToolbarProps = {
  * `fixed` position resolves against the viewport rather than the shelf's
  * transformed (will-change) page-enter container. Holds the count,
  * select-all/clear, and the batch actions: edit, add to a collection, export
- * the original files, remove.
+ * the original files, remove, and what plugins do with several books at once.
  */
 export function ShelfSelectionToolbar({
   selected,
@@ -53,7 +54,8 @@ export function ShelfSelectionToolbar({
   exporting = false,
   onDone,
 }: ShelfSelectionToolbarProps) {
-  const { t } = useTranslation("shelf");
+  const { t } = useTranslation(["shelf", "plugins"]);
+  const pluginItems = usePluginContextItems({ surface: "books", books: selected });
   const [removeOpen, setRemoveOpen] = useState(false);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -118,6 +120,23 @@ export function ShelfSelectionToolbar({
               icon={<Trash size={16} weight="regular" aria-hidden="true" />}
             />
           </Tooltip>
+
+          {pluginItems.length > 0 && (
+            <DropdownMenu
+              side="top"
+              align="right"
+              triggerLabel={t("plugins:viewer.more")}
+              triggerTooltip={t("plugins:viewer.more")}
+              // Imports still in flight are nothing a plugin could be told of.
+              disabled={selected.length === 0}
+              trigger={
+                <span className={iconButtonClassName({ size: "sm" })}>
+                  <DotsThree size={16} weight="bold" aria-hidden="true" />
+                </span>
+              }
+              items={pluginItems}
+            />
+          )}
 
           <div className="ml-auto flex items-center gap-2.5 pl-1.5">
             <span className="h-5 w-px bg-border" aria-hidden="true" />

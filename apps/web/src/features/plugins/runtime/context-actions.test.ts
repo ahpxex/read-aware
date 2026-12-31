@@ -121,3 +121,34 @@ test("header surfaces validate and only the shelf can take over the page", () =>
     close();
   }
 });
+
+test("the books selected together go to the plugin as one list, without those it was not given", () => {
+  const disposables: PluginDisposable[] = [];
+  const { context, lifecycle } = buildPluginContext(
+    { id: "one-book", name: "One book", version: "1.0.0", schemaVersion: 1, permissions: [], requires: {} },
+    "1.0.0",
+    disposables,
+    { mode: "book", bookId: "mine" },
+  );
+  lifecycle.promote();
+  const calls: ContextActionInput[] = [];
+  try {
+    context.contributions.contextActions.register({
+      id: "all",
+      title: "All",
+      surface: "books",
+      run: (input) => void calls.push(input),
+    });
+    const actions = getDefaultStore().get(contextActionsAtom);
+    const mine = { id: "mine", title: "Mine", author: "A", filePath: "/private/mine" };
+    const other = { id: "other", title: "Other" };
+    expect(contextActionItems(actions, { surface: "book", book: mine })).toEqual([]);
+    contextActionItems(actions, { surface: "books", books: [mine, other] })[0]!.onClick();
+    expect(calls).toEqual([{ surface: "books", books: [{ id: "mine", title: "Mine", author: "A" }] }]);
+    expect(() => actions[0]!.run({ surface: "books", books: [other] })).toThrow(
+      expect.objectContaining({ code: "plugin/object-access-denied" }),
+    );
+  } finally {
+    for (const item of disposables.reverse()) item.dispose();
+  }
+});

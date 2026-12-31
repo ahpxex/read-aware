@@ -5,7 +5,7 @@ export const CONTRIBUTION_CATALOG = {
   uriHandlers: { version: "1.0.0", permission: null },
   selectionActions: { version: "1.5.0", permission: null },
   headerActions: { version: "1.3.0", permission: null },
-  contextActions: { version: "1.0.0", permission: null },
+  contextActions: { version: "1.1.0", permission: null },
   commands: { version: "1.1.0", permission: null },
   settingsOptions: { version: "1.0.0", permission: null },
   settingsPage: { version: "1.0.0", permission: null },
@@ -26,7 +26,7 @@ export const CONTRIBUTION_CATALOG = {
   themes: { version: "1.2.0", permission: "ui:themes" },
   fonts: { version: "1.0.0", permission: "ui:themes" },
   syncTransports: { version: "2.1.0", permission: "sync:transport" },
-  metadataProviders: { version: "1.0.0", permission: "library:metadata" },
+  metadataProviders: { version: "1.1.0", permission: "library:metadata" },
 } as const;
 
 export type ContributionId = keyof typeof CONTRIBUTION_CATALOG;

@@ -24,7 +24,7 @@ import type { ChatMessage } from "@/features/ai/lib/chat-types";
 import { agentTurnContext } from "@/features/ai/lib/message-attachments";
 
 export { GLOBAL_CONVERSATION_ID };
-export { clearStoredConversationInsights } from "@/features/ai/lib/conversation-insights-store";
+export { clearStoredConversationInsights, getStoredConversationInsights, putStoredConversationInsights };
 
 /** threadKey（`book:<id>` | `global:<threadId>`）↔ 会话存储 id（前缀剥掉）。 */
 function threadKeyToStoreId(threadKey: string): string {

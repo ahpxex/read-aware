@@ -1,5 +1,5 @@
 import { AppError } from "@read-aware/core";
-import { conversationCommands } from "@/domain/conversation-control";
+import { conversationCommands, type DeletedConversation } from "@/domain/conversation-control";
 import { observeConversationInvalidation } from "@/domain/projection-invalidation";
 import type { DomainActor } from "@/platform/domain-actor";
 import { conversationNotes, type ConversationNote } from "./conversation-notes";
@@ -8,6 +8,7 @@ import {
   loadAnswerMarks,
   loadBookConversations,
   markAnswer,
+  restoreAnswerMark,
   unmarkAnswer,
   type AnswerMark,
   type AnswerMarkInput,
@@ -72,9 +73,13 @@ export function conversationNoteCommands(origin: DomainActor) {
     /** Delete exchanges of a book's notes: their messages leave the conversation. */
     removeMessages: (bookId: string, messageIds: readonly string[], signal?: AbortSignal) =>
       conversationCommands(origin).removeMessages({ kind: "book", id: bookId }, messageIds, signal),
+    /** Undo such a delete. */
+    restoreMessages: (deleted: DeletedConversation) => conversationCommands(origin).restore(deleted),
     mark: (input: AnswerMarkInput) => markAnswer(input, origin),
     changeMark: (mark: AnswerMarkRef & Pick<AnswerMark, "color" | "style">) => changeAnswerMark(mark, origin),
     unmark: (mark: AnswerMarkRef) => unmarkAnswer(mark, origin),
+    /** Undo taking a mark off its answer. */
+    restoreMark: (mark: AnswerMark) => restoreAnswerMark(mark, origin),
   };
 }
 

@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { bookmarkLocation, type Bookmark } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
+import { useUndoNotice } from "@/hooks/useUndoNotice";
 import { describeError, useTranslation } from "@/i18n";
-import { removeBookmark, renameBookmark } from "@/domain/bookmarks";
+import { createBookmark, removeBookmark, renameBookmark } from "@/domain/bookmarks";
 import { createLogger } from "@/platform/logger";
 import { bookmarkReadingPosition, goToReadingTarget } from "../lib/reader-bookmarks";
 
@@ -17,6 +18,7 @@ const log = createLogger("reader-bookmarks");
 export function useReaderBookmarkActions(chapterLabel?: (href: string) => string | undefined, paused = false) {
   const { toast } = useToast();
   const { t } = useTranslation("reader");
+  const offerUndo = useUndoNotice();
   const fail = useCallback(
     (message: string, error: unknown) => {
       log.error(message, error);
@@ -53,12 +55,17 @@ export function useReaderBookmarkActions(chapterLabel?: (href: string) => string
     async (bookmark: Bookmark) => {
       try {
         await removeBookmark(bookmark, "user");
-        toast({ description: t("bookmarkRemoved") });
+        const { id, createdAt, bookId, name, kind, target, chapterHref } = bookmark;
+        offerUndo({
+          title: t("bookmarkRemoved"),
+          quote: name,
+          undo: () => createBookmark({ bookId, name, kind, target, chapterHref }, { id, createdAt, origin: "user" }),
+        });
       } catch (error) {
         fail("removing a bookmark failed", error);
       }
     },
-    [fail, t, toast],
+    [fail, offerUndo, t],
   );
   /** Resolves true once the reader has moved. */
   const open = useCallback(

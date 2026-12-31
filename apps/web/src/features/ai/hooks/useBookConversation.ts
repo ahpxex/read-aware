@@ -302,6 +302,16 @@ export function useBookConversation(
     [reloadFromStore, setMessages],
   );
 
+  // What an undone delete puts back is on screen before the store is read
+  // again: a question asked in between goes on from it, too.
+  useEffect(
+    () =>
+      liveTurns.onRestored(bookId, (putBack) => {
+        if (openedRef.current === bookId) setMessages(putBack(messagesRef.current), causalActor("user"));
+      }),
+    [bookId, setMessages],
+  );
+
   // The store has what the turn said: a read that waited for that runs.
   const isHeld = held !== null;
   useEffect(() => {
@@ -398,10 +408,11 @@ export function useBookConversation(
           const parts = finalizeParts(assembled);
           const content = partsText(parts);
           const hasStructuredOutput = parts.some((part) => part.type === "reference" || part.type === "interaction");
-          const asked = withoutDeleted(bookId, withUser);
+          // As it is by now: what was deleted meanwhile has left it, and what was put back is in it.
+          const asked = withoutDeleted(bookId, liveTurns.held(bookId) ?? withUser);
           // A question deleted while it was answered takes the answer with it.
           const answer: ChatMessage[] =
-            asked.includes(userMessage) && (content || hasStructuredOutput || failure)
+            asked.some((message) => message.id === userMessage.id) && (content || hasStructuredOutput || failure)
               ? [
                   {
                     id: reply,
@@ -424,7 +435,7 @@ export function useBookConversation(
           await (answer.length > 0 ? saveConversation(bookId, said, completionSource) : persisted).then(
             () => liveTurns.saved(bookId, null),
             (error: unknown) => {
-              const left = withoutDeleted(bookId, said);
+              const left = withoutDeleted(bookId, liveTurns.held(bookId) ?? said);
               liveTurns.saved(bookId, isStored(bookId, left) ? null : { messages: left, error });
             },
           );

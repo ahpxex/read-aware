@@ -3,9 +3,15 @@ import { useAtom, useSetAtom, useStore } from "jotai";
 import type { ThreadSummary } from "@read-aware/core";
 import { useToast } from "@read-aware/ui";
 import { userDomain } from "@/domain";
+import { useUndoNotice } from "@/hooks/useUndoNotice";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
-import { activeGlobalThreadAtom, discardComposerDraftAtom, newGlobalThreadId } from "@/features/ai";
+import {
+  activeGlobalThreadAtom,
+  discardComposerDraftAtom,
+  newGlobalThreadId,
+  restoreComposerDraftAtom,
+} from "@/features/ai";
 
 const log = createLogger("threads");
 
@@ -30,14 +36,18 @@ export type AgentThreads = {
  * to a fresh thread when none is left. Which thread is open, and which are
  * left, is read when the delete lands, not when it was asked for: the reader
  * may have opened another thread meanwhile. A deleted thread's unsent draft
- * goes with it; one the store refused to delete keeps its draft.
+ * goes with it; one the store refused to delete keeps its draft. For a few
+ * seconds the delete can be undone: the thread is back with its draft, and
+ * open again if deleting it is what opened another.
  */
 export function useAgentThreads(): AgentThreads {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const { toast } = useToast();
+  const offerUndo = useUndoNotice();
   const store = useStore();
   const [activeThreadId, setActiveThreadId] = useAtom(activeGlobalThreadAtom);
   const discardDraft = useSetAtom(discardComposerDraftAtom);
+  const restoreDraft = useSetAtom(restoreComposerDraftAtom);
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   // The list as last read, for a delete landing after the reader moved on.
   const threadsRef = useRef(threads);
@@ -80,21 +90,38 @@ export function useAgentThreads(): AgentThreads {
 
   const remove = useCallback(
     (threadId: string) => {
-      userDomain.conversations.commands.clear({ kind: "global", id: threadId }).then(
-        () => {
-          const remaining = threadsRef.current.filter((thread) => thread.id !== threadId);
-          discardDraft({ kind: "global", id: threadId });
-          setThreads((current) => current.filter((thread) => thread.id !== threadId));
-          if (store.get(activeGlobalThreadAtom) === threadId)
-            setActiveThreadId(remaining[0]?.id ?? newGlobalThreadId());
+      const { commands } = userDomain.conversations;
+      const target = { kind: "global", id: threadId } as const;
+      const thread = threadsRef.current.find((item) => item.id === threadId);
+      commands.deleteThread(threadId).then(
+        ({ deleted }) => {
+          const remaining = threadsRef.current.filter((item) => item.id !== threadId);
+          const draft = discardDraft(target);
+          setThreads((current) => current.filter((item) => item.id !== threadId));
+          const movedTo =
+            store.get(activeGlobalThreadAtom) === threadId ? (remaining[0]?.id ?? newGlobalThreadId()) : null;
+          if (movedTo) setActiveThreadId(movedTo);
+          offerUndo({
+            title: t("common:undo.conversation"),
+            quote: thread?.title ?? thread?.preview,
+            undo: async () => {
+              await commands.restore(deleted);
+              restoreDraft(target, draft);
+              if (movedTo && store.get(activeGlobalThreadAtom) === movedTo) setActiveThreadId(threadId);
+            },
+          });
         },
         (error: unknown) => {
           log.warn("Could not clear conversation", error);
-          toast({ variant: "destructive", title: t("agent.threads.delete"), description: describeError(error).body });
+          toast({
+            variant: "destructive",
+            title: t("agent.threads.deleteFailed"),
+            description: describeError(error).body,
+          });
         },
       );
     },
-    [discardDraft, setActiveThreadId, store, t, toast],
+    [discardDraft, offerUndo, restoreDraft, setActiveThreadId, store, t, toast],
   );
 
   return {

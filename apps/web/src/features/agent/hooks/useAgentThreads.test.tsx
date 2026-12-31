@@ -15,10 +15,14 @@ type Invalidate = Parameters<typeof userDomain.conversations.events.observeInval
 const thread = (id: string): ThreadSummary => ({ id, title: id, updatedAt: "2026-11-16T09:00:00.000Z" });
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 
-/** Mount the hook in a jsdom root with the domain's list, change feed and clear stubbed. */
+/** Mount the hook in a jsdom root with the domain's list, change feed and delete stubbed. */
 async function withHook(
   reads: Array<() => Promise<ThreadSummary[]>>,
-  run: (ctx: { state: () => State; invalidate: () => Promise<void>; clear: ReturnType<typeof spyOn> }) => Promise<void>,
+  run: (ctx: {
+    state: () => State;
+    invalidate: () => Promise<void>;
+    deleteThread: ReturnType<typeof spyOn>;
+  }) => Promise<void>,
 ) {
   const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost" });
   const values = {
@@ -42,7 +46,7 @@ async function withHook(
       handler = null;
     };
   });
-  const clear = spyOn(conversations.commands, "clear").mockResolvedValue(undefined as never);
+  const deleteThread = spyOn(conversations.commands, "deleteThread").mockResolvedValue({} as never);
   const root = createRoot(dom.window.document.getElementById("root")!);
   let state!: State;
   function Harness() {
@@ -64,13 +68,13 @@ async function withHook(
           await handler!({ revision: 1, source: "local" } as never);
         });
       },
-      clear,
+      deleteThread,
     });
   } finally {
     await act(async () => root.unmount());
     list.mockRestore();
     observe.mockRestore();
-    clear.mockRestore();
+    deleteThread.mockRestore();
     dom.window.close();
     for (const [key, value] of globals) {
       if (value) Object.defineProperty(globalThis, key, value);
@@ -129,7 +133,7 @@ test("a slow first read never overwrites a newer one", async () => {
 
 test("deleting the open thread opens the next one, or a fresh one when it was the last", async () => {
   const store = getDefaultStore();
-  await withHook([async () => [thread("thread-a"), thread("thread-b")]], async ({ state, clear }) => {
+  await withHook([async () => [thread("thread-a"), thread("thread-b")]], async ({ state, deleteThread }) => {
     await settle();
     await act(async () => state().select("thread-a"));
     await settle();
@@ -137,7 +141,7 @@ test("deleting the open thread opens the next one, or a fresh one when it was th
 
     await act(async () => state().remove("thread-a"));
     await settle();
-    expect(clear).toHaveBeenCalledWith({ kind: "global", id: "thread-a" });
+    expect(deleteThread).toHaveBeenCalledWith("thread-a");
     expect(state().threads.map((t) => t.id)).toEqual(["thread-b"]);
     expect(store.get(activeGlobalThreadAtom)).toBe("thread-b");
 

@@ -221,7 +221,9 @@ test("the note card's row marks, restyles, recolors and clears a passage, each p
   expect(marks.highlightOn(passage.cfiRange)).toBeNull();
   await run((actions) => actions.markPassage(passage, { style: "underline" }));
   expect(store.rows()[0]).toMatchObject({ style: "underline", color: "pink" });
-  expect(app.screen.queryByRole("status") === null).toBe(true);
+  // The one mark removed is offered back, once; nothing failed.
+  expect(app.screen.getAllByRole("status")).toHaveLength(1);
+  expect(app.screen.getByRole("status").textContent).toStartWith("Mark removed");
 });
 
 test("a note just written, or just edited, can be edited again at once", async () => {
@@ -417,4 +419,72 @@ test("a change to a mark another device changed first is refused, closes its men
     ["active", null],
     ["active", null],
   ]);
+});
+
+test("a mark removed from its menu, and a note deleted from its card, are on the page again with Undo", async () => {
+  const mark = stored("h1", { color: "blue", updatedAt: "2026-12-20T11:00:00.000Z" });
+  const note = {
+    ...stored("n1"),
+    type: "note",
+    content: "Say this before the test.",
+  } as unknown as Extract<StoredRow, { type: "note" }>;
+  const store = storeKeepsAnnotations(app.native, [mark, note]);
+  const { marks, run } = await reader({}, [mark, note]);
+  const undo = async (title: string, quote: string) => {
+    const notice = await app.screen.findByRole("status");
+    expect(notice.textContent).toContain(title);
+    expect(notice.textContent).toContain(quote);
+    await app.user.click(app.within(notice).getByRole("button", { name: "Undo" }));
+    await eventually(() => expect(app.screen.queryByRole("status")).toBeNull());
+  };
+
+  await run((actions) => actions.removePassageMark(mark.cfiRange!));
+  expect(marks.highlight("h1")).toBeNull();
+  await undo("Mark removed", "Fear is the mind-killer.");
+  await eventually(() => expect(marks.highlight("h1")).not.toBeNull());
+  // The same mark, made and last changed when it was.
+  const { revision: _was, ...kept } = mark;
+  expect(store.rows().find((row) => row.id === "h1")).toMatchObject(kept);
+
+  await run((actions) => actions.noteEditor.remove(note));
+  await undo("Note deleted", "Say this before the test.");
+  await eventually(() => expect(store.rows().find((row) => row.id === "n1")).toMatchObject({ createdAt: at }));
+});
+
+test("a passage marked again before Undo keeps the one mark it has", async () => {
+  const mark = stored("h1", { color: "blue" });
+  const store = storeKeepsAnnotations(app.native, [mark]);
+  const { run } = await reader({}, [mark]);
+  await run((actions) => actions.removePassageMark(mark.cfiRange!));
+  const notice = await app.screen.findByRole("status");
+  await run((actions) =>
+    actions.markPassage(
+      { text: mark.text, cfiRange: mark.cfiRange, chapterHref: mark.chapterHref },
+      { style: "underline" },
+    ),
+  );
+  await app.user.click(app.within(notice).getByRole("button", { name: "Undo" }));
+  await eventually(() => expect(app.screen.queryByRole("status")).toBeNull());
+  expect(store.rows()).toHaveLength(1);
+  expect(store.rows()[0]).toMatchObject({ style: "underline" });
+});
+
+test("one passage's mark, taken off again and again, is offered back once", async () => {
+  const mark = stored("h1", { color: "blue" });
+  const store = storeKeepsAnnotations(app.native, [mark]);
+  const { run } = await reader({}, [mark]);
+  await run((actions) => actions.removePassageMark(mark.cfiRange!));
+  await app.screen.findByRole("status");
+  await run((actions) =>
+    actions.markPassage(
+      { text: mark.text, cfiRange: mark.cfiRange, chapterHref: mark.chapterHref },
+      { style: "underline" },
+    ),
+  );
+  await run((actions) => actions.removePassageMark(mark.cfiRange!));
+  await eventually(() => expect(store.rows()).toHaveLength(0));
+  // The one that is left brings back the mark as it was last.
+  await app.user.click(await app.screen.findByRole("button", { name: "Undo" }));
+  await eventually(() => expect(store.rows()).toHaveLength(1));
+  expect(store.rows()[0]).toMatchObject({ style: "underline" });
 });

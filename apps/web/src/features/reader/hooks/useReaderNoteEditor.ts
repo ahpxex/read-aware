@@ -63,6 +63,8 @@ export function useReaderNoteEditor(
   report: (error: unknown, action: "save" | "delete") => void,
   marksRef: RefObject<ReaderAnnotationMarks | null>,
   held = false,
+  /** A note of the passage was deleted, and the marks it was in. */
+  removed?: (note: Observed<Note>, marks: ReaderAnnotationMarks | null) => void,
 ) {
   const [card, setCard] = useState<Card | null>(null);
   const [draft, setDraftState] = useState<Draft>(emptyDraft);
@@ -76,6 +78,8 @@ export function useReaderNoteEditor(
   reportRef.current = report;
   const heldRef = useRef(held);
   heldRef.current = held;
+  const removedRef = useRef(removed);
+  removedRef.current = removed;
 
   const setDraft = useCallback((next: Draft) => {
     draftRef.current = next;
@@ -202,6 +206,7 @@ export function useReaderNoteEditor(
       try {
         await changeObservedAnnotation(note, { op: "remove" });
         marks?.removed(note.id);
+        removedRef.current?.(note, marks);
         if (cardRef.current?.owner === owner && draftRef.current.base?.id === note.id) setDraft(emptyDraft);
       } catch (error) {
         report(error, "delete");

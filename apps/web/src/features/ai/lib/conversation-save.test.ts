@@ -3,11 +3,14 @@ import * as events from "@/platform/domain-events";
 import { installNativeShell } from "@tests/helpers/native-shell";
 import {
   ANSWER_MARK_CONTEXT_CHARS,
+  type AnswerMark,
   changeAnswerMark,
+  deleteConversation,
   isStored,
   loadConversation,
   markAnswer,
   removeConversationMessages,
+  restoreConversation,
   saveConversation,
   unmarkAnswer,
 } from "./conversation-store";
@@ -27,7 +30,9 @@ function host(
   const native = installNativeShell()
     .answer("local_device_get", { deviceId: "save-proof", lastHlcWallMs: null, lastHlcCounter: null })
     .answer("ai_chat_load", [])
-    .answer("ai_chat_commit", commit);
+    .answer("ai_chat_marks", [])
+    .answer("ai_chat_commit", commit)
+    .answer("ai_chat_restore", commit);
   const observed: string[] = [];
   const off = events.onDomainEventBroadcast((event) => {
     observed.push(event.type === "aiMessage.appended" ? `${event.type}:${event.payload.messageId}` : event.type);
@@ -343,4 +348,121 @@ test("a mark on an answer is its own event, its context bounded to what the stor
       style: "highlight",
     }),
   ).rejects.toMatchObject({ code: "ui/invalid-target" });
+});
+
+const markOn = (conversationId: string, id: string, messageId: string): AnswerMark => ({
+  id,
+  conversationId,
+  messageId,
+  quote: "Because",
+  prefix: "",
+  suffix: ".",
+  start: 0,
+  color: "blue",
+  style: "underline",
+  createdAt: "2026-09-27T00:00:05Z",
+});
+const restores = (h: ReturnType<typeof host>) => h.native.callsTo("ai_chat_restore") as any[];
+
+test("an undone delete puts the exchange back where it was, the same messages with their marks", async () => {
+  const h = host();
+  const at = (id: string, role: "user" | "assistant", seq: number) => row("book-undo", id, role, seq);
+  const all = [at("q1", "user", 0), at("a1", "assistant", 1), at("q2", "user", 2)];
+  h.native.answer("ai_chat_load", all);
+  h.native.answer("ai_chat_marks", [markOn("book-undo", "k1", "a1"), markOn("book-undo", "k2", "elsewhere")]);
+  const deleted = await removeConversationMessages("book-undo", ["q1", "a1"]);
+
+  h.native.answer("ai_chat_load", [at("q2", "user", 0)]);
+  await restoreConversation(deleted);
+  const [restored] = restores(h);
+  expect(facts(restored)).toEqual([
+    ["aiMessage.appended", "q1"],
+    ["aiMessage.appended", "a1"],
+    ["aiMessage.marked", "a1"],
+  ]);
+  expect(restored.events.map((event: any) => [event.origin, event.createdAt])).toEqual([
+    ["user", "2026-09-27T00:00:00Z"],
+    ["agent", "2026-09-27T00:00:01Z"],
+    ["user", "2026-09-27T00:00:05Z"],
+  ]);
+  expect(restored.events[2].payload).toMatchObject({
+    markId: "k1",
+    quote: "Because",
+    color: "blue",
+    style: "underline",
+  });
+  expect(restored.presentation.map((item: any) => [item.id, item.seq])).toEqual([
+    ["q1", 0],
+    ["a1", 1],
+    ["q2", 2],
+  ]);
+  // It is a conversation like any other again: a save neither appends nor drops what came back.
+  h.native.answer("ai_chat_load", all);
+  const shown = await loadConversation("book-undo");
+  await saveConversation("book-undo", [...shown, { ...answer, id: "a2" }]);
+  expect(facts(h.commits().at(-1)!.args)).toEqual([["aiMessage.appended", "a2"]]);
+  expect(
+    h
+      .commits()
+      .at(-1)!
+      .args.presentation.map((item: any) => item.id),
+  ).toEqual(["q1", "a1", "q2", "a2"]);
+});
+
+test("an undone delete leaves gone what another device deleted meanwhile, and a refused one changes nothing", async () => {
+  const h = host();
+  const at = (id: string, role: "user" | "assistant", seq: number) => row("book-undo-peer", id, role, seq);
+  h.native.answer("ai_chat_load", [at("q1", "user", 0), at("q2", "user", 1), at("q3", "user", 2)]);
+  const deleted = await removeConversationMessages("book-undo-peer", ["q2"]);
+  // q1 is gone, too, by the time the reader presses Undo.
+  h.native.answer("ai_chat_load", [at("q3", "user", 0)]);
+  h.native.fail("ai_chat_restore", "db/locked", "synthetic commit failure");
+  await expect(restoreConversation(deleted)).rejects.toMatchObject({ code: "db/locked" });
+  await saveConversation("book-undo-peer", [
+    { ...user, id: "q2" },
+    { ...user, id: "q3" },
+  ]);
+  expect(
+    h
+      .commits()
+      .at(-1)!
+      .args.presentation.map((item: any) => item.id),
+  ).toEqual(["q3"]);
+
+  h.native.answer("ai_chat_restore", (args: any) => ({ appended: args.events.length, applied: args.events.length }));
+  await restoreConversation(deleted);
+  expect(facts(restores(h).at(-1))).toEqual([["aiMessage.appended", "q2"]]);
+  expect(
+    restores(h)
+      .at(-1)
+      .presentation.map((item: any) => item.id),
+  ).toEqual(["q2", "q3"]);
+});
+
+test("a thread deleted whole comes back with its title, where it was in the list", async () => {
+  const h = host();
+  const at = (id: string, role: "user" | "assistant", seq: number) => row("thread-undo", id, role, seq);
+  h.native
+    .answer("ai_chat_load", [
+      at("q1", "user", 0),
+      at("a1", "assistant", 1),
+      { ...at("e1", "assistant", 2), content: "", error: "network reset" },
+    ])
+    .answer("ai_chat_list", [
+      { id: "thread-undo", title: "On tides", preview: "q1", updatedAt: "2026-09-27T08:00:00.000Z", messageCount: 3 },
+    ])
+    .answer("commit_events", { appended: 1, applied: 1 });
+  const deleted = await deleteConversation("thread-undo");
+  h.native.answer("ai_chat_load", []);
+  await restoreConversation(deleted);
+  const [restored] = restores(h);
+  expect(facts(restored)).toEqual([
+    ["aiConversation.started", null],
+    ["aiMessage.appended", "q1"],
+    ["aiMessage.appended", "a1"],
+    ["aiConversation.titled", "q1"],
+  ]);
+  expect(restored).toMatchObject({ conversationId: "thread-undo", updatedAt: "2026-09-27T08:00:00.000Z" });
+  expect(restored.events.at(-1).payload.title).toBe("On tides");
+  expect(restored.errorStubs.map((item: any) => item.id)).toEqual(["e1"]);
 });

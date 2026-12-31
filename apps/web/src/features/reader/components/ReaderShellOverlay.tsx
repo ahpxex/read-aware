@@ -26,14 +26,12 @@ import {
   Tooltip,
   iconButtonClassName,
   usePanelSwipeDismiss,
-  useToast,
 } from "@read-aware/ui";
-import { describeError, formatPercent, useLocale, useTranslation } from "@/i18n";
-import { createLogger } from "@/platform/logger";
+import { formatPercent, useLocale, useTranslation } from "@/i18n";
 import { ChatPanel } from "@/features/ai/components/ChatPanel";
 import { useBookAnnotations } from "@/features/annotations/hooks/useBookAnnotations";
 import { PlaceThread, useQuestionThreads } from "@/features/ai";
-import type { QuestionThread } from "@/features/annotations";
+import { useMarkRemoval, type QuestionThread } from "@/features/annotations";
 import type { LibraryBook } from "@/features/library/lib/library-types";
 import { useBackInterceptor } from "@/hooks/useBackInterceptor";
 import { MenuOverflow, type MenuOverflowEntry } from "@/features/menus/components/MenuOverflow";
@@ -138,8 +136,6 @@ type ReaderShellOverlayProps = {
     onKeep: () => void;
   } | null;
 };
-
-const log = createLogger("reader");
 
 export function ReaderShellOverlay({
   visible,
@@ -284,6 +280,7 @@ export function ReaderShellOverlay({
     remove: removeAnnotation,
   } = useBookAnnotations(bookId);
   // The questions asked about the book, listed among its notes.
+  const removeMark = useMarkRemoval(removeAnnotation);
   const questionThreads = useQuestionThreads(bookId ? { kind: "book", bookId } : null);
   const notesWithQuestions = useMemo(
     () => [...annotations, ...questionThreads.threads],
@@ -298,7 +295,6 @@ export function ReaderShellOverlay({
     () => (annotationsLoadFailed ? { cause: { code: annotationsLoadErrorCode }, onRetry: refreshAnnotations } : null),
     [annotationsLoadFailed, annotationsLoadErrorCode, refreshAnnotations],
   );
-  const { toast } = useToast();
   const activeTocIndex = findTocIndexForHref(tocEntries, currentChapterHref);
   const currentChapterLabel = activeTocIndex >= 0 ? (tocEntries[activeTocIndex]?.label ?? null) : null;
 
@@ -420,7 +416,7 @@ export function ReaderShellOverlay({
           onAnnotationSelect?.(cfiRange);
           closeTocSheetOnPhone();
         },
-        onDelete: removeAnnotationReporting,
+        onDelete: removeMark,
         questions: {
           failure: questionThreads.loadFailure,
           onRetry: questionThreads.retryLoad,
@@ -632,16 +628,6 @@ export function ReaderShellOverlay({
     return [actionEntry, ...picker];
   };
   const readerOverflowEntries = readerLayout.overflow.flatMap(toOverflowEntries);
-
-  const removeAnnotationReporting = (id: string) =>
-    void removeAnnotation(id).catch((error) => {
-      log.error("failed to remove annotation", error);
-      toast({
-        variant: "destructive",
-        title: t("annotations.deleteFailed"),
-        description: describeError(error).body,
-      });
-    });
 
   // Phone widths: the arranged toolbar items render in order while they fit
   // the width; the rest, and everything arranged into overflow, sit behind

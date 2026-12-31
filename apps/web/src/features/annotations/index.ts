@@ -15,6 +15,9 @@ export { AnswerMarkRow } from "./components/AnswerMarkRow";
 export type { AnswerMarkEntry, QuestionThread } from "./lib/question-thread";
 export { type Mark as NotesListMark } from "./lib/marks-by-book";
 
+// A mark or a note deleted from a list goes at once and is offered back.
+export { useMarkRemoval, useRemovedMarkNotice } from "./hooks/useMarkRemoval";
+
 // Lists and cards quote a passage without doubling the quotation marks of dialogue.
 export { quotePassage } from "./lib/quote-passage";
 

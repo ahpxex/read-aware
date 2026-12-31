@@ -4,7 +4,7 @@ import { userDomain } from "@/domain";
 import { describeError, useTranslation } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import type { QuestionNotes } from "@/features/ai";
-import { isReaderMark, type Annotation, type NotesListMark } from "@/features/annotations";
+import { isReaderMark, useMarkRemoval, type Annotation, type NotesListMark } from "@/features/annotations";
 import { chapterAnchorsFromToc, type ChapterAnchor, type NotesListQuestions } from "@/features/reader";
 
 const log = createLogger("shelf");
@@ -34,7 +34,7 @@ export type ObservedAnnotations = {
   loadFailed: boolean;
   loadErrorCode?: string;
   refresh: () => void;
-  remove: (id: string) => Promise<void>;
+  remove: (id: string) => Promise<Annotation | null>;
 };
 
 /**
@@ -50,7 +50,7 @@ export function useBookDetailsMarks(
   observed: ObservedAnnotations,
   questions: QuestionNotes,
 ): BookDetailsMarks {
-  const { t } = useTranslation(["shelf", "reader"]);
+  const { t } = useTranslation("shelf");
   const { toast } = useToast();
   const { annotations, isLoading, loadFailed, loadErrorCode, refresh, remove } = observed;
   const marks = useMemo(
@@ -92,19 +92,7 @@ export function useBookDetailsMarks(
     [bookId, onClose, t, toast],
   );
 
-  const removeMark = useCallback(
-    (id: string) => {
-      remove(id).catch((error: unknown) => {
-        log.error("deleting a mark from book details failed", error);
-        toast({
-          variant: "destructive",
-          title: t("reader:annotations.deleteFailed"),
-          description: describeError(error).body,
-        });
-      });
-    },
-    [remove, t, toast],
-  );
+  const removeMark = useMarkRemoval(remove);
 
   const {
     loadFailure: questionsFailure,

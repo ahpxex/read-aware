@@ -36,7 +36,7 @@ const observed = (patch: Partial<ObservedAnnotations> = {}): ObservedAnnotations
   isLoading: false,
   loadFailed: false,
   refresh: () => {},
-  remove: async () => {},
+  remove: async () => null,
   ...patch,
 });
 const questions: QuestionNotes = {

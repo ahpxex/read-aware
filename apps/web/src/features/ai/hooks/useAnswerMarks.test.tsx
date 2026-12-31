@@ -120,3 +120,26 @@ test("words marked again change style in place; the same style twice changes not
   await eventually(() => expect(committed()).toHaveLength(2));
   expect(committed()[1]).toMatchObject({ type: "aiMessage.marked", payload: { quote: "the pond", start: 30 } });
 });
+
+test("a mark taken off a reply comes back with Undo; one that can't come back says so", async () => {
+  const pond = mark("walden", "m1", "the pond", 4);
+  stored.set("walden", [pond]);
+  await app.render(<Marks conversation="walden" />);
+  await eventually(() => expect(shown()).toHaveLength(1));
+  await act(async () => marks.unmark(pond));
+  const { id, createdAt: _made, ...fields } = pond;
+  await app.user.click(await app.screen.findByRole("button", { name: "Undo" }));
+  await eventually(() => expect(committed()).toHaveLength(2));
+  expect(committed()[1]).toMatchObject({
+    type: "aiMessage.marked",
+    createdAt: pond.createdAt,
+    payload: { markId: id, ...fields },
+  });
+
+  await act(async () => marks.unmark(pond));
+  const undo = await app.screen.findByRole("button", { name: "Undo" });
+  app.native.fail("commit_events", "db/locked", "database is locked");
+  await app.user.click(undo);
+  await app.screen.findByText("Couldn’t bring it back");
+  expect(app.screen.getByRole("status").textContent).toContain("ReadAware is busy with your library.");
+});

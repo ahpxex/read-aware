@@ -95,3 +95,25 @@ test("messages deleted beside the chat leave what a turn says and what is unsave
   turns.removeMessages("other", new Set(["q1"]), "user", () => true);
   expect(turns.get("other")).toBeUndefined();
 });
+
+test("an undone delete is back in what a turn says, in what is unsaved and in every view", () => {
+  const turns = new LiveTurns();
+  const putBack = (messages: readonly ChatMessage[]) => [q1, a1, ...messages];
+  const views: string[][] = [];
+  const leave = turns.onRestored("thread", (back) => views.push(ids(back([q2]))!));
+  const live = turns.start("thread", turn("q2"), "user", [q2]);
+  turns.restoreMessages("thread", putBack);
+  expect(ids(turns.held("thread"))).toEqual(["q1", "a1", "q2"]);
+  expect(turns.running("thread")).toBe(live);
+  expect(views).toEqual([["q1", "a1", "q2"]]);
+  leave();
+  turns.end("thread", live, "user", [q2, a2]);
+  turns.saved("thread", { messages: [q2, a2], error: new Error("locked") });
+  turns.restoreMessages("thread", putBack);
+  expect(ids(turns.get("thread")?.unsaved?.messages)).toEqual(["q1", "a1", "q2", "a2"]);
+  expect(ids(turns.last("thread"))).toEqual(["q1", "a1", "q2", "a2"]);
+  expect(views).toHaveLength(1);
+  // Nothing is made up for a conversation without a turn.
+  turns.restoreMessages("other", putBack);
+  expect(turns.get("other")).toBeUndefined();
+});

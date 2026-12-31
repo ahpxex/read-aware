@@ -2,6 +2,7 @@ import { atom } from "jotai";
 import {
   composerDraftKey,
   EMPTY_COMPOSER_DRAFT,
+  isEmptyComposerDraft,
   withComposerDraft,
   type ComposerDraft,
   type ComposerTarget,
@@ -27,9 +28,16 @@ export const updateComposerDraftAtom = atom(
   },
 );
 
-/** Drop one conversation's draft: it was sent, or its thread was deleted. */
-export const discardComposerDraftAtom = atom(null, (_get, set, target: ComposerTarget) => {
+/** Drop one conversation's draft: it was sent, or its thread was deleted. Answers with it, for a delete to be undone. */
+export const discardComposerDraftAtom = atom(null, (get, set, target: ComposerTarget): ComposerDraft => {
+  const draft = get(composerDraftsAtom).get(composerDraftKey(target)) ?? EMPTY_COMPOSER_DRAFT;
   set(updateComposerDraftAtom, target, () => EMPTY_COMPOSER_DRAFT);
+  return draft;
+});
+
+/** Put a dropped draft back, unless something has been written there since. */
+export const restoreComposerDraftAtom = atom(null, (_get, set, target: ComposerTarget, dropped: ComposerDraft) => {
+  set(updateComposerDraftAtom, target, (draft) => (isEmptyComposerDraft(draft) ? dropped : draft));
 });
 
 /**

@@ -1,6 +1,7 @@
 /**
  * One book's conversation with everything that can happen to it overlapping:
- * turns, saves the store refuses, deletions from beside the page, the reader
+ * turns, saves the store refuses, deletions from beside the page and undoing
+ * them, the reader
  * leaving the book and coming back, another device's messages and deletions
  * merged in, and the agent reading the thread. The steps come in an order
  * fast-check picks.
@@ -19,6 +20,7 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { emitAppEvent } from "@/platform/app-events";
 import { getChatTransport, setChatTransport } from "../lib/chat-transport";
 import type { ChatMessage } from "../lib/chat-types";
+import type { DeletedConversation } from "@/domain/conversation-control";
 import { loadConversation } from "../lib/conversation-store";
 import { conversationNoteCommands } from "../lib/observe-conversation-notes";
 import { useBookConversation, type BookConversation } from "./useBookConversation";
@@ -52,7 +54,7 @@ type Commit = {
 class Store {
   rows = new Map<string, Row>();
   removed = new Set<string>();
-  /** Messages appended after their removal was in the log. */
+  /** Messages a save appended after their removal was in the log: only undoing it may. */
   revived: string[] = [];
 
   /** The transcript as `chat.rs` reads it: an answer beside its question, or not at all. */
@@ -71,12 +73,13 @@ class Store {
     this.removed.add(id);
   }
 
-  commit({ conversationId, events, presentation, errorStubs }: Commit): void {
+  commit({ conversationId, events, presentation, errorStubs }: Commit, undoes = false): void {
     for (const event of events) {
       const id = event.payload.messageId as string;
       if (event.type === "aiMessage.removed") this.remove(id);
       if (event.type !== "aiMessage.appended") continue;
-      if (this.removed.has(id)) this.revived.push(event.payload.content as string);
+      if (undoes) this.removed.delete(id);
+      else if (this.removed.has(id)) this.revived.push(event.payload.content as string);
       this.rows.set(id, {
         id,
         conversationId,
@@ -110,6 +113,22 @@ beforeAll(async () => {
   app = await installAppDom();
   // A deletion loads it on first use; loaded beforehand, every run of an order goes the same way.
   await import("../agent/agent-runtime");
+  const commits = (undoes: boolean) => (args: Commit) => {
+    const reply = Promise.withResolvers<{ appended: number; applied: number }>();
+    let refused = false;
+    held.push({
+      does: (refuse) => {
+        refused = refuse;
+        if (!refuse) store.commit(args, undoes);
+      },
+      replies: () =>
+        refused
+          ? // What the seam gets from a busy database.
+            reply.reject({ code: "db/locked", message: "database is locked" })
+          : reply.resolve({ appended: args.events.length, applied: args.events.length }),
+    });
+    return reply.promise;
+  };
   app.native
     .answer("library_get_book", ({ id }: { id: string }) => libraryBookRow(id))
     .answer("ai_chat_load", ({ conversationId }: { conversationId: string }) => {
@@ -118,22 +137,9 @@ beforeAll(async () => {
       held.push({ does: () => (rows = store.read(conversationId)), replies: () => reply.resolve(rows) });
       return reply.promise;
     })
-    .answer("ai_chat_commit", (args: Commit) => {
-      const reply = Promise.withResolvers<{ appended: number; applied: number }>();
-      let refused = false;
-      held.push({
-        does: (refuse) => {
-          refused = refuse;
-          if (!refuse) store.commit(args);
-        },
-        replies: () =>
-          refused
-            ? // What the seam gets from a busy database.
-              reply.reject({ code: "db/locked", message: "database is locked" })
-            : reply.resolve({ appended: args.events.length, applied: args.events.length }),
-      });
-      return reply.promise;
-    });
+    .answer("ai_chat_marks", [])
+    .answer("ai_chat_commit", commits(false))
+    .answer("ai_chat_restore", commits(true));
   setChatTransport({
     async *sendTurn({ message }, signal) {
       const outcome = await new Promise<"answer" | "fail" | "stop">((resolve) => {
@@ -154,7 +160,8 @@ afterAll(async () => {
 
 const AT = "2026-12-29T09:00:00.000Z";
 
-type Plain = "send" | "retry" | "edit" | "stop" | "save again" | "leave or return" | "agent reads" | "peer asks";
+type Plain =
+  "send" | "retry" | "edit" | "stop" | "save again" | "leave or return" | "agent reads" | "peer asks" | "undo";
 type Step =
   | { do: Plain }
   | { do: "delete" | "peer deletes"; which: number }
@@ -172,6 +179,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   { weight: 2, arbitrary: one("agent reads") },
   { weight: 2, arbitrary: one("peer asks") },
   { weight: 2, arbitrary: fc.record({ do: fc.constant("delete" as const), which: fc.nat(4) }) },
+  { weight: 2, arbitrary: one("undo") },
   { weight: 1, arbitrary: fc.record({ do: fc.constant("peer deletes" as const), which: fc.nat(4) }) },
   {
     weight: 14,
@@ -226,9 +234,14 @@ async function run(steps: readonly Step[]): Promise<void> {
   const unwant = (messages: readonly Pick<ChatMessage, "id" | "content">[]) => {
     for (const { id, content } of messages) unwanted.set(id, content);
   };
+  /** Every message that was on screen: it stays there until someone wants it, or its question, gone. */
+  const seen = new Map<string, ChatMessage>();
   /** What the reader was told is deleted, and why a deletion failed. */
-  const deleted: string[] = [];
+  const deleted = new Set<string>();
   const failures: string[] = [];
+  const fails = (error: unknown) => failures.push(errorCode(error) ?? "unknown");
+  /** The last deletion, while its notice offers to undo it. */
+  let undoable: DeletedConversation | null = null;
   let asked = 0;
 
   const letThrough = (which: number, refuses: boolean) => {
@@ -298,16 +311,29 @@ async function run(steps: readonly Step[]): Promise<void> {
       const ids = exchange.map((message) => message.id);
       void conversationNoteCommands("user")
         .removeMessages(book, ids)
-        .then(
-          () => deleted.push(...ids),
-          (error: unknown) => failures.push(errorCode(error) ?? "unknown"),
-        );
+        .then((done) => {
+          undoable = done.deleted;
+          for (const id of ids) deleted.add(id);
+        }, fails);
+    } else if (step.do === "undo") {
+      if (!undoable) return;
+      const back = [...undoable.messages.removed];
+      void conversationNoteCommands("user")
+        .restoreMessages(undoable)
+        .then(() => {
+          // What another device had deleted already stays deleted.
+          for (const id of back) {
+            if (!store.rows.has(id)) continue;
+            unwanted.delete(id);
+            deleted.delete(id);
+            seen.delete(id);
+          }
+        }, fails);
+      undoable = null;
     } else if (step.do === "stop") shown.stop();
     else if (step.do === "save again") shown.retrySave();
   };
 
-  /** Every message that was on screen: it stays there until someone wants it, or its question, gone. */
-  const seen = new Map<string, ChatMessage>();
   const check = () => {
     if (open !== book) {
       expect(shown.messages).toEqual([]);
@@ -359,8 +385,8 @@ async function run(steps: readonly Step[]): Promise<void> {
   // Only what someone wanted gone is gone, and it stays so.
   expect([...store.removed].filter((id) => !unwanted.has(id))).toEqual([]);
   expect(store.revived).toEqual([]);
-  expect(rows.filter((row) => deleted.includes(row.id)).map((row) => row.content)).toEqual([]);
-  // A deletion fails only when the store refuses it.
+  expect(rows.filter((row) => deleted.has(row.id)).map((row) => row.content)).toEqual([]);
+  // A deletion, or undoing one, fails only when the store refuses it.
   expect(failures.filter((code) => code !== "db/locked")).toEqual([]);
   // Everything said is there.
   const wantedGone = new Set(unwanted.values());
@@ -423,7 +449,7 @@ const broke: [Step[]][] = [
   ],
 ];
 
-test("whatever overlaps, nothing said is lost, nothing deleted comes back, and the screen shows what is stored", async () => {
+test("whatever overlaps, nothing said is lost, nothing deleted comes back unless that is undone, and the screen shows what is stored", async () => {
   await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 4, maxLength: 40 }), run), {
     ...orders,
     examples: broke,

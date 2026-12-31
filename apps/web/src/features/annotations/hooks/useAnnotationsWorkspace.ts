@@ -18,6 +18,7 @@ import {
   settleAnnotationsSearchAtom,
 } from "../state/annotations-workspace";
 import { useAnnotations } from "./useAnnotations";
+import { useMarkRemoval } from "./useMarkRemoval";
 
 const log = createLogger("annotations");
 const ALL_BOOKS = { kind: "all" } as const;
@@ -105,15 +106,7 @@ export function useAnnotationsWorkspace(library: LibraryBook[]): AnnotationsWork
     [t, toast],
   );
 
-  const removeMark = useCallback(
-    (id: string) => {
-      remove(id).catch((error: unknown) => {
-        log.error("deleting a mark from the highlights & notes page failed", error);
-        toast({ variant: "destructive", title: t("annotations.deleteFailed"), description: describeError(error).body });
-      });
-    },
-    [remove, t, toast],
-  );
+  const removeMark = useMarkRemoval(remove);
 
   // A book whose last mark was deleted is no longer among the marked books, but still in the library.
   const selectedBook = useMemo(

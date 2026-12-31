@@ -10,7 +10,8 @@
  *    refused, and a turn stopped before it said anything saves no answer. A
  *    question sent while the last answer is being saved waits.
  *  - The reader asks the last question again, deletes a question with its
- *    answer, saves again what was refused, or leaves the book and comes back.
+ *    answer, undoes that, saves again what was refused, or leaves the book and
+ *    comes back.
  *  - Another device's messages, and its deletions, are merged into the store,
  *    which tells the screen to read again.
  *  - The agent and plugins read the conversation too, whenever they like.
@@ -82,6 +83,9 @@ module bookConversation {
   var retired: Set[int]
   /** Replaced by a turn, and not yet removed from the store by a save. */
   var replaced: Set[int]
+  /** The last deletion, until it is undone: what was deleted, and what of it
+   *  the store or a turn still had then, which undoing puts back. */
+  var undo: { gone: Set[int], back: Set[int] }
 
   // The screen.
   var messages: Set[int]
@@ -112,6 +116,7 @@ module bookConversation {
 
   val idle: Turn = { at: "none", question: 0, answer: 0, said: Set(), own: false, failed: false }
   val nobody = { question: 0, on: Set() }
+  val nothing = { gone: Set(), back: Set() }
   val noRead: Read = { at: "rest", rows: Set() }
 
   /** The transcript a read finds: an answer whose question is gone is no part
@@ -131,7 +136,7 @@ module bookConversation {
 
   action init = all {
     stored' = Set(1, 11), tombs' = Set(), baseline' = Set(1, 11), known' = Set(1, 11),
-    retired' = Set(), replaced' = Set(),
+    retired' = Set(), replaced' = Set(), undo' = nothing,
     messages' = Set(1, 11), opening' = noRead, reload' = noRead, stale' = false,
     unsaved' = Set(),
     turn' = idle, waiting' = nobody, asked' = Map(11 -> 1),
@@ -141,7 +146,7 @@ module bookConversation {
 
   action sameStore = all {
     stored' = stored, tombs' = tombs, baseline' = baseline, known' = known, retired' = retired,
-    replaced' = replaced, revived' = revived,
+    replaced' = replaced, revived' = revived, undo' = undo,
   }
   action sameReads = all { opening' = opening, reload' = reload, stale' = stale }
   action sameWork = all { turn' = turn, waiting' = waiting, asked' = asked }
@@ -161,6 +166,7 @@ module bookConversation {
       known' = known.union(kept),
       retired' = retired,
       replaced' = Set(),
+      undo' = undo,
     }
   }
 
@@ -189,6 +195,7 @@ module bookConversation {
   }
   action sameButReplaced = all {
     stored' = stored, tombs' = tombs, baseline' = baseline, known' = known, retired' = retired, revived' = revived,
+    undo' = undo,
   }
 
   /** `send`. While the last answer is being saved the question waits. */
@@ -314,6 +321,7 @@ module bookConversation {
     // With an answer that was replaced on screen, if no save could tell the store yet.
     val there = exchange.union(replaced).intersect(readable)
     def left(on: Set[int]): Set[int] = if (DELETES_EVERYWHERE) on.exclude(exchange) else on
+    val held = if (unsaved != Set()) unsaved else if (not(free)) turn.said else Set()
     // What remains was all saved: nothing waits to be saved any more.
     val done = left(unsaved).subseteq(known.union(readable))
     all {
@@ -322,10 +330,30 @@ module bookConversation {
       known' = known.union(readable),
       retired' = if (DELETES_EVERYWHERE or there != Set()) retired.union(exchange) else retired,
       replaced' = Set(), revived' = revived, unwanted' = unwanted.union(exchange),
+      // What the store had, and what waits here and it never had.
+      undo' = { gone: exchange, back: exchange.intersect(readable.union(held.exclude(known))) },
       messages' = left(messages), unsaved' = if (done) Set() else left(unsaved),
       turn' = { ...turn, said: left(turn.said) },
       readsAgain(not(free) or (unsaved != Set() and not(done))),
     },
+    waiting' = waiting, asked' = asked, taken' = taken,
+    turns' = turns, faults' = faults, peers' = peers, acts' = acts + 1,
+  }
+
+  /** Undo a deletion: what it took is in the store again, and in what a turn
+   *  says or left unsaved, and may be saved as before (`restoreConversation`). */
+  action undoes = all {
+    acts < ACTS, undo != nothing,
+    stored' = stored.union(undo.back), tombs' = tombs.exclude(undo.back),
+    baseline' = readable.union(undo.back), known' = known.union(readable).union(undo.back),
+    retired' = retired.exclude(undo.gone), unwanted' = unwanted.exclude(undo.back),
+    replaced' = replaced, revived' = revived, undo' = nothing,
+    // On screen at once, not only once it is read again: a question sent
+    // before that would leave it out of the transcript it is asked on.
+    messages' = if (loading) messages else messages.union(undo.back),
+    unsaved' = if (unsaved != Set()) unsaved.union(undo.back) else unsaved,
+    turn' = if (free) turn else { ...turn, said: turn.said.union(undo.back) },
+    readsAgain(holding),
     waiting' = waiting, asked' = asked, taken' = taken,
     turns' = turns, faults' = faults, peers' = peers, acts' = acts + 1,
   }
@@ -352,7 +380,7 @@ module bookConversation {
   }
   action found(rows) = all {
     baseline' = rows, known' = known.union(rows),
-    stored' = stored, tombs' = tombs, retired' = retired, replaced' = replaced, revived' = revived,
+    stored' = stored, tombs' = tombs, retired' = retired, replaced' = replaced, revived' = revived, undo' = undo,
   }
   action opened = all {
     opening.at == "back", found(opening.rows),
@@ -374,7 +402,7 @@ module bookConversation {
 
   action merged = all {
     readsAgain(holding), messages' = messages, unsaved' = unsaved, sameWork, taken' = taken,
-    baseline' = baseline, known' = known, retired' = retired, replaced' = replaced, revived' = revived,
+    baseline' = baseline, known' = known, retired' = retired, replaced' = replaced, revived' = revived, undo' = undo,
     turns' = turns, faults' = faults, peers' = peers + 1, acts' = acts,
   }
   action peerSays = all {
@@ -395,7 +423,7 @@ module bookConversation {
   action step = any {
     send, waited, asksAgain, questionSaved, questionRefused, stopped, stoppedRefused,
     answers, answerSaved, answerRefused, savesAgain,
-    deletes, reopens,
+    deletes, undoes, reopens,
     openingReads, reloadReads, opened, reloaded, readsElsewhere,
     peerSays, peerDeletes,
   }
@@ -407,7 +435,7 @@ module bookConversation {
 
   /** Only what someone wanted gone is removed. */
   val losesNothing = tombs.subseteq(unwanted)
-  /** What was removed stays removed, and what the reader deleted goes. */
+  /** What was removed stays removed, unless that is undone, and what the reader deleted goes. */
   val staysDeleted = not(revived) and visible.intersect(retired) == Set()
   /** Every question the conversation took is on screen, unless it was deleted. */
   val answersAll = (atRest implies taken.exclude(unwanted).subseteq(visible))

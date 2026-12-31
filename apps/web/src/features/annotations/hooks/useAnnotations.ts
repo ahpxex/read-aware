@@ -56,10 +56,12 @@ export function useAnnotations(scope: Scope | null) {
   // A changed/closed scope must not paint the preceding collection before effects run.
   const current = snapshot.scopeKey === scopeKey ? snapshot : { ...empty, isLoading: !!kind };
   const remove = useCallback(
-    async (id: string) => {
+    /** Resolves to what was removed; null when there was nothing to remove. */
+    async (id: string): Promise<Observed | null> => {
       const target = current.annotations.find((annotation) => annotation.id === id);
       if (target) await changeObservedAnnotation(target, { op: "remove" });
       // Observation alone owns collection updates, including late completion races.
+      return target ?? null;
     },
     [current.annotations],
   );

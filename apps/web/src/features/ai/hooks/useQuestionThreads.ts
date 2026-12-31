@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useToast } from "@read-aware/ui";
+import { useUndoNotice } from "@/hooks/useUndoNotice";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
-import { conversationNoteCommands, observeConversationNotes } from "../lib/observe-conversation-notes";
+import { conversationNoteCommands, observeConversationNotes, type AnswerMark } from "../lib/observe-conversation-notes";
 import type { AnswerMarkEntry, QuestionThread } from "@/features/annotations";
 import { answerMarkEntries, questionThread } from "../lib/question-threads";
 
@@ -36,8 +37,9 @@ export type QuestionThreads = {
  * error; a failed delete says so in a toast.
  */
 export function useQuestionThreads(scope: QuestionThreadsScope | null): QuestionThreads {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const { toast } = useToast();
+  const offerUndo = useUndoNotice();
   const bookId = scope?.kind === "book" ? scope.bookId : null;
   const observed = scope !== null;
   const key = scope ? (bookId ?? "*") : "";
@@ -45,6 +47,8 @@ export function useQuestionThreads(scope: QuestionThreadsScope | null): Question
     key: string;
     threads: readonly QuestionThread[];
     marks: readonly AnswerMarkEntry[];
+    /** Those marks as stored, which taking one off can put back. */
+    answerMarks: readonly AnswerMark[];
     failure: unknown;
   } | null>(null);
   const [request, setRequest] = useState(0);
@@ -62,6 +66,7 @@ export function useQuestionThreads(scope: QuestionThreadsScope | null): Question
             key,
             threads: event.notes.map(questionThread),
             marks: answerMarkEntries(event.notes, event.marks),
+            answerMarks: event.marks,
             failure: null,
           });
           return;
@@ -70,6 +75,7 @@ export function useQuestionThreads(scope: QuestionThreadsScope | null): Question
           key,
           threads: current?.key === key ? current.threads : NO_THREADS,
           marks: current?.key === key ? current.marks : NO_MARKS,
+          answerMarks: current?.key === key ? current.answerMarks : [],
           failure: event.error,
         }));
       },
@@ -86,30 +92,42 @@ export function useQuestionThreads(scope: QuestionThreadsScope | null): Question
   const loadFailure = useMemo(() => (failure ? describeError(failure) : null), [failure]);
   const remove = useCallback(
     (thread: QuestionThread) => {
-      conversationNoteCommands("user")
-        .removeMessages(thread.bookId, thread.messageIds)
-        .catch((error: unknown) => {
+      const commands = conversationNoteCommands("user");
+      commands.removeMessages(thread.bookId, thread.messageIds).then(
+        ({ deleted }) =>
+          offerUndo({
+            title: t(thread.count > 1 ? "common:undo.questions" : "common:undo.question"),
+            quote: thread.question || thread.text,
+            undo: () => commands.restoreMessages(deleted),
+          }),
+        (error: unknown) => {
           log.error("Deleting a book's questions failed", error);
           toast({
             variant: "destructive",
             title: t("note.deleteThreadFailed"),
             description: describeError(error).body,
           });
-        });
+        },
+      );
     },
-    [t, toast],
+    [offerUndo, t, toast],
   );
 
+  const answerMarks = current?.answerMarks;
   const unmark = useCallback(
-    ({ id, messageId, thread }: AnswerMarkEntry) => {
-      conversationNoteCommands("user")
-        .unmark({ id, messageId, conversationId: thread.bookId })
-        .catch((error: unknown) => {
+    ({ id }: AnswerMarkEntry) => {
+      const mark = answerMarks?.find((item) => item.id === id);
+      if (!mark) return;
+      const commands = conversationNoteCommands("user");
+      commands.unmark(mark).then(
+        () => offerUndo({ title: t("common:undo.mark"), quote: mark.quote, undo: () => commands.restoreMark(mark) }),
+        (error: unknown) => {
           log.error("Taking a mark off an answer failed", error);
           toast({ variant: "destructive", title: t("chat.unmarkFailed"), description: describeError(error).body });
-        });
+        },
+      );
     },
-    [t, toast],
+    [answerMarks, offerUndo, t, toast],
   );
 
   return {

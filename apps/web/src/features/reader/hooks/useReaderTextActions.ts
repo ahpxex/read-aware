@@ -18,7 +18,8 @@ import { askAiRequestAtom } from "@/features/ai/state/chat-intent";
 import { selectionActionsAtom } from "@/features/plugins/state/plugin-store";
 import { selectionActionOver } from "@/features/plugins";
 import type { SelectionActionInput, SelectionActionSource } from "@/features/plugins/lib/plugin-types";
-import { createHighlight } from "@/features/annotations/lib/annotation-db";
+import { createHighlight, restoreAnnotation } from "@/features/annotations/lib/annotation-db";
+import { useRemovedMarkNotice } from "@/features/annotations";
 import { changeObservedAnnotation } from "@/features/annotations/lib/native-annotation-mutations";
 import { useReaderNoteEditor } from "./useReaderNoteEditor";
 import type { ReaderAnnotationMarks } from "../lib/observe-reader-annotations";
@@ -124,7 +125,43 @@ export function useReaderTextActions({
     log.error(action === "save" ? "failed to save note" : "failed to delete note", error);
     failToastRef.current(action === "save" ? "annotations.noteSaveFailed" : "annotations.deleteFailed", error);
   }, []);
-  const noteEditor = useReaderNoteEditor(selectedBook?.id, clearSelection, reportNoteFailure, marksRef, marksPaused);
+
+  // Marks change one after another, each from what the last left: a second
+  // press before the store has answered the first acts on its result.
+  const markingRef = useRef<Promise<unknown>>(Promise.resolve());
+  const inTurn = useCallback(<T>(work: () => Promise<T>): Promise<T> => {
+    // Each piece of work reports its own failure and never rejects, so the line never stalls.
+    const done = markingRef.current.then(work);
+    markingRef.current = done;
+    return done;
+  }, []);
+
+  const offerBack = useRemovedMarkNotice();
+  /** Offer a deleted mark or note back: undone, it is on the page again at once. */
+  const offerRemoved = useCallback(
+    (removed: Observed<Highlight> | Observed<Note>, marks: ReaderAnnotationMarks | null) =>
+      offerBack(
+        removed,
+        () =>
+          new Promise<void>((resolve, reject) => {
+            void inTurn(() =>
+              restoreAnnotation(removed).then((restored) => {
+                marks?.created(restored);
+                resolve();
+              }, reject),
+            );
+          }),
+      ),
+    [inTurn, offerBack],
+  );
+  const noteEditor = useReaderNoteEditor(
+    selectedBook?.id,
+    clearSelection,
+    reportNoteFailure,
+    marksRef,
+    marksPaused,
+    offerRemoved,
+  );
   const openNoteCard = noteEditor.open;
   /** Whether a new mark or note must wait; a shortcut that asks anyway is told why. */
   const pausedRef = useRef<() => boolean>(() => false);
@@ -203,16 +240,6 @@ export function useReaderTextActions({
     [dispatchAskAi, selectedBook],
   );
 
-  // Marks change one after another, each from what the last left: a second
-  // press before the store has answered the first acts on its result.
-  const markingRef = useRef<Promise<unknown>>(Promise.resolve());
-  const inTurn = useCallback(<T>(work: () => Promise<T>): Promise<T> => {
-    // Each piece of work reports its own failure and never rejects, so the line never stalls.
-    const done = markingRef.current.then(work);
-    markingRef.current = done;
-    return done;
-  }, []);
-
   /** Restyle or recolor a mark. A color chosen becomes the one new marks take. */
   const restyle = useCallback(
     async (marks: ReaderAnnotationMarks, mark: Observed<Highlight>, { style, color }: MarkChange): Promise<boolean> => {
@@ -276,7 +303,7 @@ export function useReaderTextActions({
     [inTurn, marksRef, restyle, selectedBook],
   );
 
-  /** Remove the mark `find` gives when its turn comes; one that is gone already needs nothing. */
+  /** Remove the mark `find` gives, and offer it back, when its turn comes; one that is gone already needs nothing. */
   const removeMark = useCallback(
     (find: (marks: ReaderAnnotationMarks) => Observed<Highlight> | null): Promise<void> => {
       const marks = marksRef.current;
@@ -286,13 +313,14 @@ export function useReaderTextActions({
         try {
           await changeObservedAnnotation(mark, { op: "remove" });
           marks.removed(mark.id);
+          offerRemoved(mark, marks);
         } catch (error) {
           log.error("failed to remove annotation", error);
           failToastRef.current("annotations.deleteFailed", error);
         }
       });
     },
-    [inTurn, marksRef],
+    [inTurn, marksRef, offerRemoved],
   );
 
   // ── Against the live selection ─────────────────────────────────────────────

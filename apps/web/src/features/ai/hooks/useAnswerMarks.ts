@@ -3,6 +3,7 @@ import { useToast } from "@read-aware/ui";
 import { conversationNoteCommands, observeAnswerMarks, type AnswerMark } from "../lib/observe-conversation-notes";
 import type { HighlightColor, HighlightStyle } from "@read-aware/core";
 import { getDefaultMarkColor, setDefaultMarkColor } from "@/features/annotations";
+import { useUndoNotice } from "@/hooks/useUndoNotice";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { compactText, type AnswerSelection } from "../lib/answer-mark-anchor";
@@ -29,8 +30,9 @@ export type AnswerMarks = {
  * a toast; the marks on screen are always the store's.
  */
 export function useAnswerMarks(conversationId: string | null): AnswerMarks {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const { toast } = useToast();
+  const offerUndo = useUndoNotice();
   const [state, setState] = useState<{ id: string; marks: readonly AnswerMark[]; failure: unknown } | null>(null);
   const [request, setRequest] = useState(0);
   const retryLoad = useCallback(() => setRequest((value) => value + 1), []);
@@ -103,11 +105,19 @@ export function useAnswerMarks(conversationId: string | null): AnswerMarks {
   );
   const unmark = useCallback(
     (marked: AnswerMark) => {
-      conversationNoteCommands("user")
-        .unmark(marked)
-        .catch((error: unknown) => fail(t("chat.unmarkFailed"), error));
+      const commands = conversationNoteCommands("user");
+      commands.unmark(marked).then(
+        () =>
+          offerUndo({
+            title: t("common:undo.mark"),
+            quote: marked.quote,
+            place: `${marked.messageId} ${marked.start} ${marked.quote}`,
+            undo: () => commands.restoreMark(marked),
+          }),
+        (error: unknown) => fail(t("chat.unmarkFailed"), error),
+      );
     },
-    [fail, t],
+    [fail, offerUndo, t],
   );
 
   return { byMessage, loadFailure, retryLoad, mark, recolor, unmark };

@@ -3,7 +3,7 @@ import type { NativeShell } from "./native-shell";
 
 export type StoredRow = Observed<Highlight> | Observed<Note>;
 type Payload = Record<string, unknown>;
-type Event = { type: string; payload: string | Payload };
+type Event = { type: string; payload: string | Payload; createdAt?: string };
 
 const NOW = "2026-12-21T10:00:00.000Z";
 const token = (write: number) => `ann1:${String(write).padStart(64, "0")}`;
@@ -19,7 +19,7 @@ export function storeKeepsAnnotations(native: NativeShell, stored: readonly Stor
   const committed: Array<{ type: string; payload: Payload }> = [];
   const find = (id: string) => rows.find((row) => row.id === id) ?? null;
 
-  const apply = ({ type, payload: sent }: Event) => {
+  const apply = ({ type, payload: sent, createdAt }: Event) => {
     const payload = typeof sent === "string" ? (JSON.parse(sent) as Payload) : sent;
     committed.push({ type, payload });
     const id = String(payload.highlightId ?? payload.noteId);
@@ -33,8 +33,9 @@ export function storeKeepsAnnotations(native: NativeShell, stored: readonly Stor
         bookId: String(payload.bookId),
         cfiRange: (payload.anchor as string | undefined) ?? null,
         chapterHref: (payload.chapterHref as string | undefined) ?? null,
-        createdAt: NOW,
-        updatedAt: NOW,
+        // An import, or an undone delete, says when it was made.
+        createdAt: (payload.createdAt as string | undefined) ?? NOW,
+        updatedAt: (payload.createdAt as string | undefined) ?? NOW,
         revision,
       };
       const row =
@@ -43,8 +44,8 @@ export function storeKeepsAnnotations(native: NativeShell, stored: readonly Stor
           : { ...base, type: "note", text: payload.quotedText ?? "", content: payload.body };
       rows = [...rows, row as StoredRow];
     } else if (type === "highlight.recolored")
-      change({ color: payload.color, ...(payload.style ? { style: payload.style } : {}) });
-    else if (type === "note.updated") change({ content: payload.body });
+      change({ color: payload.color, ...(payload.style ? { style: payload.style } : {}), updatedAt: createdAt ?? NOW });
+    else if (type === "note.updated") change({ content: payload.body, updatedAt: createdAt ?? NOW });
     else if (type.endsWith(".removed")) rows = rows.filter((row) => row.id !== id);
   };
 

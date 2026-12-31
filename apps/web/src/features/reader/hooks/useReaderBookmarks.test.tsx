@@ -203,3 +203,23 @@ test("a saved rename commits once, closes the field and lists the store's name",
     ["bookmark.renamed", { bookmarkId: "bm-sietch", bookId: "book-dune", name: "The cave of birds" }],
   ]);
 });
+
+test("a deleted bookmark comes back with Undo, the same one", async () => {
+  const store = storeBookmarks({ "book-dune": [arrakeen] });
+  await app.render(<BookmarksHarness bookId="book-dune" />);
+  await app.screen.findByRole("button", { name: /^Arrakeen/ });
+  app.native.answer("commit_events", ({ events }: { events: { type: string }[] }) => {
+    store.list({ "book-dune": events[0]!.type === "bookmark.created" ? [arrakeen] : [] });
+    return { appended: 1, applied: 1 };
+  });
+  await app.user.click(app.screen.getByRole("button", { name: "Actions for “Arrakeen”" }));
+  await app.user.click(await app.screen.findByRole("menuitem", { name: "Delete" }));
+  const notice = await app.screen.findByRole("status");
+  await eventually(() => expect(app.screen.queryByRole("button", { name: /^Arrakeen/ })).toBeNull());
+
+  await app.user.click(app.within(notice).getByRole("button", { name: "Undo" }));
+
+  expect(await app.screen.findByRole("button", { name: /^Arrakeen/ })).toBeDefined();
+  const { id, bookId, name, kind, target } = arrakeen;
+  expect(committed().at(-1)).toEqual(["bookmark.created", { bookmarkId: id, bookId, name, kind, target }]);
+});

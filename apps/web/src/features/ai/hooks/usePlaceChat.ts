@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useToast } from "@read-aware/ui";
+import { useUndoNotice } from "@/hooks/useUndoNotice";
 import { describeError, useTranslation, type ErrorDescription } from "@/i18n";
 import { createLogger } from "@/platform/logger";
 import { useBookChat } from "../components/BookChatProvider";
@@ -56,8 +57,9 @@ export type PlaceChat = {
  * chapter whose questions these are. Null with no book's chat at hand.
  */
 export function usePlaceChat(key: string | null): PlaceChat | null {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const { toast } = useToast();
+  const offerUndo = useUndoNotice();
   const chat = useBookChat();
   const conversation = chat?.conversation;
   const { messages, isStreaming, streamingParts, streamingId } = useReplyPacing(conversation ?? NOTHING);
@@ -72,18 +74,25 @@ export function usePlaceChat(key: string | null): PlaceChat | null {
 
   const remove = useCallback(
     (exchange: ConversationExchange) => {
-      conversationNoteCommands("user")
-        .removeMessages(bookId, noteMessageIds([exchange]))
-        .catch((error: unknown) => {
+      const commands = conversationNoteCommands("user");
+      commands.removeMessages(bookId, noteMessageIds([exchange])).then(
+        ({ deleted }) =>
+          offerUndo({
+            title: t("common:undo.question"),
+            quote: exchange.question.content,
+            undo: () => commands.restoreMessages(deleted),
+          }),
+        (error: unknown) => {
           log.error("Could not delete a question from the book's conversation", error);
           toast({
             variant: "destructive",
             title: t("note.deleteExchangeFailed"),
             description: describeError(error).body,
           });
-        });
+        },
+      );
     },
-    [bookId, t, toast],
+    [bookId, offerUndo, t, toast],
   );
 
   const status = conversation?.status ?? null;

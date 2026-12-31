@@ -21,7 +21,11 @@ import { getAIConfig, type OpenRouterRoutingConfig } from "../lib/ai-config";
 import { aiConsentMissing, requestAIConsent } from "../lib/ai-consent";
 import { accountFromConfig, credentialReadFailure } from "./account";
 import { buildRuntimeDeps } from "./ports";
-import { clearStoredConversationInsights } from "./ports/conversation-port";
+import {
+  clearStoredConversationInsights,
+  getStoredConversationInsights,
+  putStoredConversationInsights,
+} from "./ports/conversation-port";
 import "../lib/model-catalog";
 
 let cached: { key: string; runtime: AgentRuntime } | null = null;
@@ -124,15 +128,30 @@ export function resetAgentThread(kind: "book" | "global", id: string): void {
   cached?.runtime.resetThread(scope);
 }
 
+/** The agent lets go of a thread that is deleted. Answers with its running summary of it, for `recallAgentThread`. */
 export async function discardAgentThread(
   kind: "book" | "global",
   id: string,
   origin: import("@/platform/domain-actor").DomainActor = "agent",
-): Promise<void> {
+): Promise<string | undefined> {
   const scope: ThreadScope = kind === "book" ? { kind: "book", bookId: id as Id } : { kind: "global", threadId: id };
+  const summary = getStoredConversationInsights(threadScopeKey(scope));
   if (cached) {
     await cached.runtime.discardThread(scope, (key) => clearStoredConversationInsights(key, origin));
   } else {
     await clearStoredConversationInsights(threadScopeKey(scope), origin);
   }
+  return summary;
+}
+
+/** A deleted thread is back: so is the agent's summary of it, unless it has written another. */
+export async function recallAgentThread(
+  kind: "book" | "global",
+  id: string,
+  summary: string,
+  origin: import("@/platform/domain-actor").DomainActor = "agent",
+): Promise<void> {
+  const scope: ThreadScope = kind === "book" ? { kind: "book", bookId: id as Id } : { kind: "global", threadId: id };
+  const key = threadScopeKey(scope);
+  if (getStoredConversationInsights(key) === undefined) await putStoredConversationInsights(key, summary, origin);
 }

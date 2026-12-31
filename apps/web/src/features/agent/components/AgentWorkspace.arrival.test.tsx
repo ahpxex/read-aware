@@ -117,7 +117,7 @@ function Header({ onNew }: { onNew: () => void }) {
   );
 }
 
-test("New conversation and Threads work the same inline and from the dots menu", async () => {
+test("New conversation and Conversations work the same inline and from the dots menu", async () => {
   let started = 0;
   await app.render(<Header onNew={() => started++} />);
   const inline = app.within(app.screen.getByRole("navigation", { name: "Inline" }));
@@ -125,7 +125,7 @@ test("New conversation and Threads work the same inline and from the dots menu",
 
   await app.user.click(inline.getByRole("button", { name: "New conversation" }));
   expect(started).toBe(1);
-  await app.user.click(inline.getByRole("button", { name: "Threads" }));
+  await app.user.click(inline.getByRole("button", { name: "Conversations" }));
   expect(palette()).not.toBeNull();
   await app.user.keyboard("{Escape}");
   expect(palette()).toBeNull();
@@ -135,6 +135,6 @@ test("New conversation and Threads work the same inline and from the dots menu",
   await app.user.click(await folded.findByRole("button", { name: "New conversation" }));
   expect(started).toBe(2);
   await app.user.click(folded.getByRole("button"));
-  await app.user.click(await folded.findByRole("button", { name: "Threads" }));
+  await app.user.click(await folded.findByRole("button", { name: "Conversations" }));
   expect(palette()).not.toBeNull();
 });

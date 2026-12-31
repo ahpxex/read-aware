@@ -174,6 +174,62 @@ export async function commitImportedAnnotations(
   await commitDomainEventBatch(drafts, source);
 }
 
+/**
+ * Undo a delete: the mark or note is back as it was, under its own id, with
+ * the times it had. A passage never has two marks: when it was marked anew
+ * meanwhile, that mark stays, and is the one returned.
+ */
+export async function restoreAnnotation(annotation: Highlight | Note, origin: DomainActor = "user"): Promise<Observed> {
+  assertDesktop("Restoring an annotation");
+  const { id, bookId, range, cfiRange, chapterHref, text, createdAt, updatedAt } = annotation;
+  if (annotation.type === "highlight" && cfiRange) {
+    const marked = (await listAnnotations({ bookId })).find(
+      (item) => item.type === "highlight" && item.cfiRange === cfiRange,
+    );
+    if (marked) return marked;
+  }
+  const place = { bookId, range, anchor: cfiRange ?? undefined, chapterHref: chapterHref ?? undefined, createdAt };
+  const changed = updatedAt !== createdAt;
+  const drafts: DomainEventDraft[] =
+    annotation.type === "highlight"
+      ? [
+          {
+            type: "highlight.created",
+            payload: { highlightId: id, ...place, text, color: annotation.color, style: annotation.style },
+            origin,
+          },
+          ...(changed
+            ? [
+                {
+                  type: "highlight.recolored" as const,
+                  payload: { highlightId: id, color: annotation.color, style: annotation.style },
+                  createdAt: updatedAt,
+                  origin,
+                },
+              ]
+            : []),
+        ]
+      : [
+          {
+            type: "note.created",
+            payload: { noteId: id, ...place, quotedText: text || undefined, body: annotation.content },
+            origin,
+          },
+          ...(changed
+            ? [
+                {
+                  type: "note.updated" as const,
+                  payload: { noteId: id, body: annotation.content },
+                  createdAt: updatedAt,
+                  origin,
+                },
+              ]
+            : []),
+        ];
+  await commitDomainEventBatch(drafts);
+  return requireStored(id);
+}
+
 // Note operations
 export async function createNote(
   bookId: string,

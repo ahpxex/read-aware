@@ -94,7 +94,7 @@ test("all/book collections observe failures and recovery, release scopes, and de
     await poll();
     expect(state).toMatchObject({ annotations: [note], loadFailed: false, loadErrorCode: undefined });
 
-    let finishWrite!: () => void, pending!: Promise<void>;
+    let finishWrite!: () => void, pending!: Promise<unknown>;
     write.mockImplementation(
       () =>
         new Promise<null>((resolve) => {

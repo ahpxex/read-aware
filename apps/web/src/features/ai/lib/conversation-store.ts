@@ -141,14 +141,15 @@ type Ledger = {
   /**
    * Every message ever seen stored. Ids are never reused, so one of them that
    * is not there any more was removed, here or on another device, and is
-   * never appended again by a chat that still shows it.
+   * never appended again by a chat that still shows it. Only undoing the
+   * delete puts it back (`restoreConversation`).
    */
   known: Set<string>;
   /** What the last read or write found there; null before the first. */
   stored: Set<string> | null;
   /** Replaced on screen (a retry, an edit), and not removed by a save yet. */
   replaced: Set<string>;
-  /** Deleted beside the chat: no save brings them back, failed turns included. */
+  /** Deleted beside the chat: no save brings them back, failed turns included, until the delete is undone. */
   deleted: Set<string>;
   /** Counts the changes to the conversation; a read that one overtook is out of date. */
   changes: number;
@@ -308,11 +309,25 @@ export async function loadAllConversations(): Promise<Record<string, ChatMessage
   return grouped;
 }
 
-/** Commit events and the presentation of the transcript they leave, in one transaction. */
-async function commitTranscript(conversationId: string, drafts: DomainEventDraft[], messages: ChatMessage[]) {
+/**
+ * Commit events and the presentation of the transcript they leave, in one
+ * transaction: a save's, or (`restored`) those that undo a delete, which leave
+ * a thread that comes back whole where it was in the list (`updatedAt`).
+ */
+async function commitTranscript(
+  conversationId: string,
+  drafts: DomainEventDraft[],
+  messages: ChatMessage[],
+  restored?: { updatedAt?: string },
+) {
   const { presentation, errorStubs } = presentationRows(conversationId, messages);
   await commitDomainEventBatch(drafts, {
-    dispatch: (events) => invoke<CommitReport>("ai_chat_commit", { conversationId, events, presentation, errorStubs }),
+    dispatch: (events) => {
+      const save = { conversationId, events, presentation, errorStubs };
+      return restored
+        ? invoke<CommitReport>("ai_chat_restore", { ...save, updatedAt: restored.updatedAt ?? null })
+        : invoke<CommitReport>("ai_chat_commit", save);
+    },
   });
   const ledger = ledgerOf(conversationId);
   ledger.changes++;
@@ -361,36 +376,93 @@ export async function saveConversation(
   );
 }
 
+/** What a delete took out of a conversation: enough to put it back as it was. */
+export type DeletedMessages = Readonly<{
+  conversationId: string;
+  /** What the conversation said before, for the places of what was taken out. */
+  transcript: readonly ChatMessage[];
+  /** What was taken out of it, saved or not. */
+  removed: ReadonlySet<string>;
+  /** The reader's marks that went with them. */
+  marks: readonly AnswerMark[];
+  /** A thread deleted whole: its title, and when it was last active. */
+  title?: string;
+  updatedAt?: string;
+}>;
+
+/** `messages` with those of `from` that `returns` names, each after the one it followed there. */
+function withReturned(
+  messages: readonly ChatMessage[],
+  from: readonly ChatMessage[],
+  returns: (message: ChatMessage) => boolean,
+): ChatMessage[] {
+  const all = [...messages];
+  const present = new Set(all.map((message) => message.id));
+  let previous: string | null = null;
+  for (const message of from) {
+    if (!present.has(message.id)) {
+      if (!returns(message)) continue;
+      all.splice(all.findIndex((item) => item.id === previous) + 1, 0, message);
+      present.add(message.id);
+    }
+    previous = message.id;
+  }
+  return all;
+}
+
+const withRestored = (messages: readonly ChatMessage[], { transcript, removed }: DeletedMessages) =>
+  withReturned(messages, transcript, (message) => removed.has(message.id));
+
+/** The stored transcript, with what is on screen and not saved yet: what the reader sees before a delete.
+ *  What was saved and is no longer stored, another device has deleted: a view that has not read that yet
+ *  does not bring it back. */
+function saidIn(conversationId: string, stored: readonly ChatMessage[]): ChatMessage[] {
+  const ledger = ledgers.get(conversationId);
+  const kept = stored.filter((message) => !ledger?.replaced.has(message.id));
+  const held = withoutDeleted(conversationId, liveTurns.held(conversationId) ?? []);
+  return withReturned(kept, held, (message) => !ledger?.known.has(message.id));
+}
+
 /**
  * Remove messages from a conversation, as their own events, keeping the rest
  * as saved: a note's exchanges deleted from beside the page. Reads the
  * transcript afresh, so what a sync merged in stays. A turn may be running
  * meanwhile: what it shows and saves leaves the deleted messages out, and
- * messages no save has stored yet are deleted all the same.
+ * messages no save has stored yet are deleted all the same. Answers with what
+ * it took out, for `restoreConversation`.
  */
 export async function removeConversationMessages(
   conversationId: string,
   messageIds: readonly string[],
   origin: DomainActor = "user",
-): Promise<void> {
+): Promise<DeletedMessages> {
   const removed = new Set(messageIds);
-  if (removed.size === 0) return;
+  if (removed.size === 0) return { conversationId, transcript: [], removed, marks: [] };
   const ledger = ledgerOf(conversationId);
+  const taken = (stored: readonly ChatMessage[], marks: readonly AnswerMark[]): DeletedMessages => ({
+    conversationId,
+    transcript: saidIn(conversationId, stored),
+    removed,
+    marks: marks.filter((mark) => removed.has(mark.messageId)),
+  });
   const gone = () => {
     for (const id of removed) ledger.deleted.add(id);
     liveTurns.removeMessages(conversationId, removed, origin, (left) => isStored(conversationId, left));
   };
   if (!isTauri()) {
+    const stored = memoryStore.get(conversationId) ?? [];
+    const marks = memoryMarks.get(conversationId) ?? [];
+    const deleted = taken(stored, marks);
     gone();
-    const kept = (memoryStore.get(conversationId) ?? []).filter((message) => !removed.has(message.id));
-    memoryStore.set(conversationId, kept);
-    const marks = memoryMarks.get(conversationId);
-    if (marks)
-      memoryMarks.set(
-        conversationId,
-        marks.filter((mark) => !removed.has(mark.messageId)),
-      );
-    return;
+    memoryStore.set(
+      conversationId,
+      stored.filter((message) => !removed.has(message.id)),
+    );
+    memoryMarks.set(
+      conversationId,
+      marks.filter((mark) => !removed.has(mark.messageId)),
+    );
+    return deleted;
   }
   return runDomainWrite(() =>
     inOrder(ledger, async () => {
@@ -399,6 +471,7 @@ export async function removeConversationMessages(
       const replaced = [...ledger.replaced];
       const leaves = (id: string) => removed.has(id) || ledger.replaced.has(id);
       const current = rows.map(rowToMessage);
+      const deleted = taken(current, await loadAnswerMarks(conversationId));
       const kept = current.filter((message) => !leaves(message.id));
       if (kept.length < current.length) {
         const drafts = idsOf(current)
@@ -408,6 +481,116 @@ export async function removeConversationMessages(
       }
       for (const id of replaced) ledger.replaced.delete(id);
       gone();
+      return deleted;
+    }),
+  );
+}
+
+/** Everything in a conversation, as deleting it whole takes it out. */
+async function wholeConversation(conversationId: string): Promise<DeletedMessages> {
+  const [stored, marks, threads] = await Promise.all([
+    isTauri()
+      ? invoke<AiMessageRow[]>("ai_chat_load", { conversationId }).then((rows) => rows.map(rowToMessage))
+      : (memoryStore.get(conversationId) ?? []),
+    loadAnswerMarks(conversationId),
+    listGlobalThreads(),
+  ]);
+  const thread = threads.find((item) => item.id === conversationId);
+  const transcript = saidIn(conversationId, stored);
+  return {
+    conversationId,
+    transcript,
+    removed: new Set(transcript.map((message) => message.id)),
+    marks,
+    title: thread?.title,
+    updatedAt: thread?.updatedAt,
+  };
+}
+
+/** Delete a whole conversation, and answer with what was in it, for `restoreConversation`. */
+export async function deleteConversation(
+  conversationId: string,
+  origin: DomainActor = "user",
+  signal?: AbortSignal,
+): Promise<DeletedMessages> {
+  const deleted = await wholeConversation(conversationId);
+  await clearConversation(conversationId, origin, signal);
+  return deleted;
+}
+
+/** The events that put `returning` back, at their places in `next`, with their marks and the thread's title. */
+function restoredDrafts(
+  deleted: DeletedMessages,
+  next: readonly ChatMessage[],
+  returning: ReadonlySet<string>,
+  origin: DomainActor,
+): DomainEventDraft[] {
+  const { conversationId } = deleted;
+  const said = eventable(next);
+  const drafts: DomainEventDraft[] = [];
+  if (said.length > 0 && said.every((message) => returning.has(message.id)))
+    drafts.push({
+      type: "aiConversation.started",
+      payload: { conversationId, bookId: isGlobalThreadId(conversationId) ? undefined : conversationId },
+      createdAt: said[0]?.createdAt,
+      origin,
+    });
+  for (const [seq, message] of said.entries())
+    if (returning.has(message.id)) drafts.push(toAppendedDraft(conversationId, message, seq));
+  for (const mark of deleted.marks) if (returning.has(mark.messageId)) drafts.push(toMarkedDraft(mark, origin));
+  const first = said.find((message) => message.role === "user");
+  if (deleted.title && first && returning.has(first.id))
+    drafts.push({
+      type: "aiConversation.titled",
+      payload: { conversationId, title: deleted.title, messageId: first.id },
+      origin: "agent",
+    });
+  return drafts;
+}
+
+/**
+ * Undo a delete: what it took out comes back where it was, the same messages
+ * under the same ids, with their marks (and a whole thread's title and place
+ * in the list). What was said meanwhile stays, and so does what a running turn
+ * is saying.
+ */
+export async function restoreConversation(deleted: DeletedMessages, origin: DomainActor = "user"): Promise<void> {
+  const { conversationId, removed } = deleted;
+  const ledger = ledgerOf(conversationId);
+  const back = () => {
+    for (const id of removed) ledger.deleted.delete(id);
+    liveTurns.restoreMessages(conversationId, (messages) => withRestored(messages, deleted));
+  };
+  if (!isTauri()) {
+    const stored = memoryStore.get(conversationId) ?? [];
+    memoryStore.set(conversationId, withRestored(stored, deleted));
+    const marks = memoryMarks.get(conversationId) ?? [];
+    memoryMarks.set(conversationId, [
+      ...marks,
+      ...deleted.marks.filter((mark) => !marks.some((item) => item.id === mark.id)),
+    ]);
+    if (deleted.title && !stored.length) memoryTitles.set(conversationId, deleted.title);
+    back();
+    return;
+  }
+  const source = stampEventCause({}, causalActor(origin));
+  return runDomainWrite(() =>
+    inOrder(ledger, async () => {
+      const rows = await invoke<AiMessageRow[]>("ai_chat_load", { conversationId });
+      const current = rows.map(rowToMessage);
+      const next = withRestored(current, deleted);
+      if (next.length > current.length) {
+        const present = new Set(current.map((message) => message.id));
+        const returning = new Set(next.map((message) => message.id).filter((id) => !present.has(id)));
+        const drafts = restoredDrafts(deleted, next, returning, origin).map((draft) => ({
+          ...draft,
+          origin: actorFromEvent(source, actorOrigin(draft.origin ?? origin)),
+        }));
+        await commitTranscript(conversationId, drafts, next, {
+          updatedAt: current.length ? undefined : deleted.updatedAt,
+        });
+      }
+      back();
     }),
   );
 }
@@ -421,6 +604,7 @@ export async function clearConversation(
   if (!isTauri()) {
     memoryStore.delete(conversationId);
     memoryTitles.delete(conversationId);
+    memoryMarks.delete(conversationId);
   } else {
     // The event deletes every message (including local error stubs) and
     // tombstones in the same transaction. No second projection write can
@@ -540,6 +724,30 @@ export async function loadAnswerMarks(conversationId: string): Promise<AnswerMar
   return invoke<AnswerMark[]>("ai_chat_marks", { conversationId });
 }
 
+function toMarkedDraft(mark: AnswerMark, origin: DomainActor): DomainEventDraft {
+  const { id, createdAt, conversationId, messageId, quote, prefix, suffix, start, color, style } = mark;
+  return {
+    type: "aiMessage.marked",
+    payload: { markId: id, conversationId, messageId, quote, prefix, suffix, start, color, style },
+    createdAt,
+    origin,
+  };
+}
+
+/** Add a mark as it stands: a new one, or one just taken off its answer (`restoreAnswerMark`). */
+async function putMark(mark: AnswerMark, origin: DomainActor): Promise<void> {
+  if (isTauri()) {
+    await commitDomainEventBatch([toMarkedDraft(mark, origin)]);
+    return;
+  }
+  memoryMarks.set(mark.conversationId, [...(memoryMarks.get(mark.conversationId) ?? []), mark]);
+  emitAppEvent("conversations-changed", {}, origin);
+}
+
+/** Undo taking a mark off its answer: the same mark, of the same time. */
+export const restoreAnswerMark = (mark: AnswerMark, origin: DomainActor = "user"): Promise<void> =>
+  putMark(mark, origin);
+
 export async function markAnswer(input: AnswerMarkInput, origin: DomainActor = "user"): Promise<AnswerMark> {
   const quote = input.quote;
   const length = codePoints(quote).length;
@@ -554,15 +762,7 @@ export async function markAnswer(input: AnswerMarkInput, origin: DomainActor = "
     suffix: codePoints(input.suffix).slice(0, ANSWER_MARK_CONTEXT_CHARS).join(""),
     createdAt: new Date().toISOString(),
   };
-  if (!isTauri()) {
-    memoryMarks.set(mark.conversationId, [...(memoryMarks.get(mark.conversationId) ?? []), mark]);
-    emitAppEvent("conversations-changed", {}, origin);
-    return mark;
-  }
-  const { id, createdAt: _createdAt, ...fields } = mark;
-  await commitDomainEventBatch([
-    { type: "aiMessage.marked", payload: { markId: id, ...fields }, createdAt: mark.createdAt, origin },
-  ]);
+  await putMark(mark, origin);
   return mark;
 }
 

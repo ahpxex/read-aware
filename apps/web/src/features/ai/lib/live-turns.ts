@@ -41,6 +41,9 @@ export type ConversationTurnState = Readonly<{
   unsaved: UnsavedTranscript | null;
 }>;
 
+/** Returns the messages an undone delete took to a transcript, each to its place. */
+export type PutBack = (messages: readonly ChatMessage[]) => ChatMessage[];
+
 /**
  * The running turn of each conversation, kept outside the views that show it.
  * A turn belongs to its conversation, not to the view it was sent from: the
@@ -53,6 +56,7 @@ export class LiveTurns {
   private states = new Map<string, ConversationTurnState>();
   private listeners = new Map<string, Set<() => void>>();
   private left = new Map<string, readonly ChatMessage[]>();
+  private showing = new Map<string, Set<(putBack: PutBack) => void>>();
 
   get(id: string): ConversationTurnState | undefined {
     return this.states.get(id);
@@ -141,6 +145,31 @@ export class LiveTurns {
       unsaved: unsaved && isStored(unsaved.messages) ? null : unsaved,
     });
     if (state.turn && removed.has(state.turn.question)) state.turn.stop(source);
+  }
+
+  /** Tells a view that shows `id` when a delete is undone: what it shows takes the messages back at once. */
+  onRestored(id: string, listener: (putBack: PutBack) => void): () => void {
+    const set = this.showing.get(id) ?? new Set();
+    set.add(listener);
+    this.showing.set(id, set);
+    return () => {
+      set.delete(listener);
+      if (!set.size && this.showing.get(id) === set) this.showing.delete(id);
+    };
+  }
+
+  /** A delete was undone: `putBack` returns the messages it took to what is held here, and to the views. */
+  restoreMessages(id: string, putBack: PutBack): void {
+    for (const listener of [...(this.showing.get(id) ?? [])]) listener(putBack);
+    const left = this.left.get(id);
+    if (left) this.left.set(id, putBack(left));
+    const state = this.states.get(id);
+    if (!state?.transcript && !state?.unsaved) return;
+    this.publish(id, {
+      ...state,
+      transcript: state.transcript && putBack(state.transcript),
+      unsaved: state.unsaved && { ...state.unsaved, messages: putBack(state.unsaved.messages) },
+    });
   }
 
   /** The conversation was cleared: nothing it showed is waiting to be saved. */

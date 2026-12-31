@@ -39,8 +39,8 @@ export { requestAIConsent } from "./lib/ai-consent";
 // The Agent page lists, opens and starts global threads.
 export { activeGlobalThreadAtom } from "./state/global-thread";
 export { newGlobalThreadId } from "./lib/conversation-store";
-// Deleting a thread drops the unsent draft its composer kept.
-export { discardComposerDraftAtom } from "./state/composer-drafts";
+// Deleting a thread drops the unsent draft its composer kept, and undoing that puts it back.
+export { discardComposerDraftAtom, restoreComposerDraftAtom } from "./state/composer-drafts";
 
 // A book's conversation reads as notes on the book: the reader's notes show
 // its questions where they were asked, and the reader's marks on its answers.

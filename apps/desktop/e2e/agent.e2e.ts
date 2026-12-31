@@ -33,6 +33,7 @@ import {
   openSettingsPage,
   showReaderControls,
   clickWords,
+  textStored,
 } from "./ui";
 
 /** The books a `list_books` result names. */
@@ -134,12 +135,7 @@ describe("the agent, with a model connected", () => {
 
   test("searches the text of every book opened here, and says which it could not speak for", async () => {
     // The previous test opened one of the two books; its text is stored in the background.
-    await expect(async () => {
-      const books = await app.invoke<{ id: string; title: string }[]>("library_load");
-      const opened = books.find((book) => book.title === BOOKS.refactoring.title);
-      const state = await app.invoke<{ finalized: boolean } | null>("book_text_state", { bookId: opened?.id });
-      assert(state?.finalized).toBe(true);
-    }).toPass({ timeout: 30_000 });
+    await textStored(app, BOOKS.refactoring.title);
 
     const question = "Which of my books talk about code smells?";
     const asks = turn(isLibrarian, question);

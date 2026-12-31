@@ -93,6 +93,16 @@ export async function clickWords(paragraph: Locator, words: string, on: "words" 
   await paragraph.click({ position: at[on] });
 }
 
+/** Waits until the text of a book opened here is stored, which happens in the background: the agent's search reads that. */
+export async function textStored(app: App, title: string): Promise<void> {
+  await expect(async () => {
+    const books = await app.invoke<{ id: string; title: string }[]>("library_load");
+    const opened = books.find((book) => book.title === title);
+    const state = await app.invoke<{ finalized: boolean } | null>("book_text_state", { bookId: opened?.id });
+    assert(state?.finalized).toBe(true);
+  }).toPass({ timeout: 30_000 });
+}
+
 /**
  * Opens a book from the shelf, by its title or its located cover, and waits
  * until the reader has replaced the shelf (it fades out while the book loads)

@@ -23,6 +23,7 @@ function wordDetail(
   targetLanguage: TargetLanguage,
   onLanguageChange: PluginSelectControl["onChange"],
   onRemove: PluginAction["run"],
+  onPlace?: PluginAction["run"],
 ): PluginDetailView {
   const metadata: PluginMetadataItem[] = [
     ...(word.bookTitle
@@ -60,6 +61,17 @@ function wordDetail(
       },
     ],
     actions: [
+      ...(onPlace
+        ? [
+            {
+              id: "place",
+              label: tr(locale, "showInBook"),
+              icon: "book-open",
+              variant: "outline" as const,
+              run: onPlace,
+            },
+          ]
+        : []),
       {
         id: "remove",
         label: tr(locale, "deleteWord"),
@@ -71,7 +83,19 @@ function wordDetail(
   };
 }
 
-export function wordDetailView(ctx: DictionaryContext, doc: PluginDocument<SavedWord>): PluginDetailView {
+/** What an entry offers where it opens in place of the list, beside the book it was read in. */
+export type WordDetailPlace = {
+  /** Goes to the words in the open book. */
+  place?: PluginAction["run"];
+  /** What follows a deletion, instead of closing what the entry stands in. */
+  afterRemoval?: () => Promise<NonNullable<PluginViewResult>>;
+};
+
+export function wordDetailView(
+  ctx: DictionaryContext,
+  doc: PluginDocument<SavedWord>,
+  { place, afterRemoval }: WordDetailPlace = {},
+): PluginDetailView {
   const word = doc.data;
   const inferredLanguage = word.targetLanguage ?? LANGUAGE_VALUE_BY_NAME[word.language] ?? getTargetLanguage(ctx);
   const targetLanguage = isTargetLanguage(inferredLanguage) ? inferredLanguage : getTargetLanguage(ctx);
@@ -90,14 +114,16 @@ export function wordDetailView(ctx: DictionaryContext, doc: PluginDocument<Saved
         term: word.term,
         passage: passageOf(word.term, word.context),
         bookTitle: word.bookTitle,
-        savedView: (nextDoc) => wordDetailView(ctx, nextDoc),
+        savedView: (nextDoc) => wordDetailView(ctx, nextDoc, { place, afterRemoval }),
       });
       return { view, navigation: "replace" };
     },
     async () => {
       await wordCollection(ctx).delete(doc.id);
-      return { close: true, toast: tr(ctx.locale, "deletedToast", { term: word.term }) };
+      const next = afterRemoval ? await afterRemoval() : { close: true };
+      return { ...next, toast: tr(ctx.locale, "deletedToast", { term: word.term }) };
     },
+    place,
   );
 }
 

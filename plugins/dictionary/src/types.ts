@@ -1,5 +1,7 @@
-import type { PluginContext, PluginDictionaryEntry } from "@read-aware/plugin-types";
+import type { PluginContext, PluginDictionaryEntry, SelectionActionInput } from "@read-aware/plugin-types";
 import type { TargetLanguage } from "./languages";
+
+type BookTextRange = NonNullable<SelectionActionInput["range"]>;
 
 export type SavedWord = {
   term: string;
@@ -12,6 +14,8 @@ export type SavedWord = {
   entry: PluginDictionaryEntry;
   context?: string;
   bookTitle?: string;
+  /** Where it was read; words from before 1.8, or from no book, have none. */
+  range?: BookTextRange;
   addedAt: string;
 };
 
@@ -21,6 +25,7 @@ export type SaveWordInput = {
   context?: string;
   bookId?: string;
   bookTitle?: string;
+  range?: BookTextRange;
   language?: TargetLanguage;
 };
 

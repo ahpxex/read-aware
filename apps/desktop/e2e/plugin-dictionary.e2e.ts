@@ -1,11 +1,24 @@
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
-import { type App, expect, type LaunchedApp, test } from "@ahpx/understudy";
+import { type App, expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, systemStarts } from "./ai";
 import { FakeModel, lastUserText } from "./fake-model";
 import { freeOrigin, LocalRelay } from "./local-relay";
 import { launchReadAware } from "./readaware";
 import { connectRelayAccount, storedInTheClear } from "./sync";
-import { backToShelf, BOOKS, bookPage, DILEMMA, goToChapter3, openBook, openSettings, selectPassage } from "./ui";
+import {
+  backToShelf,
+  BOOKS,
+  bookPage,
+  CHAPTER_1,
+  CHAPTER_1_HEADING,
+  DILEMMA,
+  goToChapter3,
+  openBook,
+  openReaderPanel,
+  openSettings,
+  selectPassage,
+  showReaderControls,
+} from "./ui";
 
 const SENTENCES = [
   "Now comes the dilemma.",
@@ -141,6 +154,79 @@ describe("the Dictionary plugin", () => {
     await expect(saved.getByText("instance variable", { exact: true })).toBeVisible();
     await expect(saved.getByText(/^Now comes/)).toHaveCount(0);
     await app.keyboard.press("Escape");
+  });
+
+  /** The words panel, opened from the reader's More menu. */
+  const openWords = async () => {
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "More", exact: true }).click();
+    await app.getByRole("button", { name: "Words", exact: true }).click();
+    const words = app.getByRole("region", { name: "Words" });
+    await expect(words).toBeInViewport();
+    return words;
+  };
+  /** Waits until the panel reads like this, from its top. */
+  const expectRead = (words: Locator, pattern: RegExp) =>
+    expect(async () => assert(await words.innerText()).toMatch(pattern)).toPass();
+  const chapterWords = /On this page\s+stinks\s[^]*dilemma/;
+  const stinksElsewhere = /(In|Elsewhere in) this book[^]*stinks/;
+
+  test("keeps the book's words beside the page, those on it first", async () => {
+    // The passage is still selected, with its menu.
+    await app.keyboard.press("Escape");
+    await expect(app.getByRole("toolbar", { name: "Actions for the selection" })).toHaveCount(0);
+    let words = await openWords();
+    await expectRead(words, chapterWords);
+    await words.getByRole("button", { name: "Pin beside the page" }).click();
+
+    // The panel follows the page, and leads from a word to the place it was read at.
+    const contents = await openReaderPanel(app, "Table of contents");
+    await contents.getByRole("button", { name: CHAPTER_1, exact: true }).click();
+    await expect(bookPage(app).getByRole("heading", { name: CHAPTER_1_HEADING })).toBeInViewport();
+    await expectRead(words, stinksElsewhere);
+    await words.getByRole("button", { name: /^stinks/ }).click();
+    await expect(words.getByText("To give off a strong, unpleasant smell.")).toBeVisible();
+    await words.getByRole("button", { name: "Show in book" }).click();
+    await expect(bookPage(app).getByText(/^“If it stinks, change it\.”/)).toBeInViewport();
+    await expect(words.getByText("To give off a strong, unpleasant smell.")).toBeVisible();
+    await words.getByRole("button", { name: "Back", exact: true }).click();
+    await expectRead(words, chapterWords);
+
+    // The chat takes its place, and gives it back.
+    await showReaderControls(app);
+    await app.getByRole("button", { name: "Chat", exact: true }).click();
+    await expect(app.getByRole("region", { name: "Chat" })).toBeInViewport();
+    await expect(words).toHaveCount(0);
+    words = await openWords();
+    await expect(app.getByRole("region", { name: "Chat" })).toHaveCount(0);
+
+    // The book opens with it the next time.
+    app = await app.restart();
+    await openBook(app, BOOKS.refactoring.title);
+    words = app.getByRole("region", { name: "Words" });
+    await expect(words).toBeInViewport();
+    await expectRead(words, chapterWords);
+  });
+
+  test("the words panel catches up with the pages turned while it was out of sight", async () => {
+    const words = app.getByRole("region", { name: "Words" });
+    await words.getByRole("button", { name: "Unpin from beside the page" }).click();
+    // A turned page puts the controls away, and the panel with them.
+    await expect(async () => {
+      await app.keyboard.press("ArrowRight");
+      await expect(bookPage(app).getByText(DILEMMA)).not.toBeInViewport({ timeout: 1_000 });
+    }).toPass();
+    await expect(words).not.toBeInViewport();
+    await showReaderControls(app);
+    await expect(words).toBeInViewport();
+    await expectRead(words, stinksElsewhere);
+
+    await words.getByRole("button", { name: /^stinks/ }).click();
+    await words.getByRole("button", { name: "Delete word" }).click();
+    await expect(words.getByRole("button", { name: /^dilemma/ })).toBeVisible();
+    await expect(words.getByRole("button", { name: /^stinks/ })).toHaveCount(0);
+    await words.getByRole("button", { name: "Close panel" }).click();
+    await expect(words).toHaveCount(0);
   });
 });
 

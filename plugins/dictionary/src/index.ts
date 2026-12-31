@@ -7,6 +7,7 @@
  */
 import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
+import { bookWordsView } from "./book-words";
 import { passageOf } from "./format";
 import { liveEntryView } from "./live-entry";
 import { passageView } from "./passage-view";
@@ -35,7 +36,14 @@ const plugin: PluginModule = {
           job: (onProgress) =>
             saveWord(
               ctx,
-              { text: input.text, source: "selection", context, bookId: input.book.id, bookTitle: input.book.title },
+              {
+                text: input.text,
+                source: "selection",
+                context,
+                bookId: input.book.id,
+                bookTitle: input.book.title,
+                range: input.range ?? undefined,
+              },
               onProgress,
             ),
           term,
@@ -55,6 +63,18 @@ const plugin: PluginModule = {
       surface: "shelf",
       presentation: "page",
       view: () => notebookView(ctx),
+    });
+
+    ctx.contributions.headerActions.register({
+      id: "book-words",
+      title: localized("wordsPanel"),
+      icon: "book-bookmark",
+      surface: "reader",
+      presentation: "panel",
+      view: ({ book }) => {
+        if (!book) throw new Error("The words panel needs an open book");
+        return bookWordsView(ctx, book);
+      },
     });
 
     ctx.contributions.commands.register({

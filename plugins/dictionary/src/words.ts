@@ -48,6 +48,7 @@ export async function saveWord(
       entry,
       context: passage,
       bookTitle: input.bookTitle,
+      ...(input.range ? { range: input.range } : {}),
       addedAt: new Date().toISOString(),
     } satisfies SavedWord,
     { bookId: input.bookId },

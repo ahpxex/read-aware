@@ -87,6 +87,8 @@ export type DownloadHooks = {
 type LibraryDomain = NonNullable<PluginContext["domains"]["library"]>;
 type ImportReceipt = Awaited<ReturnType<NonNullable<LibraryDomain["commands"]>["books"]["importResource"]>>;
 
+export type CoverImage = { bytes: ArrayBuffer; mimeType: string };
+
 type StoredConfig = { email?: unknown; site?: unknown };
 type Jar = Record<string, string>;
 type Jars = Record<string, Jar>;
@@ -138,6 +140,7 @@ function classifyDownloadFailure(status: number, snippet: string): string {
 
 export class ZlibClient {
   private jars: Jars | null = null;
+  private readonly coverCache = new Map<string, CoverImage>();
   private account: AccountState | null = null;
   private accountAt = 0;
 
@@ -697,11 +700,14 @@ export class ZlibClient {
     if (Object.keys(fields).length) await library.commands!.books.editFields(bookId, { fields });
   }
 
-  private async attachCover(bookId: string, url: string): Promise<void> {
+  /** The image bytes for a catalogue cover, cached for this activation. */
+  async coverBytes(url: string): Promise<CoverImage> {
+    const cached = this.coverCache.get(url);
+    if (cached) return cached;
     const response = await this.network.fetch(
       url,
-      { headers: { accept: "image/*", referer: `${this.baseUrl()}/` } },
-      { retry: "safe" },
+      { headers: { accept: "image/*", origin: "", referer: `${this.baseUrl()}/` } },
+      { retry: "none" },
     );
     if (!response.ok) throw new ZlibError("download-failed", `Cover answered ${response.status}`);
     const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -709,15 +715,43 @@ export class ZlibClient {
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength === 0 || bytes.byteLength > 40 * 1024 * 1024)
       throw new ZlibError("download-failed", "Cover size is out of range");
+    const cover = { bytes, mimeType };
+    this.coverCache.set(url, cover);
+    for (const stale of this.coverCache.keys()) {
+      if (this.coverCache.size <= 40) break;
+      this.coverCache.delete(stale);
+    }
+    return cover;
+  }
+
+  /** Seal a catalogue cover into a resource the host can render as an image. */
+  async coverResource(url: string): Promise<{ id: string; mimeType: string }> {
+    const cover = await this.coverBytes(url);
     const extension =
-      mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : mimeType === "image/gif" ? "gif" : "jpg";
-    const resource = await this.resources.create({ name: `cover.${extension}`, mimeType });
+      cover.mimeType === "image/png"
+        ? "png"
+        : cover.mimeType === "image/webp"
+          ? "webp"
+          : cover.mimeType === "image/gif"
+            ? "gif"
+            : "jpg";
+    const resource = await this.resources.create({ name: `cover.${extension}`, mimeType: cover.mimeType });
     try {
-      await this.resources.append(resource.id, 0, bytes);
+      await this.resources.append(resource.id, 0, cover.bytes);
       await this.resources.commit(resource.id);
-      await this.library.commands!.books.chooseCover(bookId, resource.id);
-    } finally {
+      return { id: resource.id, mimeType: cover.mimeType };
+    } catch (error) {
       await this.releaseResource(resource.id);
+      throw error;
+    }
+  }
+
+  private async attachCover(bookId: string, url: string): Promise<void> {
+    const cover = await this.coverResource(url);
+    try {
+      await this.library.commands!.books.chooseCover(bookId, cover.id);
+    } finally {
+      await this.releaseResource(cover.id);
     }
   }
 

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { readFileSync } from "node:fs";
 import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { FakeWeb } from "./fake-web";
+import { png } from "./images";
 import { launchReadAware } from "./readaware";
 import { BOOKS, closeSettings, coverOf, openPluginPage } from "./ui";
 
@@ -16,6 +17,7 @@ const SEARCH_HTML = `<html><body>
 <z-bookcard id="26610712" isbn="9780134757599" href="/book/Ej8q7Dmrv9/refactoring.html"
   download="/dl/TESTTOKEN" deleted="0" publisher="Addison-Wesley" language="English" year="2018"
   extension="epub" filesize="6.28 MB" rating="4.5" quality="5">
+  <img data-src="https://s3proxy-alp2-covers.cdn-zlib.sk/covers100/refactoring.jpg">
   <div slot="title">${BOOK_TITLE}</div>
   <div slot="author">Martin Fowler</div>
 </z-bookcard>
@@ -50,6 +52,10 @@ describe("the Z-Library plugin", () => {
     () =>
       new Response(null, { status: 302, headers: { location: "https://cdl.ncdn.ec/books-files/refactoring.epub" } }),
   );
+  web.route(
+    "GET /covers100/refactoring.jpg",
+    () => new Response(png(200, 300, [180, 90, 40]), { headers: { "content-type": "image/png" } }),
+  );
   web.route("GET /books-files/refactoring.epub", () => {
     const headers = new Headers({
       "content-type": "application/epub+zip",
@@ -61,7 +67,11 @@ describe("the Z-Library plugin", () => {
 
   beforeAll(async () => {
     app = await launchReadAware({ library: [] });
-    await web.routeOrigins(app, ["https://z-library.sk", "https://cdl.ncdn.ec"]);
+    await web.routeOrigins(app, [
+      "https://z-library.sk",
+      "https://cdl.ncdn.ec",
+      "https://s3proxy-alp2-covers.cdn-zlib.sk",
+    ]);
   });
   afterAll(async () => {
     await app?.close();

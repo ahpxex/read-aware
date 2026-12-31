@@ -359,6 +359,20 @@ function retrySearch(
   });
 }
 
+const RESULTS_CHUNK = 8;
+
+async function releaseResources(ctx: PluginContext, ids: string[]): Promise<void> {
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        await ctx.services.resources.release(id);
+      } catch (error) {
+        console.warn("Z-Library: releasing a cover resource failed", error);
+      }
+    }),
+  );
+}
+
 async function searchView(
   ctx: PluginContext,
   client: ZlibClient,
@@ -370,7 +384,7 @@ async function searchView(
   const title = tr(locale, "resultsTitle", { query: filters.query });
   try {
     const result = await client.search(filters, page);
-    return resultsView(ctx, client, controller, filters, result, page, title);
+    return await resultsView(ctx, client, controller, filters, result, page, 0);
   } catch (error) {
     return errorView(
       ctx,
@@ -383,73 +397,174 @@ async function searchView(
   }
 }
 
-function resultsView(
+async function resultsView(
   ctx: PluginContext,
   client: ZlibClient,
   controller: DownloadController,
   filters: SearchFilters,
   result: { books: ZlibBook[]; hasNext: boolean },
   page: number,
-  title: string,
-): PluginView {
+  chunk: number,
+): Promise<PluginView> {
   const locale = ctx.locale;
-  const items = result.books.map((book, index) => ({
-    id: `${page}:${book.id || book.download}:${index}`,
-    title: book.title || book.id || tr(locale, "downloadAction"),
-    subtitle: [book.author, book.publisher, book.year].filter(Boolean).join(" · ") || undefined,
-    keywords: [book.author, book.publisher, book.language, book.isbn, book.year].filter(Boolean),
-    accessories: [
-      ...(book.extension ? [{ kind: "text" as const, text: book.extension.toUpperCase() }] : []),
-      ...(book.filesize ? [{ kind: "text" as const, text: book.filesize }] : []),
-      ...(book.language ? [{ kind: "text" as const, text: book.language }] : []),
-    ],
-    onSelect: () => ({ view: bookDetailView(ctx, client, controller, book), navigation: "push" as const }),
-  }));
-  const pagination =
-    page > 1 || result.hasNext
-      ? {
-          page,
-          ...(page > 1
-            ? {
-                onPrevious: async (): Promise<PluginViewResult> => ({
-                  view: await searchView(ctx, client, controller, filters, page - 1),
-                  navigation: "replace",
-                }),
-              }
-            : {}),
-          ...(result.hasNext
-            ? {
-                onNext: async (): Promise<PluginViewResult> => ({
-                  view: await searchView(ctx, client, controller, filters, page + 1),
-                  navigation: "replace",
-                }),
-              }
-            : {}),
+  const title = tr(locale, "resultsTitle", { query: filters.query });
+  const start = chunk * RESULTS_CHUNK;
+  const books = result.books.slice(start, start + RESULTS_CHUNK);
+  const resourceIds: string[] = [];
+  const covers = await Promise.all(
+    books.map(async (book) => {
+      if (!book.coverUrl) return null;
+      try {
+        const cover = await client.coverResource(book.coverUrl);
+        resourceIds.push(cover.id);
+        return cover.id;
+      } catch (error) {
+        console.warn("Z-Library: loading a result cover failed", error);
+        return null;
+      }
+    }),
+  );
+  const blocks: PluginBlock[] = [];
+  if (result.books.length) {
+    blocks.push({
+      kind: "text",
+      variant: "caption",
+      tone: "muted",
+      text: tr(locale, "resultsRange", { page, from: start + 1, to: start + books.length }),
+    });
+  } else {
+    blocks.push({ kind: "text", text: tr(locale, "noResults") });
+  }
+  books.forEach((book, index) => {
+    const coverId = covers[index] ?? null;
+    const bookTitle = book.title || book.id || tr(locale, "downloadAction");
+    const meta = [book.author, book.publisher, book.year].filter(Boolean).join(" · ");
+    const facts = [
+      book.extension ? book.extension.toUpperCase() : "",
+      book.filesize,
+      book.language,
+      book.rating ? `${tr(locale, "bookRating")} ${book.rating}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const info: PluginBlock[] = [{ kind: "text", variant: "heading", text: bookTitle }];
+    if (meta) info.push({ kind: "text", variant: "caption", tone: "muted", text: meta });
+    if (facts) info.push({ kind: "text", variant: "caption", tone: "muted", text: facts });
+    if (client.downloadedBookId(book))
+      info.push({ kind: "text", variant: "caption", tone: "muted", text: tr(locale, "inLibrary") });
+    info.push({
+      kind: "actions",
+      align: "start",
+      actions: [
+        {
+          id: `details-${index}`,
+          label: tr(locale, "detailsAction"),
+          icon: "arrow-right",
+          run: async () => ({
+            view: await bookDetailView(ctx, client, controller, book),
+            navigation: "push",
+          }),
+        },
+        {
+          id: `download-${index}`,
+          label: tr(locale, "downloadAction"),
+          icon: "download-simple",
+          variant: "solid",
+          priority: "primary",
+          run: () => {
+            if (!controller.running()) controller.start(book);
+            return { view: downloadView(ctx, client, controller), navigation: "push" };
+          },
+        },
+      ],
+    });
+    const coverBlocks: PluginBlock[] = coverId
+      ? [{ kind: "image", resourceId: coverId, alt: bookTitle, aspectRatio: 2 / 3 }]
+      : [
+          {
+            kind: "text",
+            variant: "caption",
+            tone: "muted",
+            text: book.extension ? book.extension.toUpperCase() : "—",
+          },
+        ];
+    blocks.push({
+      kind: "columns",
+      gap: "normal",
+      align: "start",
+      cells: [
+        { weight: 1, minWidth: "compact", blocks: coverBlocks },
+        { weight: 3, minWidth: "standard", blocks: info },
+      ],
+    });
+    if (index < books.length - 1) blocks.push({ kind: "divider" });
+  });
+  const actions: PluginAction[] = [];
+  if (chunk > 0 || page > 1) {
+    actions.push({
+      id: "previous",
+      label: tr(locale, "previousPage"),
+      icon: "arrow-left",
+      run: async () => {
+        if (chunk > 0) {
+          return {
+            view: await resultsView(ctx, client, controller, filters, result, page, chunk - 1),
+            navigation: "replace",
+          };
         }
-      : undefined;
-  return {
-    kind: "list",
-    title,
-    items,
-    emptyText: tr(locale, "noResults"),
-    ...(pagination ? { pagination } : {}),
-    actions: [
-      {
-        id: "new-search",
-        label: tr(locale, "searchAnother"),
-        icon: "magnifying-glass",
-        run: () => ({ view: searchFormView(ctx, client, controller, filters.query), navigation: "replace" }),
+        return { view: await searchView(ctx, client, controller, filters, page - 1), navigation: "replace" };
       },
-    ],
+    });
+  }
+  if (start + RESULTS_CHUNK < result.books.length) {
+    actions.push({
+      id: "next",
+      label: tr(locale, "nextPage"),
+      icon: "arrow-right",
+      variant: "solid",
+      priority: "primary",
+      run: async () => ({
+        view: await resultsView(ctx, client, controller, filters, result, page, chunk + 1),
+        navigation: "replace",
+      }),
+    });
+  } else if (result.hasNext) {
+    actions.push({
+      id: "next",
+      label: tr(locale, "nextPage"),
+      icon: "arrow-right",
+      variant: "solid",
+      priority: "primary",
+      run: async () => ({
+        view: await searchView(ctx, client, controller, filters, page + 1),
+        navigation: "replace",
+      }),
+    });
+  }
+  actions.push({
+    id: "new-search",
+    label: tr(locale, "searchAnother"),
+    icon: "magnifying-glass",
+    run: () => ({ view: searchFormView(ctx, client, controller, filters.query), navigation: "replace" }),
+  });
+  blocks.push({ kind: "divider" }, { kind: "actions", actions, align: "end" });
+  return {
+    kind: "blocks",
+    title,
+    size: "wide",
+    blocks,
+    onClose: async () => {
+      await releaseResources(ctx, resourceIds);
+    },
   };
 }
 
-function bookDetailView(
+async function bookDetailView(
   ctx: PluginContext,
   client: ZlibClient,
   controller: DownloadController,
   book: ZlibBook,
-): PluginView {
+): Promise<PluginView> {
   const locale = ctx.locale;
   const rows: { label: string; value: string }[] = [];
   if (book.author) rows.push({ label: tr(locale, "bookAuthor"), value: book.author });
@@ -460,14 +575,44 @@ function bookDetailView(
   if (book.filesize) rows.push({ label: tr(locale, "bookSize"), value: book.filesize });
   if (book.rating) rows.push({ label: tr(locale, "bookRating"), value: book.rating });
   if (book.isbn) rows.push({ label: tr(locale, "bookIsbn"), value: book.isbn });
-  const blocks: PluginBlock[] = [];
+  const info: PluginBlock[] = [];
   if (client.downloadedBookId(book))
-    blocks.push({ kind: "text", variant: "caption", tone: "muted", text: tr(locale, "inLibrary") });
-  if (rows.length) blocks.push({ kind: "keyValue", layout: "stacked", rows });
+    info.push({ kind: "text", variant: "caption", tone: "muted", text: tr(locale, "inLibrary") });
+  if (rows.length) info.push({ kind: "keyValue", layout: "stacked", rows });
+  let coverId: string | null = null;
+  if (book.coverUrl) {
+    try {
+      coverId = (await client.coverResource(book.coverUrl)).id;
+    } catch (error) {
+      console.warn("Z-Library: loading the book cover failed", error);
+    }
+  }
+  const title = book.title || book.id;
+  const content: PluginBlock[] = coverId
+    ? [
+        {
+          kind: "columns",
+          gap: "normal",
+          align: "start",
+          cells: [
+            {
+              weight: 1,
+              minWidth: "compact",
+              blocks: [{ kind: "image", resourceId: coverId, alt: title, aspectRatio: 2 / 3 }],
+            },
+            {
+              weight: 3,
+              minWidth: "standard",
+              blocks: info.length ? info : [{ kind: "text", text: title }],
+            },
+          ],
+        },
+      ]
+    : info;
   return {
     kind: "detail",
-    title: book.title || book.id,
-    content: blocks,
+    title,
+    content,
     actions: [
       {
         id: "download",
@@ -481,6 +626,13 @@ function bookDetailView(
         },
       },
     ],
+    ...(coverId
+      ? {
+          onClose: async () => {
+            await releaseResources(ctx, [coverId!]);
+          },
+        }
+      : {}),
   };
 }
 

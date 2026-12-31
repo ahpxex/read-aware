@@ -13,6 +13,7 @@ import { ChatImageAttachment } from "./ChatImageAttachment";
 import { ChatInteractionPrompt } from "./ChatInteractionPrompt";
 import { ChatMessageError } from "./ChatMessageActions";
 import { Markdown } from "./Markdown";
+import { ReplyFigure } from "./figures/ReplyFigure";
 import { ReferenceStack } from "./references/ReferenceStack";
 
 const partsOf = (answer: ChatMessage): readonly ChatAssistantPart[] =>
@@ -20,7 +21,9 @@ const partsOf = (answer: ChatMessage): readonly ChatAssistantPart[] =>
 
 /** What a note shows of an answer: what it says, asks and points to, not the work behind it. */
 const shown = (part: ChatAssistantPart) =>
-  part.type === "text" ? part.text.trim().length > 0 : part.type === "reference" || part.type === "interaction";
+  part.type === "text"
+    ? part.text.trim().length > 0
+    : part.type === "reference" || part.type === "figure" || part.type === "interaction";
 
 function AnswerParts({
   parts,
@@ -35,6 +38,7 @@ function AnswerParts({
   return parts.map((part, index) => {
     if (!shown(part)) return null;
     if (part.type === "reference") return <ReferenceStack key={part.id} part={part} />;
+    if (part.type === "figure") return <ReplyFigure key={part.id} figure={part.figure} />;
     if (part.type === "interaction") return <ChatInteractionPrompt key={part.id} part={part} />;
     if (part.type !== "text") return null;
     return (

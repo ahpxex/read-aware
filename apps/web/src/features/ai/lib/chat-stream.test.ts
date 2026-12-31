@@ -282,3 +282,26 @@ describe("one card per item in a reply", () => {
     expect(parts).toBe(before);
   });
 });
+
+test("a figure keeps its place in the reply, once, and is in the reply's text in words", () => {
+  const figure = {
+    kind: "timeline" as const,
+    title: "Three days",
+    events: [
+      { when: "Day 1", text: "The family meets" },
+      { when: "Day 2", text: "Ivan tells his poem", detail: "Zossima dies that night" },
+      { when: "Day 3", text: "Fyodor is killed" },
+    ],
+  };
+  let parts = appendStreamChunk([], { type: "text", text: "It happens fast:" });
+  for (let times = 0; times < 2; times++) parts = appendStreamChunk(parts, { type: "figure", id: "call-1", figure });
+  parts = finalizeParts(appendStreamChunk(parts, { type: "text", text: "The trial comes later." }));
+  expect(parts.map((part) => part.type)).toEqual(["text", "figure", "text"]);
+  const saved = JSON.parse(JSON.stringify(parts)) as ChatAssistantPart[];
+  expect(saved[1]).toMatchObject({ type: "figure", figure });
+  // A version of the app from before figures renders a part it does not know by its `text`.
+  const inWords =
+    "**Three days**\n\n- Day 1: The family meets\n- Day 2: Ivan tells his poem (Zossima dies that night)\n- Day 3: Fyodor is killed";
+  expect(saved[1]).toMatchObject({ text: inWords });
+  expect(partsText(saved)).toBe(`It happens fast:\n\n${inWords}\n\nThe trial comes later.`);
+});

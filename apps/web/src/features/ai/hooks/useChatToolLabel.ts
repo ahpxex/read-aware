@@ -29,6 +29,8 @@ const TOOL_LABEL_KEYS = {
   reading_action: "chat.tools.reading_action",
   apply_annotation_changes: "chat.tools.apply_annotation_changes",
 
+  draw_figure: "chat.tools.draw_figure",
+  present_book_image: "chat.tools.present_book_image",
   web_search: "chat.tools.web_search",
   web_fetch: "chat.tools.web_fetch",
   search_memory: "chat.tools.search_memory",

@@ -91,7 +91,9 @@
       "query_book_references": "正在讀取書中引用",
       "control_book_reference": "正在顯示書中引用",
       "reading_action": "正在啟動閱讀工作",
-      "apply_annotation_changes": "正在更新標註"
+      "apply_annotation_changes": "正在更新標註",
+      "draw_figure": "畫圖",
+      "present_book_image": "顯示書裡的插圖"
     },
     "interaction": {
       "form": {
@@ -246,6 +248,14 @@
       "imageLoading": "正在載入圖片",
       "openImage": "檢視圖片：{{caption}}",
       "imageSource": "來源：{{source}}"
+    },
+    "figures": {
+      "enlarge": "放大圖",
+      "copy": "複製成圖片",
+      "enlargeFailed": "沒能放大這張圖",
+      "copyFailed": "沒能複製這張圖",
+      "showInBook": "在書裡查看：{{item}}",
+      "showInBookFailed": "沒能跳到書裡的位置"
     },
     "externalLink": {
       "title": "開啟外部連結？",

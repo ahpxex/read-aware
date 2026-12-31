@@ -91,7 +91,9 @@
       "query_book_references": "本の中の参照を読んでいます",
       "control_book_reference": "本の中の参照を表示しています",
       "reading_action": "読書タスクを開始しています",
-      "apply_annotation_changes": "注釈を更新しています"
+      "apply_annotation_changes": "注釈を更新しています",
+      "draw_figure": "図を描いています",
+      "present_book_image": "本の挿絵を表示しています"
     },
     "interaction": {
       "form": {
@@ -246,6 +248,14 @@
       "imageLoading": "画像を読み込んでいます",
       "openImage": "画像を開く：{{caption}}",
       "imageSource": "出典：{{source}}"
+    },
+    "figures": {
+      "enlarge": "図を拡大",
+      "copy": "図を画像としてコピー",
+      "enlargeFailed": "図を拡大できませんでした",
+      "copyFailed": "図をコピーできませんでした",
+      "showInBook": "本で見る：{{item}}",
+      "showInBookFailed": "本のその場所へ移動できませんでした"
     },
     "externalLink": {
       "title": "外部リンクを開きますか？",

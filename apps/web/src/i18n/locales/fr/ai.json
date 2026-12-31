@@ -97,7 +97,9 @@
       "query_book_references": "Lecture des références du livre",
       "control_book_reference": "Affichage d’une référence du livre",
       "reading_action": "Lancement d’une tâche de lecture",
-      "apply_annotation_changes": "Mise à jour des annotations"
+      "apply_annotation_changes": "Mise à jour des annotations",
+      "draw_figure": "Dessin d’une figure",
+      "present_book_image": "Affichage d’une image du livre"
     },
     "interaction": {
       "form": {
@@ -252,6 +254,14 @@
       "imageLoading": "Chargement de l’image",
       "openImage": "Ouvrir l’image : {{caption}}",
       "imageSource": "Source : {{source}}"
+    },
+    "figures": {
+      "enlarge": "Agrandir la figure",
+      "copy": "Copier la figure en image",
+      "enlargeFailed": "Impossible d’agrandir la figure",
+      "copyFailed": "Impossible de copier la figure",
+      "showInBook": "Voir dans le livre : {{item}}",
+      "showInBookFailed": "Impossible d’aller à cet endroit du livre"
     },
     "externalLink": {
       "title": "Ouvrir le lien externe ?",

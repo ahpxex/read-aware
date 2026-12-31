@@ -186,7 +186,7 @@ export function ChatTranscript({
 
   // After a round's tool calls settle, the model is composing its next step —
   // without this the transcript would sit visually dead until the next chunk.
-  // A reference stack can also end a round (suppressed present_* calls leave
+  // A reference stack or a figure can also end a round (suppressed present_* calls leave
   // no tool row behind, only the cards).
   const lastPart = streamingParts[streamingParts.length - 1];
   const waitingForUser = lastPart?.type === "interaction" && lastPart.state === "pending";
@@ -202,6 +202,7 @@ export function ChatTranscript({
     isStreaming &&
     (lastPart?.type === "tool" ||
       lastPart?.type === "reference" ||
+      lastPart?.type === "figure" ||
       (lastPart?.type === "interaction" && lastPart.state !== "pending")) &&
     !streamingParts.some((part) => part.type === "tool" && part.state === "running");
 

@@ -7,24 +7,26 @@ import type { DomainActorOwners } from "./actor-owners";
  * `queries` inspect projections, `commands` commit state changes, and
  * `events.subscribe` observes committed domain events.
  */
-import type {
-  BookSummary,
-  ChapterRef,
-  CollectionSummary,
-  BookNavigationToc,
-  BookLocationSearch,
-  BookLocationSearchPage,
-  BookTextSnapshot,
-  BookTextPrepareOptions,
-  BookTextTaskSnapshot,
-  BookTextSearch,
-  ShelfTextSearch,
-  ShelfTextSearchResult,
-  BookTextHit,
-  BookRemovalReceipt,
-  BookRemovalCleanupQuery,
-  BookRemovalCleanupPage,
-  BookFileReleaseReceipt,
+import {
+  AppError,
+  type BookSummary,
+  type ChapterRef,
+  type CollectionSummary,
+  type BookNavigationToc,
+  type BookLocationSearch,
+  type BookLocationSearchPage,
+  type BookTextSnapshot,
+  type BookTextPrepareOptions,
+  type BookTextTaskSnapshot,
+  type BookTextSearch,
+  type ShelfTextSearch,
+  type ShelfTextSearchResult,
+  type BookTextHit,
+  type BookRemovalReceipt,
+  type BookRemovalCleanupQuery,
+  type BookRemovalCleanupPage,
+  type BookFileReleaseReceipt,
+  type ReadingTarget,
 } from "@read-aware/core";
 import { i18n } from "../i18n";
 import {
@@ -68,6 +70,7 @@ import {
   getBookTextSnapshot,
   createBookTextTaskOwner,
   type ChapterMeta,
+  rangesOfBookText,
 } from "../features/library/lib/book-text-store";
 import { announceBooksChanged, announceCollectionsChanged, announceLibraryChanged } from "./library-announcements";
 import { LIBRARY_EVENTS, domainSubscribe, type DomainEventSubscribe } from "./events";
@@ -135,6 +138,38 @@ export async function chapterHrefsThrough(
   return (await getTextChapters(bookId, origin))
     .slice(0, Math.max(0, throughChapterIndex + 1))
     .flatMap((chapter) => chapter.hrefs ?? []);
+}
+
+/**
+ * Where a passage is in the book as it stands now, for one remembered by its
+ * chapter and opening words. The words decide: they are looked for in that
+ * chapter and then outwards from it, as the text may have been divided
+ * otherwise since. Without words, or when the book no longer has them, the
+ * passage's chapter is the place.
+ */
+export async function findPassage(
+  { bookId, chapterIndex, quote }: { bookId: string; chapterIndex: number; quote?: string },
+  origin?: DomainActor,
+): Promise<ReadingTarget> {
+  const chapters = await getTextChapters(bookId, origin);
+  if (quote) {
+    const away = (index: number) => Math.abs(index - chapterIndex);
+    for (const { index } of chapters.toSorted((a, b) => away(a.index) - away(b.index))) {
+      const text = (await readTextChapter(bookId, index, { text: true, layout: false }, origin))?.text;
+      const start = text?.indexOf(quote) ?? -1;
+      if (start < 0) continue;
+      const [range] = await rangesOfBookText(
+        bookId,
+        { chapterIndex: index, start, end: start + quote.length },
+        undefined,
+        origin,
+      );
+      if (range) return range;
+    }
+  }
+  const href = chapters.find((chapter) => chapter.index === chapterIndex)?.hrefs[0];
+  if (!href) throw new AppError("library/range-not-found", "The book no longer has this chapter");
+  return { bookId, href };
 }
 
 /**

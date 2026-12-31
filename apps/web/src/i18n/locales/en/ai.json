@@ -94,7 +94,9 @@
       "query_book_references": "Reading book references",
       "control_book_reference": "Showing a book reference",
       "reading_action": "Starting a reading task",
-      "apply_annotation_changes": "Updating annotations"
+      "apply_annotation_changes": "Updating annotations",
+      "draw_figure": "Drawing a figure",
+      "present_book_image": "Showing a picture from the book"
     },
     "interaction": {
       "form": {
@@ -249,6 +251,14 @@
       "imageLoading": "Loading image",
       "openImage": "Open image: {{caption}}",
       "imageSource": "Source: {{source}}"
+    },
+    "figures": {
+      "enlarge": "Enlarge the figure",
+      "copy": "Copy the figure as an image",
+      "enlargeFailed": "Couldn’t enlarge the figure",
+      "copyFailed": "Couldn’t copy the figure",
+      "showInBook": "Show in the book: {{item}}",
+      "showInBookFailed": "Couldn’t go to that place in the book"
     },
     "externalLink": {
       "title": "Open external link?",

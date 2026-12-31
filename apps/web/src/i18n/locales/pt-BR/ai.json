@@ -97,7 +97,9 @@
       "query_book_references": "Lendo as referências do livro",
       "control_book_reference": "Mostrando uma referência do livro",
       "reading_action": "Iniciando uma tarefa de leitura",
-      "apply_annotation_changes": "Atualizando anotações"
+      "apply_annotation_changes": "Atualizando anotações",
+      "draw_figure": "Desenhando uma figura",
+      "present_book_image": "Mostrando uma imagem do livro"
     },
     "interaction": {
       "form": {
@@ -252,6 +254,14 @@
       "imageLoading": "Carregando imagem",
       "openImage": "Abrir imagem: {{caption}}",
       "imageSource": "Fonte: {{source}}"
+    },
+    "figures": {
+      "enlarge": "Ampliar a figura",
+      "copy": "Copiar a figura como imagem",
+      "enlargeFailed": "Não foi possível ampliar a figura",
+      "copyFailed": "Não foi possível copiar a figura",
+      "showInBook": "Ver no livro: {{item}}",
+      "showInBookFailed": "Não foi possível ir até esse trecho do livro"
     },
     "externalLink": {
       "title": "Abrir link externo?",

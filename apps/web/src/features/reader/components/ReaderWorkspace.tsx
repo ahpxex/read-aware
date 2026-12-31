@@ -285,6 +285,8 @@ export function ReaderWorkspace({
       bookTitle={selectedBook.title}
       readingCursor={cursor}
       active={chromeMounted && !standby}
+      // A phone's conversation covers the page; beside the page it stays open.
+      onShowPage={isPhone ? onHideShell : undefined}
     >
       <div
         // Deliberately no entrance fade: the shelf dissolves ON TOP of this

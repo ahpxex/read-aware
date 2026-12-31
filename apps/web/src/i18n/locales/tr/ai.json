@@ -94,7 +94,9 @@
       "query_book_references": "Kitaptaki göndermeler okunuyor",
       "control_book_reference": "Kitaptaki bir gönderme gösteriliyor",
       "reading_action": "Bir okuma görevi başlatılıyor",
-      "apply_annotation_changes": "İşaretler güncelleniyor"
+      "apply_annotation_changes": "İşaretler güncelleniyor",
+      "draw_figure": "Şekil çiziliyor",
+      "present_book_image": "Kitaptan bir resim gösteriliyor"
     },
     "interaction": {
       "form": {
@@ -249,6 +251,14 @@
       "imageLoading": "Görsel yükleniyor",
       "openImage": "Görseli aç: {{caption}}",
       "imageSource": "Kaynak: {{source}}"
+    },
+    "figures": {
+      "enlarge": "Şekli büyüt",
+      "copy": "Şekli resim olarak kopyala",
+      "enlargeFailed": "Şekil büyütülemedi",
+      "copyFailed": "Şekil kopyalanamadı",
+      "showInBook": "Kitapta göster: {{item}}",
+      "showInBookFailed": "Kitaptaki o yere gidilemedi"
     },
     "externalLink": {
       "title": "Dış bağlantı açılsın mı?",

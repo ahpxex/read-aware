@@ -94,7 +94,9 @@
       "query_book_references": "Liest Verweise im Buch",
       "control_book_reference": "Zeigt einen Verweis im Buch",
       "reading_action": "Startet eine Leseaufgabe",
-      "apply_annotation_changes": "Aktualisiert Anmerkungen"
+      "apply_annotation_changes": "Aktualisiert Anmerkungen",
+      "draw_figure": "Zeichnet eine Abbildung",
+      "present_book_image": "Zeigt ein Bild aus dem Buch"
     },
     "interaction": {
       "form": {
@@ -249,6 +251,14 @@
       "imageLoading": "Bild wird geladen",
       "openImage": "Bild öffnen: {{caption}}",
       "imageSource": "Quelle: {{source}}"
+    },
+    "figures": {
+      "enlarge": "Abbildung vergrößern",
+      "copy": "Abbildung als Bild kopieren",
+      "enlargeFailed": "Abbildung konnte nicht vergrößert werden",
+      "copyFailed": "Abbildung konnte nicht kopiert werden",
+      "showInBook": "Im Buch zeigen: {{item}}",
+      "showInBookFailed": "Diese Stelle im Buch konnte nicht geöffnet werden"
     },
     "externalLink": {
       "title": "Externen Link öffnen?",

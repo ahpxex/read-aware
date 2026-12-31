@@ -9,6 +9,8 @@ export type BookChat = {
   conversation: BookConversation;
   /** The reader's marks on the replies. */
   marks: AnswerMarks;
+  /** Something in the conversation took the reader to a place in the book: what covers the page steps aside. */
+  onShowPage?: () => void;
 };
 
 const BookChatContext = createContext<BookChat | null>(null);
@@ -28,6 +30,7 @@ export function BookChatProvider({
   bookTitle,
   readingCursor = null,
   active = true,
+  onShowPage,
   children,
 }: {
   bookId: string;
@@ -35,12 +38,15 @@ export function BookChatProvider({
   /** Live viewport snapshot, sampled again when a question is sent. */
   readingCursor?: ChatReadingCursor | null;
   active?: boolean;
+  onShowPage?: () => void;
   children: ReactNode;
 }) {
   const conversation = useBookConversation(bookId, bookTitle, "book", readingCursor, active);
   const marks = useAnswerMarks(active ? bookId : null);
   const book = useMemo(() => ({ id: bookId, title: bookTitle }), [bookId, bookTitle]);
-  return <BookChatContext value={active ? { book, conversation, marks } : null}>{children}</BookChatContext>;
+  return (
+    <BookChatContext value={active ? { book, conversation, marks, onShowPage } : null}>{children}</BookChatContext>
+  );
 }
 
 /** The open book's conversation; null where no book's chat is at hand. */

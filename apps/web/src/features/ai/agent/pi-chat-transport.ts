@@ -139,6 +139,10 @@ export function createPiChatTransport(): ChatTransport {
             yield { type: "reference", id: chunk.id, reference } satisfies ChatStreamChunk;
             break;
           }
+          case "figure":
+            // The figure is core's own shape, the one the transcript stores and draws.
+            yield { type: "figure", id: chunk.id, figure: chunk.figure } satisfies ChatStreamChunk;
+            break;
           case "interaction":
             if (chunk.phase === "request") {
               const request = toChatInteractionRequest(chunk.request);

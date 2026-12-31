@@ -11,13 +11,14 @@ import { ChatMessageEditor } from "./ChatMessageEditor";
 import { ChatInteractionPrompt } from "./ChatInteractionPrompt";
 import { KeepQuestion } from "./KeepQuestion";
 import { Markdown } from "./Markdown";
+import { ReplyFigure } from "./figures/ReplyFigure";
 import { ReferenceStack } from "./references/ReferenceStack";
 
 /**
  * One turn in the conversation. User turns sit right-aligned in a quiet chip
  * (with any attached passages above); assistant turns read as a left-aligned
  * timeline — one activity disclosure for tools and reasoning, with reference
- * stacks and Markdown prose kept in their original order outside it.
+ * stacks, figures and Markdown prose kept in their original order outside it.
  *
  * Every settled message has an action row: copy; edit when `onEdit` is passed
  * (the transcript passes it on the last question only); regenerate when
@@ -109,6 +110,9 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         }
         if (part.type === "reference") {
           return <ReferenceStack key={part.id} part={part} />;
+        }
+        if (part.type === "figure") {
+          return <ReplyFigure key={part.id} figure={part.figure} />;
         }
         if (part.type === "interaction") {
           return <ChatInteractionPrompt key={part.id} part={part} />;

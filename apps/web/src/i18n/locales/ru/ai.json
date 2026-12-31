@@ -100,7 +100,9 @@
       "query_book_references": "Читаю ссылки в книге",
       "control_book_reference": "Показываю ссылку из книги",
       "reading_action": "Запускаю задачу чтения",
-      "apply_annotation_changes": "Обновляю аннотации"
+      "apply_annotation_changes": "Обновляю аннотации",
+      "draw_figure": "Рисует схему",
+      "present_book_image": "Показывает иллюстрацию из книги"
     },
     "interaction": {
       "form": {
@@ -255,6 +257,14 @@
       "imageLoading": "Изображение загружается",
       "openImage": "Открыть изображение: {{caption}}",
       "imageSource": "Источник: {{source}}"
+    },
+    "figures": {
+      "enlarge": "Увеличить схему",
+      "copy": "Скопировать схему как изображение",
+      "enlargeFailed": "Не удалось увеличить схему",
+      "copyFailed": "Не удалось скопировать схему",
+      "showInBook": "Показать в книге: {{item}}",
+      "showInBookFailed": "Не удалось перейти к этому месту в книге"
     },
     "externalLink": {
       "title": "Открыть внешнюю ссылку?",

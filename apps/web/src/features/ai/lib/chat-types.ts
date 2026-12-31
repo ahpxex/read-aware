@@ -8,7 +8,7 @@
  * persona, retrieval and memory all live behind the seam, not here.
  */
 
-import type { DictionaryEntrySnapshot as DictionaryEntry } from "@read-aware/core";
+import type { DictionaryEntrySnapshot as DictionaryEntry, Figure } from "@read-aware/core";
 
 /** A speaking role in the conversation. */
 export type ChatRole = "user" | "assistant";
@@ -200,8 +200,22 @@ export interface ChatReferencePart {
   reference: ChatReference;
 }
 
+/**
+ * A figure in the reply, where the assistant drew it. `text` is the same
+ * figure in words: a version of the app from before figures shows it as prose
+ * (it renders any part it does not know by its `text`), and `content` carries
+ * it for everything that reads a reply as text.
+ */
+export interface ChatFigurePart {
+  type: "figure";
+  /** Id of the producing tool call. */
+  id: string;
+  figure: Figure;
+  text: string;
+}
+
 export type ChatAssistantPart =
-  ChatTextPart | ChatThinkingPart | ChatToolPart | ChatInteractionPart | ChatReferencePart;
+  ChatTextPart | ChatThinkingPart | ChatToolPart | ChatInteractionPart | ChatReferencePart | ChatFigurePart;
 
 export interface ChatMessage {
   id: string;
@@ -281,6 +295,7 @@ export interface ChatTurnRequest {
  * - `thinking`  — a delta of model reasoning (rendered collapsed).
  * - `tool`      — a tool call starting or ending, paired by `id`.
  * - `reference` — a stack of book/word cards the assistant chose to show.
+ * - `figure`    — a figure the assistant drew, or a picture of the book it showed.
  * - `status`    — optional human-readable progress fallback.
  *
  * The union stays open: a backend can add richer events (citations, images)
@@ -307,4 +322,5 @@ export type ChatStreamChunk =
       answer: ChatInteractionAnswer;
     }
   | { type: "reference"; id: string; reference: ChatReference }
+  | { type: "figure"; id: string; figure: Figure }
   | { type: "status"; status: string };

@@ -1,3 +1,4 @@
+import { figureText } from "@read-aware/core";
 import type { ChatAssistantPart, ChatReference, ChatStreamChunk, ChatToolPart } from "./chat-types";
 
 /**
@@ -137,6 +138,9 @@ export function appendStreamChunk(parts: ChatAssistantPart[], chunk: ChatStreamC
       if (!reference) return parts;
       return [...parts, { type: "reference", id: chunk.id, reference }];
     }
+    case "figure":
+      if (parts.some((part) => part.type === "figure" && part.id === chunk.id)) return parts;
+      return [...parts, { type: "figure", id: chunk.id, figure: chunk.figure, text: figureText(chunk.figure) }];
     default:
       // `status` (and any future chunk kinds) don't shape the timeline.
       return parts;
@@ -222,13 +226,13 @@ export function finalizeParts(parts: ChatAssistantPart[]): ChatAssistantPart[] {
 }
 
 /**
- * The plain-text reply projection: visible prose only (no thinking, no tool
- * trace), segments separated by a blank line. This is what `ChatMessage.content`
+ * The plain-text reply projection: visible prose, and figures in words (no
+ * thinking, no tool trace), segments separated by a blank line. This is what `ChatMessage.content`
  * stores and what the agent's conversation history reads back.
  */
 export function partsText(parts: ChatAssistantPart[]): string {
   return parts
-    .filter((part): part is Extract<ChatAssistantPart, { type: "text" }> => part.type === "text")
+    .filter((part) => part.type === "text" || part.type === "figure")
     .map((part) => part.text.trim())
     .filter(Boolean)
     .join("\n\n");

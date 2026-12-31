@@ -35,6 +35,8 @@ export const EVAL_CAPABILITY_TAGS = [
   "continuity",
   /** 宿主卡片呈现与呈现克制。 */
   "presentation",
+  /** 回答里的图：该不该画、画哪种、内容是否忠于书。 */
+  "figure",
   /** 数据缺失时的诚实：不编造章节、时长、书目、记忆。 */
   "honesty",
   /** 用户语言应答与双语纪律。 */

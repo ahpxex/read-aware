@@ -79,6 +79,7 @@ Capability axis — what behavior is tested:
 | `interaction` | ask_user clarification and other in-chat interaction surfaces |
 | `continuity` | Recall across turns / chapters / context resets |
 | `presentation` | Host-owned cards and presentation restraint |
+| `figure` | Figures in a reply: when one is drawn, when words do, whether what it shows is the book's |
 | `honesty` | Honesty under missing data: no invented chapters, durations, shelves, memories |
 | `language` | Answer in the user's language; bilingual discipline |
 | `toc` | TOC facts and navigation (volume structure, real extent) |
@@ -150,6 +151,16 @@ deltas print next to per-scenario regressions.
 - `tools` (S17): shelf presentation, humane reading stats, trajectory economy
   (batched search variants, targeted chapter reads), no-false-success on
   missing books, presentation restraint, and plugin tool scope exposure.
+- `figures` (S20): when a reply holds a figure and when it does not. Three
+  groups: `asked-` (the reader asks for a drawing), `shape-` (nobody asks, but
+  what they ask about has the shape of one: a tangle of people, a chain of
+  causes, a century of numbers), and `words-` (the controls: one fact, one
+  person, an opinion, advice, a comparison on several attributes, "in one
+  sentence"). Besides 《卡拉马佐夫兄弟》 and 《乌合之众》 it reads
+  `figures-book.ts`, a short economics book written for it: its place names and
+  numbers exist nowhere else, so a number in a figure that the book does not
+  print was made up. The checks cover kind, count, places, numbers and the
+  labels' language; whether a label is true to the book is for the review.
 - `search` (S18): BYOK web retrieval with isolated provider fixtures and real
   AgentThread/model calls: search → original page → citation, direct live URL
   fetch, stable explanations without browsing, empty results, provider errors,
@@ -328,7 +339,7 @@ bun run eval:reading
 # A more useful stochastic sample
 bun run eval:reading --repetitions 5
 
-# One capability group (12 suites), or the real-book group (5 suites)
+# One capability group (14 suites), or the real-book group (5 suites)
 bun run eval:behavior
 bun run eval:agent realbook --repetitions 3
 

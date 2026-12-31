@@ -6,6 +6,7 @@
  */
 import { annotationsEvalSuite } from "./annotations";
 import { crossbookEvalSuite } from "./crossbook";
+import { figuresEvalSuite } from "./figures";
 import { groundingEvalSuite } from "./grounding";
 import { interactionsEvalSuite } from "./interactions";
 import { journeysEvalSuite } from "./journeys";
@@ -29,6 +30,7 @@ export const behaviorSuites = {
   shelf: shelfEvalSuite,
   tools: toolsEvalSuite,
   search: searchEvalSuite,
+  figures: figuresEvalSuite,
   crossbook: crossbookEvalSuite,
   journeys: journeysEvalSuite,
   legacy: legacyEvalSuite,

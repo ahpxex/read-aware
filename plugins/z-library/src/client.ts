@@ -133,7 +133,7 @@ function classifyDownloadFailure(status: number, snippet: string): string {
   if (isChallengeHtml(snippet)) return "challenge-failed";
   if (/log\s*in|sign\s*in|password/i.test(snippet)) return "session-expired";
   if (/daily\s+limit|download\s+limit|limit\s+(?:is\s+)?reached/i.test(snippet)) return "quota-exceeded";
-  return status === 503 || status === 517 ? "challenge-failed" : "download-failed";
+  return status === 503 || status === 513 || status === 517 ? "challenge-failed" : "download-failed";
 }
 
 export class ZlibClient {
@@ -317,7 +317,7 @@ export class ZlibClient {
       const cookies = await this.cookiesFor(host);
       const headers: Record<string, string> = {
         ...this.browserHeaders(),
-        origin: new URL(url).origin,
+        origin: "",
         ...options.headers,
       };
       const cookie = cookieString(cookies);
@@ -332,7 +332,7 @@ export class ZlibClient {
           redirect: "manual",
           signal: options.signal,
         },
-        { retry: method === "GET" ? "safe" : "none" },
+        { retry: "none" },
       );
       await this.absorbCookies(response, host);
       const status = response.status;
@@ -344,7 +344,7 @@ export class ZlibClient {
         }
         return { status, url, headers: response.headers, text: await response.text() };
       }
-      if (status === 503 || status === 517) {
+      if (status === 503 || status === 513 || status === 517) {
         const text = await response.text();
         if (status === 503 && isChallengeHtml(text) && solved < 3) {
           const solution = solveChallenge(text);
@@ -353,10 +353,10 @@ export class ZlibClient {
           solved++;
           continue;
         }
-        if (status === 517 && solved < 3) {
+        if ((status === 513 || status === 517) && solved < 3) {
           const dwid = accessPageDwid(text);
           if (dwid) {
-            this.setJarCookies(host, { dwid });
+            this.setJarCookies(host, { dwid, _dwa: "0" });
             await this.persistJars();
             solved++;
             continue;
@@ -390,7 +390,10 @@ export class ZlibClient {
       return { loggedIn: false, name: null, dailyLimit: null };
     }
     if (result.status !== 200) {
-      throw new ZlibError(result.status === 503 ? "challenge-failed" : "network", `Profile answered ${result.status}`);
+      throw new ZlibError(
+        result.status === 503 || result.status === 513 || result.status === 517 ? "challenge-failed" : "network",
+        `Profile answered ${result.status}`,
+      );
     }
     return parseProfile(result.text);
   }
@@ -525,7 +528,10 @@ export class ZlibClient {
       result = await this.request(path, { referer: `${this.baseUrl()}/` });
     }
     if (result.status !== 200)
-      throw new ZlibError(result.status === 503 ? "challenge-failed" : "network", `Search answered ${result.status}`);
+      throw new ZlibError(
+        result.status === 503 || result.status === 513 || result.status === 517 ? "challenge-failed" : "network",
+        `Search answered ${result.status}`,
+      );
     const parsed = parseSearchPage(result.text, page);
     return { books: filterBooks(parsed.books, filters), hasNext: parsed.hasNext };
   }
@@ -536,10 +542,7 @@ export class ZlibClient {
     const headers: Record<string, string> = {
       ...this.browserHeaders(),
       accept: "*/*",
-      origin: new URL(base).origin,
-      "sec-fetch-dest": "empty",
-      "sec-fetch-mode": "cors",
-      "sec-fetch-site": "same-origin",
+      origin: "",
       referer: `${base}/`,
     };
     const cookie = cookieString(cookies);
@@ -599,7 +602,7 @@ export class ZlibClient {
       if (attempt >= 1)
         throw new ZlibError(classifyDownloadFailure(stream.status, snippet), "Download did not return a book file");
       this.account = null;
-      if (isChallengeHtml(snippet) || stream.status === 503 || stream.status === 517) {
+      if (isChallengeHtml(snippet) || stream.status === 503 || stream.status === 513 || stream.status === 517) {
         await this.request("/", { referer: `${this.baseUrl()}/` });
       } else {
         await this.ensureAuthenticated();

@@ -158,7 +158,13 @@ function PluginBlockRenderer({
       );
     }
     if (block.variant === "eyebrow") return <Eyebrow className={tone}>{block.text}</Eyebrow>;
-    if (block.variant === "caption") return <Caption className={tone}>{block.text}</Caption>;
+    // A paragraph: as an inline span it would take the line height of what it stands in.
+    if (block.variant === "caption")
+      return (
+        <Caption as="p" className={tone}>
+          {block.text}
+        </Caption>
+      );
     return <Body className={`ra-content-type ${tone}`}>{block.text}</Body>;
   }
   if (block.kind === "heading") {

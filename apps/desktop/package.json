@@ -32,8 +32,7 @@
     "@read-aware/plugin-image-background": "workspace:*",
     "@read-aware/plugin-reminders": "workspace:*",
     "@read-aware/plugin-open-library": "workspace:*",
-    "@read-aware/plugin-calibre-import": "workspace:*",
-    "@read-aware/plugin-z-library": "workspace:*"
+    "@read-aware/plugin-calibre-import": "workspace:*"
   },
   "devDependencies": {
     "@ahpx/understudy": "0.5.0",

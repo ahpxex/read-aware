@@ -9,6 +9,8 @@ import type {
   PluginBookLabels,
   PluginContentsLabels,
   PluginReaderStatusItem,
+  PluginSearchResult,
+  PluginSearchSource,
   PluginSection,
   PluginSectionPlace,
   PluginShelfFacet,
@@ -21,6 +23,8 @@ export const SECTION_PLACES: readonly PluginSectionPlace[] = ["shelf", "book", "
 const MAX_LABEL_LENGTH = 120;
 const MAX_GROUP_LABEL_LENGTH = 200;
 const MAX_GROUPS = 5_000;
+/** More than any window shows of a line. */
+const MAX_RESULT_LENGTH = 300;
 
 function normalizeProvider<
   T extends PluginReaderStatusItem | PluginContentsLabels | PluginBookLabels | PluginShelfFacet,
@@ -49,6 +53,36 @@ export function normalizeSection(value: PluginSection): PluginSection {
   )
     throw invalidInput(`Section places must be distinct values of ${SECTION_PLACES.join(", ")}`);
   return { ...named, places: [...places], view: requireCallback(fields.view, "Section view()") };
+}
+
+export function normalizeSearchSource(value: PluginSearchSource): PluginSearchSource {
+  const { fields, named } = normalizeNamed<PluginSearchSource>(value, "Search source", requireStrictId);
+  return {
+    ...named,
+    search: requireCallback(fields.search, "Search source search()"),
+    open: requireCallback(fields.open, "Search source open()"),
+  };
+}
+
+/** What a source found: the first `limit`, each on one line, cut where that is too long. */
+export function normalizeSearchResults(answer: unknown, limit: number): PluginSearchResult[] {
+  if (!Array.isArray(answer)) throw invalidInput("A search source must answer with a list");
+  const known = new Set<string>();
+  return answer.slice(0, limit).map((result: Partial<PluginSearchResult> | null) => {
+    const line = (text: unknown) => (typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "");
+    const title = line(result?.title);
+    const id = result?.id;
+    if (typeof id !== "string" || !id || known.has(id) || !title)
+      throw invalidInput("Each search result needs an id of its own and a title");
+    known.add(id);
+    const detail = line(result?.detail);
+    return {
+      id,
+      title: title.slice(0, MAX_RESULT_LENGTH),
+      ...(detail ? { detail: detail.slice(0, MAX_RESULT_LENGTH) } : {}),
+      ...(typeof result?.icon === "string" && result.icon ? { icon: result.icon } : {}),
+    };
+  });
 }
 
 /** One line of plain text, or null when there is nothing in it. */

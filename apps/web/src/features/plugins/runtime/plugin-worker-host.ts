@@ -74,6 +74,7 @@ const STATEFUL_POINTS = [
   "readerStatus",
   "contentsLabels",
   "bookLabels",
+  "searchSources",
   "shelfFacets",
   "sections",
 ] as const satisfies readonly ContributionId[];

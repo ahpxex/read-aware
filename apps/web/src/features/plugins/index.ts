@@ -28,6 +28,8 @@ export { permissionLabelKey, permissionNameKey } from "./lib/plugin-types";
 
 export { headerActionsAtom, pluginSettingsPagesAtom, selectionActionsAtom } from "./state/contributions";
 export { textUnitReaderModeAtom } from "./state/reader-mode-selection";
+// The command palette opens what a plugin found.
+export { runPluginContribution } from "./lib/run-result";
 export { usePluginViewSource } from "./hooks/usePluginViewSource";
 // The reader sets what plugins say about a book's paragraphs in among its text.
 export { PluginViewRenderer } from "./components/PluginViewRenderer";

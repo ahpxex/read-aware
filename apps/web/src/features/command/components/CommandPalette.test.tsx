@@ -14,6 +14,8 @@ import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import type { Collection, LibraryBook } from "@/features/library";
 import { commandQueryAtom, commandSearchOpenAtom } from "@/state/ui";
+import { registerSearchSourceContribution } from "@/features/plugins/state/contributions";
+import type { RegisteredSearchSource } from "@/features/plugins/runtime";
 import type { CommandContext, CommandItem } from "../lib/build-commands";
 import { CommandPalette } from "./CommandPalette";
 
@@ -396,5 +398,65 @@ test("a phone's search that could not read the notes says so beside what it foun
     expect(app.screen.queryByText("No matches for “zzzzqx”")).toBeNull();
   } finally {
     restore();
+  }
+});
+
+/** A plugin's own search, as its registration stands in the palette. */
+function searchSource(id: string, title: string, found: RegisteredSearchSource["search"]) {
+  const opened: string[] = [];
+  const registration = registerSearchSourceContribution({
+    key: `plugin:${id}`,
+    pluginId: "plugin",
+    pluginName: "Plugin",
+    id,
+    title,
+    search: found,
+    open: ({ id: result }) => {
+      opened.push(result);
+    },
+  });
+  return { opened, remove: () => registration.dispose() };
+}
+
+test("what a plugin keeps is found under its own title, after the library's, and opened by the plugin", async () => {
+  const asked: { query: string; limit: number }[] = [];
+  const words = searchSource("words", "Saved words", (input) => {
+    asked.push(input);
+    return [{ id: "w1", title: "pond", detail: "Walden has one" }];
+  });
+  try {
+    await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+    await openPalette();
+    await app.user.type(search(), "walden");
+    await eventually(() => expect(optionTexts()).toEqual(["WaldenHenry David Thoreau", "pondWalden has one"]));
+    // Once the typing paused, not at each letter.
+    expect(asked).toEqual([{ query: "walden", limit: 10 }]);
+    expect(app.screen.getByRole("group", { name: "Saved words" })).toBeDefined();
+    await app.user.click(app.screen.getByRole("option", { name: /^pond/ }));
+    await eventually(() => expect(words.opened).toEqual(["w1"]));
+    expect(app.screen.queryByRole("combobox")).toBeNull();
+  } finally {
+    words.remove();
+  }
+});
+
+test("a plugin that could not search is told beside what the others found, never as no matches", async () => {
+  const words = searchSource("words", "Saved words", () => [{ id: "w1", title: "zzzzqx" }]);
+  const broken = searchSource("broken", "Broken", () => {
+    throw new AppError(ERR_DB_LOCKED, "database is locked", { retryable: true });
+  });
+  try {
+    await app.render(<Palette ctx={context({ imports: 0, folderImports: 0 })} />);
+    await openPalette();
+    await app.user.type(search(), "zzzzqx");
+    const alert = await app.screen.findByRole("alert");
+    expect(alert.textContent).toBe("ReadAware is busy with your library. Try again in a moment.");
+    expect(optionTexts()).toEqual(["zzzzqx"]);
+    words.remove();
+    await eventually(() => expect(app.screen.queryAllByRole("option")).toHaveLength(0));
+    expect(app.screen.queryByText("No matches for “zzzzqx”")).toBeNull();
+  } finally {
+    words.remove();
+    broken.remove();
   }
 });

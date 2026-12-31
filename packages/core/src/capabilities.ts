@@ -18,6 +18,7 @@ export const CONTRIBUTION_CATALOG = {
   bookLabels: { version: "1.0.0", permission: null },
   shelfFacets: { version: "1.0.0", permission: null },
   sections: { version: "1.0.0", permission: null },
+  searchSources: { version: "1.0.0", permission: "library:read" },
   agentTools: { version: "1.3.0", permission: "agent:tools" },
   agentContextProviders: { version: "1.1.0", permission: "agent:context" },
   agentRetrievalProviders: { version: "1.0.0", permission: "agent:retrieval" },

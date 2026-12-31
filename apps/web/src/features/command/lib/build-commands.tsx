@@ -18,10 +18,12 @@ import type { Collection, LibraryBook } from "@/features/library/lib/library-typ
 import type { ShelfLayout, ShelfView } from "@/features/shelf/lib/shelf-view";
 import type { TopNav } from "@/state/ui";
 
-export type CommandKind = "action" | "collection" | "book" | "note";
+export type CommandKind = "action" | "collection" | "book" | "note" | "found";
 
-/** Stable section identity (kept out of copy so it survives translation). */
-export type CommandGroupKey = "goto" | "shelf" | "collections" | "books" | "notes" | "plugins";
+/** The app's own sections, named by its copy. */
+export type OwnCommandGroup = "goto" | "shelf" | "collections" | "books" | "notes" | "plugins";
+/** Stable section identity (kept out of copy so it survives translation). What a plugin found is a section of its source. */
+export type CommandGroupKey = OwnCommandGroup | `found:${string}`;
 
 export type CommandItem = {
   id: string;
@@ -30,6 +32,8 @@ export type CommandItem = {
   subtitle?: string;
   /** Section identity; groups render in `GROUP_ORDER`. */
   group: CommandGroupKey;
+  /** What a section that is not the app's own is called. */
+  groupLabel?: string;
   /** Extra text folded into matching (synonyms, the value being set, etc.). */
   keywords?: string;
   icon: ReactNode;

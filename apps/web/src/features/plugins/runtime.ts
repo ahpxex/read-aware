@@ -6,6 +6,7 @@
  */
 export {
   bookLabelsAtom,
+  searchSourcesAtom,
   contentProvidersAtom,
   contentsLabelsAtom,
   getSettingsOptionsProvider,
@@ -32,5 +33,10 @@ export { installedPluginsAtom, pluginsReadyAtom } from "./state/installed-plugin
 export { getPluginBookAccess } from "./state/plugin-book-access";
 export { requestInstallConsent } from "./state/install-consent";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
-export type { RegisteredBookLabels, RegisteredReaderStatusItem, RegisteredShelfFacet } from "./lib/plugin-types";
+export type {
+  RegisteredBookLabels,
+  RegisteredReaderStatusItem,
+  RegisteredSearchSource,
+  RegisteredShelfFacet,
+} from "./lib/plugin-types";
 export type { PluginContentsEntry, PluginReaderPlace, PluginShelfGroups } from "@read-aware/plugin-types";

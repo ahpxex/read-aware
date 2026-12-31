@@ -25,8 +25,8 @@ function isSubsequence(needle: string, hay: string): boolean {
 
 /** Higher is better; null means no match. Prefix > substring > field > fuzzy. */
 function score(item: CommandItem, q: string): number | null {
-  // The store's own search found it, in words the title may cut off.
-  if (item.kind === "note") return WORD_MATCH;
+  // A search of its own found it, in words the title may cut off.
+  if (item.kind === "note" || item.kind === "found") return WORD_MATCH;
   const title = foldForSearch(item.title);
   const idx = title.indexOf(q);
   if (idx === 0) return 100 - title.length * 0.01;
@@ -57,7 +57,9 @@ function bucket(
     // A phone lists what is in the library ahead of any command that matches.
     const lead = (group: CommandGroupKey) => {
       const content = contentFirst && (orderByScore.get(group) ?? 0) >= WORD_MATCH ? CONTENT_ORDER.indexOf(group) : -1;
-      return content === -1 ? CONTENT_ORDER.length : content;
+      if (content !== -1) return content;
+      // What plugins keep for the reader comes after what the library holds.
+      return contentFirst && group.startsWith("found:") ? CONTENT_ORDER.length : CONTENT_ORDER.length + 1;
     };
     result.sort(
       (a, b) => lead(a.group) - lead(b.group) || (orderByScore.get(b.group) ?? 0) - (orderByScore.get(a.group) ?? 0),

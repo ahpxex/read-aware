@@ -1722,6 +1722,34 @@ export type PluginContentsLabels = {
   }): Record<string, string> | Promise<Record<string, string>>;
 };
 
+/** One thing a search source found. */
+export type PluginSearchResult = {
+  /** Its own within the answer; handed back to `open`. */
+  id: string;
+  /** What it is, on one line. */
+  title: string;
+  /** What tells it from the others: one line in smaller type. */
+  detail?: string;
+  /** In place of the source's own icon. */
+  icon?: string;
+};
+
+/**
+ * What a plugin keeps, found in the app's search (⌘K; on a phone, the search of the library), under
+ * the source's title and after what the app itself finds.
+ */
+export type PluginSearchSource = {
+  state?: PluginActionState;
+  id: string;
+  title: PluginText;
+  icon?: string;
+  /** Asked with what the reader typed, once the typing pauses, and never with nothing. The best matches
+   * first, at most `limit`: the source decides what matches, and the host shows it all. */
+  search(input: { query: string; limit: number }): PluginSearchResult[] | Promise<PluginSearchResult[]>;
+  /** The reader chose a result. The search closes; a view returned opens in a dialog. */
+  open(input: { id: string }): PluginViewResult | Promise<PluginViewResult>;
+};
+
 /** A few words under each book on the shelf. */
 export type PluginBookLabels = {
   state?: PluginActionState;
@@ -3261,6 +3289,10 @@ export type PluginContributions = {
   /** contentsLabels 1.0 (`reader:page`): words beside the entries of the open book's contents. */
   contentsLabels?: {
     register(labels: PluginContentsLabels): PluginActionRegistration;
+  };
+  /** searchSources 1.0 (`library:read`): what the plugin keeps, in the app's search. */
+  searchSources?: {
+    register(source: PluginSearchSource): PluginActionRegistration;
   };
   /** bookLabels 1.0: words under the books on the shelf. */
   bookLabels: {

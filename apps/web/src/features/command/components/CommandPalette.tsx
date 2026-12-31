@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check } from "@phosphor-icons/react";
 import { Palette, PaletteGroup, PaletteOption, Spinner } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
-import { buildCommands, type CommandContext, type CommandItem } from "../lib/build-commands";
+import { buildCommands, type CommandContext, type CommandItem, type OwnCommandGroup } from "../lib/build-commands";
 import { filterCommands } from "../lib/filter-commands";
 import { availableCommandIndex, nextCommandIndex } from "../lib/command-selection";
 import { useAtom } from "jotai";
@@ -11,6 +11,7 @@ import { commandQueryAtom } from "@/state/ui";
 import { WorkspaceCommit } from "@/components/WorkspaceCommit";
 import { useCommandExecution, type NativeCommandExecutor } from "../hooks/useCommandExecution";
 import { useNoteSearchCommands } from "../hooks/useNoteSearchCommands";
+import { usePluginSearchCommands } from "../hooks/usePluginSearchCommands";
 import { useReadingAiCommands } from "../hooks/useReadingAiCommands";
 import { useReadingHistoryCommands } from "../hooks/useReadingHistoryCommands";
 
@@ -51,6 +52,8 @@ export function CommandPalette({
   // A phone has no command key: its search is opened to find something to read.
   const contentFirst = isMobileOS();
   const notes = useNoteSearchCommands(isOpen && contentFirst, query, ctx.books);
+  const found = usePluginSearchCommands(isOpen, query);
+  const failure = notes.failure ?? found.failure;
   const searchLabel = t(contentFirst ? "search.libraryPlaceholder" : "search.placeholder");
 
   const items = useMemo(
@@ -75,8 +78,8 @@ export function CommandPalette({
     ],
   );
   const groups = useMemo(
-    () => filterCommands([...items, ...notes.items], query, { contentFirst }),
-    [items, notes.items, query, contentFirst],
+    () => filterCommands([...items, ...notes.items, ...found.items], query, { contentFirst }),
+    [items, notes.items, found.items, query, contentFirst],
   );
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -111,8 +114,8 @@ export function CommandPalette({
         busy={busy}
         footer={
           <>
-            {notes.failure && flat.length > 0 ? (
-              <span role="alert">{notes.failure.body}</span>
+            {failure && flat.length > 0 ? (
+              <span role="alert">{failure.body}</span>
             ) : (
               <span>{t("results", { count: flat.length })}</span>
             )}
@@ -129,10 +132,11 @@ export function CommandPalette({
         status={
           flat.length === 0 ? (
             <div className="px-4 py-12 text-center text-sm text-fg-muted">
-              {/* The notes may still have it: "no matches" waits for them, and is not said for a failed read. */}
-              {notes.failure ? (
-                <p role="alert">{notes.failure.body}</p>
-              ) : notes.pending ? (
+              {/* The notes and the plugins may still have it: "no matches" waits for them, and is not said for a
+                  failed read. */}
+              {failure ? (
+                <p role="alert">{failure.body}</p>
+              ) : notes.pending || found.pending ? (
                 <Spinner size="sm" label={searchLabel} className="mx-auto" />
               ) : (
                 t("noMatches", { query })
@@ -142,7 +146,10 @@ export function CommandPalette({
         }
       >
         {groups.map((group) => (
-          <PaletteGroup key={group.group} label={t(`groups.${group.group}`)}>
+          <PaletteGroup
+            key={group.group}
+            label={group.items[0]?.groupLabel ?? t(`groups.${group.group as OwnCommandGroup}`)}
+          >
             {group.items.map((item) => {
               runningIndex += 1;
               const index = runningIndex;

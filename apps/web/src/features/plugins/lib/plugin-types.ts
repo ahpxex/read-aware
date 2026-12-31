@@ -25,6 +25,7 @@ import type {
   PluginContentsLabels,
   PluginReaderStatusItem,
   PluginSection,
+  PluginSearchSource,
   PluginShelfFacet,
   PluginText,
 } from "@read-aware/plugin-types";
@@ -87,6 +88,7 @@ export type RegisteredPageContent = PluginPageContent & ContributionBrand;
 export type RegisteredReaderStatusItem = PluginReaderStatusItem & ContributionBrand;
 export type RegisteredContentsLabels = PluginContentsLabels & ContributionBrand;
 export type RegisteredBookLabels = PluginBookLabels & ContributionBrand;
+export type RegisteredSearchSource = PluginSearchSource & ContributionBrand;
 export type RegisteredShelfFacet = PluginShelfFacet & ContributionBrand;
 export type RegisteredSection = PluginSection & ContributionBrand;
 

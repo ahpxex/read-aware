@@ -30,6 +30,8 @@ import {
   normalizeLabel,
   normalizeLabels,
   normalizeReaderStatusItem,
+  normalizeSearchResults,
+  normalizeSearchSource,
   normalizeSection,
   normalizeShelfFacet,
   normalizeShelfGroups,
@@ -48,6 +50,7 @@ import {
   registerPageContentContribution,
   registerReaderModeContribution,
   registerReaderStatusContribution,
+  registerSearchSourceContribution,
   registerSectionContribution,
   registerSelectionActionContribution,
   registerSettingsOptionsContribution,
@@ -228,6 +231,11 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
         return consumePluginResult(provide({ bookIds }), (groups) => normalizeShelfGroups(groups, bookIds));
       },
     })),
+    searchSources: granted("searchSources", () =>
+      stateful(normalizeSearchSource, registerSearchSourceContribution, ({ search }) => ({
+        search: (input) => consumePluginResult(search(input), (found) => normalizeSearchResults(found, input.limit)),
+      })),
+    ),
     sections: stateful(normalizeSection, registerSectionContribution, ({ view }) => ({
       // On the page of a book the plugin was not given it has nothing to say.
       view: (input) => (input.book && !itsBooks([input.book.id]).length ? null : view(input)),

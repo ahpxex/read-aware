@@ -29,6 +29,7 @@ import type {
   RegisteredReaderStatusItem,
   RegisteredSection,
   RegisteredSelectionAction,
+  RegisteredSearchSource,
   RegisteredShelfFacet,
   RegisteredTool,
   RegisteredMemoryCandidateProvider,
@@ -59,6 +60,7 @@ const contentsLabelsRegistry = createInteractiveContributionRegistry<RegisteredC
 const bookLabelsRegistry = createInteractiveContributionRegistry<RegisteredBookLabels>("bookLabels", "provide");
 const shelfFacetsRegistry = createInteractiveContributionRegistry<RegisteredShelfFacet>("shelfFacets", "provide");
 const sectionsRegistry = createInteractiveContributionRegistry<RegisteredSection>("sections", "view");
+const searchSourcesRegistry = createInteractiveContributionRegistry<RegisteredSearchSource>("searchSources", "search");
 const commandsRegistry = createInteractiveContributionRegistry<RegisteredCommand>("commands", "run");
 const toolsRegistry = createInteractiveContributionRegistry<RegisteredTool>("agentTools", "execute");
 const agentContextProvidersRegistry =
@@ -82,6 +84,7 @@ export const contentsLabelsAtom = contentsLabelsRegistry.atom;
 export const bookLabelsAtom = bookLabelsRegistry.atom;
 export const shelfFacetsAtom = shelfFacetsRegistry.atom;
 export const sectionsAtom = sectionsRegistry.atom;
+export const searchSourcesAtom = searchSourcesRegistry.atom;
 export const pluginCommandsAtom = commandsRegistry.atom;
 export const pluginToolsAtom = toolsRegistry.atom;
 export const pluginAgentContextProvidersAtom = agentContextProvidersRegistry.atom;
@@ -102,6 +105,7 @@ export const registerContentsLabelsContribution = contentsLabelsRegistry.registe
 export const registerBookLabelsContribution = bookLabelsRegistry.register;
 export const registerShelfFacetContribution = shelfFacetsRegistry.register;
 export const registerSectionContribution = sectionsRegistry.register;
+export const registerSearchSourceContribution = searchSourcesRegistry.register;
 export const registerCommandContribution = commandsRegistry.register;
 export const registerToolContribution = toolsRegistry.register;
 export const registerAgentContextProviderContribution = agentContextProvidersRegistry.register;

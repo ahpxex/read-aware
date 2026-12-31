@@ -5,6 +5,7 @@ import type { PluginBookAccess, PluginDisposable, PluginPermission } from "../li
 import {
   bookLabelsAtom,
   readerStatusAtom,
+  searchSourcesAtom,
   sectionsAtom,
   selectionActionsAtom,
   shelfFacetsAtom,
@@ -134,6 +135,41 @@ test("an action that speaks of selected words by itself hears none of a book tha
     expect(await action!.glance!(words("mine"))).toMatchObject({ markdown: "of mine" });
     expect(await action!.glance!(words("other"))).toBeNull();
     expect(heard).toEqual(["of mine"]);
+  } finally {
+    close();
+  }
+});
+
+test("a search source answers with so many lines of plain text, and needs to be let into the library", async () => {
+  const without = fixture([], one);
+  expect(without.context.contributions.searchSources).toBeUndefined();
+  without.close();
+
+  const { context, close } = fixture(["library:read"], one);
+  try {
+    let answer: unknown = [
+      { id: "a", title: "  two\n lines ", detail: "", icon: "book" },
+      { id: "b", title: "b" },
+      { id: "c", title: "c" },
+    ];
+    context.contributions.searchSources!.register({
+      id: "words",
+      title: "Words",
+      search: () => answer as never,
+      open: () => {},
+    });
+    const [source] = getDefaultStore().get(searchSourcesAtom);
+    expect(await source!.search({ query: "x", limit: 2 })).toEqual([
+      { id: "a", title: "two lines", icon: "book" },
+      { id: "b", title: "b" },
+    ]);
+    answer = [
+      { id: "a", title: "a" },
+      { id: "a", title: "again" },
+    ];
+    await expect(Promise.resolve().then(() => source!.search({ query: "x", limit: 2 }))).rejects.toMatchObject({
+      code: "plugin/invalid-input",
+    });
   } finally {
     close();
   }

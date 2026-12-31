@@ -16,7 +16,7 @@ import { REPO_ROOT, run } from "./readaware";
 const IOS_FILES = "com.apple.DocumentsApp";
 
 /** The directory of this Mac behind "On My iPhone" in the simulator's Files app. */
-async function iosFilesStorage(udid: string): Promise<string> {
+export async function iosFilesStorage(udid: string): Promise<string> {
   const groups = await run(["xcrun", "simctl", "get_app_container", udid, IOS_FILES, "groups"], REPO_ROOT);
   const container = groups
     .split("\n")

@@ -85,12 +85,12 @@ describe("the rows of the list", () => {
     const remove = app.getByRole("button", { name: /^Remove 如何用提问解决问题/ });
     const confirm = app.getByRole("dialog", { name: "Remove book?" });
     await remove.click();
-    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await confirm.getByRole("button", { name: "Keep book" }).click();
     await expect(confirm).toHaveCount(0);
     await expect(coverOf(app, BOOKS.berger.title)).toBeVisible();
 
     await remove.click();
-    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
+    await confirm.getByRole("button", { name: "Remove book", exact: true }).click();
     await expect(confirm).toHaveCount(0);
     await expect(coverOf(app, BOOKS.berger.title)).toHaveCount(0);
   });
@@ -106,12 +106,12 @@ describe("the rows of the list", () => {
 
     const confirm = app.getByRole("dialog", { name: "Remove 2 books?" });
     await app.getByRole("button", { name: "Remove selected" }).click();
-    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await confirm.getByRole("button", { name: "Keep books" }).click();
     await expect(confirm).toHaveCount(0);
     await expect(app.getByText("2 selected", { exact: true })).toBeVisible();
 
     await app.getByRole("button", { name: "Remove selected" }).click();
-    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
+    await confirm.getByRole("button", { name: "Remove books", exact: true }).click();
     await expect(app.getByText("Import your first book")).toBeVisible();
     app = await app.restart();
     await expect(app.getByText("Import your first book")).toBeVisible();
@@ -351,12 +351,12 @@ describe("collections", () => {
     await pickUp(book);
     await dropOn(dock("Remove"), book);
     const confirm = app.getByRole("dialog", { name: "Remove 1 book?" });
-    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await confirm.getByRole("button", { name: "Keep book" }).click();
     await expect(confirm).toHaveCount(0);
     await expect(book).toBeVisible();
     await pickUp(book);
     await dropOn(dock("Remove"), book);
-    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
+    await confirm.getByRole("button", { name: "Remove book", exact: true }).click();
     await expect(book).toHaveCount(0);
   });
 

@@ -189,6 +189,11 @@ describe("the panels beside the page", () => {
     await actions.click();
     await app.getByRole("menuitem", { name: "Delete" }).click();
     await expect(bookmark).toHaveCount(0);
+    await app.getByRole("button", { name: "Undo" }).click();
+    await expect(bookmark).toBeVisible();
+    await actions.click();
+    await app.getByRole("menuitem", { name: "Delete" }).click();
+    await expect(bookmark).toHaveCount(0);
     await closeReaderPanel(app, "Notes");
   });
 

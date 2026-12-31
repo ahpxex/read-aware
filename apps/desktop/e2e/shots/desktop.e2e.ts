@@ -34,6 +34,20 @@ const SUBPAGES = {
 const NOTE = "The smells are the reason, not the rule.";
 const CONVERSATIONS = ["What Ivan believes", "Books by Martin Fowler"];
 
+/** What some words of today's app were before, for the walk over an older version (`--against`). */
+const BEFORE: Record<string, string> = { Conversations: "Threads" };
+/** Says a word of this version's catalogs: today's, or the one it was before. */
+const sayingEither =
+  (say: Say): Say =>
+  (english, how) => {
+    try {
+      return say(english, how);
+    } catch (error) {
+      if (!BEFORE[english]) throw error;
+      return say(BEFORE[english], how);
+    }
+  };
+
 /** Days with reading in the library, most of a year. */
 const DAYS = 300;
 
@@ -57,7 +71,7 @@ const looks = looksOr([{ language: "en", theme: "light" }]);
 describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop in %s", (_, worn: Look) => {
   let app: LaunchedApp;
   let data = "";
-  let say: Say = speaking("en");
+  let say: Say = sayingEither(speaking("en"));
   const button = (name: string, how?: "starts", within: App | Locator = app) =>
     within.getByRole("button", { name: say(name, how) }).first();
   /** A book's cover: its title is not first in every language. */
@@ -108,6 +122,14 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
     await expect(navigation()).toHaveCount(0, { timeout: 20_000 });
     await expect(bookPage(app).locator("body > *").first()).toBeAttached({ timeout: 20_000 });
   };
+  /** Puts the notices away, so that the next picture has only its own. */
+  const dismissNotices = async () => {
+    const close = app.getByRole("status").getByRole("button", { name: say("Dismiss") });
+    await expect(async () => {
+      if ((await close.count()) > 0) await close.first().click();
+      await expect(close).toHaveCount(0, { timeout: 300 });
+    }).toPass();
+  };
   /** Back to the shelf from wherever a test stopped, so that one failure is one. */
   const home = async () => {
     await expect(async () => {
@@ -134,7 +156,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
     const general = await settings("General");
     await general.getByRole("combobox", { name: say("Language") }).click();
     await app.getByRole("option", { name: LANGUAGES[worn.language], exact: true }).click();
-    say = speaking(worn.language);
+    say = sayingEither(speaking(worn.language));
     await expect(button("Close settings")).toBeVisible();
     const theme = button(worn.theme === "dark" ? "Dark" : "Light", undefined, await settings("Appearance"));
     await theme.click();
@@ -231,7 +253,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
   test("the Agent, the notes and the stats", async () => {
     await page("Agent");
     await look("the Agent page");
-    await button("Threads").click();
+    await button("Conversations").click();
     await look("the conversations");
     await app.getByRole("option", { name: CONVERSATIONS[0] }).click();
     await look("a conversation");
@@ -302,4 +324,79 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the desktop
       await expect(plugins.getByRole("heading", { name: say(plugin), level: 1 })).toBeAttached();
       await lookThrough(`Settings, ${plugin}`);
     });
+
+  // Last, because what is deleted here is gone from the library, or was never saved.
+  test("what is said when something is missing, and before and after something is deleted", async () => {
+    await cover(BOOKS.berger.title).click({ button: "right" });
+    await app.getByRole("menuitem", { name: say("Remove"), exact: true }).click();
+    await look("the removal of a book");
+    await closeAll();
+    await button("More").click();
+    await button("Select books").click();
+    await button("Select all").click();
+    await button("Remove selected").click();
+    await look("the removal of several books");
+    await closeAll();
+    await button("Edit selected books").click();
+    const tags = app.getByRole("combobox", { name: say("Add tags") });
+    for (const tag of ["Craft", "Russia", "Questions"]) {
+      await tags.fill(tag);
+      await tags.press("Enter");
+    }
+    // Saved, the selection is done with.
+    await button("Save", undefined, app.getByRole("dialog")).click();
+    await expect(button("Done")).toHaveCount(0);
+    await button("More").click();
+    await button("Manage tags").click();
+    await look("the tags of the library");
+    await closeAll();
+
+    await button("Export", undefined, await settings("Data & Sync")).click();
+    const password = app.getByRole("textbox", { name: say("Backup password") });
+    await password.fill("too short");
+    await password.press("Enter");
+    await look("a backup password that is too short");
+    await app.keyboard.press("Escape");
+    await closeAll();
+
+    await button("Connect account", undefined, await settings("Account")).click();
+    await button("Continue", undefined, app.getByRole("dialog").last()).click();
+    const email = app.getByRole("textbox", { name: say("Email") });
+    await email.press("Enter");
+    await look("a sign-in without an address");
+    await email.fill("reader@example.com");
+    await button("Send sign-in link").click();
+    await expect(app.locator("[role=alert], [role=status]").filter({ hasText: /\S/ }).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await look("a sign-in link that was not sent");
+    await dismissNotices();
+    await closeAll();
+
+    await page("Notes");
+    await button("Delete").click();
+    // Gone from the list; today a notice offers it back.
+    await expect(app.getByRole("main").getByText(NOTE)).toHaveCount(0);
+    await look("a note just deleted");
+    await dismissNotices();
+    await page("Agent");
+    await button("Conversations").click();
+    await app.getByRole("option", { name: CONVERSATIONS[1] }).hover();
+    await app.keyboard.press("Shift+Delete");
+    await expect(app.getByRole("option")).toHaveCount(1);
+    await look("a conversation just deleted");
+    await dismissNotices();
+    await closeAll();
+
+    await page("Library");
+    await cover(BOOKS.karamazov.title).click({ button: "right" });
+    await app.getByRole("menuitem", { name: say("Book info") }).click();
+    await button("Edit").click();
+    await app
+      .getByRole("textbox", { name: say("Title") })
+      .first()
+      .fill("");
+    await button("Save", undefined, app.getByRole("dialog")).click();
+    await look("a book without a title");
+  });
 });

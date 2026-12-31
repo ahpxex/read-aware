@@ -94,7 +94,7 @@ describe("the agent, with a model connected", () => {
     const answered = model.requests.filter(asks).at(-1);
     assert(answered && listedBooks(answered).map((book) => book.title)).toEqual([BOOKS.refactoring.title]);
 
-    await app.getByRole("button", { name: "Threads" }).click();
+    await app.getByRole("button", { name: "Conversations" }).click();
     await expect(app.getByRole("option", { name: /Books by Martin Fowler/ })).toBeVisible();
     await app.keyboard.press("Escape");
   });
@@ -240,9 +240,9 @@ describe("the agent, with a model connected", () => {
 
   test("keeps each conversation's unsent message for when the reader comes back to it", async () => {
     const message = app.getByRole("textbox", { name: "Message" });
-    /** Open the conversation the Threads palette finds for `search`, as the reader does. */
+    /** Open the conversation the Conversations palette finds for `search`, as the reader does. */
     const openThread = async (search: string, shows: string) => {
-      await app.getByRole("button", { name: "Threads" }).click();
+      await app.getByRole("button", { name: "Conversations" }).click();
       await app.getByRole("combobox", { name: "Search conversations" }).fill(search);
       // The list is read when the palette opens; Enter takes the match it shows.
       await expect(app.getByRole("option")).toHaveCount(1);
@@ -717,7 +717,7 @@ describe("the agent, with a model connected", () => {
     await app.getByRole("button", { name: /^Remove 如何用提问解决问题/ }).click();
     await app
       .getByRole("dialog", { name: "Remove book?" })
-      .getByRole("button", { name: "Remove", exact: true })
+      .getByRole("button", { name: "Remove book", exact: true })
       .click();
     await goTo(app, "Agent");
     await expect(app.getByRole("main").getByText("No longer on the shelf")).toBeVisible();

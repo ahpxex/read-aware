@@ -404,7 +404,7 @@ describe("a conversation on the Agent page", () => {
       await expect(says(main, `${title}, then.`)).toBeVisible();
     }
     const threads = async () => {
-      await app.getByRole("button", { name: "Threads" }).click();
+      await app.getByRole("button", { name: "Conversations" }).click();
       return app.getByRole("combobox", { name: "Search conversations" });
     };
     const row = (title: string) => app.getByRole("option", { name: new RegExp(`^${title}`) });
@@ -431,8 +431,18 @@ describe("a conversation on the Agent page", () => {
     search = await threads();
     await search.fill("Of bears");
     // The pointer's own button: the keyboard has Shift+Delete, so it has no role to find it by.
-    await app.locator('[aria-label="Delete thread"]').click();
+    await app.locator('[aria-label="Delete conversation"]').click();
     await expect(row("Of bears")).toHaveCount(0);
+    // It can be had back: the conversation as it was, under its own title.
+    await app.getByRole("button", { name: "Undo" }).click();
+    await expect(row("Of bears")).toBeVisible();
+    await row("Of bears").click();
+    await expect(says(main, "Of bears, then.")).toBeVisible();
+    search = await threads();
+    await search.fill("Of foxes");
+    await search.press("Enter");
+    await expect(says(main, "Of foxes, then.")).toBeVisible();
+    search = await threads();
     await search.fill("Of owls");
     await expect(row("Of owls")).toBeVisible();
     await search.press("Shift+Delete");

@@ -84,8 +84,13 @@ function steady(): void {
   }
 }
 
-/** Runs in the page: where the dialog in front is. */
+/** Runs in the page: where the dialog in front is; nowhere while a notice lies beside it, which belongs to what is seen. */
 function dialogInFront(): Box | undefined {
+  const notices = [...document.querySelectorAll("[role=status], [role=alert]")];
+  if (
+    notices.some((notice) => notice.checkVisibility() && getComputedStyle(notice.parentElement!).position === "fixed")
+  )
+    return undefined;
   const top = [...document.querySelectorAll("[role=dialog]")].filter((dialog) => dialog.checkVisibility()).at(-1);
   if (!top) return undefined;
   const { left, top: above, width, height } = top.getBoundingClientRect();

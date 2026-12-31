@@ -36,6 +36,19 @@ describe("a book's details", () => {
     await expect(coverOf(app, BOOKS.refactoring.title)).toHaveCount(0);
   });
 
+  test("a book keeps a title: without one nothing is saved, and the field says so", async () => {
+    await app.getByRole("button", { name: "Info about Refactoring (2nd ed.)", exact: true }).click();
+    await details().getByRole("button", { name: "Edit" }).click();
+    const title = details().getByRole("textbox", { name: "Title", exact: true });
+    await title.fill("");
+    await details().getByRole("button", { name: "Save" }).click();
+    await expect(details().getByText("A book needs a title.")).toBeVisible();
+    await expect(title).toBeFocused();
+    await details().getByRole("button", { name: "Cancel" }).click();
+    await expect(details().getByRole("heading", { name: "Refactoring (2nd ed.)" })).toBeVisible();
+    await details().getByRole("button", { name: "Close" }).click();
+  });
+
   test("cancelling an edit keeps the saved values", async () => {
     await app.getByRole("button", { name: "Info about Refactoring (2nd ed.)", exact: true }).click();
     await details().getByRole("button", { name: "Edit" }).click();
@@ -51,13 +64,15 @@ describe("a book's details", () => {
     const confirm = app.getByRole("dialog", { name: "Remove book?" });
 
     await remove.click();
-    await expect(confirm.getByText(/from your library and delete its stored file from this device\?$/)).toBeVisible();
-    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+      confirm.getByText(/^Its highlights, notes and bookmarks are deleted with .* This can’t be undone\.$/),
+    ).toBeVisible();
+    await confirm.getByRole("button", { name: "Keep book" }).click();
     await expect(confirm).toHaveCount(0);
     await expect(coverOf(app, BOOKS.berger.title)).toBeVisible();
 
     await remove.click();
-    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
+    await confirm.getByRole("button", { name: "Remove book", exact: true }).click();
     await expect(confirm).toHaveCount(0);
     await expect(coverOf(app, BOOKS.berger.title)).toHaveCount(0);
     await expect(coverOf(app, "Refactoring (2nd ed.)")).toBeVisible();

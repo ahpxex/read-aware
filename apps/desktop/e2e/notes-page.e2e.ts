@@ -189,6 +189,11 @@ describe("the Notes page", () => {
     await expect(row("the first edition")).toHaveCount(0);
     await app.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(row("the dilemma")).toHaveCount(0);
+    // Taken back while the notice is there, then deleted for good.
+    await app.getByRole("button", { name: "Undo" }).click();
+    await expect(row("the dilemma")).toBeVisible();
+    await app.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(row("the dilemma")).toHaveCount(0);
     await search.press("Escape");
     assert((await marks(app)).some(({ text }) => text === "the dilemma")).toBe(false);
     await expect(row("the first edition")).toBeVisible();

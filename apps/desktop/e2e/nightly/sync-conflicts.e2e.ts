@@ -91,7 +91,7 @@ describe("devices that changed the same things while apart", () => {
     await third.app.getByRole("button", { name: new RegExp(`^Remove ${BOOKS.refactoring.title}`) }).click();
     await third.app
       .getByRole("dialog", { name: "Remove book?" })
-      .getByRole("button", { name: "Remove", exact: true })
+      .getByRole("button", { name: "Remove book", exact: true })
       .click();
     await expect(coverOf(third.app, BOOKS.refactoring.title)).toHaveCount(0);
     // Its network answers again; Sync now brings everything down.

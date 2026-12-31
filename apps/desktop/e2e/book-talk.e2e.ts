@@ -370,6 +370,14 @@ describe("one conversation in the chat, the note cards and the notes panel", () 
     await expect(thread.getByRole("button", { name: "Delete question" })).toHaveCount(2);
     await thread.getByRole("button", { name: "Delete question" }).nth(0).click();
     await expect(thread.getByRole("button", { name: "Delete question" })).toHaveCount(1);
+    // One comes back in its place with Undo, in the thread and the chat, and goes again.
+    const deleted = app.getByRole("status").filter({ hasText: "Question deleted" });
+    await deleted.getByRole("button", { name: "Undo" }).click();
+    await expect(thread.getByRole("button", { name: "Delete question" })).toHaveCount(2);
+    await expect(says(chat, "Kent Beck with Martin Fowler.")).toBeVisible();
+    await expect(chat.getByRole("button", { name: "Stop generating" })).toBeVisible();
+    await thread.getByRole("button", { name: "Delete question" }).nth(0).click();
+    await expect(thread.getByRole("button", { name: "Delete question" })).toHaveCount(1);
     await thread.getByRole("button", { name: "Delete question" }).nth(0).click();
     // With nothing left of it, the thread gives way to the notes.
     await expect(thread).toHaveCount(0);

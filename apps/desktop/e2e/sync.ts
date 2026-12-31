@@ -127,8 +127,13 @@ export async function connectRelayAccount(
   const connect = app.getByRole("dialog", { name: "Connect account" });
   await expect(connect.getByRole("heading", { name: "Your library, on every device" })).toBeVisible();
   await connect.getByRole("button", { name: "Continue", exact: true }).click();
-  await connect.getByRole("textbox", { name: "Email" }).fill(ACCOUNT_EMAIL);
+  // Pressed with nothing written, the button says what is missing; Enter then sends.
+  const email = connect.getByRole("textbox", { name: "Email" });
   await connect.getByRole("button", { name: "Send sign-in link" }).click();
+  await expect(connect.getByText("Enter your email address first.")).toBeVisible();
+  await expect(email).toBeFocused();
+  await email.fill(ACCOUNT_EMAIL);
+  await email.press("Enter");
   await expect(connect.getByRole("textbox", { name: "Sign-in link or token" })).toHaveValue(/^\S{20,}$/);
   await connect.getByRole("button", { name: "Continue", exact: true }).click();
 
@@ -164,7 +169,9 @@ export async function connectRelayAccount(
     await expect(connect.getByText("That passphrase doesn’t match this account.")).toBeVisible();
     await passphrase.fill(PASSPHRASE);
   }
-  await submit.click();
+  await connect
+    .getByRole("textbox", { name: options.recoveryKey ? "Recovery key" : "Encryption passphrase" })
+    .press("Enter");
   await options.connected?.();
 
   if (account === "new") {

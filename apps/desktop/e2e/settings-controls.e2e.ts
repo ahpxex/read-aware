@@ -469,7 +469,7 @@ describe("what Settings sends away or hands to a plugin", () => {
 
     await open.click();
     await dialog.getByRole("button", { name: "Send", exact: true }).click();
-    await expect(app.getByText(/^The report couldn’t be sent\./)).toBeVisible();
+    await expect(app.getByText("Couldn’t send the report", { exact: true })).toBeVisible();
     up = true;
     await expect(async () => {
       if (!(await dialog.isVisible())) await open.click();

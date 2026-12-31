@@ -62,7 +62,7 @@ describe("the RSS Reader plugin", () => {
     await app.getByRole("button", { name: /^Remove Night Shift Notes/ }).click();
     await app
       .getByRole("dialog", { name: "Remove book?" })
-      .getByRole("button", { name: "Remove", exact: true })
+      .getByRole("button", { name: "Remove book", exact: true })
       .click();
     await expect(app.getByRole("status").filter({ hasText: "Unsubscribed “Night Shift Notes”" })).toBeVisible();
     await expect(coverOf(app, "Night Shift Notes")).toHaveCount(0);

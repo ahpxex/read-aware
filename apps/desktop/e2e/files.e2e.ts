@@ -174,7 +174,12 @@ describe("data saved and loaded through the system's panels", () => {
     const settings = await openSettings(app, "Data & Sync");
     await settings.getByRole("button", { name: "Export", exact: true }).click();
     const exportDialog = app.getByRole("dialog", { name: "Export a backup" });
-    await exportDialog.getByRole("textbox", { name: "Backup password" }).fill("correct horse battery");
+    const password = exportDialog.getByRole("textbox", { name: "Backup password" });
+    await password.fill("too short");
+    await password.press("Enter");
+    await expect(exportDialog.getByText("Too short. Use at least 12 characters.")).toBeVisible();
+    await expect(password).toBeFocused();
+    await password.fill("correct horse battery");
     await exportDialog.getByRole("textbox", { name: "Confirm password" }).fill("correct horse battery");
     await exportDialog.getByRole("button", { name: "Choose where to save…" }).click();
 

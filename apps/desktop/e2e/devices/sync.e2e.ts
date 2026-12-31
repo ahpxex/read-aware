@@ -266,7 +266,7 @@ describe("a desktop, an iPhone and an Android phone on one account", () => {
   test("a book removed on the desktop leaves both phones", async () => {
     await desktop.getByRole("button", { name: /^Remove 如何用提问解决问题/ }).click();
     const confirm = desktop.getByRole("dialog", { name: "Remove book?" });
-    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
+    await confirm.getByRole("button", { name: "Remove book", exact: true }).click();
     await expect(coverOf(desktop, BOOKS.berger.title)).toHaveCount(0);
     for (const phone of [iphone, android]) {
       await expect(coverOf(phone, BOOKS.berger.title)).toHaveCount(0, { timeout: ARRIVES });

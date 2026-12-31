@@ -165,7 +165,7 @@ describe("two devices syncing through a ReadAware account", () => {
   test("a book removed on one device leaves the other", async () => {
     await first.getByRole("button", { name: /^Remove 如何用提问解决问题/ }).click();
     const confirm = first.getByRole("dialog", { name: "Remove book?" });
-    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
+    await confirm.getByRole("button", { name: "Remove book", exact: true }).click();
     await expect(coverOf(first, BOOKS.berger.title)).toHaveCount(0);
 
     await expect(coverOf(second, BOOKS.berger.title)).toHaveCount(0, { timeout: 30_000 });

@@ -102,6 +102,22 @@ describe("marking a passage", () => {
     await closeCard(app);
   });
 
+  test("a mark taken off comes back with Undo, on the page and in the card, as it was", async () => {
+    const card = await openCard(app, epigraph(app), EPIGRAPH);
+    await press(card, "Recolor green");
+    await press(card, "Underline");
+    await expectMarks(app, [`${EPIGRAPH} underline green`]);
+    await press(card, "Remove mark");
+    await expectMarks(app, []);
+    // One notice for the passage, however often its mark was made and taken off.
+    await app.getByRole("button", { name: "Undo" }).click();
+    await expectShown(card, "Underline", "green");
+    await expectMarks(app, [`${EPIGRAPH} underline green`]);
+    await press(card, "Remove mark");
+    await expectMarks(app, []);
+    await closeCard(app);
+  });
+
   test("a color alone marks the passage too, and one press after another each counts", async () => {
     const card = await openCard(app, epigraph(app), EPIGRAPH);
     // No waiting between them: the page has not heard back from the store.

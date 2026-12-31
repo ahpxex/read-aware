@@ -301,7 +301,7 @@ export function phoneSuite(
       const list = app.getByRole("dialog", { name: "Search conversations" });
       const listed = (name: string) => list.getByRole("option", { name });
       // The conversations are the title's, the app's search the menu's.
-      for (const name of ["Search", "Threads"]) await expect(button(name)).toHaveCount(0);
+      for (const name of ["Search", "Conversations"]) await expect(button(name)).toHaveCount(0);
       await button("More").click();
       await expect(button("Search")).toBeVisible();
       await app.keyboard.press("Escape");
@@ -346,7 +346,7 @@ export function phoneSuite(
       await list.getByRole("combobox").fill("fowler");
       await expect(list.getByRole("option")).toHaveCount(1);
       // No role: an option may hold no controls, so the row's is hidden from assistive technology.
-      await list.locator('[title^="Delete thread"]').click();
+      await list.locator('[title^="Delete conversation"]').click();
       await expect(list.getByRole("option")).toHaveCount(0);
       await expect(heading).toContainText("What Ivan believes");
       await app.keyboard.press("Escape");

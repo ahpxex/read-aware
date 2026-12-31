@@ -292,7 +292,7 @@
     },
     "plugins/dictionary": {
       "name": "@read-aware/plugin-dictionary",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "devDependencies": {
         "@read-aware/plugin-types": "workspace:*",
         "@read-aware/tsconfig": "workspace:*",

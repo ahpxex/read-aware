@@ -53,7 +53,12 @@ export function isAlreadyIn(target: string, text: string, declared: string | und
   const letters = text.match(/\p{L}/gu)?.length ?? 0;
   if ((text.match(HAN)?.length ?? 0) * 2 > letters) {
     if (base !== "zh") return base === "ja" && declared?.toLowerCase().startsWith("ja") === true;
-    const traditional = declared ? /-(hant|tw|hk|mo)\b/i.test(declared) : undefined;
+    // "zh" alone does not say which of the two scripts.
+    const traditional = /-(hant|tw|hk|mo)\b/i.test(declared ?? "")
+      ? true
+      : /-(hans|cn|sg)\b/i.test(declared ?? "")
+        ? false
+        : undefined;
     return traditional === undefined || traditional === /-hant$/i.test(target);
   }
   if (base === "zh" || base === "ja" || base === "ko") return false;

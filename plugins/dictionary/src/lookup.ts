@@ -130,6 +130,8 @@ export type LookUpTermInput = {
   bookTitle?: string;
   /** Target language override; omitted means the saved preference. */
   language?: TargetLanguage;
+  /** Nobody waits for the entry any more; it is given up unless another lookup does. */
+  signal?: AbortSignal;
 };
 
 /** Called with each readable stage of an entry being written; it must not throw. */
@@ -140,6 +142,9 @@ type Flight = {
   progress: { latest?: PluginDictionaryEntry };
   listeners: Set<EntryProgress>;
   result: Promise<PluginDictionaryEntry>;
+  /** How many lookups wait for it. */
+  waiting: number;
+  stop: AbortController;
 };
 const flights = new WeakMap<DictionaryContext, Map<string, Flight>>();
 
@@ -154,6 +159,8 @@ export async function lookUpTerm(
   input: LookUpTermInput,
   onProgress?: EntryProgress,
 ): Promise<{ entry: PluginDictionaryEntry; language: string }> {
+  const { signal } = input;
+  signal?.throwIfAborted();
   const term = input.term.trim();
   const languageName = resolveLanguageName(ctx, input.language ?? getTargetLanguage(ctx));
   const cache = ctx.services.storage.collection(LOOKUPS_COLLECTION);
@@ -163,6 +170,7 @@ export async function lookUpTerm(
   if (cached?.data?.entry && Array.isArray(cached.data.entry.senses)) {
     return { entry: cached.data.entry, language: languageName };
   }
+  signal?.throwIfAborted();
 
   const selected = input.source === "selection";
   const prompt = [
@@ -200,7 +208,8 @@ export async function lookUpTerm(
     const progress: Flight["progress"] = {};
     const listeners = new Set<EntryProgress>();
     if (onProgress) listeners.add(onProgress);
-    const result = writeEntry(ctx, { term, languageName, prompt, readingContext }, (entry) => {
+    const stop = new AbortController();
+    const result = writeEntry(ctx, { term, languageName, prompt, readingContext, signal: stop.signal }, (entry) => {
       progress.latest = entry;
       for (const listener of listeners) listener(entry);
     })
@@ -217,16 +226,30 @@ export async function lookUpTerm(
       .finally(() => {
         if (flying.get(id)?.listeners === listeners) flying.delete(id);
       });
-    flight = { progress, listeners, result };
+    flight = { progress, listeners, result, waiting: 0, stop };
     inFlight.set(id, flight);
   } else if (onProgress) {
     flight.listeners.add(onProgress);
     if (flight.progress.latest) onProgress(flight.progress.latest);
   }
+  const joined = flight;
+  joined.waiting += 1;
+  let leave = () => {};
+  const left = new Promise<never>((_, reject) => {
+    leave = () => {
+      reject(signal?.reason);
+      joined.waiting -= 1;
+      if (joined.waiting) return;
+      if (inFlight.get(id) === joined) inFlight.delete(id);
+      joined.stop.abort();
+    };
+  });
+  signal?.addEventListener("abort", leave, { once: true });
   try {
-    return { entry: await flight.result, language: languageName };
+    return { entry: await (signal ? Promise.race([joined.result, left]) : joined.result), language: languageName };
   } finally {
-    if (onProgress) flight.listeners.delete(onProgress);
+    signal?.removeEventListener("abort", leave);
+    if (onProgress) joined.listeners.delete(onProgress);
   }
 }
 
@@ -242,10 +265,11 @@ async function writeEntry(
     languageName: string;
     prompt: string;
     readingContext: Parameters<DictionaryContext["services"]["llm"]["ask"]>[0]["readingContext"];
+    signal: AbortSignal;
   },
   emit: EntryProgress,
 ): Promise<PluginDictionaryEntry> {
-  const { term, languageName, prompt, readingContext } = request;
+  const { term, languageName, prompt, readingContext, signal } = request;
   let text = "";
   let shown = "";
   const reply = await ctx.services.llm.askDetailed({
@@ -254,6 +278,7 @@ async function writeEntry(
     model: LOOKUP_MODEL,
     thinking: "off",
     readingContext,
+    signal,
     onText: (delta) => {
       text += delta;
       const entry = parseStreamedEntry(text, term);
@@ -277,6 +302,7 @@ async function writeEntry(
       model: LOOKUP_MODEL,
       thinking: "off",
       readingContext,
+      signal,
     })) as Partial<PluginDictionaryEntry>,
     term,
   );

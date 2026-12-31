@@ -1,4 +1,4 @@
-import type { PluginDocument, PluginDocumentCollection } from "@read-aware/plugin-types";
+import type { PluginDocument, PluginDocumentCollection, SelectionActionInput } from "@read-aware/plugin-types";
 import { idFor, passageOf } from "./format";
 import { isTargetLanguage, type TargetLanguage } from "./languages";
 import { getTargetLanguage, lookUpTerm, saveTargetLanguage, type EntryProgress } from "./lookup";
@@ -14,6 +14,11 @@ export function wordCollection(ctx: DictionaryContext): PluginDocumentCollection
 /** The term a saved word keeps for `text`. */
 export function savedTermOf(text: string): string {
   return text.trim().slice(0, 60);
+}
+
+/** A selected word as every lookup of it asks for it, so that they share one entry. */
+export function selectedWord(input: Pick<SelectionActionInput, "text" | "context">): { term: string; context: string } {
+  return { term: savedTermOf(input.text), context: input.context ?? input.text.trim().slice(0, 300) };
 }
 
 /** Looks the word up (`onProgress` sees the entry as it is written) and saves the finished entry. */

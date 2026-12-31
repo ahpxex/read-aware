@@ -12,12 +12,14 @@ import {
   CHAPTER_1,
   CHAPTER_1_HEADING,
   closeReaderPanel,
+  closeSettings,
   DILEMMA,
   goToChapter3,
   leaveReader,
   openBook,
   openReaderPanel,
   openSettings,
+  openSettingsPage,
   selectPassage,
   showReaderControls,
 } from "./ui";
@@ -156,6 +158,76 @@ describe("the Dictionary plugin", () => {
     await expect(saved.getByText("instance variable", { exact: true })).toBeVisible();
     await expect(saved.getByText(/^Now comes/)).toHaveCount(0);
     await app.keyboard.press("Escape");
+  });
+
+  test("speaks of selected words by itself once the reader wants it, in a card that goes with them", async () => {
+    const card = app.getByRole("region", { name: /^(Look up|Translate)$/ });
+    const bar = app.getByRole("toolbar", { name: "Actions for the selection" });
+    const unselect = async () => {
+      await app.keyboard.press("Escape");
+      await expect(bar).toHaveCount(0);
+    };
+    const glances = () => model.requests.filter((request) => isEntry(request) || isTranslation(request)).length;
+    const from = glances();
+
+    // Off until it is asked for.
+    await unselect();
+    await selectPassage(app, DILEMMA, "matters");
+    await expect(bar).toBeVisible();
+    await app.keyboard.press("Escape");
+    const settings = await openSettingsPage(app, "Customize", "Selection menu");
+    const choice = settings.getByRole("combobox", { name: "Show right away" });
+    await expect(choice).toHaveText("Nothing");
+    assert(glances()).toBe(from);
+    await choice.click();
+    await app.getByRole("option", { name: /^Look up, Translate/ }).click();
+    await closeSettings(app);
+
+    model.respond(isEntry, {
+      text: "GIST: Here: things that are easily dealt with.\nHEADWORD: matter\nSENSE: noun | A subject to be dealt with.\n",
+    });
+    await selectPassage(app, DILEMMA, "matters");
+    await expect(card.getByText("Here: things that are easily dealt with.")).toBeVisible();
+    await expect(card.getByText("A subject to be dealt with.")).toHaveCount(0);
+    // Marking the words is as near as before, and the card covers neither them nor the bar.
+    await expect(bar.getByRole("button", { name: "Highlight", exact: true })).toBeVisible();
+    const [cardBox, barBox] = [await card.boundingBox(), await bar.boundingBox()];
+    assert(cardBox!.y >= barBox!.y + barBox!.height || cardBox!.y + cardBox!.height <= barBox!.y).toBe(true);
+    // A press on the card, or turning its wheel, leaves the words selected and the page where it is.
+    await card.click();
+    await expect(bar).toBeVisible();
+    await unselect();
+    await expect(card).toHaveCount(0);
+
+    // The book is in the reader's language: a sentence of it needs no translation.
+    await selectPassage(app, DILEMMA, SENTENCES[2]!);
+    await expect(bar).toBeVisible();
+    const before = glances();
+    await Bun.sleep(1_000);
+    assert(glances()).toBe(before);
+    await expect(card).toHaveCount(0);
+
+    // Into another language it does; the sentence is not saved, nor is the word that was only glanced at.
+    await app.getByRole("button", { name: "Translate", exact: true }).click();
+    const dialog = app.getByRole("dialog", { name: "Translate" });
+    await dialog.getByRole("button", { name: /^Target language/ }).click();
+    await app.getByRole("menuitem", { name: "简体中文" }).click();
+    await expect(dialog.getByText(TRANSLATED[0]!)).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await unselect();
+    await selectPassage(app, DILEMMA, SENTENCES.slice(0, 2).join(" "));
+    await expect(card.getByText(TRANSLATED.slice(0, 2).join(""))).toBeVisible();
+    await unselect();
+    const saved = await openSavedWords(app);
+    await expect(saved.getByText("comes", { exact: true })).toBeVisible();
+    await expect(saved.getByText("matters", { exact: true })).toHaveCount(0);
+    await app.keyboard.press("Escape");
+
+    const again = await openSettingsPage(app, "Customize", "Selection menu");
+    await again.getByRole("combobox", { name: "Show right away" }).click();
+    await app.getByRole("option", { name: "Nothing" }).click();
+    await closeSettings(app);
   });
 
   /** The words panel, opened from the reader's More menu. */

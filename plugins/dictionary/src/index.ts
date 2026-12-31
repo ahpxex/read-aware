@@ -9,6 +9,7 @@ import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
 import { bookWordsView } from "./book-words";
 import { passageOf } from "./format";
+import { glanceView } from "./glance";
 import { liveEntryView } from "./live-entry";
 import { registerPageTranslation } from "./page-translation";
 import { registerPageWords } from "./page-words";
@@ -16,7 +17,7 @@ import { passageView } from "./passage-view";
 import { COMMAND_KEYWORDS, localized, tr } from "./strings";
 import { assertPluginCapabilities } from "./types";
 import { notebookView, wordDetailView } from "./views";
-import { savedTermOf, saveWord } from "./words";
+import { saveWord, selectedWord } from "./words";
 
 const plugin: PluginModule = {
   activate(ctx) {
@@ -32,8 +33,7 @@ const plugin: PluginModule = {
       // Opens once the entry has its gist and fills in the rest as it is written.
       run: (input) => {
         if (input.extent === "passage") return passageView(ctx, input);
-        const term = savedTermOf(input.text);
-        const context = input.context ?? input.text.trim().slice(0, 300);
+        const { term, context } = selectedWord(input);
         return liveEntryView(ctx, {
           job: (onProgress) =>
             saveWord(
@@ -55,6 +55,7 @@ const plugin: PluginModule = {
           savedToast: tr(ctx.locale, "savedToast", { term }),
         });
       },
+      glance: (input) => glanceView(ctx, input),
     });
 
     ctx.contributions.headerActions.register({

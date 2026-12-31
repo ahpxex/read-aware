@@ -14,7 +14,7 @@ const RENEW_WITHIN = 0.5;
  */
 const measured: Record<ShelfLayout, ShelfMetrics> = {
   grid: { columns: 6, pitch: 296, rowGap: 32, header: 32, sectionGap: 48 },
-  list: { columns: 1, pitch: 81, rowGap: 0, header: 32, sectionGap: 32 },
+  list: { columns: 1, pitch: 80, rowGap: 0, header: 32, sectionGap: 32 },
 };
 
 /** Reads the geometry off the rendered cards; what is not on screen keeps its last value. */

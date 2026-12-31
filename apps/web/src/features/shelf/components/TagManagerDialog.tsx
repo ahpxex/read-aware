@@ -154,7 +154,7 @@ export function TagManagerDialogView({ open, onClose, manager }: TagManagerDialo
         ) : (
           // Bleeds to the dialog's sides so the scrollbar sits at its border.
           <ScrollArea className={cn("min-h-0 max-h-[60vh]", surfaceBleedClassName)}>
-            <div className="divide-y divide-border">{(manager.tags ?? []).map(row)}</div>
+            <div>{(manager.tags ?? []).map(row)}</div>
           </ScrollArea>
         )}
         <div className="flex shrink-0 justify-end">

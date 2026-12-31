@@ -139,7 +139,7 @@ export const List: Story = {
       },
     ];
     return (
-      <div className="flex flex-col divide-y divide-border/60">
+      <div className="flex flex-col">
         {books.map((book) => (
           <BookRow key={book.id} book={book} onClick={() => {}} onRemove={() => {}} />
         ))}

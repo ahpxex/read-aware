@@ -158,11 +158,7 @@ function SectionBody({
     );
 
   return (
-    <div
-      data-shelf-body=""
-      className={layout === "list" ? "flex flex-col divide-y divide-border/60" : SHELF_GRID}
-      style={style}
-    >
+    <div data-shelf-body="" className={layout === "list" ? "flex flex-col" : SHELF_GRID} style={style}>
       {items}
     </div>
   );

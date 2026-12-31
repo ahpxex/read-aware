@@ -112,7 +112,7 @@ function Review({
     <>
       {/* Bleeds to the dialog's sides so the scrollbar sits at its border. */}
       <ScrollArea className={cn("mt-4 min-h-0 max-h-[50vh]", surfaceBleedClassName)}>
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="flex flex-col">
           {state.rows.map((row) => (
             <li key={row.key} className="flex flex-col gap-3 py-4 first:pt-0">
               <div className="min-w-0">

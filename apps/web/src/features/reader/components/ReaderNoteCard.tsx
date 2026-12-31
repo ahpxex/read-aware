@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Sheet } from "@read-aware/ui";
+import { inNotices, Sheet } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { NoteCard, type Highlight, type NoteCardProps } from "@/features/annotations";
@@ -101,6 +101,8 @@ export function ReaderNoteCard({ open, anchorRect, phone, ...notes }: ReaderNote
       // A dialog over the app asks about something in the card: a link in an
       // answer, or the first words sent to an AI service.
       if (target instanceof Element && target.closest("[aria-modal=true]")) return;
+      // A notice about the card's own passage: its mark taken off, with the way back.
+      if (target instanceof Element && inNotices(target)) return;
       onDone();
     };
     document.addEventListener("pointerdown", onPointerDown, true);

@@ -6,7 +6,7 @@ const LINK = "h-auto text-caption font-normal text-fg-muted hover:text-fg pointe
 
 /** Under the question just asked: keep it among the saved questions, and once kept, name it or take it back. */
 export function KeepQuestion({ text }: { text: string }) {
-  const { t } = useTranslation("ai");
+  const { t } = useTranslation(["ai", "common"]);
   const question = useKeptQuestion(text);
   if (question.offered)
     return (
@@ -53,7 +53,7 @@ export function KeepQuestion({ text }: { text: string }) {
         {t("chat.keep.rename")}
       </Button>
       <Button variant="link" className={LINK} disabled={question.busy} onClick={question.undo}>
-        {t("chat.keep.undo")}
+        {t("common:undo.action")}
       </Button>
     </div>
   );

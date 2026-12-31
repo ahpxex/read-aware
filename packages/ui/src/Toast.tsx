@@ -4,10 +4,12 @@ import { X } from "@phosphor-icons/react";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { cn } from "./lib/cn";
+import { NOTICES_ATTRIBUTE } from "./lib/modal-focus";
 
 export interface ToastOptions {
   title?: string;
-  description: ReactNode;
+  /** What there is to say beyond the title, or without one. */
+  description?: ReactNode;
   variant?: "default" | "destructive" | "success";
   /** Auto-dismiss delay in ms. Pass 0 to keep the toast until closed. */
   duration?: number;
@@ -32,6 +34,11 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const DEFAULT_DURATION_MS = 6000;
+/** What a notice is left with, at least, once the reader is off it. */
+const RESUMED_MIN_MS = 1500;
+
+/** A notice's time: running until `timer` fires, or held with `left` to go. */
+type Countdown = { timer: number | null; startedAt: number; left: number };
 
 // No tinted fills (the house style bans loud panels): a failure has a firmer
 // border and its title in the danger color; what went well says so in its words
@@ -54,6 +61,10 @@ const titleClasses = {
  * few seconds and always manually dismissable. For one-shot events (import
  * results, background failures) that should never park permanently in the
  * page flow — persistent state belongs to Alert.
+ *
+ * Their time stops while the pointer is over one or the keyboard is on one, so
+ * that a notice with an action never goes as it is being reached for. Tab gets
+ * to them from any modal surface (`useModalFocus`).
  */
 export function ToastProvider({
   children,
@@ -65,26 +76,71 @@ export function ToastProvider({
 }) {
   const [toasts, setToasts] = useState<ToastRecord[]>([]);
   const nextIdRef = useRef(1);
-  const timersRef = useRef(new Map<number, number>());
+  const countdownsRef = useRef(new Map<number, Countdown>());
   const recordsRef = useRef(new Map<number, ToastRecord>());
   const lifetimeRef = useRef(0);
+  /** What the reader has on the notices: their time stands still. */
+  const heldRef = useRef({ pointer: false, focus: false });
+  /** Where the keyboard was before it went to a notice. */
+  const cameFromRef = useRef<HTMLElement | null>(null);
+  const regionRef = useRef<HTMLDivElement | null>(null);
+
+  const resumeRef = useRef(() => {});
 
   const dismiss = useCallback((id: number) => {
     const record = recordsRef.current.get(id);
     if (!record) return;
     recordsRef.current.delete(id);
     setToasts((current) => current.filter((toast) => toast.id !== id));
-    const timer = timersRef.current.get(id);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      timersRef.current.delete(id);
+    const timer = countdownsRef.current.get(id)?.timer;
+    if (timer != null) window.clearTimeout(timer);
+    countdownsRef.current.delete(id);
+    // The button that was pressed goes with its notice, and tells nobody that
+    // it lost the pointer or the focus.
+    const region = regionRef.current;
+    const notice = region?.querySelector(`[data-notice="${id}"]`);
+    if (notice?.contains(document.activeElement)) {
+      if (cameFromRef.current?.isConnected) cameFromRef.current.focus({ preventScroll: true });
+      cameFromRef.current = null;
+      heldRef.current.focus = false;
     }
+    heldRef.current.pointer = false;
+    resumeRef.current();
     try {
       record.onDismiss?.();
     } catch (error) {
       console.error("Toast cleanup failed", error);
     }
   }, []);
+
+  const run = useCallback(
+    (id: number, countdown: Countdown) => {
+      countdown.startedAt = Date.now();
+      countdown.timer = window.setTimeout(() => dismiss(id), countdown.left);
+    },
+    [dismiss],
+  );
+  const resume = useCallback(() => {
+    if (heldRef.current.pointer || heldRef.current.focus) return;
+    for (const [id, countdown] of countdownsRef.current) if (countdown.timer === null) run(id, countdown);
+  }, [run]);
+  resumeRef.current = resume;
+  const hold = useCallback((by: "pointer" | "focus") => {
+    heldRef.current[by] = true;
+    for (const countdown of countdownsRef.current.values()) {
+      if (countdown.timer === null) continue;
+      window.clearTimeout(countdown.timer);
+      countdown.timer = null;
+      countdown.left = Math.max(RESUMED_MIN_MS, countdown.left - (Date.now() - countdown.startedAt));
+    }
+  }, []);
+  const release = useCallback(
+    (by: "pointer" | "focus") => {
+      heldRef.current[by] = false;
+      resume();
+    },
+    [resume],
+  );
 
   const toast = useCallback(
     (options: ToastOptions) => {
@@ -93,28 +149,26 @@ export function ToastProvider({
       setToasts((current) => [...current, { ...options, id }]);
       const duration = options.duration ?? DEFAULT_DURATION_MS;
       if (duration > 0) {
-        timersRef.current.set(
-          id,
-          window.setTimeout(() => dismiss(id), duration),
-        );
+        countdownsRef.current.set(id, { timer: null, startedAt: 0, left: duration });
+        resume();
       }
       return { dismiss: () => dismiss(id) };
     },
-    [dismiss],
+    [dismiss, resume],
   );
 
   useEffect(() => {
     const epoch = ++lifetimeRef.current;
     // The maps live as long as the provider; only their contents change.
-    const timers = timersRef.current,
+    const countdowns = countdownsRef.current,
       pending = recordsRef.current;
     return () => {
       // StrictMode's setup/cleanup replay is not a real provider teardown.
       queueMicrotask(() => {
         // oxlint-disable-next-line react-hooks/exhaustive-deps -- reads the latest epoch on purpose: a replayed setup has advanced it
         if (lifetimeRef.current !== epoch) return;
-        for (const timer of timers.values()) window.clearTimeout(timer);
-        timers.clear();
+        for (const { timer } of countdowns.values()) if (timer !== null) window.clearTimeout(timer);
+        countdowns.clear();
         const records = [...pending.values()];
         pending.clear();
         for (const record of records) {
@@ -135,13 +189,26 @@ export function ToastProvider({
       {children}
       {createPortal(
         <div
+          ref={regionRef}
+          {...{ [NOTICES_ATTRIBUTE]: "" }}
           aria-live="polite"
+          onPointerOver={() => hold("pointer")}
+          onPointerLeave={() => release("pointer")}
+          onFocus={(event) => {
+            const from = event.relatedTarget;
+            if (from instanceof HTMLElement && !event.currentTarget.contains(from)) cameFromRef.current = from;
+            hold("focus");
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) release("focus");
+          }}
           className="pointer-events-none fixed right-[calc(1rem+var(--ra-safe-right,0px))] top-[calc(1rem+var(--ra-safe-top,0px))] z-[80] flex flex-col gap-2 max-sm:left-[calc(1rem+var(--ra-safe-left,0px))] sm:w-80"
         >
           {toasts.map((entry) => (
             <div
               key={entry.id}
               role="status"
+              data-notice={entry.id}
               className={cn(
                 "ra-motion-overlay-pop pointer-events-auto flex items-start gap-2 rounded-surface border px-4 py-3 text-sm shadow-sm",
                 variantClasses[entry.variant ?? "default"],
@@ -149,9 +216,18 @@ export function ToastProvider({
             >
               <div className="min-w-0 flex-1">
                 {entry.title && (
-                  <p className={cn("mb-1 font-medium", titleClasses[entry.variant ?? "default"])}>{entry.title}</p>
+                  <p className={cn("font-medium", titleClasses[entry.variant ?? "default"])}>{entry.title}</p>
                 )}
-                <div className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words">{entry.description}</div>
+                {entry.description != null && (
+                  <div
+                    className={cn(
+                      "max-h-60 overflow-y-auto whitespace-pre-wrap break-words",
+                      entry.title !== undefined && "mt-1",
+                    )}
+                  >
+                    {entry.description}
+                  </div>
+                )}
                 {entry.action && (
                   <Button
                     size="sm"

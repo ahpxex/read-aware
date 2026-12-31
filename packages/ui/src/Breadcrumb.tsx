@@ -32,23 +32,14 @@ export function Breadcrumb({ items, separator = "/", className }: BreadcrumbProp
                   {item.label}
                 </span>
               ) : item.href ? (
-                <a
-                  href={item.href}
-                  className={cn(
-                    "text-fg-muted transition-colors hover:text-fg",
-                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
-                  )}
-                >
+                <a href={item.href} className={cn("text-fg-muted transition-colors hover:text-fg", "focus-ring")}>
                   {item.label}
                 </a>
               ) : (
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className={cn(
-                    "bg-transparent p-0 text-fg-muted transition-colors hover:text-fg",
-                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
-                  )}
+                  className={cn("bg-transparent p-0 text-fg-muted transition-colors hover:text-fg", "focus-ring")}
                 >
                   {item.label}
                 </button>

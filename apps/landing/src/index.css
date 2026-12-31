@@ -3,6 +3,7 @@
 /* The design system's corner radii (rounded-fine/-mark/-control/-surface). */
 @import "@read-aware/ui/radius.css";
 /* A fingertip's reach for controls drawn smaller than one (touch-target). */
+@import "@read-aware/ui/focus-ring.css";
 @import "@read-aware/ui/touch-target.css";
 /* The flakes of a holiday release (Snowfall). */
 @import "@read-aware/ui/snowfall.css";

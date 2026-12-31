@@ -88,7 +88,7 @@ export function ChoiceGroup<T extends string>({
               aria-pressed={active}
               onClick={() => onChange(option.value)}
               className={cn(
-                "flex items-center justify-between gap-2 rounded-control px-1.5 py-1.5 text-left font-sans text-sm transition-colors pointer-coarse:py-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                "flex items-center justify-between gap-2 rounded-control px-1.5 py-1.5 text-left font-sans text-sm transition-colors pointer-coarse:py-3 focus-ring-inset",
                 active ? "font-medium text-fg" : "text-fg-muted hover:bg-fg/5 hover:text-fg",
               )}
             >
@@ -110,7 +110,7 @@ export function ChoiceGroup<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "group/choice inline-flex touch-target font-sans transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+              "group/choice inline-flex touch-target font-sans transition-colors focus-ring",
               row ? "text-label pointer-coarse:text-sm" : "text-sm",
               active ? "text-fg" : "text-fg-subtle hover:text-fg-muted",
             )}

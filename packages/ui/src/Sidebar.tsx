@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { useModalFocus } from "./lib/modal-focus";
 import { useBodyScrollLock } from "./lib/scroll-lock";
 
 type SidebarProps = {
@@ -23,40 +24,14 @@ export function Sidebar({ side = "left", open, onClose, children, width = "w-72"
 
   useBodyScrollLock(open);
 
+  useModalFocus(open, sidebarRef);
+
   useEffect(() => {
     if (!open) return;
     // Focus the panel itself on open, as Dialog does: Tab reaches its first
     // control. Focusing that control directly would raise a phone's keyboard
     // whenever the panel leads with a field.
     sidebarRef.current?.focus();
-  }, [open]);
-
-  // Trap focus within sidebar
-  useEffect(() => {
-    if (!open) return;
-    const el = sidebarRef.current;
-    if (!el) return;
-
-    function trapFocus(e: KeyboardEvent) {
-      if (e.key !== "Tab") return;
-      const focusables = el!.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      // The panel itself holds focus on open; Shift+Tab from it wraps too.
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", trapFocus);
-    return () => document.removeEventListener("keydown", trapFocus);
   }, [open]);
 
   // Portaled to the body like Dialog: a fixed overlay inside a transformed

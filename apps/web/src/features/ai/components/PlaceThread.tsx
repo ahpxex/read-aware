@@ -101,7 +101,7 @@ function BookPlaceThread({
             type="button"
             title={t("note.showPassage")}
             onClick={() => onShowPassage(thread.cfiRange!)}
-            className="mb-2 block w-full border-l-2 border-border-strong pl-2.5 text-left text-label leading-relaxed text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+            className="mb-2 block w-full border-l-2 border-border-strong pl-2.5 text-left text-label leading-relaxed text-fg-muted transition-colors hover:text-fg focus-ring"
           >
             <span className="line-clamp-4">{quotePassage(thread.text)}</span>
           </button>

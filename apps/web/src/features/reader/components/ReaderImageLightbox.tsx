@@ -8,7 +8,7 @@ import {
 } from "react";
 import { ArrowClockwise, Check, CopySimple, MagnifyingGlassMinus, MagnifyingGlassPlus, X } from "@phosphor-icons/react";
 import { writeImage } from "@tauri-apps/plugin-clipboard-manager";
-import { Caption, IconButton } from "@read-aware/ui";
+import { Caption, IconButton, useModalFocus } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import { isTauri, isMobileOS } from "@/platform/environment";
 import { copyResourceImageBytes } from "@/platform/resource-export";
@@ -49,6 +49,7 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
     return true;
   });
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocus(true, dialogRef);
 
   // The section's blob URL dies when foliate unloads the page under the open
   // viewer, and remote (plugin/RSS) image hosts are not in the app document's
@@ -173,7 +174,7 @@ export function ReaderImageLightbox({ src, alt, onClose, session, viewerId, life
       tabIndex={-1}
       // Above the reader's chrome (z-50): a top bar or dock left over the
       // viewer looks live, yet no tap on the picture puts it away.
-      className="fixed inset-0 z-[60] flex flex-col bg-stone-950/90 outline-none"
+      className="fixed inset-0 z-[60] flex flex-col bg-stone-950/90 outline-none [--focus-ring-color:var(--color-stone-100)]"
       onKeyDown={(event) => {
         if (event.key === "+" || event.key === "=") zoom.zoomIn();
         else if (event.key === "-") zoom.zoomOut();

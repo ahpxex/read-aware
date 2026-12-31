@@ -1,0 +1,26 @@
+/*
+ * `focus-ring`: where the keyboard is. An outline, not a shadow: Windows'
+ * high-contrast mode draws no shadows, and a reader who set it saw nothing.
+ * Two pixels thick, two clear of the control.
+ *
+ * `focus-ring-inset` draws it inside the control instead, for one that fills
+ * its container's width or has a scroller's edge, which would cut the ring off.
+ *
+ * Over a surface the theme does not color (the picture viewer's black), set
+ * `--focus-ring-color` on the surface.
+ */
+@utility focus-ring {
+  /* Brought into a scroller's view with its ring, not up to the control's own edge. */
+  scroll-margin: 6px;
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring-color, var(--color-fg));
+    outline-offset: 2px;
+  }
+}
+
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring-color, var(--color-fg));
+    outline-offset: -2px;
+  }
+}

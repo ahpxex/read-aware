@@ -178,7 +178,7 @@ export function SwatchGroup<T extends string>({
                   "relative flex aspect-square w-full max-w-11 items-center justify-center overflow-hidden rounded-full border border-border-strong",
                   // An outline, not a ring: its offset gap stays see-through,
                   // so it reads on whatever surface hosts the group.
-                  "outline-offset-2 group-focus-visible/swatch:outline-1 group-focus-visible/swatch:outline-fg",
+                  "outline-offset-2 group-focus-visible/swatch:outline-2 group-focus-visible/swatch:outline-fg",
                   active && "outline-2 outline-fg",
                 )}
                 style={{ backgroundColor: option.colors.background }}

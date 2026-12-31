@@ -102,7 +102,7 @@ export function HeaderFooterEditor() {
           </>
         }
         triggerRef={triggerRef(item)}
-        triggerClassName="min-w-0 max-w-full cursor-grab items-center gap-1 rounded-mark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg disabled:cursor-default"
+        triggerClassName="min-w-0 max-w-full cursor-grab items-center gap-1 rounded-mark focus-ring disabled:cursor-default"
         className="min-w-0"
         disabled={disabled}
         items={moveActions(item)}

@@ -46,6 +46,15 @@ interface stays visually spare because the type system handles structure.
   title that repeats the row, and in settings no line is the default.
 - **A way back shows once there is something to go back from.** "Reset to defaults" stands
   beside a group's title only while the group differs from its defaults.
+- **Undo rather than ask.** What can be put back goes at once, with a `Toast` that names it
+  and offers "Undo" (`useUndoNotice` in the app). A dialog asks first only where nothing can
+  bring it back, and says what goes with it; its two buttons name both outcomes ("Keep book",
+  "Remove book").
+- **The keyboard is always somewhere to be seen.** Every control takes `focus-ring`, or
+  `focus-ring-inset` where its container would cut the ring off, never a shadow. A modal
+  surface built on `useModalFocus` keeps the keyboard and gives it back when it closes.
+- **A form's button stays on.** Pressed too early it
+  says on the field what is missing, and takes the keyboard there.
 - **Spare is not empty.** A page still fills its window: it has one thing to rest the eye on
   (a preview, `PictureChoice`, a cover) and enough beneath it. When cutting leaves three rows
   at the top of a blank page, move in what belongs there or show a choice as a picture;

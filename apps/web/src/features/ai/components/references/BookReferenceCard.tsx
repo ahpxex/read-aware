@@ -72,7 +72,7 @@ export function BookReferenceCard({
       type="button"
       onClick={() => dispatchOpen({ id: crypto.randomUUID(), bookId: reference.bookId })}
       aria-description={t("chat.references.openBook", { title })}
-      className="flex w-full items-center gap-3 rounded-surface border border-border px-2.5 py-2 text-left transition-colors hover:bg-fill focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+      className="flex w-full items-center gap-3 rounded-surface border border-border px-2.5 py-2 text-left transition-colors hover:bg-fill focus-ring"
     >
       {body}
     </button>

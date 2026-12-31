@@ -122,7 +122,7 @@ export function SearchSelect({
         className={cn(
           "flex w-full touch-target items-center bg-transparent text-left text-fg outline-none",
           row
-            ? "-my-1 max-w-64 justify-end rounded-control py-1 text-label focus-visible:ring-1 focus-visible:ring-fg pointer-coarse:text-sm"
+            ? "-my-1 max-w-64 justify-end rounded-control py-1 text-label pointer-coarse:text-sm"
             : "justify-between gap-2 border-b border-border pb-2 text-base focus-visible:border-fg",
         )}
         {...picker.getReferenceProps()}

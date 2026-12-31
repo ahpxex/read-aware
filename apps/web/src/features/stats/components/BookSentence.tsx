@@ -1,11 +1,9 @@
 import type { KeyboardEvent } from "react";
-import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import type { LibraryBook } from "@/features/library";
 import { sentenceParts } from "../lib/book-sentence";
 import type { BookWords } from "../hooks/useBookWords";
 import type { ReadingRecord } from "../lib/reading-record";
-import { FOCUS } from "./focus";
 
 type Props = {
   /** With `BOOK` where a book goes. */
@@ -43,10 +41,7 @@ export function BookSentence({ children, bookIds, record, words, onOpen }: Props
         onKeyDown={(event: KeyboardEvent) => {
           if (event.key === "Enter") open();
         }}
-        className={cn(
-          "cursor-pointer rounded-mark text-fg decoration-1 underline-offset-[0.3em] hover:underline",
-          FOCUS,
-        )}
+        className="cursor-pointer rounded-mark text-fg decoration-1 underline-offset-[0.3em] hover:underline focus-ring"
       >
         {title}
       </span>

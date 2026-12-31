@@ -84,7 +84,7 @@ export function SettingsRow({
               id={titleId}
               aria-describedby={control ? `${id}-value` : undefined}
               className={cn(
-                "text-left outline-none after:absolute after:inset-y-0 after:-inset-x-2 after:rounded-control focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-fg",
+                "text-left outline-none after:absolute after:inset-y-0 after:-inset-x-2 after:rounded-control focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-fg",
                 opensClassName,
               )}
             >

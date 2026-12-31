@@ -49,15 +49,13 @@ export function SpecimenGroup<T extends string>({
     <div
       className={cn(
         "flex",
-        // A small sample is a few pixels wide: on a touch screen the room between two makes up a fingertip.
-        row
-          ? "flex-wrap items-baseline gap-x-3.25 gap-y-2 pointer-coarse:gap-x-7.5 pointer-coarse:gap-y-7"
-          : "items-end",
+        // The room between two samples belongs to them; on a touch screen there is a fingertip from one to the next.
+        row ? "flex-wrap items-baseline gap-y-2 pointer-coarse:gap-x-5 pointer-coarse:gap-y-5" : "items-end",
         !row && (spread ? "justify-between" : "gap-x-7"),
       )}
     >
       {row && valueText !== undefined && !options.some((option) => option.value === value) && (
-        <span className="font-sans text-label tabular-nums text-fg pointer-coarse:text-sm">{valueText}</span>
+        <span className="mr-2 font-sans text-label tabular-nums text-fg pointer-coarse:text-sm">{valueText}</span>
       )}
       {options.map((option) => {
         const active = option.value === value;
@@ -72,7 +70,10 @@ export function SpecimenGroup<T extends string>({
             onPointerEnter={(event) => event.pointerType === "mouse" && setPointed(option.value)}
             onPointerLeave={() => setPointed(null)}
             className={cn(
-              "inline-flex touch-target leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+              // A small sample is a few pixels wide: what takes the pointer around it never is. The first
+              // and the last still stand at the edges of the row.
+              "inline-flex min-h-6 min-w-6 touch-target items-end justify-center rounded-mark leading-none transition-colors first:justify-start last:justify-end focus-ring",
+              row && "px-1.25 last:pr-0",
               active ? "text-fg" : row ? "text-fg-subtle hover:text-fg" : "text-fg-subtle/80 hover:text-fg",
             )}
           >

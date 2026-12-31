@@ -72,7 +72,7 @@ export function PictureChoice<T extends string>({
                   "relative block w-full overflow-hidden rounded-control border border-border-strong transition-colors",
                   size === "small" ? "aspect-3/2" : "aspect-7/3 pointer-coarse:aspect-2/1",
                   // Focus stands off the frame, so it shows around a chosen picture too.
-                  "group-focus-visible/picture:outline-1 group-focus-visible/picture:outline-offset-3 group-focus-visible/picture:outline-fg",
+                  "group-focus-visible/picture:outline-2 group-focus-visible/picture:outline-offset-3 group-focus-visible/picture:outline-fg",
                   // Drawn over the picture, so that choosing moves nothing in it.
                   active
                     ? "border-fg after:absolute after:inset-0 after:rounded-control after:border after:border-fg"

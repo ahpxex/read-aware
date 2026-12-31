@@ -21,7 +21,7 @@ export function SettingsLink({ page, tab, children }: SettingsLinkProps) {
     // oxlint-disable-next-line react/forbid-elements -- a word of a sentence, in its size and color; Button is a box with a height and a weight of its own
     <button
       type="button"
-      className="touch-target rounded-mark underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+      className="touch-target rounded-mark underline underline-offset-4 transition-colors hover:text-fg focus-ring"
       onClick={() => open(page, tab)}
     >
       {children}

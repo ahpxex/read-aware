@@ -46,7 +46,7 @@ export function ReaderPassageMarks({ mark, onMark, onRemove, className }: Reader
             aria-label={t("recolor", { color: t(`colors.${value}`) })}
             aria-pressed={!!mark && value === mark.color}
             onClick={() => onMark({ color: value })}
-            className="flex h-7 w-7 touch-target items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+            className="flex h-7 w-7 touch-target items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-ring"
           >
             <span
               className={cn(

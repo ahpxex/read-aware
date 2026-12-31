@@ -108,7 +108,7 @@ export const BookCover = memo(function BookCover({
         }}
         onClick={() => (selecting ? onToggleSelect : onClick)?.(book)}
         aria-pressed={selecting ? selected : undefined}
-        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-fill"
+        className="focus-ring"
         draggable={Boolean(getDragIds)}
         onDragStart={(event) => {
           const ids = getDragIds?.(book);
@@ -166,7 +166,7 @@ export const BookCover = memo(function BookCover({
           instead). Fine pointers only: on touch a tap's lingering focus would
           flash the overlay, and the long-press menu covers these actions. */}
       {!selecting && (
-        <div className="pointer-events-none absolute inset-0 hidden flex-col justify-between rounded-mark bg-stone-950/0 p-3 opacity-0 transition-all pointer-fine:flex pointer-fine:group-hover:bg-stone-950/80 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:bg-stone-950/80 pointer-fine:group-focus-within:opacity-100">
+        <div className="pointer-events-none absolute inset-0 hidden [--focus-ring-color:var(--color-white)] flex-col justify-between rounded-mark bg-stone-950/0 p-3 opacity-0 transition-all pointer-fine:flex pointer-fine:group-hover:bg-stone-950/80 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:bg-stone-950/80 pointer-fine:group-focus-within:opacity-100">
           <div className="min-w-0">
             <span className="block text-left font-serif text-sm leading-tight font-medium break-words text-white/95">
               {book.title}
@@ -181,24 +181,21 @@ export const BookCover = memo(function BookCover({
                 size="sm"
                 aria-pressed={book.starred ?? false}
                 onClick={() => onToggleStar?.(book)}
-                className="text-white/70 hover:text-white focus-visible:ring-white"
+                className="text-white/70 hover:text-white"
                 icon={<Star size={14} weight={book.starred ? "fill" : "regular"} aria-hidden="true" />}
               />
               <IconButton
                 label={t("book.info", { title: book.title })}
                 size="sm"
                 onClick={() => setInfoOpen(true)}
-                className="text-white/70 hover:text-white focus-visible:ring-white"
+                className="text-white/70 hover:text-white"
                 icon={<Info size={14} weight="regular" aria-hidden="true" />}
               />
               <IconButton
                 label={pluginCount ? tp("menu.actions") : t("book.remove", { title: book.title })}
                 size="sm"
                 onClick={() => (pluginCount ? setMenuOpen(true) : setRemoveOpen(true))}
-                className={cn(
-                  "text-white/70 focus-visible:ring-white",
-                  pluginCount ? "hover:text-white" : "hover:text-danger-on-dark",
-                )}
+                className={cn("text-white/70", pluginCount ? "hover:text-white" : "hover:text-danger-on-dark")}
                 icon={
                   pluginCount ? (
                     <DotsThreeVertical size={16} aria-hidden="true" />

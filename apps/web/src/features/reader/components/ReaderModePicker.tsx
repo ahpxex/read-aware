@@ -52,7 +52,7 @@ export function ReaderModePicker({
           ? cn(iconButtonClassName({ size: "toolbar" }), open && "text-fg")
           : menuItem
             ? cn(menuOverflowRowClass, open && "bg-fg/5 text-fg")
-            : "h-7 w-7 items-center justify-center rounded-control text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+            : "h-7 w-7 items-center justify-center rounded-control text-fg-muted transition-colors hover:text-fg focus-ring"
       }
       panelClassName="w-80 max-w-[calc(100vw-2rem)]"
     >

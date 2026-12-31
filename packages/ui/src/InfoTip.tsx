@@ -85,7 +85,7 @@ export function InfoTip({ children, labelledBy, className }: InfoTipProps) {
         aria-labelledby={`${id}-mark ${labelledBy}`}
         aria-describedby={`${id}-text`}
         className={cn(
-          "inline-flex h-5 w-5 touch-target shrink-0 items-center justify-center rounded-mark align-top text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+          "inline-flex h-5 w-5 touch-target shrink-0 items-center justify-center rounded-mark align-top text-fg-subtle transition-colors hover:text-fg focus-ring",
           open && "text-fg",
           className,
         )}

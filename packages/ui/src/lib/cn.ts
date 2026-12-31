@@ -13,6 +13,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * - The corner radii (`rounded-fine` / `-mark` / `-control` / `-surface`,
  *   from `radius.css`) are not t-shirt sizes, so without registering them a
  *   caller's `rounded-*` could never replace a component's.
+ * - `focus-ring` and `focus-ring-inset` (`focus-ring.css`) replace each other.
  *
  * The line-height token gets its own group rather than joining `leading`:
  * tailwind-merge lets a later font size (`text-sm`) drop a stock `leading-*`,
@@ -20,7 +21,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * Tailwind v4's CSS a bare size never overrides an explicit line height, so
  * only another line height may replace the token.
  */
-const twMerge = extendTailwindMerge<"leading-token">({
+const twMerge = extendTailwindMerge<"leading-token" | "focus-ring">({
   extend: {
     theme: {
       radius: ["fine", "mark", "control", "surface"],
@@ -28,6 +29,7 @@ const twMerge = extendTailwindMerge<"leading-token">({
     classGroups: {
       "font-size": ["text-eyebrow", "text-caption", "text-label"],
       "leading-token": ["leading-body"],
+      "focus-ring": ["focus-ring", "focus-ring-inset"],
     },
     conflictingClassGroups: {
       leading: ["leading-token"],

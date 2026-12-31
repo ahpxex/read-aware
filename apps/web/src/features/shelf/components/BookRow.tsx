@@ -111,7 +111,7 @@ export const BookRow = memo(function BookRow({
         }}
         onClick={() => (selecting ? onToggleSelect : onClick)?.(book)}
         aria-pressed={selecting ? selected : undefined}
-        className="flex min-w-0 flex-1 items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg rounded-control"
+        className="flex min-w-0 flex-1 items-center gap-4 text-left focus-ring rounded-control"
         draggable={Boolean(getDragIds)}
         onDragStart={(event) => {
           const ids = getDragIds?.(book);
@@ -191,7 +191,7 @@ export const BookRow = memo(function BookRow({
           align="right"
           className="hidden shrink-0 pointer-coarse:inline-flex"
           triggerLabel={t("book.actions", { title: book.title })}
-          triggerClassName="-mr-2.25 h-9 w-9 items-center justify-center rounded-control text-fg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+          triggerClassName="-mr-2.25 h-9 w-9 items-center justify-center rounded-control text-fg-muted focus-ring"
           trigger={<DotsThreeVertical size={18} weight="bold" aria-hidden="true" />}
           items={menuItems}
         />

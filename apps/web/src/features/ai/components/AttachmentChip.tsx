@@ -40,10 +40,7 @@ export function AttachmentChip({
           type="button"
           title={t("chat.showQuote")}
           onClick={onShow}
-          className={cn(
-            TEXT_CLASS,
-            "cursor-pointer rounded-mark text-left transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
-          )}
+          className={cn(TEXT_CLASS, "cursor-pointer rounded-mark text-left transition-colors hover:text-fg focus-ring")}
         >
           {attachment.text}
         </button>

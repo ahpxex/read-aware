@@ -11,6 +11,7 @@
     "./testing": "./tests/helpers/dom.ts",
     "./radius.css": "./src/radius.css",
     "./snowfall.css": "./src/snowfall.css",
+    "./focus-ring.css": "./src/focus-ring.css",
     "./touch-target.css": "./src/touch-target.css"
   },
   "scripts": {

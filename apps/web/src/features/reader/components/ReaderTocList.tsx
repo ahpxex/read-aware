@@ -105,7 +105,7 @@ export function ReaderTocList({
                 onClick={() => select.current(entry.href)}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
-                  "w-full border-l-2 py-3 pr-6 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                  "w-full border-l-2 py-3 pr-6 text-left transition-colors focus-ring-inset",
                   marksCurrent ? "border-fg bg-fill text-fg" : "border-transparent text-fg-muted hover:text-fg",
                 )}
                 // The row's own inset, so the text sits clear of the toggle

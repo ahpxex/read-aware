@@ -50,7 +50,7 @@ function Cover({ row, face, line, waits, share, onPoint }: CoverProps) {
       onPointerEnter={onPoint}
       onFocus={onPoint}
       onClick={onPoint}
-      className="relative block aspect-[2/3] w-full scroll-mb-14 rounded-fine focus-visible:ring-1 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
+      className="relative block aspect-[2/3] w-full scroll-mb-14 rounded-fine focus-ring"
     >
       <BookFace
         book={face}

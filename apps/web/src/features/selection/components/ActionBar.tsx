@@ -23,7 +23,7 @@ function BarButton({ action }: { action: BarAction }) {
         onClick={action.run}
         className={cn(
           // Quiet, monochrome ghost button, as on the design system's menu surfaces.
-          "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:ring-fg",
+          "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg",
           FINGER_SIZE,
           action.done && "bg-fill-strong text-fg",
         )}

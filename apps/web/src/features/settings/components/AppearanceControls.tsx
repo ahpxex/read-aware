@@ -123,7 +123,7 @@ export function TextControls(
         <button
           type="button"
           onClick={onPickFont}
-          className="group/face mt-1 flex items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+          className="group/face mt-1 flex items-center gap-4 text-left focus-ring"
         >
           {/* A letterform to look at, not text to read: the one size outside the scale. */}
           <span aria-hidden="true" className="text-[52px] leading-none text-fg" style={{ fontFamily, fontWeight }}>
@@ -221,7 +221,7 @@ export function LayoutControls(props: AppearanceControlsProps & { onAdvanced: ()
         <button
           type="button"
           onClick={onAdvanced}
-          className="group/more flex items-center justify-between py-1 font-sans text-sm text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+          className="group/more flex items-center justify-between py-1 font-sans text-sm text-fg focus-ring"
         >
           {t("typographyAdvanced")}
           <CaretRight

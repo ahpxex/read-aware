@@ -177,7 +177,7 @@ export function ShortcutsPanel() {
                         }}
                         className={cn(
                           // Its fill reaches past the keys; the keys end where the other rows' do.
-                          "-my-1 rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                          "-my-1 rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-ring",
                           recording ? "bg-fill" : "hover:bg-fill",
                         )}
                       >
@@ -249,7 +249,7 @@ export function ShortcutsPanel() {
                       }}
                       className={cn(
                         // Its fill reaches past the keys; the keys end where the other rows' do.
-                        "-my-1 rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                        "-my-1 rounded-control px-2 py-1 text-left last:-mr-2 transition-colors focus-ring",
                         recording ? "bg-fill" : "hover:bg-fill",
                       )}
                     >

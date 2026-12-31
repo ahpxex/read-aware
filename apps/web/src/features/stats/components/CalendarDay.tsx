@@ -4,7 +4,6 @@ import { formatList } from "@/i18n";
 import type { BookWords } from "../hooks/useBookWords";
 import { totalMs, type DayReading, type ReadingRecord } from "../lib/reading-record";
 import { spokenTime, spokenWeekday } from "../lib/words";
-import { FOCUS } from "./focus";
 
 type Props = {
   day: string;
@@ -53,7 +52,7 @@ export function CalendarDay({ day, readings, record, words, pointedAt, onPoint, 
       onPointerEnter={onPoint}
       onFocus={onPoint}
       onClick={onPick}
-      className={cn("rounded-fine", layout, FOCUS)}
+      className={cn("rounded-fine focus-ring", layout)}
     >
       {number}
       {/* The covers draw what the day's name says, titles of books without a picture included. */}

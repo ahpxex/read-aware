@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { useModalFocus } from "./lib/modal-focus";
 import { useBodyScrollLock } from "./lib/scroll-lock";
 import { overlayInsetClassName } from "./overlay-inset";
 
@@ -97,13 +98,15 @@ export function Dialog({
 
   useBodyScrollLock(isPresent);
 
+  useModalFocus(open, panelRef);
+
   useEffect(() => {
     if (!isVisible) return;
     // The panel is usable from its first commit, a frame before this runs. A
     // reader (or the body, for its own first field) who has already put the
     // focus inside keeps it: taking it back would lose the next key press.
     const panel = panelRef.current;
-    if (panel && !panel.contains(panel.ownerDocument.activeElement)) panel.focus();
+    if (panel && !panel.contains(panel.ownerDocument.activeElement)) panel.focus({ preventScroll: true });
   }, [isVisible]);
 
   // Render on the same commit that `open` flips true. Waiting for the presence

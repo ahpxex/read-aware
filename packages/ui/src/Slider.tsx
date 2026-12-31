@@ -71,7 +71,7 @@ export function Slider({
       className={cn(
         "h-4 cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed",
         layout === "row" ? "w-52 max-w-full min-w-0 flex-1" : "w-full",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+        "focus-ring",
         // The hairline ChoiceGroup's track stands on.
         "[&::-webkit-slider-runnable-track]:h-px [&::-webkit-slider-runnable-track]:bg-border-strong",
         "[&::-moz-range-track]:h-px [&::-moz-range-track]:bg-border-strong",

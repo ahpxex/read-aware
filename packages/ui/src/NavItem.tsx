@@ -22,12 +22,15 @@ export const NavItem = forwardRef<HTMLButtonElement, NavItemProps>(function NavI
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "bg-transparent p-0 pb-[calc(theme(spacing.4)+1px)] -mb-[calc(theme(spacing.4)+1px)] font-sans text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+        "bg-transparent p-0 pb-[calc(theme(spacing.4)+1px)] -mb-[calc(theme(spacing.4)+1px)] font-sans text-sm font-medium transition-colors outline-none group/nav",
         active ? "text-fg" : disabled ? "cursor-default opacity-50 text-fg-subtle" : "text-fg-subtle hover:text-fg",
         className,
       )}
     >
-      {children}
+      {/* The button is as tall as the bar it is in, which would cut a ring around it off: the ring goes round the word. */}
+      <span className="rounded-fine outline-offset-2 group-focus-visible/nav:outline-2 group-focus-visible/nav:outline-fg">
+        {children}
+      </span>
     </button>
   );
 });

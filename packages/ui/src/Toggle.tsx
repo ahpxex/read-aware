@@ -48,7 +48,7 @@ export function Toggle({
           "contain-layout",
           // The track's color and the knob's slide share one duration and the
           // design system's ease-out, so the switch settles rather than snaps.
-          "relative inline-flex h-4.5 w-8 touch-target shrink-0 items-center rounded-full border transition-colors duration-200 ease-[var(--ra-ease-out-quart)] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg disabled:cursor-not-allowed disabled:opacity-50",
+          "relative inline-flex h-4.5 w-8 touch-target shrink-0 items-center rounded-full border transition-colors duration-200 ease-[var(--ra-ease-out-quart)] motion-reduce:transition-none focus-ring disabled:cursor-not-allowed disabled:opacity-50",
           // Off is an empty track, on a filled one: the two are told apart by more than a shade of gray.
           checked ? "border-fg bg-fg" : "border-control bg-transparent",
         )}

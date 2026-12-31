@@ -77,7 +77,7 @@ export function ReaderHoldMenu({
   if (!anchorRect) return null;
 
   const actionButtonClass =
-    "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:ring-fg disabled:pointer-events-none disabled:opacity-40 h-10 w-10";
+    "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg disabled:pointer-events-none disabled:opacity-40 h-10 w-10";
   const raised = "bg-fill-strong text-fg scale-110";
 
   return (

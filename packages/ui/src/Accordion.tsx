@@ -69,7 +69,7 @@ function AccordionItem({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-          className="flex w-full items-center justify-between py-4 text-left font-sans text-sm font-medium text-fg transition-colors hover:text-fg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+          className="flex w-full items-center justify-between py-4 text-left font-sans text-sm font-medium text-fg transition-colors hover:text-fg-muted focus-ring"
         >
           {label}
           <CaretDown

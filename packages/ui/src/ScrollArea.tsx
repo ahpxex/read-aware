@@ -45,11 +45,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
       }}
       role={named ? "region" : undefined}
       tabIndex={keyboardScrollable ? 0 : undefined}
-      className={cn(
-        "ra-scrollarea overflow-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg",
-        className,
-        scrollableClassName,
-      )}
+      className={cn("ra-scrollarea overflow-auto focus-ring-inset", className, scrollableClassName)}
       {...props}
       {...scrollableProps}
     >

@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import { cn } from "@read-aware/ui/cn";
 import { BookFace, type LibraryBook } from "@/features/library";
-import { FOCUS } from "./focus";
 
 type Props = {
   book: LibraryBook;
@@ -19,7 +18,7 @@ export function BookLine({ book, name, lines, small = false, onOpen }: Props) {
     <button
       type="button"
       onClick={() => onOpen(book)}
-      className={cn("flex w-full min-w-0 items-center rounded-mark text-left", small ? "gap-3" : "gap-3.5", FOCUS)}
+      className={cn("flex w-full min-w-0 items-center rounded-mark text-left focus-ring", small ? "gap-3" : "gap-3.5")}
     >
       <BookFace
         book={book}

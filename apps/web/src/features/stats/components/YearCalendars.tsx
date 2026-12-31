@@ -12,7 +12,6 @@ import {
   type ReadingRecord,
 } from "../lib/reading-record";
 import { roughTime, spokenMonth } from "../lib/words";
-import { FOCUS } from "./focus";
 
 type Props = {
   record: ReadingRecord;
@@ -39,7 +38,7 @@ export function YearCalendars({ record, year, day, bookId, onOpenMonth }: Props)
             <button
               type="button"
               onClick={() => onOpenMonth(month)}
-              className={cn("group block w-full rounded-fine text-left", FOCUS)}
+              className={"group block w-full rounded-fine text-left focus-ring"}
             >
               <span className="flex items-baseline justify-between gap-2 whitespace-nowrap">
                 <span className="font-serif text-lg leading-7 text-fg underline-offset-4 group-hover:underline">

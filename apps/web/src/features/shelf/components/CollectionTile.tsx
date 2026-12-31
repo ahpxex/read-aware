@@ -157,7 +157,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
           onClick={onOpen}
           {...dropProps}
           className={cn(
-            "group flex min-w-0 flex-1 items-center gap-4 rounded-control px-2 py-2 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+            "group flex min-w-0 flex-1 items-center gap-4 rounded-control px-2 py-2 text-left transition-colors hover:bg-fg/5 focus-ring",
             dragOver && "bg-fg/5 ring-1 ring-fg",
           )}
         >
@@ -182,7 +182,7 @@ export function CollectionTile({ data, layout, onOpen, onDropBooks }: Collection
         type="button"
         onClick={onOpen}
         {...dropProps}
-        className="group flex w-full flex-col text-left focus-visible:outline-none"
+        className="group flex w-full flex-col rounded-mark text-left focus-ring"
       >
         {/* Exactly a book cover's footprint, so the grid stays aligned. */}
         <div className="relative aspect-[2/3] w-full">

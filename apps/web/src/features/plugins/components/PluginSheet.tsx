@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Sheet, type SheetHeight } from "@read-aware/ui";
+import { inNotices, Sheet, type SheetHeight } from "@read-aware/ui";
 
 type PluginSheetProps = {
   /** What is open, null for nothing. Another one takes its place without the sheet leaving. */
@@ -30,6 +30,7 @@ export function PluginSheet({ openId, label, height = "most", scrim = true, onCl
     if (!open || scrim) return;
     const onPress = (event: MouseEvent) => {
       if (event.target instanceof Node && rootRef.current?.contains(event.target)) return;
+      if (event.target instanceof Element && inNotices(event.target)) return;
       if (event.target instanceof Element && event.target.closest("[data-pickable]")) {
         closeRef.current();
         return;

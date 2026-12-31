@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { safeViewport, ScrollArea, useEscapeLayer } from "@read-aware/ui";
+import { inNotices, safeViewport, ScrollArea, useEscapeLayer } from "@read-aware/ui";
 import { besidePlacement } from "../lib/beside-placement";
 import type { PluginResultAnchor } from "./plugin-view-types";
 
@@ -37,6 +37,7 @@ export function PluginBesideCard({ anchor, label, onClose, children }: PluginBes
     const onPress = (event: MouseEvent) => {
       // The second press of a double click is still about the word the first one opened this for.
       if (!outside(event) || event.detail > 1) return;
+      if (event.target instanceof Element && inNotices(event.target)) return;
       if (!(event.target instanceof Element && event.target.closest("[data-pickable]"))) event.stopPropagation();
       closeRef.current();
     };

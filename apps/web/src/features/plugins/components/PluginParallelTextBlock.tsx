@@ -124,7 +124,7 @@ const Source = memo(function Source({ text, part, pickable, current, picked }: S
                 data-start={token.start}
                 data-end={token.end}
                 className={cn(
-                  "cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                  "cursor-pointer focus-ring",
                   lit ? "bg-fill-strong text-fg" : "rounded-mark hover:bg-fill hover:text-fg",
                   starts && "rounded-s-mark",
                   ends && "rounded-e-mark",

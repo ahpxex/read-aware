@@ -121,7 +121,7 @@ export function ChoiceTrack<T extends string>({
               onClick={() => onChange(option.value)}
               onPointerEnter={(event) => event.pointerType === "mouse" && setPointed(i)}
               className={cn(
-                "flex min-w-0 flex-1 basis-0 cursor-pointer justify-center pt-4 font-sans text-sm leading-5 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+                "flex min-w-0 flex-1 basis-0 cursor-pointer justify-center pt-4 font-sans text-sm leading-5 transition-colors focus-ring",
                 cramped ? "h-6 touch-target pt-0" : "pb-0.5 pointer-coarse:pb-2",
                 i === at ? "text-fg" : "text-fg-subtle hover:text-fg-muted",
               )}

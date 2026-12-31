@@ -82,7 +82,7 @@ function OpenableStat({
       ref={buttonRef}
       type="button"
       onClick={onOpen}
-      className="group -m-1.5 min-w-0 rounded-control p-1.5 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+      className="group -m-1.5 min-w-0 rounded-control p-1.5 text-left transition-colors hover:bg-fg/5 focus-ring"
     >
       <Caption className="block text-fg-subtle">{label}</Caption>
       <Body as="span" className="flex items-center gap-1 text-sm font-medium tabular-nums text-fg">
@@ -120,7 +120,7 @@ function InformationLine({
       ref={buttonRef}
       type="button"
       onClick={onOpen}
-      className="group touch-target -mx-1.5 -my-0.5 flex max-w-full items-center gap-1 rounded-control px-1.5 py-0.5 text-left transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+      className="group touch-target -mx-1.5 -my-0.5 flex max-w-full items-center gap-1 rounded-control px-1.5 py-0.5 text-left transition-colors hover:bg-fg/5 focus-ring"
     >
       <Caption as="span" className="min-w-0 truncate text-fg-subtle transition-colors group-hover:text-fg-muted">
         {format || summary ? <span className="sr-only">{t("metadata.information")}: </span> : t("metadata.information")}

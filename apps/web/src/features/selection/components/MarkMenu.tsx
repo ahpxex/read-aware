@@ -113,7 +113,7 @@ export function MarkMenu({
             aria-label={t("recolor", { color: t(`colors.${color}`) })}
             onClick={() => onRecolor(color)}
             className={cn(
-              "flex h-7 w-7 items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg",
+              "flex h-7 w-7 items-center justify-center rounded-control transition-colors hover:bg-fg/5 focus-ring",
               FINGER_SIZE,
               // Narrower than the actions (FINGER_SIZES), to leave them room.
               "pointer-coarse:w-9",

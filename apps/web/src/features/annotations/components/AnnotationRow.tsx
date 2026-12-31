@@ -70,7 +70,7 @@ export function NotesListRow({
             if (reveal.offset) reveal.close();
             else onOpen();
           }}
-          className="flex w-full min-w-0 gap-3 rounded-control px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-fg"
+          className="flex w-full min-w-0 gap-3 rounded-control px-2 py-2 text-left focus-ring-inset"
         >
           <span
             aria-hidden="true"

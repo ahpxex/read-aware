@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { IconButton } from "./IconButton";
 import { cn } from "./lib/cn";
 import { useEscapeLayer } from "./lib/escape-layers";
+import { inNotices, useModalFocus } from "./lib/modal-focus";
 import { SearchField } from "./SearchField";
 
 type PaletteProps = {
@@ -118,27 +119,17 @@ export function Palette({
   }, [open, anchored]);
 
   // Closed (Escape, a run, the backdrop), focus goes back where the palette
-  // was opened from, so the keyboard carries on from there. Unless what ran
-  // put focus somewhere on purpose, or the place it was is gone.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const panel = panelRef.current;
-    return () => {
-      const focused = document.activeElement;
-      const strayed = focused === null || focused === document.body || (panel?.contains(focused) ?? false);
-      if (opener?.isConnected && opener !== document.body && strayed) opener.focus({ preventScroll: true });
-    };
-  }, [open]);
+  // was opened from, so the keyboard carries on from there.
+  useModalFocus(open, panelRef);
 
   // Modal: focus that lands outside the palette (a window regaining focus
   // restores the page's last field, a click behind the backdrop) comes back
-  // to it, so typing never reaches the page underneath.
+  // to it, so typing never reaches the page underneath. A notice lies over it.
   useEffect(() => {
     if (!open) return;
     function onFocusIn(event: FocusEvent) {
       const target = event.target;
-      if (target instanceof Node && panelRef.current?.contains(target)) return;
+      if (target instanceof Element && (panelRef.current?.contains(target) || inNotices(target))) return;
       (anchored ? panelRef : inputRef).current?.focus();
     }
     document.addEventListener("focusin", onFocusIn);

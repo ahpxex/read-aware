@@ -157,7 +157,7 @@ export function TextUnitNavigatorBar({
   // Quiet, monochrome ghost buttons — same surface language as the selection
   // menu. Compact layouts keep a single row; overflow uses the shared menu.
   const actionButtonClass =
-    "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:ring-fg disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-9";
+    "rounded-control text-fg-muted hover:bg-fg/5 hover:text-fg disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:w-9";
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30">

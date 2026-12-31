@@ -94,7 +94,7 @@ export function RatingInput({ label, value, onChange, disabled = false, size = 1
       onKeyDown={onKeyDown}
       onClick={onClick}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-0.5 rounded-mark outline-none focus-visible:ring-1 focus-visible:ring-fg",
+        "inline-flex cursor-pointer items-center gap-0.5 rounded-mark focus-ring",
         disabled && "cursor-default opacity-50",
         className,
       )}

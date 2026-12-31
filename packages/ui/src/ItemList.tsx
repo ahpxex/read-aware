@@ -101,7 +101,7 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       aria-current={selected || undefined}
       onClick={onClick}
       className={cn(
-        "-ml-2 flex min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-fg disabled:opacity-40",
+        "-ml-2 flex min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-ring-inset disabled:opacity-40",
         actions ? "flex-1 pr-3" : "w-[calc(100%+1rem)] pr-2",
         wrap,
       )}

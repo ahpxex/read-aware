@@ -23,6 +23,7 @@ import {
   SettingsRow,
   useBodyScrollLock,
   useEscapeLayer,
+  useModalFocus,
   usePanelSwipeDismiss,
 } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
@@ -148,7 +149,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   const titleId = useId();
   const closeTimerRef = useRef<number | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
-  const phonePageRef = useRef<HTMLElement | null>(null);
+  const windowRef = useRef<HTMLElement | null>(null);
   const pageViewportRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const isPhone = usePhoneViewport();
@@ -256,7 +257,7 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
     setPhoneSection(null);
   }
 
-  usePanelSwipeDismiss(phonePageRef, {
+  usePanelSwipeDismiss(windowRef, {
     open: open && isPresent,
     enabled: isPhone && isIOS(),
     exit: "right",
@@ -344,6 +345,14 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
   useEscapeLayer(open, onClose);
 
   useBodyScrollLock(isPresent);
+
+  // The window has the keyboard while it is open, and what opened it after.
+  // Itself, not its first control: a deep link has put the focus on a title.
+  useModalFocus(open, windowRef);
+  useLayoutEffect(() => {
+    const panel = windowRef.current;
+    if (open && isPresent && panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+  }, [open, isPresent, isPhone]);
 
   const publishActiveSection = useSetAtom(activeSettingsSectionAtom);
   const shownKey = isPhone ? phoneKey : activeKey;
@@ -484,11 +493,12 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
         )}
       >
         <section
-          ref={phonePageRef}
+          ref={windowRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="flex h-full w-full flex-col bg-[var(--ra-main-surface-color)] text-fg"
+          className="flex h-full w-full flex-col bg-[var(--ra-main-surface-color)] text-fg outline-none"
         >
           {/* Top bar: back (inside a page) + current title + close. */}
           <div
@@ -579,11 +589,13 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
       }}
     >
       <section
+        ref={windowRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          "flex h-[min(88vh,39rem)] max-h-full w-full max-w-3xl overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)] text-fg",
+          "flex h-[min(88vh,39rem)] max-h-full w-full max-w-3xl overflow-hidden rounded-surface border border-border bg-[var(--ra-main-surface-color)] text-fg outline-none",
           "transition-[opacity,translate,scale] duration-260 ease-[var(--ra-ease-out-quint)] motion-reduce:transition-none",
           isVisible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[0.985] opacity-0",
         )}
@@ -654,7 +666,8 @@ export function SettingsDialog({ open, onClose, workspaceToken = 0 }: SettingsDi
           </div>
           {/* The bar's room is kept on a page that needs none, so the plates end at one line on every page
               (WebKit reserves nothing for `scrollbar-gutter` when the bar is styled). */}
-          <ScrollArea ref={pageViewportRef} className="min-h-0 flex-1 overflow-y-scroll">
+          {/* The scroller begins a little above its page, so that a ring on the page's first line is whole. */}
+          <ScrollArea ref={pageViewportRef} className="-mt-1.5 min-h-0 flex-1 overflow-y-scroll pt-1.5">
             {renderPage(activePage)}
           </ScrollArea>
         </div>

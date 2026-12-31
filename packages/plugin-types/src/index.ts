@@ -2273,6 +2273,16 @@ export type PluginAnnotationsDomain = {
       kind?: "highlight" | "note" | "ask";
       query?: string;
     }): Promise<PluginAnnotation[]>;
+    /** Annotations 2.3: one book's notes as the Markdown file the notes page exports, `null` when
+     * the book is not in the library. The questions asked about the book are part of it with
+     * conversations:read. Needs library:read, for the book's name and chapters. */
+    document?(
+      bookId: string,
+      options?: PluginCallOptions,
+    ): Promise<import("@read-aware/core").BookNotesDocument | null>;
+    /** Annotations 2.3: the library's books that have something in that document. Needs
+     * library:read, and conversations:read for books that only have questions; all books only. */
+    documentBooks?(options?: PluginCallOptions): Promise<string[]>;
   };
   commands?: {
     /** Since 2.0 this is the only edit/delete entry. Use the revision observed

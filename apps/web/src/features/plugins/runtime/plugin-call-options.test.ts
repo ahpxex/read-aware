@@ -25,7 +25,7 @@ test("every supported option slot strips local signals, preserves guards and rec
     injectPluginCallSignal(method, prepared.args, host.signal);
     expect(prepared.args[index]).toEqual({ signal: host.signal });
   }
-  expect(Object.keys(PLUGIN_CALL_OPTIONS)).toHaveLength(67);
+  expect(Object.keys(PLUGIN_CALL_OPTIONS)).toHaveLength(69);
   for (const method of [
     "domains.library.commands.books.importBook",
     "domains.library.commands.books.importResource",
@@ -55,6 +55,7 @@ test("all registered host methods observe pre-cancellation without granting extr
       permissions: [
         "library:write",
         "reading:write",
+        "annotations:read",
         "memory:write",
         "service:diagnostics",
         "service:sync",
@@ -78,7 +79,7 @@ test("all registered host methods observe pre-cancellation without granting extr
       expect(() => (method as (...args: unknown[]) => unknown)(...args)).toThrow(reason);
     }
     expect(built.lifecycle.signal.aborted).toBe(false);
-    expect(built.context.domains.annotations).toBeUndefined();
+    expect(built.context.domains.conversations).toBeUndefined();
   } finally {
     built.lifecycle.stop();
   }

@@ -22,6 +22,27 @@ export type AnnotationPage = {
   consistency: "live";
 };
 
+/** Annotations 2.3: one book's notes as the document the notes page exports. */
+export type BookNotesDocument = {
+  bookId: string;
+  title: string;
+  author: string | null;
+  /** `<title>.md`, in a form every file system takes. Two books of one title share it. */
+  filename: string;
+  /** Markdown in the app's language: the book, its chapters, and in reading order each passage
+   * with what the reader wrote and asked about it. */
+  text: string;
+  /** The same while the marks, notes and questions are, in every language and on every device. */
+  revision: string;
+  /** Whether the marks stand under chapter headings. They do not where this device cannot read the
+   * book's contents, such as one whose file it does not have. */
+  chapters: boolean;
+  highlights: number;
+  notes: number;
+  /** Places asked about, each with its questions and answers; 0 without conversations:read. */
+  questions: number;
+};
+
 export function normalizeAnnotationPageQuery(input: AnnotationPageQuery = {}): AnnotationPageQuery & { limit: number } {
   const invalid = () => new AppError("annotations/invalid-input", "Invalid annotation page query");
   if (!input || typeof input !== "object" || Array.isArray(input)) throw invalid();

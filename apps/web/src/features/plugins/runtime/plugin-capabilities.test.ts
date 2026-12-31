@@ -58,12 +58,12 @@ describe("plugin capability negotiation", () => {
   });
   test("annotation 2 requires conditional edits and rejects clients expecting legacy aliases", () => {
     for (const permission of ["annotations:read", "annotations:write"] as const) {
-      expect(resolvePluginCapabilities(manifest({ permissions: [permission] })).domains.annotations).toBe("2.2.0");
+      expect(resolvePluginCapabilities(manifest({ permissions: [permission] })).domains.annotations).toBe("2.3.0");
       expect(() =>
         assertPluginCapabilityRequirements(
           manifest({ permissions: [permission], requires: { domains: { annotations: "^1.4.0" } } }),
         ),
-      ).toThrow(/host provides 2.2.0/);
+      ).toThrow(/host provides 2.3.0/);
       expect(() =>
         assertPluginCapabilityRequirements(
           manifest({ permissions: [permission], requires: { domains: { annotations: "^2.0.0" } } }),

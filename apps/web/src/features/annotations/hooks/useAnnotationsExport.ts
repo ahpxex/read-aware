@@ -4,12 +4,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@read-aware/ui";
-import { userDomain } from "@/domain";
 import type { LibraryBook } from "@/features/library";
-import { chapterAnchorsFromToc, filterMarks, type ChapterAnchor, type MarksFilter } from "@/features/reader/runtime";
+import { filterMarks, type ChapterAnchor, type MarksFilter } from "@/features/reader/runtime";
 import { describeError, describeErrorCode, useTranslation, type ErrorDescription } from "@/i18n";
 import { exportTextFile } from "@/platform/export-file";
 import { createLogger } from "@/platform/logger";
+import { bookChapters, notesDocumentWords } from "../lib/book-notes";
 import type { BookMarks } from "../lib/marks-by-book";
 import { notesDocument, notesFilename, type NotesDocumentBook } from "../lib/notes-document";
 
@@ -77,10 +77,7 @@ export function useAnnotationsExport(scope: AnnotationsExportScope) {
       const saved = await exportTextFile(
         {
           filename: notesFilename(only ? t("marks.export.bookFile", { title: only }) : t("marks.export.allFile")),
-          content: notesDocument(document, {
-            question: (text) => t("marks.export.question", { text }),
-            answer: t("marks.export.answer"),
-          }),
+          content: notesDocument(document, notesDocumentWords()),
           mimeType: "text/markdown;charset=utf-8",
         },
         signal,
@@ -100,11 +97,7 @@ export function useAnnotationsExport(scope: AnnotationsExportScope) {
   return { exportNotes, exporting };
 }
 
-/**
- * The listed books' chapters, by book. One whose contents cannot be read (its
- * file is not on this device, or it left the library) is written without
- * chapter headings, as the page lists it.
- */
+/** The listed books' chapters, by book; one that left the library has none. */
 async function readChapters(
   listed: readonly BookMarks<LibraryBook>[],
   signal: AbortSignal,
@@ -112,15 +105,8 @@ async function readChapters(
   const chapters = new Map<string, ChapterAnchor[]>();
   const waiting = listed.filter(({ book }) => book !== null).map(({ bookId }) => bookId);
   const reader = async () => {
-    for (let bookId = waiting.shift(); bookId !== undefined; bookId = waiting.shift()) {
-      try {
-        const toc = await userDomain.library.queries.books.getNavigationToc(bookId, signal);
-        chapters.set(bookId, chapterAnchorsFromToc(toc.entries));
-      } catch (error) {
-        signal.throwIfAborted();
-        log.warn("reading the contents for a book's exported notes failed", error);
-      }
-    }
+    for (let bookId = waiting.shift(); bookId !== undefined; bookId = waiting.shift())
+      chapters.set(bookId, await bookChapters(bookId, signal));
   };
   await Promise.all(Array.from({ length: READERS }, reader));
   return chapters;

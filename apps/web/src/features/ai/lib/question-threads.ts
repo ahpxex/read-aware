@@ -1,6 +1,6 @@
 import type { AnswerMarkEntry, QuestionThread } from "@/features/annotations";
-import type { AnswerMark } from "./conversation-store";
-import { exchangeAnswerText, noteMessageIds, type ConversationNote } from "./conversation-notes";
+import { loadBookConversations, type AnswerMark } from "./conversation-store";
+import { conversationNotes, exchangeAnswerText, noteMessageIds, type ConversationNote } from "./conversation-notes";
 import { markdownPlainText } from "./markdown-plain-text";
 
 /** A book's conversation note as the notes lists show it: summed up by its first question and answer. */
@@ -33,6 +33,18 @@ export function questionThread(note: ConversationNote): QuestionThread {
       ]),
     ].join("\n"),
   };
+}
+
+/** The questions asked about one book, by the place they were asked on. */
+export async function bookQuestionThreads(bookId: string): Promise<QuestionThread[]> {
+  const { messages } = await loadBookConversations(bookId);
+  return conversationNotes(bookId, messages.get(bookId) ?? []).map(questionThread);
+}
+
+/** The books the reader has asked something about. */
+export async function booksWithQuestions(): Promise<string[]> {
+  const { messages } = await loadBookConversations();
+  return [...messages].filter(([id, list]) => conversationNotes(id, list).length > 0).map(([id]) => id);
 }
 
 /** The reader's marks on the answers in `notes`, as the notes lists show them. */

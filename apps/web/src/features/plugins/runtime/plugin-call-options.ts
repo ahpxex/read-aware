@@ -19,6 +19,8 @@ export const PLUGIN_CALL_OPTIONS = {
   "services.session.operationAvailability": 1,
   "services.schedules.defer": 2,
   "services.schedules.cancelDeferred": 2,
+  "domains.annotations.queries.document": 1,
+  "domains.annotations.queries.documentBooks": 0,
   "domains.memory.queries.entities": 1,
   "domains.memory.queries.profileContext": 1,
   "domains.memory.commands.decideEntity": 1,

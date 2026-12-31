@@ -1,6 +1,8 @@
 import type { PluginAnnotationsDomain } from "@read-aware/plugin-types";
 import { restricted, restrictSurface, type RestrictedPolicy } from "../plugin-restricted-surface";
-import { AppError } from "@read-aware/core";
+import { AppError, type BookNotesDocument } from "@read-aware/core";
+import { bookQuestionThreads, booksWithQuestions } from "@/features/ai/runtime";
+import { bookNotesDocument, booksWithNotes } from "@/features/annotations/runtime";
 import type { PluginContext } from "@/features/plugins/lib/plugin-types";
 import { pluginObjectAccessDenied, runFenced } from "@/domain/plugin-object-access";
 import { guardMutationTree } from "./helpers";
@@ -16,8 +18,33 @@ export function installAnnotationsDomain(
   annotations: NonNullable<PluginActorKit["domain"]["annotations"]>,
 ): void {
   const { lifecycle, objectAccess, scopedRead, scopedCommand, domain, track, trackedOn } = kit;
+  // A book's name and chapters are the library's, what was asked about it the conversations'.
+  const readDocument = domain.library
+    ? async (bookId: string, signal?: AbortSignal): Promise<BookNotesDocument | null> => {
+        if (typeof bookId !== "string" || !bookId.trim() || bookId.length > 512)
+          throw new AppError("annotations/invalid-input", "A book ID is required");
+        const questions = domain.conversations ? await bookQuestionThreads(bookId) : [];
+        return bookNotesDocument(bookId, questions, signal);
+      }
+    : undefined;
   ctx.domains.annotations = {
-    queries: annotations.queries,
+    queries: {
+      ...annotations.queries,
+      ...(readDocument && {
+        document: (bookId, options) =>
+          lifecycle.read(
+            "annotations.queries.document",
+            (signal) => readDocument(bookId, signal),
+            kit.callSignal(options),
+          ),
+        documentBooks: (options) =>
+          lifecycle.read(
+            "annotations.queries.documentBooks",
+            async (signal) => booksWithNotes(domain.conversations ? await booksWithQuestions() : [], signal),
+            kit.callSignal(options),
+          ),
+      }),
+    },
     events: {
       subscribe: trackedOn(annotations.events.subscribe),
       observe: (query, handler) => track(() => ({ dispose: annotations.events.observe(query, handler) })),
@@ -143,6 +170,12 @@ export function installAnnotationsDomain(
             },
           );
         }),
+        document: readDocument
+          ? restricted.read((bookId, options) =>
+              scopedRead(bookId, "annotations.queries.document", (signal) => readDocument(bookId, signal), options),
+            )
+          : restricted.absent,
+        documentBooks: readDocument ? restricted.deny : restricted.absent,
       },
       events: {
         subscribe: restricted.deny,

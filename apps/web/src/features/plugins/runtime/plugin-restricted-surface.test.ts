@@ -210,3 +210,14 @@ test("restricted annotation ranges keep the unrestricted library-permission rule
   }
   expect(dispatched).toEqual([]);
 });
+
+test("a book's notes document needs the library, and under a book grant is that book's alone", async () => {
+  const without = build({ mode: "all" }, ["annotations:read"]).context.domains.annotations!.queries;
+  expect(without.document).toBeUndefined();
+  expect(without.documentBooks).toBeUndefined();
+  const scoped = build({ mode: "book", bookId: "book-a" }, ["annotations:read", "library:read"]);
+  scoped.lifecycle.promote();
+  const queries = scoped.context.domains.annotations!.queries;
+  expect(await outcome(() => queries.document!("book-b"))).toMatchObject({ code: PLUGIN_OBJECT_ACCESS_DENIED });
+  expect(await outcome(() => queries.documentBooks!())).toMatchObject({ code: PLUGIN_OBJECT_ACCESS_DENIED });
+});

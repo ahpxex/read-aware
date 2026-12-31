@@ -351,6 +351,20 @@ const STRINGS = {
     it: "“{term}” eliminata",
     tr: "“{term}” silindi",
   },
+  wordGone: {
+    default: "This word is no longer saved",
+    "zh-Hans": "这个词已经不在保存的词里了",
+    "zh-Hant": "這個詞已經不在儲存的詞裡了",
+    ja: "この単語はもう保存されていません",
+    ru: "Это слово больше не сохранено",
+    fr: "Ce mot n’est plus enregistré",
+    de: "Dieses Wort ist nicht mehr gespeichert",
+    es: "Esta palabra ya no está guardada",
+    ko: "더 이상 저장되어 있지 않은 단어입니다",
+    "pt-BR": "Esta palavra não está mais salva",
+    it: "Questa parola non è più salvata",
+    tr: "Bu kelime artık kayıtlı değil",
+  },
   // One/other by Intl.PluralRules; the translations put the count where no word agrees with it.
   exportedOne: {
     default: "Exported {n} saved word",

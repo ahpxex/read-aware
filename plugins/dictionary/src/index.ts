@@ -17,6 +17,7 @@ import { passageView } from "./passage-view";
 import { COMMAND_KEYWORDS, localized, tr } from "./strings";
 import { assertPluginCapabilities } from "./types";
 import { notebookView, wordDetailView } from "./views";
+import { registerWordSearch } from "./word-search";
 import { saveWord, selectedWord } from "./words";
 
 const plugin: PluginModule = {
@@ -91,6 +92,7 @@ const plugin: PluginModule = {
       run: async () => ({ view: await notebookView(ctx) }),
     });
 
+    registerWordSearch(ctx);
     registerAgentTools(ctx);
   },
 };

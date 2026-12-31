@@ -230,6 +230,21 @@ describe("the Dictionary plugin", () => {
     await closeSettings(app);
   });
 
+  test("finds the saved words in the app's search, and opens the one chosen", async () => {
+    await app.keyboard.press("Escape");
+    await app.keyboard.press("ControlOrMeta+K");
+    const palette = app.getByRole("dialog", { name: "Search books, collections, commands…" });
+    await palette.getByRole("combobox").fill("stin");
+    const words = palette.getByRole("group", { name: "Saved words" });
+    await words.getByRole("option", { name: /^stinks/ }).click();
+    await expect(palette).toHaveCount(0);
+    const entry = app.getByRole("dialog", { name: "Dictionary" });
+    await expect(entry.getByRole("heading", { name: "stink", exact: true })).toBeVisible();
+    await expect(entry.getByRole("button", { name: "Delete word" })).toBeVisible();
+    await app.keyboard.press("Escape");
+    await expect(entry).toHaveCount(0);
+  });
+
   /** The words panel, opened from the reader's More menu. */
   const openWords = async () => {
     await showReaderControls(app);

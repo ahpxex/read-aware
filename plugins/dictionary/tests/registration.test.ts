@@ -17,6 +17,7 @@ describe("Dictionary contributions", () => {
         headerActions: { register: () => disposable },
         pageContents: { register: () => ({ ...disposable, updateState: async () => ({ status: "applied" }) }) },
         commands: { register: () => disposable },
+        searchSources: { register: () => disposable },
         agentTools: { register: () => disposable },
         agentRetrievalProviders: { register: () => disposable },
       },

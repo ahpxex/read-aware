@@ -43,6 +43,7 @@ export type DictionaryPluginContext = DictionaryContext & {
   };
   contributions: PluginContext["contributions"] & {
     pageContents: NonNullable<PluginContext["contributions"]["pageContents"]>;
+    searchSources: NonNullable<PluginContext["contributions"]["searchSources"]>;
     agentTools: NonNullable<PluginContext["contributions"]["agentTools"]>;
     agentRetrievalProviders: NonNullable<PluginContext["contributions"]["agentRetrievalProviders"]>;
   };
@@ -57,6 +58,9 @@ export function assertPluginCapabilities(ctx: PluginContext): asserts ctx is Dic
   }
   if (!ctx.contributions.pageContents) {
     throw new Error('Dictionary requires the "reader:page" permission');
+  }
+  if (!ctx.contributions.searchSources) {
+    throw new Error('Dictionary requires the "library:read" permission');
   }
   if (!ctx.contributions.agentTools) {
     throw new Error('Dictionary requires the "agent:tools" permission');

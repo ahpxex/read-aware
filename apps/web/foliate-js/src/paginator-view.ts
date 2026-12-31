@@ -609,23 +609,23 @@ export class SectionView {
     // The source's start: chapters before the run have no extent to choose by.
     if (anchor === 0 && this.#window?.waits(-1)) this.#join(this.#window.growTo(0, 0));
     if (!this.#chapters || this.#chapters.starts.length === 1) return anchor;
-    const sourceOffset =
-      typeof anchor === "number"
-        ? this.#column
-          ? Math.round(anchor * Math.max(0, this.#contentSize / this.#size - 1)) * this.#size
-          : anchor * this.#fullSize
-        : 0;
-    if (typeof anchor === "number")
-      this.#chapters.index =
-        anchor >= 1
-          ? this.#chapterOffsets.length - 1
-          : Math.max(
-              0,
-              this.#chapterOffsets.findLastIndex((offset) => offset <= sourceOffset),
-            );
-    else this.#chapters.select(anchor);
+    if (typeof anchor !== "number") {
+      const within = this.#chapters.select(anchor);
+      this.#applyChapterWindow();
+      // Just ahead of the chapter: the place meant is its start.
+      return within ? anchor : 0;
+    }
+    const sourceOffset = this.#column
+      ? Math.round(anchor * Math.max(0, this.#contentSize / this.#size - 1)) * this.#size
+      : anchor * this.#fullSize;
+    this.#chapters.index =
+      anchor >= 1
+        ? this.#chapterOffsets.length - 1
+        : Math.max(
+            0,
+            this.#chapterOffsets.findLastIndex((offset) => offset <= sourceOffset),
+          );
     this.#applyChapterWindow();
-    if (typeof anchor !== "number") return anchor;
     if (anchor >= 1) return 1;
     const verticalAxis = this.#column ? this.#vertical : !this.#vertical;
     const extent = this.#element.getBoundingClientRect()[verticalAxis ? "height" : "width"];

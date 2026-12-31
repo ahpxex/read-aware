@@ -2,6 +2,8 @@ import type { Anchor, ResolvedNavigation } from "./book.js";
 import { anchorElement, anchorValue } from "./navigation.js";
 
 const blocks = "h1, h2, h3, h4, h5, h6, p, section, article, div";
+/** What shows without any text. */
+const SHOWN = "img, svg, video, canvas, image, object, iframe, audio, hr";
 
 /** Presentation boundaries in the original document. No nodes are removed or
  * reparented: published CFIs, annotations and links keep their source paths. */
@@ -51,7 +53,15 @@ export class ChapterRanges {
       this.ranges.push(range);
     }
   }
-  select(anchor: Exclude<Anchor, number>) {
+  /**
+   * Make the chapter of `anchor` the one shown. False when the anchor lies
+   * before that chapter's first element, with nothing to see between the two:
+   * a CFI has no name for the point between two elements but the white space
+   * there, so the start of a chapter comes back as a place just ahead of it.
+   * Taken for the end of the chapter before, it showed the page on which that
+   * one ends, with this one cut away.
+   */
+  select(anchor: Exclude<Anchor, number>): boolean {
     const point = this.doc.createRange();
     if ("startContainer" in anchor) point.setStart(anchor.startContainer, anchor.startOffset);
     else point.setStartBefore(anchor);
@@ -60,6 +70,12 @@ export class ChapterRanges {
       0,
       this.ranges.findLastIndex((range) => range.compareBoundaryPoints(Range.START_TO_START, point) <= 0),
     );
+    const next = this.ranges[this.index + 1];
+    if (!next) return true;
+    point.setEnd(next.startContainer, next.startOffset);
+    if (point.toString().trim() || point.cloneContents().querySelector(SHOWN)) return true;
+    this.index++;
+    return false;
   }
   clamp(range: Range): Range {
     const chapter = this.ranges[this.index];

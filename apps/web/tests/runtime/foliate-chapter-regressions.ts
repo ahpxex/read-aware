@@ -34,7 +34,7 @@ export async function runChapterRegressions(ViewClass: typeof View): Promise<Res
         );
       const urls = [
         source(
-          `<h1 id="preface">Preface</h1><p>${"Previous chapter notes. ".repeat(40)}</p><section><h1 id="one">Chapter one</h1><p id="quote">A bookmarked quotation.</p><h2 id="minor">Subsection</h2><p>${"Chapter one prose. ".repeat(100)}</p></section><h1 id="two">Chapter two</h1>`,
+          `<h1 id="preface">Preface</h1><p>${"Previous chapter notes. ".repeat(40)}</p><section><h1 id="one">Chapter one</h1><p id="quote">A bookmarked quotation.</p><h2 id="minor">Subsection</h2><p>${"Chapter one prose. ".repeat(100)}</p></section>\n<p><a id="page-9"></a></p>\n<h1 id="two">Chapter two</h1>`,
         ),
         source(
           `<p id="continuation">Chapter two continues in another source file.</p><p>${"Chapter two prose. ".repeat(30)}</p><h1 id="three">Chapter three</h1><p>The last chapter.</p>`,
@@ -170,6 +170,21 @@ export async function runChapterRegressions(ViewClass: typeof View): Promise<Res
           !text().includes("Chapter two") && renderer.getContents()[0]?.index === 0,
           "Previous chapter turn failed",
         );
+        // The start of a chapter is a point between two elements, which a CFI
+        // can only name by the white space ahead of the chapter.
+        await view.goTo("0#two");
+        await settle();
+        const heading = renderer.getContents()[0]!.doc.getElementById("two")!;
+        const before = heading.ownerDocument.createRange();
+        before.setStartBefore(heading);
+        before.setEnd(heading.firstChild!, 7);
+        for (const place of [view.lastLocation!.cfi, view.getCFI(0, before), "0#page-9"]) {
+          await view.goTo("0#one");
+          await settle();
+          await view.goTo(place);
+          await settle();
+          assert(text().startsWith("Chapter two"), `The start of a chapter came back as: ${text().slice(0, 60)}`);
+        }
         await view.goTo("0#minor");
         await settle();
         assert(text().includes("Subsection"), "Nested subsection navigation failed");

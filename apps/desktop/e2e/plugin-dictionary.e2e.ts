@@ -210,12 +210,20 @@ describe("the Dictionary plugin", () => {
 
   test("the words panel catches up with the pages turned while it was out of sight", async () => {
     const words = app.getByRole("region", { name: "Words" });
+    const back = app.getByRole("button", { name: "Back to shelf" });
+    const pageWidth = () => app.locator("foliate-paginator").evaluate((engine) => engine.getBoundingClientRect().width);
+    const beside = await pageWidth();
     await words.getByRole("button", { name: "Unpin from beside the page" }).click();
+    // Letting go of it shows the controls it now belongs to, and lays the page out anew under it.
+    await expect(back).toBeVisible();
+    await expect(async () => assert(await pageWidth()).toBeGreaterThan(beside)).toPass();
+    await expect(bookPage(app).getByText(DILEMMA)).toBeInViewport();
     // A turned page puts the controls away, and the panel with them.
     await expect(async () => {
       await app.keyboard.press("ArrowRight");
       await expect(bookPage(app).getByText(DILEMMA)).not.toBeInViewport({ timeout: 1_000 });
     }).toPass();
+    await expect(back).toBeHidden();
     await expect(words).not.toBeInViewport();
     await showReaderControls(app);
     await expect(words).toBeInViewport();

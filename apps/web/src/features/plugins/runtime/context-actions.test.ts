@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { getDefaultStore } from "jotai";
+import { causalActor } from "@/platform/domain-actor";
 import type {
   ContextActionInput,
   PluginContextAction,
@@ -155,7 +156,7 @@ test("the books selected together go to the plugin as one list, without those it
 
 test("a plugin that may not read the library looks up only the books the reader chose its action on", async () => {
   const disposables: PluginDisposable[] = [];
-  const { context, lifecycle } = buildPluginContext(
+  const { context, contextForActor, lifecycle } = buildPluginContext(
     {
       id: "look-up",
       name: "Look up",
@@ -183,6 +184,10 @@ test("a plugin that may not read the library looks up only the books the reader 
     await expect(metadataProviders!.lookUp("chosen")).rejects.toEqual(asked);
     await expect(metadataProviders!.lookUp("alone")).rejects.toEqual(asked);
     await expect(metadataProviders!.lookUp("another")).rejects.toEqual(refused);
+    // A Worker's calls come through a context of their own: what the reader chose holds there too.
+    const itsCalls = contextForActor(causalActor("plugin:look-up")).contributions.metadataProviders!;
+    await expect(itsCalls.lookUp("chosen")).rejects.toEqual(asked);
+    await expect(itsCalls.lookUp("another")).rejects.toEqual(refused);
   } finally {
     for (const item of disposables.reverse()) item.dispose();
   }

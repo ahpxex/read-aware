@@ -90,6 +90,8 @@ export function createPluginActivationKit(
       : undefined,
     () => latestCurrent,
   );
+  /** The books the reader chose this plugin's actions on, whichever of its contexts goes on to act on them. */
+  const handedBooks = new Set<string>();
   const assertBookScope = (bookId: string): void => objectAccess.assertBook(bookId, "plugin book callback");
   const authorizeBook = (bookId: string): void => {
     if (!permissions.has("library:read") && !permissions.has("library:write")) {
@@ -233,6 +235,7 @@ export function createPluginActivationKit(
     /** The reading session last seen by this activation's book-access policy. */
     currentBook: () => latestCurrent,
     objectAccess,
+    handedBooks,
     assertBookScope,
     authorizeBook,
     scopedRead,

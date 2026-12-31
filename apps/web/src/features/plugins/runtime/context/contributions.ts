@@ -81,6 +81,7 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
     permissions,
     lifecycle,
     objectAccess,
+    handedBooks,
     assertBookScope,
     scopedRead,
     resources,
@@ -120,8 +121,6 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
   const itsBooks = (bookIds: string[]): string[] =>
     objectAccess.restricted ? objectAccess.filterBooks(bookIds.map((id) => ({ id }))).map(({ id }) => id) : bookIds;
 
-  /** The books the reader chose this plugin's actions on, since it was activated. */
-  const handedBooks = new Set<string>();
   /** A plugin that may not read the library acts on the books the reader handed it, whatever other ids it has come by. */
   const assertHanded = (bookId: string, operation: string): void => {
     if (permissions.has("library:read") || permissions.has("library:write") || handedBooks.has(bookId)) return;

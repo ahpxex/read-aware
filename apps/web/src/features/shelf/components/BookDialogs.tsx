@@ -52,9 +52,7 @@ function BookDetailsContent({ book, open, onClose, onUpdateMetadata }: BookDetai
       providerName={providers.providerName}
       providers={providers.providers}
       cover={cover}
-      sections={
-        <PluginSections place="book" book={{ id: book.id, title: book.title, author: book.author || undefined }} />
-      }
+      sections={<PluginSections place="book" bookId={book.id} />}
     />
   );
 }

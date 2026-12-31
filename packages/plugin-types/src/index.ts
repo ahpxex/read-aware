@@ -1755,8 +1755,9 @@ export type PluginSectionPlace = "shelf" | "book" | "book-end" | "agent" | "stat
 
 export type PluginSectionInput = {
   place: PluginSectionPlace;
-  /** The book the page is about (`book` and `book-end`). */
-  book?: { id: string; title: string; author?: string };
+  /** The book the page is about (`book` and `book-end`). The page asks without the reader
+   * having chosen the plugin, so its title and author take `library:read`, like the rest of it. */
+  book?: { id: string };
 };
 
 /** A block of a plugin's own on the app's pages. The reader chooses, in Settings → Customize, where it stands. */

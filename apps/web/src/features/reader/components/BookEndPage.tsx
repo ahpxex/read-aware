@@ -30,13 +30,7 @@ export function BookEndPage({ book, languageTag, ...view }: Props) {
       marks={marks?.length ?? 0}
       marksError={failed ? { error } : null}
       onRetryMarks={retry}
-      sections={
-        <PluginSections
-          place="book-end"
-          book={{ id: book.id, title: book.title, author: book.author || undefined }}
-          className="w-full max-w-[36rem]"
-        />
-      }
+      sections={<PluginSections place="book-end" bookId={book.id} className="w-full max-w-[36rem]" />}
     />
   );
 }

@@ -213,7 +213,7 @@ export default {
       places: ["book", "book-end", "agent"],
       view: ({ place, book }) => ({
         kind: "detail",
-        content: [{ kind: "text", text: book ? `${place}: ${book.title}` : place }],
+        content: [{ kind: "text", text: book ? `${place}: ${book.id ? "a book" : "none"}` : place }],
         actions: [
           {
             id: "more",

@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
-import type { PluginSectionInput, PluginSectionPlace } from "@read-aware/plugin-types";
+import type { PluginSectionPlace } from "@read-aware/plugin-types";
 import { Eyebrow, InlineError } from "@read-aware/ui";
 import { cn } from "@read-aware/ui/cn";
 import { describeError, useLocale, useTranslation } from "@/i18n";
@@ -20,7 +20,7 @@ import { PluginViewRenderer } from "./PluginViewRenderer";
 type PluginSectionsProps = {
   place: PluginSectionPlace;
   /** The book the page is about. */
-  book?: PluginSectionInput["book"];
+  bookId?: string;
   /** Room around the blocks belongs here, as padding: where none stands there is none either. */
   className?: string;
 };
@@ -31,7 +31,7 @@ const WIDE: ReadonlySet<PluginSectionPlace> = new Set(["shelf", "stats"]);
 /** The section goes with its plugin (`placedSectionsAtom`), not by itself. */
 const stay = () => {};
 
-export function PluginSections({ place, book, className }: PluginSectionsProps) {
+export function PluginSections({ place, bookId, className }: PluginSectionsProps) {
   const placed = useAtomValue(placedSectionsAtom);
   const ready = useAtomValue(pluginsReadyAtom);
   const sections = useMemo(
@@ -52,7 +52,7 @@ export function PluginSections({ place, book, className }: PluginSectionsProps) 
   const settled = ready && sections.every(({ key }) => answered.has(key));
   const kept = useSettledHeight(place, root, settled);
   // A page about a book is of another book each time: what stood there last says nothing of this one.
-  const room = book ? 0 : kept;
+  const room = bookId ? 0 : kept;
   if (!sections.length && !room) return null;
   return (
     <div
@@ -67,10 +67,10 @@ export function PluginSections({ place, book, className }: PluginSectionsProps) 
     >
       {sections.map((section) => (
         <SectionBlock
-          key={`${section.key} ${book?.id ?? ""}`}
+          key={`${section.key} ${bookId ?? ""}`}
           section={section}
           place={place}
-          book={book}
+          bookId={bookId}
           onAnswered={onAnswered}
         />
       ))}
@@ -81,12 +81,12 @@ export function PluginSections({ place, book, className }: PluginSectionsProps) 
 function SectionBlock({
   section,
   place,
-  book,
+  bookId,
   onAnswered,
 }: {
   section: RegisteredSection;
   place: PluginSectionPlace;
-  book: PluginSectionInput["book"];
+  bookId: string | undefined;
   onAnswered: (key: ContributionKey, has: boolean) => void;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
@@ -95,7 +95,7 @@ function SectionBlock({
   const { view, answered, refresh } = usePluginViewSource(
     section.view,
     true,
-    () => section.view({ place, ...(book && { book }) }),
+    () => section.view({ place, ...(bookId && { book: { id: bookId } }) }),
     (error) => setFailure({ error }),
   );
   const reload = useCallback(() => {

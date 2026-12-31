@@ -97,10 +97,10 @@ test("a section hears nothing of a book that is not the plugin's, and is not on 
       view: ({ book }) => (asked.push(book!.id), { kind: "markdown", markdown: "Yours" }),
     });
     const section = getDefaultStore().get(sectionsAtom)[0]!;
-    expect(await section.view({ place: "book", book: { id: "mine", title: "Mine" } })).toMatchObject({
+    expect(await section.view({ place: "book", book: { id: "mine" } })).toMatchObject({
       markdown: "Yours",
     });
-    expect(await section.view({ place: "book", book: { id: "other", title: "Other" } })).toBeNull();
+    expect(await section.view({ place: "book", book: { id: "other" } })).toBeNull();
     expect(asked).toEqual(["mine"]);
   } finally {
     close();

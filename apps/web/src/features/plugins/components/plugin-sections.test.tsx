@@ -143,14 +143,14 @@ test("a block that could not be shown says so under its name, and is asked again
   expect(await app.screen.findByText("Back again")).toBeDefined();
 });
 
-test("on a book's page it is told of the book, and of another one next", async () => {
+test("on a book's page it is told which book it is, and of another one next", async () => {
   const asked: PluginSectionInput[] = [];
-  offer({ places: ["book"], view: (input) => (asked.push(input), says(`About ${input.book!.title}`)) });
-  await app.render(<PluginSections place="book" book={{ id: "dune", title: "Dune" }} />);
-  await app.screen.findByText("About Dune");
-  await app.render(<PluginSections place="book" book={{ id: "emma", title: "Emma" }} />);
-  await app.screen.findByText("About Emma");
-  expect(asked.at(-1)).toEqual({ place: "book", book: { id: "emma", title: "Emma" } });
+  offer({ places: ["book"], view: (input) => (asked.push(input), says(`About ${input.book!.id}`)) });
+  await app.render(<PluginSections place="book" bookId="dune" />);
+  await app.screen.findByText("About dune");
+  await app.render(<PluginSections place="book" bookId="emma" />);
+  await app.screen.findByText("About emma");
+  expect(asked.at(-1)).toEqual({ place: "book", book: { id: "emma" } });
 });
 
 test("the page keeps its room while the plugins are still starting, and gives it back when none comes", async () => {

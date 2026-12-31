@@ -63,7 +63,7 @@ export const OnTheShelf: Story = {
 };
 
 export const OnABook: Story = {
-  args: { place: "book", book: { id: "emma", title: "Emma" } },
+  args: { place: "book", bookId: "emma" },
   decorators: [
     (Story) => (
       <div className="max-w-md">

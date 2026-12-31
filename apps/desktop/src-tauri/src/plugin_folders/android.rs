@@ -281,7 +281,7 @@ impl FolderFiles for Tree {
             // already, and the plugin sees it as changed.
             if !replaces {
                 if let Err(left) = self.remove(relative) {
-                    log::warn!("an unfinished file stayed in a plugin's folder: {left}");
+                    log::warn!("an unfinished file stayed in a plugin's folder: {}", left.code);
                 }
             }
             return Err(error.into());

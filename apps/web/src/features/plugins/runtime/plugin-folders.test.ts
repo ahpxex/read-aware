@@ -135,7 +135,7 @@ test("an observer hears of this plugin's folders only: now, and after each chang
   expect(heard).toHaveLength(2);
 });
 
-test("a failure tells the plugin its code, never where the folder is", async () => {
+test("a failure tells the plugin and the log its code, never where the folder is", async () => {
   const { folders } = activate().context.services;
   const says = "Failed to open folder /Users/reader/Notes: not found";
   native
@@ -157,5 +157,6 @@ test("a failure tells the plugin its code, never where the folder is", async () 
     expect(`${error!.message}${error!.stack}${JSON.stringify(error)}`).not.toContain("/Users/reader");
     expect(error!.cause).toBeUndefined();
   }
-  expect(native.logs.some(({ message }) => message.includes(says))).toBe(true);
+  expect(native.logs.some(({ message }) => message.includes("folders.writeText failed: fs/no-space"))).toBe(true);
+  expect(native.logs.some(({ message }) => message.includes("/Users/reader"))).toBe(false);
 });

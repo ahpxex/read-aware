@@ -51,16 +51,19 @@ function presentRevision(options: { expected: string }): string {
 }
 
 /**
- * The native side says what failed with the path it failed on, which goes to
- * the log and no further: the plugin gets the code, and which call it was.
+ * The native side says what failed with the path it failed on. That path is
+ * where the reader keeps things and, in a file's name, often what they read:
+ * neither the plugin nor the log, which a reader may send on, is told more
+ * than which call it was and the code.
  */
 function withoutPath<A extends unknown[], T>(call: string, run: (...args: A) => Promise<T>) {
   return async (...args: A): Promise<T> => {
     try {
       return await run(...args);
     } catch (error) {
-      log.warn(`folders.${call} failed`, error);
-      throw new AppError(errorCode(error) ?? ERR_IPC_UNKNOWN, `folders.${call} failed`);
+      const code = errorCode(error) ?? ERR_IPC_UNKNOWN;
+      log.warn(`folders.${call} failed: ${code}`);
+      throw new AppError(code, `folders.${call} failed`);
     }
   };
 }

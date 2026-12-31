@@ -7,7 +7,14 @@
  * This side names the plugin in the dialog, keeps the folder's path from it,
  * and passes bytes through the activation's own resources.
  */
-import { AppError, PLUGIN_FOLDER_TEXT_MAX_BYTES, type PluginFolderRef, type PluginFolderWrite } from "@read-aware/core";
+import {
+  AppError,
+  ERR_IPC_UNKNOWN,
+  errorCode,
+  PLUGIN_FOLDER_TEXT_MAX_BYTES,
+  type PluginFolderRef,
+  type PluginFolderWrite,
+} from "@read-aware/core";
 import type { PluginDisposable, PluginHostServices } from "@read-aware/plugin-types";
 import { observeSnapshot } from "@/domain/snapshot-observation";
 import { i18n } from "@/i18n";
@@ -43,6 +50,34 @@ function presentRevision(options: { expected: string }): string {
   return expected;
 }
 
+/**
+ * The native side says what failed with the path it failed on, which goes to
+ * the log and no further: the plugin gets the code, and which call it was.
+ */
+function withoutPath<A extends unknown[], T>(call: string, run: (...args: A) => Promise<T>) {
+  return async (...args: A): Promise<T> => {
+    try {
+      return await run(...args);
+    } catch (error) {
+      log.warn(`folders.${call} failed`, error);
+      throw new AppError(errorCode(error) ?? ERR_IPC_UNKNOWN, `folders.${call} failed`);
+    }
+  };
+}
+
+const keepingPaths = (source: PluginFolderSource): PluginFolderSource => ({
+  choose: withoutPath("choose", source.choose),
+  list: withoutPath("list", source.list),
+  takeBack: withoutPath("release", source.takeBack),
+  entries: withoutPath("entries", source.entries),
+  readText: withoutPath("readText", source.readText),
+  openFile: withoutPath("openFile", source.openFile),
+  writeText: withoutPath("writeText", source.writeText),
+  writeResource: withoutPath("writeResource", source.writeResource),
+  removeFile: withoutPath("removeFile", source.removeFile),
+  moveFile: withoutPath("moveFile", source.moveFile),
+});
+
 /** Without the path: it holds the reader's user name and how they keep their files. */
 const toRef = ({ id, name, state }: PluginFolder): PluginFolderRef => ({ id, name, state });
 
@@ -54,8 +89,9 @@ export function createPluginFolders(
   resources: Pick<ResourceOwner, "adopt" | "deliver">,
   track: (factory: () => PluginDisposable) => PluginDisposable,
   actor: DomainActor,
-  source: PluginFolderSource = pluginFolders,
+  native: PluginFolderSource = pluginFolders,
 ): PluginFoldersService {
+  const source = keepingPaths(native);
   const list = async () => (await source.list(pluginId)).map(toRef);
   /** A write is not taken back once it is on its way: its receipt is what the next one names. */
   const write = <T>(operation: string, run: () => Promise<T>): Promise<T> => {

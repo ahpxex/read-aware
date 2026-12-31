@@ -134,3 +134,28 @@ test("an observer hears of this plugin's folders only: now, and after each chang
   await settle();
   expect(heard).toHaveLength(2);
 });
+
+test("a failure tells the plugin its code, never where the folder is", async () => {
+  const { folders } = activate().context.services;
+  const says = "Failed to open folder /Users/reader/Notes: not found";
+  native
+    .fail("plugin_folder_read_text", "plugin/folder-unavailable", says)
+    .fail("plugin_folder_choose", "fs/not-found", says)
+    .fail("plugin_folder_open_file", "fs/permission", says)
+    .fail("plugin_folder_write_text", "fs/no-space", says);
+  for (const [call, code] of [
+    [folders!.readText("f1", "a.md"), "plugin/folder-unavailable"],
+    [folders!.choose(), "fs/not-found"],
+    [folders!.openFile("f1", "a.epub"), "fs/permission"],
+    [folders!.writeText("f1", "a.md", "x", { expected: null }), "fs/no-space"],
+  ] as const) {
+    const error = await call.then(
+      () => null,
+      (reason: Error) => reason,
+    );
+    expect(error).toMatchObject({ code });
+    expect(`${error!.message}${error!.stack}${JSON.stringify(error)}`).not.toContain("/Users/reader");
+    expect(error!.cause).toBeUndefined();
+  }
+  expect(native.logs.some(({ message }) => message.includes(says))).toBe(true);
+});

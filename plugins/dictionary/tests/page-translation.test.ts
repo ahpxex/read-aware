@@ -9,6 +9,8 @@ function fixture(kv: Record<string, unknown> = {}) {
   const requests: PluginInferenceInput[] = [];
   const revisions: number[] = [];
   let content!: PluginPageContent;
+  let written!: () => Promise<void>;
+  let answers = true;
   const ctx = {
     locale: "zh-Hans",
     services: {
@@ -16,6 +18,10 @@ function fixture(kv: Record<string, unknown> = {}) {
         get: (key: string) => kv[key],
         set: async (key: string, value: unknown) => {
           kv[key] = value;
+        },
+        observeDocuments: (_query: unknown, handler: (change: { status: "ready" }) => Promise<void>) => {
+          written = () => handler({ status: "ready" });
+          return { dispose() {} };
         },
         collection: () => ({
           get: async (id: string) => documents.get(id) ?? null,
@@ -27,6 +33,7 @@ function fixture(kv: Record<string, unknown> = {}) {
       llm: {
         askDetailed: async (request: PluginInferenceInput) => {
           requests.push(request);
+          if (!answers) throw Object.assign(new Error("no model"), { code: "ai/not-configured" });
           const value = request.readingContext!.selection!.replace(/^(\[\d+\]) (.*)$/gm, "$1 译：$2");
           return { value, attempts: [{ stopReason: "stop" }] };
         },
@@ -56,7 +63,15 @@ function fixture(kv: Record<string, unknown> = {}) {
       ),
       ...(before ? { before } : {}),
     });
-  return { ctx, kv, documents, requests, revisions, content, ask };
+  /** Another device's documents arrive: `from` is what it has. */
+  const arrive = async (from: Map<string, { data: unknown; bookId?: string }>) => {
+    for (const [id, document] of from) documents.set(id, document);
+    await written();
+  };
+  const model = (works: boolean) => {
+    answers = works;
+  };
+  return { ctx, kv, documents, requests, revisions, content, ask, arrive, model };
 }
 
 describe("the translation on the page", () => {
@@ -82,6 +97,23 @@ describe("the translation on the page", () => {
     expect(requests[1]!.prompt).toContain("译：One came in.");
     await ask(["One came in.", "Two went out."]);
     expect(requests).toHaveLength(2);
+  });
+
+  test("takes over what another device translated, also when it arrives after the page was asked for", async () => {
+    const other = fixture();
+    await other.ask(["One came in.", "Two went out."]);
+    const { ask, arrive, model, requests, revisions } = fixture();
+    model(false);
+    await expect(Promise.resolve(ask(["One came in."]))).rejects.toThrow();
+    await arrive(new Map());
+    expect(revisions).toEqual([]);
+    await arrive(other.documents);
+    expect(revisions).toHaveLength(1);
+    expect(Object.keys(await ask(["One came in.", "Two went out."]))).toEqual(["p0", "p1"]);
+    expect(requests).toHaveLength(1);
+    // Nothing is missing any more: later arrivals leave the page alone.
+    await arrive(other.documents);
+    expect(revisions).toHaveLength(1);
   });
 
   test("stops at the day's limit and says so once, until the limit is raised", async () => {

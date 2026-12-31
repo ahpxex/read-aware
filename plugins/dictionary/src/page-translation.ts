@@ -1,7 +1,8 @@
 /**
  * The book's translation on its pages, paragraph by paragraph, as the reader
- * gets to it. What is translated is kept with the book on this device, so a
- * page read again is there at once and costs nothing.
+ * gets to it. What is translated is kept with the book, so a page read again is
+ * there at once and costs nothing. The reader paid for it once: it goes to
+ * their other devices too (`syncedCollections`), one document per paragraph.
  */
 import type { PluginPageNote, PluginPageRequest, PluginView } from "@read-aware/plugin-types";
 import { localDateStamp } from "./format";
@@ -20,6 +21,9 @@ const LIMITS = [20_000, 100_000, 300_000];
 
 type Paragraph = { language: string; translation: string; at: string };
 type Today = { date: string; characters: number };
+
+/** Of the paragraphs the page went without, so many are watched for: some pages' worth. */
+const MOST_WAITING = 60;
 
 /** What a paragraph's translation is kept under: the same words in another book read the same. */
 const paragraphId = (language: string, text: string) => textId(JSON.stringify([language, text]));
@@ -83,6 +87,26 @@ export function registerPageTranslation(ctx: DictionaryPluginContext): void {
   const askAnew = pageRevision(registration);
   onTargetLanguage(askAnew);
 
+  /**
+   * Paragraphs that have no translation yet, by what it will be kept under: the
+   * model did not answer, or the day's limit is reached. Another device may
+   * have them, and what it translated arrives in its own time.
+   */
+  const waiting = new Set<string>();
+  ctx.services.storage.observeDocuments(
+    // One row is enough to hear of every write: the page's cursor follows the whole collection.
+    { collection: PARAGRAPHS_COLLECTION, kind: "page", filter: { limit: 1 } },
+    async (change) => {
+      if (change.status === "error") {
+        console.warn("Dictionary: the translations could not be watched", change.errorCode);
+        return;
+      }
+      const arrived = await Promise.all([...waiting].map(async (id) => ((await cache.get(id)) ? id : null)));
+      const here = arrived.filter((id) => id !== null && waiting.delete(id));
+      if (here.length) askAnew();
+    },
+  );
+
   async function translated({ book, passages, before }: PluginPageRequest): Promise<Record<string, PluginPageNote>> {
     const language = resolveLanguageName(ctx, getTargetLanguage(ctx));
     const target = LANGUAGE_VALUE_BY_NAME[language] ?? "en";
@@ -99,6 +123,12 @@ export function registerPageTranslation(ctx: DictionaryPluginContext): void {
     if (!missing.length) return notes;
     // The answers from the collection come in any order; the text has one.
     missing.sort((a, b) => passages.indexOf(a) - passages.indexOf(b));
+    const ids = missing.map(({ text }) => paragraphId(language, text));
+    for (const id of ids) waiting.add(id);
+    for (const id of waiting) {
+      if (waiting.size <= MOST_WAITING) break;
+      waiting.delete(id);
+    }
     const limit = dailyLimit(ctx);
     const { date, characters } = today(ctx);
     if (limit !== null && characters >= limit) {
@@ -121,13 +151,14 @@ export function registerPageTranslation(ctx: DictionaryPluginContext): void {
       bookTitle: book.title,
       language,
     });
+    for (const id of ids) waiting.delete(id);
     await count(missing.reduce((sum, { text }) => sum + text.length, 0));
     const at = new Date().toISOString();
     await Promise.all(
       missing.map((passage, index) => {
         const translation = written[index]!;
         notes[passage.id] = { kind: "text", text: translation, language: target };
-        return cache.put(paragraphId(language, passage.text), { language, translation, at } satisfies Paragraph, {
+        return cache.put(ids[index]!, { language, translation, at } satisfies Paragraph, {
           bookId: book.id,
         });
       }),

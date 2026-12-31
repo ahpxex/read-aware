@@ -7706,7 +7706,8 @@ or a transport plugin. The storage API is the same for them: `put`, `delete`,
 What the author has to know:
 
 - **Declare what the reader made or chose.** What a device can fetch or compute
-  again stays local: a cache, a download, a progress mark. Every version of a
+  again for nothing stays local: a cache, a download, a progress mark. What the
+  reader paid a model for and comes back to may travel. Every version of a
   synced document stays in the reader's log for good and goes to every device.
   Write when something changed, not on a timer; a write with the same data, book
   and anchor is dropped.
@@ -7740,7 +7741,9 @@ and applies them after it is updated.
 `policy()` reports the declared collections and their rules under
 `syncedDocuments`, and their usage apart from that of local documents.
 
-Dictionary syncs the saved words; the entries and translations it caches stay local.
+Dictionary syncs the saved words and, since 1.10, the translations and short
+meanings on the page, a document for each paragraph and word; the entries and the
+translations of selected passages it caches stay local.
 RSS Reader 0.25 syncs `subscriptions`; articles, their cache and unfinished removals
 stay local.
 

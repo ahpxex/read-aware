@@ -41,21 +41,21 @@ const STRINGS = {
   },
   pageTranslationHint: {
     default:
-      "Only what you read is translated, by your AI model. It stays on this device, so reading it again costs nothing. Text already in this language is left as it is.",
+      "Only what you read is translated, by your AI model. It is kept, so reading it again costs nothing, here or on your other synced devices. Text already in this language is left as it is.",
     "zh-Hans":
-      "只译你读到的地方，用的是你的 AI 模型。译过的留在这台设备上，再读不用再花钱。原文就是这种语言的地方不译。",
+      "只译你读到的地方，用的是你的 AI 模型。译过的会存下来，再读不用再花钱，同步的其他设备上也一样。原文就是这种语言的地方不译。",
     "zh-Hant":
-      "只譯你讀到的地方，用的是你的 AI 模型。譯過的留在這台裝置上，再讀不用再花錢。原文就是這種語言的地方不譯。",
-    ja: "読んだところだけを、お使いの AI モデルで翻訳します。訳文はこの端末に残るので、読み返しても費用はかかりません。もともとこの言語の文章は訳しません。",
-    ru: "Переводится только то, что вы читаете, вашей моделью ИИ. Перевод остаётся на этом устройстве, и перечитывать можно бесплатно. Текст, уже написанный на этом языке, не переводится.",
-    fr: "Seul ce que vous lisez est traduit, par votre modèle d’IA. La traduction reste sur cet appareil : relire ne coûte rien. Un texte déjà dans cette langue reste tel quel.",
-    de: "Übersetzt wird nur, was du liest, mit deinem KI-Modell. Die Übersetzung bleibt auf diesem Gerät, erneutes Lesen kostet nichts. Text, der schon in dieser Sprache ist, bleibt, wie er ist.",
-    es: "Solo se traduce lo que lees, con tu modelo de IA. La traducción se queda en este dispositivo: releer no cuesta nada. El texto que ya está en este idioma se deja como está.",
-    ko: "읽는 부분만 사용 중인 AI 모델로 번역합니다. 번역은 이 기기에 남아서 다시 읽어도 비용이 들지 않아요. 이미 이 언어로 된 글은 번역하지 않습니다.",
+      "只譯你讀到的地方，用的是你的 AI 模型。譯過的會存下來，再讀不用再花錢，同步的其他裝置上也一樣。原文就是這種語言的地方不譯。",
+    ja: "読んだところだけを、お使いの AI モデルで翻訳します。訳文は保存されるので、読み返しても、同期しているほかの端末で読んでも、費用はかかりません。もともとこの言語の文章は訳しません。",
+    ru: "Переводится только то, что вы читаете, вашей моделью ИИ. Перевод сохраняется, и перечитывать можно бесплатно, в том числе на других синхронизированных устройствах. Текст, уже написанный на этом языке, не переводится.",
+    fr: "Seul ce que vous lisez est traduit, par votre modèle d’IA. La traduction est conservée : relire ne coûte rien, ici comme sur vos autres appareils synchronisés. Un texte déjà dans cette langue reste tel quel.",
+    de: "Übersetzt wird nur, was du liest, mit deinem KI-Modell. Die Übersetzung bleibt erhalten, erneutes Lesen kostet nichts, hier wie auf deinen anderen synchronisierten Geräten. Text, der schon in dieser Sprache ist, bleibt, wie er ist.",
+    es: "Solo se traduce lo que lees, con tu modelo de IA. La traducción se guarda: releer no cuesta nada, aquí ni en tus otros dispositivos sincronizados. El texto que ya está en este idioma se deja como está.",
+    ko: "읽는 부분만 사용 중인 AI 모델로 번역합니다. 번역은 저장되어서, 다시 읽거나 동기화한 다른 기기에서 읽어도 비용이 들지 않아요. 이미 이 언어로 된 글은 번역하지 않습니다.",
     "pt-BR":
-      "Só o que você lê é traduzido, com o seu modelo de IA. A tradução fica neste dispositivo: reler não custa nada. O texto que já está neste idioma fica como está.",
-    it: "Viene tradotto solo ciò che leggi, con il tuo modello di IA. La traduzione resta su questo dispositivo: rileggere non costa nulla. Il testo già in questa lingua resta com’è.",
-    tr: "Yalnızca okuduğunuz yerler, yapay zekâ modelinizle çevrilir. Çeviri bu cihazda kalır; yeniden okumak ücretsizdir. Zaten bu dilde olan metin olduğu gibi kalır.",
+      "Só o que você lê é traduzido, com o seu modelo de IA. A tradução fica guardada: reler não custa nada, aqui ou nos seus outros dispositivos sincronizados. O texto que já está neste idioma fica como está.",
+    it: "Viene tradotto solo ciò che leggi, con il tuo modello di IA. La traduzione viene conservata: rileggere non costa nulla, qui e sugli altri tuoi dispositivi sincronizzati. Il testo già in questa lingua resta com’è.",
+    tr: "Yalnızca okuduğunuz yerler, yapay zekâ modelinizle çevrilir. Çeviri saklanır; burada ya da eşitlenen diğer cihazlarınızda yeniden okumak ücretsizdir. Zaten bu dilde olan metin olduğu gibi kalır.",
   },
   translatedToday: {
     default: "Translated today: {n} characters",

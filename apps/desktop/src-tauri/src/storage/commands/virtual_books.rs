@@ -29,6 +29,29 @@ pub async fn virtual_book_create(
 
 #[crate::ipc::contract]
 #[tauri::command]
+pub async fn virtual_book_bind(
+    book_id: String,
+    binding: VirtualBinding,
+    expected_registry: Option<String>,
+    replacement_registry: String,
+    app: tauri::AppHandle,
+) -> Result<(), CommandError> {
+    blocking("virtual_book_bind", move || {
+        let db = tauri::Manager::state::<Db>(&app);
+        let mut conn = db.0.lock()?;
+        bind_inner(
+            &mut conn,
+            &book_id,
+            &binding,
+            expected_registry.as_deref(),
+            &replacement_registry,
+        )
+    })
+    .await
+}
+
+#[crate::ipc::contract]
+#[tauri::command]
 pub async fn virtual_book_prune(
     book_ids: Vec<String>,
     expected_registry: Option<String>,

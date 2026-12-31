@@ -1055,6 +1055,7 @@ macro_rules! ipc_commands {
             storage::atomic_receipt_get,
             storage::atomic_aggregate_revisions,
             storage::virtual_book_create,
+            storage::virtual_book_bind,
             storage::virtual_book_prune,
             storage::apply_remote_events,
             storage::stage_remote_events,

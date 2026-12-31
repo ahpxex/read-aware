@@ -1935,6 +1935,14 @@ export type PluginLibraryDomain = {
        * `library/invalid-cover` when the resource is no image or over 40 MiB.
        * The host reads the snapshot itself; release the resource afterwards. */
       chooseCover(bookId: string, resourceId: string): Promise<void>;
+      /**
+       * Library 1.39: a virtual book reaches the reader's other devices through
+       * sync, but its link to `key` is each device's own. Gives a book another
+       * device made its source here. Resolves to the book the key is bound to on
+       * this device afterwards: `bookId`, or the one it was already bound to;
+       * null when no virtual book of this plugin has that id. Never adds a book.
+       */
+      bindVirtualBook(input: { providerId: string; key: string; bookId: string }): Promise<{ bookId: string | null }>;
       /** Library 1.38: back to the automatic cover — the file's, else a metadata provider's. */
       resetCover(bookId: string): Promise<void>;
     };

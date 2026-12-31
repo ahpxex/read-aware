@@ -15638,6 +15638,39 @@
         "unevaluatedProperties": false
       }
     },
+    "virtual_book_bind": {
+      "arguments": {
+        "properties": {
+          "binding": {
+            "$ref": "#/$defs/arguments/VirtualBinding",
+            "unevaluatedProperties": false
+          },
+          "bookId": {
+            "type": "string"
+          },
+          "expectedRegistry": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replacementRegistry": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bookId",
+          "binding",
+          "replacementRegistry"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
     "virtual_book_create": {
       "arguments": {
         "properties": {

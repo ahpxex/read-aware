@@ -7,6 +7,7 @@ import { importResourceBook } from "@/domain/library-resource-import";
 import { chooseBookCoverResource } from "@/domain/library-covers";
 import { inspectResourceBook } from "@/domain/book-inspection";
 import {
+  bindSyncedVirtualBook,
   withVirtualBookBinding,
   findVirtualBookId,
   removeOwnedVirtualBook,
@@ -188,13 +189,52 @@ export function installLibraryDomain(
                 if (alive) {
                   if (alive.format !== "virtual")
                     throw new AppError("db/error", "Virtual binding points to a non-virtual book");
-                  await library.commands!.books.updateVirtualBookTitle(existingId, metadata.title, metadata.author);
+                  // A feed refreshed every hour on every device would otherwise
+                  // send each of them the title it already has.
+                  if (
+                    alive.title !== metadata.title ||
+                    (metadata.author !== undefined && (alive.author ?? "") !== metadata.author)
+                  )
+                    await library.commands!.books.updateVirtualBookTitle(existingId, metadata.title, metadata.author);
                   return { ...alive, title: metadata.title, author: metadata.author ?? alive.author };
                 }
                 await unbindVirtualBookDurably(existingId, binding);
               }
               lifecycle.assertActive("library.addVirtualBook");
               return library.commands!.books.addVirtualBook({ ...metadata, binding });
+            }),
+          );
+        },
+        bindVirtualBook: async (
+          input: Parameters<
+            NonNullable<NonNullable<PluginContext["domains"]["library"]>["commands"]>["books"]["bindVirtualBook"]
+          >[0],
+        ) => {
+          if (
+            !input ||
+            typeof input.providerId !== "string" ||
+            !input.providerId.trim() ||
+            input.providerId.length > 256 ||
+            typeof input.key !== "string" ||
+            !input.key ||
+            input.key.length > 8192 ||
+            typeof input.bookId !== "string" ||
+            !input.bookId.trim() ||
+            input.bookId.length > 256
+          )
+            throw new AppError("plugin/invalid-argument", "Invalid virtual book binding");
+          const binding = { pluginId: manifest.id, providerId: input.providerId, key: input.key };
+          const { bookId } = input;
+          return lifecycle.storageWrite("library.bindVirtualBook", () =>
+            withVirtualBookBinding(binding, async () => {
+              lifecycle.assertActive("library.bindVirtualBook");
+              const existingId = await afterLocalKVWrites(() => findVirtualBookId(binding));
+              if (existingId) {
+                if (await library.queries.books.get(existingId)) return { bookId: existingId };
+                await unbindVirtualBookDurably(existingId, binding);
+              }
+              lifecycle.assertActive("library.bindVirtualBook");
+              return { bookId: await bindSyncedVirtualBook(binding, bookId) };
             }),
           );
         },
@@ -398,6 +438,7 @@ export function installLibraryDomain(
           removeMany: restricted.deny,
           retryRemovalCleanup: restricted.deny,
           addVirtualBook: restricted.deny,
+          bindVirtualBook: restricted.deny,
           removeVirtualBook: restricted.deny,
           invalidateVirtualBook: restricted.deny,
         },

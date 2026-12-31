@@ -123,6 +123,46 @@ pub fn create_inner(
     tx.commit()?;
     Ok(report)
 }
+/// Bind a virtual book that came from another device to its source here. The
+/// book must be on the shelf, and be the binding's own plugin's as far as the
+/// log says who made it.
+pub fn bind_inner(
+    conn: &mut Connection,
+    book_id: &str,
+    binding: &VirtualBinding,
+    expected: Option<&str>,
+    replacement: &str,
+) -> Result<(), CommandError> {
+    let mut before = registry(expected)?;
+    if before.contains_key(book_id) || before.values().any(|value| value == binding) {
+        return Err(conflict());
+    }
+    before.insert(book_id.to_owned(), binding.clone());
+    if registry(Some(replacement))? != before {
+        return Err(invalid());
+    }
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    if current(&tx)?.as_deref() != expected {
+        return Err(conflict());
+    }
+    let owned: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM books WHERE id=?1 AND format='virtual')
+            AND NOT EXISTS(SELECT 1 FROM domain_events
+                WHERE aggregate_type='book' AND aggregate_id=?1 AND type='book.imported'
+                  AND origin IS NOT ?2)",
+        params![book_id, format!("plugin:{}", binding.plugin_id)],
+        |row| row.get(0),
+    )?;
+    if !owned {
+        return Err(CommandError::new(
+            "library/book-not-found",
+            "No virtual book of this plugin has that id",
+        ));
+    }
+    save(&tx, replacement)?;
+    tx.commit()?;
+    Ok(())
+}
 pub fn prune_inner(
     conn: &mut Connection,
     ids: &[String],

@@ -167,6 +167,33 @@ export async function commitBoundVirtualBook(
   });
 }
 
+/**
+ * Bind a virtual book another device made to its source here; null when this
+ * plugin has no such book on the shelf, or that book has another source.
+ */
+export function bindSyncedVirtualBook(binding: VirtualBookBinding, bookId: string): Promise<string | null> {
+  return runDomainWrite(() =>
+    afterLocalKVWrites(async () => {
+      const expectedRegistry = localKV.getItem(REGISTRY_KEY),
+        registry = readRegistry();
+      if (registry[bookId]) return null;
+      registry[bookId] = { ...binding };
+      const replacementRegistry = JSON.stringify(registry);
+      try {
+        await commitLocalKVTransaction(
+          new Map([[REGISTRY_KEY, replacementRegistry]]),
+          () => invoke("virtual_book_bind", { bookId, binding, expectedRegistry, replacementRegistry }),
+          `plugin:${binding.pluginId}`,
+        );
+      } catch (error) {
+        if (error instanceof AppError && error.code === "library/book-not-found") return null;
+        throw error;
+      }
+      return bookId;
+    }),
+  );
+}
+
 /** Run after local-store/legacy hydration and before plugin activation. Native
  * rechecks live books and the complete registry in the same write transaction. */
 export async function recoverVirtualBookBindings(

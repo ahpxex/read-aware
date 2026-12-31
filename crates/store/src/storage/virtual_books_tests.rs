@@ -212,3 +212,23 @@ fn a_virtual_book_registers_no_blob_and_v76_removes_the_phantom_old_builds_left(
     assert_eq!(count(&conn, "blob_sync_state"), 0);
     assert_eq!(count(&conn, "books"), 1, "the virtual book itself stays");
 }
+
+#[test]
+fn a_virtual_book_from_another_device_is_bound_once_and_only_by_the_plugin_that_made_it() {
+    let mut conn = db();
+    commit_events_inner(&mut conn, &events("book", "owner")).unwrap();
+    let before = count(&conn, "domain_events");
+    for (id, owner) in [("missing", "owner"), ("book", "other")] {
+        let refused =
+            bind_inner(&mut conn, id, &binding(owner), None, &raw(id, owner)).unwrap_err();
+        assert_eq!(refused.code, "library/book-not-found");
+        assert_eq!(current(&conn).unwrap(), None);
+    }
+    let bound = raw("book", "owner");
+    bind_inner(&mut conn, "book", &binding("owner"), None, &bound).unwrap();
+    assert_eq!(current(&conn).unwrap(), Some(bound.clone()));
+    // A binding is this device's own: nothing goes out to the others.
+    assert_eq!(count(&conn, "domain_events"), before);
+    assert!(bind_inner(&mut conn, "book", &binding("owner"), Some(&bound), &bound).is_err());
+    assert!(bind_inner(&mut conn, "book", &binding("owner"), None, &bound).is_err());
+}

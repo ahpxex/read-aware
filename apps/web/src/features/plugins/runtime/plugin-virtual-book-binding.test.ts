@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import type { BookSummary } from "@read-aware/core";
+import { installNativeShell } from "@tests/helpers/native-shell";
 import { buildPluginContext } from "./plugin-context";
 import * as domain from "@/domain";
 import { bindVirtualBook, findVirtualBookId, getVirtualBookBinding } from "../lib/virtual-books";
@@ -92,6 +93,12 @@ function pluginOver(books: Map<string, BookSummary>) {
         key: binding.key,
         title,
       }),
+    bind: (bookId: string) =>
+      actor.context.domains.library!.commands!.books.bindVirtualBook({
+        providerId: binding.providerId,
+        key: binding.key,
+        bookId,
+      }),
     async dispose() {
       spy.mockRestore();
       actor.lifecycle.stop();
@@ -128,5 +135,41 @@ test("a binding to a live virtual book retitles that book instead of adding anot
     expect(findVirtualBookId(binding)).toBe("live-book");
   } finally {
     await plugin.dispose();
+  }
+});
+
+test("a title the book already has is not written again", async () => {
+  bindVirtualBook("live-book", binding);
+  const plugin = pluginOver(new Map([["live-book", virtualBook("live-book", "Same title")]]));
+  try {
+    await plugin.add("Same title");
+    expect(plugin.retitled).toEqual([]);
+  } finally {
+    await plugin.dispose();
+  }
+});
+
+test("a book another device made is bound here, unless the source has a live book already or there is no such book", async () => {
+  const native = installNativeShell()
+    .answer("durable_job_list", [])
+    .answer("set_kv", null)
+    .answer("virtual_book_bind", (args: { bookId: string }) => {
+      if (args.bookId === "synced-book") return null;
+      throw { code: "library/book-not-found", message: "No virtual book of this plugin has that id" };
+    });
+  const books = new Map([["synced-book", virtualBook("synced-book", "Example feed")]]);
+  const plugin = pluginOver(books);
+  try {
+    expect(await plugin.bind("not-here-yet")).toEqual({ bookId: null });
+    expect(findVirtualBookId(binding)).toBeNull();
+    expect(await plugin.bind("synced-book")).toEqual({ bookId: "synced-book" });
+    expect(native.callsTo("virtual_book_bind").at(-1)).toMatchObject({ bookId: "synced-book", binding });
+    expect(findVirtualBookId(binding)).toBe("synced-book");
+    // Asked about another one, it answers with the book the source has.
+    expect(await plugin.bind("second-book")).toEqual({ bookId: "synced-book" });
+    expect(plugin.added).toEqual([]);
+  } finally {
+    await plugin.dispose();
+    native.restore();
   }
 });

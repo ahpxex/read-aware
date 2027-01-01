@@ -169,6 +169,35 @@ contents, the notes, the chat and what plugins bring are nodes that stand in the
 without a plugin too**: two nodes in one panel, the notes on the right, a list of people above the chat. A plugin
 only brings nodes; where it asks to stand is a proposal. On a phone a panel is a sheet with the same nodes in it.
 
+### Three Ways To Change A Page
+
+*Settled in January 2027, not built.* The author of a plugin chooses among three, and one plugin may use several:
+
+| | Adjust | Derive | From nothing |
+| --- | --- | --- | --- |
+| **Starts from** | our page, where it stands | a copy of our page | an empty page |
+| **A shelf with a filter beside it** | one block added | the same, on a page of its own | the whole page is the plugin's |
+| **When our page changes** | it changes too | it stays as it was | it has nothing to do with it |
+| **Good for** | one thing more or other | much that is other | an idea we never had |
+
+All three use the same blocks, the same data and the same actions. A book opens in the same way wherever it is pressed.
+
+### Blocks Of A Plugin's Own
+
+*Settled in January 2027, not built.* A mod is not held to the bricks of the game, it brings new ones. So **a plugin
+can add blocks**: a timeline, a row of spines, a map. Such a block has a name, says what it is given (books, a day, a
+note) and where it can stand. From then on it is a block like ours: the reader can put it into a page, another plugin
+can build with it, and it can take the place of ours, as a timeline takes the place of the wall of covers.
+
+It is made in one of two ways:
+
+- **From smaller parts**: an image, text, a row, a column, a grid, something that can be pressed or dragged. This is
+  how our own blocks are made, so it looks at home and works with a keyboard, a screen reader and on a phone.
+- **Drawn by the plugin**, for what no parts make: a [drawing](#drawings), whose things can be chosen.
+
+Under a plugin's block lies one of ours or nothing. When the plugin goes, the wall of covers is back where the timeline
+was, and a place that had nothing is quietly empty.
+
 ### A Page Of One's Own
 
 *Settled in January 2027, mostly not built.* A plugin can have a whole page today: a header action on the shelf
@@ -176,7 +205,7 @@ with `presentation: "page"`, which the reader may put into the main navigation. 
 pages know, a plugin can read too. What is missing are the blocks they are made of: a day of the diary, the
 calendar of covers, a note.
 
-So there are two ways to another statistics page, and the first is kept small on purpose:
+Of the three ways, adjusting is kept small here on purpose:
 
 - **Adjust ours.** Of the statistics and the notes only the large parts are nodes with a name: add one, replace
   one, hide one. Each name is a promise never to change it, and with few of them our pages can still change.

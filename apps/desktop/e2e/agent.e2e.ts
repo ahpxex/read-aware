@@ -203,8 +203,8 @@ describe("the agent, with a model connected", () => {
 
     await main.getByRole("button", { name: "1 tool call · 1 failed", exact: true }).click();
     await main.getByRole("button", { name: "Looking up the book · Failed" }).click();
-    await expect(main.getByText("This step could not be completed.")).toBeVisible();
-    await expect(main.getByText(/unknown book/)).toHaveCount(0);
+    await expect(main.getByText("This book is no longer in the library.")).toBeVisible();
+    await expect(main.getByText(/unknown book/i)).toHaveCount(0);
   });
 
   test("remembers what the reader said in a later conversation", async () => {

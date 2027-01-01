@@ -36,7 +36,7 @@ export type Reply =
 
 interface Rule {
   when: (request: ChatRequest) => boolean;
-  reply: (request: ChatRequest) => Reply;
+  reply: (request: ChatRequest) => Reply | Promise<Reply>;
   /** Replies left; a rule without a limit answers every match. */
   remaining?: number;
   delayMs?: number;
@@ -97,7 +97,7 @@ export class FakeModel {
    */
   respond(
     when: (request: ChatRequest) => boolean,
-    reply: Reply | ((request: ChatRequest) => Reply),
+    reply: Reply | ((request: ChatRequest) => Reply | Promise<Reply>),
     options: RespondOptions = {},
   ): void {
     this.rules.push({
@@ -148,7 +148,7 @@ export class FakeModel {
     if (rule.remaining !== undefined) rule.remaining -= 1;
     if (rule.delayMs) await Bun.sleep(rule.delayMs);
     await rule.startAfter;
-    const reply = rule.reply(chat);
+    const reply = await rule.reply(chat);
     if ("error" in reply) return error(reply.error.status, "scripted", reply.error.message);
     return chat.stream ? this.stream(chat, reply, rule) : Response.json(this.completion(chat, reply));
   }

@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import {
   answerBackgroundWork,
@@ -19,6 +22,7 @@ import {
   systemText,
   toolResult,
 } from "./fake-model";
+import { writeFormatBooks } from "./format-fixtures";
 import { launchReadAware } from "./readaware";
 import {
   BOOKS,
@@ -768,6 +772,112 @@ describe("the agent, with a model connected", () => {
   });
 
   test("sends the model nothing the tests did not script", () => {
+    assert(
+      model.unscripted.map((request) => systemText(request).slice(0, 120) || lastUserText(request).slice(0, 120)),
+    ).toEqual([]);
+  });
+});
+
+describe("the agent, on what the app prepares by itself", () => {
+  let app: LaunchedApp;
+  const model = FakeModel.start();
+  answerBackgroundWork(model);
+  const books = mkdtempSync(join(tmpdir(), "readaware-e2e-agent-"));
+  const question = "What does my PDF say hello to?";
+
+  beforeAll(async () => {
+    const { pdf } = await writeFormatBooks(books);
+    app = await launchReadAware({ library: [pdf] });
+    await connectModel(app, model);
+  });
+  afterAll(async () => {
+    await app?.close();
+    await model.stop();
+    rmSync(books, { recursive: true, force: true });
+  });
+
+  test("searches a PDF nobody has opened yet: its text is read first, not answered for as empty", async () => {
+    const asks = turn(isLibrarian, question);
+    model.respond((request) => asks(request) && !hasToolResult(request, "list_books"), {
+      toolCalls: [{ name: "list_books", arguments: {} }],
+    });
+    model.respond(
+      (request) => asks(request) && hasToolResult(request, "list_books") && !hasToolResult(request, "search_book_text"),
+      (request) => ({
+        toolCalls: [
+          { name: "search_book_text", arguments: { bookId: listedBooks(request)[0]?.id, queries: ["Hello PDF"] } },
+        ],
+      }),
+    );
+    model.respond((request) => asks(request) && hasToolResult(request, "search_book_text"), {
+      text: "It says hello to the PDF world.",
+    });
+    model.respond((request) => isTitleRequest(request) && lastUserText(request).includes(question), {
+      text: "Greetings in a PDF",
+    });
+
+    await goTo(app, "Agent");
+    await app.getByRole("textbox", { name: "Message" }).fill(question);
+    await app.getByRole("button", { name: "Send" }).click();
+    await expect(app.getByRole("paragraph").filter({ hasText: "hello to the PDF world" })).toBeVisible({
+      timeout: 30_000,
+    });
+    const answered = model.requests.filter(asks).at(-1);
+    const found = JSON.parse((answered && toolResult(answered, "search_book_text")) ?? "{}") as {
+      hits?: { snippet: string }[];
+    };
+    assert(found.hits?.[0]?.snippet).toContain("Hello PDF world");
+  });
+
+  test("goes back to an earlier conversation when asked", async () => {
+    const back = "Take me back to the conversation about the PDF.";
+    const asks = turn(isLibrarian, back);
+    model.respond((request) => asks(request) && !hasToolResult(request, "query_conversation"), {
+      toolCalls: [{ name: "query_conversation", arguments: { request: { operation: "threads" } } }],
+    });
+    model.respond(
+      (request) =>
+        asks(request) &&
+        hasToolResult(request, "query_conversation") &&
+        !hasToolResult(request, "get_host_capabilities"),
+      {
+        toolCalls: [{ name: "get_host_capabilities", arguments: { catalog: "tools", query: "manage_conversation" } }],
+      },
+    );
+    model.respond(
+      (request) =>
+        asks(request) &&
+        hasToolResult(request, "get_host_capabilities") &&
+        !hasToolResult(request, "manage_conversation"),
+      (request) => {
+        const { threads } = JSON.parse(toolResult(request, "query_conversation") ?? "{}") as {
+          threads: { id: string; title?: string; current?: boolean }[];
+        };
+        const earlier = threads.find((thread) => thread.title === "Greetings in a PDF" && !thread.current);
+        return {
+          toolCalls: [
+            {
+              name: "manage_conversation",
+              arguments: { action: "select", target: { kind: "global", id: earlier?.id } },
+            },
+          ],
+        };
+      },
+    );
+    model.respond((request) => asks(request) && hasToolResult(request, "manage_conversation"), {
+      text: "You are back in it.",
+    });
+
+    await startNewConversation(app);
+    await app.getByRole("textbox", { name: "Message" }).fill(back);
+    await app.getByRole("button", { name: "Send" }).click();
+    // The page shows the earlier conversation, without the one that asked for it.
+    const main = app.getByRole("main");
+    await expect(main.getByText(question)).toBeVisible({ timeout: 20_000 });
+    await expect(main.getByText(back)).toHaveCount(0);
+  });
+
+  test("sends the model nothing these tests did not script", () => {
     assert(
       model.unscripted.map((request) => systemText(request).slice(0, 120) || lastUserText(request).slice(0, 120)),
     ).toEqual([]);

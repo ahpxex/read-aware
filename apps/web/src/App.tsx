@@ -60,6 +60,8 @@ import { useDestinationCommands } from "./features/command/hooks/useDestinationC
 import { PluginDialogHost } from "./features/plugins/components/PluginDialogHost";
 import { PluginUriPrompt } from "./features/plugins/components/PluginUriPrompt";
 import { PluginInstallConsentDialog } from "./features/plugins/components/PluginInstallConsentDialog";
+import { NamedPluginBlock } from "./features/plugins/components/NamedPluginBlock";
+import { AppPartsContext, type AppParts } from "./features/plugins/lib/app-parts";
 import { PluginPageHost } from "./features/plugins/components/PluginPageHost";
 import { PluginToastBridge } from "./features/plugins/components/PluginToastBridge";
 import { usePluginCommandItems } from "./features/plugins/hooks/usePluginCommandItems";
@@ -97,7 +99,11 @@ import {
   type TopNav,
 } from "./state/ui";
 import { shelfPagesAtom, shelfScope } from "./features/shelf";
+import { shelfParts } from "./features/library/shelf-parts";
 import { ShelfSourceContext, type ShelfSource } from "./features/library/state/shelf-source";
+
+/** What plugins' views can hold by name, from the features it belongs to. */
+const appParts: AppParts = { ...shelfParts, PluginBlock: NamedPluginBlock };
 
 function App() {
   const [searchModalOpen, setSearchModalOpen] = useAtom(commandSearchOpenAtom);
@@ -537,224 +543,230 @@ function App() {
 
   return (
     <ShelfSourceContext.Provider value={shelfSource}>
-      <input
-        ref={library.importInputRef}
-        type="file"
-        accept={BOOK_FILE_ACCEPT}
-        multiple
-        className="hidden"
-        onChange={(event) => {
-          void library.handleImportSelection(event);
-        }}
-      />
-      <input
-        ref={(element) => {
-          library.folderInputRef.current = element;
-          // Not in React's attribute types; the browser fallback's folder picker.
-          element?.setAttribute("webkitdirectory", "");
-        }}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={(event) => {
-          void library.handleFolderSelection(event);
-        }}
-      />
+      <AppPartsContext.Provider value={appParts}>
+        <input
+          ref={library.importInputRef}
+          type="file"
+          accept={BOOK_FILE_ACCEPT}
+          multiple
+          className="hidden"
+          onChange={(event) => {
+            void library.handleImportSelection(event);
+          }}
+        />
+        <input
+          ref={(element) => {
+            library.folderInputRef.current = element;
+            // Not in React's attribute types; the browser fallback's folder picker.
+            element?.setAttribute("webkitdirectory", "");
+          }}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={(event) => {
+            void library.handleFolderSelection(event);
+          }}
+        />
 
-      {reader.readerBook && (
-        // The reader is mounted for the book it holds, read or not. While
-        // closing it is an overlay dissolving over the (opaque) shelf
-        // that has already remounted underneath; then it stands by with the
-        // book: laid out at full size behind the shelf, so opening it again
-        // is only showing it, but never painted, focused or reachable.
-        // `absolute`, never `fixed` (the page itself does not scroll): WebKit
-        // keeps the layers of a scroller for good once a box around it has
-        // changed to or from `fixed`, some 30 MB each time a book was closed.
-        <div
-          className={cn(
-            readerExiting && "ra-motion-surface-exit pointer-events-none absolute inset-0 z-40",
-            readerStanding && "pointer-events-none invisible absolute inset-0",
-          )}
-          inert={readerStanding}
-          aria-hidden={readerStanding ? true : undefined}
-        >
-          {/* Fallback shows only if warmup hasn't fetched the chunk yet (rare):
+        {reader.readerBook && (
+          // The reader is mounted for the book it holds, read or not. While
+          // closing it is an overlay dissolving over the (opaque) shelf
+          // that has already remounted underneath; then it stands by with the
+          // book: laid out at full size behind the shelf, so opening it again
+          // is only showing it, but never painted, focused or reachable.
+          // `absolute`, never `fixed` (the page itself does not scroll): WebKit
+          // keeps the layers of a scroller for good once a box around it has
+          // changed to or from `fixed`, some 30 MB each time a book was closed.
+          <div
+            className={cn(
+              readerExiting && "ra-motion-surface-exit pointer-events-none absolute inset-0 z-40",
+              readerStanding && "pointer-events-none invisible absolute inset-0",
+            )}
+            inert={readerStanding}
+            aria-hidden={readerStanding ? true : undefined}
+          >
+            {/* Fallback shows only if warmup hasn't fetched the chunk yet (rare):
             a quiet paper surface, matching the reader's own pre-render state. */}
-          <FeatureErrorBoundary surface="reader" resetKey={reader.readerBook.id}>
-            <Suspense fallback={<div className="h-dvh w-full bg-paper" />}>
-              <ReaderWorkspace
-                // One mount per book: everything the reader keeps is the
-                // book's, and a session that starts on a standing book keeps it.
-                key={reader.readerBook.id}
-                standby={reader.standby}
-                onStandbyFailure={reader.dropStandby}
-                selectedBook={reader.readerBook}
-                readerSource={reader.readerSource}
-                readerLoadError={reader.readerLoadError}
-                isReaderLoading={reader.isReaderLoading}
-                readerToc={reader.readerToc}
-                currentChapterHref={reader.currentChapterHref}
-                chapterNavigationRequest={reader.chapterNavigationRequest}
-                annotationNavigationRequest={reader.annotationNavigationRequest}
-                fractionNavigationRequest={reader.fractionNavigationRequest}
-                overlayVisible={reader.overlayVisible}
-                overlayOrigin={reader.overlayOrigin}
-                selectedEpubProgress={reader.selectedEpubProgress}
-                readerProgress={reader.readerProgress}
-                currentPage={reader.currentPage}
-                totalPages={reader.totalPages}
-                onCloseReader={() => void closeBook()}
-                onRetryOpen={handleOpenBook}
-                onReimportBook={library.openImportPicker}
-                onOpenSyncAccount={reader.openSyncAccount}
-                onToggleShell={reader.toggleShell}
-                onHideShell={reader.hideShell}
-                onReaderPageChange={reader.handleReaderPageChange}
-                onEpubProgressChange={reader.handleEpubProgressChange}
-                onReaderFractionChange={reader.handleReaderFractionChange}
-                onSeek={reader.handleSeek}
-                onTocChange={reader.setReaderToc}
-                onCurrentChapterChange={reader.setCurrentChapterHref}
-                onBookReady={library.handleBookReady}
-                onChapterSelect={reader.handleChapterSelect}
-                onAnnotationSelect={reader.handleAnnotationSelect}
-              />
-            </Suspense>
-          </FeatureErrorBoundary>
-        </div>
-      )}
+            <FeatureErrorBoundary surface="reader" resetKey={reader.readerBook.id}>
+              <Suspense fallback={<div className="h-dvh w-full bg-paper" />}>
+                <ReaderWorkspace
+                  // One mount per book: everything the reader keeps is the
+                  // book's, and a session that starts on a standing book keeps it.
+                  key={reader.readerBook.id}
+                  standby={reader.standby}
+                  onStandbyFailure={reader.dropStandby}
+                  selectedBook={reader.readerBook}
+                  readerSource={reader.readerSource}
+                  readerLoadError={reader.readerLoadError}
+                  isReaderLoading={reader.isReaderLoading}
+                  readerToc={reader.readerToc}
+                  currentChapterHref={reader.currentChapterHref}
+                  chapterNavigationRequest={reader.chapterNavigationRequest}
+                  annotationNavigationRequest={reader.annotationNavigationRequest}
+                  fractionNavigationRequest={reader.fractionNavigationRequest}
+                  overlayVisible={reader.overlayVisible}
+                  overlayOrigin={reader.overlayOrigin}
+                  selectedEpubProgress={reader.selectedEpubProgress}
+                  readerProgress={reader.readerProgress}
+                  currentPage={reader.currentPage}
+                  totalPages={reader.totalPages}
+                  onCloseReader={() => void closeBook()}
+                  onRetryOpen={handleOpenBook}
+                  onReimportBook={library.openImportPicker}
+                  onOpenSyncAccount={reader.openSyncAccount}
+                  onToggleShell={reader.toggleShell}
+                  onHideShell={reader.hideShell}
+                  onReaderPageChange={reader.handleReaderPageChange}
+                  onEpubProgressChange={reader.handleEpubProgressChange}
+                  onReaderFractionChange={reader.handleReaderFractionChange}
+                  onSeek={reader.handleSeek}
+                  onTocChange={reader.setReaderToc}
+                  onCurrentChapterChange={reader.setCurrentChapterHref}
+                  onBookReady={library.handleBookReady}
+                  onChapterSelect={reader.handleChapterSelect}
+                  onAnnotationSelect={reader.handleAnnotationSelect}
+                />
+              </Suspense>
+            </FeatureErrorBoundary>
+          </div>
+        )}
 
-      {/* Also rendered during either handoff: while a book opens it holds
+        {/* Also rendered during either handoff: while a book opens it holds
           opaque (then dissolves) as an overlay above the reader; while
           the reader exits it is the opaque in-flow surface underneath. */}
-      {(!reader.selectedBook || shelfHandoff !== "idle" || readerExiting) && (
-        <main
-          className={cn(
-            "flex h-dvh flex-col bg-[var(--ra-main-surface-color)] text-fg",
-            reader.selectedBook && shelfHandoff !== "idle" && "pointer-events-none absolute inset-0 z-40",
-            reader.selectedBook && shelfHandoff === "fading" && "ra-motion-surface-exit",
-          )}
-        >
-          <AppHeader
-            activeTopNav={activeTopNav}
-            isImporting={library.isImporting}
-            onImport={library.openImportPicker}
-            onImportFolder={library.openFolderImportPicker}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onOpenSearch={() => setSearchModalOpen(true)}
-            pageSearch={pageSearch}
-            searchInMenu={activeTopNav === "agent"}
-            onTopNavChange={setActiveTopNav}
-            leadingStatus={
-              <>
-                <SyncIndicator />
-                <UpdateIndicator />
-              </>
-            }
-            viewControl={
-              showsBooks
-                ? {
-                    inline: <ShelfViewMenu page={shelfPage} />,
-                    menuRow: <ShelfViewMenu page={shelfPage} menuItem />,
-                  }
-                : undefined
-            }
-            moreCommands={
-              showsBooks
-                ? shelfCommands
-                : activeTopNav === "annotations" && navigationPlacement === "bottom"
-                  ? annotationsCommands
-                  : undefined
-            }
-            actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
-            contentRef={pageAreaRef}
-            navigationPlacement={navigationPlacement}
-          />
-
-          {/* The page column clears a display cutout or navigation bar at the
-              window's sides; nothing inside it has those insets left to clear. */}
-          <div
-            ref={pageAreaRef}
+        {(!reader.selectedBook || shelfHandoff !== "idle" || readerExiting) && (
+          <main
             className={cn(
-              "flex min-h-0 flex-1 flex-col overflow-hidden pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]",
-              // The navigation lies over the end of the page.
-              bottomNavStands && "[--ra-safe-bottom:var(--ra-bottom-nav-height)]",
+              "flex h-dvh flex-col bg-[var(--ra-main-surface-color)] text-fg",
+              reader.selectedBook && shelfHandoff !== "idle" && "pointer-events-none absolute inset-0 z-40",
+              reader.selectedBook && shelfHandoff === "fading" && "ra-motion-surface-exit",
             )}
           >
-            {/* The track a swipe moves: the page that shows, and beside it the one being swiped in. */}
-            <div ref={pageTrackRef} className="relative min-h-0 flex-1">
-              {/* The shelf stays mounted while another page shows, hidden in an
+            <AppHeader
+              activeTopNav={activeTopNav}
+              isImporting={library.isImporting}
+              onImport={library.openImportPicker}
+              onImportFolder={library.openFolderImportPicker}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenSearch={() => setSearchModalOpen(true)}
+              pageSearch={pageSearch}
+              searchInMenu={activeTopNav === "agent"}
+              onTopNavChange={setActiveTopNav}
+              leadingStatus={
+                <>
+                  <SyncIndicator />
+                  <UpdateIndicator />
+                </>
+              }
+              viewControl={
+                showsBooks
+                  ? {
+                      inline: <ShelfViewMenu page={shelfPage} />,
+                      menuRow: <ShelfViewMenu page={shelfPage} menuItem />,
+                    }
+                  : undefined
+              }
+              moreCommands={
+                showsBooks
+                  ? shelfCommands
+                  : activeTopNav === "annotations" && navigationPlacement === "bottom"
+                    ? annotationsCommands
+                    : undefined
+              }
+              actions={activeTopNav === "agent" ? agentHeaderActions : undefined}
+              contentRef={pageAreaRef}
+              navigationPlacement={navigationPlacement}
+            />
+
+            {/* The page column clears a display cutout or navigation bar at the
+              window's sides; nothing inside it has those insets left to clear. */}
+            <div
+              ref={pageAreaRef}
+              className={cn(
+                "flex min-h-0 flex-1 flex-col overflow-hidden pl-[var(--ra-safe-left)] pr-[var(--ra-safe-right)]",
+                // The navigation lies over the end of the page.
+                bottomNavStands && "[--ra-safe-bottom:var(--ra-bottom-nav-height)]",
+              )}
+            >
+              {/* The track a swipe moves: the page that shows, and beside it the one being swiped in. */}
+              <div ref={pageTrackRef} className="relative min-h-0 flex-1">
+                {/* The shelf stays mounted while another page shows, hidden in an
                 Activity: coming back reveals the shelf already built instead
                 of rebuilding every cover. Hidden, it holds its effects
                 (shortcuts, observers, the workspace commit) and re-renders
                 only at low priority when the library changes. */}
-              <Activity mode={shownPages.includes("shelf") ? "visible" : "hidden"}>
-                <PagePane page="shelf" {...paneProps}>
-                  <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
-                    <LibraryWorkspace />
-                    {library.libraryReady && activeTopNav === "shelf" && (
-                      <WorkspaceCommit surface="shelf" token={workspaceToken} />
-                    )}
-                  </FeatureErrorBoundary>
-                </PagePane>
-              </Activity>
-              {shownPages.map(
-                (page) =>
-                  page !== "shelf" && (
-                    <PagePane key={page} page={page} {...paneProps}>
-                      {renderPage(page)}
-                    </PagePane>
-                  ),
-              )}
+                <Activity mode={shownPages.includes("shelf") ? "visible" : "hidden"}>
+                  <PagePane page="shelf" {...paneProps}>
+                    <FeatureErrorBoundary surface="library" resetKey={activeTopNav}>
+                      <LibraryWorkspace />
+                      {library.libraryReady && activeTopNav === "shelf" && (
+                        <WorkspaceCommit surface="shelf" token={workspaceToken} />
+                      )}
+                    </FeatureErrorBoundary>
+                  </PagePane>
+                </Activity>
+                {shownPages.map(
+                  (page) =>
+                    page !== "shelf" && (
+                      <PagePane key={page} page={page} {...paneProps}>
+                        {renderPage(page)}
+                      </PagePane>
+                    ),
+                )}
+              </div>
             </div>
-          </div>
 
-          {navigationPlacement === "bottom" && (
-            <BottomNavigation
-              destinations={primaryDestinations}
-              activeTopNav={activeTopNav}
-              shown={bottomNavShown}
-              stepsAside={showsBooks}
-              keyboardOpen={keyboardOpen}
-              contentRef={pageAreaRef}
-              onNavigate={(topNav) => {
-                // Pressed again, the page's own entry leads back to its start.
-                if (topNav === "shelf" && activeTopNav === "shelf") setActiveCollectionId(null);
-                setActiveTopNav(topNav);
-              }}
+            {navigationPlacement === "bottom" && (
+              <BottomNavigation
+                destinations={primaryDestinations}
+                activeTopNav={activeTopNav}
+                shown={bottomNavShown}
+                stepsAside={showsBooks}
+                keyboardOpen={keyboardOpen}
+                contentRef={pageAreaRef}
+                onNavigate={(topNav) => {
+                  // Pressed again, the page's own entry leads back to its start.
+                  if (topNav === "shelf" && activeTopNav === "shelf") setActiveCollectionId(null);
+                  setActiveTopNav(topNav);
+                }}
+              />
+            )}
+          </main>
+        )}
+
+        <CommandPalette
+          isOpen={searchModalOpen}
+          onClose={() => setSearchModalOpen(false)}
+          ctx={commandContext}
+          extraItems={pluginCommandItems}
+          workspaceToken={workspaceToken}
+        />
+
+        {settingsMounted && (
+          <Suspense fallback={null}>
+            <SettingsDialog
+              open={settingsOpen}
+              workspaceToken={workspaceToken}
+              onClose={() => setSettingsOpen(false)}
             />
-          )}
-        </main>
-      )}
+          </Suspense>
+        )}
 
-      <CommandPalette
-        isOpen={searchModalOpen}
-        onClose={() => setSearchModalOpen(false)}
-        ctx={commandContext}
-        extraItems={pluginCommandItems}
-        workspaceToken={workspaceToken}
-      />
+        {dropImportActive && <DropImportOverlay />}
 
-      {settingsMounted && (
-        <Suspense fallback={null}>
-          <SettingsDialog open={settingsOpen} workspaceToken={workspaceToken} onClose={() => setSettingsOpen(false)} />
-        </Suspense>
-      )}
+        <TagManagerDialog open={tagManagerOpen} onClose={() => setTagManagerOpen(false)} />
+        <WhatsNewDialog />
+        <AlarmRinger />
 
-      {dropImportActive && <DropImportOverlay />}
+        {purchaseChannel() === "app-store" && <AppStorePlansDialog />}
+        <AIConsentDialog />
+        <MarkdownLinkDialog />
 
-      <TagManagerDialog open={tagManagerOpen} onClose={() => setTagManagerOpen(false)} />
-      <WhatsNewDialog />
-      <AlarmRinger />
-
-      {purchaseChannel() === "app-store" && <AppStorePlansDialog />}
-      <AIConsentDialog />
-      <MarkdownLinkDialog />
-
-      <PluginToastBridge />
-      <PluginDialogHost />
-      <PluginUriPrompt />
-      <PluginInstallConsentDialog />
+        <PluginToastBridge />
+        <PluginDialogHost />
+        <PluginUriPrompt />
+        <PluginInstallConsentDialog />
+      </AppPartsContext.Provider>
     </ShelfSourceContext.Provider>
   );
 }

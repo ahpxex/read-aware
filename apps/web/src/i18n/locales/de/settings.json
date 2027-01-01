@@ -1061,7 +1061,8 @@
     "questionsHint": "Was du unter <questions>Eigene Fragen</questions> schreibst, erscheint auch hier.",
     "sections": {
       "title": "Auf den Seiten der App",
-      "bookEnd": "Nach der letzten Seite eines Buchs"
+      "libraryPage": "Bibliotheksseite",
+      "ours": "ReadAware"
     }
   },
   "search": {

@@ -35,10 +35,8 @@ export default {
         },
       ],
     });
-    ctx.contributions.sections.register({
+    ctx.contributions.blocks.register({
       id: "people",
-      title: "People of the book",
-      places: ["agent"],
       view: () =>
         ctx.services.ui.liveView(render, (update) => {
           readers.add(update);

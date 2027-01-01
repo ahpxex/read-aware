@@ -16,7 +16,10 @@
     "emptyTitle": "İlk kitabınızı içe aktarın",
     "emptyCollection": "Bu koleksiyonda kitap yok.",
     "nothingToShow": "Gösterilecek bir şey yok.",
-    "loadFailed": "Kitaplığınız okunamadı"
+    "loadFailed": "Kitaplığınız okunamadı",
+    "filtered_one": "{{count}} kitaptan {{shown}} tanesi",
+    "filtered_other": "{{count}} kitaptan {{shown}} tanesi",
+    "showAll": "Tümünü göster"
   },
   "importNotice": {
     "duplicate_one": "Kitaplığınızda zaten olan {{count}} kitap atlandı.",
@@ -114,7 +117,9 @@
     "sortBy": "Sıralama",
     "bookLabels": "Her kitabın altında",
     "selectBooks": "Kitap seç",
-    "tags": "Etiketleri yönet"
+    "tags": "Etiketleri yönet",
+    "around": "Kitapların çevresinde",
+    "ownPage": "ReadAware kitaplığına dön"
   },
   "layout": {
     "grid": "Izgara",

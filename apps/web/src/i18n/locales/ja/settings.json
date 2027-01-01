@@ -1025,7 +1025,8 @@
     "questionsHint": "「<questions>よく使う質問</questions>」に書いた質問もここに並びます。",
     "sections": {
       "title": "ページに表示する内容",
-      "bookEnd": "本を読み終えたあと"
+      "libraryPage": "ライブラリページ",
+      "ours": "ReadAware"
     }
   },
   "search": {

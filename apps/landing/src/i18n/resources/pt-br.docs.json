@@ -167,8 +167,8 @@
         "purpose": "Oferecer uma forma de dividir a estante em grupos.",
         "hostOwns": "O menu de agrupamento, os títulos e a ordem dos grupos, a ordenação dentro deles e a escolha do leitor."
       },
-      "contributions__sections": {
-        "purpose": "Colocar um bloco na estante, nos detalhes de um livro, no fim de um livro, na página Agent ou nas estatísticas.",
+      "contributions__blocks": {
+        "purpose": "Adicionar uma página ou um bloco ao lado, acima ou no lugar dos livros, nos detalhes de um livro, no fim de um livro, na página Agent ou nas estatísticas. Uma visualização pode conter a estante do app e mudar o que ela mostra.",
         "hostOwns": "Em quais dos lugares oferecidos ele fica, conforme o leitor escolher, o título, o carregamento e as falhas."
       },
       "contributions__searchSources": {

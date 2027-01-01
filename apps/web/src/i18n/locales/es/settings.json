@@ -1097,7 +1097,8 @@
     "questionsHint": "Lo que escribas en <questions>Preguntas guardadas</questions> también aparece aquí.",
     "sections": {
       "title": "En las páginas de la app",
-      "bookEnd": "Después de la última página de un libro"
+      "libraryPage": "Página de la biblioteca",
+      "ours": "ReadAware"
     }
   },
   "search": {

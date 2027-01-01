@@ -7,7 +7,6 @@
  * (docs/plugins/plugin-system.md, "In The App's Own Places").
  */
 import { Trans } from "react-i18next";
-import { useAtomValue } from "jotai";
 import { SettingsGroup, SettingsRow } from "@read-aware/ui";
 import { useTranslation } from "@/i18n";
 import {
@@ -23,9 +22,8 @@ import {
   useMenuSurfaces,
   usePrimaryNavPlacementOffered,
 } from "@/features/menus";
-import { placedSectionsAtom } from "@/features/plugins";
 import { hasCoarsePointer } from "@/platform/environment";
-import { PluginSectionPlaces, PluginSectionPlacesSummary } from "../components/PluginSectionPlaces";
+import { PluginBlockPlaces, PluginBlockPlacesSummary, useBlocksOffered } from "../components/PluginBlockPlaces";
 import { SettingsLink } from "../components/SettingsLink";
 import { SettingsPage } from "../components/SettingsPage";
 import { useSettingsPageLabel } from "../hooks/useSettingsPageLabel";
@@ -41,7 +39,7 @@ const ON_SHELF: ReadonlySet<BarSurface> = new Set(["primaryNav", "shelfHeader", 
 export function MenusPanel() {
   const { location } = useSettingsNavigation();
   if (location === "menus/headerFooter") return <HeaderFooterPage />;
-  if (location === "menus/sections") return <SectionsPage />;
+  if (location === "menus/sections") return <BlocksPage />;
   if (location?.startsWith("menus/")) {
     const surface = location.slice("menus/".length) as BarSurface;
     return <BarPageView key={surface} surface={surface} />;
@@ -54,7 +52,7 @@ function BarsOverview() {
   const { surfaces } = useMenuSurfaces();
   const { open } = useSettingsNavigation();
   const pageLabel = useSettingsPageLabel();
-  const sectionsOffered = useAtomValue(placedSectionsAtom).length > 0;
+  const blocksOffered = useBlocksOffered();
   const row = (page: BarPage, summary: React.ReactNode) => (
     <SettingsRow
       key={page}
@@ -81,9 +79,9 @@ function BarsOverview() {
         {surfaceRows(surfaces.filter((surface) => !onShelf.includes(surface)))}
         {row("menus/headerFooter", <HeaderFooterSummary />)}
       </SettingsGroup>
-      {sectionsOffered && (
+      {blocksOffered && (
         <SettingsGroup title={t("sections.plugins")}>
-          {row("menus/sections", <PluginSectionPlacesSummary />)}
+          {row("menus/sections", <PluginBlockPlacesSummary />)}
         </SettingsGroup>
       )}
     </SettingsPage>
@@ -133,11 +131,11 @@ function HeaderFooterPage() {
   );
 }
 
-function SectionsPage() {
+function BlocksPage() {
   const pageLabel = useSettingsPageLabel();
   return (
     <SettingsPage title={pageLabel("menus/sections")}>
-      <PluginSectionPlaces />
+      <PluginBlockPlaces />
     </SettingsPage>
   );
 }

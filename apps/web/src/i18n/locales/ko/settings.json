@@ -1025,7 +1025,8 @@
     "questionsHint": "‘<questions>자주 하는 질문</questions>’에 적은 질문도 여기에 나타나요.",
     "sections": {
       "title": "페이지에 표시할 내용",
-      "bookEnd": "책의 마지막 쪽 다음"
+      "libraryPage": "서재 페이지",
+      "ours": "ReadAware"
     }
   },
   "search": {

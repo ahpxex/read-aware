@@ -190,11 +190,12 @@ describe("plugin capability negotiation", () => {
       "^1.14.0",
       "^1.15.0",
       "^1.16.0",
+      "^1.17.0",
     ]) {
       const request = manifest({ requires: { schemas: { views: version } } });
       expect(() => assertPluginCapabilityRequirements(request)).not.toThrow();
       const visible = resolvePluginCapabilities(request);
-      expect(visible.schemas.views).toBe("1.17.0");
+      expect(visible.schemas.views).toBe("1.18.0");
       expect(visible.domains.library).toBeUndefined();
       expect(visible.domains.reading).toBeUndefined();
     }

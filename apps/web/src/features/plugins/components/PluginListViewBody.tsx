@@ -149,6 +149,8 @@ export function PluginListViewBody({
     );
   }, [debouncedQuery, view.items, view.searchable]);
 
+  const choosing = view.items.some((item) => item.current !== undefined);
+
   // One item as a virtual row: reuses the design-system ItemList.Item.
   const itemRowNode = (item: PluginListItem): ReactNode => (
     <ItemList>
@@ -158,7 +160,9 @@ export function PluginListViewBody({
         leading={item.thumbnail ? <ListThumbnail thumbnail={item.thumbnail} /> : undefined}
         icon={item.icon ? renderPluginIcon(item.icon, 16) : undefined}
         accessories={item.accessories?.map(accessoryNode)}
-        disclosure={item.presentation === "dialog" ? "none" : "chevron"}
+        selected={item.current}
+        // A list one chooses from stays where it is: nothing opens behind its rows.
+        disclosure={item.presentation === "dialog" || choosing ? "none" : "chevron"}
         disabled={busy}
         onClick={
           item.onSelect

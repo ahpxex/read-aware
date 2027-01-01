@@ -108,6 +108,7 @@ function cloneDraft(draft: SettingsDraft): SettingsDraft {
     pluginFonts: draft.pluginFonts,
     readerStatus: draft.readerStatus,
     shelfFacets: draft.shelfFacets,
+    shelfLayouts: draft.shelfLayouts,
     menus: {
       config: Object.fromEntries(
         Object.entries(draft.menus.config).map(([surface, layout]) => [

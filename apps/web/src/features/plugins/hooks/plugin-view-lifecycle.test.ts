@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { act, createElement, StrictMode } from "react";
+import { act, Activity, createElement, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { installDom } from "@read-aware/ui/testing";
 import type { PluginDetailView, PluginView } from "../lib/plugin-types";
 import type { PluginViewSession } from "../lib/plugin-view-session";
 import { usePluginViewSession } from "./usePluginViewSession";
@@ -115,5 +116,61 @@ test("React StrictMode, same-key source replacement, refresh and unmount transfe
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else Reflect.deleteProperty(globalThis, key);
     }
+  }
+});
+
+test("a page put away keeps its view and the place come to in it, and lets both go when it is unmounted", async () => {
+  const dom = installDom();
+  const registry = new PluginCallbackRegistry();
+  const closed: string[] = [];
+  const view = (title: string) =>
+    decodePluginCallbacks(
+      structuredClone(
+        registry.encode({
+          kind: "detail",
+          title,
+          content: [],
+          actions: [{ id: "run", label: "Run", run: () => null }],
+          onClose: ({ reason }: { reason: string }) => {
+            closed.push(`${title}:${reason}`);
+          },
+        }),
+      ),
+      (handle, args) => registry.invoke(handle, args),
+      (handles) => registry.release(handles),
+      new AbortController().signal,
+    ) as PluginView;
+  let loads = 0;
+  let session!: PluginViewSession;
+  const load = () => {
+    loads++;
+    return view("Root");
+  };
+  function Page() {
+    const loaded = usePluginViewSource(load, true, load, () => {});
+    const rendered = usePluginViewSession(loaded.view, undefined, {});
+    session = rendered.session;
+    return createElement("div", null, rendered.stack.at(-1)?.title ?? "loading");
+  }
+  const show = (mode: "visible" | "hidden") => {
+    const props = { mode, children: createElement(Page) };
+    return act(async () => dom.render(createElement(Activity, props)));
+  };
+  try {
+    await show("visible");
+    await act(async () => session.run(async () => ({ view: view("Inside") })));
+    expect(dom.document.body.textContent).toBe("Inside");
+    await show("hidden");
+    expect(closed).toEqual([]);
+    await show("visible");
+    expect(dom.document.body.textContent).toBe("Inside");
+    expect(loads).toBe(1);
+    expect(registry.size).toBe(4);
+    await show("hidden");
+    await act(async () => dom.render(null));
+    expect(registry.size).toBe(0);
+    expect(closed.toSorted()).toEqual(["Inside:unmounted", "Root:unmounted"]);
+  } finally {
+    await dom.cleanup();
   }
 });

@@ -167,8 +167,8 @@
         "purpose": "Proposer une façon de diviser l’étagère en groupes.",
         "hostOwns": "Le menu de regroupement, les titres et l’ordre des groupes, le tri à l’intérieur et le choix du lecteur."
       },
-      "contributions__sections": {
-        "purpose": "Placer un bloc sur l’étagère, dans les détails d’un livre, à la fin d’un livre, sur la page Agent ou dans les statistiques.",
+      "contributions__blocks": {
+        "purpose": "Ajouter une page, ou un bloc à côté, au-dessus ou à la place des livres, dans les détails d’un livre, à la fin d’un livre, sur la page Agent ou dans les statistiques. Une vue peut contenir l’étagère de l’app et changer ce qu’elle montre.",
         "hostOwns": "Les places choisies par le lecteur parmi celles proposées, le titre, le chargement et les échecs."
       },
       "contributions__searchSources": {

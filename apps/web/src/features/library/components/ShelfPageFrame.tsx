@@ -6,7 +6,9 @@ import { useBookWords } from "@/features/shelf";
 import { useShelfSelection } from "@/features/shelf";
 import { usePage } from "@/state/page";
 import { shelfPagesAtom } from "@/features/shelf";
+import { PluginPageContext } from "@/features/plugins";
 import { useBookExport } from "../hooks/useBookExport";
+import { usePluginPageScope } from "../hooks/usePluginPageScope";
 import { useShelfContents } from "../hooks/useShelfContents";
 import { useShelfLevel } from "../hooks/useShelfLevel";
 import type { LibraryBook } from "../lib/library-types";
@@ -20,7 +22,16 @@ import { ShelfTools, type ShelfBookAction } from "./ShelfTools";
  * dialogs), once for all the parts on it. The library page is one; a plugin's
  * page that holds the shelf's parts is another, with all of this for itself.
  */
-export function ShelfPageFrame({ title, children }: { title?: string; children: ReactNode }) {
+export function ShelfPageFrame({
+  title,
+  shape = "shelf",
+  children,
+}: {
+  title?: string;
+  /** `column` for a page that shows none of the shelf's parts: only its blocks follow what it is looking at. */
+  shape?: "shelf" | "column";
+  children: ReactNode;
+}) {
   const page = usePage();
   const source = useShelfSource();
   const { books, onSetBooksCollection, onOpenCollection } = source;
@@ -37,10 +48,10 @@ export function ShelfPageFrame({ title, children }: { title?: string; children: 
 
   const setShelfPages = useSetAtom(shelfPagesAtom);
   useEffect(() => {
-    if (page === "shelf") return;
+    if (page === "shelf" || shape !== "shelf") return;
     setShelfPages((pages) => new Set(pages).add(page));
     return () => setShelfPages((pages) => new Set([...pages].filter((other) => other !== page)));
-  }, [page, setShelfPages]);
+  }, [page, shape, setShelfPages]);
 
   const toggleBook = useCallback((book: LibraryBook) => toggle(book.id), [toggle]);
 
@@ -139,6 +150,8 @@ export function ShelfPageFrame({ title, children }: { title?: string; children: 
     onToggleSelect: toggleBook,
   };
 
+  const pluginPage = usePluginPageScope(contents, selection);
+
   return (
     <ShelfPageContext.Provider
       value={{
@@ -155,17 +168,18 @@ export function ShelfPageFrame({ title, children }: { title?: string; children: 
       <div
         ref={rootRef}
         className={cn(
-          "ra-motion-page-enter mx-auto flex min-h-full w-full flex-col px-6 pt-5 sm:pt-6",
+          "ra-motion-page-enter mx-auto flex min-h-full w-full flex-col px-6",
+          shape === "column" ? "max-w-5xl pt-8" : "pt-5 sm:pt-6",
           // The cover grid flows to fill any window; list rows keep a readable
           // measure instead of stretching across an ultra-wide monitor.
-          view.layout === "list" && "max-w-screen-2xl",
+          shape === "shelf" && view.layout === "list" && "max-w-screen-2xl",
           // Extra bottom room so the floating selection bar never covers the last row.
           active
             ? "pb-[calc(7rem+var(--ra-safe-bottom))]"
             : "pb-[max(2rem,calc(1rem+var(--ra-safe-bottom)))] sm:pb-[max(2.5rem,calc(1rem+var(--ra-safe-bottom)))]",
         )}
       >
-        {children}
+        <PluginPageContext.Provider value={pluginPage}>{children}</PluginPageContext.Provider>
         <ShelfTools
           selection={selection}
           selectable={selectable}

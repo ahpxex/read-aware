@@ -4,10 +4,10 @@ import { dayOf } from "./goal";
 import plugin from "./index";
 
 const MINUTE = 60_000;
-type Section = { view(input: unknown): Promise<PluginView> };
+type Block = { view(input: unknown): Promise<PluginView> };
 type Status = { provide(input: unknown): Promise<string | null> };
 
-let section: Section;
+let standing: Block;
 let status: Status;
 let states: { revision: number }[];
 let settings: Record<string, unknown>;
@@ -25,7 +25,7 @@ const start = (locale = "en") =>
   plugin.activate({
     locale,
     contributions: {
-      sections: registry((item) => (section = item)),
+      blocks: registry((item) => (standing = item)),
       readerStatus: registry((item) => (status = item)),
     },
     services: {
@@ -46,7 +46,7 @@ const day = (ago: number) => {
 };
 /** The bar and the line under it. */
 async function shown() {
-  const view = await section.view({ place: "shelf" });
+  const view = await standing.view({ place: "shelf.wall:above" });
   const [group] = (view as Extract<PluginView, { kind: "blocks" }>).blocks;
   const [bar, line] = (
     group as unknown as { blocks: [{ value: number; max: number; label: string }, { text: string }] }

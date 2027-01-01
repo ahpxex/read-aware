@@ -5,19 +5,18 @@
  * surfaces to draw.
  */
 import { invalidInput, normalizeNamed, requireCallback, requireStrictId } from "./contribution-input";
+import { normalizeActionState } from "./plugin-action-state";
 import type {
+  PluginBlockDeclaration,
+  PluginBlockRegistration,
   PluginBookLabels,
   PluginContentsLabels,
   PluginReaderStatusItem,
   PluginSearchResult,
   PluginSearchSource,
-  PluginSection,
-  PluginSectionPlace,
   PluginShelfFacet,
   PluginShelfGroups,
 } from "./plugin-types";
-
-export const SECTION_PLACES: readonly PluginSectionPlace[] = ["shelf", "book", "book-end", "agent", "stats"];
 
 /** A label stands on one line beside something else: what does not fit there is not one. */
 const MAX_LABEL_LENGTH = 120;
@@ -42,17 +41,21 @@ export const normalizeBookLabels = (value: PluginBookLabels): PluginBookLabels =
 export const normalizeShelfFacet = (value: PluginShelfFacet): PluginShelfFacet =>
   normalizeProvider(value, "Shelf facet");
 
-export function normalizeSection(value: PluginSection): PluginSection {
-  const { fields, named } = normalizeNamed<PluginSection>(value, "Section", requireStrictId);
-  const { places } = fields;
-  if (
-    !Array.isArray(places) ||
-    !places.length ||
-    places.some((place) => !SECTION_PLACES.includes(place)) ||
-    new Set(places).size !== places.length
-  )
-    throw invalidInput(`Section places must be distinct values of ${SECTION_PLACES.join(", ")}`);
-  return { ...named, places: [...places], view: requireCallback(fields.view, "Section view()") };
+/** What stands behind a block the manifest declares, and that declaration. */
+export function normalizeBlock(
+  value: PluginBlockRegistration,
+  declared: readonly PluginBlockDeclaration[] = [],
+): PluginBlockDeclaration & PluginBlockRegistration {
+  const fields: Partial<PluginBlockRegistration> = value && typeof value === "object" ? value : {};
+  const id = requireStrictId(fields.id, "Block");
+  const declaration = declared.find((block) => block.id === id);
+  // The reader was told of every block before the plugin was installed.
+  if (!declaration) throw invalidInput(`Block "${id}" is not declared in manifest.blocks`);
+  return {
+    ...declaration,
+    ...(fields.state === undefined ? {} : { state: normalizeActionState(fields.state) }),
+    view: requireCallback(fields.view, "Block view()"),
+  };
 }
 
 export function normalizeSearchSource(value: PluginSearchSource): PluginSearchSource {

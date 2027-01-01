@@ -40,6 +40,7 @@ import type {
   RegisteredPluginFont,
   RegisteredPluginTheme,
   RegisteredReaderStatusItem,
+  RegisteredBlock,
   RegisteredShelfFacet,
 } from "@/features/plugins/lib/plugin-types";
 import { DEFAULT_THINKING_LEVEL, THINKING_LEVELS, type AIConfig } from "@/features/ai/lib/ai-config";
@@ -111,6 +112,8 @@ export type SettingsDraft = {
   readerStatus: RegisteredReaderStatusItem[];
   /** Environment: the groupings plugins offer for the shelf. */
   shelfFacets: RegisteredShelfFacet[];
+  /** Environment: what plugins show in place of the covers. */
+  shelfLayouts: RegisteredBlock[];
   menus: {
     /** Mutable: the user-arranged layouts (menuConfigAtom). */
     config: MenuConfig;

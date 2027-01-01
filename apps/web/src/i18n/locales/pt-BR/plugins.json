@@ -238,7 +238,11 @@
       "updating": "Atualizando…",
       "confirm": "Instalar",
       "cancel": "Cancelar",
-      "installing": "Instalando…"
+      "installing": "Instalando…",
+      "where": "Onde aparece",
+      "whereAdjust": "Você pode mudar isso depois em Configurações → Personalizar.",
+      "whereChoose": "Só quando você escolher: {{places}}",
+      "whereAlso": "Você também pode colocar aqui: {{places}}"
     },
     "folders": {
       "title": "Pastas",
@@ -308,5 +312,17 @@
     "failed": "Não foi possível enviar a denúncia. Verifique sua conexão e tente de novo.",
     "row": "Denunciar este plugin",
     "rowDescription": "Conte aos responsáveis pela loja o que há de errado com ele."
+  },
+  "blockPlaces": {
+    "page": "Em uma página própria",
+    "shelfInstead": "No lugar da página da biblioteca",
+    "coversInstead": "No lugar das capas",
+    "above": "Acima dos livros",
+    "start": "À esquerda dos livros",
+    "end": "À direita dos livros",
+    "book": "Nos detalhes de um livro",
+    "bookEnd": "Depois da última página de um livro",
+    "agent": "Na página do Agente",
+    "stats": "Acima das estatísticas"
   }
 }

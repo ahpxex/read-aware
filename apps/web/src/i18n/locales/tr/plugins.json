@@ -237,7 +237,11 @@
       "updating": "Güncelleniyor…",
       "confirm": "Yükle",
       "cancel": "İptal",
-      "installing": "Yükleniyor…"
+      "installing": "Yükleniyor…",
+      "where": "Nerede görünür",
+      "whereAdjust": "Bunu daha sonra Ayarlar → Özelleştir bölümünden değiştirebilirsiniz.",
+      "whereChoose": "Yalnızca siz seçerseniz: {{places}}",
+      "whereAlso": "Buraya da koyabilirsiniz: {{places}}"
     },
     "folders": {
       "title": "Klasörler",
@@ -306,5 +310,17 @@
     "failed": "Bildirim gönderilemedi. Bağlantınızı denetleyip yeniden deneyin.",
     "row": "Bu eklentiyi bildir",
     "rowDescription": "Sorunu mağazayı yönetenlere iletin."
+  },
+  "blockPlaces": {
+    "page": "Kendi sayfasında",
+    "shelfInstead": "Kitaplık sayfasının yerinde",
+    "coversInstead": "Kapakların yerinde",
+    "above": "Kitapların üstünde",
+    "start": "Kitapların solunda",
+    "end": "Kitapların sağında",
+    "book": "Kitap ayrıntılarında",
+    "bookEnd": "Kitabın son sayfasından sonra",
+    "agent": "Asistan sayfasında",
+    "stats": "İstatistiklerin üstünde"
   }
 }

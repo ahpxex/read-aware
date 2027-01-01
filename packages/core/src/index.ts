@@ -83,3 +83,4 @@ export * from "./search-fold";
 export * from "./text-extent";
 export * from "./clip-text";
 export * from "./text-decoding";
+export * from "./plugin-places";

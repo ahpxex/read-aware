@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { normalizeLabel, normalizeLabels, normalizeSection, normalizeShelfGroups } from "./surface-contributions";
+import { normalizeBlock, normalizeLabel, normalizeLabels, normalizeShelfGroups } from "./surface-contributions";
 
 const refused = expect.objectContaining({ code: "plugin/invalid-input" });
 
@@ -44,9 +44,14 @@ describe("a facet's groups", () => {
   });
 });
 
-test("a section names the places it can stand in, each once", () => {
-  const section = (places: unknown) => normalizeSection({ id: "s", title: "S", places, view: () => null } as never);
-  expect(section(["agent", "stats"]).places).toEqual(["agent", "stats"]);
-  for (const places of [undefined, [], ["somewhere"], ["agent", "agent"]])
-    expect(() => section(places)).toThrow(refused);
+test("a block takes its name and its places from the manifest, and one that is not declared there is refused", () => {
+  const declared = [{ id: "filters", title: "Filters", places: ["shelf.wall:start" as const] }];
+  const view = () => null;
+  expect(normalizeBlock({ id: "filters", view, places: ["page"] } as never, declared)).toEqual({
+    ...declared[0]!,
+    view,
+  });
+  for (const block of [{ id: "other", view }, { id: "filters" }, { id: "Filters", view }, null])
+    expect(() => normalizeBlock(block as never, declared)).toThrow(refused);
+  expect(() => normalizeBlock({ id: "filters", view })).toThrow(refused);
 });

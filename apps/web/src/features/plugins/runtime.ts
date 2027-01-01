@@ -5,6 +5,7 @@
  * component to draw; the index exports those.
  */
 export {
+  blocksAtom,
   bookLabelsAtom,
   searchSourcesAtom,
   contentProvidersAtom,
@@ -30,15 +31,23 @@ export {
   setActiveReaderMode,
   textUnitReaderModeAtom,
 } from "./state/reader-mode-selection";
+export { blockPlaces, offeredAt, offeredBlocksAtom, placesAroundTheWall, shelfInsteadAtom } from "./state/block-places";
 export { installedPluginsAtom, pluginsReadyAtom } from "./state/installed-plugins";
 export { getPluginBookAccess } from "./state/plugin-book-access";
 export { requestInstallConsent } from "./state/install-consent";
 export { actionEnabled, actionVisible } from "./lib/plugin-action-state";
+export { blockPlaceLabelKey } from "./lib/block-place-labels";
 export type {
+  RegisteredBlock,
   RegisteredBookLabels,
   RegisteredReaderStatusItem,
   RegisteredComposerAction,
   RegisteredSearchSource,
   RegisteredShelfFacet,
 } from "./lib/plugin-types";
-export type { PluginContentsEntry, PluginReaderPlace, PluginShelfGroups } from "@read-aware/plugin-types";
+export type {
+  PluginBlockPlace,
+  PluginContentsEntry,
+  PluginReaderPlace,
+  PluginShelfGroups,
+} from "@read-aware/plugin-types";

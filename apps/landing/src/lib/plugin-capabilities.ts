@@ -46,7 +46,7 @@ const TOPICS: Record<CapabilityKey, CapabilityTopic[]> = {
   "contributions:contentsLabels": ["reading", "interface"],
   "contributions:bookLabels": ["library", "interface"],
   "contributions:shelfFacets": ["library", "interface"],
-  "contributions:sections": ["interface"],
+  "contributions:blocks": ["interface"],
   "contributions:searchSources": ["library", "interface"],
   "contributions:agentTools": ["intelligence", "automation"],
   "contributions:agentContextProviders": ["intelligence"],

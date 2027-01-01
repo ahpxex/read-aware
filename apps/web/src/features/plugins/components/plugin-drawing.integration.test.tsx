@@ -12,15 +12,16 @@ import { eventually } from "@tests/helpers/eventually";
 import { PluginSettingsSectionPanel } from "@/features/settings/sections/PluginSettingsSectionPanel";
 import type { InstalledPlugin, PluginManifest } from "../lib/plugin-types";
 import { startPluginWorker, type SandboxedPlugin } from "../runtime/plugin-worker-host";
-import { PluginSections } from "./PluginSections";
+import { PluginPlace } from "./PluginPlace";
 
 const manifest: PluginManifest = {
   id: "people",
   name: "People",
   version: "1.2.0",
   schemaVersion: 1,
-  requires: {},
+  requires: { contributions: { blocks: "^1.0.0" } },
   permissions: ["ui:drawings"],
+  blocks: [{ id: "people", title: "People of the book", places: ["agent:below"] }],
 };
 const PAGE = {
   body: `<svg></svg>`,
@@ -76,7 +77,7 @@ const choose = (name: string, init: MouseEventInit = {}) =>
 
 test("what the plugin knows is drawn, what is chosen in the drawing reaches the plugin, and both stay in step", async () => {
   await start();
-  await app.render(<PluginSections place="agent" />);
+  await app.render(<PluginPlace place="agent:below" />);
   const element = await open();
   // The package's own file, with the version, so that an update is not shown from a cache.
   expect(element.getAttribute("src")).toMatch(/people\/pages\/people\.html\?v=1\.2\.0$/);
@@ -96,7 +97,7 @@ test("what the plugin knows is drawn, what is chosen in the drawing reaches the 
 
 test("what the drawing asks for opens as a view of the app, with a way back to it", async () => {
   await start();
-  await app.render(<PluginSections place="agent" />);
+  await app.render(<PluginPlace place="agent:below" />);
   await open();
   await choose("Dmitri", { shiftKey: true });
   expect(await app.screen.findByText("All about Dmitri.")).toBeTruthy();
@@ -109,7 +110,7 @@ test("a button the drawing puts up, at once or later, takes it away and leaves t
   const errors = spyOn(console, "error").mockImplementation(() => {});
   try {
     await start();
-    await app.render(<PluginSections place="agent" />);
+    await app.render(<PluginPlace place="agent:below" />);
     await open();
     expect(app.screen.queryByText("This drawing couldn’t be shown.")).toBeNull();
     await act(async () => {
@@ -144,7 +145,7 @@ test("without the permission there is no drawing either", async () => {
   const errors = spyOn(console, "error").mockImplementation(() => {});
   try {
     await start({ ...manifest, permissions: [] });
-    await app.render(<PluginSections place="agent" />);
+    await app.render(<PluginPlace place="agent:below" />);
     await eventually(() =>
       expect(errors.mock.calls.flat().map(String).join(" ")).toContain("a drawing requires the ui:drawings permission"),
     );

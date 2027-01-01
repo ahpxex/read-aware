@@ -1061,7 +1061,8 @@
     "questionsHint": "What you write in <questions>Saved questions</questions> appears here too.",
     "sections": {
       "title": "On the app’s pages",
-      "bookEnd": "After a book’s last page"
+      "libraryPage": "Library page",
+      "ours": "ReadAware"
     }
   },
   "search": {

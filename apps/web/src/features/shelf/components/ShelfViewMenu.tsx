@@ -1,16 +1,34 @@
 import { useState, type ReactNode } from "react";
 import { Rows, SlidersHorizontal, SquaresFour } from "@phosphor-icons/react";
 import { CheckboxGroup, ChoiceGroup, Divider, Popover } from "@read-aware/ui";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { cn } from "@read-aware/ui/cn";
 import { useTranslation } from "@/i18n";
 import { contributionText } from "@/i18n/plugin-text";
 import { menuOverflowRowClass } from "@/features/menus";
-import { actionEnabled, actionVisible, shelfFacetsAtom } from "@/features/plugins/runtime";
+import { renderPluginIcon } from "@/features/plugins";
+import {
+  actionEnabled,
+  actionVisible,
+  blockPlaceLabelKey,
+  blockPlaces,
+  offeredAt,
+  offeredBlocksAtom,
+  placesAroundTheWall,
+  shelfFacetsAtom,
+} from "@/features/plugins/runtime";
 import { shelfScope } from "../state/shelf-scope";
 import type { TopNav } from "@/state/ui";
 import { useBookLabelChoices } from "../hooks/useBookWords";
-import { GROUPS, ownLayout, type ShelfGroup, type ShelfLayout, type ShelfSort } from "../lib/shelf-view";
+import {
+  GROUPS,
+  ownLayout,
+  type PluginShelfKey,
+  type ShelfGroup,
+  type ShelfLayout,
+  type ShelfSort,
+  type ShelfView,
+} from "../lib/shelf-view";
 
 const LAYOUT_ICONS: { value: ShelfLayout; icon: ReactNode }[] = [
   { value: "grid", icon: <SquaresFour size={15} weight="regular" /> },
@@ -28,6 +46,42 @@ type ShelfViewMenuProps = {
   menuItem?: boolean;
 };
 
+/** Which of the plugins' blocks stand around this page's books, and on which side. */
+function AroundTheBooks({ page }: { page: TopNav }) {
+  const { t } = useTranslation(["shelf", "plugins"]);
+  const { placed, place } = blockPlaces(page);
+  const put = useSetAtom(place);
+  const offered = useAtomValue(placed).flatMap(({ block, places }) => {
+    const sides = placesAroundTheWall(block);
+    return sides.map((side) => ({
+      block,
+      side,
+      value: `${block.key} ${side}`,
+      label: [
+        contributionText(block.title),
+        ...(sides.length > 1 ? [t(`plugins:${blockPlaceLabelKey(side)}`)] : []),
+      ].join(" · "),
+      stands: places.includes(side),
+    }));
+  });
+  if (offered.length === 0) return null;
+  return (
+    <>
+      <Divider className="-mx-4 my-3" />
+      <CheckboxGroup
+        layout="list"
+        label={t("manage.around")}
+        value={offered.flatMap(({ value, stands }) => (stands ? [value] : []))}
+        options={offered.map(({ value, label }) => ({ value, label }))}
+        onChange={(shown) => {
+          for (const { block, side, value, stands } of offered)
+            if (shown.includes(value) !== stands) put({ block, place: side, shown: !stands });
+        }}
+      />
+    </>
+  );
+}
+
 /**
  * The shelf's view menu — layout, grouping and sort. Shelf-wide management
  * (selecting books, managing tags) lives at the end of the header's dots
@@ -40,10 +94,20 @@ export function ShelfViewMenu({ page = "shelf", menuItem = false }: ShelfViewMen
   const [open, setOpen] = useState(false);
   const label = tSettings("menus.items.viewControl");
 
-  const layoutOptions = LAYOUT_ICONS.map((option) => ({
-    ...option,
-    label: t(`layout.${option.value}`),
-  }));
+  const blocks = useAtomValue(offeredBlocksAtom);
+  const layoutOptions: { value: ShelfView["layout"]; label: string; icon?: ReactNode }[] = [
+    ...LAYOUT_ICONS.map((option) => ({ ...option, label: t(`layout.${option.value}`) })),
+    // What plugins show in place of the covers.
+    ...blocks
+      .filter((block) => offeredAt(block, "shelf.wall:instead"))
+      .map(({ key, title, icon }) => ({
+        value: key as PluginShelfKey,
+        label: contributionText(title),
+        icon: icon ? renderPluginIcon(icon, 15) : undefined,
+      })),
+  ];
+  const ownLayouts = layoutOptions.length === LAYOUT_ICONS.length;
+  const layout = layoutOptions.some(({ value }) => value === view.layout) ? view.layout : ownLayout(view.layout);
   const facets = useAtomValue(shelfFacetsAtom);
   const groupOptions = [
     ...GROUPS.map((value): { value: ShelfGroup; label: string } => ({ value, label: t(`group.${value}`) })),
@@ -86,8 +150,10 @@ export function ShelfViewMenu({ page = "shelf", menuItem = false }: ShelfViewMen
     >
       <div className="w-56">
         <ChoiceGroup
+          // Their own two fit side by side; names of plugins' do not.
+          layout={ownLayouts ? "inline" : "list"}
           label={t("manage.layout")}
-          value={ownLayout(view.layout)}
+          value={layout}
           options={layoutOptions}
           onChange={(layout) => setView({ ...view, layout })}
         />
@@ -128,6 +194,7 @@ export function ShelfViewMenu({ page = "shelf", menuItem = false }: ShelfViewMen
             />
           </>
         )}
+        <AroundTheBooks page={page} />
       </div>
     </Popover>
   );

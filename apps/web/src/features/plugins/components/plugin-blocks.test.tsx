@@ -8,18 +8,18 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { getDefaultStore } from "jotai";
 import { AppError } from "@read-aware/core";
-import type { PluginSectionInput, PluginView } from "@read-aware/plugin-types";
+import type { PluginBlockInput, PluginView } from "@read-aware/plugin-types";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
 import { seedLocalKV } from "@tests/helpers/local-kv";
-import { PluginSectionPlaces, PluginSectionPlacesSummary } from "@/features/settings/components/PluginSectionPlaces";
-import type { InstalledPlugin, RegisteredSection } from "../lib/plugin-types";
-import { registerSectionContribution } from "../state/contributions";
+import { PluginBlockPlaces, PluginBlockPlacesSummary } from "@/features/settings/components/PluginBlockPlaces";
+import type { InstalledPlugin, RegisteredBlock } from "../lib/plugin-types";
+import { registerBlockContribution } from "../state/contributions";
 import { installedPluginsAtom, pluginsReadyAtom } from "../state/installed-plugins";
-import { PluginSections } from "./PluginSections";
+import { PluginPlace } from "./PluginPlace";
 
-const PLACES_KEY = "read-aware-plugin-sections";
-const HEIGHTS_KEY = "read-aware-plugin-section-heights";
+const PLACES_KEY = "read-aware-plugin-blocks";
+const HEIGHTS_KEY = "read-aware-plugin-block-heights";
 const store = getDefaultStore();
 
 let app: AppDom;
@@ -41,34 +41,34 @@ afterEach(async () => {
 
 const says = (text: string): PluginView => ({ kind: "blocks", blocks: [{ kind: "text", text }] });
 
-function offer(section: Partial<RegisteredSection> & Pick<RegisteredSection, "view">) {
-  const registration = registerSectionContribution({
+function offer(block: Partial<RegisteredBlock> & Pick<RegisteredBlock, "view">) {
+  const registration = registerBlockContribution({
     key: "goals:today",
     pluginId: "goals",
     pluginName: "Goals",
     id: "today",
     title: "Today",
-    places: ["shelf", "stats"],
-    ...section,
-  } as RegisteredSection);
+    places: ["shelf.wall:above", "stats:above"],
+    ...block,
+  } as RegisteredBlock);
   registered.push(registration);
   return registration;
 }
 const builtIn = (id: string) =>
   store.set(installedPluginsAtom, [{ builtin: true, manifest: { id } } as unknown as InstalledPlugin]);
-const block = () => app.screen.queryByRole("region", { name: "Today" });
+const shown = () => app.screen.queryByRole("region", { name: "Today" });
 
 test("an installed plugin's block first stands in the first of its places only", async () => {
   offer({ view: ({ place }) => says(`Seen on ${place}`) });
   await app.render(
     <>
-      <PluginSections place="shelf" />
-      <PluginSections place="stats" />
+      <PluginPlace place="shelf.wall:above" />
+      <PluginPlace place="stats:above" />
     </>,
   );
-  expect(await app.screen.findByText("Seen on shelf")).toBeDefined();
+  expect(await app.screen.findByText("Seen on shelf.wall:above")).toBeDefined();
   expect(app.screen.getAllByRole("heading", { name: "Today" })).toHaveLength(1);
-  expect(app.screen.queryByText("Seen on stats")).toBeNull();
+  expect(app.screen.queryByText("Seen on stats:above")).toBeNull();
 });
 
 test("a built-in plugin's stands nowhere until the reader has it stand, and can stand in several places", async () => {
@@ -76,43 +76,46 @@ test("a built-in plugin's stands nowhere until the reader has it stand, and can 
   offer({ view: ({ place }) => says(`Seen on ${place}`) });
   await app.render(
     <>
-      <PluginSectionPlacesSummary />
-      <PluginSectionPlaces />
-      <PluginSections place="shelf" />
-      <PluginSections place="stats" />
+      <PluginBlockPlacesSummary />
+      <PluginBlockPlaces />
+      <PluginPlace place="shelf.wall:above" />
+      <PluginPlace place="stats:above" />
     </>,
   );
   expect(app.screen.getByText("Not shown")).toBeDefined();
-  expect(block()).toBeNull();
+  expect(shown()).toBeNull();
   // Only the pages it can stand on are offered.
   expect(app.screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Library", "Stats"]);
-  const [library, stats] = app.screen.getAllByRole("switch", { name: "Today" });
-  await app.user.click(stats!);
-  expect(await app.screen.findByText("Seen on stats")).toBeDefined();
-  await app.user.click(library!);
-  expect(await app.screen.findByText("Seen on shelf")).toBeDefined();
+  const library = app.screen.getByRole("switch", { name: "Today · Above the books" });
+  const stats = app.screen.getByRole("switch", { name: "Today" });
+  await app.user.click(stats);
+  expect(await app.screen.findByText("Seen on stats:above")).toBeDefined();
+  await app.user.click(library);
+  expect(await app.screen.findByText("Seen on shelf.wall:above")).toBeDefined();
   const saved = () =>
     (app.native.callsTo("set_kv") as { key: string; value: string }[]).findLast(({ key }) => key === PLACES_KEY);
-  await eventually(() => expect(JSON.parse(saved()!.value)).toEqual({ "goals:today": ["shelf", "stats"] }));
-  await app.user.click(stats!);
-  await eventually(() => expect(app.screen.queryByText("Seen on stats")).toBeNull());
-  expect(app.screen.getByText("Seen on shelf")).toBeDefined();
+  await eventually(() =>
+    expect(JSON.parse(saved()!.value)).toEqual({ "goals:today": ["shelf.wall:above", "stats:above"] }),
+  );
+  await app.user.click(stats);
+  await eventually(() => expect(app.screen.queryByText("Seen on stats:above")).toBeNull());
+  expect(app.screen.getByText("Seen on shelf.wall:above")).toBeDefined();
 });
 
 test("a block with nothing to say leaves no heading behind, and comes once there is", async () => {
   let text: string | null = null;
-  const registration = registerSectionContribution({
+  const registration = registerBlockContribution({
     key: "goals:today",
     pluginId: "goals",
     pluginName: "Goals",
     id: "today",
     title: "Today",
-    places: ["shelf"],
+    places: ["shelf.wall:above"],
     state: { revision: 0, visible: true, enabled: true },
     view: () => (text === null ? null : says(text)),
-  } as RegisteredSection);
+  } as RegisteredBlock);
   registered.push(registration);
-  await app.render(<PluginSections place="shelf" />);
+  await app.render(<PluginPlace place="shelf.wall:above" />);
   await act(async () => {});
   expect(app.screen.queryByRole("heading")).toBeNull();
   text = "Ten minutes";
@@ -123,7 +126,7 @@ test("a block with nothing to say leaves no heading behind, and comes once there
   await act(async () => {
     await registration.updateState({ revision: 2, visible: false, enabled: true });
   });
-  expect(block()).toBeNull();
+  expect(shown()).toBeNull();
 });
 
 test("a block that could not be shown says so under its name, and is asked again on request", async () => {
@@ -134,31 +137,31 @@ test("a block that could not be shown says so under its name, and is asked again
       return says("Back again");
     },
   });
-  await app.render(<PluginSections place="shelf" />);
+  await app.render(<PluginPlace place="shelf.wall:above" />);
   expect(await app.screen.findByRole("alert")).toBeDefined();
-  expect(block()!.textContent).toContain("Today");
-  expect(block()!.textContent).not.toContain("socket");
+  expect(shown()!.textContent).toContain("Today");
+  expect(shown()!.textContent).not.toContain("socket");
   broken = false;
   await app.user.click(app.screen.getByRole("button", { name: "Try again" }));
   expect(await app.screen.findByText("Back again")).toBeDefined();
 });
 
 test("on a book's page it is told which book it is, and of another one next", async () => {
-  const asked: PluginSectionInput[] = [];
-  offer({ places: ["book"], view: (input) => (asked.push(input), says(`About ${input.book!.id}`)) });
-  await app.render(<PluginSections place="book" bookId="dune" />);
+  const asked: PluginBlockInput[] = [];
+  offer({ places: ["book:below"], view: (input) => (asked.push(input), says(`About ${input.book!.id}`)) });
+  await app.render(<PluginPlace place="book:below" bookId="dune" />);
   await app.screen.findByText("About dune");
-  await app.render(<PluginSections place="book" bookId="emma" />);
+  await app.render(<PluginPlace place="book:below" bookId="emma" />);
   await app.screen.findByText("About emma");
-  expect(asked.at(-1)).toEqual({ place: "book", book: { id: "emma" } });
+  expect(asked.at(-1)).toEqual({ place: "book:below", book: { id: "emma" } });
 });
 
 test("the page keeps its room while the plugins are still starting, and gives it back when none comes", async () => {
-  await seedLocalKV({ [HEIGHTS_KEY]: JSON.stringify({ shelf: 90 }) });
+  await seedLocalKV({ [HEIGHTS_KEY]: JSON.stringify({ "shelf.wall:above": 90 }) });
   store.set(pluginsReadyAtom, false);
   await app.render(
     <div data-testid="page">
-      <PluginSections place="shelf" />
+      <PluginPlace place="shelf.wall:above" />
     </div>,
   );
   const page = app.screen.getByTestId("page");

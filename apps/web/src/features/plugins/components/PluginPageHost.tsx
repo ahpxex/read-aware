@@ -7,9 +7,11 @@
  */
 import { useEffect } from "react";
 import { useAtomValue } from "jotai";
-import { Caption, Heading, Stack } from "@read-aware/ui";
+import { Stack } from "@read-aware/ui";
 import { showPluginFailureToast } from "../lib/plugin-toast";
 import { headerActionsAtom } from "../state/contributions";
+import type { RegisteredHeaderAction } from "../lib/plugin-types";
+import { PluginBlockPage, PluginPageHeading } from "./PluginBlockPage";
 import { PluginViewRenderer } from "./PluginViewRenderer";
 import { contributionText } from "@/i18n/plugin-text";
 import { usePluginViewSource } from "../hooks/usePluginViewSource";
@@ -28,23 +30,28 @@ export function PluginPageHost({ navKey, onExit }: PluginPageHostProps) {
   const actions = useAtomValue(headerActionsAtom);
   const action =
     actions.find((entry) => entry.key === key && entry.surface === "shelf" && actionVisible(entry)) ?? null;
-  const { view, refresh: refreshView } = usePluginViewSource(
-    action?.view,
-    action !== null,
-    () => action!.view({}),
-    () => {
-      showPluginFailureToast(action?.pluginName);
-      onExit();
-    },
-  );
-
   useEffect(() => {
     if (!action) onExit();
   }, [action, onExit]);
-
   if (!action) return null;
+  return action.block ? (
+    <PluginBlockPage block={action.block} place="page" onExit={onExit} />
+  ) : (
+    <ActionPage action={action} onExit={onExit} />
+  );
+}
+
+function ActionPage({ action, onExit }: { action: RegisteredHeaderAction; onExit: () => void }) {
+  const { view, refresh: refreshView } = usePluginViewSource(
+    action.view,
+    true,
+    () => action.view({}),
+    () => {
+      showPluginFailureToast(action.pluginName);
+      onExit();
+    },
+  );
   const title = contributionText(action.title);
-  const pluginName = contributionText(action.pluginName);
 
   return (
     <Stack
@@ -57,12 +64,7 @@ export function PluginPageHost({ navKey, onExit }: PluginPageHostProps) {
     >
       <PluginViewRenderer
         view={view}
-        heading={
-          <Stack gap="xs">
-            <Heading as="h1">{title}</Heading>
-            {pluginName !== title && <Caption className="text-fg-subtle">{pluginName}</Caption>}
-          </Stack>
-        }
+        heading={<PluginPageHeading title={title} pluginName={contributionText(action.pluginName)} />}
         containerTitle={title}
         onClose={onExit}
         onRequestRefresh={refreshView}

@@ -166,8 +166,8 @@
         "purpose": "Offer a way to divide the shelf into groups.",
         "hostOwns": "The grouping menu, the groups’ headings and order on the shelf, sorting inside them, and the reader’s choice."
       },
-      "contributions__sections": {
-        "purpose": "Place a block on the shelf, a book’s details, the end of a book, the Agent page or the statistics.",
+      "contributions__blocks": {
+        "purpose": "Add a page, or a block beside, above or in place of the books, on a book’s details, the end of a book, the Agent page or the statistics. A view can hold the app’s own shelf and change what it shows.",
         "hostOwns": "Which of the offered places it stands in, as the reader chooses, its heading, loading and failures."
       },
       "contributions__searchSources": {

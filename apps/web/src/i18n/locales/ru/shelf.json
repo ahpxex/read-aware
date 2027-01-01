@@ -18,7 +18,12 @@
     "emptyTitle": "Импортируйте свою первую книгу",
     "emptyCollection": "В этой коллекции нет книг.",
     "nothingToShow": "Нечего показать.",
-    "loadFailed": "Не удалось прочитать библиотеку"
+    "loadFailed": "Не удалось прочитать библиотеку",
+    "filtered_one": "{{shown}} из {{count}} книги",
+    "filtered_few": "{{shown}} из {{count}} книг",
+    "filtered_many": "{{shown}} из {{count}} книг",
+    "filtered_other": "{{shown}} из {{count}} книги",
+    "showAll": "Показать все"
   },
   "importNotice": {
     "duplicate_one": "Пропущена {{count}} книга, которая уже есть в вашей библиотеке.",
@@ -128,7 +133,9 @@
     "sortBy": "Сортировать по",
     "bookLabels": "Под каждой книгой",
     "selectBooks": "Выбрать книги",
-    "tags": "Управлять тегами"
+    "tags": "Управлять тегами",
+    "around": "Вокруг книг",
+    "ownPage": "Вернуть библиотеку ReadAware"
   },
   "layout": {
     "grid": "Сетка",

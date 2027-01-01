@@ -24,7 +24,9 @@ import { describeError } from "@/i18n/describe-error";
 import { DictionaryEntryBody, DictionaryEntryHeading } from "@/features/reader/components/DictionaryEntryBody";
 import { PluginPlateTitleContext, PluginSurfaceContext, usePluginSurface } from "../hooks/usePluginSurface";
 import { platedBlockRuns } from "../lib/plugin-view-layout";
-import type { PluginBlock, PluginLayoutGap } from "../lib/plugin-types";
+import { AppPartsContext, BlockRoomContext } from "../lib/app-parts";
+import { isAppBlock } from "../lib/plugin-view";
+import type { PluginBlock, PluginBlockName, PluginLayoutGap } from "../lib/plugin-types";
 import { PluginActionGroup } from "./PluginActionGroup";
 import { PluginFormViewBody } from "./PluginFormViewBody";
 import { PluginListViewBody } from "./PluginListViewBody";
@@ -74,6 +76,7 @@ export function PluginBlocks({ blocks, gap = "normal", stackDepth, busy, onResul
         </PluginSurfaceContext.Provider>
       ),
     );
+  if (surface === "page") return <PageBlocks blocks={blocks} gap={gap} {...rest} />;
   return (
     <Stack gap={gapMap[gap]}>
       {blocks.map((block, index) => (
@@ -84,6 +87,44 @@ export function PluginBlocks({ blocks, gap = "normal", stackDepth, busy, onResul
       ))}
     </Stack>
   );
+}
+
+/** A page's blocks: the app's parts bring their own space, as on the page they come from; the others are columns between them. */
+function PageBlocks({ blocks, ...rest }: PluginBlocksProps) {
+  const runs: PluginBlock[][] = [];
+  for (const block of blocks) {
+    const last = runs.at(-1);
+    if (last && !isAppPart(block) && !isAppPart(last[0]!)) last.push(block);
+    else runs.push([block]);
+  }
+  return runs.map((run, index) =>
+    isAppPart(run[0]!) ? (
+      <PluginBlockRenderer key={index} block={run[0]!} {...rest} />
+    ) : (
+      <PluginSurfaceContext.Provider key={index} value="column">
+        <div className={cn("min-w-0", index < runs.length - 1 && "pb-8")}>
+          <PluginBlocks blocks={run} {...rest} />
+        </div>
+      </PluginSurfaceContext.Provider>
+    ),
+  );
+}
+
+const isAppPart = (block: PluginBlock): boolean => block.kind === "block" && isAppBlock(block.block);
+
+/** A block named in a view: a part of the app, where the view has a page to itself, or a plugin's. */
+function NamedBlock({ name }: { name: PluginBlockName }) {
+  const parts = useContext(AppPartsContext);
+  const room = useContext(BlockRoomContext);
+  if (!parts) return null;
+  if (!isAppBlock(name)) return <parts.PluginBlock name={name} />;
+  const Part = parts.blocks[name];
+  return room === "page" ? <Part /> : null;
+}
+
+function BooksBlock({ block: { books, layout } }: { block: Extract<PluginBlock, { kind: "books" }> }) {
+  const parts = useContext(AppPartsContext);
+  return parts && <parts.Books books={books} layout={layout} />;
 }
 
 /** A settings page's blocks: every section a group of its own, what stands between them on plates. */
@@ -225,6 +266,8 @@ function PluginBlockRenderer({
     );
   }
   if (block.kind === "divider") return <Divider />;
+  if (block.kind === "block") return <NamedBlock name={block.block} />;
+  if (block.kind === "books") return <BooksBlock block={block} />;
   if (block.kind === "section") {
     return (
       <Section

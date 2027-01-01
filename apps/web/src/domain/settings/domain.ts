@@ -50,6 +50,7 @@ import {
   selectionActionsAtom,
   installedPluginsAtom,
   readerStatusAtom,
+  blocksAtom,
   shelfFacetsAtom,
   textUnitReaderModeAtom,
 } from "@/features/plugins/runtime";
@@ -130,6 +131,7 @@ function readDraft(): SettingsDraft {
     pluginFonts: store.get(pluginFontsAtom),
     readerStatus: store.get(readerStatusAtom),
     shelfFacets: store.get(shelfFacetsAtom),
+    shelfLayouts: store.get(blocksAtom).filter(({ places }) => places.includes("shelf.wall:instead")),
     menus: {
       config: store.get(menuConfigAtom),
       sources: {

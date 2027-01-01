@@ -236,7 +236,11 @@
       "updating": "アップデート中…",
       "confirm": "インストール",
       "cancel": "キャンセル",
-      "installing": "インストール中…"
+      "installing": "インストール中…",
+      "where": "表示される場所",
+      "whereAdjust": "あとから「設定」→「カスタマイズ」で変更できます。",
+      "whereChoose": "選んだときだけ表示：{{places}}",
+      "whereAlso": "ここにも置けます：{{places}}"
     },
     "folders": {
       "title": "フォルダ",
@@ -304,5 +308,17 @@
     "failed": "報告を送信できませんでした。接続を確認してもう一度お試しください。",
     "row": "このプラグインを報告",
     "rowDescription": "問題の内容をマーケットプレイスの管理者に知らせます。"
+  },
+  "blockPlaces": {
+    "page": "専用のページ",
+    "shelfInstead": "ライブラリページの代わり",
+    "coversInstead": "表紙の代わり",
+    "above": "本の上",
+    "start": "本の左側",
+    "end": "本の右側",
+    "book": "本の詳細",
+    "bookEnd": "本を読み終えたあと",
+    "agent": "エージェントのページ",
+    "stats": "統計の上"
   }
 }

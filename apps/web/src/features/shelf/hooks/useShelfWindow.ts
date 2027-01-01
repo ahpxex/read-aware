@@ -3,23 +3,33 @@ import { flushSync } from "react-dom";
 import type { ShelfMetrics } from "../lib/shelf-window";
 import type { ShelfLayout } from "../lib/shelf-view";
 
+/** A shelf that is the page's, its columns set by the window, or one part of it among others, set by its own width. */
+export type ShelfFit = "page" | "part";
+
 /** How much is rendered above and below the view, in view heights, and when that is renewed. */
 const AHEAD = 1.5;
 const RENEW_WITHIN = 0.5;
 
-/**
- * What the last shelf of each layout measured. The next one starts from it, so
- * a shelf that comes back has its real height at once, and the scroll offset
- * it is put back to exists.
- */
-const measured: Record<ShelfLayout, ShelfMetrics> = {
+const GUESS: Record<ShelfLayout, ShelfMetrics> = {
   grid: { columns: 6, pitch: 296, rowGap: 32, header: 32, sectionGap: 48 },
   list: { columns: 1, pitch: 80, rowGap: 0, header: 32, sectionGap: 32 },
 };
 
+/**
+ * What the last shelf of each kind measured. The next one starts from it, so
+ * a shelf that comes back has its real height at once, and the scroll offset
+ * it is put back to exists. From there each shelf goes by what it measures
+ * itself: several of them stand on one page, each of its own width.
+ */
+const measured: Record<`${ShelfFit} ${ShelfLayout}`, ShelfMetrics> = {
+  "page grid": GUESS.grid,
+  "page list": GUESS.list,
+  "part grid": GUESS.grid,
+  "part list": GUESS.list,
+};
+
 /** Reads the geometry off the rendered cards; what is not on screen keeps its last value. */
-function measure(shelf: HTMLElement, layout: ShelfLayout): ShelfMetrics {
-  const last = measured[layout];
+function measure(shelf: HTMLElement, layout: ShelfLayout, last: ShelfMetrics): ShelfMetrics {
   const next = { ...last };
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   // `space-y-12` and `space-y-8` between the sections of a whole shelf (Shelf.tsx).
@@ -41,8 +51,7 @@ function measure(shelf: HTMLElement, layout: ShelfLayout): ShelfMetrics {
   const labelled = label?.parentElement?.querySelector<HTMLElement>("[data-shelf-body]");
   if (label && labelled) next.header = labelled.getBoundingClientRect().top - label.getBoundingClientRect().top;
   const same = (Object.keys(next) as (keyof ShelfMetrics)[]).every((key) => Math.abs(next[key] - last[key]) < 0.05);
-  if (!same) measured[layout] = next;
-  return measured[layout];
+  return same ? last : next;
 }
 
 export type ShelfWindow = { metrics: ShelfMetrics; from: number; to: number };
@@ -56,15 +65,21 @@ export function useShelfWindow(
   shelf: RefObject<HTMLElement | null>,
   layout: ShelfLayout,
   enabled: boolean,
+  fit: ShelfFit = "page",
 ): ShelfWindow | null {
   const [range, setRange] = useState(() => ({
     from: 0,
-    to: typeof window === "undefined" ? 0 : window.innerHeight * AHEAD,
+    // A part may lie anywhere on its page: it renders nothing until it knows where.
+    to: fit === "part" || typeof window === "undefined" ? 0 : window.innerHeight * AHEAD,
   }));
-  const [metrics, setMetrics] = useState(measured[layout]);
+  const kind = `${fit} ${layout}` as const;
+  const [known, setKnown] = useState({ kind, metrics: measured[kind] });
+  if (known.kind !== kind) setKnown({ kind, metrics: measured[kind] });
+  const { metrics } = known.kind === kind ? known : { metrics: measured[kind] };
+  const latest = useRef(metrics);
+  latest.current = metrics;
   const [hosted, setHosted] = useState(true);
   const rendered = useRef(range);
-  if (enabled && metrics !== measured[layout]) setMetrics(measured[layout]);
 
   const look = useCallback(
     (host: HTMLElement) => {
@@ -88,7 +103,12 @@ export function useShelfWindow(
     if (!host) return;
     const settle = () => {
       if (host.clientHeight === 0) return;
-      setMetrics(measure(node, layout));
+      const metrics = measure(node, layout, latest.current);
+      if (metrics !== latest.current) {
+        latest.current = metrics;
+        measured[kind] = metrics;
+        setKnown({ kind, metrics });
+      }
       look(host);
     };
     settle();
@@ -99,11 +119,13 @@ export function useShelfWindow(
     const observer = new ResizeObserver(settle);
     observer.observe(host);
     observer.observe(node);
+    // What stands over a part comes and goes, and moves it.
+    if (fit === "part" && host.firstElementChild) observer.observe(host.firstElementChild);
     return () => {
       host.removeEventListener("scroll", onScroll);
       observer.disconnect();
     };
-  }, [enabled, layout, look, shelf]);
+  }, [enabled, fit, kind, layout, look, shelf]);
 
   return enabled && hosted ? { metrics, ...range } : null;
 }

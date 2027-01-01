@@ -21,12 +21,14 @@ import {
   contributionKey,
   type ContributionBrand,
   type PluginActionRegistration,
+  type PluginBlockInput,
   type PluginContext,
   type PluginHeaderAction,
 } from "@/features/plugins/lib/plugin-types";
 import { pluginUriRegistry } from "@/features/plugins/lib/plugin-uri";
 import { normalizeReaderMode } from "@/features/plugins/lib/reader-mode";
 import {
+  normalizeBlock,
   normalizeBookLabels,
   normalizeContentsLabels,
   normalizeLabel,
@@ -34,7 +36,6 @@ import {
   normalizeReaderStatusItem,
   normalizeSearchResults,
   normalizeSearchSource,
-  normalizeSection,
   normalizeShelfFacet,
   normalizeShelfGroups,
 } from "@/features/plugins/lib/surface-contributions";
@@ -42,6 +43,7 @@ import { consumePluginResult } from "@/features/plugins/runtime/plugin-result";
 import {
   registerThemeContribution,
   registerSettingsPageContribution,
+  registerBlockContribution,
   registerBookLabelsContribution,
   registerCommandContribution,
   registerComposerActionContribution,
@@ -54,7 +56,6 @@ import {
   registerReaderModeContribution,
   registerReaderStatusContribution,
   registerSearchSourceContribution,
-  registerSectionContribution,
   registerSelectionActionContribution,
   registerSettingsOptionsContribution,
   registerShelfFacetContribution,
@@ -119,6 +120,27 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
   };
   const itsBooks = (bookIds: string[]): string[] =>
     objectAccess.restricted ? objectAccess.filterBooks(bookIds.map((id) => ({ id }))).map(({ id }) => id) : bookIds;
+
+  /** What a plugin may hear of the page its block stands on: its own books, and of the filter only what says nothing of others. */
+  const readsLibrary = permissions.has("library:read") && !objectAccess.restricted;
+  const itsPart = (input: PluginBlockInput): PluginBlockInput => ({
+    ...input,
+    ...(input.books && { books: itsBooks(input.books) }),
+    ...(input.scope && {
+      scope: {
+        ...input.scope,
+        selected: itsBooks(input.scope.selected),
+        filter: readsLibrary
+          ? input.scope.filter
+          : Object.fromEntries(
+              Object.entries(input.scope.filter).filter(
+                ([grouping]) =>
+                  grouping !== "author" && (!grouping.includes(":") || grouping.startsWith(`${manifest.id}:`)),
+              ),
+            ),
+      },
+    }),
+  });
 
   /** A plugin that may not read the library acts on the books the reader handed it, whatever other ids it has come by. */
   const assertHanded = (bookId: string, operation: string): void => {
@@ -271,10 +293,22 @@ export function contributionsFacet(kit: PluginActorKit, self: () => PluginContex
         search: (input) => consumePluginResult(search(input), (found) => normalizeSearchResults(found, input.limit)),
       })),
     ),
-    sections: stateful(normalizeSection, registerSectionContribution, ({ view }) => ({
-      // On the page of a book the plugin was not given it has nothing to say.
-      view: (input) => (input.book && !itsBooks([input.book.id]).length ? null : view(input)),
-    })),
+    blocks: {
+      register: (input) => {
+        const block = normalizeBlock(input, manifest.blocks);
+        return trackAction((source) =>
+          registerBlockContribution(
+            {
+              ...block,
+              // On the page of a book the plugin was not given it has nothing to say.
+              view: (input) => (input.book && !itsBooks([input.book.id]).length ? null : block.view(itsPart(input))),
+              ...branded(block.id),
+            },
+            source,
+          ),
+        );
+      },
+    },
     settingsOptions: {
       register: (fieldId, provider) => {
         const id = String(fieldId);

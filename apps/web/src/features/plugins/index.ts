@@ -60,12 +60,18 @@ export { remindersProvider } from "./runtime/reminders-provider";
 export { PluginHeaderItem } from "./components/PluginHeaderItem";
 // The reader puts a plugin's own panel in the chat's place beside the book.
 export { PluginReaderPanel } from "./components/PluginReaderPanel";
-// The app's own pages end or begin with what plugins put there, where the reader has it stand.
-export { PluginSections } from "./components/PluginSections";
+// Plugins' blocks at the places of the app's own pages, where the reader has them stand.
+export { PluginPlace } from "./components/PluginPlace";
+export { PluginBeside, PluginBesideButtons } from "./components/PluginBeside";
+export { PluginBlockView } from "./components/PluginBlockView";
+export { PluginBlockPage } from "./components/PluginBlockPage";
+export { AppPartsContext, BlockRoomContext, type AppParts } from "./lib/app-parts";
+export { PluginPageContext, type PluginPage } from "./lib/plugin-books-scope";
+export { showPluginFailureToast } from "./lib/plugin-toast";
 // What a plugin says of selected words by itself stands in a card beside them.
 export { besidePlacement, type BesidePlacement } from "./lib/beside-placement";
 export { glancingActionsAtom } from "./state/selection-glance";
-export { placedSectionsAtom, setSectionPlaceAtom, type PlacedSection } from "./state/section-places";
+export { placeBlockAtom, placedBlocksAtom } from "./state/block-places";
 export { isReaderPanelAction } from "./state/contributions";
 export { pluginsReadyAtom } from "./state/installed-plugins";
 export { openHeaderActionDialog } from "./lib/open-header-action";

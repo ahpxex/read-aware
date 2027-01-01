@@ -1133,7 +1133,8 @@
     "questionsHint": "То, что вы запишете в разделе «<questions>Свои вопросы</questions>», появится и здесь.",
     "sections": {
       "title": "На страницах приложения",
-      "bookEnd": "После последней страницы книги"
+      "libraryPage": "Страница библиотеки",
+      "ours": "ReadAware"
     }
   },
   "search": {

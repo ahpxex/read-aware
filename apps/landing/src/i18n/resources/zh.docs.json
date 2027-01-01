@@ -165,8 +165,8 @@
         "purpose": "提供一种给书架分组的方式。",
         "hostOwns": "分组菜单，书架上各组的标题与顺序，组内排序，以及读者的选择。"
       },
-      "contributions__sections": {
-        "purpose": "在书架、图书详情、书末、Agent 页或统计页放一块内容。",
+      "contributions__blocks": {
+        "purpose": "新增一个页面，或在书的旁边、上方放一块内容，也可以替换封面墙或整个书架页；书籍详情、书末、伴读页和统计页也能放。视图里可以直接用软件自带的书架，并改变它显示哪些书。",
         "hostOwns": "按读者的选择决定放在它支持的哪些位置，以及标题、加载与失败提示。"
       },
       "contributions__searchSources": {

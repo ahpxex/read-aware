@@ -6,7 +6,8 @@
  * contributions imperatively; surfaces subscribe with `useAtomValue` and update
  * reactively, which is what makes enable/disable instant.
  */
-import type { DomainActor } from "@/platform/domain-actor";
+import { atom } from "jotai";
+import { eventCause, mergeEventCauses, type DomainActor } from "@/platform/domain-actor";
 import type { VirtualBookContent } from "@/features/reader/runtime";
 import type {
   ContributionBrand,
@@ -28,7 +29,7 @@ import type {
   RegisteredPageContent,
   RegisteredReaderMode,
   RegisteredReaderStatusItem,
-  RegisteredSection,
+  RegisteredBlock,
   RegisteredSelectionAction,
   RegisteredSearchSource,
   RegisteredShelfFacet,
@@ -64,7 +65,7 @@ const contentsLabelsRegistry = createInteractiveContributionRegistry<RegisteredC
 );
 const bookLabelsRegistry = createInteractiveContributionRegistry<RegisteredBookLabels>("bookLabels", "provide");
 const shelfFacetsRegistry = createInteractiveContributionRegistry<RegisteredShelfFacet>("shelfFacets", "provide");
-const sectionsRegistry = createInteractiveContributionRegistry<RegisteredSection>("sections", "view");
+const blocksRegistry = createInteractiveContributionRegistry<RegisteredBlock>("blocks", "view");
 const searchSourcesRegistry = createInteractiveContributionRegistry<RegisteredSearchSource>("searchSources", "search");
 const commandsRegistry = createInteractiveContributionRegistry<RegisteredCommand>("commands", "run");
 const toolsRegistry = createInteractiveContributionRegistry<RegisteredTool>("agentTools", "execute");
@@ -79,7 +80,36 @@ const fontsRegistry = createContributionRegistry<RegisteredPluginFont>("fonts");
 const voiceProvidersRegistry = createContributionRegistry<RegisteredVoiceProvider>("voiceProviders");
 
 export const selectionActionsAtom = selectionActionsRegistry.atom;
-export const headerActionsAtom = headerActionsRegistry.atom;
+/** One entry per registration, so that what shows a page knows it for the same one. */
+const blockPages = new WeakMap<RegisteredBlock, RegisteredHeaderAction>();
+function blockPage(block: RegisteredBlock): RegisteredHeaderAction {
+  let page = blockPages.get(block);
+  if (!page) {
+    const { key, pluginId, pluginName, id, title, icon, state, view } = block;
+    page = {
+      ...{ key, pluginId, pluginName, id, title, icon, state, block },
+      surface: "shelf",
+      presentation: "page",
+      view: async () => (await view({ place: "page" })) ?? { kind: "blocks", blocks: [] },
+    };
+    blockPages.set(block, page);
+  }
+  return page;
+}
+
+/** What plugins put into the header, and the pages made of their blocks, which are reached from there too. */
+export const headerActionsAtom = atom(
+  (get) => {
+    const actions = get(headerActionsRegistry.atom);
+    const blocks = get(blocksRegistry.atom);
+    const pages = blocks.filter(({ places }) => places.includes("page"));
+    if (pages.length === 0) return actions;
+    const all = [...actions, ...pages.map(blockPage)];
+    const sources = [actions, blocks];
+    return sources.every(eventCause) ? mergeEventCauses(sources, all) : all;
+  },
+  (_get, set, actions: RegisteredHeaderAction[]) => set(headerActionsRegistry.atom, actions),
+);
 export const pluginSettingsPagesAtom = settingsPageRegistry.atom;
 export const contextActionsAtom = contextActionsRegistry.atom;
 export const composerActionsAtom = composerActionsRegistry.atom;
@@ -89,7 +119,7 @@ export const readerStatusAtom = readerStatusRegistry.atom;
 export const contentsLabelsAtom = contentsLabelsRegistry.atom;
 export const bookLabelsAtom = bookLabelsRegistry.atom;
 export const shelfFacetsAtom = shelfFacetsRegistry.atom;
-export const sectionsAtom = sectionsRegistry.atom;
+export const blocksAtom = blocksRegistry.atom;
 export const searchSourcesAtom = searchSourcesRegistry.atom;
 export const pluginCommandsAtom = commandsRegistry.atom;
 export const pluginToolsAtom = toolsRegistry.atom;
@@ -111,7 +141,7 @@ export const registerReaderStatusContribution = readerStatusRegistry.register;
 export const registerContentsLabelsContribution = contentsLabelsRegistry.register;
 export const registerBookLabelsContribution = bookLabelsRegistry.register;
 export const registerShelfFacetContribution = shelfFacetsRegistry.register;
-export const registerSectionContribution = sectionsRegistry.register;
+export const registerBlockContribution = blocksRegistry.register;
 export const registerSearchSourceContribution = searchSourcesRegistry.register;
 export const registerCommandContribution = commandsRegistry.register;
 export const registerToolContribution = toolsRegistry.register;

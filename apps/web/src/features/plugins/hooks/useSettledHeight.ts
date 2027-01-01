@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { localKV } from "@/platform/local-store";
 
-const STORAGE_KEY = "read-aware-plugin-section-heights";
+const STORAGE_KEY = "read-aware-plugin-block-heights";
 
 function storedHeights(): Record<string, number> {
   try {

@@ -25,7 +25,8 @@ import type {
   PluginBookLabels,
   PluginContentsLabels,
   PluginReaderStatusItem,
-  PluginSection,
+  PluginBlockDeclaration,
+  PluginBlockRegistration,
   PluginSearchSource,
   PluginShelfFacet,
   PluginText,
@@ -71,6 +72,8 @@ export type RegisteredHeaderAction = PluginHeaderAction &
   ContributionBrand & {
     /** The button of page content (its key): the host puts the choice of its place above the view. */
     pageContent?: ContributionKey;
+    /** The page of a block that can stand alone (`page`): the host shows the block, with the scope of its page. */
+    block?: RegisteredBlock;
   };
 
 export type RegisteredComposerAction = PluginComposerAction & ContributionBrand;
@@ -92,7 +95,8 @@ export type RegisteredContentsLabels = PluginContentsLabels & ContributionBrand;
 export type RegisteredBookLabels = PluginBookLabels & ContributionBrand;
 export type RegisteredSearchSource = PluginSearchSource & ContributionBrand;
 export type RegisteredShelfFacet = PluginShelfFacet & ContributionBrand;
-export type RegisteredSection = PluginSection & ContributionBrand;
+/** A block as the manifest declares it, with what stands behind it. */
+export type RegisteredBlock = PluginBlockDeclaration & PluginBlockRegistration & ContributionBrand;
 
 export type RegisteredCommand = PluginCommand & ContributionBrand;
 

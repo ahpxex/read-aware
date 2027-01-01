@@ -236,7 +236,11 @@
       "updating": "正在更新…",
       "confirm": "安装",
       "cancel": "取消",
-      "installing": "安装中…"
+      "installing": "安装中…",
+      "where": "会出现在哪里",
+      "whereAdjust": "以后可以在「设置 → 自定义」里调整。",
+      "whereChoose": "你选了才会出现：{{places}}",
+      "whereAlso": "也可以放在：{{places}}"
     },
     "folders": {
       "title": "文件夹",
@@ -304,5 +308,17 @@
     "failed": "举报未能发送，请检查网络后重试。",
     "row": "举报这个插件",
     "rowDescription": "告诉插件市场的维护者它有什么问题。"
+  },
+  "blockPlaces": {
+    "page": "自己的一个页面",
+    "shelfInstead": "替换整个书架页",
+    "coversInstead": "替换书架上的封面",
+    "above": "书的上方",
+    "start": "书的左侧",
+    "end": "书的右侧",
+    "book": "书籍详情里",
+    "bookEnd": "读完一本书之后",
+    "agent": "伴读页面",
+    "stats": "统计的上方"
   }
 }

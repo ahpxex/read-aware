@@ -1061,7 +1061,8 @@
     "questionsHint": "<questions>Kayıtlı sorular</questions> bölümünde yazdıklarınız burada da görünür.",
     "sections": {
       "title": "Uygulamanın sayfalarında",
-      "bookEnd": "Kitabın son sayfasından sonra"
+      "libraryPage": "Kitaplık sayfası",
+      "ours": "ReadAware"
     }
   },
   "search": {

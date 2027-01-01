@@ -18,7 +18,7 @@ export const CONTRIBUTION_CATALOG = {
   contentsLabels: { version: "1.0.0", permission: "reader:page" },
   bookLabels: { version: "1.0.0", permission: null },
   shelfFacets: { version: "1.0.0", permission: null },
-  sections: { version: "1.0.0", permission: null },
+  blocks: { version: "1.0.0", permission: null },
   searchSources: { version: "1.0.0", permission: "library:read" },
   agentTools: { version: "1.3.0", permission: "agent:tools" },
   agentContextProviders: { version: "1.1.0", permission: "agent:context" },
@@ -61,7 +61,7 @@ export type HostServicePermission = Exclude<(typeof HOST_SERVICE_CATALOG)[HostSe
 
 /** Host-rendered declaration grammars, versioned apart from executable APIs. */
 export const DECLARATIVE_SCHEMA_CATALOG = {
-  views: { version: "1.17.0" },
+  views: { version: "1.18.0" },
   settings: { version: "1.1.0" },
   themes: { version: "1.0.0" },
 } as const;

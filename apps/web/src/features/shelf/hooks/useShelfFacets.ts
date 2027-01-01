@@ -48,7 +48,9 @@ export function useShelfFacets(keys: readonly string[], books: readonly LibraryB
 
   useEffect(() => {
     const names = new Set(facets.map(({ key }) => key));
-    setFailed((keys) => ([...keys].every((key) => names.has(key)) ? keys : new Set([...keys].filter((key) => names.has(key)))));
+    setFailed((keys) =>
+      [...keys].every((key) => names.has(key)) ? keys : new Set([...keys].filter((key) => names.has(key))),
+    );
     setAnswers((known) =>
       [...known.keys()].every((key) => names.has(key)) ? known : new Map([...known].filter(([key]) => names.has(key))),
     );

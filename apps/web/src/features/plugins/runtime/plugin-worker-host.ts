@@ -77,7 +77,7 @@ const STATEFUL_POINTS = [
   "bookLabels",
   "searchSources",
   "shelfFacets",
-  "sections",
+  "blocks",
 ] as const satisfies readonly ContributionId[];
 const actionRegistrations: ReadonlySet<string> = new Set(
   STATEFUL_POINTS.map((point) => `contributions.${point}.register`),

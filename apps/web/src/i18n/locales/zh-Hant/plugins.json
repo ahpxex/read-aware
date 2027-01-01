@@ -236,7 +236,11 @@
       "updating": "正在更新…",
       "confirm": "安裝",
       "cancel": "取消",
-      "installing": "安裝中…"
+      "installing": "安裝中…",
+      "where": "會出現在哪裡",
+      "whereAdjust": "之後可以在「設定 → 自訂」裡調整。",
+      "whereChoose": "你選了才會出現：{{places}}",
+      "whereAlso": "也可以放在：{{places}}"
     },
     "folders": {
       "title": "資料夾",
@@ -304,5 +308,17 @@
     "failed": "檢舉未能傳送，請檢查網路後重試。",
     "row": "檢舉這個插件",
     "rowDescription": "告訴插件市集的維護者它有什麼問題。"
+  },
+  "blockPlaces": {
+    "page": "自己的一個頁面",
+    "shelfInstead": "取代整個書架頁",
+    "coversInstead": "取代書架上的封面",
+    "above": "書的上方",
+    "start": "書的左側",
+    "end": "書的右側",
+    "book": "書籍詳細資訊裡",
+    "bookEnd": "讀完一本書之後",
+    "agent": "伴讀頁面",
+    "stats": "統計的上方"
   }
 }

@@ -6,7 +6,7 @@ import {
   bookLabelsAtom,
   readerStatusAtom,
   searchSourcesAtom,
-  sectionsAtom,
+  blocksAtom,
   selectionActionsAtom,
   shelfFacetsAtom,
 } from "../state/contributions";
@@ -15,7 +15,15 @@ import { buildPluginContext } from "./plugin-context";
 function fixture(permissions: PluginPermission[] = [], bookAccess?: PluginBookAccess) {
   const disposables: PluginDisposable[] = [];
   const { context, lifecycle } = buildPluginContext(
-    { id: "places", name: "Places", version: "1.0.0", schemaVersion: 1, permissions, requires: {} },
+    {
+      id: "places",
+      name: "Places",
+      version: "1.0.0",
+      schemaVersion: 1,
+      permissions,
+      requires: {},
+      blocks: [{ id: "s", title: "S", places: ["book:below", "shelf.wall:start"] }],
+    },
     "1.0.0",
     disposables,
     bookAccess,
@@ -93,25 +101,53 @@ test("a plugin given one book is asked about that one only", async () => {
   }
 });
 
-test("a section hears nothing of a book that is not the plugin's, and is not on its page", async () => {
+test("a block hears nothing of a book that is not the plugin's, and is not on its page", async () => {
   const { context, close } = fixture([], one);
   try {
     const asked: unknown[] = [];
-    context.contributions.sections.register({
+    context.contributions.blocks.register({
       id: "s",
-      title: "S",
-      places: ["book"],
       view: ({ book }) => (asked.push(book!.id), { kind: "markdown", markdown: "Yours" }),
     });
-    const section = getDefaultStore().get(sectionsAtom)[0]!;
-    expect(await section.view({ place: "book", book: { id: "mine" } })).toMatchObject({
+    const block = getDefaultStore().get(blocksAtom)[0]!;
+    expect(await block.view({ place: "book:below", book: { id: "mine" } })).toMatchObject({
       markdown: "Yours",
     });
-    expect(await section.view({ place: "book", book: { id: "other" } })).toBeNull();
+    expect(await block.view({ place: "book:below", book: { id: "other" } })).toBeNull();
     expect(asked).toEqual(["mine"]);
   } finally {
     close();
   }
+});
+
+test("a block hears of the page it stands on only what is the plugin's to know", async () => {
+  const input = {
+    place: "shelf.wall:start" as const,
+    books: ["other", "mine"],
+    scope: {
+      filter: { author: ["Ursula"], status: ["reading"], "places:mood": ["calm"], "others:shelf": ["a"] },
+      group: "none",
+      order: "recent" as const,
+      selected: ["other", "mine"],
+    },
+  };
+  const heard = async (permissions: PluginPermission[], access?: PluginBookAccess) => {
+    const { context, close } = fixture(permissions, access);
+    try {
+      let told: unknown;
+      context.contributions.blocks.register({ id: "s", view: (asked) => ((told = asked), null) });
+      await getDefaultStore().get(blocksAtom)[0]!.view(input);
+      return told;
+    } finally {
+      close();
+    }
+  };
+  expect(await heard(["library:read"])).toEqual(input);
+  expect(await heard([], one)).toEqual({
+    ...input,
+    books: ["mine"],
+    scope: { ...input.scope, filter: { status: ["reading"], "places:mood": ["calm"] }, selected: ["mine"] },
+  });
 });
 
 test("an action that speaks of selected words by itself hears none of a book that is not the plugin's", async () => {

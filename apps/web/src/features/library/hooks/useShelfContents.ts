@@ -7,6 +7,7 @@ import { isPluginShelfKey } from "@/features/shelf";
 import { usePage } from "@/state/page";
 import { shelfScope, type ShelfFilter } from "@/features/shelf";
 import type { LibraryBook } from "../lib/library-types";
+import { useShelfLayoutBlock } from "./useShelfLayoutBlock";
 import type { ShelfSource } from "../state/shelf-source";
 
 const NONE: LibraryBook[] = [];
@@ -62,8 +63,9 @@ export function useShelfContents({ books, pendingBooks = NONE, collections }: Sh
   if (!facets.pending && applied !== filter) setApplied(filter);
   const filtered = isFiltered(applied);
 
+  const layout = useShelfLayoutBlock(view.layout);
   /** Every book of this place, those inside collections too, where no tile stands for them. */
-  const flat = filtered || isPluginShelfKey(view.layout);
+  const flat = filtered || layout.shown || layout.waiting;
   const visible = useMemo(() => {
     const here = activeCollection
       ? shelfBooks.filter((b) => b.collectionId === activeCollection.id)
@@ -103,8 +105,36 @@ export function useShelfContents({ books, pendingBooks = NONE, collections }: Sh
     [alone, visible],
   );
 
+  // For a plugin in place of the covers: each book once, in the order of the sections.
+  const inOrder = useMemo(
+    () =>
+      layout.block
+        ? [
+            ...new Set(
+              sections.flatMap(({ entries }) =>
+                entries.flatMap((entry) =>
+                  entry.kind === "book" && !pendingBookIds.has(entry.book.id) ? [entry.book.id] : [],
+                ),
+              ),
+            ),
+          ]
+        : [],
+    [layout.block, sections, pendingBookIds],
+  );
+  // The library is read again with every page turned: the same books are not news.
+  const [bookIds, setBookIds] = useState(inOrder);
+  // And while the covers stand in for a layout that had nothing to show, it is not asked again.
+  if (
+    layout.shown &&
+    bookIds !== inOrder &&
+    (bookIds.length !== inOrder.length || bookIds.some((id, at) => id !== inOrder[at]))
+  )
+    setBookIds(inOrder);
+
   return {
     view,
+    layout,
+    bookIds,
     shelfBooks,
     pendingBookIds,
     activeCollectionId,

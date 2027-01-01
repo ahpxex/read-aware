@@ -238,7 +238,11 @@
       "updating": "Aggiornamento…",
       "confirm": "Installa",
       "cancel": "Annulla",
-      "installing": "Installazione…"
+      "installing": "Installazione…",
+      "where": "Dove appare",
+      "whereAdjust": "Puoi cambiarlo più tardi in Impostazioni → Personalizza.",
+      "whereChoose": "Solo se lo scegli: {{places}}",
+      "whereAlso": "Puoi metterlo anche qui: {{places}}"
     },
     "folders": {
       "title": "Cartelle",
@@ -308,5 +312,17 @@
     "failed": "Impossibile inviare la segnalazione. Controlla la connessione e riprova.",
     "row": "Segnala questo plugin",
     "rowDescription": "Racconta a chi gestisce il Marketplace cosa non va."
+  },
+  "blockPlaces": {
+    "page": "In una pagina propria",
+    "shelfInstead": "Al posto della pagina della libreria",
+    "coversInstead": "Al posto delle copertine",
+    "above": "Sopra i libri",
+    "start": "A sinistra dei libri",
+    "end": "A destra dei libri",
+    "book": "Nei dettagli di un libro",
+    "bookEnd": "Dopo l’ultima pagina di un libro",
+    "agent": "Nella pagina dell’Agente",
+    "stats": "Sopra le statistiche"
   }
 }

@@ -17,7 +17,11 @@
     "emptyTitle": "Importe seu primeiro livro",
     "emptyCollection": "Nenhum livro nesta coleção.",
     "nothingToShow": "Nada para mostrar.",
-    "loadFailed": "Não foi possível ler sua biblioteca"
+    "loadFailed": "Não foi possível ler sua biblioteca",
+    "filtered_one": "{{shown}} de {{count}} livro",
+    "filtered_many": "{{shown}} de {{count}} de livros",
+    "filtered_other": "{{shown}} de {{count}} livros",
+    "showAll": "Mostrar todos"
   },
   "importNotice": {
     "duplicate_one": "{{count}} livro que já estava na sua biblioteca foi ignorado.",
@@ -121,7 +125,9 @@
     "sortBy": "Ordenar por",
     "bookLabels": "Abaixo de cada livro",
     "selectBooks": "Selecionar livros",
-    "tags": "Gerenciar etiquetas"
+    "tags": "Gerenciar etiquetas",
+    "around": "Em volta dos livros",
+    "ownPage": "Voltar à biblioteca do ReadAware"
   },
   "layout": {
     "grid": "Grade",

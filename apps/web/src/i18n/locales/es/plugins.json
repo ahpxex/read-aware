@@ -238,7 +238,11 @@
       "updating": "Actualizando…",
       "confirm": "Instalar",
       "cancel": "Cancelar",
-      "installing": "Instalando…"
+      "installing": "Instalando…",
+      "where": "Dónde aparece",
+      "whereAdjust": "Puedes cambiarlo más tarde en Ajustes → Personalizar.",
+      "whereChoose": "Solo si lo eliges: {{places}}",
+      "whereAlso": "También puedes ponerlo aquí: {{places}}"
     },
     "folders": {
       "title": "Carpetas",
@@ -308,5 +312,17 @@
     "failed": "No se pudo enviar el aviso. Comprueba tu conexión e inténtalo de nuevo.",
     "row": "Denunciar este plugin",
     "rowDescription": "Cuenta a los responsables del mercado qué problema tiene."
+  },
+  "blockPlaces": {
+    "page": "En una página propia",
+    "shelfInstead": "En lugar de la página de la biblioteca",
+    "coversInstead": "En lugar de las portadas",
+    "above": "Encima de los libros",
+    "start": "A la izquierda de los libros",
+    "end": "A la derecha de los libros",
+    "book": "En los detalles de un libro",
+    "bookEnd": "Después de la última página de un libro",
+    "agent": "En la página del Agente",
+    "stats": "Encima de las estadísticas"
   }
 }

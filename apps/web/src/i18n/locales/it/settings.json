@@ -1097,7 +1097,8 @@
     "questionsHint": "Ciò che scrivi in <questions>Domande salvate</questions> compare anche qui.",
     "sections": {
       "title": "Nelle pagine dell’app",
-      "bookEnd": "Dopo l’ultima pagina di un libro"
+      "libraryPage": "Pagina della libreria",
+      "ours": "ReadAware"
     }
   },
   "search": {

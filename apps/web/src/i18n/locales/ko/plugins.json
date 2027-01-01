@@ -236,7 +236,11 @@
       "updating": "업데이트 중…",
       "confirm": "설치",
       "cancel": "취소",
-      "installing": "설치 중…"
+      "installing": "설치 중…",
+      "where": "표시되는 곳",
+      "whereAdjust": "나중에 설정 → 맞춤 설정에서 바꿀 수 있어요.",
+      "whereChoose": "선택할 때만 표시: {{places}}",
+      "whereAlso": "여기에도 둘 수 있어요: {{places}}"
     },
     "folders": {
       "title": "폴더",
@@ -304,5 +308,17 @@
     "failed": "신고를 보내지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
     "row": "이 플러그인 신고",
     "rowDescription": "마켓플레이스 관리자에게 문제를 알려요."
+  },
+  "blockPlaces": {
+    "page": "별도 페이지",
+    "shelfInstead": "서재 페이지 대신",
+    "coversInstead": "표지 대신",
+    "above": "책 위",
+    "start": "책 왼쪽",
+    "end": "책 오른쪽",
+    "book": "책 상세 정보",
+    "bookEnd": "책의 마지막 쪽 다음",
+    "agent": "에이전트 페이지",
+    "stats": "통계 위"
   }
 }

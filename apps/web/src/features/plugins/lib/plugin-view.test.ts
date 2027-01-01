@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { navigatePluginViewStack, normalizePluginView, PluginViewError } from "./plugin-view";
+import { holdsShelfParts, navigatePluginViewStack, normalizePluginView, PluginViewError } from "./plugin-view";
 
 const noOp = () => undefined;
 
@@ -628,5 +628,44 @@ describe("parallel text (views 1.16)", () => {
     expect(() => view({ parts: [{ target: "b" }] })).toThrow("source must be a string");
     expect(() => view({ parts: Array.from({ length: 1001 }, () => ({ source: "a" })) })).toThrow("1000-item limit");
     expect(() => view({ parts: [], pick: { label: "Look up" } })).toThrow("onPick must be a function");
+  });
+});
+
+describe("the app's parts, blocks and books in a view (views 1.18)", () => {
+  const first = (block: unknown) => {
+    const view = normalizePluginView({ kind: "blocks", blocks: [block] } as never);
+    return view.kind === "blocks" ? view.blocks[0] : undefined;
+  };
+  test("a part of the app, a plugin's block and books are told by their names", () => {
+    expect(first({ kind: "block", block: "shelf.wall", secret: 1 })).toEqual({ kind: "block", block: "shelf.wall" });
+    // Whether it is there is not known here: one that is not is left out.
+    expect(first({ kind: "block", block: "reading-goals:today" })).toEqual({
+      kind: "block",
+      block: "reading-goals:today",
+    });
+    expect(first({ kind: "books", books: ["a", "b"] })).toEqual({ kind: "books", books: ["a", "b"], layout: "grid" });
+    for (const wrong of ["shelf.floor", "", "a:b:c", 3]) expect(() => first({ kind: "block", block: wrong })).toThrow();
+    for (const wrong of [undefined, "a", [1]]) expect(() => first({ kind: "books", books: wrong })).toThrow();
+    expect(() => first({ kind: "books", books: [], layout: "wall" })).toThrow();
+  });
+  test("a page is the shelf's when it holds the shelf's parts or books, however deep", () => {
+    const holds = (...blocks: unknown[]) => holdsShelfParts({ kind: "blocks", blocks } as never);
+    const wall = { kind: "block", block: "shelf.wall" };
+    expect(holds(wall)).toBe(true);
+    expect(holds({ kind: "columns", cells: [{ blocks: [{ kind: "section", title: "S", blocks: [wall] }] }] })).toBe(
+      true,
+    );
+    expect(holds({ kind: "group", blocks: [{ kind: "books", books: [] }] })).toBe(true);
+    expect(holds({ kind: "block", block: "another:block" }, { kind: "text", text: "shelf.wall" })).toBe(false);
+  });
+  test("a list says which of its items it is at", () => {
+    const list = normalizePluginView({
+      kind: "list",
+      items: [
+        { id: "a", title: "A", current: true },
+        { id: "b", title: "B", current: "yes" },
+      ],
+    } as never);
+    expect(list.kind === "list" && list.items.map(({ current }) => current)).toEqual([true, undefined]);
   });
 });

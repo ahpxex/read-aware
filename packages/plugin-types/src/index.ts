@@ -323,6 +323,11 @@ export type PluginManifest = {
    */
   schedules?: PluginScheduleDeclaration[];
   /**
+   * blocks 1.0: what the plugin adds to the interface, and where. At most 32. The plugin gives each its
+   * content in `activate()` (`ctx.contributions.blocks.register`).
+   */
+  blocks?: PluginBlockDeclaration[];
+  /**
    * Storage 2.7: document collections that follow the reader to their other
    * devices, through the same end-to-end encrypted sync as their notes. At most
    * 16 names; requires a storage range excluding hosts before 2.7. The storage
@@ -661,6 +666,9 @@ export type PluginListItem = {
   keywords?: string[];
   /** Quiet, host-rendered values at the trailing edge of the item. */
   accessories?: PluginListAccessory[];
+  /** Views 1.18: what this list chooses from is at this item now (the author the shelf shows, say), or is
+   * not: a list whose items say either is one to choose in, and its rows do not look as if they led on. */
+  current?: boolean;
   /** Open returned views in-place or in a host-owned modal Dialog. */
   presentation?: "push" | "dialog";
   /** Optional drill-down: return `{ view }` for the selected item. */
@@ -1289,6 +1297,23 @@ export type PluginBlock =
   /** A vertical group for composing blocks without introducing raw layout. */
   | { kind: "group"; blocks: PluginBlock[]; gap?: PluginLayoutGap }
   /**
+   * Views 1.18: a part of the app's own pages by its name (`shelf.wall`), or a block a plugin brings
+   * (`<plugin id>:<block id>`, your own among them). It works as it does where it comes from, follows
+   * the scope of the page this view is on and brings its own space around it. Standing in your view
+   * gives you no permission to read what it shows. One that is not there now is left out.
+   *
+   * Our library page is `[{ kind: "block", block: "shelf.head" }, { kind: "block", block: "shelf.wall" }]`:
+   * a page made of these two is that page, and is changed from there. They stand on a page of your own
+   * (`page`, `shelf:instead`) and nowhere else.
+   */
+  | { kind: "block"; block: PluginBlockName }
+  /**
+   * Views 1.18: these books as the shelf shows them, in this order: a press opens one, its menu is the
+   * shelf's, and on a page of your own or in place of the covers they can be selected and dragged. Any
+   * number of books. Those not on the shelf are left out.
+   */
+  | { kind: "books"; books: string[]; layout?: "grid" | "list" }
+  /**
    * Responsive, host-owned columns. Plugins may choose relative weight,
    * minimum-width preset, spacing, and vertical alignment; wrapping and exact
    * CSS remain owned by the design system. Nesting is allowed to a bounded
@@ -1403,7 +1428,9 @@ export type PluginView = PluginViewContent & {
  * - `{ draft }` — since views 1.17, words (up to 65,536 characters) for a message, which
  *   the reader changes and sends; what the action opened closes. From a `composerActions`
  *   action they go into the message field it was chosen at, after what is typed there.
- *   From any other, the Agent page opens at a new conversation with them in its field.
+ *   From any other, the Agent page opens at a new conversation with them in its field;
+ * - `{ scope }` — since views 1.18, changes what the page is looking at, from a block that was
+ *   told its `scope` (`PluginBlockInput`). Composable with `toast`.
  */
 export type PluginViewResult =
   | void
@@ -1416,6 +1443,7 @@ export type PluginViewResult =
       close?: boolean | "all";
       fieldErrors?: Record<string, string>;
       draft?: string;
+      scope?: PluginBooksScopeChange;
     };
 
 // ─── UI contributions ────────────────────────────────────────────────────────
@@ -1871,35 +1899,74 @@ export type PluginShelfFacet = {
 };
 
 /**
- * A place on one of the app's pages where a plugin's block can stand:
- *
- * - `shelf`: above the books of the library;
- * - `book`: a book's own page;
- * - `book-end`: the page after a book's last one;
- * - `agent`: the Agent's page before a conversation begins;
- * - `stats`: the reading statistics.
+ * Where a plugin's block can stand: a named part of the app and the side of it, or `page`.
+ * `shelf.wall:start` is beside the books, `shelf.wall:instead` takes the place of the covers.
  */
-export type PluginSectionPlace = "shelf" | "book" | "book-end" | "agent" | "stats";
+export type PluginBlockPlace = import("@read-aware/core").PluginBlockPlace;
 
-export type PluginSectionInput = {
-  place: PluginSectionPlace;
-  /** The book the page is about (`book` and `book-end`). The page asks without the reader
-   * having chosen the plugin, so its title and author take `library:read`, like the rest of it. */
-  book?: { id: string };
+/** A part of the app's own pages, or a plugin's block as `<plugin id>:<block id>`. */
+export type PluginBlockName = import("@read-aware/core").AppBlockName | `${string}:${string}`;
+
+/**
+ * A block of the plugin's own, declared in the manifest: the reader sees before they install the plugin
+ * where it will stand. It first stands at the first of its places, and the reader can put it at any
+ * other, or nowhere. `page` adds a page; the two `instead` places are only offered, never taken.
+ */
+export type PluginBlockDeclaration = {
+  /** Lowercase letters, digits, hyphens and underscores. Other plugins name the block by it. */
+  id: string;
+  /** Its heading where it has one, and its name where the reader chooses. */
+  title: PluginText;
+  /** Icon name from the curated Phosphor set. */
+  icon?: string;
+  /** Every place it can stand at, the one you propose first. */
+  places: PluginBlockPlace[];
 };
 
-/** A block of a plugin's own on the app's pages. The reader chooses, in Settings → Customize, where it stands. */
-export type PluginSection = {
+/** Only books in one of the named groups, and so for every grouping named. An author's group is their
+ * name, a format's the file's (`epub`), a status `unread`, `reading` or `finished`, a collection's its
+ * ID; a plugin's grouping (`shelfFacets`) is `<plugin id>:<facet id>` with the group IDs it gave. */
+export type PluginBookFilter = Record<string, string[]>;
+
+/** What a page that shows books is looking at. */
+export type PluginBooksScope = {
+  /** An open collection is a filter like any other (`{ collection: [id] }`). Empty is the whole library. */
+  filter: PluginBookFilter;
+  /** How the books are divided and ordered, as the reader chose it (`none` is not divided). */
+  group: string;
+  order: "recent" | "added" | "title" | "author" | "progress";
+  /** The books the reader has selected, of those the plugin may know. */
+  selected: string[];
+};
+
+/** What to change; the rest stays. A grouping with an empty list no longer filters. */
+export type PluginBooksScopeChange = {
+  filter?: PluginBookFilter;
+  group?: string;
+  order?: PluginBooksScope["order"];
+};
+
+export type PluginBlockInput = {
+  /** Where it stands; `view` when a view names it. */
+  place: PluginBlockPlace | "view";
+  /** The book the page is about (`book:below` and `book-end:below`). The page asks without the reader
+   * having chosen the plugin, so its title and author take `library:read`, like the rest of it. */
+  book?: { id: string };
+  /** On the library page and on pages of blocks. `view` is asked again when it changes, and what the
+   * reader has typed in a form of the block stays. */
+  scope?: PluginBooksScope;
+  /** In place of the covers: the books to show, filtered and in the reader's order. */
+  books?: string[];
+};
+
+/** What stands behind a block the manifest declares. */
+export type PluginBlockRegistration = {
   state?: PluginActionState;
+  /** The `id` of the declaration (`PluginManifest.blocks`). */
   id: string;
-  /** Its heading on the page, and its name where the reader chooses. */
-  title: PluginText;
-  icon?: string;
-  /** Where it can stand. It first stands in the first of them. */
-  places: PluginSectionPlace[];
-  /** Null when there is nothing to show here now: the block, with its heading, is left out. Keep it small;
-   * what needs room belongs behind an action in it. Give it `live` to follow what it depends on. */
-  view(input: PluginSectionInput): PluginView | null | Promise<PluginView | null>;
+  /** Null when there is nothing to show here now: the block, with its heading, is left out. Keep it small
+   * where it stands among other things. Give it `live` to follow what it depends on. */
+  view(input: PluginBlockInput): PluginView | null | Promise<PluginView | null>;
 };
 
 /**
@@ -3173,9 +3240,9 @@ export type PluginContributions = {
   shelfFacets: {
     register(facet: PluginShelfFacet): PluginActionRegistration;
   };
-  /** sections 1.0: a block on the app's own pages. */
-  sections: {
-    register(section: PluginSection): PluginActionRegistration;
+  /** blocks 1.0: blocks of the plugin's own, on the app's pages and on pages of their own. */
+  blocks: {
+    register(block: PluginBlockRegistration): PluginActionRegistration;
   };
   agentTools?: {
     register(tool: PluginToolDefinition): PluginActionRegistration;

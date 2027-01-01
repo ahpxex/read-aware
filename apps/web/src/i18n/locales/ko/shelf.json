@@ -15,7 +15,9 @@
     "emptyTitle": "첫 책을 가져와 보세요",
     "emptyCollection": "이 컬렉션에는 책이 없어요.",
     "nothingToShow": "표시할 내용이 없어요.",
-    "loadFailed": "서재를 불러오지 못했어요"
+    "loadFailed": "서재를 불러오지 못했어요",
+    "filtered_other": "{{count}}권 중 {{shown}}권 표시",
+    "showAll": "모두 보기"
   },
   "importNotice": {
     "duplicate_other": "이미 서재에 있는 책 {{count}}권은 건너뛰었어요.",
@@ -107,7 +109,9 @@
     "sortBy": "정렬 기준",
     "bookLabels": "책 아래 표시",
     "selectBooks": "책 선택",
-    "tags": "태그 관리"
+    "tags": "태그 관리",
+    "around": "책 주변",
+    "ownPage": "ReadAware 기본 서재 페이지로 돌아가기"
   },
   "layout": {
     "grid": "격자",

@@ -1,5 +1,8 @@
 import { composeWith, type PluginDraftTarget } from "./plugin-draft";
+import { AppError } from "@read-aware/core";
+import { normalizeScopeChange } from "./plugin-books-scope";
 import type {
+  PluginBooksScopeChange,
   PluginToast,
   PluginView,
   PluginViewCloseReason,
@@ -41,6 +44,8 @@ type Effects = {
   refresh?: () => void;
   /** The message field the view was opened from, for the words it answers with. */
   draft?: PluginDraftTarget;
+  /** What the page the view stands on is looking at; absent where no page has a scope. */
+  scope?: (change: PluginBooksScopeChange) => void;
   toast?: (message: PluginToast) => void;
   failure?: (error: unknown) => void;
 };
@@ -314,6 +319,10 @@ export class PluginViewSession {
   private get draftTarget(): PluginDraftTarget | undefined {
     return this.effects.draft ?? this.parent?.draftTarget;
   }
+  /** A dialog changes the page under it. */
+  private get scopeTarget(): Effects["scope"] {
+    return this.effects.scope ?? this.parent?.scopeTarget;
+  }
   private dismissAll(): void {
     if (!this.active) return;
     if (!this.parent) this.close();
@@ -441,6 +450,12 @@ export class PluginViewSession {
         throw new PluginViewError("Plugin close must be a boolean or all");
       }
       if (result.toast !== undefined) normalizePluginToast(result.toast);
+      if (result.scope !== undefined) {
+        const change = normalizeScopeChange(result.scope);
+        const target = this.scopeTarget;
+        if (!target) throw new AppError("plugin/invalid-input", "There is no page here whose scope could change");
+        target(change);
+      }
       if (result.draft !== undefined) {
         composeWith(this.draftTarget, result.draft);
         this.dismissAll();

@@ -15,7 +15,9 @@
     "emptyTitle": "导入你的第一本书",
     "emptyCollection": "此收藏集中暂无书籍。",
     "nothingToShow": "暂无内容。",
-    "loadFailed": "没能读取书库"
+    "loadFailed": "没能读取书库",
+    "filtered_other": "显示 {{shown}} 本，共 {{count}} 本",
+    "showAll": "全部显示"
   },
   "importNotice": {
     "duplicate_other": "已跳过 {{count}} 本已在你书库中的书籍。",
@@ -107,7 +109,9 @@
     "sortBy": "排序方式",
     "bookLabels": "书的下方",
     "selectBooks": "选择书籍",
-    "tags": "管理标签"
+    "tags": "管理标签",
+    "around": "书的四周",
+    "ownPage": "换回 ReadAware 的书架页"
   },
   "layout": {
     "grid": "网格",

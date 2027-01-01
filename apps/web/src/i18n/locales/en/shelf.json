@@ -16,7 +16,10 @@
     "emptyTitle": "Import your first book",
     "emptyCollection": "No books in this collection.",
     "nothingToShow": "Nothing to show.",
-    "loadFailed": "Couldn’t read your library"
+    "loadFailed": "Couldn’t read your library",
+    "filtered_one": "{{shown}} of {{count}} book",
+    "filtered_other": "{{shown}} of {{count}} books",
+    "showAll": "Show all"
   },
   "importNotice": {
     "duplicate_one": "Skipped {{count}} book already in your library.",
@@ -114,7 +117,9 @@
     "sortBy": "Sort by",
     "bookLabels": "Under each book",
     "selectBooks": "Select books",
-    "tags": "Manage tags"
+    "tags": "Manage tags",
+    "around": "Around the books",
+    "ownPage": "Back to ReadAware’s library page"
   },
   "layout": {
     "grid": "Grid",

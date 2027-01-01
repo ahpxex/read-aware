@@ -1025,7 +1025,8 @@
     "questionsHint": "在「<questions>常用提问</questions>」里写好的提问，也会出现在这里。",
     "sections": {
       "title": "页面上的内容",
-      "bookEnd": "读完一本书之后"
+      "libraryPage": "书架页",
+      "ours": "ReadAware"
     }
   },
   "search": {

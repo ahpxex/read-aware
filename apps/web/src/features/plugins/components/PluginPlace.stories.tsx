@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppError } from "@read-aware/core";
 import { seed, withAtoms } from "@/story-support/atoms";
-import type { PluginView, RegisteredSection } from "../lib/plugin-types";
-import { sectionsAtom } from "../state/contributions";
+import type { PluginView, RegisteredBlock } from "../lib/plugin-types";
+import { blocksAtom } from "../state/contributions";
 import { pluginsReadyAtom } from "../state/installed-plugins";
-import { PluginSections } from "./PluginSections";
+import { PluginPlace } from "./PluginPlace";
 
-const PLACES: RegisteredSection["places"] = ["shelf", "book", "book-end", "agent", "stats"];
+const PLACES: RegisteredBlock["places"] = ["shelf.wall:above", "book:below", "agent:below"];
 
-const section = (id: string, title: string, view: RegisteredSection["view"]): RegisteredSection => ({
+const block = (id: string, title: string, view: RegisteredBlock["view"]): RegisteredBlock => ({
   id,
   title,
   places: PLACES,
@@ -40,30 +40,29 @@ const passage: PluginView = {
   actions: [{ id: "another", label: "Another", run: () => undefined }],
 };
 
-const offered = (...sections: RegisteredSection[]) =>
-  withAtoms(seed(pluginsReadyAtom, true), seed(sectionsAtom, sections));
+const offered = (...blocks: RegisteredBlock[]) => withAtoms(seed(pluginsReadyAtom, true), seed(blocksAtom, blocks));
 
 /** Blocks of plugins on the app's own pages: side by side on the wide ones, under each other elsewhere. */
 const meta = {
-  title: "Interface/Plugins/PluginSections",
-  component: PluginSections,
+  title: "Interface/Plugins/PluginPlace",
+  component: PluginPlace,
   parameters: { layout: "padded" },
-  args: { place: "shelf" },
-} satisfies Meta<typeof PluginSections>;
+  args: { place: "shelf.wall:above" },
+} satisfies Meta<typeof PluginPlace>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const OnTheShelf: Story = {
   decorators: [
     offered(
-      section("goal", "Today’s goal", () => goal),
-      section("passage", "From your marks", () => passage),
+      block("goal", "Today’s goal", () => goal),
+      block("passage", "From your marks", () => passage),
     ),
   ],
 };
 
 export const OnABook: Story = {
-  args: { place: "book", bookId: "emma" },
+  args: { place: "book:below", bookId: "emma" },
   decorators: [
     (Story) => (
       <div className="max-w-md">
@@ -71,8 +70,8 @@ export const OnABook: Story = {
       </div>
     ),
     offered(
-      section("goal", "Today’s goal", () => goal),
-      section("passage", "From your marks", () => passage),
+      block("goal", "Today’s goal", () => goal),
+      block("passage", "From your marks", () => passage),
     ),
   ],
 };
@@ -80,7 +79,7 @@ export const OnABook: Story = {
 export const CouldNotBeShown: Story = {
   decorators: [
     offered(
-      section("goal", "Today’s goal", () => {
+      block("goal", "Today’s goal", () => {
         throw new AppError("network/offline", "offline", { retryable: true });
       }),
     ),

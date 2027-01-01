@@ -166,8 +166,8 @@
         "purpose": "Rafı gruplara ayırmanın bir yolunu sunar.",
         "hostOwns": "Gruplama menüsü, grupların başlıkları ve sırası, içlerindeki sıralama ve okurun seçimi."
       },
-      "contributions__sections": {
-        "purpose": "Rafa, kitap ayrıntılarına, kitabın sonuna, Agent sayfasına ya da istatistiklere bir blok yerleştirir.",
+      "contributions__blocks": {
+        "purpose": "Bir sayfa ekler ya da kitapların yanına, üstüne veya yerine, kitap ayrıntılarına, kitabın sonuna, Agent sayfasına ya da istatistiklere bir blok yerleştirir. Bir görünüm uygulamanın rafını içerebilir ve neyi gösterdiğini değiştirebilir.",
         "hostOwns": "Okurun seçimine göre sunulan yerlerden hangisinde durduğu, başlığı, yüklenmesi ve hataları."
       },
       "contributions__searchSources": {

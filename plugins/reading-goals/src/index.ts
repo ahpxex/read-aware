@@ -49,11 +49,8 @@ const plugin: PluginModule = {
     const today = async () =>
       progress((await ctx.domains.reading!.queries.stats.overview()).daily, goalOf(ctx), dayOf(new Date()));
 
-    const section = ctx.contributions.sections!.register({
+    const standing = ctx.contributions.blocks!.register({
       id: "today",
-      title: localized("title"),
-      icon: "target",
-      places: ["shelf", "stats", "agent"],
       view: async () => block(await today(), ctx.locale),
     });
     const status = ctx.contributions.readerStatus!.register({
@@ -71,7 +68,7 @@ const plugin: PluginModule = {
     let revision = 0;
     const tell = async () => {
       const state = { revision: ++revision, visible: true, enabled: true };
-      await Promise.all([section.updateState(state), status.updateState(state)]);
+      await Promise.all([standing.updateState(state), status.updateState(state)]);
     };
     let settling: ReturnType<typeof setTimeout> | undefined;
     ctx.domains.reading!.events.subscribe("book.sessionRecorded", () => {

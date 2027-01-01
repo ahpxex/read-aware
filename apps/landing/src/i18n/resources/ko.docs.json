@@ -165,8 +165,8 @@
         "purpose": "책장을 그룹으로 나누는 방법을 제공합니다.",
         "hostOwns": "그룹 메뉴, 책장에서의 그룹 제목과 순서, 그룹 안의 정렬, 독자의 선택."
       },
-      "contributions__sections": {
-        "purpose": "책장, 책 정보, 책의 끝, Agent 페이지, 통계에 내용 블록을 놓습니다.",
+      "contributions__blocks": {
+        "purpose": "페이지를 추가하거나 책의 옆, 위, 책 대신, 책 정보, 책의 끝, Agent 페이지, 통계에 내용 블록을 놓습니다. 보기 안에 앱의 책장을 그대로 넣고 어떤 책을 보여 줄지 바꿀 수 있습니다.",
         "hostOwns": "지원하는 곳 가운데 독자가 고른 위치, 제목, 불러오기와 실패 표시."
       },
       "contributions__searchSources": {

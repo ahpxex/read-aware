@@ -7,18 +7,22 @@ import type { BookMetadataPatch, LibraryBook, ShelfEntry, ShelfSection } from "@
 import { collectionTileData } from "../lib/collection-tile-data";
 import type { ShelfLayout } from "../lib/shelf-view";
 import { placeSections, WHOLE_SHELF_LIMIT, windowSections } from "../lib/shelf-window";
-import { useShelfWindow } from "../hooks/useShelfWindow";
+import { useShelfWindow, type ShelfFit } from "../hooks/useShelfWindow";
 import { BookCover } from "./BookCover";
 import { BookRow } from "./BookRow";
 import { CollectionTile } from "./CollectionTile";
 
+const GRID = "grid gap-x-4 gap-y-8 sm:gap-x-5 md:gap-x-6";
+
 /**
  * The cover grid. Above 2xl the fixed column steps hand over to auto-fill, so
  * covers keep flowing into new columns on any wider window instead of gaining
- * gutters.
+ * gutters. With something beside it the width left decides.
  */
-export const SHELF_GRID =
-  "grid grid-cols-3 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-5 md:grid-cols-5 md:gap-x-6 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]";
+export const SHELF_GRID = `${GRID} grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] group-has-[>[data-beside]]/wall:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]!`;
+
+/** The same covers where the width of the shelf says nothing about the window's. */
+const PART_GRID = `${GRID} grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]`;
 
 const entryKey = (entry: ShelfEntry) =>
   entry.kind === "collection" ? `collection-${entry.collection.id}` : entry.book.id;
@@ -32,6 +36,7 @@ type SectionBodyProps = {
   held?: { entry: ShelfEntry; top: number } | null;
   style?: CSSProperties;
   layout: ShelfLayout;
+  fit?: ShelfFit;
   pendingBookIds?: ReadonlySet<string>;
   onOpenCollection?: (id: string) => void;
   selecting?: boolean;
@@ -88,6 +93,7 @@ function SectionBody({
   held,
   style,
   layout,
+  fit = "page",
   pendingBookIds,
   onOpenCollection,
   selecting,
@@ -166,7 +172,11 @@ function SectionBody({
     );
 
   return (
-    <div data-shelf-body="" className={layout === "list" ? "flex flex-col" : SHELF_GRID} style={style}>
+    <div
+      data-shelf-body=""
+      className={layout === "list" ? "flex flex-col" : fit === "part" ? PART_GRID : SHELF_GRID}
+      style={style}
+    >
       {items}
     </div>
   );
@@ -175,6 +185,8 @@ function SectionBody({
 type ShelfProps = {
   sections: ShelfSection[];
   layout: ShelfLayout;
+  /** `part` for a shelf that is one of several things on its page; the page's own by default. */
+  fit?: ShelfFit;
   /** What plugins say under the books, by book id; null keeps no line for it. */
   words?: ReadonlyMap<string, string> | null;
   /** Show one section alone, or all of them again (null). Absent, headings are only read. */
@@ -218,10 +230,10 @@ type ShelfProps = {
  * own, so a book that moves to another row would lose the dialog the reader
  * has open on it.
  */
-export function Shelf({ sections, layout, className, onNarrow, narrowed = false, ...cards }: ShelfProps) {
+export function Shelf({ sections, layout, fit = "page", className, onNarrow, narrowed = false, ...cards }: ShelfProps) {
   const root = useRef<HTMLDivElement>(null);
   const count = useMemo(() => sections.reduce((total, section) => total + section.entries.length, 0), [sections]);
-  const view = useShelfWindow(root, layout, count > WHOLE_SHELF_LIMIT);
+  const view = useShelfWindow(root, layout, fit === "part" || count > WHOLE_SHELF_LIMIT, fit);
   // The entry the reader is acting on: it has the focus (its menu and dialogs
   // count, React passes their events up through it) or is being dragged.
   const [heldAt, setHeldAt] = useState<{ section: string; entry: string } | null>(null);
@@ -255,7 +267,7 @@ export function Shelf({ sections, layout, className, onNarrow, narrowed = false,
         {sections.map((section) => (
           <section key={section.id} data-shelf-section={section.id}>
             {heading(section)}
-            <SectionBody entries={section.entries} layout={layout} {...cards} />
+            <SectionBody entries={section.entries} layout={layout} fit={fit} {...cards} />
           </section>
         ))}
       </div>
@@ -286,6 +298,7 @@ export function Shelf({ sections, layout, className, onNarrow, narrowed = false,
               held={outside ? { entry: held.entry, top: row * view.metrics.pitch - offset } : null}
               style={{ position: "relative", top: offset }}
               layout={layout}
+              fit={fit}
               {...cards}
             />
           </section>

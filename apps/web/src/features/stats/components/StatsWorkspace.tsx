@@ -6,7 +6,7 @@
 import { useAtomValue } from "jotai";
 import type { LibraryBook } from "@/features/library";
 import { PageTitle, usePageTitleInHeader } from "@/features/navigation";
-import { PluginSections } from "@/features/plugins";
+import { PluginPlace } from "@/features/plugins";
 import { useReadingTimeLoad } from "../hooks/useReadingTimeLoad";
 import { useStatsMarks } from "../hooks/useStatsMarks";
 import { isYear } from "../lib/reading-record";
@@ -32,7 +32,7 @@ export function StatsWorkspace({
         marks={marks}
         readingTime={readingTime}
         titleInHeader={titleInHeader}
-        sections={<PluginSections place="stats" className="pb-9" />}
+        sections={<PluginPlace place="stats:above" className="pb-9" />}
         onOpenBook={onOpenBook}
       />
     </>

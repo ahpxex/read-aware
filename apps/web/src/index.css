@@ -567,6 +567,11 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
     animation: ra-fade-in 200ms var(--ra-ease-out-quart);
   }
 
+  /* A notice of waiting, which a quick answer makes unnecessary before it is seen. */
+  .ra-motion-fade-in-late {
+    animation: ra-fade-in 200ms var(--ra-ease-out-quart) 150ms backwards;
+  }
+
   .ra-dialog::backdrop {
     background-color: transparent;
     backdrop-filter: blur(0);

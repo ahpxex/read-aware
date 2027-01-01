@@ -166,8 +166,8 @@
         "purpose": "Eine Möglichkeit bieten, das Regal in Gruppen zu teilen.",
         "hostOwns": "Das Gruppierungsmenü, Überschriften und Reihenfolge der Gruppen, die Sortierung darin und die Wahl des Lesers."
       },
-      "contributions__sections": {
-        "purpose": "Einen Block im Regal, in den Buchdetails, am Buchende, auf der Agent-Seite oder in der Statistik platzieren.",
+      "contributions__blocks": {
+        "purpose": "Eine Seite hinzufügen oder einen Block neben, über oder anstelle der Bücher, in den Buchdetails, am Buchende, auf der Agent-Seite oder in der Statistik platzieren. Eine Ansicht kann das Regal der App enthalten und ändern, was es zeigt.",
         "hostOwns": "An welchen der angebotenen Orte er nach Wahl des Lesers steht, Überschrift, Laden und Fehler."
       },
       "contributions__searchSources": {

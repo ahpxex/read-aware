@@ -238,7 +238,11 @@
       "updating": "Mise à jour…",
       "confirm": "Installer",
       "cancel": "Annuler",
-      "installing": "Installation…"
+      "installing": "Installation…",
+      "where": "Où il apparaît",
+      "whereAdjust": "Vous pourrez changer cela plus tard dans Paramètres → Personnaliser.",
+      "whereChoose": "Seulement si vous le choisissez : {{places}}",
+      "whereAlso": "Vous pouvez aussi le placer ici : {{places}}"
     },
     "folders": {
       "title": "Dossiers",
@@ -308,5 +312,17 @@
     "failed": "Le signalement n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.",
     "row": "Signaler cette extension",
     "rowDescription": "Dites aux responsables du marché ce qui ne va pas."
+  },
+  "blockPlaces": {
+    "page": "Sur sa propre page",
+    "shelfInstead": "À la place de la page de la bibliothèque",
+    "coversInstead": "À la place des couvertures",
+    "above": "Au-dessus des livres",
+    "start": "À gauche des livres",
+    "end": "À droite des livres",
+    "book": "Dans les détails d’un livre",
+    "bookEnd": "Après la dernière page d’un livre",
+    "agent": "Sur la page de l’Agent",
+    "stats": "Au-dessus des statistiques"
   }
 }

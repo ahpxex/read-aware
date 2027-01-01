@@ -237,7 +237,11 @@
       "updating": "Updating…",
       "confirm": "Install",
       "cancel": "Cancel",
-      "installing": "Installing…"
+      "installing": "Installing…",
+      "where": "Where it appears",
+      "whereAdjust": "You can change this later in Settings → Customize.",
+      "whereChoose": "Only when you choose it: {{places}}",
+      "whereAlso": "You can also put it here: {{places}}"
     },
     "folders": {
       "title": "Folders",
@@ -306,5 +310,17 @@
     "failed": "The report couldn’t be sent. Check your connection and try again.",
     "row": "Report this plugin",
     "rowDescription": "Tell the marketplace’s keepers what’s wrong with it."
+  },
+  "blockPlaces": {
+    "page": "On a page of its own",
+    "shelfInstead": "In place of the library page",
+    "coversInstead": "In place of the covers",
+    "above": "Above the books",
+    "start": "Left of the books",
+    "end": "Right of the books",
+    "book": "On a book’s details",
+    "bookEnd": "After a book’s last page",
+    "agent": "On the Agent page",
+    "stats": "Above the statistics"
   }
 }

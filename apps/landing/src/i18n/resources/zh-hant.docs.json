@@ -206,8 +206,8 @@
         "purpose": "提供一種為書架分組的方式。",
         "hostOwns": "分組選單，書架上各組的標題與順序，組內排序，以及讀者的選擇。"
       },
-      "contributions__sections": {
-        "purpose": "在書架、書籍詳情、書末、Agent 頁或統計頁放一塊內容。",
+      "contributions__blocks": {
+        "purpose": "新增一個頁面，或在書的旁邊、上方放一塊內容，也可以取代封面牆或整個書架頁；書籍詳情、書末、伴讀頁和統計頁也能放。視圖裡可以直接用軟體自帶的書架，並改變它顯示哪些書。",
         "hostOwns": "依讀者的選擇決定放在它支援的哪些位置，以及標題、載入與失敗提示。"
       },
       "contributions__searchSources": {

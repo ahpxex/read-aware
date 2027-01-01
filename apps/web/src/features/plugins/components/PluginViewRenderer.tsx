@@ -21,6 +21,7 @@ import { usePhoneViewport } from "@read-aware/ui/media";
 import { useTranslation } from "@/i18n";
 import { describeError } from "@/i18n/describe-error";
 import { Markdown } from "@/features/ai/components/Markdown";
+import { BlockRoomContext } from "../lib/app-parts";
 import { headingToolbarActions } from "../lib/plugin-actions";
 import type { PluginView } from "../lib/plugin-types";
 import { PLUGIN_DIALOG_WIDTH } from "../lib/plugin-view-layout";
@@ -101,9 +102,10 @@ type PluginViewRendererProps = {
   paused?: boolean;
   /**
    * `plates` sets the view like the app's own settings, on the plugin's
-   * settings page; `panel` fits it to a panel beside the book (`PluginSurface`).
+   * settings page; `panel` fits it to a panel beside the book; `page` lets the
+   * app's parts stand in it as on their own page (`PluginSurface`).
    */
-  surface?: "column" | "panel" | "plates";
+  surface?: "column" | "panel" | "page" | "plates";
   className?: string;
 };
 
@@ -302,8 +304,9 @@ export function PluginViewRenderer({
       </PluginBesideContext.Provider>
     </PluginFormDraftContext.Provider>
   );
+  const stands = surface === "page" && current.kind !== "blocks" ? "column" : surface;
   const currentView = (
-    <PluginSurfaceContext.Provider value={whole ? (PLATE_ROW_VIEWS.has(current.kind) ? "plate" : "inset") : surface}>
+    <PluginSurfaceContext.Provider value={whole ? (PLATE_ROW_VIEWS.has(current.kind) ? "plate" : "inset") : stands}>
       {!whole ? (
         <PluginPlateTitleContext.Provider value={plateTitle}>{content}</PluginPlateTitleContext.Provider>
       ) : (
@@ -374,7 +377,7 @@ export function PluginViewRenderer({
               {busyOverlay}
             </div>
           ) : scroll === "flow" ? (
-            <div className="relative">
+            <div className={cn("relative", surface === "page" && "flex flex-1 flex-col")}>
               {currentView}
               {busyOverlay}
             </div>
@@ -414,58 +417,61 @@ export function PluginViewRenderer({
         </Stack>
       </PluginSurfaceContext.Provider>
 
-      {sheeted && (
-        <PluginSheet
-          openId={detailDialog?.requestId ?? null}
-          label={detailDialog?.title || t("viewer.detail")}
-          height={beside ? "half" : "most"}
-          scrim={!beside}
+      {/* What opens over a page is not the page. */}
+      <BlockRoomContext.Provider value={null}>
+        {sheeted && (
+          <PluginSheet
+            openId={detailDialog?.requestId ?? null}
+            label={detailDialog?.title || t("viewer.detail")}
+            height={beside ? "half" : "most"}
+            scrim={!beside}
+            onClose={closeDetailDialog}
+          >
+            {detailDialog && (
+              <PluginViewRenderer
+                key={detailDialog.requestId}
+                session={detailDialog.session}
+                onClose={closeDetailDialog}
+                heading={besideHeading}
+                sheet
+                className="min-h-0 flex-1"
+              />
+            )}
+          </PluginSheet>
+        )}
+        {detailDialog && beside && !sheeted && (
+          <PluginBesideCard
+            key={detailDialog.requestId}
+            anchor={beside}
+            label={detailDialog.title}
+            onClose={closeDetailDialog}
+          >
+            <PluginViewRenderer
+              session={detailDialog.session}
+              onClose={closeDetailDialog}
+              heading={besideHeading}
+              scroll="flow"
+            />
+          </PluginBesideCard>
+        )}
+        <Dialog
+          open={detailDialog !== null && !beside && !sheeted}
           onClose={closeDetailDialog}
+          aria-label={detailDialog?.title || t("viewer.detail")}
+          bounded
+          className={cn("w-full max-h-[min(100%,48rem)]", PLUGIN_DIALOG_WIDTH[detailDialog?.size ?? "standard"])}
         >
-          {detailDialog && (
+          {detailDialog && !beside && !sheeted && (
             <PluginViewRenderer
               key={detailDialog.requestId}
               session={detailDialog.session}
               onClose={closeDetailDialog}
-              heading={besideHeading}
-              sheet
+              dialogFooter
               className="min-h-0 flex-1"
             />
           )}
-        </PluginSheet>
-      )}
-      {detailDialog && beside && !sheeted && (
-        <PluginBesideCard
-          key={detailDialog.requestId}
-          anchor={beside}
-          label={detailDialog.title}
-          onClose={closeDetailDialog}
-        >
-          <PluginViewRenderer
-            session={detailDialog.session}
-            onClose={closeDetailDialog}
-            heading={besideHeading}
-            scroll="flow"
-          />
-        </PluginBesideCard>
-      )}
-      <Dialog
-        open={detailDialog !== null && !beside && !sheeted}
-        onClose={closeDetailDialog}
-        aria-label={detailDialog?.title || t("viewer.detail")}
-        bounded
-        className={cn("w-full max-h-[min(100%,48rem)]", PLUGIN_DIALOG_WIDTH[detailDialog?.size ?? "standard"])}
-      >
-        {detailDialog && !beside && !sheeted && (
-          <PluginViewRenderer
-            key={detailDialog.requestId}
-            session={detailDialog.session}
-            onClose={closeDetailDialog}
-            dialogFooter
-            className="min-h-0 flex-1"
-          />
-        )}
-      </Dialog>
+        </Dialog>
+      </BlockRoomContext.Provider>
     </>
   );
 }

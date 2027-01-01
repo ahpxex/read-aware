@@ -2,6 +2,7 @@
 import type {
   PluginAction,
   PluginBlock,
+  PluginBlockName,
   PluginColumnCell,
   PluginDetailControl,
   PluginDetailView,
@@ -25,7 +26,7 @@ import type {
   PluginText,
   PluginView,
 } from "./plugin-types";
-import { isCalendarDate, isTimeOfDay } from "@read-aware/core";
+import { APP_BLOCKS, isCalendarDate, isTimeOfDay, type AppBlockName } from "@read-aware/core";
 import { bindPluginImageOwner } from "./plugin-image-owner";
 import {
   bindPluginDrawingOwner,
@@ -235,6 +236,7 @@ function normalizeListItem(input: unknown, context: string): PluginListItem {
             normalizeListAccessory(accessory, `${context}.accessories[${index}]`),
           ),
     onSelect: value.onSelect as PluginListItem["onSelect"],
+    ...(typeof value.current === "boolean" ? { current: value.current } : {}),
   };
 }
 
@@ -975,6 +977,22 @@ function normalizeBlock(input: unknown, context: string, depth: number): PluginB
     };
   }
   if (kind === "divider") return { kind };
+  if (kind === "block") {
+    const block = string(value.block, `${context}.block`)!;
+    // One that is not there now is left out; a name that can never be one is a mistake.
+    if (!isAppBlock(block) && !/^[a-z0-9._-]+:[a-z0-9_-]+$/i.test(block))
+      throw new PluginViewError(`${context}.block must name a part of the app or a plugin's block`);
+    return { kind, block: block as PluginBlockName };
+  }
+  if (kind === "books") {
+    return {
+      kind,
+      books: array(value.books, `${context}.books`, MAX_LIST_ITEMS).map(
+        (id, index) => string(id, `${context}.books[${index}]`)!,
+      ),
+      layout: oneOf(value.layout, ["grid", "list"] as const, "grid", `${context}.layout`),
+    };
+  }
   if (kind === "section" || kind === "group") {
     const blocks = normalizeBlocks(value.blocks, `${context}.blocks`, depth + 1);
     const gap = oneOf(value.gap, ["tight", "normal", "relaxed"] as const, "normal", `${context}.gap`);
@@ -1050,6 +1068,21 @@ function holdsDrawing(blocks: readonly PluginBlock[]): boolean {
     if (block.kind === "columns") return block.cells.some((cell) => holdsDrawing(cell.blocks));
     return block.kind === "row" && holdsDrawing(block.cells.map((cell) => cell.block));
   });
+}
+
+export const isAppBlock = (name: string): name is AppBlockName => (APP_BLOCKS as readonly string[]).includes(name);
+
+/** Whether the view holds parts of the library page, and so is a page of books like it. */
+export function holdsShelfParts(view: PluginView): boolean {
+  const holds = (blocks: readonly PluginBlock[]): boolean =>
+    blocks.some((block) => {
+      if (block.kind === "books") return true;
+      if (block.kind === "block") return isAppBlock(block.block);
+      if (block.kind === "section" || block.kind === "group") return holds(block.blocks);
+      if (block.kind === "columns") return block.cells.some((cell) => holds(cell.blocks));
+      return block.kind === "row" && holds(block.cells.map((cell) => cell.block));
+    });
+  return view.kind === "blocks" && Array.isArray(view.blocks) && holds(view.blocks);
 }
 
 /** What may stand where a view is shown. */

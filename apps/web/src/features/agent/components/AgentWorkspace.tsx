@@ -21,7 +21,7 @@ import { isMobileOS } from "@/platform/environment";
 import { shortcutBindingsAtom } from "@/state/ui";
 import { useAgentWelcome } from "../hooks/useAgentWelcome";
 import { usePageTitleInHeader } from "@/features/navigation";
-import { PluginSections } from "@/features/plugins";
+import { PluginPlace } from "@/features/plugins";
 import { AgentPageTitle } from "./AgentPageTitle";
 import { AgentWelcome } from "./AgentWelcome";
 import { ThreadsPalette } from "./ThreadsPalette";
@@ -90,7 +90,7 @@ export function AgentWorkspace() {
                     newConversation: chordToTokens(resolveBinding("new-conversation", bindings)),
                   }
             }
-            sections={<PluginSections place="agent" className="w-full pt-6 text-left" />}
+            sections={<PluginPlace place="agent:below" className="w-full pt-6 text-left" />}
           />
         }
       />

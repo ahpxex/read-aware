@@ -1097,7 +1097,8 @@
     "questionsHint": "Ce que vous écrivez dans <questions>Questions enregistrées</questions> apparaît aussi ici.",
     "sections": {
       "title": "Sur les pages de l’app",
-      "bookEnd": "Après la dernière page d’un livre"
+      "libraryPage": "Page de la bibliothèque",
+      "ours": "ReadAware"
     }
   },
   "search": {

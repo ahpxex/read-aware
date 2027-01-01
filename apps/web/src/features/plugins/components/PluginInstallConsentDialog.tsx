@@ -13,6 +13,7 @@ import { pluginBookAccessApplies } from "@/domain/plugin-book-access-offer";
 import { permissionLabelKey, permissionNameKey, type PluginBookAccess } from "../lib/plugin-types";
 import { pluginDisplayDescription, pluginDisplayName } from "@/i18n/plugin-text";
 import { pluginInstallConsentAtom } from "../state/install-consent";
+import { PluginBlockPlacesNotice } from "./PluginBlockPlacesNotice";
 import { isValidPluginBookAccess, PluginBookAccessSelector } from "./PluginBookAccessSelector";
 
 export function PluginInstallConsentDialog() {
@@ -107,6 +108,8 @@ export function PluginInstallConsentDialog() {
           <p className="border-l-2 border-border pl-3 font-sans text-caption leading-5 text-fg-muted">
             {t("settings.trustWarning")}
           </p>
+
+          <PluginBlockPlacesNotice blocks={manifest.blocks ?? []} />
 
           <div className="flex flex-col gap-1.5">
             {permissions.length === 0 && settingGrants.length === 0 ? (

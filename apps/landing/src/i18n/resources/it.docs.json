@@ -167,8 +167,8 @@
         "purpose": "Offrire un modo per dividere lo scaffale in gruppi.",
         "hostOwns": "Il menu dei raggruppamenti, i titoli e l’ordine dei gruppi, l’ordinamento al loro interno e la scelta del lettore."
       },
-      "contributions__sections": {
-        "purpose": "Mettere un blocco sullo scaffale, nei dettagli di un libro, alla fine di un libro, nella pagina Agent o nelle statistiche.",
+      "contributions__blocks": {
+        "purpose": "Aggiungere una pagina, oppure un blocco accanto, sopra o al posto dei libri, nei dettagli di un libro, alla fine di un libro, nella pagina Agent o nelle statistiche. Una vista può contenere lo scaffale dell’app e cambiare ciò che mostra.",
         "hostOwns": "In quali dei posti offerti si trova, secondo la scelta del lettore, il titolo, il caricamento e gli errori."
       },
       "contributions__searchSources": {

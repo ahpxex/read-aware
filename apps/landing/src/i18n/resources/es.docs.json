@@ -167,8 +167,8 @@
         "purpose": "Ofrecer una manera de dividir la estantería en grupos.",
         "hostOwns": "El menú de agrupación, los títulos y el orden de los grupos, la ordenación dentro de ellos y la elección del lector."
       },
-      "contributions__sections": {
-        "purpose": "Colocar un bloque en la estantería, los detalles de un libro, el final de un libro, la página Agent o las estadísticas.",
+      "contributions__blocks": {
+        "purpose": "Añadir una página o un bloque al lado, encima o en lugar de los libros, en los detalles de un libro, el final de un libro, la página Agent o las estadísticas. Una vista puede contener la estantería de la app y cambiar lo que muestra.",
         "hostOwns": "En cuáles de los lugares ofrecidos está, según elija el lector, su título, la carga y los fallos."
       },
       "contributions__searchSources": {

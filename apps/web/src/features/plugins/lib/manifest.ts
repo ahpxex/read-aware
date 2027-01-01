@@ -10,6 +10,7 @@ import {
   HOST_CAPABILITY_CATALOG,
   normalizePluginServices,
   parsePluginNetworkAccess,
+  PLUGIN_BLOCK_PLACES,
   usesSubdomainOrigins,
   isCalendarDate,
   isTimeOfDay,
@@ -18,10 +19,12 @@ import { intersects, validRange } from "semver";
 import {
   MIN_SCHEDULE_MINUTES,
   PLUGIN_PERMISSIONS,
+  type PluginBlockPlace,
   type PluginManifest,
   type PluginCapabilityRequirements,
   type PluginPermission,
 } from "./plugin-types";
+import { isPluginText } from "./contribution-input";
 import { validateFontContributions, validateThemeContributions } from "./plugin-theme";
 
 /**
@@ -438,6 +441,35 @@ export function validateManifest(raw: unknown): PluginManifest {
     syncedCollections = [...(names as string[])];
   }
 
+  let blocks: PluginManifest["blocks"];
+  if (record.blocks != null) {
+    const range = requires.contributions?.blocks;
+    if (!range) throw new PluginManifestError("manifest.blocks requires a blocks capability range");
+    if (!Array.isArray(record.blocks) || record.blocks.length > 32)
+      throw new PluginManifestError("manifest.blocks must be an array of at most 32 entries");
+    const seen = new Set<string>();
+    blocks = (record.blocks as unknown[]).map((raw) => {
+      const entry = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+      const { id, title, icon, places } = entry;
+      if (typeof id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id) || seen.has(id))
+        throw new PluginManifestError("manifest.blocks entries need an id of their own");
+      seen.add(id);
+      if (!isPluginText(title)) throw new PluginManifestError(`manifest.blocks "${id}" needs a title`);
+      if (icon !== undefined && (typeof icon !== "string" || !icon))
+        throw new PluginManifestError(`manifest.blocks "${id}" has an invalid icon`);
+      if (
+        !Array.isArray(places) ||
+        places.length === 0 ||
+        places.some((place) => !(PLUGIN_BLOCK_PLACES as readonly unknown[]).includes(place)) ||
+        new Set(places).size !== places.length
+      )
+        throw new PluginManifestError(
+          `manifest.blocks "${id}" needs distinct places of ${PLUGIN_BLOCK_PLACES.join(", ")}`,
+        );
+      return { id, title, ...(icon ? { icon } : {}), places: [...(places as PluginBlockPlace[])] };
+    });
+  }
+
   const translations = validateManifestTranslations(record.translations, {
     schedules: new Set(schedules?.map((entry) => entry.id)),
     modelChoices: new Set(modelChoices?.map((entry) => entry.id)),
@@ -485,6 +517,7 @@ export function validateManifest(raw: unknown): PluginManifest {
     schedules,
     syncedCollections,
     modelChoices,
+    blocks,
     services,
     themes,
     fonts,

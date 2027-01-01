@@ -15,7 +15,9 @@
     "emptyTitle": "最初の本をインポート",
     "emptyCollection": "このコレクションには本がありません。",
     "nothingToShow": "表示するものがありません。",
-    "loadFailed": "ライブラリを読み込めませんでした"
+    "loadFailed": "ライブラリを読み込めませんでした",
+    "filtered_other": "{{count}} 冊中 {{shown}} 冊を表示",
+    "showAll": "すべて表示"
   },
   "importNotice": {
     "duplicate_other": "すでにライブラリにある{{count}}冊の本をスキップしました。",
@@ -107,7 +109,9 @@
     "sortBy": "並べ替え",
     "bookLabels": "本の下に表示",
     "selectBooks": "本を選択",
-    "tags": "タグを管理"
+    "tags": "タグを管理",
+    "around": "本のまわり",
+    "ownPage": "ReadAware のライブラリページに戻す"
   },
   "layout": {
     "grid": "グリッド",

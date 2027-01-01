@@ -237,7 +237,11 @@
       "updating": "Wird aktualisiert…",
       "confirm": "Installieren",
       "cancel": "Abbrechen",
-      "installing": "Wird installiert…"
+      "installing": "Wird installiert…",
+      "where": "Wo es erscheint",
+      "whereAdjust": "Das lässt sich später unter Einstellungen → Anpassen ändern.",
+      "whereChoose": "Nur wenn ausgewählt: {{places}}",
+      "whereAlso": "Auch hier möglich: {{places}}"
     },
     "folders": {
       "title": "Ordner",
@@ -306,5 +310,17 @@
     "failed": "Die Meldung konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es erneut.",
     "row": "Dieses Plugin melden",
     "rowDescription": "Teile den Betreuern des Marktplatzes mit, was damit nicht stimmt."
+  },
+  "blockPlaces": {
+    "page": "Auf einer eigenen Seite",
+    "shelfInstead": "Anstelle der Bibliotheksseite",
+    "coversInstead": "Anstelle der Cover",
+    "above": "Über den Büchern",
+    "start": "Links neben den Büchern",
+    "end": "Rechts neben den Büchern",
+    "book": "In den Buchdetails",
+    "bookEnd": "Nach der letzten Seite eines Buchs",
+    "agent": "Auf der Agent-Seite",
+    "stats": "Über der Statistik"
   }
 }

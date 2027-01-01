@@ -16,7 +16,7 @@
       "reading": "^2.0.0"
     },
     "contributions": {
-      "sections": "^1.0.0",
+      "blocks": "^1.0.0",
       "readerStatus": "^1.0.0"
     },
     "services": {
@@ -50,6 +50,33 @@
       "min": 1,
       "max": 1440,
       "step": 5
+    }
+  ],
+  "blocks": [
+    {
+      "id": "today",
+      "title": {
+        "default": "Today’s goal",
+        "translations": {
+          "zh-Hans": "今日目标",
+          "zh-Hant": "今日目標",
+          "ja": "今日の目標",
+          "ru": "Цель на сегодня",
+          "fr": "Objectif du jour",
+          "de": "Tagesziel",
+          "es": "Objetivo de hoy",
+          "ko": "오늘의 목표",
+          "pt-BR": "Meta de hoje",
+          "it": "Obiettivo di oggi",
+          "tr": "Bugünün hedefi"
+        }
+      },
+      "icon": "target",
+      "places": [
+        "shelf.wall:above",
+        "stats:above",
+        "agent:below"
+      ]
     }
   ],
   "translations": {

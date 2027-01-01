@@ -11,9 +11,10 @@
  *
  * Paragraphs, headings (from `\outlinelevel` or a `heading N` style), tables
  * (with merged cells), footnotes and endnotes, hyperlink fields, bookmarks and
- * PNG/JPEG pictures become HTML; page furniture (headers, footers, sections)
- * and drawing objects are left out.
+ * PNG/JPEG pictures become HTML, and so do the words and pictures of shapes;
+ * page furniture (headers, footers, sections) is left out.
  */
+import { AppError } from "@read-aware/core";
 import { inferBookLanguage } from "./book-language";
 import {
   noteHtml,
@@ -61,10 +62,7 @@ const SKIPPED_DESTINATIONS = new Set([
   "objclass",
   "objname",
   "nonshppict",
-  "shp",
-  "shpinst",
-  "shptxt",
-  "do",
+  "shprslt",
   "pn",
   "annotation",
   "atnid",
@@ -162,7 +160,18 @@ function codePageLabel(page: number): string {
 }
 
 type Destination =
-  "body" | "skip" | "fonttbl" | "stylesheet" | "info" | "title" | "author" | "pict" | "fldinst" | "bkmkstart";
+  | "body"
+  | "skip"
+  | "fonttbl"
+  | "stylesheet"
+  | "info"
+  | "title"
+  | "author"
+  | "pict"
+  | "fldinst"
+  | "bkmkstart"
+  | "shape"
+  | "shapename";
 
 type Field = { instruction: string };
 
@@ -180,6 +189,8 @@ type State = {
   listMarker: boolean;
   /** The note this text belongs to, shared by every group inside it. */
   note: { endnote: boolean } | null;
+  /** Inside what has paragraphs of its own that are not the text's. */
+  furniture: boolean;
   /** Set on the group that opened a destination this converter acts on when it closes. */
   closes?: () => void;
 };
@@ -190,9 +201,11 @@ const defaultParagraph = (): ParagraphProperties => ({ alignment: null, style: 0
 
 type CellDefinition = { mergeFirst: boolean; mergeContinue: boolean; vertical: "first" | "continue" | null };
 
-/** One flow of paragraphs: the body, or a note's text. */
+/** One flow of paragraphs: the body, a note's text, or a shape's. */
 class Flow {
   blocks: string[] = [];
+  /** Shapes anchored in the paragraph in progress, which follow it. */
+  after: string[] = [];
   segments: InlineSegment[] = [];
   /** Finished rows of the table in progress, with the cell definitions in force at their `\row`. */
   rows: Array<{ cells: string[]; header: boolean; definitions: CellDefinition[] }> = [];
@@ -224,6 +237,7 @@ class RtfConverter {
     paragraph: defaultParagraph(),
     listMarker: false,
     note: null,
+    furniture: false,
   };
   private bytes: number[] = [];
   private skipFallback = 0;
@@ -236,6 +250,10 @@ class RtfConverter {
   private styleEntry: number | null = null;
   private styleEntryOutline: number | null = null;
   private destinationPending = false;
+  /** The property of a shape being read; `pib` is its picture. */
+  private shapeProperty = "";
+  /** More groups are opened than closed: one of them never ends. */
+  private unclosed = false;
   title?: string;
   author?: string;
 
@@ -246,6 +264,7 @@ class RtfConverter {
   convert(source: string) {
     let index = 0;
     const length = source.length;
+    this.unclosed = leavesGroupOpen(source);
     while (index < length) {
       const char = source[index]!;
       if (char === "{") {
@@ -281,6 +300,7 @@ class RtfConverter {
           }
           if (source[end] === " ") end++;
           if (word === "bin" && parameter !== null && parameter > 0) {
+            parameter = binaryLength(source, end, parameter);
             // Raw binary data: only pictures carry it.
             if (this.state.destination === "pict") {
               for (let offset = 0; offset < parameter && end + offset < length; offset++)
@@ -320,7 +340,11 @@ class RtfConverter {
         }
       } else if (char === "\n" || char === "\r") {
         index++;
-      } else if (this.state.destination === "skip" || this.state.destination === "pict") {
+      } else if (
+        this.state.destination === "skip" ||
+        this.state.destination === "shape" ||
+        this.state.destination === "pict"
+      ) {
         // Bulk content no text comes from: skip to the next control character in one step.
         let end = index;
         while (end < length && source[end] !== "\\" && source[end] !== "{" && source[end] !== "}") end++;
@@ -387,7 +411,8 @@ class RtfConverter {
       destination === "title" ||
       destination === "author" ||
       destination === "fldinst" ||
-      destination === "bkmkstart"
+      destination === "bkmkstart" ||
+      destination === "shapename"
     ) {
       this.collected += value;
       if (destination === "stylesheet" && this.collected.includes(";")) this.endStyleEntry();
@@ -401,6 +426,7 @@ class RtfConverter {
     this.destinationPending = false;
     if (word !== "u") this.flushBytes();
     if (word !== "u") this.skipFallback = 0;
+    if (word === "pard") this.leaveUnclosed();
     const state = this.state;
     const on = parameter === null || parameter !== 0;
 
@@ -672,9 +698,31 @@ class RtfConverter {
       case "footnote":
         this.openNote(state);
         return true;
+      case "shp":
+      case "shpinst":
+      case "do":
+        state.destination = "shape";
+        return true;
+      case "sp":
+      case "sv":
+        return state.destination === "shape";
+      case "sn":
+        if (state.destination !== "shape") return false;
+        state.destination = "shapename";
+        this.collected = "";
+        state.closes = () => {
+          this.shapeProperty = this.collected.trim();
+          this.collected = "";
+        };
+        return true;
+      case "shptxt":
+      case "dptxbxtext":
+        this.openShapeText(state);
+        return true;
       default:
         if (SKIPPED_DESTINATIONS.has(word)) {
           state.destination = "skip";
+          state.furniture = FURNITURE.test(word) || state.furniture;
           return true;
         }
         // Inside `\info`, every other group (`\creatim`, `\company`, …) is metadata this reader does not show.
@@ -683,6 +731,19 @@ class RtfConverter {
           return true;
         }
         return false;
+    }
+  }
+
+  /**
+   * A paragraph begins where none can: in a group that is never closed, like a
+   * generator's name without its brace. The text goes on around it.
+   */
+  private leaveUnclosed() {
+    if (!this.unclosed || this.state.furniture) return;
+    if (this.state.destination === "body" || this.state.destination === "shape") return;
+    while (this.stack.length && this.state.destination !== "body") {
+      this.state.closes?.();
+      this.state = this.stack.pop()!;
     }
   }
 
@@ -723,18 +784,22 @@ class RtfConverter {
     if (this.state.destination !== "body") return;
     const flow = this.flow;
     const html = this.paragraphMarkup();
+    const shapes = flow.after.splice(0);
     if (this.state.paragraph.inTable) {
       if (html) flow.cell.push(html);
+      flow.cell.push(...shapes);
       return;
     }
     this.finishTable(flow);
     if (html) flow.blocks.push(html);
+    flow.blocks.push(...shapes);
   }
 
   private endCell() {
     const flow = this.flow;
     const html = this.paragraphMarkup();
     if (html) flow.cell.push(html);
+    flow.cell.push(...flow.after.splice(0));
     (flow.row ??= []).push(flow.cell.join(""));
     flow.cell = [];
   }
@@ -792,34 +857,51 @@ class RtfConverter {
     flow.rows = [];
   }
 
-  private openNote(state: State) {
-    const parent = this.flow;
+  /** Text of its own inside the group `state`; `closes` has what it came to. */
+  private openFlow(state: State, closes: (html: string) => void) {
     const flow = new Flow();
-    const note = { endnote: false };
     this.flows.push(flow);
     state.destination = "body";
     state.paragraph = defaultParagraph();
     state.format = {};
-    state.note = note;
     state.closes = () => {
       this.flushBytes();
       const html = this.paragraphMarkup();
       if (html) flow.blocks.push(html);
+      flow.blocks.push(...flow.after);
       this.finishTable(flow);
       this.flows.pop();
+      closes(flow.blocks.join(""));
+    };
+  }
+
+  private openShapeText(state: State) {
+    const parent = this.flow;
+    this.openFlow(state, (html) => {
+      if (html) parent.after.push(`<div class="textbox">${html}</div>`);
+    });
+  }
+
+  private openNote(state: State) {
+    const parent = this.flow;
+    const note = { endnote: false };
+    state.note = note;
+    this.openFlow(state, (html) => {
       const kind = note.endnote ? "endnote" : "footnote";
       this.noteCount[kind]++;
       const label = kind === "endnote" ? `*${this.noteCount[kind]}` : String(this.noteCount[kind]);
       const id = `${kind}-${this.noteCount[kind]}`;
-      this.notes.push(noteHtml(id, kind, label, flow.blocks.join("")));
+      this.notes.push(noteHtml(id, kind, label, html));
       parent.segments.push({ html: noteReferenceHtml(id, label), format: null });
-    };
+    });
   }
 
   private endPicture() {
     const hex = this.pictHex.join("");
     this.pictHex = [];
-    if (!this.pictType || hex.length < 16 || this.state.destination !== "body") return;
+    const shown =
+      this.state.destination === "body" || (this.state.destination === "shape" && this.shapeProperty === "pib");
+    if (!this.pictType || hex.length < 16 || !shown) return;
     const bytes = new Uint8Array(hex.length >> 1);
     for (let index = 0; index < bytes.length; index++) bytes[index] = parseInt(hex.slice(index * 2, index * 2 + 2), 16);
     const index = this.resources.length;
@@ -827,6 +909,31 @@ class RtfConverter {
     const width = this.pictWidth > 0 ? ` width="${this.pictWidth}"` : "";
     this.flow.segments.push({ html: `<img src="${resourceSrc(index)}" alt=""${width}>`, format: null });
   }
+}
+
+/** Destinations with paragraphs of their own, which `\\pard` does not end. */
+const FURNITURE = /^(?:header|footer|a?ftn|annotation|comment)/;
+
+/**
+ * How much binary data follows `\\binN`. A length that does not lead to the end
+ * of its group is wrong, and the data ends with the group.
+ */
+function binaryLength(source: string, from: number, stated: number): number {
+  if (from + stated < source.length && /^\s*\}/.test(source.slice(from + stated, from + stated + 8))) return stated;
+  const end = source.indexOf("}", from);
+  return (end < 0 ? source.length : end) - from;
+}
+
+/** Whether more groups are opened than closed. */
+function leavesGroupOpen(source: string): boolean {
+  const marks = /\\bin(\d+) ?|\\[^]|[{}]/g;
+  let depth = 0;
+  for (let mark = marks.exec(source); mark; mark = marks.exec(source)) {
+    if (mark[1]) marks.lastIndex += binaryLength(source, marks.lastIndex, Number(mark[1]));
+    else if (mark[0] === "{") depth++;
+    else if (mark[0] === "}") depth--;
+  }
+  return depth > 0;
 }
 
 /** The target of a `HYPERLINK "url"` or `HYPERLINK \l "bookmark"` field. */
@@ -847,7 +954,7 @@ export function convertRtf(bytes: Uint8Array): ConvertedDocument {
   let source = "";
   for (let offset = 0; offset < bytes.length; offset += 0x8000)
     source += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-  if (!source.trimStart().startsWith("{\\rtf")) throw new Error("Not an RTF document");
+  if (!source.trimStart().startsWith("{\\rtf")) throw new AppError("book/parse-failed", "Not an RTF document");
   const converter = new RtfConverter();
   converter.convert(source);
   const bodyHtml = converter.bodyHtml();

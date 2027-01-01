@@ -1,37 +1,60 @@
 /**
  * Read access to a ZIP package held in memory (DOCX, ODT): its entry names and
  * one entry at a time. Entries are inflated only when asked for, so embedded
- * media stay compressed until a section that shows them is built.
+ * media stay compressed until a section that shows them is built. A part is
+ * found however the package writes its name, as the entries of an EPUB are.
  */
-import { unzipSync } from "fflate";
+import { AppError } from "@read-aware/core";
+import { entryFinder } from "@foliate/entry-names";
+import { decodeEntryText } from "@foliate/entry-text";
+import { isParseFailure } from "@foliate/errors";
+import { parseXML } from "@foliate/xml-document";
+import { unzipSync, type UnzipFileFilter } from "fflate";
+import { createLogger } from "@/platform/logger";
+
+const log = createLogger("reader");
 
 export type ZipPackage = {
   readonly names: readonly string[];
   has(name: string): boolean;
   read(name: string): Uint8Array | null;
-  text(name: string): string | null;
+  /** A part as XML, or null when it is missing or nothing can be made of it. */
+  xml(name: string): Document | null;
+};
+
+const unzip = (bytes: Uint8Array, filter: UnzipFileFilter) => {
+  try {
+    return unzipSync(bytes, { filter });
+  } catch (cause) {
+    throw new AppError("book/parse-failed", "The document's package could not be unpacked", { cause });
+  }
 };
 
 export function openZipPackage(bytes: Uint8Array): ZipPackage {
   const names: string[] = [];
-  unzipSync(bytes, {
-    filter: (file) => {
-      names.push(file.name);
-      return false;
-    },
+  unzip(bytes, (file) => {
+    names.push(file.name);
+    return false;
   });
-  const known = new Set(names);
+  const find = entryFinder(names);
   const read = (name: string) => {
-    if (!known.has(name)) return null;
-    return unzipSync(bytes, { filter: (file) => file.name === name })[name] ?? null;
+    const entry = find(name);
+    return entry === undefined ? null : (unzip(bytes, (file) => file.name === entry)[entry] ?? null);
   };
   return {
     names,
-    has: (name) => known.has(name),
+    has: (name) => find(name) !== undefined,
     read,
-    text: (name) => {
-      const entry = read(name);
-      return entry ? new TextDecoder("utf-8").decode(entry) : null;
+    xml: (name) => {
+      try {
+        const entry = read(name);
+        return entry?.length ? parseXML(decodeEntryText(entry), name) : null;
+      } catch (error) {
+        if (!isParseFailure(error)) throw error;
+        // The document reads without its styles or its notes; its text is asked for by the converter.
+        log.warn(`Part ${name} of the document could not be read`, error);
+        return null;
+      }
     },
   };
 }

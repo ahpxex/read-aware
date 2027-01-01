@@ -5,6 +5,7 @@ import { convertDocx } from "@/features/reader/lib/docx-document";
 import { convertMarkdown, splitFrontMatter } from "@/features/reader/lib/markdown-document";
 import { convertOdt } from "@/features/reader/lib/odt-document";
 import { convertRtf } from "@/features/reader/lib/rtf-document";
+import { buildHtmlFoliateBook } from "@/features/reader/lib/text-book";
 import { withDom } from "./helpers/foliate-dom";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
@@ -247,6 +248,71 @@ describe("OpenDocument text", () => {
   });
 });
 
+describe("documents that are not as their format has them", () => {
+  test("Word: what wraps text, moves it, or draws it does not hide it", async () => {
+    await withDom(() => {
+      const mc = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
+      const m = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
+      const run = (text: string) => `<w:r><w:t>${text}</w:t></w:r>`;
+      const body = [
+        `<w:p><w:moveFrom>${run("gone")}</w:moveFrom><w:moveTo>${run("moved ")}</w:moveTo><w:del><w:r><w:delText>cut</w:delText></w:r></w:del><w:odd>${run("odd")}</w:odd></w:p>`,
+        // A field that begins and never ends.
+        `<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r>${run("shown")}</w:p>`,
+        `<w:p><w:r><w:ruby><w:rt>${run("kan")}</w:rt><w:rubyBase>${run("漢")}</w:rubyBase></w:ruby></w:r></w:p>`,
+        `<w:p><m:oMath ${m}><m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup><m:r><m:t>=</m:t></m:r><m:f><m:num><m:r><m:t>a+b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:oMath></w:p>`,
+        `<w:p><w:r><mc:AlternateContent ${mc}><mc:Fallback><w:t>fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>`,
+        `<w:tbl><w:sdt><w:sdtContent><w:tr><w:ins><w:tc>${p("cell")}</w:tc></w:ins></w:tr></w:sdtContent></w:sdt></w:tbl>`,
+        run("loose"),
+      ].join("");
+      expect(convertDocx(docx(body)).bodyHtml).toBe(
+        [
+          "<p>moved odd</p>",
+          "<p>shown</p>",
+          "<p><ruby>漢<rt>kan</rt></ruby></p>",
+          "<p>x<sup>2</sup>=(a+b)/c</p>",
+          "<p>fallback</p>",
+          "<table><tbody><tr><td><p>cell</p></td></tr></tbody></table>",
+          "<p>loose</p>",
+        ].join(""),
+      );
+    });
+  });
+
+  test("OpenDocument: one XML file with its pictures in it, and words in drawings", async () => {
+    await withDom(async () => {
+      const ns =
+        'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:dc="http://purl.org/dc/elements/1.1/"';
+      const result = convertOdt(
+        strToU8(
+          `<?xml version="1.0"?><office:document ${ns}><office:meta><dc:title>Flat</dc:title></office:meta><office:body><office:text>` +
+            `<text:tracked-changes><text:p>cut</text:p></text:tracked-changes><text:p>One<draw:rect><text:p>drawn</text:p></draw:rect></text:p>` +
+            `<draw:frame><draw:text-box><text:p>boxed</text:p></draw:text-box></draw:frame>` +
+            `<text:p><draw:frame><draw:image><office:binary-data>${btoa(String.fromCharCode(...PNG))}</office:binary-data></draw:image></draw:frame></text:p>` +
+            `</office:text></office:body></office:document>`,
+        ),
+      );
+      expect(result.title).toBe("Flat");
+      expect(result.bodyHtml).toBe(
+        '<p>One<span class="textbox">drawn</span></p><div class="textbox"><p>boxed</p></div><p><img src="ra-resource:0" alt=""></p>',
+      );
+      expect(await result.resources![0]!.read()).toEqual(PNG);
+    });
+  });
+
+  test("a page's loose words stay in their chapters", async () => {
+    await withDom(async () => {
+      const book = buildHtmlFoliateBook(
+        strToU8("<title/><body>before<h1>One</h1>bare <b>bold</b> after<p>x</p><h1>Two</h1><p>y</p></body>end"),
+        "page.html",
+      );
+      const texts = await Promise.all(
+        book.sections.map(async (section) => (await section.createDocument!()).body.textContent!.trim()),
+      );
+      expect(texts).toEqual(["before", "Onebare bold afterx", "Twoyend"]);
+    });
+  });
+});
+
 describe("Rich Text Format", () => {
   const rtf = (text: string) => new Uint8Array(Array.from(text, (char) => char.charCodeAt(0)));
 
@@ -304,6 +370,34 @@ describe("Rich Text Format", () => {
           '<aside id="endnote-1" role="doc-endnote"><p class="note-label">*1</p><p>End</p></aside>',
       );
       expect(result.resources).toHaveLength(1);
+    });
+  });
+
+  test("shapes show their words and pictures, once, after the paragraph they are anchored in", async () => {
+    await withDom(() => {
+      const picture = "{\\pict\\pngblip 89504e470d0a1a0a01020304}";
+      const source =
+        "{\\rtf1 Before{\\shp{\\*\\shpinst\\shpleft100{\\sp{\\sn shapeType}{\\sv 202}}{\\shptxt \\pard in a box\\par}}{\\shprslt{\\*\\do{\\dptxbxtext\\pard in a box\\par}}}} after\\par" +
+        `{\\shp{\\*\\shpinst{\\sp{\\sn fillBlip}{\\sv ${picture}}}{\\sp{\\sn pib}{\\sv ${picture}}}}}\\par}`;
+      const result = convertRtf(rtf(source));
+      expect(result.bodyHtml).toBe(
+        '<p>Before after</p><div class="textbox"><p>in a box</p></div><p><img src="ra-resource:0" alt=""></p>',
+      );
+    });
+  });
+
+  test("a group that never ends and a length that lies do not hide the text", async () => {
+    await withDom(() => {
+      expect(convertRtf(rtf("{\\rtf1{\\*\\generator Writer;\\par\\pard One\\par\\pard Two\\par}")).bodyHtml).toBe(
+        "<p>One</p><p>Two</p>",
+      );
+      expect(convertRtf(rtf("{\\rtf1 One{\\pict\\pngblip\\bin99999 abc} two\\par Three\\par}")).bodyHtml).toBe(
+        "<p>One two</p><p>Three</p>",
+      );
+      // A header may have paragraphs, whatever is not closed elsewhere.
+      expect(convertRtf(rtf("{\\rtf1{\\header\\pard Head\\par}{\\b One\\par\\pard Two\\par}")).bodyHtml).toBe(
+        "<p><strong>One</strong></p><p><strong>Two</strong></p>",
+      );
     });
   });
 

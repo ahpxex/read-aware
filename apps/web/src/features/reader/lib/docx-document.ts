@@ -10,6 +10,7 @@
  *
  * Both the transitional and the strict namespace sets are accepted.
  */
+import { AppError } from "@read-aware/core";
 import { inferBookLanguage } from "./book-language";
 import {
   resourceSrc,
@@ -47,6 +48,7 @@ const NS = {
     "http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing",
   ],
   v: ["urn:schemas-microsoft-com:vml"],
+  m: ["http://schemas.openxmlformats.org/officeDocument/2006/math", "http://purl.oclc.org/ooxml/officeDocument/math"],
   mc: ["http://schemas.openxmlformats.org/markup-compatibility/2006"],
   pkgRel: ["http://schemas.openxmlformats.org/package/2006/relationships"],
   dc: ["http://purl.org/dc/elements/1.1/"],
@@ -68,6 +70,42 @@ const child = (element: Element | null | undefined, ns: Namespace, name: string)
 const descendants = (element: Element, ns: Namespace, name: string) =>
   Array.from(element.getElementsByTagNameNS("*", name)).filter((node) => is(node, ns, name));
 
+/** What was taken out of the text, or moved elsewhere in it, with the changes tracked. */
+const isRemoved = (node: Element) => is(node, "w", "del") || is(node, "w", "moveFrom");
+
+/** What a reader of this version shows of content written for several. */
+const alternative = (node: Element) =>
+  childElements(node).find((inner) => is(inner, "mc", "Choice")) ??
+  childElements(node).find((inner) => is(inner, "mc", "Fallback"));
+
+/** The elements of a kind in a container, also where something wraps them: a content control, a tracked change. */
+function unwrapped(container: Element, name: "tr" | "tc"): Element[] {
+  return childElements(container).flatMap((node) => {
+    if (is(node, "w", name)) return [node];
+    if (isRemoved(node) || is(node, "w", "p") || is(node, "w", "tbl")) return [];
+    return unwrapped(node, name);
+  });
+}
+
+/**
+ * Field marks of fields that never end. What follows one is the document's
+ * text, not its instruction.
+ */
+function unendedFields(roots: Iterable<Element>): Set<Element> {
+  const unended = new Set<Element>();
+  for (const root of roots) {
+    const open: Element[][] = [];
+    for (const mark of descendants(root, "w", "fldChar")) {
+      const type = attr(mark, "w", "fldCharType");
+      if (type === "begin") open.push([mark]);
+      else if (type === "separate") open.at(-1)?.push(mark);
+      else if (type === "end") open.pop();
+    }
+    for (const marks of open) for (const mark of marks) unended.add(mark);
+  }
+  return unended;
+}
+
 /** An attribute in any of a namespace's spellings. */
 function attr(element: Element | null | undefined, ns: Namespace, name: string): string | null {
   if (!element) return null;
@@ -85,12 +123,6 @@ function toggle(properties: Element | null, name: string): boolean | undefined {
   if (!element) return undefined;
   const value = wVal(element);
   return value === null || !/^(0|false|off|none)$/i.test(value);
-}
-
-function parseXml(text: string | null): Document | null {
-  if (!text) return null;
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  return doc.getElementsByTagName("parsererror").length ? null : doc;
 }
 
 // --- Styles -----------------------------------------------------------------
@@ -292,6 +324,37 @@ class ListWriter {
 
 // --- Conversion ---------------------------------------------------------------
 
+/** What shows text, or stands for a character, inside a run. */
+const RUN_TEXT = ["t", "tab", "ptab", "noBreakHyphen", "softHyphen", "sym", "br", "cr"];
+
+/** A formula in a line of text: its characters, raised and lowered where they are, a fraction with its stroke. */
+function formulaHtml(node: Element): string {
+  if (is(node, "m", "t")) return escapeHtml(node.textContent ?? "");
+  const part = (name: string) => {
+    const content = child(node, "m", name);
+    return content ? formulaHtml(content) : "";
+  };
+  const grouped = (html: string) => (/^(?:&\w+;|[^\s&<])$|^[\p{L}\p{N}]*$/u.test(html) ? html : `(${html})`);
+  const lowered = () => (part("sub") ? `<sub>${part("sub")}</sub>` : "");
+  const raised = () => (part("sup") ? `<sup>${part("sup")}</sup>` : "");
+  if (is(node, "m", "f")) return `${grouped(part("num"))}/${grouped(part("den"))}`;
+  if (is(node, "m", "sSub") || is(node, "m", "sSup") || is(node, "m", "sSubSup"))
+    return part("e") + lowered() + raised();
+  if (is(node, "m", "rad")) return `${part("deg") ? `<sup>${part("deg")}</sup>` : ""}√${grouped(part("e"))}`;
+  if (is(node, "m", "nary")) {
+    const sign = attr(child(child(node, "m", "naryPr"), "m", "chr"), "m", "val") ?? "∫";
+    return escapeHtml(sign) + lowered() + raised() + part("e");
+  }
+  if (is(node, "m", "d")) {
+    const properties = child(node, "m", "dPr");
+    const mark = (name: string, usual: string) =>
+      escapeHtml(child(properties, "m", name)?.getAttributeNS(NS.m[0], "val") ?? usual);
+    const parts = childElements(node).filter((inner) => is(inner, "m", "e"));
+    return mark("begChr", "(") + parts.map(formulaHtml).join(mark("sepChr", "|")) + mark("endChr", ")");
+  }
+  return childElements(node).map(formulaHtml).join("");
+}
+
 type Relationship = { target: string; external: boolean; type: string };
 
 type Notes = { kind: "footnote" | "endnote"; bodies: Map<string, Element>; order: string[] };
@@ -311,8 +374,10 @@ class DocxConverter {
   private readonly endnotes: Notes;
   /** Complex fields open at this point of the text: their instruction, and whether the result began. */
   private fields: Array<{ instruction: string; inResult: boolean; href?: string }> = [];
+  private readonly unended: Set<Element>;
 
   constructor(
+    body: Element,
     private readonly zip: ZipPackage,
     private readonly part: string,
     private readonly rels: Map<string, Relationship>,
@@ -323,6 +388,7 @@ class DocxConverter {
   ) {
     this.footnotes = { kind: "footnote", bodies: footnotes, order: [] };
     this.endnotes = { kind: "endnote", bodies: endnotes, order: [] };
+    this.unended = unendedFields([body, ...footnotes.values(), ...endnotes.values()]);
   }
 
   /** Block content: paragraphs, tables and content controls, in document order. */
@@ -340,16 +406,20 @@ class DocxConverter {
         html += paragraph.after;
       } else if (is(element, "w", "tbl")) {
         html += lists.close() + this.table(element);
-      } else if (is(element, "w", "sdt")) {
-        const content = child(element, "w", "sdtContent");
-        if (content) childElements(content).forEach(visit);
-      } else if (is(element, "w", "customXml") || is(element, "w", "ins") || is(element, "w", "smartTag")) {
-        childElements(element).forEach(visit);
       } else if (is(element, "mc", "AlternateContent")) {
-        const choice = childElements(element).find((node) => is(node, "mc", "Choice"));
-        if (choice) childElements(choice).forEach(visit);
+        const content = alternative(element);
+        if (content) childElements(content).forEach(visit);
       } else if (is(element, "w", "bookmarkStart")) {
         pendingAnchors += this.bookmark(element);
+      } else if (isRemoved(element) || is(element, "w", "sectPr")) {
+        // Not in the text, or not text.
+      } else if (descendants(element, "w", "p").length || descendants(element, "w", "tbl").length) {
+        // Content controls, tracked insertions, and whatever else wraps blocks.
+        childElements(element).forEach(visit);
+      } else {
+        // Runs and formulas that stand between the paragraphs.
+        const inline = this.inline([element], {}, []);
+        if (hasVisibleContent(inline)) html += lists.close() + paragraphHtml("p", inline, null);
       }
     };
     childElements(container).forEach(visit);
@@ -405,25 +475,22 @@ class DocxConverter {
       } else if (is(node, "w", "fldSimple")) {
         const target = fieldHyperlink(attr(node, "w", "instr") ?? "");
         childElements(node).forEach((inner) => visit(inner, target ?? link));
-      } else if (
-        is(node, "w", "ins") ||
-        is(node, "w", "smartTag") ||
-        is(node, "w", "customXml") ||
-        is(node, "w", "dir") ||
-        is(node, "w", "bdo")
-      ) {
-        childElements(node).forEach((inner) => visit(inner, link));
-      } else if (is(node, "w", "sdt")) {
-        const content = child(node, "w", "sdtContent");
-        if (content) childElements(content).forEach((inner) => visit(inner, link));
       } else if (is(node, "w", "bookmarkStart")) {
         const anchor = this.bookmark(node);
         if (anchor) segments.push({ html: anchor, format: null });
       } else if (is(node, "mc", "AlternateContent")) {
-        const choice = childElements(node).find((inner) => is(inner, "mc", "Choice"));
-        if (choice) childElements(choice).forEach((inner) => visit(inner, link));
+        const content = alternative(node);
+        if (content) childElements(content).forEach((inner) => visit(inner, link));
+      } else if (is(node, "m", "oMath")) {
+        const formula = formulaHtml(node);
+        if (formula) segments.push({ html: formula, format: null });
+      } else if (RUN_TEXT.some((name) => is(node, "w", name))) {
+        // Text that lost the run around it.
+        this.runContent([node], paragraphFormat, link, segments, after);
+      } else if (!isRemoved(node) && !is(node, "w", "pPr")) {
+        // Content controls, tracked insertions, smart tags, and whatever else wraps runs.
+        childElements(node).forEach((inner) => visit(inner, link));
       }
-      // w:del, w:moveFrom, proofing marks and properties carry no reading text.
     };
     nodes.forEach((node) => visit(node, href));
     return renderInline(segments);
@@ -475,6 +542,7 @@ class DocxConverter {
         const type = attr(node, "w", "type");
         if (type !== "page" && type !== "column" && !hidden()) segments.push({ html: "<br>", format: null });
       } else if (is(node, "w", "fldChar")) {
+        if (this.unended.has(node)) continue;
         const type = attr(node, "w", "fldCharType");
         const current = field();
         if (type === "begin") this.fields.push({ instruction: "", inResult: false });
@@ -504,8 +572,18 @@ class DocxConverter {
           if (content) after.push(`<div class="textbox">${content}</div>`);
         }
       } else if (is(node, "mc", "AlternateContent")) {
-        const choice = childElements(node).find((inner) => is(inner, "mc", "Choice"));
-        if (choice) this.runContent(childElements(choice), format, link, segments, after);
+        const content = alternative(node);
+        if (content) this.runContent(childElements(content), format, link, segments, after);
+      } else if (is(node, "w", "ruby")) {
+        if (hidden()) continue;
+        const part = (name: string) => {
+          const content = child(node, "w", name);
+          return content ? this.inline(childElements(content), format, after, link) : "";
+        };
+        segments.push({ html: `<ruby>${part("rubyBase")}<rt>${part("rt")}</rt></ruby>`, format: null });
+      } else if (!is(node, "w", "rPr") && !is(node, "w", "delText") && descendants(node, "w", "t").length) {
+        // Whatever else wraps text inside a run.
+        segments.push({ html: this.inline(childElements(node), format, after, link), format: null });
       }
     }
   }
@@ -557,7 +635,7 @@ class DocxConverter {
       merged: "restart" | "continue" | null;
     };
     const rows: Cell[][] = [];
-    for (const row of childElements(table).filter((node) => is(node, "w", "tr"))) {
+    for (const row of unwrapped(table, "tr")) {
       const header = !!child(child(row, "w", "trPr"), "w", "tblHeader");
       const cells: Cell[] = [];
       let column = Number(wVal(child(child(row, "w", "trPr"), "w", "gridBefore")) ?? 0) || 0;
@@ -575,16 +653,7 @@ class DocxConverter {
         });
         column += span;
       };
-      for (const node of childElements(row)) {
-        if (is(node, "w", "tc")) addCell(node);
-        else if (is(node, "w", "sdt")) {
-          const content = child(node, "w", "sdtContent");
-          if (content)
-            childElements(content)
-              .filter((inner) => is(inner, "w", "tc"))
-              .forEach(addCell);
-        }
-      }
+      unwrapped(row, "tc").forEach(addCell);
       rows.push(cells);
     }
     // A continued vertical merge lengthens the cell that began it, in the same column.
@@ -707,7 +776,7 @@ function fieldHyperlink(instruction: string): string | undefined {
 function readRelationships(zip: ZipPackage, part: string): Map<string, Relationship> {
   const slash = part.lastIndexOf("/");
   const relsPath = `${part.slice(0, slash + 1)}_rels/${part.slice(slash + 1)}.rels`;
-  const doc = parseXml(zip.text(relsPath));
+  const doc = zip.xml(relsPath);
   const rels = new Map<string, Relationship>();
   if (!doc) return rels;
   for (const rel of Array.from(doc.getElementsByTagNameNS("*", "Relationship"))) {
@@ -744,7 +813,7 @@ function readNotes(doc: Document | null, name: "footnote" | "endnote"): Map<stri
 }
 
 function coreProperties(zip: ZipPackage) {
-  const doc = parseXml(zip.text("docProps/core.xml"));
+  const doc = zip.xml("docProps/core.xml");
   const text = (name: string) => {
     if (!doc) return undefined;
     const element = Array.from(doc.getElementsByTagNameNS("*", name)).find((node) => is(node, "dc", name));
@@ -753,16 +822,18 @@ function coreProperties(zip: ZipPackage) {
   return { title: text("title"), author: text("creator"), language: text("language") };
 }
 
+const MAIN_PART = "word/document.xml";
+
 /** The main document part, as the package relationships name it. */
 function mainPart(zip: ZipPackage): string {
-  const doc = parseXml(zip.text("_rels/.rels"));
+  const doc = zip.xml("_rels/.rels");
   const rel = doc
     ? Array.from(doc.getElementsByTagNameNS("*", "Relationship")).find((node) =>
         (node.getAttribute("Type") ?? "").endsWith("/officeDocument"),
       )
     : undefined;
   const target = rel?.getAttribute("Target");
-  return target ? resolvePackagePath("", target) : "word/document.xml";
+  return target ? resolvePackagePath("", target) : MAIN_PART;
 }
 
 /** The document default language; an East Asian one wins, since that is the text the body is set in. */
@@ -778,15 +849,17 @@ function defaultLanguage(styles: Document | null): string | undefined {
 export function convertDocx(bytes: Uint8Array): ConvertedDocument {
   const zip = openZipPackage(bytes);
   const part = mainPart(zip);
-  const document = parseXml(zip.text(part));
+  // The relationships may be missing, or name a part that is not there.
+  const document = zip.xml(part) ?? zip.xml(MAIN_PART);
   const body = document ? descendants(document.documentElement, "w", "body")[0] : undefined;
-  if (!body) throw new Error("The Word document has no body");
+  if (!body) throw new AppError("book/parse-failed", "The Word document has no body");
   const rels = readRelationships(zip, part);
-  const stylesDoc = parseXml(zip.text(relatedPart(part, rels, "styles") ?? "word/styles.xml"));
-  const numberingDoc = parseXml(zip.text(relatedPart(part, rels, "numbering") ?? "word/numbering.xml"));
-  const footnotes = readNotes(parseXml(zip.text(relatedPart(part, rels, "footnotes") ?? "")), "footnote");
-  const endnotes = readNotes(parseXml(zip.text(relatedPart(part, rels, "endnotes") ?? "")), "endnote");
+  const stylesDoc = zip.xml(relatedPart(part, rels, "styles") ?? "word/styles.xml");
+  const numberingDoc = zip.xml(relatedPart(part, rels, "numbering") ?? "word/numbering.xml");
+  const footnotes = readNotes(zip.xml(relatedPart(part, rels, "footnotes") ?? ""), "footnote");
+  const endnotes = readNotes(zip.xml(relatedPart(part, rels, "endnotes") ?? ""), "endnote");
   const converter = new DocxConverter(
+    body,
     zip,
     part,
     rels,

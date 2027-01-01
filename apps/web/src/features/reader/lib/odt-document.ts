@@ -7,6 +7,9 @@
  * pictures the body embeds. Page layout, generated indexes and tracked
  * changes have no place in reflowable reading and are left out.
  */
+import { AppError } from "@read-aware/core";
+import { decodeEntryText } from "@foliate/entry-text";
+import { parseXML } from "@foliate/xml-document";
 import { inferBookLanguage } from "./book-language";
 import {
   noteHtml,
@@ -52,11 +55,32 @@ const child = (element: Element | null | undefined, ns: Namespace, name: string)
 const attr = (element: Element | null | undefined, ns: Namespace, name: string) =>
   element?.getAttributeNS(NS[ns], name) || null;
 
-function parseXml(text: string | null): Document | null {
-  if (!text) return null;
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  return doc.getElementsByTagName("parsererror").length ? null : doc;
-}
+/** A paragraph or heading, wherever in an element it is, but not those inside another. */
+const paragraphsIn = (element: Element): Element[] =>
+  childElements(element).flatMap((node) =>
+    is(node, "text", "p") || is(node, "text", "h")
+      ? [node]
+      : NOT_TEXT.some(([ns, name]) => is(node, ns, name))
+        ? []
+        : paragraphsIn(node),
+  );
+
+/**
+ * What holds words that are not the text's: comments, tracked changes, forms,
+ * and indexes, which repeat the headings the reader's own contents show.
+ */
+const NOT_TEXT: readonly [Namespace, string][] = [
+  ["office", "annotation"],
+  ["office", "forms"],
+  ["text", "tracked-changes"],
+  ["text", "table-of-content"],
+  ["text", "illustration-index"],
+  ["text", "table-index"],
+  ["text", "object-index"],
+  ["text", "user-index"],
+  ["text", "alphabetical-index"],
+  ["text", "bibliography"],
+];
 
 // --- Styles -----------------------------------------------------------------
 
@@ -158,7 +182,8 @@ class OdtConverter {
   private noteCount = { footnote: 0, endnote: 0 };
 
   constructor(
-    private readonly zip: ZipPackage,
+    /** None for a document that is one XML file, with its pictures in it. */
+    private readonly zip: ZipPackage | null,
     private readonly styles: Map<string, Style>,
     private readonly lists: Map<string, Map<number, ListLevel>>,
   ) {}
@@ -205,14 +230,19 @@ class OdtConverter {
       return this.listOpen(style, depth, null) + `<li>${inner}</li>` + this.listClose(style, depth);
     }
     if (is(element, "table", "table")) return this.table(element);
-    if (is(element, "text", "section") || is(element, "text", "illustration-index-source")) return this.blocks(element);
+    if (is(element, "text", "section")) return this.blocks(element);
+    if (NOT_TEXT.some(([ns, name]) => is(element, ns, name))) return "";
     if (is(element, "draw", "frame") || is(element, "draw", "a")) {
+      const box = child(element, "draw", "text-box");
       const inline = this.inline([element], {});
-      return hasVisibleContent(inline) ? `<p>${inline}</p>` : "";
+      const shown = hasVisibleContent(inline) ? `<p>${inline}</p>` : "";
+      const content = box ? this.blocks(box) : "";
+      return shown + (content ? `<div class="textbox">${content}</div>` : "");
     }
-    // Generated indexes repeat the headings the reader's own contents already show;
-    // tracked changes, forms and declarations are not reading text.
-    return "";
+    // Shapes with text in them, and whatever else wraps blocks.
+    if (!paragraphsIn(element).length) return "";
+    const content = this.blocks(element);
+    return element.namespaceURI === NS.draw ? `<div class="textbox">${content}</div>` : content;
   }
 
   private paragraph(element: Element): string {
@@ -316,8 +346,7 @@ class OdtConverter {
         const image = this.image(element);
         if (image) segments.push({ html: image, format: null });
         const box = child(element, "draw", "text-box");
-        if (box && paragraph)
-          segments.push({ html: `<span class="textbox">${this.inlineBlocks(box)}</span>`, format: null });
+        if (box && paragraph) this.box(box, segments);
       } else if (is(element, "draw", "a")) {
         const href = safeHref(attr(element, "xlink", "href"));
         const inner = this.inline(Array.from(element.childNodes), format);
@@ -331,10 +360,12 @@ class OdtConverter {
         is(element, "text", "change-end") ||
         is(element, "text", "hidden-text") ||
         is(element, "text", "bookmark-end") ||
-        is(element, "text", "reference-mark-end") ||
-        element.namespaceURI === NS.draw
+        is(element, "text", "reference-mark-end")
       ) {
-        // Comments, layout marks, tracked changes and drawing shapes carry no reading text.
+        // Comments, layout marks and tracked changes carry no reading text.
+      } else if (element.namespaceURI === NS.draw) {
+        // A drawing shows here for the words in it.
+        this.box(element, segments);
       } else {
         // Fields (dates, page refs, sequence numbers) and other text containers show their text.
         element.childNodes.forEach((inner) => visit(inner, format));
@@ -344,10 +375,14 @@ class OdtConverter {
     return renderInline(segments);
   }
 
+  private box(element: Element, segments: InlineSegment[]) {
+    const html = this.inlineBlocks(element);
+    if (html) segments.push({ html: `<span class="textbox">${html}</span>`, format: null });
+  }
+
   /** A text box's paragraphs inside running text: line breaks keep them apart without block markup. */
   private inlineBlocks(box: Element): string {
-    return childElements(box)
-      .filter((node) => is(node, "text", "p") || is(node, "text", "h"))
+    return paragraphsIn(box)
       .map((node) => this.inline(Array.from(node.childNodes), this.format(attr(node, "text", "style-name"))))
       .filter(hasVisibleContent)
       .join("<br>");
@@ -368,20 +403,46 @@ class OdtConverter {
   private image(frame: Element): string | null {
     const image = child(frame, "draw", "image");
     const href = attr(image, "xlink", "href");
-    if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href)) return null;
+    const index = this.embedded(image) ?? this.packaged(href);
+    if (index === null) return null;
+    const alt = child(frame, "svg", "title")?.textContent ?? child(frame, "svg", "desc")?.textContent ?? "";
+    const width = lengthInPixels(attr(frame, "svg", "width"));
+    return `<img src="${resourceSrc(index)}" alt="${escapeHtml(alt.trim())}"${width ? ` width="${width}"` : ""}>`;
+  }
+
+  /** A picture of the package, by its place in `resources`. */
+  private packaged(href: string | null): number | null {
+    const zip = this.zip;
+    if (!zip || !href || /^[a-z][a-z0-9+.-]*:/i.test(href)) return null;
     const path = resolvePackagePath("", href);
     // The declared `draw:mime-type` is the file's claim; the type comes from the extension allow-list.
     const mime = displayableImageType(path);
-    if (!mime || !this.zip.has(path)) return null;
+    if (!mime || !zip.has(path)) return null;
     let index = this.resourceIndex.get(path);
     if (index === undefined) {
       index = this.resources.length;
       this.resourceIndex.set(path, index);
-      this.resources.push({ mime, read: async () => this.zip.read(path) ?? new Uint8Array() });
+      this.resources.push({ mime, read: async () => zip.read(path) ?? new Uint8Array() });
     }
-    const alt = child(frame, "svg", "title")?.textContent ?? child(frame, "svg", "desc")?.textContent ?? "";
-    const width = lengthInPixels(attr(frame, "svg", "width"));
-    return `<img src="${resourceSrc(index)}" alt="${escapeHtml(alt.trim())}"${width ? ` width="${width}"` : ""}>`;
+    return index;
+  }
+
+  /** A picture written into the document itself. */
+  private embedded(image: Element | null): number | null {
+    const data = child(image, "office", "binary-data")?.textContent?.replace(/\s+/g, "");
+    const mime = data ? base64ImageType(data) : null;
+    if (!data || !mime) return null;
+    this.resources.push({
+      mime,
+      read: async () => {
+        try {
+          return Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+        } catch (cause) {
+          throw new AppError("book/parse-failed", "A picture of the document is damaged", { cause });
+        }
+      },
+    });
+    return this.resources.length - 1;
   }
 
   private table(table: Element): string {
@@ -413,6 +474,14 @@ class OdtConverter {
   notesHtml(): string {
     return this.notes.join("");
   }
+}
+
+/** The type of a picture in base64, by how the formats begin. */
+function base64ImageType(data: string): string | null {
+  if (data.startsWith("iVBORw0KGgo")) return "image/png";
+  if (data.startsWith("/9j/")) return "image/jpeg";
+  if (data.startsWith("R0lGOD")) return "image/gif";
+  return null;
 }
 
 const safeDecode = (value: string) => {
@@ -465,15 +534,17 @@ function defaultLanguage(styles: Document | null): string | undefined {
 }
 
 export function convertOdt(bytes: Uint8Array): ConvertedDocument {
-  const zip = openZipPackage(bytes);
-  const content = parseXml(zip.text("content.xml"));
+  // OpenDocument may also be one XML file with everything in it.
+  const zip = bytes[0] === 0x50 && bytes[1] === 0x4b ? openZipPackage(bytes) : null;
+  const flat = zip ? null : parseXML(decodeEntryText(bytes), "document");
+  const content = zip ? zip.xml("content.xml") : flat;
   const body = content?.getElementsByTagNameNS(NS.office, "text")[0];
-  if (!content || !body) throw new Error("The OpenDocument file has no text body");
-  const stylesDoc = parseXml(zip.text("styles.xml"));
+  if (!content || !body) throw new AppError("book/parse-failed", "The OpenDocument file has no text body");
+  const stylesDoc = zip ? zip.xml("styles.xml") : flat;
   const { styles, lists } = readStyles([stylesDoc, content]);
   const converter = new OdtConverter(zip, styles, lists);
   const bodyHtml = converter.blocks(body);
-  const meta = readMeta(parseXml(zip.text("meta.xml")));
+  const meta = readMeta(zip ? zip.xml("meta.xml") : flat);
   return {
     title: meta.title,
     author: meta.author,

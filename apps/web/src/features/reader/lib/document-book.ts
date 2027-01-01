@@ -15,6 +15,8 @@
  * elements around therefore moves every stored anchor of every such book;
  * keep the output deterministic and change its structure only deliberately.
  */
+import { isParseFailure } from "@foliate/errors";
+import { createLogger } from "@/platform/logger";
 import { escapeHtml, wrapSectionHtml } from "./section-document";
 import type { FoliateBook } from "./foliate-engine";
 
@@ -51,6 +53,8 @@ export type BuiltSection = {
    */
   anchors?: string[];
 };
+
+const log = createLogger("reader");
 
 /** Placeholder scheme for embedded media; see `DocumentResource`. */
 export const resourceSrc = (index: number) => `ra-resource:${index}`;
@@ -101,7 +105,7 @@ export function splitHtmlBody(doc: Document): BuiltSection[] {
   const sections: BuiltSection[] = [];
   let current: { title?: string; parts: string[]; anchors: string[] } | null = null;
   const flush = () => {
-    if (current && (current.title || current.parts.some((part) => part.trim()))) {
+    if (current && (current.title || current.parts.join("").trim())) {
       sections.push({
         id: `html-${sections.length}`,
         title: current.title,
@@ -112,7 +116,14 @@ export function splitHtmlBody(doc: Document): BuiltSection[] {
     current = null;
   };
 
-  for (const child of children) {
+  for (const node of Array.from(body.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      // Text that stands in no element belongs to the chapter all the same.
+      (current ??= { parts: [], anchors: [] }).parts.push(escapeHtml(node.textContent ?? ""));
+      continue;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    const child = node as Element;
     const heading = headingAt(child);
     if (heading !== null) {
       flush();
@@ -246,7 +257,15 @@ const safeDecode = (value: string) => {
 
 async function dataUrl(resource: DocumentResource): Promise<string> {
   if (!IMAGE_TYPE.test(resource.mime)) return "";
-  const bytes = await resource.read();
+  let bytes: Uint8Array;
+  try {
+    bytes = await resource.read();
+  } catch (error) {
+    if (!isParseFailure(error)) throw error;
+    // The text around a damaged picture is the document's all the same.
+    log.warn("A picture of the document could not be read", error);
+    return "";
+  }
   let binary = "";
   const chunk = 0x8000;
   for (let offset = 0; offset < bytes.length; offset += chunk) {

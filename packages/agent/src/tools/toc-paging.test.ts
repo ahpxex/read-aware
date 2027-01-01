@@ -129,6 +129,8 @@ test(
     const toc = getToc(50_000);
     const first = (await toc({ view: "navigation" })).value;
     expect(first.total).toBe(50 * 1001);
+    // What opening a place asks for, which the whole contents has at its top.
+    expect(first).toMatchObject({ bookId: BOOK, contentVersion: expect.any(String) });
     expect(first.entries[0]).toMatchObject({ label: "第1卷", depth: 0, location: null });
     expect(first.entries[1]).toMatchObject({ label: "Ｌｅｔｔｅｒ  0-0", depth: 1 });
     expect(first.entries[0].children).toBeUndefined();

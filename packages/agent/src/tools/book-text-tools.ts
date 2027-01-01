@@ -11,10 +11,12 @@ import {
   addressAt,
   AppError,
   blocksIn,
+  clipText,
   offsetOf,
   readWindow,
   foldForSearch,
   spanAt,
+  type BookTextSnapshot,
   type BookTocEntry,
   type ChapterLayout,
   type Id,
@@ -22,7 +24,7 @@ import {
 import { chapterLayout, type ChapterRange } from "../runtime/reading-position";
 import type { RuntimeDeps } from "../ports";
 import type { ThreadScope } from "../thread-scope";
-import { normalizeBookIdParam, resolveBookId as resolveScopedBookId } from "./current-book";
+import { normalizeBookIdParam, requireShelfBooks, resolveBookId as resolveScopedBookId } from "./current-book";
 import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import type { AgentTurnState } from "./turn-state";
@@ -36,6 +38,15 @@ import { arr, num, obj, int, oneOf, opt, str } from "@earendil-works/pi-schema";
 const TEXT_WAIT_MS = 20_000;
 const TEXT_STILL_BEING_READ =
   "The app is still reading this book's text, and goes on by itself. Nothing was looked up, so this says nothing about what the book contains. Tell the reader how far it is (textState.progress) and that they can ask again in a while; do not retry in this reply.";
+
+/** Why a book has nothing to read or search, when it has not: a scan or a comic, or a kind no text is taken from. */
+function nothingToRead({ status, text }: BookTextSnapshot): string | undefined {
+  if (status === "ready" && text === "textless")
+    return "This book has no text in it, only pictures of its pages (a scan or a comic), so nothing can be read or searched. Do not retry, and do not conclude anything about what it says. To see a page, try list_book_images and read_book_image.";
+  if (status === "unsupported")
+    return "No text can be taken from this book's file, so nothing was read or searched. Do not retry, and do not conclude anything about what it says.";
+  return undefined;
+}
 
 /** The most text one read_chapter call returns. */
 const READ_BUDGET_CHARS = 12000;
@@ -140,10 +151,10 @@ function chapterOutline(text: string, layout: ChapterLayout, end: number) {
   return headings.slice(0, MAX_OUTLINE_HEADINGS).map((heading) => ({
     paragraph: heading.paragraph,
     level: heading.level,
-    title: text
-      .slice(layout.paragraphs[heading.paragraph]!, layout.paragraphs[heading.paragraph + 1] ?? text.length)
-      .trim()
-      .slice(0, 120),
+    title: clipText(
+      text.slice(layout.paragraphs[heading.paragraph]!, layout.paragraphs[heading.paragraph + 1] ?? text.length).trim(),
+      120,
+    ),
   }));
 }
 
@@ -193,6 +204,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
         from = 0,
       } = params as { bookId?: string; view?: "chapters" | "navigation"; titleQuery?: string; from?: number };
       const target = resolveBookId(bookId);
+      await requireShelfBooks(scope, deps, target);
       const needle = titleQuery === undefined ? "" : foldTitle(titleQuery);
       const terms = needle.split(" ");
       const matches = (title: string | undefined) => !needle || (title !== undefined && titleHasTerms(title, terms));
@@ -200,10 +212,17 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
        * The list whole when it is short and unfiltered (as it always was), else
        * the page from `from`, with where to go on.
        */
-      const paged = <T>(key: string, all: readonly T[], whole: () => unknown, note: string) => {
+      const paged = <T>(
+        key: string,
+        all: readonly T[],
+        whole: () => unknown,
+        note: string,
+        about: Record<string, unknown> = {},
+      ) => {
         if (!needle && from === 0 && JSON.stringify(all).length <= TOC_WHOLE_CHARS) return textResult(whole());
         const { page, nextOffset: next } = pageOf(all, { offset: Math.min(from, all.length), chars: TOC_PAGE_CHARS });
         return textResult({
+          ...about,
           [key]: page,
           total: all.length,
           from,
@@ -226,6 +245,8 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
           flat,
           () => ({ ...navigation, coordinatePolicy }),
           `${coordinatePolicy} A long navigation TOC is listed flat in reading order, depth giving each entry's nesting.`,
+          // The tools that take a section of this book ask for its version, however long its contents are.
+          { bookId: navigation.bookId, contentVersion: navigation.contentVersion },
         );
       }
       if (view !== "chapters") throw new AppError("reader/invalid-target", "Unknown table of contents view");
@@ -338,6 +359,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       if (chapterIndex === undefined) {
         throw new Error("chapterIndex must be a non-negative integer");
       }
+      await requireShelfBooks(scope, deps, target);
       const fence = readingFence(scope, turnState, target);
       // The reader's own chapter is read up to where they are; chapters after it not at all.
       // A passage the reader selected is theirs wherever it lies: past the boundary it is
@@ -361,8 +383,11 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
         deps.bookText.getToc(target),
       ]);
       const chapterTitle = toc.find((chapter) => chapter.index === chapterIndex)?.title;
-      if (text === undefined) {
-        throw new Error(`chapterIndex ${chapterIndex} of ${target} is not extracted or does not exist`);
+      if (text === undefined || (!text && textState.text === "textless")) {
+        throw new Error(
+          nothingToRead(textState) ??
+            `chapterIndex ${chapterIndex} is not in this book. Copy one from get_toc, which lists ${toc.length}.`,
+        );
       }
       const layout = await chapterLayout(deps.bookText, target, chapterIndex, text);
       const readable = Math.min(text.length, readerThrough ?? text.length);
@@ -468,7 +493,7 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
           }
         : {}),
       throughChapterIndex: opt(
-        num({
+        int({
           minimum: 0,
           description:
             "Inclusive last chapter to search. For an unfinished narrative chapter, use the previous chapter as the ceiling and read the current chapter with read_chapter.",
@@ -500,10 +525,14 @@ export function buildBookTextTools(scope: ThreadScope, deps: RuntimeDeps, turnSt
       if (fence) {
         throughChapterIndex = Math.min(throughChapterIndex ?? fence.throughChapterIndex, fence.throughChapterIndex);
       }
+      await requireShelfBooks(scope, deps, ...(target ? [target] : (bookIds ?? [])));
       if (target) {
         const textState = await deps.bookText.prepare(target, { waitMs: TEXT_WAIT_MS, signal });
         signal?.throwIfAborted();
         if (textState.status === "preparing") return textResult({ textState, note: TEXT_STILL_BEING_READ });
+        // No hits in a book that has no text would read as "the book does not say so".
+        const note = nothingToRead(textState);
+        if (note) return textResult({ hits: [], textState, note });
       }
       // One hit more than shown tells whether there are more.
       const found = target

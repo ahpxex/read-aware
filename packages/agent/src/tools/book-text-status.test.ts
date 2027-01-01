@@ -153,3 +153,38 @@ test("a status read failure is not converted into an empty TOC", async () => {
   );
   await expect(tools.find((tool) => tool.name === "get_toc")!.execute("toc", {})).rejects.toBe(error);
 });
+
+test("a book without text is not answered as a book that does not say so", async () => {
+  const { deps } = createInMemoryDeps({
+    books: [{ id: BOOK, title: "Scanned Thing", status: "reading" }],
+    chapters: { [BOOK]: [] },
+  });
+  deps.bookText.prepare = async () => ({
+    bookId: BOOK,
+    contentVersion: "sha256:test",
+    status: "ready",
+    text: "textless",
+    chapterCount: 0,
+    progress: { total: 1, completed: 1, failed: 0, unsupported: 0 },
+  });
+  const tools = buildBookTextTools({ kind: "book", bookId: BOOK }, deps);
+  const run = (name: string, input: Record<string, unknown>) =>
+    tools.find((tool) => tool.name === name)!.execute("call", input);
+  const searched = JSON.parse(text(await run("search_book_text", { queries: ["harbour"] })));
+  expect(searched.note).toContain("no text in it");
+  expect(searched.textState.text).toBe("textless");
+  await expect(run("read_chapter", { chapterIndex: 0 })).rejects.toThrow("no text in it");
+});
+
+test("a book that is not on the shelf is an error, whichever way its text is asked for", async () => {
+  const { deps } = createInMemoryDeps({ books: [{ id: BOOK, title: "Book" }] });
+  const tools = buildBookTextTools({ kind: "global", threadId: "status-test" }, deps);
+  for (const [name, input] of [
+    ["get_toc", {}],
+    ["read_chapter", { chapterIndex: 0 }],
+    ["search_book_text", { queries: ["harbour"] }],
+  ] as const)
+    await expect(
+      tools.find((tool) => tool.name === name)!.execute("call", { ...input, bookId: "ghost" }),
+    ).rejects.toMatchObject({ code: "library/book-not-found" });
+});

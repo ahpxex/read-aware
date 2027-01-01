@@ -1,14 +1,17 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { AppError, type Id, type ReadingSettingsReset, type SettingsOptionsQuery } from "@read-aware/core";
+import { AppError, type ReadingSettingsReset, type SettingsOptionsQuery } from "@read-aware/core";
 import type { RuntimeDeps } from "../ports";
 import type {
   AgentSettingChange,
   AgentSettingsQueryTarget,
   AgentSettingsQuery,
+  AgentSettingsSnapshot,
   AgentSettingsTarget,
   AgentSettingsUpdateResult,
 } from "../settings";
 import type { ThreadScope } from "../thread-scope";
+import { requireShelfBooks } from "./current-book";
+import { pageOf } from "./paging";
 import { textResult } from "./tool-result";
 import { arr, bool, int, lit, nul, num, obj, oneOf, opt, str, union } from "@earendil-works/pi-schema";
 
@@ -88,9 +91,7 @@ async function normalizeTarget(
   if (target.kind !== "book") return target as AgentSettingsTarget;
   const bookId = target.bookId?.trim() || (scope.kind === "book" ? String(scope.bookId) : "");
   if (!bookId) throw new Error("book target requires bookId");
-  if (!(await deps.library.getBook(bookId as Id))) {
-    throw new Error(`unknown book: ${bookId}`);
-  }
+  await requireShelfBooks(scope, deps, bookId);
   return { kind: "book", bookId };
 }
 
@@ -110,6 +111,44 @@ function shadowWarnings(result: AgentSettingsUpdateResult) {
         ]
       : [];
   });
+}
+
+/** Overrides a large library can have hundreds of; the count says when some are left out. */
+const OVERRIDE_CHARS = 6_000;
+function overridesIn({ overrides }: AgentSettingsSnapshot) {
+  const { page, total } = pageOf(overrides, { chars: OVERRIDE_CHARS });
+  return { overrides: page, ...(page.length < total ? { overridesTotal: total } : {}) };
+}
+
+/**
+ * The catalog by section, each setting as its path, name and value. Whole, with
+ * every option and explanation, it is longer than an answer may be.
+ */
+function settingsIndex(snapshot: AgentSettingsSnapshot) {
+  const sections: Record<string, { path: string; label: string; value: unknown }[]> = {};
+  for (const { section, path, label, value } of snapshot.settings)
+    (sections[section] ??= []).push({ path, label, value });
+  return {
+    revision: snapshot.revision,
+    target: snapshot.target,
+    sections,
+    ...overridesIn(snapshot),
+    note: "Pass section for the valid options, kinds and targets of its settings, which a change needs.",
+  };
+}
+
+/** The changed settings as they now stand: what a receipt is for. The rest of the catalog did not change. */
+function changedSettings({ changed, settings }: AgentSettingsUpdateResult) {
+  const paths = new Set(changed.map((change) => change.path));
+  return settings.settings
+    .filter((setting) => paths.has(setting.path))
+    .map(({ path, label, value, reading, shortcut }) => ({
+      path,
+      label,
+      value,
+      ...(reading ? { reading } : {}),
+      ...(shortcut ? { shortcut } : {}),
+    }));
 }
 
 export function buildSettingsTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool[] {
@@ -142,7 +181,7 @@ export function buildSettingsTools(scope: ThreadScope, deps: RuntimeDeps): Agent
     name: "get_settings",
     label: "Read settings",
     description:
-      "Read the host's current non-sensitive settings catalog. Each entry provides an exact path, current value, value kind, valid options, writability, and supportedTargets. Use get_setting_options to search larger option lists or installed system fonts; those fonts are not included in this compact snapshot. Reader page theme/font/mode live in section=reading; section=appearance is application appearance and chat/note content typography. section=annotations includes the default color for new marks, not edits to existing annotations. Use target=book to inspect one book; inside a book agent its bookId defaults to the current book. overrides reports scoped values that shadow global defaults. API keys and Custom endpoint values are never exposed.",
+      "Read current non-sensitive settings. Without section: every setting's path, name and value, to find one. With section, before changing anything in it: each entry has its exact path, current value, value kind, valid options, writability, and supportedTargets. Installed system fonts and larger option lists are in get_setting_options. Reader page theme/font/mode live in section=reading; section=appearance is application appearance and chat/note content typography. section=annotations includes the default color for new marks, not edits to existing annotations. target=book inspects one book, in a book agent the current one by default. overrides lists scoped values that shadow global defaults. API keys and Custom endpoint values are never exposed.",
     parameters: obj({
       section: opt(sectionSchema),
       target: opt(queryTargetSchema(scope)),
@@ -153,7 +192,10 @@ export function buildSettingsTools(scope: ThreadScope, deps: RuntimeDeps): Agent
       };
       const target = (await normalizeTarget(deps, scope, raw.target)) as AgentSettingsQueryTarget | undefined;
       const query: AgentSettingsQuery = { section: raw.section, target };
-      return textResult({ settings: await deps.settings.getSettings(query) });
+      const snapshot = await deps.settings.getSettings(query);
+      return textResult({
+        settings: raw.section ? { ...snapshot, ...overridesIn(snapshot) } : settingsIndex(snapshot),
+      });
     },
   };
 
@@ -161,7 +203,7 @@ export function buildSettingsTools(scope: ThreadScope, deps: RuntimeDeps): Agent
     name: "update_settings",
     label: "Update settings",
     description:
-      "Update ordinary settings only when the user explicitly asks. Always call get_settings first, then copy exact writable paths and values/options from its catalog. Never invent paths. For kind=id-list (menus), write the COMPLETE ordered array using available options. For kind=key-chord (shortcuts), write optional mod/alt/shift tokens followed by one KeyboardEvent.key, e.g. [mod,shift,k]; null restores the registered default, not unbind. Read shortcut metadata for defaults, overrides, availability and conflicts; swap conflicting bindings in ONE batch. A setting with multiple supportedTargets requires an explicit target; call ask_user when scope is ambiguous. Global-only settings may omit target. Global changes may be shadowed by book overrides. This tool cannot access API keys, Custom endpoint destinations, destructive data actions or plugin lifecycle.",
+      "Update ordinary settings only when the user explicitly asks. Always call get_settings with its section first, then copy exact writable paths and values/options from its catalog. Never invent paths. For kind=id-list (menus), write the COMPLETE ordered array using available options. For kind=key-chord (shortcuts), write optional mod/alt/shift tokens followed by one KeyboardEvent.key, e.g. [mod,shift,k]; null restores the registered default, not unbind. Read shortcut metadata for defaults, overrides, availability and conflicts; swap conflicting bindings in ONE batch. A setting with multiple supportedTargets requires an explicit target; call ask_user when scope is ambiguous. Global-only settings may omit target. Global changes may be shadowed by book overrides. This tool cannot access API keys, Custom endpoint destinations, destructive data actions or plugin lifecycle.",
     parameters: obj({
       changes: arr(settingChangeSchema(scope), { minItems: 1, maxItems: 50 }),
     }),
@@ -188,7 +230,8 @@ export function buildSettingsTools(scope: ThreadScope, deps: RuntimeDeps): Agent
       const warnings = shadowWarnings(result);
       return textResult({
         updated: result.changed.length > 0,
-        ...result,
+        changed: result.changed,
+        settings: changedSettings(result),
         ...(warnings.length > 0 ? { warnings } : {}),
       });
     },
@@ -216,9 +259,15 @@ export function buildSettingsTools(scope: ThreadScope, deps: RuntimeDeps): Agent
         throw new AppError("ui/invalid-target", "Choose an explicit valid reading reset scope");
       }
       signal?.throwIfAborted();
-      return textResult(
-        await deps.settings.resetReading({ action: accepted.action, target } as ReadingSettingsReset, signal),
+      const result = await deps.settings.resetReading(
+        { action: accepted.action, target } as ReadingSettingsReset,
+        signal,
       );
+      return textResult({
+        changed: result.changed,
+        settings: changedSettings(result),
+        ...overridesIn(result.settings),
+      });
     },
   };
   return [getSettings, getSettingOptions, updateSettings, resetReading];

@@ -241,7 +241,7 @@ describe("settings tools", () => {
           },
         ],
       }),
-    ).rejects.toThrow("unknown book: missing");
+    ).rejects.toThrow("Unknown book: missing");
 
     await expect(
       tool.execute("call-known-book", {
@@ -290,6 +290,57 @@ describe("settings tools", () => {
           shadowedBy: [{ kind: "book", bookId: "book-1" }],
         },
       ],
+    });
+  });
+
+  test("the whole catalog, a change and a reset stay short enough to be whole, however much there is", async () => {
+    const { deps, stores } = createInMemoryDeps();
+    const options = Array.from({ length: 40 }, (_, index) => ({
+      value: `option-${index}`,
+      label: "An option ".repeat(5),
+    }));
+    for (let index = 0; index < 150; index++)
+      stores.settings.settings.push({
+        ...setting(stores.settings.settings, "reading.theme"),
+        path: `plugins.sample.field-${index}`,
+        section: "plugins",
+        label: `Field ${index}`,
+        options,
+      });
+    stores.settings.overrides = Array.from({ length: 500 }, (_, index) => ({
+      target: { kind: "book", bookId: `book-${index}` },
+      paths: ["reading.fontSize"],
+    }));
+    deps.settings.resetReading = async () => ({
+      changed: [{ path: "reading.theme", value: "paper", target: { kind: "global" } }],
+      settings: await deps.settings.getSettings({}),
+    });
+    const tools = buildSettingsTools({ kind: "global", threadId: "test" }, deps);
+    const run = async (name: string, args: object) => {
+      const result = await tools.find((tool) => tool.name === name)!.execute(name, args);
+      expect(JSON.stringify(result.content).length).toBeLessThan(40_000);
+      return resultJson(result);
+    };
+    const catalog = (await run("get_settings", {})) as {
+      settings: { sections: Record<string, object[]>; overrides: object[]; overridesTotal: number };
+    };
+    expect(catalog.settings.sections.plugins).toHaveLength(150);
+    expect(catalog.settings.sections.plugins![0]).toEqual({
+      path: "plugins.sample.field-0",
+      label: "Field 0",
+      value: expect.anything(),
+    });
+    expect(catalog.settings.overridesTotal).toBe(500);
+    expect(catalog.settings.overrides.length).toBeLessThan(500);
+
+    expect(await run("reset_reading_settings", { action: "defaults", target: { kind: "global" } })).toMatchObject({
+      settings: [{ path: "reading.theme" }],
+      overridesTotal: 500,
+    });
+    const change = { path: "reading.theme", value: "dark", target: { kind: "global" } };
+    expect(await run("update_settings", { changes: [change] })).toMatchObject({
+      updated: true,
+      settings: [{ path: "reading.theme", value: "dark" }],
     });
   });
 

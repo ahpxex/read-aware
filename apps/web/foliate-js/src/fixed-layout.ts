@@ -2164,6 +2164,17 @@ export class FixedLayout extends HTMLElement {
     this.#updateStackWindow("page", context);
     this.#reportLocation("page", null, context);
   }
+  /**
+   * Back to the page before. Where pages are shorter than the screen, those at
+   * the foot of the stack stand below the furthest it scrolls to, and the one
+   * before may begin where the reader is: to go to either would move nothing.
+   */
+  async #scrollBack(context: object) {
+    if (!this.#stack?.length) return;
+    let index = this.#stackCurrent - 1;
+    while (index > 0 && this.#stack[index]!.top > this.scrollTop - 1) index--;
+    return this.#goToStack(index, "page", context);
+  }
   async next(_distance?: number, context: object = {}, askedAt = performance.now()) {
     this.#turnedAt = askedAt;
     this.#commitPreview(context);
@@ -2178,7 +2189,7 @@ export class FixedLayout extends HTMLElement {
     this.#commitPreview(context);
     if (this.atStart) return this.#reportEdge(-1, context);
     const navigation = ++this.#navigation;
-    if (this.scrolled) return this.#goToStack(this.#stackCurrent - 1, "page", context);
+    if (this.scrolled) return this.#scrollBack(context);
     const s = this.rtl ? this.#goRight(context, "end") : this.#goLeft(context, "end");
     if (!s) await this.#goToSpread(this.#index - 1, this.rtl ? "left" : "right", "page", context, navigation, "end");
   }

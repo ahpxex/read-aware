@@ -101,7 +101,7 @@ The rules:
 - **Names do not change.** A plugin finds "the wall of covers", never "the third block of the shelf". On a
   phone the same nodes stand in other places; what was put beside a node stands above or below it there.
 - **Four parts are closed**: Settings, the way back to our page, the question before something is deleted, and
-  the text of a book. Words can stand beside a paragraph, not in place of it.
+  the original text of a book. How that text is drawn [is open](#the-text-of-a-book).
 - **When two plugins replace one node, the reader picks one** and the other waits. Nodes put beside another do
   not compete.
 - **A kind a plugin brings is open to the other plugins.** Its author cannot change it freely from then on. A
@@ -110,13 +110,13 @@ The rules:
   Moving and hiding it stays possible afterwards.
 - Uninstalling undoes the changes to the tree; the reader keeps or clears the data.
 
-Taken apart, the whole app comes to about 120 nodes of ten sorts: a page or panel, a list, a thing in a list, a
+Taken apart, the whole app comes to about 120 nodes. Besides the text of a book they are of ten sorts: a page or panel, a list, a thing in a list, a
 thing opened, a field, actions, a scope, an input, a figure, and a sentence (nothing here yet, just deleted, went
 wrong). Those ten are the blocks. Our pages and the plugins' are made of the same ones; today each has a set of
 its own.
 
-The pages are rewritten one at a time: the shelf, the notes, what surrounds a book's text, the statistics, the
-Agent, and last the bars, menus and search. Each has to pass two gates:
+The pages are rewritten one at a time: the shelf, the notes, what surrounds a book's text, the marks, how the
+text is drawn, the statistics, the Agent, and last the bars, menus and search. Each has to pass two gates:
 
 1. Our page, rewritten on the tree, looks exactly as it did.
 2. A plugin that was impossible before is added **without changing a line of the app**. For the shelf that is a
@@ -124,6 +124,41 @@ Agent, and last the bars, menus and search. Each has to pass two gates:
 
 When a page is done, the built-in plugins on it move over and the contribution points nothing uses any more are
 removed.
+
+### The Text Of A Book
+
+*Settled in January 2027, not built.* **The original cannot be changed; how it is drawn can.**
+
+Marks, notes and the place in a book are positions in the original text. A plugin that put in or took out a
+word would move all of them, on every device, and a reader could no longer trust that the author wrote what
+stands there. A plugin also never gets the page's DOM: it is slow to go through it on each turn, and it
+holds everything the book and the reader put there.
+
+What we do to the text ourselves is another matter. Sentence reading dims all but one sentence, which is a
+way to draw the text, so it has to be open too. The text is a part of the tree like any other, split into
+paragraphs, sentences and words. A plugin says what stands for one of them or how it looks, and the app draws
+it, lays the page out again and keeps every position against the original: a translation in place of the
+original, simplified characters for traditional ones, speech colored by speaker, notes folded away.
+
+- The reader can tell a passage that is drawn another way, and gets the original back at one press.
+- Copying, searching, marking and the Agent work on the original.
+- A scanned PDF and a comic have no text to draw another way.
+
+**Marks are things in the graph, and their look is open.** Today there are four colors and two styles, as
+fixed lists in the types, in the store and in the events (`HighlightColor`, `HighlightStyle`, `apply.rs`).
+Marks are drawn over the text and never move it, so this is the easier of the two and comes first. A plugin
+can bring:
+
+- **a look**: a color, a wavy line, a frame, a marker's stroke. The app adapts a color to the page it is on;
+- **a kind of mark**: an emoji on a passage, a sticker, a rating.
+
+Every mark a plugin brings **is based on one of ours**: a wavy line on an underline, an emoji on a note whose
+text is that emoji. Without the plugin, on a device that does not have it, in an older version of the app and
+in an export, the mark is still there and shows as what it is based on. The store refuses colors it does not
+know, so the base is what the existing fields carry and the look goes beside it.
+
+An emoji is tied to words and follows them when the type grows. A drawing by hand around words is wrong as soon
+as a line breaks elsewhere, so drawing by hand is only for books whose pages never change: PDFs and comics.
 
 ### What A Plugin May Replace
 

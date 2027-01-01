@@ -295,6 +295,22 @@ know, so the base is what the existing fields carry and the look goes beside it.
 An emoji is tied to words and follows them when the type grows. A drawing by hand around words is wrong as soon
 as a line breaks elsewhere, so drawing by hand is only for books whose pages never change: PDFs and comics.
 
+### Ways Of Reading
+
+*Settled in January 2027, not built.* Sentence reading is a plugin in name only: the plugin divides a paragraph into
+sentences, and the app does the rest in code of its own, behind a contribution (`readerModes`) that only bundled
+plugins may use. Nobody else can write a way of reading. It is to become a plugin like any other, made of:
+
+- **how the text is drawn**: all but one sentence dimmed;
+- **a block beside the page**: its bar;
+- **its own data**: the sentence the reader stopped at;
+- **taking over the next step.** While a plugin's way of reading is on, a tap, an arrow key and a volume key all reach
+  it as "the reader wants to go on" or "back", never as a key, and it answers with the passage to go to. The app finds
+  the passage, turns the page and draws. One plugin holds this at a time; the reader can always leave, and the keys do
+  at once what they did before. An answer that fails or stays away ends the way of reading and not the reading.
+
+The step must feel as immediate as it does now, through the plugin and back, measured on real devices.
+
 ### What A Plugin May Replace
 
 *Decided in January 2027, not built.* A plugin may take the place of a whole page, as long as it

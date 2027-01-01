@@ -5,6 +5,7 @@ import { pdfImageCandidates, readPDFImage } from "./pdf-images.js";
 import { readPDFReferences, readPDFPageText } from "./pdf-content.js";
 import { detailRegion, regionCovers } from "./pdf-detail.js";
 import { getPDFMetadata } from "./pdf-metadata.js";
+import { BookParseError, isParseFailure, UnsupportedEncryptionError } from "./errors.js";
 import { BookRangeTransport } from "./pdf-transport.js";
 import { createPDFPageListLoader, makePDFTOCItem, resolvePDFHref } from "./pdf-navigation.js";
 
@@ -675,17 +676,40 @@ export const makePDF = async (file: BookFile) => {
     wasmUrl: pdfjsPath("wasm/"),
     isEvalSupported: false,
   });
-  const pdf = await Promise.race([loadingTask.promise, failure.promise]);
-  let metadata: ReturnType<typeof getPDFMetadata>;
-  let toc: ReturnType<typeof makePDFTOCItem>[] | undefined;
-  try {
-    const data = await pdf.getMetadata();
-    metadata = getPDFMetadata(data.metadata, data.info);
-    toc = (await pdf.getOutline())?.map(makePDFTOCItem);
-  } catch (error) {
-    await pdf.destroy();
+  const pdf = await Promise.race([loadingTask.promise, failure.promise]).catch((error: unknown) => {
+    // READAWARE: PDF.js tells these by their names, the app by their codes.
+    const name = error instanceof Error ? error.name : "";
+    if (name === "PasswordException") throw new UnsupportedEncryptionError("PDF");
+    if (name === "InvalidPDFException") throw new BookParseError(`Invalid PDF: ${String(error)}`);
     throw error;
-  }
+  });
+  // READAWARE: what a damaged file says about itself is not worth its pages;
+  // a file that can no longer be reached fails as it did.
+  const ifReadable = async <T>(read: Promise<T>): Promise<T | null> => {
+    try {
+      return await read;
+    } catch (error) {
+      if (!transport.stopped) {
+        console.warn("PDF metadata or outline cannot be read", error);
+        return null;
+      }
+      await pdf.destroy();
+      throw error;
+    }
+  };
+  const data = await ifReadable(pdf.getMetadata());
+  const metadata = getPDFMetadata(data?.metadata ?? null, data?.info ?? {});
+  const toc = (await ifReadable(pdf.getOutline()))?.map(makePDFTOCItem);
+  // READAWARE: a page the file does not hold is damaged, and a page that says
+  // so stands in its place (`loadSection`).
+  const getPage = async (number: number): Promise<PDFPage> => {
+    try {
+      return await pdf.getPage(number);
+    } catch (error) {
+      if (transport.stopped) throw error;
+      throw new BookParseError(`PDF page ${number} cannot be read: ${String(error)}`);
+    }
+  };
 
   // READAWARE: PDF.js keeps every image a page decoded, and the page's drawing
   // instructions, until that page's `cleanup` is called, and it never calls it
@@ -708,7 +732,7 @@ export const makePDF = async (file: BookFile) => {
   const holdPage = (i: number): OpenPage => {
     if (destroyed) throw new Error("PDF document was closed");
     let open = openPages.get(i);
-    if (!open) openPages.set(i, (open = { uses: 0, page: pdf.getPage(i + 1), working: 0 }));
+    if (!open) openPages.set(i, (open = { uses: 0, page: getPage(i + 1), working: 0 }));
     open.uses++;
     return open;
   };
@@ -821,7 +845,12 @@ export const makePDF = async (file: BookFile) => {
     const count = Math.min(pdf.numPages, COVER_SCAN_PAGES);
     const deadline = performance.now() + COVER_RENDER_BUDGET_MS;
     for (let i = 1; i <= count; i++) {
-      const rendered = await renderCoverPage(await pdf.getPage(i), deadline);
+      const page = await getPage(i).catch((error: unknown) => {
+        if (isParseFailure(error)) return null;
+        throw error;
+      });
+      if (!page) continue;
+      const rendered = await renderCoverPage(page, deadline);
       if (rendered.meaningful) return rendered.blob;
       if (rendered.timedOut) break;
     }

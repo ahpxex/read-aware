@@ -10,6 +10,10 @@ export class BookRangeTransport extends PDFDataRangeTransport {
   ) {
     super(file.size, new Uint8Array());
   }
+  /** The file could not be read, or nobody reads it any more: what fails from here on says nothing about the document. */
+  get stopped(): boolean {
+    return this.#aborted;
+  }
   override requestDataRange(begin: number, end: number): void {
     if (this.#aborted) return;
     void Promise.resolve()

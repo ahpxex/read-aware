@@ -47841,6 +47841,11 @@ class Catalog {
         continue;
       }
       if (!(currentNode instanceof Dict)) {
+        // READAWARE: what is not there is one page, not the end of the book (see VENDOR.md).
+        if (currentPageIndex !== pageIndex) {
+          currentPageIndex++;
+          continue;
+        }
         throw new FormatError("Page dictionary kid reference points to wrong type of object.");
       }
       const {
@@ -47931,13 +47936,16 @@ class Catalog {
         try {
           kids = await xref.fetchAsync(kids);
         } catch (ex) {
+          // READAWARE: here and below, what is not there is one page, not the end of the book (see VENDOR.md).
           addPageError(ex);
-          break;
+          queue.pop();
+          continue;
         }
       }
       if (!Array.isArray(kids)) {
         addPageError(new FormatError("Page dictionary kids object is not an array."));
-        break;
+        queue.pop();
+        continue;
       }
       if (posInKids >= kids.length) {
         queue.pop();
@@ -47948,21 +47956,24 @@ class Catalog {
       if (kidObj instanceof Ref) {
         if (visitedNodes.has(kidObj)) {
           addPageError(new FormatError("Pages tree contains circular reference."));
-          break;
+          queueItem.posInKids++;
+          continue;
         }
         visitedNodes.put(kidObj);
         try {
           obj = await xref.fetchAsync(kidObj);
         } catch (ex) {
           addPageError(ex);
-          break;
+          queueItem.posInKids++;
+          continue;
         }
       } else {
         obj = kidObj;
       }
       if (!(obj instanceof Dict)) {
         addPageError(new FormatError("Page dictionary kid reference points to wrong type of object."));
-        break;
+        queueItem.posInKids++;
+        continue;
       }
       let type = obj.getRaw("Type");
       if (type instanceof Ref) {
@@ -47970,7 +47981,8 @@ class Catalog {
           type = await xref.fetchAsync(type);
         } catch (ex) {
           addPageError(ex);
-          break;
+          queueItem.posInKids++;
+          continue;
         }
       }
       if (isName(type, "Page") || !obj.has("Kids")) {
@@ -48030,7 +48042,8 @@ class Catalog {
           }
           kidPromises.push(xref.fetchAsync(kid).then(function (obj) {
             if (!(obj instanceof Dict)) {
-              throw new FormatError("Kid node must be a dictionary.");
+              total++; // READAWARE: counted as `getPageDict` counts it.
+              return;
             }
             if (obj.has("Count")) {
               total += obj.get("Count");

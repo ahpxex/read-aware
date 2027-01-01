@@ -26,6 +26,12 @@ const hasSignature = async (file: BookFile, signature: number[]) => {
   const bytes = new Uint8Array(await file.slice(0, signature.length).arrayBuffer());
   return signature.every((byte, index) => bytes[index] === byte);
 };
+/** READAWARE: PDF allows something to stand before its first line, and files saved with their HTTP headers have it. */
+const PDF_HEADER_BYTES = 1024;
+const isPDF = async (file: BookFile) => {
+  const head = new Uint8Array(await file.slice(0, PDF_HEADER_BYTES).arrayBuffer());
+  return new TextDecoder("latin1").decode(head).includes("%PDF-");
+};
 const hasExtension = (file: { readonly name?: string }, ...extensions: string[]) =>
   extensions.some((extension) => file.name?.toLowerCase().endsWith(extension));
 const isComicBook = (file: { readonly name?: string; readonly type: string }) =>
@@ -159,7 +165,7 @@ export const makeBook = async (input: BookInput): Promise<Book> => {
     const { EPUB } = await import("./epub.js");
     return new EPUB(loader).init();
   }
-  if (await hasSignature(file, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
+  if (await isPDF(file)) {
     const { makePDF } = await import("./pdf.js");
     return makePDF(file);
   }

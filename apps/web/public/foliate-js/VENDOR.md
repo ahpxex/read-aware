@@ -344,7 +344,14 @@ explicit/contextual `any`, unsafe double assertions, and suppression comments.
   flow and placement; `tests/foliate-cfi.test.ts` the CFIs. Re-apply after any
   upstream update.
 - `vendor/` remains the pinned upstream distribution artifacts (including the
-  official legacy PDF.js replacement described above).
+  official legacy PDF.js replacement described above), but for one patch.
+- **`vendor/pdfjs/pdf.worker.mjs` — a page that is not in the file:** PDF.js gave
+  up on the page tree at the first kid that is no dictionary, so one lost object
+  took every page behind it along (`getPageDict`), and the walk it repairs a wrong
+  `/Count` with stopped there (`getAllPageDicts`). Such a kid now counts as one
+  page, whose own request fails, and the pages behind it keep their numbers
+  (`getPageIndex` counts the same way). Marked `READAWARE` in the file;
+  `test:runtime messy-format-kinds --only="pdf lostPage"` fails without it.
 
 ## Updating
 

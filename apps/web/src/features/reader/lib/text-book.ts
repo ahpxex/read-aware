@@ -3,6 +3,8 @@
  * through `document-book.ts` like the other documents the engine does not parse.
  */
 import { decodeTextBook } from "@read-aware/core";
+import { parseHTML } from "@foliate/epub-document";
+import { declaredEntryText } from "@foliate/entry-text";
 import { inferBookLanguage } from "./book-language";
 import { assembleBook, splitHtmlBody, stripExtension, type BuiltSection } from "./document-book";
 import type { FoliateBook } from "./foliate-engine";
@@ -34,7 +36,11 @@ export function buildPlainTextFoliateBook(bytes: Uint8Array, fileName: string): 
 }
 
 export function buildHtmlFoliateBook(bytes: Uint8Array, fileName: string): FoliateBook {
-  const doc = new DOMParser().parseFromString(decodeTextBook(bytes), "text/html");
+  // In the encoding it says it is in when that is so, and else as plain text is read.
+  let doc = parseHTML(declaredEntryText(bytes) ?? decodeTextBook(bytes));
+  // A page of frames has its text where browsers without them look for it.
+  const unframed = doc.body?.localName === "frameset" ? doc.querySelector("noframes")?.textContent : null;
+  if (unframed) doc = parseHTML(unframed);
   const title = doc.querySelector("title")?.textContent?.trim();
   const author = doc.querySelector('meta[name="author" i]')?.getAttribute("content")?.trim();
   const language =

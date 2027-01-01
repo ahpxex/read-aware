@@ -26,7 +26,8 @@ function utf16(bytes: Uint8Array): string | null {
   return null;
 }
 
-export function decodeEntryText(bytes: Uint8Array): string {
+/** The text, when the bytes or what they declare tell how to read them; null when neither does. */
+export function declaredEntryText(bytes: Uint8Array): string | null {
   const wide = utf16(bytes);
   if (wide) return new TextDecoder(wide).decode(bytes);
   const text = decodes(bytes, "utf-8", true);
@@ -34,6 +35,8 @@ export function decodeEntryText(bytes: Uint8Array): string {
   const head = new TextDecoder("latin1").decode(bytes.subarray(0, DECLARATION_BYTES));
   const declared = DECLARATION.exec(head)?.[1];
   // A document that could be read for its declaration is not in UTF-16.
-  const other = declared && !/^utf-?16/i.test(declared) ? decodes(bytes, declared) : null;
-  return other ?? new TextDecoder().decode(bytes);
+  return declared && !/^utf-?16/i.test(declared) ? decodes(bytes, declared) : null;
 }
+
+export const decodeEntryText = (bytes: Uint8Array): string =>
+  declaredEntryText(bytes) ?? new TextDecoder().decode(bytes);

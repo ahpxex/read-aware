@@ -111,7 +111,13 @@ describe("the agent, with a model connected", () => {
       toolCalls: [{ name: "list_books", arguments: { search: "Refactoring" } }],
     });
     model.respond(
-      (request) => asks(request) && hasToolResult(request, "list_books") && !hasToolResult(request, "open_book"),
+      (request) =>
+        asks(request) && hasToolResult(request, "list_books") && !hasToolResult(request, "get_host_capabilities"),
+      { toolCalls: [{ name: "get_host_capabilities", arguments: { groups: ["reader"] } }] },
+    );
+    model.respond(
+      (request) =>
+        asks(request) && hasToolResult(request, "get_host_capabilities") && !hasToolResult(request, "open_book"),
       (request) => ({ toolCalls: [{ name: "open_book", arguments: { bookId: listedBooks(request)[0]?.id } }] }),
     );
     // A real model takes seconds to answer after the tool; by then the reader
@@ -841,7 +847,7 @@ describe("the agent, on what the app prepares by itself", () => {
         hasToolResult(request, "query_conversation") &&
         !hasToolResult(request, "get_host_capabilities"),
       {
-        toolCalls: [{ name: "get_host_capabilities", arguments: { catalog: "tools", query: "manage_conversation" } }],
+        toolCalls: [{ name: "get_host_capabilities", arguments: { query: "manage_conversation" } }],
       },
     );
     model.respond(

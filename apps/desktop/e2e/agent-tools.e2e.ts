@@ -555,7 +555,6 @@ describe("the agent's tools in the running app", () => {
     let offset: number | null = 0;
     while (offset !== null) {
       const page: { items: { name: string }[]; nextOffset: number | null } = await tools.call("get_host_capabilities", {
-        catalog: "tools",
         includeUnavailable: true,
         offset,
       });

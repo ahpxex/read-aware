@@ -82,7 +82,7 @@ export async function takeTools(
   };
   const load = async (name: string) => {
     if ((await next("the first request")).request.tools.includes(name)) return;
-    const found = await run("get_host_capabilities", { catalog: "tools", query: name });
+    const found = await run("get_host_capabilities", { query: name });
     calledTools.add("get_host_capabilities");
     if (!(await next(name)).request.tools.includes(name))
       throw new Error(`The conversation does not have the tool ${name}: ${found.slice(0, 600)}`);

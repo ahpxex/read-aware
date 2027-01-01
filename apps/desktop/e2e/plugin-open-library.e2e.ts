@@ -165,7 +165,7 @@ describe("the Open Library plugin", () => {
           toolCalls: [
             request.tools.includes(name)
               ? { name, arguments: arguments_(request) }
-              : { name: "get_host_capabilities", arguments: { catalog: "tools", query: name } },
+              : { name: "get_host_capabilities", arguments: { query: name } },
           ],
         }),
       );

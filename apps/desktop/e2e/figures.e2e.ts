@@ -137,7 +137,7 @@ describe("figures in a reply", () => {
       return listed ? (JSON.parse(listed) as { items: { image: unknown }[] }).items : [];
     };
     const lookUp = (name: string) => ({
-      toolCalls: [{ name: "get_host_capabilities", arguments: { catalog: "tools", query: name } }],
+      toolCalls: [{ name: "get_host_capabilities", arguments: { query: name } }],
     });
     let section = 0;
     let version = "";

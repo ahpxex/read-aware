@@ -85,7 +85,7 @@ describe("a conversation on the Agent page", () => {
     const asked = asks(question);
     const { thought, ...call } = tool;
     model.respond((request) => asked(request) && !hasToolResult(request, tool.name), {
-      toolCalls: [{ name: "get_host_capabilities", arguments: { catalog: "tools", query: tool.name } }],
+      toolCalls: [{ name: "get_host_capabilities", arguments: { query: tool.name } }],
     });
     model.respond(
       (request) => asked(request) && request.tools.includes(tool.name) && !hasToolResult(request, tool.name),
@@ -137,7 +137,7 @@ describe("a conversation on the Agent page", () => {
     model.respond(asks(question), (request) => {
       if (!request.tools.includes("export_data"))
         return {
-          toolCalls: [{ name: "get_host_capabilities", arguments: { catalog: "tools", query: "export_data" } }],
+          toolCalls: [{ name: "get_host_capabilities", arguments: { query: "export_data" } }],
         };
       if (!hasToolResult(request, "export_data")) return { toolCalls: [{ name: "export_data", arguments: {} }] };
       return { text: "Your data is saved." };

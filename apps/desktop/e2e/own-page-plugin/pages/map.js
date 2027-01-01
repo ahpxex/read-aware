@@ -108,9 +108,15 @@ readaware.onChange((data) => {
   turn = data.ask.turn;
   if (data.ask.id === "star") readaware.send({ Heard: `${data.books.length} books, turn ${turn}, page ${opened}` });
   if (data.ask.id === "open") document.getElementById("choose").click();
-  if (data.ask.id === "escape")
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+  if (data.ask.id === "escape") {
+    // Again and again, as a script would: it counts only while the reader is in the page.
+    const press = () =>
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    const again = setInterval(press, 100);
+    setTimeout(() => clearInterval(again), 8000);
+  }
   if (data.ask.id === "leave") location.href = `${TARGET}/leave`;
+  if (data.ask.id === "picture") location.href = `picture.svg#${TARGET}`;
 });
 document.getElementById("choose").addEventListener("click", () => readaware.send({ open: readaware.data.books[0] }));
 readaware.ready.then(async ({ books }) => {

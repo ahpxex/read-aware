@@ -133,13 +133,35 @@ test("the page is as tall as it says, within bounds, or as its view says", async
   expect(box()).toBe("200px");
 });
 
-test("a key pressed in the page is the app’s too, and a link opens only for a plugin that may use the web", async () => {
+test("a key is the app’s too when the reader pressed it in the page, and not when a script says so", async () => {
   const keys: string[] = [];
   dom.document.addEventListener("keydown", (event) => keys.push(event.key));
+  let touched = false;
+  Object.defineProperty(dom.window.navigator, "userActivation", {
+    configurable: true,
+    get: () => ({ isActive: touched }),
+  });
+  const escape = { type: "key", key: { key: "Escape", code: "Escape" } };
+  const search = { type: "key", key: { key: "k", code: "KeyK", metaKey: true } };
   owned();
   await show(view());
-  await say({ type: "key", key: { key: "Escape", code: "Escape" } });
-  expect(keys).toEqual(["Escape"]);
+  await say(escape);
+  await say(search);
+  expect(keys).toEqual([]);
+
+  // The focus is in the page, but the reader did nothing there.
+  frame().focus();
+  await say(search);
+  expect(keys).toEqual([]);
+  await say(escape);
+  touched = true;
+  await say(search);
+  expect(keys).toEqual(["Escape", "k"]);
+});
+
+test("a link opens only for a plugin that may use the web", async () => {
+  owned();
+  await show(view());
   await say({ type: "link", url: "https://example.com/" });
   expect(links).toEqual([]);
 

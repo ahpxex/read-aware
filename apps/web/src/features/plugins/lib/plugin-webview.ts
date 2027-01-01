@@ -89,6 +89,9 @@ export function readWebviewMessage(input: unknown): WebviewMessage | null {
       const key = value.key as Partial<Record<keyof WebviewKey, unknown>> | null;
       if (typeof key !== "object" || key === null || typeof key.key !== "string" || typeof key.code !== "string")
         return null;
+      // Only what is no typing: the page script sends nothing else, and a page's own script could.
+      const chord = key.metaKey === true || key.ctrlKey === true;
+      if (!chord && key.key !== "Escape") return null;
       return {
         type: "key",
         key: {
@@ -104,6 +107,21 @@ export function readWebviewMessage(input: unknown): WebviewMessage | null {
     default:
       return null;
   }
+}
+
+/**
+ * Whether a key a page tells of can be the reader's: a script can tell of any.
+ * The reader's keys go to the page only while its frame has the focus, and a
+ * combination, which may do something in the app, only right after the reader
+ * touched or typed in the page (a browser tells that to the frame's parents;
+ * Escape is the one key it does not count).
+ */
+export function isReadersKey(frame: HTMLIFrameElement, key: WebviewKey): boolean {
+  if (frame.ownerDocument.activeElement !== frame) return false;
+  if (!key.metaKey && !key.ctrlKey) return true;
+  const { navigator } = frame.ownerDocument.defaultView!;
+  // A WebView that cannot say so (Safari before 16.4) passes no combination on.
+  return (navigator as { userActivation?: UserActivation }).userActivation?.isActive === true;
 }
 
 /** The app's look, for the page's own styles. */

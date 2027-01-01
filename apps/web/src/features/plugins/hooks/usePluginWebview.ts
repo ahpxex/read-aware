@@ -4,6 +4,7 @@ import { createLogger } from "@/platform/logger";
 import type { PluginResultRunner } from "../components/plugin-view-types";
 import type { PluginWebview } from "../lib/plugin-types";
 import {
+  isReadersKey,
   pluginWebviewOwner,
   readWebviewMessage,
   WEBVIEW_HEIGHT,
@@ -73,9 +74,10 @@ export function usePluginWebview(view: PluginWebview, onResult: PluginResultRunn
         void webviewFonts(element.ownerDocument).then((fonts) => fonts && tellLook(fonts));
         setReady(true);
       } else if (message.type === "size") setContent(within(message.height));
-      else if (message.type === "key")
-        element.dispatchEvent(new KeyboardEvent("keydown", { ...message.key, bubbles: true, cancelable: true }));
-      else if (message.type === "link")
+      else if (message.type === "key") {
+        if (isReadersKey(element, message.key))
+          element.dispatchEvent(new KeyboardEvent("keydown", { ...message.key, bubbles: true, cancelable: true }));
+      } else if (message.type === "link")
         void owner?.openLink?.(message.url).catch((error: unknown) => log.warn("A page's link did not open", error));
       else {
         const { view: latest, onResult: run } = current.current;

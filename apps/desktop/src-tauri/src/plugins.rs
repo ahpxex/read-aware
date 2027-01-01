@@ -788,13 +788,26 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
     }
 
     let rel = request.uri().path().trim_start_matches('/');
-    if let Some((mime, text)) = plugin_page::host_file(rel) {
-        return tauri::http::Response::builder()
+    // Whatever a frame is sent to becomes a document there, a page or an SVG
+    // picture with a script in it, so the policy is on every file. Where a file
+    // is part of another document or a module of the plugin's worker, that
+    // one's own policy holds and this one says nothing.
+    let found = |mime: &str, bytes: Vec<u8>| {
+        tauri::http::Response::builder()
             .status(200)
             .header("content-type", mime)
+            .header("x-content-type-options", "nosniff")
             .header("access-control-allow-origin", "*")
-            .body(text.as_bytes().to_vec())
-            .unwrap();
+            .header(
+                "content-security-policy",
+                plugin_page::CONTENT_SECURITY_POLICY,
+            )
+            .header("x-dns-prefetch-control", "off")
+            .body(bytes)
+            .unwrap()
+    };
+    if let Some((mime, text)) = plugin_page::host_file(rel) {
+        return found(mime, text.as_bytes().to_vec());
     }
     let user = plugins_dir(app).ok();
     let lookups = asset_lookups(rel, bundled_root(app), user.as_deref());
@@ -822,19 +835,7 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
         Some("otf") => "font/otf",
         _ => "application/octet-stream",
     };
-    let mut response = tauri::http::Response::builder()
-        .status(200)
-        .header("content-type", mime)
-        .header("access-control-allow-origin", "*");
-    if plugin_page::is_page(&canonical) {
-        response = response
-            .header(
-                "content-security-policy",
-                plugin_page::CONTENT_SECURITY_POLICY,
-            )
-            .header("x-dns-prefetch-control", "off");
-    }
-    response.body(bytes).unwrap()
+    found(mime, bytes)
 }
 
 // ─── Zip install ─────────────────────────────────────────────────────────────

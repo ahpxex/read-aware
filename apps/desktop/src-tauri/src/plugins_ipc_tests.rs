@@ -98,12 +98,14 @@ fn asset(shell: &Shell, path: &str) -> (u16, String, Vec<u8>) {
 }
 
 #[test]
-fn a_plugin_page_is_served_with_its_policy_and_nothing_else_is() {
+fn a_plugin_page_and_all_a_frame_could_show_come_with_the_policy() {
     let shell = Shell::new();
     let token = stage_folder(&shell, "pages", "1.0.0");
     let staged = candidates_dir(&plugins_dir(shell.app()).unwrap()).join(&token);
     std::fs::create_dir(staged.join("pages")).unwrap();
     std::fs::write(staged.join("pages/map.html"), "<p>Map</p>").unwrap();
+    std::fs::write(staged.join("pages/map.svg"), "<svg/>").unwrap();
+    std::fs::write(staged.join("pages/map.xhtml"), "<html/>").unwrap();
     let policy = |path: &str| {
         let request = tauri::http::Request::builder()
             .uri(format!("raplugin://localhost/{path}"))
@@ -111,16 +113,22 @@ fn a_plugin_page_is_served_with_its_policy_and_nothing_else_is() {
             .unwrap();
         let response = serve_plugin_asset(shell.app(), request);
         assert_eq!(response.status(), 200, "{path}");
-        response
-            .headers()
-            .get("content-security-policy")
-            .map(|value| value.to_str().unwrap().to_owned())
+        let header = |name: &str| response.headers()[name].to_str().unwrap().to_owned();
+        assert_eq!(header("x-content-type-options"), "nosniff", "{path}");
+        header("content-security-policy")
     };
     let page = format!("__candidate/{token}/pages/map.html");
     assert_eq!(asset(&shell, &page).1, "text/html; charset=utf-8");
-    assert!(policy(&page).unwrap().starts_with("sandbox allow-scripts;"));
-    assert_eq!(policy(&format!("__candidate/{token}/main.js")), None);
-    assert_eq!(asset(&shell, "__readaware/page.js").0, 200);
+    for file in [
+        "pages/map.html",
+        "pages/map.svg",
+        "pages/map.xhtml",
+        "main.js",
+    ] {
+        let policy = policy(&format!("__candidate/{token}/{file}"));
+        assert!(policy.starts_with("sandbox allow-scripts;"), "{file}");
+    }
+    assert!(policy("__readaware/page.js").starts_with("sandbox allow-scripts;"));
     assert_eq!(asset(&shell, "__readaware/main.js").0, 404);
 }
 

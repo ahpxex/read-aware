@@ -41,6 +41,7 @@ export default {
         command("open", "Choose in the page"),
         command("escape", "Press Escape in the page"),
         command("leave", "Send the page away"),
+        command("picture", "Send the page to a picture with a script"),
       ],
     });
     const view = async () => {

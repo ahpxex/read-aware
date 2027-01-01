@@ -131,11 +131,26 @@ describe("a page a plugin draws itself", () => {
     await goTo(app, "Library");
   });
 
+  test("a picture of the package opened in its place runs no script", async () => {
+    await open("Map of the shelf");
+    await expect(said(app, "Policy")).toBeVisible();
+    await pressFromMenu("Send the page to a picture with a script");
+    await Bun.sleep(1000);
+    await expect(app.getByRole("heading", { name: "Map of the shelf" })).toBeVisible();
+    await expect(said(app, "Picture")).toHaveCount(0);
+    assert(reached).toEqual([]);
+    await goTo(app, "Library");
+  });
+
   test("Escape pressed in the page closes the window it stands in", async () => {
     await open("Map in a window");
-    const dialog = app.getByRole("dialog", { name: "Map of the shelf" });
+    const dialog = app.getByRole("dialog", { name: NAME });
     await expect(said(app, "Page")).toBeVisible();
     await pressFromMenu("Press Escape in the page");
+    // Not while the reader is elsewhere: a page cannot close what stands over it.
+    await Bun.sleep(500);
+    await expect(dialog).toBeVisible();
+    await dialog.getByTitle("Map", { exact: true }).focus();
     await expect(dialog).toHaveCount(0);
   });
 

@@ -2418,14 +2418,16 @@ canvas.onclick = (event) => readaware.send({ open: personAt(event) });
 - `height` is `content` (as tall as the page's `body`, 40 to 4000 px), `fill` (the room
   there is in its place, for a page that scrolls or zooms itself) or a number.
 - Escape and combinations with Command or Control that the page does not handle
-  (`preventDefault`) act as if pressed in the app. A link to the web opens in the reader's
+  (`preventDefault`) act as if pressed in the app, when the reader pressed them: the host
+  takes them only while the page has the focus, and a combination only right after the
+  reader touched or typed there. A link to the web opens in the reader's
   browser when the plugin holds `service:network`; otherwise nothing happens.
 - The page names its own controls for screen readers and takes care of its keyboard.
   A page that does not say it is there within 10 seconds gives way to an error with a retry.
 
 **What holds it in.** The plugin writes the page, so nothing in it is trusted. The policy
-comes with the page's response (`src-tauri/src/plugin_page.rs`), below anything the page
-can say:
+comes with the response of every file of a package (`src-tauri/src/plugin_page.rs`), since a
+frame can be sent to any of them, and stands below anything a page can say:
 
 | It cannot | because |
 | --- | --- |

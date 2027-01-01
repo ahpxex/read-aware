@@ -6,7 +6,6 @@
 //! go next is the app's own `frame-src`, which admits no website either. What
 //! the page knows it can therefore tell only its plugin, whose own access the
 //! reader agreed to.
-use std::path::Path;
 
 /// Files the app itself gives every plugin page, under a name no plugin id can have.
 const HOST_PREFIX: &str = "__readaware/";
@@ -33,11 +32,6 @@ pub fn host_file(rel: &str) -> Option<(&'static str, &'static str)> {
         "page.css" => Some(("text/css", include_str!("plugin_page/page.css"))),
         _ => None,
     }
-}
-
-pub fn is_page(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|extension| extension == "html")
 }
 
 #[cfg(test)]

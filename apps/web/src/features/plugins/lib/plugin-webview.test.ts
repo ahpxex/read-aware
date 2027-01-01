@@ -117,6 +117,9 @@ describe("what a page says", () => {
       { type: "key" },
       { type: "key", key: null },
       { type: "key", key: { key: 1, code: "A" } },
+      // Typing is the page's own, and so is a letter that is a shortcut in the app.
+      { type: "key", key: { key: "c", code: "KeyC" } },
+      { type: "key", key: { key: "]", code: "BracketRight", altKey: true } },
     ])
       expect(say(fields)).toBeNull();
   });

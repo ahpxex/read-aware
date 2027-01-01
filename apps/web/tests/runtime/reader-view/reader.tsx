@@ -97,6 +97,8 @@ export function answerReader(native: NativeShell): void {
     .answer("set_kv", null)
     .answer("delete_kv", null)
     .answer("text_services_list", { lookUp: false, share: false, apps: [] })
+    .answer("reading_fonts_stored", [])
+    .answer("reading_font_keep", null)
     .answer("annotations_list", [])
     .answer("ai_chat_book_threads", { messages: [], marks: [] });
 }

@@ -9,8 +9,8 @@
 //! (`app: tauri::AppHandle<R>`).
 use crate::{
     book_archive, book_text, export_file, external_open, fonts, import, library_export, palm_book,
-    plugin_folders, plugin_updates, plugins, resources, save_targets, secrets, storage,
-    web_image_cache,
+    plugin_folders, plugin_updates, plugins, reading_fonts, resources, save_targets, secrets,
+    storage, web_image_cache,
 };
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -117,6 +117,8 @@ impl Shell {
                 plugins::plugins_stage_zip,
                 plugins::plugins_uninstall,
                 resources::resource_append,
+                reading_fonts::reading_font_keep,
+                reading_fonts::reading_fonts_stored,
                 resources::resource_commit,
                 resources::resource_create,
                 resources::resource_open_book,

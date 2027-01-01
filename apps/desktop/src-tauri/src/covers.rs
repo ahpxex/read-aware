@@ -325,6 +325,13 @@ pub fn serve_blob<R: tauri::Runtime>(
             None => not_found(),
         };
     }
+    // `reading-font/<key>`: a downloaded face of one of the app's own fonts.
+    if let Some(key) = path.strip_prefix("reading-font/") {
+        return match crate::reading_fonts::serve(app, key) {
+            Some(bytes) => found("font/woff2", bytes),
+            None => not_found(),
+        };
+    }
     fn book_resource(resource: crate::book_files::Served) -> tauri::http::Response<Vec<u8>> {
         match resource {
             Ok((bytes, mime)) => found(mime, bytes),

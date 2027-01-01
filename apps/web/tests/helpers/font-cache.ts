@@ -1,7 +1,7 @@
 /**
  * The curated fonts' download cache and CDN as the font loader meets them: a
- * minimal IndexedDB (the loader only opens one store and gets, lists and puts
- * keys) and a `fetch` that answers every face and records what was asked.
+ * minimal IndexedDB (the loader only opens one store and gets, lists, puts and
+ * deletes keys) and a `fetch` that answers every face and records what was asked.
  */
 export function installFontCache() {
   const cached = new Map<IDBValidKey, ArrayBuffer>();
@@ -33,6 +33,10 @@ export function installFontCache() {
           getAllKeys: () => answer(() => [...cached.keys()]),
           put(value: ArrayBuffer, key: IDBValidKey) {
             cached.set(key, value);
+            queueMicrotask(() => transaction.oncomplete?.());
+          },
+          delete(key: IDBValidKey) {
+            cached.delete(key);
             queueMicrotask(() => transaction.oncomplete?.());
           },
         }),

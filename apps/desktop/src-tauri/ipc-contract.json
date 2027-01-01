@@ -13777,6 +13777,28 @@
       "failure": "coded",
       "response": "bytes"
     },
+    "reading_font_keep": {
+      "body": "bytes",
+      "failure": "coded",
+      "result": {
+        "type": "null"
+      }
+    },
+    "reading_fonts_stored": {
+      "arguments": {
+        "properties": {},
+        "required": [],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "failure": "coded",
+      "result": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
     "reading_session_accrue": {
       "arguments": {
         "properties": {

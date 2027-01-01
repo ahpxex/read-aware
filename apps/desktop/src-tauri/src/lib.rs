@@ -45,6 +45,7 @@ mod plugin_folders;
 mod plugin_sandbox_policy;
 mod plugin_updates;
 mod plugins;
+mod reading_fonts;
 mod reminders;
 #[cfg(mobile)]
 mod reminders_mobile;
@@ -1038,6 +1039,8 @@ macro_rules! ipc_commands {
             covers::library_put_cover,
             covers::library_cover_backlog,
             covers::library_restore_local_cover,
+            reading_fonts::reading_fonts_stored,
+            reading_fonts::reading_font_keep,
             fonts::font_import_stage,
             fonts::user_fonts_list,
             fonts::user_font_blob_backlog,

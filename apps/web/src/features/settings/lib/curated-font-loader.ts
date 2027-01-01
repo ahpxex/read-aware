@@ -1,87 +1,22 @@
 import { curatedFacesFor } from "./curated-fonts";
 import type { CuratedFontFace } from "./curated-fonts-data.generated";
+import { faceAddress, facesOnDevice } from "./curated-font-faces";
 import { createLogger } from "@/platform/logger";
-import { rememberedRead } from "@/platform/remembered-read";
 
 const log = createLogger("curated-fonts");
 
 /**
  * Progressive loader for the curated reading fonts. Nothing is bundled: each
- * face's woff2 is fetched on first use from its source CDN, persisted in
- * IndexedDB (so it's available offline afterwards), and exposed as an
- * `@font-face` rule backed by an in-memory blob URL. The same rule string is
- * injected into both the app document (UI + preview) and the foliate section
- * iframe (book text), so they render identically.
+ * face's woff2 is fetched on first use from its source CDN, kept on this device
+ * (so it's available offline afterwards; see `curated-font-faces`), and exposed
+ * as an `@font-face` rule. The same rule string is injected into both the app
+ * document (UI + preview) and the foliate section iframe (book text), so they
+ * render identically.
  */
 
-const DB_NAME = "read-aware-fonts";
-const STORE = "faces";
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-/** The cache, opened once per session; a failed open is tried again next time. */
-const db = rememberedRead(openDb);
-
-function idbGet(database: IDBDatabase, key: string): Promise<ArrayBuffer | undefined> {
-  return new Promise((resolve, reject) => {
-    const req = database.transaction(STORE, "readonly").objectStore(STORE).get(key);
-    req.onsuccess = () => resolve(req.result as ArrayBuffer | undefined);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-function idbStoredKeys(database: IDBDatabase): Promise<Set<IDBValidKey>> {
-  return new Promise((resolve, reject) => {
-    const req = database.transaction(STORE, "readonly").objectStore(STORE).getAllKeys();
-    req.onsuccess = () => resolve(new Set(req.result));
-    req.onerror = () => reject(req.error);
-  });
-}
-
-function idbPut(database: IDBDatabase, key: string, value: ArrayBuffer): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(value, key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-/** 每个分片的下载时限 —— CDN 被墙时 fetch 会挂到操作系统级超时,必须自己兜底。 */
-const FACE_FETCH_TIMEOUT_MS = 20_000;
-
-/** Fetch a face's bytes, served from the IndexedDB cache when present. */
-async function loadFaceBytes(face: CuratedFontFace): Promise<ArrayBuffer> {
-  // The IndexedDB cache only saves a download: without it, fetch from the network.
-  const database = await db().catch((error: unknown) => {
-    log.warn("Font cache unavailable", error);
-    return null;
-  });
-  if (database) {
-    const cached = await idbGet(database, face.url).catch((error: unknown) => {
-      log.warn("Could not read a cached font face", error);
-      return undefined;
-    });
-    if (cached) return cached;
-  }
-  const res = await fetch(face.url, { signal: AbortSignal.timeout(FACE_FETCH_TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`Font fetch failed (${res.status}) for ${face.url}`);
-  const bytes = await res.arrayBuffer();
-  if (database)
-    await idbPut(database, face.url, bytes).catch((error: unknown) => log.warn("Could not cache a font face", error));
-  return bytes;
-}
-
-function faceRule(face: CuratedFontFace, blobUrl: string): string {
+function faceRule(face: CuratedFontFace, address: string): string {
   const range = face.unicodeRange ? `unicode-range:${face.unicodeRange};` : "";
-  return `@font-face{font-family:"${face.family}";font-style:${face.style};font-weight:${face.weight};font-display:swap;src:url(${blobUrl}) format("woff2");${range}}`;
+  return `@font-face{font-family:"${face.family}";font-style:${face.style};font-weight:${face.weight};font-display:swap;src:url(${address}) format("woff2");${range}}`;
 }
 
 const faceCssMemo = new Map<string, Promise<string>>();
@@ -160,9 +95,7 @@ async function buildFaceCss(fontId: string, weights?: readonly number[]): Promis
   reportProgress(fontId, { done: 0, total: faces.length });
   const rules = await mapLimit(faces, FETCH_CONCURRENCY, async (face) => {
     try {
-      const bytes = await loadFaceBytes(face);
-      const blobUrl = URL.createObjectURL(new Blob([bytes], { type: "font/woff2" }));
-      return faceRule(face, blobUrl);
+      return faceRule(face, await faceAddress(face));
     } catch {
       // A dropped chunk just means those glyphs fall back — don't fail the font.
       return "";
@@ -188,12 +121,11 @@ function memoKey(fontId: string, weights?: readonly number[]): string {
 
 /**
  * Ensure a curated font is downloaded + cached and return its `@font-face` CSS
- * (with blob URLs), ready to inject. `weights` narrows the faces to those
+ * ready to inject. `weights` narrows the faces to those
  * numeric weights (weights the family doesn't ship are simply absent — the
  * renderer falls back to the nearest face). Memoized per session and per weight
  * set, so repeat calls — and the app-document vs iframe injection sites — share
- * one download and one set of blob URLs; overlapping sets still share bytes
- * through the IndexedDB cache. Failures are NOT memoized: re-selecting retries.
+ * one download; overlapping sets still share the faces kept on this device. Failures are NOT memoized: re-selecting retries.
  */
 export function ensureCuratedFontFaceCss(fontId: string, weights?: readonly number[]): Promise<string> {
   const key = memoKey(fontId, weights);
@@ -216,17 +148,16 @@ export function ensureCuratedFontFaceCss(fontId: string, weights?: readonly numb
 
 /**
  * A curated font's `@font-face` CSS when this device can produce it without the
- * network — already built this session, or every needed face stored in the
- * IndexedDB cache — else `null`: the font still has to download, which is
+ * network — already built this session, or every needed face kept on
+ * it — else `null`: the font still has to download, which is
  * `ensureCuratedFontFaceCss`'s job. Opening a book waits on this, never on a
- * download. Never rejects: an unreadable cache counts as a missing face.
+ * download. Never rejects: an unreadable store counts as a missing face.
  */
 export async function localCuratedFontFaceCss(fontId: string, weights?: readonly number[]): Promise<string | null> {
   const built = faceCssBuilt.get(memoKey(fontId, weights));
   if (built !== undefined) return built;
   try {
-    const stored = await idbStoredKeys(await db());
-    if (!facesFor(fontId, weights).every((face) => stored.has(face.url))) return null;
+    if (!(await facesOnDevice(facesFor(fontId, weights)))) return null;
     return await ensureCuratedFontFaceCss(fontId, weights);
   } catch (error) {
     log.warn("Font cache unreadable; treating the font as not downloaded", error);

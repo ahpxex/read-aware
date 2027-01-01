@@ -53,6 +53,9 @@ export async function installAppDom(options?: Parameters<typeof installDom>[0]):
     .answer("set_kv_batch", null)
     // What can be done with selected text besides the app's own, read with every arranged menu.
     .answer("text_services_list", { lookUp: false, share: false, apps: [] })
+    // The app's own fonts arrive as the reader's appearance asks for them.
+    .answer("reading_fonts_stored", [])
+    .answer("reading_font_keep", null)
     // Every plugin start settles which of its collections sync; nothing had to move.
     .answer("plugin_docs_sync_collections", { stamp: null });
   await initI18n("en");

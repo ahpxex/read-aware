@@ -113,10 +113,13 @@ describe("figures in a reply", () => {
     await figure.hover();
     await app.getByRole("button", { name: "Enlarge the figure" }).click();
     const viewer = app.getByRole("dialog", { name: "Bad smells" });
-    const picture = await pictureOf(viewer.getByRole("img", { name: "Bad smells" }));
-    assert(picture.width).toBeGreaterThan(900);
-    assert(picture.opaque).toBe(true);
-    assert(picture.colors).toBeGreaterThan(20);
+    // WebKit may paint nothing of a picture this large while it is still decoding it, `decode()` or not.
+    await expect(async () => {
+      const picture = await pictureOf(viewer.getByRole("img", { name: "Bad smells" }));
+      assert(picture.width).toBeGreaterThan(900);
+      assert(picture.opaque).toBe(true);
+      assert(picture.colors).toBeGreaterThan(20);
+    }).toPass();
     await app.keyboard.press("Escape");
     await expect(viewer).toHaveCount(0);
 

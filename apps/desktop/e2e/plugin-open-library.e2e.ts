@@ -95,13 +95,22 @@ describe("the Open Library plugin", () => {
     await app.getByRole("button", { name: "More actions" }).click();
     await app.getByRole("menuitem", { name: "Look up in Open Library" }).click();
     const dialog = app.getByRole("dialog", { name: "Open Library" });
-    // The catalogue knows one of the two.
+    // The catalogue knows one of the two, and the view says what it knows.
     await expect(dialog.getByText("Details found: 1 of 2")).toBeVisible();
-    await expect(dialog.getByText("Not in Open Library")).toBeVisible();
+    await expect(
+      dialog.getByText("Rating 4.25 · Pages 448 · First published 1999 · Description · Subjects · Cover"),
+    ).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Not in Open Library" })).toBeVisible();
     await expect(dialog.getByText(BOOKS.berger.title)).toBeVisible();
     assert(web.requested("/search.json").length).toBeGreaterThan(asked + 1);
-    await dialog.getByRole("button", { name: "Close" }).click();
-    await app.getByRole("button", { name: "Done", exact: true }).click();
-    await expect(app.getByRole("button", { name: "More actions" })).toHaveCount(0);
+
+    // The other is handed to the Agent: its question waits in a new conversation, unsent.
+    await dialog.getByRole("button", { name: "Ask the Agent" }).click();
+    await expect(dialog).toHaveCount(0);
+    const message = app.getByRole("main").getByRole("textbox", { name: "Message" });
+    await expect(message).toBeVisible();
+    await expect(message).toHaveValue(
+      new RegExp(`^Open Library doesn’t have these books\\.[^]*\\n- ${BOOKS.berger.title.source.slice(1)}`),
+    );
   });
 });

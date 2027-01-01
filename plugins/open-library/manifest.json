@@ -12,6 +12,9 @@
     "services": {
       "network": "^2.3.0",
       "ui": "^1.21.0"
+    },
+    "schemas": {
+      "views": "^1.17.0"
     }
   },
   "description": "Look books up in Open Library, the Internet Archive’s open catalogue: publisher, publication date, subjects, description, page count, readers’ ratings and the cover for the books you ask about.",

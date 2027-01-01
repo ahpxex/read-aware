@@ -1,9 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
 import type { PluginBlock, PluginContext, PluginViewContent } from "@read-aware/plugin-types";
 import { createLiveView } from "../../../apps/web/src/features/plugins/runtime/plugin-live-view";
+import { describeFinds, type Finds } from "../src/finds";
 import { lookUpBooksView } from "../src/look-up-books";
 
 const books = ["Dune", "Emma", "Walden", "Ulysses", "Middlemarch"].map((title) => ({ id: title, title }));
+const PAGES: Finds = { fields: { "open-library.pages": 412 }, cover: false };
 
 function fixture() {
   const shown: PluginViewContent[] = [];
@@ -20,29 +22,49 @@ function fixture() {
   return { ctx: { locale: "en", services: { ui } } as unknown as PluginContext, toasts, blocks };
 }
 
-const listed = (blocks: PluginBlock[], title: string) =>
-  blocks.flatMap((block) =>
-    block.kind === "section" && block.title === title
-      ? block.blocks.flatMap((line) => (line.kind === "text" ? [line.text] : []))
-      : [],
-  );
+const section = (blocks: PluginBlock[], title: string) =>
+  blocks.find((block) => block.kind === "section" && block.title === title) as
+    | Extract<PluginBlock, { kind: "section" }>
+    | undefined;
+const rows = (blocks: PluginBlock[]) =>
+  blocks.flatMap((block) => (block.kind === "list" ? block.items.map((item) => [item.title, item.subtitle]) : []));
+const titles = (blocks: PluginBlock[] | undefined) => rows(blocks ?? []).map(([title]) => title);
 
-test("the books are looked up one by one, with the one it is at on view, and then what came of it", async () => {
+test("each book shows what was found for it as it comes in, and then those the catalogue does not have", async () => {
   const f = fixture();
-  const answers: ((found: number) => void)[] = [];
+  const answers: ((finds: Finds | null) => void)[] = [];
   const view = await lookUpBooksView(f.ctx, books.slice(0, 2), () => new Promise((done) => answers.push(done)));
   expect(view).toMatchObject({ blocks: [{ kind: "progress", value: 0, max: 2, label: "Dune" }] });
   await view.live!.subscribe({ id: "frame" });
   expect(answers).toHaveLength(1);
-  answers[0]!(7);
+  answers[0]!(PAGES);
   await Bun.sleep(1);
-  expect(f.blocks()).toMatchObject([{ kind: "progress", value: 1, max: 2, label: "Emma" }]);
-  answers[1]!(0);
+  expect(f.blocks()[0]).toMatchObject({ kind: "progress", value: 1, max: 2, label: "Emma" });
+  expect(rows(f.blocks())).toEqual([["Dune", "Pages 412"]]);
+  answers[1]!(null);
   await Bun.sleep(1);
   expect(f.blocks()[0]).toEqual({ kind: "text", text: "Details found: 1 of 2" });
-  expect(listed(f.blocks(), "Not in Open Library")).toEqual(["Emma"]);
-  expect(f.blocks().some((block) => block.kind === "actions" || block.kind === "error")).toBe(false);
+  expect(rows(f.blocks())).toEqual([["Dune", "Pages 412"]]);
+  expect(titles(section(f.blocks(), "Not in Open Library")?.blocks)).toEqual(["Emma"]);
+  expect(section(f.blocks(), "Not looked up yet")).toBeUndefined();
+  expect(f.blocks().some((block) => block.kind === "error")).toBe(false);
   expect(f.toasts).toEqual([]);
+});
+
+test("the books it does not have can be handed to the Agent, by title and author", async () => {
+  const f = fixture();
+  const view = await lookUpBooksView(
+    f.ctx,
+    [
+      { id: "1", title: "Emma", author: "Jane Austen" },
+      { id: "2", title: "My Notes" },
+    ],
+    async () => null,
+  );
+  await view.live!.subscribe({ id: "frame" });
+  await Bun.sleep(5);
+  const answer = (await section(f.blocks(), "Not in Open Library")!.actions![0]!.run()) as { draft: string };
+  expect(answer.draft).toMatch(/^Open Library doesn’t have these books\. .+\n- Emma — Jane Austen\n- My Notes$/);
 });
 
 test("without an answer twice in a row the rest is left, and can be looked up later", async () => {
@@ -55,17 +77,17 @@ test("without an answer twice in a row the rest is left, and can be looked up la
       asked.push(id);
       await Bun.sleep(1);
       if (offline && id !== "Dune") throw Object.assign(new Error("offline"), { code: "plugin/network-failed" });
-      return 1;
+      return PAGES;
     });
     await view.live!.subscribe({ id: "frame" });
     await Bun.sleep(40);
     expect(asked).toEqual(["Dune", "Emma", "Walden"]);
     expect(f.blocks()).toContainEqual({ kind: "error", code: "plugin/network-failed" });
-    expect(listed(f.blocks(), "Not looked up yet")).toEqual(["Emma", "Walden", "Ulysses", "Middlemarch"]);
+    const rest = section(f.blocks(), "Not looked up yet")!;
+    expect(titles(rest.blocks)).toEqual(["Emma", "Walden", "Ulysses", "Middlemarch"]);
 
     offline = false;
-    const again = f.blocks().find((block) => block.kind === "actions")!;
-    const next = (await again.actions[0]!.run()) as { navigation: string; view: typeof view };
+    const next = (await rest.actions![0]!.run()) as { navigation: string; view: typeof view };
     expect(next.navigation).toBe("replace");
     // Closed before it was through: it says so where the reader is.
     const subscription = await next.view.live!.subscribe({ id: "next" });
@@ -80,14 +102,32 @@ test("without an answer twice in a row the rest is left, and can be looked up la
 
 test("stopping ends it after the book it is at", async () => {
   const f = fixture();
-  const answers: ((found: number) => void)[] = [];
+  const answers: ((finds: Finds | null) => void)[] = [];
   const view = await lookUpBooksView(f.ctx, books, () => new Promise((done) => answers.push(done)));
   await view.live!.subscribe({ id: "frame" });
   const [progress] = (view as { blocks: PluginBlock[] }).blocks;
   if (progress?.kind !== "progress") throw new Error("expected the progress");
   await progress.cancel!.run();
-  answers[0]!(3);
+  answers[0]!(PAGES);
   await Bun.sleep(1);
   expect(answers).toHaveLength(1);
-  expect(listed(f.blocks(), "Not looked up yet")).toEqual(["Emma", "Walden", "Ulysses", "Middlemarch"]);
+  expect(titles(section(f.blocks(), "Not looked up yet")?.blocks)).toEqual([
+    "Emma",
+    "Walden",
+    "Ulysses",
+    "Middlemarch",
+  ]);
+});
+
+test("a find is its short values and the names of the long ones", () => {
+  const fields = {
+    "open-library.rating": 4.25,
+    "open-library.pages": 448,
+    "open-library.url": "https://openlibrary.org/works/OL1W",
+    description: "How to improve code.",
+    subjects: ["Refactoring"],
+  };
+  expect(describeFinds("en", { fields, cover: true })).toBe("Rating 4.25 · Pages 448 · Description · Subjects · Cover");
+  expect(describeFinds("zh-Hans", { fields, cover: false })).toBe("评分 4.25 · 页数 448 · 简介 · 主题");
+  expect(describeFinds("en", { fields: { "open-library.url": "https://x" }, cover: false })).toBe("Web page");
 });

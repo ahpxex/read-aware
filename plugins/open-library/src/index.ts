@@ -17,6 +17,7 @@ import {
   workRating,
   type Fields,
 } from "./open-library";
+import type { Finds } from "./finds";
 import { lookUpBooksView } from "./look-up-books";
 import { localized } from "./strings";
 
@@ -120,6 +121,18 @@ const plugin: PluginModule = {
     const providers = ctx.contributions.metadataProviders;
     const network = ctx.services.network;
     if (!providers || !network) throw new Error("Open Library needs the library:metadata and network capabilities");
+    // What a lookup of ours found, for the view that asked for it: the host only counts it.
+    const lastFields = new Map<string, Fields>();
+    const lookUpOne = async (bookId: string): Promise<Finds | null> => {
+      try {
+        const count = await providers.lookUp(bookId);
+        const fields = lastFields.get(bookId) ?? {};
+        // A cover counts once the host has kept it: what is no picture of a cover it refuses.
+        return count > 0 ? { fields, cover: count > Object.keys(fields).length } : null;
+      } finally {
+        lastFields.delete(bookId);
+      }
+    };
     providers.register({
       name: "Open Library",
       fields: [
@@ -150,7 +163,11 @@ const plugin: PluginModule = {
           label: localized("url"),
         },
       ],
-      lookup: (book) => lookUp(network, book),
+      lookup: async (book) => {
+        const fields = await lookUp(network, book);
+        lastFields.set(book.id, fields);
+        return fields;
+      },
       lookupCover: (book) => lookUpCover(network, book),
     });
     ctx.contributions.contextActions.register({
@@ -161,7 +178,7 @@ const plugin: PluginModule = {
       presentation: "dialog",
       run: async (input) => {
         if (input.surface !== "books") return;
-        return { view: await lookUpBooksView(ctx, input.books, (bookId) => providers.lookUp(bookId)) };
+        return { view: await lookUpBooksView(ctx, input.books, lookUpOne) };
       },
     });
   },

@@ -7,7 +7,16 @@ import { expect, type LaunchedApp, type Locator, test } from "@ahpx/understudy";
 import { answerBackgroundWork, connectModel, isCompanion, isLibrarian } from "./ai";
 import { type ChatRequest, FakeModel, lastUserText, systemText } from "./fake-model";
 import { launchReadAware } from "./readaware";
-import { BOOKS, closeSettings, goTo, openBook, openSettings, openSettingsPage, showReaderControls } from "./ui";
+import {
+  BOOKS,
+  closeSettings,
+  goTo,
+  installRepoPlugin,
+  openBook,
+  openSettings,
+  openSettingsPage,
+  showReaderControls,
+} from "./ui";
 
 const NAME = "Question Ideas";
 const ACTION = "Question ideas";
@@ -31,6 +40,7 @@ describe("the Question Ideas plugin", () => {
     main = app.getByRole("main");
     chat = app.getByRole("region", { name: "Chat" });
     ideas = app.getByRole("dialog", { name: ACTION });
+    await installRepoPlugin(app, "question-sets", NAME);
     await connectModel(app, model);
   });
   afterAll(async () => {

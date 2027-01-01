@@ -6,12 +6,13 @@
 import { afterAll, beforeAll, describe } from "bun:test";
 import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
-import { BOOKS, closeSettings, coverOf, openSettings } from "./ui";
+import { BOOKS, closeSettings, coverOf, installRepoPlugin, openSettings } from "./ui";
 
 describe("the More Groupings plugin", () => {
   let app: LaunchedApp;
   beforeAll(async () => {
     app = await launchReadAware({ library: [BOOKS.refactoring.file, BOOKS.karamazov.file, BOOKS.berger.file] });
+    await installRepoPlugin(app, "shelf-groups", "More Groupings");
   });
   afterAll(() => app?.close());
 

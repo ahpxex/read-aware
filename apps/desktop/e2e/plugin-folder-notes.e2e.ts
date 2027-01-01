@@ -20,7 +20,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware } from "./readaware";
-import { BOOKS, BY_NOW, closeSettings, DILEMMA, FIRST_EDITION, highlight, openPluginPage } from "./ui";
+import {
+  BOOKS,
+  BY_NOW,
+  closeSettings,
+  DILEMMA,
+  FIRST_EDITION,
+  highlight,
+  installRepoPlugin,
+  openPluginPage,
+} from "./ui";
 
 const NAME = "Notes in a Folder";
 const FILE = "Refactoring_ Improving the Design of Existing Code.md";
@@ -49,6 +58,7 @@ describe("the Notes in a Folder plugin", () => {
     mkdirSync(join(vault, ".obsidian"), { recursive: true });
     writeFileSync(join(vault, "Shopping.md"), "- milk\n");
     app = await launchReadAware({ library: [BOOKS.refactoring.file] });
+    await installRepoPlugin(app, "folder-notes", NAME);
   });
   afterAll(async () => {
     await app?.close();

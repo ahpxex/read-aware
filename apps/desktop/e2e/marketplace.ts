@@ -4,7 +4,9 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { App } from "@ahpx/understudy";
+import { type App, expect } from "@ahpx/understudy";
+import { REPO_ROOT } from "./readaware";
+import { closeSettings, openPhoneSettings } from "./ui";
 
 const MIRRORS =
   /^https:\/\/(raw\.githubusercontent\.com\/ahpxex\/readaware-plugins\/main|cdn\.jsdelivr\.net\/gh\/ahpxex\/readaware-plugins@main)\//;
@@ -71,6 +73,22 @@ export async function standInForMarketplace(app: App, releases: ReturnType<typeo
     },
     { files, mirrors: MIRRORS.source, reportsPath: REPORTS },
   );
+}
+
+/** Installs one of the repository's plugins on a phone, which has no folder to install it from: from the marketplace. */
+export async function installOnPhone(app: App, id: string, name: string): Promise<void> {
+  await standInForMarketplace(app, [release(join(REPO_ROOT, "plugins", id, "dist"), "1.0.0")]);
+  const settings = await openPhoneSettings(app, "Plugins");
+  await settings.getByRole("tab", { name: "Marketplace" }).click();
+  await settings.getByRole("button", { name: "Refresh" }).click();
+  await settings
+    .getByRole("tabpanel", { name: "Marketplace" })
+    .getByRole("button", { name: "Install", exact: true })
+    .click();
+  const consent = app.getByRole("dialog", { name: `Install ${name}?` });
+  await consent.getByRole("button", { name: "Install", exact: true }).click();
+  await expect(app.getByRole("status").filter({ hasText: `${name} installed and enabled` })).toBeVisible();
+  await closeSettings(app);
 }
 
 /** Whether the marketplace's keepers cannot be reached. */

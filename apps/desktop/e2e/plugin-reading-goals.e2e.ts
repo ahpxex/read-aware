@@ -7,7 +7,7 @@ import { expect, type LaunchedApp, test } from "@ahpx/understudy";
 import { launchReadAware, raBinary, REPO_ROOT, run } from "./readaware";
 import { commitHistory } from "./seams";
 import { dayAgo, openStats, read } from "./stats-page";
-import { BOOKS, closeSettings, goTo, openBook, openPluginPage, openSettingsPage } from "./ui";
+import { BOOKS, closeSettings, goTo, installRepoPlugin, openBook, openPluginPage, openSettingsPage } from "./ui";
 
 const NAME = "Daily Goal";
 
@@ -19,19 +19,20 @@ describe("the Daily Goal plugin", () => {
     const listed = await run([raBinary(), "--data-dir", app.profile.dataDir, "books", "list", "--json"], REPO_ROOT);
     bookId = (JSON.parse(listed) as { books: { id: string }[] }).books[0]!.id;
     await commitHistory(app, [read(bookId, dayAgo(2), 45), read(bookId, dayAgo(1), 30), read(bookId, dayAgo(0), 12)]);
+    await installRepoPlugin(app, "reading-goals", NAME);
   });
   afterAll(() => app?.close());
 
   const goal = () => app.getByRole("region", { name: "Today’s goal" });
 
-  test("nothing of it is on the shelf until the reader puts it there", async () => {
-    await expect(goal()).toHaveCount(0);
+  test("installed, it stands on the shelf, and the reader has it stand elsewhere too", async () => {
+    await expect(goal()).toBeVisible();
     const settings = await openSettingsPage(app, "Customize", "On the app’s pages");
-    for (const page of ["Library", "Stats"])
-      await settings
-        .getByRole("region", { name: page, exact: true })
-        .getByRole("switch", { name: "Today’s goal" })
-        .click();
+    const on = (page: string) =>
+      settings.getByRole("region", { name: page, exact: true }).getByRole("switch", { name: "Today’s goal" });
+    await expect(on("Library")).toBeChecked();
+    await expect(on("Stats")).not.toBeChecked();
+    await on("Stats").click();
     await closeSettings(app);
     await expect(goal().getByRole("progressbar", { name: "12 of 30 min" })).toBeVisible();
     await expect(goal().getByText("18 min to go · 2 days in a row")).toBeVisible();

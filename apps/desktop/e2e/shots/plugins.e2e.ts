@@ -21,7 +21,7 @@ import { launchReadAware, raBinary, REPO_ROOT, run } from "../readaware";
 import { rest, scrollTo } from "../screens";
 import { commitHistory } from "../seams";
 import { dayAgo, read as sitting } from "../stats-page";
-import { bookPage, BOOKS, DILEMMA, selectPassage } from "../ui";
+import { bookPage, BOOKS, DILEMMA, installRepoPlugin, selectPassage } from "../ui";
 
 const LEXICOGRAPHER = "You are a meticulous lexicographer embedded in a reading app.";
 const GIST = "Here: knowing how to refactor is one thing, deciding when to start and stop is the hard part.";
@@ -36,6 +36,14 @@ const ENTRY = [
   "SENSE: noun | An argument forcing an opponent to choose between two unfavourable ends.",
   "ETYMOLOGY: Late Latin, from Greek dilēmma, di- “twice” and lēmma “premise”.",
 ].join("\n");
+
+/** The repository's plugins that say something in the app's own places and do not come with it. */
+const FROM_THE_MARKETPLACE = [
+  ["reading-goals", "Daily Goal"],
+  ["reading-time", "Reading Time"],
+  ["shelf-groups", "More Groupings"],
+  ["question-sets", "Question Ideas"],
+] as const;
 
 const TRANSLATOR = "You are a literary translator embedded in a reading app.";
 /** By sentence of the passage: a translation in no language in particular would say nothing. */
@@ -187,6 +195,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
       errors: "any",
     });
     await web.routeOrigins(app, ["https://openlibrary.org", "https://covers.openlibrary.org"]);
+    for (const [id, name] of FROM_THE_MARKETPLACE) await installRepoPlugin(app, id, name);
     await connectModel(app, model);
     const general = await settings("General");
     await general.getByRole("combobox", { name: say("Language") }).click();
@@ -370,7 +379,8 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
     const places = await customize("On the app’s pages");
     const switches = places.getByRole("switch", { name: say("Today’s goal") });
     await expect(switches.first()).toBeVisible();
-    for (let at = 0; at < (await switches.count()); at++) await switches.nth(at).click();
+    for (let at = 0; at < (await switches.count()); at++)
+      if ((await switches.nth(at).getAttribute("aria-checked")) === "false") await switches.nth(at).click();
     await lookThrough("places, the app’s pages");
     await closeAll();
     await expect(goal().getByRole("progressbar")).toBeVisible({ timeout: 20_000 });
@@ -385,9 +395,7 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
   test("More Groupings and Reading Time on the shelf", async () => {
     await read();
     await home();
-    await shelfView(async (view) => {
-      await view.getByRole("checkbox", { name: say("Time left in book") }).click();
-    });
+    // Installed for it, so it is on from the start.
     await look("places, the time left under a book");
     await shelfView(async (view) => {
       await view

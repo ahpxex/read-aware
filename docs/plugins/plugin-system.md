@@ -7411,7 +7411,11 @@ orphaned. A retired id's data is left to the migration that adopts it.
 ## 13. First-Party Coverage
 
 The plugins under `plugins/` use the registry-backed contract; `plugin_bundled.rs`
-lists those that ship inside the app, and each of them has its own desktop e2e file.
+lists those that ship inside the app. The others (Daily Goal, More Groupings, Notes in
+a Folder, Question Ideas, Reading Time, WebDAV Sync) are for readers who want them: the
+marketplace distributes them, and their e2e files install them first, as a reader does.
+A feature nobody asked for starts there, not in the bundle. Every plugin has its own
+desktop e2e file.
 Source presence is not enablement. Theme Schedule is in the adjacent distribution
 repository, not an additional source plugin in this checkout:
 

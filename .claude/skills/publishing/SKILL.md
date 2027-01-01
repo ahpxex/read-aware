@@ -302,6 +302,10 @@ bun run e2e                               # 下载这个 release 的测试运行
   给受影响的市场插件出新版本。
 - `bun run e2e` 失败：先看是应用行为变了还是插件的问题。插件的问题给它出新版本
   （带覆盖改动的端到端测试）；应用的回归回到本仓库修。
+- 源码在本仓库 `plugins/`、但不随应用附带的插件（`webdav-sync`、`reading-goals`、
+  `reading-time`、`shelf-groups`、`question-sets`、`folder-notes`）由市场分发：契约同步后，
+  把还没上架的加进去，已上架而源码有改动的出新版本。名单之外的都在
+  `apps/desktop/src-tauri/src/plugin_bundled.rs` 里。
 - 市场仓库单独提交（`feat: generate the X.Y.Z contract`）并推送；本仓库的 landing
   JSON 随第 6 步的文档提交或单独提交推送。`bun scripts/sync-plugin-dts.ts --check`
   可确认三份产物与 tag 一致。

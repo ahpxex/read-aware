@@ -363,19 +363,15 @@ export async function openPluginPage(app: App, name: string): Promise<Locator> {
 
 /**
  * The plugins embedded in the app (`plugin_bundled.rs`), by the names Settings
- * lists them under. WebDAV Sync is not one: it comes from the marketplace.
+ * lists them under. The repository's others come from the marketplace
+ * (`installRepoPlugin`).
  */
 export const BUILT_IN_PLUGINS = [
   "Calibre Import",
-  "Daily Goal",
   "Dictionary",
   "Editorial Themes",
   "Image Background",
-  "More Groupings",
-  "Notes in a Folder",
   "Open Library",
-  "Question Ideas",
-  "Reading Time",
   "Reminders",
   "RSS Reader",
   "Sentence Reader",
@@ -521,6 +517,15 @@ export async function installPluginFolder(app: LaunchedApp, directory: string, n
   await consent.getByRole("button", { name: "Install", exact: true }).click();
   await expect(app.getByRole("status").filter({ hasText: `${name} installed and enabled` })).toBeVisible();
   return settings;
+}
+
+/**
+ * Installs one of the repository's plugins that the app does not embed, as
+ * `prepare` builds it: the marketplace distributes them.
+ */
+export async function installRepoPlugin(app: LaunchedApp, id: string, name: string): Promise<void> {
+  await installPluginFolder(app, join(REPO_ROOT, "plugins", id, "dist"), name);
+  await closeSettings(app);
 }
 
 /**

@@ -41,16 +41,6 @@ static BUNDLED_OPEN_LIBRARY: Dir =
 static BUNDLED_CALIBRE_IMPORT: Dir =
     include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/calibre-import/dist");
 static BUNDLED_REMINDERS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reminders/dist");
-static BUNDLED_FOLDER_NOTES: Dir =
-    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/folder-notes/dist");
-static BUNDLED_READING_GOALS: Dir =
-    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reading-goals/dist");
-static BUNDLED_READING_TIME: Dir =
-    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/reading-time/dist");
-static BUNDLED_SHELF_GROUPS: Dir =
-    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/shelf-groups/dist");
-static BUNDLED_QUESTION_SETS: Dir =
-    include_dir!("$CARGO_MANIFEST_DIR/../../../plugins/question-sets/dist");
 
 static BUNDLED: &[(&str, &Dir)] = &[
     ("dictionary", &BUNDLED_DICTIONARY),
@@ -62,11 +52,6 @@ static BUNDLED: &[(&str, &Dir)] = &[
     ("open-library", &BUNDLED_OPEN_LIBRARY),
     ("calibre-import", &BUNDLED_CALIBRE_IMPORT),
     ("reminders", &BUNDLED_REMINDERS),
-    ("folder-notes", &BUNDLED_FOLDER_NOTES),
-    ("reading-goals", &BUNDLED_READING_GOALS),
-    ("reading-time", &BUNDLED_READING_TIME),
-    ("shelf-groups", &BUNDLED_SHELF_GROUPS),
-    ("question-sets", &BUNDLED_QUESTION_SETS),
 ];
 
 /// Where the built-in set lives at runtime.

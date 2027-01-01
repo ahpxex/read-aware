@@ -9,6 +9,7 @@
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { type DeviceApp, expect, test } from "@ahpx/understudy";
 import type { HandedFolders } from "./handed-folders";
+import { installOnPhone } from "./marketplace";
 import type { MobileLaunchOptions } from "./mobile";
 import { BOOKS, closeSettings, DILEMMA, FIRST_EDITION, highlight, openPhoneSettings } from "./ui";
 
@@ -39,6 +40,7 @@ export function pluginFoldersSuite(options: {
     beforeAll(async () => {
       app = await launch({ library: [BOOKS.refactoring.file] });
       await folders.make(FOLDER);
+      await installOnPhone(app, "folder-notes", NAME);
     });
     afterAll(async () => {
       await app?.close();

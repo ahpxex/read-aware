@@ -18,6 +18,7 @@ import {
   openPluginPage,
   openReaderPanel,
   openSettingsPage,
+  installRepoPlugin,
 } from "./ui";
 
 const NAME = "Reading Time";
@@ -27,6 +28,7 @@ describe("the Reading Time plugin", () => {
   let app: LaunchedApp;
   beforeAll(async () => {
     app = await launchReadAware({ library: [BOOKS.refactoring.file] });
+    await installRepoPlugin(app, "reading-time", NAME);
   });
   afterAll(() => app?.close());
 
@@ -90,14 +92,14 @@ describe("the Reading Time plugin", () => {
     await closeReaderPanel(app, "Table of contents");
   });
 
-  test("the shelf says how much is left of a book being read, once it is asked to", async () => {
+  test("the shelf says how much is left of a book being read, until it is asked not to", async () => {
     await backToShelf(app);
     const left = app.getByText(/^(?:\d+ hr )?(?:\d+ min )?left$/);
     await expect(coverOf(app, BOOKS.refactoring.title)).toBeVisible();
-    await expect(left).toHaveCount(0);
+    await expect(left).toBeVisible();
     await app.getByRole("button", { name: "Shelf view" }).click();
     await app.getByRole("checkbox", { name: "Time left in book" }).click();
     await app.keyboard.press("Escape");
-    await expect(left).toBeVisible();
+    await expect(left).toHaveCount(0);
   });
 });

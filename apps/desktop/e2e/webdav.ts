@@ -4,12 +4,10 @@
  * server, directly or through a lane of the fault proxy.
  */
 import { expect as assert } from "bun:test";
-import { join } from "node:path";
 import { type App, expect, type LaunchedApp, type Locator } from "@ahpx/understudy";
 import { outbox } from "./faulty-sync";
-import { REPO_ROOT } from "./readaware";
 import { PASSPHRASE, SYNCED, syncHeading, syncNow as syncThrough, syncStatus } from "./sync";
-import { closeSettings, installPluginFolder, openSettings } from "./ui";
+import { closeSettings, installRepoPlugin, openSettings } from "./ui";
 
 export const USERNAME = "reader";
 export const PASSWORD = "app-password";
@@ -24,14 +22,8 @@ export async function openWebdavSettings(app: App): Promise<Locator> {
   return settings;
 }
 
-/** The plugin as `prepare` builds it. The marketplace distributes it; the app does not embed it. */
-const WEBDAV_SYNC = join(REPO_ROOT, "plugins/webdav-sync/dist");
-
 /** Installs the WebDAV Sync plugin on a device that does not have it. */
-export async function installWebdav(app: LaunchedApp): Promise<void> {
-  await installPluginFolder(app, WEBDAV_SYNC, "WebDAV Sync");
-  await closeSettings(app);
-}
+export const installWebdav = (app: LaunchedApp): Promise<void> => installRepoPlugin(app, "webdav-sync", "WebDAV Sync");
 
 /**
  * Imports `files` from the shelf and returns the plugin's page once it says

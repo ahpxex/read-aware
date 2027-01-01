@@ -758,6 +758,33 @@ Installing is the reader's decision to trust a plugin with what it asks for. The
 plugin to that; it cannot tell a bad use of a permission from a good one. That is what the
 marketplace review, reports and withdrawals are for.
 
+### Acting When Something Happens
+
+A plugin can act by itself when a book is imported, a note is written or a book is finished:
+
+```ts
+ctx.domains.library.events.subscribe(
+  "book.imported",
+  async (event) => {
+    const { domains, services } = ctx.withEvent(event);
+    const fields = await services.llm.ask({ system, prompt, schema });
+    await domains.library.commands.books.editFields(event.payload.bookId, { fields });
+  },
+  { ignoreSelf: true, ruleId: "tidy-imported" },
+);
+```
+
+- **Every event arrives**, in order. A plugin works on two of one subscription at a time and the others wait, so a
+  folder of hundreds of books is not too much for it. Handling one may take 120 seconds, like any call.
+- **Questions to the model wait too**: two of a plugin and eight in all are answered at once. One that finds no place
+  within 115 seconds, its own `timeoutMs` taken off, ends with `ai/busy`.
+- **Only what happens on this device is told**, while the app runs. A book that comes by sync was told of on the
+  device it was imported on. What a plugin missed because the app was closed it finds by looking when it starts,
+  with its own record of what is done or with `services.changes`.
+- **After the event only.** A plugin cannot yet step in [before something happens](#one-tree-one-graph).
+
+`apps/desktop/e2e/plugin-events.e2e.ts` imports eighty books at once into the real app with a plugin like this one.
+
 ### Reactions That Do Not Go Round
 
 A plugin that writes when something changes can set itself or another plugin off again. Events

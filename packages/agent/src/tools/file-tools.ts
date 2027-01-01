@@ -1,6 +1,7 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import {
   AppError,
+  decodeTextStretch,
   errorCode,
   resourceDownloadInput,
   type BookImportTaskSnapshot,
@@ -67,15 +68,19 @@ export function buildFileTools(scope: ThreadScope, deps: RuntimeDeps): AgentTool
       if (file.source !== "picked") throw new AppError("memory/forbidden", "Only a file the reader picked can be read");
       const offset = input.offset ?? 0;
       const chunk = await files().read(id, offset, TEXT_CHUNK_BYTES, signal);
-      let text: string;
-      try {
-        text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(chunk.data, { stream: !chunk.eof });
-      } catch {
-        throw new AppError("ui/invalid-target", "This is not a text file");
-      }
-      if (text.includes("\u0000")) throw new AppError("ui/invalid-target", "This is not a text file");
-      const nextOffset = offset + new TextEncoder().encode(text).length;
-      const eof = chunk.eof && nextOffset === file.size;
+      const head = offset === 0 ? chunk : await files().read(id, 0, TEXT_CHUNK_BYTES, signal);
+      const stretch = decodeTextStretch(new Uint8Array(head.data), new Uint8Array(chunk.data), {
+        first: offset === 0,
+        last: chunk.eof,
+      });
+      if (!stretch)
+        throw new AppError(
+          "ui/invalid-target",
+          offset === 0 ? "This is not a text file" : "No text starts here. Read on from a returned nextOffset",
+        );
+      const { text } = stretch;
+      const nextOffset = offset + stretch.bytes;
+      const eof = nextOffset >= file.size;
       return textResult({ id, name: file.name, text, eof, ...(eof ? {} : { nextOffset }) });
     },
   };

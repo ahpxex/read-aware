@@ -9,7 +9,7 @@
  */
 import { Marked, type Token, type TokenizerAndRendererExtension } from "marked";
 import { inferBookLanguage } from "./book-language";
-import { decodeTextBook } from "./decode-text";
+import { decodeTextBook } from "@read-aware/core";
 import { noteHtml, noteReferenceHtml, type ConvertedDocument } from "./document-book";
 import { DOCUMENT_STYLE } from "./document-markup";
 

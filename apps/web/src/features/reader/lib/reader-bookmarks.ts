@@ -3,7 +3,7 @@
  * library bookmarks domain (domain/bookmarks.ts). One entry point for the
  * contents panel, the reader shortcut and the search results.
  */
-import { AppError, bookmarkTargetFrom, type Bookmark, type ReadingTarget } from "@read-aware/core";
+import { AppError, bookmarkNameFrom, bookmarkTargetFrom, type Bookmark, type ReadingTarget } from "@read-aware/core";
 import type { DomainActor } from "@/platform/domain-actor";
 import { readingRuntime } from "@/domain/reading-runtime";
 import { createBookmark } from "@/domain/bookmarks";
@@ -28,12 +28,11 @@ export async function bookmarkReadingPosition(
   const chapterHref = location.startHref ?? location.href;
   const name = chapterHref ? chapterLabel?.(chapterHref) : undefined;
   const fallback = async () =>
-    (await createLibraryDomain(origin).queries.books.get(session.bookId!))?.title.trim().slice(0, 120) ||
-    session.bookId!;
+    bookmarkNameFrom((await createLibraryDomain(origin).queries.books.get(session.bookId!))?.title) ?? session.bookId!;
   return createBookmark(
     {
       bookId: session.bookId,
-      name: name?.trim().slice(0, 120) || (await fallback()),
+      name: bookmarkNameFrom(name) ?? (await fallback()),
       kind: "location",
       target: bookmarkTargetFrom(location, "location"),
       ...(chapterHref ? { chapterHref } : {}),

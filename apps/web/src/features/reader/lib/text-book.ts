@@ -2,7 +2,7 @@
  * foliate-compatible books for plain text and single-file HTML, assembled
  * through `document-book.ts` like the other documents the engine does not parse.
  */
-import { decodeTextBook } from "./decode-text";
+import { decodeTextBook } from "@read-aware/core";
 import { inferBookLanguage } from "./book-language";
 import { assembleBook, splitHtmlBody, stripExtension, type BuiltSection } from "./document-book";
 import type { FoliateBook } from "./foliate-engine";

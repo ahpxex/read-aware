@@ -159,11 +159,28 @@ test("read_file reads a long text on from where it stopped, never splitting a ch
 test("read_file refuses a book's own file and what is not text", async () => {
   const f = fixture({
     book: { ref: ref("book", "Emma.epub", 4, "book"), bytes: new Uint8Array([1, 2, 3, 4]) },
-    image: { ref: ref("image", "photo.png", 4), bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) },
+    image: {
+      ref: ref("image", "photo.png", 12),
+      bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]),
+    },
     zeros: { ref: ref("zeros", "data.bin", 2), bytes: new Uint8Array([0, 0]) },
   });
   const readFile = f.tools(shelf)[1]!;
   await expect(readFile.execute("read", { id: "book" })).rejects.toMatchObject({ code: "memory/forbidden" });
   for (const id of ["image", "zeros"])
     await expect(readFile.execute("read", { id })).rejects.toMatchObject({ code: "ui/invalid-target" });
+});
+
+test("read_file reads a Chinese text in the encoding it was saved in", async () => {
+  // 「海是一面镜子。」 as Notepad saved it for years, in GBK.
+  const line = [0xba, 0xa3, 0xca, 0xc7, 0xd2, 0xbb, 0xc3, 0xe6, 0xbe, 0xb5, 0xd7, 0xd3, 0xa1, 0xa3];
+  const bytes = new Uint8Array(Array.from({ length: 2_000 }, () => line).flat());
+  const readFile = fixture({ old: { ref: ref("old", "旧笔记.txt", bytes.byteLength), bytes } }).tools(shelf)[1]!;
+  let all = "";
+  for (let offset: number | undefined = 0; offset !== undefined && all.length < 20_000; ) {
+    const page = parsed(await readFile.execute("read", { id: "old", offset }));
+    all += page.text;
+    offset = page.nextOffset;
+  }
+  expect(all).toBe("海是一面镜子。".repeat(2_000));
 });

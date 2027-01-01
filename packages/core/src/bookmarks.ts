@@ -10,6 +10,7 @@
  * table and roam with the event log. Native storage re-checks the same shape
  * (crates/store/src/storage/bookmarks.rs).
  */
+import { clipText } from "./clip-text";
 import { AppError } from "./errors";
 import type { ReadingLocation, ReadingTextQuote } from "./reading-session";
 
@@ -54,6 +55,13 @@ export function normalizeBookmarkName(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const name = value.replace(/\s+/gu, " ").trim();
   return name && name.length <= BOOKMARK_NAME_MAX ? name : null;
+}
+
+/** A name for a bookmark made from other words (a passage, a title): as much of them as a name holds, or null. */
+export function bookmarkNameFrom(text: string | undefined): string | null {
+  return text === undefined
+    ? null
+    : normalizeBookmarkName(clipText(text.replace(/\s+/gu, " ").trim(), BOOKMARK_NAME_MAX));
 }
 
 /**

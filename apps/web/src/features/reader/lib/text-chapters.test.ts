@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { labelFromOpeningWords, linesToParagraphs, splitTextIntoChapters } from "./text-chapters";
-import { decodeTextBook } from "./decode-text";
+import { decodeTextBook } from "@read-aware/core";
 
 const titles = (text: string) => splitTextIntoChapters(text).map((chapter) => chapter.title);
 

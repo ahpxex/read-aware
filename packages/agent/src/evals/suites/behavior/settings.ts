@@ -48,7 +48,8 @@ export const settingsEvalSuite: EvalSuite<AgentEvalScenario> = {
         tools: {
           required: ["get_settings", "update_settings"],
           noErrors: true,
-          maxCalls: 2,
+          // Taking the settings group, reading the setting, changing it.
+          maxCalls: 3,
         },
         interactions: { forbiddenKinds: ["question", "permission"] },
       },
@@ -60,7 +61,7 @@ export const settingsEvalSuite: EvalSuite<AgentEvalScenario> = {
             tools: {
               required: ["get_settings", "update_settings"],
               noErrors: true,
-              maxCalls: 2,
+              maxCalls: 3,
             },
             interactions: { forbiddenKinds: ["question", "permission"] },
           }),

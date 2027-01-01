@@ -133,6 +133,37 @@ contents, the notes, the chat and what plugins bring are nodes that stand in the
 without a plugin too**: two nodes in one panel, the notes on the right, a list of people above the chat. A plugin
 only brings nodes; where it asks to stand is a proposal. On a phone a panel is a sheet with the same nodes in it.
 
+### A Page Of One's Own
+
+*Settled in January 2027, mostly not built.* A plugin can have a whole page today: a header action on the shelf
+with `presentation: "page"`, which the reader may put into the main navigation. What our statistics and notes
+pages know, a plugin can read too. What is missing are the blocks they are made of: a day of the diary, the
+calendar of covers, a note.
+
+So there are two ways to another statistics page, and the first is kept small on purpose:
+
+- **Adjust ours.** Of the statistics and the notes only the large parts are nodes with a name: add one, replace
+  one, hide one. Each name is a promise never to change it, and with few of them our pages can still change.
+- **Derive one.** A plugin starts from the whole of our page and changes what it likes. It gets **a copy of the
+  arrangement and not a link to it**: a later change to our page does not reach it, and nothing it does reaches
+  ours. The blocks in it stay the app's, so a fault repaired in one is repaired in both. The plugin keeps the
+  version it was derived from, so that its author can see what has changed in ours since.
+
+A derived page stands beside ours or, if the reader says so, [in its place](#what-a-plugin-may-replace).
+
+**A view is written once and says where it can stand**: as a page, in a panel beside a book, as a part of one of
+our pages, in a window, or as a few words in a strip. It is told how much room it has. The reader chooses among
+those places. Today each place is another contribution with a registration of its own.
+
+### What The Device Tells
+
+`session.environment` gives the system, the language, the time zone and whether there seems to be a network,
+without a permission. **The battery is missing.** The reader's header has it on phones only and through a private
+way; it is to be read from the same snapshot by both, on computers as well, and is empty where there is none.
+
+What says where or who the reader is, such as a location or a calendar, takes a permission of its own, and comes
+with the first feature of ours that needs it. Running other programs and looking through the disk stay closed.
+
 ### What An Empty Conversation Shows
 
 *Settled in January 2027, not built.* The opening of the Agent page, its greeting and the questions to begin

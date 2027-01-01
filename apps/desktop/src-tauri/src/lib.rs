@@ -128,8 +128,8 @@ async fn book_file_size<R: tauri::Runtime>(
 /// Maximum head window `read_book_head` serves — plenty for format sniffing.
 const BOOK_HEAD_MAX_BYTES: usize = 1024 * 1024;
 
-/// First `length` bytes of a picked book, for content sniffing when the file
-/// name carries no usable extension. Streams through the fs plugin (no Seek),
+/// First `length` bytes of a picked book, to settle its format: a name may say
+/// nothing, or say what the file is not. Streams through the fs plugin (no Seek),
 /// so pipe-backed content providers work too.
 #[crate::ipc::contract]
 #[tauri::command]

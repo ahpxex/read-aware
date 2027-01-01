@@ -108,24 +108,52 @@ pub fn format_from_name(name: &str, mime: &str) -> Option<&'static str> {
         .map(|entry| entry.format)
 }
 
-/// Decide a book's format: by name/MIME first (free), else by magic bytes
-/// (extension-less Android picks, renamed files). Fails with
-/// `book/unsupported-format` when neither recognizes it.
+/// Decide a book's format from its name and MIME type and from its bytes
+/// (`settle_format`). Fails with `book/unsupported-format` when neither
+/// recognizes it.
 pub fn detect_format(name: &str, mime: &str, path: &Path) -> Result<&'static str, CommandError> {
-    if let Some(format) = format_from_name(name, mime) {
-        return Ok(format);
-    }
-    let mut file = File::open(path)?;
-    match sniff_format(&mut file) {
-        Ok(Some(format)) => Ok(format),
-        Ok(None) => Err(unsupported(name)),
-        Err(error) => {
-            // The name is user content: it reaches the caller in the error,
-            // never the log.
+    let named = format_from_name(name, mime);
+    let sniffed = File::open(path)
+        .and_then(|mut file| sniff_format(&mut file))
+        .or_else(|error| {
+            // Without a name that says, the file has to be read to know.
+            if named.is_none() {
+                return Err(CommandError::from(error));
+            }
             log::warn!("unable to sniff the format of an imported file: {error}");
-            Err(unsupported(name))
-        }
-    }
+            Ok(None)
+        })?;
+    settle_format(named, sniffed).ok_or_else(|| unsupported(name))
+}
+
+/// The format of a file whose name says one thing and whose bytes another.
+///
+/// Files are renamed, and saved under the name of what they should have been.
+/// A container shows what it is in its first bytes, and nothing opens it as
+/// anything else, so there the bytes are right. Text is text: whether it is
+/// Markdown or a page of HTML is for its name to say. A name of a container
+/// over plain text or HTML is a download that brought something else.
+/// `settleFormat` (apps/web) is the same rule.
+pub fn settle_format(
+    named: Option<&'static str>,
+    sniffed: Option<&'static str>,
+) -> Option<&'static str> {
+    let (Some(name), Some(bytes)) = (named, sniffed) else {
+        return named.or(sniffed);
+    };
+    let settled = match (name, bytes) {
+        // What the two are called by is a matter of taste, and the engine asks neither.
+        ("mobi" | "azw3", "mobi" | "azw3") => name,
+        // An article on PDF may begin with what a PDF begins with.
+        ("txt" | "md" | "html", "pdf") => name,
+        ("txt" | "md" | "html", "txt" | "html" | "fb2") => name,
+        // What an FB2 begins with may come late, or in an encoding the sniffer does not read.
+        ("fb2", "txt") => name,
+        // Pictures are seen first in any archive that has them.
+        ("epub" | "docx" | "odt", "cbz") => name,
+        _ => bytes,
+    };
+    Some(settled)
 }
 
 fn unsupported(name: &str) -> CommandError {
@@ -135,10 +163,9 @@ fn unsupported(name: &str) -> CommandError {
     )
 }
 
-const IMAGE_EXTENSIONS: &[&str] = &[
-    ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".jxl", ".avif",
-];
 const HEAD_BYTES: usize = 4096;
+/// How far into a ZIP its first files are looked at.
+const ZIP_HEAD_BYTES: usize = 64 * 1024;
 
 /// A readable, seekable book source (a file; a cursor in tests).
 pub trait BookBytes: Read + Seek {}
@@ -179,38 +206,8 @@ pub fn sniff_format(source: &mut dyn BookBytes) -> std::io::Result<Option<&'stat
     if contains(window(&head, 0, 1024), b"%PDF-") {
         return Ok(Some("pdf"));
     }
-    // ZIP container: decided from the first local file header alone. A Word
-    // document's first entry is shared with spreadsheets and slides, so a
-    // `.docx` needs its extension.
-    if head.starts_with(&[0x50, 0x4b, 0x03, 0x04]) {
-        // A local file header is 30 bytes before its name: a file that ends
-        // sooner is a truncated archive, named nothing, which no reader opens
-        // (the web sniffer reads the missing bytes as zero and agrees).
-        if head.len() < 30 {
-            return Ok(None);
-        }
-        let name_length = usize::from(head[26]) | (usize::from(head[27]) << 8);
-        let first_entry = window(&head, 30, 30 + name_length);
-        let lower = first_entry.to_ascii_lowercase();
-        if first_entry == b"mimetype" && contains(window(&head, 38, 88), b"application/epub+zip") {
-            return Ok(Some("epub"));
-        }
-        if first_entry == b"mimetype" {
-            let size = u32::from_le_bytes([head[18], head[19], head[20], head[21]]) as usize;
-            if window(&head, 38, 38 + size) == b"application/vnd.oasis.opendocument.text" {
-                return Ok(Some("odt"));
-            }
-        }
-        if lower.ends_with(b".fb2") {
-            return Ok(Some("fb2"));
-        }
-        if IMAGE_EXTENSIONS
-            .iter()
-            .any(|extension| lower.ends_with(extension.as_bytes()))
-        {
-            return Ok(Some("cbz"));
-        }
-        return Ok(None);
+    if head.starts_with(ZIP_ENTRY) {
+        return Ok(zip_format(&read_at(source, 0, ZIP_HEAD_BYTES)?));
     }
     // RAR, 7z and tar: comic archives are the only such files this app reads.
     if head.starts_with(b"Rar!") {
@@ -230,15 +227,89 @@ pub fn sniff_format(source: &mut dyn BookBytes) -> std::io::Result<Option<&'stat
     if palm_type == b"TEXtREAd" {
         return Ok(Some("mobi"));
     }
+    // Text in UTF-16 says so; what it is shows once it is text.
+    let wide = match head.as_slice() {
+        [0xff, 0xfe, ..] => Some(encoding_rs::UTF_16LE),
+        [0xfe, 0xff, ..] => Some(encoding_rs::UTF_16BE),
+        _ => None,
+    };
+    let head = match wide {
+        Some(encoding) => encoding
+            .decode_with_bom_removal(&head[..head.len() & !1])
+            .0
+            .into_owned()
+            .into_bytes(),
+        None => head,
+    };
     // Bare FictionBook XML (optionally after a BOM / XML declaration).
-    if contains(&head, b"<FictionBook") {
+    if contains(&head, b"<FictionBook") || contains(&head, b":FictionBook") {
         return Ok(Some("fb2"));
     }
     // RTF is 7-bit text that opens with its own group: `{\rtf1`.
-    if head.starts_with(b"{\\rtf") {
+    let text = head.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&head);
+    if text.trim_ascii_start().starts_with(b"{\\rtf") {
         return Ok(Some("rtf"));
     }
     Ok(sniff_textual_format(&head))
+}
+
+const ZIP_ENTRY: &[u8] = b"PK\x03\x04";
+
+/// What a ZIP holds, told by the names its first files bring with them. EPUB
+/// and OpenDocument mean to be told by a first file called `mimetype`; packers
+/// put it anywhere, or leave it out.
+fn zip_format(head: &[u8]) -> Option<&'static str> {
+    let mut names = Vec::new();
+    let starts = (0..head.len()).filter(|&at| head[at..].starts_with(ZIP_ENTRY));
+    for at in starts {
+        // A local file header is 30 bytes before its name.
+        let Some(header) = head.get(at..at + 30) else {
+            break;
+        };
+        let length = usize::from(u16::from_le_bytes([header[26], header[27]]));
+        let extra = usize::from(u16::from_le_bytes([header[28], header[29]]));
+        let Some(name) = head.get(at + 30..at + 30 + length) else {
+            break;
+        };
+        if name == b"mimetype" {
+            let data = window(
+                head,
+                at + 30 + length + extra,
+                at + 30 + length + extra + 128,
+            );
+            if data.starts_with(b"application/epub+zip") {
+                return Some("epub");
+            }
+            // Its size is the length of its name alone: a template's goes on.
+            let size = u32::from_le_bytes([header[18], header[19], header[20], header[21]]);
+            if data.starts_with(b"application/vnd.oasis.opendocument") {
+                let named = window(data, 0, size as usize);
+                return (named == b"application/vnd.oasis.opendocument.text").then_some("odt");
+            }
+        }
+        names.push(
+            String::from_utf8_lossy(name)
+                .to_lowercase()
+                .replace('\\', "/"),
+        );
+    }
+    let any = |test: &dyn Fn(&str) -> bool| names.iter().any(|name| test(name));
+    if any(&|name| name.ends_with("meta-inf/container.xml") || name.ends_with(".opf")) {
+        return Some("epub");
+    }
+    if any(&|name| name == "word/document.xml") {
+        return Some("docx");
+    }
+    if any(&|name| name.ends_with(".fb2")) {
+        return Some("fb2");
+    }
+    let pages = [".xhtml", ".html", ".htm", ".ncx", ".css"];
+    if any(&|name| crate::comic_metadata::is_picture(name))
+        && !any(&|name| pages.iter().any(|page| name.ends_with(page)))
+    {
+        return Some("cbz");
+    }
+    None
 }
 
 fn looks_like_html(head: &[u8]) -> bool {
@@ -404,6 +475,28 @@ mod tests {
                 format_from_name(name, mime),
                 case["format"].as_str(),
                 "{name} / {mime}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_and_bytes_that_disagree_settle_like_the_web_importer() {
+        let cases: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("import_cases/import_settle_cases.json")).unwrap();
+        let known = |value: &serde_json::Value| {
+            value.as_str().map(|name| {
+                BOOK_IMPORT_FORMATS
+                    .iter()
+                    .find(|entry| entry.format == name)
+                    .expect("a known format")
+                    .format
+            })
+        };
+        for case in cases {
+            assert_eq!(
+                settle_format(known(&case["named"]), known(&case["sniffed"])),
+                known(&case["format"]),
+                "{case}"
             );
         }
     }

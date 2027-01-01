@@ -67,6 +67,9 @@ function setup() {
     .answer("library_begin_import", null)
     .answer("library_finish_import", null)
     .answer("library_import", imported)
+    // The placeholder's format is settled by the file's first bytes.
+    .answer("resource_read", new TextEncoder().encode("A book.").buffer)
+    .answer("read_book_head", new TextEncoder().encode("A book.").buffer)
     // A changed library has the app read the reading time again (state/ui), once that module is loaded.
     .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
   restore.push(() => native.restore());
@@ -78,6 +81,9 @@ function setup() {
   for (const mock of [put, broadcast, observe, get]) restore.push(() => mock.mockRestore());
   return { native, put, broadcast, observe, get, book };
 }
+/** What was asked of the shell beyond a look at the file's first bytes. */
+const beyondLooking = (native: NativeShell) =>
+  native.calls.filter(({ command }) => command !== "resource_read" && command !== "read_book_head");
 /** The request of the last `library_import` call. */
 function lastImport(native: NativeShell) {
   return (native.callsTo("library_import").at(-1) as { request: Record<string, unknown> } | undefined)?.request;
@@ -224,7 +230,7 @@ test("prepared UI cancellation and resource admission failure prevent the first 
     }),
   ).rejects.toBe(failure);
   expect(put).not.toHaveBeenCalled();
-  expect(native.calls).toEqual([]);
+  expect(beyondLooking(native)).toEqual([]);
   expect(broadcast).not.toHaveBeenCalled();
 });
 
@@ -292,9 +298,9 @@ test("backup drains an accepted import through its book event and rejects a fres
   const backup = withDomainBackup(async () => {
     captured = true;
     expect(f.broadcast).toHaveBeenCalled();
-    const before = f.native.calls.length;
+    const before = beyondLooking(f.native).length;
     await expect(importBook(source, { t })).rejects.toMatchObject({ code: "backup/busy" });
-    expect(f.native.calls).toHaveLength(before);
+    expect(beyondLooking(f.native)).toHaveLength(before);
   });
   await Bun.sleep(0);
   expect(captured).toBe(false);

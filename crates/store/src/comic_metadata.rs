@@ -18,36 +18,51 @@ const MAX_COVER_BYTES: u64 = 20 * 1024 * 1024;
 /// How many damaged pages a cover is looked for behind, as in the engine.
 const COVER_TRIES: usize = 5;
 
+const PICTURES: [&str; 18] = [
+    "jpg", "jpeg", "jpe", "jfif", "pjpg", "pjpeg", "pjp", "png", "gif", "bmp", "webp", "svg",
+    "jxl", "avif", "tif", "tiff", "heic", "heif",
+];
+
+/// The name of a file without its folders, when somebody put the file there:
+/// not a folder's own entry, nor what the system that packed it added.
+fn base_name(name: &str) -> Option<&str> {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let of_the_system = base.starts_with('.')
+        || name.split(['/', '\\']).any(|folder| {
+            folder.eq_ignore_ascii_case("__MACOSX") || folder.eq_ignore_ascii_case("@eaDir")
+        });
+    (!base.is_empty() && !of_the_system).then_some(base)
+}
+
+/// Whether a file of an archive is a picture somebody put there (`isPicture`
+/// in foliate-js).
+pub(crate) fn is_picture(name: &str) -> bool {
+    base_name(name)
+        .and_then(|base| base.rsplit_once('.'))
+        .is_some_and(|(_, extension)| PICTURES.contains(&extension.to_ascii_lowercase().as_str()))
+}
+
 /// The pages among an archive's files, in the order they are read: the rule of
 /// `comicPages` in foliate-js, which opens the comic. Comics are folders of
 /// scans packed by whatever was at hand, so the files of the system they were
 /// packed on are no pages, and scans without an extension are, when nothing
 /// else is there.
 fn comic_pages<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
-    const PICTURES: [&str; 18] = [
-        "jpg", "jpeg", "jpe", "jfif", "pjpg", "pjpeg", "pjp", "png", "gif", "bmp", "webp", "svg",
-        "jxl", "avif", "tif", "tiff", "heic", "heif",
-    ];
     let (mut pictures, mut unnamed) = (Vec::new(), Vec::new());
     for name in names {
-        let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
-        let of_the_system = base.starts_with('.')
-            || name.split(['/', '\\']).any(|folder| {
-                folder.eq_ignore_ascii_case("__MACOSX") || folder.eq_ignore_ascii_case("@eaDir")
-            });
-        // A folder's own entry ends with a slash.
-        if base.is_empty() || of_the_system {
+        let Some(base) = base_name(name) else {
+            continue;
+        };
+        if is_picture(name) {
+            pictures.push(name.to_owned());
             continue;
         }
-        let extension = base.rsplit_once('.').map(|(_, extension)| extension);
-        match extension.map(str::to_ascii_lowercase) {
-            Some(extension) if PICTURES.contains(&extension.as_str()) => {
-                pictures.push(name.to_owned());
-            }
-            Some(extension)
-                if extension.is_empty() || !extension.bytes().all(|byte| byte.is_ascii_digit()) => {
-            }
-            _ => unnamed.push(name.to_owned()),
+        // Nothing after a dot but a number, as in `page.001`, says what the file is either.
+        let says_nothing = base.rsplit_once('.').is_none_or(|(_, extension)| {
+            !extension.is_empty() && extension.bytes().all(|byte| byte.is_ascii_digit())
+        });
+        if says_nothing {
+            unnamed.push(name.to_owned());
         }
     }
     let mut pages = if pictures.is_empty() {
@@ -283,9 +298,8 @@ mod tests {
         let cases: Vec<serde_json::Value> =
             serde_json::from_str(include_str!("import_cases/comic_page_cases.json")).unwrap();
         for case in cases {
-            let names = |key: &str| -> Vec<String> {
-                serde_json::from_value(case[key].clone()).unwrap()
-            };
+            let names =
+                |key: &str| -> Vec<String> { serde_json::from_value(case[key].clone()).unwrap() };
             let files = names("files");
             assert_eq!(
                 comic_pages(files.iter().map(String::as_str)),

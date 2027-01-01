@@ -124,6 +124,7 @@ test("a folder's books keep their place in it and are counted, the folder held u
       files: [file("Austen/Persuasion.epub"), file("Austen/Emma.epub"), file("cover.jpg"), file("Walden.epub")],
       truncated: false,
     })
+    .answer("read_book_head", new TextEncoder().encode("A book.").buffer)
     .answer("library_import", ({ request }: { request: { bookId: string; fileName: string } }) => {
       expect(app.native.callsTo("book_folder_release")).toEqual([]);
       const book = libraryBookRow(request.bookId, { title: request.fileName, author: "" });

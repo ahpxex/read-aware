@@ -2,7 +2,7 @@
  * Type-only contracts come from the canonical engine sources. Runtime modules
  * stay under /foliate-js/ so PDF workers and other relative assets remain static.
  */
-import type { StoredBookSource } from "./reader-types";
+import type { BookFileSource, StoredBookSource } from "./reader-types";
 import type { Book as FoliateBook, LanguageMap as FoliateLanguageMap } from "@foliate/book";
 import type { View as FoliateView, Renderer as FoliateRenderer } from "@foliate/view";
 import type { EngineAPI } from "@foliate/engine-api";
@@ -134,9 +134,17 @@ export async function loadDrawFns(): Promise<FoliateDrawFns> {
   return { highlight: Overlayer.highlight, underline: Overlayer.underline };
 }
 
-/** Parse a book file into a foliate book object (auto-detects the format). */
-export async function makeFoliateBook(file: StoredBookSource): Promise<FoliateBook> {
-  return (await loadEngine()).makeBook(file);
+/** Parse a book file into a foliate book object; `format` is what the file was found to be. */
+export async function makeFoliateBook(
+  file: StoredBookSource,
+  format?: Parameters<EngineAPI["makeBook"]>[1],
+): Promise<FoliateBook> {
+  return (await loadEngine()).makeBook(file, format);
+}
+
+/** The text of a Palm database that is nothing but text (PalmDOC), or null for any other file. */
+export async function readPalmDocText(file: BookFileSource): Promise<Uint8Array | null> {
+  return (await loadEngine()).readPalmDoc(file);
 }
 
 const chapterMaps = new WeakMap<FoliateBook, Promise<ChapterMap>>();

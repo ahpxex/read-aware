@@ -11,6 +11,7 @@ import { removeBookBatch, releaseRemovedBookFiles } from "./book-removal";
 import { createLogger } from "@/platform/logger";
 import { getDesktopBlob, getDesktopBlobInfo, openDesktopBlobFile } from "@/platform/blob-store";
 import { openBookArchive } from "@/platform/book-archive";
+import { isParseFailure } from "@foliate/errors";
 import { openPalmRecords } from "@/platform/palm-records";
 import { commitBoundVirtualBook, type VirtualBookBinding } from "@/features/plugins/lib/virtual-books";
 import { commitDomainEvents } from "@/platform/domain-events";
@@ -254,9 +255,20 @@ export async function openLocalBookFile(book: BookFileRef): Promise<StoredBookSo
   // The archive never enters the webview: the engine is given its directory
   // and the documents it parses, and a page loads its images and fonts by URL.
   const archiveType = ARCHIVE_FORMATS[book.format];
-  if (archiveType) return openBookArchive(book.id, book.fileName, archiveType);
-  if (PALM_FORMATS.has(book.format))
-    return openPalmRecords(book.id, book.fileName, book.mimeType || "application/x-mobipocket-ebook");
+  const palm = PALM_FORMATS.has(book.format);
+  if (archiveType || palm) {
+    const wholeFile = () => openDesktopBlobFile(bookFileKey(book.id), book.fileName, book.mimeType || "");
+    try {
+      const opened = archiveType
+        ? await openBookArchive(book.id, book.fileName, archiveType)
+        : await openPalmRecords(book.id, book.fileName, book.mimeType || "application/x-mobipocket-ebook");
+      return opened && { ...opened, wholeFile };
+    } catch (error) {
+      // Not the container its name promised when it was imported: its bytes say what it is.
+      if (!isParseFailure(error)) throw error;
+      return wholeFile();
+    }
+  }
   const bytes = await getDesktopBlob(bookFileKey(book.id));
   if (!bytes) return null;
   return new File([bytes], book.fileName, { type: book.mimeType || "" });

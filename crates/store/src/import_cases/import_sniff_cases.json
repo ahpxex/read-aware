@@ -188,5 +188,75 @@
   "label": "empty",
   "base64": "",
   "format": null
+ },
+ {
+  "label": "epub-mimetype-late",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAJAAAATUVUQS1JTkYvUEsDBBQAAAAAAAAAAAAAAAAAFAAAABQAAAAIAAAAbWltZXR5cGVhcHBsaWNhdGlvbi9lcHViK3ppcA==",
+  "format": "epub"
+ },
+ {
+  "label": "epub-mimetype-extra-field",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAAFAAAABQAAAAIAAkAbWltZXR5cGVVVAUAYWJjZGVhcHBsaWNhdGlvbi9lcHViK3ppcA==",
+  "format": "epub"
+ },
+ {
+  "label": "epub-without-mimetype",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAAAgAAAAIAAAAWAAAAT0VCUFMvaW1hZ2VzL2NvdmVyLmpwZ//YUEsDBBQAAAAAAAAAAAAAAAAADAAAAAwAAAAWAAAATUVUQS1JTkYvY29udGFpbmVyLnhtbDxjb250YWluZXIvPg==",
+  "format": "epub"
+ },
+ {
+  "label": "docx",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAACAAAAAgAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDxUeXBlcy8+UEsDBBQAAAAAAAAAAAAAAAAAAAAAAAAAAAALAAAAX3JlbHMvLnJlbHNQSwMEFAAAAAAAAAAAAAAAAAAAAAAAAAAAABEAAAB3b3JkL2RvY3VtZW50LnhtbA==",
+  "format": "docx"
+ },
+ {
+  "label": "docx-backslashes",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAACAAAAAgAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDxUeXBlcy8+UEsDBBQAAAAAAAAAAAAAAAAAAAAAAAAAAAARAAAAV29yZFxEb2N1bWVudC54bWw=",
+  "format": "docx"
+ },
+ {
+  "label": "fb2-zip-with-a-note",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAABQAAAAUAAAAKAAAAcmVhZG1lLnR4dGhlbGxvUEsDBBQAAAAAAAAAAAAAAAAADgAAAA4AAAAIAAAAYm9vay5mYjI8RmljdGlvbkJvb2svPg==",
+  "format": "fb2"
+ },
+ {
+  "label": "cbz-in-a-folder",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAcGFnZXMvUEsDBBQAAAAAAAAAAAAAAAAABAAAAAQAAAAMAAAAcGFnZXMvMDEuUE5HiVBORw==",
+  "format": "cbz"
+ },
+ {
+  "label": "cbz-from-a-mac",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAAAgAAAAIAAAARAAAAX19NQUNPU1gvLl8wMS5qcGcABVBLAwQUAAAAAAAAAAAAAAAAAAEAAAABAAAACQAAAG5vdGVzLnR4dHg=",
+  "format": null
+ },
+ {
+  "label": "zip-of-a-web-page",
+  "base64": "UEsDBBQAAAAAAAAAAAAAAAAABgAAAAYAAAAKAAAAaW5kZXguaHRtbDxodG1sPlBLAwQUAAAAAAAAAAAAAAAAAAQAAAAEAAAABQAAAGEucG5niVBORw==",
+  "format": null
+ },
+ {
+  "label": "rtf-after-a-mark",
+  "base64": "77u/DQp7XHJ0ZjEgaGVsbG99",
+  "format": "rtf"
+ },
+ {
+  "label": "fb2-with-a-prefix",
+  "base64": "PD94bWwgdmVyc2lvbj0iMS4wIj8+PGZiOkZpY3Rpb25Cb29rIHhtbG5zOmZiPSJ4Ij4=",
+  "format": "fb2"
+ },
+ {
+  "label": "fb2-utf16",
+  "base64": "//48AD8AeABtAGwAIAB2AGUAcgBzAGkAbwBuAD0AIgAxAC4AMAAiACAAZQBuAGMAbwBkAGkAbgBnAD0AIgBVAFQARgAtADEANgAiAD8APgA8AEYAaQBjAHQAaQBvAG4AQgBvAG8AawA+AA==",
+  "format": "fb2"
+ },
+ {
+  "label": "html-utf16",
+  "base64": "/v8APABoAHQAbQBsAD4APABiAG8AZAB5AD4AaABlAGwAbABv",
+  "format": "html"
+ },
+ {
+  "label": "txt-utf16",
+  "base64": "//4sewBO4HogAABf73oKAGNrh2Vja4dlAjAKAA==",
+  "format": "txt"
  }
 ]

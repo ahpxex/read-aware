@@ -7,10 +7,12 @@ import type { BookTextRange } from "@read-aware/core";
 
 /** Minimal Blob/File surface consumed by foliate's format sniffers and parsers. */
 export type BookFileSource = BookFile;
+/** The file behind a container the shell opened, for a book that turns out to be something else; null once it is gone. */
+type OpenedFromFile = { wholeFile?: () => Promise<BookFileSource | null> };
 /** A ZIP container (EPUB, CBZ) the native shell reads where it is stored; see `platform/book-archive.ts`. */
-export type BookArchiveSource = BookArchive;
+export type BookArchiveSource = BookArchive & OpenedFromFile;
 /** A Palm database (MOBI, AZW3) the native shell reads where it is stored; see `platform/palm-records.ts`. */
-export type PalmRecordsSource = PalmRecords;
+export type PalmRecordsSource = PalmRecords & OpenedFromFile;
 /** What a stored book is parsed from: its file, or the container the shell opened for it. */
 export type StoredBookSource = BookFileSource | BookArchiveSource | PalmRecordsSource;
 

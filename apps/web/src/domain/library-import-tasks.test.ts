@@ -70,6 +70,7 @@ function fixture() {
   // Keep its projection response distinct from the native import receipt.
   const native = installNativeShell()
     .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] })
+    .answer("resource_read", new TextEncoder().encode("A book.").buffer)
     // A file's bytes are staged under an import intent the import then clears.
     .answer("library_begin_import", null)
     .answer("library_finish_import", null)

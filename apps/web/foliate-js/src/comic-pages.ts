@@ -17,6 +17,12 @@ const isSystemFile = (path: readonly string[]): boolean =>
 /** Nothing after a dot but a number, as in `page.001`, says what the file is either. */
 const saysNothing = (name: string): boolean => !/\.(?!\d+$)[^.]*$/.test(name);
 
+/** Whether a file of an archive is a picture somebody put there. */
+export const isPicture = (name: string): boolean => {
+  const path = name.split(/[\\/]/);
+  return PICTURE.test(path.at(-1)!) && !isSystemFile(path);
+};
+
 /** The pages among an archive's files, in the order they are read. */
 export function comicPages(names: readonly string[]): string[] {
   const files = names.flatMap((name) => {

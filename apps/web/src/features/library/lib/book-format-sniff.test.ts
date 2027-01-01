@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { sniffBookFormat } from "./book-format-sniff";
+import { settleFormat, sniffBookFormat } from "./book-format-sniff";
 import sniffCases from "../../../../../../crates/store/src/import_cases/import_sniff_cases.json";
+import settleCases from "../../../../../../crates/store/src/import_cases/import_settle_cases.json";
 import formatNameCases from "../../../../../../crates/store/src/import_cases/import_format_name_cases.json";
 import { formatFromName } from "./import-format";
+import type { BookFormat } from "./library-types";
 
 /**
  * These exercise the extension-less path: what an Android SAF pick or a
@@ -135,6 +137,15 @@ test("shared sniff cases agree with the native import", async () => {
     const bytes = Uint8Array.from(Buffer.from(base64, "base64"));
     expect([label, await sniffBookFormat(new File([bytes as BlobPart], "opaque"))]).toEqual([label, format]);
   }
+});
+
+test("a name and bytes that disagree settle as in the native import", () => {
+  for (const { named, sniffed, format } of settleCases)
+    expect([named, sniffed, settleFormat(named as BookFormat | null, sniffed as BookFormat | null)]).toEqual([
+      named,
+      sniffed,
+      format,
+    ]);
 });
 
 test("shared name and MIME cases agree with the native import", () => {

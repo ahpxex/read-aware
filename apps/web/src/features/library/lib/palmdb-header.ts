@@ -1,3 +1,4 @@
+import type { BookFile } from "@foliate/book";
 import type { BookFormat } from "./library-types";
 
 /**
@@ -22,7 +23,7 @@ const NOT_SET = 0xffffffff;
 const PDB_RECORD_LIST_OFFSET = 78;
 const PDB_RECORD_ENTRY_BYTES = 8;
 
-export async function readPalmDocFormat(file: File, head: Uint8Array): Promise<BookFormat> {
+export async function readPalmDocFormat(file: BookFile, head: Uint8Array): Promise<BookFormat> {
   try {
     const record = await readFirstRecord(file, head);
     return record && isKf8Record(record) ? "azw3" : "mobi";
@@ -33,7 +34,7 @@ export async function readPalmDocFormat(file: File, head: Uint8Array): Promise<B
   }
 }
 
-async function readFirstRecord(file: File, head: Uint8Array): Promise<DataView | null> {
+async function readFirstRecord(file: BookFile, head: Uint8Array): Promise<DataView | null> {
   const headView = new DataView(head.buffer, head.byteOffset, head.byteLength);
   const numRecords = headView.getUint16(76);
   if (numRecords < 1) return null;

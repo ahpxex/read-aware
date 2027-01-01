@@ -9,6 +9,7 @@ describe("normalizeBookIdParam", () => {
     expect(normalizeBookIdParam("current")).toBeUndefined();
     expect(normalizeBookIdParam("Current")).toBeUndefined();
     expect(normalizeBookIdParam("this-book")).toBeUndefined();
+    for (const alias of ["当前", "当前书", "本书", "这本书"]) expect(normalizeBookIdParam(alias)).toBeUndefined();
     expect(normalizeBookIdParam("book-42")).toBe("book-42");
     expect(normalizeBookIdParam(" book-42 ")).toBe("book-42");
   });

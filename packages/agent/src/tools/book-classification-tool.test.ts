@@ -32,8 +32,8 @@ test("both scopes inspect and approve an exact classification without requiring 
     expect(f.stores.interactions).toHaveLength(1);
     expect(f.stores.interactions[0]).toMatchObject({
       kind: "permission",
-      action: "classify-book",
-      subject: "Book\nb\nnarrative -> expository",
+      action: "classify-book-expository",
+      subject: "Book",
     });
   }
 });

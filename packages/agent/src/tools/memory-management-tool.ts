@@ -42,8 +42,6 @@ export function buildMemoryManagementTool(scope: ThreadScope, deps: RuntimeDeps)
       if (!change) return textResult(snapshot);
       if (change.expectedRevision !== snapshot.revision)
         throw new AppError("memory/conflict", "Read the current memory before requesting feedback");
-      const next =
-        change.op === "correct" ? change.content : change.op === "setPinned" ? `pinned=${change.pinned}` : "forgotten";
       const { answer, details } = await requestUserInteraction({
         deps,
         toolCallId,
@@ -52,8 +50,13 @@ export function buildMemoryManagementTool(scope: ThreadScope, deps: RuntimeDeps)
         onUpdate,
         request: {
           kind: "permission",
-          action: "manage-memory",
-          subject: `${snapshot.memory.id} (${snapshot.memory.scope})\n${snapshot.memory.content}\n\n${change.op}:\n${next}`,
+          // The reader knows a memory by what it says; each change has its own card to say the rest.
+          ...(change.op === "correct"
+            ? { action: "correct-memory", subject: `${snapshot.memory.content}\n→\n${change.content}` }
+            : {
+                action: change.op === "forget" ? "forget-memory" : change.pinned ? "pin-memory" : "unpin-memory",
+                subject: snapshot.memory.content,
+              }),
         },
       });
       if (answer.cancelled || answer.optionId !== "approve") return { ...textResult({ changed: false }), details };

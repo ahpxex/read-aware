@@ -34,7 +34,12 @@ test("Agent inspects then approves exact correction, pin and forgetting", async 
     scope: "user",
   });
   expect(f.stores.interactions).toHaveLength(3);
-  expect(f.stores.interactions[0]).toMatchObject({ kind: "permission", action: "manage-memory" });
+  // Each card says what will happen, in the memory's own words.
+  expect(f.stores.interactions).toMatchObject([
+    { action: "correct-memory", subject: "Original\n→\nCorrected" },
+    { action: "pin-memory", subject: "Corrected" },
+    { action: "forget-memory", subject: "Corrected" },
+  ]);
 });
 test("decline, invalid fields and wrong-book access never mutate", async () => {
   const f = fixture(),
@@ -79,7 +84,7 @@ test("approval freezes the requested change even when the original arguments cha
     revision = (await f.deps.memoryManagement.inspect("m"))!.revision;
   const params = { action: "correct", memoryId: "m", expectedRevision: revision, content: "Approved correction" };
   f.deps.interactions.request = async (request) => {
-    expect(request).toMatchObject({ kind: "permission", action: "manage-memory" });
+    expect(request).toMatchObject({ kind: "permission", action: "correct-memory" });
     if (request.kind === "permission") expect(request.subject).toContain("Approved correction");
     params.content = "Unapproved replacement";
     params.memoryId = "other";

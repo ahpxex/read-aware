@@ -205,6 +205,36 @@
           "description": "{{subject}}\n\nViene fatta solo questa modifica. Un ricordo dimenticato non viene più usato.",
           "approve": "Applica modifica"
         },
+        "correctMemory": {
+          "question": "Correggere questo ricordo?",
+          "description": "{{subject}}\n\nIl secondo testo sostituisce il primo.",
+          "approve": "Correggi"
+        },
+        "pinMemory": {
+          "question": "Conservare questo ricordo per sempre?",
+          "description": "{{subject}}\n\nNon sbiadisce, non viene unito ad altri e viene consultato per primo.",
+          "approve": "Conserva per sempre"
+        },
+        "unpinMemory": {
+          "question": "Smettere di conservare questo ricordo per sempre?",
+          "description": "{{subject}}\n\nResta, ma può sbiadire se non se ne parla più.",
+          "approve": "Smetti di conservare"
+        },
+        "forgetMemory": {
+          "question": "Dimenticare questo ricordo?",
+          "description": "{{subject}}\n\nNon viene più usato. Le conversazioni passate restano come sono.",
+          "approve": "Dimentica"
+        },
+        "classifyBookNarrative": {
+          "question": "Trattare “{{subject}}” come una storia?",
+          "description": "Le note sui capitoli seguiranno persone ed eventi e vengono riscritte col tempo. Le risposte già date restano come sono.",
+          "approve": "Tratta come storia"
+        },
+        "classifyBookExpository": {
+          "question": "Trattare “{{subject}}” come saggistica?",
+          "description": "Le note sui capitoli seguiranno le idee invece di persone ed eventi e vengono riscritte col tempo. Se non hai impostato tu la protezione dagli spoiler per questo libro, l’Agente non evita più di parlare di ciò che viene dopo. Le risposte già date restano come sono.",
+          "approve": "Tratta come saggistica"
+        },
         "deleteAnnotation": {
           "question": "Eliminare questa annotazione?",
           "description": "“{{subject}}” verrà eliminata definitivamente.",

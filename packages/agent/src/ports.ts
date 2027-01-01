@@ -315,8 +315,12 @@ export const USER_PERMISSION_ACTIONS = [
   "delete-collection",
   "delete-annotation",
   "delete-bookmark",
-  "manage-memory",
-  "classify-book",
+  "correct-memory",
+  "pin-memory",
+  "unpin-memory",
+  "forget-memory",
+  "classify-book-narrative",
+  "classify-book-expository",
   "clear-conversation",
   "sync-now",
   "merge-books",
@@ -337,6 +341,8 @@ export const RETIRED_PERMISSION_ACTIONS = [
   "manage-entity",
   "generate-book-graph",
   "manage-schedule",
+  "manage-memory",
+  "classify-book",
 ] as const;
 
 export type RetiredPermissionAction = (typeof RETIRED_PERMISSION_ACTIONS)[number];

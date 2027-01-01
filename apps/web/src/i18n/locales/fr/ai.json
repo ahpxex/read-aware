@@ -205,6 +205,36 @@
           "description": "{{subject}}\n\nSeule cette modification est faite. Un souvenir oublié n’est plus utilisé.",
           "approve": "Appliquer"
         },
+        "correctMemory": {
+          "question": "Corriger ce souvenir ?",
+          "description": "{{subject}}\n\nLe second texte remplace le premier.",
+          "approve": "Corriger"
+        },
+        "pinMemory": {
+          "question": "Garder ce souvenir pour de bon ?",
+          "description": "{{subject}}\n\nIl ne s’efface pas avec le temps, n’est pas fondu dans un autre et est consulté en premier.",
+          "approve": "Garder pour de bon"
+        },
+        "unpinMemory": {
+          "question": "Ne plus garder ce souvenir pour de bon ?",
+          "description": "{{subject}}\n\nIl reste, mais peut s’effacer peu à peu s’il n’en est plus question.",
+          "approve": "Ne plus garder"
+        },
+        "forgetMemory": {
+          "question": "Oublier ce souvenir ?",
+          "description": "{{subject}}\n\nIl n’est plus utilisé. Les conversations passées ne changent pas.",
+          "approve": "Oublier"
+        },
+        "classifyBookNarrative": {
+          "question": "Traiter « {{subject}} » comme un récit ?",
+          "description": "Les notes de chapitre suivront les personnages et les événements ; elles sont réécrites peu à peu. Les réponses précédentes ne changent pas.",
+          "approve": "Traiter comme un récit"
+        },
+        "classifyBookExpository": {
+          "question": "Traiter « {{subject}} » comme un ouvrage documentaire ?",
+          "description": "Les notes de chapitre suivront les idées plutôt que les personnages et les événements ; elles sont réécrites peu à peu. Si vous n’avez pas réglé vous-même la protection contre les spoilers pour ce livre, l’agent ne cache plus la suite. Les réponses précédentes ne changent pas.",
+          "approve": "Traiter comme documentaire"
+        },
         "deleteAnnotation": {
           "question": "Supprimer cette annotation ?",
           "description": "« {{subject}} » sera supprimé définitivement.",

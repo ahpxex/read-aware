@@ -202,6 +202,36 @@
           "description": "{{subject}}\n\nNur diese Änderung wird vorgenommen. Eine vergessene Erinnerung wird nicht mehr verwendet.",
           "approve": "Änderung anwenden"
         },
+        "correctMemory": {
+          "question": "Diese Erinnerung berichtigen?",
+          "description": "{{subject}}\n\nDer zweite Text ersetzt den ersten.",
+          "approve": "Berichtigen"
+        },
+        "pinMemory": {
+          "question": "Diese Erinnerung dauerhaft behalten?",
+          "description": "{{subject}}\n\nSie verblasst nicht, wird nicht mit anderen zusammengelegt und wird zuerst herangezogen.",
+          "approve": "Dauerhaft behalten"
+        },
+        "unpinMemory": {
+          "question": "Diese Erinnerung nicht mehr dauerhaft behalten?",
+          "description": "{{subject}}\n\nSie bleibt, kann aber verblassen, wenn sie nicht mehr zur Sprache kommt.",
+          "approve": "Nicht mehr behalten"
+        },
+        "forgetMemory": {
+          "question": "Diese Erinnerung vergessen?",
+          "description": "{{subject}}\n\nSie wird nicht mehr verwendet. Frühere Unterhaltungen bleiben, wie sie sind.",
+          "approve": "Vergessen"
+        },
+        "classifyBookNarrative": {
+          "question": "„{{subject}}“ als Erzählung behandeln?",
+          "description": "Die Kapitelnotizen richten sich nach Personen und Ereignissen und werden nach und nach neu geschrieben. Frühere Antworten bleiben, wie sie sind.",
+          "approve": "Als Erzählung behandeln"
+        },
+        "classifyBookExpository": {
+          "question": "„{{subject}}“ als Sachbuch behandeln?",
+          "description": "Die Kapitelnotizen richten sich nach Gedanken statt nach Personen und Ereignissen und werden nach und nach neu geschrieben. Falls du den Spoilerschutz für dieses Buch nicht selbst eingestellt hast, hält der Agent spätere Inhalte nicht mehr zurück. Frühere Antworten bleiben, wie sie sind.",
+          "approve": "Als Sachbuch behandeln"
+        },
         "deleteAnnotation": {
           "question": "Diese Annotation löschen?",
           "description": "„{{subject}}“ wird endgültig gelöscht.",

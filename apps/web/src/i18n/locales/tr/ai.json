@@ -202,6 +202,36 @@
           "description": "{{subject}}\n\nYalnızca bu değişiklik yapılır. Unutulan bir kayıt artık kullanılmaz.",
           "approve": "Değişikliği uygula"
         },
+        "correctMemory": {
+          "question": "Bu bellek kaydı düzeltilsin mi?",
+          "description": "{{subject}}\n\nİkinci metin birincinin yerini alır.",
+          "approve": "Düzelt"
+        },
+        "pinMemory": {
+          "question": "Bu kayıt hep hatırlansın mı?",
+          "description": "{{subject}}\n\nZamanla silinmez, başka bir kayıtla birleştirilmez ve önce ona bakılır.",
+          "approve": "Hep hatırla"
+        },
+        "unpinMemory": {
+          "question": "Bu kaydın hep hatırlanması bırakılsın mı?",
+          "description": "{{subject}}\n\nKayıt kalır, ama bir daha söz edilmezse zamanla silinebilir.",
+          "approve": "Hep hatırlama"
+        },
+        "forgetMemory": {
+          "question": "Bu kayıt unutulsun mu?",
+          "description": "{{subject}}\n\nArtık kullanılmaz. Geçmiş sohbetler olduğu gibi kalır.",
+          "approve": "Unut"
+        },
+        "classifyBookNarrative": {
+          "question": "“{{subject}}” bir hikâye olarak ele alınsın mı?",
+          "description": "Bölüm notları kişileri ve olayları izler ve zamanla yeniden yazılır. Önceki yanıtlar olduğu gibi kalır.",
+          "approve": "Hikâye olarak ele al"
+        },
+        "classifyBookExpository": {
+          "question": "“{{subject}}” kurgu dışı olarak ele alınsın mı?",
+          "description": "Bölüm notları kişiler ve olaylar yerine düşünceleri izler ve zamanla yeniden yazılır. Bu kitabın spoiler korumasını kendiniz ayarlamadıysanız, Asistan ileride gelecekleri artık saklamaz. Önceki yanıtlar olduğu gibi kalır.",
+          "approve": "Kurgu dışı olarak ele al"
+        },
         "deleteAnnotation": {
           "question": "Bu işaret silinsin mi?",
           "description": "“{{subject}}” kalıcı olarak silinir.",

@@ -199,6 +199,36 @@
           "description": "{{subject}}\n\n이 변경만 적용돼요. 잊은 기억은 더 이상 쓰이지 않아요.",
           "approve": "변경 적용"
         },
+        "correctMemory": {
+          "question": "이 기억을 바로잡을까요?",
+          "description": "{{subject}}\n\n위의 글이 아래 글로 바뀌어요.",
+          "approve": "바로잡기"
+        },
+        "pinMemory": {
+          "question": "이 기억을 계속 간직할까요?",
+          "description": "{{subject}}\n\n시간이 지나도 흐려지지 않고 다른 기억에 합쳐지지 않으며, 항상 먼저 참고해요.",
+          "approve": "계속 간직하기"
+        },
+        "unpinMemory": {
+          "question": "이 기억을 더는 간직하지 않을까요?",
+          "description": "{{subject}}\n\n기억은 남지만, 다시 이야기되지 않으면 차츰 흐려져요.",
+          "approve": "간직하지 않기"
+        },
+        "forgetMemory": {
+          "question": "이 기억을 잊을까요?",
+          "description": "{{subject}}\n\n앞으로는 쓰이지 않아요. 지난 대화는 그대로 남아요.",
+          "approve": "잊기"
+        },
+        "classifyBookNarrative": {
+          "question": "“{{subject}}” 책을 이야기로 볼까요?",
+          "description": "장별 요약이 인물과 사건을 중심으로 차츰 다시 작성돼요. 이전 답변은 그대로 남아요.",
+          "approve": "이야기로 보기"
+        },
+        "classifyBookExpository": {
+          "question": "“{{subject}}” 책을 논픽션으로 볼까요?",
+          "description": "장별 요약이 인물과 사건 대신 생각을 중심으로 차츰 다시 작성돼요. 이 책의 스포일러 방지를 직접 설정하지 않았다면, 에이전트가 뒷부분의 내용도 가리지 않고 말해요. 이전 답변은 그대로 남아요.",
+          "approve": "논픽션으로 보기"
+        },
         "deleteAnnotation": {
           "question": "이 주석을 삭제할까요?",
           "description": "“{{subject}}” 주석이 완전히 삭제돼요.",

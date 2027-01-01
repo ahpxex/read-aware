@@ -199,6 +199,36 @@
           "description": "{{subject}}\n\nこの変更だけを行います。忘れた記憶は使われなくなります。",
           "approve": "変更を適用"
         },
+        "correctMemory": {
+          "question": "この記憶を訂正しますか？",
+          "description": "{{subject}}\n\n上の文が下の文に置き換わります。",
+          "approve": "訂正"
+        },
+        "pinMemory": {
+          "question": "この記憶をずっと残しますか？",
+          "description": "{{subject}}\n\n時間がたっても薄れず、ほかの記憶にまとめられることもなく、いつも先に参照されます。",
+          "approve": "ずっと残す"
+        },
+        "unpinMemory": {
+          "question": "この記憶をずっと残すのをやめますか？",
+          "description": "{{subject}}\n\n記憶は残りますが、話題に出なければ少しずつ薄れます。",
+          "approve": "残すのをやめる"
+        },
+        "forgetMemory": {
+          "question": "この記憶を忘れますか？",
+          "description": "{{subject}}\n\n今後は使われません。過去の会話はそのまま残ります。",
+          "approve": "忘れる"
+        },
+        "classifyBookNarrative": {
+          "question": "「{{subject}}」を物語として扱いますか？",
+          "description": "章のメモは人物と出来事を中心に、少しずつ書き直されます。以前の回答はそのまま残ります。",
+          "approve": "物語として扱う"
+        },
+        "classifyBookExpository": {
+          "question": "「{{subject}}」をノンフィクションとして扱いますか？",
+          "description": "章のメモは人物や出来事ではなく考えを中心に、少しずつ書き直されます。この本のネタバレ防止を自分で設定していなければ、エージェントは先の内容を伏せなくなります。以前の回答はそのまま残ります。",
+          "approve": "ノンフィクションとして扱う"
+        },
         "deleteAnnotation": {
           "question": "この注釈を削除しますか？",
           "description": "「{{subject}}」を完全に削除します。",

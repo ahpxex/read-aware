@@ -199,6 +199,36 @@
           "description": "{{subject}}\n\n只做上面这一项更改。忘掉的记忆不会再被用到。",
           "approve": "应用变更"
         },
+        "correctMemory": {
+          "question": "改正这条记忆？",
+          "description": "{{subject}}\n\n上面的前一段会改成后一段。",
+          "approve": "改正"
+        },
+        "pinMemory": {
+          "question": "一直记着这条？",
+          "description": "{{subject}}\n\n它不会随时间淡去，也不会并入别的记忆，总是优先用到。",
+          "approve": "一直记着"
+        },
+        "unpinMemory": {
+          "question": "不再一直记着这条？",
+          "description": "{{subject}}\n\n它还在，但以后没再提到的话，会慢慢淡去。",
+          "approve": "不再一直记着"
+        },
+        "forgetMemory": {
+          "question": "忘掉这条记忆？",
+          "description": "{{subject}}\n\n以后不会再用到它。过去的对话保持原样。",
+          "approve": "忘掉"
+        },
+        "classifyBookNarrative": {
+          "question": "把《{{subject}}》当作故事来读？",
+          "description": "章节笔记会围绕人物和事件来写，并逐步重写。之前的回答保持不变。",
+          "approve": "当作故事"
+        },
+        "classifyBookExpository": {
+          "question": "把《{{subject}}》当作非虚构来读？",
+          "description": "章节笔记会围绕观点而不是人物和事件来写，并逐步重写。如果你没有单独为这本书设置过防剧透，伴读就不再回避后面的内容。之前的回答保持不变。",
+          "approve": "当作非虚构"
+        },
         "deleteAnnotation": {
           "question": "要删除这条标注吗？",
           "description": "「{{subject}}」会被永久删除。",

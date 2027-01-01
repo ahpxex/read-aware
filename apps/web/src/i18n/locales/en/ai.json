@@ -202,6 +202,36 @@
           "description": "{{subject}}\n\nOnly this change is made. A forgotten memory is no longer used.",
           "approve": "Apply change"
         },
+        "correctMemory": {
+          "question": "Correct this memory?",
+          "description": "{{subject}}\n\nThe second text replaces the first.",
+          "approve": "Correct"
+        },
+        "pinMemory": {
+          "question": "Keep this memory for good?",
+          "description": "{{subject}}\n\nIt won’t fade or be merged into another, and it is looked at first.",
+          "approve": "Keep for good"
+        },
+        "unpinMemory": {
+          "question": "Stop keeping this memory for good?",
+          "description": "{{subject}}\n\nIt stays, but may fade if it doesn’t come up again.",
+          "approve": "Let it fade"
+        },
+        "forgetMemory": {
+          "question": "Forget this memory?",
+          "description": "{{subject}}\n\nIt is no longer used. Past conversations stay as they are.",
+          "approve": "Forget"
+        },
+        "classifyBookNarrative": {
+          "question": "Treat “{{subject}}” as a story?",
+          "description": "Its chapter notes will follow people and events. They’re rewritten over time; earlier answers stay as they are.",
+          "approve": "Treat as a story"
+        },
+        "classifyBookExpository": {
+          "question": "Treat “{{subject}}” as non-fiction?",
+          "description": "Its chapter notes will follow ideas instead of people and events, and are rewritten over time. Unless you set spoiler protection for this book yourself, the Agent no longer holds back what comes later. Earlier answers stay as they are.",
+          "approve": "Treat as non-fiction"
+        },
         "deleteAnnotation": {
           "question": "Delete this annotation?",
           "description": "“{{subject}}” will be deleted for good.",

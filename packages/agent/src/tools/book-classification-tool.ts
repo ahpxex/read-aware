@@ -62,6 +62,8 @@ export function buildBookClassificationTool(scope: ThreadScope, deps: RuntimeDep
         throw new AppError("memory/conflict", "Inspect current classification before changing it");
       const book = await deps.library.getBook(bookId);
       if (!book) throw new AppError("reader/book-not-found", "Book not found");
+      if (snapshot.narrativity === change.narrativity)
+        return textResult({ changed: false, snapshot, note: "The book is already classified so." });
       const { answer, details } = await requestUserInteraction({
         deps,
         toolCallId,
@@ -70,8 +72,8 @@ export function buildBookClassificationTool(scope: ThreadScope, deps: RuntimeDep
         onUpdate,
         request: {
           kind: "permission",
-          action: "classify-book",
-          subject: `${book.title}\n${bookId}\n${snapshot.narrativity ?? "unclassified"} -> ${change.narrativity}`,
+          action: change.narrativity === "narrative" ? "classify-book-narrative" : "classify-book-expository",
+          subject: book.title,
         },
       });
       if (answer.cancelled || answer.optionId !== "approve") return { ...textResult({ changed: false }), details };

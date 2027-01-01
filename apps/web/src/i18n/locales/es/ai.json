@@ -205,6 +205,36 @@
           "description": "{{subject}}\n\nSolo se hace este cambio. Un recuerdo olvidado deja de usarse.",
           "approve": "Aplicar cambio"
         },
+        "correctMemory": {
+          "question": "¿Corregir este recuerdo?",
+          "description": "{{subject}}\n\nEl segundo texto sustituye al primero.",
+          "approve": "Corregir"
+        },
+        "pinMemory": {
+          "question": "¿Conservar este recuerdo para siempre?",
+          "description": "{{subject}}\n\nNo se desvanece, no se une a otro y se consulta primero.",
+          "approve": "Conservar siempre"
+        },
+        "unpinMemory": {
+          "question": "¿Dejar de conservar este recuerdo para siempre?",
+          "description": "{{subject}}\n\nSigue ahí, pero puede desvanecerse si no vuelve a salir.",
+          "approve": "Dejar de conservar"
+        },
+        "forgetMemory": {
+          "question": "¿Olvidar este recuerdo?",
+          "description": "{{subject}}\n\nYa no se usará. Las conversaciones anteriores no cambian.",
+          "approve": "Olvidar"
+        },
+        "classifyBookNarrative": {
+          "question": "¿Tratar «{{subject}}» como una historia?",
+          "description": "Las notas de capítulo seguirán a las personas y los hechos, y se reescriben poco a poco. Las respuestas anteriores no cambian.",
+          "approve": "Tratar como historia"
+        },
+        "classifyBookExpository": {
+          "question": "¿Tratar «{{subject}}» como no ficción?",
+          "description": "Las notas de capítulo seguirán las ideas en lugar de las personas y los hechos, y se reescriben poco a poco. Si no has ajustado tú la protección contra spoilers de este libro, el agente deja de ocultar lo que viene después. Las respuestas anteriores no cambian.",
+          "approve": "Tratar como no ficción"
+        },
         "deleteAnnotation": {
           "question": "¿Eliminar esta anotación?",
           "description": "«{{subject}}» se eliminará para siempre.",

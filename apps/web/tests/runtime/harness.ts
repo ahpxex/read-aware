@@ -36,6 +36,7 @@ import { runVisibleRangeRegressions } from "./foliate-visible-range-regressions"
 import { runDocumentLayoutRegressions } from "./reader-document-layout-regressions";
 import { runCustomTypographyRegressions } from "./reader-custom-typography-regressions";
 import { runTypographyFuzz } from "./reader-typography-fuzz";
+import { runMessyBooks, runMessyKinds } from "./messy-books";
 import { runMarkLines } from "./reader-mark-lines";
 import { runSectionCspRegressions } from "./reader-section-csp-regressions";
 import { runReaderViewRegressions } from "./reader-view-regressions";
@@ -65,7 +66,7 @@ function engine<T>(name: string): Promise<T> {
 }
 
 async function run(report: RuntimeReport): Promise<void> {
-  // `?suite=pdf,zoom` runs those suites alone; `?only=` narrows the reader view's tests by name;
+  // `?suite=pdf,zoom` runs those suites alone, `?without=` all but some; `?only=` narrows the reader view's tests by name;
   // `?cases=` and `?seed=` are the random typography suite's.
   const query = new URLSearchParams(location.search);
   if (!("__TAURI_INTERNALS__" in window))
@@ -86,6 +87,7 @@ async function run(report: RuntimeReport): Promise<void> {
     quote,
     geometry,
     rangeRects,
+    epubDocument,
   ] = await Promise.all([
     engine<typeof CFI>("epubcfi"),
     engine<typeof ViewModule>("view"),
@@ -102,10 +104,11 @@ async function run(report: RuntimeReport): Promise<void> {
     engine<typeof import("@foliate/quote-image")>("quote-image"),
     engine<typeof GeometryModule>("paginator-geometry"),
     engine<typeof import("@foliate/range-rects")>("range-rects"),
+    engine<typeof import("@foliate/epub-document")>("epub-document"),
   ]);
   const suites: [string, () => Promise<{ name: string; passed: boolean; details?: string }[]>][] = [
     ["foundation", () => runFoliateRegressions(cfi, { search, walker, tts, quote, rangeRects })],
-    ["epub", () => runEPUBRegressions({ epub, view })],
+    ["epub", () => runEPUBRegressions({ epub, view, epubDocument })],
     ["layout", () => runLayoutRegressions({ view, fixed, fb2 })],
     ["pdf", () => runPDFRegressions({ pdf, view, fixed })],
     ["zoom", () => runZoomRegressions({ pdf, view, fixed })],
@@ -123,6 +126,8 @@ async function run(report: RuntimeReport): Promise<void> {
       () => runTypographyFuzz(paginator.Paginator, { cases: query.get("cases"), seed: query.get("seed") }),
     ],
     ["mark-lines", () => runMarkLines(view.View, { cases: query.get("cases"), seed: query.get("seed") })],
+    ["messy-kinds", () => runMessyKinds(query.get("only"))],
+    ["messy-books", () => runMessyBooks({ cases: query.get("cases"), seed: query.get("seed") })],
     ["page-content", () => runPageContentRegressions(view.View, query.get("only"))],
     ["section-csp", () => runSectionCspRegressions(view.View)],
     ["fit", () => runFitRegressions(view.View)],
@@ -132,10 +137,11 @@ async function run(report: RuntimeReport): Promise<void> {
     ["reader-view", () => runReaderViewRegressions(query.get("only"))],
   ];
   const wanted = query.get("suite")?.split(",");
-  const unknown = wanted?.filter((name) => !suites.some(([suite]) => suite === name)) ?? [];
+  const without = query.get("without")?.split(",") ?? [];
+  const unknown = [...(wanted ?? []), ...without].filter((name) => !suites.some(([suite]) => suite === name));
   if (unknown.length > 0) throw new Error(`No such suite: ${unknown.join(", ")}`);
   for (const [suite, execute] of suites) {
-    if (wanted && !wanted.includes(suite)) continue;
+    if ((wanted && !wanted.includes(suite)) || without.includes(suite)) continue;
     report.running = suite;
     setStatus(`Running ${suite}…`);
     try {

@@ -4,6 +4,7 @@
  *   bun run test:runtime            # from apps/web
  *   bun run test:runtime reader-view zoom          # those suites alone
  *   bun run test:runtime reader-view --only=note   # reader view tests whose name contains it
+ *   bun run test:runtime --without=messy-kinds,messy-books       # all the others
  *   bun run test:runtime typography-fuzz --cases=2000 --seed=7   # random pages, longer or again
  *   CHROME_PATH=/path/to/chrome bun run test:runtime
  *
@@ -86,7 +87,7 @@ async function main(): Promise<number> {
     const page = new URL("tests/runtime/index.html", origin);
     const suites = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
     if (suites.length > 0) page.searchParams.set("suite", suites.join(","));
-    for (const option of ["only", "cases", "seed"]) {
+    for (const option of ["without", "only", "cases", "seed"]) {
       const value = process.argv.find((argument) => argument.startsWith(`--${option}=`))?.split("=", 2)[1];
       if (value) page.searchParams.set(option, value);
     }

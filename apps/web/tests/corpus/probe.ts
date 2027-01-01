@@ -17,11 +17,13 @@
  * The page loads app modules, so it must not claim to be Tauri: no `__TAURI_INTERNALS__`
  * marker here, which keeps the logger and IPC seams on their browser paths.
  */
+import type { View } from "@foliate/view";
 import { errorCode } from "@read-aware/core";
 import { sniffBookFormat } from "@/features/library/lib/book-format-sniff";
 import { snapshotFromRun } from "@/features/library/lib/book-text-record";
 import { createMemoryBookTextStorage } from "@/features/library/lib/book-text-storage";
 import { extractWhole, readExtracted } from "../helpers/book-text";
+import { walkBook, type Walk } from "../helpers/book-walk";
 import { formatFromName } from "@/features/library/lib/import-format";
 import {
   chapterMapFor,
@@ -40,6 +42,7 @@ import {
   markReaderChapterStarts,
   markReaderInlineMedia,
   markReaderScript,
+  markReaderHangingLines,
   normalizeReaderTextSizes,
   readerChapterStarts,
 } from "@/features/reader/lib/reader-document-layout";
@@ -439,6 +442,7 @@ async function prepareRender(requested?: string): Promise<RenderSetup> {
       if (fixedLayout) return;
       const { doc, content } = (event as CustomEvent<FoliateEnterLayoutDetail>).detail;
       normalizeReaderTextSizes(doc, content);
+      markReaderHangingLines(doc, content);
     });
     await next.open(parsed);
     const renderer = next.renderer;
@@ -673,6 +677,14 @@ async function ink(dataUrl: string): Promise<number> {
   return total ? inked / total : 0;
 }
 
+async function walk(budgetMs: number): Promise<Walk | null> {
+  if (fixedLayout) return null;
+  if (!view) throw new Error("The view is not prepared");
+  const first = opened().sections.findIndex((section) => section.linear !== "no");
+  await view.goTo(Math.max(0, first));
+  return walkBook(view as unknown as View, { budgetMs });
+}
+
 async function close(): Promise<void> {
   await view?.close();
   view?.remove();
@@ -681,4 +693,14 @@ async function close(): Promise<void> {
   book = null;
 }
 
-window.corpusProbe = { open, toc, prepareRender, render, stageRect, ink, chapters, close } satisfies CorpusProbeApi;
+window.corpusProbe = {
+  open,
+  toc,
+  prepareRender,
+  render,
+  stageRect,
+  ink,
+  chapters,
+  walk,
+  close,
+} satisfies CorpusProbeApi;

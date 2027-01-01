@@ -1,4 +1,5 @@
 /** Shapes exchanged between the corpus probe page (`probe.ts`) and its runner. */
+import type { Walk } from "@tests/helpers/book-walk";
 
 export type OpenSummary = {
   /** The import routing decision: file name / MIME first, then content sniffing. */
@@ -132,6 +133,8 @@ export type CorpusProbeApi = {
   /** Share of pixels that differ from the dominant (background) color in a PNG data URL. */
   ink(dataUrl: string): Promise<number>;
   chapters(budgetMs: number): Promise<ChapterSummary>;
+  /** Turn every page of the prepared view, there and back; null for a book of fixed pages. */
+  walk(budgetMs: number): Promise<Walk | null>;
   close(): Promise<void>;
 };
 

@@ -5,6 +5,7 @@ import { anchorRangeOf, rendererOf } from "./runtime-assertions";
 type Modules = {
   epub: typeof import("@foliate/epub");
   view: typeof import("@foliate/view");
+  epubDocument: typeof import("@foliate/epub-document");
 };
 type Result = { name: string; passed: boolean; details?: string };
 
@@ -54,6 +55,51 @@ export async function runEPUBRegressions(modules: Modules): Promise<Result[]> {
       view.remove();
       book.destroy();
     }
+  });
+
+  const { parseContentDocument, parsePackageDocument } = modules.epubDocument;
+  const XHTML = "application/xhtml+xml";
+  const html = (head: string, body: string) =>
+    `<html xmlns="http://www.w3.org/1999/xhtml"><head>${head}</head>${body}</html>`;
+  await check("EPUB chapters keep their text, whatever their files are like", async () => {
+    const files: [string, string, string][] = [
+      ["strict", html("<title>T</title>", "<body><p>Said &amp; done</p></body>"), XHTML],
+      [
+        "an entity without a DTD",
+        html("<title>T</title>", "<body><p>Said&nbsp;&amp;&nbsp;done</p></body>"),
+        "text/html",
+      ],
+      ["a bare ampersand", html("<title>T</title>", "<body><p>Said & done</p></body>"), "text/html"],
+      ["a tag left open", html("<title>T</title>", "<body><p>Said &amp; done</body>"), "text/html"],
+      ["a title that closes itself", html("<title/>", "<body><p>Said &amp; done<br></p></body>"), "text/html"],
+      ["a script that closes itself", html(`<script src="a>b.js"/>`, "<body><p>Said & done</p></body>"), "text/html"],
+      ["no body", html("<title>T</title>", "<p>Said &amp; done</p>"), XHTML],
+      ["no namespace", "<html><head/><body><p>Said &amp; done</p></body></html>", "text/html"],
+    ];
+    for (const [name, text, as] of files) {
+      const { doc, type } = parseContentDocument(text, XHTML, name);
+      const read = doc.body.textContent!.replace(/\s/g, " ").trim();
+      if (read !== "Said & done" || type !== as) throw new Error(`${name}: “${read}” as ${type}`);
+    }
+  });
+  await check("EPUB packages are mended where a mistake has one meaning, and refused where it has none", async () => {
+    const title = (text: string) =>
+      parsePackageDocument(text, "package.opf").getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "title")[0]
+        ?.textContent;
+    const ns = 'xmlns:dc="http://purl.org/dc/elements/1.1/"';
+    equal(title(`\n <?xml version="1.0"?><package ${ns}><dc:title>A</dc:title></package>`), "A");
+    equal(
+      title(`<package ${ns}><dc:title>Salt & Light &eacute; &nobody; &#38;</dc:title></package>`),
+      "Salt & Light é &nobody; &",
+    );
+    equal(title("<package><dc:title>No\u0001 prefix</dc:title></package>"), "No prefix");
+    let refused = "";
+    try {
+      parsePackageDocument("<package><metadata></package>", "package.opf");
+    } catch (error) {
+      refused = String(error);
+    }
+    if (!refused.includes("package.opf")) throw new Error(`Read a package without an end: ${refused}`);
   });
 
   for (const name of ["santi", "karamazov", "lebon", "refactoring", "berger"]) {

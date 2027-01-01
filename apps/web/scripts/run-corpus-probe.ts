@@ -11,6 +11,12 @@
  * parsing, the first page, jumps and full-text chapter extraction take. Byte-identical files
  * are probed once.
  *
+ *   bun scripts/run-corpus-probe.ts <dir> --walk 600                  # seconds per book and flow
+ *
+ * With `--walk` the books are read instead: every page turned to the end and back, in both
+ * flows (`tests/helpers/book-walk.ts`), and the turns that fail, the pages that will not
+ * turn and the text that stands on no page are the report.
+ *
  * Output: `results.json`, `report.html` and page screenshots under the output directory
  * (default: a fresh folder in the system temp directory, printed at the end).
  *
@@ -25,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { BOOK_IMPORT_FORMATS } from "@read-aware/core";
 import { createServer, type Plugin } from "vite";
 import type { ChapterSummary, OpenResult, RenderSample, RenderSetup, TocSummary } from "@tests/corpus/probe-types";
+import type { Walk } from "@tests/helpers/book-walk";
 import { classifyBook, renderCorpusReport, type ConsoleEntry, type CorpusBook } from "./corpus-report";
 import { launchHeadlessChrome, type DevTools, type HeadlessChrome } from "./headless-chrome";
 
@@ -36,6 +43,8 @@ type Options = {
   jobs: number;
   only: string | null;
   textBudgetMs: number;
+  /** Turn every page for at most this long per flow, instead of sampling pages. */
+  walkBudgetMs: number | null;
 };
 
 function parseOptions(argv: string[]): Options {
@@ -49,9 +58,10 @@ function parseOptions(argv: string[]): Options {
   const dir = positional[0];
   if (!dir) {
     console.error("usage: bun scripts/run-corpus-probe.ts <books dir> [--out dir] [--jobs n] [--only text]");
-    console.error("       [--text-budget seconds]");
+    console.error("       [--text-budget seconds] [--walk seconds]");
     process.exit(2);
   }
+  const walkSeconds = flags.get("--walk");
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   return {
     dir: resolve(dir),
@@ -59,6 +69,7 @@ function parseOptions(argv: string[]): Options {
     jobs: Math.max(1, Number(flags.get("--jobs") ?? 2)),
     only: flags.get("--only") ?? null,
     textBudgetMs: Math.max(10, Number(flags.get("--text-budget") ?? 300)) * 1000,
+    walkBudgetMs: walkSeconds === undefined ? null : Math.max(10, Number(walkSeconds)) * 1000,
   };
 }
 
@@ -288,6 +299,16 @@ async function probeBook(chrome: HeadlessChrome, origin: string, book: CorpusBoo
       );
       if (!setup) continue;
       book.renders.push(setup);
+      if (options.walkBudgetMs !== null) {
+        const budget = options.walkBudgetMs;
+        const walked = setup.ok
+          ? await step(`walk ${setup.mode}`, () =>
+              evaluate<Walk | null>(page, `window.corpusProbe.walk(${budget})`, budget + 60_000),
+            )
+          : null;
+        if (walked) book.walks.push({ mode: setup.mode, ...walked });
+        continue;
+      }
       for (const target of setup.ok ? setup.targets : []) {
         const sample = await step(`render ${setup.mode} ${target.label}`, () =>
           evaluate<RenderSample>(page, `window.corpusProbe.render(${JSON.stringify(target)})`, 60_000),
@@ -301,13 +322,14 @@ async function probeBook(chrome: HeadlessChrome, origin: string, book: CorpusBoo
       }
       await sampleHeap(page, book);
     }
-    book.chapters = await step("chapters", () =>
-      evaluate<ChapterSummary>(
-        page,
-        `window.corpusProbe.chapters(${options.textBudgetMs})`,
-        options.textBudgetMs + 60_000,
-      ),
-    );
+    if (options.walkBudgetMs === null)
+      book.chapters = await step("chapters", () =>
+        evaluate<ChapterSummary>(
+          page,
+          `window.corpusProbe.chapters(${options.textBudgetMs})`,
+          options.textBudgetMs + 60_000,
+        ),
+      );
     await sampleHeap(page, book);
     await step("close", () => evaluate<void>(page, "window.corpusProbe.close()", 30_000));
   } finally {
@@ -352,6 +374,7 @@ async function main(): Promise<number> {
       sniffOnly: ![...BOOK_EXTENSIONS].some((extension) => lower.endsWith(`.${extension}`)),
       renders: [],
       samples: [],
+      walks: [],
       console: [],
       stepErrors: [],
     };
@@ -389,6 +412,8 @@ async function main(): Promise<number> {
       for (let book = queue[next++]; book; book = queue[next++]) {
         await probeBook(chrome, origin, book, options);
         console.log(`[${++finished}/${queue.length}] ${book.relPath} — ${describe(book)}`);
+        for (const { mode, problems } of book.walks)
+          for (const { kind, message } of problems) console.log(`      ${mode} · ${kind}: ${message}`);
         if (book.crashed || book.abandoned) {
           // A crashed or wedged renderer can take its siblings down; start clean.
           await chrome.close();

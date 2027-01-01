@@ -8,6 +8,7 @@
  * the numbers behind it, and the report shows screenshots and mismatch samples so a person
  * can overrule a heuristic.
  */
+import type { Walk } from "@tests/helpers/book-walk";
 import type { ChapterSummary, OpenResult, RenderSample, RenderSetup, TocSummary } from "@tests/corpus/probe-types";
 
 export type ConsoleEntry = { level: "exception" | "error" | "warning"; text: string };
@@ -28,6 +29,8 @@ export type CorpusBook = {
   toc?: TocSummary;
   renders: RenderSetup[];
   samples: RenderSample[];
+  /** Every page turned, once per flow (`--walk`). */
+  walks: ({ mode: string } & Walk)[];
   chapters?: ChapterSummary;
   peakHeapBytes?: number;
   console: ConsoleEntry[];
@@ -37,7 +40,7 @@ export type CorpusBook = {
   totalMs?: number;
 };
 
-export type Dimension = "open" | "toc" | "chapters" | "render" | "perf";
+export type Dimension = "open" | "toc" | "chapters" | "render" | "walk" | "perf";
 export type Severity = "error" | "warning" | "info";
 export type Finding = { dimension: Dimension; severity: Severity; code: string; message: string };
 
@@ -46,6 +49,7 @@ export const DIMENSIONS: { key: Dimension; title: string; question: string }[] =
   { key: "toc", title: "目录获取", question: "书自带的目录能否取到、每一项能否跳转" },
   { key: "chapters", title: "章节区分", question: "目录能否把书正确切成章节：顺序、边界、标题与正文是否对得上" },
   { key: "render", title: "渲染布局", question: "抽样章节在默认分页和连续滚动下能否正确显示" },
+  { key: "walk", title: "逐页翻读", question: "从头翻到尾再翻回来：每次都翻得动，每行字都看得到（--walk）" },
   { key: "perf", title: "大文件性能", question: "解析、首屏、跳转、全书章节抽取的耗时与内存" },
 ];
 
@@ -76,6 +80,14 @@ export const FINDING_LABELS: Record<string, string> = {
   "render/overflow": "内容超出版心",
   "render/tiny-text": "大量文字字号过小",
   "render/exceptions": "渲染时出现未捕获异常",
+  "walk/stuck": "翻页不动",
+  "walk/failed": "翻页出错",
+  "walk/hung": "翻页没有结束",
+  "walk/repeated": "同一页出现两次",
+  "walk/skipped": "整节被跳过",
+  "walk/blank": "连续多张空白页",
+  "walk/unseen": "有文字哪一页都看不到",
+  "walk/unfinished": "没在预算内翻完",
   "perf/slow-parse": "解析慢",
   "perf/slow-toc": "目录修复慢（在打开路径上）",
   "perf/slow-first-page": "首屏慢",
@@ -104,6 +116,11 @@ export function classifyBook(book: CorpusBook): Finding[] {
     findings.push({ dimension, severity, code, message });
   if (book.duplicateOf || book.skipped) return findings;
 
+  for (const { mode, problems, unfinished, pages } of book.walks) {
+    for (const { kind, message } of problems)
+      add("walk", kind === "blank" || kind === "unseen" ? "warning" : "error", `walk/${kind}`, `${mode}: ${message}`);
+    if (unfinished) add("walk", "info", "walk/unfinished", `${mode}: ${pages} pages`);
+  }
   for (const { step, error, timeout } of book.stepErrors) {
     if (timeout) add("open", "error", "open/probe-timeout", `${step}: ${error}`);
     else if (!book.crashed) add("open", "error", "open/probe-failed", `${step}: ${error}`);

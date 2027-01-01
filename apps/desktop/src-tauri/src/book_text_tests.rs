@@ -1,21 +1,9 @@
 //! What the commands add to the stored text (`read_aware_store::book_text`
-//! tests the text itself): when the library's context proofs are retired, and
-//! searches that can be called off.
+//! tests the text itself): a book's text from its first section to its removal,
+//! and searches that can be called off.
 use super::*;
 use crate::test_shell::Shell;
 use serde_json::{json, Value};
-
-/// How often a source of agent context changed.
-fn clock(shell: &Shell) -> i64 {
-    shell.db(|conn| {
-        conn.query_row(
-            "SELECT COALESCE(MAX(counter), 0) FROM context_bundle_source_clock",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap()
-    })
-}
 
 fn begin(shell: &Shell, version: &str) -> String {
     let begun = shell
@@ -88,7 +76,7 @@ fn search(shell: &Shell, generation: &str, id: Value) -> Result<Value, String> {
 }
 
 #[test]
-fn published_text_that_is_replaced_or_removed_retires_what_was_read_from_it() {
+fn published_text_answers_until_it_is_replaced_or_removed() {
     let shell = Shell::new();
     let state = || {
         shell
@@ -97,33 +85,25 @@ fn published_text_that_is_replaced_or_removed_retires_what_was_read_from_it() {
     };
     assert_eq!(state(), Value::Null);
     let first = begin(&shell, "v1");
-    assert_eq!(clock(&shell), 0, "nothing was readable yet");
     publish(&shell, &first, "On capital");
     assert_eq!(state()["finalized"], true);
-    assert_eq!(clock(&shell), 1);
 
     // The same content again is the text already there.
     assert_eq!(begin(&shell, "v1"), first);
-    assert_eq!(clock(&shell), 1);
     let hits = search(&shell, &first, Value::Null).unwrap();
     assert_eq!(hits[0]["chapterTitle"], "One");
 
     // Other content replaces it: at once, not when the rebuild completes.
     let second = begin(&shell, "v2");
     assert_ne!(second, first);
-    assert_eq!(clock(&shell), 2);
     assert_eq!(
         search(&shell, &first, Value::Null).unwrap_err(),
         "reader/stale-location"
     );
-    // An unfinished rebuild started over never was readable.
-    begin(&shell, "v3");
-    assert_eq!(clock(&shell), 2);
 
     shell
         .call("book_text_remove", json!({ "bookId": "book" }))
         .unwrap();
-    assert_eq!(clock(&shell), 3);
     assert_eq!(
         search(&shell, &second, Value::Null).unwrap_err(),
         "reader/stale-location"

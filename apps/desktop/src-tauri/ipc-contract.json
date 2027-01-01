@@ -208,146 +208,6 @@
         },
         "type": "object"
       },
-      "AtomicAggregateGuard": {
-        "additionalProperties": false,
-        "properties": {
-          "aggregateId": {
-            "type": "string"
-          },
-          "aggregateType": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "aggregateType",
-          "aggregateId",
-          "revision"
-        ],
-        "type": "object"
-      },
-      "AtomicCommitInput": {
-        "additionalProperties": false,
-        "properties": {
-          "documents": {
-            "items": {
-              "$ref": "#/$defs/arguments/AtomicDocumentChanges",
-              "unevaluatedProperties": false
-            },
-            "type": "array"
-          },
-          "events": {
-            "items": {
-              "$ref": "#/$defs/arguments/EventRow",
-              "unevaluatedProperties": false
-            },
-            "type": "array"
-          },
-          "guards": {
-            "items": {
-              "$ref": "#/$defs/arguments/AtomicAggregateGuard",
-              "unevaluatedProperties": false
-            },
-            "type": "array"
-          },
-          "journal": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/arguments/AtomicJournal"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "unevaluatedProperties": false
-          },
-          "settingGuards": {
-            "items": {
-              "$ref": "#/$defs/arguments/AtomicSettingChange",
-              "unevaluatedProperties": false
-            },
-            "type": "array"
-          },
-          "settings": {
-            "items": {
-              "$ref": "#/$defs/arguments/AtomicSettingChange",
-              "unevaluatedProperties": false
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "guards",
-          "events",
-          "settings",
-          "documents"
-        ],
-        "type": "object"
-      },
-      "AtomicDocumentChanges": {
-        "additionalProperties": false,
-        "properties": {
-          "changes": {
-            "items": {
-              "$ref": "#/$defs/arguments/PluginDocumentMutation",
-              "unevaluatedProperties": false
-            },
-            "type": "array"
-          },
-          "pluginId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "pluginId",
-          "changes"
-        ],
-        "type": "object"
-      },
-      "AtomicJournal": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "metadata": {},
-          "owner": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "owner",
-          "metadata"
-        ],
-        "type": "object"
-      },
-      "AtomicSettingChange": {
-        "additionalProperties": false,
-        "properties": {
-          "expected": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "key": {
-            "type": "string"
-          },
-          "value": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "key"
-        ],
-        "type": "object"
-      },
       "BlobDownloadBasis": {
         "properties": {
           "account": {
@@ -2977,57 +2837,6 @@
         ],
         "type": "object"
       },
-      "AtomicCommitResult": {
-        "oneOf": [
-          {
-            "properties": {
-              "domain": {
-                "type": "string"
-              },
-              "index": {
-                "format": "uint",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "status": {
-                "const": "conflict",
-                "type": "string"
-              }
-            },
-            "required": [
-              "status",
-              "domain",
-              "index"
-            ],
-            "type": "object"
-          },
-          {
-            "properties": {
-              "documents": {
-                "items": {
-                  "$ref": "#/$defs/results/PluginDocumentCommitResult",
-                  "unevaluatedProperties": false
-                },
-                "type": "array"
-              },
-              "events": {
-                "$ref": "#/$defs/results/CommitReport",
-                "unevaluatedProperties": false
-              },
-              "status": {
-                "const": "applied",
-                "type": "string"
-              }
-            },
-            "required": [
-              "status",
-              "events",
-              "documents"
-            ],
-            "type": "object"
-          }
-        ]
-      },
       "AvailableAndroidUpdate": {
         "properties": {
           "currentVersion": {
@@ -3659,25 +3468,6 @@
         ],
         "type": "object"
       },
-      "BundlePublicationReceipt": {
-        "properties": {
-          "changed": {
-            "type": "boolean"
-          },
-          "persistence": {
-            "type": "string"
-          },
-          "version": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "changed",
-          "persistence"
-        ],
-        "type": "object"
-      },
       "Candidates": {
         "properties": {
           "sections": {
@@ -4130,33 +3920,6 @@
         ],
         "type": "object"
       },
-      "ConversationInsightsSnapshot": {
-        "properties": {
-          "revision": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "summary": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "target": {
-            "$ref": "#/$defs/results/InsightsTarget",
-            "unevaluatedProperties": false
-          }
-        },
-        "required": [
-          "target",
-          "status",
-          "summary",
-          "revision"
-        ],
-        "type": "object"
-      },
       "CoverBacklogEntry": {
         "properties": {
           "bookId": {
@@ -4347,37 +4110,6 @@
         ],
         "type": "object"
       },
-      "DurableJobRecord": {
-        "properties": {
-          "createdAt": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          },
-          "plan": true,
-          "revision": {
-            "type": "string"
-          },
-          "state": true,
-          "updatedAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "owner",
-          "id",
-          "plan",
-          "state",
-          "revision",
-          "createdAt",
-          "updatedAt"
-        ],
-        "type": "object"
-      },
       "EntityAlias": {
         "properties": {
           "alias": {
@@ -4440,29 +4172,6 @@
             "$ref": "#/$defs/results/EntityAlias"
           }
         ]
-      },
-      "EntityMutationReceipt": {
-        "properties": {
-          "canonicalId": {
-            "type": "string"
-          },
-          "changed": {
-            "type": "boolean"
-          },
-          "entityId": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "entityId",
-          "canonicalId",
-          "changed",
-          "revision"
-        ],
-        "type": "object"
       },
       "EntityPage": {
         "properties": {
@@ -5348,22 +5057,6 @@
           "plugins",
           "credentials",
           "cleanupPending"
-        ],
-        "type": "object"
-      },
-      "InsightsTarget": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "id"
         ],
         "type": "object"
       },
@@ -9132,80 +8825,6 @@
         "unevaluatedProperties": false
       }
     },
-    "atomic_aggregate_revisions": {
-      "arguments": {
-        "properties": {
-          "aggregates": {
-            "items": {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "string"
-                }
-              ],
-              "type": "array"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "aggregates"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      }
-    },
-    "atomic_commit": {
-      "arguments": {
-        "properties": {
-          "input": {
-            "$ref": "#/$defs/arguments/AtomicCommitInput",
-            "unevaluatedProperties": false
-          }
-        },
-        "required": [
-          "input"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/AtomicCommitResult",
-        "unevaluatedProperties": false
-      }
-    },
-    "atomic_receipt_get": {
-      "arguments": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "owner",
-          "id"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": true
-    },
     "background_hide_main": {
       "arguments": {
         "properties": {},
@@ -9997,28 +9616,6 @@
         "unevaluatedProperties": false
       }
     },
-    "book_context_snapshot": {
-      "arguments": {
-        "properties": {
-          "bookId": {
-            "type": "string"
-          },
-          "contentVersion": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "bookId"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": true
-    },
     "book_digest_commit": {
       "arguments": {
         "properties": {
@@ -10072,25 +9669,6 @@
           }
         ],
         "unevaluatedProperties": false
-      }
-    },
-    "book_digest_receipt": {
-      "arguments": {
-        "properties": {
-          "event": {
-            "$ref": "#/$defs/arguments/EventRow",
-            "unevaluatedProperties": false
-          }
-        },
-        "required": [
-          "event"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "type": "boolean"
       }
     },
     "book_file_size": {
@@ -11351,87 +10929,6 @@
         "unevaluatedProperties": false
       }
     },
-    "context_bundle_history": {
-      "arguments": {
-        "properties": {
-          "query": true
-        },
-        "required": [
-          "query"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": true
-    },
-    "context_bundle_publish": {
-      "arguments": {
-        "properties": {
-          "event": {
-            "$ref": "#/$defs/arguments/EventRow",
-            "unevaluatedProperties": false
-          },
-          "expectedReadRevision": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "event",
-          "expectedReadRevision"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/BundlePublicationReceipt",
-        "unevaluatedProperties": false
-      }
-    },
-    "context_bundle_read": {
-      "arguments": {
-        "properties": {
-          "query": true
-        },
-        "required": [
-          "query"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": true
-    },
-    "context_bundle_source_revision": {
-      "arguments": {
-        "properties": {},
-        "required": [],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "type": "string"
-      }
-    },
-    "conversation_insights_snapshot": {
-      "arguments": {
-        "properties": {
-          "target": true
-        },
-        "required": [
-          "target"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/ConversationInsightsSnapshot",
-        "unevaluatedProperties": false
-      }
-    },
     "delete_blob": {
       "arguments": {
         "properties": {
@@ -11590,164 +11087,6 @@
             "type": "null"
           }
         ],
-        "unevaluatedProperties": false
-      }
-    },
-    "durable_agent_job_owners": {
-      "arguments": {
-        "properties": {},
-        "required": [],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      }
-    },
-    "durable_job_checkpoint": {
-      "arguments": {
-        "properties": {
-          "expectedRevision": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          },
-          "state": true
-        },
-        "required": [
-          "owner",
-          "id",
-          "expectedRevision",
-          "state"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/DurableJobRecord",
-        "unevaluatedProperties": false
-      }
-    },
-    "durable_job_create": {
-      "arguments": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          },
-          "plan": true,
-          "source": true
-        },
-        "required": [
-          "owner",
-          "id",
-          "plan"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/DurableJobRecord",
-        "unevaluatedProperties": false
-      }
-    },
-    "durable_job_get": {
-      "arguments": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "owner": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "owner",
-          "id"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/results/DurableJobRecord"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "unevaluatedProperties": false
-      }
-    },
-    "durable_job_list": {
-      "arguments": {
-        "properties": {
-          "limit": {
-            "format": "uint",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "offset": {
-            "format": "uint",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "owner": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "owner",
-          "offset",
-          "limit"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "items": {
-          "$ref": "#/$defs/results/DurableJobRecord",
-          "unevaluatedProperties": false
-        },
-        "type": "array"
-      }
-    },
-    "entity_commit": {
-      "arguments": {
-        "properties": {
-          "event": {
-            "$ref": "#/$defs/arguments/EventRow",
-            "unevaluatedProperties": false
-          },
-          "expectedRevision": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "event",
-          "expectedRevision"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "$ref": "#/$defs/results/EntityMutationReceipt",
         "unevaluatedProperties": false
       }
     },
@@ -14789,28 +14128,6 @@
         "type": "null"
       }
     },
-    "resource_commit_context": {
-      "arguments": {
-        "properties": {
-          "expectedReadRevision": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "expectedReadRevision"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "type": "null"
-      }
-    },
     "resource_copy_image": {
       "arguments": {
         "properties": {
@@ -14881,28 +14198,6 @@
       "result": {
         "$ref": "#/$defs/results/Page",
         "unevaluatedProperties": false
-      }
-    },
-    "resource_open_associated": {
-      "arguments": {
-        "properties": {
-          "filename": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "filename"
-        ],
-        "type": "object",
-        "unevaluatedProperties": false
-      },
-      "failure": "coded",
-      "result": {
-        "type": "null"
       }
     },
     "resource_open_book": {
@@ -16579,10 +15874,6 @@
     "fs/not-found",
     "fs/permission",
     "internal",
-    "jobs/conflict",
-    "jobs/invalid-plan",
-    "jobs/not-found",
-    "jobs/quota-exceeded",
     "library/book-history-pending",
     "library/book-not-found",
     "library/book-reappeared",
@@ -16642,9 +15933,6 @@
     "sync/checkpoint-precondition",
     "sync/log-incomplete",
     "text-service/unavailable",
-    "transaction/conflict",
-    "transaction/invalid-operation",
-    "transaction/quota-exceeded",
     "ui/invalid-target",
     "ui/superseded",
     "ui/unavailable",

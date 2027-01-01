@@ -78,6 +78,8 @@ fn expected(manifest: &Value, state: &str) -> Value {
     let tables = manifest[state].as_object().unwrap();
     tables
         .iter()
+        // Context bundles left with v89; the fixture's library held none.
+        .filter(|(table, _)| !table.starts_with("context_bundle"))
         .map(|(table, rows)| {
             let rows = sorted(rows.as_array().unwrap().clone());
             (table.clone(), Value::Array(rows))
@@ -117,7 +119,7 @@ fn a_library_that_restored_a_backup_upgrades_to_what_its_release_showed() {
         all_events(&conn).len() as i64,
         manifest["eventCount"].as_i64().unwrap()
     );
-    let mine = in_the_release_columns(&mut conn, &manifest["projections"]);
+    let mine = in_the_release_columns(&mut conn, &expected(&manifest, "projections"));
     assert_tables(&mine, &expected(&manifest, "projections"), "upgraded");
     verify_consistent(conn);
 }
@@ -131,7 +133,7 @@ fn a_released_restore_replays_to_the_projections_its_release_had() {
     let mut fresh = migrated_conn();
     let report = apply_remote_events_inner(&mut fresh, &log).unwrap();
     assert_eq!((report.appended, report.dormant), (log.len(), 0));
-    let mine = in_the_release_columns(&mut fresh, &manifest["projections"]);
+    let mine = in_the_release_columns(&mut fresh, &expected(&manifest, "projections"));
     assert_tables(&mine, &expected(&manifest, "projections"), "pulled");
 
     // At the restore itself, before the edits that followed it.
@@ -141,7 +143,7 @@ fn a_released_restore_replays_to_the_projections_its_release_had() {
         .unwrap();
     let mut until = migrated_conn();
     apply_remote_events_inner(&mut until, &log[..=restored]).unwrap();
-    let mine = in_the_release_columns(&mut until, &manifest["projectionsAtRestore"]);
+    let mine = in_the_release_columns(&mut until, &expected(&manifest, "projectionsAtRestore"));
     assert_tables(
         &mine,
         &expected(&manifest, "projectionsAtRestore"),

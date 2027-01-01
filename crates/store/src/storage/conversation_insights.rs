@@ -1,123 +1,54 @@
-//! Durable, target-scoped rolling summaries. Never loads message contents.
-use super::revision::content_revision;
+//! ReadAware's own rolling summary of a conversation, kept apart from its messages.
 use super::user_profile;
 use crate::error::CommandError;
 use rusqlite::{Connection, OptionalExtension};
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::BTreeMap;
 
 const INSIGHTS_KEY: &str = "read-aware-agent-insights";
 
-#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct InsightsTarget {
-    kind: String,
-    id: String,
+/// Which conversation: a book's one thread, or one of the reader's own.
+#[derive(Clone, Copy)]
+pub enum SummaryOf<'a> {
+    Book(&'a str),
+    Thread(&'a str),
 }
 
-#[derive(Debug, Serialize, JsonSchema)]
-pub struct ConversationInsightsSnapshot {
-    target: InsightsTarget,
-    status: &'static str,
-    summary: Option<String>,
-    revision: String,
-}
-
-fn invalid_target() -> CommandError {
-    CommandError::new("ui/invalid-target", "Invalid conversation insights target")
-}
-
-pub fn conversation_insights_snapshot_inner(
-    conn: &mut Connection,
-    input: Value,
-) -> Result<ConversationInsightsSnapshot, CommandError> {
-    let target: InsightsTarget = serde_json::from_value(input).map_err(|_| invalid_target())?;
-    let global = target.id == "__global__" || target.id.starts_with("thread-");
-    if !matches!(target.kind.as_str(), "book" | "global")
-        || target.id.trim().is_empty()
-        || target.id.encode_utf16().count() > 256
-        || target.id.contains('\0')
-        || (target.kind == "global") != global
-    {
-        return Err(invalid_target());
+/// The stored summary, or none: never written, of a conversation the reader
+/// cleared, or of a book that left the shelf.
+pub fn conversation_summary_inner(
+    conn: &Connection,
+    of: SummaryOf<'_>,
+) -> Result<Option<String>, CommandError> {
+    user_profile::require_initialized(conn)?;
+    let (kind, id) = match of {
+        SummaryOf::Book(id) => ("book", id),
+        SummaryOf::Thread(id) => ("global", id),
+    };
+    let current: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM ai_conversations WHERE id=?1 AND cleared_at IS NULL)
+            AND (?2<>'book' OR EXISTS(SELECT 1 FROM books WHERE id=?1))",
+        [id, kind],
+        |row| row.get(0),
+    )?;
+    if !current {
+        return Ok(None);
     }
-    let tx = conn.transaction()?;
-    user_profile::require_initialized(&tx)?;
-    if target.kind == "book" {
-        let exists: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM books WHERE id=?1)",
-            [&target.id],
-            |row| row.get(0),
-        )?;
-        if !exists {
-            return Err(CommandError::new(
-                "reader/book-not-found",
-                "Conversation book no longer exists",
-            ));
-        }
-    }
-    let cleared: Option<Option<String>> = tx
-        .query_row(
-            "SELECT cleared_at FROM ai_conversations WHERE id=?1",
-            [&target.id],
-            |row| row.get(0),
-        )
-        .optional()?;
-    if target.kind == "global" && cleared.is_none() {
-        return Err(invalid_target());
-    }
-    let raw: Option<String> = tx
+    let raw: Option<String> = conn
         .query_row(
             "SELECT value_json FROM app_kv WHERE key=?1",
             [INSIGHTS_KEY],
             |row| row.get(0),
         )
         .optional()?;
-    let map: BTreeMap<String, String> = match raw {
-        None => BTreeMap::new(),
-        Some(raw) => serde_json::from_str(&raw).map_err(|_| {
-            CommandError::new("db/error", "Invalid stored conversation insights map")
-        })?,
+    let Some(raw) = raw else {
+        return Ok(None);
     };
-    let key = format!("{}:{}", target.kind, target.id);
-    let selected = map.get(&key).or_else(|| {
-        if target.id == "__global__" {
-            map.get("global")
-        } else {
-            None
-        }
-    });
-    let (status, summary) = match selected {
-        None => ("absent", None),
-        Some(_) if !matches!(cleared, Some(None)) => ("unavailable", None),
-        Some(text) => {
-            if text.len() > 1024 * 1024 || text.contains('\0') {
-                return Err(CommandError::new(
-                    "memory/invalid-input",
-                    "Stored conversation summary exceeds artifact bounds",
-                ));
-            }
-            ("present", Some(text.clone()))
-        }
-    };
-    let revision = content_revision(
-        "cins1",
-        &(
-            "conversation-insights",
-            1,
-            &target.kind,
-            &target.id,
-            status,
-            &summary,
-        ),
-    )?;
-    tx.commit()?;
-    Ok(ConversationInsightsSnapshot {
-        target,
-        status,
-        summary,
-        revision,
-    })
+    let mut summaries: BTreeMap<String, String> = serde_json::from_str(&raw)
+        .map_err(|_| CommandError::new("db/error", "Invalid stored conversation summaries"))?;
+    Ok(summaries.remove(&format!("{kind}:{id}")).or_else(|| {
+        // The first conversation had no id of its own in early versions.
+        (id == "__global__")
+            .then(|| summaries.remove("global"))
+            .flatten()
+    }))
 }

@@ -1,8 +1,9 @@
 use super::super::{
-    apply_connection_pragmas, commit_events_inner, entity_mutations::entity_commit_inner,
+    apply_connection_pragmas, commit_events_inner, entity_mutations::apply_decision,
     entity_queries::entity_query_inner, register_sql_functions, run_migrations, EventRow, Hlc,
 };
 use super::*;
+use rusqlite::TransactionBehavior;
 use serde_json::{json, Value};
 
 fn prepare(conn: &mut Connection) {
@@ -15,6 +16,41 @@ fn db() -> Connection {
     let mut conn = Connection::open_in_memory().unwrap();
     prepare(&mut conn);
     conn
+}
+#[derive(Debug)]
+struct EntityMutationReceipt {
+    entity_id: String,
+    canonical_id: String,
+    changed: bool,
+    revision: String,
+}
+
+/// One decision of its own, as the consolidation commit takes several.
+fn entity_commit_inner(
+    conn: &mut Connection,
+    event: &EventRow,
+    expected_revision: &str,
+) -> Result<EntityMutationReceipt, CommandError> {
+    let id = event.aggregate_id.as_deref().unwrap_or_default();
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    require_fresh(&tx)?;
+    if revision(&tx)? != expected_revision {
+        return Err(CommandError::new(
+            "memory/conflict",
+            "Entity registry changed since the decision was prepared",
+        ));
+    }
+    let changed = apply_decision(&tx, event)?;
+    let canonical_id = root(&tx, id)?
+        .ok_or_else(|| CommandError::internal("Entity decision did not produce an identity"))?;
+    let revision = revision(&tx)?;
+    tx.commit()?;
+    Ok(EntityMutationReceipt {
+        entity_id: id.into(),
+        canonical_id,
+        changed,
+        revision,
+    })
 }
 fn event(id: &str, kind: &str, payload: Value, counter: i64) -> EventRow {
     let target = if kind == "entity.resolved" {
@@ -58,10 +94,7 @@ fn merge(id: &str, keep: &str, merged: &str, counter: i64) -> EventRow {
         counter,
     )
 }
-fn commit(
-    conn: &mut Connection,
-    event: &EventRow,
-) -> super::super::entity_mutations::EntityMutationReceipt {
+fn commit(conn: &mut Connection, event: &EventRow) -> EntityMutationReceipt {
     let token = revision(conn).unwrap();
     entity_commit_inner(conn, event, &token).unwrap()
 }

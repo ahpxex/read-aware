@@ -229,3 +229,27 @@ fn digest_source_replacement_rejects_old_inference_and_retains_provenance_on_rep
         .unwrap();
     assert_eq!(version, "sha256:old");
 }
+
+#[test]
+fn a_book_s_summaries_are_those_of_the_file_it_has_now() {
+    let mut conn = db();
+    commit_events_inner(&mut conn, &[event("second", 3, 1), event("first", 2, 0)]).unwrap();
+    let summaries = |conn: &Connection| {
+        chapter_summaries_inner(conn, "b")
+            .unwrap()
+            .into_iter()
+            .map(|chapter| (chapter.index, chapter.summary))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        summaries(&conn),
+        [(0, "first".to_owned()), (1, "second".to_owned())]
+    );
+    let first = &chapter_summaries_inner(&conn, "b").unwrap()[0];
+    assert_eq!(first.href.as_deref(), Some("ch0"));
+    assert_eq!(first.characters[0]["name"], "Ada");
+    // The book was given another file: what was written of the old one is not about it.
+    conn.execute("UPDATE blob_objects SET sha256='new'", [])
+        .unwrap();
+    assert_eq!(summaries(&conn), []);
+}

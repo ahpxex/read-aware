@@ -58,7 +58,6 @@
 //! modules below; they never infer new facts from names or chat text.
 
 pub mod backup_restore;
-mod context_bundles;
 mod entities;
 mod onboarding;
 mod profile;
@@ -1440,7 +1439,9 @@ pub fn apply_event(tx: &Transaction<'_>, ev: &EventRow) -> Result<bool, CommandE
         }
         "profile.updated" => return profile::apply(tx, p, &at, &ev.id),
         "profile.onboarded" => return onboarding::apply(tx, ev),
-        "context.bundlePublished" => return context_bundles::publish(tx, p, &at, &ev.id),
+        // A frozen copy of facts the log already holds, which builds up to 0.8
+        // made for other AI apps. Nothing is kept of it any more.
+        "context.bundlePublished" => {}
         "entity.resolved" => return entities::resolve(tx, p, &at, &ev.id),
         "entity.merged" => return entities::merge(tx, p, &at, &ev.id),
 
@@ -1977,8 +1978,6 @@ impl DiffSpec {
 /// registry, plugins' local documents) is NOT derived from the log and must survive.
 pub const DERIVED_TABLES: &[&str] = &[
     "onboarding_receipts",
-    "context_bundle_items",
-    "context_bundles",
     "entity_aliases",
     "entity_redirects",
     "entities",
@@ -2007,8 +2006,6 @@ pub const DERIVED_TABLES: &[&str] = &[
 
 pub const DIFF_SPECS: &[DiffSpec] = &[
     DiffSpec::derived("onboarding_receipts"),
-    DiffSpec::derived("context_bundles"),
-    DiffSpec::derived("context_bundle_items"),
     DiffSpec::derived("user_profile"),
     DiffSpec::derived("entities"),
     DiffSpec::derived("entity_aliases"),

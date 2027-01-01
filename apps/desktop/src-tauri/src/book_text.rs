@@ -7,9 +7,7 @@
 //! another book. A search reads on a connection of its own and can be
 //! cancelled by the id its caller gave it.
 use read_aware_store::book_text::{self, prefilter, search, shelf};
-use read_aware_store::storage::{
-    context_bundle_publication::advance_context_source, list_text_sources_inner, DataDir, Db,
-};
+use read_aware_store::storage::{list_text_sources_inner, DataDir, Db};
 use serde_json::value::RawValue;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -31,13 +29,6 @@ fn with_book<R: tauri::Runtime, T>(
     let conn = book_text::connection(&data_dir.0, book_id)?;
     let mut conn = conn.lock()?;
     task(&mut conn)
-}
-
-/// Published text changed: a context proof taken before it is stale.
-fn text_changed<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<(), CommandError> {
-    let db = app.state::<Db>();
-    let conn = db.0.lock()?;
-    advance_context_source(&conn)
 }
 
 #[crate::ipc::contract]
@@ -63,22 +54,16 @@ pub async fn book_text_begin<R: tauri::Runtime>(
     reset: bool,
 ) -> Result<book_text::Begun, CommandError> {
     crate::storage::blocking("book_text_begin", move || {
-        let (prior, begun) = with_book(&app, &book_id, |conn| {
-            let prior = book_text::state(conn)?;
-            let begun = book_text::begin(
+        with_book(&app, &book_id, |conn| {
+            book_text::begin(
                 conn,
                 &book_id,
                 &content_version,
                 section_count,
                 &required,
                 reset,
-            )?;
-            Ok((prior, begun))
-        })?;
-        if prior.is_some_and(|prior| prior.finalized && prior.generation != begun.run.generation) {
-            text_changed(&app)?;
-        }
-        Ok(begun)
+            )
+        })
     })
     .await
 }
@@ -194,11 +179,9 @@ pub async fn book_text_finalize<R: tauri::Runtime>(
     outline: Option<Box<RawValue>>,
 ) -> Result<book_text::TextRun, CommandError> {
     crate::storage::blocking("book_text_finalize", move || {
-        let run = with_book(&app, &book_id, |conn| {
+        with_book(&app, &book_id, |conn| {
             book_text::finalize(conn, &generation, chapter_count, outline.as_deref())
-        })?;
-        text_changed(&app)?;
-        Ok(run)
+        })
     })
     .await
 }
@@ -429,8 +412,7 @@ pub async fn book_text_remove<R: tauri::Runtime>(
 ) -> Result<(), CommandError> {
     crate::storage::blocking("book_text_remove", move || {
         let data_dir = app.state::<DataDir>();
-        book_text::remove_files(&data_dir.0, &book_id)?;
-        text_changed(&app)
+        book_text::remove_files(&data_dir.0, &book_id)
     })
     .await
 }

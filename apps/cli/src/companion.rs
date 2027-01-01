@@ -6,9 +6,9 @@ use crate::library;
 use crate::output::{block, count, day, plain, Output};
 use read_aware_store::error::CommandError;
 use read_aware_store::storage::{
-    ai_chat_list_inner, ai_chat_load_inner, book_context_snapshot_inner,
-    conversation_insights_snapshot_inner, list_books_inner, memory_page_read,
-    profile_context_inner, AiChatSummary, AiMessage, DerivedStatus, LibraryBook, Memory,
+    ai_chat_list_inner, ai_chat_load_inner, chapter_summaries_inner, conversation_summary_inner,
+    list_books_inner, memory_page_read, profile_context_inner, AiChatSummary, AiMessage,
+    DerivedStatus, LibraryBook, Memory, SummaryOf,
 };
 use rusqlite::Connection;
 use serde_json::{json, Value};
@@ -22,7 +22,7 @@ const PAGE: usize = 100;
 
 /// The store refuses these reads while the app still owes the library a step
 /// (an old profile to move, synced changes to apply), which only it can take.
-fn after_the_app(error: CommandError) -> CommandError {
+pub fn after_the_app(error: CommandError) -> CommandError {
     if error.code == "memory/conflict" {
         CommandError::new(
             "memory/conflict",
@@ -164,28 +164,23 @@ fn every_memory(
 /// along with the reader.
 pub fn summaries(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, CommandError> {
     let library = library::open(dir)?;
-    let mut conn = library.db.0.lock()?;
+    let conn = library.db.0.lock()?;
     let book = find_book(&conn, id)?;
-    let snapshot =
-        book_context_snapshot_inner(&mut conn, &library.dir, &book.id).map_err(after_the_app)?;
     let chapters = Chapters::of(&library.dir, &conn, &book.id);
-    let mut summaries = Vec::new();
-    for digest in snapshot["digests"].as_array().into_iter().flatten() {
-        let parsed = |field: &str| -> Result<Value, CommandError> {
-            Ok(serde_json::from_str(
-                digest[field].as_str().unwrap_or("[]"),
-            )?)
-        };
-        summaries.push(json!({
-            "chapter": digest["index"].as_i64().map(|index| index + 1),
-            "chapterIndex": digest["index"],
-            "chapterHref": digest["href"],
-            "chapterTitle": chapters.title(digest["href"].as_str()),
-            "summary": digest["summary"],
-            "characters": parsed("characters")?,
-            "relations": parsed("relations")?,
-        }));
-    }
+    let summaries: Vec<Value> = chapter_summaries_inner(&conn, &book.id)?
+        .into_iter()
+        .map(|chapter| {
+            json!({
+                "chapter": chapter.index + 1,
+                "chapterIndex": chapter.index,
+                "chapterHref": chapter.href,
+                "chapterTitle": chapters.title(chapter.href.as_deref()),
+                "summary": chapter.summary,
+                "characters": chapter.characters,
+                "relations": chapter.relations,
+            })
+        })
+        .collect();
     let value = json!({ "bookId": book.id, "bookTitle": book.title, "summaries": summaries });
     out.emit(&value, || {
         out.line(heading(&book));
@@ -254,11 +249,11 @@ fn first_words(chat: &AiChatSummary) -> String {
 /// part of it.
 pub fn chat(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, CommandError> {
     let library = library::open(dir)?;
-    let mut conn = library.db.0.lock()?;
+    let conn = library.db.0.lock()?;
     let chat = find_chat(ai_chat_list_inner(&conn)?, id)?;
     let shelf = list_books_inner(&conn)?;
     let book = shelf.into_iter().find(|book| book.id == chat.id);
-    let summary = rolling_summary(&mut conn, &chat.id, book.is_some())?;
+    let summary = rolling_summary(&conn, &chat.id, book.is_some())?;
     let mut messages = ai_chat_load_inner(&conn, &chat.id)?;
     messages.retain(|message| message.error.is_none());
 
@@ -287,7 +282,7 @@ pub fn chat(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, CommandError
             Some(book) => heading(book),
             None => first_words(&chat),
         });
-        if let Some(summary) = summary.as_str() {
+        if let Some(summary) = &summary {
             out.line("\nIn short");
             out.line(block(summary, "  "));
         }
@@ -310,20 +305,16 @@ pub fn chat(dir: &Path, id: &str, out: &Output) -> Result<ExitCode, CommandError
 /// ReadAware's own summary of a conversation that outgrew its context. A book
 /// that has left the shelf takes its summary along; what was said stays.
 fn rolling_summary(
-    conn: &mut Connection,
+    conn: &Connection,
     id: &str,
     of_a_book: bool,
-) -> Result<Value, CommandError> {
-    let kind = if of_a_book {
-        "book"
-    } else if id == "__global__" || id.starts_with("thread-") {
-        "global"
+) -> Result<Option<String>, CommandError> {
+    let of = if of_a_book {
+        SummaryOf::Book(id)
     } else {
-        return Ok(Value::Null);
+        SummaryOf::Thread(id)
     };
-    let snapshot = conversation_insights_snapshot_inner(conn, json!({ "kind": kind, "id": id }))
-        .map_err(after_the_app)?;
-    Ok(serde_json::to_value(snapshot)?["summary"].take())
+    conversation_summary_inner(conn, of).map_err(after_the_app)
 }
 
 /// The passages (of the book, or of an earlier answer) a message is about.

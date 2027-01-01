@@ -16,12 +16,8 @@ use std::{
 use tauri::Manager;
 #[cfg(test)]
 use tauri_plugin_dialog::FilePath;
-#[path = "resources_context.rs"]
-mod context;
 #[path = "resource_directories.rs"]
 pub mod directories;
-#[path = "resource_external.rs"]
-pub mod external;
 
 const MAX_FILE: u64 = 1024 * 1024 * 1024;
 const MAX_TOTAL: u64 = 2 * MAX_FILE;
@@ -34,7 +30,6 @@ struct Entry {
     size: u64,
     ready: bool,
     created: Instant,
-    context_revision: Option<String>,
 }
 #[derive(Default)]
 pub struct ResourceFiles(Mutex<HashMap<String, Entry>>);
@@ -80,11 +75,6 @@ pub(crate) fn reader<R: tauri::Runtime>(
 fn lease(entries: &mut HashMap<String, Entry>, id: &str) -> Result<File, CommandError> {
     prune(entries);
     let entry = entries.get_mut(id).ok_or_else(missing)?;
-    if entry.context_revision.is_some() {
-        return Err(invalid(
-            "Context resources cannot be consumed as generic native files",
-        ));
-    }
     if !entry.ready {
         return Err(invalid("Seal the resource before importing"));
     }
@@ -149,7 +139,6 @@ fn insert(
             size,
             ready,
             created: Instant::now(),
-            context_revision: None,
         },
     );
     Ok(ResourceInfo { id, size })
@@ -381,22 +370,6 @@ pub async fn resource_commit<R: tauri::Runtime>(
 }
 #[crate::ipc::contract]
 #[tauri::command]
-pub async fn resource_commit_context<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
-    id: String,
-    expected_read_revision: String,
-) -> Result<(), CommandError> {
-    crate::storage::blocking("resource_commit_context", move || {
-        let resources = app.state::<ResourceFiles>();
-        let mut entries = resources.0.lock()?;
-        let db = app.state::<crate::storage::Db>();
-        let mut conn = db.0.lock()?;
-        context::seal(&mut conn, &mut entries, &id, &expected_read_revision)
-    })
-    .await
-}
-#[crate::ipc::contract]
-#[tauri::command]
 pub async fn resource_read<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     id: String,
@@ -406,10 +379,7 @@ pub async fn resource_read<R: tauri::Runtime>(
     crate::storage::blocking("resource_read", move || {
         let resources = app.state::<ResourceFiles>();
         let mut entries = resources.0.lock()?;
-        context::admit(&app, &mut entries, &id, |entries| {
-            read(entries, &id, offset, length)
-        })
-        .map(tauri::ipc::Response::new)
+        read(&mut entries, &id, offset, length).map(tauri::ipc::Response::new)
     })
     .await
 }
@@ -427,9 +397,7 @@ pub async fn resource_save<R: tauri::Runtime>(
         let resources = app.state::<ResourceFiles>();
         let delivery = {
             let mut entries = resources.0.lock()?;
-            context::admit(&app, &mut entries, &id, |entries| {
-                save(entries, &id, &app, target)
-            })?
+            save(&mut entries, &id, &app, target)?
         };
         // iOS only: the export picker must not open while the resource lock is
         // held. `false` = the user cancelled at the picker.

@@ -197,7 +197,7 @@ fn backup_preflight_accepts_a_schema_written_with_windows_line_endings() {
         let rewritten = conn
             .execute(
                 "UPDATE sqlite_schema SET sql=replace(sql, char(10), char(13)||char(10))
-                  WHERE name IN ('context_bundles','context_bundle_items')",
+                  WHERE name IN ('entities','entity_aliases')",
                 [],
             )
             .unwrap();

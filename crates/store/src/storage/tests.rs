@@ -3,18 +3,10 @@
 use super::*;
 #[path = "backup_restore_facts_tests.rs"]
 mod backup_restore_facts_tests;
-#[path = "book_context_tests.rs"]
-mod book_context_tests;
 #[path = "chat_replay_tests.rs"]
 mod chat_replay_tests;
 #[path = "chat_tests.rs"]
 mod chat_tests;
-#[path = "context_bundle_history_tests.rs"]
-mod context_bundle_history_tests;
-#[path = "context_bundle_publication_tests.rs"]
-mod context_bundle_publication_tests;
-#[path = "context_bundle_tests.rs"]
-mod context_bundle_tests;
 #[path = "conversation_insights_tests.rs"]
 mod conversation_insights_tests;
 #[path = "dormant_events_tests.rs"]
@@ -2861,55 +2853,6 @@ fn wipe_all_data_file_failure_keeps_durable_recovery_and_anti_import_flags() {
 }
 
 #[test]
-fn wipe_all_data_clock_retirement_failure_keeps_pending_marker_for_recovery() {
-    let dir = tempfile::tempdir().unwrap();
-    let mut conn = migrated_conn();
-    commit_events_inner(
-        &mut conn,
-        &[imported("wipe-clock", 1_000, "wipe-book", "Synthetic")],
-    )
-    .unwrap();
-    // The first wipe transaction deletes the old clock before writing the
-    // anti-import flags. The trigger therefore fires only for the final
-    // post-commit retirement, after `read-aware-wipe-pending` is deleted.
-    conn.execute_batch(
-        "CREATE TRIGGER reject_clock_retirement
-         BEFORE DELETE ON context_bundle_source_clock
-         WHEN NOT EXISTS (SELECT 1 FROM app_kv WHERE key='read-aware-wipe-pending')
-          AND EXISTS (SELECT 1 FROM app_kv WHERE key='read-aware-wipe-webview-pending')
-         BEGIN SELECT RAISE(ABORT,'synthetic clock retirement failure'); END",
-    )
-    .unwrap();
-
-    let error = wipe_all_data_inner(&mut conn, dir.path()).unwrap_err();
-    assert_eq!(error.code, "data/wipe-incomplete");
-    assert_eq!(scalar::<i64>(&conn, "SELECT COUNT(*) FROM books"), 0);
-    assert_eq!(
-        scalar::<i64>(
-            &conn,
-            "SELECT COUNT(*) FROM app_kv WHERE key='read-aware-wipe-pending'"
-        ),
-        1,
-        "the cleanup transaction rollback must retain restart recovery"
-    );
-
-    conn.execute_batch("DROP TRIGGER reject_clock_retirement")
-        .unwrap();
-    wipe_all_data_inner(&mut conn, dir.path()).unwrap();
-    assert_eq!(
-        scalar::<i64>(
-            &conn,
-            "SELECT COUNT(*) FROM app_kv WHERE key='read-aware-wipe-pending'"
-        ),
-        0
-    );
-    assert_eq!(
-        scalar::<i64>(&conn, "SELECT COUNT(*) FROM context_bundle_source_clock"),
-        0
-    );
-}
-
-#[test]
 fn wipe_all_data_transaction_failure_preserves_records_files_and_identity() {
     let dir = tempfile::tempdir().unwrap();
     let mut conn = migrated_conn();
@@ -3425,11 +3368,8 @@ fn plugin_data_owners_are_the_plugins_whose_uninstall_has_data_to_clear() {
         "INSERT INTO plugin_documents (plugin_id, collection, id, json, updated_at)
            VALUES ('word-count', 'counts', 'b1', '{}', '2026-01-01T00:00:00Z'),
                   ('word-count', 'counts', 'b2', '{}', '2026-01-01T00:00:00Z');
-         INSERT INTO durable_jobs (owner, id, plan_json, state_json, revision, created_at, updated_at)
-           VALUES ('plugin:rss-reader', 'fetch', '{}', '{}', 'r', 'now', 'now'),
-                  ('host:library', 'scan', '{}', '{}', 'r', 'now', 'now');
-         INSERT INTO atomic_receipts (owner, id, request_hash, metadata_json, receipt_json, revisions_json)
-           VALUES ('plugin:only-receipts', 'one', 'h', '{}', '{}', '{}');",
+         INSERT INTO plugin_folders (id, plugin_id, name, location, created_at)
+           VALUES ('f', 'rss-reader', 'Feeds', '/feeds', 'now');",
     )
     .unwrap();
     // A row under an id no plugin could have is not a plugin's.
@@ -3450,13 +3390,6 @@ fn plugin_data_owners_are_the_plugins_whose_uninstall_has_data_to_clear() {
     clear_plugin_data(&tx, "rss-reader").unwrap();
     tx.commit().unwrap();
     assert!(plugin_data_owners(&conn).unwrap().is_empty());
-    assert_eq!(
-        scalar::<i64>(
-            &conn,
-            "SELECT count(*) FROM durable_jobs WHERE owner='host:library'"
-        ),
-        1
-    );
 }
 
 #[test]

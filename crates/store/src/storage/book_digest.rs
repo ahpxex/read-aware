@@ -7,28 +7,6 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
-/// Whether the log holds exactly this `book.chapterDigested` event. Host
-/// checkpoint reconciliation checks an immutable event, never an old projection.
-pub fn book_digest_receipt_inner(
-    conn: &Connection,
-    event: &EventRow,
-) -> Result<bool, CommandError> {
-    if event.event_type != "book.chapterDigested"
-        || event.id.is_empty()
-        || event.id.len() > 128
-        || event.payload.to_string().len() > 128 * 1024
-    {
-        return Err(invalid());
-    }
-    let raw: Option<String> = conn.query_row("SELECT payload_json FROM domain_events WHERE id=?1 AND type='book.chapterDigested' AND aggregate_type='book' AND aggregate_id=?2",
-        params![event.id, event.aggregate_id], |row| row.get(0)).optional()?;
-    Ok(raw
-        .map(|value| serde_json::from_str::<Value>(&value))
-        .transpose()?
-        .as_ref()
-        == Some(&event.payload))
-}
-
 #[cfg(test)]
 #[path = "book_digest_tests.rs"]
 mod tests;
@@ -76,6 +54,50 @@ fn read_digest(conn: &Connection, id: &str, index: i64) -> Result<Option<DigestR
     }
     Ok(conn.query_row("SELECT chapter_href,summary,characters_json,relations_json,digest_version,flavor,updated_at,content_version FROM chapter_digests WHERE book_id=?1 AND chapter_index=?2", params![id,index], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?,r.get(7)?))).optional()?)
 }
+/// What ReadAware wrote of one chapter.
+pub struct ChapterSummary {
+    pub index: i64,
+    pub href: Option<String>,
+    pub summary: String,
+    pub characters: Value,
+    pub relations: Value,
+}
+
+/// The summaries of the file the book has now, in chapter order. Those of an
+/// earlier file, whose chapters may be others, are left out.
+pub fn chapter_summaries_inner(
+    conn: &Connection,
+    book_id: &str,
+) -> Result<Vec<ChapterSummary>, CommandError> {
+    let version = file_content_version(conn, book_id)?;
+    let mut stmt = conn.prepare(
+        "SELECT chapter_index,chapter_href,summary,characters_json,relations_json
+           FROM chapter_digests WHERE book_id=?1 AND content_version=?2 ORDER BY chapter_index",
+    )?;
+    let rows = stmt
+        .query_map(params![book_id, version], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get::<_, String>(3)?,
+                r.get::<_, String>(4)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    rows.into_iter()
+        .map(|(index, href, summary, characters, relations)| {
+            Ok(ChapterSummary {
+                index,
+                href,
+                summary,
+                characters: serde_json::from_str(&characters)?,
+                relations: serde_json::from_str(&relations)?,
+            })
+        })
+        .collect()
+}
+
 pub fn file_content_version(conn: &Connection, id: &str) -> Result<Option<String>, CommandError> {
     Ok(conn
         .query_row(

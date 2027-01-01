@@ -32,18 +32,3 @@ pub async fn book_digest_commit(
     })
     .await
 }
-
-/// Host checkpoint reconciliation checks an immutable event, never an old projection.
-#[crate::ipc::contract]
-#[tauri::command]
-pub async fn book_digest_receipt(
-    event: EventRow,
-    app: tauri::AppHandle,
-) -> Result<bool, CommandError> {
-    crate::storage::blocking("book_digest_receipt", move || {
-        let db = tauri::Manager::state::<Db>(&app);
-        let conn = db.0.lock()?;
-        book_digest_receipt_inner(&conn, &event)
-    })
-    .await
-}

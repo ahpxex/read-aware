@@ -1,18 +1,7 @@
 use super::{entity_registry as registry, events, local_event_guard, EventRow};
 use crate::error::CommandError;
-use rusqlite::{params, Connection, Transaction, TransactionBehavior};
-use schemars::JsonSchema;
-use serde::Serialize;
+use rusqlite::{params, Connection, Transaction};
 use serde_json::{Map, Value};
-
-#[derive(Debug, Serialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct EntityMutationReceipt {
-    pub entity_id: String,
-    pub canonical_id: String,
-    pub changed: bool,
-    pub revision: String,
-}
 
 fn invalid() -> CommandError {
     CommandError::new(
@@ -131,34 +120,4 @@ pub fn apply_decision(tx: &Transaction<'_>, event: &EventRow) -> Result<bool, Co
         }
     }
     Ok(changed)
-}
-
-pub fn entity_commit_inner(
-    conn: &mut Connection,
-    event: &EventRow,
-    expected_revision: &str,
-) -> Result<EntityMutationReceipt, CommandError> {
-    let id = target(event)?;
-    if !registry::valid_revision(expected_revision) {
-        return Err(invalid());
-    }
-    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    registry::require_fresh(&tx)?;
-    if registry::revision(&tx)? != expected_revision {
-        return Err(CommandError::new(
-            "memory/conflict",
-            "Entity registry changed since the decision was prepared",
-        ));
-    }
-    let changed = apply_decision(&tx, event)?;
-    let canonical_id = registry::root(&tx, id)?
-        .ok_or_else(|| CommandError::internal("Entity decision did not produce an identity"))?;
-    let revision = registry::revision(&tx)?;
-    tx.commit()?;
-    Ok(EntityMutationReceipt {
-        entity_id: id.into(),
-        canonical_id,
-        changed,
-        revision,
-    })
 }

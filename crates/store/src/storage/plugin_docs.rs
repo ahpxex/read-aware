@@ -286,11 +286,6 @@ pub fn clear_plugin_data(tx: &Transaction<'_>, plugin_id: &str) -> Result<(), Co
         params![plugin_id],
     )?;
     tx.execute(
-        "DELETE FROM atomic_receipts WHERE owner = ?1",
-        params![owner],
-    )?;
-    tx.execute("DELETE FROM durable_jobs WHERE owner = ?1", params![owner])?;
-    tx.execute(
         "DELETE FROM capability_change_cursors WHERE owner = ?1",
         params![owner],
     )?;
@@ -302,16 +297,15 @@ pub fn clear_plugin_data(tx: &Transaction<'_>, plugin_id: &str) -> Result<(), Co
 }
 
 /// The plugins that still hold data here which uninstalling would clear:
-/// documents (assets included), durable jobs or folders of the reader's, the
-/// data, the work and the access a plugin left. A plugin among them whose files are gone is one whose
+/// documents (assets included) or folders of the reader's, the data and the
+/// access a plugin left. A plugin among them whose files are gone is one whose
 /// uninstall removed its files but could not clear its data, listed so that
 /// uninstalling it again can finish. Bookkeeping that outlives a plugin's
-/// documents by design (the change log, receipts) does not count.
+/// documents by design (the change log) does not count.
 pub fn plugin_data_owners(conn: &Connection) -> Result<Vec<String>, CommandError> {
     let mut stmt = conn.prepare(
         "SELECT plugin_id FROM plugin_documents
          UNION SELECT plugin_id FROM plugin_folders
-         UNION SELECT substr(owner, 8) FROM durable_jobs WHERE substr(owner, 1, 7) = 'plugin:'
          ORDER BY 1",
     )?;
     let owners = stmt

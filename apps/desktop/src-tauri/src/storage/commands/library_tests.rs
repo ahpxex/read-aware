@@ -75,36 +75,6 @@ fn a_library_from_before_sqlite_lands_as_it_was_and_again_after_a_failure() {
 }
 
 #[test]
-fn startup_resumes_only_unfinished_work_of_the_agent() {
-    let shell = Shell::new();
-    shell.db(|conn| {
-        for (owner, status) in [
-            ("agent:global:t", "queued"),
-            ("agent:book:b", "running"),
-            ("agent:book:b", "queued"),
-            ("agent:book:done", "completed"),
-            ("agent:book:paused", "paused"),
-            ("plugin:tts", "running"),
-        ] {
-            conn.execute(
-                "INSERT INTO durable_jobs (id, owner, revision, plan_json, state_json, created_at, updated_at)
-                 VALUES (?1, ?2, '1', '{}', ?3, 'now', 'now')",
-                rusqlite::params![
-                    uuid::Uuid::new_v4().to_string(),
-                    owner,
-                    json!({ "status": status }).to_string()
-                ],
-            )
-            .unwrap();
-        }
-    });
-    assert_eq!(
-        shell.call("durable_agent_job_owners", json!({})).unwrap(),
-        json!(["agent:book:b", "agent:global:t"])
-    );
-}
-
-#[test]
 fn a_picked_file_is_measured_and_only_its_head_is_read() {
     let shell = Shell::new();
     let bytes: Vec<u8> = (0..1024 * 1024 + 7).map(|at| at as u8).collect();

@@ -1,12 +1,11 @@
 //! Content revisions: the optimistic-concurrency token most store snapshots
 //! carry (memory, annotations, classification, digests, the profile, the
-//! identity source set, conversation insights, merge previews). One rule makes
+//! identity source set, merge previews). One rule makes
 //! them all: `<prefix>:` and the lowercase hex SHA-256 of the snapshot tuple's
 //! serde_json bytes. Several are persisted, synced or mirrored in TypeScript
-//! (profile2, cins1, icg1), so this byte format must never change; a new kind
-//! takes a new prefix. Random or counter tokens (plugin documents, durable
-//! jobs, context-bundle sources) and the streaming page fences are different
-//! things and do not use this.
+//! (profile2, icg1), so this byte format must never change; a new kind
+//! takes a new prefix. Random tokens (plugin documents) and the streaming
+//! page fences are different things and do not use this.
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};

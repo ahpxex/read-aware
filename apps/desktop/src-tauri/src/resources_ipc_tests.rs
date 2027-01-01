@@ -287,23 +287,6 @@ fn an_exported_text_is_written_once_and_only_where_the_user_chose() {
 }
 
 #[test]
-fn a_context_resource_is_read_only_while_its_source_is_current() {
-    let shell = Shell::new();
-    let id = create(&shell);
-    append(&shell, Carrier::Desktop, &id, 0, b"[]").unwrap();
-    assert_eq!(
-        shell.refused(
-            "resource_commit_context",
-            json!({ "id": id, "expectedReadRevision": "stale" })
-        ),
-        "memory/conflict"
-    );
-    // Refused, so still open for writing and nothing to read.
-    assert_eq!(read(&shell, &id).unwrap_err(), "ui/invalid-target");
-    append(&shell, Carrier::Desktop, &id, 2, b"\n").unwrap();
-}
-
-#[test]
 fn a_folder_is_read_through_its_grant_alone() {
     let shell = Shell::new();
     shell.user_file("shelf/b.txt", b"bb");

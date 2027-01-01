@@ -760,6 +760,7 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
     (32, "plugin_document_revisions", include_str!("plugin_docs_v32.sql")),
     (33, "profile_entity_projections", include_str!("profile_entities_v33.sql")),
     (34, "identity_consolidation_checkpoint", "CREATE TABLE identity_consolidation_checkpoint (id INTEGER PRIMARY KEY CHECK(id=1), revision TEXT NOT NULL);"),
+    // What v35-37, v46 and v47 make, v89 drops (`retired_tables.rs`).
     (35, "context_bundle_versions", include_str!("context_bundles_v35.sql")),
     (36, "context_bundle_source_clock", ""),
     (37, "context_bundle_blob_source_clock", ""),
@@ -1392,6 +1393,8 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
          );
          CREATE INDEX IF NOT EXISTS ix_plugin_folders_plugin ON plugin_folders (plugin_id);",
     ),
+    // Agent jobs, atomic receipts and context bundles (`retired_tables.rs`).
+    (89, "retire_jobs_receipts_and_bundles", ""),
 ];
 
 /// Rebuild the annotation FTS index from the table. Required after any VACUUM
@@ -1410,7 +1413,7 @@ pub fn rebuild_annotations_fts(conn: &Connection) -> Result<(), CommandError> {
 /// The schema version a projection checkpoint is stamped with. Restoring one
 /// is only sound when the derived tables' shapes match exactly, so a
 /// checkpoint from a different version is ignored in favour of the log.
-pub const SCHEMA_VERSION: i64 = 88;
+pub const SCHEMA_VERSION: i64 = 89;
 
 /// The migration after which `materialize_legacy_covers` must run: the cover
 /// projection columns exist, the inline data-URL column still does.
@@ -1498,10 +1501,13 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                 super::apply::recover_finished_days(&tx)?;
             }
             if *version == 87 {
-                super::context_bundle_publication::watch_source_table(
+                super::retired_tables::watch_context_source(
                     &tx,
                     super::plugin_docs_sync::SYNCED_TABLE,
                 )?;
+            }
+            if *version == 89 {
+                super::retired_tables::drop_all(&tx)?;
             }
             if *version == 81 {
                 super::chat::add_answer_mark_style(&tx)?;
@@ -1529,10 +1535,10 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                 }
             }
             if *version == 36 {
-                super::context_bundle_publication::install_source_clock(&tx)?;
+                super::retired_tables::add_context_source_clock(&tx)?;
             }
             if *version == 37 {
-                super::context_bundle_publication::install_blob_source_clock(&tx)?;
+                super::retired_tables::watch_context_blobs(&tx)?;
             }
             if *version == 38 {
                 // An older client could retain an unknown onboarding event.
@@ -1643,19 +1649,6 @@ pub fn run_migrations_up_to(conn: &mut Connection, max_version: i64) -> Result<(
                 if restored {
                     super::events::set_projections_stale_conn(&tx, true)?;
                 }
-            }
-            if *version == 35 {
-                // Older clients may already have stored unknown bundle events.
-                super::events::for_each_event_after(&tx, None, |event| {
-                    if event.event_type == "context.bundlePublished" {
-                        super::apply::apply_event(&tx, event)?;
-                    }
-                    Ok(())
-                })?;
-                tx.execute(
-                    "UPDATE sync_profile SET projections_stale=1 WHERE log_complete=0",
-                    [],
-                )?;
             }
             tx.execute(
                 "INSERT INTO schema_migrations (version, name) VALUES (?1, ?2)",
@@ -1967,9 +1960,7 @@ pub fn wipe_all_data_inner(conn: &mut Connection, data_dir: &Path) -> Result<(),
     // Deleting books produces cleanup intents; wipe those after their producer,
     // regardless of sqlite_master enumeration order.
     tables.sort_by_key(|table| {
-        if table == "context_bundle_source_clock" {
-            2
-        } else if table == "book_removal_cleanup"
+        if table == "book_removal_cleanup"
             || table == "user_font_removal_cleanup"
             || table == "plugin_document_generations"
         {
@@ -2019,14 +2010,7 @@ pub fn wipe_all_data_inner(conn: &mut Connection, data_dir: &Path) -> Result<(),
             std::fs::remove_file(&key_file)
                 .map_err(|e| CommandError::context("removing secret key", e))?;
         }
-        // The app_kv cleanup fires the source-table DELETE trigger and can
-        // recreate the clock after the wipe deleted it. Keep that cleanup and
-        // the final retirement in one transaction: if retirement or commit
-        // fails, rollback preserves the pending marker for restart recovery.
-        let cleanup_tx = conn.transaction()?;
-        cleanup_tx.execute("DELETE FROM app_kv WHERE key='read-aware-wipe-pending'", [])?;
-        super::context_bundle_publication::retire_source_clock(&cleanup_tx)?;
-        cleanup_tx.commit()?;
+        conn.execute("DELETE FROM app_kv WHERE key='read-aware-wipe-pending'", [])?;
         Ok(())
     };
     finish().map_err(|error| {

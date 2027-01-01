@@ -44,10 +44,8 @@ pub(super) fn table(name: &str) -> Result<RowPolicy, CommandError> {
         | "blob_sync_state"
         // Keys this device released and owes the relay a delete for.
         | "blob_remote_release"
-        // Execution receipts, jobs and capability cursors belong to this device.
-        // A backup must not import another device's pending actions or authority.
-        | "atomic_receipts"
-        | "durable_jobs"
+        // Where this device's plugins are in the change feed, and its unfinished
+        // work. A backup must not import another device's pending actions.
         | "capability_change_state"
         | "capability_changes"
         | "capability_change_cursors"
@@ -66,7 +64,6 @@ pub(super) fn table(name: &str) -> Result<RowPolicy, CommandError> {
         // has yet to bring back (`local_layer.rs`).
         | "projection_local_layer" => PreserveDevice,
         "identity_consolidation_checkpoint"
-        | "context_bundle_source_clock"
         | "plugin_document_generations"
         | "projection_checkpoints"
         // Which logged events this build holds back; replaying the restored

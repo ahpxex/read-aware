@@ -1046,16 +1046,8 @@ macro_rules! ipc_commands {
             font_pick_poll,
             storage::append_events,
             storage::commit_events,
-            storage::durable_agent_job_owners,
             storage::capability_changes_open,
             storage::capability_changes_read,
-            storage::durable_job_create,
-            storage::durable_job_get,
-            storage::durable_job_list,
-            storage::durable_job_checkpoint,
-            storage::atomic_commit,
-            storage::atomic_receipt_get,
-            storage::atomic_aggregate_revisions,
             storage::virtual_book_create,
             storage::virtual_book_bind,
             storage::virtual_book_prune,
@@ -1208,24 +1200,16 @@ macro_rules! ipc_commands {
             storage::memory_commit,
             storage::profile_inspect,
             storage::profile_context,
-            storage::context_bundle_source_revision,
-            storage::context_bundle_publish,
-            storage::conversation_insights_snapshot,
-            storage::book_context_snapshot,
-            storage::context_bundle_history,
-            storage::context_bundle_read,
             storage::profile_initialize,
             storage::profile_commit,
             storage::onboarding_commit,
             storage::entity_query,
-            storage::entity_commit,
             storage::identity_consolidation_snapshot,
             storage::identity_consolidation_commit,
             storage::book_classification_inspect,
             storage::book_classification_commit,
             storage::book_digest_inspect,
             storage::book_digest_commit,
-            storage::book_digest_receipt,
             storage::memory_create,
             storage::memories_with_content,
             storage::memories_snapshot,
@@ -1300,7 +1284,6 @@ macro_rules! ipc_commands {
             library_export::export_folder_pick_poll,
             resources::resource_open_file,
             annotation_import::annotations_read_kobo,
-            resources::external::resource_open_associated,
             resources::directories::resource_open_directory,
             resources::directories::resource_list_directory,
             resources::directories::resource_open_directory_file,
@@ -1328,7 +1311,6 @@ macro_rules! ipc_commands {
             resources::resource_create,
             resources::resource_append,
             resources::resource_commit,
-            resources::resource_commit_context,
             resources::resource_read,
             resources::resource_save,
             resources::resource_release,
@@ -1527,11 +1509,7 @@ pub fn run() {
         .manage(resources::ResourceFiles::default())
         .manage(resources::directories::DirectoryGrants::default())
         .manage(plugin_folders::FolderWrites::default())
-        .manage(resources::external::ExternalPreviews::default())
         .setup(|app| {
-            if let Err(error) = resources::external::initialize(app.handle()) {
-                log::warn!("External resource startup cleanup pending: {error}");
-            }
             // Staged exports left by a process killed mid-picker are removed
             // once here; the staging root is never purged while the app runs
             // because a second export's picker may still be copying its stage.
@@ -1809,9 +1787,6 @@ pub fn run() {
         if matches!(&_event, tauri::RunEvent::Exit) {
             #[cfg(target_os = "macos")]
             mac_open_panel::shutdown();
-            if let Err(error) = resources::external::shutdown(_app_handle) {
-                log::warn!("External resource exit cleanup failed: {error}");
-            }
         }
 
         #[cfg(desktop)]

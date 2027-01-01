@@ -4,6 +4,7 @@
 use super::{credential_crypto as crypto, local_event_guard, EventRow};
 use crate::error::CommandError;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
+use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -18,21 +19,61 @@ fn invalid() -> CommandError {
         "invalid restored credential publication",
     )
 }
+/// What led to the write, as the app stamped it: a root and the branches from it.
+fn validate_source(source: &Value) -> Result<(), CommandError> {
+    let text = |value: &Value, max: usize| {
+        value.as_str().is_some_and(|s| {
+            !s.is_empty() && s.encode_utf16().count() <= max && !s.chars().any(char::is_control)
+        })
+    };
+    let object = source.as_object().ok_or_else(invalid)?;
+    let paths = source["paths"].as_array().ok_or_else(invalid)?;
+    if object
+        .keys()
+        .any(|key| !["version", "root", "paths"].contains(&key.as_str()))
+        || source["version"] != 1
+        || !text(&source["root"], 128)
+        || paths.is_empty()
+        || paths.len() > 32
+        || source.to_string().len() > 1024 * 1024
+    {
+        return Err(invalid());
+    }
+    let mut roots = std::collections::HashSet::new();
+    for path in paths {
+        let object = path.as_object().ok_or_else(invalid)?;
+        let steps = path["steps"].as_array().ok_or_else(invalid)?;
+        let root = path["root"]
+            .as_str()
+            .filter(|_| text(&path["root"], 128))
+            .ok_or_else(invalid)?;
+        if object
+            .keys()
+            .any(|key| !["root", "steps"].contains(&key.as_str()))
+            || !roots.insert(root)
+            || steps.len() > 32
+            || steps.iter().any(|step| !text(step, 512))
+        {
+            return Err(invalid());
+        }
+    }
+    Ok(())
+}
 pub fn enqueue(tx: &Transaction<'_>, slot: &str) -> Result<(), CommandError> {
     enqueue_with_source(tx, slot, None)
 }
 pub fn enqueue_with_source(
     tx: &Transaction<'_>,
     slot: &str,
-    source: Option<&serde_json::Value>,
+    source: Option<&Value>,
 ) -> Result<(), CommandError> {
     if let Some(source) = source {
-        super::durable_jobs::validate_source(source).map_err(|_| invalid())?;
+        validate_source(source)?;
     }
     if !valid(slot) {
         return Err(invalid());
     }
-    tx.execute("INSERT INTO restored_credential_publications(slot,created_at,source_json) VALUES (?1,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?2) ON CONFLICT(slot) DO UPDATE SET source_json=excluded.source_json", rusqlite::params![slot, source.map(serde_json::Value::to_string)])?;
+    tx.execute("INSERT INTO restored_credential_publications(slot,created_at,source_json) VALUES (?1,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?2) ON CONFLICT(slot) DO UPDATE SET source_json=excluded.source_json", rusqlite::params![slot, source.map(Value::to_string)])?;
     Ok(())
 }
 pub fn contains(conn: &Connection, slot: &str) -> Result<bool, CommandError> {
@@ -71,7 +112,7 @@ pub fn enqueue_current(conn: &mut Connection, only_unpublished: bool) -> Result<
 #[serde(rename_all = "camelCase")]
 pub struct PublicationReport {
     pub events: Vec<EventRow>,
-    pub sources: BTreeMap<String, serde_json::Value>,
+    pub sources: BTreeMap<String, Value>,
     pub awaiting_connection: bool,
 }
 pub fn publish(
@@ -87,7 +128,7 @@ pub fn publish(
         let key = event
             .payload
             .get("key")
-            .and_then(serde_json::Value::as_str)
+            .and_then(Value::as_str)
             .ok_or_else(invalid)?;
         let slot = key
             .strip_prefix("secret:")
@@ -141,10 +182,10 @@ pub fn publish(
             |row| row.get(0),
         )?;
         let source = source_json
-            .map(|raw| serde_json::from_str::<serde_json::Value>(&raw).map_err(|_| invalid()))
+            .map(|raw| serde_json::from_str::<Value>(&raw).map_err(|_| invalid()))
             .transpose()?;
         if let Some(value) = &source {
-            super::durable_jobs::validate_source(value).map_err(|_| invalid())?;
+            validate_source(value)?;
         }
         let local = crypto::local(&tx, root, slot)?;
         let size = local.as_ref().map_or(0, |value| value.len())
@@ -160,7 +201,7 @@ pub fn publish(
             Some(value) if !value.is_empty() => {
                 serde_json::json!({"sealed":crypto::seal(&master, slot, &value)?})
             }
-            _ => serde_json::Value::Null,
+            _ => Value::Null,
         };
         // Never accept caller-provided secret contents. Read the latest durable
         // local value and current master key under the same native DB mutex.

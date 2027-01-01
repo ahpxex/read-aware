@@ -40,7 +40,9 @@ beforeEach(async () => {
     .answer("library_get_book", ({ id }: { id: string }) => rows.get(id) ?? null)
     .answer("library_get_books", ({ ids }: { ids: string[] }) => ids.flatMap((id) => rows.get(id) ?? []))
     .answer("library_list_collections", [])
-    .answer("library_books_needing_extraction", []);
+    .answer("library_books_needing_extraction", [])
+    // The stats, where another test of the run has loaded them, follow the library too.
+    .answer("reading_time_load", { totals: [], daily: [], hourly: [], open: [] });
 });
 afterEach(() => app.cleanup());
 

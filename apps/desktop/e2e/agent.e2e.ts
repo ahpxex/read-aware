@@ -805,7 +805,7 @@ describe("the agent, on what the app prepares by itself", () => {
       (request) => asks(request) && hasToolResult(request, "list_books") && !hasToolResult(request, "search_book_text"),
       (request) => ({
         toolCalls: [
-          { name: "search_book_text", arguments: { bookId: listedBooks(request)[0]?.id, queries: ["Hello PDF"] } },
+          { name: "search_book_text", arguments: { bookId: listedBooks(request)[0]?.id, queries: ["hello pdf"] } },
         ],
       }),
     );

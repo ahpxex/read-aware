@@ -679,7 +679,6 @@ async function ink(dataUrl: string): Promise<number> {
 }
 
 async function walk(budgetMs: number): Promise<Walk | null> {
-  if (fixedLayout) return null;
   if (!view) throw new Error("The view is not prepared");
   const first = opened().sections.findIndex((section) => section.linear !== "no");
   await view.goTo(Math.max(0, first));

@@ -292,7 +292,10 @@ async function probeBook(chrome: HeadlessChrome, origin: string, book: CorpusBoo
     await sampleHeap(page, book);
     book.toc = await step("toc", () => evaluate<TocSummary>(page, "window.corpusProbe.toc()", 180_000));
     // The reader's default mode for the book, then continuous scroll for reflowable books.
-    const modes: (string | undefined)[] = [undefined, ...(opened.summary.fixedLayout ? [] : ["scroll"])];
+    const modes: (string | undefined)[] = [
+      undefined,
+      ...(opened.summary.fixedLayout && options.walkBudgetMs === null ? [] : ["scroll"]),
+    ];
     for (const mode of modes) {
       const setup = await step(`render setup ${mode ?? "default"}`, () =>
         evaluate<RenderSetup>(page, `window.corpusProbe.prepareRender(${JSON.stringify(mode)})`, 90_000),

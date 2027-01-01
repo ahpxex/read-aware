@@ -26,12 +26,15 @@
  *    declared as a host component tree (markdown / list / form / detail /
  *    compositional blocks) and rendered by the app's design system. Layout is
  *    expressed through bounded Stack/Section/Columns semantics, never CSS.
- *    Plugins never render JSX or HTML, and declarations are validated again
- *    at runtime before React sees them. Reader-mode plugins supply plain-text
+ *    The app's own interface takes no JSX or HTML from a plugin, and declarations
+ *    are validated again at runtime before React sees them. Reader-mode plugins supply plain-text
  *    offset segmentation only; DOM, engine objects, input, and controls stay
  *    inside the host.
  *
- *    The one deliberate opening in this rule is themes (`ui:themes`): a plugin
+ *    Two deliberate openings in this rule. A view may be or hold a `webview`
+ *    (`ui:webviews`): a page of the plugin's own, free to draw anything, closed
+ *    off in a frame that reaches neither the app nor the network and talks only
+ *    to its plugin. And themes (`ui:themes`): a plugin
  *    may DECLARE appearance data — named palettes over the host's fixed token
  *    vocabulary, plus bundled font faces — in its manifest. The data is
  *    validated against strict color/path grammars, the CSS is generated and
@@ -226,9 +229,10 @@ export type {
  * - `reader:page` — set content in among the text of a book's pages, which
  *   gives the plugin the paragraphs the reader is at while they show it.
  * - `ui:themes` — declare app/reader themes and bundled fonts in the
- *   manifest. The only UI contribution that needs a permission: unlike
- *   actions and commands it has visual authority over the whole app, so the
- *   install consent must surface it.
+ *   manifest: unlike actions and commands it has visual authority over the
+ *   whole app, so the install consent must surface it.
+ * - `ui:webviews` — show pages of its own (`webview` views): what stands there
+ *   is the plugin's and not the app's, and the consent says so.
  * - Settings access is declared separately by exact path in `settingsAccess`.
  * - `agent:tools` — register tools on the reading agent.
  * - `agent:context`, `agent:retrieval`, `agent:memory` — contribute bounded
@@ -828,6 +832,69 @@ export type PluginImageView = {
 };
 
 /**
+ * Views 1.17, requires `ui:webviews`: a page of the plugin's own, drawn by the
+ * plugin and not by the app. It stands wherever a view does, alone or as a block
+ * among others: a panel, a dialog, a section, the settings page.
+ *
+ * The page is an HTML file of the package, with its scripts, styles, images and
+ * fonts beside it, and begins with the host's own two files:
+ *
+ *   <link rel="stylesheet" href="/__readaware/page.css">
+ *   <script src="/__readaware/page.js"></script>
+ *
+ * They bring the app's type and colors (`--ra-fg`, `--ra-fg-muted`, `--ra-surface`,
+ * `--ra-border`, `--ra-danger`, `--ra-font-serif`, …), following its theme, and the
+ * global `readaware` ({@link PluginWebviewBridge}). A page without them is not shown.
+ *
+ * It runs in a frame with an origin of its own. It cannot reach the app, other
+ * plugins' data, browser storage or any website; its scripts are files (inline
+ * scripts and `eval` are refused, so book text put in as HTML brings none along).
+ * What it needs it gets from its plugin as `data`, and what the reader does there it
+ * tells its plugin with `readaware.send`, whose permissions decide what happens.
+ */
+export type PluginWebview = {
+  kind: "webview";
+  /** An `.html` file of the package, such as `pages/map.html`. */
+  page: string;
+  /** What the page is, for a screen reader, and the view's title when it stands alone. */
+  title: string;
+  /**
+   * Plain data (up to 1 MB as JSON) for the page. A newer view with the same `page`
+   * (`services.ui.liveView`) hands its data to the page that is open, which stays as it is.
+   * A page that another view covers starts anew when it is back: its plugin remembers for it.
+   */
+  data?: PluginWebviewData;
+  /** What the page sends with `readaware.send`. The answer is as of any action. */
+  onMessage?: (message: PluginWebviewData) => PluginViewResult | Promise<PluginViewResult>;
+  /**
+   * `content` (default) is as tall as the page's content. `fill` takes the height there is in
+   * its container, for a page that scrolls or zooms by itself. A number is its height in px (40-4000).
+   */
+  height?: "content" | "fill" | number;
+};
+
+/** Plain JSON, as it crosses between a plugin and its page. */
+export type PluginWebviewData =
+  null | boolean | number | string | PluginWebviewData[] | { [key: string]: PluginWebviewData | undefined };
+
+/** The global `readaware` of a plugin's own page, from `/__readaware/page.js`. */
+export type PluginWebviewBridge<Data = unknown, Message = PluginWebviewData> = {
+  /** The view's `data` as it is now; undefined until `ready`. */
+  readonly data: Data | undefined;
+  /** The app's language, as a BCP 47 tag. */
+  readonly locale: string;
+  readonly dark: boolean;
+  /** The reader asked for less movement, or reads on e-ink. */
+  readonly reducedMotion: boolean;
+  /** Settles with the first data. */
+  readonly ready: Promise<Data>;
+  /** Called with the data now, and again when it or the app's look changes. Returns the way to stop. */
+  onChange(listener: (data: Data) => void): () => void;
+  /** Sends plain data to the view's `onMessage`. */
+  send(message: Message): void;
+};
+
+/**
  * A bounded plain-text editor. The host owns the draft and its explicit
  * save/cancel controls; `revision` is an opaque value the consumer must pass
  * back to its conditional write. This is deliberately not rich text and does
@@ -1263,6 +1330,7 @@ export type PluginBlock =
   | PluginTableView
   | PluginTreeView
   | PluginImageView
+  | PluginWebview
   | PluginEditorView
   | PluginFormView;
 
@@ -1297,6 +1365,7 @@ export type PluginViewContent = (
   | PluginTableView
   | PluginTreeView
   | PluginImageView
+  | PluginWebview
   | PluginEditorView
   | PluginFormView
   | PluginBlocksView

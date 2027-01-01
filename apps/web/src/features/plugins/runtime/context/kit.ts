@@ -17,7 +17,10 @@ import {
 import { PluginContributionReactions } from "../plugin-contribution-reactions";
 import type { HostActionRegistration } from "@/features/plugins/state/interactive-contribution-registry";
 import { createResourceOwner } from "@/services/resources";
+import { hostIO } from "@/services/host-io";
+import { pluginAssetUrl } from "../plugin-backend";
 import { registerPluginImageOwner } from "@/features/plugins/lib/plugin-image-owner";
+import { registerPluginWebviewOwner } from "@/features/plugins/lib/plugin-webview";
 import { registerPluginFileDropOwner } from "@/features/plugins/lib/plugin-file-drop";
 import { createBookImportTasks } from "@/domain/library-import-tasks";
 import { createActorDomainView, createSettingsDomain, type DomainEventSubscribe } from "@/domain";
@@ -192,6 +195,13 @@ export function createPluginActivationKit(
   registerPluginImageOwner(lifecycle.signal, (id, signal) => {
     lifecycle.assertActive("views.image");
     return resources.imagePreview(id, signal);
+  });
+  registerPluginWebviewOwner(lifecycle.signal, {
+    url: (page) => `${pluginAssetUrl(manifest.id, page)}?v=${encodeURIComponent(manifest.version)}`,
+    allowed: permissions.has("ui:webviews"),
+    ...(permissions.has("service:network") && {
+      openLink: (url) => hostIO.openExternal(url, lifecycle.signal),
+    }),
   });
   const activationLifecycle = {
     get phase() {

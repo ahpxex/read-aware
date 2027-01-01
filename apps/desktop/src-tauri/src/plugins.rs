@@ -6,6 +6,7 @@
 //! validation here is what filesystem safety requires (id shape, path
 //! containment, no symlink following on install).
 
+use crate::plugin_page;
 use crate::tauri_error::tauri_error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -787,6 +788,14 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
     }
 
     let rel = request.uri().path().trim_start_matches('/');
+    if let Some((mime, text)) = plugin_page::host_file(rel) {
+        return tauri::http::Response::builder()
+            .status(200)
+            .header("content-type", mime)
+            .header("access-control-allow-origin", "*")
+            .body(text.as_bytes().to_vec())
+            .unwrap();
+    }
     let user = plugins_dir(app).ok();
     let lookups = asset_lookups(rel, bundled_root(app), user.as_deref());
     let Some(canonical) = resolve_asset(lookups) else {
@@ -801,20 +810,31 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
         Some("json") => "application/json",
         Some("css") => "text/css",
         Some("wasm") => "application/wasm",
+        Some("html") => "text/html; charset=utf-8",
         Some("svg") => "image/svg+xml",
         Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("gif") => "image/gif",
         Some("woff2") => "font/woff2",
         Some("woff") => "font/woff",
         Some("ttf") => "font/ttf",
         Some("otf") => "font/otf",
         _ => "application/octet-stream",
     };
-    tauri::http::Response::builder()
+    let mut response = tauri::http::Response::builder()
         .status(200)
         .header("content-type", mime)
-        .header("access-control-allow-origin", "*")
-        .body(bytes)
-        .unwrap()
+        .header("access-control-allow-origin", "*");
+    if plugin_page::is_page(&canonical) {
+        response = response
+            .header(
+                "content-security-policy",
+                plugin_page::CONTENT_SECURITY_POLICY,
+            )
+            .header("x-dns-prefetch-control", "off");
+    }
+    response.body(bytes).unwrap()
 }
 
 // ─── Zip install ─────────────────────────────────────────────────────────────

@@ -1,0 +1,63 @@
+/* A plugin's own page in the app's type and colors. The variables are the app's, and follow its theme. */
+:root {
+  color: var(--ra-fg, #1c1917);
+  background: transparent;
+  font: var(--ra-font-size, 14px) / 1.5 var(--ra-font-sans, system-ui, sans-serif);
+  -webkit-text-size-adjust: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ra-border-strong, #d6d3d1) transparent;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+/* As tall as what it holds: the app gives the frame that height. */
+body {
+  display: flow-root;
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  padding: 0.35em 0.85em;
+  border: 1px solid var(--ra-border-strong, #d6d3d1);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+input,
+select,
+textarea {
+  padding: 0.35em 0.6em;
+  border: 1px solid var(--ra-border-strong, #d6d3d1);
+  border-radius: 6px;
+  background: var(--ra-surface, #fff);
+}
+:focus-visible {
+  outline: 2px solid var(--ra-fg, #1c1917);
+  outline-offset: 2px;
+}

@@ -62,6 +62,11 @@ fn production_csp_admits_ipc_book_frames_and_providers() {
         ],
     );
     assert_allows(&csp, "frame-src", &["blob:"]);
+    // And no website: a plugin's page could otherwise leave for one and take along what it knows.
+    assert_eq!(
+        csp["frame-src"],
+        ["'self'", "blob:", "raplugin:", "http://raplugin.localhost"]
+    );
     assert_allows(&csp, "style-src", &["'unsafe-inline'", "blob:"]);
 }
 

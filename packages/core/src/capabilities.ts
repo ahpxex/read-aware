@@ -79,7 +79,11 @@ export const HOST_CAPABILITY_CATALOG = {
   schemas: DECLARATIVE_SCHEMA_CATALOG,
 } as const;
 
-export type PluginPermission = DomainPermission | ContributionPermission | HostServicePermission;
+/** Consent for kinds of view that are the plugin's own and not drawn by the app. */
+export const VIEW_PERMISSIONS = ["ui:webviews"] as const;
+
+export type PluginPermission =
+  (typeof VIEW_PERMISSIONS)[number] | DomainPermission | ContributionPermission | HostServicePermission;
 
 function declaredPermissions<TCatalog extends Record<string, { permission: string | null }>>(
   catalog: TCatalog,
@@ -89,7 +93,7 @@ function declaredPermissions<TCatalog extends Record<string, { permission: strin
   ] as Array<Exclude<TCatalog[keyof TCatalog]["permission"], null>>;
 }
 
-/** The manifest vocabulary, wholly derived from the three capability families.
+/** The manifest vocabulary, wholly derived from the capability families and the views.
  * A contribution may ask for a domain's own permission (search sources ask for
  * `library:read`), so each is listed once. */
 export const PLUGIN_PERMISSIONS: readonly PluginPermission[] = [
@@ -97,6 +101,7 @@ export const PLUGIN_PERMISSIONS: readonly PluginPermission[] = [
     ...DOMAIN_PERMISSIONS,
     ...declaredPermissions(CONTRIBUTION_CATALOG),
     ...declaredPermissions(HOST_SERVICE_CATALOG),
+    ...VIEW_PERMISSIONS,
   ]),
 ];
 

@@ -20,12 +20,20 @@ import type {
   PluginTreeNode,
   PluginImageView,
   PluginEditorView,
+  PluginWebview,
   PluginMetadataItem,
   PluginText,
   PluginView,
 } from "./plugin-types";
 import { isCalendarDate, isTimeOfDay } from "@read-aware/core";
 import { bindPluginImageOwner } from "./plugin-image-owner";
+import {
+  bindPluginWebviewOwner,
+  isWebviewPage,
+  WEBVIEW_DATA_LIMIT,
+  WEBVIEW_HEIGHT,
+  webviewData,
+} from "./plugin-webview";
 
 const MAX_DEPTH = 6;
 const MAX_BLOCKS = 120;
@@ -430,6 +438,34 @@ function normalizeImageView(input: Record<string, unknown>, context: string): Pl
     caption: string(input.caption, `${context}.caption`, true),
   };
   bindPluginImageOwner(input, view);
+  return view;
+}
+
+function normalizeWebview(input: Record<string, unknown>, context: string): PluginWebview {
+  if (!isWebviewPage(input.page)) throw new PluginViewError(`${context}.page must be an .html file of the package`);
+  const title = string(input.title, `${context}.title`)!;
+  if (!title.trim()) throw new PluginViewError(`${context}.title must be nonempty`);
+  if (input.onMessage != null && typeof input.onMessage !== "function")
+    throw new PluginViewError(`${context}.onMessage must be a function`);
+  const data = input.data === undefined ? undefined : webviewData(input.data);
+  if (input.data !== undefined && data === undefined)
+    throw new PluginViewError(`${context}.data must be plain data of at most ${WEBVIEW_DATA_LIMIT} characters`);
+  let height: PluginWebview["height"];
+  if (typeof input.height === "number") {
+    height = finiteNumber(input.height, `${context}.height`);
+    if (height < WEBVIEW_HEIGHT.min || height > WEBVIEW_HEIGHT.max)
+      throw new PluginViewError(`${context}.height must be ${WEBVIEW_HEIGHT.min}..${WEBVIEW_HEIGHT.max}`);
+  } else height = oneOf(input.height, ["content", "fill"] as const, "content", `${context}.height`);
+  const view: PluginWebview = {
+    kind: "webview",
+    page: input.page,
+    title,
+    data,
+    height,
+    onMessage: (input.onMessage as PluginWebview["onMessage"]) ?? undefined,
+  };
+  if (bindPluginWebviewOwner(input, view)?.allowed === false)
+    throw new PluginViewError(`${context}: a webview requires the ui:webviews permission`);
   return view;
 }
 
@@ -984,6 +1020,7 @@ function normalizeBlock(input: unknown, context: string, depth: number): PluginB
   if (kind === "table") return normalizeTableView(value, context);
   if (kind === "tree") return normalizeTreeView(value, context);
   if (kind === "image") return normalizeImageView(value, context);
+  if (kind === "webview") return normalizeWebview(value, context);
   if (kind === "editor") return normalizeEditorView(value, context);
   if (kind === "form") return normalizeFormView(value, context);
   throw new PluginViewError(`${context}.kind "${kind}" is not supported`);
@@ -1054,6 +1091,7 @@ function normalizeViewContent(input: unknown): PluginView {
   if (kind === "table") return normalizeTableView(value, "view");
   if (kind === "tree") return normalizeTreeView(value, "view");
   if (kind === "image") return normalizeImageView(value, "view");
+  if (kind === "webview") return normalizeWebview(value, "view");
   if (kind === "editor") return normalizeEditorView(value, "view");
   if (kind === "form") return normalizeFormView(value, "view");
   if (kind === "blocks") {

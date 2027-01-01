@@ -22,6 +22,7 @@
   },
   "viewer": {
     "imageFailed": "No se pudo mostrar esta imagen.",
+    "webviewFailed": "No se pudo mostrar esta página.",
     "tree": {
       "expand": "Expandir {{label}}",
       "collapse": "Contraer {{label}}"
@@ -146,6 +147,7 @@
       "reader_modes": "Modos de lectura",
       "reader_page": "Contenido en la página",
       "ui_themes": "Temas",
+      "ui_webviews": "Páginas propias",
       "library_read": "Leer biblioteca",
       "library_write": "Gestionar biblioteca",
       "reading_read": "Leer actividad de lectura",
@@ -177,6 +179,7 @@
       "reader_modes": "Añadir un modo de lectura que te guía por la página",
       "reader_page": "Mostrar contenido en la página, en el encabezado y el pie y en el índice. El plugin sabe qué libro tienes abierto y por dónde vas; mientras algo como una traducción está activo, también recibe los párrafos que estás leyendo",
       "ui_themes": "Ofrecer temas para la aplicación y la página. Solo se aplican si eliges uno.",
+      "ui_webviews": "Mostrar dentro de ReadAware páginas que dibuja él mismo. No pueden acceder a la aplicación ni a internet; solo se comunican con este plugin.",
       "library_read": "Leer tus libros, sus grupos, sus datos y el texto completo",
       "library_write": "Importar, editar, organizar y eliminar libros y colecciones",
       "reading_read": "Leer el progreso, el estado y el tiempo de lectura registrado",

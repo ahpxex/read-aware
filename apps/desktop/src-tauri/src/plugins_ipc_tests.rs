@@ -97,6 +97,33 @@ fn asset(shell: &Shell, path: &str) -> (u16, String, Vec<u8>) {
     (response.status().as_u16(), mime, response.into_body())
 }
 
+#[test]
+fn a_plugin_page_is_served_with_its_policy_and_nothing_else_is() {
+    let shell = Shell::new();
+    let token = stage_folder(&shell, "pages", "1.0.0");
+    let staged = candidates_dir(&plugins_dir(shell.app()).unwrap()).join(&token);
+    std::fs::create_dir(staged.join("pages")).unwrap();
+    std::fs::write(staged.join("pages/map.html"), "<p>Map</p>").unwrap();
+    let policy = |path: &str| {
+        let request = tauri::http::Request::builder()
+            .uri(format!("raplugin://localhost/{path}"))
+            .body(Vec::new())
+            .unwrap();
+        let response = serve_plugin_asset(shell.app(), request);
+        assert_eq!(response.status(), 200, "{path}");
+        response
+            .headers()
+            .get("content-security-policy")
+            .map(|value| value.to_str().unwrap().to_owned())
+    };
+    let page = format!("__candidate/{token}/pages/map.html");
+    assert_eq!(asset(&shell, &page).1, "text/html; charset=utf-8");
+    assert!(policy(&page).unwrap().starts_with("sandbox allow-scripts;"));
+    assert_eq!(policy(&format!("__candidate/{token}/main.js")), None);
+    assert_eq!(asset(&shell, "__readaware/page.js").0, 200);
+    assert_eq!(asset(&shell, "__readaware/main.js").0, 404);
+}
+
 fn candidates(shell: &Shell) -> usize {
     file_count(&candidates_dir(&plugins_dir(shell.app()).unwrap()))
 }

@@ -42,6 +42,7 @@ describe("plugin capability catalog", () => {
       "service:notifications",
       "service:folders",
       "reminders:manage",
+      "ui:webviews",
     ]);
   });
 

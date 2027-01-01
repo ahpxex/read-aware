@@ -101,132 +101,135 @@ export const BookCover = memo(function BookCover({
         className,
       )}
     >
-      {/* oxlint-disable-next-line react/forbid-elements -- book cover card with drag, context menu and selection */}
-      <button
-        type="button"
-        onContextMenu={(event) => {
-          if (selecting) return;
-          event.preventDefault();
-          setMenuOpen(true);
-        }}
-        onClick={() => (selecting ? onToggleSelect : onClick)?.(book)}
-        aria-pressed={selecting ? selected : undefined}
-        className="focus-ring"
-        draggable={Boolean(getDragIds)}
-        onDragStart={(event) => {
-          const ids = getDragIds?.(book);
-          if (!ids || ids.length === 0) {
+      {/* The cover and what lies over it: whatever stands under the cover is outside. */}
+      <div className="relative flex flex-col">
+        {/* oxlint-disable-next-line react/forbid-elements -- book cover card with drag, context menu and selection */}
+        <button
+          type="button"
+          onContextMenu={(event) => {
+            if (selecting) return;
             event.preventDefault();
-            return;
-          }
-          setBookDragPayload(event.dataTransfer, ids);
-          event.dataTransfer.effectAllowed = "move";
-        }}
-        {...longPress}
-      >
-        {/* Hover shadow is a pointer-fine affordance; on touch a tap's focus
-            would pin it on, so gate both reveals behind a fine pointer. */}
-        <div
-          className={cn(
-            "relative aspect-[2/3] w-full overflow-hidden rounded-mark transition-shadow pointer-fine:group-hover:shadow-md pointer-fine:group-focus-within:shadow-md",
-            // The same ring a collection takes as a drop target.
-            dropOver && "ring-2 ring-fg",
-          )}
+            setMenuOpen(true);
+          }}
+          onClick={() => (selecting ? onToggleSelect : onClick)?.(book)}
+          aria-pressed={selecting ? selected : undefined}
+          className="focus-ring"
+          draggable={Boolean(getDragIds)}
+          onDragStart={(event) => {
+            const ids = getDragIds?.(book);
+            if (!ids || ids.length === 0) {
+              event.preventDefault();
+              return;
+            }
+            setBookDragPayload(event.dataTransfer, ids);
+            event.dataTransfer.effectAllowed = "move";
+          }}
+          {...longPress}
         >
-          {book.coverUrl ? (
-            <img
-              src={book.coverUrl}
-              alt={t("book.cover", { title: book.title })}
-              // The card is the drag source; a default image drag would carry
-              // "Files" and read as an OS drop to the import listener.
-              draggable={false}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <BookCoverPlaceholder title={book.title} author={book.author} format={book.format} />
-          )}
-          {/* Dim unselected covers in selection mode so the chosen ones stand out. */}
-          {selecting && (
-            <div
-              className={cn("absolute inset-0 transition-colors", selected ? "bg-transparent" : "bg-stone-950/35")}
-              aria-hidden="true"
-            />
-          )}
-          {/* Opening feedback while the shelf holds over the mounting reader.
-              The delayed fade keeps fast opens spinner-free. */}
-          {opening && (
-            <span
-              className="ra-motion-fade-in absolute inset-0 flex items-center justify-center bg-paper/60"
-              style={{ animationDelay: "150ms", animationFillMode: "backwards" }}
-            >
-              <Spinner size="sm" className="text-fg" />
-            </span>
-          )}
-        </div>
-      </button>
+          {/* Hover shadow is a pointer-fine affordance; on touch a tap's focus
+              would pin it on, so gate both reveals behind a fine pointer. */}
+          <div
+            className={cn(
+              "relative aspect-[2/3] w-full overflow-hidden rounded-mark transition-shadow pointer-fine:group-hover:shadow-md pointer-fine:group-focus-within:shadow-md",
+              // The same ring a collection takes as a drop target.
+              dropOver && "ring-2 ring-fg",
+            )}
+          >
+            {book.coverUrl ? (
+              <img
+                src={book.coverUrl}
+                alt={t("book.cover", { title: book.title })}
+                // The card is the drag source; a default image drag would carry
+                // "Files" and read as an OS drop to the import listener.
+                draggable={false}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <BookCoverPlaceholder title={book.title} author={book.author} format={book.format} />
+            )}
+            {/* Dim unselected covers in selection mode so the chosen ones stand out. */}
+            {selecting && (
+              <div
+                className={cn("absolute inset-0 transition-colors", selected ? "bg-transparent" : "bg-stone-950/35")}
+                aria-hidden="true"
+              />
+            )}
+            {/* Opening feedback while the shelf holds over the mounting reader.
+                The delayed fade keeps fast opens spinner-free. */}
+            {opening && (
+              <span
+                className="ra-motion-fade-in absolute inset-0 flex items-center justify-center bg-paper/60"
+                style={{ animationDelay: "150ms", animationFillMode: "backwards" }}
+              >
+                <Spinner size="sm" className="text-fg" />
+              </span>
+            )}
+          </div>
+        </button>
+
+        {/* Hover detail + actions, suppressed while selecting (the card toggles
+            instead). Fine pointers only: on touch a tap's lingering focus would
+            flash the overlay, and the long-press menu covers these actions. */}
+        {!selecting && (
+          <div className="pointer-events-none absolute inset-0 hidden [--focus-ring-color:var(--color-white)] flex-col justify-between rounded-mark bg-stone-950/0 p-3 opacity-0 transition-all pointer-fine:flex pointer-fine:group-hover:bg-stone-950/80 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:bg-stone-950/80 pointer-fine:group-focus-within:opacity-100">
+            <div className="min-w-0">
+              <span className="block text-left font-serif text-sm leading-tight font-medium break-words text-white/95">
+                {book.title}
+              </span>
+              <span className="mt-1 block truncate text-left font-sans text-eyebrow text-white/70">{book.author}</span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="pointer-events-auto flex justify-end gap-1">
+                <IconButton
+                  label={book.starred ? t("book.unstar", { title: book.title }) : t("book.star", { title: book.title })}
+                  size="sm"
+                  aria-pressed={book.starred ?? false}
+                  onClick={() => onToggleStar?.(book)}
+                  className="text-white/70 hover:text-white"
+                  icon={<Star size={14} weight={book.starred ? "fill" : "regular"} aria-hidden="true" />}
+                />
+                <IconButton
+                  label={t("book.info", { title: book.title })}
+                  size="sm"
+                  onClick={() => setInfoOpen(true)}
+                  className="text-white/70 hover:text-white"
+                  icon={<Info size={14} weight="regular" aria-hidden="true" />}
+                />
+                <IconButton
+                  label={pluginCount ? tp("menu.actions") : t("book.remove", { title: book.title })}
+                  size="sm"
+                  onClick={() => (pluginCount ? setMenuOpen(true) : setRemoveOpen(true))}
+                  className={cn("text-white/70", pluginCount ? "hover:text-white" : "hover:text-danger-on-dark")}
+                  icon={
+                    pluginCount ? (
+                      <DotsThreeVertical size={16} aria-hidden="true" />
+                    ) : (
+                      <Trash size={14} weight="regular" aria-hidden="true" />
+                    )
+                  }
+                />
+              </div>
+
+              {book.progressPercent > 0 && (
+                <div>
+                  <Progress
+                    value={book.progressPercent}
+                    size="sm"
+                    className="[&_[role='progressbar']]:bg-white/35 [&_[role='progressbar']>div]:bg-white"
+                  />
+                  <span className="mt-1 block font-sans text-eyebrow tabular-nums text-white/75">
+                    {formatPercent(book.progressPercent)}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {words !== undefined && (
         <span className="mt-2 block h-4 truncate font-sans text-eyebrow tabular-nums text-fg-muted">{words}</span>
-      )}
-
-      {/* Hover detail + actions, suppressed while selecting (the card toggles
-          instead). Fine pointers only: on touch a tap's lingering focus would
-          flash the overlay, and the long-press menu covers these actions. */}
-      {!selecting && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[2/3] [--focus-ring-color:var(--color-white)] flex-col justify-between rounded-mark bg-stone-950/0 p-3 opacity-0 transition-all pointer-fine:flex pointer-fine:group-hover:bg-stone-950/80 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:bg-stone-950/80 pointer-fine:group-focus-within:opacity-100">
-          <div className="min-w-0">
-            <span className="block text-left font-serif text-sm leading-tight font-medium break-words text-white/95">
-              {book.title}
-            </span>
-            <span className="mt-1 block truncate text-left font-sans text-eyebrow text-white/70">{book.author}</span>
-          </div>
-
-          <div className="space-y-2">
-            <div className="pointer-events-auto flex justify-end gap-1">
-              <IconButton
-                label={book.starred ? t("book.unstar", { title: book.title }) : t("book.star", { title: book.title })}
-                size="sm"
-                aria-pressed={book.starred ?? false}
-                onClick={() => onToggleStar?.(book)}
-                className="text-white/70 hover:text-white"
-                icon={<Star size={14} weight={book.starred ? "fill" : "regular"} aria-hidden="true" />}
-              />
-              <IconButton
-                label={t("book.info", { title: book.title })}
-                size="sm"
-                onClick={() => setInfoOpen(true)}
-                className="text-white/70 hover:text-white"
-                icon={<Info size={14} weight="regular" aria-hidden="true" />}
-              />
-              <IconButton
-                label={pluginCount ? tp("menu.actions") : t("book.remove", { title: book.title })}
-                size="sm"
-                onClick={() => (pluginCount ? setMenuOpen(true) : setRemoveOpen(true))}
-                className={cn("text-white/70", pluginCount ? "hover:text-white" : "hover:text-danger-on-dark")}
-                icon={
-                  pluginCount ? (
-                    <DotsThreeVertical size={16} aria-hidden="true" />
-                  ) : (
-                    <Trash size={14} weight="regular" aria-hidden="true" />
-                  )
-                }
-              />
-            </div>
-
-            {book.progressPercent > 0 && (
-              <div>
-                <Progress
-                  value={book.progressPercent}
-                  size="sm"
-                  className="[&_[role='progressbar']]:bg-white/35 [&_[role='progressbar']>div]:bg-white"
-                />
-                <span className="mt-1 block font-sans text-eyebrow tabular-nums text-white/75">
-                  {formatPercent(book.progressPercent)}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
       )}
 
       {/* Touch: long-pressing the cover opens the same actions as a floating

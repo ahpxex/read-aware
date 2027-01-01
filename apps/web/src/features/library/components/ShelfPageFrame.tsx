@@ -28,8 +28,11 @@ export function ShelfPageFrame({
   children,
 }: {
   title?: string;
-  /** `column` for a page that shows none of the shelf's parts: only its blocks follow what it is looking at. */
-  shape?: "shelf" | "column";
+  /**
+   * `column` for a page that shows none of the shelf's parts: only its blocks follow what it is looking at.
+   * `bare` for one that is a drawing from edge to edge.
+   */
+  shape?: "shelf" | "column" | "bare";
   children: ReactNode;
 }) {
   const page = usePage();
@@ -168,15 +171,19 @@ export function ShelfPageFrame({
       <div
         ref={rootRef}
         className={cn(
-          "ra-motion-page-enter mx-auto flex min-h-full w-full flex-col px-6",
-          shape === "column" ? "max-w-5xl pt-8" : "pt-5 sm:pt-6",
+          "ra-motion-page-enter mx-auto flex min-h-full w-full flex-col",
+          shape !== "bare" && "px-6",
+          shape === "column" && "max-w-5xl pt-8",
+          shape === "shelf" && "pt-5 sm:pt-6",
           // The cover grid flows to fill any window; list rows keep a readable
           // measure instead of stretching across an ultra-wide monitor.
           shape === "shelf" && view.layout === "list" && "max-w-screen-2xl",
           // Extra bottom room so the floating selection bar never covers the last row.
-          active
-            ? "pb-[calc(7rem+var(--ra-safe-bottom))]"
-            : "pb-[max(2rem,calc(1rem+var(--ra-safe-bottom)))] sm:pb-[max(2.5rem,calc(1rem+var(--ra-safe-bottom)))]",
+          shape === "bare"
+            ? undefined
+            : active
+              ? "pb-[calc(7rem+var(--ra-safe-bottom))]"
+              : "pb-[max(2rem,calc(1rem+var(--ra-safe-bottom)))] sm:pb-[max(2.5rem,calc(1rem+var(--ra-safe-bottom)))]",
         )}
       >
         <PluginPageContext.Provider value={pluginPage}>{children}</PluginPageContext.Provider>

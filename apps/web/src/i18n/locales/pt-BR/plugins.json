@@ -177,7 +177,7 @@
       "reader_modes": "Adicionar um modo de leitura que guia você pela página",
       "reader_page": "Mostrar conteúdo na página, no cabeçalho e no rodapé e no sumário. O plugin sabe qual livro está aberto e em que ponto você está; enquanto algo como uma tradução estiver ativo, também recebe os parágrafos que você está lendo",
       "ui_themes": "Oferecer temas para o app e para a página. Eles só são aplicados quando você escolhe um.",
-      "ui_drawings": "Mostrar imagens que ele mesmo desenha, como mapas e gráficos. Elas não alcançam o app nem a internet; só conversam com este plugin.",
+      "ui_drawings": "Mostrar o que ele mesmo desenha, como um mapa, um gráfico ou uma página inteira. Esses desenhos não alcançam o app nem a internet; só conversam com este plugin.",
       "library_read": "Ler seus livros, como estão agrupados, os detalhes e o texto completo",
       "library_write": "Importar, editar, organizar e remover livros e coleções",
       "reading_read": "Ler o progresso, o status e o tempo de leitura registrado",

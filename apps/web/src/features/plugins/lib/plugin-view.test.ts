@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { holdsShelfParts, navigatePluginViewStack, normalizePluginView, PluginViewError } from "./plugin-view";
+import {
+  holdsShelfParts,
+  fillsItsPage,
+  navigatePluginViewStack,
+  normalizePluginView,
+  PluginViewError,
+} from "./plugin-view";
 
 const noOp = () => undefined;
 
@@ -643,10 +649,36 @@ describe("the app's parts, blocks and books in a view (views 1.18)", () => {
       kind: "block",
       block: "reading-goals:today",
     });
-    expect(first({ kind: "books", books: ["a", "b"] })).toEqual({ kind: "books", books: ["a", "b"], layout: "grid" });
+    expect(first({ kind: "books", books: ["a", "b"] })).toEqual({
+      kind: "books",
+      books: ["a", "b"],
+      layout: "grid",
+      size: "standard",
+    });
+    expect(first({ kind: "books", books: [], size: "large" })).toMatchObject({ size: "large" });
     for (const wrong of ["shelf.floor", "", "a:b:c", 3]) expect(() => first({ kind: "block", block: wrong })).toThrow();
     for (const wrong of [undefined, "a", [1]]) expect(() => first({ kind: "books", books: wrong })).toThrow();
     expect(() => first({ kind: "books", books: [], layout: "wall" })).toThrow();
+    expect(() => first({ kind: "books", books: [], size: "huge" })).toThrow();
+  });
+  test("a page is one drawing's when that is as high as its place and alone in it", () => {
+    const fills = (...blocks: unknown[]) => fillsItsPage({ kind: "blocks", blocks } as never);
+    const drawing = { kind: "drawing", page: "pages/map.html", title: "Map", height: "fill" };
+    expect(fills(drawing)).toBe(true);
+    expect(fills({ ...drawing, height: 400 })).toBe(false);
+    expect(fills({ ...drawing, height: undefined })).toBe(false);
+    expect(fills({ kind: "text", text: "Above" }, drawing)).toBe(false);
+    expect(fills()).toBe(false);
+    expect(fillsItsPage({ kind: "message", title: "M", message: "m" } as never)).toBe(false);
+  });
+  test("a list says how close its rows stand, or leaves it to the app", () => {
+    const density = (value?: unknown) => {
+      const view = normalizePluginView({ kind: "list", items: [], density: value } as never);
+      return view.kind === "list" && view.density;
+    };
+    expect(density("compact")).toBe("compact");
+    expect(density()).toBeUndefined();
+    expect(() => density("tight")).toThrow();
   });
   test("a page is the shelf's when it holds the shelf's parts or books, however deep", () => {
     const holds = (...blocks: unknown[]) => holdsShelfParts({ kind: "blocks", blocks } as never);

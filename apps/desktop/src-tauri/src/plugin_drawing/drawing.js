@@ -5,8 +5,8 @@
  * It tells the app that the page is there and how tall it is, and gives the
  * page `readaware`: the data its plugin handed it, and the way to answer.
  *
- * A drawing is a picture, and everything around it is the app's. One that puts
- * up a button or a field of its own is not shown.
+ * Everything around a drawing is the app's. A button or a field the page has of
+ * its own looks like the app's (`drawing.css`) until its styles say otherwise.
  */
 (() => {
   const host = window.parent;
@@ -70,10 +70,16 @@
     for (const listener of listeners) listener(readaware.data);
   });
 
+  /** Where the reader types, these are the field's: what it holds is selected, copied, undone, and moved about in. */
+  const TYPING = /^(?:[acvxyz]|Arrow.+|Backspace|Delete|Home|End|Enter)$/i;
+  const isField = (target) =>
+    target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"));
+
   // The app's keys work from here too: closing with Escape, and its shortcuts.
   window.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.isComposing) return;
     if (event.key !== "Escape" && !event.metaKey && !event.ctrlKey) return;
+    if (TYPING.test(event.key) && isField(event.target)) return;
     const { key, code, metaKey, ctrlKey, altKey, shiftKey } = event;
     post({ type: "key", key: { key, code, metaKey, ctrlKey, altKey, shiftKey } });
   });
@@ -85,23 +91,6 @@
     post({ type: "link", url: link.href });
   });
 
-  const CONTROLS = "button, input, select, textarea, [contenteditable]:not([contenteditable='false' i])";
-  /** Says so once, with the element's name, when the page holds a control. */
-  const watchControls = () => {
-    const look = () => {
-      const control = document.querySelector(CONTROLS);
-      if (!control) return false;
-      watch.disconnect();
-      post({ type: "control", name: control.localName });
-      return true;
-    };
-    const watch = new MutationObserver(look);
-    if (!look()) {
-      const parts = { childList: true, subtree: true, attributes: true, attributeFilter: ["contenteditable"] };
-      watch.observe(document.documentElement, parts);
-    }
-  };
-
   const start = () => {
     const measure = () => {
       const style = getComputedStyle(document.body);
@@ -110,7 +99,6 @@
     };
     new ResizeObserver(measure).observe(document.body);
     post({ type: "ready" });
-    watchControls();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();

@@ -18,8 +18,8 @@ export type AppParts = {
   Page: ComponentType<{
     /** What the page is called, where it is not the library's own. */
     title?: string;
-    /** `shelf` is set like the library page; `column` like a plugin's other pages. */
-    shape: "shelf" | "column";
+    /** `shelf` is set like the library page, `column` like a plugin's other pages; `bare` has nothing around it. */
+    shape: "shelf" | "column" | "bare";
     children: ReactNode;
   }>;
 };

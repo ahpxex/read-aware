@@ -17,6 +17,7 @@ import { useLocale, useTranslation } from "@/i18n";
 import { localKV } from "@/platform/local-store";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { usePluginImage } from "../hooks/usePluginImage";
+import { usePluginSurface } from "../hooks/usePluginSurface";
 import { renderPluginIcon } from "../lib/plugin-icons";
 import { filterPluginTimelineItems, groupPluginTimelineItems, type PluginTimelineRange } from "../lib/plugin-timeline";
 import type { PluginListAccessory, PluginListItem, PluginListThumbnail, PluginListView } from "../lib/plugin-types";
@@ -106,6 +107,7 @@ export function PluginListViewBody({
 }: PluginListViewBodyProps) {
   const { t } = useTranslation("plugins");
   const locale = useLocale();
+  const surface = usePluginSurface();
   const pluginSearch = view.search;
   const [query, setQuery] = useState(pluginSearch ? searchQuery : "");
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
@@ -150,6 +152,9 @@ export function PluginListViewBody({
   }, [debouncedQuery, view.items, view.searchable]);
 
   const choosing = view.items.some((item) => item.current !== undefined);
+  // Names to choose from in a narrow column stand close, as the app's own do.
+  const density = view.density ?? (choosing && surface === "panel" ? "compact" : "standard");
+  const rowSize = (item: PluginListItem) => (density === "compact" ? 32 : 40) + (item.subtitle ? 20 : 0);
 
   // One item as a virtual row: reuses the design-system ItemList.Item.
   const itemRowNode = (item: PluginListItem): ReactNode => (
@@ -161,6 +166,7 @@ export function PluginListViewBody({
         icon={item.icon ? renderPluginIcon(item.icon, 16) : undefined}
         accessories={item.accessories?.map(accessoryNode)}
         selected={item.current}
+        density={density}
         // A list one chooses from stays where it is: nothing opens behind its rows.
         disclosure={item.presentation === "dialog" || choosing ? "none" : "chevron"}
         disabled={busy}
@@ -179,7 +185,7 @@ export function PluginListViewBody({
 
   const plainRows: VirtualRow[] = items.map((item) => ({
     key: item.id,
-    size: item.subtitle ? 60 : 48,
+    size: rowSize(item),
     content: itemRowNode(item),
   }));
 
@@ -204,7 +210,7 @@ export function PluginListViewBody({
       section.items.forEach((item) => {
         rows.push({
           key: `item:${item.id}`,
-          size: item.subtitle ? 60 : 48,
+          size: rowSize(item),
           content: itemRowNode(item),
         });
       });

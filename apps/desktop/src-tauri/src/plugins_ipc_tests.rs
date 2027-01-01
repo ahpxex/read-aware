@@ -129,6 +129,18 @@ fn a_plugin_drawing_and_all_a_frame_could_show_come_with_the_policy() {
         assert!(policy.starts_with("sandbox allow-scripts;"), "{file}");
     }
     assert!(policy("__readaware/drawing.js").starts_with("sandbox allow-scripts;"));
+    // Covers only on a page, and only of a plugin that reads the library.
+    let shows_covers = |file: &str| {
+        policy(&format!("__candidate/{token}/{file}")).contains("rablob://localhost/cover/")
+    };
+    assert!(!shows_covers("pages/map.html"));
+    let manifest = staged.join("manifest.json");
+    let mut asked: Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    asked["permissions"] = json!(["ui:drawings", "library:read"]);
+    std::fs::write(&manifest, asked.to_string()).unwrap();
+    assert!(shows_covers("pages/map.html"));
+    assert!(!shows_covers("pages/map.svg"));
+    assert!(!shows_covers("main.js"));
     assert_eq!(asset(&shell, "__readaware/main.js").0, 404);
 }
 

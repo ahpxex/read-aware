@@ -3,16 +3,16 @@
  * it, and what it takes from it. The drawing is a page in a frame with an origin
  * of its own; the policy it runs under comes with its response
  * (`src-tauri/src/plugin_drawing.rs`), and it talks to the app only through
- * `drawing.js`, whose messages are read here. It is a picture among the app's own
- * views: titles, text, buttons, lists and fields are the host's.
+ * `drawing.js`, whose messages are read here. It is one thing among
+ * the app's own views, or a page's whole content.
  */
 import { pluginCallbackOwner } from "../runtime/plugin-callback-wire";
 import type { PluginDrawing, PluginDrawingData } from "./plugin-types";
 
-/** As much as crosses between a drawing and its plugin at once, as JSON. */
-export const DRAWING_DATA_LIMIT = 1024 * 1024;
-/** No taller than a screen: what goes on further scrolls or zooms in its frame. */
-export const DRAWING_HEIGHT = { min: 40, max: 1200 } as const;
+/** As much as crosses between a drawing and its plugin at once, as JSON: a library of ten thousand books with their covers. */
+export const DRAWING_DATA_LIMIT = 4 * 1024 * 1024;
+/** As tall as a long page may be: a wall of a library's books. What goes on further scrolls in its frame. */
+export const DRAWING_HEIGHT = { min: 40, max: 20_000 } as const;
 
 /** The activation a page belongs to, as the host knows it: never from what the view says. */
 export type PluginDrawingOwner = {
@@ -66,9 +66,7 @@ export type DrawingMessage =
   | { type: "size"; height: number }
   | { type: "message"; message: PluginDrawingData }
   | { type: "key"; key: DrawingKey }
-  | { type: "link"; url: string }
-  /** It holds a control, which is the app's to show. */
-  | { type: "control"; name: string };
+  | { type: "link"; url: string };
 
 /** One message from a page, checked: the page is the plugin's, so nothing in it is taken on trust. */
 export function readDrawingMessage(input: unknown): DrawingMessage | null {
@@ -85,8 +83,6 @@ export function readDrawingMessage(input: unknown): DrawingMessage | null {
       const message = drawingData(value.message);
       return message === undefined ? null : { type: "message", message };
     }
-    case "control":
-      return typeof value.name === "string" ? { type: "control", name: value.name.slice(0, 32) } : null;
     case "link":
       return typeof value.url === "string" && value.url.length <= 2048 && /^https?:\/\//i.test(value.url)
         ? { type: "link", url: value.url }
@@ -152,11 +148,25 @@ const LOOK_COLORS = {
   "--ra-font-serif": "--font-serif",
 } as const;
 
+/** A length of the app's styles in px, as it is where `element` stands. */
+function lengthOf(element: Element, length: string): string {
+  const ruler = element.ownerDocument.createElement("div");
+  ruler.style.cssText = `position:absolute;visibility:hidden;height:${length}`;
+  element.parentElement?.append(ruler);
+  const { height } = ruler.getBoundingClientRect();
+  ruler.remove();
+  return `${height}px`;
+}
+
 /** How the app looks around `element` now. */
 export function drawingLook(element: Element, locale: string): DrawingLook {
   const root = element.ownerDocument.documentElement;
   const style = getComputedStyle(element);
-  const tokens: Record<string, string> = { "--ra-font-size": style.fontSize };
+  const tokens: Record<string, string> = {
+    "--ra-font-size": style.fontSize,
+    // What lies over the end of its page: a phone's navigation, the bar at the edge of a screen.
+    "--ra-safe-bottom": lengthOf(element, "var(--ra-safe-bottom, 0px)"),
+  };
   for (const [name, own] of Object.entries(LOOK_COLORS)) {
     const value = style.getPropertyValue(own).trim();
     if (value) tokens[name] = value;

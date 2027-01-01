@@ -300,6 +300,31 @@ test("our parts stand on a page only, and a view that is not made of them is a p
   expect(shown()).toEqual(["Persuasion", "Walden"]);
 });
 
+test("one drawing that fills its place is the whole page, with no title and nothing around it", async () => {
+  let height: "fill" | 300 = "fill";
+  const registration = offer({
+    id: "case",
+    title: "Bookcase",
+    places: ["page"],
+    state: { revision: 0, visible: true, enabled: true },
+    view: () => ({ kind: "blocks", blocks: [{ kind: "drawing", page: "case.html", title: "Case", height }] }),
+  });
+  const page = pluginPage("test:case");
+  await app.render(
+    <Library page={page}>
+      <PluginPageHost navKey={page} onExit={() => {}} />
+    </Library>,
+  );
+  const title = () => app.screen.queryByRole("heading", { name: "Bookcase" });
+  // The view comes a moment after the page, whose title stands until then.
+  await eventually(() => expect(title()).toBeNull());
+  height = 300;
+  await act(async () => {
+    await registration.updateState({ revision: 1, visible: true, enabled: true });
+  });
+  await eventually(() => expect(title()).not.toBeNull());
+});
+
 test("in place of the library page a plugin's stands once it is chosen, and ours is back when it fails", async () => {
   let broken = false;
   const registration = offer({

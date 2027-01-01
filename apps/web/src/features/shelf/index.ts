@@ -27,7 +27,7 @@ export {
 export { isPluginShelfKey, ownLayout, type ShelfView } from "./lib/shelf-view";
 
 // The library page is put together from these.
-export { Shelf, SHELF_GRID } from "./components/Shelf";
+export { Shelf, SHELF_GRID, type CoverSize } from "./components/Shelf";
 export { BooksRemoveDialog } from "./components/BookDialogs";
 export { CollectionHeader } from "./components/CollectionHeader";
 export { NewCollectionDialog } from "./components/NewCollectionDialog";

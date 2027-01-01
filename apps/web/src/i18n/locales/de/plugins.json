@@ -176,7 +176,7 @@
       "reader_modes": "Einen Lesemodus hinzufügen, der dich durch die Seite führt",
       "reader_page": "Inhalte auf der Seite, in Kopf- und Fußzeile und im Inhaltsverzeichnis anzeigen. Das Plugin erfährt, welches Buch an welcher Stelle geöffnet ist; solange etwas wie eine Übersetzung eingeschaltet ist, erhält es auch die Absätze, die gerade gelesen werden",
       "ui_themes": "Designs für App und Buchseite anbieten. Sie gelten erst, wenn du eines auswählst.",
-      "ui_drawings": "Grafiken zeigen, die das Plugin selbst zeichnet, etwa Karten und Diagramme. Sie erreichen weder die App noch das Internet und sprechen nur mit diesem Plugin.",
+      "ui_drawings": "Zeigen, was das Plugin selbst zeichnet, etwa eine Karte, ein Diagramm oder eine ganze Seite. Das Gezeichnete erreicht weder die App noch das Internet und spricht nur mit diesem Plugin.",
       "library_read": "Deine Bücher, ihre Gruppen, ihre Angaben und den ganzen Text lesen",
       "library_write": "Bücher und Sammlungen importieren, bearbeiten, ordnen und entfernen",
       "reading_read": "Lesefortschritt, Status und erfasste Lesezeit lesen",

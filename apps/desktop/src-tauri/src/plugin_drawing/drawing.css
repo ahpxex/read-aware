@@ -4,8 +4,21 @@
   background: transparent;
   font: var(--ra-font-size, 14px) / 1.5 var(--ra-font-sans, system-ui, sans-serif);
   -webkit-text-size-adjust: none;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ra-border-strong, #d6d3d1) transparent;
+}
+/* The app's hairline scroll bar. A page with a ground of its own gives the track that color. */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--ra-fg, #1c1917) 42%, transparent);
+  }
 }
 *,
 *::before,
@@ -16,6 +29,45 @@
 body {
   display: flow-root;
   margin: 0;
+}
+/* Controls look like the app's. `:where()` weighs nothing: any rule of the page's own comes first. */
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  border-radius: 6px;
+}
+:where(button) {
+  min-height: 32px;
+  padding: 0 16px;
+  border: 1px solid var(--ra-border-strong, #d6d3d1);
+  background: transparent;
+  font-weight: 500;
+  white-space: nowrap;
+}
+:where(button:hover) {
+  border-color: var(--ra-fg-subtle, #78716c);
+  background: color-mix(in srgb, var(--ra-fg, #1c1917) 5%, transparent);
+}
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--ra-border, #e7e5e4);
+  background: transparent;
+}
+:where(input, select, textarea):focus {
+  border-color: var(--ra-fg, #1c1917);
+}
+:where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible {
+  outline: none;
+}
+:where(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: var(--ra-fg, #1c1917);
+}
+:where(button, input, select, textarea):disabled {
+  opacity: 0.4;
+}
+::placeholder {
+  color: var(--ra-fg-subtle, #78716c);
 }
 h1,
 h2,

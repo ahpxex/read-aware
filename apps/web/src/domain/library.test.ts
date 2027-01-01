@@ -30,6 +30,12 @@ const base: LibraryBook = {
 };
 
 describe("toBookSummary", () => {
+  test("says where the cover is, or nothing for a book without one", () => {
+    const coverUrl = "rablob://localhost/cover/b?v=1";
+    expect(toBookSummary({ ...base, coverUrl }).coverUrl).toBe(coverUrl);
+    expect(toBookSummary(base)).toMatchObject({ coverUrl: undefined });
+  });
+
   test("carries narrativity through to the canonical read model", () => {
     expect(toBookSummary({ ...base, narrativity: "expository" }).narrativity).toBe("expository");
     expect(toBookSummary({ ...base, narrativity: "narrative" }).narrativity).toBe("narrative");

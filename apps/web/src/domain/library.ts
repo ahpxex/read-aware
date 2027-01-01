@@ -102,6 +102,7 @@ export function toBookSummary(book: LibraryBook): BookSummary {
     fileSize: book.fileSize || undefined,
     ...(book.format === "virtual" ? {} : { fileOnDevice: book.fileLocal }),
     annotationCount: book.annotationCount,
+    coverUrl: book.coverUrl ?? undefined,
     sourcePath: book.sourcePath ?? undefined,
     narrativity: book.narrativity ?? undefined,
     spoilerSensitive: book.spoilerSensitive ?? undefined,

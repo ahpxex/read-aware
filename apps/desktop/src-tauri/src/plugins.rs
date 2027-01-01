@@ -762,12 +762,26 @@ fn asset_lookups(
 }
 
 /// The first lookup naming a regular file inside its own base. Both ends are
-/// canonicalized so containment also holds through symlinks.
-fn resolve_asset(lookups: Vec<(PathBuf, PathBuf)>) -> Option<PathBuf> {
+/// canonicalized so containment also holds through symlinks. Gives the base and the file.
+fn resolve_asset(lookups: Vec<(PathBuf, PathBuf)>) -> Option<(PathBuf, PathBuf)> {
     lookups.into_iter().find_map(|(base, full)| {
         let canonical = full.canonicalize().ok()?;
         let canonical_base = base.canonicalize().ok()?;
-        (canonical.starts_with(&canonical_base) && canonical.is_file()).then_some(canonical)
+        (canonical.starts_with(&canonical_base) && canonical.is_file())
+            .then_some((canonical_base, canonical))
+    })
+}
+
+/// Whether the package in `base` asks to read the library, which the reader
+/// agreed to when they installed it.
+fn reads_library(base: &Path) -> bool {
+    let Ok(manifest) = fs::read_to_string(base.join("manifest.json")) else {
+        return false;
+    };
+    serde_json::from_str::<serde_json::Value>(&manifest).is_ok_and(|manifest| {
+        manifest["permissions"]
+            .as_array()
+            .is_some_and(|all| all.iter().any(|permission| permission == "library:read"))
     })
 }
 
@@ -792,7 +806,7 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
     // picture with a script in it, so the policy is on every file. Where a file
     // is part of another document or a module of the plugin's worker, that
     // one's own policy holds and this one says nothing.
-    let found = |mime: &str, bytes: Vec<u8>| {
+    let found = |mime: &str, bytes: Vec<u8>, shows_covers: bool| {
         tauri::http::Response::builder()
             .status(200)
             .header("content-type", mime)
@@ -800,18 +814,18 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
             .header("access-control-allow-origin", "*")
             .header(
                 "content-security-policy",
-                plugin_drawing::CONTENT_SECURITY_POLICY,
+                plugin_drawing::content_security_policy(shows_covers),
             )
             .header("x-dns-prefetch-control", "off")
             .body(bytes)
             .unwrap()
     };
     if let Some((mime, text)) = plugin_drawing::host_file(rel) {
-        return found(mime, text.as_bytes().to_vec());
+        return found(mime, text.as_bytes().to_vec(), false);
     }
     let user = plugins_dir(app).ok();
     let lookups = asset_lookups(rel, bundled_root(app), user.as_deref());
-    let Some(canonical) = resolve_asset(lookups) else {
+    let Some((base, canonical)) = resolve_asset(lookups) else {
         return not_found();
     };
     let Ok(bytes) = fs::read(&canonical) else {
@@ -835,7 +849,11 @@ pub fn serve_plugin_asset<R: tauri::Runtime>(
         Some("otf") => "font/otf",
         _ => "application/octet-stream",
     };
-    found(mime, bytes)
+    found(
+        mime,
+        bytes,
+        mime.starts_with("text/html") && reads_library(&base),
+    )
 }
 
 // ─── Zip install ─────────────────────────────────────────────────────────────
@@ -1208,7 +1226,7 @@ mod tests {
 
     fn serve(rel: &str, root: &bundled::BundledRoot, plugins: &Path) -> Option<String> {
         resolve_asset(asset_lookups(rel, Some(root), Some(plugins)))
-            .map(|path| fs::read_to_string(path).unwrap())
+            .map(|(_, path)| fs::read_to_string(path).unwrap())
     }
 
     #[test]

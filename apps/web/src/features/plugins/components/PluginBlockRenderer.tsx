@@ -122,9 +122,9 @@ function NamedBlock({ name }: { name: PluginBlockName }) {
   return room === "page" ? <Part /> : null;
 }
 
-function BooksBlock({ block: { books, layout } }: { block: Extract<PluginBlock, { kind: "books" }> }) {
+function BooksBlock({ block: { books, layout, size } }: { block: Extract<PluginBlock, { kind: "books" }> }) {
   const parts = useContext(AppPartsContext);
-  return parts && <parts.Books books={books} layout={layout} />;
+  return parts && <parts.Books books={books} layout={layout} size={size} />;
 }
 
 /** A settings page's blocks: every section a group of its own, what stands between them on plates. */

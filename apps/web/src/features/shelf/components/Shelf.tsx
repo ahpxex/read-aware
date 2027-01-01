@@ -7,7 +7,7 @@ import type { BookMetadataPatch, LibraryBook, ShelfEntry, ShelfSection } from "@
 import { collectionTileData } from "../lib/collection-tile-data";
 import type { ShelfLayout } from "../lib/shelf-view";
 import { placeSections, WHOLE_SHELF_LIMIT, windowSections } from "../lib/shelf-window";
-import { useShelfWindow, type ShelfFit } from "../hooks/useShelfWindow";
+import { useShelfWindow, type CoverSize, type ShelfFit } from "../hooks/useShelfWindow";
 import { BookCover } from "./BookCover";
 import { BookRow } from "./BookRow";
 import { CollectionTile } from "./CollectionTile";
@@ -21,8 +21,22 @@ const GRID = "grid gap-x-4 gap-y-8 sm:gap-x-5 md:gap-x-6";
  */
 export const SHELF_GRID = `${GRID} grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] group-has-[>[data-beside]]/wall:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]!`;
 
-/** The same covers where the width of the shelf says nothing about the window's. */
-const PART_GRID = `${GRID} grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]`;
+/** The covers of a part, whose width says nothing about the window's. */
+const PART_GRID: Record<CoverSize, string> = {
+  small:
+    "grid gap-x-3 gap-y-5 sm:gap-x-4 grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))]",
+  standard: `${GRID} grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]`,
+  large: `${GRID} grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]`,
+};
+
+/** A cover grows with its column, up to this. */
+const CARD_WIDTH: Record<CoverSize, string | undefined> = {
+  small: "max-w-20 sm:max-w-24 lg:max-w-24",
+  standard: undefined,
+  large: "max-w-44 sm:max-w-56 lg:max-w-60",
+};
+
+export type { CoverSize };
 
 const entryKey = (entry: ShelfEntry) =>
   entry.kind === "collection" ? `collection-${entry.collection.id}` : entry.book.id;
@@ -37,6 +51,7 @@ type SectionBodyProps = {
   style?: CSSProperties;
   layout: ShelfLayout;
   fit?: ShelfFit;
+  size?: CoverSize;
   pendingBookIds?: ReadonlySet<string>;
   onOpenCollection?: (id: string) => void;
   selecting?: boolean;
@@ -94,6 +109,7 @@ function SectionBody({
   style,
   layout,
   fit = "page",
+  size = "standard",
   pendingBookIds,
   onOpenCollection,
   selecting,
@@ -130,6 +146,7 @@ function SectionBody({
     return (
       <Card
         book={book}
+        className={layout === "grid" ? CARD_WIDTH[size] : undefined}
         words={words ? (words.get(book.id) ?? "") : undefined}
         getDragIds={getDragIds}
         onDropBooks={onDropBooksOnBook}
@@ -174,7 +191,7 @@ function SectionBody({
   return (
     <div
       data-shelf-body=""
-      className={layout === "list" ? "flex flex-col" : fit === "part" ? PART_GRID : SHELF_GRID}
+      className={layout === "list" ? "flex flex-col" : fit === "part" ? PART_GRID[size] : SHELF_GRID}
       style={style}
     >
       {items}
@@ -187,6 +204,8 @@ type ShelfProps = {
   layout: ShelfLayout;
   /** `part` for a shelf that is one of several things on its page; the page's own by default. */
   fit?: ShelfFit;
+  /** Of the covers of a `part`. */
+  size?: CoverSize;
   /** What plugins say under the books, by book id; null keeps no line for it. */
   words?: ReadonlyMap<string, string> | null;
   /** Show one section alone, or all of them again (null). Absent, headings are only read. */
@@ -230,10 +249,19 @@ type ShelfProps = {
  * own, so a book that moves to another row would lose the dialog the reader
  * has open on it.
  */
-export function Shelf({ sections, layout, fit = "page", className, onNarrow, narrowed = false, ...cards }: ShelfProps) {
+export function Shelf({
+  sections,
+  layout,
+  fit = "page",
+  size = "standard",
+  className,
+  onNarrow,
+  narrowed = false,
+  ...cards
+}: ShelfProps) {
   const root = useRef<HTMLDivElement>(null);
   const count = useMemo(() => sections.reduce((total, section) => total + section.entries.length, 0), [sections]);
-  const view = useShelfWindow(root, layout, fit === "part" || count > WHOLE_SHELF_LIMIT, fit);
+  const view = useShelfWindow(root, layout, fit === "part" || count > WHOLE_SHELF_LIMIT, fit, size);
   // The entry the reader is acting on: it has the focus (its menu and dialogs
   // count, React passes their events up through it) or is being dragged.
   const [heldAt, setHeldAt] = useState<{ section: string; entry: string } | null>(null);
@@ -267,7 +295,7 @@ export function Shelf({ sections, layout, fit = "page", className, onNarrow, nar
         {sections.map((section) => (
           <section key={section.id} data-shelf-section={section.id}>
             {heading(section)}
-            <SectionBody entries={section.entries} layout={layout} fit={fit} {...cards} />
+            <SectionBody entries={section.entries} layout={layout} fit={fit} size={size} {...cards} />
           </section>
         ))}
       </div>
@@ -299,6 +327,7 @@ export function Shelf({ sections, layout, fit = "page", className, onNarrow, nar
               style={{ position: "relative", top: offset }}
               layout={layout}
               fit={fit}
+              size={size}
               {...cards}
             />
           </section>

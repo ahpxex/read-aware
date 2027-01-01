@@ -43,6 +43,11 @@ export interface BookSummary {
   fileOnDevice?: boolean;
   /** How many highlights, notes and questions the book carries. */
   annotationCount?: number;
+  /**
+   * Library 1.41: where the app shows the book's cover from, absent without one. It is an address
+   * for an `<img>` in the app or in a plugin's drawing and for nothing else; another cover has another.
+   */
+  coverUrl?: string;
   /** Folder-relative origin of a folder import (`Books/Sci-fi/Dune.epub`); absent otherwise. */
   sourcePath?: string;
   /**

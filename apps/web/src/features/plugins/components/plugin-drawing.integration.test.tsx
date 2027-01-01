@@ -106,25 +106,28 @@ test("what the drawing asks for opens as a view of the app, with a way back to i
   expect(await frame()).toBeTruthy();
 });
 
-test("a button the drawing puts up, at once or later, takes it away and leaves the rest of the view", async () => {
-  const errors = spyOn(console, "error").mockImplementation(() => {});
-  try {
-    await start();
-    await app.render(<PluginPlace place="agent:below" />);
-    await open();
-    expect(app.screen.queryByText("This drawing couldn’t be shown.")).toBeNull();
-    await act(async () => {
-      page!.run(`document.body.append(document.createElement("div"));
-        document.querySelector("div").innerHTML = "<p><select></select></p>";`);
+test("a field of the drawing's own keeps the keys of typing, and the app has the others", async () => {
+  await start();
+  await app.render(<PluginPlace place="agent:below" />);
+  const element = await open();
+  await act(async () => {
+    page!.run(`document.body.insertAdjacentHTML("beforeend", '<input aria-label="Find"><button>Find</button>')`);
+  });
+  const { document: drawing } = page!;
+  expect(app.screen.queryByText("This drawing couldn’t be shown.")).toBeNull();
+  const heard: string[] = [];
+  app.document.addEventListener("keydown", ({ key }) => heard.push(key));
+  Object.defineProperty(app.document, "activeElement", { configurable: true, value: element });
+  Object.defineProperty(app.window.navigator, "userActivation", { configurable: true, value: { isActive: true } });
+  const press = (target: Element, key: string) =>
+    act(async () => {
+      const { KeyboardEvent } = drawing.defaultView!;
+      target.dispatchEvent(new KeyboardEvent("keydown", { key, code: key, metaKey: key !== "Escape", bubbles: true }));
     });
-    expect(await app.screen.findByText("This drawing couldn’t be shown.")).toBeTruthy();
-    expect(app.screen.queryByTitle("People")).toBeNull();
-    expect(app.screen.getByText("Chosen in the drawing: nobody")).toBeTruthy();
-    expect(app.screen.getByRole("button", { name: "Meet Ivan" })).toBeTruthy();
-    expect(JSON.stringify(errors.mock.calls)).toContain("holds a <select>");
-  } finally {
-    errors.mockRestore();
-  }
+  const field = drawing.querySelector("input")!;
+  for (const key of ["a", "c", "v", "z", "ArrowLeft", "Backspace", "k", "Escape"]) await press(field, key);
+  await press(drawing.querySelector("button")!, "a");
+  expect(heard).toEqual(["k", "Escape", "a"]);
 });
 
 test("the plugin's settings page shows no drawing", async () => {

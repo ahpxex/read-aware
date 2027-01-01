@@ -22,11 +22,20 @@ const FILL_MIN = 240;
 
 const within = (height: number) => Math.min(DRAWING_HEIGHT.max, Math.max(DRAWING_HEIGHT.min, Math.ceil(height)));
 
+const px = (value: string) => Number.parseFloat(value) || 0;
+
 /** The nearest thing around `element` that scrolls, or nothing. */
 function scrollerOf(element: Element): Element | null {
   for (let at = element.parentElement; at; at = at.parentElement)
     if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
   return null;
+}
+
+/** How far down the document an element is laid out, whatever moves it for the moment, as a page coming in does. */
+function topOf(element: Element): number {
+  let top = 0;
+  for (let at: Element | null = element; at instanceof HTMLElement; at = at.offsetParent) top += at.offsetTop;
+  return top;
 }
 
 /**
@@ -41,7 +50,6 @@ export function usePluginDrawing(view: PluginDrawing, onResult: PluginResultRunn
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [refused, setRefused] = useState(false);
   const [content, setContent] = useState<number | null>(null);
   const [filled, setFilled] = useState<number | null>(null);
   const src = owner?.url(view.page);
@@ -78,11 +86,6 @@ export function usePluginDrawing(view: PluginDrawing, onResult: PluginResultRunn
       else if (message.type === "key") {
         if (isReadersKey(element, message.key))
           element.dispatchEvent(new KeyboardEvent("keydown", { ...message.key, bubbles: true, cancelable: true }));
-      } else if (message.type === "control") {
-        log.error(
-          `A plugin's drawing holds a <${message.name}> and is not shown: buttons, fields and lists are views of the app: ${src}`,
-        );
-        setRefused(true);
       } else if (message.type === "link")
         void owner?.openLink?.(message.url).catch((error: unknown) => log.warn("A page's link did not open", error));
       else {
@@ -91,7 +94,7 @@ export function usePluginDrawing(view: PluginDrawing, onResult: PluginResultRunn
         if (latest.onMessage) void run(() => latest.onMessage!(message.message), { background: true });
       }
     },
-    [owner, src, tell, tellLook],
+    [owner, tell, tellLook],
   );
 
   useEffect(() => {
@@ -99,7 +102,6 @@ export function usePluginDrawing(view: PluginDrawing, onResult: PluginResultRunn
     setReady(false);
     setContent(null);
     setFailed(false);
-    setRefused(false);
     let there = false;
     const timer = setTimeout(() => {
       if (there) return;
@@ -147,9 +149,12 @@ export function usePluginDrawing(view: PluginDrawing, onResult: PluginResultRunn
     const scroller = height === "fill" && element ? scrollerOf(element) : null;
     if (!element || !scroller) return;
     const measure = () => {
-      const above = element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-      const below = Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
-      setFilled(within(Math.max(FILL_MIN, scroller.clientHeight - above - below)));
+      const above = topOf(element) - topOf(scroller);
+      // What is kept free under it, by all that is around it.
+      let below = px(getComputedStyle(scroller).paddingBottom);
+      for (let around = element.parentElement; around && around !== scroller; around = around.parentElement)
+        below += px(getComputedStyle(around).paddingBottom);
+      setFilled(Math.max(FILL_MIN, Math.floor(scroller.clientHeight - above - below)));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -165,8 +170,6 @@ export function usePluginDrawing(view: PluginDrawing, onResult: PluginResultRunn
     ready,
     // A view from no running plugin has no page to open.
     failed: failed || !src,
-    /** It holds a control of its own: trying again changes nothing. */
-    refused,
     height: typeof height === "number" ? height : height === "fill" ? (filled ?? FILL_MIN) : content,
     retry: () => setAttempt((value) => value + 1),
   };

@@ -253,6 +253,10 @@ function normalizeListView(input: Record<string, unknown>, context: string): Plu
     searchPlaceholder: string(input.searchPlaceholder, `${context}.searchPlaceholder`, true),
     search: input.search == null ? undefined : normalizeListSearch(input.search, `${context}.search`),
     timeline: input.timeline === true,
+    density:
+      input.density == null
+        ? undefined
+        : oneOf(input.density, ["standard", "compact"] as const, "standard", `${context}.density`),
     pagination: normalizePagination(input.pagination, `${context}.pagination`),
   };
   if (view.search && view.searchable) throw new PluginViewError(`${context}.search cannot be combined with searchable`);
@@ -991,6 +995,7 @@ function normalizeBlock(input: unknown, context: string, depth: number): PluginB
         (id, index) => string(id, `${context}.books[${index}]`)!,
       ),
       layout: oneOf(value.layout, ["grid", "list"] as const, "grid", `${context}.layout`),
+      size: oneOf(value.size, ["small", "standard", "large"] as const, "standard", `${context}.size`),
     };
   }
   if (kind === "section" || kind === "group") {
@@ -1071,6 +1076,12 @@ function holdsDrawing(blocks: readonly PluginBlock[]): boolean {
 }
 
 export const isAppBlock = (name: string): name is AppBlockName => (APP_BLOCKS as readonly string[]).includes(name);
+
+/** Whether the view is one drawing as high as its place: on a page, it is the whole page. */
+export function fillsItsPage(view: PluginView): boolean {
+  const [only, ...others] = view.kind === "blocks" ? view.blocks : [];
+  return only?.kind === "drawing" && only.height === "fill" && others.length === 0;
+}
 
 /** Whether the view holds parts of the library page, and so is a page of books like it. */
 export function holdsShelfParts(view: PluginView): boolean {

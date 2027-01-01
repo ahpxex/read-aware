@@ -32,10 +32,10 @@
  *    inside the host.
  *
  *    Two deliberate openings in this rule. Among its blocks a view may hold a
- *    `drawing` (`ui:drawings`): a picture the plugin draws itself, such as a map or a
- *    graph, closed off in a frame that reaches neither the app nor the network and
- *    talks only to its plugin. What is around it, and every control, stays the
- *    host's. And themes (`ui:themes`): a plugin
+ *    `drawing` (`ui:drawings`): what the plugin draws itself, such as a map, a graph
+ *    or a whole page, closed off in a frame that reaches neither the app nor the
+ *    network and talks only to its plugin. What is around it stays the host's.
+ *    And themes (`ui:themes`): a plugin
  *    may DECLARE appearance data — named palettes over the host's fixed token
  *    vocabulary, plus bundled font faces — in its manifest. The data is
  *    validated against strict color/path grammars, the CSS is generated and
@@ -199,7 +199,7 @@ export type {
  * - `ui:themes` — declare app/reader themes and bundled fonts in the
  *   manifest: unlike actions and commands it has visual authority over the
  *   whole app, so the install consent must surface it.
- * - `ui:drawings` — show pictures it draws itself (`drawing` blocks): what stands
+ * - `ui:drawings` — show what it draws itself (`drawing` blocks): what stands
  *   there is the plugin's and not the app's, and the consent says so.
  * - Settings access is declared separately by exact path in `settingsAccess`.
  * - `agent:tools` — register tools on the reading agent.
@@ -730,6 +730,11 @@ export type PluginListView = {
    * This month / All tabs. Search is debounced by the host.
    */
   timeline?: boolean;
+  /**
+   * Views 1.18: how close the rows stand. Left out, a list to choose in (`current`) is `compact`
+   * beside other things and in a panel, and any other list `standard`.
+   */
+  density?: "standard" | "compact";
   /** Search and timeline filters apply only to items on this supplied page. */
   pagination?: PluginViewPagination;
 };
@@ -811,16 +816,20 @@ export type PluginImageView = {
 };
 
 /**
- * Views 1.17, requires `ui:drawings`: a picture the plugin draws itself, for what no
- * view of the app's can show: a map, a graph of people, a timeline, a chart to zoom.
+ * Views 1.17, requires `ui:drawings`: what the plugin draws itself, for what no view
+ * of the app's can show: a map, a graph of people, a bookcase, a chart to zoom.
  *
- * It is a block among the app's own and never a view of its own, so titles, text,
- * buttons, lists and fields around it are the host's. It stands wherever a view with
- * blocks does (a page, a panel, a dialog, a section), except on the plugin's settings
- * page. A drawing that holds a control (`button`, `input`, `select`, `textarea` or
- * anything `contenteditable`) is not shown: put it beside the drawing, as an action or
- * a form. What is drawn may itself be chosen, as a person in a graph is, with the
- * pointer and with the keyboard (`tabindex="0"`, `role="button"`, a name).
+ * It is a block among the app's own and stands wherever a view with blocks does (a
+ * page, a panel, a dialog, a section), except on the plugin's settings page. Alone in
+ * the view of a `page` or `shelf:instead` block and as high as its place
+ * (`height: "fill"`), it is that whole page, from edge to edge and without a title.
+ *
+ * For buttons, fields and lists the app's are the better choice: they work with a
+ * keyboard, a screen reader and a finger, and follow the reader's settings. Put them
+ * beside the drawing, as actions or a form. A drawing may have its own all the same;
+ * plain `<button>`, `<input>`, `<select>` and `<textarea>` look like the app's until
+ * your styles say otherwise. What is drawn may be chosen too, as a person in a graph
+ * is, with the pointer and with the keyboard (`tabindex="0"`, `role="button"`, a name).
  *
  * It is an HTML file of the package, with its scripts, styles, images and fonts
  * beside it, and begins with the host's own two files:
@@ -828,9 +837,13 @@ export type PluginImageView = {
  *   <link rel="stylesheet" href="/__readaware/drawing.css">
  *   <script src="/__readaware/drawing.js"></script>
  *
- * They bring the app's type and colors (`--ra-fg`, `--ra-fg-muted`, `--ra-surface`,
- * `--ra-border`, `--ra-danger`, `--ra-font-serif`, …), following its theme, and the
- * global `readaware` ({@link PluginDrawingBridge}). A page without them is not shown.
+ * They bring the app's type and colors (`--ra-fg`, `--ra-fg-muted`, `--ra-paper`,
+ * `--ra-surface`, `--ra-border`, `--ra-danger`, `--ra-font-serif`, …), following its
+ * theme, what lies over the end of a whole page on a phone (`--ra-safe-bottom`), and
+ * the global `readaware` ({@link PluginDrawingBridge}). A page without them is not shown.
+ *
+ * A plugin with `library:read` may show covers in it: `<img src>` takes a book's
+ * `coverUrl`, and with `crossorigin="anonymous"` a canvas may read its colors.
  *
  * It runs in a frame with an origin of its own. It cannot reach the app, other
  * plugins' data, browser storage or any website; its scripts are files (inline
@@ -845,7 +858,7 @@ export type PluginDrawing = {
   /** What the drawing shows, for a screen reader. */
   title: string;
   /**
-   * Plain data (up to 1 MB as JSON) for the page. A newer view with the same `page`
+   * Plain data (up to 4 MB as JSON) for the page. A newer view with the same `page`
    * (`services.ui.liveView`) hands its data to the page that is open, which stays as it is.
    * A page that another view covers starts anew when it is back: its plugin remembers for it.
    */
@@ -855,7 +868,7 @@ export type PluginDrawing = {
   /**
    * `content` (default) is as tall as the page's content. `fill` takes the height there is in
    * its container, for a drawing that scrolls or zooms by itself. A number is its height in px.
-   * It is 40 to 1200 px tall in any case; a taller one scrolls in its frame.
+   * By its content or a number it is 40 to 20,000 px tall; what goes on further scrolls in its frame.
    */
   height?: "content" | "fill" | number;
 };
@@ -1310,9 +1323,9 @@ export type PluginBlock =
   /**
    * Views 1.18: these books as the shelf shows them, in this order: a press opens one, its menu is the
    * shelf's, and on a page of your own or in place of the covers they can be selected and dragged. Any
-   * number of books. Those not on the shelf are left out.
+   * number of books. Those not on the shelf are left out. `size` is that of the covers.
    */
-  | { kind: "books"; books: string[]; layout?: "grid" | "list" }
+  | { kind: "books"; books: string[]; layout?: "grid" | "list"; size?: "small" | "standard" | "large" }
   /**
    * Responsive, host-owned columns. Plugins may choose relative weight,
    * minimum-width preset, spacing, and vertical alignment; wrapping and exact

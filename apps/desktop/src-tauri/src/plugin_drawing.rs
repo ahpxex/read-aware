@@ -10,7 +10,7 @@
 /// Files the app itself gives every drawing, under a name no plugin id can have.
 const HOST_PREFIX: &str = "__readaware/";
 
-pub const CONTENT_SECURITY_POLICY: &str = "sandbox allow-scripts; default-src 'none'; \
+const CONTENT_SECURITY_POLICY: &str = "sandbox allow-scripts; default-src 'none'; \
 script-src raplugin: http://raplugin.localhost 'wasm-unsafe-eval'; \
 style-src raplugin: http://raplugin.localhost 'unsafe-inline'; \
 img-src raplugin: http://raplugin.localhost data: blob:; \
@@ -18,6 +18,19 @@ font-src raplugin: http://raplugin.localhost data:; \
 media-src raplugin: http://raplugin.localhost data: blob:; \
 connect-src raplugin: http://raplugin.localhost; \
 worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+/// Where covers come from (`covers::serve_blob`), and nothing else of a book.
+const COVERS: &str = "rablob://localhost/cover/ http://rablob.localhost/cover/";
+
+/// The policy a file of a package comes with. Covers are of the library, so
+/// only the pages of a plugin that may read it can show them.
+pub fn content_security_policy(shows_covers: bool) -> String {
+    if shows_covers {
+        CONTENT_SECURITY_POLICY.replace("img-src ", &format!("img-src {COVERS} "))
+    } else {
+        CONTENT_SECURITY_POLICY.to_owned()
+    }
+}
 
 /// Runs in every frame before its own scripts. A peer connection reaches other
 /// machines past any content policy, and nothing in the app makes one.
@@ -98,6 +111,24 @@ mod tests {
             "blob:"
         ]
         .contains(source)));
+    }
+
+    #[test]
+    fn covers_are_shown_only_where_the_library_may_be_read() {
+        assert_eq!(content_security_policy(false), CONTENT_SECURITY_POLICY);
+        let policy = content_security_policy(true);
+        // One more source for pictures, and not a word else.
+        assert_eq!(
+            policy.replace(&format!("{COVERS} "), ""),
+            CONTENT_SECURITY_POLICY
+        );
+        let pictures = policy
+            .split(';')
+            .find(|part| part.trim().starts_with("img-src"))
+            .unwrap();
+        assert!(pictures.contains(COVERS));
+        // A path that ends in a slash admits what is under it alone, not a book's text or fonts.
+        assert!(COVERS.split(' ').all(|source| source.ends_with("/cover/")));
     }
 
     #[test]

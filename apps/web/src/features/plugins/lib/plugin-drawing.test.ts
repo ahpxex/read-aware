@@ -85,7 +85,7 @@ describe("a drawing", () => {
       { title: undefined },
       { page: "../map.html" },
       { height: 39 },
-      { height: 1201 },
+      { height: 20_001 },
       { height: Number.NaN },
       { height: "tall" },
       { onMessage: "run" },
@@ -120,7 +120,6 @@ describe("what a page says", () => {
     expect(say({ type: "ready", extra: 1 })).toEqual({ type: "ready" });
     expect(say({ type: "size", height: 120.5 })).toEqual({ type: "size", height: 120.5 });
     expect(say({ type: "message", message: { open: "A" } })).toEqual({ type: "message", message: { open: "A" } });
-    expect(say({ type: "control", name: "button", more: 1 })).toEqual({ type: "control", name: "button" });
     expect(say({ type: "link", url: "https://example.com/a" })).toEqual({
       type: "link",
       url: "https://example.com/a",
@@ -145,8 +144,8 @@ describe("what a page says", () => {
       { type: "link", url: "javascript:alert(1)" },
       { type: "link", url: "file:///etc/passwd" },
       { type: "link", url: `https://example.com/${"a".repeat(2048)}` },
-      { type: "control" },
-      { type: "control", name: 1 },
+      // Once said of a page with a button of its own.
+      { type: "control", name: "button" },
       { type: "key" },
       { type: "key", key: null },
       { type: "key", key: { key: 1, code: "A" } },

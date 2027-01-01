@@ -6,9 +6,19 @@ import type { ShelfLayout } from "../lib/shelf-view";
 /** A shelf that is the page's, its columns set by the window, or one part of it among others, set by its own width. */
 export type ShelfFit = "page" | "part";
 
-/** How much is rendered above and below the view, in view heights, and when that is renewed. */
+/** How large the covers of a part are. */
+export type CoverSize = "small" | "standard" | "large";
+
+/** How much is rendered above and below the view, in view heights. */
 const AHEAD = 1.5;
-const RENEW_WITHIN = 0.5;
+/**
+ * How little of it may be left before it is renewed. Read through, a shelf gets
+ * a row or two at a time, which a frame has time for, where a whole screen of
+ * small covers is a hitch. Flung past, by more than `FLUNG` of the view between
+ * two looks, it gets as much at once as it can, and renders less often.
+ */
+const RENEW_WITHIN = { read: 1.25, flung: 0.5 };
+const FLUNG = 0.25;
 
 const GUESS: Record<ShelfLayout, ShelfMetrics> = {
   grid: { columns: 6, pitch: 296, rowGap: 32, header: 32, sectionGap: 48 },
@@ -21,12 +31,7 @@ const GUESS: Record<ShelfLayout, ShelfMetrics> = {
  * it is put back to exists. From there each shelf goes by what it measures
  * itself: several of them stand on one page, each of its own width.
  */
-const measured: Record<`${ShelfFit} ${ShelfLayout}`, ShelfMetrics> = {
-  "page grid": GUESS.grid,
-  "page list": GUESS.list,
-  "part grid": GUESS.grid,
-  "part list": GUESS.list,
-};
+const measured = new Map<string, ShelfMetrics>();
 
 /** Reads the geometry off the rendered cards; what is not on screen keeps its last value. */
 function measure(shelf: HTMLElement, layout: ShelfLayout, last: ShelfMetrics): ShelfMetrics {
@@ -66,20 +71,23 @@ export function useShelfWindow(
   layout: ShelfLayout,
   enabled: boolean,
   fit: ShelfFit = "page",
+  size: CoverSize = "standard",
 ): ShelfWindow | null {
   const [range, setRange] = useState(() => ({
     from: 0,
     // A part may lie anywhere on its page: it renders nothing until it knows where.
     to: fit === "part" || typeof window === "undefined" ? 0 : window.innerHeight * AHEAD,
   }));
-  const kind = `${fit} ${layout}` as const;
-  const [known, setKnown] = useState({ kind, metrics: measured[kind] });
-  if (known.kind !== kind) setKnown({ kind, metrics: measured[kind] });
-  const { metrics } = known.kind === kind ? known : { metrics: measured[kind] };
+  const kind = `${fit} ${layout} ${size}`;
+  const expected = { kind, metrics: measured.get(kind) ?? GUESS[layout] };
+  const [known, setKnown] = useState(expected);
+  if (known.kind !== kind) setKnown(expected);
+  const { metrics } = known.kind === kind ? known : expected;
   const latest = useRef(metrics);
   latest.current = metrics;
   const [hosted, setHosted] = useState(true);
   const rendered = useRef(range);
+  const lastTop = useRef(0);
 
   const look = useCallback(
     (host: HTMLElement) => {
@@ -87,7 +95,9 @@ export function useShelfWindow(
       if (!node || host.clientHeight === 0) return;
       const top = host.getBoundingClientRect().top - node.getBoundingClientRect().top;
       const view = host.clientHeight;
-      const near = { from: top - view * RENEW_WITHIN, to: top + view * (1 + RENEW_WITHIN) };
+      const within = Math.abs(top - lastTop.current) > view * FLUNG ? RENEW_WITHIN.flung : RENEW_WITHIN.read;
+      lastTop.current = top;
+      const near = { from: top - view * within, to: top + view * (1 + within) };
       if (near.from >= rendered.current.from && near.to <= rendered.current.to) return;
       rendered.current = { from: top - view * AHEAD, to: top + view * (1 + AHEAD) };
       setRange(rendered.current);
@@ -106,7 +116,7 @@ export function useShelfWindow(
       const metrics = measure(node, layout, latest.current);
       if (metrics !== latest.current) {
         latest.current = metrics;
-        measured[kind] = metrics;
+        measured.set(kind, metrics);
         setKnown({ kind, metrics });
       }
       look(host);

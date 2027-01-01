@@ -17,10 +17,10 @@ export function PluginDrawingBody({
   patience?: number;
 }) {
   const { t } = useTranslation(["plugins", "common"]);
-  const { frame, key, src, ready, failed, refused, height, retry } = usePluginDrawing(view, onResult, patience);
-  if (failed || refused)
+  const { frame, key, src, ready, failed, height, retry } = usePluginDrawing(view, onResult, patience);
+  if (failed)
     return (
-      <InlineError onRetry={src && !refused ? retry : undefined} retryLabel={t("common:errorBoundary.retry")}>
+      <InlineError onRetry={src ? retry : undefined} retryLabel={t("common:errorBoundary.retry")}>
         {t("viewer.drawingFailed")}
       </InlineError>
     );

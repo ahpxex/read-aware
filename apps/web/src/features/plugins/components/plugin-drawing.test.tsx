@@ -1,5 +1,5 @@
 /** What a plugin draws itself, in its frame: what the app tells it, and what it takes from it. */
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
@@ -132,7 +132,7 @@ test("the page is as tall as it says, within bounds, or as its view says", async
   await say({ type: "size", height: 320.4 });
   expect(box()).toBe("321px");
   await say({ type: "size", height: 1_000_000 });
-  expect(box()).toBe("1200px");
+  expect(box()).toBe("20000px");
   await show(view({ height: 200 }));
   expect(box()).toBe("200px");
 });
@@ -191,23 +191,6 @@ test("a page that never says it is there gives way to a message, and can be trie
   await dom.user.click(retry);
   watch.disconnect();
   expect(shownAgain).toBe(true);
-});
-
-test("a drawing with a control of its own is not shown, and trying again is not offered", async () => {
-  const errors = spyOn(console, "error").mockImplementation(() => {});
-  try {
-    owned();
-    await show(view());
-    await say({ type: "ready" });
-    await say({ type: "control", name: "button" });
-    expect(dom.screen.queryByTitle("Map")).toBeNull();
-    expect(dom.screen.getByText("This drawing couldn’t be shown.")).toBeTruthy();
-    expect(dom.screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    // Its author is told what to take out.
-    expect(JSON.stringify(errors.mock.calls)).toContain("holds a <button>");
-  } finally {
-    errors.mockRestore();
-  }
 });
 
 test("a view no running plugin stands behind shows no page", async () => {

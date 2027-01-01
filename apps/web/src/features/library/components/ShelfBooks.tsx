@@ -1,6 +1,6 @@
 import { useContext, useEffect, useId, useMemo } from "react";
 import { BlockRoomContext } from "@/features/plugins";
-import { Shelf } from "@/features/shelf";
+import { Shelf, type CoverSize } from "@/features/shelf";
 import type { LibraryBook } from "../lib/library-types";
 import { useShelfPage } from "../state/shelf-page";
 import { useShelfSource } from "../state/shelf-source";
@@ -11,7 +11,15 @@ import { useShelfSource } from "../state/shelf-source";
  * books, to be selected and dragged; anywhere else each of them opens and has
  * its menu.
  */
-export function ShelfBooks({ books: ids, layout = "grid" }: { books: string[]; layout?: "grid" | "list" }) {
+export function ShelfBooks({
+  books: ids,
+  layout = "grid",
+  size,
+}: {
+  books: string[];
+  layout?: "grid" | "list";
+  size?: CoverSize;
+}) {
   const { books, openingBookId, onOpenBook, onRemoveBook, onToggleStar, onUpdateBookMetadata } = useShelfSource();
   const page = useShelfPage();
   const own = useContext(BlockRoomContext) !== null ? page : null;
@@ -36,5 +44,5 @@ export function ShelfBooks({ books: ids, layout = "grid" }: { books: string[]; l
     onUpdateMetadata: onUpdateBookMetadata,
     words: null,
   };
-  return shown.length > 0 ? <Shelf fit="part" sections={sections} layout={layout} {...cards} /> : null;
+  return shown.length > 0 ? <Shelf fit="part" sections={sections} layout={layout} size={size} {...cards} /> : null;
 }

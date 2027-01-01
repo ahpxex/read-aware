@@ -156,8 +156,10 @@ are written once:
 - **How the interface is arranged is data too**, so the Agent can put a page into the navigation when asked. It
   changes the arrangement and presses no button.
 
-Open: whether the Agent may also make a page for the reader out of the blocks, shown first and kept when agreed to.
-A page is an arrangement and needs no code.
+**Later: the app extends itself.** The reader says what they want and our own Agent makes the plugin. This is where
+the work leads, and it begins only after the pages are taken apart. First pages put together from blocks, which are
+an arrangement and need no code, then plugins with code. Until then one thing is asked of every block: that it can be
+described, checked and shown before it is kept, without anyone reading code.
 
 ### The Panels Beside A Book
 

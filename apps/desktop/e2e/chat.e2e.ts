@@ -347,6 +347,8 @@ describe("a conversation on the Agent page", () => {
         below: box(list).top - box(heading).bottom,
         quoteMark: getComputedStyle(quote, "::before").content,
         quoteFrame: getComputedStyle(quote).borderWidth,
+        quoteIsGray:
+          getComputedStyle(quote.querySelector("p") ?? quote).color !== getComputedStyle(quote.parentElement!).color,
         quoteShown: quote.innerText.trim(),
         quotePadding: lines(quote)[0]!.left - box(quote).left,
       };
@@ -356,6 +358,7 @@ describe("a conversation on the Agent page", () => {
     assert(set.above).toBeGreaterThan(set.below * 3);
     assert(set.quotePadding).toBeGreaterThan(8);
     assert(set.quoteMark).toContain("“");
+    assert(set.quoteIsGray).toBe(true);
     assert(set.quoteFrame).toBe("0px");
     assert(set.quoteShown).toBe("Greed is there every year. What changed is the harvest.");
   });

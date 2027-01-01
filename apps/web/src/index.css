@@ -811,8 +811,8 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   margin-top: 0.5em;
 }
 
-/* What is quoted is set in, in the answer's own type and strength, with one
-   quotation mark hung beside its first line. No frame: that is for a table and
+/* What is quoted is set in, in the answer's own type but gray, so that the
+   answer's own words lead, with one quotation mark hung beside its first line. No frame: that is for a table and
    code. The mark's top is the top of the first line's characters, whatever the
    line height. Georgia's, because a text face's own mark is too slight alone. */
 .ra-chat-markdown blockquote {
@@ -820,7 +820,7 @@ foliate-fxl[flow="scrolled"]::-webkit-scrollbar-track {
   border: 0;
   padding-inline: 1.75em 0;
   font-style: normal;
-  color: inherit;
+  color: var(--color-fg-muted);
 }
 .ra-chat-markdown blockquote::before {
   content: "“";

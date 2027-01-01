@@ -163,15 +163,18 @@ function likeness(text: string, encoding: string): number {
   return count ? sum / count : 1;
 }
 
-/** UTF-16 without its mark: the zeros of its spaces and line ends are on one side, among the few of letters like 一 (4E00). */
+/**
+ * UTF-16 without its mark: a zero stands beside every space and line end. On
+ * which side they are does not tell the order, for 一 (4E00) has one on the
+ * other; read in the wrong order the text is a heap of rare characters.
+ */
 function unmarkedUtf16(bytes: Uint8Array): string | null {
-  const sides = [0, 0];
   const sample = bytes.subarray(0, SAMPLE_BYTES);
-  for (const [index, byte] of sample.entries()) if (!byte) sides[index & 1]!++;
-  const [even, odd] = sides as [number, number];
-  if (even + odd < 3 || Math.min(even, odd) * 2 > Math.max(even, odd)) return null;
-  const encoding = odd > even ? "utf-16le" : "utf-16be";
-  return likeness(new TextDecoder(encoding).decode(sample), encoding) >= 0.4 ? encoding : null;
+  if (sample.reduce((zeros, byte) => zeros + (byte ? 0 : 1), 0) < 3) return null;
+  const [best] = ["utf-16le", "utf-16be"]
+    .map((encoding) => ({ encoding, score: likeness(new TextDecoder(encoding).decode(sample), encoding) }))
+    .toSorted((a, b) => b.score - a.score);
+  return best!.score >= 0.4 ? best!.encoding : null;
 }
 
 /** Bytes that are UTF-8 but for a few: no other encoding falls into its pattern again and again. */

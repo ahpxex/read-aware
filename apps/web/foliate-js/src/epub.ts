@@ -9,7 +9,7 @@ import { parseContentDocument, picturePage } from "./epub-document.js";
 import { parseXML } from "./xml-document.js";
 import { Loader } from "./epub-loader.js";
 import { entryFinder } from "./entry-names.js";
-import { BookParseError } from "./errors.js";
+import { BookParseError, isParseFailure } from "./errors.js";
 import { MediaOverlay } from "./media-overlay.js";
 
 export class EPUB implements Book {
@@ -26,6 +26,8 @@ export class EPUB implements Book {
   landmarks: TOCItem[] | null = null;
   dir: string | null = null;
   transformTarget: EventTarget | undefined;
+  /** The package documents in the archive, as it lists them. */
+  readonly #packages: readonly string[];
   #resources: Resources | undefined;
   #loader: Loader | undefined;
   #encryption: Encryption;
@@ -36,6 +38,9 @@ export class EPUB implements Book {
   #closed = false;
 
   constructor({ entries, loadText, loadBlob, getSize, resourceURL, sha1 }: Archive & { sha1?: SHA1 }) {
+    this.#packages = (entries ?? [])
+      .map(({ filename }) => filename)
+      .filter((name) => name.toLowerCase().endsWith(".opf"));
     const find = entries && entryFinder(entries.map(({ filename }) => filename));
     const entry = (name: string) => find?.(name) ?? name;
     this.loadText = (name) => loadText(entry(name));
@@ -60,17 +65,26 @@ export class EPUB implements Book {
       throw error;
     }
   }
+  /** The package document: the one the container names, or else the first there is (`package_document` in `crates/store`). */
+  async #loadPackage(): Promise<{ opf: Document; opfPath: string }> {
+    const container = await this.#loadXML("META-INF/container.xml").catch((error: unknown) => {
+      if (!isParseFailure(error)) throw error;
+      // The package is looked for by its name instead.
+      return null;
+    });
+    // By local name: a container that forgot its namespace still names the package.
+    const rootfiles = Array.from(container?.getElementsByTagNameNS("*", "rootfile") ?? []);
+    const typed = rootfiles.filter((el) => el.getAttribute("media-type") === "application/oebps-package+xml");
+    const named = [...typed, ...rootfiles].map((rootfile) => rootfile.getAttribute("full-path"));
+    for (const opfPath of new Set([...named, ...this.#packages])) {
+      const opf = opfPath ? await this.#loadXML(opfPath) : null;
+      if (opfPath && opf) return { opf, opfPath };
+    }
+    throw new BookParseError("The book has no package document");
+  }
   async #init(): Promise<this> {
     if (this.#closed) throw new Error("EPUB was closed");
-    const container = await this.#loadXML("META-INF/container.xml");
-    if (!container) throw new Error("Failed to load container file");
-    const rootfile = Array.from(container.getElementsByTagNameNS(NS.CONTAINER, "rootfile")).find(
-      (el) => el.getAttribute("media-type") === "application/oebps-package+xml",
-    );
-    const opfPath = rootfile?.getAttribute("full-path");
-    if (!opfPath) throw new Error("No package document defined in container");
-    const opf = await this.#loadXML(opfPath);
-    if (!opf) throw new Error("Failed to load package document");
+    const { opf, opfPath } = await this.#loadPackage();
     await this.#encryption.init(await this.#loadXML("META-INF/encryption.xml"), opf);
     if (this.#closed) throw new Error("EPUB was closed");
     this.#resources = new Resources(opf, (href) => resolveURL(href, opfPath));

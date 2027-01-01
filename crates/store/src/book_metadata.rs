@@ -37,27 +37,56 @@ fn attribute(
 }
 
 /// The text of a part the EPUB cannot do without.
-fn required_text(archive: &mut Package, name: &str) -> Result<String, String> {
-    archive
-        .read_text(name, MAX_XML_BYTES)?
-        .ok_or_else(|| format!("EPUB entry {name} is missing"))
-}
-
-fn parse_package_path(container: &str) -> Result<String, String> {
-    let mut reader = lenient_reader(container);
-    loop {
-        match reader.read_event().map_err(|error| error.to_string())? {
-            Event::Start(element) | Event::Empty(element)
-                if element.local_name().as_ref() == b"rootfile" =>
-            {
-                if let Some(path) = attribute(&element, &reader, b"full-path")? {
-                    return Ok(path);
-                }
-            }
-            Event::Eof => return Err("EPUB container has no package document".into()),
-            _ => {}
+/// The package document and its path: the one the container names, or else the
+/// first there is, as the engine finds it (`#loadPackage` in `epub.ts`).
+fn package_document(archive: &mut Package) -> Result<(String, String), String> {
+    let container = archive
+        .read_text("META-INF/container.xml", MAX_XML_BYTES)
+        .unwrap_or_else(|error| {
+            log::warn!("The container of an EPUB could not be read: {error}");
+            None
+        });
+    let mut paths = container.map_or_else(Vec::new, |container| named_packages(&container));
+    paths.extend(
+        archive
+            .names()
+            .iter()
+            .filter(|name| name.to_ascii_lowercase().ends_with(".opf"))
+            .cloned(),
+    );
+    for path in paths {
+        if let Some(package) = archive.read_text(&path, MAX_XML_BYTES)? {
+            return Ok((path, package));
         }
     }
+    Err("EPUB has no package document".into())
+}
+
+/// The packages a container names, those it calls packages first.
+fn named_packages(container: &str) -> Vec<String> {
+    let mut reader = lenient_reader(container);
+    let (mut typed, mut others) = (Vec::new(), Vec::new());
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(element) | Event::Empty(element))
+                if element.local_name().as_ref() == b"rootfile" =>
+            {
+                if let Ok(Some(path)) = attribute(&element, &reader, b"full-path") {
+                    match attribute(&element, &reader, b"media-type") {
+                        Ok(Some(kind)) if kind == "application/oebps-package+xml" => {
+                            typed.push(path);
+                        }
+                        _ => others.push(path),
+                    }
+                }
+            }
+            // What comes before a mistake counts.
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(_) => {}
+        }
+    }
+    typed.append(&mut others);
+    typed
 }
 
 /// Where the package says the cover is: an image item, or a page (EPUB 2
@@ -388,8 +417,7 @@ fn first_image_fallback(
 
 pub fn extract_epub_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
     let mut archive = Package::open(path)?;
-    let package_path = parse_package_path(&required_text(&mut archive, "META-INF/container.xml")?)?;
-    let package = required_text(&mut archive, &package_path)?;
+    let (package_path, package) = package_document(&mut archive)?;
     let PackageMetadata {
         title,
         author,
@@ -782,6 +810,39 @@ mod tests {
 
     /// The mistakes of `PACKAGE_FAULTS` in the web app's messy books, which
     /// the reading engine reads past as well.
+    #[test]
+    fn a_package_is_found_without_a_container_that_names_it() {
+        let package = r#"<package><metadata><dc:title>Found</dc:title></metadata></package>"#;
+        for container in [
+            None,
+            Some("not XML at all"),
+            Some(
+                r#"<container><rootfile full-path="gone.opf" media-type="application/oebps-package+xml"/></container>"#,
+            ),
+            Some(
+                r#"<container><rootfile full-path="other.xml"/><rootfile full-path="OPS/book.OPF" media-type="application/oebps-package+xml"/></container>"#,
+            ),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("book.epub");
+            let mut writer = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+            let options = zip::write::SimpleFileOptions::default();
+            for (name, text) in [
+                ("META-INF/container.xml", container),
+                ("other.xml", Some("<other/>")),
+                ("OPS/book.OPF", Some(package)),
+            ] {
+                if let Some(text) = text {
+                    writer.start_file(name, options).unwrap();
+                    writer.write_all(text.as_bytes()).unwrap();
+                }
+            }
+            writer.finish().unwrap();
+            let metadata = extract_epub_metadata_from_path(&path).unwrap();
+            assert_eq!(metadata.title.as_deref(), Some("Found"), "{container:?}");
+        }
+    }
+
     #[test]
     fn a_package_that_is_not_strict_xml_still_names_its_book() {
         let dir = tempdir().unwrap();

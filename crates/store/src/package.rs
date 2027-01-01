@@ -12,6 +12,8 @@ use crate::{
 pub(crate) struct Package {
     archive: BookArchive,
     names: EntryNames,
+    /// Every part, as the archive lists them.
+    listed: Vec<String>,
 }
 
 impl Package {
@@ -21,7 +23,12 @@ impl Package {
         Ok(Self {
             archive,
             names: EntryNames::new(entries.iter().map(|entry| entry.name.as_str())),
+            listed: entries.into_iter().map(|entry| entry.name).collect(),
         })
+    }
+
+    pub(crate) fn names(&self) -> &[String] {
+        &self.listed
     }
 
     /// A part's bytes, or `None` when the package has no such part.

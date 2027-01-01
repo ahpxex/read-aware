@@ -19,13 +19,13 @@
  */
 import type { View } from "@foliate/view";
 import { errorCode } from "@read-aware/core";
-import { sniffBookFormat } from "@/features/library/lib/book-format-sniff";
+import { sniffBookFormat } from "@/domain/book-format-sniff";
 import { snapshotFromRun } from "@/features/library/lib/book-text-record";
 import { createMemoryBookTextStorage } from "@/features/library/lib/book-text-storage";
 import { extractWhole, readExtracted } from "../helpers/book-text";
 import { walkBook } from "../helpers/book-walk";
 import type { Walk } from "../helpers/walking";
-import { formatFromName } from "@/features/library/lib/import-format";
+import { formatFromName } from "@/domain/book-formats";
 import {
   chapterMapFor,
   createFoliateView,

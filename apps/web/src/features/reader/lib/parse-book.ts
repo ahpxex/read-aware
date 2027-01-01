@@ -8,8 +8,8 @@
  * tar) are read through libarchive. Both the reader and the background text
  * extractor go through here so the two never disagree about how a file is read.
  */
-import { bookFileFormat } from "@/features/library/lib/import-format";
-import type { BookFormat } from "@/features/library/lib/library-types";
+import { bookFileFormat } from "@/domain/book-formats";
+import type { BookFormat } from "@read-aware/core";
 import { createLogger } from "@/platform/logger";
 import type { FoliateBook } from "./foliate-engine";
 import { makeFoliateBook, readPalmDocText } from "./foliate-engine";

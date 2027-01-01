@@ -1,5 +1,5 @@
 import type { BookFile } from "@foliate/book";
-import type { BookFormat } from "./library-types";
+import type { BookFormat } from "@read-aware/core";
 
 /**
  * Tell MOBI 6 apart from KF8 (AZW3) inside a PalmDB container.

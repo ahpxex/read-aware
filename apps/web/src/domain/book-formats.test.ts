@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { BOOK_IMPORT_FORMATS } from "@read-aware/core";
-import { formatFromName } from "../features/library/lib/import-format";
-import { listBookFormats } from "./book-formats";
+import { formatFromName, listBookFormats } from "./book-formats";
 
 test("format catalog uses the import routing table, without leaking mutable catalog arrays", async () => {
   const formats = await listBookFormats();

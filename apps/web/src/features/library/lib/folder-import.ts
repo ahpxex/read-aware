@@ -1,5 +1,5 @@
 import { AppError } from "@read-aware/core";
-import { formatFromName } from "./import-format";
+import { formatFromName } from "@/domain/book-formats";
 import type { BookImportSource } from "./library-types";
 
 /**

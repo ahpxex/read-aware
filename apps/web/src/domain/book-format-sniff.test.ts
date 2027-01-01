@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { settleFormat, sniffBookFormat } from "./book-format-sniff";
-import sniffCases from "../../../../../../crates/store/src/import_cases/import_sniff_cases.json";
-import settleCases from "../../../../../../crates/store/src/import_cases/import_settle_cases.json";
-import formatNameCases from "../../../../../../crates/store/src/import_cases/import_format_name_cases.json";
-import { formatFromName } from "./import-format";
-import type { BookFormat } from "./library-types";
+import sniffCases from "../../../../crates/store/src/import_cases/import_sniff_cases.json";
+import settleCases from "../../../../crates/store/src/import_cases/import_settle_cases.json";
+import formatNameCases from "../../../../crates/store/src/import_cases/import_format_name_cases.json";
+import { formatFromName } from "./book-formats";
+import type { BookFormat } from "@read-aware/core";
 
 /**
  * These exercise the extension-less path: what an Android SAF pick or a

@@ -1,5 +1,5 @@
 //! Which reader a book file needs: by name / MIME first, else by its leading
-//! bytes. A port of the web app's `import-format.ts`, `book-format-sniff.ts`
+//! bytes. A port of the web app's `book-formats.ts`, `book-format-sniff.ts`
 //! and `palmdb-header.ts`; `import_cases/*.json`, generated from those, pins
 //! both implementations to the same answers.
 use crate::error::CommandError;

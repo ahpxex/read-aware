@@ -1,6 +1,6 @@
 import { isPicture } from "@foliate/comic-pages";
 import type { BookFile } from "@foliate/book";
-import type { BookFormat } from "./library-types";
+import type { BookFormat } from "@read-aware/core";
 import { readPalmDocFormat } from "./palmdb-header";
 
 /** How far into a ZIP its first files are looked at. */

@@ -97,11 +97,8 @@ fn parse_fb2(xml: &str) -> BookMetadata {
     let mut in_fallback_binary = false;
     let mut fallback: Option<Vec<u8>> = None;
 
-    loop {
-        // Where the document makes no sense any more, what it said before still does.
-        let Ok(event) = reader.read_event() else {
-            break;
-        };
+    // Where the document makes no sense any more, what it said before still does.
+    while let Ok(event) = reader.read_event() {
         match event {
             Event::Start(element) => match element.local_name().as_ref() {
                 b"title-info" => in_title_info = true,

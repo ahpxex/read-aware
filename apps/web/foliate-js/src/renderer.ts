@@ -14,6 +14,14 @@ export type RelocateDetail = {
    * `reason` says so; for the reader it is a turn like any other.
    */
   turn?: boolean;
+  /**
+   * READAWARE: when the reader made the turn this reports (`performance.now()`).
+   * It is reported once the page has arrived: after the slide, and after the
+   * next section has been loaded. What the reader did meanwhile came later.
+   * A host that lets turns wait for one another says when each was asked for
+   * (`askedAt` of `next` and `prev`).
+   */
+  turnedAt?: number;
 };
 /** READAWARE: a page of the laid-out section, as a relocation to it would describe it. */
 export type PagePlace = { index: number; range: Range; fraction: number; size: number };

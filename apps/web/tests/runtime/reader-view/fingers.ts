@@ -54,6 +54,21 @@ export const touchTests: TestCase[] = [
     },
   },
   {
+    name: "controls called up while the page still turns stay, and the next turn puts them away",
+    async run() {
+      const reader = await openNovel();
+      const start = reader.place();
+      await swipe(-200);
+      equal(reader.place(), start, "place while the page still slides");
+      await finger.tap({ x: 200, y: 400 });
+      await until(() => assert(reader.place() > start, "The swipe did not turn the page"));
+      await quiet();
+      assert(reader.shell.visible, "The turn made before the tap put the controls away");
+      await swipe(-200);
+      await until(() => assert(!reader.shell.visible, "A turn left the controls where they were"));
+    },
+  },
+  {
     name: "in a scrolled book a pull past the end of a chapter opens the next one",
     async run() {
       const reader = await openReader({ file: novelFile(), settings: { readingMode: "scroll" } });

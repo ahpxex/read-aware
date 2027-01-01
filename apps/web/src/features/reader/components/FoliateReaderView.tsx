@@ -489,6 +489,7 @@ export function FoliateReaderView({
   // scroll distance since the shell opened (scroll mode); `prevReadingLocationRef`
   // is the last reported page so a paginated turn can be detected on `relocate`.
   const shellVisibleRef = useRef(shellVisible);
+  const shellShownAtRef = useRef(0);
   const prevReadingLocationRef = useRef<{ current: number; cfi: string | null } | null>(null);
   // Set while a jump issued FROM the header chrome is in flight (a progress-bar
   // scrub). Its relocate must not read as "the reader turned a page and wants
@@ -500,7 +501,10 @@ export function FoliateReaderView({
     shellVisibleRef.current = shellVisible;
     // Every fresh open starts the dismissal distance from zero, so scroll that
     // happened before the shell appeared can't dismiss it on the next tick.
-    if (shellVisible) resetScrollTravelOnOpen();
+    // Nor can a page turn made before it, which is reported when it is over.
+    if (!shellVisible) return;
+    shellShownAtRef.current = performance.now();
+    resetScrollTravelOnOpen();
   }, [shellVisible]);
 
   // Parent callbacks are reached through effect events: engine and section-
@@ -2555,6 +2559,8 @@ export function FoliateReaderView({
             relocateDismissesShell({
               reason: detail.reason ?? undefined,
               turn: detail.turn,
+              turnedAt: detail.turnedAt,
+              shownAt: shellShownAtRef.current,
               previous: prevReadingLocationRef.current,
               next: { current, cfi },
             })

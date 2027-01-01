@@ -184,6 +184,8 @@ export class Paginator extends HTMLElement {
   #jump = 0;
   /** READAWARE: the navigation a page turn started by leaving its section (see `RelocateDetail.turn`). */
   #turnNavigation: number | undefined;
+  /** READAWARE: when the last turn was made (see `RelocateDetail.turnedAt`). */
+  #turnedAt = 0;
   #styles: Styles;
   #styleRevision = 0;
   #layoutValues = new Map<string, string | null>();
@@ -1278,6 +1280,7 @@ export class Paginator extends HTMLElement {
     const pushed =
       step > 0 && wanted >= pages - 1 && this.atEnd ? 1 : step < 0 && wanted <= 0 && this.atStart ? -1 : null;
 
+    this.#turnedAt = performance.now();
     void this.#scrollToPage(page, "snap")
       .then(() => {
         const dir = page <= 0 ? -1 : page >= pages - 1 ? 1 : null;
@@ -1509,6 +1512,7 @@ export class Paginator extends HTMLElement {
     const index = this.#index;
     const detail: RelocateDetail = { reason, range, index, context };
     if (reason === "navigation" && this.#turnNavigation === this.#navigation) detail.turn = true;
+    if (detail.turn || reason === "page" || reason === "snap") detail.turnedAt = this.#turnedAt;
     if (this.scrolled)
       // An estimate while a long section is still being laid out, as in #pageFraction.
       detail.fraction =
@@ -2093,10 +2097,11 @@ export class Paginator extends HTMLElement {
     for (let index = from + dir; this.#canGoToIndex(index); index += dir)
       if (this.sections[index]?.linear !== "no") return index;
   }
-  async #turnPage(dir: -1 | 1, distance?: number, context: object = {}) {
+  async #turnPage(dir: -1 | 1, distance?: number, context: object = {}, askedAt = performance.now()) {
     if (this.#locked) return;
     this.#locked = true;
     this.#movedAt = performance.now();
+    this.#turnedAt = askedAt;
     try {
       const move = this.#movePage(dir, distance, context);
       // Only says when the turn is over; a failure reaches whoever turned, below.
@@ -2172,11 +2177,11 @@ export class Paginator extends HTMLElement {
     // there was none, instead of working out beforehand where the book ends.
     this.dispatchEvent(new CustomEvent<EdgeDetail>("edge", { detail: { dir, context } }));
   }
-  prev(distance?: number, context?: object) {
-    return this.#turnPage(-1, distance, context);
+  prev(distance?: number, context?: object, askedAt?: number) {
+    return this.#turnPage(-1, distance, context, askedAt);
   }
-  next(distance?: number, context?: object) {
-    return this.#turnPage(1, distance, context);
+  next(distance?: number, context?: object, askedAt?: number) {
+    return this.#turnPage(1, distance, context, askedAt);
   }
   prevSection() {
     const index = this.#adjacentIndex(-1);

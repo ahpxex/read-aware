@@ -54,7 +54,7 @@ type Crossing = {
 };
 
 /** Where a turn leads (1 = on, -1 = back), asked of the book it is made in. */
-type Turn = (view: FoliateView) => -1 | 1;
+type Turn = { direction: (view: FoliateView) => -1 | 1; askedAt: number };
 
 /** The turns of one engine: whether one is being made, whether it is too early to, and the newest one asked for meanwhile. */
 type TurnQueue = { running: boolean; held: boolean; next: Turn | null };
@@ -300,9 +300,10 @@ export function useReaderPagination({
 
   /** One turn, from the page the reader is on now. */
   const turnNow = useCallback(
-    async (direction: -1 | 1): Promise<void> => {
+    async ({ direction: toward, askedAt }: Turn): Promise<void> => {
       const view = viewRef.current;
       if (!view) return;
+      const direction = toward(view);
       if (bookEnd.isOpen()) {
         if (direction === 1) return;
         bookEnd.leave();
@@ -315,7 +316,7 @@ export function useReaderPagination({
       // one, a turn scrolls a viewport. Paginated modes flip the page.
       const edges = readingModeRef.current === "scroll" ? getScrollEdges(view) : null;
       if (direction === 1 ? edges?.atBottom : edges?.atTop) await crossSection(direction);
-      else await (direction === 1 ? view.next() : view.prev());
+      else await (direction === 1 ? view.next(undefined, {}, askedAt) : view.prev(undefined, {}, askedAt));
     },
     [bookEnd, crossSection, keepStream, readingModeRef, viewRef],
   );
@@ -330,18 +331,18 @@ export function useReaderPagination({
         const next = queue.next;
         queue.next = null;
         try {
-          if (viewRef.current) await turnNow(next(viewRef.current));
+          await turnNow(next);
         } catch (error) {
           if (turnQueueRef.current === queue) onTurnFailed(error);
         }
       }
       queue.running = false;
     },
-    [onTurnFailed, turnNow, viewRef],
+    [onTurnFailed, turnNow],
   );
 
   const askTurn = useCallback(
-    (next: Turn) => {
+    (direction: Turn["direction"]) => {
       const queue = turnQueueRef.current;
       if (!viewRef.current && !queue.held) return;
       clearSelection();
@@ -350,7 +351,7 @@ export function useReaderPagination({
       // Paginated turns are handled by the relocate position check.
       if (shellVisibleRef.current && readingModeRef.current === "scroll") onContentScrollRef.current?.();
 
-      queue.next = next;
+      queue.next = { direction, askedAt: performance.now() };
       void runTurns(queue);
     },
     [clearSelection, onContentScrollRef, readingModeRef, runTurns, shellVisibleRef, viewRef],

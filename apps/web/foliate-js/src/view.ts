@@ -33,7 +33,7 @@ export type Location = ReturnType<SectionProgress["getProgress"]> & {
   cfi: string;
   range: Range | null;
 };
-export type ViewRelocateDetail = Location & Pick<RelocateDetail, "reason" | "context" | "turn">;
+export type ViewRelocateDetail = Location & Pick<RelocateDetail, "reason" | "context" | "turn" | "turnedAt">;
 export type ViewSearchOptions = SearchMatcherOptions & {
   query: string;
   index?: number;
@@ -178,7 +178,7 @@ export class View extends HTMLElement {
     ])
       .then(() => {
         if (generation === this.#generation && this.#lastRelocateDetail)
-          this.#onRelocate({ ...this.#lastRelocateDetail, reason: "anchor", turn: undefined });
+          this.#onRelocate({ ...this.#lastRelocateDetail, reason: "anchor", turn: undefined, turnedAt: undefined });
       })
       .catch((error: unknown) => console.error("Could not initialize reading progress", error));
   }
@@ -240,14 +240,20 @@ export class View extends HTMLElement {
   }
   #onRelocate(detail: RelocateDetail) {
     if (!this.#sectionProgress || !this.#book?.sections[detail.index]) return;
-    const { reason, range, index, fraction, size, context, turn } = detail;
+    const { reason, range, index, fraction, size, context, turn, turnedAt } = detail;
     this.#lastRelocateDetail = detail;
     const progress = this.#sectionProgress.getProgress(index, fraction, size);
     const { tocItem, pageItem } = this.getProgressOf(index, range);
     const cfi = this.getCFI(index, range);
     this.lastLocation = { ...progress, tocItem, pageItem, cfi, range };
     if (reason === "snap" || reason === "page" || reason === "scroll") this.history.replaceState(cfi);
-    this.#emit<ViewRelocateDetail>("relocate", { ...this.lastLocation, reason, context, ...(turn ? { turn } : {}) });
+    this.#emit<ViewRelocateDetail>("relocate", {
+      ...this.lastLocation,
+      reason,
+      context,
+      ...(turn ? { turn } : {}),
+      ...(turnedAt === undefined ? {} : { turnedAt }),
+    });
   }
   #onLoad({ doc, index, context }: LoadDetail) {
     doc.documentElement.lang ||= this.language.canonical ?? "";
@@ -449,13 +455,13 @@ export class View extends HTMLElement {
     const range = doc ? anchorRange(doc, anchorValue(doc, resolved.anchor)) : null;
     return this.#tocProgress?.getProgress(resolved.index, range);
   }
-  async prev(distance?: number, context: object = {}) {
+  async prev(distance?: number, context: object = {}, askedAt?: number) {
     this.#navigation++;
-    await this.#requireRenderer().prev(distance, context);
+    await this.#requireRenderer().prev(distance, context, askedAt);
   }
-  async next(distance?: number, context: object = {}) {
+  async next(distance?: number, context: object = {}, askedAt?: number) {
     this.#navigation++;
-    await this.#requireRenderer().next(distance, context);
+    await this.#requireRenderer().next(distance, context, askedAt);
   }
   goLeft() {
     return this.#requireBook().dir === "rtl" ? this.next() : this.prev();

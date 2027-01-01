@@ -11,7 +11,7 @@ import type {
 import { PageReplacedError } from "./errors.js";
 import { anchorElement, anchorRange, anchorValue, isRange } from "./navigation.js";
 import type { Overlayer } from "./overlayer.js";
-import type { Content, EdgeDetail, RelocateReason, NativeInputBridge } from "./renderer.js";
+import type { Content, EdgeDetail, NativeInputBridge, RelocateDetail, RelocateReason } from "./renderer.js";
 import { RendererResizeObserver } from "./resize-observer.js";
 import { getViewport, parseViewport, type Dimensions } from "./viewport.js";
 import {
@@ -182,6 +182,8 @@ export class FixedLayout extends HTMLElement {
   #index = -1;
   #displayedIndex = -1;
   #navigation = 0;
+  /** READAWARE: when the last turn was made (see `RelocateDetail.turnedAt`). */
+  #turnedAt = 0;
   /** Settles once the spread last gone to is shown, or was given up for another. */
   #arrival: Promise<void> = Promise.resolve();
   #positionContext: object = {};
@@ -1992,9 +1994,9 @@ export class FixedLayout extends HTMLElement {
   }
   #reportLocation(reason: RelocateReason, range: Range | null, context: object) {
     this.#positionContext = context;
-    this.dispatchEvent(
-      new CustomEvent("relocate", { detail: { reason, range, index: this.index, fraction: 0, size: 1, context } }),
-    );
+    const detail: RelocateDetail = { reason, range, index: this.index, fraction: 0, size: 1, context };
+    if (reason === "page") detail.turnedAt = this.#turnedAt;
+    this.dispatchEvent(new CustomEvent("relocate", { detail }));
   }
   getSpreadOf(section: BookSection): { index: number; side: Side } | undefined {
     const spreads = this.#spreads;
@@ -2156,7 +2158,8 @@ export class FixedLayout extends HTMLElement {
     this.#updateStackWindow("page", context);
     this.#reportLocation("page", null, context);
   }
-  async next(_distance?: number, context: object = {}) {
+  async next(_distance?: number, context: object = {}, askedAt = performance.now()) {
+    this.#turnedAt = askedAt;
     this.#commitPreview(context);
     if (this.atEnd) return this.#reportEdge(1, context);
     const navigation = ++this.#navigation;
@@ -2164,7 +2167,8 @@ export class FixedLayout extends HTMLElement {
     const s = this.rtl ? this.#goLeft(context, "start") : this.#goRight(context, "start");
     if (!s) await this.#goToSpread(this.#index + 1, this.rtl ? "right" : "left", "page", context, navigation, "start");
   }
-  async prev(_distance?: number, context: object = {}) {
+  async prev(_distance?: number, context: object = {}, askedAt = performance.now()) {
+    this.#turnedAt = askedAt;
     this.#commitPreview(context);
     if (this.atStart) return this.#reportEdge(-1, context);
     const navigation = ++this.#navigation;

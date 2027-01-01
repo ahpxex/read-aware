@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { relocateDismissesShell, type ReadingLocation } from "./shell-dismissal";
+import { relocateDismissesShell as dismisses, type ReadingLocation } from "./shell-dismissal";
 
 const at = (current: number, cfi: string | null = `cfi-${current}`): ReadingLocation => ({
   current,
   cfi,
 });
+
+const relocateDismissesShell = (relocation: Omit<Parameters<typeof dismisses>[0], "shownAt">) =>
+  dismisses({ shownAt: 1_000, ...relocation });
 
 describe("relocateDismissesShell", () => {
   test("a page turn dismisses the chrome, however it was driven", () => {
@@ -70,5 +73,13 @@ describe("relocateDismissesShell", () => {
   test("an unknown CFI on either side falls back to the page index", () => {
     expect(relocateDismissesShell({ reason: "page", previous: at(4, null), next: at(4, "cfi") })).toBe(false);
     expect(relocateDismissesShell({ reason: "page", previous: at(4, null), next: at(5, "cfi") })).toBe(true);
+  });
+
+  test("a turn made before the chrome was shown, and over only now, does not dismiss it", () => {
+    const turns = [{ reason: "page" }, { reason: "snap" }, { reason: "navigation", turn: true }] as const;
+    for (const turn of turns) {
+      expect(relocateDismissesShell({ ...turn, turnedAt: 900, previous: at(4), next: at(5) })).toBe(false);
+      expect(relocateDismissesShell({ ...turn, turnedAt: 1_100, previous: at(4), next: at(5) })).toBe(true);
+    }
   });
 });

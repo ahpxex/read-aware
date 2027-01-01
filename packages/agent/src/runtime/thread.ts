@@ -417,6 +417,7 @@ export class AgentThread {
     if (!resume) {
       beginLoadoutTurn(this.turnState.loadout);
       this.turnState.presentedBookIds.clear();
+      this.turnState.graphBooks.clear();
       this.turnState.webImages?.clear();
       this.turnState.presentedWebImages?.clear();
       this.turnState.figures = 0;
@@ -997,6 +998,8 @@ export class AgentThread {
 
   /** 每轮对话为当前书补建的纪要章数（聊哪本书，哪本书的图就优先追平）。 */
   private static readonly DIGEST_CHAPTERS_PER_TURN = 2;
+  /** 全局线程一轮最多为几本问到的书补建。 */
+  private static readonly DIGEST_BOOKS_PER_TURN = 2;
 
   private scheduleBackgroundPipeline(
     userText: string,
@@ -1008,6 +1011,11 @@ export class AgentThread {
   ): void {
     if (!assistantText) return;
     const fast = () => this.resolveModel("fast");
+    // Taken now: the next turn clears its own.
+    const graphBooks =
+      this.scope.kind === "book"
+        ? [this.scope.bookId]
+        : [...this.turnState.graphBooks].slice(0, AgentThread.DIGEST_BOOKS_PER_TURN);
     const previousWork = this.backgroundWork;
     this.backgroundWork = runMemoryBuild(
       this.deps,
@@ -1085,16 +1093,18 @@ export class AgentThread {
           await deps.conversations.putInsights(this.key, summary);
         }
 
-        // 图谱节拍：书线程每轮顺手补建这本书的纪要欠账。存量用户换新
-        // agent 后从第一条消息起，图随对话逐轮追平——不必等空闲维护循环
-        // （它 5 分钟一拍、只照顾最近打开的书）。账已清时这里是纯读空转。
-        if (!this.disposed && this.scope.kind === "book") {
+        // 图谱节拍：每轮顺手补建纪要欠账——书线程补这本书，全局线程补这轮
+        // 问到的书。存量用户换新 agent 后从第一条消息起，图随对话逐轮追平，
+        // 不必等空闲维护循环（它 5 分钟一拍、只照顾最近打开的书）。账已清时
+        // 这里是纯读空转。
+        for (const bookId of graphBooks) {
+          if (this.disposed) return;
           await digestBookTick({
             deps,
             complete,
             model: fast(),
-            bookId: this.scope.bookId,
-            throughChapterHref: cursorChapterHref,
+            bookId,
+            throughChapterHref: this.scope.kind === "book" ? cursorChapterHref : undefined,
             maxChapters: AgentThread.DIGEST_CHAPTERS_PER_TURN,
             signal: operation.signal,
           });

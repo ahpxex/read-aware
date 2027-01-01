@@ -4,6 +4,7 @@
  * - spoilerFence：剧透围栏 —— 叙事书且读者未读完时，正文工具只返回读者位置之前的内容；
  *   只有读者在授权卡片上同意（request_spoiler_access）才在本轮放开（见 spoiler-access）。
  */
+import type { Id } from "@read-aware/core";
 import { createToolLoadout } from "./tool-loadout";
 
 export interface SpoilerFence {
@@ -29,6 +30,8 @@ export interface AgentTurnState {
   /** Discovered tools the model holds schemas for; see tool-loadout. Kept until the thread's agent is discarded. */
   loadout: import("./tool-loadout").ToolLoadout;
   presentedBookIds: Set<string>;
+  /** Books whose people and relations this reply asked for, beside the conversation's own. */
+  graphBooks: Set<Id>;
   /** Figures this reply already shows. */
   figures?: number;
   /** What the reader typed this turn, and whether a figure was sent back for not being in its language. */
@@ -74,6 +77,7 @@ export function createAgentTurnState(): AgentTurnState {
   return {
     loadout: createToolLoadout(),
     presentedBookIds: new Set(),
+    graphBooks: new Set(),
     spoilerProtected: false,
     spoilersAllowed: false,
     spoilerAccessDeclined: false,

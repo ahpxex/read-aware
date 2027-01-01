@@ -20,7 +20,7 @@ export function buildGraphTools(scope: ThreadScope, deps: RuntimeDeps, turnState
       name: "query_book_graph",
       label: "Query book graph",
       description:
-        "Query this edition's distilled chapter memory: characters or concepts, aliases, relationships and zero-based provenance chapter indices. In replies use original chapter titles from get_toc, not these raw indices. FIRST STOP for identity/relationship questions. This graph is a summary, not source text; verify quotations with read_chapter/search_book_text at the provenance chapter. Pass names for profiles, chapterIndex for one chapter, or neither for an overview. bookId defaults to the current book. Missing or withheld digests are not proof that an entity does not occur in the book.",
+        "Query this edition's distilled chapter memory: characters or concepts, aliases, relationships and zero-based provenance chapter indices. In replies use original chapter titles from get_toc, not these raw indices. FIRST STOP for identity/relationship questions. This graph is a summary, not source text; verify quotations with read_chapter/search_book_text at the provenance chapter. Pass names for profiles, chapterIndex for one chapter, or neither for an overview. bookId defaults to the current book. Missing or withheld digests are not proof that an entity does not occur in the book; the app adds the chapters the reader has read by itself, as they read and talk about the book.",
       parameters: obj({
         names: opt(
           arr(str({ minLength: 1, maxLength: 256 }), {
@@ -54,6 +54,9 @@ export function buildGraphTools(scope: ThreadScope, deps: RuntimeDeps, turnState
           // A turn sampled as all-visible cannot override a later restrictive classification.
           boundary = chapterMemoryPolicy(book, chapterIndex).boundary;
         }
+        // A book asked about in a global conversation gets its missing chapters after the
+        // reply, as a book's own conversation does for its book.
+        if (!ownBook) turnState?.graphBooks.add(target);
         const digests = await deps.bookMemory.listDigests(target);
         const result = queryBookGraph(digests, query, boundary, book.narrativity);
         return textResult(result);

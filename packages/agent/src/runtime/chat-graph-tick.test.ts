@@ -7,7 +7,11 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import { messageText } from "../testing/message-text";
 import { registerFauxProvider, streamSimple } from "@earendil-works/pi-ai/compat";
-import { fauxAssistantMessage, type FauxProviderRegistration } from "@earendil-works/pi-ai/providers/faux";
+import {
+  fauxAssistantMessage,
+  fauxToolCall,
+  type FauxProviderRegistration,
+} from "@earendil-works/pi-ai/providers/faux";
 import type { Id } from "@read-aware/core";
 import type { CompleteFn } from "../models/complete";
 import { createInMemoryDeps } from "../testing/fixtures";
@@ -143,5 +147,57 @@ describe("chat-driven graph catch-up", () => {
     }
     await thread.flushBackgroundWork();
     expect(log.filter((entry) => entry.startsWith("digest:"))).toEqual(["digest:0", "digest:1"]);
+  });
+
+  test("a book asked about in a global conversation gets its missing chapters after the reply", async () => {
+    const model = makeFaux();
+    faux.setResponses([
+      fauxAssistantMessage([fauxToolCall("query_book_graph", { bookId: "b1" })], { stopReason: "toolUse" }),
+      fauxAssistantMessage("答"),
+      fauxAssistantMessage("再答"),
+    ]);
+    const log: string[] = [];
+    const chapters = [0, 1, 2].map((index) => ({
+      title: `第${index}章`,
+      text: `第${index}章正文……`,
+      hrefs: [`ch${index}.html`],
+    }));
+    const { deps } = createInMemoryDeps({
+      books: [
+        { id: "b1" as Id, title: "问到的书", status: "reading", narrativity: "narrative" },
+        { id: "b2" as Id, title: "没问的书", status: "reading", narrativity: "narrative" },
+      ],
+      bookStats: ["b1", "b2"].map((bookId) => ({
+        bookId: bookId as Id,
+        progressPercent: 40,
+        status: "reading" as const,
+        chapterHref: "ch2.html",
+        totalMs: 0,
+        daily: {},
+      })),
+      chapters: { b1: chapters, b2: chapters },
+    });
+    const thread = new AgentThread({
+      scope: { kind: "global", threadId: "t" },
+      deps,
+      resolveModel: () => model,
+      getApiKey: () => "test-key",
+      completeFn: fastStub(log),
+      streamFn: streamSimple,
+    });
+    const say = async (text: string) => {
+      for await (const _ of thread.sendTurn({ text })) {
+        // drain
+      }
+      await thread.flushBackgroundWork();
+    };
+    await say("这本书里都有谁？");
+    expect(log.filter((entry) => entry.startsWith("digest:"))).toEqual(["digest:0", "digest:1"]);
+    expect((await deps.bookMemory.listDigests("b1" as Id)).map((digest) => digest.chapterIndex)).toEqual([0, 1]);
+    expect(await deps.bookMemory.listDigests("b2" as Id)).toEqual([]);
+
+    // 下一轮没再问任何书：不再补建。
+    await say("谢谢。");
+    expect(log.filter((entry) => entry.startsWith("digest:"))).toHaveLength(2);
   });
 });

@@ -11,7 +11,6 @@
 //! the navigation and the pages. Only the unpacking moved.
 use std::{
     collections::HashMap,
-    fs::File,
     io::Read,
     path::{Path, PathBuf},
     sync::LazyLock,
@@ -19,9 +18,12 @@ use std::{
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use zip::ZipArchive;
+use zip::{result::ZipError, ZipArchive};
 
-use crate::error::CommandError;
+use crate::{
+    error::CommandError,
+    zip_file::{open_zip, ZipSource},
+};
 
 /// One entry read whole into memory may not exceed this: a larger one is a
 /// malformed or hostile archive, not a page resource.
@@ -58,7 +60,7 @@ pub struct ArchiveEntry {
 
 pub struct BookArchive {
     path: PathBuf,
-    archive: ZipArchive<File>,
+    archive: ZipArchive<ZipSource>,
     /// Entries the archive lists under another name than `entry_name` gives them, by that name.
     renamed: HashMap<String, usize>,
 }
@@ -77,9 +79,10 @@ fn invalid(message: impl Into<String>) -> CommandError {
 
 impl BookArchive {
     pub fn open(path: &Path) -> Result<Self, CommandError> {
-        let file = File::open(path)?;
-        let mut archive = ZipArchive::new(file)
-            .map_err(|error| invalid(format!("Book archive is not a readable ZIP: {error}")))?;
+        let mut archive = open_zip(path).map_err(|error| match error {
+            ZipError::Io(error) => error.into(),
+            error => invalid(format!("Book archive is not a readable ZIP: {error}")),
+        })?;
         let foreign: Vec<usize> = (0..archive.len())
             .filter(|index| {
                 archive
@@ -139,7 +142,7 @@ impl BookArchive {
         };
         let mut entry = match found {
             Ok(entry) => entry,
-            Err(zip::result::ZipError::FileNotFound) => return Ok(None),
+            Err(ZipError::FileNotFound) => return Ok(None),
             Err(error) => {
                 return Err(invalid(format!(
                     "Book archive entry {name} is unreadable: {error}"
@@ -278,6 +281,7 @@ pub const RESOURCE_CONTENT_POLICY: &str = "default-src 'none'; style-src 'unsafe
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
     use std::io::Write;
     use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 

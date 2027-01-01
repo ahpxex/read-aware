@@ -36,3 +36,4 @@ pub mod reminder_delivery;
 pub mod secrets;
 pub mod storage;
 pub mod text_fold;
+mod zip_file;

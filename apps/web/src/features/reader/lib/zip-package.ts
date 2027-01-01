@@ -9,6 +9,7 @@ import { entryFinder } from "@foliate/entry-names";
 import { decodeEntryText } from "@foliate/entry-text";
 import { isParseFailure } from "@foliate/errors";
 import { parseXML } from "@foliate/xml-document";
+import { rebuildZipDirectory } from "@foliate/zip-directory";
 import { unzipSync, type UnzipFileFilter } from "fflate";
 import { createLogger } from "@/platform/logger";
 
@@ -30,12 +31,37 @@ const unzip = (bytes: Uint8Array, filter: UnzipFileFilter) => {
   }
 };
 
-export function openZipPackage(bytes: Uint8Array): ZipPackage {
+const namesIn = (bytes: Uint8Array): string[] => {
   const names: string[] = [];
   unzip(bytes, (file) => {
     names.push(file.name);
     return false;
   });
+  return names;
+};
+
+/** The package with its directory made again after it, for one that lost its own. */
+function mended(bytes: Uint8Array): Uint8Array | null {
+  const directory = rebuildZipDirectory(bytes);
+  if (!directory) return null;
+  const whole = new Uint8Array(bytes.length + directory.length);
+  whole.set(bytes);
+  whole.set(directory, bytes.length);
+  return whole;
+}
+
+function openedPackage(given: Uint8Array): { bytes: Uint8Array; names: string[] } {
+  try {
+    return { bytes: given, names: namesIn(given) };
+  } catch (error) {
+    const bytes = mended(given);
+    if (!bytes) throw error;
+    return { bytes, names: namesIn(bytes) };
+  }
+}
+
+export function openZipPackage(given: Uint8Array): ZipPackage {
+  const { bytes, names } = openedPackage(given);
   const find = entryFinder(names);
   const read = (name: string) => {
     const entry = find(name);

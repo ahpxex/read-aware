@@ -2,8 +2,10 @@ import type { Book, BookFile } from "./book.js";
 import type { ComicArchiveLoader } from "./comic-book.js";
 import type { Archive } from "./epub-resources.js";
 import type { PalmRecords } from "./mobi.js";
+import type { RangeSource } from "./vendor/zip.js";
 import { decodeEntryText } from "./entry-text.js";
 import { BookParseError } from "./errors.js";
+import { rebuildZipDirectory } from "./zip-directory.js";
 
 /**
  * READAWARE: a ZIP container (EPUB, CBZ) opened outside the engine — the
@@ -44,6 +46,7 @@ const isComicBook = (file: { readonly name?: string; readonly type: string }) =>
 const textOf = async (file: Blob | null | undefined) =>
   file ? decodeEntryText(new Uint8Array(await file.arrayBuffer())) : null;
 
+/** A ZIP the webview unpacks itself; one that lost its directory has what is left of its entries. */
 const makeZipLoader = async (file: BookFile) => {
   const [{ configure, ZipReader, BlobReader, BlobWriter }, { RawInflateStream }] = await Promise.all([
     import("./vendor/zip.js"),
@@ -62,14 +65,18 @@ const makeZipLoader = async (file: BookFile) => {
       throw error;
     }
   };
-  const reader = new ZipReader(
-    new BlobReader({
-      size: file.size,
-      slice: (start, end) => ({ arrayBuffer: () => reach(file.slice(start, end).arrayBuffer()) }),
-      arrayBuffer: () => reach(file.arrayBuffer()),
-    }),
-  );
-  const entries = await reader.getEntries();
+  const entriesIn = (source: RangeSource) => new ZipReader(new BlobReader(source)).getEntries();
+  const entries = await entriesIn({
+    size: file.size,
+    slice: (start, end) => ({ arrayBuffer: () => reach(file.slice(start, end).arrayBuffer()) }),
+    arrayBuffer: () => reach(file.arrayBuffer()),
+  }).catch(async (error: unknown) => {
+    if (typeof error === "object" && error && unreached.has(error)) throw error;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const directory = rebuildZipDirectory(bytes);
+    if (!directory) throw new BookParseError(`The archive has no entries: ${String(error)}`);
+    return entriesIn(new Blob([bytes, directory]));
+  });
   const map = new Map(entries.map((entry) => [entry.filename, entry]));
   const loadBlob = async (name: string, type?: string) => {
     try {

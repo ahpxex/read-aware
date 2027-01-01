@@ -13,7 +13,6 @@ use quick_xml::{
     events::{BytesStart, Event},
     Reader,
 };
-use zip::ZipArchive;
 
 use crate::book_archive::decode_text;
 use crate::lenient_xml::{
@@ -45,8 +44,7 @@ fn read_document(path: &Path) -> Result<String, String> {
     let is_zip = matches!(file.read(&mut head), Ok(4)) && head == [0x50, 0x4b, 0x03, 0x04];
 
     let bytes = if is_zip {
-        let mut archive = ZipArchive::new(File::open(path).map_err(|e| e.to_string())?)
-            .map_err(|error| error.to_string())?;
+        let mut archive = crate::zip_file::open_zip(path).map_err(|error| error.to_string())?;
         let names: Vec<(usize, String)> = (0..archive.len())
             .filter_map(|index| {
                 let entry = archive.by_index(index).ok()?;

@@ -4,12 +4,13 @@
 //! with the same natural ordering the vendored comic loader uses. Metadata,
 //! when the archive has any, is ComicRack's `ComicInfo.xml`.
 
-use std::{fs::File, path::Path};
+use std::path::Path;
 
 use zip::ZipArchive;
 
-use crate::metadata::{
-    clean, cover_image, plain_text, published_date, BookMetadata, DescriptiveFields,
+use crate::{
+    metadata::{clean, cover_image, plain_text, published_date, BookMetadata, DescriptiveFields},
+    zip_file::{open_zip, ZipSource},
 };
 use quick_xml::{escape::resolve_xml_entity, events::Event, Reader};
 
@@ -75,9 +76,8 @@ fn comic_pages<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
 }
 
 pub fn extract_comic_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
-    let file =
-        File::open(path).map_err(|error| format!("Failed to open {}: {error}", path.display()))?;
-    let mut archive = ZipArchive::new(file).map_err(|error| error.to_string())?;
+    let mut archive =
+        open_zip(path).map_err(|error| format!("Failed to open {}: {error}", path.display()))?;
     let info = comic_info(&mut archive);
 
     let names: Vec<String> = (0..archive.len())
@@ -105,7 +105,7 @@ pub fn extract_comic_metadata_from_path(path: &Path) -> Result<BookMetadata, Str
 const MAX_COMIC_INFO_BYTES: u64 = 1024 * 1024;
 
 /// `ComicInfo.xml` at the archive root (any case), read with its size bounded.
-fn comic_info(archive: &mut ZipArchive<File>) -> BookMetadata {
+fn comic_info(archive: &mut ZipArchive<ZipSource>) -> BookMetadata {
     let Some(name) = archive
         .file_names()
         .find(|name| name.eq_ignore_ascii_case("ComicInfo.xml"))
@@ -262,6 +262,7 @@ fn take_number(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
     use std::io::Write;
     use tempfile::tempdir;
     use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};

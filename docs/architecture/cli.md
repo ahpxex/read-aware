@@ -219,7 +219,7 @@ ra [--data-dir <path> | --dev] [--json] [-v] <command>
   `notReached` 是结果满了 `--limit` 而没有查到的书。一本都查不了时返回 1。
 - 章节从 1 编号，各条命令一致；`offset`、`limit`、`chars` 都是 UTF-16 单位，与批注和 app 的定位相同。`books read` 一次默认 8000，尽量停在句末；
   JSON 的 `nextOffset` 是下一段的起点，读完为 null。查找结果的 `offset` 可以直接交给 `books read`。
-- 查找与 app 用同一份实现（`book_text/search`），区分大小写；整句找不到时改列至少含有一半词的章节，`match` 为 `partial`。
+- 查找与 app 用同一份实现（`book_text/search`），不区分大小写和弯直引号（查询里有大写时，原样写的排在前面）；整句找不到时改列至少含有一半词的章节，`match` 为 `partial`。
 - `--so-far` 只到读者读完的章节：正在读的那一章不算，读完的书不设限，还没读完第一章（`nothingFinished`）或不知道读到哪一章（`placeUnknown`）时不给结果。
   查书架时每本书各按自己的进度。`--through <章>` 自己指定到哪一章，含该章。
 - 插件提供的书没有文件可以核对，读到的是 app 上次读取时的正文。

@@ -105,6 +105,27 @@ fn every_book_has_its_turn_before_one_book_fills_the_answer() {
 }
 
 #[test]
+fn words_otherwise_written_follow_every_book_that_has_them_as_asked_for() {
+    let dir = tempfile::tempdir().unwrap();
+    let many = mentions("aim", 30);
+    let many: Vec<&str> = many.iter().map(String::as_str).collect();
+    for book in ["a", "b", "c"] {
+        publish(dir.path(), book, "v1", &many);
+    }
+    publish(dir.path(), "d", "v1", &["what an AI is"]);
+    // Three books full of other words that begin with these letters neither
+    // end the search before the fourth nor stand before it.
+    let found = find(dir.path(), &["a", "b", "c", "d"], "AI", 4);
+    assert_eq!(books(&found), ["d", "a", "a", "a"]);
+    assert_eq!((found.searched, found.not_reached), (4, 0));
+    // Asked for without capitals, every case is what was asked for.
+    publish(dir.path(), "e", "v1", &["Whale"]);
+    publish(dir.path(), "f", "v1", &["a whale"]);
+    let found = find(dir.path(), &["e", "f"], "whale", 4);
+    assert_eq!(books(&found), ["e", "f"]);
+}
+
+#[test]
 fn an_exact_hit_in_a_later_book_precedes_partial_hits_in_earlier_ones() {
     let dir = tempfile::tempdir().unwrap();
     publish(dir.path(), "a", "v1", &["a whale that is white"]);
@@ -210,6 +231,7 @@ fn shelf_search_cost() {
     listed.extend(unread.iter().map(String::as_str));
     for (label, query) in [
         ("common word", "harbour"),
+        ("common word in capitals", "HARBOUR"),
         ("absent word", "quicksilverine"),
     ] {
         for round in 0..2 {

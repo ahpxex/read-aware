@@ -5,7 +5,11 @@ import type { ChapterHit } from "./text-search";
 export type BookTextHit = ChapterHit & { bookId: Id };
 
 export interface BookTextSearch {
-  /** 1-12 nonblank, case-sensitive variants, at most 1024 characters each. */
+  /**
+   * 1-12 nonblank variants, at most 1024 characters each. Letter case and curved
+   * quotation marks make no difference; a variant with capitals ("US") finds the
+   * places written just so before the others ("us"), which come after every variant's.
+   */
   queries: string[];
   /** Omit to scan only locally persisted indexes across the shelf. */
   bookId?: string;
@@ -27,7 +31,7 @@ export interface ShelfTextSearch {
 
 /** What a shelf search found, and what it covered: no hit means nothing about a book that was not read. */
 export interface ShelfTextSearchResult {
-  /** Exact hits first; every book with a match gets a few before any book gets more. */
+  /** Exact hits first, those written as asked for leading; every book with a match gets a few before any book gets more. */
   hits: BookTextHit[];
   /** Books whose text was read. */
   searched: number;

@@ -16,3 +16,19 @@ export function foldCase(text: string): string {
 export function foldForSearch(text: string): string {
   return foldCase(text.normalize("NFKC"));
 }
+
+/** The quotation marks and apostrophes print curves, as they are typed. */
+export function straightenQuotes(text: string): string {
+  return text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+}
+
+/**
+ * `foldCase`, with quotation marks and apostrophes straight, and the sigma
+ * that ends a Greek word as any other. Each character folds by itself and
+ * keeps its length, so a text can be folded in pieces and an index into the
+ * result is an index into `text`. What book text is searched by; the native
+ * twin is `fold_printed` in crates/store/src/text_fold.rs.
+ */
+export function foldPrinted(text: string): string {
+  return straightenQuotes(foldCase(text).replace(/ς/g, "σ"));
+}

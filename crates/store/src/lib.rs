@@ -33,3 +33,4 @@ pub mod reading_notifications;
 pub mod reminder_delivery;
 pub mod secrets;
 pub mod storage;
+pub mod text_fold;

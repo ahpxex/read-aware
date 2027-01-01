@@ -3,7 +3,7 @@
 //! Each book is searched as `search` defines it. Books are read in the order
 //! given, several at once, and the result is what reading them one after
 //! another would give. A shelf can hold thousands of books, so the scan ends
-//! once enough of them hold exact hits, and the answer says what it covers:
+//! once enough of them hold the words as asked for, and the answer says what it covers:
 //! books read, books whose text is not stored here, and books not reached.
 use super::scan::{available_workers, cancelled_error, Cancelled, UNITS_PER_WORKER};
 use super::search::{search_with, Hit};
@@ -43,7 +43,8 @@ pub struct ShelfHit {
 #[derive(Serialize, Debug, Clone, Default, PartialEq, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ShelfSearch {
-    /// Exact hits first, then partial ones; each kind in the books' order.
+    /// Exact hits first, those written as the query asked for before the rest,
+    /// then partial ones; each kind in the books' order.
     pub hits: Vec<ShelfHit>,
     /// Books whose text was read.
     pub searched: u32,
@@ -149,7 +150,7 @@ pub fn search_shelf(
             result.searched += 1;
             lead += hits
                 .iter()
-                .filter(|hit| hit.kind == "exact")
+                .filter(|hit| hit.as_asked)
                 .count()
                 .min(LEAD_HITS);
             if !hits.is_empty() {
@@ -198,29 +199,30 @@ fn search_turn(
     done.into_iter().map(|(_, hits)| hits).collect()
 }
 
-/// The hits to return: exact before partial, and of each kind a few from
-/// every book before the rest of any.
+/// The hits to return: as asked for, then otherwise written, then partial,
+/// and of each kind a few from every book before the rest of any.
 fn choose(found: Vec<(&str, Vec<Hit>)>, limit: usize) -> Vec<ShelfHit> {
-    // (partial, past the book's lead, book, position in the book)
-    let mut ranked: Vec<((bool, bool, usize, usize), ShelfHit)> = Vec::new();
+    // (kind, past the book's lead, book, position in the book)
+    let mut ranked: Vec<((usize, bool, usize, usize), ShelfHit)> = Vec::new();
     for (book, (book_id, hits)) in found.into_iter().enumerate() {
-        let mut taken = [0usize; 2];
+        let mut taken = [0usize; 3];
         for (position, hit) in hits.into_iter().enumerate() {
-            let partial = hit.kind != "exact";
-            let count = &mut taken[usize::from(partial)];
+            let kind = match hit.kind {
+                "exact" if hit.as_asked => 0,
+                "exact" => 1,
+                _ => 2,
+            };
+            let count = &mut taken[kind];
             let past_lead = *count >= LEAD_HITS;
             *count += 1;
             let book_id = book_id.to_string();
-            ranked.push((
-                (partial, past_lead, book, position),
-                ShelfHit { book_id, hit },
-            ));
+            ranked.push(((kind, past_lead, book, position), ShelfHit { book_id, hit }));
         }
     }
     ranked.sort_by_key(|(rank, _)| *rank);
     ranked.truncate(limit);
     // Shown book by book.
-    ranked.sort_by_key(|((partial, _, book, position), _)| (*partial, *book, *position));
+    ranked.sort_by_key(|((kind, _, book, position), _)| (*kind, *book, *position));
     ranked.into_iter().map(|(_, hit)| hit).collect()
 }
 

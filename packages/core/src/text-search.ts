@@ -4,10 +4,14 @@
  * 两侧共用 text-search-vectors.json 里的用例，语义改动必须两边一起改、重新生成用例。
  * 设计目标是"减少模型的检索往返"而不是搜索引擎级排序：
  *   1. 一次接收多个查询变体，合并去重；
- *   2. 精确子串之外有词元级回退（CJK 长短语换个说法就 miss 的主因），
+ *   2. 大小写与弯直引号不影响命中（`foldPrinted`）：句首、标题里的词也找得到。
+ *      查询里写了大写的（"US"、"AI"），原样出现的排在前面，别的写法排在后面；
+ *   3. 精确子串之外有词元级回退（CJK 长短语换个说法就 miss 的主因），
  *      模型不必自己换词重试；
- *   3. 命中带章内偏移，工具层可换算成 read_chapter 的分片号直接跳读。
+ *   4. 命中带章内偏移，工具层可换算成 read_chapter 的分片号直接跳读。
  */
+
+import { foldPrinted, straightenQuotes } from "./search-fold";
 
 export interface ChapterLike {
   title?: string;
@@ -59,6 +63,67 @@ function* findTextSteps(text: string, query: string, from = 0): Generator<undefi
   return -1;
 }
 
+/** Every step at once. */
+function finish<T>(steps: Generator<undefined, T, unknown>): T {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/** `foldPrinted` of a whole text, a piece at a time. */
+function* foldSteps(text: string): Generator<undefined, string, unknown> {
+  const pieces: string[] = [];
+  for (let from = 0; from < text.length; ) {
+    yield undefined;
+    let end = Math.min(from + 32768, text.length);
+    if (splitsPair(text, end)) end++;
+    pieces.push(foldPrinted(text.slice(from, end)));
+    from = end;
+  }
+  return pieces.join("");
+}
+
+/** Whether a word goes on at `at`: letters on both sides, and no new capital as in "CodeSmell". */
+const insideWord = (text: string, at: number) => {
+  if (at === 0) return false;
+  const before = text.slice(splitsPair(text, at - 1) ? at - 2 : at - 1, at);
+  const here = text.slice(at, at + 2);
+  if (!/^[\p{Lowercase}\p{Uppercase}]/u.test(before)) return false;
+  return /^\p{Lowercase}/u.test(here) || (/^\p{Uppercase}/u.test(here) && !/^\p{Lowercase}/u.test(before));
+};
+
+/** A query, or a token of one, and how it is looked for. */
+interface Needle {
+  written: string;
+  folded: string;
+  /** Written with capitals, it asks for that first: "US" is not "us". */
+  capitals: boolean;
+}
+const needleOf = (written: string): Needle => ({
+  written: straightenQuotes(written),
+  folded: foldPrinted(written),
+  capitals: written.toLowerCase() !== written,
+});
+
+/**
+ * Where the needle stands from `from` on, and whether as it was asked for.
+ * Otherwise written, it is no match inside a word: "AI" is not in "said".
+ */
+function* placeSteps(
+  text: string,
+  folded: string,
+  needle: Needle,
+  from = 0,
+): Generator<undefined, { at: number; asAsked: boolean } | null, unknown> {
+  for (;;) {
+    const at = yield* findTextSteps(folded, needle.folded, from);
+    if (at === -1) return null;
+    const asWritten = straightenQuotes(text.slice(at, at + needle.written.length)) === needle.written;
+    if (asWritten || !insideWord(text, at)) return { at, asAsked: asWritten || !needle.capitals };
+    from = at + 1;
+  }
+}
+
 function* searchChapterSteps(
   chapters: ChapterLike[],
   queries: string[],
@@ -67,7 +132,8 @@ function* searchChapterSteps(
   const cleanQueries = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
   if (!cleanQueries.length) return [];
 
-  const exact: ChapterHit[] = [];
+  const asked: ChapterHit[] = [];
+  const otherwise: ChapterHit[] = [];
   const partial: ChapterHit[] = [];
   const seen = new Set<string>();
   const push = (list: ChapterHit[], hit: ChapterHit) => {
@@ -76,61 +142,70 @@ function* searchChapterSteps(
     seen.add(key);
     list.push(hit);
   };
+  const hitAt = (chapterIndex: number, text: string, at: number, length: number, match: ChapterHit["match"]) => ({
+    chapterIndex,
+    chapterTitle: chapters[chapterIndex]!.title,
+    snippet: snippetAround(text, at, length),
+    offset: at,
+    match,
+  });
+
+  const texts: { text: string; folded: string }[] = [];
+  for (const chapter of chapters) {
+    const { text } = chapter;
+    texts.push({ text, folded: yield* foldSteps(text) });
+  }
 
   for (const query of cleanQueries) {
-    let queryHasExact = false;
+    const needle = needleOf(query);
 
-    // 1) 精确子串：每章最多取前几处
-    for (const [chapterIndex, chapter] of chapters.entries()) {
+    // 1) 精确子串：每章最多取前几处，按查询原样写的与别的写法各取各的
+    const places = { asked: [] as [number, number][], otherwise: [] as [number, number][] };
+    for (const [chapterIndex, { text, folded }] of texts.entries()) {
       yield undefined;
+      const next = { asked: 0, otherwise: 0 };
+      const count = { asked: 0, otherwise: needle.capitals ? 0 : MAX_HITS_PER_CHAPTER_PER_QUERY };
       let from = 0;
-      for (let n = 0; n < MAX_HITS_PER_CHAPTER_PER_QUERY; n++) {
-        const at = yield* findTextSteps(chapter.text, query, from);
-        if (at === -1) break;
-        queryHasExact = true;
-        push(exact, {
-          chapterIndex,
-          chapterTitle: chapter.title,
-          snippet: snippetAround(chapter.text, at, query.length),
-          offset: at,
-          match: "exact",
-        });
-        from = at + query.length;
+      while (Math.min(count.asked, count.otherwise) < MAX_HITS_PER_CHAPTER_PER_QUERY) {
+        const place = yield* placeSteps(text, folded, needle, from);
+        if (!place) break;
+        const kind = place.asAsked ? "asked" : "otherwise";
+        if (count[kind] < MAX_HITS_PER_CHAPTER_PER_QUERY && place.at >= next[kind]) {
+          count[kind]++;
+          next[kind] = place.at + query.length;
+          places[kind].push([chapterIndex, place.at]);
+        }
+        from = place.at + 1;
       }
     }
-    if (queryHasExact) continue;
+    for (const [chapterIndex, at] of places.asked)
+      push(asked, hitAt(chapterIndex, texts[chapterIndex]!.text, at, query.length, "exact"));
+    for (const [chapterIndex, at] of places.otherwise)
+      push(otherwise, hitAt(chapterIndex, texts[chapterIndex]!.text, at, query.length, "exact"));
+    if (places.asked.length || places.otherwise.length) continue;
 
     // 2) 回退：词元 AND（≥4 个词元时放宽到过半）——按章判定，片段取首个词元附近
-    const tokens = tokenize(query);
+    const tokens = tokenize(query).map(needleOf);
     if (tokens.length < 2) continue;
     const required = tokens.length >= 4 ? Math.ceil(tokens.length / 2) : tokens.length;
-    for (const [chapterIndex, chapter] of chapters.entries()) {
+    for (const [chapterIndex, { text, folded }] of texts.entries()) {
       yield undefined;
-      const present: Array<{ token: string; at: number }> = [];
+      const present: { length: number; at: number }[] = [];
       for (const token of tokens) {
-        const at = yield* findTextSteps(chapter.text, token);
-        if (at !== -1) present.push({ token, at });
+        const place = yield* placeSteps(text, folded, token);
+        if (place) present.push({ length: token.written.length, at: place.at });
       }
       if (present.length < required) continue;
-      const { at, token } = present[0];
-      push(partial, {
-        chapterIndex,
-        chapterTitle: chapter.title,
-        snippet: snippetAround(chapter.text, at, token.length),
-        offset: at,
-        match: "partial",
-      });
+      const { at, length } = present[0]!;
+      push(partial, hitAt(chapterIndex, text, at, length, "partial"));
     }
   }
 
-  return [...exact, ...partial].slice(0, limit);
+  return [...asked, ...otherwise, ...partial].slice(0, limit);
 }
 
 export function searchChapters(chapters: ChapterLike[], queries: string[], limit = 16): ChapterHit[] {
-  const steps = searchChapterSteps(chapters, queries, limit);
-  let step = steps.next();
-  while (!step.done) step = steps.next();
-  return step.value;
+  return finish(searchChapterSteps(chapters, queries, limit));
 }
 
 /** Same matching and ranking as the synchronous API, with cooperative cancellation. */
@@ -176,34 +251,47 @@ export function searchTurnRecords<T extends TurnLike>(
 ): Array<T & { match: "exact" | "partial" }> {
   const cleanQueries = [...new Set(queries.map((query) => query.trim()).filter(Boolean))];
   if (!cleanQueries.length) return [];
-  const haystack = (turn: TurnLike) =>
-    [turn.content, ...(turn.attachments?.map((attachment) => attachment.text) ?? [])].join("\n");
+  const texts = turns.map((turn) => {
+    const text = [turn.content, ...(turn.attachments?.map((attachment) => attachment.text) ?? [])].join("\n");
+    return { turn, text, folded: foldPrinted(text) };
+  });
+  /** Whether the text has the needle as it was asked for, otherwise written, or not at all. */
+  const has = (text: string, folded: string, needle: Needle): "asked" | "otherwise" | null => {
+    let found: "otherwise" | null = null;
+    for (let from = 0; ; ) {
+      const place = finish(placeSteps(text, folded, needle, from));
+      if (!place) return found;
+      if (place.asAsked) return "asked";
+      found = "otherwise";
+      from = place.at + 1;
+    }
+  };
 
-  const exact: Array<T & { match: "exact" | "partial" }> = [];
+  const asked: Array<T & { match: "exact" | "partial" }> = [];
+  const otherwise: Array<T & { match: "exact" | "partial" }> = [];
   const partial: Array<T & { match: "exact" | "partial" }> = [];
   const seen = new Set<T>();
   for (const query of cleanQueries) {
+    const needle = needleOf(query);
     let queryHasExact = false;
-    for (const turn of turns) {
+    for (const { turn, text, folded } of texts) {
       if (seen.has(turn)) continue;
-      if (haystack(turn).includes(query)) {
-        queryHasExact = true;
-        seen.add(turn);
-        exact.push({ ...turn, match: "exact" });
-      }
+      const found = has(text, folded, needle);
+      if (!found) continue;
+      queryHasExact = true;
+      seen.add(turn);
+      (found === "asked" ? asked : otherwise).push({ ...turn, match: "exact" });
     }
     if (queryHasExact) continue;
-    const tokens = tokenize(query);
+    const tokens = tokenize(query).map(needleOf);
     if (tokens.length < 2) continue;
     const required = tokens.length >= 4 ? Math.ceil(tokens.length / 2) : tokens.length;
-    for (const turn of turns) {
+    for (const { turn, text, folded } of texts) {
       if (seen.has(turn)) continue;
-      const text = haystack(turn);
-      const present = tokens.filter((token) => text.includes(token));
-      if (present.length < required) continue;
+      if (tokens.filter((token) => has(text, folded, token)).length < required) continue;
       seen.add(turn);
       partial.push({ ...turn, match: "partial" });
     }
   }
-  return [...exact, ...partial].slice(0, limit);
+  return [...asked, ...otherwise, ...partial].slice(0, limit);
 }

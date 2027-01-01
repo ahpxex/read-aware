@@ -115,8 +115,9 @@ enum BooksCommand {
     },
     /// Search the text of one book, or of every book whose text is prepared
     ///
-    /// Finds TEXT as written, upper and lower case included. When the whole
-    /// of it is nowhere, chapters with at least half its words are listed instead.
+    /// Upper and lower case make no difference; where TEXT has capitals, the
+    /// passages written just so come first. When the whole of it is nowhere,
+    /// chapters with at least half its words are listed instead.
     /// The report says which books could not be searched.
     Search {
         /// Words to find; quote several

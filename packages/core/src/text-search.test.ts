@@ -98,7 +98,7 @@ describe("a search of past conversation turns", () => {
     expect(found(["Ivan, silence"])).toEqual([]);
     expect(found(["Ivan world Dmitri"])).toEqual([]);
     // One word has nothing to fall back to.
-    expect(found(["Harmony"])).toEqual([]);
+    expect(found(["Zosima"])).toEqual([]);
   });
 
   test("a question of four words or more needs half of them", () => {
@@ -106,6 +106,19 @@ describe("a search of past conversation turns", () => {
     expect(found(["harmony Zosima Dmitri Grushenka"])).toEqual([]);
     expect(found(["harmony Ivan Dmitri Grushenka Zosima"])).toEqual([]);
     expect(found(["harmony Ivan world Grushenka Zosima"])).toEqual(["ivan:partial"]);
+  });
+
+  test("finds words in capitals or not; asked for with capitals, as written comes first", () => {
+    expect(found(["Harmony OF"])).toEqual(["ivan:exact", "quote:exact"]);
+    expect(found(["ivan, WORLD"])).toEqual(["ivan:partial"]);
+    const talks = ["She said it again", "the us in us", "I don’t know the US", "THE US"].map((content) => ({
+      content,
+    }));
+    const said = (query: string) => searchTurnRecords(talks, [query]).map((turn) => turn.content);
+    expect(said("US")).toEqual(["I don’t know the US", "THE US", "the us in us"]);
+    expect(said("the us")).toEqual(["the us in us", "I don’t know the US", "THE US"]);
+    expect(said("AI")).toEqual([]);
+    expect(said("don't")).toEqual(["I don’t know the US"]);
   });
 
   test("lists a turn once, exact matches first, up to the limit", () => {
@@ -194,6 +207,6 @@ test("a chapter without the phrase is found by its words, all of three or half o
   expect(match("harmony Zosima Dmitri Grushenka")).toBe(0);
   expect(match("harmony Ivan Dmitri Zosima Grushenka")).toBe(0);
   // One word, or words of a single letter, have nothing to fall back to.
-  expect(match("Harmony")).toBe(0);
+  expect(match("Zosima")).toBe(0);
   expect(match("harmony x")).toBe(0);
 });

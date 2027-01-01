@@ -16,6 +16,7 @@ use read_aware_store::book_text::{
     PieceDone, PieceItem,
 };
 use read_aware_store::error::CommandError;
+use read_aware_store::text_fold::Folded;
 use read_aware_store_fuzz::{scratch_dir, timed};
 use rusqlite::Connection;
 use serde_json::value::RawValue;
@@ -542,10 +543,12 @@ fn run(dir: &Path, ops: &[Op]) {
                     assert!(hits.len() <= usize::from(*limit));
                     for hit in &hits {
                         if hit.kind == "exact" {
+                            let snippet = Folded::new(&hit.snippet).text;
                             assert!(
-                                queries.iter().any(|query| hit
-                                    .snippet
-                                    .contains(query.trim_matches(book_text::search::js_space))),
+                                queries.iter().any(|query| snippet.contains(
+                                    &Folded::new(query.trim_matches(book_text::search::js_space))
+                                        .text
+                                )),
                                 "an exact hit without its query: {hit:?}"
                             );
                         }

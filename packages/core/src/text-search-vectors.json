@@ -660,5 +660,415 @@
     "match": "partial"
    }
   ]
+ },
+ {
+  "name": "case: a query in small letters finds every case, in the order of the text",
+  "chapters": [
+   {
+    "title": "One",
+    "text": "Family first. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . the family. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . FAMILY"
+   },
+   {
+    "text": "no kin"
+   },
+   {
+    "text": "Familiar"
+   }
+  ],
+  "queries": [
+   "family"
+  ],
+  "limit": 16,
+  "expected": [
+   {
+    "chapterIndex": 0,
+    "chapterTitle": "One",
+    "snippet": "Family first. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . …",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "chapterTitle": "One",
+    "snippet": "…. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . the family. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . …",
+    "offset": 318,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "chapterTitle": "One",
+    "snippet": "…. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . FAMILY",
+    "offset": 626,
+    "match": "exact"
+   }
+  ]
+ },
+ {
+  "name": "case: with capitals, as written comes before other cases, and both before words",
+  "chapters": [
+   {
+    "text": "the us in us . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .The US"
+   },
+   {
+    "text": "because of us"
+   },
+   {
+    "text": "US and THEM"
+   },
+   {
+    "text": "them, said us two"
+   }
+  ],
+  "queries": [
+   "US",
+   "them two"
+  ],
+  "limit": 16,
+  "expected": [
+   {
+    "chapterIndex": 0,
+    "snippet": "… . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .The US",
+    "offset": 316,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 2,
+    "snippet": "US and THEM",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "snippet": "the us in us . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .…",
+    "offset": 4,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 1,
+    "snippet": "because of us",
+    "offset": 11,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 3,
+    "snippet": "them, said us two",
+    "offset": 11,
+    "match": "exact"
+   }
+  ]
+ },
+ {
+  "name": "case: otherwise written is no match inside a word, as written is",
+  "chapters": [
+   {
+    "text": "She said it again, in detail."
+   },
+   {
+    "text": "An AI said so. Ai!"
+   },
+   {
+    "text": "MAIN"
+   },
+   {
+    "text": "他用ai写的"
+   }
+  ],
+  "queries": [
+   "AI"
+  ],
+  "limit": 16,
+  "expected": [
+   {
+    "chapterIndex": 1,
+    "snippet": "An AI said so. Ai!",
+    "offset": 3,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 2,
+    "snippet": "MAIN",
+    "offset": 1,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 3,
+    "snippet": "他用ai写的",
+    "offset": 2,
+    "match": "exact"
+   }
+  ]
+ },
+ {
+  "name": "case: three places a chapter of each kind",
+  "chapters": [
+   {
+    "text": "Pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .POND . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .Pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .Pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .Pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."
+   }
+  ],
+  "queries": [
+   "Pond"
+  ],
+  "limit": 16,
+  "expected": [
+   {
+    "chapterIndex": 0,
+    "snippet": "Pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .…",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "snippet": "… . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .Pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .…",
+    "offset": 1216,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "snippet": "… . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .Pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .…",
+    "offset": 1824,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "snippet": "… . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .…",
+    "offset": 304,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "snippet": "… . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .POND . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .…",
+    "offset": 608,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "snippet": "… . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .pond . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .…",
+    "offset": 912,
+    "match": "exact"
+   }
+  ]
+ },
+ {
+  "name": "case: tokens in any case, never inside a word otherwise written",
+  "chapters": [
+   {
+    "text": "Smells that are BAD"
+   },
+   {
+    "text": "smells on a forBADE"
+   },
+   {
+    "text": "ABADDON smells"
+   }
+  ],
+  "queries": [
+   "Bad, smells"
+  ],
+  "limit": 16,
+  "expected": [
+   {
+    "chapterIndex": 0,
+    "snippet": "Smells that are BAD",
+    "offset": 16,
+    "match": "partial"
+   },
+   {
+    "chapterIndex": 1,
+    "snippet": "smells on a forBADE",
+    "offset": 15,
+    "match": "partial"
+   }
+  ]
+ },
+ {
+  "name": "case: curved quotes are typed straight",
+  "chapters": [
+   {
+    "text": "He said: “I don’t know,” and didn‘t."
+   },
+   {
+    "text": "Don't"
+   },
+   {
+    "text": "Don’t"
+   }
+  ],
+  "queries": [
+   "Don't",
+   "\"i don't"
+  ],
+  "limit": 16,
+  "expected": [
+   {
+    "chapterIndex": 1,
+    "snippet": "Don't",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 2,
+    "snippet": "Don’t",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 0,
+    "snippet": "He said: “I don’t know,” and didn‘t.",
+    "offset": 12,
+    "match": "exact"
+   }
+  ]
+ },
+ {
+  "name": "case: letters whose cases differ in bytes keep their places",
+  "chapters": [
+   {
+    "text": "“ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’” İSTANBUL ve"
+   },
+   {
+    "text": "Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Işık"
+   },
+   {
+    "text": "😀ΟΔΟΣ οδος"
+   },
+   {
+    "text": "’’ПРИВЕТ"
+   },
+   {
+    "text": "ıı 😀𐐀𐐨 end"
+   },
+   {
+    "text": "“K” Ⱥ ẞ"
+   },
+   {
+    "text": "straße"
+   }
+  ],
+  "queries": [
+   "istanbul",
+   "IŞIK",
+   "οδοσ",
+   "Привет",
+   "𐐨𐐨",
+   "k\" ⱥ ß",
+   "STRASSE"
+  ],
+  "limit": 16,
+  "expected": [
+   {
+    "chapterIndex": 0,
+    "snippet": "…K’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’ıİK’” İSTANBUL ve",
+    "offset": 283,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 2,
+    "snippet": "😀ΟΔΟΣ οδος",
+    "offset": 2,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 4,
+    "snippet": "ıı 😀𐐀𐐨 end",
+    "offset": 5,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 5,
+    "snippet": "“K” Ⱥ ẞ",
+    "offset": 1,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 1,
+    "snippet": "…’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Ⱥẞ’Işık",
+    "offset": 240,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 3,
+    "snippet": "’’ПРИВЕТ",
+    "offset": 2,
+    "match": "exact"
+   }
+  ]
+ },
+ {
+  "name": "case: the first query alone fills the limit, whatever case follows",
+  "chapters": [
+   {
+    "text": "word"
+   },
+   {
+    "text": "Word"
+   },
+   {
+    "text": "WORD other"
+   },
+   {
+    "text": "other word"
+   }
+  ],
+  "queries": [
+   "word",
+   "other"
+  ],
+  "limit": 3,
+  "expected": [
+   {
+    "chapterIndex": 0,
+    "snippet": "word",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 1,
+    "snippet": "Word",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 2,
+    "snippet": "WORD other",
+    "offset": 0,
+    "match": "exact"
+   }
+  ]
+ },
+ {
+  "name": "case: other cases of the first query do not end the search",
+  "chapters": [
+   {
+    "text": "word"
+   },
+   {
+    "text": "word"
+   },
+   {
+    "text": "Word"
+   },
+   {
+    "text": "Other"
+   }
+  ],
+  "queries": [
+   "Word",
+   "Other"
+  ],
+  "limit": 2,
+  "expected": [
+   {
+    "chapterIndex": 2,
+    "snippet": "Word",
+    "offset": 0,
+    "match": "exact"
+   },
+   {
+    "chapterIndex": 3,
+    "snippet": "Other",
+    "offset": 0,
+    "match": "exact"
+   }
+  ]
  }
 ]

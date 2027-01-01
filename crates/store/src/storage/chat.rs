@@ -8,6 +8,7 @@
 //! scope, so this is a move rather than a rewrite.
 use super::*;
 use crate::error::CommandError;
+use crate::text_fold::fold_case;
 use schemars::JsonSchema;
 
 // --- AI chat transcripts (per-book conversations + the global thread) ---
@@ -369,12 +370,6 @@ pub struct AiChatMatch {
     pub created_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-}
-
-/// Letters as `foldCase` of packages/core/src/search-fold.ts has them: the
-/// Turkish i's are one letter, and case makes no difference.
-fn fold_case(text: &str) -> String {
-    text.replace(['I', 'İ', 'ı'], "i").to_lowercase()
 }
 
 /// The conversations in which `query` was said, or that are called so, the

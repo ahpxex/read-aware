@@ -1266,7 +1266,12 @@ fn a_search_finds_passages_in_one_book_or_in_all_that_have_text() {
         (places(&found), &found["truncated"]),
         (vec![(2, 4)], &json!(true))
     );
-    assert_eq!(search(&["dover", "--book", &tale])["hits"], json!([]));
+    // Letter case does not matter: the same places, however the word is typed.
+    for typed in ["dover", "DOVER"] {
+        let found = search(&[typed, "--book", &tale]);
+        assert_eq!(places(&found), [(2, 4), (3, 25)], "{typed}");
+        assert_eq!(found["hits"][0]["match"], "exact");
+    }
 
     // The other book has no text yet: the answer covers one book of two.
     let found = search(&["Dover"]);

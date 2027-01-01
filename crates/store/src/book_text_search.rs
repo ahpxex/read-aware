@@ -3,21 +3,27 @@
 //! in the same order, with the same UTF-16 offsets and snippets (the shared
 //! cases in `packages/core/src/text-search-vectors.json` hold both to it).
 //!
-//! Each query's exact occurrences come first — at most three per chapter,
-//! each found after the last — and a query with none anywhere falls back to
-//! its tokens: a chapter holding all of them (half, from four tokens up)
-//! yields one partial hit at the first token it holds. Hits in the same
+//! Letter case and curved quotation marks make no difference (`fold_printed`).
+//! A query written with capitals asks for that first: where it stands as
+//! written ("US") comes before where it does not ("us"), and otherwise
+//! written it is no match inside a word ("AI" is not in "said").
+//!
+//! Each query's occurrences come first — at most three of either kind per
+//! chapter, each found after the last — and a query with none anywhere falls
+//! back to its tokens: a chapter holding all of them (half, from four tokens
+//! up) yields one partial hit at the first token it holds. Hits in the same
 //! 200-unit bucket of a chapter are one hit.
 //!
 //! The book is read once, chapter by chapter, matching every query and token
 //! together; the hits are then replayed in the order the definition visits
-//! them. Reading stops early once the first query alone fills the limit, as
-//! nothing after it could reach the result.
+//! them. Reading stops early once the first query, as it was asked for, fills
+//! the limit, as nothing after it could reach the result.
 use super::readable;
 use super::scan::{
     available_workers, reader, workers_for, Cancelled, OpenReader, Scan, UNITS_PER_WORKER,
 };
 use crate::error::CommandError;
+use crate::text_fold::{fold_printed, straighten, Folded};
 use aho_corasick::{AhoCorasick, MatchKind};
 use rusqlite::params;
 use schemars::JsonSchema;
@@ -38,6 +44,10 @@ pub struct Hit {
     pub offset: u64,
     #[serde(rename = "match")]
     pub kind: &'static str,
+    /// An exact hit as the query asked for it, which the shelf's search puts
+    /// first too: written the same, or the query has no capitals.
+    #[serde(skip)]
+    pub as_asked: bool,
 }
 
 /// JavaScript's `\s`, which is also what `String.prototype.trim` removes.
@@ -174,35 +184,108 @@ impl Chapter<'_> {
     }
 }
 
-/// What one chapter holds for each needle: up to three successive exact
-/// occurrences of a query, the first occurrence of a token. UTF-16 offsets.
-#[derive(Default)]
-struct Found {
-    exact: HashMap<usize, Vec<(u64, String)>>,
-    first: HashMap<usize, (u64, String)>,
+/// A query, or a token of one, and how it is looked for.
+struct Needle {
+    /// With its quotation marks straight.
+    written: String,
+    folded: String,
+    /// Written with capitals, it asks for that first.
+    capitals: bool,
+    /// In UTF-16 units.
+    length: usize,
 }
+
+impl Needle {
+    fn new(written: &str) -> Self {
+        Self {
+            written: written.chars().map(straighten).collect(),
+            folded: written.chars().map(fold_printed).collect(),
+            capitals: written.chars().any(|c| !c.to_lowercase().eq([c])),
+            length: units(written),
+        }
+    }
+
+    /// Whether the text from byte `start` to `end`, where this needle was
+    /// found folded, is a match, and if so whether as it was asked for.
+    fn judge(&self, text: &str, start: usize, end: usize) -> Option<bool> {
+        let as_written = text[start..end]
+            .chars()
+            .map(straighten)
+            .eq(self.written.chars());
+        (as_written || !inside_word(text, start)).then_some(as_written || !self.capitals)
+    }
+}
+
+/// Whether a word goes on at byte `at`: letters on both sides, and no new
+/// capital as in "CodeSmell".
+fn inside_word(text: &str, at: usize) -> bool {
+    let (Some(before), Some(here)) = (text[..at].chars().next_back(), text[at..].chars().next())
+    else {
+        return false;
+    };
+    (before.is_lowercase() || before.is_uppercase())
+        && (here.is_lowercase() || (here.is_uppercase() && !before.is_lowercase()))
+}
+
+/// Successive occurrences of a query in a chapter, each after the last, as
+/// many as a chapter shows.
+#[derive(Default)]
+struct Places {
+    starts: Vec<usize>,
+    next_from: usize,
+}
+
+impl Places {
+    fn full(&self) -> bool {
+        self.starts.len() == MAX_HITS_PER_CHAPTER_PER_QUERY
+    }
+
+    /// Take an occurrence; true when it is the last one wanted.
+    fn take(&mut self, start: usize, end: usize) -> bool {
+        if self.full() || start < self.next_from {
+            return false;
+        }
+        self.starts.push(start);
+        self.next_from = end;
+        self.full()
+    }
+}
+
+/// What a needle was found as in a chapter.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Role {
+    /// A query's occurrences as it was asked for.
+    Asked,
+    /// A query's occurrences otherwise written.
+    Otherwise,
+    /// A token's first occurrence.
+    Token,
+}
+
+/// What one chapter holds of each needle in each role, with the words around
+/// it. UTF-16 offsets, in the order of the text.
+type Found = HashMap<(usize, Role), Vec<(u64, String)>>;
 
 /// The needles of a search, matched together in one pass over each chapter.
 struct Plan {
-    needles: Vec<String>,
+    needles: Vec<Needle>,
     query_needles: Vec<usize>,
     token_needles: Vec<Vec<usize>>,
     exact_wanted: HashSet<usize>,
     first_wanted: HashSet<usize>,
-    lengths: Vec<usize>,
     matcher: AhoCorasick,
 }
 
 impl Plan {
     fn new(queries: &[String]) -> Result<Self, CommandError> {
         // Needles: each distinct query and fallback token, matched together.
-        let mut needles: Vec<String> = Vec::new();
+        let mut needles: Vec<Needle> = Vec::new();
         let mut needle_of: HashMap<String, usize> = HashMap::new();
         let mut needle = |text: &str| -> usize {
             if let Some(index) = needle_of.get(text) {
                 return *index;
             }
-            needles.push(text.to_string());
+            needles.push(Needle::new(text));
             needle_of.insert(text.to_string(), needles.len() - 1);
             needles.len() - 1
         };
@@ -220,10 +303,9 @@ impl Plan {
             .collect();
         let exact_wanted: HashSet<usize> = query_needles.iter().copied().collect();
         let first_wanted: HashSet<usize> = token_needles.iter().flatten().copied().collect();
-        let lengths: Vec<usize> = needles.iter().map(|needle| units(needle)).collect();
         let matcher = AhoCorasick::builder()
             .match_kind(MatchKind::Standard)
-            .build(&needles)
+            .build(needles.iter().map(|needle| &needle.folded))
             .map_err(|error| CommandError::internal(format!("search matcher: {error}")))?;
         Ok(Self {
             needles,
@@ -231,7 +313,6 @@ impl Plan {
             token_needles,
             exact_wanted,
             first_wanted,
-            lengths,
             matcher,
         })
     }
@@ -239,43 +320,48 @@ impl Plan {
     /// What a chapter holds, or nothing when no needle is in it.
     fn scan(&self, chapter: &Chapter) -> Option<Found> {
         debug_assert!(!self.needles.is_empty());
+        let folded = Folded::new(chapter.text);
         // Byte offsets per needle, in the definition's order of discovery.
-        let mut exact: HashMap<usize, Vec<usize>> = HashMap::new();
-        let mut next_from: HashMap<usize, usize> = HashMap::new();
+        let mut exact: HashMap<(usize, Role), Places> = HashMap::new();
         let mut first: HashMap<usize, usize> = HashMap::new();
-        let wanted = self.exact_wanted.len() + self.first_wanted.len();
-        let mut satisfied = 0usize;
-        for found in self.matcher.find_overlapping_iter(chapter.text) {
+        let mut wanting = self.first_wanted.len();
+        for id in &self.exact_wanted {
+            wanting += 1 + usize::from(self.needles[*id].capitals);
+        }
+        for found in self.matcher.find_overlapping_iter(&folded.text) {
             let id = found.pattern().as_usize();
+            let (start, end) = (folded.original(found.start()), folded.original(found.end()));
+            let Some(as_asked) = self.needles[id].judge(chapter.text, start, end) else {
+                continue;
+            };
             if self.exact_wanted.contains(&id) {
-                let from = next_from.get(&id).copied().unwrap_or(0);
-                let list = exact.entry(id).or_default();
-                if list.len() < MAX_HITS_PER_CHAPTER_PER_QUERY && found.start() >= from {
-                    list.push(found.start());
-                    next_from.insert(id, found.end());
-                    if list.len() == MAX_HITS_PER_CHAPTER_PER_QUERY {
-                        satisfied += 1;
-                    }
+                let role = if as_asked {
+                    Role::Asked
+                } else {
+                    Role::Otherwise
+                };
+                if exact.entry((id, role)).or_default().take(start, end) {
+                    wanting -= 1;
                 }
             }
             if self.first_wanted.contains(&id) && !first.contains_key(&id) {
-                first.insert(id, found.start());
-                satisfied += 1;
+                first.insert(id, start);
+                wanting -= 1;
             }
-            if satisfied == wanted {
+            if wanting == 0 {
                 break;
             }
         }
         if exact.is_empty() && first.is_empty() {
             return None;
         }
-        // Offsets and snippets, converted together: (needle, byte, is a token's first).
-        let mut entries: Vec<(usize, usize, bool)> = Vec::new();
-        for (id, list) in &exact {
-            entries.extend(list.iter().map(|byte| (*id, *byte, false)));
+        // Offsets and snippets, converted together.
+        let mut entries: Vec<((usize, Role), usize)> = Vec::new();
+        for (place, places) in &exact {
+            entries.extend(places.starts.iter().map(|byte| (*place, *byte)));
         }
-        entries.extend(first.iter().map(|(id, byte)| (*id, *byte, true)));
-        let mut ordered: Vec<usize> = entries.iter().map(|(_, byte, _)| *byte).collect();
+        entries.extend(first.iter().map(|(id, byte)| ((*id, Role::Token), *byte)));
+        let mut ordered: Vec<usize> = entries.iter().map(|(_, byte)| *byte).collect();
         ordered.sort_unstable();
         ordered.dedup();
         let offsets: HashMap<usize, usize> = ordered
@@ -285,35 +371,28 @@ impl Plan {
             .collect();
         let around: Vec<(usize, usize)> = entries
             .iter()
-            .map(|(id, byte, _)| (offsets[byte], self.lengths[*id]))
+            .map(|((id, _), byte)| (offsets[byte], self.needles[*id].length))
             .collect();
         let snippets = chapter.snippets(&around);
         let mut found = Found::default();
-        for ((id, _, token), ((offset, _), snippet)) in
-            entries.iter().zip(around.iter().zip(snippets))
+        for ((place, _), ((offset, _), snippet)) in entries.iter().zip(around.iter().zip(snippets))
         {
-            if *token {
-                found.first.insert(*id, (*offset as u64, snippet));
-            } else {
-                found
-                    .exact
-                    .entry(*id)
-                    .or_default()
-                    .push((*offset as u64, snippet));
-            }
+            found
+                .entry(*place)
+                .or_default()
+                .push((*offset as u64, snippet));
         }
         Some(found)
     }
 
-    /// The dedupe buckets of the first query's exact hits in a chapter.
+    /// The dedupe buckets of the first query's hits, as it was asked for, in a chapter.
     fn lead_buckets<'a>(
         &'a self,
         index: u32,
         found: &'a Found,
     ) -> impl Iterator<Item = (u32, u64)> + 'a {
         found
-            .exact
-            .get(&self.query_needles[0])
+            .get(&(self.query_needles[0], Role::Asked))
             .into_iter()
             .flatten()
             .map(move |(offset, _)| (index, offset / DEDUPE_BUCKET_CHARS))
@@ -413,39 +492,39 @@ pub(super) fn search_with(
 
 /// The hits, in the definition's order, deduplicated as it does.
 fn replay(plan: &Plan, chapters: &[(u32, Option<String>, Found)], limit: usize) -> Vec<Hit> {
-    let query_needles = &plan.query_needles;
-    let token_needles = &plan.token_needles;
     let mut seen: HashSet<(u32, u64)> = HashSet::new();
-    let mut exact_hits: Vec<Hit> = Vec::new();
-    let mut partial_hits: Vec<Hit> = Vec::new();
-    let push = |list: &mut Vec<Hit>, seen: &mut HashSet<(u32, u64)>, hit: Hit| {
-        if seen.insert((hit.chapter_index, hit.offset / DEDUPE_BUCKET_CHARS)) {
-            list.push(hit);
+    // Exact as asked for, exact otherwise written, partial.
+    let (mut asked, mut otherwise, mut partial) = (Vec::new(), Vec::new(), Vec::new());
+    let mut push = |list: &mut Vec<Hit>,
+                    (index, title, _): &(u32, Option<String>, Found),
+                    (offset, snippet): &(u64, String),
+                    role: Role| {
+        if seen.insert((*index, offset / DEDUPE_BUCKET_CHARS)) {
+            list.push(Hit {
+                chapter_index: *index,
+                chapter_title: title.clone(),
+                snippet: snippet.clone(),
+                offset: *offset,
+                kind: if role == Role::Token {
+                    "partial"
+                } else {
+                    "exact"
+                },
+                as_asked: role == Role::Asked,
+            });
         }
     };
-    for (position, query_needle) in query_needles.iter().enumerate() {
+    for (query_needle, tokens) in plan.query_needles.iter().zip(&plan.token_needles) {
         let mut query_has_exact = false;
-        for (index, title, found) in chapters {
-            for (offset, snippet) in found.exact.get(query_needle).into_iter().flatten() {
-                query_has_exact = true;
-                push(
-                    &mut exact_hits,
-                    &mut seen,
-                    Hit {
-                        chapter_index: *index,
-                        chapter_title: title.clone(),
-                        snippet: snippet.clone(),
-                        offset: *offset,
-                        kind: "exact",
-                    },
-                );
+        for (role, list) in [(Role::Asked, &mut asked), (Role::Otherwise, &mut otherwise)] {
+            for chapter in chapters {
+                for place in chapter.2.get(&(*query_needle, role)).into_iter().flatten() {
+                    query_has_exact = true;
+                    push(list, chapter, place, role);
+                }
             }
         }
-        if query_has_exact {
-            continue;
-        }
-        let tokens = &token_needles[position];
-        if tokens.len() < 2 {
+        if query_has_exact || tokens.len() < 2 {
             continue;
         }
         let required = if tokens.len() >= 4 {
@@ -453,29 +532,18 @@ fn replay(plan: &Plan, chapters: &[(u32, Option<String>, Found)], limit: usize) 
         } else {
             tokens.len()
         };
-        for (index, title, found) in chapters {
+        for chapter in chapters {
             let present: Vec<&(u64, String)> = tokens
                 .iter()
-                .filter_map(|token| found.first.get(token))
+                .filter_map(|token| chapter.2.get(&(*token, Role::Token))?.first())
                 .collect();
-            if present.len() < required {
-                continue;
+            if present.len() >= required {
+                push(&mut partial, chapter, present[0], Role::Token);
             }
-            let (offset, snippet) = present[0];
-            push(
-                &mut partial_hits,
-                &mut seen,
-                Hit {
-                    chapter_index: *index,
-                    chapter_title: title.clone(),
-                    snippet: snippet.clone(),
-                    offset: *offset,
-                    kind: "partial",
-                },
-            );
         }
     }
-    exact_hits.extend(partial_hits);
-    exact_hits.truncate(limit);
-    exact_hits
+    asked.append(&mut otherwise);
+    asked.append(&mut partial);
+    asked.truncate(limit);
+    asked
 }

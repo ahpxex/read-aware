@@ -6,6 +6,7 @@ import {
   type AnnotationMutation,
   type AnnotationSnapshot,
   type BookNotesDocument,
+  validateAnnotationMutations,
 } from "@read-aware/core";
 import { bookQuestionThreads, booksWithQuestions } from "@/features/ai/runtime";
 import { bookNotesDocument, booksWithNotes } from "@/features/annotations/runtime";
@@ -66,13 +67,24 @@ export function installAnnotationsDomain(
       observe: (query, handler) => track(() => ({ dispose: annotations.events.observe(query, handler) })),
     },
   };
-  /** Asks about what a batch deletes. What is gone already needs no question: the batch fails on it. */
+  /**
+   * Asks about what a batch deletes, which a note emptied of its words is too.
+   * What is gone already needs no question: the batch fails on it.
+   */
   const confirmRemovals = async (changes: readonly AnnotationMutation[]): Promise<void> => {
-    if (!Array.isArray(changes)) return;
-    const removed = changes.filter((change) => change?.op === "remove");
-    const found = await Promise.all(removed.map(({ annotationId }) => annotations.queries.inspect(annotationId)));
-    const names = found.flatMap((snapshot) => (snapshot ? [wordsOf(snapshot.annotation)] : []));
-    if (names.length) await confirmDeletion({ kind: "marks", count: names.length, names });
+    validateAnnotationMutations([...changes]);
+    const found = await Promise.all(
+      changes
+        .filter((change) => change.op === "remove" || (change.op === "updateNote" && !change.body.trim()))
+        .map(async ({ op, annotationId }) => ({
+          op,
+          item: (await annotations.queries.inspect(annotationId))?.annotation,
+        })),
+    );
+    const names = found.flatMap(({ op, item }) =>
+      item && (op === "remove" || (item.kind === "note" && item.body.trim())) ? [wordsOf(item)] : [],
+    );
+    if (names.length) await confirmDeletion({ kind: "marks", names });
     lifecycle.assertActive("annotations.commands.applyChanges");
   };
   if (annotations.commands) {

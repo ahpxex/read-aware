@@ -117,14 +117,19 @@ export function installLibraryDomain(
       observeInvalidation: (handler) => track(() => ({ dispose: library.events.observeInvalidation(handler) })),
     },
   };
-  /** Books that are not there need no question: the command says so itself. */
-  const confirmBooks = async (bookIds: readonly string[]): Promise<void> => {
-    if (!Array.isArray(bookIds)) return;
-    const ids = new Set(bookIds);
-    const books = (await library.queries.books.list()).filter(({ id }) => ids.has(id));
-    if (books.length)
-      await confirmDeletion({ kind: "books", count: books.length, names: books.map(({ title }) => title) });
+  /**
+   * Asks about the books of a removal and returns the ids it asked about, which
+   * are the ones to remove: nothing else the command would understand as an id
+   * gets past the question. A book that is not there needs none.
+   */
+  const confirmBooks = async (bookIds: readonly unknown[]): Promise<string[]> => {
+    if (!Array.isArray(bookIds) || !bookIds.every((id): id is string => typeof id === "string" && id.trim() !== ""))
+      throw new AppError("library/invalid-removal", "Book IDs are required");
+    const ids = [...bookIds];
+    const books = (await library.queries.books.list()).filter(({ id }) => ids.includes(id));
+    if (books.length) await confirmDeletion({ kind: "books", names: books.map(({ title }) => title) });
     lifecycle.assertActive("library.commands.books.remove");
+    return ids;
   };
   if (library.commands) {
     const { remove, removeMany } = library.commands.books;
@@ -148,12 +153,11 @@ export function installLibraryDomain(
         resetCover: library.commands.books.resetCover,
         setStarred: library.commands.books.setStarred,
         remove: async (bookId: string) => {
-          await confirmBooks([bookId]);
-          return remove(bookId);
+          const [id] = await confirmBooks([bookId]);
+          return remove(id!);
         },
         removeMany: async (bookIds: string[]) => {
-          await confirmBooks(bookIds);
-          return removeMany(bookIds);
+          return removeMany(await confirmBooks(bookIds));
         },
         addVirtualBook: async (
           input: Parameters<
@@ -373,8 +377,8 @@ export function installLibraryDomain(
               bookId,
               "library.commands.books.remove",
               async () => {
-                await confirmBooks([bookId]);
-                return commandBooks.remove(bookId);
+                const [id] = await confirmBooks([bookId]);
+                return commandBooks.remove(id!);
               },
               undefined,
               false,

@@ -28,12 +28,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const OneBook: Story = { args: { kind: "books", count: 1, names: ["Walden"] } };
+export const OneBook: Story = { args: { kind: "books", names: ["Walden"] } };
 
 export const ManyBooks: Story = {
   args: {
     kind: "books",
-    count: 40,
     names: Array.from({ length: 40 }, (_, n) => `The Collected Letters, Volume ${n + 1}`),
   },
 };
@@ -41,7 +40,6 @@ export const ManyBooks: Story = {
 export const Marks: Story = {
   args: {
     kind: "marks",
-    count: 2,
     names: [
       "Simplify, simplify.",
       "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.",

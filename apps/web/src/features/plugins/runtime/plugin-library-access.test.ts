@@ -19,7 +19,7 @@ import { withDom } from "@tests/helpers/foliate-dom";
 import { seedLocalKV } from "@tests/helpers/local-kv";
 import { installNativeShell, type NativeShell } from "@tests/helpers/native-shell";
 import { installReadingEngine } from "@tests/helpers/reading-engine";
-import { pluginDeletionAtom } from "../state/deletion-consent";
+import { answerDeletion, pluginDeletionAtom } from "../state/deletion-consent";
 import { buildPluginContext } from "./plugin-context";
 
 const MINE = "mine";
@@ -83,7 +83,10 @@ beforeEach(async () => {
   await seedLocalKV({});
   // The reader agrees to every removal; the question itself is PluginDeletionDialog's test.
   const store = getDefaultStore();
-  const unwatch = store.sub(pluginDeletionAtom, () => store.get(pluginDeletionAtom)?.answer(true));
+  const unwatch = store.sub(pluginDeletionAtom, () => {
+    const question = store.get(pluginDeletionAtom);
+    if (question) answerDeletion(question.id, true);
+  });
   stops = [async () => unwatch()];
 });
 afterEach(async () => {

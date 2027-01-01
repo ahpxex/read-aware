@@ -77,12 +77,16 @@ function outcome(call: Promise<unknown>) {
   const state = { said: "waiting" };
   call.then(
     () => (state.said = "done"),
-    (error: { code?: string }) => (state.said = error.code ?? String(error)),
+    (error: { code?: string }) => (state.said = error.code ?? "failed"),
   );
   return state;
 }
-const settle = () => act(async () => void (await Bun.sleep(5)));
-const press = (name: string) => dom.user.click(dom.screen.getByRole("button", { name }));
+const settle = () => act(() => Bun.sleep(5));
+const press = async (name: string) => {
+  // A question can be agreed to once it has been up for a moment.
+  await act(() => Bun.sleep(510));
+  await dom.user.click(dom.screen.getByRole("button", { name }));
+};
 
 test.each([undefined, "walden"])(
   "a book is removed once the reader agreed, by a plugin limited to %p",
@@ -134,6 +138,40 @@ test("notes are asked about by their words; a change that deletes nothing is not
   expect(events.map(({ type }) => type)).toEqual(["note.updated", "note.removed"]);
 });
 
+test("what a plugin asks meanwhile becomes one question, which a second press does not answer", async () => {
+  const books = plugin().context.domains.library!.commands!.books;
+  const calls = ["walden", "emma", "persuasion"].map((id) => outcome(books.remove(id)));
+  await settle();
+  await press("Remove book");
+  const dialog = dom.screen.getByRole("dialog", { name: "Remove 2 books?" });
+  await dom.user.click(dom.screen.getByRole("button", { name: "Remove books" }));
+  await settle();
+  expect(calls.map(({ said }) => said)).toEqual(["done", "waiting", "waiting"]);
+  expect(dialog.textContent).toContain("Emma");
+  await press("Remove books");
+  await settle();
+  expect(events.map(({ payload }) => payload)).toMatchObject(shelf.map(({ id }) => ({ bookId: id })));
+});
+
+test("nothing gets past the question: no id in disguise, and no note emptied instead of deleted", async () => {
+  for (const bookId of [undefined, "walden"]) {
+    const books = plugin("tidy", bookId).context.domains.library!.commands!.books;
+    const disguised = outcome((async () => books.remove(["walden"] as never))());
+    await settle();
+    expect(disguised.said).not.toMatch(/waiting|done/);
+  }
+  const { commands } = plugin().context.domains.annotations!;
+  const emptied = outcome(
+    commands!.applyChanges([{ op: "updateNote", annotationId: "note", expectedRevision: REVISION, body: " " }]),
+  );
+  await settle();
+  expect(emptied.said).toBe("waiting");
+  await press("Keep them");
+  await settle();
+  expect(emptied.said).toBe("plugin/declined");
+  expect(events).toEqual([]);
+});
+
 test("a plugin that stops takes its question with it", async () => {
   const { context, lifecycle } = plugin();
   const removal = outcome(context.domains.library!.commands!.books.remove("walden"));
@@ -142,7 +180,7 @@ test("a plugin that stops takes its question with it", async () => {
   await act(async () => lifecycle.stop());
   await settle();
   expect(removal.said).not.toBe("waiting");
-  await act(async () => void (await Bun.sleep(320)));
+  await act(() => Bun.sleep(320));
   expect(dom.screen.queryByRole("dialog")).toBeNull();
   expect(events).toEqual([]);
 });

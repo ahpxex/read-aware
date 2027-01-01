@@ -36,15 +36,17 @@ describe("a plugin that deletes books", () => {
     await expect(app.getByText("The shelf is clear")).toHaveCount(0);
   });
 
-  test("what the reader agrees to is removed, and nothing else", async () => {
+  test("what the reader agrees to is removed, and the next question is another one", async () => {
     await clear();
-    const first = question().getByText(BOOKS.refactoring.title);
-    const gone = (await first.isVisible()) ? "refactoring" : "berger";
+    // One by one it asked for two: the second waited for the answer to the first.
+    await expect(question().getByText("Clear Out is asking for this.")).toBeVisible();
+    const gone = (await question().getByText(BOOKS.refactoring.title).isVisible()) ? "refactoring" : "berger";
+    const kept = gone === "berger" ? "refactoring" : "berger";
     await question().getByRole("button", { name: "Remove book" }).click();
-    await expect(question().getByText(BOOKS[gone].title)).toHaveCount(0);
+    await expect(question().getByText(BOOKS[kept].title)).toBeVisible();
     await question().getByRole("button", { name: "Keep book" }).click();
     await expect(question()).toHaveCount(0);
     await expect(coverOf(app, BOOKS[gone].title)).toHaveCount(0);
-    await expect(coverOf(app, BOOKS[gone === "berger" ? "refactoring" : "berger"].title)).toBeVisible();
+    await expect(coverOf(app, BOOKS[kept].title)).toBeVisible();
   });
 });

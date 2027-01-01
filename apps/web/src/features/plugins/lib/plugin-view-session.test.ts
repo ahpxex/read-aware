@@ -2,6 +2,10 @@ import { expect, test } from "bun:test";
 import type { PluginDetailView, PluginListView, PluginView, PluginViewResult } from "./plugin-types";
 import { PluginViewSession } from "./plugin-view-session";
 import { AppError } from "@read-aware/core";
+import { getDefaultStore } from "jotai";
+import { activeGlobalThreadAtom } from "@/features/ai";
+import { composerDraftKey } from "@/features/ai/lib/composer-draft";
+import { composerDraftsAtom } from "@/features/ai/state/composer-drafts";
 import { setPluginToastHandler } from "./plugin-toast";
 import { decodePluginCallbacks, PluginCallbackRegistry, releasePluginCallbacks } from "../runtime/plugin-callback-wire";
 import { ownPluginViewClose } from "./plugin-view-close";
@@ -784,12 +788,25 @@ test("words for the message field go to the one the view was opened from, and wh
   expect(f.session.getSnapshot().stack).toEqual([]);
 });
 
-test("a view opened anywhere else has no message field to write in", async () => {
+test("from a view opened anywhere else, the words wait in a new conversation and the view closes", async () => {
+  const store = getDefaultStore();
+  const before = store.get(activeGlobalThreadAtom);
   const f = fixture();
   let failures = 0;
-  f.session.configure({ failure: () => failures++ });
+  let closed = 0;
+  f.session.configure({ failure: () => failures++, close: () => closed++ });
   f.session.setRoot(f.view("root"));
-  await f.session.run(() => ({ draft: "Send this" }));
-  expect(failures).toBe(1);
-  expect(f.session.getSnapshot().stack[0].title).toBe("root");
+  await f.session.run(() => ({ draft: " Find these books " }));
+  const id = store.get(activeGlobalThreadAtom);
+  expect(id).not.toBe(before);
+  expect(store.get(composerDraftsAtom).get(composerDraftKey({ kind: "global", id }))?.text).toBe("Find these books");
+  expect([failures, closed]).toEqual([0, 1]);
+  expect(f.session.getSnapshot().stack).toEqual([]);
+
+  // Words that are none are the plugin's mistake, and its view stays.
+  const other = fixture();
+  other.session.setRoot(other.view("root"));
+  await other.session.run(() => ({ draft: "  " }));
+  expect(other.failures()).toBe(1);
+  expect(other.session.getSnapshot().stack[0].title).toBe("root");
 });

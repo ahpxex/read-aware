@@ -7,11 +7,39 @@
   "description": "The books by the month they came to the shelf, in place of the covers.",
   "author": "ReadAware",
   "main": "main.js",
-  "permissions": ["library:read"],
+  "permissions": [
+    "library:read"
+  ],
   "requires": {
-    "domains": { "library": "^1.0.0" },
-    "contributions": { "blocks": "^1.0.0" },
-    "schemas": { "views": "^1.18.0" }
+    "domains": {
+      "library": "^1.0.0"
+    },
+    "contributions": {
+      "blocks": "^1.0.0"
+    },
+    "schemas": {
+      "views": "^1.18.0"
+    }
   },
-  "blocks": [{ "id": "timeline", "title": "Timeline", "icon": "clock", "places": ["shelf.wall:instead"] }]
+  "blocks": [
+    {
+      "id": "timeline",
+      "title": {
+        "default": "Timeline",
+        "translations": {
+          "zh-Hans": "时间轴"
+        }
+      },
+      "icon": "clock",
+      "places": [
+        "shelf.wall:instead"
+      ]
+    }
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "书架时间轴",
+      "description": "书按加入书架的月份排开。"
+    }
+  }
 }

@@ -7,11 +7,43 @@
   "description": "A bookcase with the spines of the books, drawn by the plugin itself.",
   "author": "ReadAware",
   "main": "main.js",
-  "permissions": ["library:read", "reading:write", "ui:drawings"],
+  "permissions": [
+    "library:read",
+    "reading:write",
+    "ui:drawings"
+  ],
   "requires": {
-    "domains": { "library": "^1.0.0", "reading": "^2.0.0" },
-    "contributions": { "blocks": "^1.0.0" },
-    "schemas": { "views": "^1.18.0" }
+    "domains": {
+      "library": "^1.0.0",
+      "reading": "^2.0.0"
+    },
+    "contributions": {
+      "blocks": "^1.0.0"
+    },
+    "schemas": {
+      "views": "^1.18.0"
+    }
   },
-  "blocks": [{ "id": "case", "title": "Bookcase", "icon": "books", "places": ["page", "shelf:instead"] }]
+  "blocks": [
+    {
+      "id": "case",
+      "title": {
+        "default": "Bookcase",
+        "translations": {
+          "zh-Hans": "书墙"
+        }
+      },
+      "icon": "books",
+      "places": [
+        "page",
+        "shelf:instead"
+      ]
+    }
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "木头书架",
+      "description": "插件自己画的一面书墙，书脊朝外。"
+    }
+  }
 }

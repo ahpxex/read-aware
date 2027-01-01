@@ -13,7 +13,17 @@ export default {
               kind: "drawing",
               page: "pages/case.html",
               title: "Bookcase",
-              data: { books: books.map(({ id, title, author }) => ({ id, title, author })) },
+              height: "fill",
+              data: {
+                books: books.map(({ id, title, author, coverUrl, fileSize, starred }) => ({
+                  id,
+                  title,
+                  author,
+                  coverUrl,
+                  fileSize,
+                  starred,
+                })),
+              },
               onMessage: async ({ open }) => {
                 if (open) await ctx.domains.reading.commands.openBook(open);
               },

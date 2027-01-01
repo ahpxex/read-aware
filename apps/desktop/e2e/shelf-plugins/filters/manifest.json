@@ -7,14 +7,45 @@
   "description": "A column beside the books to filter them by status, collection and author.",
   "author": "ReadAware",
   "main": "main.js",
-  "permissions": ["library:read"],
+  "permissions": [
+    "library:read",
+    "reading:read"
+  ],
   "requires": {
-    "domains": { "library": "^1.0.0" },
-    "contributions": { "blocks": "^1.0.0" },
-    "services": { "ui": "^1.2.0" },
-    "schemas": { "views": "^1.18.0" }
+    "domains": {
+      "library": "^1.0.0",
+      "reading": "^2.0.0"
+    },
+    "contributions": {
+      "blocks": "^1.0.0"
+    },
+    "services": {
+      "ui": "^1.2.0"
+    },
+    "schemas": {
+      "views": "^1.18.0"
+    }
   },
   "blocks": [
-    { "id": "filters", "title": "Filters", "icon": "funnel", "places": ["shelf.wall:start", "shelf.wall:end"] }
-  ]
+    {
+      "id": "filters",
+      "title": {
+        "default": "Filters",
+        "translations": {
+          "zh-Hans": "筛选"
+        }
+      },
+      "icon": "funnel",
+      "places": [
+        "shelf.wall:start",
+        "shelf.wall:end"
+      ]
+    }
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "书架筛选",
+      "description": "书旁边的一栏，按状态、收藏集和作者筛选。"
+    }
+  }
 }

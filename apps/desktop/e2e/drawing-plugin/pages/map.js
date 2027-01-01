@@ -38,6 +38,23 @@ const within = (promise) =>
     new Promise((resolve) => setTimeout(resolve, 2000, "no answer")),
   ]);
 
+/** A cover of the library: shown, and its colors read. */
+const colors = (address) =>
+  new Promise((resolve) => {
+    const picture = new Image();
+    picture.crossOrigin = "anonymous";
+    picture.onerror = () => resolve("refused");
+    picture.onload = () =>
+      resolve(
+        tried(() => {
+          const pen = new OffscreenCanvas(1, 1).getContext("2d");
+          pen.drawImage(picture, 0, 0, 1, 1);
+          return `${picture.naturalWidth > 0 ? "shown" : "empty"}, ${pen.getImageData(0, 0, 1, 1).data.length} values read`;
+        }),
+      );
+    picture.src = address;
+  });
+
 /** Everything a page could try to get at more than it is given. */
 async function probe() {
   const image = new Promise((resolve, reject) => {
@@ -121,10 +138,20 @@ readaware.onChange((data) => {
   }
   if (data.ask.id === "leave") location.href = `${TARGET}/leave`;
   if (data.ask.id === "picture") location.href = `picture.svg#${TARGET}`;
-  if (data.ask.id === "button") document.body.append(document.createElement("button"));
+  if (data.ask.id === "button") {
+    const button = document.createElement("button");
+    button.textContent = "Mine";
+    button.addEventListener("click", () => {
+      const { minHeight, borderTopWidth } = getComputedStyle(button);
+      readaware.send({ Button: `pressed, ${minHeight} high, ${borderTopWidth} of border` });
+    });
+    document.body.append(button);
+    button.click();
+  }
 });
 document.getElementById("map").addEventListener("click", () => readaware.send({ open: readaware.data.books[0] }));
-readaware.ready.then(async ({ books, place }) => {
+readaware.ready.then(async ({ books, cover, place }) => {
   readaware.send({ Page: `${opened}, ${books.length} books, ${readaware.locale}` });
+  if (cover) readaware.send({ Cover: await colors(cover) });
   if (!place) readaware.send(await probe());
 });

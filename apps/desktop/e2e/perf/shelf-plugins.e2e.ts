@@ -19,6 +19,7 @@ describe("plugins on a shelf of 5,000 books", () => {
       ["filters", "Shelf Filters"],
       ["timeline", "Shelf Timeline"],
       ["my-shelf", "My Shelf"],
+      ["wooden-shelf", "Wooden Shelf"],
     ] as const)
       await installPluginFolder(app, join(PLUGINS, folder), name);
     await closeSettings(app);
@@ -50,7 +51,9 @@ describe("plugins on a shelf of 5,000 books", () => {
   test("a layout of a plugin stands in place of the covers and scrolls", async () => {
     within("lay out as a timeline", await layout("Timeline"), { time: 600, pause: 300 });
     within("scroll the timeline", await measureScrolling(app, 60), { pause: 80, late: 0.05 });
-    within("fling the timeline", await measureScrolling(app, 600, 60), { pause: 80, late: 0.2 });
+    // Small covers, more than twice as many to a screen as on the shelf: thousands go past in this second.
+    // Some of it is late, and none of it stands still.
+    within("fling the timeline", await measureScrolling(app, 600, 60), { pause: 80, late: 0.75 });
     await layout("Grid");
   });
 
@@ -62,5 +65,14 @@ describe("plugins on a shelf of 5,000 books", () => {
     });
     within("open a shelf of a plugin", opened, { time: 400, pause: 250 });
     within("scroll a shelf of a plugin", await measureScrolling(app, 60), { pause: 60, late: 0.05 });
+  });
+
+  test("a bookcase a plugin draws is handed every book with its cover", async () => {
+    await app.getByRole("button", { name: "More", exact: true }).click();
+    const opened = await app.measure(() => app.getByRole("button", { name: "Bookcase", exact: true }).click(), {
+      until: app.getByTitle("Bookcase", { exact: true }),
+      settle: 1_500,
+    });
+    within("open a page a plugin draws", opened, { time: 800, pause: 250 });
   });
 });

@@ -94,11 +94,13 @@ describe("plugins on the shelf", () => {
     await installPluginFolder(app, join(PLUGINS, "timeline"), "Shelf Timeline");
     await closeSettings(app);
     await layout("Timeline");
-    const month = new Intl.DateTimeFormat("en", { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date());
+    const month = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(new Date());
     await expect(app.getByRole("heading", { name: month })).toBeVisible();
     // The column works on it as on the covers.
     await author("refactoring").click();
     await expect(cover("karamazov")).toHaveCount(0);
+    // The column answers a moment after the books: until then a press still means what it said before.
+    await expect(author("refactoring")).toHaveAttribute("aria-current", "true");
     await author("refactoring").click();
     await expect(cover("karamazov")).toBeVisible();
     await fromMore("Select books");
@@ -147,16 +149,32 @@ describe("plugins on the shelf", () => {
     await expect(cover("refactoring")).toHaveCount(1);
   });
 
-  test("a bookcase drawn by its plugin is a page too", async () => {
+  test("a bookcase drawn by its plugin is the whole page, and the way back to ours is not in it", async () => {
     await installPluginFolder(app, join(PLUGINS, "wooden-shelf"), "Wooden Shelf");
     await closeSettings(app);
     await fromMore("Bookcase");
-    await expect(app.getByRole("heading", { name: "Bookcase" })).toBeVisible();
-    // What is in a drawing is out of reach from here, as it is for the app: that
-    // its page is there, and as tall as a shelf of books.
-    await expect(async () => {
-      const box = (await app.getByTitle("Bookcase", { exact: true }).boundingBox())!;
-      assert(box.height).toBeGreaterThan(200);
-    }).toPass();
+    const bookcase = app.getByTitle("Bookcase", { exact: true });
+    // What is in a drawing is out of reach from here, as it is for the app: that it goes from edge to edge
+    // and down to the end of the window, with no title over it and nothing to scroll around it.
+    const fillsThePage = () =>
+      expect(async () => {
+        const box = (await bookcase.boundingBox())!;
+        const window = await app.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+        assert(box.x).toBe(0);
+        assert(box.width).toBe(window.width);
+        assert(box.y).toBeLessThan(80);
+        assert(box.y + box.height).toBe(window.height);
+      }).toPass();
+    await fillsThePage();
+    await expect(app.getByRole("heading", { name: "Bookcase" })).toHaveCount(0);
+    const settings = await openSettingsPage(app, "Customize", "On the app’s pages");
+    await settings.getByRole("combobox", { name: "Library page" }).click();
+    await app.getByRole("option", { name: "Bookcase" }).click();
+    await closeSettings(app);
+    await goTo(app, "Library");
+    await fillsThePage();
+    await fromMore("Back to ReadAware’s library page");
+    await expect(bookcase).toHaveCount(0);
+    await expect(cover("refactoring")).toBeVisible();
   });
 });

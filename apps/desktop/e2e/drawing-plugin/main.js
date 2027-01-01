@@ -1,6 +1,6 @@
 /**
  * Draws what the library holds, and under it, in the app's own text, what the drawing says. In every place a
- * view with blocks can stand, in the settings where it may not, and with a button of its own, which it may not have.
+ * view with blocks can stand, in the settings where it may not, and with a button of its own.
  */
 
 const drawing = (fields) => ({ kind: "drawing", page: "pages/map.html", title: "Map", ...fields });
@@ -34,6 +34,7 @@ const small = (place, books) => {
 export default {
   activate(ctx) {
     let books = [];
+    let cover;
     let ask = null;
     let said = {};
     const readers = new Set();
@@ -53,7 +54,7 @@ export default {
       title: "Map of the shelf",
       content: [
         drawing({
-          data: { books, ask },
+          data: { books, cover, ask },
           onMessage: async (message) => {
             if (message.open) {
               return { view: { kind: "markdown", title: message.open, markdown: `All about ${message.open}.` } };
@@ -76,7 +77,9 @@ export default {
     const view = async () => {
       said = {};
       ask = null;
-      books = (await ctx.domains.library.queries.books.list()).map(({ title }) => title);
+      const list = await ctx.domains.library.queries.books.list();
+      books = list.map(({ title }) => title);
+      cover = list.find(({ coverUrl }) => coverUrl)?.coverUrl;
       return ctx.services.ui.liveView(render, (update) => {
         readers.add(update);
         return { dispose: () => readers.delete(update) };

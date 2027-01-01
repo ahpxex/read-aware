@@ -7,14 +7,53 @@
   "description": "The library page over again, as it is and changed.",
   "author": "ReadAware",
   "main": "main.js",
-  "permissions": ["library:read"],
+  "permissions": [
+    "library:read"
+  ],
   "requires": {
-    "domains": { "library": "^1.0.0" },
-    "contributions": { "blocks": "^1.0.0" },
-    "schemas": { "views": "^1.18.0" }
+    "domains": {
+      "library": "^1.0.0"
+    },
+    "contributions": {
+      "blocks": "^1.0.0"
+    },
+    "schemas": {
+      "views": "^1.18.0"
+    }
   },
   "blocks": [
-    { "id": "copy", "title": "The same shelf", "icon": "copy", "places": ["page"] },
-    { "id": "desk", "title": "My desk", "icon": "star", "places": ["shelf:instead", "page"] }
-  ]
+    {
+      "id": "copy",
+      "title": {
+        "default": "The same shelf",
+        "translations": {
+          "zh-Hans": "原样的书架"
+        }
+      },
+      "icon": "copy",
+      "places": [
+        "page"
+      ]
+    },
+    {
+      "id": "desk",
+      "title": {
+        "default": "My desk",
+        "translations": {
+          "zh-Hans": "我的书桌"
+        }
+      },
+      "icon": "star",
+      "places": [
+        "shelf:instead",
+        "page"
+      ]
+    }
+  ],
+  "translations": {
+    "zh-Hans": {
+      "name": "我的书架",
+      "description": "从书架页派生的两页：一页原样，一页加了书桌。"
+    }
+  }
 }

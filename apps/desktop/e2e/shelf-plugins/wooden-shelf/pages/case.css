@@ -1,34 +1,256 @@
-#case {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  padding: 0 14px;
-  border: solid #6b4a2f;
-  border-width: 12px 12px 0;
-  /* A board under every row of spines. */
-  background: repeating-linear-gradient(#8a6544 0 200px, #6b4a2f 200px 212px);
+/* A bookcase in warm wood, lit from above. */
+:root {
+  --wood-light: #b98353;
+  --wood-dark: #4a2c18;
+  --back: #8a5e3a;
+  --shelf: 250px;
+  --board: 20px;
 }
-.spine {
-  box-sizing: border-box;
-  height: 212px;
-  border-bottom: 12px solid transparent;
-  display: flex;
-  align-items: flex-end;
-  cursor: pointer;
+::-webkit-scrollbar-track {
+  background: #2c190c;
 }
-.spine > span {
-  box-sizing: border-box;
-  writing-mode: vertical-rl;
+::-webkit-scrollbar-thumb {
+  background: #b98353;
+}
+:root[data-theme="dark"] {
+  --wood-light: #6b452a;
+  --wood-dark: #2a180d;
+  --back: #43291a;
+}
+@media (max-width: 640px) {
+  :root {
+    --shelf: 190px;
+    --board: 14px;
+  }
+}
+/* The wall scrolls in the body and not in the window, whose scroll bar has no ground of its own. */
+html,
+body {
+  height: 100%;
+}
+html {
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  padding: 10px 0;
-  margin-right: 2px;
-  color: #f6efe2;
-  font-family: var(--ra-font-serif);
-  font-size: 13px;
 }
-.spine:focus-visible {
-  outline: 2px solid #f6efe2;
-  outline-offset: -4px;
+body {
+  background: var(--wood-dark);
+  overflow: hidden auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#case {
+  min-height: 100%;
+  padding-bottom: var(--ra-safe-bottom);
+  background: var(--back);
+}
+
+/* One shelf: the back of the case, what stands in it, and the board under that. */
+.shelf {
+  position: relative;
+  height: calc(var(--shelf) + var(--board));
+  padding: 0 max(28px, 3vw) var(--board);
+  display: flex;
+  align-items: flex-end;
+  background: url("wood.webp") 0 0 / 900px 300px, var(--back);
+  background-blend-mode: multiply;
+  content-visibility: auto;
+  contain-intrinsic-height: calc(var(--shelf) + var(--board));
+}
+.shelf:nth-child(3n + 2) {
+  background-position: 340px 120px, 0 0;
+}
+.shelf:nth-child(3n) {
+  background-position: 610px 40px, 0 0;
+}
+/* Light falls in from the front: dark under the board above, and in the corners. */
+.shelf::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 var(--board);
+  background:
+    linear-gradient(#1a0d05d9, #1a0d0573 16px, #1a0d0526 56px, transparent 110px),
+    linear-gradient(90deg, #1a0d0580, transparent 7%, transparent 93%, #1a0d0580),
+    linear-gradient(transparent 82%, #1a0d0566);
+  pointer-events: none;
+}
+.shelf::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--board);
+  background:
+    linear-gradient(#ffffff38, #ffffff0d 2px, transparent 40%, #00000052),
+    url("wood.webp") 120px 0 / 900px 300px,
+    var(--wood-light);
+  background-blend-mode: normal, multiply, normal;
+  box-shadow:
+    0 -1px 0 #ffffff1f,
+    0 1px 0 #1a0d0599;
+}
+
+.thing {
+  position: relative;
+  flex: none;
+  cursor: pointer;
+  outline: none;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.thing:hover,
+.thing:focus-visible {
+  transform: translateY(-12px);
+  z-index: 1;
+}
+.thing.taken {
+  transform: translateY(-26px);
+}
+.thing:focus-visible > * {
+  outline: 2px solid #fff3dc;
+  outline-offset: 2px;
+}
+[data-still] .thing {
+  transition: none;
+}
+
+/* A spine: its cloth, rounded by light, with the shade it throws on its neighbour. */
+.spine > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 24px 0 26px;
+  overflow: hidden;
+  border-radius: 3px 3px 1px 1px;
+  color: var(--ink);
+  background: var(--cloth);
+  box-shadow:
+    5px 0 8px -2px #1a0d0599,
+    0 2px 2px #1a0d0580;
+}
+.spine > div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0000006b, #00000014 14%, #ffffff42 28%, #ffffff14 46%, #00000014 74%, #00000070),
+    linear-gradient(#ffffff3d, transparent 2px, transparent 96%, #00000059);
+  pointer-events: none;
+}
+/* Raised bands across the back, or two fine lines, or nothing. */
+.banded > div::after,
+.lined > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.banded > div::after {
+  /* The lower band is under the author's name. */
+  background: linear-gradient(
+    transparent 10px,
+    #ffffff4d 10px 11px,
+    #0000001f 11px 14px,
+    #00000066 14px 15px,
+    transparent 15px calc(100% - 18px),
+    #ffffff4d calc(100% - 18px) calc(100% - 17px),
+    #0000001f calc(100% - 17px) calc(100% - 14px),
+    #00000066 calc(100% - 14px) calc(100% - 13px),
+    transparent calc(100% - 13px)
+  );
+}
+.lined > div::after {
+  inset: 9px 0;
+  border: solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-width: 1px 0;
+}
+.title,
+.author {
+  writing-mode: vertical-rl;
+  font-family: var(--ra-font-serif);
+  white-space: nowrap;
+}
+.title {
+  flex: 1 1 0;
+  min-height: 0;
+  text-align: center;
+  font-size: var(--size);
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+.title:lang(zh) {
+  letter-spacing: 0.12em;
+}
+.title.two {
+  max-width: 2.3em;
+  white-space: normal;
+  text-wrap: balance;
+}
+.author {
+  flex: none;
+  font-size: var(--size);
+  line-height: 1.2;
+  opacity: 0.78;
+}
+
+/* A book that stands with its face to the room. */
+.face {
+  margin: 0 14px;
+}
+.face > div {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px 4px 4px 2px;
+  background: var(--cloth) center / cover;
+  box-shadow:
+    inset 3px 0 2px -1px #ffffff40,
+    inset 7px 0 5px -5px #00000080,
+    3px 0 0 -1px #e9dfcb,
+    4px 1px 0 -1px #b9ab8f,
+    10px 4px 16px #1a0d05a6,
+    0 3px 3px #1a0d0599;
+}
+.last {
+  margin-right: auto;
+}
+.leans {
+  transform-origin: 0 100%;
+  transform: rotate(-7deg);
+  margin-left: calc(var(--tall) * 0.125);
+}
+.leans:hover,
+.leans:focus-visible {
+  transform: rotate(-7deg) translateY(-12px);
+}
+.plant > svg {
+  display: block;
+}
+.plant {
+  flex: none;
+  margin: 0 auto;
+  align-self: flex-end;
+  filter: drop-shadow(6px 3px 5px #1a0d0580);
+}
+
+/* What the book in hand is called. */
+#label {
+  position: fixed;
+  z-index: 2;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fbf6ec;
+  color: #2b1a0e;
+  box-shadow: 0 6px 24px #1a0d0580;
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+#label.shown {
+  opacity: 1;
+}
+#label b {
+  display: block;
+  font: 600 14px / 1.35 var(--ra-font-serif);
 }

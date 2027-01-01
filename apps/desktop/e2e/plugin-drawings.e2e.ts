@@ -1,4 +1,4 @@
-/** What a plugin draws itself: it is shown, fed and heard, reaches nothing but its plugin, and is no more than a picture. */
+/** What a plugin draws itself: it is shown, fed and heard, and reaches nothing but its plugin. */
 import { afterAll, beforeAll, describe, expect as assert } from "bun:test";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -41,13 +41,9 @@ describe("what a plugin draws itself", () => {
     await cp(SOURCE, folder, { recursive: true });
     await writeFile(join(folder, "pages", "target.js"), `window.TARGET = "http://127.0.0.1:${server.port}";\n`);
     app = await launchReadAware({
-      library: [BOOKS.refactoring.file],
+      library: [BOOKS.refactoring.file, BOOKS.karamazov.file],
       // A plugin that does what it may not is told so.
-      errors: [
-        /a drawing requires the ui:drawings permission/,
-        /A drawing cannot stand on a settings page/,
-        /A plugin's drawing holds a <button>/,
-      ],
+      errors: [/a drawing requires the ui:drawings permission/, /A drawing cannot stand on a settings page/],
     });
     await installPluginFolder(app, folder, NAME);
     await closeSettings(app);
@@ -81,7 +77,7 @@ describe("what a plugin draws itself", () => {
 
   test("it opens with its plugin’s data, as tall as what it holds", async () => {
     await open("Map of the shelf");
-    await expect(said(app, "Page")).toHaveText(/^Page: \w+, 1 books, en$/);
+    await expect(said(app, "Page")).toHaveText(/^Page: \w+, 2 books, en$/);
     const frame = app.getByTitle("Map", { exact: true });
     await expect(frame).toBeVisible();
     await expect(said(app, "Look")).toHaveText(/ 14px$/);
@@ -96,10 +92,10 @@ describe("what a plugin draws itself", () => {
   test("new data reaches the drawing that is open, and what it says reaches the plugin", async () => {
     const page = (await said(app, "Page").innerText()).replace(/^Page: (\w+),.*$/s, "$1");
     await press("Say it in the drawing");
-    await expect(said(app, "Heard")).toHaveText(`Heard: 1 books, turn 1, page ${page}`);
+    await expect(said(app, "Heard")).toHaveText(`Heard: 2 books, turn 1, page ${page}`);
     await press("Say it in the drawing");
     // The same page heard both: it was not opened again.
-    await expect(said(app, "Heard")).toHaveText(`Heard: 1 books, turn 2, page ${page}`);
+    await expect(said(app, "Heard")).toHaveText(`Heard: 2 books, turn 2, page ${page}`);
   });
 
   test("it reaches no network, nothing of the app and no other storage", async () => {
@@ -127,6 +123,10 @@ describe("what a plugin draws itself", () => {
     assert(reached).toEqual([]);
   });
 
+  test("it shows the covers of the library, which its plugin may read", async () => {
+    await expect(said(app, "Cover")).toHaveText("Cover: shown, 4 values read");
+  });
+
   test("it follows the app’s theme while it is open", async () => {
     await expect(said(app, "Look")).toHaveText(/^Look: light rgb/);
     const choose = async (theme: "Dark" | "Light") => {
@@ -142,7 +142,7 @@ describe("what a plugin draws itself", () => {
 
   test("what is chosen in it opens the plugin’s next view, and the way back leads to it", async () => {
     await press("Choose in the drawing");
-    await expect(app.getByText(`All about ${BOOKS.refactoring.title}.`)).toBeVisible();
+    await expect(app.getByText(/^All about .+\.$/)).toBeVisible();
     await press("Back");
     await expect(app.getByTitle("Map", { exact: true })).toBeVisible();
     await expect(said(app, "Page")).toBeVisible();
@@ -184,7 +184,7 @@ describe("what a plugin draws itself", () => {
     await showReaderControls(app);
     await app.getByRole("button", { name: "More", exact: true }).click();
     await app.getByRole("button", { name: "Map beside the book", exact: true }).click();
-    await expect(app.getByText(/^Drawn in the panel: \w+, 1 books, en$/)).toBeVisible();
+    await expect(app.getByText(/^Drawn in the panel: \w+, 2 books, en$/)).toBeVisible();
     await withinItsPlace(app);
     await leaveReader(app);
   });
@@ -192,7 +192,7 @@ describe("what a plugin draws itself", () => {
   test("among a book’s details it stands in the plugin’s block", async () => {
     await openDetails(app, BOOKS.refactoring.title);
     const block = app.getByRole("region", { name: "Map of the library" });
-    await expect(block.getByText(/^Drawn in book details: \w+, 1 books, en$/)).toBeVisible();
+    await expect(block.getByText(/^Drawn in book details: \w+, 2 books, en$/)).toBeVisible();
     await withinItsPlace(app);
     await closeDetails(app);
   });
@@ -204,14 +204,12 @@ describe("what a plugin draws itself", () => {
     await closeSettings(app);
   });
 
-  test("once it holds a button of its own it is taken away, and the app’s own stay", async () => {
+  test("a button of its own looks like the app’s and works", async () => {
     await open("Map of the shelf");
     await expect(said(app, "Policy")).toBeVisible();
     await pressFromMenu("Put a button in the drawing");
-    await expect(app.getByText("This drawing couldn’t be shown.")).toBeVisible();
-    await expect(app.getByTitle("Map", { exact: true })).toHaveCount(0);
-    await expect(app.getByRole("button", { name: "Try again" })).toHaveCount(0);
-    await expect(app.getByRole("button", { name: "Say it in the drawing" })).toBeVisible();
+    await expect(said(app, "Button")).toHaveText("Button: pressed, 32px high, 1px of border");
+    await expect(app.getByTitle("Map", { exact: true })).toBeVisible();
     await goTo(app, "Library");
   });
 

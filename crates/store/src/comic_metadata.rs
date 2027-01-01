@@ -15,9 +15,49 @@ use quick_xml::{escape::resolve_xml_entity, events::Event, Reader};
 
 const MAX_COVER_BYTES: u64 = 20 * 1024 * 1024;
 
-const IMAGE_EXTENSIONS: [&str; 9] = [
-    ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".jxl", ".avif",
-];
+/// How many damaged pages a cover is looked for behind, as in the engine.
+const COVER_TRIES: usize = 5;
+
+/// The pages among an archive's files, in the order they are read: the rule of
+/// `comicPages` in foliate-js, which opens the comic. Comics are folders of
+/// scans packed by whatever was at hand, so the files of the system they were
+/// packed on are no pages, and scans without an extension are, when nothing
+/// else is there.
+fn comic_pages<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
+    const PICTURES: [&str; 18] = [
+        "jpg", "jpeg", "jpe", "jfif", "pjpg", "pjpeg", "pjp", "png", "gif", "bmp", "webp", "svg",
+        "jxl", "avif", "tif", "tiff", "heic", "heif",
+    ];
+    let (mut pictures, mut unnamed) = (Vec::new(), Vec::new());
+    for name in names {
+        let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
+        let of_the_system = base.starts_with('.')
+            || name.split(['/', '\\']).any(|folder| {
+                folder.eq_ignore_ascii_case("__MACOSX") || folder.eq_ignore_ascii_case("@eaDir")
+            });
+        // A folder's own entry ends with a slash.
+        if base.is_empty() || of_the_system {
+            continue;
+        }
+        let extension = base.rsplit_once('.').map(|(_, extension)| extension);
+        match extension.map(str::to_ascii_lowercase) {
+            Some(extension) if PICTURES.contains(&extension.as_str()) => {
+                pictures.push(name.to_owned());
+            }
+            Some(extension)
+                if extension.is_empty() || !extension.bytes().all(|byte| byte.is_ascii_digit()) => {
+            }
+            _ => unnamed.push(name.to_owned()),
+        }
+    }
+    let mut pages = if pictures.is_empty() {
+        unnamed
+    } else {
+        pictures
+    };
+    pages.sort_by(|a, b| natural_cmp(a, b));
+    pages
+}
 
 pub fn extract_comic_metadata_from_path(path: &Path) -> Result<BookMetadata, String> {
     let file =
@@ -25,29 +65,25 @@ pub fn extract_comic_metadata_from_path(path: &Path) -> Result<BookMetadata, Str
     let mut archive = ZipArchive::new(file).map_err(|error| error.to_string())?;
     let info = comic_info(&mut archive);
 
-    let mut names: Vec<String> = (0..archive.len())
+    let names: Vec<String> = (0..archive.len())
         .filter_map(|index| {
             archive
-                .by_index(index)
+                .by_index_raw(index)
                 .ok()
                 .map(|entry| entry.name().to_owned())
         })
-        .filter(|name| {
-            let lower = name.to_ascii_lowercase();
-            IMAGE_EXTENSIONS.iter().any(|ext| lower.ends_with(ext))
-        })
         .collect();
-    names.sort_by(|a, b| natural_cmp(a, b));
-
-    let cover = match names.first() {
-        Some(first) => {
-            let mut entry = archive.by_name(first).map_err(|error| error.to_string())?;
+    // A page that is damaged, or no picture at all, leaves the cover to the next.
+    let cover = comic_pages(names.iter().map(String::as_str))
+        .iter()
+        .take(COVER_TRIES)
+        .find_map(|name| {
+            let mut entry = archive.by_name(name).ok()?;
             crate::book_archive::read_entry_within(&mut entry, MAX_COVER_BYTES)
-                .map_err(|error| error.to_string())?
+                .ok()
+                .flatten()
                 .and_then(cover_image)
-        }
-        None => None,
-    };
+        });
     Ok(BookMetadata { cover, ..info })
 }
 
@@ -240,6 +276,44 @@ mod tests {
         assert_eq!(cover.mime, "image/png");
         // page2 sorts before page10, and its payload ends with the byte 2.
         assert_eq!(cover.bytes.last(), Some(&2));
+    }
+
+    #[test]
+    fn pages_are_told_from_what_lies_beside_them_as_the_engine_does() {
+        let cases: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("import_cases/comic_page_cases.json")).unwrap();
+        for case in cases {
+            let names = |key: &str| -> Vec<String> {
+                serde_json::from_value(case[key].clone()).unwrap()
+            };
+            let files = names("files");
+            assert_eq!(
+                comic_pages(files.iter().map(String::as_str)),
+                names("pages"),
+                "{}",
+                case["label"]
+            );
+        }
+    }
+
+    #[test]
+    fn a_damaged_first_page_leaves_the_cover_to_the_next() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("comic.cbz");
+        let mut writer = ZipWriter::new(File::create(&path).unwrap());
+        for (name, bytes) in [
+            ("1.PNG", &b""[..]),
+            ("2.PNG", b"<html>404"),
+            ("3.PNG", &PNG),
+        ] {
+            writer
+                .start_file(name, SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(bytes).unwrap();
+        }
+        writer.finish().unwrap();
+        let metadata = extract_comic_metadata_from_path(&path).unwrap();
+        assert_eq!(metadata.cover.expect("cover").bytes, PNG);
     }
 
     #[test]

@@ -1,5 +1,57 @@
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
 import { makeComicBook } from "@foliate/comic-book.js";
+import { comicPages } from "@foliate/comic-pages.js";
+import cases from "../../../crates/store/src/import_cases/comic_page_cases.json";
+import { installImage } from "./helpers/image-stub";
+
+let restore: () => void;
+beforeAll(() => {
+  // A picture is what does not start as a page of HTML does.
+  restore = installImage(async (src) => !src.startsWith("blob:") || !(await (await fetch(src)).text()).startsWith("<"));
+});
+afterAll(() => restore());
+
+test.each(cases)("pages: $label", ({ files, pages }) => {
+  expect(comicPages(files)).toEqual(pages);
+});
+
+test("a page that is no picture, or is not there, is damaged, and the cover is the next one's", async () => {
+  const pages: Record<string, string | null> = { "1.png": "<html>", "2.png": null, "3.png": "image" };
+  const book = makeComicBook(
+    {
+      entries: Object.keys(pages).map((filename) => ({ filename })),
+      loadBlob: (name) => (pages[name] ? new Blob([pages[name]]) : null),
+      getSize: () => 1,
+    },
+    {},
+  );
+  await expect(book.sections[0].load()).rejects.toMatchObject({ code: "book/parse-failed" });
+  await expect(book.sections[1].load()).rejects.toMatchObject({ code: "book/parse-failed" });
+  expect(await (await book.getCover())?.text()).toBe("image");
+  book.destroy();
+});
+
+test("a served page that cannot be reached is not taken for a damaged one", async () => {
+  const unreachable = Object.assign(new Error("gone"), { code: "library/content-unavailable" });
+  const undo = installImage(async () => false);
+  const book = makeComicBook(
+    {
+      entries: [{ filename: "1.png" }],
+      loadBlob: async () => {
+        throw unreachable;
+      },
+      getSize: () => 1,
+      resourceURL: () => "rablob://localhost/1.png",
+    },
+    {},
+  );
+  try {
+    await expect(book.sections[0].load()).rejects.toBe(unreachable);
+  } finally {
+    undo();
+    book.destroy();
+  }
+});
 
 test("comic pages sort numerically, share loads and release resources", async () => {
   let reads = 0;

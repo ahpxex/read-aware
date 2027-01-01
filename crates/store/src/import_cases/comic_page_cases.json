@@ -1,0 +1,37 @@
+[
+ {
+  "label": "numbers in order, whatever the case of the extension",
+  "files": ["page10.png", "ComicInfo.xml", "page2.PNG", "cover/page1.JPG", "readme.txt"],
+  "pages": ["cover/page1.JPG", "page2.PNG", "page10.png"]
+ },
+ {
+  "label": "what a system left beside the pages",
+  "files": ["a/1.jpg", "__MACOSX/a/._1.jpg", "a/._1.jpg", ".DS_Store", "a/@eaDir/1.jpg/SYNOPHOTO_THUMB_M.jpg", "Thumbs.db"],
+  "pages": ["a/1.jpg"]
+ },
+ {
+  "label": "a folder's own entry, and folders a dot leads to",
+  "files": ["scans.jpg/", "./scans.jpg/1.webp"],
+  "pages": ["./scans.jpg/1.webp"]
+ },
+ {
+  "label": "the other names of pictures",
+  "files": ["1.jfif", "2.jpe", "3.tif", "4.jxl", "5.heic", "6.avif", "7.pjpeg"],
+  "pages": ["1.jfif", "2.jpe", "3.tif", "4.jxl", "5.heic", "6.avif", "7.pjpeg"]
+ },
+ {
+  "label": "pages without an extension, when there are no others",
+  "files": ["scan.010", "scan.002", "notes.txt", "scan"],
+  "pages": ["scan", "scan.002", "scan.010"]
+ },
+ {
+  "label": "files without an extension beside pages",
+  "files": ["LICENSE", "1.gif"],
+  "pages": ["1.gif"]
+ },
+ {
+  "label": "no pages",
+  "files": ["readme.txt", "book.pdf"],
+  "pages": []
+ }
+]

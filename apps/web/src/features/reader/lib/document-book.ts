@@ -16,6 +16,7 @@
  * keep the output deterministic and change its structure only deliberately.
  */
 import { isParseFailure } from "@foliate/errors";
+import { decodeName } from "@foliate/escapes";
 import { createLogger } from "@/platform/logger";
 import { escapeHtml, wrapSectionHtml } from "./section-document";
 import type { FoliateBook } from "./foliate-engine";
@@ -213,7 +214,7 @@ export function assembleBook(built: BuiltSection[], options: AssemblyOptions): F
       // A URL with a scheme is not a place in this book.
       if (SCHEME.test(href)) return undefined;
       const [base = "", rawFragment] = href.split("#");
-      const fragment = rawFragment ? safeDecode(rawFragment) : "";
+      const fragment = rawFragment ? decodeName(rawFragment) : "";
       const byFragment = fragment ? fragmentSections.get(fragment) : undefined;
       const byId = ids.indexOf(base);
       const index = byFragment ?? (byId < 0 ? 0 : byId);
@@ -245,15 +246,6 @@ const decodeAttribute = (value: string) =>
   value.includes("&")
     ? (new DOMParser().parseFromString(`<p>${value}</p>`, "text/html").body.textContent ?? value)
     : value;
-
-const safeDecode = (value: string) => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    // A literal `%` in an author's id is not an escape; the raw value is the id.
-    return value;
-  }
-};
 
 async function dataUrl(resource: DocumentResource): Promise<string> {
   if (!IMAGE_TYPE.test(resource.mime)) return "";

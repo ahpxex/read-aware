@@ -1,3 +1,5 @@
+import { decodeAddress } from "./escapes.js";
+
 export const NS = {
   CONTAINER: "urn:oasis:names:tc:opendocument:xmlns:container",
   XHTML: "http://www.w3.org/1999/xhtml",
@@ -43,13 +45,14 @@ export const childGetter = (doc: Document, ns: string) => {
   };
 };
 
+/** The name a link gives: its escapes are decoded here, and no more after this. */
 export const resolveURL = (url: string, relativeTo: string): string => {
   try {
     if (relativeTo.includes(":")) return new URL(url, relativeTo).href;
     const root = "https://invalid.invalid/";
     const result = new URL(url, root + relativeTo);
     result.search = "";
-    return decodeURI(result.href.replace(root, ""));
+    return decodeAddress(result.href.replace(root, ""));
   } catch (error) {
     console.warn("Could not resolve EPUB resource URL", error);
     return url;

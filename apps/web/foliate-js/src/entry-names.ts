@@ -4,14 +4,10 @@
 // file on macOS and Windows, and so are an accent typed as one character and
 // as two, a name written with its escapes, and one with backslashes.
 
+import { decodeName } from "./escapes.js";
+
 const fold = (name: string): string => {
-  let plain = name;
-  try {
-    plain = decodeURIComponent(name);
-  } catch {
-    // A percent sign that escapes nothing belongs to the name.
-  }
-  return plain
+  return decodeName(name)
     .replaceAll("\\", "/")
     .replace(/^(?:\.?\/)+/, "")
     .normalize("NFC")

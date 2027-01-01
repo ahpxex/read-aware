@@ -157,6 +157,7 @@ export const PACKAGE_FAULTS = {
   tocBackwards: "its table of contents runs backwards",
   spineToNowhere: "its reading order names an item the manifest lacks",
   encodedNames: "its file names have spaces, Chinese and percent signs",
+  bareNames: "its file names have spaces and percent signs, and nothing escapes them",
   noMimetype: "it lacks the mimetype entry",
   deepFolders: "its files lie in folders above and below the package",
   brokenDisplayOptions: "its iBooks display options are no XML",
@@ -295,10 +296,13 @@ export function messyEpub(book: MessyBook): Uint8Array {
   const nameOf = (index: number) =>
     has("encodedNames")
       ? `第 ${index} 章 100%.xhtml`
-      : has("upperExtension") && index === 0
-        ? "COVER.XHTML"
-        : `c${index}.xhtml`;
-  const hrefOf = (index: number) => up + encodeURIComponent(nameOf(index));
+      : has("bareNames")
+        ? `${index} of 100%.xhtml`
+        : has("upperExtension") && index === 0
+          ? "COVER.XHTML"
+          : `c${index}.xhtml`;
+  const hrefOf = (index: number) =>
+    up + (has("bareNames") && !has("encodedNames") ? nameOf(index) : encodeURIComponent(nameOf(index)));
 
   const files: Record<string, Uint8Array | string> = {};
   if (!has("noMimetype")) files.mimetype = "application/epub+zip";

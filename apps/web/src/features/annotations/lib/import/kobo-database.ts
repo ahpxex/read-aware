@@ -3,6 +3,7 @@
  * (`annotations_read_kobo`, crates/store `kobo_annotations`) and shaped here
  * like the other sources.
  */
+import { decodeName } from "@foliate/escapes";
 import { invoke } from "@/platform/ipc";
 import { parseKoboDate } from "./device-dates";
 import { noSkips, type ImportedAnnotation, type ImportedSource } from "./imported-annotations";
@@ -39,7 +40,7 @@ export function koboDocumentHref(volumeId: string, contentId: string): string | 
 
 /** A sideloaded book's volume is its file: its name stands in for a missing title. */
 const fileTitle = (volumeId: string) =>
-  decodeURIComponent(volumeId.split(/[\\/]/).at(-1) ?? "")
+  decodeName(volumeId.split(/[\\/]/).at(-1) ?? "")
     .replace(/(\.kepub)?\.[^.]+$/i, "")
     .trim();
 

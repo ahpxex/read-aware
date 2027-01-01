@@ -6,6 +6,7 @@
  * that were placed for certain. Anything else stays unplaced: a wrong place
  * is worse than none.
  */
+import { decodeName } from "@foliate/escapes";
 import type { BookQuoteMatch, BookQuoteResult } from "@/features/library";
 import type { ImportedAnnotation } from "./imported-annotations";
 
@@ -15,15 +16,7 @@ export type Placement =
 const before = (a: BookQuoteMatch, b: BookQuoteMatch) =>
   a.sectionIndex < b.sectionIndex || (a.sectionIndex === b.sectionIndex && a.offset < b.offset);
 
-const normalizeHref = (href: string) => {
-  let path = href;
-  try {
-    path = decodeURIComponent(href);
-  } catch {
-    // A malformed escape is compared as written.
-  }
-  return path.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
-};
+const normalizeHref = (href: string) => decodeName(href).replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
 
 /** The section a hint names, when it names exactly one. */
 export function hintedSection(

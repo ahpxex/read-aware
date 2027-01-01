@@ -2,6 +2,7 @@ import * as CFI from "./epubcfi.js";
 import type { MaybePromise, ResolvedNavigation, TOCItem } from "./book.js";
 import { NS, MIME, childGetter, getElementText, getIdentifier } from "./epub-dom.js";
 import { UnsupportedEncryptionError } from "./errors.js";
+import { decodeAddress } from "./escapes.js";
 
 export type Archive = {
   /** READAWARE: what the archive holds, when it can tell: a name the book spells differently is found in it. */
@@ -249,7 +250,7 @@ export class Encryption {
         decoder = (blob) => implementation.decode(key, blob);
         decoders.set(algorithm, decoder);
       }
-      this.#decoders.set(decodeURI(uri), decoder);
+      this.#decoders.set(decodeAddress(uri), decoder);
     }
   }
   decode(uri: string, blob: Blob): MaybePromise<Blob> {

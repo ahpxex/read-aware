@@ -1,3 +1,4 @@
+import { decodeAddress } from "@foliate/escapes";
 import type { TocNavItem, TocEntry } from "./reader-types";
 
 export function normalizeHref(href: string) {
@@ -5,7 +6,7 @@ export function normalizeHref(href: string) {
 }
 
 export function canonicalHref(href: string) {
-  return decodeURI(normalizeHref(href))
+  return decodeAddress(normalizeHref(href))
     .replace(/^(\.\.\/)+/, "")
     .replace(/^\/+/, "");
 }
@@ -22,7 +23,7 @@ export function hrefMatches(left: string, right: string) {
 /** Like canonicalHref, but keeps the fragment — chapters that share a spine
  *  file are distinguishable only by it. */
 function canonicalHrefWithFragment(href: string) {
-  return decodeURI(href)
+  return decodeAddress(href)
     .replace(/^(\.\.\/)+/, "")
     .replace(/^\/+/, "");
 }

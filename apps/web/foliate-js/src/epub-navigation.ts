@@ -11,7 +11,7 @@ export const parseNav = (doc: Document, resolve: (href: string) => string = (hre
           const type = getType ? link?.getAttributeNS(NS.EPUB, "type")?.split(/\s+/) : undefined;
           return {
             label: getElementText(link) || link?.getAttribute("title") || undefined,
-            href: href ? decodeURI(resolve(href)) : null,
+            href: href ? resolve(href) : null,
             subitems: parseList($(li, "ol"), getType),
             ...(type ? { type } : {}),
           };
@@ -38,7 +38,7 @@ export const parseNCX = (doc: Document, resolve: (href: string) => string = (hre
     const children = el.localName === "navPoint" ? $$(el, "navPoint") : [];
     return {
       label: getElementText($(el, "navLabel")),
-      href: href ? decodeURI(resolve(href)) : null,
+      href: href ? resolve(href) : null,
       ...(children.length ? { subitems: children.map(parseItem) } : {}),
     };
   };

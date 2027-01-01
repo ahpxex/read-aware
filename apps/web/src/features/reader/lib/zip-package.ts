@@ -8,6 +8,7 @@ import { AppError } from "@read-aware/core";
 import { entryFinder } from "@foliate/entry-names";
 import { decodeEntryText } from "@foliate/entry-text";
 import { isParseFailure } from "@foliate/errors";
+import { decodeAddress } from "@foliate/escapes";
 import { parseXML } from "@foliate/xml-document";
 import { rebuildZipDirectory } from "@foliate/zip-directory";
 import { unzipSync, type UnzipFileFilter } from "fflate";
@@ -94,21 +95,12 @@ export function resolvePackagePath(fromPart: string, target: string): string {
 
 function normalizePath(path: string): string {
   const parts: string[] = [];
-  for (const part of decodePath(path).split("/")) {
+  for (const part of decodeAddress(path).split("/")) {
     if (part === "..") parts.pop();
     else if (part && part !== ".") parts.push(part);
   }
   return parts.join("/");
 }
-
-const decodePath = (path: string) => {
-  try {
-    return decodeURI(path);
-  } catch {
-    // A literal `%` in a part name is not an escape.
-    return path;
-  }
-};
 
 /** Media types the reader iframe can display, by file extension. Others (EMF, WMF, TIFF) are skipped. */
 export function displayableImageType(path: string): string | null {

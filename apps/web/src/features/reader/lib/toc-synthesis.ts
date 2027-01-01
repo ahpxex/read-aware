@@ -36,6 +36,7 @@
  */
 
 import type { Book, BookSection, TOCItem } from "@foliate/book";
+import { decodeAddress } from "@foliate/escapes";
 import { createLogger } from "@/platform/logger";
 
 type SectionLike = Pick<BookSection, "id" | "linear" | "createDocument"> & { size?: number };
@@ -117,7 +118,7 @@ const labelKey = (value: string) =>
 
 /** File part of an href, canonicalized the way epub-utils does. */
 function fileOf(href: string): string {
-  return decodeURI(String(href).split("#")[0])
+  return decodeAddress(String(href).split("#")[0])
     .replace(/^(\.\.\/)+/, "")
     .replace(/^\/+/, "");
 }

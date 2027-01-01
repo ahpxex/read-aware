@@ -10,6 +10,7 @@ import { parseXML } from "./xml-document.js";
 import { Loader } from "./epub-loader.js";
 import { entryFinder } from "./entry-names.js";
 import { BookParseError, isParseFailure } from "./errors.js";
+import { decodeAddress, decodeName } from "./escapes.js";
 import { MediaOverlay } from "./media-overlay.js";
 
 export class EPUB implements Book {
@@ -253,7 +254,8 @@ export class EPUB implements Book {
   resolveCFI(cfi: string) {
     return this.resources.resolveCFI(cfi);
   }
-  #sectionIndex(id: string): number {
+  /** The section a path names: as it is written, or with its escapes decoded. */
+  #sectionIndex(path: string): number {
     if (this.#sectionIndexById?.sections !== this.sections) {
       const byId = new Map<string, number>();
       // The first section wins, as a linear search would find it.
@@ -261,17 +263,19 @@ export class EPUB implements Book {
         if (!byId.has(String(section.id))) byId.set(String(section.id), index);
       this.#sectionIndexById = { sections: this.sections, byId };
     }
-    return this.#sectionIndexById.byId.get(id) ?? -1;
+    const { byId } = this.#sectionIndexById;
+    return byId.get(path) ?? byId.get(decodeAddress(path)) ?? -1;
   }
   resolveHref(href: string) {
     const [path, hash] = href.split("#");
-    const index = this.#sectionIndex(decodeURI(path));
+    const index = this.#sectionIndex(path);
     if (index < 0) return null;
-    return { index, anchor: (doc: Document) => (hash ? getHTMLFragment(doc, decodeURIComponent(hash)) : 0) };
+    return { index, anchor: (doc: Document) => (hash ? getHTMLFragment(doc, decodeName(hash)) : 0) };
   }
   splitTOCHref(href: string): [string, string?] {
     const [path, hash] = href.split("#");
-    return [decodeURI(path), hash ? decodeURIComponent(hash) : undefined];
+    const section = this.sections[this.#sectionIndex(path)];
+    return [section ? String(section.id) : decodeAddress(path), hash ? decodeName(hash) : undefined];
   }
   getSectionHref(index: number) {
     const section = this.sections[index];

@@ -9,6 +9,7 @@
  */
 import { AppError } from "@read-aware/core";
 import { decodeEntryText } from "@foliate/entry-text";
+import { decodeName } from "@foliate/escapes";
 import { parseXML } from "@foliate/xml-document";
 import { inferBookLanguage } from "./book-language";
 import {
@@ -324,7 +325,7 @@ class OdtConverter {
         element.childNodes.forEach((inner) => visit(inner, merged));
       } else if (is(element, "text", "a")) {
         const raw = attr(element, "xlink", "href") ?? "";
-        const href = raw.startsWith("#") ? `#${anchorId(safeDecode(raw.slice(1)))}` : safeHref(raw);
+        const href = raw.startsWith("#") ? `#${anchorId(decodeName(raw.slice(1)))}` : safeHref(raw);
         element.childNodes.forEach((inner) => visit(inner, { ...format, href: href ?? format.href }));
       } else if (is(element, "text", "s")) {
         const count = Number(attr(element, "text", "c") ?? 1) || 1;
@@ -483,15 +484,6 @@ function base64ImageType(data: string): string | null {
   if (data.startsWith("R0lGOD")) return "image/gif";
   return null;
 }
-
-const safeDecode = (value: string) => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    // A literal `%` in a bookmark name is not an escape.
-    return value;
-  }
-};
 
 /** An ODF length (`2.5in`, `4cm`, `120px`) in CSS pixels; null when it has no usable unit. */
 function lengthInPixels(value: string | null): number | null {

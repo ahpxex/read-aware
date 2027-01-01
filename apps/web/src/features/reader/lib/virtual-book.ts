@@ -5,6 +5,7 @@
  * pagination, selection, CFI annotations, and progress model.
  */
 import { AppError } from "@read-aware/core";
+import { decodeName } from "@foliate/escapes";
 import { digestContent, virtualContentVersion } from "@/features/library/lib/content-version";
 import { wrapSectionHtml } from "./section-document";
 import type { FoliateBook } from "./foliate-engine";
@@ -68,7 +69,7 @@ export async function buildVirtualFoliateBook(content: VirtualBookContent): Prom
       const index = ids.indexOf(id);
       if (index < 0) return undefined;
       const fragment = href.split("#")[1];
-      return { index, anchor: (doc: Document) => (fragment ? doc.getElementById(decodeURIComponent(fragment)) : null) };
+      return { index, anchor: (doc: Document) => (fragment ? doc.getElementById(decodeName(fragment)) : null) };
     },
     splitTOCHref: (href: string) => [href.split("#")[0], null],
     getTOCFragment: (doc: Document) => doc.documentElement,

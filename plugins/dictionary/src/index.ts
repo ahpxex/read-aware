@@ -9,7 +9,7 @@ import type { PluginModule } from "@read-aware/plugin-types";
 import { registerAgentTools } from "./agent-tools";
 import { bookWordsView } from "./book-words";
 import { passageOf } from "./format";
-import { glanceView } from "./glance";
+import { glanceView, wantsGlance } from "./glance";
 import { liveEntryView } from "./live-entry";
 import { registerPageTranslation } from "./page-translation";
 import { registerPageWords } from "./page-words";
@@ -56,7 +56,7 @@ const plugin: PluginModule = {
           savedToast: tr(ctx.locale, "savedToast", { term }),
         });
       },
-      glance: (input) => glanceView(ctx, input),
+      glance: (input) => (wantsGlance(ctx) ? glanceView(ctx, input) : null),
     });
 
     ctx.contributions.headerActions.register({

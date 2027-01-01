@@ -1429,11 +1429,13 @@ export type PluginSelectionAction = {
   run: (input: SelectionActionInput) => PluginViewResult | Promise<PluginViewResult>;
   /**
    * Since selectionActions 1.5: what the action has to say of the words at once, before anyone
-   * chose it. The reader picks one action to do so (Settings → Customize → Selection menu; none
-   * by default); its view then stands in a small card beside the words and goes with the selection.
+   * chose it, in a small card beside the words that goes with the selection. Answers of several
+   * plugins stand in the same card.
    *
-   * Every selection asks, so keep nothing and change nothing here: that is for `run`. Null shows no
-   * card (words the reader needs no help with). Answer with what there is and follow the rest with
+   * Whether to answer is the plugin's own setting, off until the reader turns it on: give the
+   * manifest a toggle, and return null while it is off. Every selection asks, so keep nothing and
+   * change nothing here: that is for `run`. Null also where there is nothing to say (words the
+   * reader needs no help with). Answer with what there is and follow the rest with
    * `live`; `onClose` says that the selection is gone, also when the answer came too late to be shown.
    */
   glance?: (input: SelectionActionInput) => PluginView | null | Promise<PluginView | null>;

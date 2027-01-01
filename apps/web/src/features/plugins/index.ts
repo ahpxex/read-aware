@@ -64,7 +64,7 @@ export { PluginReaderPanel } from "./components/PluginReaderPanel";
 export { PluginSections } from "./components/PluginSections";
 // What a plugin says of selected words by itself stands in a card beside them.
 export { besidePlacement, type BesidePlacement } from "./lib/beside-placement";
-export { chooseSelectionGlanceAtom, glancingActionsAtom, selectionGlanceAtom } from "./state/selection-glance";
+export { glancingActionsAtom } from "./state/selection-glance";
 export { placedSectionsAtom, setSectionPlaceAtom, type PlacedSection } from "./state/section-places";
 export { isReaderPanelAction } from "./state/contributions";
 export { pluginsReadyAtom } from "./state/installed-plugins";

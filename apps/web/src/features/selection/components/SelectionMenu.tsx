@@ -16,7 +16,7 @@ import {
   menuConfigAtom,
   resolveSurfaceLayout,
 } from "@/features/menus";
-import { selectionGlanceAtom, type SelectionActionInput } from "@/features/plugins";
+import { glancingActionsAtom, type SelectionActionInput } from "@/features/plugins";
 import { useContributedActions } from "../hooks/useContributedActions";
 import { useCopiedFeedback, type CopyAction } from "../hooks/useCopiedFeedback";
 import type { BarAction } from "../lib/bar-action";
@@ -87,7 +87,7 @@ export function SelectionMenu({
   const { t: tMenus } = useTranslation("settings");
   const { copied, copy } = useCopiedFeedback(passageKey, onCopy);
   const menuConfig = useAtomValue(menuConfigAtom);
-  const glancing = useAtomValue(selectionGlanceAtom);
+  const glancing = useAtomValue(glancingActionsAtom);
   const contributed = useContributedActions(pluginInput, systemText);
 
   if (!anchorRect) return null;
@@ -169,7 +169,9 @@ export function SelectionMenu({
       actions={layout.visible.map((id) => byId.get(id)!)}
       overflow={layout.overflow.map((id) => byId.get(id)!)}
       overflowEnd={manageQuestions}
-      glance={glancing && pluginInput ? { action: glancing, input: pluginInput, key: passageKey } : undefined}
+      glance={
+        glancing.length > 0 && pluginInput ? { actions: glancing, input: pluginInput, key: passageKey } : undefined
+      }
     />
   );
 }

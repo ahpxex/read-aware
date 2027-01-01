@@ -19,7 +19,7 @@ import {
   openBook,
   openReaderPanel,
   openSettings,
-  openSettingsPage,
+  openPluginPage,
   selectPassage,
   showReaderControls,
 } from "./ui";
@@ -175,12 +175,13 @@ describe("the Dictionary plugin", () => {
     await selectPassage(app, DILEMMA, "matters");
     await expect(bar).toBeVisible();
     await app.keyboard.press("Escape");
-    const settings = await openSettingsPage(app, "Customize", "Selection menu");
-    const choice = settings.getByRole("combobox", { name: "Show right away" });
-    await expect(choice).toHaveText("Nothing");
+    await Bun.sleep(1_000);
     assert(glances()).toBe(from);
+    const page = await openPluginPage(app, "Dictionary");
+    const choice = page.getByRole("switch", { name: "Show right away when I select" });
+    await expect(choice).not.toBeChecked();
     await choice.click();
-    await app.getByRole("option", { name: /^Look up, Translate/ }).click();
+    await expect(choice).toBeChecked();
     await closeSettings(app);
 
     model.respond(isEntry, {
@@ -224,9 +225,8 @@ describe("the Dictionary plugin", () => {
     await expect(saved.getByText("matters", { exact: true })).toHaveCount(0);
     await app.keyboard.press("Escape");
 
-    const again = await openSettingsPage(app, "Customize", "Selection menu");
-    await again.getByRole("combobox", { name: "Show right away" }).click();
-    await app.getByRole("option", { name: "Nothing" }).click();
+    const again = await openPluginPage(app, "Dictionary");
+    await again.getByRole("switch", { name: "Show right away when I select" }).click();
     await closeSettings(app);
   });
 
@@ -248,6 +248,9 @@ describe("the Dictionary plugin", () => {
   /** The words panel, opened from the reader's More menu. */
   const openWords = async () => {
     await showReaderControls(app);
+    // What was saved just now is said over the corner this menu is in, for as long as the pointer is there.
+    const saved = app.getByRole("status").filter({ hasText: /^Saved “/ });
+    while ((await saved.count()) > 0) await saved.first().getByRole("button", { name: "Dismiss" }).click();
     await app.getByRole("button", { name: "More", exact: true }).click();
     await app.getByRole("button", { name: "Words", exact: true }).click();
     const words = app.getByRole("region", { name: "Words" });

@@ -38,12 +38,55 @@
     "agent:tools",
     "agent:retrieval"
   ],
-  "syncedCollections": ["words", "paragraphs", "glosses"],
+  "syncedCollections": [
+    "words",
+    "paragraphs",
+    "glosses"
+  ],
   "modelChoices": [
     {
       "id": "lookup",
       "role": "fast",
       "label": "Dictionary model"
+    }
+  ],
+  "settings": [
+    {
+      "kind": "toggle",
+      "id": "glance",
+      "label": {
+        "default": "Show right away when I select",
+        "translations": {
+          "zh-Hans": "选中后直接显示",
+          "zh-Hant": "選取後直接顯示",
+          "ja": "選択したらすぐに表示",
+          "ru": "Показывать сразу при выделении",
+          "fr": "Afficher dès la sélection",
+          "de": "Beim Auswählen sofort anzeigen",
+          "es": "Mostrar al seleccionar",
+          "ko": "선택하면 바로 보기",
+          "pt-BR": "Mostrar ao selecionar",
+          "it": "Mostra alla selezione",
+          "tr": "Seçince hemen göster"
+        }
+      },
+      "helperText": {
+        "default": "Select a word and its meaning appears beside it; select a sentence in another language and its translation does. The selected text is sent to your AI service.",
+        "translations": {
+          "zh-Hans": "选中一个词，旁边马上出现它的意思；选中外语句子，出现译文。选中的文字会发给你的 AI 服务。",
+          "zh-Hant": "選取一個詞，旁邊馬上出現它的意思；選取外語句子，出現譯文。選取的文字會傳給你的 AI 服務。",
+          "ja": "単語を選ぶと意味が、外国語の文を選ぶと訳が、すぐ横に出ます。選んだ文字は、お使いの AI サービスに送られます。",
+          "ru": "Выделите слово, и рядом появится его значение, выделите фразу на чужом языке, и появится перевод. Выделенный текст отправляется вашему сервису ИИ.",
+          "fr": "Sélectionnez un mot : son sens s’affiche à côté ; une phrase étrangère : sa traduction. Le texte sélectionné est envoyé à votre service d’IA.",
+          "de": "Wählst du ein Wort aus, steht seine Bedeutung daneben, bei einem fremdsprachigen Satz die Übersetzung. Der ausgewählte Text geht an deinen KI-Dienst.",
+          "es": "Selecciona una palabra y verás al lado qué significa; con una frase en otro idioma, su traducción. El texto seleccionado se envía a tu servicio de IA.",
+          "ko": "단어를 선택하면 뜻이, 외국어 문장을 선택하면 번역이 바로 옆에 나타납니다. 선택한 글은 사용 중인 AI 서비스로 전송됩니다.",
+          "pt-BR": "Selecione uma palavra e o significado aparece ao lado; com uma frase em outro idioma, a tradução. O texto selecionado é enviado ao seu serviço de IA.",
+          "it": "Seleziona una parola e accanto ne compare il significato; con una frase in un’altra lingua, la traduzione. Il testo selezionato viene inviato al tuo servizio di IA.",
+          "tr": "Bir sözcük seçtiğinizde anlamı, yabancı dilde bir cümle seçtiğinizde çevirisi hemen yanında belirir. Seçtiğiniz metin yapay zekâ hizmetinize gönderilir."
+        }
+      },
+      "value": false
     }
   ],
   "main": "main.js",

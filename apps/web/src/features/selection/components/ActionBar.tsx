@@ -74,7 +74,7 @@ export function ActionBar({
   overflowEnd?: BarAction;
   /** The last action, always in the bar. */
   trail?: BarAction;
-  /** What a plugin says of the words by itself, in a card of its own; `key` names the words. */
+  /** What plugins say of the words by themselves, in a card of its own; `key` names the words. */
   glance?: SelectionGlanceSource & { key: string };
 }) {
   const { containerRef, menuRef, position } = useAnchoredMenuPosition(anchorRect);
@@ -120,8 +120,8 @@ export function ActionBar({
       </div>
       {glance && (
         <SelectionGlance
-          key={`${glance.action.key} ${glance.key}`}
-          action={glance.action}
+          key={glance.key}
+          actions={glance.actions}
           input={glance.input}
           barRef={menuRef}
           barTop={position.top}

@@ -1,25 +1,19 @@
 /**
- * The card in which a plugin speaks of selected words by itself: only the
- * action the reader chose does, once the selection rests, and its card goes
- * with the words. The plugin side is what a plugin registers.
+ * The card in which plugins speak of selected words by themselves, once the
+ * selection rests; it goes with the words. The plugin side is what a plugin
+ * registers.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
-import { getDefaultStore } from "jotai";
 import { AppError } from "@read-aware/core";
 import type { PluginView, SelectionActionInput } from "@read-aware/plugin-types";
 import { installAppDom, type AppDom } from "@tests/helpers/app-dom";
 import { eventually } from "@tests/helpers/eventually";
-import { seedLocalKV } from "@tests/helpers/local-kv";
 import type { RegisteredSelectionAction } from "@/features/plugins";
-import { chooseSelectionGlanceAtom } from "@/features/plugins";
 import { registerSelectionActionContribution } from "@/features/plugins/state/contributions";
-import { SelectionGlanceChoice } from "@/features/settings/components/SelectionGlanceChoice";
 import { GLANCE_SETTLE_MS } from "./SelectionGlance";
 import { SelectionMenu } from "./SelectionMenu";
 
-const CHOSEN_KEY = "read-aware-selection-glance";
-const store = getDefaultStore();
 const says = (text: string): PluginView => ({ kind: "blocks", blocks: [{ kind: "text", text }] });
 const rest = () => new Promise((resolve) => setTimeout(resolve, GLANCE_SETTLE_MS + 60));
 
@@ -27,11 +21,7 @@ let app: AppDom;
 let registered: { dispose(): void }[];
 beforeEach(async () => {
   app = await installAppDom();
-  app.native.answer("set_kv", null);
-  app.native.answer("delete_kv", null);
   app.native.answer("text_services_list", { lookUp: false, share: false, apps: [] });
-  await seedLocalKV({ [CHOSEN_KEY]: null });
-  store.set(chooseSelectionGlanceAtom, null);
   registered = [];
 });
 afterEach(async () => {
@@ -52,7 +42,6 @@ function offer(id: string, glance: RegisteredSelectionAction["glance"]) {
     }),
   );
 }
-const choose = (id: string | null) => act(async () => store.set(chooseSelectionGlanceAtom, id ? `words:${id}` : null));
 const over = (text: string) => (
   <SelectionMenu
     anchorRect={{ left: 100, top: 100, width: 50, height: 20 }}
@@ -68,25 +57,20 @@ const over = (text: string) => (
   />
 );
 
-test("nothing is asked until the reader has chosen an action for it", async () => {
-  const asked: string[] = [];
-  offer("Explain", ({ text }) => (asked.push(text), says("Said")));
+test("the card stands beside the bar, and goes with its plugin", async () => {
+  offer("Explain", () => says("Said"));
   await app.render(over("handsome"));
-  await act(rest);
-  expect(asked).toEqual([]);
-  await choose("Explain");
   expect(await app.screen.findByText("Said")).toBeDefined();
   expect(app.screen.getByRole("region", { name: "Explain" })).toBeDefined();
   // The bar is there as ever.
   expect(app.screen.getByRole("toolbar")).toBeDefined();
-  await choose(null);
+  await act(async () => registered.forEach((registration) => registration.dispose()));
   await eventually(() => expect(app.screen.queryByText("Said")).toBeNull());
 });
 
-test("the chosen one is asked once the selection rests, and told what kind of words it has", async () => {
+test("a plugin is asked once the selection rests, and told what kind of words it has", async () => {
   const asked: SelectionActionInput[] = [];
   offer("Explain", (input) => (asked.push(input), says(`On ${input.text}`)));
-  await choose("Explain");
   await app.render(over("hand"));
   await app.render(over("handsome"));
   expect(await app.screen.findByText("On handsome")).toBeDefined();
@@ -96,7 +80,6 @@ test("the chosen one is asked once the selection rests, and told what kind of wo
 test("words it has nothing to say of have no card", async () => {
   let asked = 0;
   offer("Explain", () => ((asked += 1), null));
-  await choose("Explain");
   await app.render(over("handsome"));
   await eventually(() => expect(asked).toBe(1));
   await act(rest);
@@ -110,7 +93,6 @@ test("a view is told when its selection is gone, also one that came too late to 
     const view = { ...says(`On ${text}`), onClose: () => void ended.push(text) };
     return text === "slow" ? late.promise.then(() => view) : view;
   });
-  await choose("Explain");
   await app.render(over("handsome"));
   await app.screen.findByText("On handsome");
   await app.render(over("slow"));
@@ -129,7 +111,6 @@ test("a failure is said in the card, and can be tried again where that helps", a
     if (!works) throw new AppError("ai/network", "offline", { retryable: true });
     return says("Said");
   });
-  await choose("Explain");
   await app.render(over("handsome"));
   const retry = await app.screen.findByRole("button", { name: "Try again" });
   works = true;
@@ -137,16 +118,12 @@ test("a failure is said in the card, and can be tried again where that helps", a
   expect(await app.screen.findByText("Said")).toBeDefined();
 });
 
-test("Settings offers the actions that can, nothing at first, and keeps the choice", async () => {
-  await app.render(<SelectionGlanceChoice />);
-  expect(app.screen.queryByRole("combobox")).toBeNull();
-  await act(async () => offer("Explain", () => says("Said")));
-  const choice = app.screen.getByRole("combobox", { name: "Show right away" });
-  expect(choice.textContent).toContain("Nothing");
-  await app.user.click(choice);
-  await app.user.click(app.screen.getByRole("option", { name: /^Explain/ }));
-  expect(choice.textContent).toContain("Explain");
-  await eventually(() =>
-    expect(app.native.callsTo("set_kv").at(-1)).toMatchObject({ key: CHOSEN_KEY, value: "words:Explain" }),
-  );
+test("what several plugins say stands in one card, each under its own name", async () => {
+  offer("Explain", () => says("It means kind"));
+  offer("Quiet", () => null);
+  offer("Count", () => says("Seen 3 times"));
+  await app.render(over("handsome"));
+  expect((await app.screen.findByRole("region", { name: "Explain" })).textContent).toContain("It means kind");
+  expect((await app.screen.findByRole("region", { name: "Count" })).textContent).toContain("Seen 3 times");
+  expect(app.screen.queryByRole("region", { name: "Quiet" })).toBeNull();
 });

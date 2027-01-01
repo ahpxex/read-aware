@@ -6108,10 +6108,12 @@ Groupings (`shelfFacets`), Daily Goal (`sections`, `readerStatus`), Dictionary
 (`searchSources`).
 
 **At once beside selected words** (`selectionActions` 1.5). An action may add
-`glance(input)`: what it has to say of the words before anyone chose it. The reader
-picks one action to do so (Customize → Selection menu; none by default), and its view
-stands in a small card beside the words and goes with the selection. Every selection
-asks, so `glance` keeps nothing and changes nothing; null shows no card. `input.language`
+`glance(input)`: what it has to say of the words before anyone chose it, in a small
+card beside the words that goes with the selection; answers of several plugins stand in
+the same card. The app has no switch for it: the plugin declares a toggle among its own
+`settings`, off by default, and answers null while it is off (Dictionary: "Show right
+away when I select"). Every selection asks, so `glance` keeps nothing and changes
+nothing; null shows no card. `input.language`
 is the tag the book declares for the words. A view whose answer came too late to be
 shown is told `onClose({ reason: "replaced" })`.
 

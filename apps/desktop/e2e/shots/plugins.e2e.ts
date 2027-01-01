@@ -431,12 +431,9 @@ describe.each(looks.map((worn) => [lookName(worn), worn] as const))("the plugins
   });
 
   test("Dictionary beside the words and in the search", async () => {
-    const page = await customize("Selection menu");
-    await page.getByRole("combobox", { name: say("Show right away") }).click();
-    await app
-      .getByRole("option", { name: say("Look up", "starts") })
-      .first()
-      .click();
+    const plugins = await settings("Plugins");
+    await button("Dictionary", "starts", plugins).click();
+    await plugins.getByRole("switch", { name: say("Show right away when I select") }).click();
     await look("places, what shows right away");
     await closeAll();
     await read();

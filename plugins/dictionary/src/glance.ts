@@ -1,6 +1,6 @@
 /**
  * What the dictionary says of selected words by itself, in the card beside
- * them, when the reader has it do so (selectionActions `glance`): what a word
+ * them, once the reader has turned that on in the plugin's settings (selectionActions `glance`): what a word
  * means here, or the translation of a sentence. It keeps nothing; the entry it
  * has written is there for "Look up", which saves the word. What is still being
  * written when the selection goes is given up.
@@ -26,6 +26,11 @@ import { selectedWord } from "./words";
 
 /** A page or so. More than this was not selected to be read in a small card. */
 const MOST_CHARACTERS = 1_800;
+
+/** The reader's own switch for it (manifest `settings`); nothing is stored until it is used. */
+export function wantsGlance(ctx: DictionaryContext): boolean {
+  return ctx.services.storage.get<{ glance?: unknown }>("settings")?.glance === true;
+}
 
 type Writing = {
   /** Shown until there is something to read. */

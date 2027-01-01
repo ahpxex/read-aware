@@ -1097,11 +1097,6 @@
     "sections": {
       "title": "Nelle pagine dell’app",
       "bookEnd": "Dopo l’ultima pagina di un libro"
-    },
-    "glance": {
-      "title": "Mostra subito",
-      "description": "Appena selezioni del testo, accanto compare ciò che ne dice il plugin. Il testo passa al plugin, che può inviarlo al tuo servizio di IA.",
-      "none": "Niente"
     }
   },
   "search": {

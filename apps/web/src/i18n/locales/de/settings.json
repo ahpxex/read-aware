@@ -1061,11 +1061,6 @@
     "sections": {
       "title": "Auf den Seiten der App",
       "bookEnd": "Nach der letzten Seite eines Buchs"
-    },
-    "glance": {
-      "title": "Sofort anzeigen",
-      "description": "Sobald du Text auswählst, steht daneben, was das Plugin dazu sagt. Der Text geht an das Plugin, das ihn an deinen KI-Dienst senden kann.",
-      "none": "Nichts"
     }
   },
   "search": {

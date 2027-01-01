@@ -1097,11 +1097,6 @@
     "sections": {
       "title": "Sur les pages de l’app",
       "bookEnd": "Après la dernière page d’un livre"
-    },
-    "glance": {
-      "title": "Afficher aussitôt",
-      "description": "Dès que vous sélectionnez du texte, la réponse de l’extension apparaît à côté. Le texte est transmis à l’extension, qui peut l’envoyer à votre service d’IA.",
-      "none": "Rien"
     }
   },
   "search": {

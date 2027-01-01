@@ -14,7 +14,7 @@ const doubleByte = (encoding: string) => {
   for (let lead = 0xfe; lead >= 0x81; lead--)
     for (let trail = 0xfe; trail >= 0x40; trail--) {
       const letter = decoder.decode(Uint8Array.of(lead, trail));
-      if ([...letter].length === 1 && letter !== "\ufffd") letters.set(letter, (lead << 8) | trail);
+      if (Array.from(letter).length === 1 && letter !== "\ufffd") letters.set(letter, (lead << 8) | trail);
     }
   for (let byte = 0; byte < 0x80; byte++) letters.set(String.fromCharCode(byte), byte);
   return letters;

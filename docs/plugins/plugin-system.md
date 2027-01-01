@@ -125,6 +125,14 @@ text is drawn, the statistics, the Agent, and last the bars, menus and search. E
 When a page is done, the built-in plugins on it move over and the contribution points nothing uses any more are
 removed.
 
+### The Panels Beside A Book
+
+*Settled in January 2027, not built.* Today the left panel shows the contents or the notes, the right one the
+chat or one plugin's panel, and each is a whole that only opens and closes. They are to be empty frames, and the
+contents, the notes, the chat and what plugins bring are nodes that stand in them. **The reader arranges them,
+without a plugin too**: two nodes in one panel, the notes on the right, a list of people above the chat. A plugin
+only brings nodes; where it asks to stand is a proposal. On a phone a panel is a sheet with the same nodes in it.
+
 ### The Text Of A Book
 
 *Settled in January 2027, not built.* **The original cannot be changed; how it is drawn can.**

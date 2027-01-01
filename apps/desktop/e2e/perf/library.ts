@@ -1,6 +1,8 @@
 /** Libraries as they are after years: imported and lived in once per machine, and copied for each test. */
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import type { App } from "@ahpx/understudy";
+import { strFromU8, unzipSync } from "fflate";
 import { writeLibrary } from "../../sandbox/books";
 import { launchReadAware, raBinary, REPO_ROOT, run } from "../readaware";
 import { commitHistory } from "../seams";
@@ -67,4 +69,93 @@ export function libraryWithHistory(): Promise<string> {
     cpSync(app.profile.dataDir, dir, { recursive: true });
     rmSync(app.profile.root, { recursive: true, force: true });
   });
+}
+
+/** Books that were all read here, so that their whole text is stored, and how long each is. */
+export const READ_BOOKS = 300;
+const READ_BOOK = { chapters: 20, kilobytes: 500, megabytes: 0, seed: 2 };
+
+/**
+ * A library of `READ_BOOKS` long books with their text stored, 150 million
+ * characters in all, as after years of opening books. Opening them one by one
+ * would take half an hour, so the text goes in through the same commands the
+ * reader stores it with.
+ */
+export function libraryReadThrough(): Promise<string> {
+  return madeOnce(`read-${READ_BOOKS}`, async (dir) => {
+    const files = writeLibrary(PERF_CACHE, { count: READ_BOOKS, ...READ_BOOK });
+    await run([raBinary(), "--data-dir", dir, "init"], REPO_ROOT);
+    await run([raBinary(), "--data-dir", dir, "import", ...files], REPO_ROOT);
+    const app = await launchReadAware({ data: dir, keepProfile: true });
+    try {
+      const books = await app.invoke<{ id: string; title: string }[]>("library_load");
+      for (const { id, title } of books) await storeText(app, id, files[Number(title.slice(-5))]!);
+    } finally {
+      await app.close();
+    }
+    rmSync(dir, { recursive: true, force: true });
+    cpSync(app.profile.dataDir, dir, { recursive: true });
+    rmSync(app.profile.root, { recursive: true, force: true });
+  });
+}
+
+/** Stores the text of the book in `file`, a chapter for each of its documents. */
+async function storeText(app: App, bookId: string, file: string): Promise<void> {
+  const bytes = readFileSync(file);
+  const entries = unzipSync(new Uint8Array(bytes), { filter: ({ name }) => /chapter-\d+\.xhtml$/.test(name) });
+  const texts = Array.from({ length: READ_BOOK.chapters }, (_, at) =>
+    strFromU8(entries[`OEBPS/chapter-${at + 1}.xhtml`]!)
+      .replace(/^[^]*<body>/, "")
+      .replace(/<\/(?:p|h1)>/g, "\n")
+      .replace(/<[^>]+>/g, "")
+      .trim(),
+  );
+  const sections = texts.map((_, index) => index);
+  const { run: text } = await app.invoke<{ run: { generation: string } }>("book_text_begin", {
+    bookId,
+    contentVersion: `sha256:${new Bun.CryptoHasher("sha256").update(bytes).digest("hex")}`,
+    sectionCount: texts.length,
+    required: sections,
+    reset: false,
+  });
+  const { generation } = text;
+  await app.invoke("book_text_put_pieces", {
+    bookId,
+    generation,
+    folds: [],
+    items: texts.map((text, sectionIndex) => ({
+      sectionIndex,
+      part: 0,
+      text,
+      done: {
+        parts: 1,
+        chars: text.length,
+        href: `OEBPS/chapter-${sectionIndex + 1}.xhtml`,
+        hasText: true,
+        cuts: {},
+        layout: { blocks: [0] },
+        outline: null,
+      },
+    })),
+  });
+  await app.invoke("book_text_put_chapters", {
+    bookId,
+    generation,
+    items: texts.map((text, chapterIndex) => ({
+      chapterIndex,
+      part: 0,
+      text,
+      done: {
+        parts: 1,
+        chars: text.length,
+        title: `Chapter ${chapterIndex + 1}`,
+        hrefs: [`OEBPS/chapter-${chapterIndex + 1}.xhtml`],
+        sources: [{ sectionIndex: chapterIndex, start: 0, end: text.length, at: 0 }],
+        blocks: 1,
+        unit: "paragraph",
+        layout: { paragraphs: [0], sentences: [0] },
+      },
+    })),
+  });
+  await app.invoke("book_text_finalize", { bookId, generation, chapterCount: texts.length, outline: null });
 }

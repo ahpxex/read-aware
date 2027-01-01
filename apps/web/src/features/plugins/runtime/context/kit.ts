@@ -27,7 +27,7 @@ import type {
   PluginManifest,
 } from "@/features/plugins/lib/plugin-types";
 import { contributionText, pluginNameText } from "@/i18n/plugin-text";
-import { askToDelete, type PluginDeletion } from "../../state/deletion-consent";
+import { askToDelete, type PluginDeletion } from "@/features/plugins/state/deletion-consent";
 import { createPluginDocuments } from "../plugin-documents";
 import { PluginDocumentObserver } from "../plugin-document-observer";
 import { createPluginLogging } from "../plugin-logging";

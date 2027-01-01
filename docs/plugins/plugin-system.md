@@ -53,12 +53,11 @@ So the blocks are not thought up for plugins. They are found by **taking our own
 > A page of ours is built only from what a plugin gets. What it cannot be built with is a missing
 > block. What it does not use stays closed.
 
-This is not how the app is built yet, and that is why plugins are less free than they should be.
-Our own features do not go through the plugins' door:
+The library page is built this way since January 2027 ([Blocks](#blocks)). The rest of the app is not, and that
+is why plugins are less free than they should be. Our own features do not go through the plugins' door:
 
 - The shelf's groupings are a constant (`GROUPS` in `features/shelf/lib/shelf-view.ts`), its orders
-  a `switch`, its layouts two fixed names. A plugin's groupings are appended beside them, and a
-  plugin cannot add an order or a layout at all.
+  a `switch`. A plugin's groupings are appended beside them, and a plugin cannot add an order at all.
 - Four places group things, each with code of its own: the shelf, the notes page, the notes of a
   book and the list of conversations. Eight components draw a book's cover.
 - What can be done to a note depends on the menu it is met in, not on its being a note: five
@@ -71,7 +70,8 @@ the two structures below.
 
 ### One Tree, One Graph
 
-*Settled in January 2027, not built: nothing in this section is in the contract yet.*
+*Settled in January 2027. Built for the library page: adding a block, replacing the covers or the page, and the
+page's scope ([Blocks](#blocks)). Moving and hiding a node of ours, and everything new in the graph, is not built.*
 
 The interface is a **tree**. The app is its root, a page is a node, and so are the wall of covers, one
 book in it, its cover and the words under the cover. A node has one parent and a name.
@@ -124,9 +124,9 @@ text is drawn, the statistics, the Agent, and last the bars, menus and search. E
 3. A plugin that was impossible before is added **without changing a line of the app**. For the shelf that is a
    filter beside the covers.
 
-What stands between a plugin and the second gate today is less what it may know or do than what it can show.
-Books, collections, tags, notes and reading time can be read and changed. But a list is rows of text with a
-small picture: no wall of covers, no menu on a thing, no choosing of several, no dragging, no note as we draw it.
+The library page has passed them (`e2e/shelf-blocks.e2e.ts`, and with 5,000 books
+`e2e/perf/shelf-plugins.e2e.ts`). On the other pages a plugin is held back less by what it may know or do than by
+what it can show: there is no note as we draw it, no day of the diary, no calendar of covers.
 
 Two things stay the app's on every page, a derived one included: the engine that shows a book, and the Agent's
 answering. A plugin arranges what is around the text and how a conversation looks.
@@ -183,7 +183,7 @@ only brings nodes; where it asks to stand is a proposal. On a phone a panel is a
 
 ### Three Ways To Change A Page
 
-*Settled in January 2027, not built.* The author of a plugin chooses among three, and one plugin may use several:
+*Settled in January 2027, built for the library page.* The author of a plugin chooses among three, and one plugin may use several:
 
 | | Adjust | Derive | From nothing |
 | --- | --- | --- | --- |
@@ -196,7 +196,7 @@ All three use the same blocks, the same data and the same actions. A book opens 
 
 ### Blocks Of A Plugin's Own
 
-*Settled in January 2027, not built.* A mod is not held to the bricks of the game, it brings new ones. So **a plugin
+*Settled in January 2027, built for the library page; dragging is not.* A mod is not held to the bricks of the game, it brings new ones. So **a plugin
 can add blocks**: a timeline, a row of spines, a map. Such a block has a name, says what it is given (books, a day, a
 note) and where it can stand. From then on it is a block like ours: the reader can put it into a page, another plugin
 can build with it, and it can take the place of ours, as a timeline takes the place of the wall of covers.
@@ -212,9 +212,9 @@ was, and a place that had nothing is quietly empty.
 
 ### A Page Of One's Own
 
-*Settled in January 2027, mostly not built.* A plugin can have a whole page today: a header action on the shelf
-with `presentation: "page"`, which the reader may put into the main navigation. What our statistics and notes
-pages know, a plugin can read too. What is missing are the blocks they are made of: a day of the diary, the
+*Settled in January 2027. A page made from the library page's parts is built.* A block with the place `page` is a
+page of its own, which the reader opens from the header or puts into the main navigation. What our statistics and
+notes pages know, a plugin can read too. What is missing are the blocks they are made of: a day of the diary, the
 calendar of covers, a note.
 
 Of the three ways, adjusting is kept small here on purpose:
@@ -241,7 +241,7 @@ A derived page stands beside ours or, if the reader says so, [in its place](#wha
 
 **A view is written once and says where it can stand**: as a page, in a panel beside a book, as a part of one of
 our pages, in a window, or as a few words in a strip. It is told how much room it has. The reader chooses among
-those places. Today each place is another contribution with a registration of its own.
+those places. [Blocks](#blocks) are written this way. Panels, windows and strips still have a registration of their own.
 
 ### What The Device Tells
 
@@ -313,18 +313,19 @@ The step must feel as immediate as it does now, through the plugin and back, mea
 
 ### What A Plugin May Replace
 
-*Decided in January 2027, not built.* A plugin may take the place of a whole page, as long as it
+*Decided in January 2027, built for the library page.* A plugin may take the place of a whole page, as long as it
 can ruin neither the page nor the reader's data:
 
 - Only how things look is replaced. Every change to books, notes and the rest goes through the
   same commands as ours.
 - The app, not the plugin, draws the way back to our page, where the plugin cannot cover it.
 - When the plugin fails, is turned off or is uninstalled, our page is there again.
-- A plugin does not delete what belongs to the reader without the reader being asked. **Today it
-  can:** with `library:write` or `annotations:write`, books and notes are deleted without a
-  question. This has to be closed before pages can be replaced.
+- **The reader is asked before a plugin deletes a book, a highlight or a note.** The app asks, names the plugin and
+  everything that would go, and the call rejects `plugin/declined` when the reader keeps it. To empty a note of its
+  words is to delete it. Remove many books with one `removeMany`, so that it is one question. A plugin's own virtual
+  books are its own to remove.
 - On turning a plugin off or uninstalling it, the reader chooses whether its own data is kept or
-  cleared. Today there is a fixed rule instead ([Lifecycle](#lifecycle)).
+  cleared. *Not built*: today there is a fixed rule instead ([Lifecycle](#lifecycle)).
 
 ## A Small Plugin
 
@@ -486,13 +487,13 @@ out and logged.
 | `contentsLabels` | beside the entries of the open book's contents | a few words for each |
 | `bookLabels` | under the books on the shelf | a few words for each |
 | `shelfFacets` | the shelf's grouping menu | groups, and which books are in them |
-| `sections` | a block on the shelf, a book's details, the page after a book's end, the Agent page or the statistics | a view |
+| `blocks` | [a part of a page, or a page](#blocks) | a view |
 | `searchSources` | the app's search | matches; `open` opens one |
 | `settingsPage` | the plugin's page in Settings, instead of the form of its manifest | a view |
 
 The reader decides where things stand. They choose for each book whether page contents are
 shown and in which of the supported places; they place words of the header and footer in
-Customize; they put a section into any of the places it suits. So a plugin supports every
+Customize; they put a block into any of the places it suits. So a plugin supports every
 placement that makes sense for it, not the one it likes best.
 
 Page contents are data and not part of the book: positions, marks, search, read-aloud, the
@@ -603,6 +604,61 @@ redirect is checked as well, and never leads from HTTPS to HTTP. There are no co
 another name, use `redirect: "error"`. Nothing is retried unless the call says
 `{ retry: "safe" }`. `fetch` keeps the whole answer, up to 64 MiB; `openStream` reads a large one
 in parts.
+
+## Blocks
+
+A block is a piece of the interface: one view, and the places it can stand at. It is declared in the manifest, so
+that the reader sees before the installation where it will appear:
+
+```json
+"blocks": [{ "id": "filters", "title": "Filters", "icon": "funnel", "places": ["shelf.wall:start", "shelf.wall:end"] }]
+```
+
+```ts
+ctx.contributions.blocks.register({
+  id: "filters",
+  view: ({ place, scope }) => filtersView(place, scope),
+});
+```
+
+| Place | Where that is |
+| --- | --- |
+| `page` | a page of its own, opened from the header or put into the navigation |
+| `shelf:instead` | in place of the library page |
+| `shelf.wall:instead` | in place of the covers, as one more layout in the shelf's view menu |
+| `shelf.wall:above` | above the books |
+| `shelf.wall:start`, `shelf.wall:end` | beside the books; on a phone behind a button above them |
+| `book:below` | a book's details |
+| `book-end:below` | the page after a book's last one |
+| `agent:below` | the Agent's page before a conversation |
+| `stats:above` | the statistics |
+
+It first stands at the first of its places. The reader moves it or takes it away in Customize, or in the shelf's view
+menu. The two `instead` places are only offered: nothing of ours is replaced until the reader chooses it.
+
+**The scope is what the page is looking at**: the filter, the grouping, the order and the selected books. A block is
+told it and asked again when it changes. An action changes it with `{ scope: { filter: { author: ["Jane Austen"] } } }`,
+and everything on the page follows. Each page has a scope of its own. Under any filter the page says how many books it
+shows and offers all of them.
+
+**A view can hold parts of ours and of other plugins'**, by name:
+
+- `{ kind: "block", block: "shelf.head" }` and `"shelf.wall"` are what the library page is made of, selecting, dragging,
+  menus and keyboard included. The two in that order are the library page.
+- `{ kind: "block", block: "<plugin>:<block>" }` is another plugin's. Without that plugin nothing stands there.
+- `{ kind: "books", books: [...] }` shows these books as the shelf does, any number of them.
+
+The app's parts stand on a page of blocks and nowhere else; `books` stand anywhere. The app fills them, so they need no
+permission: a plugin can place the wall of covers without learning which books are on it.
+
+**In place of the covers** a block is given `books`, filtered and in the reader's order, and shows them its own way. When it
+answers nothing or fails, the covers stand there again. In place of the page the same holds, and "Back to ReadAware's
+library page" is always in the More menu.
+
+Not possible yet: an order or a field of a plugin's own, moving or hiding a part of ours, another look for a single book.
+
+Four small plugins to start from are in `apps/desktop/e2e/shelf-plugins`: a column of filters, a timeline, a desk over our
+shelf, and a bookcase drawn from nothing.
 
 ## Views
 
@@ -876,7 +932,7 @@ with the app (`src-tauri/src/plugin_bundled.rs`); the others are in the marketpl
 | Calibre Import (bundled) | picking a folder, importing books |
 | Reading Time | words in the header, the contents and under books |
 | More Groupings | groups on the shelf |
-| Daily Goal | sections on the app's pages |
+| Daily Goal | blocks on the app's pages |
 | Question Ideas | words for the message field |
 | Notes in a Folder | lasting folders, catching up with changes |
 | WebDAV Sync | a place to sync to |

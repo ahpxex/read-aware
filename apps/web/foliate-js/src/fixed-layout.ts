@@ -1097,8 +1097,11 @@ export class FixedLayout extends HTMLElement {
           if (delta !== 0) {
             this.#restackTops();
             // Growth above the reading position would shove the page
-            // under the reader — keep the view anchored.
-            if (entry.top < this.scrollTop) this.#setStackScroll(this.scrollTop + delta, context);
+            // under the reader — keep the view anchored. Within this page
+            // the place stays as far down it as it was; at its very top,
+            // which the browser rounds to a pixel, that is no way at all.
+            const above = (this.scrollTop - entry.top) / Math.max(1, before);
+            if (above > 0) this.#setStackScroll(this.scrollTop + delta * Math.min(1, above), context);
           }
         }
       }

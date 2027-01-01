@@ -63,6 +63,9 @@ describe("the Reading Time plugin", () => {
     await goToChapter3(app);
     const sections = await openReaderPanel(app, "Table of contents");
     await expect(chapter).toHaveText(/\d+ min$/);
+    // Unfolded already where the window is large enough for the first section to begin on the page in view.
+    const fold = sections.getByRole("button", { name: /^(?:Expand|Collapse) Chapter 3/ });
+    if ((await fold.getAttribute("aria-expanded")) !== "true") await fold.click();
     await expect(sections.getByRole("button", { name: /^Mysterious Name/ })).toHaveText("Mysterious Name");
     await closeReaderPanel(app, "Table of contents");
   });
@@ -71,7 +74,16 @@ describe("the Reading Time plugin", () => {
     await goToChapter3(app);
     await expect(footer()).toHaveText(/(?:hr|min) left in chapter/, { timeout: 30_000 });
     const first = minutesIn(await footer().innerText());
-    for (let page = 0; page < 6; page++) await app.keyboard.press("ArrowRight");
+    // Each page is there before the next is asked for: one still to come would close the contents opened after this.
+    const page = () =>
+      app
+        .locator("foliate-view")
+        .evaluate((view) => (view as HTMLElement & { renderer: { page: number } }).renderer.page);
+    for (let turn = 0; turn < 6; turn++) {
+      const before = await page();
+      await app.keyboard.press("ArrowRight");
+      await expect(async () => assert(await page()).toBe(before + 1)).toPass();
+    }
     await expect(async () => {
       const later = minutesIn(await footer().innerText());
       assert(later).toBeLessThan(first);

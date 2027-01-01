@@ -402,9 +402,12 @@ describe("a translation on the page", () => {
         const words = document.createRange();
         words.setStart(first, 0);
         words.setEnd(last, last.nodeValue!.length);
-        const { left, right, top, bottom } = words.getBoundingClientRect();
         const frame = body.ownerDocument.defaultView!.frameElement!.getBoundingClientRect();
-        if (frame.left + right < 0 || frame.left + left > innerWidth) return null;
+        // In a small window the paragraph goes on overleaf: only its lines in view stand beside anything.
+        const lines = [...words.getClientRects()].filter(
+          (line) => frame.left + line.right > 0 && frame.left + line.left < innerWidth,
+        );
+        if (!lines.length) return null;
         const box = inset.getBoundingClientRect();
         /** Where this paragraph's text and the indented epigraph's start, in both columns. */
         const epigraph = [...body.querySelectorAll("p")].find((p) => p.textContent?.startsWith("“If it stinks"))!;
@@ -414,7 +417,12 @@ describe("a translation on the page", () => {
         return {
           note,
           text: block.textContent,
-          words: { left, right, top, bottom },
+          words: {
+            left: Math.min(...lines.map((line) => line.left)),
+            right: Math.max(...lines.map((line) => line.right)),
+            top: Math.min(...lines.map((line) => line.top)),
+            bottom: Math.max(...lines.map((line) => line.bottom)),
+          },
           inset: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
           indents,
         };

@@ -116,3 +116,29 @@ export const WrappingAccessories: Story = {
     ),
   },
 };
+
+/** A narrow column of short names to choose from: the rows stand close, and the chosen one is the dark one. */
+export const Compact: Story = {
+  args: {
+    className: "w-52",
+    children: (
+      <>
+        {[
+          ["Reading", 4],
+          ["Not started", 27],
+          ["Finished", 11],
+        ].map(([title, count]) => (
+          <ItemList.Item
+            key={title}
+            density="compact"
+            title={title}
+            accessories={<span className="text-caption tabular-nums text-fg-muted">{count}</span>}
+            selected={title === "Not started"}
+            disclosure="none"
+            onClick={() => undefined}
+          />
+        ))}
+      </>
+    ),
+  },
+};

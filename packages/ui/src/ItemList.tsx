@@ -40,6 +40,8 @@ type ItemListItemProps = {
   disabled?: boolean;
   selected?: boolean;
   disclosure?: "chevron" | "none";
+  /** `compact` for a narrow column of short names to choose from, such as the books beside the notes. */
+  density?: "standard" | "compact";
   className?: string;
 };
 
@@ -66,17 +68,29 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
     disabled,
     selected = false,
     disclosure = "chevron",
+    density = "standard",
     className,
   },
   ref,
 ) {
+  const compact = density === "compact";
+  // A finger needs the whole row either way.
+  const inset = compact ? "py-1.5 pointer-coarse:py-2.5" : "py-2.5";
   const content = (
     <>
       {leading}
       {/* An icon starts where the titles of the rows without one do. */}
-      {icon && <span className="flex h-7 w-5 shrink-0 items-center text-fg-muted">{icon}</span>}
+      {icon && (
+        <span className={cn("flex w-5 shrink-0 items-center text-fg-muted", compact ? "h-5" : "h-7")}>{icon}</span>
+      )}
       <span className={cn("min-w-0 flex-1", wrapAccessories && "max-w-full basis-auto")}>
-        <Body as="span" className="block truncate text-sm leading-5 text-fg">
+        <Body
+          as="span"
+          className={cn(
+            "block truncate text-sm leading-5",
+            compact && onClick && !selected ? "text-fg-muted transition-colors group-hover/row:text-fg" : "text-fg",
+          )}
+        >
           {title}
         </Body>
         {subtitle && (
@@ -105,7 +119,9 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       aria-current={selected || undefined}
       onClick={onClick}
       className={cn(
-        "-ml-2 flex min-w-0 items-center gap-3 rounded-control py-2.5 pl-2 text-left focus-ring-inset disabled:opacity-40",
+        "group/row -ml-2 flex min-w-0 items-center rounded-control pl-2 text-left focus-ring-inset disabled:opacity-40",
+        compact ? "gap-2" : "gap-3",
+        inset,
         actions ? "flex-1 pr-3" : "w-[calc(100%+1rem)] pr-2",
         wrap,
       )}
@@ -113,7 +129,17 @@ const ItemListItem = forwardRef<HTMLButtonElement, ItemListItemProps>(function I
       {content}
     </button>
   ) : (
-    <div className={cn("flex w-full min-w-0 items-center gap-3 py-2.5", actions && "flex-1 pr-3", wrap)}>{content}</div>
+    <div
+      className={cn(
+        "flex w-full min-w-0 items-center",
+        compact ? "gap-2" : "gap-3",
+        inset,
+        actions && "flex-1 pr-3",
+        wrap,
+      )}
+    >
+      {content}
+    </div>
   );
 
   // The fill belongs to the whole row, so hovering a trailing control still

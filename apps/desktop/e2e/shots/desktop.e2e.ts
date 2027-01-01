@@ -25,9 +25,10 @@ const SECTIONS = [
 /** What leads to the pages one level down, by the section it is in. */
 const SUBPAGES = {
   AI: ["Saved questions", "Web search"],
+  // What plugins add to the app's pages is listed only when one does: plugins.e2e.ts.
   Customize: [
     ...["Primary navigation", "Shelf header", "Agent message field"],
-    ...["Reader header", "Selection menu", "Chat message field", "Reader header & footer", "On the app’s pages"],
+    ...["Reader header", "Selection menu", "Chat message field", "Reader header & footer"],
   ],
   About: ["More diagnostics"],
 };
